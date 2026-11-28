@@ -121,7 +121,8 @@ try {
   // 5) Arayüz: Ödeme çalışmasını Geçmiş'ten aç → bağımlılık işareti → Birlikte dene
   await p.locator(".hist .hrow", { hasText: "Ödeme ekranında" }).first().locator(".rec-open").click();
   await p.locator(".br-dep").first().waitFor({ timeout: 15000 });
-  ok(/Randevuya 250 TL kap.*bağlı/.test(await p.locator(".br-bar").innerText()), "ödeme çalışmasının dal çubuğunda: “" + (await p.locator(".br-dep").first().innerText()).trim() + "”");
+  const deps = (await p.locator(".br-dep").allInnerTexts()).join(" | "); if (!/Randevuya 250 TL kap[^|]*bağlı/.test(deps)) console.log("   dal çubuğu:", JSON.stringify(await p.locator(".br-bar").innerText()));
+  ok(/Randevuya 250 TL kap[^|]*bağlı/.test(deps), "ödeme çalışmasının dal çubuğunda: “" + (await p.locator(".br-dep").first().innerText()).trim() + "”");
   await p.screenshot({ path: join(SHOTS, "4a-bagimlilik.png") });
   await p.locator(".br-btn", { hasText: "Birlikte dene" }).click(); await p.locator(".tt").waitFor();
   const frameTxt = async () => { await p.locator(".tt-pv iframe").waitFor({ timeout: 10000 }); await p.waitForTimeout(400); return p.frameLocator(".tt-pv iframe").locator("#tutar").innerText(); };
@@ -182,6 +183,9 @@ try {
   const rows2 = await d2.locator(".hist .hrow").count();
   ok(rows2 >= 4 && /Randevuya 250 TL/.test(await d2.locator(".hist").innerText()), "ikinci cihazda (boş önbellek) Geçmiş hesaptan geldi: " + rows2 + " çalışma");
   await d2.locator(".hist .hrow", { hasText: "Logoyu güncelle" }).first().locator(".rec-open").click(); await d2.locator(".br-bar").waitFor({ timeout: 10000 }).then(() => ok(true, "ikinci cihazda çalışma sunucudaki dalından açıldı"), () => ok(false, "ikinci cihazda çalışma açılamadı"));
+  let chat2 = ""; for (let i = 0; i < 20 && !/Logoyu güncelle/.test(chat2); i++) { await d2.waitForTimeout(300); chat2 = await d2.locator(".ws-msgs").innerText().catch(() => ""); }
+  ok(/Logoyu güncelle/.test(chat2) && /Kaydedildi|Hazır|güncellendi/.test(chat2), "ikinci cihazda sohbet de hesaptan geldi (istek ve sonuç görünüyor)");
+  await d2.screenshot({ path: join(SHOTS, "7-ikinci-cihaz.png") });
   await dev2.close();
   // 3) Üretim sürerken dala dışarıdan değişiklik → iş inceleme dalına alınır, iki değişiklik korunur
   await p.goto(webBase + "/#studio"); await p.waitForTimeout(2500);

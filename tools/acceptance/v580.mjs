@@ -62,14 +62,14 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }); const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", d => { errs.push("onay penceresi: " + d.message()); d.dismiss(); });
   await prep(p, admin); await p.goto(webBase + "/#studio"); await p.reload(); await p.locator("textarea.gta").first().waitFor({ timeout: 20000 });
   const side = async () => { if (await p.locator(".studio-side-toggle").first().getAttribute("aria-expanded") === "false") await p.locator(".studio-side-toggle").first().click(); };
-  const row = (status) => p.locator('.cc-sess .nav.sess' + (status ? '[data-status="' + status + '"]' : ""));
+  const row = (status) => p.locator('.hist .hrow' + (status ? '[data-status="' + status + '"]' : ""));
   // 1) İlk oturum: boş sayfa → üret → otomatik kayıt → Gitmapp deposu grubu
   await p.locator("textarea.gta").first().fill("Kuaför randevu uygulaması"); await p.keyboard.press("Enter");
   await p.locator(".picker-handle").waitFor({ timeout: 30000 });
   let apps = []; for (let i = 0; i < 30 && !apps.length; i++) { await p.waitForTimeout(300); apps = (await get("apps")).apps; } const app = apps[0];
   ok(!!app, "ilk oturum otomatik olarak Gitmapp deposuna kaydedildi");
   await side(); await p.waitForTimeout(600);
-  ok(await row().count() === 1 && /Makas/.test(await p.locator(".cc-sess .sess-gh").first().innerText()), "sol menü: Oturumlar · “Makas” deposu grubunda 1 oturum");
+  ok(await row().count() === 1 && /Makas/.test(await p.locator(".hist").innerText()), "sol menü: Oturumlar · “Makas” deposu grubunda 1 oturum");
   // 2) Aynı projede yeni oturum → yeni dal
   await p.locator(".cc-newchat").click(); await p.locator(".ns").waitFor();
   ok(await p.locator('.ns-card[data-k="ayni"]').getAttribute("aria-checked") === "true" && await p.locator(".ns-br-tg input").isChecked(), "yeni oturum: bu projede, yeni dalda (varsayılan)");
@@ -88,7 +88,7 @@ try {
   // 4) Bitene tıkla → kaldığı yerden yüklenir, sonuç uygulanır, dala commit
   await row("done").first().locator(".rec-open").click(); await p.locator(".br-bar").waitFor({ timeout: 10000 });
   ok((await p.locator(".br-bar > b").innerText()) === brName, "oturum yüklendi: aynı dal");
-  await p.locator(".cc-rbtn", { hasText: "Commit kaydedildi" }).last().waitFor({ timeout: 15000 }); ok(true, "akışta “Commit kaydedildi → " + brName + "” adımı");
+  await p.locator(".cc-rbtn", { hasText: "Kaydedildi" }).last().waitFor({ timeout: 15000 }); ok(true, "akışta “Commit kaydedildi → " + brName + "” adımı");
   ok(/Renkleri daha canlı yap/.test(await p.locator(".ws-msgs").innerText()), "sohbet ve istek geri geldi");
   await p.locator(".br-n", { hasText: "1 commit önde" }).waitFor({ timeout: 8000 }); ok(true, "dal çubuğu: 1 commit önde");
   ok(await row("done").count() === 0, "açılınca “okunmamış” işareti kalktı");
@@ -104,16 +104,16 @@ try {
   await p.locator(".ns-row", { hasText: "tester/salon" }).click(); await p.screenshot({ path: join(SHOTS, "6-github-depo-sec.png") }); await p.locator(".ns-go").click();
   let ghBr = brName; for (let i = 0; i < 60 && (ghBr === brName || !GH.refs.has(ghBr)); i++) { await p.waitForTimeout(250); ghBr = await p.locator(".br-bar > b").innerText().catch(() => brName); }
   ok(GH.refs.has(ghBr), "GitHub'da oturum dalı açıldı: " + ghBr);
-  await p.waitForTimeout(500); ok(/tester\/salon/.test(await p.locator(".cc-sess").innerText()), "sol menü: “tester/salon” GitHub grubu");
+  await p.waitForTimeout(500); ok(/tester\/salon/.test(await p.locator(".hist").innerText()), "sol menü: “tester/salon” GitHub grubu");
   await p.locator("textarea.gta").first().fill("Salon başlığını büyüt"); await p.keyboard.press("Enter");
-  await p.locator(".cc-rbtn", { hasText: "Commit kaydedildi" }).last().waitFor({ timeout: 30000 });
+  await p.locator(".cc-rbtn", { hasText: "Kaydedildi" }).last().waitFor({ timeout: 30000 });
   ok(/Makas Kuaför/.test(GH.commits.get(GH.refs.get(ghBr)).html), "değişiklik GitHub dalına commit edildi");
   await p.locator(".br-btn", { hasText: "PR aç" }).waitFor({ timeout: 8000 }); await p.locator(".br-btn").click();
   await p.locator(".br-st", { hasText: "PR #1 açık" }).waitFor({ timeout: 8000 }); ok(GH.pulls[0].head.ref === ghBr && GH.pulls[0].base.ref === "main" && /Salon başlığını büyüt/.test(GH.pulls[0].body), "PR #1 açıldı (istekler açıklamada)");
   await p.screenshot({ path: join(SHOTS, "7-github-pr-acik.png") });
   await p.locator(".br-btn", { hasText: "Birleştir" }).click(); await p.locator(".br-st.ok").waitFor({ timeout: 8000 });
   ok(!!GH.pulls[0].merged_at && GH.refs.get("main") === GH.refs.get(ghBr), "PR birleştirildi, GitHub main güncel");
-  await p.waitForTimeout(500); ok(/PR #1/.test(await p.locator(".cc-sess").innerText()) || /birleştirildi/.test(await p.locator(".cc-sess").innerText()), "sol menüde PR / birleştirme durumu");
+  await p.waitForTimeout(500); ok(/PR #1/.test(await p.locator(".hist").innerText()) || /birleştirildi/.test(await p.locator(".hist").innerText()), "sol menüde PR / birleştirme durumu");
   await p.screenshot({ path: join(SHOTS, "8-github-birlestirildi.png") });
   // 6) Yenileme sonrası oturumlar kalıcı
   await p.reload(); await p.waitForTimeout(1500); await side(); await p.waitForTimeout(500); ok(await row().count() === 3, "yenilemeden sonra 3 oturum (main, dal, GitHub dalı) geçmişte duruyor; boş oturum kayda geçmez (" + await row().count() + ")");

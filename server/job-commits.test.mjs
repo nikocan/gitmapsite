@@ -184,3 +184,54 @@ test("PR: aynı dal için açık PR varsa yenisi açılmaz, güncellenir", async
   assert.equal(a.number, b.number); assert.equal(b.updated, true); assert.equal(posts, 1); assert.equal(patches, 1);
   assert.equal(pulls[0].body, "ikinci");
 });
+
+// Dosya içeriğini commit başına tutan küçük sahte GitHub
+function fakeGitHub(initial) {
+  const commits = new Map([["c0".padEnd(40, "0"), { html: initial, parent: null, message: "ilk" }]]), refs = new Map([["main", "c0".padEnd(40, "0")]]), trees = new Map(), pulls = []; let n = 1;
+  const ok = (data) => ({ ok: true, status: 200, data }), R = "/repos/owner/salon";
+  const anc = (sha) => { const out = []; while (sha) { out.push(sha); sha = commits.get(sha)?.parent; } return out; };
+  const commit = (parent, html, message) => { const sha = ("c" + n++).padEnd(40, "0"); commits.set(sha, { html, parent, message }); return sha; };
+  const api = async (tok, method, p, body) => {
+    const u = new URL("http://x" + p), path = decodeURIComponent(u.pathname);
+    if (method === "GET" && path.startsWith(R + "/git/ref/heads/")) { const b = path.slice((R + "/git/ref/heads/").length); return refs.has(b) ? ok({ ref: "refs/heads/" + b, object: { type: "commit", sha: refs.get(b) } }) : { ok: false, status: 404 }; }
+    if (method === "GET" && path === R + "/contents/index.html") return ok({ type: "file", encoding: "base64", size: 1, content: Buffer.from(commits.get(u.searchParams.get("ref")).html).toString("base64") });
+    if (method === "GET" && path.startsWith(R + "/compare/")) { const [a, b] = path.slice((R + "/compare/").length).split("...").map(x => refs.get(x) || x); const aa = new Set(anc(a)); const bb = anc(b); const mb = bb.find(x => aa.has(x)); const ahead = bb.indexOf(mb); return ok({ status: ahead === 0 ? (a === b ? "identical" : "behind") : "ahead", ahead_by: ahead, behind_by: anc(a).indexOf(mb), merge_base_commit: { sha: mb }, commits: bb.slice(0, ahead).reverse().map(s => ({ sha: s, commit: { message: commits.get(s).message } })) }); }
+    if (method === "GET" && path.startsWith(R + "/git/commits/")) return ok({ tree: { sha: "t-" + path.split("/").pop() }, message: commits.get(path.split("/").pop()).message });
+    if (method === "POST" && path === R + "/git/trees") { const t = "t" + n++; trees.set(t, body.tree[0].content); return ok({ sha: t }); }
+    if (method === "POST" && path === R + "/git/commits") return ok({ sha: commit(body.parents[0], trees.get(body.tree), body.message) });
+    if (method === "PATCH" && path.startsWith(R + "/git/refs/heads/")) { const b = path.slice((R + "/git/refs/heads/").length); assert.ok(anc(body.sha).includes(refs.get(b)), "yalnızca ileri sarma"); refs.set(b, body.sha); return ok({}); }
+    if (method === "POST" && path === R + "/git/refs") { refs.set(body.ref.replace("refs/heads/", ""), body.sha); return ok({}); }
+    if (method === "GET" && path === R + "/pulls") return ok(pulls.filter(x => x.state === "open" && x.head.ref === u.searchParams.get("head").split(":")[1]));
+    if (method === "POST" && path === R + "/pulls") { const pr = { number: pulls.length + 1, state: "open", html_url: "u/" + (pulls.length + 1), head: { ref: body.head }, base: { ref: body.base }, title: body.title, body: body.body }; pulls.push(pr); return ok(pr); }
+    if (method === "PATCH" && path.startsWith(R + "/pulls/")) { const pr = pulls[Number(path.split("/").pop()) - 1]; Object.assign(pr, body); return ok(pr); }
+    return assert.fail(method + " " + p);
+  };
+  return { api, refs, commits, pulls, branch: (name, html, msg) => { refs.set(name, commit(refs.get("main"), html, msg)); return refs.get(name); } };
+}
+
+test("GitHub: ilişki, birlikte önizleme (250 TL) ve birlikte PR; ana dal değişmez, yinelenmez, eski önizleme reddedilir", async (t) => {
+  const g = fakeGitHub(BASE);
+  const { db, run } = fixture(t, g.api);
+  db.exec("UPDATE apps SET github_repo='https://github.com/owner/salon'");
+  g.branch("kapora", BASE.replace("<p>Randevu al</p>", "<p>Randevu al</p>\n<script>window.KAPORA=250</script>"), "Randevuya 250 TL kapora ekle");
+  g.branch("odeme", BASE.replace("<p>Ödeme</p>", "<p>Ödeme: <span id=tutar></span></p>\n<script>tutar.textContent=window.KAPORA+' TL'</script>"), "Ödeme ekranında kapora tutarını göster");
+  g.branch("logo", BASE.replace("eski.png", "yeni.png"), "Logoyu güncelle");
+  const Q = "?source=github&repo=owner%2Fsalon";
+  const rel = await run("GET", "/relations" + Q + "&into=main&branches=kapora,odeme,logo");
+  assert.deepEqual(rel.relations.map(r => r.provider + ">" + r.user), ["kapora>odeme"]);
+  assert.match(rel.relations[0].reason, /Ödeme ekranında.*Randevuya 250 TL kapora ekle.*KAPORA/);
+  const pv = await run("GET", "/merge-preview" + Q + "&into=main&branches=kapora,odeme");
+  assert.ok(pv.ok); assert.match(pv.html, /KAPORA=250/); assert.match(pv.html, /tutar\.textContent/);
+  const main0 = g.refs.get("main");
+  const body = { repo: "owner/salon", into: "main", branches: ["kapora", "odeme"], heads: pv.heads, titles: { kapora: "Kapora", odeme: "Ödeme" } };
+  const pr = await run("POST", "/together" + Q, body);
+  assert.equal(pr.updated, false); assert.match(pr.branch, /^gitmapp\/birlikte-/);
+  assert.equal(g.refs.get("main"), main0, "ana dal değişmedi");
+  assert.equal(g.commits.get(g.refs.get(pr.branch)).html, pv.html, "birlikte dalı önizlenen sürümü taşıyor");
+  assert.match(g.pulls[0].body, /Kapsadığı çalışmalar[\s\S]*Kapora[\s\S]*Ödeme[\s\S]*Çalıştırılan kontroller/);
+  const again = await run("POST", "/together" + Q, body);
+  assert.equal(again.number, pr.number); assert.equal(again.updated, true); assert.equal(g.pulls.length, 1, "tekrar tıklama ikinci PR açmadı");
+  // önizlemeden sonra ödeme dalı ilerledi → eski önizleme ile PR hazırlanmaz
+  g.refs.set("odeme", (() => { const s = "d1".padEnd(40, "0"); g.commits.set(s, { html: g.commits.get(g.refs.get("odeme")).html + "\n<!-- x -->", parent: g.refs.get("odeme"), message: "dış" }); return s; })());
+  await assert.rejects(run("POST", "/together" + Q, body), { status: 409, message: /ilerledi/ });
+});

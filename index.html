@@ -3205,8 +3205,13 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.88.0";
+const VERSION="5.89.0";
 const CHANGELOG=[
+ {v:"5.89.0",date:"2026-11-28",items:[
+  "💬 Sohbetler de hesabında: Stüdyo konuşması (istekler, sonuçlar, kayıt durumları) hesabına kaydediliyor. Başka bir cihazda ya da önbelleği silinmiş tarayıcıda çalışmayı açınca sohbet de geri geliyor (görseller ve canlı akış metni taşınmaz)",
+  "🐙 GitHub projelerinde “Birlikte dene”: aynı depodaki açık çalışmaların arasındaki bağlantılar ve olası çakışmalar GitHub projelerinde de gösteriliyor; seçtiğin çalışmalar ana dala dokunmadan birlikte önizleniyor",
+  "📬 “Bu sürümle birlikte PR hazırla”: GitHub'da önizlediğin birleşim tek bir “birlikte” dalına yazılıyor ve ana dal için PR açılıyor. PR açıklamasında kapsadığı çalışmalar (dal ve commit'iyle) ve çalıştırılan kontroller yazıyor. Tekrar basarsan aynı PR güncelleniyor; sen önizlerken bir dal ilerlediyse PR hazırlanmıyor, yeniden kontrol isteniyor",
+  "🏷️ Geçmiş satırlarında yeniden PR numarası ve “birleştirildi” bilgisi görünüyor"]},
  {v:"5.88.0",date:"2026-11-28",items:[
   "🚀 Yayın artık senin onayınla değişiyor: önceden Stüdyo'da kaydedilen her değişiklik yayındaki uygulamaya anında yansıyordu. Şimdi ziyaretçi, “Yayınla” ile onayladığın sürümü görür; taslakta ve birleştirmelerde yaptığın değişiklikler sen yayınlayana kadar canlıya çıkmaz. Yayındaki projelerin bugünkü hâlleri ilk yayın sürümü olarak saklandı, ziyaretçiler bir fark görmez",
   "🧾 Yayın merkezinde yeni “Yayın” kartı: ziyaretçinin gördüğü sürüm (yayın #, tarih), yayın adayı (proje taslağı) ve aradaki fark: yayınlarsan nelerin ekleneceği ve kalkacağı, ana sürüme girip henüz ziyaretçiye ulaşmayan çalışmalar. “Adayı önizle” ve “Canlıyı aç” ile karşılaştırabilirsin",
@@ -7472,7 +7477,8 @@ function promptScope(text,html,appTitle,kind){
  return {page:page||(pages.length>1&&!section?"Tüm sayfalar":home),section,title,how};
 }
 // v5.87 — Birlikte dene: seçilen çalışmaları dallara dokunmadan geçici birleşik önizlemede çalıştırır; onaylanan sürümü birleştirir
-function TryTogether({appId,into,cur,rel,toast,close,onHide,onMerged}){
+function TryTogether({appId,source="gitmapp",repo,into,cur,rel,toast,close,onHide,onMerged,onPr}){
+ const SQ="?source="+source+(source==="github"?"&repo="+encodeURIComponent(repo||""):""),gh=source==="github";
  const works=rel?.works||[],rels=rel?.relations||[],clash=rel?.conflicts||[];
  const linked=new Set(rels.filter(r=>r.user===cur||r.provider===cur).flatMap(r=>[r.provider,r.user]));
  const [sel,setSel]=useState(()=>new Set([cur,...linked]));const [mode,setMode]=useState("birlikte");
@@ -7480,11 +7486,12 @@ function TryTogether({appId,into,cur,rel,toast,close,onHide,onMerged}){
  // sıra: değer sağlayan çalışma önce
  const ordered=()=>{const names=works.map(w=>w.branch).filter(n=>sel.has(n)),out=[];const visit=(n,seen=new Set())=>{if(out.includes(n)||seen.has(n))return;seen.add(n);rels.filter(r=>r.user===n&&sel.has(r.provider)).forEach(r=>visit(r.provider,seen));out.push(n)};names.forEach(n=>visit(n));return out};
  const list=mode==="tek"?[cur]:ordered();
- useEffect(()=>{let ok=true;setPv(null);setErr("");api("GET","/api/apps/"+appId+"/git/merge-preview?source=gitmapp&into="+encodeURIComponent(into)+"&branches="+list.map(encodeURIComponent).join(",")).then(j=>{if(ok)setPv(j)}).catch(e=>{if(ok)setErr(e.message||"Önizleme hazırlanamadı")});return()=>{ok=false}},[list.join(","),into]);
+ useEffect(()=>{let ok=true;setPv(null);setErr("");api("GET","/api/apps/"+appId+"/git/merge-preview"+SQ+"&into="+encodeURIComponent(into)+"&branches="+list.map(encodeURIComponent).join(",")).then(j=>{if(ok)setPv(j)}).catch(e=>{if(ok)setErr(e.message||"Önizleme hazırlanamadı")});return()=>{ok=false}},[list.join(","),into]);
  const t=n=>works.find(w=>w.branch===n)?.title||n;
  async function mergeAll(){if(!pv?.ok||busy||mode!=="birlikte")return;setBusy(true);try{let ih=pv.heads[into],head=ih;const P="/api/apps/"+appId+"/git";
+   if(gh){const r=await api("POST",P+"/together"+SQ,{repo,into,branches:list,heads:pv.heads,titles:Object.fromEntries(list.map(n=>[n,t(n)]))});onPr(r);return}
    for(const n of list){const r=await api("POST",P+"/merge?source=gitmapp",{from:n,into,head:pv.heads[n],intoHead:head});head=r.head}
-   onMerged(list,head)}catch(e){setErr((e.message||"Birleştirilemedi")+" Önizleme yenilendi; tekrar kontrol et.");setPv(null);setMode(m=>m);api("GET","/api/apps/"+appId+"/git/merge-preview?source=gitmapp&into="+encodeURIComponent(into)+"&branches="+list.map(encodeURIComponent).join(",")).then(setPv).catch(()=>{})}finally{setBusy(false)}}
+   onMerged(list,head)}catch(e){setErr((e.message||"Birleştirilemedi")+" Önizleme yenilendi; tekrar kontrol et.");setPv(null);setMode(m=>m);api("GET","/api/apps/"+appId+"/git/merge-preview"+SQ+"&into="+encodeURIComponent(into)+"&branches="+list.map(encodeURIComponent).join(",")).then(setPv).catch(()=>{})}finally{setBusy(false)}}
  return html`<${Modal} close=${close} w=${980}><div class="tt">
   <h3 class="tt-h"><${Icon} n="layers" s=${18}/> Birlikte dene</h3>
   <p class="tt-sub">Seçtiğin çalışmalar geçici bir önizlemede birleştirilir. Ana sürüm, çalışma dalları ve yayındaki sürüm bu aşamada değişmez.</p>
@@ -7500,11 +7507,14 @@ function TryTogether({appId,into,cur,rel,toast,close,onHide,onMerged}){
     ${mode==="birlikte"&&html`<p class="tt-order">Sıra: ${list.map(t).map(x=>"“"+scShort(x,28)+"”").join(" → ")} → ${into}</p>`}
     ${err&&html`<p class="tt-err" role="alert">${err}</p>`}
     ${pv&&!pv.ok&&html`<p class="tt-err" role="alert">“${t(pv.conflict)}” diğerleriyle aynı satırları değiştiriyor (${pv.conflicts.length} yer). Birini güncelleyip yeniden dene.</p>`}
-    <button type="button" class="btn p tt-go" disabled=${mode!=="birlikte"||!pv?.ok||busy||list.length<2} onClick=${mergeAll}>${busy?"Birleştiriliyor…":"Bu sürümü "+into+"'e birleştir"}</button>
-    <small class="tt-note">Yalnızca önizlediğin sürüm birleşir; bu arada bir dal ilerlerse birleştirme durur ve yeniden kontrol istenir.</small>
+    <button type="button" class="btn p tt-go" disabled=${mode!=="birlikte"||!pv?.ok||busy||list.length<2} onClick=${mergeAll}>${busy?(gh?"PR hazırlanıyor…":"Birleştiriliyor…"):gh?"Bu sürümle birlikte PR hazırla":"Bu sürümü "+into+"'e birleştir"}</button>
+    <small class="tt-note">${gh?"Önizlediğin birleşim tek bir “birlikte” dalına yazılır ve "+into+" için PR açılır (varsa güncellenir); "+into+" PR birleşince değişir.":"Yalnızca önizlediğin sürüm birleşir; bu arada bir dal ilerlerse birleştirme durur ve yeniden kontrol istenir."}</small>
    </div>
    <div class="tt-pv">${pv?.ok?html`<iframe title="Birleşik önizleme" sandbox="allow-scripts allow-forms" srcdoc=${pv.html}></iframe>`:!err&&!(pv&&!pv.ok)?html`<div class="tt-load"><span class="ccspin"></span> Önizleme hazırlanıyor…</div>`:null}</div>
   </div></div><//>`}
+// v5.89 — sohbeti hesaba yazmadan önce sadeleştir
+function chatSlim(msgs){return msgs.slice(-80).map(m=>{const o={role:m.role,content:String(m.content||"").slice(0,6000)};if(m.id)o.id=m.id;if(m.scope)o.scope=m.scope;if(m.err)o.err=true;
+ if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,model:l.model,job:l.job,kb:l.kb,spent:l.spent,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size}:undefined,res:l.res,commit:l.commit,task:l.task}}return o})}
 function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
  const [designOpen,setDesignOpen]=useState(false);
  const proposedTitle=useRef("");
@@ -7577,6 +7587,9 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const pickTheme=(id,sec,kind)=>{TASTE.note({type:"theme",theme:id,sector:sec,w:2});setGallery(false);setPrefs(p=>({...p,theme:id,sector:sec||p.sector,kind:String(id).startsWith("pk-")?"site":kind||p.kind}));if(st.html)setPendTheme(id);if(String(id).startsWith("pk-"))toast("Panel şablonu seçildi · tür: Web (masaüstü panel)")};
  const startPanel=d=>{pickTheme(d.id,null);const app=PK_APPS.find(a=>a.id===d.app);setInput(app.id==="giris"?"“"+d.name+"” şablonuyla giriş, kayıt ve şifre sıfırlama ekranları olan bir hesap sayfası yap.":"“"+d.name+"” şablonuyla "+app.l+" yönetim paneli yap. Menüde "+app.nav.join(", ")+" olsun; her sayfayı gerçekçi Türkçe örnek verilerle doldur, açık/koyu tema geçişi ekle.");setTimeout(()=>{const t=document.querySelector(".gta");t&&t.focus()},120)};
  useEffect(()=>{setLocalOk(LS.set(store,st)&&LS.set("studioMsgs:"+scope,st.msgs));setSaveFailed(false)},[st]);
+ // v5.89 — sohbet hesaba yazılır (sadeleştirilmiş: görseller ve canlı akış metni yok); başka cihazda aynı çalışma açılınca gelir
+ const chatPushT=useRef(0);
+ useEffect(()=>{if(!auth.user||!st.msgs.length||busy)return;clearTimeout(chatPushT.current);const key=scope,msgs=st.msgs;chatPushT.current=setTimeout(()=>{api("PUT","/api/me/chats",{key,u:Date.now(),msgs:chatSlim(msgs)}).catch(()=>{})},2500);return()=>clearTimeout(chatPushT.current)},[st.msgs,busy,scope]);
  const resolve=h=>String(h||"").replace(/\{\{IMG_(\d+)\}\}/g,(m,n)=>(st.assets||{})["IMG_"+n]||m);
  const recordKey="templateRows:"+scope;
  const records=useMemo(()=>LS.get(recordKey,[]),[recordKey,st.html]);
@@ -8435,8 +8448,10 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    brNote(r.updated?"↻ Açık PR #"+r.number+" güncellendi (yeni PR açılmadı) · "+r.url:"↗ Çekme isteği açıldı: PR #"+r.number+" · "+gc.name+" → "+brBase+" · "+r.url);sessPatch(account,scope,{pr:r.number});setBrVer(v=>v+1)}catch(e){toast(e.message||"PR açılamadı")}finally{setBrBusy("")}}
  // v5.87 — açık çalışmalar arası ilişkiler (bağımlılık, olası çakışma) ve “Birlikte dene”
  const [rel,setRel]=useState(null),[together,setTogether]=useState(false);
- useEffect(()=>{setRel(null);if(!gc||gc.source!=="gitmapp"||!st.appId||!auth.user||!API_ON||!brBase||gc.name===brBase)return;let ok=true;
-  api("GET","/api/apps/"+st.appId+"/git/relations?source=gitmapp&into="+encodeURIComponent(brBase)+"&hide="+encodeURIComponent((LS.get("relHide:"+st.appId,[])||[]).join(","))).then(j=>{if(ok)setRel(j)}).catch(()=>{});return()=>{ok=false}},[scope,brVer,st.appId,gc?.head]);
+ useEffect(()=>{setRel(null);if(!gc||!st.appId||!auth.user||!API_ON||!brBase||gc.name===brBase)return;let ok=true;
+  const ghBr=gc.source==="github"?[...new Set([gc.name,...sessList(account).filter(r=>r.git?.source==="github"&&r.git?.repo===gc.repo&&r.git?.name&&r.git.name!==brBase).map(r=>r.git.name)])].slice(0,8):[];
+  if(gc.source==="github"&&ghBr.length<2)return;
+  api("GET","/api/apps/"+st.appId+"/git/relations?source="+gc.source+"&into="+encodeURIComponent(brBase)+"&repo="+encodeURIComponent(gc.repo||"")+(ghBr.length?"&branches="+ghBr.map(encodeURIComponent).join(","):"")+"&hide="+encodeURIComponent((LS.get("relHide:"+st.appId,[])||[]).join(","))).then(j=>{if(ok)setRel(j)}).catch(()=>{});return()=>{ok=false}},[scope,gc?.source==="github"?Math.floor(brVer/5):brVer,st.appId,gc?.head]);
  const relTitle=n=>rel?.works.find(w=>w.branch===n)?.title||n;
  const waitsFor=rel?(rel.relations||[]).filter(r=>r.user===gc?.name):[],clashes=rel?(rel.conflicts||[]).filter(c=>c.a===gc?.name||c.b===gc?.name):[];
  const branchBar=()=>{if(!gc||!st.appId)return null;const b=brInfo;const pr=b?.pr;const recMerged=!!sessList(account).find(x=>x.key===scope)?.merged;
@@ -8446,12 +8461,12 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    ${waitsFor.map(r=>html`<span class="br-dep" key=${r.key} title=${r.reason}><${Icon} n="clock" s=${12}/> “${scShort(relTitle(r.provider),26)}” çalışmasına bağlı</span>`)}
    ${clashes.slice(0,1).map(c=>html`<span class="br-dep warn" key=${c.a+c.b} title=${c.reason}><${Icon} n="alert" s=${12}/> “${scShort(relTitle(c.a===gc.name?c.b:c.a),22)}” ile olası çakışma</span>`)}
    <span style=${{flex:1}}></span>
-   ${gc.source==="gitmapp"&&rel&&rel.works.length>1&&html`<button type="button" class=${"br-btn"+(waitsFor.length?" hi":" g")} onClick=${()=>setTogether(true)} title="Bu çalışmayı diğer açık çalışmalarla birlikte geçici olarak önizle">Birlikte dene</button>`}
+   ${rel&&rel.works.length>1&&html`<button type="button" class=${"br-btn"+(waitsFor.length?" hi":" g")} onClick=${()=>setTogether(true)} title="Bu çalışmayı diğer açık çalışmalarla birlikte geçici olarak önizle">Birlikte dene</button>`}
    ${!b?null:pr?.state==="merged"||(!pr&&recMerged&&b.ahead===0)?html`<span class="br-st ok"><${Icon} n="check" s=${12} w=${2.6}/> Birleştirildi</span>`
     :gc.source==="github"?(pr?html`<a class="br-st" href=${pr.url} target="_blank" rel="noopener noreferrer">PR #${pr.number} ${pr.state==="open"?"açık":"kapalı"}</a>${pr.state==="open"&&html`<button type="button" class="br-btn" disabled=${!!brBusy||busy} onClick=${brMerge}>${brBusy==="merge"?"…":"Birleştir"}</button>`}`
       :b.ahead>0&&html`<button type="button" class="br-btn" disabled=${!!brBusy||busy} onClick=${brOpenPr}>${brBusy==="pr"?"…":"PR aç"}</button>`)
     :b.ahead>0&&html`<button type="button" class="br-btn" disabled=${!!brBusy||busy} onClick=${()=>{if(waitsFor.length){toast("Bu çalışma “"+relTitle(waitsFor[0].provider)+"” çalışmasına bağlı · önce birlikte dene");setTogether(true);return}brMerge()}}>${brBusy==="merge"?"…":brBase+"'e birleştir"}</button>`}
-  </div>${together&&html`<${TryTogether} appId=${st.appId} into=${brBase} cur=${gc.name} rel=${rel} toast=${toast} close=${()=>setTogether(false)} onHide=${k=>{LS.set("relHide:"+st.appId,[...new Set([...(LS.get("relHide:"+st.appId,[])||[]),k])]);setBrVer(v=>v+1)}} onMerged=${(names,head)=>{setTogether(false);if(names.includes(gc.name))sessPatch(account,scope,{merged:true});brNote("✓ Birlikte doğrulanan çalışmalar "+brBase+" sürümüne birleştirildi: "+names.map(n=>"“"+relTitle(n)+"”").join(", ")+" · commit "+String(head).slice(0,7)+(brBase==="main"?". Proje taslağı güncellendi; Yayınla ile canlıya alabilirsin.":""));setBrVer(v=>v+1)}}/>`}`};
+  </div>${together&&html`<${TryTogether} appId=${st.appId} source=${gc.source} repo=${gc.repo} into=${brBase} cur=${gc.name} rel=${rel} onPr=${r=>{setTogether(false);brNote((r.updated?"↻ Birlikte PR #"+r.number+" güncellendi":"↗ Birlikte PR açıldı: #"+r.number)+" · “"+r.branch+"” → "+brBase+" · "+r.url+". Ana dal PR birleşince değişir.");setBrVer(v=>v+1)}} toast=${toast} close=${()=>setTogether(false)} onHide=${k=>{LS.set("relHide:"+st.appId,[...new Set([...(LS.get("relHide:"+st.appId,[])||[]),k])]);setBrVer(v=>v+1)}} onMerged=${(names,head)=>{setTogether(false);if(names.includes(gc.name))sessPatch(account,scope,{merged:true});brNote("✓ Birlikte doğrulanan çalışmalar "+brBase+" sürümüne birleştirildi: "+names.map(n=>"“"+relTitle(n)+"”").join(", ")+" · commit "+String(head).slice(0,7)+(brBase==="main"?". Proje taslağı güncellendi; Yayınla ile canlıya alabilirsin.":""));setBrVer(v=>v+1)}}/>`}`};
  const sidebarButton=html`<button class="ib studio-side-toggle" type="button" aria-controls="workspace-navigation" aria-expanded=${!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç":"Sol menüyü kapat")+" (⌘/Ctrl+B)"} onClick=${()=>setSidebarClosed(!compact)}><${Icon} n="panelR" s=${17}/></button>`;
  const [gtRequest,setGtRequest]=useState(0),[gtAlerts,setGtAlerts]=useState(0);
  const gtPanel=html`<${GitmappGT} openEngineering=${()=>go("muhendis")} key=${scope} request=${gtRequest} onAlerts=${setGtAlerts} appId=${st.appId} aiBody=${aiBody} source=${st.html?resolve(st.html):""} errors=${qa&&qa.source===st.html?qa.errors:[]} busy=${busy} buildGT=${brief=>build(brief,null,"GT geliştirmesi")}/>`;
@@ -8502,6 +8517,8 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   setQueue(LS.get("studioQueue:"+key,[]));setInput(LS.get("studioInput:"+key,""));lastRetry.current=null;proposedTitle.current="";
   const history=LS.get("studioMsgs:"+key,next.msgs||[]);
   setSt({...next,msgs:history.map(m=>m.log?.running&&!m.log.job?{...m,log:{...m.log,running:false,cut:true}}:m)});
+  // bu cihazda sohbet yoksa hesaptan getir
+  if(!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,log:{...m.log,running:false,cut:!m.log.job}}:m)})}).catch(()=>{})}
  }
  function workOnBranch(gitContext,value){
   if(renderEpoch!==epoch.current||detachRef.current)return;
@@ -11927,7 +11944,7 @@ function App(){
     return html`<div key=${r.key} class=${"nav rec sess hrow"+(on?" on":"")+(st?" st-"+st:"")} data-status=${st||"idle"}>
      <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)} onClick=${()=>{setHMenu(null);openSession(r)}}>
       <span class="h-ic" aria-hidden="true"><${Icon} n=${r.kind==="chat"?"msgSpark":r.kind==="kreator"?"video":"codeXml"} s=${15}/></span>
-      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",st==="run"?"sürüyor":r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</small></span>
+      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",st==="run"?"sürüyor":r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</small></span>
       <span class=${"h-st "+st} aria-label=${st==="run"?"Sürüyor":st==="done"?"Bitti, görülmedi":st==="err"?"Hata":""}>${st==="run"?html`<i class="sess-spin"></i>`:st==="done"?html`<i class="sess-dot"></i>`:st==="err"?html`<${Icon} n="alert" s=${13}/>`:""}</span></button>
      <button type="button" class="rec-pin h-more" aria-haspopup="menu" aria-expanded=${hMenu===r.key} aria-label=${name+" seçenekleri"} onClick=${e=>{e.stopPropagation();setHMenu(hMenu===r.key?null:r.key)}}><${Icon} n="more" s=${14}/></button>
      ${hMenu===r.key&&html`<div class="h-menu" role="menu">
