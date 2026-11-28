@@ -2763,7 +2763,13 @@ body{background:radial-gradient(1100px 560px at 50% -12%,rgba(255,255,255,.045),
 .skl-sec{justify-self:start;font-size:11px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:20px;padding:2px 9px;cursor:pointer}
 .skl-mods{display:flex;flex-wrap:wrap;gap:5px}.skl-mods span{font-size:11.5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:var(--label2,#ddd)}
 .skl-m{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--mut)}.skl-m .ok{color:#51c592}.skl-m .lo{color:#ffb347}
-.skl-body{margin:0;display:grid;gap:8px;font-size:13px;line-height:1.5}.skl-body dt{font-weight:700;font-size:12px;color:var(--acc)}.skl-body dd{margin:2px 0 0;color:var(--label2,#ddd)}
+.skl-body{margin:0;display:grid;gap:8px;font-size:13px;line-height:1.5}
+.ui-dialog .skill-detail{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:var(--r-l,20px);padding:clamp(16px,3vw,24px);display:grid;gap:14px;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.ui-dialog .skill-detail h2{margin:0;font-size:20px}
+.ui-dialog .skill-detail h3{margin:6px 0 0;font-size:15px}
+.ui-dialog .skill-detail>p{margin:0;color:var(--mut)}
+.ui-dialog .skill-detail .eng-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.skl-body dd{margin:2px 0 0;color:var(--txt)}.skl-body dt{font-weight:700;font-size:12px;color:var(--acc)}.skl-body dd{margin:2px 0 0;color:var(--label2,#ddd)}
 .skl-act{display:flex;gap:6px;flex-wrap:wrap}.skl-empty{color:var(--mut)}
 @media(max-width:560px){.skl-grid,.skl-secs{grid-template-columns:1fr}}
 /* v5.70 Canlı arka plan, sayfa geçişleri, anlatıcı, Akademi, UX */
@@ -3197,8 +3203,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.87.0";
+const VERSION="5.87.1";
 const CHANGELOG=[
+ {v:"5.87.1",date:"2026-11-28",items:[
+  "🩹 Düzeltme: Beceriler sayfasında bir beceriye tıklayınca açılan detay penceresi (ör. “Butik ve giyim mağazası”) saydamdı; yazılar arkadaki kartların üstüne biniyor ve okunmuyordu. Pencereye koyu, opak bir zemin, çerçeve ve gölge eklendi; başlık ve kapat düğmesi aynı satıra hizalandı"
+ ]},
  {v:"5.87.0",date:"2026-11-28",items:[
   "🔗 Bağlantılı çalışmalar bulunuyor: bir çalışma, başka bir çalışmanın eklediği değeri, öğeyi ya da işlevi kullanıyorsa Gitmapp bunu gerekçesiyle gösteriyor (ör. “Ödeme ekranı, Kapora çalışmasının eklediği KAPORA değerini kullanıyor”). Aynı yeri farklı değiştiren iki çalışma da “olası çakışma” olarak işaretleniyor",
   "⏳ Dal çubuğunda bekleme işareti: çalışman başka bir işe bağlıysa “… çalışmasına bağlı” yazıyor; tek başına birleştirmeye kalkarsan önce birlikte denemen öneriliyor",
