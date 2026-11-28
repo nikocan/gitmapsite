@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { merge3, matchLines } from "./merge3.mjs";
 
 export const MAX_PROJECT_HTML = 1_500_000;
@@ -296,13 +296,37 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     return r.html;
   }
   // Birleşimin önizlemesi: hiçbir dalı değiştirmeden birleşik dosyayı döndürür
+  // v5.89 — GitHub: dosya okuma ve uzak birleşik önizleme
+  async function remoteHtml(user, base, ref) {
+    const file = await ghApi(user.github_token, "GET", base + "/contents/index.html?ref=" + encode(ref));
+    if (!file.ok) { need(file.status === 404, 502, "index.html GitHub’dan okunamadı."); return ""; }
+    const blob = file.data.encoding === "none" ? await github(user, "GET", base + "/git/blobs/" + file.data.sha) : file.data;
+    need(blob.encoding === "base64" && typeof blob.content === "string", 422, "GitHub dosya içeriğini döndürmedi.");
+    return Buffer.from(blob.content, "base64").toString("utf8");
+  }
+  async function remoteCombine(user, base, into, names) {
+    const ih = await remoteHead(user, base, into); let html = await remoteHtml(user, base, ih); const heads = { [into]: ih };
+    for (const n of names) {
+      const fh = await remoteHead(user, base, n); heads[n] = fh;
+      const cmp = await github(user, "GET", base + "/compare/" + encode(ih) + "..." + encode(fh));
+      if (cmp.status === "identical" || cmp.status === "behind" || !cmp.ahead_by) continue;
+      const mb = cmp.merge_base_commit?.sha;
+      const r = merge3(mb ? await remoteHtml(user, base, mb) : "", html, await remoteHtml(user, base, fh));
+      if (r.conflicts.length) return { ok: false, conflict: n, conflicts: r.conflicts.slice(0, 5), heads };
+      html = r.html;
+    }
+    return { ok: true, html, heads };
+  }
   route("GET", root + "/merge-preview", async ctx => {
     const app = project(ctx);
-    need(source(ctx) === "gitmapp", 400, "GitHub dallarının birleşik önizlemesi henüz yok.");
-    localInit(app);
     const names = String(ctx.url.searchParams.get("branches") || "").split(",").filter(Boolean).map(n => checkBranch(n, need));
     const into = checkBranch(ctx.url.searchParams.get("into") || "main", need);
     need(names.length >= 1 && names.length <= 5, 400, "1–5 dal seçin.");
+    if (source(ctx) === "github") {
+      const remote = binding(app, ctx); need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
+      return remoteCombine(ctx.user, "/repos/" + remote.repo, into, names);
+    }
+    localInit(app);
     let head = localHead(app.id, into); need(head, 404, "Dal bulunamadı.");
     let html = commitHtml(app.id, head); const heads = { [into]: head };
     for (const n of names) {
@@ -334,11 +358,53 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     const kept = new Set(matchLines(a, b).map(p => p[1]));
     return b.filter((_, i) => !kept.has(i)).join("\n");
   }
+  function relate(works, baseText, hidden) {
+    const relations = [];
+    for (const a of works) {
+      const prov = provided(a.added);
+      for (const b of works) {
+        if (a === b) continue;
+        for (const [sym, k] of prov) {
+          if (hasWord(baseText, sym) || provided(b.added).has(sym)) continue;
+          if (k === "id" ? !usesId(b.added, sym) : !hasWord(b.added, sym)) continue;
+          const key = a.branch + ">" + b.branch;
+          if (hidden.has(key)) continue;
+          relations.push({ key, provider: a.branch, user: b.branch, symbol: sym, kind: k, reason: "“" + b.title + "”, “" + a.title + "” çalışmasının eklediği " + sym + " " + SYM_KIND[k] + " kullanıyor." });
+          break;
+        }
+      }
+    }
+    return relations;
+  }
+  async function remoteRelations(ctx, app, into) {
+    const remote = binding(app, ctx); need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
+    const base = "/repos/" + remote.repo, user = ctx.user;
+    const names = String(ctx.url.searchParams.get("branches") || "").split(",").filter(Boolean).slice(0, 8).map(n => checkBranch(n, need)).filter(n => n !== into);
+    const hidden = new Set(String(ctx.url.searchParams.get("hide") || "").split(",").filter(Boolean));
+    const ih = await remoteHead(user, base, into), baseText = await remoteHtml(user, base, ih);
+    const works = [];
+    for (const n of names) {
+      const fh = await remoteHead(user, base, n).catch(() => null); if (!fh) continue;
+      const cmp = await github(user, "GET", base + "/compare/" + encode(ih) + "..." + encode(fh));
+      if (!cmp.ahead_by) continue;
+      const mbHtml = cmp.merge_base_commit?.sha ? await remoteHtml(user, base, cmp.merge_base_commit.sha) : "", html = await remoteHtml(user, base, fh);
+      const a = mbHtml.split("\n"), b = html.split("\n"), kept = new Set(matchLines(a, b).map(p => p[1]));
+      const first = sql("SELECT message FROM job_commits WHERE app_id=? AND branch=? ORDER BY created ASC LIMIT 1").get(app.id, n);
+      works.push({ branch: n, head: fh, title: (first?.message || cmp.commits?.at(-1)?.commit?.message || n).split("\n")[0].slice(0, 90), status: null, review: /-inceleme-[0-9a-f]{6}$/.test(n), added: b.filter((_, i) => !kept.has(i)).join("\n"), html, mbHtml });
+    }
+    const relations = relate(works, baseText, hidden), conflicts = [];
+    for (let i = 0; i < works.length; i++) for (let j = i + 1; j < works.length; j++) {
+      const a = works[i], b = works[j]; const first = merge3(a.mbHtml, baseText, a.html);
+      const r = merge3(b.mbHtml, first.html, b.html);
+      if (r.conflicts.length || first.conflicts.length) conflicts.push({ a: a.branch, b: b.branch, count: r.conflicts.length, reason: "“" + a.title + "” ve “" + b.title + "” aynı yeri farklı biçimde değiştiriyor." });
+    }
+    return { into, intoHead: ih, works: works.map(({ added, html, mbHtml, ...w }) => w), relations, conflicts };
+  }
   route("GET", root + "/relations", async ctx => {
     const app = project(ctx);
-    if (source(ctx) !== "gitmapp") return { works: [], relations: [], conflicts: [], unsupported: true };
-    localInit(app);
     const into = checkBranch(ctx.url.searchParams.get("into") || "main", need);
+    if (source(ctx) === "github") return remoteRelations(ctx, app, into);
+    localInit(app);
     const ih = localHead(app.id, into); need(ih, 404, "Dal bulunamadı.");
     const intoSet = ancestors(app.id, ih), baseText = commitHtml(app.id, ih);
     const hidden = new Set(String(ctx.url.searchParams.get("hide") || "").split(",").filter(Boolean));
@@ -375,6 +441,42 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       if (r.conflicts.length) conflicts.push({ a: a.branch, b: b.branch, count: r.conflicts.length, reason: "“" + a.title + "” ve “" + b.title + "” aynı yeri farklı biçimde değiştiriyor." });
     }
     return { into, intoHead: ih, works: works.map(({ added, ...w }) => w), relations, conflicts };
+  });
+
+  // v5.89 — GitHub: birlikte doğrulanan çalışmalardan tek “birlikte” dalı ve PR (ana dal değişmez, birleştirme PR'dan)
+  route("POST", root + "/together", async ctx => {
+    const app = project(ctx), { body } = ctx;
+    need(source(ctx) === "github", 400, "Gitmapp projelerinde çalışmalar doğrudan birleştirilir.");
+    const base = target(app, ctx), owner = base.split("/")[2];
+    const into = checkBranch(body.into || "main", need);
+    const names = (Array.isArray(body.branches) ? body.branches : []).map(n => checkBranch(n, need));
+    need(names.length >= 2 && names.length <= 5, 400, "2–5 çalışma seçin.");
+    const r = await remoteCombine(ctx.user, base, into, names);
+    // önizlenen sürüm değişmediyse devam: başka biri dalı ilerlettiyse eski önizleme geçersiz
+    for (const n of [into, ...names]) need(body.heads?.[n] === r.heads[n], 409, "“" + n + "” dalı sen önizlerken ilerledi. Birlikte önizlemeyi yenile ve yeniden kontrol et.");
+    need(r.ok, 409, "Çakışma: “" + r.conflict + "” diğerleriyle aynı satırları değiştiriyor.");
+    confirmRemoteCommit?.(app, r.html);
+    const name = "gitmapp/birlikte-" + createHash("sha1").update(names.slice().sort().join(",")).digest("hex").slice(0, 8);
+    const ref = base + "/git/refs/heads/" + name.split("/").map(encode).join("/");
+    const existing = await ghApi(ctx.user.github_token, "GET", base + "/git/ref/heads/" + name.split("/").map(encode).join("/"));
+    const parent = existing.ok ? existing.data.object.sha : r.heads[into];
+    if (!existing.ok) await github(ctx.user, "POST", base + "/git/refs", { ref: "refs/heads/" + name, sha: parent });
+    const pc = await github(ctx.user, "GET", base + "/git/commits/" + parent);
+    const tree = await github(ctx.user, "POST", base + "/git/trees", { base_tree: pc.tree.sha, tree: [{ path: "index.html", mode: "100644", type: "blob", content: r.html }] });
+    let head = parent;
+    if (tree.sha !== pc.tree.sha) {
+      const commit = await github(ctx.user, "POST", base + "/git/commits", { message: "Birlikte: " + names.join(" + ") + " → " + into, tree: tree.sha, parents: [parent] });
+      await github(ctx.user, "PATCH", ref, { sha: commit.sha, force: false }); head = commit.sha;
+    }
+    const titles = body.titles && typeof body.titles === "object" ? body.titles : {};
+    const text = "## Amaç\nBirbirine bağlı çalışmaları birlikte yayına almak.\n\n## Kapsadığı çalışmalar\n" + names.map(n => "- " + String(titles[n] || n).slice(0, 140) + " (`" + n + "` @ " + r.heads[n].slice(0, 7) + ")").join("\n")
+      + "\n\n## Çalıştırılan kontroller\n- Gitmapp birlikte önizleme: " + names.length + " çalışma `" + into + "` @ " + r.heads[into].slice(0, 7) + " üzerine çakışmasız birleşti\n" + String(body.checks || "").slice(0, 1500);
+    const title = "Birlikte: " + names.map(n => String(titles[n] || n).slice(0, 40)).join(" + ");
+    const open = await github(ctx.user, "GET", base + "/pulls?state=open&per_page=5&head=" + encode(owner + ":" + name));
+    const found = (Array.isArray(open) ? open : []).find(p => p.head?.ref === name);
+    if (found) { const u = await github(ctx.user, "PATCH", base + "/pulls/" + found.number, { title: title.slice(0, 200), body: text }); return { branch: name, head, number: found.number, url: u.html_url || found.html_url, updated: true }; }
+    const pr = await github(ctx.user, "POST", base + "/pulls", { title: title.slice(0, 200), head: name, base: into, body: text });
+    return { branch: name, head, number: pr.number, url: pr.html_url, updated: false };
   });
 
   route("POST", root + "/merge", async ctx => {

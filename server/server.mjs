@@ -908,7 +908,7 @@ route("GET","/api/admin/costs",({url})=>{
   return {rows,credits,integrations,total,apiUsd,totalUsd:apiUsd+(fx?integTry/fx:0),fx,fxManual:!!q("SELECT 1 FROM server_settings WHERE k='usd_try_manual'").get(),settings,rates:q("SELECT * FROM cost_rates ORDER BY model").all()};
 });
 
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.88.0" }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.89.0" }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -1472,6 +1472,20 @@ route("PUT", "/api/me/sessions", ({ user, body }) => {
     db.exec("COMMIT");
   } catch (e) { db.exec("ROLLBACK"); throw e; }
   return { ok: true, n };
+});
+// v5.89 — Stüdyo sohbetleri hesapta: başka cihazda çalışma açılınca konuşma da gelir
+db.exec("CREATE TABLE IF NOT EXISTS user_chats(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, msgs TEXT NOT NULL, u INTEGER NOT NULL, PRIMARY KEY(user_id,key))");
+route("GET", "/api/me/chats", ({ user, url }) => {
+  need(user, 401, "Giriş yapın"); const key = String(url.searchParams.get("key") || ""); need(key && key.length <= 400, 400, "Geçersiz anahtar");
+  const r = q("SELECT msgs, u FROM user_chats WHERE user_id=? AND key=?").get(user.id, key); return r ? { msgs: JSON.parse(r.msgs), u: r.u } : { msgs: null };
+});
+route("PUT", "/api/me/chats", ({ user, body }) => {
+  need(user, 401, "Giriş yapın"); const key = String(body?.key || ""); need(key && key.length <= 400, 400, "Geçersiz anahtar");
+  need(Array.isArray(body.msgs) && Number.isFinite(+body.u), 400, "Geçersiz sohbet");
+  const json = JSON.stringify(body.msgs.slice(-80)); need(json.length <= 400000, 413, "Sohbet çok büyük");
+  q("INSERT INTO user_chats(user_id,key,msgs,u) VALUES(?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET msgs=excluded.msgs,u=excluded.u WHERE excluded.u > user_chats.u").run(user.id, key, json, Math.round(+body.u));
+  q("DELETE FROM user_chats WHERE user_id=? AND key NOT IN (SELECT key FROM user_chats WHERE user_id=? ORDER BY u DESC LIMIT 100)").run(user.id, user.id);
+  return { ok: true };
 });
 route("GET", "/api/me/taste", ({ user }) => {
   need(user, 401, "Giriş yapın");
