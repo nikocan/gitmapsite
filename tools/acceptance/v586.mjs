@@ -144,8 +144,48 @@ try {
   ok((await send("POST", G + "/merge?source=gitmapp", { from: bL, into: "main", head: cL.head, intoHead: cL.intoHead })).status === 200, "yeniden incelenip logo ayrı birleşti");
   const draft = (await get("apps/" + app.id)).app.html;
   ok(await show(draft) === "250 TL" && /data:,yeni/.test(draft), "proje taslağında müşteri 250 TL görüyor ve yeni logo duruyor (birleşim hiçbir değişikliği silmedi)");
+  // 7) Yayın: yalnızca incelenen aday ziyaretçiye gider
+  const visit = async () => { const r = await fetch(apiBase + "/" + slugOf, { headers: { "x-forwarded-host": "app.gitmapp.com" } }); return r.status === 200 ? r.text() : "HTTP " + r.status; };
+  let rs = await get("apps/" + app.id + "/releases");
+  const pub1 = await send("POST", "apps/" + app.id + "/publish", { slug: "salon-test", hash: rs.candidate.hash });
+  const slugOf = pub1.j.app?.slug;
+  ok(pub1.status === 200 && pub1.j.release?.id, "incelenen yayın adayı yayınlandı (yayın #" + pub1.j.release?.id + ")");
+  let live = await visit();
+  ok(/KAPORA=250/.test(live) && /id="tutar"/.test(live) && /data:,yeni/.test(live), "ziyaretçi adresi incelenen içeriği sunuyor: kapora, ödeme tutarı ve yeni logo");
+  const vpg = await ctx.newPage(); await vpg.setContent(live.replace(/<script>window\.GitmappDB[\s\S]*?<\/script>/, "")); ok(await vpg.locator("#tutar").innerText() === "250 TL", "ziyaretçinin ödeme ekranında 250 TL"); await vpg.close();
+  const draft2 = (await get("apps/" + app.id)).app.html.replace("<h1>Salon Kuaför</h1>", "<h1>Salon Kuaför</h1>\n<p>Kasım kampanyası: %20 indirim</p>");
+  await send("PUT", "apps/" + app.id, { html: draft2 });
+  live = await visit(); ok(!/Kasım kampanyası/.test(live), "taslak değişti ama ziyaretçi hâlâ yayınlanan sürümü görüyor");
+  const staleHash = rs.candidate.hash; rs = await get("apps/" + app.id + "/releases");
+  ok(!rs.same && rs.diff.texts.some(t => t.t === "+" && /Kasım kampanyası/.test(t.s)), "yayın ekranı farkı söylüyor: “" + (rs.diff.texts[0]?.s || "") + "” eklenecek");
+  const stalePub = await send("POST", "apps/" + app.id + "/publish", { hash: staleHash });
+  ok(stalePub.status === 409, "eski incelemeyle yayın reddedildi: " + stalePub.j.error);
+  const pub2 = await send("POST", "apps/" + app.id + "/publish", { hash: rs.candidate.hash });
+  live = await visit(); ok(pub2.status === 200 && /Kasım kampanyası/.test(live), "yeni aday incelenip yayınlandı (yayın #" + pub2.j.release?.id + ")");
+  const back = await send("POST", "apps/" + app.id + "/releases/" + pub1.j.release.id + "/restore");
+  live = await visit(); ok(back.status === 200 && !/Kasım kampanyası/.test(live) && /KAPORA=250/.test(live), "önceki yayına tek tıkla geri dönüldü");
+  // Yayın merkezi arayüzü
+  await p.goto(webBase + "/#uygulamalarim"); await p.waitForTimeout(2500);
+  const card = p.locator(".pj").filter({ hasText: "Salon" }).first();
+  try { await card.locator(".ib").first().click({ timeout: 4000 }); await p.locator(".pj-menu button", { hasText: /Yayın/ }).first().click({ timeout: 4000 });
+    await p.locator(".rel-card").waitFor({ timeout: 8000 });
+    const rc = await p.locator(".rel-card").innerText();
+    ok(/Ziyaretçinin gördüğü/.test(rc) && /Yayın #\d+/.test(rc) && /Yayınlanmamış değişiklik var/.test(rc) && /Kasım kampanyası/.test(rc), "Yayın merkezi: canlı sürüm, yayın adayı ve fark görünüyor");
+    await p.screenshot({ path: join(SHOTS, "6-yayin-merkezi.png") });
+    await p.locator(".rel-acts .btn", { hasText: "İncelediğim bu sürümü yayınla" }).click(); await p.waitForTimeout(1500);
+    ok(/Canlıyla aynı/.test(await p.locator(".rel-card").innerText()) && /Kasım kampanyası/.test(await visit()), "arayüzden “İncelediğim bu sürümü yayınla” → canlı güncellendi");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  } catch (e) { ok(false, "Yayın merkezi arayüzü açılamadı: " + e.message.split("\n")[0]); }
+  // Geçmiş hesapta: ikinci cihaz (boş önbellek) aynı çalışmaları görür
+  await wait(2600);
+  const dev2 = await browser.newContext({ viewport: { width: 1280, height: 860 } }); const d2 = await dev2.newPage(); await prep(d2, admin); await d2.goto(webBase + "/#studio"); await d2.reload(); await d2.waitForTimeout(4000);
+  const rows2 = await d2.locator(".hist .hrow").count();
+  ok(rows2 >= 4 && /Randevuya 250 TL/.test(await d2.locator(".hist").innerText()), "ikinci cihazda (boş önbellek) Geçmiş hesaptan geldi: " + rows2 + " çalışma");
+  await d2.locator(".hist .hrow", { hasText: "Logoyu güncelle" }).first().locator(".rec-open").click(); await d2.locator(".br-bar").waitFor({ timeout: 10000 }).then(() => ok(true, "ikinci cihazda çalışma sunucudaki dalından açıldı"), () => ok(false, "ikinci cihazda çalışma açılamadı"));
+  await dev2.close();
   // 3) Üretim sürerken dala dışarıdan değişiklik → iş inceleme dalına alınır, iki değişiklik korunur
-  await p.waitForTimeout(500);
+  await p.goto(webBase + "/#studio"); await p.waitForTimeout(2500);
+  await p.locator(".hist .hrow", { hasText: "Logoyu güncelle" }).first().locator(".rec-open").click(); await p.locator(".br-bar").waitFor({ timeout: 10000 }); await p.waitForTimeout(800);
   const bX = await start("Başlığı güncelle", true);
   const hx = await html(bX); const ext = await send("POST", G + "/commits?source=gitmapp", { name: bX, head: hx.head, message: "Dışarıdan", html: hx.html.replace("<p>Saat seçin ve randevu alın.</p>", "<p>Saat seçin ve randevu alın. Lara şubesi.</p>") });
   let jx; for (let i = 0; i < 60; i++) { jx = ((await get(G + "/jobs?branch=" + encodeURIComponent(bX))).jobs || [])[0]; if (jx && !["running", "saving"].includes(jx.status)) break; await wait(300); }

@@ -5,6 +5,7 @@ import gtData from "../skills/gt-context.js";
 import businessCatalog from "../skills/business.js";
 const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
+import { registerReleases } from "./releases.mjs";
 import { GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { scriptErrors } from "./quality.mjs";
 import { sendMail, layout } from "./mail.mjs";
@@ -746,7 +747,7 @@ function serveApp(req, res, url) {
   const inject = `<link rel="apple-touch-icon" href="/${slug}/icon-180.png"><link rel="manifest" href="/${slug}/manifest.webmanifest"><link rel="icon" href="/${slug}/icon.svg"><meta name="theme-color" content="${color}"><meta name="apple-mobile-web-app-capable" content="yes">`;
   const dbLib = `<script>window.GitmappDB={async get(k){const r=await fetch("/${slug}/_data/"+encodeURIComponent(k));if(r.status===404)return null;if(!r.ok)throw new Error("Okunamadı");return (await r.json()).value},async set(k,v){const r=await fetch("/${slug}/_data/"+encodeURIComponent(k),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({value:v})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Kaydedilemedi");return true},async keys(){const r=await fetch("/${slug}/_data/");return (await r.json()).keys}};</script>`;
   const badge = `<a href="${CFG.site}/#magaza" target="_blank" style="position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0b0f17;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85">⚡ Gitmapp ile yapıldı</a>`;
-  let html = fromRadar(a) ? radarRelease.release(a.id)?.html : a.html;
+  let html = fromRadar(a) ? radarRelease.release(a.id)?.html : REL.liveHtml(a);
   if (!html) { res.writeHead(404); return res.end(); }
   html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + dbLib + "</head>") : inject + dbLib + html;
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>") : html + badge;
@@ -907,7 +908,7 @@ route("GET","/api/admin/costs",({url})=>{
   return {rows,credits,integrations,total,apiUsd,totalUsd:apiUsd+(fx?integTry/fx:0),fx,fxManual:!!q("SELECT 1 FROM server_settings WHERE k='usd_try_manual'").get(),settings,rates:q("SELECT * FROM cost_rates ORDER BY model").all()};
 });
 
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.87.0" }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.88.0" }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -1447,6 +1448,31 @@ function cleanTaste(t) {
   out.t = Math.max(0, Math.floor(+t.t || 0));
   return out;
 }
+// v5.88 — Geçmiş (çalışma listesi) hesapta: önbellek silinse ya da başka cihazdan girilse de çalışmalar bulunur
+db.exec("CREATE TABLE IF NOT EXISTS user_sessions(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, data TEXT NOT NULL, u INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,key))");
+route("GET", "/api/me/sessions", ({ user }) => {
+  need(user, 401, "Giriş yapın");
+  return { items: q("SELECT key, data, u, deleted FROM user_sessions WHERE user_id=? ORDER BY u DESC LIMIT 200").all(user.id).map((r) => ({ key: r.key, u: r.u, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })) };
+});
+route("PUT", "/api/me/sessions", ({ user, body }) => {
+  need(user, 401, "Giriş yapın");
+  const items = Array.isArray(body?.items) ? body.items.slice(0, 80) : [], gone = Array.isArray(body?.gone) ? body.gone.slice(0, 80) : [];
+  const up = q(`INSERT INTO user_sessions(user_id,key,data,u,deleted) VALUES(?,?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET data=excluded.data,u=excluded.u,deleted=excluded.deleted WHERE excluded.u > user_sessions.u`);
+  let n = 0;
+  db.exec("BEGIN");
+  try {
+    for (const it of items) {
+      if (!it || typeof it.key !== "string" || it.key.length > 400 || !Number.isFinite(+it.u)) continue;
+      const { snap, ...data } = it; const json = JSON.stringify(data); if (json.length > 6000) continue;
+      up.run(user.id, it.key, json, Math.round(+it.u), 0); n++;
+    }
+    for (const g of gone) { if (!g || typeof g.key !== "string" || g.key.length > 400 || !Number.isFinite(+g.u)) continue; up.run(user.id, g.key, "{}", Math.round(+g.u), 1); n++; }
+    // en fazla 200 kayıt tutulur
+    q("DELETE FROM user_sessions WHERE user_id=? AND key NOT IN (SELECT key FROM user_sessions WHERE user_id=? ORDER BY u DESC LIMIT 200)").run(user.id, user.id);
+    db.exec("COMMIT");
+  } catch (e) { db.exec("ROLLBACK"); throw e; }
+  return { ok: true, n };
+});
 route("GET", "/api/me/taste", ({ user }) => {
   need(user, 401, "Giriş yapın");
   const r = q("SELECT data, enabled, updated FROM user_taste WHERE user_id=?").get(user.id);
@@ -2005,9 +2031,11 @@ route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   let slug = a.slug;
   if (!slug) { const base = slugify(body.slug || a.title); slug = base; let i = 2; while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + i++; }
   const listed = body.listed ? 1 : 0; const price = Math.max(0, Math.min(100000, Math.round(+body.price || 0)));
+  let release = null;
   db.exec("BEGIN");
   try {
     radarRelease.snapshot(a, approved);
+    release = REL.publish(a, body);
     q("UPDATE apps SET slug=?, status='published', listed=?, price=?, published_at=COALESCE(published_at,?), updated=? WHERE id=?").run(slug, listed, price, now(), now(), a.id);
     db.exec("COMMIT");
   } catch (e) {
@@ -2018,11 +2046,12 @@ route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   // Davet ödülü: davet edilen kişi ilk uygulamasını yayınlayınca davet edene kredi
   const me = q("SELECT ref_by, ref_paid FROM users WHERE id=?").get(user.id);
   if (me && me.ref_by && !me.ref_paid) { const bonus = billing.refCredits(); q("UPDATE users SET ref_paid=1 WHERE id=?").run(user.id); q("UPDATE users SET credits=credits+? WHERE id=?").run(bonus, me.ref_by); q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(me.ref_by, bonus, "Davet ödülü"); }
-  return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(a.id)) };
+  return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(a.id)), release };
 });
 route("POST", "/api/apps/:id/unpublish", ({ user, params }) => { need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id); q("UPDATE apps SET status='draft', listed=0 WHERE id=?").run(a.id); return { ok: true }; });
 const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }) });
 VC_READY = true;
+const REL = registerReleases({ db, route, need, ownApp });
 route("POST", "/api/apps/:id/github", async ({ user, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
   radarRelease.requireApproval(a);
@@ -2068,7 +2097,7 @@ route("POST", "/api/store/:slug/download", ({ params }) => { q("UPDATE apps SET 
 route("POST", "/api/store/:slug/remix", ({ user, params }) => {
   need(user, 401, "Kopyalamak için giriş yapın"); const a = q("SELECT * FROM apps WHERE slug=? AND status='published' AND listed=1").get(params.slug); need(a, 404, "Uygulama bulunamadı");
   need(!a.price || a.owner_id === user.id || ownsSale(a.id, user.id), 402, "Düzenlenebilir kopya için ödeme teyidi gerekiyor.");
-  const id = rid(); q("INSERT INTO apps(id,owner_id,title,description,category,emoji,color,html,meta) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, (a.title + " (kopya)").slice(0, 80), a.description, a.category, a.emoji, a.color, fromRadar(a) ? radarRelease.release(a.id).html : a.html, a.meta || "{}");
+  const id = rid(); q("INSERT INTO apps(id,owner_id,title,description,category,emoji,color,html,meta) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, (a.title + " (kopya)").slice(0, 80), a.description, a.category, a.emoji, a.color, fromRadar(a) ? radarRelease.release(a.id).html : REL.liveHtml(a), a.meta || "{}");
   return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(id), true) };
 });
 
