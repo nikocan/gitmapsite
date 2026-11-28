@@ -3170,6 +3170,14 @@ html.rm .ambient i{animation:none}
 .tt-seg{margin-top:4px}.tt-order{font-size:12px;opacity:.75;margin:0}.tt-err{font-size:12.5px;color:#fca5a5;margin:0}.tt-go{margin-top:auto}.tt-note{font-size:11.5px;opacity:.6}
 .tt-pv{border-radius:14px;overflow:hidden;background:#fff;min-height:420px}.tt-pv iframe{width:100%;height:100%;min-height:62vh;border:0;display:block}.tt-load{display:flex;align-items:center;justify-content:center;gap:8px;height:100%;color:#444;font-size:13px}
 @media(max-width:760px){.tt-grid{grid-template-columns:1fr}.tt-pv iframe{min-height:56vh}}
+/* v5.88 — yayın sürümleri */
+.rel-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;margin-bottom:14px;display:grid;gap:12px}
+.rel-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rel-col{display:grid;gap:2px;min-width:0;flex:1 1 200px}.rel-col small{font-size:11.5px;opacity:.6}.rel-col b{display:flex;align-items:center;gap:6px;font-size:14px}.rel-col span{font-size:12px;opacity:.7}
+.rel-dot{width:8px;height:8px;border-radius:50%;background:#a1a1aa;flex:none}.rel-dot.live{background:#22c55e;box-shadow:0 0 8px #22c55e88}.rel-dot.cand{background:#e4ff3d;box-shadow:0 0 8px #e4ff3d88}
+.rel-diff{display:grid;gap:8px;font-size:13px}.rel-diff ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.rel-diff li{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03)}
+.rel-diff li span{font-size:11px;font-weight:700;flex:none;padding:1px 6px;border-radius:99px}.rel-diff li.add span{background:rgba(34,197,94,.15);color:#86efac}.rel-diff li.del span{background:rgba(248,113,113,.15);color:#fca5a5}
+.rel-pend{font-size:12.5px;opacity:.85;margin:0;display:flex;gap:6px;align-items:flex-start}.rel-acts{display:flex;gap:8px;flex-wrap:wrap}.rel-pv{width:100%;height:420px;border:0;border-radius:12px;background:#fff}
+.rel-hist summary{cursor:pointer;font-size:12.5px;opacity:.8}.rel-h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.rel-h em{font-style:normal;color:#86efac;font-size:12px}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=5772">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3197,8 +3205,15 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.87.0";
+const VERSION="5.88.0";
 const CHANGELOG=[
+ {v:"5.88.0",date:"2026-11-28",items:[
+  "🚀 Yayın artık senin onayınla değişiyor: önceden Stüdyo'da kaydedilen her değişiklik yayındaki uygulamaya anında yansıyordu. Şimdi ziyaretçi, “Yayınla” ile onayladığın sürümü görür; taslakta ve birleştirmelerde yaptığın değişiklikler sen yayınlayana kadar canlıya çıkmaz. Yayındaki projelerin bugünkü hâlleri ilk yayın sürümü olarak saklandı, ziyaretçiler bir fark görmez",
+  "🧾 Yayın merkezinde yeni “Yayın” kartı: ziyaretçinin gördüğü sürüm (yayın #, tarih), yayın adayı (proje taslağı) ve aradaki fark: yayınlarsan nelerin ekleneceği ve kalkacağı, ana sürüme girip henüz ziyaretçiye ulaşmayan çalışmalar. “Adayı önizle” ve “Canlıyı aç” ile karşılaştırabilirsin",
+  "✅ “İncelediğim bu sürümü yayınla”: incelediğin aday tam olarak yayınlanır; sen bakarken taslak değiştiyse yayın durur ve yeniden incelemeni ister",
+  "⏪ Yayın geçmişi: son 10 yayın listelenir; “Bu sürümü geri al” ile önceki bir yayına tek tıkla dönersin",
+  "🔄 Geçmiş hesabında: çalışma listesi hesabına kaydediliyor. Tarayıcı önbelleği silinse ya da başka bir cihazdan girsen de çalışmaların Geçmiş'te; açınca dosya sunucudaki dalından geliyor. Sildiğin çalışma her cihazdan kalkıyor",
+  "🐙 GitHub ve dış değişiklikler: dal Gitmapp dışında ilerlediyse (GitHub'da commit, PR birleştirme) dal çubuğunda “Dal dışarıdan ilerledi” yazıyor; “Güncel hâli al” ile son hâli yüklersin, kendi taslağın Sürümler'de korunur. PR açık/kapalı/birleşti durumu dakikada bir ve pencereye dönünce yenileniyor"]},
  {v:"5.87.0",date:"2026-11-28",items:[
   "🔗 Bağlantılı çalışmalar bulunuyor: bir çalışma, başka bir çalışmanın eklediği değeri, öğeyi ya da işlevi kullanıyorsa Gitmapp bunu gerekçesiyle gösteriyor (ör. “Ödeme ekranı, Kapora çalışmasının eklediği KAPORA değerini kullanıyor”). Aynı yeri farklı değiştiren iki çalışma da “olası çakışma” olarak işaretleniyor",
   "⏳ Dal çubuğunda bekleme işareti: çalışman başka bir işe bağlıysa “… çalışmasına bağlı” yazıyor; tek başına birleştirmeye kalkarsan önce birlikte denemen öneriliyor",
@@ -8408,6 +8423,12 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    if(gc.source==="gitmapp"){const r=await api("POST",P+"/merge?source=gitmapp",{from:gc.name,into:brBase,head:gc.head,intoHead:brInfo?.intoHead||undefined});setSt(s=>({...s,gitContext:{...s.gitContext,head:r.head}}));brNote("✓ “"+gc.name+"” dalı "+brBase+" dalına birleştirildi · commit "+r.head.slice(0,7)+(brBase==="main"?". Proje taslağı güncellendi; Yayınla ile canlıya alabilirsin.":""));sessPatch(account,scope,{merged:true})}
    else if(brInfo?.pr){const r=await api("POST",P+"/pulls/"+brInfo.pr.number+"/merge?source=github",{repo:gc.repo});brNote(r.merged?"✓ PR #"+brInfo.pr.number+" "+brBase+" dalına birleştirildi · "+String(r.sha||"").slice(0,7):"PR birleştirilemedi.");sessPatch(account,scope,{merged:!!r.merged})}
    setBrVer(v=>v+1)}catch(e){toast(e.message||"Birleştirilemedi")}finally{setBrBusy("")}}
+ // v5.88 — dal dışarıda ilerlediyse güncel hâli al; mevcut taslak Sürümler'de korunur
+ async function brPull(){if(!gc||brBusy)return;setBrBusy("pull");try{const d=await api("GET","/api/apps/"+st.appId+"/git/branch?source="+gc.source+"&name="+encodeURIComponent(gc.name)+"&repo="+encodeURIComponent(gc.repo||""));
+   if(d.html!=null&&d.html!==st.html)setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:d.html??s.html,gitContext:{...s.gitContext,head:d.head}}));
+   brNote("↓ “"+gc.name+"” dalının güncel hâli alındı (commit "+String(d.head).slice(0,7)+"). Önceki taslağın Sürümler'de duruyor; istersen geri dönebilirsin.");setBrVer(v=>v+1)}catch(e){toast(e.message||"Dal okunamadı")}finally{setBrBusy("")}}
+ // dış değişiklikleri (GitHub'da birleştirme, PR kapatma, commit) yakalamak için ara ara yenile
+ useEffect(()=>{if(!gc||!st.appId)return;const t=setInterval(()=>{if(!document.hidden)setBrVer(v=>v+1)},60000);const f=()=>setBrVer(v=>v+1);addEventListener("focus",f);return()=>{clearInterval(t);removeEventListener("focus",f)}},[scope,!!gc,st.appId]);
  async function brOpenPr(){if(!gc||brBusy)return;setBrBusy("pr");try{const asks=st.msgs.filter(m=>m.role==="user"&&m.content).map(m=>"- "+String(m.content).replace(/\s+/g," ").slice(0,140)).slice(-15).join("\n");
    const r=await api("POST","/api/apps/"+st.appId+"/git/pulls?source=github",{repo:gc.repo,head:gc.name,base:brBase,title:(st.title||"Gitmapp")+" · "+(st.msgs.find(m=>m.role==="user")?.content||gc.name).slice(0,80),body:(()=>{const first=st.msgs.find(m=>m.role==="user"&&m.content);const okQa=qa&&qa.len===(st.html||"").length;const probs=okQa?qa.errors.length+qa.issues.length:null;const commits=st.msgs.filter(m=>m.log?.commit?.sha).map(m=>"- "+m.log.commit.sha.slice(0,7)+" "+(m.log.commit.msg||""));
      return "## Amaç\n"+String(first?.content||gc.name).replace(/\s+/g," ").slice(0,300)+"\n\n## Kapsadığı çalışma\nDal: `"+gc.name+"` → `"+brBase+"`\n\nİstekler:\n"+asks+(commits.length?"\n\nCommit'ler:\n"+commits.slice(-15).join("\n"):"")+"\n\n## Çalıştırılan kontroller\n"+(probs===null?"- Bu sürüm için Stüdyo önizleme denetimi çalışmadı.":"- Gitmapp tasarım ajanı önizleme denetimi: "+(probs?probs+" sorun bulundu ("+[...qa.errors.map(t=>"JS: "+t),...qa.issues.map(i=>i.t)].slice(0,5).join("; ")+")":"sorun yok"))})()});
@@ -8421,6 +8442,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const branchBar=()=>{if(!gc||!st.appId)return null;const b=brInfo;const pr=b?.pr;const recMerged=!!sessList(account).find(x=>x.key===scope)?.merged;
   return html`<div class="br-bar" role="status" aria-label="Oturum dalı"><${EcosystemIcon} name="branch" s=${14}/><b title=${gc.name}>${gc.name}</b>${brBase&&gc.name!==brBase&&html`<span class="br-to">→ ${brBase}</span>`}
    ${b&&html`<span class="br-n" title="Bu dalda olup hedefte olmayan commit sayısı">${b.ahead} commit önde${b.behind?" · "+b.behind+" geride":""}</span>`}
+   ${b?.head&&gc.head&&b.head!==gc.head&&!busy&&!st.msgs.some(m=>m.log?.commit?.pending)&&html`<span class="br-dep warn" title="Bu dal Gitmapp dışında (ör. GitHub'da) ya da başka bir çalışmada ilerledi"><${Icon} n="alert" s=${12}/> Dal dışarıdan ilerledi</span><button type="button" class="br-btn g" disabled=${!!brBusy} onClick=${brPull}>${brBusy==="pull"?"…":"Güncel hâli al"}</button>`}
    ${waitsFor.map(r=>html`<span class="br-dep" key=${r.key} title=${r.reason}><${Icon} n="clock" s=${12}/> “${scShort(relTitle(r.provider),26)}” çalışmasına bağlı</span>`)}
    ${clashes.slice(0,1).map(c=>html`<span class="br-dep warn" key=${c.a+c.b} title=${c.reason}><${Icon} n="alert" s=${12}/> “${scShort(relTitle(c.a===gc.name?c.b:c.a),22)}” ile olası çakışma</span>`)}
    <span style=${{flex:1}}></span>
@@ -8615,7 +8637,24 @@ function PublishPanel({app,auth,health,toast,close,onChange}){
  async function run(k,fn){if(busy)return;setBusy(k);setNotice(null);try{await fn()}catch(e){setNotice({text:e.message,error:true})}finally{setBusy("")}}
  const radarHold=!!a.meta?.radarOrigin&&!a.review;
  const approve=body=>run("review",async()=>{const j=await api("POST","/api/admin/radar-review/"+a.id,body);upd({...a,...j.app});setNotice({text:"Yayın incelemesi onaylandı"})});
- const pub=()=>run("pub",async()=>{const j=await api("POST","/api/apps/"+a.id+"/publish",{slug:slugify2(slug||a.title),listed:a.status==="published"||a.published_at?a.listed:listedOnPublish,price:a.price});ONB.mark("yayin");upd({...a,...j.app});setNotice({text:"Uygulama yayında"})});
+ // v5.88 — yayın sürümleri: canlı sürüm, yayın adayı (taslak), aradaki fark; yalnızca incelenen aday yayınlanır
+ const [rs,setRs]=useState(null),[rsVer,setRsVer]=useState(0),[cand,setCand]=useState(null);
+ useEffect(()=>{if(!a.id||!auth.user)return;let ok=true;api("GET","/api/apps/"+a.id+"/releases").then(j=>{if(ok)setRs(j)}).catch(()=>{});return()=>{ok=false}},[a.id,rsVer]);
+ const pub=()=>run("pub",async()=>{try{const j=await api("POST","/api/apps/"+a.id+"/publish",{slug:slugify2(slug||a.title),listed:a.status==="published"||a.published_at?a.listed:listedOnPublish,price:a.price,...(rs?.candidate?.hash?{hash:rs.candidate.hash}:{})});ONB.mark("yayin");upd({...a,...j.app});setCand(null);setNotice({text:j.release?.same?"Yayındaki sürüm zaten bu":"İncelediğin sürüm yayında"+(j.release?.id?" · yayın #"+j.release.id:"")})}finally{setRsVer(v=>v+1)}});
+ const restore=id=>run("rs"+id,async()=>{await api("POST","/api/apps/"+a.id+"/releases/"+id+"/restore");setRsVer(v=>v+1);setNotice({text:"Yayın #"+id+" yeniden yayında"})});
+ const showCand=async()=>{if(cand){setCand(null);return}try{const j=await api("GET","/api/apps/"+a.id);setCand(j.app.html)}catch(e){toast(e.message)}};
+ const relCard=()=>{if(!rs||!rs.live)return null;const d=rs.diff;const t=x=>new Date(x).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  return html`<section class="rel-card" aria-label="Yayın sürümleri">
+   <div class="rel-row"><div class="rel-col"><small>Ziyaretçinin gördüğü</small><b><i class="rel-dot live"></i> Yayın #${rs.live.id}</b><span>${t(rs.live.created)}${rs.live.note?" · "+rs.live.note:""}${rs.live.commit?" · "+rs.live.commit.slice(0,7):""}</span></div>
+    <${Icon} n="arrowRight" s=${16}/>
+    <div class="rel-col"><small>Yayın adayı (proje taslağı)</small><b><i class=${"rel-dot"+(rs.same?" live":" cand")}></i> ${rs.same?"Canlıyla aynı":"Yayınlanmamış değişiklik var"}</b><span>${(rs.candidate.size/1024).toFixed(1)} KB · ${rs.candidate.hash.slice(0,7)}</span></div></div>
+   ${!rs.same&&d&&html`<div class="rel-diff"><b>Yayınlarsan ziyaretçi şunları görecek</b>
+    ${d.texts.length?html`<ul>${d.texts.map((x,i)=>html`<li key=${i} class=${x.t==="+"?"add":"del"}><span>${x.t==="+"?"Eklenecek":"Kalkacak"}</span>${x.s}</li>`)}</ul>`:html`<p>Görünen metin aynı; kod ve tasarım değişti (${d.added} satır eklendi, ${d.removed} satır çıktı).</p>`}
+    ${rs.pending?.length>0&&html`<p class="rel-pend"><${Icon} n="branch" s=${13}/> Ana sürüme girip henüz ziyaretçiye ulaşmayan: ${rs.pending.slice(0,6).map(p=>"“"+scShort(p.message,40)+"”").join(", ")}</p>`}
+    <div class="rel-acts"><button type="button" class="btn g s" onClick=${showCand}>${cand?"Önizlemeyi kapat":"Adayı önizle"}</button>${a.url&&html`<a class="btn g s" href=${a.url} target="_blank" rel="noopener">Canlıyı aç</a>`}<button type="button" class="btn s" disabled=${radarHold||busy==="pub"} onClick=${pub}>${busy==="pub"?"…":"İncelediğim bu sürümü yayınla"}</button></div>
+    ${cand&&html`<iframe class="rel-pv" title="Yayın adayı" sandbox="allow-scripts allow-forms" srcdoc=${cand}></iframe>`}</div>`}
+   ${rs.history.length>1&&html`<details class="rel-hist"><summary>Yayın geçmişi (${rs.history.length})</summary>${rs.history.map(h=>html`<div class="rel-h" key=${h.id}><span><b>#${h.id}</b> ${t(h.created)}${h.note?" · "+h.note:""}</span>${h.id===rs.live.id?html`<em>yayında</em>`:html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${()=>restore(h.id)}>${busy==="rs"+h.id?"…":"Bu sürümü geri al"}</button>`}</div>`)}</details>`}
+  </section>`};
  const toGh=()=>run("gh",async()=>{const j=await api("POST","/api/apps/"+a.id+"/github");setGh(j);toast("GitHub'a kaydedildi")});
  const linkGh=()=>run("ghl",async()=>{if(ghNeedToken())return;const j=await api("POST","/api/auth/link");location.href=API+"/api/auth/oauth/github/start?link="+encodeURIComponent(j.link)});
  const chk=()=>run("dom",async()=>{const j=await api("GET","/api/domain/check?name="+encodeURIComponent(dom));setDomRes(j.results)});
@@ -8627,6 +8666,7 @@ function PublishPanel({app,auth,health,toast,close,onChange}){
   <div style=${{display:"grid",gridTemplateColumns:"minmax(0,1.6fr) minmax(260px,1fr)",gap:14}} class="studio-grid">
   <div>
    ${a.meta?.radarOrigin&&html`<${RadarReview} app=${a} admin=${auth.user?.admin} busy=${busy} approve=${approve}/>`}
+   ${relCard()}
    <${PublishStep} n="1" done=${!!a.url} title="⚡ Hemen yayınla (ücretsiz)" sub="Birkaç saniyede herkesin açabileceği bir adres">
     ${a.url?html`<div style=${{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><a href=${a.url} target="_blank" style=${{fontWeight:700}}>${a.url.replace("https://","")}</a><button class="btn g s" onClick=${async()=>{try{await navigator.clipboard.writeText(a.url);toast("Adres kopyalandı")}catch(e){}}}>Kopyala</button><button class="btn g s" disabled=${radarHold||busy==="pub"} onClick=${pub}>Son hâli yayınla</button></div>
      <p style=${{color:"var(--mut)",fontSize:12.5,lineHeight:1.6,margin:"8px 0 0"}}><${Icon} n="phone" s=${16}/> <b>Telefona indirmek için:</b> adresi telefonda açın → iPhone'da Paylaş ⬆️, Android'de ⋮ menüsü → <b>"Ana Ekrana Ekle"</b>. Uygulama simgesiyle telefona yüklenir.</p>`
@@ -11548,9 +11588,14 @@ const SESS_MAX=40,SNAP_MAX=10;
 const sessKey=a=>"sessions:"+(a||"guest");
 const sessList=a=>{const v=LS.get(sessKey(a),[]);return Array.isArray(v)?v.filter(x=>x&&x.key):[]};
 const sessEmit=()=>dispatchEvent(new Event("gm:sessions"));
-function sessPut(a,rec){const list=sessList(a),old=list.find(x=>x.key===rec.key)||{};const n={...old,...rec};LS.set(sessKey(a),[n,...list.filter(x=>x.key!==rec.key)].sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,SESS_MAX));sessEmit();return n}
-function sessPatch(a,key,patch){const list=sessList(a),i=list.findIndex(x=>x.key===key);if(i<0)return;list[i]={...list[i],...patch};LS.set(sessKey(a),list);sessEmit()}
-function sessDel(a,key){LS.set(sessKey(a),sessList(a).filter(x=>x.key!==key));LS.del("sessSnap:"+key);sessEmit()}
+function sessPut(a,rec){const list=sessList(a),old=list.find(x=>x.key===rec.key)||{};const n={...old,...rec,u:Date.now()};LS.set(sessKey(a),[n,...list.filter(x=>x.key!==rec.key)].sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,SESS_MAX));sessEmit();return n}
+function sessPatch(a,key,patch){const list=sessList(a),i=list.findIndex(x=>x.key===key);if(i<0)return;list[i]={...list[i],...patch,u:Date.now()};LS.set(sessKey(a),list);sessEmit()}
+function sessDel(a,key){LS.set(sessKey(a),sessList(a).filter(x=>x.key!==key));LS.set("sessGone:"+(a||"guest"),[{key,u:Date.now()},...(LS.get("sessGone:"+(a||"guest"),[])||[]).filter(g=>g.key!==key)].slice(0,80));LS.del("sessSnap:"+key);sessEmit()}
+// v5.88 — Geçmiş hesapla eşitlenir: sunucudaki daha yeni kayıt kazanır, silinenler her cihazdan kalkar
+async function sessPull(a){if(!a||a==="guest"||!API)return;try{const j=await api("GET","/api/me/sessions");const list=sessList(a),by=new Map(list.map(x=>[x.key,x]));let ch=false;
+  for(const it of j.items||[]){const l=by.get(it.key),lu=l?.u||l?.at||0;if(it.deleted){if(l&&lu<it.u){by.delete(it.key);ch=true}continue}if(!l||it.u>lu){by.set(it.key,{...(l||{}),...it.data,u:it.u});ch=true}}
+  if(ch){LS.set(sessKey(a),[...by.values()].sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,SESS_MAX));sessEmit()}}catch(e){}}
+let sessPushT=0;function sessPush(a){if(!a||a==="guest"||!API)return;clearTimeout(sessPushT);sessPushT=setTimeout(()=>{const items=sessList(a).map(x=>({...x,u:x.u||x.at||Date.now()}));api("PUT","/api/me/sessions",{items,gone:LS.get("sessGone:"+a,[])||[]}).catch(()=>{})},2000)}
 function sessSnap(a,key,st){if(!st||(!st.html&&!(st.msgs||[]).length))return;const keep=sessList(a).slice(0,SNAP_MAX).map(x=>x.key);const idx=(LS.get("sessSnaps:"+(a||"guest"),[])||[]).filter(k=>k!==key);
  for(const k of idx)if(!keep.includes(k))LS.del("sessSnap:"+k);const {msgs,...rest}=st;LS.set("sessSnap:"+key,rest);LS.set("sessSnaps:"+(a||"guest"),[key,...idx.filter(k=>keep.includes(k))])}
 const sessWs=st=>st.gitContext?.source==="github"&&st.gitContext.repo?{kind:"github",id:"gh:"+st.gitContext.repo,label:st.gitContext.repo}:st.appId?{kind:"gitmapp",id:"app:"+st.appId,label:st.title||"Adsız proje"}:{kind:"draft",id:"draft",label:"Taslaklar"};
@@ -11713,7 +11758,8 @@ function App(){
  useEffect(()=>{if(auth.user)gsFromUser(auth.user)},[auth.user&&auth.user.id]);
  // v5.77 — Yeni sohbet penceresi, sohbet listesi, projeye ekle ve sık kullanılanlar
  const [chats,setChats]=useState(()=>window.__gmChats||null);const [ns,setNs]=useState(null);const [addPage,setAddPage]=useState(null);
- const sessAcct=auth.user?.id||"guest";const [sessions,setSessions]=useState(()=>sessList(sessAcct));const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);
+ const sessAcct=auth.user?.id||"guest";const [sessions,setSessions]=useState(()=>sessList(sessAcct));
+ useEffect(()=>{if(sessAcct==="guest")return;sessPull(sessAcct);const f=()=>sessPush(sessAcct);addEventListener("gm:sessions",f);const v=()=>{if(!document.hidden)sessPull(sessAcct)};addEventListener("visibilitychange",v);return()=>{removeEventListener("gm:sessions",f);removeEventListener("visibilitychange",v)}},[sessAcct]);const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);
  useEffect(()=>{if(!hMenu)return;const h=e=>{if(!e.target.closest(".h-menu,.h-more"))setHMenu(null)};document.addEventListener("pointerdown",h);return()=>document.removeEventListener("pointerdown",h)},[hMenu]);
  useEffect(()=>{const r=()=>setSessions(sessList(sessAcct));r();addEventListener("gm:sessions",r);return()=>removeEventListener("gm:sessions",r)},[sessAcct]);
  // Arka planda süren oturum işleri: sunucu işini yokla, bitince "bitti" (okunmamış) ya da "hata" işaretle

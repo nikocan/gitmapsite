@@ -273,12 +273,13 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     const remote = binding(app, ctx);
     need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
     const base = "/repos/" + remote.repo, owner = remote.repo.split("/")[0];
-    const [cmp, pulls] = await Promise.all([
+    const [cmp, pulls, fromHead] = await Promise.all([
       github(ctx.user, "GET", base + "/compare/" + encode(into) + "..." + encode(from)),
-      github(ctx.user, "GET", base + "/pulls?state=all&per_page=5&head=" + encode(owner + ":" + from))
+      github(ctx.user, "GET", base + "/pulls?state=all&per_page=5&head=" + encode(owner + ":" + from)),
+      remoteHead(ctx.user, base, from).catch(() => null)
     ]);
     const pr = (Array.isArray(pulls) ? pulls : []).find(p => p.head?.ref === from) || null;
-    return { source:"github", from, into, ahead: cmp.ahead_by || 0, behind: cmp.behind_by || 0, merged: !!pr?.merged_at,
+    return { source:"github", from, into, head: fromHead, ahead: cmp.ahead_by || 0, behind: cmp.behind_by || 0, merged: !!pr?.merged_at,
       pr: pr ? { number: pr.number, state: pr.merged_at ? "merged" : pr.state, url: pr.html_url, title: pr.title, draft: !!pr.draft, base: pr.base?.ref || into } : null };
   });
   // v5.86 — ortak atadan üç yönlü birleşim; hedef, kaynağın atasıysa ileri sarma
