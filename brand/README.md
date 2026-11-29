@@ -17,3 +17,7 @@ Use the standalone mark in Ink (#171C21) on light surfaces and Paper (#F2F4F5) o
 ## Campaign film
 
 *Small idea. Big appetite.* follows a maker adapting the Nova CRM template into a workspace for Acorn Studio. The 42-second English film uses localized captures from the working product and an original instrumental score. Open Keşfet and select **Tanıtım filmini izle**. The original campaign edition, including the bee and earlier brand artwork, is archived in `film/` with its caption track.
+
+## Tasarım sistemi
+
+Renk, yazı, boşluk, köşe token'ları ve bileşen stilleri `design-system/` klasöründedir (`tokens.json`, `tokens.css`, `components.css`). Ayrıntılar: `design-system/README.md`.
