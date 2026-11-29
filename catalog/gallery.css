@@ -63,4 +63,4 @@ body:has(.gallery-detail:modal){overflow:hidden}.tpl-dialog.gallery-detail{posit
 .sector-studio-shelf h2{margin:0 0 var(--space-8);font-size:clamp(1.5rem,4vw,2.65rem);line-height:1.05}
 .sector-studio-shelf .sector-studio-links{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-top:var(--space-12)}
 .sector-studio-links .btn,.sector-studio-nav{display:inline-flex;align-items:center;min-height:36px;text-decoration:none}
-@media(max-width:650px){.sector-studio-shelf{grid-template-columns:1fr}.sector-studio-shelf figure{min-height:125px}}
+@media(max-width:700px){.sector-studio-shelf{grid-template-columns:1fr}.sector-studio-shelf figure{display:block;min-height:125px}}
