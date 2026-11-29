@@ -23,7 +23,8 @@ jobs:
           fetch-depth: 0
       - name: main'i develop'a birleştir
         run: |
-          git fetch -q origin main develop
+          git fetch -q origin main
+          git fetch -q origin develop 2>/dev/null || true
           if ! git rev-parse -q --verify origin/develop >/dev/null; then
             git push origin "origin/main:refs/heads/develop"; echo "develop oluşturuldu." >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
