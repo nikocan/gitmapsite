@@ -56,3 +56,8 @@ test("empty selection and duplicate ids are rejected",()=>{
   p.features[1].id=p.features[0].id; preview(p);
   assert.ok(validatePlan(p).includes("invalid_feature"));
 });
+test("replaced preview artifact invalidates an otherwise unchanged approval",()=>{
+  const p=draft(),a=approvePlan(p).approval;
+  p.preview.artifactId="different-preview";
+  assert.ok(canStart(p,a,policy).errors.includes("approval_required"));
+});
