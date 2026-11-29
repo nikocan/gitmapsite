@@ -13,6 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=576" />
+<link rel="stylesheet" href="./skills/erp.css?v=620" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
 <style>
@@ -3264,10 +3265,13 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
 <script src="config.js"></script>
-<script src="skills/business.js"></script>
+<script src="skills/finder.js?v=620"></script>
+<script src="skills/erp-modules.js?v=620"></script>
+<script src="skills/business.js?v=620"></script>
 <script src="skills/sectors.js?v=576"></script>
 <script src="skills/catalog.js?v=576"></script>
 <script src="skills/panel.js?v=576"></script>
+<script src="skills/erp-panel.js?v=620"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=5772"></script>
@@ -3281,8 +3285,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.1.1";
+const VERSION="6.2.0";
 const CHANGELOG=[
+ {v:"6.2.0",date:"2026-11-29",items:[
+  "🧩 Logo ve Mikro modül haritası (Katalog › Beceriler › Logo · Mikro modülleri): Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden 104 ERP becerisi çıkarıldı ve 17 kategoriye yerleştirildi: finans ve cari, genel muhasebe, bütçe ve maliyet, duran varlık, stok ve depo, satış ve dağıtım, satınalma, üretim, İK ve bordro, e-Dönüşüm, dış ticaret, perakende ve POS, CRM ve servis, mobil satış ve B2B, proje ve iş akışı, raporlama, platform",
+  "📋 Her modül becerisinde ne yaptığı, Türkiye'ye uygun iş kuralları, sayılarla kabul senaryosu (ör. “10 adetlik siparişten 6 sevk edilince 4 açık kalır”) ve hangi Logo ve Mikro ürününde bulunduğu yazıyor. Üretici ve ürün filtresi, kategori menüsü, “Kategorinin tümünü yükle” ve 6 hazır paket var: küçük işletme, toptan ve dağıtım, üretici, perakende zinciri, kurumsal finans, İK ve bordro",
+  "🔎 Yeni beceri bulma motoru (Beceriler › Beceri bul): işini kendi cümlenle anlat (“toptan gıda dağıtıyorum, plasiyer ve çek takibi lazım”), motor ERP modüllerini, uygulama planlarını, iş süreçlerini ve 240 sektör iş akışını tek seferde tarar. Türkçe ekleri atar (“faturalarımız” → fatura), eş anlamlıları bilir (“maaş” → bordro, “toptancı” → bayi), yazım hatasını düzeltir (“bodro” → bordro), sonuçları yüksek, orta ve düşük eşleşme olarak sıralar ve her sonucun nedenini gösterir",
+  "⚙️ Üretimde otomatik beceri önerisi: Stüdyo'ya yazdığın istek bir ERP modülüyle yüksek düzeyde eşleşirse o modülün kuralları (en fazla 2) üretime kendiliğinden ekleniyor. Son otomatik eklemeyi ve aç/kapat düğmesini Beceri bul sayfasında görürsün",
+  "🧠 Beceri yöneticisindeki arama da aynı motoru kullanıyor: sonuçlar alaka düzeyine göre sıralanıyor; İş süreçleri sekmesinde “ERP · Logo ve Mikro modülleri” alanı seçilebiliyor. Birden çok ERP modülü yüklendiğinde yapay zekâ bunları ortak cari, malzeme ve belge yapısıyla tek uygulamada birleştiriyor"]},
  {v:"6.1.1",date:"2026-11-29",items:[
   "🎨 Gitmapp tasarım sistemi yayında: uygulamanın renkleri, yazı tipleri, boşluk ve köşe ölçüleri, 15 bileşeni (buton, çip, kart, kenar çubuğu, bildirim, sohbet mesajı…) ve logoları tek yerde, kullanım notlarıyla. Kod tarafında brand/design-system klasöründe tokens.json, tokens.css ve components.css olarak duruyor",
   "🍋 Kurallar yazıya döküldü: arayüz nötr gri, limon (Citrus) yalnız marka, bağlantı, odak halkası ve gerçek vurgu için; uygulama yalnız koyu tema; yalnız üç hareket ve azaltılmış hareket tercihine uyum"]},
@@ -7812,8 +7822,9 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   const to=md.platform.find(m=>n(m.id)===n(prefs.model))||md.platform.find(m=>fam(m.id)===fam(prefs.model)&&kind(m.id)===kind(prefs.model))||md.platform.find(m=>fam(m.id)===fam(prefs.model));
   setPrefs(p=>({...p,model:to?to.id:"",autoModel:to?p.autoModel:true}));toast("“"+shortModel(prefs.model)+"” artık açık değil · "+(to?shortModel(to.id)+" seçildi":"model otomatik seçilecek"))},[md.platform.length,prefs.model]);
  useEffect(()=>{if(prefs.provider!=="gitmapp"&&md.byok.length&&!md.byok.find(b=>b.provider===prefs.provider&&b.connected))setPrefs(p=>({...p,provider:"gitmapp",model:""}))},[md.byok.length]);
- function projectSkillIds(){
-  const selected=skillsOn().filter(id=>businessSkills.some(skill=>skill.id===id));
+ function projectSkillIds(request=""){
+  const loaded=skillsOn().filter(id=>businessSkills.some(skill=>skill.id===id));
+  const selected=[...loaded,...autoSkillIds(request,loaded)];
   if((st.html||"").includes('<meta name="gitmapp-scenario" content="oracle-diagnostics">'))return [...new Set([...selected,"oracle-ap","oracle-queue","oracle-hfm"])];
   if(!(st.html||"").includes('<meta name="gitmapp-scenario" content="gitsap-production">'))return selected;
   return [...new Set([...selected,"gitsap-tedarik","gitsap-uretim","gitsap-fatura","gitsap-finans"])];
@@ -7823,7 +7834,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   if(current.provider!=="gitmapp")return current.model||undefined;
   return (current.autoModel?pickModel(primaryModels,"dengeli")?.id:null)||current.model||md.default||undefined;
  };
- const aiBody=(request="")=>({businessSkillIds:projectSkillIds(),projectContext:proje,settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,instructions:sectorSkillText([runRef.current.instructions,skillText()].filter(Boolean).join("\n"),[request,proje.amac].filter(Boolean).join(" ")),skills:skillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,provider:prefsRef.current.provider,model:selectedModel()});
+ const aiBody=(request="")=>({businessSkillIds:projectSkillIds(request),projectContext:proje,settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,instructions:sectorSkillText([runRef.current.instructions,skillText()].filter(Boolean).join("\n"),[request,proje.amac].filter(Boolean).join(" ")),skills:skillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,provider:prefsRef.current.provider,model:selectedModel()});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
  const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(e.status===402)go&&go("hesabim")};
@@ -10825,7 +10836,10 @@ function CommunitySkills({admin,toast,on,tog,go}){
    <div class="sk-acts"><button class="btn s" onClick=${()=>tog(s)}>${on.includes(s.id)?"Beceriyi kaldır":"Beceriyi yükle"}</button><button class="btn g s" aria-expanded=${open===s.id} onClick=${()=>setOpen(open===s.id?"":s.id)}>${open===s.id?"Gizle":"Kurallar"}</button>${admin&&html`<button class="btn g s" aria-label=${s.name+" becerisini sil"} onClick=${()=>del(s)}><${Icon} n="trash" s=${13}/></button>`}</div></article>`)}</div>`}
  </div>`;
 }
+const SKL_VIEWS=[["planlar","Sektör planları","layers"],["erp","Logo · Mikro modülleri","package"],["bul","Beceri bul","search"]];
 function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admin}){
+ const [view,setView]=useState(()=>{const m=location.hash.match(/[?&]gorunum=(\w+)/);return m&&SKL_VIEWS.some(v=>v[0]===m[1])?m[1]:"planlar"});
+ const pickView=v=>{setView(v);history.replaceState(null,"","#beceriler"+(v!=="planlar"?"?gorunum="+v:""))};
  const [how,setHow]=useState(""),[data,setData]=useState(null),[err,setErr]=useState(""),[on,setOn]=useState(skillsOn),[q,setQ]=useState(""),[open,setOpen]=useState(""),[sec,setSec]=useState(()=>{const m=location.hash.match(/[?&]sektor=([\w-]+)/);return m?m[1]:""});
  useEffect(()=>{if(!apiOn)return;setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))},[apiOn]);
  useEffect(()=>{const h=()=>setOn(skillsOn());addEventListener("gm:skills",h);return()=>removeEventListener("gm:skills",h)},[]);
@@ -10834,7 +10848,10 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  const tog=s=>{const has=on.includes(s.id);save(has?on.filter(x=>x!==s.id):[...on,s.id]);toast(has?"Beceri kaldırıldı":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
  const start=s=>{if(!on.includes(s.id))save([...on.filter(x=>!(data.skills.find(y=>y.id===x)?.kind==="gelistirme")),s.id]);toast(s.name+" becerisiyle başlıyor");go("studio",{prompt:s.test||s.name+" uygulaması yap; örnek verilerle dolu olsun."})};
  const heading=html`<${CollectionNav} page="beceriler" go=${go}/><${CollectionHero} title="Beceriler" copy="Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle." image="skills" caption="Sektörel beceri kütüphanesi"/>
- <div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`;
+ <div class="skl-views" role="tablist" aria-label="Beceri görünümü">${SKL_VIEWS.map(([id,l,ic])=>html`<button type="button" role="tab" key=${id} id=${"sklv-"+id} aria-selected=${view===id} onClick=${()=>pickView(id)}><${Icon} n=${ic} s=${16}/>${l}${id==="erp"&&html`<em>${GitmappErp.skills.length}</em>`}</button>`)}</div>
+ ${view==="planlar"&&html`<div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`}`;
+ if(view==="erp")return html`<section class="explore gallery-page skl">${heading}<div role="tabpanel" aria-labelledby="sklv-erp"><${ErpModulesView} go=${go} toast=${toast}/></div></section>`;
+ if(view==="bul")return html`<section class="explore gallery-page skl">${heading}<div role="tabpanel" aria-labelledby="sklv-bul"><${SkillFinderView} go=${go} toast=${toast} serverSkills=${data?data.skills:[]}/></div></section>`;
  if(err||healthError||!data)return html`<section class="explore gallery-page">${heading}<p role="status">${err||(healthError?"Beceriler yüklenemedi.":"Beceriler yükleniyor…")}</p>${(err||healthError)&&html`<button type="button" class="btn g" onClick=${()=>{if(healthError)retry();else {setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))}}}>Tekrar dene</button>`}</section>`;
  const plans=data.skills.filter(s=>s.kind==="gelistirme");const sectors=data.sectors||[];
  const qq=q.trim().toLocaleLowerCase("tr");
@@ -10870,7 +10887,8 @@ function SkillsModal({close,toast,account}){
  const tog=id=>{const n=on.includes(id)?on.filter(x=>x!==id):[...on,id];setOn(n);LS.set("skills",n);dispatchEvent(new Event("gm:skills"));const x=all.find(s=>s.id===id);toast(on.includes(id)?"Beceri kaldırıldı":x&&x.kind==="gelistirme"?"Uygulama planı yüklendi · tasarım ve temiz mimari becerileri de birlikte uygulanır":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
  const vote=good=>{api("POST","/api/skills/feedback",{run:last.id,good}).then(()=>{toast(good?"Teşekkürler · beceri puanı arttı":"Teşekkürler · beceri bu nota göre iyileştirilecek");LS.set("lastSkillRun",null);setLast(null)}).catch(e=>toast(e.message))};
  const qq=q.toLocaleLowerCase("tr");
- const list=all.filter(x=>(tab==="yuklu"?on.includes(x.id):x.kind===tab)&&(tab!=="is"||!group||x.group===group)&&(!q||(x.n+" "+x.d+" "+(x.group||"")+" "+(x.body||"")).toLocaleLowerCase("tr").includes(qq)));
+ const rank=useMemo(()=>q.trim()?rankSkillList(all.map(x=>({id:x.id,n:x.n,d:x.d,group:x.group||"",body:x.body||x.p||"",kw:x.kw||""})),q):null,[q,srv]);
+ const list=all.filter(x=>(tab==="yuklu"?on.includes(x.id):x.kind===tab)&&(tab!=="is"||!group||x.group===group)&&(!rank||rank.has(x.id))).sort((a,b)=>rank?rank.get(a.id)-rank.get(b.id):0);
  const selected=all.find(x=>x.id===open);
  const count=k=>k==="yuklu"?on.length:all.filter(x=>x.kind===k).length;
  return html`<div class="drawer" style=${{justifyContent:"center",alignItems:"center",padding:16}} onClick=${close}><div class="skm" onClick=${e=>e.stopPropagation()}>
@@ -10880,7 +10898,7 @@ function SkillsModal({close,toast,account}){
   <label class="skm-q"><${Icon} n="search" s=${16}/><input placeholder="Beceri ara: crm, fatura, izin, belediye…" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
   ${tab==="sahne"?html`<p>Tasarım sahnesinde bir öğe seçip @beceri adı yazabilirsiniz.</p>
   <p role="status">${designError}</p><div class="skm-g">${design.filter(x=>(x.name+" "+x.instruction).toLocaleLowerCase("tr").includes(qq)).map(x=>html`<div class="skc" key=${x.name}><b>@${x.name}</b><p>${x.instruction}</p><small>${x.personal?"Kişisel":"Gitmapp"}</small></div>`)}</div>`:html`
-  ${tab==="is"&&html`<label style=${{display:"block",marginTop:10}}>İş alanı <select aria-label="İş alanı" value=${group} onChange=${e=>setGroup(e.target.value)}><option value="">Tüm alanlar</option>${["Sektör","SaaS","ERP","Otomasyon","GitSap","Oracle","GitmappGT"].map(g=>html`<option key=${g}>${g}</option>`)}</select></label>`}
+  ${tab==="is"&&html`<label style=${{display:"block",marginTop:10}}>İş alanı <select aria-label="İş alanı" value=${group} onChange=${e=>setGroup(e.target.value)}><option value="">Tüm alanlar</option>${[["Sektör"],["SaaS"],["ERP","ERP · Logo ve Mikro modülleri"],["Otomasyon"],["GitSap"],["Oracle"],["GitmappGT"]].map(([g,l])=>html`<option key=${g} value=${g}>${l||g}</option>`)}</select></label>`}
   ${srv===null&&!["hizli","is"].includes(tab)?html`<div class="empty">Beceriler yükleniyor…</div>`:!list.length?html`<div class="empty">${tab==="yuklu"?"Henüz beceri yüklemedin.":"Bu aramayla beceri bulunamadı."}</div>`:""}
   <div class="skill-manager-grid">${list.map(x=>html`<${GalleryTile} key=${x.id} title=${x.n} meta=${x.d} description=${x.d} tag=${on.includes(x.id)?"Yüklü":""} art=${html`<${SkillCover} skill=${x}/>`} action=${()=>setOpen(x.id)}/>`)}</div>`}
  ${selected&&html`<${UiDialog} label=${selected.n} width="580px" close=${()=>setOpen("")}><div class="skill-detail"><div class="eng-head"><h2>${selected.n}</h2><button type="button" class="ib" aria-label="Kapat" onClick=${()=>setOpen("")}><${Icon} n="x"/></button></div><p>${selected.d}</p>
