@@ -7,6 +7,13 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Figma Kütüphanesi (v5.90)
+
+- **Nerede:** Katalog › Figma Kütüphanesi (`#figma`). Giriş yapmış her kullanıcının kendi kütüphanesi vardır.
+- **Toplama:** Figma sayfaları sunucudan okunamadığı için toplama, kullanıcının tarayıcısında çalışan **“Gitmapp'e gönder”** yer imiyle yapılır. Yer imi Figma Community listesini kaydırır, kartlardan dosya kimliği, başlık, yazar ve srcset içindeki en büyük kapak görselini toplar ve Gitmapp'i `#figma?al=<liste>` ile açar. İlk seferdeki lisans onayından sonra liste kendiliğinden içe aktarılır. Yer imi çalışmazsa liste JSON olarak yapıştırılabilir.
+- **Sunucu (`server/figma-lib.mjs`):** `POST /api/figma/import` görselleri arka planda (3'erli) `FIGMA_DIR` (varsayılan `/var/lib/gitmapp/figma`) altına indirir; yalnız Figma görsel alan adlarına izin verilir, iç ağ adresleri engellenir. Anahtar kelimelerle 15 kategoriye ayırır (sektör kelimeleri “template/kit” gibi genel kelimelerden önceliklidir). Uç noktalar: `GET /api/figma/items`, `PATCH /api/figma/items/:id`, `POST /api/figma/assign`, `POST /api/figma/auto`, `POST /api/figma/retry`, `POST /api/figma/delete`, `POST|DELETE /api/figma/cats`, `GET /api/figma/zip?cat=&ids=`, `GET /api/figma/log`, herkese açık `GET /api/figma/f/:dosya`.
+- Testler: `node --test server/figma-lib.test.mjs`, tarayıcıda `node tools/acceptance/v590.mjs` (internetsiz ortamda `GMS_CDN_DIR` ile React/htm yerelden verilir).
+
 ## Oturumlar, oturum dalları ve PR (v5.80)
 
 - **Oturumlar:** sol menüde çalışma geçmişi (`localStorage` `sessions:<hesap>`), depo/çalışma alanına göre gruplanır ve son etkinliğe göre sıralanır. Ayrılırken oturumun son hâli `sessSnap:<kapsam>` olarak saklanır (son 10 oturum); tıklayınca yüklenir.
