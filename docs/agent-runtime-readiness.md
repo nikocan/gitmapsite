@@ -19,3 +19,12 @@
 
 ## Compatibility
 Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlier lexical routing pilot, not the autonomous runtime. Do not enable new execution routes until the release blockers above are resolved.
+
+## Provider pilot implementation
+- Server route: POST /api/admin/agent/pilot (verified administrator only, requires AGENT_PROVIDER_PILOT=1 and configured AI_KEY).
+- Uses the existing default model and chatWith adapter, with cost telemetry (kind agent-pilot), no cross-provider/model failover, no user-provided prompts or tools. Compatibility retries inside the existing transport may generate additional HTTP attempts.
+- Fixed synthetic booking-policy fixture only: no filesystem, shell, real appointments, customer data, production writes, or external skill access.
+- Daily quota: 3 pilot reservations per UTC day, persisted in SQLite; one running pilot per server process; at most 6 model decision calls and 1024 output tokens per decision request, 90-second agent loop timeout. These are request/count limits, not an enforceable monetary ceiling. Existing provider transport may retry; a cancelled HTTP request may already incur upstream cost.
+- 41 local tests passed under Node 22, including five provider-fixture/quota tests. The transport in these tests is simulated. No real provider call, provider SDK integration, or HTTP authentication end-to-end test has been performed.
+- Operator validation: enable the flag in a staging instance, call the administrator route with an existing authenticated session, inspect status/evidence/model/usage and the cost_events table. Never expose credentials or return raw provider errors. Disable the flag after pilot. A verified fixture is evidence of tool orchestration only, not a production-ready software agent.
+- Next gate: per-project isolated worker and real multi-file build/test tools; server-side budget reservations and approved plan/ownership checks before any general-purpose user-facing execution.
