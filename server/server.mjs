@@ -2614,7 +2614,8 @@ const queuedPilot = E.AGENT_QUEUE_PILOT === "1" && CFG.aiKey && CFG.aiModel
   ? createQueuedAgentPilot(new DatabaseSync(CFG.db + ".agent-pilot.sqlite"), {
       authorizedOwner: id => isAdmin(q("SELECT * FROM users WHERE id=?").get(id)),
       chat: async (id, messages, options) => {
-        const model = primaryModel(CFG.aiModel);
+        const model = await primaryModel(CFG.aiModel);
+        options.signal.throwIfAborted();
         const rt = { provider:"gitmapp",base:CFG.aiBase,key:CFG.aiKey,model,kind:"agent-queue-pilot",uid:id,noFallback:true,noFailover:true,maxTokens:1024 };
         return chatWith(rt,messages,options.maxTokens,options.signal);
       }
