@@ -161,5 +161,6 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   route("POST", "/api/admin/skills/:id/edit", ({ params, body }) => { const s = get(params.id); const b = clip(body.body, MAX_BODY).trim(); need(b.length >= 80, 400, "Beceri metni çok kısa"); return { version: addCandidate(s, b, "yonetici", clip(body.note, 200) || "Yönetici düzenlemesi") }; });
   route("POST", "/api/admin/skills/:id/toggle", ({ params }) => { const s = get(params.id); q("UPDATE skills SET status=? WHERE id=?").run(s.status === "yayinda" ? "kapali" : "yayinda", s.id); return { status: get(s.id).status }; });
 
-  return { inject, outcome };
+  const publishedIds = () => q("SELECT id FROM skills WHERE status=\'yayinda\'").all().map(s => s.id);
+  return { inject, outcome, publishedIds };
 }
