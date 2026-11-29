@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {createDesignEngine,contrast,designPreviewModel} from "./agent-design.mjs";
-import {featureCount,planFingerprint} from "./workspace-plan.mjs";
+import {createDesignEngine,contrast,designPreviewModel,applyDesignToPlan} from "./agent-design.mjs";
+import {featureCount,planFingerprint,validatePlan} from "./workspace-plan.mjs";
 const options={templates:[{id:"forma",version:"v1",layout:"dashboard"},{id:"mimari",version:"v2",layout:"top-nav"}],palettes:[{id:"natural",version:"v1",primary:"#748563",secondary:"#E4FF3D"}],recommended:{templateId:"forma",style:"minimal",palette:"natural"}};
 const engine=()=>createDesignEngine(options);
 test("automatic selection resolves catalog versions and accessible color pairs",()=>{
@@ -30,4 +30,17 @@ test("design changes do not increase business feature count",()=>{
 });
 test("schematic never claims to be a rendered or approved artifact",()=>{
   const p=designPreviewModel(engine().resolve());assert.equal(p.kind,"design-schematic");assert.equal(p.artifactId,undefined);assert.equal(p.status,undefined);
+});
+
+test("applying design keeps features and invalidates preview and approval",()=>{
+  const e=engine(),p={id:"p",revision:1,analysisStatus:"ready",features:[{id:"f",title:"Feature",selected:true}],ideas:[],conflicts:[],preview:{artifactId:"old"},approval:{revision:1}};
+  const pending=e.resolve({customPrompt:"Ince menu"});
+  const q=applyDesignToPlan(p,pending);
+  assert.equal(q.revision,2);assert.deepEqual(q.features,p.features);assert.equal(q.preview,undefined);assert.equal(q.approval,undefined);
+  assert.ok(validatePlan(q).includes("design_analysis_pending"));
+  const ready=e.acceptAnalysis(pending,{fingerprint:pending.fingerprint,rules:["Thin header"],conflicts:[]});
+  const next=applyDesignToPlan(q,ready);assert.equal(next.revision,3);assert.deepEqual(next.design.analysis.rules,["Thin header"]);
+  next.preview={status:"ready",artifactId:"new",fingerprint:planFingerprint(next)};
+  assert.deepEqual(validatePlan(next),[]);
+  next.design.analysis.rules.push("Different rule");assert.ok(validatePlan(next).includes("preview_stale"));
 });
