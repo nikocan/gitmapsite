@@ -12,13 +12,13 @@ const start=new RegExp('^\\s*(?:<!doctype\\s+html\\s*>\\s*)?(?:<html'+attrs+'>\\
 const item=new RegExp('^(?:\\s+|<!--(?:(?!-->)[\\s\\S])*-->|<(?:meta|link)'+attrs+'/?>)','i');
 function titleRange(html){
   if(typeof html!=='string'||Buffer.byteLength(html)>256000||!html.isWellFormed()||html.includes('\0'))throw Error('unsupported_source');
-  const opening=html.match(start);if(!opening)throw Error('unsupported_head');
+  const opening=html.slice(0,16384).match(start);if(!opening)throw Error('unsupported_head');
   let at=opening[0].length;
   // Bounded scanning; no script, style, template, or arbitrary markup before title.
-  for(let n=0;n<100;n++){const m=html.slice(at).match(item);if(!m)break;at+=m[0].length;}
+  for(let n=0;n<100;n++){const m=html.slice(at,Math.min(at+4096,16384)).match(item);if(!m)break;at+=m[0].length;}
   const t=html.slice(at).match(/^<title\s*>([^<>]{1,1000})<\/title\s*>/i);
   if(!t)throw Error('unsupported_title');
-  const headEnd=html.indexOf('</head',at+t[0].length);
+  const headEnd=html.toLowerCase().indexOf('</head',at+t[0].length);
   if(headEnd<0||/<title(?:\s|>)/i.test(html.slice(at+t[0].length,headEnd)))throw Error('ambiguous_title');
   const offset=at+t[0].indexOf('>')+1,raw=t[1];
   const decoded=raw.replace(/&(amp|lt|gt|quot|#39);/g,(_,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"})[x]);
