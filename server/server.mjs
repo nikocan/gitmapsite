@@ -21,6 +21,7 @@ import { accessRule } from "./contrast.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
+import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
@@ -431,7 +432,7 @@ function visionErr(r, t, messages) {
   if (!r.ok && hasImg && r.status >= 400 && r.status < 500 && /image|vision|multimodal|content type|image_url/i.test(t)) throw new HttpErr(400, "Seçili model görsel okuyamıyor. Görsel destekli bir model (ör. Claude Sonnet ya da GPT) seçip tekrar deneyin.");
 }
 // v5.98 — Yetenek Atölyesi bağlamı (yalnızca yönetici, etkin araç varsa); hata işi durdurmaz
-let CAPS = null;
+let CAPS = null, GMAI = null;
 const capContext = async (user, rt, prompt) => { if (!CAPS || !user) return null; try { return await CAPS.context(user, rt, prompt); } catch (e) { console.warn(new Date().toISOString(), "yetenek bağlamı atlandı:", e.message); return null; } };
 const addText = (m, t) => { if (Array.isArray(m.content)) { const p = m.content.find((x) => x.type === "text"); if (p) p.text += t; else m.content.push({ type: "text", text: t }); } else m.content = String(m.content) + t; };
 async function chatWith(rt, messages, maxTokens = 12000, signal) {
@@ -842,6 +843,7 @@ function serveApp(req, res, url) {
     return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${color}"/><text x="50%" y="54%" font-size="300" text-anchor="middle" dominant-baseline="middle">${esc(a.emoji || "✨")}</text></svg>`);
   }
   if (parts[1] === "_data") return appData(req, res, a, parts.slice(2).join("/"));
+  if (parts[1] === "_ai" && parts.length === 3 && GMAI) return GMAI.serve(req, res, a, parts[2], readBody);
   if (parts.length > 1) { res.writeHead(404); return res.end(); }
   q("UPDATE apps SET opens=opens+1 WHERE id=?").run(a.id);
   const inject = `<link rel="apple-touch-icon" href="/${slug}/icon-180.png"><link rel="manifest" href="/${slug}/manifest.webmanifest"><link rel="icon" href="/${slug}/icon.svg"><meta name="theme-color" content="${color}"><meta name="apple-mobile-web-app-capable" content="yes">`;
@@ -849,7 +851,8 @@ function serveApp(req, res, url) {
   const badge = `<a href="${CFG.site}/#magaza" target="_blank" style="position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0b0f17;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85">⚡ Gitmapp ile yapıldı</a>`;
   let html = fromRadar(a) ? radarRelease.release(a.id)?.html : REL.liveHtml(a);
   if (!html) { res.writeHead(404); return res.end(); }
-  html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + dbLib + "</head>") : inject + dbLib + html;
+  const aiLib = "<script>" + gmaiLib(publishedTransport(slug)) + "</script>"; // v6.1 — Gitmapp Yapay Zekâ
+  html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + dbLib + aiLib + "</head>") : inject + dbLib + aiLib + html;
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>") : html + badge;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache" });
   res.end(html);
@@ -2239,6 +2242,8 @@ CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, re
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
+// v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (sahibin kredisiyle, sınırlı)
+GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
