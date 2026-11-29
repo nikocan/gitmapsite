@@ -17,4 +17,17 @@ jobs:
         with:
           node-version: '22'
       - run: node --check server/server.mjs
-      - run: node --test server/agent-core.test.mjs server/skill-router.test.mjs server/workspace-plan.test.mjs server/agent-sessions.test.mjs server/agent-session-runner.test.mjs server/agent-skill-tools.test.mjs server/agent-provider-pilot.test.mjs server/agent-workspace.test.mjs
+      - run: node --test server/agent-core.test.mjs server/skill-router.test.mjs server/workspace-plan.test.mjs server/agent-sessions.test.mjs server/agent-session-runner.test.mjs server/agent-skill-tools.test.mjs server/agent-provider-pilot.test.mjs server/agent-workspace.test.mjs server/agent-executor.test.mjs
+  docker-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare test image
+        run: |
+          docker pull node:22-bookworm-slim
+          echo "AGENT_TEST_IMAGE=$(docker image inspect node:22-bookworm-slim --format '{{.Id}}')" >> "$GITHUB_ENV"
+      - run: node --test server/agent-executor.docker.test.mjs
