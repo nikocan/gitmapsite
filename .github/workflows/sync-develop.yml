@@ -1,0 +1,42 @@
+name: main → develop senkron
+
+# Canlıya (main) doğrudan bir değişiklik girerse (acil düzeltme, eski PR) test ortamına da taşır.
+# Böylece develop her zaman canlının üzerine kurulu kalır ve bir sonraki yayın sorunsuz ilerler.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-develop
+  cancel-in-progress: false
+
+jobs:
+  senkron:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: main'i develop'a birleştir
+        run: |
+          git fetch -q origin main develop
+          if ! git rev-parse -q --verify origin/develop >/dev/null; then
+            git push origin "origin/main:refs/heads/develop"; echo "develop oluşturuldu." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          if git merge-base --is-ancestor origin/main origin/develop; then
+            echo "develop zaten güncel." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name "gitmapp-yayin"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -q -B develop origin/develop
+          if git merge --no-edit origin/main; then
+            git push origin develop
+            echo "main'deki değişiklikler develop'a taşındı." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::main ile develop çakışıyor. Çakışmayı elle çözün: git checkout develop && git merge main"
+            exit 1
+          fi

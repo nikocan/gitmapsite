@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Canlı ve test ortamının durumunu tek ekranda gösterir.  Kullanım: gitmapp-ortam
+line(){ printf "  %-14s %s\n" "$1" "$2"; }
+show(){ # ad, klasör, servis, port, adres
+  local dir=$2 sha ver health
+  echo -e "\n\033[1m$1\033[0m  $5"
+  if [ -d "$dir/.git" ]; then
+    sha=$(git -C "$dir" log -1 --format='%h  %s' 2>/dev/null | cut -c1-80)
+    ver=$(git -C "$dir" describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo "-")
+    line "Kod" "$sha"; line "Sürüm" "$ver"
+  else line "Kod" "kurulu değil"; fi
+  line "Servis" "$(systemctl is-active "$3" 2>/dev/null)"
+  health=$(curl -fsS -m 4 "http://127.0.0.1:$4/api/health" 2>/dev/null | head -c 80)
+  line "Sağlık" "${health:-yanıt yok}"
+}
+show "CANLI" /var/www/gitmapp gitmapp-api 8787 "https://gitmapp.com"
+show "TEST" /var/www/gitmapp-dev gitmapp-api-dev 8788 "https://dev.gitmapp.com"
+[ -f /var/lib/gitmapp-dev/.cloned-at ] && line "Veri kopyası" "$(cat /var/lib/gitmapp-dev/.cloned-at)"
+echo
