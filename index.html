@@ -3239,8 +3239,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.95.0";
+const VERSION="5.96.0";
 const CHANGELOG=[
+ {v:"5.96.0",date:"2026-11-29",items:[
+  "🧠 İlgisiz beceri kalktı: bir kez yüklediğin sektör planı (ör. “Tur ve seyahat acentesi”) artık başka projelerdeki isteklere eklenmiyor; yalnızca o planın bir modülünü açıkça uyguladığında kullanılıyor",
+  "🧹 Akıştaki “Beceri yüklendi” satırı kaldırıldı; yalnızca senin uyguladığın beceri modülü “Beceri modülü uygulandı” olarak görünüyor"]},
  {v:"5.95.0",date:"2026-11-29",items:[
   "🤖 ChatGPT modelleri çalışıyor: GPT-5 ve sonrası ile o-serisi modeller “max_tokens”, sıcaklık ayarı ve (doğrulanmamış hesaplarda) canlı akış kabul etmiyordu; bu yüzden seçince üretim başlamıyordu. Gitmapp artık bu hataları tanıyıp isteği modelin kabul ettiği biçimde (max_completion_tokens, varsayılan sıcaklık, gerekirse akışsız) yeniden gönderiyor; seçtiğin model korunuyor",
   "🔤 Model adı okunur: istem kutusunda ve akışta “claude-o…”, “gemini-3…” yerine “Opus 5.5”, “Sonnet 5.5”, “Gemini 3.5 Flash”, “GPT-5.5” yazıyor",
@@ -5638,7 +5641,7 @@ function ccSteps(log,live){
   body:html`<${ClIO} label="İstek"><div class="cx-kv">${reqLines.map(([k,v])=>html`<div key=${k}><b>${k}</b> ${v}</div>`)}</div>${rq.text&&html`<div class="cx-prompt">${rq.text}</div>`}<//>`});
  // Beceri satırı: hangi beceri (ve odak modül) üretime uzmanlık olarak eklendi
  const sk=log.res?.skills||rq.skills;const fo=log.res?.skillFocus||rq.focus;
- if(sk&&sk.length)steps.push({k:"skill",icon:"brain",label:fo?"Beceri modülü uygulandı":"Beceri yüklendi",detail:fo?skShort(fo.name)+" › "+fo.module:sk.map(x=>skShort(x.name||x)).slice(0,3).join(", ")+(sk.length>3?" +"+(sk.length-3):""),t0:0});
+ if(fo&&sk&&sk.length)steps.push({k:"skill",icon:"brain",label:fo?"Beceri modülü uygulandı":"Beceri yüklendi",detail:fo?skShort(fo.name)+" › "+fo.module:sk.map(x=>skShort(x.name||x)).slice(0,3).join(", ")+(sk.length>3?" +"+(sk.length-3):""),t0:0});
  if(connected||ev.includes("receiving")){
   const writing=run&&!ev.includes("processing");const big=rq.size&&Number(rq.size)>=9;
   const tail=(run?live:log.res?.tail)||"";
@@ -10440,7 +10443,7 @@ const skillsOn=()=>LS.get("skills",[])||[];
 const LEGACY_SKILLS=SKILLS.filter(skill=>!skill.group);
 const skillText=()=>{const on=skillsOn();return SKILLS.filter(x=>!x.group&&on.includes(x.id)).map(x=>"["+x.n+"] "+x.p).join("\n")};
 // v5.61 — sunucudaki test edilmiş beceriler (uygulama planları, tasarım, kalite) kimlikle gönderilir; metni sunucu ekler
-const skillIds=()=>{const on=skillsOn();return on.filter(id=>!SKILLS.some(x=>x.id===id)).slice(0,6)};
+const skillIds=()=>{const on=skillsOn();return on.filter(id=>!SKILLS.some(x=>x.id===id)).filter(id=>!/^plan-/.test(id)||(SKILL_FOCUS&&SKILL_FOCUS.skill===id)).slice(0,6)};
 const SK_KIND={gelistirme:["Uygulama planları","layers"],tasarim:["Tasarım","palette"],kalite:["Kalite","check"]};
 let TITLES_ALL={};
 /* ================= v5.70 REHBER: şablon-beceri eşleştirme, anlatıcı tur, anlatıcı modu, Akademi ================= */
