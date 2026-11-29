@@ -50,3 +50,19 @@ test("JSON provider adapter gives structured decisions and rejects malformed res
   assert.deepEqual(await a({ goal: "test", tools: [], history: [], remaining: 2 }), tool("read"));
   assert.deepEqual(await jsonDecisionAdapter(async () => "not JSON")({ goal: "test", tools: [], history: [] }), { type: "invalid" });
 });
+test("unsafe keys, non JSON arguments and invalid tool parameters are rejected",async()=>{
+  let calls=0;
+  const r=await runAgent({goal:"test",authorize:allow,decide:sequence(
+    tool("edit",JSON.parse('{"__proto__":{"x":1}}')),tool("edit",{x:Infinity}),tool("edit",{x:"wrong"}),tool("edit",{x:2}),finish),
+    tools:{edit:{validate:a=>Number.isInteger(a.x),run:()=>{calls++;return {ok:true};}}},verify:()=>({ok:true,evidence:["valid"]})});
+  assert.equal(r.status,"verified");assert.equal(calls,1);assert.equal(r.events.filter(e=>e.type==="tool_rejected").length,3);
+});
+test("observer failures and observer mutation do not alter runtime outcome",async()=>{
+  const r=await runAgent({goal:"test",authorize:allow,decide:()=>finish,verify:()=>({ok:true,evidence:[null,"valid",{}]}),onEvent:e=>{e.type="fake";throw new Error("observer");}});
+  assert.equal(r.status,"verified");assert.deepEqual(r.evidence,["valid"]);assert.equal(r.events[0].type,"agent_started");
+});
+test("cancelled tools require worker cleanup before reuse",async()=>{
+  const ctl=new AbortController();let entered=false;
+  const r=await runAgent({goal:"test",authorize:allow,signal:ctl.signal,decide:()=>tool("edit"),tools:{edit:{run:()=>{entered=true;ctl.abort();return new Promise(()=>{});}}},verify:()=>({ok:false})});
+  assert.equal(entered,true);assert.equal(r.status,"cancelled");assert.equal(r.requiresWorkerCleanup,true);
+});
