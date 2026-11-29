@@ -1,0 +1,20 @@
+name: Agent core checks
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/agent-core-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  agent-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check server/server.mjs
+      - run: node --test server/agent-core.test.mjs server/skill-router.test.mjs server/workspace-plan.test.mjs
