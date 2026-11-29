@@ -11,7 +11,7 @@
 <meta property="og:description" content="Türkçe anlat, yapay zekâ yapsın: uygulama, site ve oyun. Hazır şablonlar ve tek tıkla yayın." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=612" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=620" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=576" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -113,7 +113,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 @keyframes gspin{to{--a:360deg}}
 .gin{position:relative;z-index:1;background:#151514;border-radius:20.5px;padding:12px 12px 10px 16px}
 .gta{width:100%;background:transparent;border:0;outline:0;resize:none;font-size:15px;line-height:1.55;color:var(--txt)}.gta::placeholder{color:#686863}
-.gbar{display:flex;align-items:center;gap:8px;margin-top:4px}.gnote{font-size:12px;color:#767671;display:flex;align-items:center;gap:5px}
+.gbar{display:flex;align-items:center;gap:8px;margin-top:4px}.gnote{font-size:12px;color:var(--label3);display:flex;align-items:center;gap:5px}
 .gsend{width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#0f0f0e;background:linear-gradient(135deg,#e8eefc,#b9c8ef);transition:transform .15s,opacity .2s}.gsend:hover:not(:disabled){transform:scale(1.06)}.gsend:disabled{opacity:.35;cursor:default}.gbox.busy .gsend{opacity:1;background:#242422}
 .ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
 .seg{display:inline-flex;background:#181817;border:1px solid #2b2b2a;border-radius:12px;padding:3px;gap:2px}
@@ -122,14 +122,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 .pill{display:inline-flex;align-items:center;gap:7px;background:#181817;border:1px solid #2b2b2a;border-radius:12px;padding:7px 11px;cursor:pointer;font-size:12.5px;color:#d7d7cf;transition:border-color .2s}.pill:hover{border-color:#3b4d75}
 .pill-m{display:inline-flex;align-items:center;gap:3px;color:var(--acc);background:#21211f;border-radius:7px;padding:1px 6px;font-size:11px}
 .gcard{background:linear-gradient(180deg,#1b1b1a,#171716);border:1px solid #2b2b2a;border-radius:18px;transition:transform .25s,border-color .25s,box-shadow .25s}
-.tpl-h{margin:34px 0 12px;color:#767671;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.tpl-h{margin:34px 0 12px;color:var(--label3);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;text-align:left}
 .tpl{position:relative;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#1b1b1a,#171716);border:1px solid #2b2b2a;border-radius:18px;padding:14px;cursor:pointer;text-align:left;color:inherit;transition:transform .25s,border-color .25s,box-shadow .25s}
 .tpl:hover{transform:translateY(-2px);border-color:#3a4a72;box-shadow:0 10px 30px -12px rgba(228,255,61,.35)}
 .tpl-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .tpl-t{font-weight:600;font-size:13.5px}.tpl-d{color:#888883;font-size:12px;line-height:1.45}.tpl-k{position:absolute;top:14px;right:14px;color:#60605d}
 .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px;text-align:left}
-.st4{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid #242423}.st4 b{display:block;font-size:13px}.st4 span{color:#767671;font-size:12px}
+.st4{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid #242423}.st4 b{display:block;font-size:13px}.st4 span{color:var(--label3);font-size:12px}
 @media(max-width:820px){.hero-greet{font-size:32px}.steps4{grid-template-columns:1fr 1fr}}
 .ws{display:flex;flex-direction:column;height:calc(100vh - 48px)}
 .ws-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -226,7 +226,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .appic{display:grid;place-items:center;flex-shrink:0;box-shadow:0 8px 20px -8px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.14);transition:transform .25s}.arow:hover .appic{transform:scale(1.04)}
 .getbtn{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;border-radius:999px;padding:6px 20px;font-weight:800;font-size:13.5px;letter-spacing:.03em;background:rgba(228,255,61,.16);color:var(--acc);transition:background .2s}.getbtn:hover{background:rgba(228,255,61,.26)}.getbtn:disabled{opacity:.5;cursor:default}
 .getbtn.big{padding:9px 22px;font-size:14px}.getbtn.solid{background:var(--acc);color:#fff}
-.iap{font-size:10.5px;color:#767671;line-height:1.2}
+.iap{font-size:10.5px;color:var(--label3);line-height:1.2}
 .edcard{display:flex;gap:16px;align-items:center;min-height:250px;padding:30px;border-radius:24px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.07);transition:transform .3s,box-shadow .3s,border-color .3s}
 .edcard:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.14);box-shadow:0 24px 50px -28px rgba(228,255,61,.6)}
 .ed-t{flex:1;min-width:0}.ed-t h4{font-size:27px;line-height:1.15;letter-spacing:-.6px;margin:8px 0 10px;font-weight:700}.ed-t p{color:#a4a49e;font-size:15px;line-height:1.5;margin:0}
@@ -245,7 +245,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .box{border-radius:20px}
 /* Geliştir: sahneler, tam ekran, benim için yap */
 .ws{height:calc(100vh - 100px)}
-.forme-wrap{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 14px;color:#767671;font-size:12.5px}
+.forme-wrap{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 14px;color:var(--label3);font-size:12.5px}
 .forme{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#ebebe1;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px;transition:.2s}.forme:hover:not(:disabled){background:rgba(228,255,61,.16);border-color:rgba(228,255,61,.5)}
 .chip.forme-chip{display:inline-flex;align-items:center;gap:4px;border-color:rgba(163,230,53,.45);color:#c9b8ff}
 .frame-m{width:390px;max-width:100%}
@@ -299,7 +299,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .tm-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;padding:5% 6%}.tm-cards>div{padding:10% 12%}
 .sw{display:inline-flex;align-items:center}.sw i{border-radius:50%;box-shadow:0 0 0 1.5px #151514;margin-left:-3px}.sw i:first-child{margin-left:0}
 .dstrip{margin-top:14px;text-align:left;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:12px 14px}
-.dstrip-h{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}.dstrip-hint{color:#767671;font-size:12.5px}
+.dstrip-h{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}.dstrip-hint{color:var(--label3);font-size:12.5px}
 .sec-chip{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border-radius:999px;background:rgba(255,255,255,.06);font-size:12.5px;animation:popin .4s cubic-bezier(.2,.9,.3,1.3)}.sec-chip em{font-style:normal;font-size:10.5px;color:var(--acc);background:rgba(228,255,61,.15);padding:1px 6px;border-radius:99px}
 @keyframes popin{from{opacity:0;transform:scale(.85)}}
 .seeall-b{border:0;background:none;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;gap:2px;font-size:13px}
@@ -459,7 +459,7 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}
 .mu-imgs{display:flex;gap:6px;margin-bottom:6px}.mu-imgs img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .ws-in .todo{margin-bottom:10px;max-height:260px;overflow:auto}.gta:focus-visible{outline:none}.todo{border:1px solid rgba(196,181,253,.25);border-radius:16px;background:linear-gradient(180deg,rgba(163,230,53,.07),rgba(11,16,25,.6));overflow:hidden;animation:slidein .35s}
 .todo-h{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.06)}.todo-c{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#969690}
-.todo-b{padding:6px 12px 10px}.todo-r{display:flex;gap:10px;padding:6px 0;font-size:13px;color:#969690}.todo-r b{font-weight:500}.todo-r span{display:block;font-size:12px;color:#767671;margin-top:2px}
+.todo-b{padding:6px 12px 10px}.todo-r{display:flex;gap:10px;padding:6px 0;font-size:13px;color:#969690}.todo-r b{font-weight:500}.todo-r span{display:block;font-size:12px;color:var(--label3);margin-top:2px}
 .todo-r.run{color:#fff}.todo-r.done{color:#b4b4ad}.todo-r.done b{text-decoration:line-through;text-decoration-color:rgba(134,239,172,.5)}.todo-r.err{color:#fca5a5}
 .todo-i{width:18px;height:18px;border-radius:6px;border:1.5px solid #454542;display:grid;place-items:center;flex-shrink:0;margin-top:1px}.todo-r.done .todo-i{background:#14301f;border-color:#14301f;color:#86efac}.todo-r.run .todo-i{border-color:transparent}
 .todo-f{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px;color:#d7d7cf;background:rgba(0,0,0,.2)}
@@ -814,7 +814,7 @@ body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#10
 .mobile-promo-lead{margin:0;color:#d5ded6;line-height:1.55;max-width:43ch;font-size:clamp(14px,1.6vw,17px)}
 .mobile-promo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:23px}
 .mobile-promo-actions button{font:inherit;font-size:13px;font-weight:710;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;min-height:44px;padding:9px 13px;cursor:pointer}
-.mobile-promo-main{background:#e4ff61;color:#15200e;border:1px solid #e4ff61}.mobile-promo-main:hover{background:#f0ffab}
+.mobile-promo-main{background:var(--ink);color:var(--on-ink);border:1px solid var(--ink)}.mobile-promo-main:hover{background:#fff}
 .mobile-promo-secondary{color:#f3f5eb;border:1px solid #81917d;background:#19231c}.mobile-promo-secondary:hover{background:#2b3d30}
 .mobile-promo-visual{position:relative;align-self:stretch;display:grid;grid-template-rows:1fr auto;min-height:330px;margin:12px 12px 12px 0;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 54% 44%,color-mix(in srgb,var(--promo-color) 53%,#17231c),#151c18 72%);border:1px solid #fff2}
 .mobile-promo-visual::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff0e 1px,transparent 1px),linear-gradient(90deg,#ffffff0e 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse,black,transparent 78%)}
@@ -1837,7 +1837,7 @@ button.adp-mini{color:inherit;text-align:left}
 .cc-side .side-foot>.btn.g{height:36px;border-radius:10px!important;background:#262624!important;border:1px solid #33332f!important;color:#d6d4ce!important;font-size:13.5px;font-weight:450}
 .cc-me{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 10px 0 6px;border:0;border-radius:10px;background:none;color:#e8e6e1;font:inherit;cursor:pointer;text-align:left}
 .cc-me:hover,.cc-me[aria-expanded="true"]{background:#2b2b29}
-.cc-av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:#c2603d;color:#fff;font-size:14px;font-weight:600;overflow:hidden}.cc-av img{width:100%;height:100%;object-fit:cover}
+.cc-av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:#b85a3a;color:#fff;font-size:14px;font-weight:600;overflow:hidden}.cc-av img{width:100%;height:100%;object-fit:cover}
 .cc-me-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:0;overflow:hidden;white-space:nowrap}.cc-me-t b{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis}.cc-me-t span{color:#8a8882;font-size:14px;flex:none}
 .cc-me>svg{color:#8a8882;flex:none}
 .cc-side .smenu{background:#262624!important;border:1px solid #3a3a37!important;border-radius:14px!important;padding:5px!important;box-shadow:0 22px 50px -14px rgba(0,0,0,.8)!important;max-height:min(70vh,560px);overflow:auto}
@@ -3256,8 +3256,12 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .rel-diff li span{font-size:11px;font-weight:700;flex:none;padding:1px 6px;border-radius:99px}.rel-diff li.add span{background:rgba(34,197,94,.15);color:#86efac}.rel-diff li.del span{background:rgba(248,113,113,.15);color:#fca5a5}
 .rel-pend{font-size:12.5px;opacity:.85;margin:0;display:flex;gap:6px;align-items:flex-start}.rel-acts{display:flex;gap:8px;flex-wrap:wrap}.rel-pv{width:100%;height:420px;border:0;border-radius:12px;background:#fff}
 .rel-hist summary{cursor:pointer;font-size:12.5px;opacity:.8}.rel-h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.rel-h em{font-style:normal;color:#86efac;font-size:12px}
+
+/* v6.2 UI/UX denetimi: telefonda kısa doğrulama bandı, en az 36px dokunma alanı, Keşfet tanıtım metni kesilmez */
+@media(max-width:700px){.vbar .vbar-long{display:none}}
+@media(pointer:coarse){.btn.s,.el-nav,.conn-side .cs,.navarr{min-height:36px}.arow-title{min-height:32px}}
 </style>
-<link rel="stylesheet" href="catalog/gallery.css?v=5772">
+<link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 </head>
 <body>
@@ -3272,7 +3276,7 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 <script src="skills/panel.js?v=576"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
-<script src="catalog/gallery.js?v=5772"></script>
+<script src="catalog/gallery.js?v=620"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -3283,8 +3287,15 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.1.2";
+const VERSION="6.2.0";
 const CHANGELOG=[
+ {v:"6.2.0",date:"2026-11-29",items:[
+  "🧭 Keşfet sadeleşti: üst üste duran iki sekme satırı teke indi. Sol menüdeki “Katalog” artık “Keşfet”; sayfa başlığı, sol menü ve telefondaki alt menü aynı adı kullanıyor",
+  "📱 Telefonda Keşfet'in tanıtım metni artık yarıda kesilmiyor; e-posta doğrulama bandı kısaldı, ekranın üstünü daha az kaplıyor",
+  "👆 Telefonda küçük düğmeler, Elementler listesi, Eklentiler süzgeçleri ve kaydırma okları en az 36 px dokunma alanına çıktı",
+  "♿ Ekran okuyucular için: kaydırma oklarına “Önceki / Sonraki”, API anahtarı, sipariş sorgulama ve GitHub token alanlarına ad verildi",
+  "🔆 Okunurluk: küçük açıklama yazıları (tasarım sistemindeki label3) ve profil harfinin kontrastı erişilebilirlik sınırının üstüne çıktı. Renk tasarım sisteminden tek satırla değişti",
+  "🍋 “Telefonda dene” düğmesi tasarım kuralına uydu: limon yerine beyaz ana düğme"]},
  {v:"6.1.2",date:"2026-11-29",items:[
   "🎨 Uygulama artık tasarım sistemine bağlı: renkler, köşe ölçüleri ve boşluklar tek bir dosyadan (brand/design-system/tokens.css) okunuyor. Görünüm aynı kaldı; bundan sonra bir rengi tek yerden değiştirmek tüm uygulamaya yansır",
   "🍋 Limon (Citrus), açık metin ve yeşil vurgu rengi uygulamanın her yerinde aynı kaynaktan geliyor; dağınık tanımlar temizlendi"]},
@@ -4734,7 +4745,7 @@ function Settings({toast}){
  const [t,setT]=useState(LS.get("token",""));
  return html`<div><h1>Ayarlar</h1><p class="sub">GitHub token isteğe bağlıdır; eklenirse saatlik limit 60'tan 5000'e çıkar. Token yalnızca bu tarayıcıda saklanır.</p>
   <div class="box"><b>GitHub Personal Access Token</b><p style=${{color:"var(--mut)",fontSize:12}}>github.com → Settings → Developer settings → Fine-grained token. Yetki gerekmez (yalnızca public okuma).</p>
-  <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button><button class="btn g" onClick=${()=>{LS.set("token","");setT("");toast("Silindi")}}>Sil</button></div></div>
+  <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} aria-label="GitHub token" placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button><button class="btn g" onClick=${()=>{LS.set("token","");setT("");toast("Silindi")}}>Sil</button></div></div>
   <div class="box"><b>Veri</b><p style=${{color:"var(--mut)",fontSize:12}}>Listem, güvenlik sonuçları ve yapım kuyruğu bu tarayıcıda saklanır.</p><button class="btn g" onClick=${()=>{["saved","secs","builds","q"].forEach(k=>LS.set(k,null));location.reload()}}>Tüm verileri sıfırla</button></div></div>`;
 }
 function Updates(){
@@ -4936,7 +4947,7 @@ function Wizard({pick,setPick,orders,setOrders,toast,go,uid}){
   <div class="box" style=${{padding:20}}>
   ${step===0&&html`<div>${repo?html`<div style=${{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}}><img src=${og(repo.full_name)} style=${{width:220,borderRadius:10,border:"1px solid var(--line)"}}/><div style=${{flex:1,minWidth:200}}><div style=${{color:"var(--mut)",fontSize:12}}>Seçtiğiniz hazır uygulama</div><b style=${{fontSize:18}}>${repo.name}</b><p style=${{color:"var(--mut)"}}>${repo.description||""}</p><span class=${"grade "+licInfo(repo).cls}>${licInfo(repo).txt}</span> <button class="btn g s" onClick=${()=>setPick(null)}>Seçimi kaldır</button></div></div>`
     :html`<p>Hazır bir uygulama seçmediniz. Fikrinizi anlatın, size en uygun hazır kodu biz bulalım ya da sıfırdan yapalım.</p><div style=${{display:"flex",gap:8}}><a class="btn g" href="#dunya"><${Icon} n="globe" s=${16}/> Uygulama Dünyası'ndan seç</a></div>`}
-    <h2>Ne yapmak istiyorsunuz?</h2><textarea class="in" style=${{width:"100%",minHeight:90}} placeholder="ör. Kuaför salonum için müşterilerin online randevu alabileceği, SMS hatırlatması olan bir uygulama istiyorum…" value=${f.idea} onInput=${e=>u("idea",e.target.value)}></textarea>
+    <h2>Ne yapmak istiyorsunuz?</h2><textarea class="in" aria-label="Uygulama fikrin" style=${{width:"100%",minHeight:90}} placeholder="ör. Kuaför salonum için müşterilerin online randevu alabileceği, SMS hatırlatması olan bir uygulama istiyorum…" value=${f.idea} onInput=${e=>u("idea",e.target.value)}></textarea>
     <h2>Paket</h2><div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))"}}>${Object.keys(TIERS).map(k=>html`<${Opt} k="tier" v=${k} t=${TIERS[k].ic+" "+TIERS[k].name+" · "+tl(P[k])} d=${"Teslim "+TIERS[k].gun}/>`)}</div></div>`}
   ${step===1&&html`<div style=${{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
     <label>Uygulama / marka adı *<input class="in" style=${{width:"100%",marginTop:4}} value=${f.brand} onInput=${e=>u("brand",e.target.value)} placeholder="ör. Salon Elif"/></label>
@@ -5054,7 +5065,7 @@ function AdminMail({toast,auth}){
    ${err&&html`<p role="alert">${err}</p>`}
    <div class="mail-act"><button class="btn" disabled=${!!busy}>${busy==="save"?"Kaydediliyor…":"Kaydet"}</button>${st.source==="panel"&&html`<button type="button" class="btn g s" onClick=${async()=>{if(!confirm("Panel ayarı silinsin mi? Sunucu ortam değişkenleri varsa onlar kullanılır."))return;setSt(await api("DELETE","/api/admin/mail"))}}>Panel ayarını sil</button>`}</div></form>
   <div class="box ai-card"><div class="ai-h"><div><h2>Deneme e-postası</h2><p>Ayarları kaydettikten sonra gerçek bir e-posta gönderip yolu sına.</p></div></div>
-   <div class="mail-act"><input class="in" type="email" value=${to} onInput=${e=>setTo(e.target.value)} placeholder=${auth.user?.email||"alici@ornek.com"} style=${{flex:1,minWidth:0}}/><button type="button" class="btn s" disabled=${!st.configured||!!busy} onClick=${test}>${busy==="test"?"Gönderiliyor…":"Deneme gönder"}</button></div>
+   <div class="mail-act"><input class="in" type="email" aria-label="Deneme e-postası alıcısı" value=${to} onInput=${e=>setTo(e.target.value)} placeholder=${auth.user?.email||"alici@ornek.com"} style=${{flex:1,minWidth:0}}/><button type="button" class="btn s" disabled=${!st.configured||!!busy} onClick=${test}>${busy==="test"?"Gönderiliyor…":"Deneme gönder"}</button></div>
    ${res&&html`<p class=${res.ok?"mail-r ok":"mail-r bad"}>${res.t}</p>`}</div>
   <div class="box ai-card"><div class="ai-h"><div><h2>Gönderim kaydı</h2><p>Son 60 e-posta. İçerikler (bağlantılar dahil) şifreli tutulur ve gönderilince silinir; hatalılar 4 kez denenir.</p></div>${(S.hata||S.bekliyor)?html`<button type="button" class="btn g s" disabled=${!!busy||!st.configured} onClick=${retry}>Yeniden dene</button>`:""}</div>
    ${st.log.length?html`<div class="mail-log">${st.log.map(r=>html`<div key=${r.id} class="mail-row"><i style=${{background:(MAIL_ST[r.status]||[0,"#888"])[1]}}></i><span><b>${r.kindTr}</b><small>${r.to_addr} · ${r.created}${r.via?" · "+r.via:""}</small>${r.error&&html`<small class="mail-e">${r.error}</small>`}</span><em>${(MAIL_ST[r.status]||[r.status])[0]}${r.tries>1?" · "+r.tries+". deneme":""}</em></div>`)}</div>`:html`<p class="sub">Henüz e-posta yok.</p>`}</div>
@@ -5372,7 +5383,7 @@ function Settings2({toast,initial}){
    <div style=${{display:"flex",gap:8,marginTop:10}}><button class="btn" disabled=${busy} onClick=${()=>persist({prices:P})}>Fiyatları kaydet</button><button class="btn g" disabled=${busy} onClick=${()=>{setP({...DEFAULT_PRICES});persist({prices:DEFAULT_PRICES})}}>Varsayılana dön</button></div></div>
   <${TemplateCostTable}/>
   <div class="box"><b>GitHub token (isteğe bağlı)</b><p style=${{color:"var(--mut)",fontSize:12}}>Saatlik limit 60 → 5000. Sadece bu tarayıcıda saklanır, yetki gerekmez.</p>
-   <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button></div></div>
+   <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} aria-label="GitHub token" placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button></div></div>
   <div class="box"><b>Veri</b><p style=${{color:"var(--mut)",fontSize:12}}>Bu tarayıcıdaki proje listesi, kuyruk ve yerel talep kopyalarını temizleyebilirsiniz.</p><button class="btn g" onClick=${()=>{if(!confirm("Bu tarayıcıdaki yerel kayıtlar temizlensin mi?"))return;["saved","secs","builds","q","orders"].forEach(k=>LS.set(k,null));location.reload()}}>Yerel kayıtları temizle</button></div></div>`;
 }
 
@@ -8983,7 +8994,7 @@ function AppPhoto({a,size}){const sec=sectorById(a.category)||sectorById({is:"is
  return html`<${AppIcon2} emoji=${ic} color=${col} size=${size}/>`}
 function AppRow({a,onOpen,btn,onBtn,sub}){return html`<div class="arow" onClick=${onOpen}><${AppPhoto} a=${a} size=${68}/><div class="arow-b"><button type="button" class="arow-t arow-title" onClick=${e=>{e.stopPropagation();onOpen()}}>${a.title}</button><div class="arow-s">${sub||catName(a.category)}</div><div class="arow-a"><button class="getbtn" onClick=${e=>{e.stopPropagation();onBtn()}}>${btn}</button>${a.price?html`<span class="iap">Ücretli</span>`:a.downloads?html`<span class="iap">${fmt(a.downloads)} indirme</span>`:""}</div></div></div>`}
 function Shelf({title,more,children,scroll}){const ref=useRef(null);const mv=d=>ref.current&&ref.current.scrollBy({left:d*ref.current.clientWidth*.9,behavior:"smooth"});
- return html`<section class="shelf"><div class="shelf-h"><h3>${title}</h3>${scroll&&html`<span class="shelf-n"><button class="navarr" onClick=${()=>mv(-1)}><${Icon} n="chevLeft" s=${18}/></button><button class="navarr" onClick=${()=>mv(1)}><${Icon} n="chevRight" s=${18}/></button></span>`}${more&&html`<a class="seeall" href="#" onClick=${e=>{e.preventDefault();more()}}>Tümünü Gör</a>`}</div><div ref=${ref} class=${scroll?"shelf-x":"shelf-g"}>${children}</div></section>`}
+ return html`<section class="shelf"><div class="shelf-h"><h3>${title}</h3>${scroll&&html`<span class="shelf-n"><button class="navarr" aria-label="Önceki" onClick=${()=>mv(-1)}><${Icon} n="chevLeft" s=${18}/></button><button class="navarr" aria-label="Sonraki" onClick=${()=>mv(1)}><${Icon} n="chevRight" s=${18}/></button></span>`}${more&&html`<a class="seeall" href="#" onClick=${e=>{e.preventDefault();more()}}>Tümünü Gör</a>`}</div><div ref=${ref} class=${scroll?"shelf-x":"shelf-g"}>${children}</div></section>`}
 function EdCard({eyebrow,title,text,icon,grad,onClick,emojis}){return html`<div class="edcard" onClick=${onClick}><div class="ed-t"><div class="eyebrow">${eyebrow}</div><h4>${title}</h4><p>${text}</p></div><div class="ed-art" style=${{background:"radial-gradient(circle at 30% 25%,#ffffff33,transparent 45%),linear-gradient(145deg,"+grad+")"}}><${Icon} n=${icon} s=${64} c="#fff" w=${1.4}/>${(emojis||[]).map((e,i)=>html`<span class="ed-chip" style=${{["--i"]:i}}>${symbolIcon(e,18)}</span>`)}</div></div>`}
 
 function BrandFilm({close}){
@@ -10924,7 +10935,7 @@ function OrderLookup({toast}){
  const [id,setId]=useState("");const [c,setC]=useState("");const [res,setRes]=useState(undefined);
  async function go(e){e.preventDefault();try{const j=await api("GET","/api/orders/status?"+new URLSearchParams({id:id.trim(),contact:c.trim()}));setRes(j.order||false)}catch(er){toast(er.message)}}
  return html`<div class="box"><b>Sipariş sorgula</b><p style=${{color:"var(--mut)",fontSize:12}}>Sipariş numarası ve telefon/e-posta ile talebinizin durumunu her cihazdan görebilirsiniz.</p>
-  <form onSubmit=${go} style=${{display:"flex",gap:8,flexWrap:"wrap"}}><input class="in" required placeholder="GM-…" value=${id} onInput=${e=>setId(e.target.value)}/><input class="in" required placeholder="Telefon veya e-posta" value=${c} onInput=${e=>setC(e.target.value)} style=${{flex:1}}/><button class="btn">Sorgula</button></form>
+  <form onSubmit=${go} style=${{display:"flex",gap:8,flexWrap:"wrap"}}><input class="in" required aria-label="Sipariş numarası" placeholder="GM-…" value=${id} onInput=${e=>setId(e.target.value)}/><input class="in" required aria-label="Telefon veya e-posta" placeholder="Telefon veya e-posta" value=${c} onInput=${e=>setC(e.target.value)} style=${{flex:1}}/><button class="btn">Sorgula</button></form>
   ${res===false&&html`<p style=${{color:"var(--warn)"}}>Bu bilgilerle eşleşen sipariş bulunamadı.</p>`}
   ${res&&html`<div style=${{marginTop:10}}><b>${res.brand}</b> · ${res.id} · Durum: <b>${res.status}</b>${res.live_url?html` · <a href=${res.live_url} target="_blank">${res.live_url}</a>`:""}</div>`}</div>`;
 }
@@ -11513,7 +11524,7 @@ function Account({auth,health,toast,models,go}){
   <${BillingHistory} toast=${toast}/>
   <h2><${Icon} n="key" s=${16}/> Kendi API anahtarlarım</h2><p class="sub" style=${{marginTop:-4}}>Bağladığınız anahtarla yapılan üretimlerde Gitmapp kredisi düşmez; ücret doğrudan sağlayıcıya ödenir. Anahtarlar sunucuda şifreli tutulur ve bir daha gösterilmez.</p>
   <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))"}}>${d.byok.map(b=>html`<div class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}><div style=${{display:"flex",alignItems:"center",gap:8}}><b style=${{flex:1}}>${b.label}</b>${b.connected?html`<span class="tag" style=${{background:"#14532d",borderColor:"#14532d"}}>Bağlı ••••${b.last4}</span>`:""}</div>
-   ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
+   ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} aria-label=${b.label+" API anahtarı"} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
     <a href=${b.keyUrl} target="_blank" style=${{fontSize:12}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
   ${!u?html`<div class="empty">Yükleniyor…</div>`:!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp":"🔑 "+x.provider)}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
@@ -11925,7 +11936,7 @@ function AdminBilling({toast}){
  const box=(l,v,s)=>html`<div class="box" key=${l}><span>${l}</span><strong>${v}</strong>${s&&html`<small>${s}</small>`}</div>`;
  return html`<section class="cost-panel bc-adm"><div class="adm-row"><h1>Kredi ve ödemeler</h1></div>
   <div class="adm-stats">${box("Bu ay gelir",tlK(X.month.a),X.month.n+" ödeme · "+X.month.c+" kredi")}${box("Toplam gelir",tlK(X.all.a),X.all.n+" ödeme")}${box("Bekleyen",X.pending.n,X.notified?X.notified+" kişi ödedim dedi":"")}${box("Bu ay harcanan kredi",X.usedMonth.toLocaleString("tr-TR"),"kullanıcılarda "+X.balance.toLocaleString("tr-TR")+" kredi")}</div>
-  <div class="box"><div class="bc-ht"><h3>Ödemeler</h3><div class="seg">${[["","Tümü"],["pending","Bekleyen"],["paid","Ödendi"],["refunded","İade"],["cancelled","İptal"]].map(([k,l])=>html`<button key=${k} class=${st===k?"on":""} onClick=${()=>setSt(k)}>${l}</button>`)}</div><input class="in" placeholder="E-posta ya da kod ara" value=${term} onInput=${e=>setTerm(e.target.value)} style=${{maxWidth:220}}/></div>
+  <div class="box"><div class="bc-ht"><h3>Ödemeler</h3><div class="seg">${[["","Tümü"],["pending","Bekleyen"],["paid","Ödendi"],["refunded","İade"],["cancelled","İptal"]].map(([k,l])=>html`<button key=${k} class=${st===k?"on":""} onClick=${()=>setSt(k)}>${l}</button>`)}</div><input class="in" aria-label="Ödemelerde ara" placeholder="E-posta ya da kod ara" value=${term} onInput=${e=>setTerm(e.target.value)} style=${{maxWidth:220}}/></div>
    ${d.rows.length?html`<div class="adm-table"><table><thead><tr>${["Kod","Kullanıcı","Kredi","Tutar","Yöntem","Durum","Tarih",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.rows.map(p=>html`<tr key=${p.id} class=${p.status==="pending"&&p.notified?"bc-hot":""}><td><code>${p.id}</code>${p.reference&&p.reference!==p.id&&html`<small class="bc-ref">${p.reference}</small>`}</td><td>${p.name||""}<small>${p.email||"silinmiş hesap"}</small></td><td>${p.credits}</td><td>${tlK(p.amount)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td><td>${trDate(p.created)}</td>
     <td class="bc-ta">${p.status==="pending"&&p.method==="havale"&&html`<button class="btn s" disabled=${busy===p.id} onClick=${()=>confirm1(p)}>Onayla</button>`}${p.status==="pending"&&p.method==="stripe"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/verify"),"Stripe'tan kontrol edildi")}>Doğrula</button>`}${p.status==="pending"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/cancel"),"İptal edildi")}>İptal</button>`}${p.status==="paid"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>refund(p)}>İade</button>`}</td></tr>`)}</tbody></table></div>`:html`<p>Kayıt yok.</p>`}</div>
   <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
@@ -12055,7 +12066,7 @@ function AdminSkills({toast}){
   ${!d.ai&&html`<div class="box ma-note">Av, test ve iyileştirme için platform yapay zekâsı (AI_KEY) gerekli. Yayındaki beceriler yine de kullanıcılara sunulur ve kullanımları ölçülür.</div>`}
   <div class="adm-stats">${[["Beceri",d.skills.filter(s=>s.status==="yayinda").length,d.skills.length+" toplam"],["Kullanım (30 gün)",n,(R.fix||0)+" otomatik onarıldı"],["Başarı",n?"%"+Math.round(ok/n*100):"–",(R.bad||0)+" hatalı üretim"],["Kullanıcı oyu",(R.up||0)+" 👍 / "+(R.down||0)+" 👎",d.queue.length+" aday sürüm"]].map(([l,v,s])=>html`<div class="box" key=${l}><span>${l}</span><strong>${v}</strong><small>${s}</small></div>`)}</div>
   <div class="box"><h3>Beceri avla</h3><p>Seçilen yazılım türünde GitHub'da açık kaynak muadilleri arar. Süzgeç: lisanslı, son 2 yılda güncellenmiş, en az 200 yıldızlı, çatal olmayan. En iyi 2 projenin README'sinden işlevleri öğrenir ve aday sürüm yazar. Kod kopyalanmaz.</p>
-   <div class="ma-row"><select class="in" value=${cat} onChange=${e=>setCat(e.target.value)}><option value="">İlk 3 kategori</option>${d.skills.filter(s=>s.kind==="gelistirme").map(s=>html`<option key=${s.cat} value=${s.cat}>${s.name}</option>`)}</select><button class="btn s" disabled=${busy==="hunt"||!d.ai} onClick=${()=>call("hunt",()=>api("POST","/api/admin/skills/hunt",cat?{cat}:{}).then(j=>{setRep(j.reports);return j}),j=>j.reports.reduce((a,r)=>a+r.candidates.length,0)+" aday sürüm bulundu")}><${Icon} n="target" s=${14}/> ${busy==="hunt"?"Avlanıyor…":"Avla"}</button></div>
+   <div class="ma-row"><select class="in" aria-label="Kategori" value=${cat} onChange=${e=>setCat(e.target.value)}><option value="">İlk 3 kategori</option>${d.skills.filter(s=>s.kind==="gelistirme").map(s=>html`<option key=${s.cat} value=${s.cat}>${s.name}</option>`)}</select><button class="btn s" disabled=${busy==="hunt"||!d.ai} onClick=${()=>call("hunt",()=>api("POST","/api/admin/skills/hunt",cat?{cat}:{}).then(j=>{setRep(j.reports);return j}),j=>j.reports.reduce((a,r)=>a+r.candidates.length,0)+" aday sürüm bulundu")}><${Icon} n="target" s=${14}/> ${busy==="hunt"?"Avlanıyor…":"Avla"}</button></div>
    ${rep&&html`<div class="sa-rep">${rep.map(r=>html`<div key=${r.cat}><b>${r.cat}</b> · ${r.found} sonuç → süzgeçten ${r.filtered.length} geçti: ${r.filtered.map(f=>f.repo+" ("+f.stars+"★, "+f.license+")").join(", ")||"yok"} · ${r.candidates.length} aday</div>`)}</div>`}</div>
   ${d.queue.length>0&&html`<div class="box"><h3>Test kuyruğu</h3><p><b>Test et ve karar ver:</b> aday ve yayındaki sürüm aynı istemle üretilip puanlanır. Aday eşit ya da daha iyiyse yayına alınır, değilse reddedilir.</p><div class="adm-table"><table><thead><tr>${["Beceri","Kaynak","Not","Puan",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.queue.map(v=>html`<tr key=${v.id}><td><b>${v.name}</b><small>${trDate(v.created)}</small></td><td>${SA_ORIGIN[v.origin]||v.origin}${v.source_url&&html`<small><a href=${v.source_url} target="_blank" rel="noopener noreferrer">${v.source_url.replace("https://github.com/","")}</a> · ${v.license}</small>`}</td><td><small>${v.note}</small></td><td>${v.score??"–"}</td><td class="bc-ta">${vAct(v,"auto","Test et ve karar ver",r=>r.promoted?"Yayına alındı ("+r.score+" ≥ "+(r.base??"–")+")":"Reddedildi ("+r.score+" < "+r.base+")")}${vAct(v,"reject","Reddet","Reddedildi")}<button class="btn g s" onClick=${()=>setOpen(v.skill_id)}>İncele</button></td></tr>`)}</tbody></table></div></div>`}
   <div class="box"><div class="bc-ht"><h3>Beceriler</h3><div class="seg">${[["","Tümü"],["gelistirme","Uygulama planı"],["tasarim","Tasarım"],["kalite","Kalite"]].map(([k,l])=>html`<button key=${k} class=${kind===k?"on":""} onClick=${()=>setKind(k)}>${l}</button>`)}</div></div>
@@ -12506,7 +12517,7 @@ function App(){
   if(origin?.startsWith("#magaza")&&history.state?.storeSteps)history.go(-history.state.storeSteps);
   else goStore({},true);
  };
- const NAVC=[["uygulamalarim","Projeler"],["katalog","Katalog"],["kreator","Kreatör Stüdyosu"],"$more","$hist",
+ const NAVC=[["uygulamalarim","Projeler"],["katalog","Keşfet"],["kreator","Kreatör Stüdyosu"],"$more","$hist",
   "",["guncel","Güncellemeler",isNew?"YENİ":0]];
  const MORE_NAV=[["akademi","Akademi"],["muhendis","Oracle ve SAP"],["eylem","Eylem merkezi"],["otomasyon","Otomasyonlar"],["oyunlar","Oyunlar"],["modeller","Dil Modelleri"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const NAVA=[["yonetim","Yönetim merkezi"],["ux","Kullanım ve UX"],["yapay-zeka","Yapay zekâ sağlayıcıları"],["eposta","E-posta gönderimi"],["github-ayar","GitHub bağlantısı"],["maliyetler","API maliyetleri"],["odemeler","Kredi ve ödemeler",billingPending],["siparisler","Siparişler",overview.data?.stats.pending],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"],["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],"GitHub",["kesfet","GitHub Radar"],["uretim-ajani","Üretim ajanı"],["beceri-avcisi","Beceri Avcısı"],["yetenek","Yetenek Atölyesi"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],["kuyruk","Yapım Kuyruğu",builds.length],"",["guncel","Güncellemeler",isNew?"YENİ":0],["ayar","Ayarlar"]];
@@ -12606,7 +12617,7 @@ function App(){
   <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Yeni"],["studio","Geliştir"],["uygulamalarim","Projeler"],["magaza","Keşfet"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${()=>setMore(!more)}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
   ${more&&html`<div class="sheet-bg noprint" onClick=${()=>setMore(false)}><nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" onClick=${e=>e.stopPropagation()}><div class="sheet-close"><span>Menü</span><button class="ib sm" aria-label="Menüyü kapat" onClick=${()=>{setMore(false);document.querySelector(".bnav-more")?.focus()}}><${Icon} n="x" s=${15}/></button></div><button class="sheet-st" onClick=${()=>{setMore(false);openSettings("genel")}}><${UserAvatar} u=${auth.user||{name:"Misafir"}} s=${30}/><span><b>${auth.user?(auth.user.nickname||auth.user.name||auth.user.email):"Misafir"}</b><small>Ayarlar, profil ve kullanım</small></span><${Icon} n="chevRight" s=${16}/></button>${mode==="musteri"&&html`<form class="sbox" onSubmit=${e=>{e.preventDefault();const v=e.target.q.value.trim();if(v){setMore(false);goStore({q:v})}}}><${Icon} n="search" s=${16} c="#888883"/><input name="q" placeholder="Uygulama ara" autocomplete="off"/></form>`}${auth.user?.admin&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button class=${mode===k?"on":""} onClick=${()=>{setMore(false);switchMode(k)}}>${l}</button>`)}</div>`}<div class="sheet-grid">${installButton()}${navList(true)}${apiOn&&!auth.user?html`<button class="btn" style=${{width:"100%",marginTop:8}} onClick=${()=>{setMore(false);openAuth("")}}>Giriş yap / Kayıt ol</button>`:apiOn?html`<button class="nav" onClick=${()=>navGo("hesabim")}><${Tile} k="hesabim"/><span>Hesabım · ${auth.user.credits??0} kredi</span></button><button class="nav" onClick=${()=>{setMore(false);auth.logout();setView("ana");toast("Çıkış yapıldı")}}><${Icon} n="logout"/><span>Çıkış yap</span></button>`:""}</div></nav></div>`}
   ${bg&&view!=="studio"&&html`<button type="button" class=${"bg-pill "+bg.status} onClick=${()=>navGo("studio")} title="Stüdyo'ya dön">${bg.status==="running"?html`<${ClSpark} s=${15}/><span><b>Bulutta üretiliyor</b><small>${bg.label} · ${clTime(bg.secs||0)}</small></span>`:bg.status==="done"?html`<${Icon} n="check" s=${15}/><span><b>Hazır</b><small>Stüdyo'da aç</small></span>`:html`<${Icon} n="alert" s=${15}/><span><b>Tamamlanamadı</b><small>Ayrıntı Stüdyo'da</small></span>`}</button>`}
-  <main class=${"main"+(view==="ana"?" is-home":"")}>${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span>${auth.user&&html`<button class="crchip" style=${{marginLeft:"auto"}} onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
+  <main class=${"main"+(view==="ana"?" is-home":"")}>${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span>${auth.user&&html`<button class="crchip" style=${{marginLeft:"auto"}} onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
    ${needLogin?html`<section class="box adm-gate">
     ${healthError||auth.phase==="error"?html`<h1>Yönetici girişi</h1><p role="alert">Oturum sunucusuna ulaşılamadı.</p><button class="btn" onClick=${()=>apiOn?auth.refresh():retry(x=>x+1)}>Tekrar dene</button>`:
     !apiOn||auth.phase==="checking"?html`<p role="status">Yönetici oturumu kontrol ediliyor…</p>`:
@@ -12623,7 +12634,7 @@ function App(){
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${view==="studio"&&html`<${Studio} key=${auth.user?.id||"guest"} onTpl=${useTemplate} compact=${compact} setSidebarClosed=${setCompact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&html`<${HomePage} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
-   ${KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="kat-tabs" aria-label="Katalog">${KAT_VIEWS.map(([k,l])=>html`<button type="button" key=${k} class=${"chip"+(view===k?" on":"")} aria-current=${view===k?"page":undefined} onClick=${()=>navGo(k)}>${l}</button>`)}</nav>`}
+   ${KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="kat-tabs" aria-label="Keşfet">${KAT_VIEWS.map(([k,l])=>html`<button type="button" key=${k} class=${"chip"+(view===k?" on":"")} aria-current=${view===k?"page":undefined} onClick=${()=>navGo(k)}>${l}</button>`)}</nav>`}
    ${view==="muhendis"&&html`<${EngineeringPage} key=${auth.user?.id||"guest"} go=${navGo} auth=${auth} onTpl=${useTemplate}/>`}
    ${view==="bagdastiricilar"&&html`<${AdapterLibrary} go=${navGo} auth=${auth} openSession=${id=>{navGo("studio");history.replaceState(null,"","#studio?panel=oturum&baglanti="+encodeURIComponent(id))}}/>`}
    ${view==="baglantilar"&&html`<${ConnectorsPage} toast=${toast} go=${navGo}/>`}
