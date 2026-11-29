@@ -42,12 +42,12 @@ export function validatePlan(plan) {
 export function approvePlan(plan) {
   const errors = validatePlan(plan);
   if (errors.length) return { ok: false, errors };
-  return { ok: true, approval: { revision: plan.revision, fingerprint: planFingerprint(plan) } };
+  return { ok: true, approval: { revision: plan.revision, fingerprint: planFingerprint(plan), artifactId: plan.preview.artifactId } };
 }
 
 export function canStart(plan, approval, policy = {}) {
   const errors = validatePlan(plan);
-  if (approval?.revision !== plan?.revision || approval?.fingerprint !== planFingerprint(plan)) errors.push("approval_required");
+  if (approval?.revision !== plan?.revision || approval?.fingerprint !== planFingerprint(plan) || approval?.artifactId !== plan?.preview?.artifactId) errors.push("approval_required");
   if (policy.authorized !== true) errors.push("permission_required");
   if (policy.budgetAllowed !== true) errors.push("budget_required");
   if (policy.alreadyStarted !== false) errors.push("execution_state_not_ready");
