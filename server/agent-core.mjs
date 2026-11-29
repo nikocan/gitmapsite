@@ -5,7 +5,17 @@ const limit = (x, fallback, max) => Number.isSafeInteger(x) && x > 0 ? Math.min(
 const clipped = (value, size = 12000) => {
   try { return (JSON.stringify(value) ?? "null").slice(0, size); } catch { return "null"; }
 };
-const keyOf = x => JSON.stringify(x, (_, v) => object(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+// Reject non-JSON values, dangerous keys, oversized or deeply nested input.
+function safeArgs(value, depth = 0) {
+  if (depth > 16) throw new Error("argument_depth");
+  if (value === null || typeof value === "boolean" || typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) return value;
+  if (Array.isArray(value)) return value.map(x => safeArgs(x, depth + 1));
+  if (!object(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) throw new Error("invalid_argument");
+  return Object.fromEntries(Object.keys(value).sort().map(k => {
+    if (["__proto__", "constructor", "prototype"].includes(k)) throw new Error("unsafe_key");
+    return [k, safeArgs(value[k], depth + 1)];
+  }));
+}
 
 export async function runAgent({ goal, decide, tools = {}, verify, authorize, onEvent = () => {}, signal,
   maxSteps = 12, timeoutMs = 60000 } = {}) {
@@ -18,14 +28,14 @@ export async function runAgent({ goal, decide, tools = {}, verify, authorize, on
   const descriptions = [...registry].map(([name, t]) => ({ name, description: String(t.description || "").slice(0, 600), schema: t.schema || {} }));
   const history = [], events = [], failures = new Map();
   let steps = 0;
-  const emit = (type, extra = {}) => { const e = { seq: events.length + 1, type, ...extra }; events.push(e); onEvent(e); };
+  const emit = (type, extra = {}) => { const e = { seq: events.length + 1, type, ...extra }; events.push(e); try { onEvent(structuredClone(e)); } catch { /* observer cannot alter runtime state */ } };
   const end = (status, extra = {}) => { emit("agent_finished", { status }); return { status, steps, events, ...extra }; };
   const check = () => stop.throwIfAborted();
   const wait = async fn => {
     check();
     let listener;
     const aborted = new Promise((_, reject) => { listener = () => reject(stop.reason); stop.addEventListener("abort", listener, { once: true }); });
-    try { return await Promise.race([Promise.resolve().then(fn), aborted]); }
+    try { return await Promise.race([Promise.resolve().then(() => { check(); return fn(); }), aborted]); }
     finally { stop.removeEventListener("abort", listener); }
   };
   emit("agent_started");
@@ -40,7 +50,7 @@ export async function runAgent({ goal, decide, tools = {}, verify, authorize, on
         check();
         if (result?.ok === true && Array.isArray(result.evidence) && result.evidence.some(x => typeof x === "string" && x.trim())) {
           emit("verification_passed");
-          return end("verified", { evidence: result.evidence, summary: String(action.summary || "").slice(0, 4000) });
+          return end("verified", { evidence: result.evidence.filter(x => typeof x === "string" && x.trim()).slice(0, 50).map(x => x.slice(0, 2000)), summary: String(action.summary || "").slice(0, 4000) });
         }
         emit("verification_failed");
         history.push({ type: "verification", ok: false, output: clipped(result) });
@@ -50,9 +60,14 @@ export async function runAgent({ goal, decide, tools = {}, verify, authorize, on
       if (action?.type !== "tool" || !registry.has(name) || !object(action.args)) {
         emit("tool_rejected"); history.push({ type: "rejected", reason: "invalid_action_or_unknown_tool" }); continue;
       }
-      const args = action.args;
-      const encoded = keyOf(args);
+      let args, encoded;
+      try { args = safeArgs(action.args); encoded = JSON.stringify(args); }
+      catch { emit("tool_rejected", { name }); history.push({ type: "rejected", name, reason: "invalid_arguments" }); continue; }
       if (encoded.length > 24000) { emit("tool_rejected", { name }); history.push({ type: "rejected", name, reason: "arguments_too_large" }); continue; }
+      const validate = registry.get(name).validate;
+      if (typeof validate === "function" && await wait(() => validate(structuredClone(args))) !== true) {
+        emit("tool_rejected", { name }); history.push({ type: "rejected", name, reason: "schema_validation_failed" }); continue;
+      }
       const fingerprint = name + ":" + encoded;
       if ((failures.get(fingerprint) || 0) >= 2) { emit("tool_rejected", { name }); history.push({ type: "rejected", name, reason: "repeated_failure_try_alternative" }); continue; }
       if (await wait(() => authorize({ name, args: structuredClone(args), signal: stop })) !== true) {
@@ -74,7 +89,8 @@ export async function runAgent({ goal, decide, tools = {}, verify, authorize, on
     }
     return end("step_limit");
   } catch (error) {
-    return end(stop.aborted ? (signal?.aborted ? "cancelled" : "timed_out") : "failed");
+    // A non-cooperative tool may still be executing; its isolated worker must be terminated before reuse.
+    return end(stop.aborted ? (signal?.aborted ? "cancelled" : "timed_out") : "failed", { requiresWorkerCleanup: stop.aborted });
   }
 }
 
