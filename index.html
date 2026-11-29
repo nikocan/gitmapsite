@@ -2579,6 +2579,15 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 /* Figma Kütüphanesi */
 .figma-one{display:grid;gap:12px;margin:0 0 16px}.figma-step{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.figma-step>b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#272725;border:1px solid var(--line);font-size:13px;flex-shrink:0}
 .figma-step>div{display:grid;gap:2px;flex:1;min-width:220px}.figma-step span{font-size:13px;color:var(--mut)}.figma-step a:not(.btn){color:var(--txt)}.figma-bm{cursor:grab}.figma-one>.btn{justify-self:start}
+.sk-comm{display:grid;gap:12px;margin-top:22px}.sk-ch{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.sk-ch h2{margin:0}.sk-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sk-cc{display:grid;gap:6px;align-content:start}.sk-cct{display:flex;gap:8px;align-items:center;justify-content:space-between}.sk-cc>span{font-size:13px;color:var(--mut)}.sk-cc small{font-size:12px;color:var(--mut)}.sk-cc small a{color:var(--txt)}.sk-acts{display:flex;gap:6px;flex-wrap:wrap}.sk-body{white-space:pre-wrap;font-size:12.5px;margin:0;max-height:260px;overflow:auto;background:#151514;border:1px solid var(--line);border-radius:8px;padding:10px}.sk-res{display:grid;gap:2px;font-size:13px}
+.elpage .el-libs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.el-dark{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.el-wrap{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start}.el-side{position:sticky;top:12px;display:grid;gap:10px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}.el-side>div{display:grid;gap:2px}
+.el-cat{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:6px 0 2px}.el-nav{display:flex;justify-content:space-between;gap:8px;border:0;background:none;color:var(--txt);font:inherit;font-size:13.5px;text-align:left;padding:6px 8px;border-radius:8px;cursor:pointer}.el-nav:hover{background:#1d1d1b}.el-nav.on{background:#262624}.el-nav small{color:var(--mut)}
+.el-lic{font-size:12px;color:var(--mut)}.el-lic a{color:var(--txt)}.el-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.el-tile{display:grid;gap:4px;text-align:left;cursor:pointer;color:var(--txt);font:inherit}.el-tile:hover{border-color:#e4ff3d}.el-tile span{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.el-tile small{font-size:11.5px;color:var(--mut)}
+.el-head{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}.el-head h2{margin:0}.el-item{display:grid;gap:10px;margin:0 0 12px}.el-ih{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.el-frame{width:100%;height:300px;border:1px solid var(--line);border-radius:10px;background:#fff}.el-code{max-height:300px}
+.el-adm{margin:0 0 14px}.el-adm>textarea,.el-adm>input,.el-adm>label.cl-drop{display:flex;width:100%;box-sizing:border-box;margin-top:10px}.el-adm>.cl-row,.el-adm>.cl-go,.el-adm>.depo-tabs,.el-adm>.el-found,.el-adm>p{margin-top:10px}.el-adm summary{cursor:pointer;display:flex;gap:6px;align-items:center}.el-adm summary small{color:var(--mut);font-weight:400}.el-adm[open]{display:grid;gap:10px}.el-cands{max-height:340px;overflow:auto;display:grid;gap:4px;padding-left:20px;font-size:13px}.el-cands li label{display:inline-flex;gap:6px;align-items:center}.el-cands .lnk{margin-left:8px;font-size:12px}.el-save{display:flex;gap:8px;flex-wrap:wrap}.el-save .in{flex:1 1 180px}
+@media(max-width:820px){.el-wrap{grid-template-columns:1fr}.el-side{position:static;max-height:none}}
 .caplab .cl-src{display:grid;gap:10px;margin:0 0 14px}.cl-drop{display:flex;gap:8px;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--mut);font-size:13px}.cl-drop:hover{color:var(--txt);border-color:#e4ff3d}.cl-drop input{display:none}
 .cl-go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.cl-go .sub{font-size:12px}.cl-list{display:grid;gap:10px;margin:0 0 14px}.cl-cap{padding:0;overflow:hidden}.cl-cap.on{border-color:rgba(228,255,61,.35)}
 .cl-head{display:flex;gap:10px;align-items:flex-start;width:100%;border:0;background:none;color:var(--txt);font:inherit;text-align:left;padding:14px;cursor:pointer}.cl-head>div{display:grid;gap:2px;flex:1;min-width:0}.cl-head span{font-size:13px;color:var(--mut)}.cl-head small{font-size:12px;color:var(--mut)}
@@ -3271,8 +3280,13 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.99.0";
+const VERSION="6.0.0";
 const CHANGELOG=[
+ {v:"6.0.0",date:"2026-11-29",items:[
+  "🧩 Yeni Elementler sayfası (Katalog › Elementler): Tabler'ın (MIT lisanslı) 68 bileşen sayfasından 440 hazır element: butonlar, kartlar, uyarılar, formlar, tablolar, modallar, gezinme, zaman çizelgesi, fiyatlandırma ve daha fazlası. Her birini canlı önizle, açık/koyu temada dene, kodunu gör ve kopyala",
+  "➕ “Projeme ekle” elementi Stüdyo'daki projene, kendi renk ve yazı tipine uyarlayarak ekletir; “Stüdyo'da aç” elementi yeni bir sayfa olarak açar",
+  "🔗 Bağlantıdan element al (yönetici): preview.tabler.io/all-elements.html gibi bir örnek sayfasının bağlantısını yapıştır; sayfa bölümlere ayrılır, seçtiklerini kaynağı ve lisansıyla yeni bir kitaplık olarak kaydedersin, herkesin Elementler sayfasında çıkar",
+  "🧠 Topluluk becerileri (Beceriler sayfası): GitHub deposu, ZIP, SKILL.md dosyaları ya da yapıştırılan metinden beceri içe aktar (yönetici). Yapay zekâ beceriyi Gitmapp'in üretimde kullandığı Türkçe kurallara uyarlıyor, Gitmapp'te çalışmayan araç adımlarını çıkarıyor; kaynak ve lisans her becerinin altında görünüyor. Kullanıcılar “Beceriyi yükle” ile kullanır; Stüdyo'daki beceri penceresinde de “Topluluk” sekmesi var"]},
  {v:"5.99.0",date:"2026-11-29",items:[
   "🧬 Yetenek Atölyesi (yönetici): Gitmapp artık kendini geliştirebiliyor. Bir GitHub deposu adı yaz, GitHub'dan indirdiğin dosyaları seç ya da Download ZIP ile indirdiğin dosyayı yükle; yapay zekâ kodu çalıştırmadan okuyup içinden Gitmapp'in kullanabileceği araçlar yazıyor",
   "🔌 Depo bir MCP sunucusuysa araçları aynen, bir API istemcisiyse o API'yi çağıran araçlar, bir kütüphaneyse mantığı yeniden yazılmış araçlar çıkıyor; her aracı girdisiyle deneyip kodunu inceleyebilir, düzenleyebilirsin",
@@ -10742,7 +10756,48 @@ function AdminUx(){
 /* ================= BECERİ KÜTÜPHANESİ: sektöre göre test edilmiş uygulama planları ================= */
 const SKL_SEC=[["MODÜLLER","Neler var"],["EKRANLAR","Ekranlar"],["KURALLAR","İş kuralları"],["NOT","Not"],["VERİ","Veri modeli"],["ENTEGRASYON İPUCU","Entegrasyon"]];
 const skillParts=b=>{const o={};let k=null;for(const line of String(b||"").split("\n")){const m=line.match(/^([A-ZÇĞİÖŞÜ ]{2,30}):\s*(.*)$/);if(m&&SKL_SEC.some(s=>s[0]===m[1])){k=m[1];o[k]=m[2]}else if(k)o[k]+=" "+line.trim()}return o};
-function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans}){
+// v6.0 — Topluluk becerileri: GitHub / ZIP / SKILL.md / metinden içe aktarılan, kaynağı ve lisansı belli beceriler
+function SkillImport({toast,onDone}){
+ const [src,setSrc]=useState("repo"),[repo,setRepo]=useState(""),[text,setText]=useState(""),[srcUrl,setSrcUrl]=useState(""),[files,setFiles]=useState([]),[zip,setZip]=useState(null),[busy,setBusy]=useState(""),[scan,setScan]=useState(null),[sel,setSel]=useState([]),[lic,setLic]=useState(""),[res,setRes]=useState(null);
+ const run=async(k,fn)=>{if(busy)return;setBusy(k);try{await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
+ const ready=src==="repo"?repo.trim().length>2:src==="text"?text.trim().length>40:src==="files"?files.length>0:!!zip;
+ const pickFiles=async e=>{const fs=[...(e.target.files||[])].slice(0,60);e.target.value="";const out=[];for(const f of fs){if(f.size>200000)continue;out.push({p:f.webkitRelativePath||f.name,t:await f.text()})}setFiles(out)};
+ const doScan=()=>run("scan",async()=>{let source;if(src==="repo")source={kind:"repo",url:repo.trim()};else if(src==="text")source={kind:"text",text,source:srcUrl.trim()};else if(src==="files")source={kind:"files",files,source:srcUrl.trim()};else{if(zip.size>1800000)throw new Error("ZIP en fazla 1,8 MB olabilir");source={kind:"zip",name:zip.name,b64:await readB64(zip)}}
+  const j=await api("POST","/api/admin/skills/import/scan",{source});setScan(j);setSel(j.candidates.slice(0,12).map(c=>c.key));setLic(j.license||"");setRes(null)});
+ const doImport=()=>run("imp",async()=>{const items=scan.candidates.filter(c=>sel.includes(c.key));const j=await api("POST","/api/admin/skills/import",{items,license:lic,licenseUrl:scan.licenseUrl,source:scan.source});setRes(j);toast(j.added.length+" beceri eklendi"+(j.skipped.length?" · "+j.skipped.length+" uygun değildi":""));if(j.added.length)onDone()});
+ return html`<details class="box el-adm sk-imp"><summary><${Icon} n="download" s=${15}/> Beceri içe aktar <small>yönetici</small></summary>
+  <p class="sub">Bir GitHub deposundaki, ZIP'teki ya da tek tek SKILL.md dosyalarındaki becerileri bul. Seçtiklerini yapay zekâ Gitmapp'in üretimde kullanacağı Türkçe kurallara uyarlar; Gitmapp'te çalışmayan araç adımları (Figma eklentisi, terminal…) çıkarılır.</p>
+  <div class="depo-tabs" role="tablist">${[["repo","GitHub deposu"],["zip","ZIP"],["files","SKILL.md dosyaları"],["text","Metin yapıştır"]].map(([k,l])=>html`<button key=${k} role="tab" aria-selected=${src===k} class=${"chip"+(src===k?" on":"")} onClick=${()=>setSrc(k)}>${l}</button>`)}</div>
+  ${src==="repo"&&html`<input class="in s" aria-label="Beceri deposu" placeholder="ör. tabler/tabler ya da github.com/kullanici/skills" value=${repo} onInput=${e=>setRepo(e.target.value)}/>`}
+  ${src==="zip"&&html`<label class="cl-drop"><input type="file" accept=".zip" aria-label="Beceri ZIP" onChange=${e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)setZip(f)}}/><${Icon} n="download" s=${16}/> ${zip?zip.name:"Becerileri içeren ZIP'i seç (en fazla 1,8 MB)"}</label>`}
+  ${src==="files"&&html`<label class="cl-drop"><input type="file" multiple accept=".md,text/markdown" aria-label="SKILL.md dosyaları" onChange=${pickFiles}/><${Icon} n="paperclip" s=${16}/> ${files.length?files.length+" dosya seçildi":"SKILL.md dosyalarını seç"}</label>`}
+  ${src==="text"&&html`<textarea class="in s" rows="6" aria-label="Beceri metni" placeholder="Becerinin talimat metnini yapıştır (SKILL.md içeriği)" value=${text} onInput=${e=>setText(e.target.value)}></textarea>`}
+  ${(src==="text"||src==="files")&&html`<input class="in s" type="url" aria-label="Kaynak bağlantısı" placeholder="Kaynak bağlantısı (becerinin alındığı sayfa)" value=${srcUrl} onInput=${e=>setSrcUrl(e.target.value)}/>`}
+  <div class="cl-go"><button class="btn s" disabled=${!ready||!!busy} onClick=${doScan}>${busy==="scan"?"Aranıyor…":"Becerileri bul"}</button></div>
+  ${scan&&html`<div class="el-found"><p><b>${scan.candidates.length} beceri bulundu</b> · ${scan.label} · ${sel.length} seçili (bir seferde en fazla 12)</p>
+   <ol class="el-cands">${scan.candidates.map(c=>html`<li key=${c.key}><label><input type="checkbox" checked=${sel.includes(c.key)} onChange=${()=>setSel(v=>v.includes(c.key)?v.filter(x=>x!==c.key):v.length<12?[...v,c.key]:v)}/> <span><b>${c.name}</b> — ${c.description.slice(0,140)}</span></label></li>`)}</ol>
+   <div class="el-save"><input class="in s" aria-label="Beceri lisansı" placeholder="Lisans (ör. MIT) — zorunlu" value=${lic} onInput=${e=>setLic(e.target.value)}/><button class="btn s" disabled=${!sel.length||!lic.trim()||!!busy} onClick=${doImport}>${busy==="imp"?"Uyarlanıyor… (beceri başına ~20 sn)":sel.length+" beceriyi uyarla ve ekle"}</button></div>
+   ${!scan.license&&html`<p class="sub">Bu kaynağın lisansı bulunamadı. Lisansını bilmediğin beceriyi yayınlama.</p>`}
+   ${res&&html`<div class="sk-res" role="status">${res.added.map(a=>html`<div key=${a.id}>✓ ${a.name}</div>`)}${res.skipped.map((a,i)=>html`<div key=${"s"+i} class="sub">— ${a.name}: ${a.why}</div>`)}</div>`}</div>`}
+ </details>`;
+}
+function CommunitySkills({admin,toast,on,tog,go}){
+ const [list,setList]=useState(null),[open,setOpen]=useState("");
+ const load=()=>api("GET","/api/skills/community").then(j=>setList(j.skills)).catch(()=>setList([]));
+ useEffect(()=>{load()},[]);
+ const del=s=>{if(!confirm("“"+s.name+"” topluluk becerisi silinsin mi?"))return;api("DELETE","/api/admin/skills/community/"+s.id).then(()=>{toast("Beceri silindi");load()}).catch(e=>toast(e.message))};
+ const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")+new URL(u).pathname.split("/").slice(0,3).join("/")}catch(e){return ""}};
+ if(!list)return null;
+ if(!list.length&&!admin)return null;
+ return html`<div class="sk-comm"><div class="sk-ch"><h2>Topluluk becerileri</h2><span class="sub">${list.length} beceri · açık kaynak becerilerden Gitmapp için uyarlandı</span></div>
+  ${admin&&html`<${SkillImport} toast=${toast} onDone=${load}/>`}
+  ${!list.length?html`<p class="sub">Henüz topluluk becerisi yok. “Beceri içe aktar” ile bir depo dene: ör. <code>tabler/tabler</code>.</p>`:html`<div class="sk-cgrid">${list.map(s=>html`<article key=${s.id} class="box sk-cc"><div class="sk-cct"><b>${s.name}</b>${on.includes(s.id)&&html`<em class="cl-st etkin">Yüklü</em>`}</div><span>${s.who}</span>
+   <small>${s.source?html`<a href=${s.source} target="_blank" rel="noopener">${host(s.source)}</a>`:"Yüklenen dosya"} · ${s.license||"lisans belirtilmedi"}</small>
+   ${open===s.id&&html`<pre class="sk-body">${s.body}</pre>`}
+   <div class="sk-acts"><button class="btn s" onClick=${()=>tog(s)}>${on.includes(s.id)?"Beceriyi kaldır":"Beceriyi yükle"}</button><button class="btn g s" aria-expanded=${open===s.id} onClick=${()=>setOpen(open===s.id?"":s.id)}>${open===s.id?"Gizle":"Kurallar"}</button>${admin&&html`<button class="btn g s" aria-label=${s.name+" becerisini sil"} onClick=${()=>del(s)}><${Icon} n="trash" s=${13}/></button>`}</div></article>`)}</div>`}
+ </div>`;
+}
+function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admin}){
  const [how,setHow]=useState(""),[data,setData]=useState(null),[err,setErr]=useState(""),[on,setOn]=useState(skillsOn),[q,setQ]=useState(""),[open,setOpen]=useState(""),[sec,setSec]=useState(()=>{const m=location.hash.match(/[?&]sektor=([\w-]+)/);return m?m[1]:""});
  useEffect(()=>{if(!apiOn)return;setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))},[apiOn]);
  useEffect(()=>{const h=()=>setOn(skillsOn());addEventListener("gm:skills",h);return()=>removeEventListener("gm:skills",h)},[]);
@@ -10768,7 +10823,8 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans}){
   ${qq?html`<div><p class="sub">${list.length} beceri bulundu</p><div class="skl-grid">${list.map(card)}</div>${!list.length&&html`<div class="box skl-empty">Bu aramayla beceri yok. Aradığın sektörü <b>Yeni</b> ekranında anlatman yeterli; yapay zekâ genel becerilerle yine de üretir.</div>`}</div>`:
   cur?html`<div><div class="skl-top"><button class="btn g s" onClick=${()=>pick("")}><${Icon} n="arrowLeft" s=${15}/> Tüm sektörler</button><${Tile} n=${cur.icon} s=${40}/><div><h2>${cur.name}</h2><p class="sub">${cur.desc}</p></div></div><div class="skl-grid">${list.map(card)}</div></div>`:
   html`<div><div class="gallery-grid skl-secs">${sectors.map(s=>{const n=plans.filter(p=>p.sector===s.id).length;const t=catalogTemplate(sectorExample[s.id]||"crm");return html`<${GalleryTile} key=${s.id} cls="skl-tile" title=${s.name} meta=${n+" beceri"} description=${s.desc} art=${html`<${TplThumb} t=${t}/>`} preview=${html`<${TplThumb} t=${t}/>`} action=${()=>pick(s.id)}/>`})}</div>
-   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve daha fazlası. Sektör planı yüklediğinde uygun tasarım ve kalite becerisi kendiliğinden eklenir.</span></div><button class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div></div>`}
+   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve daha fazlası. Sektör planı yüklediğinde uygun tasarım ve kalite becerisi kendiliğinden eklenir.</span></div><button class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div>
+   <${CommunitySkills} admin=${admin} toast=${toast} on=${on} tog=${tog} go=${go}/></div>`}
  ${selected&&html`<${UiDialog} label=${selected.name} width="660px" close=${()=>setOpen("")}><div class="skill-detail"><div class="eng-head"><h2>${selected.name}</h2><button class="ib" aria-label="Kapat" onClick=${()=>setOpen("")}><${Icon} n="x"/></button></div><p>${selected.who}</p>
  <div class="skl-m"><span>v${selected.version}</span><span>${selected.uses} kullanım</span>${selected.score!=null&&html`<span>Test ${selected.score}/100</span>`}${selected.success!=null&&html`<span>Başarı %${selected.success}</span>`}</div>
  <div class="adapter-actions"><button class="btn" onClick=${()=>start(selected)}>Bununla uygulama yap</button><button class="btn g" onClick=${()=>tog(selected)}>${on.includes(selected.id)?"Beceriyi kaldır":"Beceriyi yükle"}</button></div>
@@ -10792,7 +10848,7 @@ function SkillsModal({close,toast,account}){
  return html`<div class="drawer" style=${{justifyContent:"center",alignItems:"center",padding:16}} onClick=${close}><div class="skm" onClick=${e=>e.stopPropagation()}>
   <div class="skm-h"><div style=${{flex:1}}><h2>Beceriler</h2><p>İş akışını seç, kullanım ayrıntılarını incele ve beceriyi projelerine ekle.</p></div><button class="ib" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   ${last&&last.id&&html`<div class="skv"><${Icon} n="brain" s=${15}/><span>Son üretimde yüklü beceriler işe yaradı mı?</span><button class="skb" onClick=${()=>vote(true)}>👍 Evet</button><button class="skb" onClick=${()=>vote(false)}>👎 Hayır</button><button class="ib sm" aria-label="Kapat" onClick=${()=>{LS.set("lastSkillRun",null);setLast(null)}}><${Icon} n="x" s=${13}/></button></div>`}
-  <div class="skm-tabs">${[["yuklu","Yüklü"],["gelistirme","Uygulama planları"],["is","İş süreçleri"],["tasarim","Tasarım"],["kalite","Kalite"],["hizli","Hızlı ayarlar"],["sahne","Tasarım sahnesi"]].map(([k,l])=>html`<button key=${k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}>${l} ${k!=="sahne"&&html`<em>${count(k)}</em>`}</button>`)}</div>
+  <div class="skm-tabs">${[["yuklu","Yüklü"],["gelistirme","Uygulama planları"],["is","İş süreçleri"],["tasarim","Tasarım"],["kalite","Kalite"],["topluluk","Topluluk"],["hizli","Hızlı ayarlar"],["sahne","Tasarım sahnesi"]].map(([k,l])=>html`<button key=${k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}>${l} ${k!=="sahne"&&html`<em>${count(k)}</em>`}</button>`)}</div>
   <label class="skm-q"><${Icon} n="search" s=${16}/><input placeholder="Beceri ara: crm, fatura, izin, belediye…" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
   ${tab==="sahne"?html`<p>Tasarım sahnesinde bir öğe seçip @beceri adı yazabilirsiniz.</p>
   <p role="status">${designError}</p><div class="skm-g">${design.filter(x=>(x.name+" "+x.instruction).toLocaleLowerCase("tr").includes(qq)).map(x=>html`<div class="skc" key=${x.name}><b>@${x.name}</b><p>${x.instruction}</p><small>${x.personal?"Kişisel":"Gitmapp"}</small></div>`)}</div>`:html`
@@ -10869,6 +10925,78 @@ function figmaPayload(){
  const m=location.hash.match(/^#figma\?al=(.+)$/);if(!m)return null;
  try{const d=JSON.parse(decodeURIComponent(m[1]));history.replaceState(null,"","#figma");if(d&&Array.isArray(d.items)){try{sessionStorage.setItem("figmaPending",JSON.stringify(d))}catch(e){}return d}}catch(e){}
  history.replaceState(null,"","#figma");return null;
+}
+// v6.0 — Elementler: hazır arayüz elementleri (Tabler, MIT) ve yöneticinin bağlantıdan aldığı kitaplıklar
+const elDoc=(lib,html,dark,full)=>`<!doctype html><html lang="tr" data-bs-theme="${dark?"dark":"light"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Element</title>${(lib.css||[]).map(u=>`<link rel="stylesheet" href="${u}">`).join("")}<style>body{padding:${full?"24px":"16px"};min-height:100vh}</style></head><body>${full?`<div class="page"><div class="container-xl py-4">`:""}${html}${full?"</div></div>":""}${(lib.js||[]).map(u=>`<script src="${u}"><\/script>`).join("")}</body></html>`;
+const ELEM_BUILTIN=[{id:"tabler",name:"Tabler",file:"elements/tabler.json",license:"MIT",count:440,builtin:true}];
+// Bağlantıdan gelen sayfayı tarayıcıda bölümlere ayırır: kart/bölüm blokları ya da h2 başlıkları
+function splitElements(html,url){
+ const doc=new DOMParser().parseFromString(html,"text/html");const abs=v=>{try{return new URL(v,url).href}catch(e){return v}};
+ for(const el of doc.querySelectorAll("[src],[href],[srcset],[poster]")){for(const a of ["src","href","poster"])if(el.hasAttribute(a)){const v=el.getAttribute(a);if(v&&!/^(#|javascript:|data:|mailto:|tel:)/i.test(v))el.setAttribute(a,abs(v))}if(el.hasAttribute("srcset"))el.setAttribute("srcset",el.getAttribute("srcset").split(",").map(p=>{const [u,...r]=p.trim().split(/\s+/);return [abs(u),...r].join(" ")}).join(", "))}
+ const css=[...doc.querySelectorAll('link[rel~="stylesheet"][href]')].map(l=>l.getAttribute("href")).filter(u=>/^https?:/.test(u)).slice(0,8);
+ const js=[...doc.querySelectorAll("script[src]")].map(x=>x.getAttribute("src")).filter(u=>/^https?:/.test(u)&&!/analytics|gtag|googletag|plausible|cloudflare|beacon|hotjar|clarity/i.test(u)).slice(0,6);
+ const root=doc.querySelector("main,#content,[role=main],.page-body")||doc.body;
+ const SKIP="header,nav,footer,aside,.navbar,.offcanvas,.modal,.sidebar,script,style,noscript";
+ const sel="section,article,.card,.example,[class*='example'],.component,.demo";
+ let blocks=[...root.querySelectorAll(sel)].filter(b=>!b.closest(SKIP)&&!b.parentElement.closest(sel)&&b.textContent.trim().length+b.querySelectorAll("img,svg,input,button").length>0);
+ const title=b=>(b.querySelector(".card-title,h1,h2,h3,h4,legend,.title")?.textContent||"").replace(/\s+/g," ").trim().slice(0,80);
+ const groupOf=b=>{let n=b;while(n&&n!==root){let p=n.previousElementSibling;while(p){const h=p.matches("h1,h2")?p:p.querySelector&&[...p.querySelectorAll("h1,h2")].pop();if(h)return h.textContent.replace(/\s+/g," ").trim().slice(0,60);p=p.previousElementSibling}n=n.parentElement}return "Elementler"};
+ let items;
+ if(blocks.length>=2)items=blocks.map((b,i)=>({group:groupOf(b),name:title(b)||"Element "+(i+1),html:b.outerHTML}));
+ else{items=[];let cur=null;for(const n of [...root.children]){if(n.matches(SKIP))continue;if(n.matches("h2,h3")){cur={group:n.textContent.trim().slice(0,60),name:n.textContent.trim().slice(0,80),html:""};items.push(cur);continue}if(cur)cur.html+=n.outerHTML}items=items.filter(i=>i.html.trim())}
+ items=items.filter(i=>i.html.length<60000).slice(0,600).map((it,i)=>({...it,id:"e"+(i+1),html:it.html.replace(/<script\b[\s\S]*?<\/script>/gi,"")}));
+ return {title:(doc.title||new URL(url).hostname).slice(0,80),css,js,items};
+}
+function ElementsAdmin({toast,onSaved}){
+ const [url,setUrl]=useState(""),[busy,setBusy]=useState(""),[res,setRes]=useState(null),[sel,setSel]=useState([]),[name,setName]=useState(""),[lic,setLic]=useState(""),[licUrl,setLicUrl]=useState(""),[peek,setPeek]=useState(null);
+ const run=async(k,fn)=>{if(busy)return;setBusy(k);try{await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
+ const fetchIt=()=>run("f",async()=>{const j=await api("POST","/api/admin/elements/fetch",{url:url.trim()});const r=splitElements(j.html,j.url);if(!r.items.length)throw new Error("Bu sayfada ayrılabilir element bölümü bulunamadı");setRes({...r,url:j.url});setSel(r.items.map(i=>i.id));setName(r.title);setPeek(null)});
+ const save=()=>run("s",async()=>{const pick=res.items.filter(i=>sel.includes(i.id));const groups=[];for(const it of pick){let g=groups.find(x=>x.title===it.group);if(!g){g={id:"g"+groups.length,group:"Elementler",title:it.group,items:[]};groups.push(g)}g.items.push({id:it.id,name:it.name,html:it.html})}
+  const j=await api("POST","/api/admin/elements/libs",{name,license:lic,licenseUrl:licUrl,source:res.url,site:new URL(res.url).origin,css:res.css,js:res.js,groups});toast("“"+j.lib.name+"” kitaplığı eklendi · "+j.lib.count+" element");setRes(null);setUrl("");onSaved(j.lib)});
+ return html`<details class="box el-adm"><summary><${Icon} n="link" s=${15}/> Bağlantıdan element al <small>yönetici</small></summary>
+  <p class="sub">Bir arayüz örnekleri sayfasının bağlantısını yapıştır (ör. preview.tabler.io/all-elements.html). Sayfa bölümlere ayrılır; seçtiklerini kaynağı ve lisansıyla kitaplık olarak kaydedersin, herkesin Elementler sayfasında görünür.</p>
+  <div class="cl-row"><input class="in s" type="url" aria-label="Element sayfası bağlantısı" placeholder="https://…" value=${url} onInput=${e=>setUrl(e.target.value)} style=${{flex:"1 1 280px"}} onKeyDown=${e=>{if(e.key==="Enter"&&url.trim())fetchIt()}}/><button class="btn s" disabled=${!url.trim()||!!busy} onClick=${fetchIt}>${busy==="f"?"Sayfa okunuyor…":"Elementleri bul"}</button></div>
+  ${res&&html`<div class="el-found"><p><b>${res.items.length} element bulundu</b> · ${res.css.length} stil dosyası · ${sel.length} seçili <button class="lnk" onClick=${()=>setSel(sel.length?[]:res.items.map(i=>i.id))}>${sel.length?"Seçimi kaldır":"Tümünü seç"}</button></p>
+   <ol class="el-cands">${res.items.map(it=>html`<li key=${it.id}><label><input type="checkbox" checked=${sel.includes(it.id)} onChange=${()=>setSel(v=>v.includes(it.id)?v.filter(x=>x!==it.id):[...v,it.id])}/> <span>${it.group} › <b>${it.name}</b></span></label><button class="lnk" onClick=${()=>setPeek(peek===it.id?null:it.id)}>${peek===it.id?"Gizle":"Önizle"}</button>${peek===it.id&&html`<iframe class="el-frame" title=${it.name} sandbox="allow-scripts" loading="lazy" srcdoc=${elDoc(res,it.html,false)}></iframe>`}</li>`)}</ol>
+   <div class="el-save"><input class="in s" aria-label="Kitaplık adı" placeholder="Kitaplık adı" value=${name} onInput=${e=>setName(e.target.value)}/><input class="in s" aria-label="Lisans" placeholder="Lisans (ör. MIT) — zorunlu" value=${lic} onInput=${e=>setLic(e.target.value)}/><input class="in s" type="url" aria-label="Lisans bağlantısı" placeholder="Lisans bağlantısı (isteğe bağlı)" value=${licUrl} onInput=${e=>setLicUrl(e.target.value)}/>
+    <button class="btn s" disabled=${!sel.length||!name.trim()||!lic.trim()||!!busy} onClick=${save}>${busy==="s"?"Kaydediliyor…":sel.length+" elementi kaydet"}</button></div>
+   <p class="sub">Yalnızca kullanım izni olan (ör. MIT, Apache, CC BY) içeriği kaydet; kaynak ve lisans her elementin altında gösterilir.</p></div>`}
+ </details>`;
+}
+function ElementsPage({go,toast,auth,apiOn}){
+ const [libs,setLibs]=useState(ELEM_BUILTIN),[libId,setLibId]=useState(()=>LS.get("elLib","tabler")),[lib,setLib]=useState(null),[err,setErr]=useState(""),[comp,setComp]=useState(""),[qx,setQx]=useState(""),[dark,setDark]=useState(()=>!!LS.get("elDark",false)),[code,setCode]=useState("");
+ useEffect(()=>{if(apiOn)api("GET","/api/elements/libs").then(j=>setLibs([...ELEM_BUILTIN,...j.libs])).catch(()=>{})},[apiOn]);
+ useEffect(()=>{const m=libs.find(l=>l.id===libId)||libs[0];setLib(null);setErr("");setComp("");
+  (m.builtin?fetch(m.file).then(r=>{if(!r.ok)throw new Error("Kitaplık yüklenemedi");return r.json()}).then(j=>({...j,builtin:true})):api("GET","/api/elements/libs/"+m.id).then(j=>j.lib)).then(setLib).catch(e=>setErr(e.message))},[libId,libs.length]);
+ const pickLib=id=>{setLibId(id);LS.set("elLib",id)};
+ const ql=qx.trim().toLocaleLowerCase("tr");
+ const groups=lib?lib.groups:[];
+ const all=useMemo(()=>groups.flatMap(g=>g.items.map(i=>({...i,g}))),[lib]);
+ const cur=groups.find(g=>g.id===comp);
+ const shown=ql?all.filter(i=>(i.g.title+" "+i.name+" "+i.g.summary).toLocaleLowerCase("tr").includes(ql)).slice(0,40):cur?cur.items.map(i=>({...i,g:cur})):[];
+ const byCat=groups.reduce((m,g)=>((m[g.group]=m[g.group]||[]).push(g),m),{});
+ const copy=t=>{try{navigator.clipboard.writeText(t);toast("Kod kopyalandı")}catch(e){}};
+ const studio=it=>{dispatchEvent(new CustomEvent("gm:studio",{detail:{html:elDoc(lib,it.html,dark,true),title:(lib.name||"Element")+" · "+it.g.title,emoji:"🧩",color:"#206bc4",kind:"site",msgs:[]}}));toast("Element Stüdyo'da açıldı")};
+ const ask=it=>go("studio",{prompt:"Projeme şu arayüz elementini ekle, renklerini ve yazı tipini projemin tasarımına uyarla"+(lib.builtin?" (Tabler, MIT)":"")+":\n"+it.html});
+ const meta=libs.find(l=>l.id===libId)||libs[0];
+ return html`<section class="explore gallery-page elpage">
+  <header class="catalog-title"><div><h1>Elementler</h1><p>Butonlar, kartlar, formlar, tablolar, uyarılar, gezinme ve daha fazlası: canlı önizle, kodunu kopyala ya da Stüdyo'da projene ekle.</p></div></header>
+  ${auth.user?.admin&&html`<${ElementsAdmin} toast=${toast} onSaved=${l=>{setLibs(v=>[...v,l]);pickLib(l.id)}}/>`}
+  <div class="el-libs" role="tablist" aria-label="Kitaplıklar">${libs.map(l=>html`<button key=${l.id} role="tab" aria-selected=${l.id===meta.id} class=${"chip"+(l.id===meta.id?" on":"")} onClick=${()=>pickLib(l.id)}>${l.name} <small>${l.count}</small></button>`)}
+   <span style=${{flex:1}}></span><label class="el-dark"><input type="checkbox" checked=${dark} onChange=${e=>{setDark(e.target.checked);LS.set("elDark",e.target.checked)}}/> Koyu tema</label></div>
+  ${err?html`<p class="box" role="alert">${err}</p>`:!lib?html`<p role="status">Elementler yükleniyor…</p>`:html`<div class="el-wrap">
+   <aside class="el-side"><label class="skm-q"><${Icon} n="search" s=${15}/><input aria-label="Element ara" placeholder=${"Ara: buton, tablo, modal… ("+all.length+")"} value=${qx} onInput=${e=>setQx(e.target.value)}/></label>
+    ${Object.entries(byCat).map(([cat,gs])=>html`<div key=${cat}><b class="el-cat">${cat}</b>${gs.map(g=>html`<button key=${g.id} class=${"el-nav"+(g.id===comp&&!ql?" on":"")} onClick=${()=>{setQx("");setComp(g.id);window.scrollTo(0,0)}}>${g.title}<small>${g.items.length}</small></button>`)}</div>`)}
+    <p class="el-lic">Kaynak: ${lib.source?html`<a href=${lib.source} target="_blank" rel="noopener">${lib.name}</a>`:lib.name} · Lisans: ${lib.licenseUrl?html`<a href=${lib.licenseUrl} target="_blank" rel="noopener">${lib.license}</a>`:lib.license}</p></aside>
+   <div class="el-main">
+    ${!ql&&!cur?html`<div class="el-grid">${groups.map(g=>html`<button key=${g.id} class="box el-tile" onClick=${()=>setComp(g.id)}><b>${g.title}</b><span>${g.summary||g.items.length+" örnek"}</span><small>${g.group} · ${g.items.length} örnek</small></button>`)}</div>`:html`<div>
+     ${cur&&!ql&&html`<div class="el-head"><button class="btn g s" onClick=${()=>setComp("")}><${Icon} n="arrowLeft" s=${14}/> Tüm elementler</button><div><h2>${cur.title}</h2>${cur.summary&&html`<p class="sub">${cur.summary}</p>`}</div></div>`}
+     ${ql&&html`<p class="sub">${shown.length} element bulundu${shown.length===40?" (ilk 40)":""}</p>`}
+     ${shown.map(it=>{const k=it.g.id+"/"+it.id;return html`<article key=${k} class="box el-item"><div class="el-ih"><b>${ql?it.g.title+" · ":""}${it.name}</b><span style=${{flex:1}}></span>
+       <button class="btn g s" onClick=${()=>setCode(code===k?"":k)}><${Icon} n="code" s=${13}/> ${code===k?"Önizleme":"Kod"}</button><button class="btn g s" onClick=${()=>copy(it.html)}><${Icon} n="copy" s=${13}/> Kopyala</button>${it.html.length<3200&&html`<button class="btn g s" title="Stüdyo'daki projene eklenir" onClick=${()=>ask(it)}><${Icon} n="plus" s=${13}/> Projeme ekle</button>`}<button class="btn s" onClick=${()=>studio(it)}><${Icon} n="hammer" s=${13}/> Stüdyo'da aç</button></div>
+       ${code===k?html`<pre class="cl-res el-code">${it.html}</pre>`:html`<iframe class="el-frame" title=${it.name} sandbox="allow-scripts allow-popups" loading="lazy" srcdoc=${elDoc(lib,it.html,dark)}></iframe>`}</article>`})}
+    </div>`}</div></div>`}
+ </section>`;
 }
 // v5.98 — Yetenek Atölyesi (yönetici): GitHub deposu, dosya ya da ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar
 const readB64=f=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>bad(new Error("Dosya okunamadı"));r.readAsDataURL(f)});
@@ -11045,7 +11173,7 @@ function FigmaLibrary({auth,openAuth,toast,apiOn,go}){
     <button class="btn g s" onClick=${()=>setBig(null)}>Kapat</button></div></div>`}
  </section>`;
 }
-const KAT_VIEWS=[["magaza","Keşfet"],["sablonlar","Şablonlar"],["temalar","Temalar"],["ui-kitler","UI Kitler"],["beceriler","Beceriler"],["figma","Figma Kütüphanesi"],["depo","Depo"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"]];
+const KAT_VIEWS=[["magaza","Keşfet"],["sablonlar","Şablonlar"],["temalar","Temalar"],["ui-kitler","UI Kitler"],["elementler","Elementler"],["beceriler","Beceriler"],["figma","Figma Kütüphanesi"],["depo","Depo"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"]];
 function DepoPage({auth,openAuth,toast,apiOn}){
  const [sites,setSites]=useState(null),[cats,setCats]=useState({}),[kinds,setKinds]=useState({}),[url,setUrl]=useState(""),[pages,setPages]=useState(8),[ok,setOk]=useState(false),[busy,setBusy]=useState(false),[open,setOpen]=useState(()=>{const m=location.hash.match(/[?&]site=([A-Za-z0-9]+)/);return m?m[1]:null});
  const load=useCallback(()=>api("GET","/api/depo/sites").then(j=>{setSites(j.sites);setCats(j.cats);setKinds(j.kinds)}).catch(e=>{setSites([]);toast(e.message)}),[]);
@@ -11371,7 +11499,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Gitmapp Asistan: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,hesap:1};
 const CP_START=[["sparkles","Fikrimi birlikte netleştirelim","Bir uygulama fikrim var, birlikte netleştirelim. Bana sorular sor."],["layers","Bana uygun bir şablon öner","İşime uygun hazır bir şablon öner ve aç."],["sliders","Ayarları benim için yap","Geliştirme ayarlarını benim için en uygun şekilde yap."],["rocket","Yayınlamama yardım et","Uygulamamı yayına almama adım adım yardım et."]];
 const CP_YES=/^(evet|onayla|onaylıyorum|onay|tamam|olur|başla|başlat|yap|devam|tabii|kesinlikle)\b/i,CP_NO=/^(hayır|vazgeç|iptal|atla|dur|istemiyorum|gerek yok)\b/i;
@@ -12136,7 +12264,7 @@ function App(){
  }
  const installButton=()=>!installed&&html`<button class="btn g" onClick=${installApp}><${Icon} n="download" s=${15}/> Uygulamayı yükle</button>`;
 
- const CUST=["ana","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","ui-kitler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
+ const CUST=["ana","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
  const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1);return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
  const [compact,setCompact]=useState(true);const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  useEffect(()=>{if(view!=="studio")return;
@@ -12351,7 +12479,7 @@ function App(){
  const NAVA=[["yonetim","Yönetim merkezi"],["ux","Kullanım ve UX"],["yapay-zeka","Yapay zekâ sağlayıcıları"],["eposta","E-posta gönderimi"],["github-ayar","GitHub bağlantısı"],["maliyetler","API maliyetleri"],["odemeler","Kredi ve ödemeler",billingPending],["siparisler","Siparişler",overview.data?.stats.pending],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"],["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],"GitHub",["kesfet","GitHub Radar"],["uretim-ajani","Üretim ajanı"],["beceri-avcisi","Beceri Avcısı"],["yetenek","Yetenek Atölyesi"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],["kuyruk","Yapım Kuyruğu",builds.length],"",["guncel","Güncellemeler",isNew?"YENİ":0],["ayar","Ayarlar"]];
  const navGo=(k,extra)=>{if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){setCp(!cp);return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
  const navOn=k=>k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?KAT_VIEWS.some(x=>x[0]===view):view===k;
- const TITLES={yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Eklentiler",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
+ const TITLES={elementler:"Elementler",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Eklentiler",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  TITLES_ALL=TITLES;window.__gmToast=toast;
  useEffect(()=>{if(auth.user&&view==="ana")navGo("studio")},[auth.user?.id,view]);
  useEffect(()=>{if(KAT_VIEWS.some(x=>x[0]===view))LS.set("katLast",view)},[view]);
@@ -12471,7 +12599,8 @@ function App(){
    ${view==="otomasyon"&&html`<${Automations} toast=${toast}/>`}
    ${view==="akademi"&&html`<${Akademi} go=${navGo} toast=${toast}/>`}
    ${view==="ux"&&html`<${AdminUx}/>`}
-   ${view==="beceriler"&&html`<${SkillLibrary} go=${navGo} toast=${toast} apiOn=${apiOn} retry=${()=>retry(x=>x+1)} healthError=${healthError} onTpl=${useTemplate} onSectorPlans=${()=>setSkills("sector")}/>`}
+   ${view==="elementler"&&html`<${ElementsPage} go=${navGo} toast=${toast} auth=${auth} apiOn=${apiOn}/>`}
+   ${view==="beceriler"&&html`<${SkillLibrary} admin=${!!auth.user?.admin} go=${navGo} toast=${toast} apiOn=${apiOn} retry=${()=>retry(x=>x+1)} healthError=${healthError} onTpl=${useTemplate} onSectorPlans=${()=>setSkills("sector")}/>`}
    ${view==="depo"&&html`<${DepoPage} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn}/>`}
    ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
    ${view==="sablonlar"&&html`<${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
