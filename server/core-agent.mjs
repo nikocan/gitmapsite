@@ -159,6 +159,42 @@ export async function scanSite(probe, url, { deep = false } = {}) {
   return { score, findings: F, meta, deep: !!deep, at: new Date().toISOString() };
 }
 
+// ---------- SEO ve erişilebilirlik denetimi ----------
+export async function seoScan(probe, url) {
+  const F = []; const add = (id, sev, title, detail, fix) => F.push({ id, sev, title, detail, fix });
+  const r = await probe.get(url, { max: 4_000_000 }); const html = r.text(); const h = r.headers; const u = new URL(r.url);
+  const pick = (rx) => (html.match(rx) || [])[1];
+  const title = (pick(/<title[^>]*>([\s\S]*?)<\/title>/i) || "").trim();
+  const desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)/i) ?? pick(/<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i);
+  const h1 = (html.match(/<h1[\s>]/gi) || []).length;
+  const imgs = html.match(/<img\b[^>]*>/gi) || []; const noAlt = imgs.filter((i) => !/\salt=/i.test(i)).length;
+  const lang = pick(/<html[^>]*\slang=["']([^"']+)/i);
+  const meta = { title, description: desc || null, h1, images: imgs.length, imgsNoAlt: noAlt, lang: lang || null, kb: Math.round(r.body.length / 1024), ms: r.ms, compressed: !!h["content-encoding"], cache: h["cache-control"] || null };
+  if (!title) add("title", "yuksek", "Sayfa başlığı (title) yok", "", "Her sayfaya 30–60 karakterlik, sayfaya özgü bir <title> yazın.");
+  else if (title.length < 15 || title.length > 65) add("title-len", "dusuk", "Başlık uzunluğu uygun değil (" + title.length + " karakter)", title.slice(0, 80), "Başlığı 30–60 karakter aralığına getirin; marka adını sona koyun.");
+  if (!desc) add("desc", "orta", "Meta description yok", "", "<meta name=\"description\" content=\"…\"> ile 120–160 karakterlik açıklama ekleyin.");
+  else if (desc.length < 50 || desc.length > 170) add("desc-len", "dusuk", "Açıklama uzunluğu uygun değil (" + desc.length + ")", "", "Açıklamayı 120–160 karakter yapın.");
+  if (h1 !== 1) add("h1", "orta", h1 ? h1 + " adet H1 var" : "H1 başlığı yok", "", "Her sayfada tek bir H1, altında sıralı H2/H3 kullanın.");
+  if (noAlt) add("alt", noAlt > 3 ? "orta" : "dusuk", noAlt + "/" + imgs.length + " görselde alt metin yok", "Ekran okuyucular ve arama motorları görseli anlayamaz (WCAG 1.1.1).", "Bilgi taşıyan görsele açıklayıcı alt, süs görsele alt=\"\" ekleyin.");
+  if (!lang) add("lang", "orta", "html lang özniteliği yok", "WCAG 3.1.1", "<html lang=\"tr\"> ekleyin.");
+  if (!/<meta[^>]+name=["']viewport/i.test(html)) add("viewport", "yuksek", "Mobil görünüm (viewport) etiketi yok", "", "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> ekleyin.");
+  if (!/<link[^>]+rel=["']canonical/i.test(html)) add("canonical", "dusuk", "Canonical bağlantı yok", "", "<link rel=\"canonical\" href=\"…\"> ile asıl adresi belirtin.");
+  if (!/property=["']og:(title|image)/i.test(html)) add("og", "bilgi", "Open Graph etiketleri yok", "Sosyal medyada paylaşım önizlemesi zayıf.", "og:title, og:description ve og:image ekleyin.");
+  if (/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html)) add("noindex", "yuksek", "Sayfa arama motorlarına kapalı (noindex)", "", "Yayındaki sayfada noindex etiketini kaldırın.");
+  if (!meta.compressed && r.body.length > 20_000) add("gzip", "orta", "Yanıt sıkıştırılmıyor", meta.kb + " KB sıkıştırmasız.", "Sunucuda gzip ya da brotli sıkıştırmayı açın.");
+  if (r.body.length > 1_500_000) add("weight", "orta", "Sayfa çok ağır (" + meta.kb + " KB)", "", "Görselleri WebP/AVIF'e çevirin, kullanılmayan CSS/JS'i kaldırın, tembel yükleme kullanın.");
+  if (r.ms > 800) add("ttfb", r.ms > 2000 ? "yuksek" : "orta", "Yavaş yanıt (" + r.ms + " ms)", "", "Sunucu önbelleği (sayfa/opcache), veritabanı sorguları ve CDN'i inceleyin; hedef < 500 ms.");
+  const robots = await probe.get(u.origin + "/robots.txt", { max: 50_000 }).catch(() => null);
+  const rt = robots && robots.status === 200 ? robots.text() : "";
+  if (!rt) add("robots", "dusuk", "robots.txt yok", "", "robots.txt oluşturun ve Sitemap: satırı ekleyin.");
+  else if (/User-agent:\s*\*[\s\S]*?Disallow:\s*\/\s*$/im.test(rt)) add("robots-block", "yuksek", "robots.txt tüm siteyi engelliyor", "Disallow: /", "Yayındaki sitede Disallow: / satırını kaldırın.");
+  const smUrl = (rt.match(/^sitemap:\s*(\S+)/im) || [])[1] || u.origin + "/sitemap.xml";
+  let smOk = false; try { const sm = await probe.get(smUrl, { max: 200_000 }); smOk = sm.status === 200 && /<urlset|<sitemapindex/i.test(sm.text()); } catch { }
+  if (!smOk) add("sitemap", "dusuk", "sitemap.xml bulunamadı", smUrl, "Sayfaları listeleyen sitemap.xml oluşturup Search Console'a gönderin.");
+  const order = Object.fromEntries(Core.SEV.map(([k], i) => [k, i])); F.sort((a, b) => order[a.sev] - order[b.sev]);
+  return { score: Math.max(0, 100 - F.reduce((a, f) => a + (SEV_W[f.sev] || 0), 0)), findings: F, meta, at: new Date().toISOString() };
+}
+
 // ---------- Kayıt ----------
 export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost, apiBase, allowLocal = false, appOf }) {
   db.exec(`
@@ -328,6 +364,12 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
   setInterval(() => q("UPDATE core_tasks SET status='bitti', ok=0, error='Bağlayıcı yanıt vermedi', done=datetime('now') WHERE status='calisiyor' AND created < datetime('now','-10 minutes')").run(), 60_000).unref();
 
   // ---------- Yapay zekâ analizi ----------
+  route("POST", "/api/core/sites/:id/seo", async ({ user, params }) => {
+    const s = own(user, params.id); need(s.url, 400, "Bu sitenin web adresi yok");
+    let rep; try { rep = await seoScan(probe, s.url); } catch (e) { throw new HttpErr(e.code === "EPRIVATE" ? 400 : 502, "Siteye ulaşılamadı: " + e.message); }
+    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, "seo", rep.score, JSON.stringify(rep)); return rep;
+  });
+
   route("POST", "/api/core/sites/:id/analyze", async ({ user, params, body, req }) => {
     const s = own(user, params.id); const pb = Core.playbooks.find((p) => p.id === body.playbook) || Core.playbooks[0];
     const scan = q("SELECT body FROM core_reports WHERE site_id=? AND kind='scan' ORDER BY created DESC LIMIT 1").get(s.id);
@@ -345,4 +387,12 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     q("INSERT INTO core_reports(id,site_id,kind,body) VALUES(?,?,?,?)").run(rid(), s.id, "ai", JSON.stringify(rep));
     return { ...rep, spent: rt.credits };
   });
+
+  // Ajan Merkezi'nin kullandığı iç işlevler
+  async function runScan(s, kind) {
+    const rep = kind === "seo" ? await seoScan(probe, s.url) : await scanSite(probe, s.url, { deep: kind === "deep" });
+    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, kind === "seo" ? "seo" : "scan", rep.score, JSON.stringify(rep)); return rep;
+  }
+  const taskRow = (id) => { const t = q("SELECT * FROM core_tasks WHERE id=?").get(id); return t ? pubTask(t) : null; };
+  return { own, queue, agentOf, online, runScan, taskRow, siteById: (id) => q("SELECT * FROM core_sites WHERE id=?").get(id) };
 }

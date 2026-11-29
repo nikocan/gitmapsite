@@ -128,6 +128,19 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v620.mjs`.
 
+## Ajan Merkezi (v6.4)
+
+Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
+
+- **Şablonlar (`skills/agent-templates.js`):** Güvenlik, Performans ve işletim, Geliştirme, Bakım, Olay müdahale, SEO ve erişilebilirlik, ERP danışmanı. Her biri talimat, araç seti, düzey ve sınav senaryolarıyla gelir.
+- **Araçlar:** güvenlik taraması, derin tarama (doğrulanmış alan adı), SEO ve erişilebilirlik denetimi (`seoScan`), Core Agent bağlayıcısının salt okunur görevleri (envanter, ağaç, sır, bağımlılık, git, günlük, sağlık).
+- **Beceriler:** iş ve ERP becerileri (`skills/business.js`, Logo · Mikro modülleri) ajan istemine eklenir.
+- **Yetiştirme:** her değişiklik `hub_versions` tablosunda yeni sürüm; `lint` yapılandırma puanı (yapay zekâ gerekmez) ve senaryo sınavı (`grade`, beklenen/yasaklı kavramlar). Sınav puanı = %30 yapılandırma + %70 senaryo. “Geri bildirimden iyileştir” olumsuz notlar ve sınav hatalarından yeni talimat yazar; sınavda geride kalırsa önceki sürüm geri yüklenir.
+- **Çalıştırma:** her zaman salt okunur. Adımlar (tamam/atlandı/hata ve gerekçesi) ve rapor saklanır; yapay zekâ yoksa kural tabanlı özet üretilir. 👍/👎 ve not ile geri bildirim.
+- **Görevlendirme ve zamanlama:** Core Agent sitelerine elle, günlük ya da haftalık; ilk çalıştırma hemen seçeneği. Zamanlayıcı `HUB_TICK_MS` (varsayılan 10 dk), bağlayıcı görevlerini bekleme süresi `HUB_TASK_WAIT_MS` (varsayılan 120 sn).
+- **Uç noktalar:** `GET /api/hub/meta`, `GET|POST /api/hub/agents`, `GET|PUT|DELETE /api/hub/agents/:id`, `POST …/status|restore|eval|improve|assign|run`, `DELETE /api/hub/assign/:id`, `GET /api/hub/runs`, `GET /api/hub/runs/:id`, `POST /api/hub/runs/:id/feedback`; SEO: `POST /api/core/sites/:id/seo`.
+- Testler: `node --test server/agent-hub.test.mjs`, tarayıcıda `node tools/acceptance/v640.mjs`.
+
 ## Core Agent (v6.3)
 
 Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
