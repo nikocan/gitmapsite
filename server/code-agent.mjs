@@ -1,0 +1,462 @@
+// v6.2 — Gitmapp Kod Ajanı + Full Connect.
+// Claude Code düzeninde çalışan bir geliştirme ajanı: bağlı bir GitHub deposunu (ör. Ecza B2B / Oti) okur, plan yapar,
+// gerekirse çoktan seçmeli soru sorar, dosyaları değiştirir, dalda PR açar, deponun kendi testlerini (CI) bekler ve
+// proje ayarı izin veriyorsa testler geçince birleştirip yayın iş akışını izler. Her çalıştırmadan ders çıkarır
+// (CI hataları, kullanıcı düzeltmeleri) ve sonraki çalıştırmalara bu dersleri verir: sürekli öğrenen ajan.
+//
+// Full Connect ilkesi: sunucu ve veritabanı erişimi ajana anahtar verilerek değil, bağlı deponun kendi denetimli
+// GitHub Actions iş akışları (izin listesi) üzerinden yapılır; gizli anahtarlar GitHub Secrets'ta kalır, modele hiç
+// gelmez. Yerel Python/Node betikleri ayrı süreçte, ortam değişkenleri ve gizli anahtarlar olmadan, süre ve çıktı
+// sınırıyla çalışır.
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+export const AGENT_VERSION = "1";
+const MAX_STEPS = 36, MAX_REPAIRS = 2, OUT_CAP = 9000;
+const TEXT = /\.(m?[jt]sx?|cjs|json|md|txt|css|scss|html?|sql|ya?ml|toml|sh|py|mjs|svg|env\.example)$/i;
+/** Ajanın asla yazamayacağı yollar: iş akışları, gizli dosyalar, kilit dosyaları, git içi. */
+export const PROTECTED = /(^|\/)(\.github\/workflows\/|\.git\/|\.env(\.|$)|.*\.pem$|.*\.key$|id_rsa|credentials\.json$|package-lock\.json$|bun\.lockb?$|yarn\.lock$|pnpm-lock\.yaml$)/i;
+const clip = (s, n = OUT_CAP) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n) + `\n… (${s.length - n} karakter kısaltıldı)` : s; };
+const repoRe = /^[\w.-]+\/[\w.-]+$/;
+export const validRepo = (r) => typeof r === "string" && repoRe.test(r);
+export const safePath = (p) => typeof p === "string" && p.length > 0 && p.length < 300 && !p.startsWith("/") && !p.split("/").includes("..") && !/[\0\\]/.test(p);
+
+// ---------- Model protokolü: her adımda TEK JSON nesnesi ----------
+export const ACTIONS = {
+  list: "{path}: klasördeki dosyalar (boş path = kök)",
+  read: "{path, from?, to?}: dosyayı satır numaralarıyla oku (en fazla 400 satır)",
+  grep: "{pattern, path?}: düzenli ifadeyle ara (yalnız metin dosyaları, en fazla 80 dosya)",
+  write: "{path, content}: dosyayı tamamen yaz (yeni ya da mevcut)",
+  edit: "{path, old, new}: dosyada TAM ve TEK eşleşen metni değiştir",
+  ask: "{questions:[{question, header, options:[{label, description?}]}]}: kullanıcıya en fazla 3 çoktan seçmeli soru (yalnız gerçekten kararsız kaldığında)",
+  run_script: "{language:'python'|'node', code}: yerel kum havuzunda betik çalıştır (ağ anahtarı yok, 20 sn, dosya sistemi geçici)",
+  run_workflow: "{workflow, inputs?}: bağlı deponun izin verilen GitHub Actions iş akışını çalıştır ve sonucunu/günlüğünü al (sunucu/DB erişimi bu yolla)",
+  finish: "{title, summary, lessons?:[...]} : değişiklikleri dala yaz ve PR aç; lessons bu depoda öğrendiğin kısa kalıcı dersler",
+  give_up: "{reason}: iş yapılamıyorsa dur",
+};
+export function agentSystem({ project, lessons = [], guides = "", workflows = [] }) {
+  return [
+    `Sen Gitmapp Kod Ajanısın: ${project.repo} deposunda (${project.branch} dalı) çalışan, Claude Code gibi titiz bir yazılım mühendisisin. Türkçe konuş.`,
+    `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/read), sonra en küçük doğru değişikliği yap (edit/write), sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md kuralları kesindir.`,
+    `Her yanıtın YALNIZCA tek bir JSON nesnesi: {"say":"kullanıcıya bir cümlelik ilerleme notu","action":{"type":"<eylem>", ...}}. Kod bloğu, açıklama metni yazma.`,
+    `Eylemler: ${Object.entries(ACTIONS).map(([k, v]) => `${k} ${v}`).join("; ")}.`,
+    `Yasak yollar (yazılamaz): .github/workflows, .env, anahtar/kilit dosyaları. Gizli anahtar, şifre ya da müşteri verisi yazma veya günlüğe dökme.`,
+    `Belirsizlikte makul varsayımı yap ve summary'de belirt; yalnız sonucu tamamen değiştiren kararlarda ask kullan. Para, ödeme, sipariş ve veritabanı geçişlerinde ekstra dikkatli ol; geçiş dosyalarında deponun mevcut enum/şema değerlerini grep ile doğrula.`,
+    workflows.length ? `İzinli iş akışları (run_workflow): ${workflows.join(", ")}.` : `Bu projede run_workflow için izinli iş akışı yok.`,
+    lessons.length ? `BU DEPODA ÖĞRENİLEN DERSLER (önceki çalıştırmalardan, kesin uy):\n- ${lessons.join("\n- ")}` : "",
+    guides ? `DEPO KURALLARI (özet):\n${clip(guides, 14000)}` : "",
+  ].filter(Boolean).join("\n\n");
+}
+/** Modelin metninden ilk geçerli JSON nesnesini çıkarır; kod çiti ve öncesindeki metni tolere eder. */
+export function parseStep(text) {
+  const s = String(text || "").replace(/```(?:json)?/gi, "");
+  for (let start = s.indexOf("{"); start >= 0; start = s.indexOf("{", start + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < s.length; i++) {
+      const c = s[i];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === "{") depth++; else if (c === "}" && --depth === 0) {
+        try { const j = JSON.parse(s.slice(start, i + 1)); if (j && typeof j === "object" && j.action && typeof j.action.type === "string") return j; } catch { /* sonraki aday */ }
+        break;
+      }
+    }
+  }
+  return null;
+}
+export function lessonFromFailure(name, log) {
+  const lines = String(log || "").split("\n").map((l) => l.replace(/^\S+Z\s/, "").replace(/\x1b\[[0-9;]*m/g, "").trim());
+  const hit = lines.find((l) => /\b(ERROR|error TS\d+|AssertionError|FAIL|invalid input value|Error:)/.test(l) && !/^##\[error\]Process completed/.test(l));
+  return hit ? `${name} başarısız oldu: ${hit.slice(0, 260)} — bir sonraki değişiklikte bunu önceden kontrol et.` : null;
+}
+function numbered(text, from = 1, to = from + 399) {
+  const lines = String(text).split("\n"); const a = Math.max(1, from), b = Math.min(lines.length, to, a + 399);
+  return lines.slice(a - 1, b).map((l, i) => `${a + i}\t${l}`).join("\n") + (b < lines.length ? `\n… (${lines.length} satırın ${a}-${b} arası)` : "");
+}
+
+// ---------- GitHub bağlantısı (Full Connect: depo, CI, yayın, iş akışları) ----------
+export function githubPort({ token, repo, base, fetchImpl = fetch, apiBase = process.env.TEST_GH_API || "https://api.github.com" }) {
+  const call = async (method, p, body, raw = false) => {
+    const r = await fetchImpl(apiBase + p, { method, redirect: "follow", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "gitmapp-agent", "X-GitHub-Api-Version": "2022-11-28", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const t = await r.text(); if (raw) return { ok: r.ok, status: r.status, text: t };
+    let j = null; try { j = t ? JSON.parse(t) : null; } catch { /* metin */ }
+    return { ok: r.ok, status: r.status, data: j };
+  };
+  const must = (r, what) => { if (!r.ok) throw new Error(`${what} başarısız (GitHub ${r.status}${r.data?.message ? ": " + r.data.message : ""})`); return r.data; };
+  const cache = new Map();
+  let treeCache = null;
+  return {
+    repo, base,
+    async access() { const r = await call("GET", `/repos/${repo}`); return r.ok ? { ok: true, push: !!r.data?.permissions?.push, private: !!r.data?.private, default_branch: r.data?.default_branch } : { ok: false, status: r.status }; },
+    async tree() {
+      if (treeCache) return treeCache;
+      const d = must(await call("GET", `/repos/${repo}/git/trees/${encodeURIComponent(base)}?recursive=1`), "Depo ağacı");
+      treeCache = (d.tree || []).filter((x) => x.type === "blob").map((x) => ({ path: x.path, size: x.size || 0 }));
+      return treeCache;
+    },
+    async read(p) {
+      if (cache.has(p)) return cache.get(p);
+      const d = must(await call("GET", `/repos/${repo}/contents/${p.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(base)}`), p + " okunamadı");
+      if (d.encoding !== "base64" || typeof d.content !== "string") throw new Error(p + " metin dosyası değil");
+      const text = Buffer.from(d.content, "base64").toString("utf8"); cache.set(p, text); return text;
+    },
+    async commitAndPR({ branch, files, title, body }) {
+      const ref = must(await call("GET", `/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "Ana dal");
+      const baseSha = ref.object.sha;
+      const commit = must(await call("GET", `/repos/${repo}/git/commits/${baseSha}`), "Ana commit");
+      const items = [];
+      for (const [p, content] of Object.entries(files)) {
+        if (content === null) { items.push({ path: p, mode: "100644", type: "blob", sha: null }); continue; }
+        const blob = must(await call("POST", `/repos/${repo}/git/blobs`, { content: Buffer.from(content, "utf8").toString("base64"), encoding: "base64" }), "Dosya yükleme");
+        items.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      const tree = must(await call("POST", `/repos/${repo}/git/trees`, { base_tree: commit.tree.sha, tree: items }), "Ağaç");
+      const c = must(await call("POST", `/repos/${repo}/git/commits`, { message: `${title}\n\n${body}\n\nGitmapp Kod Ajanı`, tree: tree.sha, parents: [baseSha] }), "Commit");
+      must(await call("POST", `/repos/${repo}/git/refs`, { ref: "refs/heads/" + branch, sha: c.sha }), "Dal");
+      const pr = must(await call("POST", `/repos/${repo}/pulls`, { title, head: branch, base, body }), "PR");
+      return { number: pr.number, url: pr.html_url, sha: c.sha };
+    },
+    async check(sha, name) {
+      const d = must(await call("GET", `/repos/${repo}/commits/${sha}/check-runs?per_page=100`), "Testler");
+      const runs = (d.check_runs || []).filter((x) => !name || x.name === name);
+      if (!runs.length) return { state: "missing" };
+      if (runs.some((x) => x.status !== "completed")) return { state: "running" };
+      const bad = runs.find((x) => !["success", "neutral", "skipped"].includes(x.conclusion));
+      return bad ? { state: "failure", job: bad.id, url: bad.html_url } : { state: "success" };
+    },
+    async jobLog(jobId) { const r = await call("GET", `/repos/${repo}/actions/jobs/${jobId}/logs`, null, true); return r.ok ? r.text : ""; },
+    async merge(n, title) { const d = must(await call("PUT", `/repos/${repo}/pulls/${n}/merge`, { merge_method: "squash", commit_title: `${title} (#${n})` }), "Birleştirme"); return d.sha; },
+    async workflows() { const d = must(await call("GET", `/repos/${repo}/actions/workflows?per_page=100`), "İş akışları"); return (d.workflows || []).map((w) => ({ id: w.id, file: String(w.path || "").split("/").pop(), name: w.name, state: w.state })); },
+    async dispatch(file, inputs) {
+      const since = Date.now() - 5000;
+      const r = await call("POST", `/repos/${repo}/actions/workflows/${encodeURIComponent(file)}/dispatches`, { ref: base, inputs: inputs || {} });
+      if (!r.ok) throw new Error(`İş akışı başlatılamadı (GitHub ${r.status})`);
+      return since;
+    },
+    async runFor({ file, sha, since }) {
+      const q = file ? `/repos/${repo}/actions/workflows/${encodeURIComponent(file)}/runs?per_page=5${sha ? "&head_sha=" + sha : ""}` : `/repos/${repo}/actions/runs?per_page=10&head_sha=${sha}`;
+      const d = must(await call("GET", q), "İş akışı çalışmaları");
+      return (d.workflow_runs || []).find((x) => !since || Date.parse(x.created_at) >= since) || null;
+    },
+    async runJobs(runId) { const d = must(await call("GET", `/repos/${repo}/actions/runs/${runId}/jobs`), "İş adımları"); return d.jobs || []; },
+  };
+}
+
+// ---------- Yerel betik (Python/Node) kum havuzu ----------
+export function runScriptLocal({ language, code }, { timeoutMs = 20000 } = {}) {
+  return new Promise((resolve) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-"));
+    const file = path.join(dir, language === "python" ? "betik.py" : "betik.mjs");
+    fs.writeFileSync(file, String(code || ""));
+    const cmd = language === "python" ? "python3" : process.execPath;
+    const args = language === "python" ? ["-I", "-S", file] : ["--permission", `--allow-fs-read=${dir}`, file];
+    let out = "", done = false;
+    const child = spawn(cmd, args, { cwd: dir, env: { PATH: "/usr/bin:/bin", HOME: dir, LANG: "C.UTF-8" }, stdio: ["ignore", "pipe", "pipe"] });
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* geçici */ } resolve(r); };
+    const take = (b) => { if (out.length < 20000) out += b.toString("utf8"); };
+    child.stdout.on("data", take); child.stderr.on("data", take);
+    const timer = setTimeout(() => { child.kill("SIGKILL"); finish({ ok: false, output: clip(out) + "\n(20 sn sınırı aşıldı, durduruldu)" }); }, timeoutMs);
+    child.on("error", (e) => finish({ ok: false, output: "Çalıştırılamadı: " + e.message }));
+    child.on("close", (codeNo) => finish({ ok: codeNo === 0, output: clip(out) || "(çıktı yok)" }));
+  });
+}
+
+// ---------- Ajan motoru ----------
+/**
+ * Tek bir çalıştırma. Tüm G/Ç enjekte edilir (test edilebilir): gh (githubPort), llm(messages)->text,
+ * emit(event), ask(questions)->Promise<answers>, lessons(), learn(text, source), runScript, sleep, cancelled().
+ */
+export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, pollMs = 15000, ciTimeoutMs = 25 * 60000 }) {
+  const staged = new Map();
+  const workflows = (project.workflows || []).filter(Boolean);
+  const step = (kind, text, detail) => emit({ t: "step", kind, text: clip(text, 400), ...(detail ? { detail: clip(detail, 4000) } : {}) });
+  const tree = await gh.tree();
+  step("read", `${project.repo} deposu tarandı: ${tree.length} dosya`);
+  const guideFiles = tree.filter((f) => /(^|\/)(AGENTS|CLAUDE)\.md$/i.test(f.path) && f.path.split("/").length <= 3).slice(0, 6);
+  let guides = "";
+  for (const g of guideFiles) { try { guides += `\n# ${g.path}\n${clip(await gh.read(g.path), 5000)}`; } catch { /* yok say */ } }
+  const current = async (p) => (staged.has(p) ? staged.get(p) : await gh.read(p));
+  const messages = [
+    { role: "system", content: agentSystem({ project, lessons: lessons(), guides, workflows }) },
+    { role: "user", content: `GÖREV: ${task}\n\nDepo kökü: ${[...new Set(tree.map((f) => f.path.split("/")[0]))].slice(0, 60).join(", ")}` },
+  ];
+  let repairs = 0, invalid = 0, pr = null;
+  for (let i = 0; i < MAX_STEPS; i++) {
+    if (cancelled()) { step("say", "Çalıştırma durduruldu."); return { status: "cancelled" }; }
+    const text = await llm(messages);
+    const parsed = parseStep(text);
+    messages.push({ role: "assistant", content: clip(text, 20000) });
+    if (!parsed) {
+      if (++invalid > 2) return { status: "failed", error: "Model geçerli eylem üretmedi" };
+      messages.push({ role: "user", content: "Yanıtın geçerli tek JSON nesnesi değildi. Biçim: {\"say\":\"...\",\"action\":{\"type\":\"read\",\"path\":\"...\"}}" });
+      continue;
+    }
+    invalid = 0;
+    const a = parsed.action, type = a.type;
+    if (parsed.say) emit({ t: "say", text: clip(parsed.say, 600) });
+    let result;
+    try {
+      if (type === "list") {
+        const pre = String(a.path || "").replace(/^\/+|\/+$/g, "");
+        const items = new Set(tree.filter((f) => !pre || f.path.startsWith(pre + "/")).map((f) => { const rest = pre ? f.path.slice(pre.length + 1) : f.path; const k = rest.split("/"); return k.length > 1 ? k[0] + "/" : k[0]; }));
+        result = [...items].slice(0, 300).join("\n") || "(boş)"; step("read", `Klasör listelendi: ${pre || "/"}`);
+      } else if (type === "read") {
+        if (!safePath(a.path)) throw new Error("Geçersiz yol");
+        result = numbered(await current(a.path), +a.from || 1, +a.to || undefined); step("read", `Okundu: ${a.path}`);
+      } else if (type === "grep") {
+        let re; try { re = new RegExp(String(a.pattern || ""), "i"); } catch { throw new Error("Geçersiz desen"); }
+        const pre = String(a.path || "").replace(/^\/+|\/+$/g, "");
+        const files = tree.filter((f) => TEXT.test(f.path) && f.size < 400000 && (!pre || f.path === pre || f.path.startsWith(pre + "/"))).slice(0, 80);
+        const hits = [];
+        for (const f of files) { let t; try { t = await current(f.path); } catch { continue; } t.split("\n").forEach((l, n) => { if (hits.length < 120 && re.test(l)) hits.push(`${f.path}:${n + 1}: ${l.trim().slice(0, 220)}`); }); }
+        result = hits.length ? hits.join("\n") : "Eşleşme yok" + (files.length === 80 ? " (ilk 80 dosyaya bakıldı; path ile daralt)" : "");
+        step("read", `Arandı: /${a.pattern}/ ${pre ? "· " + pre : ""} → ${hits.length} sonuç`);
+      } else if (type === "write" || type === "edit") {
+        if (!safePath(a.path) || PROTECTED.test(a.path)) throw new Error(`${a.path} korumalı ya da geçersiz; bu yola yazılamaz`);
+        let next;
+        if (type === "write") { next = String(a.content ?? ""); }
+        else {
+          const before = await current(a.path), old = String(a.old ?? "");
+          const count = old ? before.split(old).length - 1 : 0;
+          if (count !== 1) throw new Error(count ? `old metni ${count} yerde geçiyor; daha uzun ve tekil bir parça ver` : "old metni dosyada bulunamadı; önce read ile güncel içeriği gör");
+          next = before.replace(old, () => String(a.new ?? ""));
+        }
+        staged.set(a.path, next);
+        result = `${a.path} hazırlandı (${next.split("\n").length} satır). Henüz commit edilmedi.`;
+        step("write", `${type === "write" ? "Yazıldı" : "Düzenlendi"}: ${a.path}`);
+      } else if (type === "ask") {
+        const qs = (Array.isArray(a.questions) ? a.questions : []).slice(0, 3).map((q) => ({ question: clip(q.question, 300), header: clip(q.header || "Soru", 14), options: (q.options || []).slice(0, 4).map((o) => ({ label: clip(o.label ?? o, 60), description: o.description ? clip(o.description, 140) : "" })) })).filter((q) => q.question && q.options.length >= 2);
+        if (!qs.length) throw new Error("Soru en az iki seçenek içermeli");
+        emit({ t: "questions", questions: qs });
+        const answers = await ask(qs);
+        emit({ t: "answers", answers });
+        result = "Kullanıcının yanıtları: " + JSON.stringify(answers);
+      } else if (type === "run_script") {
+        const language = a.language === "python" ? "python" : "node";
+        step("cmd", `${language === "python" ? "Python" : "Node"} betiği çalıştırıldı`, a.code);
+        const r = await runScript({ language, code: String(a.code || "").slice(0, 20000) });
+        result = (r.ok ? "Başarılı.\n" : "Hata.\n") + r.output;
+      } else if (type === "run_workflow") {
+        const file = String(a.workflow || "");
+        if (!workflows.includes(file)) throw new Error(`${file} izinli değil. İzinli: ${workflows.join(", ") || "yok"}`);
+        step("cmd", `Sunucu iş akışı başlatıldı: ${file}`);
+        const since = await gh.dispatch(file, a.inputs && typeof a.inputs === "object" ? a.inputs : {});
+        result = await waitRun(gh, { file, since }, { sleep, pollMs, timeoutMs: ciTimeoutMs, cancelled });
+        step("cmd", `${file}: ${result.split("\n")[0]}`, result);
+      } else if (type === "finish") {
+        if (!staged.size) throw new Error("Değişiklik yok; önce write/edit ile dosya hazırla ya da give_up kullan");
+        const title = clip(a.title || task, 90).replace(/\n/g, " ");
+        const files = Object.fromEntries(staged);
+        const branch = `gitmapp-agent/${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(3).toString("hex")}`;
+        const body = `${clip(a.summary || "", 3000)}\n\nDeğişen dosyalar:\n${Object.keys(files).map((f) => "- " + f).join("\n")}\n\nGörev: ${clip(task, 600)}`;
+        for (const l of (Array.isArray(a.lessons) ? a.lessons : []).slice(0, 3)) learn(clip(l, 300), "ajan");
+        pr = await gh.commitAndPR({ branch, files, title, body });
+        step("pr", `PR #${pr.number} açıldı: ${title}`, pr.url);
+        emit({ t: "pr", number: pr.number, url: pr.url, branch });
+        // Testler (CI): deponun kendi doğrulaması — ajan kendi testini bypass edemez.
+        const ci = await waitCheck(gh, pr.sha, project.test_check, { sleep, pollMs, timeoutMs: ciTimeoutMs, cancelled, step });
+        if (ci.state === "failure") {
+          const log = ci.job ? await gh.jobLog(ci.job).catch(() => "") : "";
+          const lesson = lessonFromFailure(project.test_check || "Testler", log);
+          if (lesson) learn(lesson, "ci");
+          step("ci", `Testler başarısız (${project.test_check || "tüm kontroller"})`, tailErrors(log));
+          if (++repairs > MAX_REPAIRS) return { status: "failed", pr, error: "Testler onarım denemelerinden sonra da geçmedi" };
+          messages.push({ role: "user", content: `PR #${pr.number} testleri BAŞARISIZ. Hata günlüğü:\n${tailErrors(log)}\n\nHatayı düzelt (edit/write) ve tekrar finish kullan. Yeni PR açılır.` });
+          continue;
+        }
+        if (ci.state !== "success") return { status: "waiting_ci", pr, note: ci.state === "missing" ? "Bu depoda test kontrolü bulunamadı; birleştirme size bırakıldı." : "Testler zamanında bitmedi; PR açık." };
+        step("ci", `Testler geçti (${project.test_check || "tüm kontroller"})`);
+        if (!project.auto_deploy) return { status: "pr_ready", pr };
+        const sha = await gh.merge(pr.number, title);
+        step("deploy", `PR #${pr.number} birleştirildi; yayın izleniyor`);
+        if (!project.deploy_workflow) return { status: "merged", pr, sha };
+        const dep = await waitRun(gh, { file: project.deploy_workflow, sha }, { sleep, pollMs, timeoutMs: ciTimeoutMs, cancelled, detailed: true });
+        step("deploy", `Yayın: ${dep.split("\n")[0]}`, dep);
+        if (/^Başarılı/.test(dep)) return { status: "deployed", pr, sha };
+        const lesson = lessonFromFailure("Yayın (" + project.deploy_workflow + ")", dep);
+        if (lesson) learn(lesson, "deploy");
+        if (++repairs > MAX_REPAIRS) return { status: "deploy_failed", pr, sha };
+        staged.clear();
+        messages.push({ role: "user", content: `Birleştirme sonrası YAYIN BAŞARISIZ oldu (canlı site eski sürümde). Günlük:\n${dep}\n\nAna dal artık senin değişikliğini içeriyor. Düzeltmeyi yap ve finish ile yeni PR aç.` });
+        continue;
+      } else if (type === "give_up") {
+        step("say", "Ajan durdu: " + clip(a.reason, 300));
+        return { status: "gave_up", reason: clip(a.reason, 300) };
+      } else throw new Error("Bilinmeyen eylem: " + type);
+    } catch (e) {
+      result = "HATA: " + (e && e.message ? e.message : String(e));
+      step("error", result);
+    }
+    messages.push({ role: "user", content: "SONUÇ:\n" + clip(result) });
+  }
+  return { status: "failed", pr, error: "Adım sınırına ulaşıldı" };
+}
+function tailErrors(log) {
+  const lines = String(log || "").split("\n").map((l) => l.replace(/^\S+Z\s/, "").replace(/\x1b\[[0-9;]*m/g, ""));
+  const idx = lines.findIndex((l) => /\b(ERROR|error TS\d+|AssertionError|FAIL\b|invalid input value|Error:)/.test(l));
+  return clip((idx >= 0 ? lines.slice(Math.max(0, idx - 8), idx + 25) : lines.slice(-40)).join("\n"), 6000);
+}
+async function waitCheck(gh, sha, name, { sleep, pollMs, timeoutMs, cancelled, step }) {
+  const end = Date.now() + timeoutMs; let said = false;
+  while (Date.now() < end && !cancelled()) {
+    const c = await gh.check(sha, name);
+    if (c.state === "success" || c.state === "failure") return c;
+    if (!said) { step("ci", `Testler çalışıyor (${name || "tüm kontroller"})…`); said = true; }
+    await sleep(pollMs);
+  }
+  return { state: "timeout" };
+}
+async function waitRun(gh, { file, sha, since }, { sleep, pollMs, timeoutMs, cancelled }) {
+  const end = Date.now() + timeoutMs; let run = null;
+  while (Date.now() < end && !cancelled()) {
+    run = await gh.runFor({ file, sha, since });
+    if (run && run.status === "completed") break;
+    await sleep(pollMs);
+  }
+  if (!run || run.status !== "completed") return "Zaman aşımı: iş akışı bitmedi";
+  const jobs = await gh.runJobs(run.id).catch(() => []);
+  const failedSteps = jobs.flatMap((j) => (j.steps || []).filter((s) => s.conclusion === "failure").map((s) => `${j.name} › ${s.name}`));
+  let log = "";
+  const bad = jobs.find((j) => j.conclusion === "failure");
+  if (bad) log = tailErrors(await gh.jobLog(bad.id).catch(() => ""));
+  else { const any = jobs[0]; if (any) log = clip(String(await gh.jobLog(any.id).catch(() => "")).split("\n").slice(-60).join("\n"), 5000); }
+  return `${run.conclusion === "success" ? "Başarılı" : "Başarısız"} (${run.html_url || "#" + run.id})${failedSteps.length ? "\nBaşarısız adımlar: " + failedSteps.join(", ") : ""}\n${log}`;
+}
+
+// ---------- Sunucu kaydı: tablolar, uç noktalar, çalıştırmalar ----------
+export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, llmFor, userById, fetchImpl, runScript = runScriptLocal, pollMs = 15000 }) {
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_projects(id TEXT PRIMARY KEY, owner_id TEXT, repo TEXT NOT NULL, branch TEXT DEFAULT 'main', title TEXT, test_check TEXT DEFAULT '', deploy_workflow TEXT DEFAULT '', workflows TEXT DEFAULT '[]', auto_deploy INTEGER DEFAULT 0, token_enc TEXT, key_hash TEXT, created TEXT DEFAULT (datetime('now')))`);
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(id TEXT PRIMARY KEY, project_id TEXT, owner_id TEXT, task TEXT, source TEXT DEFAULT 'panel', status TEXT, result TEXT, events TEXT DEFAULT '[]', created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_lessons(id TEXT PRIMARY KEY, project_id TEXT, text TEXT, source TEXT, created TEXT DEFAULT (datetime('now')))`);
+  db.exec(`CREATE INDEX IF NOT EXISTS agent_runs_project ON agent_runs(project_id, created)`);
+  // Sunucu yeniden başlarsa yarım kalan çalıştırmalar açıkça işaretlenir (sessizce "sürüyor" görünmez).
+  db.prepare(`UPDATE agent_runs SET status='interrupted', updated=datetime('now') WHERE status IN ('running','waiting')`).run();
+  const q = (s) => db.prepare(s);
+  const LIVE = new Map(); // runId -> {events, waiter, cancel}
+  const admin = (user) => { need(user, 401, "Giriş yapın"); need(isAdmin(user), 403, "Kod Ajanı şimdilik yalnızca yönetici içindir."); };
+  const project = (id) => { const p = q("SELECT * FROM agent_projects WHERE id=?").get(id); need(p, 404, "Proje bulunamadı"); return p; };
+  const pub = (p) => ({ id: p.id, repo: p.repo, branch: p.branch, title: p.title || p.repo, test_check: p.test_check, deploy_workflow: p.deploy_workflow, workflows: JSON.parse(p.workflows || "[]"), auto_deploy: !!p.auto_deploy, own_token: !!p.token_enc, has_key: !!p.key_hash, created: p.created });
+  const lessonsOf = (pid) => q("SELECT text FROM agent_lessons WHERE project_id=? ORDER BY created DESC LIMIT 25").all(pid).map((r) => r.text);
+  const learn = (pid) => (text, source) => {
+    if (!text) return;
+    const norm = text.toLowerCase().replace(/\s+/g, " ").slice(0, 120);
+    if (q("SELECT text FROM agent_lessons WHERE project_id=?").all(pid).some((r) => r.text.toLowerCase().replace(/\s+/g, " ").slice(0, 120) === norm)) return;
+    q("INSERT INTO agent_lessons(id,project_id,text,source) VALUES(?,?,?,?)").run(rid(), pid, text, source);
+  };
+  const tokenFor = (p) => { if (p.token_enc) return decKey(p.token_enc); const owner = userById(p.owner_id); return owner?.github_token || process.env.GITHUB_TOKEN || null; };
+  const clean = (b) => ({
+    branch: /^[\w./-]{1,100}$/.test(b.branch || "") ? b.branch : "main",
+    title: String(b.title || "").slice(0, 80),
+    test_check: String(b.test_check ?? "").slice(0, 80),
+    deploy_workflow: /^[\w.-]{0,100}$/.test(b.deploy_workflow || "") ? b.deploy_workflow || "" : "",
+    workflows: JSON.stringify((Array.isArray(b.workflows) ? b.workflows : []).filter((w) => /^[\w.-]{1,100}\.ya?ml$/.test(w)).slice(0, 20)),
+    auto_deploy: b.auto_deploy ? 1 : 0,
+  });
+
+  route("GET", "/api/agent/projects", ({ user }) => { admin(user); return { projects: q("SELECT * FROM agent_projects ORDER BY created DESC").all().map((p) => ({ ...pub(p), lessons: q("SELECT COUNT(*) n FROM agent_lessons WHERE project_id=?").get(p.id).n })) }; });
+  route("POST", "/api/agent/projects", ({ user, body }) => {
+    admin(user); need(validRepo(body?.repo), 400, "Depo sahip/ad biçiminde olmalı (ör. nikocan/eczab2b)");
+    const id = rid(), c = clean(body);
+    q("INSERT INTO agent_projects(id,owner_id,repo,branch,title,test_check,deploy_workflow,workflows,auto_deploy) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, body.repo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy);
+    return { project: pub(project(id)) };
+  });
+  route("PATCH", "/api/agent/projects/:id", ({ user, params, body }) => {
+    admin(user); const p = project(params.id), c = clean({ ...pub(p), ...body });
+    q("UPDATE agent_projects SET branch=?,title=?,test_check=?,deploy_workflow=?,workflows=?,auto_deploy=? WHERE id=?").run(c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, p.id);
+    if (typeof body?.token === "string") q("UPDATE agent_projects SET token_enc=? WHERE id=?").run(body.token.trim() ? encKey(body.token.trim()) : null, p.id);
+    return { project: pub(project(p.id)) };
+  });
+  route("DELETE", "/api/agent/projects/:id", ({ user, params }) => { admin(user); project(params.id); q("DELETE FROM agent_projects WHERE id=?").run(params.id); q("DELETE FROM agent_lessons WHERE project_id=?").run(params.id); return { ok: true }; });
+  // Oti gibi dış sistemler için proje anahtarı: yalnız bu projeye görev gönderir ve kendi görevlerini izler.
+  route("POST", "/api/agent/projects/:id/key", ({ user, params }) => {
+    admin(user); const p = project(params.id); const key = "gma_" + crypto.randomBytes(24).toString("base64url");
+    q("UPDATE agent_projects SET key_hash=? WHERE id=?").run(crypto.createHash("sha256").update(key).digest("hex"), p.id);
+    return { key, note: "Bu anahtar yalnız bir kez gösterilir. Ecza B2B sunucusunda GITMAPP_AGENT_KEY olarak saklayın." };
+  });
+  route("GET", "/api/agent/projects/:id/lessons", ({ user, params }) => { admin(user); project(params.id); return { lessons: q("SELECT * FROM agent_lessons WHERE project_id=? ORDER BY created DESC").all(params.id) }; });
+  route("POST", "/api/agent/projects/:id/lessons", ({ user, params, body }) => { admin(user); project(params.id); need(typeof body?.text === "string" && body.text.trim().length > 4, 400, "Ders metni boş"); learn(params.id)(body.text.trim().slice(0, 300), "yönetici"); return { ok: true }; });
+  route("DELETE", "/api/agent/lessons/:id", ({ user, params }) => { admin(user); q("DELETE FROM agent_lessons WHERE id=?").run(params.id); return { ok: true }; });
+  // Full Connect durumu: depo erişimi, test kontrolü, yayın iş akışı, izinli sunucu iş akışları, yapay zekâ.
+  route("GET", "/api/agent/projects/:id/connect", async ({ user, params }) => {
+    admin(user); const p = project(params.id); const token = tokenFor(p);
+    const items = [];
+    if (!token) return { items: [{ id: "github", status: "error", msg: "GitHub anahtarı yok: hesabınıza GitHub'ı özel depo izniyle bağlayın ya da projeye anahtar girin." }] };
+    const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
+    const acc = await gh.access().catch(() => ({ ok: false }));
+    items.push(acc.ok ? { id: "github", status: acc.push ? "ok" : "warn", msg: acc.push ? `Depoya yazma izni var (${acc.private ? "özel" : "açık"} depo).` : "Depo okunuyor ama yazma izni yok; PR açılamaz." } : { id: "github", status: "error", msg: `Depoya ulaşılamadı (GitHub ${acc.status || "?"}).` });
+    if (acc.ok) {
+      const wfs = await gh.workflows().catch(() => []);
+      const files = wfs.map((w) => w.file);
+      items.push({ id: "tests", status: p.test_check ? "ok" : "warn", msg: p.test_check ? `PR testleri: "${p.test_check}" kontrolü beklenir.` : "Test kontrolü seçilmedi; ajan PR'ı açar, birleştirme size kalır." });
+      items.push({ id: "deploy", status: !p.deploy_workflow ? "off" : files.includes(p.deploy_workflow) ? "ok" : "error", msg: !p.deploy_workflow ? "Yayın iş akışı seçilmedi." : files.includes(p.deploy_workflow) ? `Yayın: ${p.deploy_workflow}${p.auto_deploy ? " · testler geçerse otomatik" : " · birleştirme onayla"}` : `${p.deploy_workflow} depoda yok.` });
+      const allowed = JSON.parse(p.workflows || "[]");
+      items.push({ id: "server", status: allowed.length ? "ok" : "off", msg: allowed.length ? `Sunucu/DB erişimi iş akışlarıyla: ${allowed.join(", ")}` : "Sunucu iş akışı izni yok.", available: files });
+    }
+    items.push({ id: "scripts", status: "ok", msg: "Python ve Node betikleri yalıtılmış süreçte çalışır (anahtar yok, 20 sn)." });
+    items.push({ id: "learning", status: "ok", msg: `${q("SELECT COUNT(*) n FROM agent_lessons WHERE project_id=?").get(p.id).n} ders öğrenildi.` });
+    return { items };
+  });
+
+  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, status: live?.status || r.status, result: r.result ? JSON.parse(r.result) : null, created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
+  const start = (p, task, ownerId, source) => {
+    need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
+    need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
+    const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok (Full Connect › GitHub)");
+    const id = rid(16);
+    q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status) VALUES(?,?,?,?,?,'running')").run(id, p.id, ownerId, task.trim().slice(0, 4000), source);
+    const live = { project: p.id, status: "running", events: [], pending: null, waiter: null, cancel: false };
+    LIVE.set(id, live);
+    const save = () => q("UPDATE agent_runs SET events=?, status=?, updated=datetime('now') WHERE id=?").run(JSON.stringify(live.events.slice(-500)), live.status, id);
+    let saveTimer = null;
+    const emit = (e) => { live.events.push({ ...e, at: Date.now() }); clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); };
+    const ask = (questions) => new Promise((resolve) => { live.status = "waiting"; live.pending = questions; save(); live.waiter = (a) => { live.status = "running"; live.pending = null; resolve(a); }; });
+    const proj = { ...pub(p), workflows: JSON.parse(p.workflows || "[]") };
+    (async () => {
+      let result;
+      try {
+        const llm = await llmFor(ownerId);
+        result = await runAgent({ task, project: proj, gh: githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }), llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs });
+      } catch (e) { result = { status: "failed", error: String(e?.message || e).slice(0, 500) }; }
+      live.status = result.status === "cancelled" ? "cancelled" : ["failed", "gave_up", "deploy_failed"].includes(result.status) ? "failed" : "done";
+      emit({ t: "result", ...result });
+      clearTimeout(saveTimer); save();
+      q("UPDATE agent_runs SET result=? WHERE id=?").run(JSON.stringify(result), id);
+      setTimeout(() => LIVE.delete(id), 60000);
+    })();
+    return id;
+  };
+  route("POST", "/api/agent/runs", ({ user, body, req }) => {
+    // Yönetici paneli ya da proje anahtarıyla (Oti) görev gönderimi.
+    const auth = String(req?.headers?.["x-gitmapp-agent-key"] || "");
+    if (auth) {
+      const h = crypto.createHash("sha256").update(auth).digest("hex");
+      const p = q("SELECT * FROM agent_projects WHERE key_hash=?").get(h); need(p, 401, "Geçersiz proje anahtarı");
+      return { id: start(p, String(body?.task || ""), p.owner_id, String(body?.source || "oti").slice(0, 20)) };
+    }
+    admin(user); const p = project(body?.project_id);
+    return { id: start(p, String(body?.task || ""), user.id, "panel") };
+  });
+  const runFor = (user, req, id) => {
+    const r = q("SELECT * FROM agent_runs WHERE id=?").get(id); need(r, 404, "Çalıştırma bulunamadı");
+    const auth = String(req?.headers?.["x-gitmapp-agent-key"] || "");
+    if (auth) { const p = q("SELECT key_hash FROM agent_projects WHERE id=?").get(r.project_id); need(p && p.key_hash === crypto.createHash("sha256").update(auth).digest("hex"), 401, "Geçersiz proje anahtarı"); }
+    else admin(user);
+    return r;
+  };
+  route("GET", "/api/agent/runs", ({ user, url }) => { admin(user); const pid = url.searchParams.get("project"); return { runs: (pid ? q("SELECT * FROM agent_runs WHERE project_id=? ORDER BY created DESC LIMIT 30").all(pid) : q("SELECT * FROM agent_runs ORDER BY created DESC LIMIT 30").all()).map((r) => { const x = runPub(r); return { id: x.id, project_id: x.project_id, task: x.task, source: x.source, status: x.status, created: x.created, result: x.result }; }) }; });
+  route("GET", "/api/agent/runs/:id", ({ user, params, url, req }) => runPub(runFor(user, req, params.id), Math.max(0, +url.searchParams.get("after") || 0)));
+  route("POST", "/api/agent/runs/:id/answer", ({ user, params, body, req }) => {
+    runFor(user, req, params.id); const live = LIVE.get(params.id); need(live?.waiter && live.status === "waiting", 409, "Bu çalıştırma yanıt beklemiyor");
+    need(body?.answers && typeof body.answers === "object", 400, "Yanıt yok");
+    const answers = Object.fromEntries(Object.entries(body.answers).slice(0, 3).map(([k, v]) => [String(k).slice(0, 300), String(v).slice(0, 400)]));
+    const w = live.waiter; live.waiter = null; w(answers); return { ok: true };
+  });
+  route("POST", "/api/agent/runs/:id/cancel", ({ user, params, req }) => {
+    runFor(user, req, params.id); const live = LIVE.get(params.id); need(live, 409, "Çalıştırma sürmüyor");
+    live.cancel = true; if (live.waiter) { const w = live.waiter; live.waiter = null; w({ iptal: "Kullanıcı çalıştırmayı durdurdu" }); }
+    return { ok: true };
+  });
+  return { runAgent, LIVE };
+}
