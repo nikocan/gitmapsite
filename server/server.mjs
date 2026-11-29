@@ -299,11 +299,14 @@ function cleanMessages(list) {
 // Sağlayıcının JSON hata gövdesinden okunur neden çıkar
 function providerReason(t) { let j = null; try { j = JSON.parse(t); } catch { } const m = j && (j.error?.message || j.message || (typeof j.error === "string" ? j.error : "")) || String(t || ""); return String(m).replace(/\s+/g, " ").trim().slice(0, 220); }
 const FAILOVER_STATUS = (st) => st === 402 || st === 403 || st === 404 || st === 408 || st === 429 || st >= 500;
+const OPENAI_REASONING = /(^|\/)(gpt-[5-9]|o[1-9])(?![a-z])/i;
 async function postChat(rt, payload, signal) {
   const headers = { Authorization: "Bearer " + rt.key, "Content-Type": "application/json" };
   if (rt.provider === "openrouter") Object.assign(headers, { "HTTP-Referer": CFG.site, "X-Title": "Gitmapp" });
   const body = { model: rt.model, ...payload, ...(rt.temperature != null ? { temperature: rt.temperature } : {}) };
   if (Array.isArray(body.messages)) body.messages = cleanMessages(body.messages);
+  // v5.95 — OpenAI'nin akıl yürüten modelleri (GPT-5 ve sonrası, o-serisi) doğrudan API'de max_tokens ve sıcaklık kabul etmez
+  if (rt.provider === "openai" && OPENAI_REASONING.test(rt.model)) { if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; } delete body.temperature; }
   let r;
   try { r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache("gitmapp", rt.base, body) : body) }); }
   catch (e) { if (rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
@@ -311,6 +314,10 @@ async function postChat(rt, payload, signal) {
   if (r.status === 402 && body.max_tokens) { const n = affordable(await r.clone().text(), body.max_tokens); if (n) { console.warn(new Date().toISOString(), "max_tokens bakiyeye göre düşürüldü:", body.max_tokens, "→", n); body.max_tokens = n; r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache("gitmapp", rt.base, body) : body) }); } }
   // Bazı modeller sıcaklık ayarını kabul etmez: ayarsız tekrar dene
   if (r.status === 400 && body.temperature != null) { const t = await r.clone().text(); if (/temperature/i.test(t)) { delete body.temperature; r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
+  // v5.95 — "max_tokens desteklenmiyor, max_completion_tokens kullan" (OpenAI GPT-5+/o-serisi; yönlendiriciler de aynen iletebilir)
+  if (r.status === 400 && body.max_tokens != null) { const t = await r.clone().text(); if (/max_completion_tokens|'?max_tokens'?[^.]{0,40}(not supported|unsupported)/i.test(t)) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; delete body.temperature; r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
+  // v5.95 — Akış bu model/hesap için kapalıysa (ör. "organization must be verified to stream") akışsız tekrar dene; yanıt tek parça gelir
+  if (r.status === 400 && body.stream) { const t = await r.clone().text(); if (/verif|stream(ing)?[^.]{0,40}(not supported|unsupported|not allowed|is not available)/i.test(t)) { delete body.stream; delete body.stream_options; r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
   // Model bu kadar uzun yanıtı desteklemiyorsa (max_tokens sınırı) desteklediği güvenli bir sınırla tekrar dene
   if (r.status === 400 && body.max_tokens > 16000) { const t = await r.clone().text(); if (/max_tokens|max_completion_tokens|maximum|too large|output tokens/i.test(t)) { const lim = +(t.match(/(?:at most|maximum[^0-9]{0,20}|<=\s*)(\d{4,6})/i) || [])[1]; body.max_tokens = lim && lim >= 4000 ? Math.min(lim, body.max_tokens) : 16000; r = await aiFetch(rt.base + "/chat/completions", { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
   // Kullanım bilgisi (stream_options) desteklenmiyorsa onsuz tekrar dene
