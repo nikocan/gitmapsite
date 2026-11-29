@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DentaCare Pro - Diş Kliniği Uygulaması</title>
+  <link rel="stylesheet" href="vitrin.css">
+  <script src="demo.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <nav class="bg-white border-b px-6 py-4 flex justify-between items-center">
+    <div class="font-bold text-xl text-sky-600">🦷 DentaCare Pro</div>
+    <div class="space-x-6 text-sm font-medium text-slate-600 hidden md:flex">
+      <a href="#tedaviler">Tedaviler</a><a href="#doktorlar">Doktorlarımız</a><a href="#tedaviler">Tedavi Planı</a>
+    </div>
+    <button class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" data-open="randevu">Online Randevu</button>
+  </nav>
+  <main class="max-w-5xl mx-auto p-6 grid md:grid-cols-2 gap-8 items-center mt-6">
+    <div>
+      <span class="bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1 rounded-full">Sağlık & Klinik Teması</span>
+      <h1 class="text-4xl font-extrabold mt-4 leading-tight">Dijital Gülüş Tasarımı ve Akıllı Randevu Takibi</h1>
+      <p class="text-slate-500 mt-3">Online randevu akışını ve örnek tedavi planını deneyin. Ajandadaki kayıtlar kurgusaldır.</p>
+      <div class="mt-6 flex gap-3">
+        <button class="bg-sky-600 text-white px-5 py-3 rounded-xl font-medium" data-open="randevu">Hemen Randevu Al</button>
+        <button class="bg-white border px-5 py-3 rounded-xl font-medium" data-open="tedaviler">Tedavi Fiyatları</button>
+      </div>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-lg border">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <span class="font-bold">Bugünkü Randevular</span><span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-lg">3 Örnek</span>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div class="p-3 bg-slate-50 rounded-xl flex justify-between"><span>09:30 - Örnek Hasta A</span><span class="text-sky-600 font-semibold">İmplant Kontrol</span></div>
+        <div class="p-3 bg-slate-50 rounded-xl flex justify-between"><span>11:00 - Örnek Hasta B</span><span class="text-sky-600 font-semibold">Ortodonti</span></div>
+        <div class="p-3 bg-slate-50 rounded-xl flex justify-between"><span>14:15 - Örnek Hasta C</span><span class="text-sky-600 font-semibold">Diş Beyazlatma</span></div>
+      </div>
+    </div>
+  </main>
+
+<section id="doktorlar" class="max-w-5xl mx-auto px-6 pb-6"><h2 class="font-bold">Örnek klinik ekibi</h2><p>Diş hekimi · Ortodonti uzmanı</p></section>
+<details id="tedaviler" class="max-w-5xl mx-auto px-6 pb-6"><summary class="font-bold">Örnek tedaviler ve fiyatlar</summary><ul><li>İlk görüşme · ₺950</li><li>Rutin kontrol · ₺1.100</li></ul></details>
+<dialog id="randevu" class="demo-dialog" aria-labelledby="randevu-baslik"><div class="dialog-head"><h2 id="randevu-baslik">Örnek randevu seçin</h2><form method="dialog"><button type="submit">Kapat</button></form></div><form id="randevu-form"><label for="randevu-saati">Uygun saat</label><select id="randevu-saati" name="saat"><option>09.30</option><option>11.00</option><option>14.15</option></select><button type="submit" class="demo-button">Örnek randevuyu oluştur</button><p role="status" class="mt-3"></p></form></dialog>
+<footer class="demo-footer"><a href="galeri.html">Şablon vitrinine dön</a><p>Gitmapp şablon demosu · Örnek veriler bu oturumda kalır.</p><p data-page-status role="status"></p></footer>
+</body>
+</html>

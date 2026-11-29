@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EmlakPro - Gayrimenkul İlan Portalı</title>
+  <link rel="stylesheet" href="vitrin.css">
+  <script src="demo.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+  <nav class="bg-white border-b px-6 py-4 flex justify-between items-center">
+    <div class="font-bold text-xl text-emerald-700">🏢 EmlakPro</div>
+    <button class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" data-open="ilan-ver">+ Ücretsiz İlan Ver</button>
+  </nav>
+  <main class="max-w-5xl mx-auto p-6">
+    <div class="bg-emerald-900 text-white p-8 rounded-3xl">
+      <h1 class="text-3xl font-bold">Hayalinizdeki Evi Keşfedin</h1>
+      <form id="ilan-filtre" class="grid md:grid-cols-4 gap-3 mt-5 text-slate-800">
+        <input type="search" name="konum" aria-label="İl veya ilçe" placeholder="İl / İlçe Ara..." class="p-3 rounded-xl bg-white text-sm">
+        <select name="islem" aria-label="İlan türü" class="p-3 rounded-xl bg-white text-sm"><option value="">Tüm ilanlar</option><option>Satılık Konut</option><option>Kiralık Ofis</option></select>
+        <select name="tip" aria-label="Mülk türü" class="p-3 rounded-xl bg-white text-sm"><option value="">Tüm mülkler</option><option>3+1 Daire</option><option>Villa</option><option>Ofis</option></select>
+        <button class="bg-emerald-500 text-white font-bold rounded-xl p-3 text-sm">İlanları Listele</button>
+      </form>
+    </div>
+  </main>
+
+<section class="max-w-5xl mx-auto px-6 pb-6" aria-labelledby="ilanlar-baslik">
+  <h2 id="ilanlar-baslik" class="text-xl font-bold mb-3">Örnek ilanlar</h2>
+  <p id="ilan-durum" role="status" class="mb-3"></p>
+  <div class="grid md:grid-cols-3 gap-4">
+    <article class="listing" data-location="İstanbul Kadıköy" data-deal="Satılık Konut" data-property="3+1 Daire"><h3>Kadıköy’de balkonlu 3+1</h3><p>İstanbul · Satılık · ₺9.850.000</p></article>
+    <article class="listing" data-location="İzmir Urla" data-deal="Satılık Konut" data-property="Villa"><h3>Urla’da bahçeli villa</h3><p>İzmir · Satılık · ₺18.600.000</p></article>
+    <article class="listing" data-location="Ankara Çankaya" data-deal="Kiralık Ofis" data-property="Ofis"><h3>Çankaya’da merkezi ofis</h3><p>Ankara · Kiralık · ₺42.000 / ay</p></article>
+  </div>
+</section>
+<dialog id="ilan-ver" class="demo-dialog" aria-labelledby="ilan-ver-baslik"><div class="dialog-head"><h2 id="ilan-ver-baslik">Örnek ilan taslağı</h2><form method="dialog"><button type="submit">Kapat</button></form></div><form id="ilan-form"><label for="ilan-baslik">İlan başlığı</label><input id="ilan-baslik" name="baslik" maxlength="80" placeholder="Ör. Bahçeli 3+1" required><button type="submit" class="demo-button">Taslağı dene</button><p role="status" class="mt-3"></p></form></dialog>
+<footer class="demo-footer"><a href="galeri.html">Şablon vitrinine dön</a><p>Gitmapp şablon demosu · Örnek veriler bu oturumda kalır.</p><p data-page-status role="status"></p></footer>
+</body>
+</html>
