@@ -44,22 +44,36 @@ with sync_playwright() as playwright:
             modal = page.get_by_role("dialog", name=name + " · Şablon")
             expect(modal.locator(".cx-template-shot img")).to_have_attribute("src", f"templates/previews/{key}-light-0.webp")
             modal.get_by_label("Önizleme teması").select_option("ivory")
-            modal.get_by_role("button", name="Koyu", exact=True).click()
             modal.get_by_role("button", name="Tablet", exact=True).click()
             demo = modal.frame_locator("iframe")
+            expect(demo.locator("html")).to_have_attribute("data-gm-mode", "light")
+            demo.locator("html").evaluate("""() => new Promise((resolve, reject) => {
+                if (innerWidth === 768) return resolve();
+                const timer = setTimeout(() => reject(Error("Tablet önizlemesi " + innerWidth + " px")), 3000);
+                addEventListener("resize", function resized() {
+                    if (innerWidth !== 768) return;
+                    clearTimeout(timer);
+                    removeEventListener("resize", resized);
+                    resolve();
+                });
+            })""")
+            light = signature(demo)
+            modal.get_by_role("button", name="Koyu", exact=True).click()
             expect(demo.locator("h1")).to_have_text(heading)
             expect(demo.locator("html")).to_have_attribute("data-gm-template-theme", "ivory")
             expect(demo.locator("html")).to_have_attribute("data-gm-mode", "dark")
             expect(demo.locator(action).first).to_be_visible()
             before = signature(demo)
-            assert before["width"] == 768
+            assert before["width"] == light["width"] == 768
+            assert before["title"] == light["title"] and before["image"] == light["image"]
             modal.get_by_role("button", name="Bu şablonla başla").click()
             studio = page.frame_locator('iframe[title="Önizleme"]').first
             expect(studio.locator("html")).to_have_attribute("data-gm-mode", "dark")
             expect(studio.locator(action).first).to_be_visible()
             assert signature(studio) == before
             if key == "molaseans":
-                page.locator(".ws-top").get_by_title("Telefon", exact=True).click()
+                page.get_by_role("button", name="Daha fazla araç").click()
+                page.get_by_role("menuitem", name="Telefon görünümü").click()
                 studio.get_by_role("button", name="Seans seç").first.click()
                 studio.get_by_label("Randevu günü").fill((date.today() + timedelta(days=1)).isoformat())
                 studio.get_by_role("button", name="10:30", exact=True).click()
