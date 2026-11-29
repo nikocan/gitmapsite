@@ -135,4 +135,7 @@ test("sunucuda yalnız yönetici erişir", async (t) => {
   assert.equal((await req("GET", "admin/core", null, member)).status, 403);
   const s = await req("POST", "admin/core/scan", {}, admin);
   assert.equal(s.status, 200); assert.ok(Array.isArray(s.rules) && s.rules.length >= 10); assert.ok(s.settings.lastScan);
+  // v6.3.1: sağlık kontrolü gerçek sürümü (index.html VERSION) verir
+  const version = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8").match(/const VERSION="([\d.]+)"/)[1];
+  assert.equal((await req("GET", "health")).build, version);
 });

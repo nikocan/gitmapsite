@@ -3324,8 +3324,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.4.0";
+const VERSION="6.4.1";
 const CHANGELOG=[
+ {v:"6.4.1",date:"2026-11-30",items:[
+  "🔄 “Yeni sürüm hazır” bildirimi artık doğru çalışıyor: sunucu kendi sürümünü sabit bir sayı (5.98.0) yerine uygulamanın gerçek sürümünden okuyor. Açık sekmen eski kaldığında uyarı görürsün; 20 saniye sonra sayfa bir kez kendiliğinden yenilenir",
+  "🛡️ Aynı sürüm için sayfa yalnız bir kez kendiliğinden yenilenir; yeni sürüm henüz her yere ulaşmadıysa üst üste yenileme olmaz, “Yenile” düğmesi kalır"]},
  {v:"6.4.0",date:"2026-11-30",items:[
   "🤖 Kod Ajanı (yönetici): bağlı bir GitHub deposunda Claude Code gibi çalışan geliştirme ajanı. Görevi yazarsın; ajan dosyaları okur, gerekirse çoktan seçmeli soru sorar, değiştirir, PR açar ve deponun kendi testlerini bekler. Adımlar tek satırda toplanır, tıklayınca açılır",
   "🔌 Full Connect: depo yazma izni, PR test kontrolü, yayın iş akışı ve sunucu/veritabanı iş akışları tek panelde denetlenir. Sunucuya anahtar verilmez; erişim deponun kendi denetimli iş akışlarıyla yapılır, gizli anahtarlar GitHub Secrets'ta kalır. Python ve Node betikleri anahtarsız, 20 saniyelik yalıtılmış süreçte çalışır",
@@ -12488,8 +12491,8 @@ function App(){
  },[attempt]);
  // v5.15 — Sunucuda daha yeni bir sürüm varsa (önbellekte eski sayfa kaldıysa) bunu fark et ve yenilemeyi öner
  const [newBuild,setNewBuild]=useState(null),[updLeft,setUpdLeft]=useState(null);
- const doUpdate=()=>{if(window.__gmStudio?.calisiyor){toast("Stüdyo'da işlem sürüyor · bitince güncellenecek");return false}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.update()))}catch(e){}location.reload();return true};
- useEffect(()=>{if(!newBuild||LS.get("updSnooze","")===newBuild){setUpdLeft(null);return}setUpdLeft(20);const t=setInterval(()=>setUpdLeft(n=>{if(n==null)return n;if(window.__gmStudio?.calisiyor||document.querySelector("textarea.gta")?.value?.trim())return 20;if(n<=1){clearInterval(t);doUpdate();return 0}return n-1}),1000);return()=>clearInterval(t)},[newBuild]);
+ const doUpdate=()=>{if(window.__gmStudio?.calisiyor){toast("Stüdyo'da işlem sürüyor · bitince güncellenecek");return false}LS.set("updTried",newBuild);try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.update()))}catch(e){}location.reload();return true};
+ useEffect(()=>{if(!newBuild||LS.get("updSnooze","")===newBuild||LS.get("updTried","")===newBuild){setUpdLeft(null);return}setUpdLeft(20);const t=setInterval(()=>setUpdLeft(n=>{if(n==null)return n;if(window.__gmStudio?.calisiyor||document.querySelector("textarea.gta")?.value?.trim())return 20;if(n<=1){clearInterval(t);doUpdate();return 0}return n-1}),1000);return()=>clearInterval(t)},[newBuild]);
  useEffect(()=>{if(!apiOn)return;const cmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   const check=()=>ping().then(j=>{if(j&&j.build&&/^\d+\.\d+\.\d+$/.test(j.build)&&cmp(j.build,VERSION)>0)setNewBuild(j.build)}).catch(()=>{});
   if(health.build&&cmp(health.build,VERSION)>0)setNewBuild(health.build);
