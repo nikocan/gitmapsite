@@ -36,7 +36,7 @@ export function systemPrompt(agent, cfg) {
     business.businessSkillInstructions(cfg.skills)].filter(Boolean).join("\n");
 }
 
-export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveRoute, chatWith, charge, aiReady, userById }) {
+export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveRoute, chatWith, charge, aiReady, userById, onRunDone = () => { } }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS hub_agents(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, template TEXT, service TEXT NOT NULL, name TEXT NOT NULL, tagline TEXT,
       config TEXT NOT NULL, version INTEGER DEFAULT 1, status TEXT DEFAULT 'yayinda', lint INTEGER, eval INTEGER, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')));
@@ -48,6 +48,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
       status TEXT DEFAULT 'calisiyor', steps TEXT, report TEXT, score INTEGER, feedback INTEGER, note TEXT, credits INTEGER DEFAULT 0, created TEXT DEFAULT (datetime('now')), done TEXT);
     CREATE INDEX IF NOT EXISTS hub_runs_agent ON hub_runs(agent_id, created);
   `);
+  try { db.exec("ALTER TABLE hub_runs ADD COLUMN meta TEXT"); } catch { } // teknik kayıt: model, token, süre, çalışma biçimi
   const q = (s) => db.prepare(s);
   const own = (user, id) => { need(user, 401, "Giriş yapın"); const a = q("SELECT * FROM hub_agents WHERE id=?").get(id); need(a && a.user_id === user.id, 404, "Ajan bulunamadı"); return a; };
   const cfgOf = (a) => jp(a.config, {});
@@ -59,7 +60,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
       runs: st.runs, up: st.up || 0, down: st.down || 0, failed: st.bad || 0, lastRun: st.last, sites: q("SELECT COUNT(*) n FROM hub_assign WHERE agent_id=?").get(a.id).n, ...(full ? { config: cfg } : {}) };
   };
   const pubRun = (r, withReport) => ({ id: r.id, agentId: r.agent_id, version: r.version, siteId: r.site_id, site: core.siteById(r.site_id)?.name || "—", trigger: r.trigger, status: r.status,
-    steps: jp(r.steps, []), score: r.score, feedback: r.feedback, note: r.note, credits: r.credits, created: r.created, done: r.done, ...(withReport ? { report: r.report } : {}) });
+    steps: jp(r.steps, []), meta: jp(r.meta, null), score: r.score, feedback: r.feedback, note: r.note, credits: r.credits, created: r.created, done: r.done, ...(withReport ? { report: r.report } : {}) });
 
   function saveVersion(a, cfg, origin, note) {
     const v = (q("SELECT MAX(version) m FROM hub_versions WHERE agent_id=?").get(a.id).m || 0) + 1;
@@ -168,13 +169,18 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
   async function execute(runId, a, site, user, question) {
     const cfg = cfgOf(a); const steps = []; const evidence = { site: { name: site.name, url: site.url, method: site.method, verified: !!site.verified_at }, scans: {}, tasks: [] };
     const save = (extra = {}) => q("UPDATE hub_runs SET steps=?" + Object.keys(extra).map((k) => "," + k + "=?").join("") + " WHERE id=?").run(JSON.stringify(steps), ...Object.values(extra), runId);
-    let score = null;
+    let score = null; const t0run = Date.now();
+    const ag0 = core.agentOf(site.id); const info = ag0 ? jp(ag0.info, {}) : null;
+    // Teknik kayıt: ajanın kimliği, çalışma biçimi, bağlayıcı ve (varsa) dil modeli kullanımı
+    const meta = { agent: { name: a.name, service: a.service, version: a.version, tier: cfg.tier, kind: kindOf(cfg), allowWrite: cfg.allowWrite, tools: cfg.tools, skills: cfg.skills },
+      mode: { readOnly: true, trigger: null, question: !!question }, connector: info ? { host: info.host || null, os: info.os || null, version: info.agent || null, root: info.root || null, policy: info.policy || null, lastSeen: ag0.last_seen } : null,
+      model: null, findings: {}, evidenceKb: 0, sent: [], startedAt: new Date(t0run).toISOString() };
     try {
       for (const tool of cfg.tools.filter((t) => ["scan", "deep", "seo"].includes(t))) {
         const step = { tool, name: T.tools[tool].name };
         if (!site.url) Object.assign(step, { status: "atlandi", summary: "Web adresi yok" });
         else if (tool === "deep" && !site.verified_at) Object.assign(step, { status: "atlandi", summary: "Sahiplik doğrulanmadı" });
-        else { try { const rep = await core.runScan(site, tool); evidence.scans[tool] = { score: rep.score, findings: rep.findings, meta: rep.meta }; if (tool !== "seo") score = rep.score; else if (score == null) score = rep.score; Object.assign(step, { status: "tamam", summary: "Puan " + rep.score + " · " + rep.findings.length + " bulgu" }); }
+        else { try { const rep = await core.runScan(site, tool); evidence.scans[tool] = { score: rep.score, findings: rep.findings, meta: rep.meta }; for (const f of rep.findings) meta.findings[f.sev] = (meta.findings[f.sev] || 0) + 1; if (tool !== "seo") score = rep.score; else if (score == null) score = rep.score; Object.assign(step, { status: "tamam", summary: "Puan " + rep.score + " · " + rep.findings.length + " bulgu" }); }
           catch (e) { Object.assign(step, { status: "hata", summary: e.message }); } }
         steps.push(step); save();
       }
@@ -197,13 +203,20 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
       if (aiReady()) {
         try {
           const rt = await resolveRoute(user, {}, null, kindOf(cfg)); rt.kind = "hub"; rt.autoContinue = false;
-          const out = await chatWith({ ...rt, maxTokens: 3000 }, [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: (question ? "Kullanıcının isteği: " + question + "\n\n" : "") + "KANIT:\n" + clip(JSON.stringify(evidence), 24000) }], 3000);
+          const ev = clip(JSON.stringify(evidence), 24000); const tAi = Date.now();
+          meta.evidenceKb = Math.round(Buffer.byteLength(ev) / 102.4) / 10; meta.sent = ["site bilgisi", ...Object.keys(evidence.scans).map((k) => T.tools[k].name + " bulguları"), ...evidence.tasks.map((t) => (T.tools[t.type]?.name || t.type) + " çıktısı (sırlar maskeli)")];
+          const out = await chatWith({ ...rt, maxTokens: 3000 }, [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: (question ? "Kullanıcının isteği: " + question + "\n\n" : "") + "KANIT:\n" + ev }], 3000);
           charge(user, rt, "hub", out.usage); credits = rt.credits || 0; report = out.text; steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "tamam", summary: out.model });
+          const u = out.usage || {};
+          meta.model = { provider: rt.provider || null, model: out.model || rt.model || null, kind: rt.kind, tier: cfg.tier, maxTokens: 3000, credits, ms: Date.now() - tAi,
+            tokens: { prompt: u.prompt_tokens ?? u.input_tokens ?? null, completion: u.completion_tokens ?? u.output_tokens ?? null, total: u.total_tokens ?? ((u.input_tokens || 0) + (u.output_tokens || 0) || null) } };
         } catch (e) { steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "hata", summary: e.message }); }
       } else steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "atlandi", summary: "Platform yapay zekâsı yapılandırılmadı" });
       if (!report) report = summarize(evidence);
-      save({ status: "bitti", report, score, credits, done: new Date().toISOString() });
-    } catch (e) { steps.push({ tool: "run", name: "Çalıştırma", status: "hata", summary: e.message }); save({ status: "hata", report: "Çalıştırma hatası: " + e.message, done: new Date().toISOString() }); }
+      meta.mode.trigger = q("SELECT trigger FROM hub_runs WHERE id=?").get(runId)?.trigger; meta.durationMs = Date.now() - t0run; meta.finishedAt = new Date().toISOString();
+      save({ status: "bitti", report, score, credits, meta: JSON.stringify(meta), done: meta.finishedAt });
+    } catch (e) { steps.push({ tool: "run", name: "Çalıştırma", status: "hata", summary: e.message }); meta.durationMs = Date.now() - t0run; save({ status: "hata", report: "Çalıştırma hatası: " + e.message, meta: JSON.stringify(meta), done: new Date().toISOString() }); }
+    try { onRunDone(runId); } catch (e) { console.warn("rapor bildirimi:", e.message); }
   }
   // Yapay zekâ yokken kanıttan kural tabanlı özet
   function summarize(ev) {

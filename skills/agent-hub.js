@@ -34,7 +34,19 @@ function HubRun({id, close, toast, onChange}) {
     <div class="eng-head"><div><span class="erp-kicker">${r ? r.site + " · " + (r.trigger === "zamanlama" ? "zamanlanmış" : "elle") + " · v" + r.version : "Rapor"}</span><h2>${!r ? "Yükleniyor…" : r.status === "calisiyor" ? "Ajan çalışıyor…" : r.status === "hata" ? "Çalıştırma hata verdi" : "Rapor"}</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
     ${r && html`<ol class="hub-steps">${r.steps.map((s, i) => html`<li key=${i} class=${"st-" + (HUB_STEP[s.status]?.[1] || "wait")}><span>${HUB_STEP[s.status]?.[0] || s.status}</span><b>${s.name}</b><small>${s.summary || ""}</small></li>`)}
         ${r.status === "calisiyor" && html`<li class="st-wait"><span>…</span><b>Devam ediyor</b><small>Sunucu görevleri bağlayıcıdan bekleniyor</small></li>`}</ol>
+      ${r.meta && html`<details class="erp-src" open><summary>Teknik bilgiler ve çalışma biçimi</summary><div class="hub-tech">
+        <div><span>Dil modeli</span><b>${r.meta.model ? r.meta.model.model : "Kullanılmadı (kural tabanlı)"}</b></div>
+        ${r.meta.model && html`<div><span>Sağlayıcı · mod</span><b>${r.meta.model.provider || "—"} · ${r.meta.agent.kind === "build" ? "tam analiz" : "ekonomik"}</b></div>
+          <div><span>Token (girdi / çıktı / toplam)</span><b>${repNum(r.meta.model.tokens?.prompt)} / ${repNum(r.meta.model.tokens?.completion)} / ${repNum(r.meta.model.tokens?.total)}</b></div>
+          <div><span>Model süresi · kredi</span><b>${repMs(r.meta.model.ms)} · ${repNum(r.meta.model.credits)}</b></div>
+          <div><span>Modele gönderilen veri</span><b>${r.meta.evidenceKb} KB · ${(r.meta.sent || []).join(", ")}</b></div>`}
+        <div><span>Çalışma modu</span><b>Salt okunur${r.meta.agent.allowWrite ? " · yama önerir" : ""} · ${r.meta.mode.trigger === "zamanlama" ? "zamanlanmış" : "elle"}</b></div>
+        <div><span>Toplam süre</span><b>${repMs(r.meta.durationMs)}</b></div>
+        <div><span>Ajan sürümü · düzey</span><b>v${r.meta.agent.version} · ${HUB_TIER[r.meta.agent.tier] || r.meta.agent.tier}</b></div>
+        ${r.meta.connector && html`<div><span>Bağlayıcı</span><b>${r.meta.connector.host || "?"} · v${r.meta.connector.version || "?"} · yazma ${r.meta.connector.policy?.allow_write ? "açık" : "kapalı"}</b></div>`}
+      </div></details>`}
       ${r.report && html`<div class="core-md">${r.report}</div>`}
+      ${r.status !== "calisiyor" && html`<div class="adapter-actions"><button type="button" class="btn g s" onClick=${() => api("POST", "/api/reports/run/" + id).then(j => { toast("Rapor hazır · Raporlar ve çıktılar sayfasına eklendi"); window.open(j.report.url, "_blank", "noopener"); }).catch(e => toast(e.message))}><${Icon} n="file" s=${14}/> Rapor oluştur</button></div>`}
       ${r.status !== "calisiyor" && html`<div class="hub-fb"><input class="in" aria-label="Geri bildirim notu" placeholder="Not (ör. düzeltme örneği eksikti)" value=${note} onInput=${e => setNote(e.target.value)}/>
         <button type="button" class=${"btn s" + (r.feedback === 1 ? "" : " g")} onClick=${() => vote(true)}>👍 İşe yaradı</button><button type="button" class=${"btn s" + (r.feedback === -1 ? "" : " g")} onClick=${() => vote(false)}>👎 Geliştirilmeli</button></div>`}`}
   </div></${UiDialog}>`;

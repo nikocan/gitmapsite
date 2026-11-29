@@ -128,6 +128,18 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v620.mjs`.
 
+## Raporlar ve çıktılar (v6.5)
+
+Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.
+
+- **Teknik kayıt (`hub_runs.meta`):** ajan adı/sürüm/düzey/mod, araçlar ve beceriler, tetikleyici, bağlayıcı (sunucu, işletim sistemi, sürüm, kök, izinler), dil modeli (model, sağlayıcı, girdi/çıktı/toplam token, yanıt sınırı, model süresi, kredi), modele gönderilen veri miktarı ve türü, bulgu dağılımı, toplam süre. Core Agent analizlerinde de model, sağlayıcı, token ve maliyet saklanır.
+- **Rapor türleri:** dönem raporu (tek site ya da tüm siteler, 7/30/90 gün) ve tek ajan çalıştırması raporu. Bölümler: özet ve öne çıkanlar, site puanları (değişimle), açık bulgular, ajan çalıştırmaları, sunucuya müdahalelerin denetim izi (işlem, dal, dosya yolu ve boyutu, onaylayan, sonuç; dosya içeriği rapora girmez), kullanılan dil modelleri, ajanların çalışma biçimi, yöntem ve sınırlar.
+- **Çıktılar:** betiksiz, yazdırılabilir HTML (PDF), JSON, 90 gün geçerli paylaşım bağlantısı `GET /api/reports/v/:token` (CSP `default-src 'none'`, `noindex`, `no-store`).
+- **Yetkililer:** ad, e-posta, rol, site ve sıklık (her çalıştırmada, yalnız kritik/yüksek bulguda, haftalık, aylık). Çift onay: onay bağlantısına tıklanmadan rapor gönderilmez (hesap sahibinin doğrulanmış kendi adresi hariç); her e-postada çıkış bağlantısı vardır.
+- **Otomatik gönderim:** ajan çalıştırması bitince `onRunDone`; haftalık/aylık özetler `REPORT_TICK_MS` (varsayılan 1 saat) ile.
+- **Uç noktalar:** `GET|POST /api/reports`, `POST /api/reports/run/:id`, `GET|DELETE /api/reports/:id`, `POST /api/reports/:id/send`, `GET|POST /api/reports/recipients`, `PATCH|DELETE /api/reports/recipients/:id`, `POST /api/reports/recipients/:id/resend`, `GET /api/reports/confirm/:token`, `GET /api/reports/unsub/:token`, `GET /api/reports/usage?days=`.
+- Testler: `node --test server/reports.test.mjs` (gerçek bağlayıcı ve e-posta kutusuyla uçtan uca), tarayıcıda `node tools/acceptance/v650.mjs`.
+
 ## Ajan Merkezi (v6.4)
 
 Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
