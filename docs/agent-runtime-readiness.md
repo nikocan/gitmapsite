@@ -59,3 +59,9 @@ Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlie
 - Mountable Studio component at studio/agent-chat.mjs; uses existing authenticated request adapter, safe text rendering, retry ID and polling. Not mounted in the main Studio because full index.html content was unavailable via the connector. Existing Studio remains unchanged.
 - Message persistence only: executionEnabled=false; no assistant reply generation, automatic job scheduling, steering, or cancellation from chat yet. Do not claim this is a working coding chat. The client displays this restriction explicitly.
 - 82 local tests passed (seven chat store/route and two client tests); tests use actual SQLite and simulated route/transport adapters. Browser rendering, production HTTP integration, assistant responses and worker wiring remain required.
+
+## Design engine pilot
+- Resolves template/layout, style, palette, custom colors, appearance, optional original prompt from trusted catalog metadata. Automatic defaults are supplied by the caller. Computes accessible foreground pairs for primary/secondary colors (not a full accessibility audit).
+- Design analysis is revision-bound; blocking conflicts and pending analysis prevent approval. Applying design to a unified plan preserves business feature scope and invalidates prior preview and approval. Plan fingerprint includes design analysis rules.
+- Preview output is a schematic data model only, not a rendered artifact. Existing template catalog mapping, actual model-based prompt analysis, persisted plan API, Studio selector UI, trusted rendered preview and visual inspector remain required. No user-facing design execution enabled.
+- 91 local tests passed, including nine new design tests and updated plan approval regression. Four changed source/test blob hashes matched GitHub. Prior chat CI 46291698256 passed; latest CI must still be verified.
