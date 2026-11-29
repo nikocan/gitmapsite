@@ -16,6 +16,7 @@ import { registerOutreach } from "./outreach.mjs";
 import { registerSkills } from "./skills.mjs";
 import { routeSkills } from "./skill-router.mjs";
 import { runProviderPilot, createPilotQuota } from "./agent-provider-pilot.mjs";
+import { createQueuedAgentPilot, registerQueuedAgentPilot } from "./agent-queue-pilot.mjs";
 import { createAgentSessions } from "./agent-sessions.mjs";
 import { registerAgentChat } from "./agent-chat.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
@@ -2608,6 +2609,18 @@ async function orCredits(key, base = "https://openrouter.ai/api/v1") {
 }
 const isOR = (base) => /openrouter\.ai/.test(base || "") || E.TEST_OR_CREDITS === "1";
 // Administrator-only, opt-in model pilot. Never accepts arbitrary project data or tools.
+// Dedicated synthetic pilot database; never expose real project snapshots here.
+const queuedPilot = E.AGENT_QUEUE_PILOT === "1" && CFG.aiKey && CFG.aiModel
+  ? createQueuedAgentPilot(new DatabaseSync(CFG.db + ".agent-pilot.sqlite"), {
+      authorizedOwner: id => isAdmin(q("SELECT * FROM users WHERE id=?").get(id)),
+      chat: async (id, messages, options) => {
+        const model = primaryModel(CFG.aiModel);
+        const rt = { provider:"gitmapp",base:CFG.aiBase,key:CFG.aiKey,model,kind:"agent-queue-pilot",uid:id,noFallback:true,noFailover:true,maxTokens:1024 };
+        return chatWith(rt,messages,options.maxTokens,options.signal);
+      }
+    }) : null;
+registerQueuedAgentPilot({route,need,isAdmin,pilot:queuedPilot});
+queuedPilot?.start();
 const agentPilotQuota = createPilotQuota(db);
 let agentPilotRunning = false;
 route("POST", "/api/admin/agent/pilot", async ({ user, res }) => {
