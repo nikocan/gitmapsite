@@ -1,0 +1,56 @@
+name: Test Ortamını Canlıdan Yenile
+
+# Test ortamını (develop + dev.gitmapp.com verisi) canlının birebir kopyasına döndürür.
+# develop'ta canlıya çıkmamış değişiklik varsa önce yedek/develop-<zaman> dalına yedeklenir.
+# Veri kopyası için dev-reset-<zaman> etiketi bırakılır; sunucu 2 dakika içinde görüp canlı veritabanını kopyalar.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kapsam:
+        description: "Ne yenilensin?"
+        type: choice
+        options:
+          - kod ve veri
+          - sadece kod
+          - sadece veri
+        default: kod ve veri
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  yenile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Yenile
+        env:
+          KAPSAM: ${{ inputs.kapsam }}
+        run: |
+          git fetch -q origin main develop --tags
+          ZAMAN=$(date -u +%Y%m%d-%H%M%S)
+          OZET="$GITHUB_STEP_SUMMARY"
+          if [ "$KAPSAM" != "sadece veri" ]; then
+            YENI=$(git rev-list --count origin/main..origin/develop)
+            if [ "$YENI" -gt 0 ]; then
+              git push origin "origin/develop:refs/heads/yedek/develop-$ZAMAN"
+              echo "- develop'taki $YENI yayınlanmamış commit **yedek/develop-$ZAMAN** dalına yedeklendi." >> "$OZET"
+            fi
+            git push --force origin "origin/main:refs/heads/develop"
+            echo "- develop, canlı ile aynı koda döndürüldü ($(git rev-parse --short origin/main))." >> "$OZET"
+          fi
+          if [ "$KAPSAM" != "sadece kod" ]; then
+            git tag "dev-reset-$ZAMAN" origin/main
+            git push origin "dev-reset-$ZAMAN"
+            echo "- Veri yenileme istendi: sunucu 2 dakika içinde canlı veritabanını test ortamına kopyalar." >> "$OZET"
+            for t in $(git tag -l 'dev-reset-*' | sort | head -n -5); do git push -q origin ":refs/tags/$t" || true; done
+          fi
+          echo "- Test sitesi: https://dev.gitmapp.com" >> "$OZET"
