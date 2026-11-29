@@ -399,10 +399,21 @@ async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000) 
   };
 }
 // Uzunluk sınırında kesilen HTML'i otomatik tamamlat (en çok 2 kez); kredi tek işlem olarak kalır
+// v5.93 — Yanıt kesildiyse tamamlat: tam dosya (</html> yok) ya da yarım kalan ARA/YAZ bloğu. Yama modunda model tam dosya
+// yazmayı seçse bile tamamlatılır; önceden yama modunda devam kapalıydı ve "yanıt yarıda kesildi" hatası buradan geliyordu.
+export const isPatchText = (t) => /<<<\s*ARA/.test(t);
+export const isFullDoc = (t) => !isPatchText(t) && /<!DOCTYPE html|<html/i.test(t);
+export const patchCut = (t) => isPatchText(t) && t.lastIndexOf("<<<") > t.search(/>>>\s*YAZ(?![\s\S]*>>>\s*YAZ)/);
+export function needsMore(rt, t, finish) {
+  if (!/^(length|max_tokens)$/.test(finish || "")) return null;
+  if (isPatchText(t)) return patchCut(t) ? "patch" : null;
+  if (/<\/html>/i.test(t)) return null;
+  return rt.autoContinue || isFullDoc(t) ? "html" : null;
+}
 async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = () => false) {
-  for (let k = 0; rt.autoContinue && k < 3 && /^(length|max_tokens)$/.test(out.finish || "") && !/<\/html>/i.test(out.text) && !signal.aborted && !gone(); k++) {
+  for (let k = 0, kind; k < 3 && (kind = needsMore(rt, out.text, out.finish)) && !signal.aborted && !gone(); k++) {
     onPhase && onPhase();
-    const more = [...messages, { role: "assistant", content: out.text }, { role: "user", content: "Yanıtın uzunluk sınırında kesildi. Tam olarak kaldığın yerden devam et: önceki kısmı TEKRARLAMA, açıklama ya da ``` yazma, yalnızca kalan kodu yaz ve </html> ile bitir." }];
+    const more = [...messages, { role: "assistant", content: out.text }, { role: "user", content: kind === "patch" ? "Yanıtın uzunluk sınırında kesildi. Tam olarak kaldığın yerden devam et: önceki blokları TEKRARLAMA, açıklama yazma; yarım kalan bloğu tamamla, kalan blokları yaz ve son bloğu >>>YAZ ile bitir." : "Yanıtın uzunluk sınırında kesildi. Tam olarak kaldığın yerden devam et: önceki kısmı TEKRARLAMA, açıklama ya da ``` yazma, yalnızca kalan kodu yaz ve </html> ile bitir." }];
     let add = "";
     const next = await (await streamChatWith(rt, more, (d) => { add += d; }, signal))();
     add = String(add || next.text || "").replace(/^```(?:html)?\s*/i, "");
@@ -556,7 +567,7 @@ const withImages = (text, img) => img.parts.length ? [{ type: "text", text }, ..
 const kindOf = (k) => (KIND_RULES[k] ? k : "app");
 // v5.13 — Büyük dosyalarda düzenleme: modele tüm dosyayı yeniden yazdırmak yerine yalnızca değişen parçaları istenir.
 // Hem daha hızlı hem de uzun dosyalarda yanıtın yarıda kesilip uygulamanın bozulması önlenir.
-const PATCH_MIN = 9000;
+const PATCH_MIN = +(process.env.PATCH_MIN || 4000); // v5.93: 9000 → 4000, orta boy dosyalar da yalnız değişen parçalarla düzenlenir
 const PATCH_RULE = `
 BU BİR DÜZENLEME İSTEĞİ VE DOSYA BÜYÜK: yukarıdaki "DOSYANIN TAMAMINI döndür" kuralı yerine şu biçimi kullan.
 - İlk satır: ÖZET yorumu (yukarıdaki biçimle: sonuç cümlesi, değişiklik maddeleri, Kontrol, Sıradaki)
@@ -568,7 +579,8 @@ BU BİR DÜZENLEME İSTEĞİ VE DOSYA BÜYÜK: yukarıdaki "DOSYANIN TAMAMINI d�
 >>>YAZ
 - Yeni bir şey eklerken ARA kısmına eklenecek yerin hemen önündeki mevcut satırları yaz, YAZ kısmında aynı satırları ve ardından yeni kodu yaz.
 - ARA parçaları kısa olsun ama dosyada yalnızca bir kez geçsin; boşluklar ve girintiler dahil kopyala.
-- Değişiklik dosyanın yarısından fazlasını etkiliyorsa bloklar yerine tam dosyayı ver (<!DOCTYPE html> ile başlayan).`;
+- Renk, tema, kontrast, yazı tipi ve boşluk değişikliklerinde yalnızca ilgili CSS kurallarını ya da :root değişkenlerini değiştir; sayfayı yeniden yazma.
+- Tam dosyayı (<!DOCTYPE html> ile başlayan) yalnızca istek sayfanın yapısının çoğunu baştan kurmayı gerektiriyorsa ver.`;
 function findLoose(hay, needle) {
   const i = hay.indexOf(needle); if (i >= 0) return [i, needle.length];
   // Girintiyi ve satır sonu boşluklarını yok sayarak eşleştir
