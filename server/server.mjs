@@ -14,6 +14,7 @@ import { registerStoreSales } from "./store-sales.mjs";
 import { registerPayments } from "./payments.mjs";
 import { registerOutreach } from "./outreach.mjs";
 import { registerSkills } from "./skills.mjs";
+import { routeSkills } from "./skill-router.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
@@ -627,7 +628,11 @@ function extraInstructionRule(value) {
 function runOpts(rt, body, user) {
   const t = body.settings || {};
   // Sunucudaki test edilmiş beceriler kimlikle gelir, metni sunucu ekler; kullanım sonucu başarı oranına yazılır
-  const sk = Array.isArray(t.skills) && t.skills.length ? SKILL_ENGINE.inject(t.skills.map(String), user?.id, t.skillFocus) : { text: "", run: null, used: [] };
+  const selection = routeSkills({ prompt: body.prompt, kind: kindOf(body.kind), editing: !!body.html,
+    explicit: t.skills, enabled: E.AUTO_SKILLS === "1" && t.autoSkills !== false,
+    published: SKILL_ENGINE.publishedIds() });
+  const sk = SKILL_ENGINE.inject(selection.ids, user?.id, t.skillFocus);
+  rt.skillSelection = selection.mode;
   rt.skillRun = sk.run; rt.skillsUsed = sk.used?.length ? sk.used : undefined; rt.skillFocus = sk.focus || undefined;
   if (t.temperature != null && t.temperature !== "" && isFinite(+t.temperature)) rt.temperature = Math.max(0, Math.min(1.5, +t.temperature));
   rt.maxTokens = { kisa: 6000, dengeli: 12000, ayrintili: 20000 }[t.detail] || 12000;
