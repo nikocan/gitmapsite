@@ -1012,7 +1012,15 @@ route("GET","/api/admin/costs",({url})=>{
   return {rows,credits,integrations,total,apiUsd,totalUsd:apiUsd+(fx?integTry/fx:0),fx,fxManual:!!q("SELECT 1 FROM server_settings WHERE k='usd_try_manual'").get(),settings,rates:q("SELECT * FROM cost_rates ORDER BY model").all()};
 });
 
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.98.0" }));
+// v6.3.1: sağlık kontrolündeki sürüm index.html'deki VERSION'dan okunur. Sunucu yalnız server/ değişince yeniden
+// başladığı için dosya her değiştiğinde (mtime) yeniden okunur; böylece yalnız arayüzü değişen sürümler de doğru görünür.
+let buildCache = { mtime: 0, v: "0.0.0" };
+const INDEX_HTML = new URL("../index.html", import.meta.url);
+function buildVersion() {
+  try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
+  return buildCache.v;
+}
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
