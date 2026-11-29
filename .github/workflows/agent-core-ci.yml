@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check server/server.mjs
-      - run: node --test server/agent-core.test.mjs server/skill-router.test.mjs server/workspace-plan.test.mjs server/agent-sessions.test.mjs server/agent-session-runner.test.mjs server/agent-skill-tools.test.mjs server/agent-provider-pilot.test.mjs server/agent-workspace.test.mjs server/agent-executor.test.mjs server/agent-quality.test.mjs server/agent-version.test.mjs server/agent-chat.test.mjs
+      - run: node --test server/agent-core.test.mjs server/skill-router.test.mjs server/workspace-plan.test.mjs server/agent-sessions.test.mjs server/agent-session-runner.test.mjs server/agent-skill-tools.test.mjs server/agent-provider-pilot.test.mjs server/agent-workspace.test.mjs server/agent-executor.test.mjs server/agent-quality.test.mjs server/agent-version.test.mjs server/agent-chat.test.mjs server/agent-chat-client.test.mjs
   docker-isolation:
     runs-on: ubuntu-latest
     timeout-minutes: 10
