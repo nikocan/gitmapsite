@@ -8,6 +8,13 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Gitmapp Anayasası ve kural kapısı (v6.6)
+
+- **Anayasa:** [CLAUDE.md](CLAUDE.md) — amaç, temel işlemler, değerlendirme kapısı, ürün/tasarım/mühendislik ilkeleri. Ayrıntılar: [server/CLAUDE.md](server/CLAUDE.md), [brand/design-system/CLAUDE.md](brand/design-system/CLAUDE.md). Claude Code ve Kod Ajanı bu dosyaları her görevde okur (her biri 5.000 karakter sınırında).
+- **Değerlendirme kapısı:** her geliştirme önce amaca ve ilkelere göre değerlendirilir; uymayan yeniden düzenlenir ya da kural aynı PR'da gerekçesiyle güncellenir. PR açıklamasında `## Kural değerlendirmesi` bölümü olur (şablon: `.github/pull_request_template.md`).
+- **Kural kapısı:** `node tools/rules-check.mjs [taban] [hedef]` — sürüm/sürüm notu, ham marka rengi, sır, dış paket, sabitlenmemiş CDN, DROP TABLE, testsiz yeni modül, adsız simgeli düğme (hata); adsız alan, limon düğme, iş akışı değişikliği, eksik değerlendirme (uyarı). CI'da (`Testler`) her PR ve push'ta çalışır. Testler: `node --test server/rules-check.test.mjs`.
+- **Uygulamada:** Yönetim merkezi › Core agent › **İlkeler** (`GET /api/admin/core/ilkeler`).
+
 ## Kod Ajanı + Full Connect (v6.4)
 
 - **Nerede:** Yönetim › GitHub › Kod Ajanı (`#kod-ajani`, yalnız yönetici). Sunucu: `server/code-agent.mjs`.

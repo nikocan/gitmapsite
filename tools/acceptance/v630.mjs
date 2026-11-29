@@ -66,6 +66,13 @@ try {
   const log = await core.innerText();
   ok(/yeniden gönderim kuyruğuna alındı/.test(log) && /yanlış alarm olarak işaretlendi/.test(log) && /önceliği 1 → 0\.5/.test(log), "karar kaydı: otomatik iş, karar ve öğrenme");
   await p.screenshot({ path: join(SHOTS, "3-karar-kaydi-1440.png"), fullPage: true });
+  // v6.6: İlkeler sekmesi anayasayı gösterir
+  await core.getByRole("tab", { name: "İlkeler" }).click(); await core.locator(".core-md h2").first().waitFor({ timeout: 10000 });
+  const doc = await core.locator(".core-md").innerText();
+  ok(/Gitmapp Anayasası/.test(doc) && /Değerlendirme kapısı/.test(doc) && /Tasarım ilkeleri/.test(doc), "İlkeler sekmesi anayasayı gösteriyor");
+  await core.getByRole("tab", { name: "Tasarım" }).click(); await p.waitForTimeout(300);
+  ok(/Nötr arayüz, tek limon/.test(await core.locator(".core-md").innerText()), "tasarım kuralları sekmesi");
+  await p.screenshot({ path: join(SHOTS, "5-ilkeler-1440.png"), fullPage: true });
   // havale: Ödemeleri aç → sayfaya gider
   await core.getByRole("tab", { name: /Yapılacaklar/ }).click();
   await core.locator("article.core-f", { hasText: "havale" }).getByRole("button", { name: "Ödemeleri aç" }).click(); await p.waitForTimeout(800);

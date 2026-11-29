@@ -14,6 +14,7 @@
 //   - Otomatik iş sonrası aynı sorun iki kez geri gelirse o kuralın otomatiği kapanır, onaya döner.
 //   - Yöneticinin karar notları “ders” olarak saklanır ve aynı kuralın sonraki bulgularında gösterilir.
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import { uxReport } from "./ux.mjs";
 
 const LEVEL = { yuksek: 3, orta: 2, bilgi: 1 };
@@ -220,6 +221,8 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
   }
 
   route("GET", "/api/admin/core", () => state());
+  // v6.6: Gitmapp Anayasası (CLAUDE.md dosyaları) panelde "İlkeler" sekmesinde okunur
+  route("GET", "/api/admin/core/ilkeler", () => ({ files: ["CLAUDE.md", "server/CLAUDE.md", "brand/design-system/CLAUDE.md"].map((path) => { try { return { path, text: readFileSync(new URL("../" + path, import.meta.url), "utf8") }; } catch { return null; } }).filter(Boolean) }));
   route("POST", "/api/admin/core/scan", () => { scan("elle başlatılan"); return state(); });
   route("POST", "/api/admin/core/findings/:id/decide", ({ params, body, user }) => { const r = decide(Number(params.id), body.decision, String(body.note || "").slice(0, 400), user?.name || user?.email); return { ...r, state: state() }; });
   route("PUT", "/api/admin/core/settings", ({ body }) => { if (typeof body.auto === "boolean") { setSetting("auto", body.auto ? "1" : "0"); log("ayar", body.auto ? "Güvenli işleri otomatik yapma açıldı" : "Güvenli işleri otomatik yapma kapatıldı; her işlem onaya sunulacak"); } return state(); });

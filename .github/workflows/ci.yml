@@ -17,8 +17,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: node --test server/*.test.mjs
         run: node --no-warnings --test server/*.test.mjs
+      - name: Gitmapp kural kapısı (CLAUDE.md)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          RULES_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: node tools/rules-check.mjs "$RULES_BASE" HEAD
