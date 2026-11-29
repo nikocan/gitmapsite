@@ -19,6 +19,7 @@ import { runProviderPilot, createPilotQuota } from "./agent-provider-pilot.mjs";
 import { createQueuedAgentPilot, registerQueuedAgentPilot } from "./agent-queue-pilot.mjs";
 import { createAgentSessions } from "./agent-sessions.mjs";
 import { registerAgentChat } from "./agent-chat.mjs";
+import { registerProjectDrafts } from "./agent-project-drafts.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
@@ -906,6 +907,7 @@ const radarRelease = registerRadarRelease({ db, route, need, isAdmin, ownApp, ap
 // Persist chat only; autonomous execution remains disabled pending worker integration.
 createAgentSessions(db);
 registerAgentChat({ db, route, need, ownApp, enabled: () => E.AGENT_CHAT_PILOT === "1" });
+registerProjectDrafts({ db, route, need, isAdmin, enabled: () => E.AGENT_PROJECT_DRAFTS === "1" });
 const listedApp = a => {
   const result = appRow(a);
   const release = fromRadar(a) && radarRelease.release(a.id);
