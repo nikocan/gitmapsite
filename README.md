@@ -7,6 +7,17 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Kod Ajanı + Full Connect (v6.2)
+
+- **Nerede:** Yönetim › GitHub › Kod Ajanı (`#kod-ajani`, yalnız yönetici). Sunucu: `server/code-agent.mjs`.
+- **Akış (Claude Code düzeni):** görev → `list/read/grep` → gerekirse `ask` (en fazla 3 çoktan seçmeli soru; çalıştırma "Yanıt bekliyor" olur) → `edit/write` (bellekte hazırlanır) → `finish` ile tek commit + dal (`gitmapp-agent/…`) + PR → deponun test kontrolü (`test_check`, ör. `verify`) beklenir → test hatasında günlük modele verilir ve onarım PR'ı açılır (en fazla 2) → proje `auto_deploy` ise squash birleştirme ve `deploy_workflow` izlenir; yayın düşerse yine onarım.
+- **Model protokolü:** her adım tek JSON `{"say","action":{"type",…}}`; sağlayıcıdan bağımsızdır (araç çağrısı desteği gerekmez). Model Gitmapp yönlendirmesiyle seçilir (`AGENT_MODEL` ile sabitlenebilir), kredi `agent` olarak düşer.
+- **Güvenlik:** `.github/workflows`, `.env`, anahtar ve kilit dosyalarına yazılamaz; yol `..`/mutlak olamaz. Sunucu/DB erişimi yalnız projede izinli iş akışlarıyla (`run_workflow`) yapılır; gizli anahtarlar GitHub Secrets'ta kalır. `run_script` Python (`-I -S`) ya da Node (`--permission`) ile geçici klasörde, boş ortamda, 20 sn sınırla çalışır.
+- **Öğrenme:** `agent_lessons` — CI/yayın hatasının ilk hata satırı ve ajanın `finish.lessons` notları; tekrarlar ayıklanır, son 25 ders her görevin sistem istemine eklenir. Panelden silinebilir, `POST /api/agent/projects/:id/lessons` ile elle eklenebilir.
+- **Oti bağlantısı:** `POST /api/agent/projects/:id/key` tek seferlik `gma_…` anahtarı verir; dış sistem `x-gitmapp-agent-key` başlığıyla yalnız o projeye `POST /api/agent/runs` gönderir ve kendi çalıştırmasını `GET /api/agent/runs/:id` ile izler.
+- **Uç noktalar:** `GET/POST /api/agent/projects`, `PATCH/DELETE /api/agent/projects/:id`, `GET /api/agent/projects/:id/connect`, `GET /api/agent/projects/:id/lessons`, `DELETE /api/agent/lessons/:id`, `GET/POST /api/agent/runs`, `GET /api/agent/runs/:id?after=n`, `POST /api/agent/runs/:id/answer`, `POST /api/agent/runs/:id/cancel`.
+- Testler: `node --test server/code-agent.test.mjs`; tarayıcıda `node tools/acceptance/v620.mjs` (sahte GitHub `TEST_GH_API`, sahte yapay zekâ; internetsiz ortamda `GMS_CDN_DIR`).
+
 ## Figma Kütüphanesi (v5.90)
 
 - **Nerede:** Katalog › Figma Kütüphanesi (`#figma`). Giriş yapmış her kullanıcının kendi kütüphanesi vardır.
