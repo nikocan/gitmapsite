@@ -3281,8 +3281,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.1.0";
+const VERSION="6.1.1";
 const CHANGELOG=[
+ {v:"6.1.1",date:"2026-11-29",items:[
+  "🎨 Gitmapp tasarım sistemi yayında: uygulamanın renkleri, yazı tipleri, boşluk ve köşe ölçüleri, 15 bileşeni (buton, çip, kart, kenar çubuğu, bildirim, sohbet mesajı…) ve logoları tek yerde, kullanım notlarıyla. Kod tarafında brand/design-system klasöründe tokens.json, tokens.css ve components.css olarak duruyor",
+  "🍋 Kurallar yazıya döküldü: arayüz nötr gri, limon (Citrus) yalnız marka, bağlantı, odak halkası ve gerçek vurgu için; uygulama yalnız koyu tema; yalnız üç hareket ve azaltılmış hareket tercihine uyum"]},
  {v:"6.1.0",date:"2026-11-29",items:[
   "✨ Gitmapp Yapay Zekâ bağlantısı açıldı (Bağlantılar › Yapay Zekâ): uygulamalarına sohbet asistanı, metin özeti ve anlamca akıllı arama ekleyebilirsin. Etkinleştirdikten sonra “müşteri sorularını yanıtlayan bir sohbet asistanı ekle” ya da “ürünlerde akıllı arama olsun” demen yeterli",
   "🔑 Anahtar gerekmez: uygulama window.GitmappAI ile çalışır, istekler uygulamanın kendi adresinden geçer. Ziyaretçilerin her isteği senin kredinden düşer (genelde 1 kredi)",
