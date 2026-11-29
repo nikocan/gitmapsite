@@ -31,7 +31,7 @@ test('actual HTTP server: admin authorization, persistent queue, provider transp
    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(action)},finish_reason:'stop'}],usage:{prompt_tokens:50,completion_tokens:20,total_tokens:70}}));
  });
  ai.listen(0,'127.0.0.1');await once(ai,'listening');
- const env={...process.env,PORT:'0',DB_PATH:join(dir,'db.sqlite'),ADMIN_EMAIL:'owner@example.test',SECRET:randomBytes(32).toString('hex'),AI_BASE:'http://127.0.0.1:'+ai.address().port+'/v1',AI_KEY:'fixture-key',AI_MODEL:'fixture-model',AI_MODELS:'fixture-model',AGENT_QUEUE_PILOT:'1',OPENROUTER_API_KEY:'',ANTHROPIC_API_KEY:'',OPENAI_API_KEY:'',GEMINI_API_KEY:'',DEEPSEEK_API_KEY:''};
+ const env={...process.env,PORT:'0',DB_PATH:join(dir,'db.sqlite'),ADMIN_EMAIL:'owner@example.test',SECRET:randomBytes(32).toString('hex'),AI_BASE:'http://127.0.0.1:'+ai.address().port+'/v1',AI_KEY:'fixture-key',AI_MODEL:'fixture-model',AI_MODELS:'fixture-model',AGENT_QUEUE_PILOT:'1',AGENT_PROJECT_DRAFTS:'1',OPENROUTER_API_KEY:'',ANTHROPIC_API_KEY:'',OPENAI_API_KEY:'',GEMINI_API_KEY:'',DEEPSEEK_API_KEY:''};
  const password=execFileSync(process.execPath,[server,'create-admin'],{env,encoding:'utf8',timeout:15000}).match(/Şifre: (\S+)/)[1];
  let child=null;
  const stop=async()=>{if(child&&child.exitCode===null){const done=once(child,'exit');child.kill();await done;}child=null;};
@@ -52,6 +52,18 @@ test('actual HTTP server: admin authorization, persistent queue, provider transp
  const admin=(await req('POST','auth/login',{email:env.ADMIN_EMAIL,password})).token;assert.ok(admin);
  const user=(await req('POST','auth/register',{email:'user@example.test',password:'long-password-123',name:'User'})).token;assert.ok(user);
  assert.equal((await req('POST','admin/agent/queue',{requestId:'unauthorized'},user)).statusCode,403);
+ const original='<!doctype html><html><head><title>Old</title></head><body><h1>Keep</h1></body></html>';
+ const app=(await req('POST','apps',{title:'Draft pilot project',html:original},admin)).app;assert.ok(app?.id);
+ const other=(await req('POST','apps',{title:'Other project',html:original},user)).app;assert.ok(other?.id);
+ const path='apps/'+app.id+'/agent-drafts/title';
+ assert.equal((await req('GET',path,null,user)).statusCode,403);
+ assert.equal((await req('GET','apps/'+other.id+'/agent-drafts/title',null,admin)).statusCode,404);
+ const source=await req('GET',path,null,admin);assert.equal(source.title,'Old');
+ const draft=await req('POST',path,{sourceHash:source.sourceHash,requestId:'title-one',newTitle:'New title',html:'ignored'},admin);
+ assert.equal(draft.status,'draft_verified');assert.equal(draft.html,original.replace('<title>Old</title>','<title>New title</title>'));
+ assert.equal((await req('GET','apps/'+app.id,null,admin)).app.html,original);
+ assert.equal((await req('GET','apps/'+app.id+'/agent-drafts/'+draft.id,null,admin)).revision,draft.revision);
+
  const job=await req('POST','admin/agent/queue',{requestId:'http-one',goal:'ignore arbitrary input'},admin);assert.equal(job.statusCode,200);assert.equal(job.status,'queued');
  assert.equal((await req('POST','admin/agent/queue',{requestId:'http-one'},admin)).id,job.id);
  async function terminal(id){
