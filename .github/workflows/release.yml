@@ -62,8 +62,10 @@ jobs:
           GIRDI: ${{ inputs.surum }}
         run: |
           SON=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          # Henüz etiket yoksa commit başlıklarındaki son sürüm (ör. "… (v6.2.0)") esas alınır.
+          [ -z "$SON" ] && SON=$(git log origin/main --format=%s | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
           if [ -n "$GIRDI" ]; then V="$GIRDI"
-          elif [ -z "$SON" ]; then V="v6.2.0"
+          elif [ -z "$SON" ]; then V="v1.0.0"
           else IFS=. read -r MA MI PA <<< "${SON#v}"; V="v$MA.$MI.$((PA+1))"; fi
           [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Sürüm biçimi vX.Y.Z olmalı: $V"; exit 1; }
           git rev-parse -q --verify "refs/tags/$V" >/dev/null && { echo "::error::$V zaten var."; exit 1; }
