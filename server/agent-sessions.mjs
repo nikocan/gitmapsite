@@ -31,15 +31,15 @@ export function createAgentSessions(db, now=Date.now) {
     if(!valid(type,64)||json===undefined||json.length>16000) throw new Error("invalid_event");
     q("INSERT INTO agent_events VALUES(?,(SELECT COALESCE(MAX(seq),0)+1 FROM agent_events WHERE session_id=?),?,?,?)").run(id,id,type,json,now());
   };
-  function create({owner,project,goal,requestId}) {
+  function create({owner,project,goal,requestId}, bind = null) {
     if(!valid(owner)||!valid(project)||!valid(goal,16000)||!valid(requestId)) throw new Error("invalid_session");
     return tx(()=>{
       const prior=q("SELECT * FROM agent_sessions WHERE owner_id=? AND project_id=? AND request_id=?").get(owner,project,requestId);
-      if(prior) { if(prior.goal!==goal) throw new Error("request_conflict"); return expose(prior); }
+      if(prior) { if(prior.goal!==goal) throw new Error("request_conflict"); if(bind)bind(expose(prior)); return expose(prior); }
       if(q("SELECT id FROM agent_sessions WHERE owner_id=? AND project_id=? AND (status IN ('queued','running','cancelling') OR cleanup_required=1)").get(owner,project)) throw new Error("project_busy");
       const id=randomUUID(), t=now();
       q("INSERT INTO agent_sessions(id,owner_id,project_id,goal,status,request_id,created,updated) VALUES(?,?,?,?,'queued',?,?,?)").run(id,owner,project,goal,requestId,t,t);
-      event(id,"queued"); return expose(row(owner,id));
+      event(id,"queued"); const created=expose(row(owner,id)); if(bind)bind(created); return created;
     });
   }
   const lease = n=> Number.isSafeInteger(n)&&n>=1000&&n<=600000?n:30000;
@@ -71,7 +71,7 @@ export function createAgentSessions(db, now=Date.now) {
       return expose(row(owner,id));
     });
   }
-  function finish(owner,id,token,result) {
+  function finish(owner,id,token,result,onVerified = null) {
     if(!terminal.has(result?.status)||result.status==="interrupted")throw new Error("invalid_result");
     return tx(()=>{
       const r=row(owner,id);if(!r||r.worker_token!==token||r.lease_until<=now()||!["running","cancelling"].includes(r.status))return false;
@@ -81,6 +81,7 @@ export function createAgentSessions(db, now=Date.now) {
       const cleanup=status==="cancelled"||status==="timed_out"||result.requiresWorkerCleanup===true;
       const summary=JSON.stringify({status,evidence:status==="verified"?evidence:[],summary:typeof result.summary==="string"?result.summary.slice(0,4000):""});
       q("UPDATE agent_sessions SET status=?,cleanup_required=?,result=?,lease_until=NULL,updated=? WHERE id=?").run(status,+cleanup,summary,now(),id);
+      if(status==="verified"&&onVerified)onVerified(expose(row(owner,id)));
       event(id,status);return true;
     });
   }
