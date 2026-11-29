@@ -34,3 +34,10 @@ Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlie
 - Initial snapshots must be selected by a trusted server after ownership checks and secret screening; path exclusions alone do not detect secrets embedded in ordinary source files. No automatic publish/export to production.
 - 49 local tests passed under Node 22, including eight workspace tests; the two workspace file blob hashes match the repository. CI expanded to include the tests.
 - Next: isolated worker with process-tree cleanup, controlled build/test execution, durable artifact persistence, and authenticated project binding. Do not treat the in-memory workspace as OS isolation.
+
+## Restricted execution pilot
+- Internal Docker supervisor: immutable local image ID, fixed Node test entrypoint, no shell or arbitrary model-supplied commands, no network, non-root UID, dropped capabilities, read-only root and source mount, bounded temporary space, CPU/memory/PID limits, bounded output and timeout.
+- A dedicated worker host is mandatory; Docker socket access is privileged. Do not mount it into generated workloads or expose the supervisor to users. Use only trusted, reviewed images and screened project snapshots.
+- Seven executor unit tests passed locally (56 total). Docker is unavailable locally; three real Docker acceptance tests are now included in CI. These must pass before claiming actual isolation.
+- Cancellation/timeout removes the container by name; uncertain creation or failed cleanup returns cleanup_required and recovery identity. Durable recovery registration, worker crash reconciliation, private host staging and independent trusted tests remain required. A successful user-authored test is not release approval.
+- No authenticated user API, general terminal, dependency installation, build pipeline, production worker or deployment has been enabled.
