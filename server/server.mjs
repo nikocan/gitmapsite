@@ -15,6 +15,7 @@ import { registerPayments } from "./payments.mjs";
 import { registerOutreach } from "./outreach.mjs";
 import { registerSkills } from "./skills.mjs";
 import { routeSkills } from "./skill-router.mjs";
+import { runProviderPilot, createPilotQuota } from "./agent-provider-pilot.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
@@ -2601,6 +2602,27 @@ async function orCredits(key, base = "https://openrouter.ai/api/v1") {
   return { balance, total, used, keyLimit: kd.limit ?? null, keyRemaining, freeTier: !!kd.is_free_tier, note };
 }
 const isOR = (base) => /openrouter\.ai/.test(base || "") || E.TEST_OR_CREDITS === "1";
+// Administrator-only, opt-in model pilot. Never accepts arbitrary project data or tools.
+const agentPilotQuota = createPilotQuota(db);
+let agentPilotRunning = false;
+route("POST", "/api/admin/agent/pilot", async ({ user, res }) => {
+  need(isAdmin(user), 403, "Yetkisiz");
+  need(E.AGENT_PROVIDER_PILOT === "1", 503, "Ajan pilotu kapalı");
+  need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı");
+  need(!agentPilotRunning, 409, "Ajan pilotu zaten çalışıyor");
+  need(agentPilotQuota.reserve(), 429, "Günlük ajan pilotu sınırı doldu");
+  agentPilotRunning = true;
+  try {
+    const signal = responseSignal(res);
+    const model = await defaultModel();
+    signal.throwIfAborted();
+    const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model,
+      kind: "agent-pilot", uid: user.id, noFallback: true, noFailover: true, maxTokens: 1024 };
+    const result = await runProviderPilot({ signal, chat: (messages, options) =>
+      chatWith(rt, messages, options.maxTokens, options.signal) });
+    return { ...result, model: rt.model, provider: "gitmapp" };
+  } finally { agentPilotRunning = false; }
+});
 route("POST", "/api/admin/ai/test", async ({ body }) => {
   const target = String(body.target || "primary"); const t0 = Date.now();
   const provider = target === "primary" ? "gitmapp" : target; need(provider === "gitmapp" || FALLBACK_ENV[provider], 400, "Bilinmeyen sağlayıcı");
