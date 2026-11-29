@@ -50,6 +50,8 @@ function TemplateTile({t,onDemo,reason}){
   cls="tpc" art=${html`<${TplThumb} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
 }
 function CollectionNav({page,go}){
+ // v6.2: üstteki Keşfet sekmeleri (kat-tabs) tek gezinme satırı; bu ikinci satır kaldırıldı
+ return null;
  const entries=[["magaza","Keşfet"],["sablonlar","Şablonlar"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"],["beceriler","Beceriler"],["muhendis","Oracle ve SAP"]];
  return html`<nav class="collection-nav" aria-label="Koleksiyonlar">${entries.map(([id,name])=>html`<button type="button" key=${id} aria-current=${page===id?"page":undefined} onClick=${()=>go(id)}>${name}</button>`)}</nav>`;
 }
