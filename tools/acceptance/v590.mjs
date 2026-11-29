@@ -58,6 +58,7 @@ try {
   await p.goto(webBase + "/#figma"); await p.reload();
   await p.locator(".figma-one").waitFor({ timeout: 20000 });
   ok(await p.locator("nav, aside").getByText("Figma Kütüphanesi").count() >= 1, "menüde Figma Kütüphanesi görünüyor");
+  await p.locator(".figma-alt").click(); // v5.97: yer imi "Diğer yol" altında
   const href = await p.locator(".figma-bm").getAttribute("href");
   ok(href?.startsWith("javascript:") && decodeURIComponent(href).includes(webBase + "/#figma?al="), "yer imi bu siteye dönecek şekilde hazırlanıyor");
   await p.screenshot({ path: join(SHOTS, "1-bos-kutuphane.png") });

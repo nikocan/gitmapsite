@@ -2109,7 +2109,7 @@ route("POST", "/api/apps/:id/github", async ({ user, params }) => {
 const ownsSale = registerStoreSales({ db, route, need });
 const billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
-registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api });
+registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 registerUx({ db, route });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,

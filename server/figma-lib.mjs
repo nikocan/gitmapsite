@@ -51,7 +51,7 @@ export function cleanItems(list, { allowHttp = false } = {}) {
   return [...out.values()].slice(0, LIMITS.batch);
 }
 
-export function registerFigmaLib({ db, route, need, dir, allowLocal = false, publicBase = "" }) {
+export function registerFigmaLib({ db, route, need, dir, allowLocal = false, publicBase = "", encKey = null, decKey = null, apiBase = "https://api.figma.com" }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS figma_items(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, fid TEXT NOT NULL,
       title TEXT, creator TEXT, page_url TEXT, src TEXT, file TEXT, mime TEXT, bytes INTEGER DEFAULT 0, w INTEGER DEFAULT 0, h INTEGER DEFAULT 0,
@@ -183,6 +183,62 @@ export function registerFigmaLib({ db, route, need, dir, allowLocal = false, pub
     const buf = zip(files); log(user.id, "ZIP indirildi", `${meta.length} görsel${cat ? " · " + (cats[cat]?.label || cat) : ""}`);
     res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": buf.length, "Content-Disposition": `attachment; filename="figma-kutuphanesi${cat ? "-" + cat : ""}.zip"`, ...cors });
     res.end(buf); return null;
+  });
+  // ---------- v5.97 — Figma API ile dosyadan içe aktarma ----------
+  // Kullanıcı Community tasarımını "Open in Figma" ile kendi hesabına kopyalar, kopyanın bağlantısını yapıştırır;
+  // Gitmapp kullanıcının kişisel erişim anahtarıyla dosyadaki her ekranı (frame) 2x PNG olarak indirir.
+  const FAPI = String(apiBase).replace(/\/+$/, "");
+  const figmaKey = (uid) => { const r = db.prepare("SELECT enc FROM user_keys WHERE user_id=? AND provider='figma'").get(uid); if (!r || !decKey) return null; try { return decKey(r.enc); } catch { return null; } };
+  const fget = async (tok, p) => {
+    let r; try { r = await fetch(FAPI + p, { headers: { "X-Figma-Token": tok }, signal: AbortSignal.timeout(45000) }); } catch (e) { need(false, 502, "Figma'ya ulaşılamadı: " + String(e.message || e).slice(0, 120)); }
+    const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch { }
+    need(r.status !== 403 && r.status !== 401, 403, "Figma anahtarı geçersiz ya da bu dosyaya erişimi yok. Anahtarı yenile veya dosyanın kendi hesabında olduğundan emin ol.");
+    need(r.status !== 404, 404, "Figma dosyası bulunamadı. Community sayfasında “Open in Figma” ile kopyaladığın dosyanın bağlantısını yapıştır.");
+    need(r.status !== 429, 429, "Figma şu an çok fazla istek alıyor; bir dakika sonra tekrar dene.");
+    need(r.ok, 502, "Figma hata döndürdü (" + r.status + "): " + String(j.err || j.message || t).slice(0, 160));
+    return j;
+  };
+  route("GET", "/api/figma/token", ({ user }) => { login(user); const r = db.prepare("SELECT last4, created FROM user_keys WHERE user_id=? AND provider='figma'").get(user.id); return { connected: !!r, last4: r?.last4 || null, since: r?.created || null }; });
+  route("POST", "/api/figma/token", async ({ user, body }) => {
+    login(user); need(encKey, 503, "Anahtar saklama yapılandırılmadı");
+    const tok = String(body.token || "").trim(); need(/^[A-Za-z0-9_-]{20,200}$/.test(tok), 400, "Geçerli bir Figma kişisel erişim anahtarı yapıştır (figd_ ile başlar).");
+    const me = await fget(tok, "/v1/me");
+    db.prepare("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?) ON CONFLICT(user_id,provider) DO UPDATE SET enc=excluded.enc, last4=excluded.last4, created=datetime('now')").run(user.id, "figma", encKey(tok), tok.slice(-4));
+    log(user.id, "Figma bağlandı", "@" + String(me.handle || me.email || "hesap").slice(0, 60));
+    return { connected: true, last4: tok.slice(-4), handle: me.handle || null };
+  });
+  route("DELETE", "/api/figma/token", ({ user }) => { login(user); db.prepare("DELETE FROM user_keys WHERE user_id=? AND provider='figma'").run(user.id); log(user.id, "Figma bağlantısı kaldırıldı", "anahtar silindi"); return { connected: false }; });
+  route("POST", "/api/figma/file", async ({ user, body }) => {
+    login(user); need(body.consent === true, 400, "Bu tasarımları lisanslarına uygun kullanacağını onayla.");
+    const tok = figmaKey(user.id); need(tok, 412, "Önce Figma kişisel erişim anahtarını bağla.");
+    const raw = String(body.url || "").trim();
+    need(!/figma\.com\/community\//i.test(raw), 400, "Bu bir Community sayfası. Figma'da “Open in Figma” ile tasarımı kendi hesabına kopyala, açılan dosyanın bağlantısını yapıştır.");
+    const m = raw.match(/figma\.com\/(?:file|design|proto|board|slides)\/([A-Za-z0-9]{10,64})/) || raw.match(/^([A-Za-z0-9]{10,64})$/);
+    need(m, 400, "Geçerli bir Figma dosya bağlantısı yapıştır (figma.com/design/… ya da figma.com/file/…).");
+    const key = m[1];
+    const have = db.prepare("SELECT COUNT(*) n FROM figma_items WHERE user_id=?").get(user.id).n; need(have < LIMITS.perUser, 429, `Kütüphanede en fazla ${LIMITS.perUser} tasarım tutulabilir; eskileri sil.`);
+    const file = await fget(tok, "/v1/files/" + key + "?depth=3");
+    const frames = [];
+    const take = (n, page) => { const b = n.absoluteBoundingBox || {}; const w = +b.width || 0, h = +b.height || 0; if (["FRAME", "COMPONENT", "INSTANCE"].includes(n.type) && w >= 240 && w <= 2600 && h >= 300 && h <= 12000) frames.push({ id: n.id, name: String(n.name || "Ekran").slice(0, 120), page, w, h }); };
+    for (const pg of file.document?.children || []) for (const n of pg.children || []) { if (n.type === "SECTION" || n.type === "GROUP") (n.children || []).forEach((c) => take(c, pg.name)); else take(n, pg.name); }
+    need(frames.length, 404, "Bu dosyada ekran (frame) bulunamadı. Tasarımın sayfalarında 240 px'ten geniş çerçeveler olmalı.");
+    const pick = frames.slice(0, 80); const urls = {};
+    for (const scale of [2, 1]) {
+      const ids = pick.filter((f) => (Math.max(f.w, f.h) <= 2400) === (scale === 2)).map((f) => f.id);
+      for (let i = 0; i < ids.length; i += 40) { const j = await fget(tok, "/v1/images/" + key + "?ids=" + encodeURIComponent(ids.slice(i, i + 40).join(",")) + "&format=png&scale=" + scale); Object.assign(urls, j.images || {}); }
+    }
+    const cats = kwMap(catsOf(user.id)); const fname = String(file.name || "Figma dosyası").slice(0, 100);
+    const ins = db.prepare("INSERT OR IGNORE INTO figma_items(id,user_id,fid,title,creator,page_url,src,category,tags,list) VALUES(?,?,?,?,?,?,?,?,?,?)");
+    const fileCat = suggestCategory(fname, cats); // sektör dosya adından; bulunamazsa ekran adından
+    let added = 0, skipped = 0;
+    for (const f of pick.slice(0, LIMITS.perUser - have)) {
+      const src = urls[f.id]; if (!src || !/^https?:\/\//.test(src)) { skipped++; continue; }
+      const n = Number(ins.run(rid(), user.id, key + ":" + f.id, f.name, fname, "https://www.figma.com/design/" + key + "?node-id=" + encodeURIComponent(f.id.replace(/:/g, "-")), src, (fileCat !== "diger" ? fileCat : suggestCategory(f.page + " " + f.name, cats)), String(f.page || "").slice(0, 80), "figma:" + key).changes);
+      if (n) added++; else skipped++;
+    }
+    log(user.id, "Figma dosyası içe aktarıldı", `${fname} · ${added} ekran${skipped ? ` · ${skipped} atlandı` : ""}${frames.length > pick.length ? ` · ilk ${pick.length} ekran alındı` : ""}`);
+    worker(user.id);
+    return { file: fname, frames: frames.length, added, skipped, progress: progress(user.id) };
   });
   // Herkese açık dosya sunumu: projelerde <img src> ile kullanılır
   route("GET", "/api/figma/f/:file", ({ params, res }) => {
