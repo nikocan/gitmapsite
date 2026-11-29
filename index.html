@@ -2555,6 +2555,12 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 .depo-frame{width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff}.depo-frame.sm{height:52vh}
 .depo-lb{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);display:grid;place-items:center;gap:12px;padding:20px;grid-template-rows:1fr auto}.depo-lb img{max-width:100%;max-height:75vh;object-fit:contain;background:repeating-conic-gradient(#2a2a2a 0 25%,#1d1d1d 0 50%) 0 0/16px 16px;border-radius:10px}
 .depo-lb>div{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.depo-lb>div span{color:var(--mut);font-size:13px}.depo-lb a{color:var(--acc)}
+/* Figma Kütüphanesi */
+.figma-one{display:grid;gap:12px;margin:0 0 16px}.figma-step{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.figma-step>b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#272725;border:1px solid var(--line);font-size:13px;flex-shrink:0}
+.figma-step>div{display:grid;gap:2px;flex:1;min-width:220px}.figma-step span{font-size:13px;color:var(--mut)}.figma-step a:not(.btn){color:var(--txt)}.figma-bm{cursor:grab}.figma-one>.btn{justify-self:start}
+.figma-paste{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.figma-paste textarea{flex:1;min-width:240px;font:12px ui-monospace,monospace}
+.figma-pending{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px;border-color:var(--acc)}.figma-pending>div{display:grid;gap:2px}.figma-pending>div span{font-size:12px;color:var(--mut)}.figma-pending .depo-ok{flex:1;min-width:240px}
+.figma-wait{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--mut);text-align:center}.figma-wait small{color:#ff7a7a;font-size:11px}.figma-lib .depo-thumb{padding:0}.figma-lib .depo-thumb img{width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){.depo-two{grid-template-columns:1fr}.depo-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.depo-thumb{height:120px}}
 
 /* ================= v5.64 — Sade giriş ekranı: tek ince beyaz "AI Studio" ışığı ================= */
@@ -3205,8 +3211,15 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.89.0";
+const VERSION="5.90.0";
 const CHANGELOG=[
+ {v:"5.90.0",date:"2026-11-29",items:[
+  "🎨 Yeni Figma Kütüphanesi (Katalog › Figma Kütüphanesi): Figma Community'deki mobil uygulama tasarımlarının kapak görsellerini topluyor, en yüksek çözünürlükte hesabına indiriyor",
+  "🔖 Tek tık toplama: “Gitmapp'e gönder” düğmesini bir kez yer imlerine sürükle; Figma'da bir listeyi (ör. community/mobile-apps) açıp yer imine tıklayınca sayfa kendiliğinden kaydırılıyor, tüm kartlar toplanıp Gitmapp'e geliyor. İlk seferdeki lisans onayından sonra liste kendiliğinden aktarılıyor",
+  "🗂️ Otomatik kategoriler: Şablon / Template, UI Kit, Wireframe, E-ticaret, Finans, Sosyal, Sağlık, Yemek, Seyahat, Eğitim, Medya, Dashboard, Onboarding, İkon ve Diğer. Kendi kategorini anahtar kelimeleriyle ekleyebilirsin; elle taşıdıkların otomatik ayrıştırmada korunuyor",
+  "✅ Çoklu seçim ve toplu taşıma, arama, büyük önizleme, kategori ya da seçilenleri ZIP olarak indirme (kategori klasörleri + yazar/lisans bilgisi), tek tek indirme ve görsel adresini kopyalama",
+  "🪄 “Stüdyo'da başla”: bir Figma tasarımını referans alarak Stüdyo'da benzer bir mobil uygulama ekranı üretmeye başlarsın",
+  "🧾 İşlem geçmişi sekmesi: içe aktarma, kategori atama, otomatik ayrıştırma, ZIP ve silme işlemleri tarihleriyle listeleniyor"]},
  {v:"5.89.0",date:"2026-11-28",items:[
   "💬 Sohbetler de hesabında: Stüdyo konuşması (istekler, sonuçlar, kayıt durumları) hesabına kaydediliyor. Başka bir cihazda ya da önbelleği silinmiş tarayıcıda çalışmayı açınca sohbet de geri geliyor (görseller ve canlı akış metni taşınmaz)",
   "🐙 GitHub projelerinde “Birlikte dene”: aynı depodaki açık çalışmaların arasındaki bağlantılar ve olası çakışmalar GitHub projelerinde de gösteriliyor; seçtiğin çalışmalar ana dala dokunmadan birlikte önizleniyor",
@@ -8715,7 +8728,7 @@ function PublishPanel({app,auth,health,toast,close,onChange}){
 /* ================= v3.3 — APP STORE TARZI KEŞFET, CAM KENAR ÇUBUĞU, HAYALET İMLEÇ ================= */
 
 // iOS / Material tarzı renkli ikon karoları
-const TILE={bagdastiricilar:["plug","#38bdf8,#4f46e5"],muhendis:["code","#34d399,#0284c7"],ux:["chart",""],akademi:["bookOpen","#22d3ee,#6366f1"],beceriler:["brain","#a855f7,#ec4899"],depo:["box","#f59e0b,#ef4444"],odemeler:["card",""],"beceri-avcisi":["brain",""],"musteri-avi":["target",""],"github-ayar":["github",""],kreator:["video",""],eposta:["mail",""],"yapay-zeka":["cpu",""],maliyetler:["chart",""],"uretim-ajani":["bot",""],yonetim:["grid",""],kullanicilar:["users",""],"yonetim-projeler":["folder",""],"$beceri":["brain",""],"$asistan":["headphones",""],ana:["pen",""],baglantilar:["plug",""],eylem:["bell",""],otomasyon:["automation",""],"$ara":["search",""],"$more":["more",""],temalar:["palette",""],"ui-kitler":["grid",""],sablonlar:["layers","#06b6d4,#8b5cf6"],magaza:["star","#3b82f6,#6366f1"],studio:["hammer","#f97316,#ec4899"],oyunlar:["rocket","#8b5cf6,#d946ef"],kategoriler:["grid","#06b6d4,#3b82f6"],uygulamalarim:["folder","#22c55e,#10b981"],modeller:["cpu","#a855f7,#6366f1"],hesabim:["user","#64748b,#94a3b8"],dunya:["puzzle","#f59e0b,#f97316"],olustur:["users","#0ea5e9,#22d3ee"],paketler:["card","#14b8a6,#22c55e"],"ai-destek":["bot","#ec4899,#f43f5e"],siparislerim:["receipt","#eab308,#f59e0b"],guncel:["download","#3b82f6,#06b6d4"],
+const TILE={figma:["layers","#a259ff,#f24e1e"],bagdastiricilar:["plug","#38bdf8,#4f46e5"],muhendis:["code","#34d399,#0284c7"],ux:["chart",""],akademi:["bookOpen","#22d3ee,#6366f1"],beceriler:["brain","#a855f7,#ec4899"],depo:["box","#f59e0b,#ef4444"],odemeler:["card",""],"beceri-avcisi":["brain",""],"musteri-avi":["target",""],"github-ayar":["github",""],kreator:["video",""],eposta:["mail",""],"yapay-zeka":["cpu",""],maliyetler:["chart",""],"uretim-ajani":["bot",""],yonetim:["grid",""],kullanicilar:["users",""],"yonetim-projeler":["folder",""],"$beceri":["brain",""],"$asistan":["headphones",""],ana:["pen",""],baglantilar:["plug",""],eylem:["bell",""],otomasyon:["automation",""],"$ara":["search",""],"$more":["more",""],temalar:["palette",""],"ui-kitler":["grid",""],sablonlar:["layers","#06b6d4,#8b5cf6"],magaza:["star","#3b82f6,#6366f1"],studio:["hammer","#f97316,#ec4899"],oyunlar:["rocket","#8b5cf6,#d946ef"],kategoriler:["grid","#06b6d4,#3b82f6"],uygulamalarim:["folder","#22c55e,#10b981"],modeller:["cpu","#a855f7,#6366f1"],hesabim:["user","#64748b,#94a3b8"],dunya:["puzzle","#f59e0b,#f97316"],olustur:["users","#0ea5e9,#22d3ee"],paketler:["card","#14b8a6,#22c55e"],"ai-destek":["bot","#ec4899,#f43f5e"],siparislerim:["receipt","#eab308,#f59e0b"],guncel:["download","#3b82f6,#06b6d4"],
  siparisler:["inbox","#3b82f6,#6366f1"],radar:["radar","#ef4444,#f97316"],plan:["chart","#22c55e,#14b8a6"],kesfet:["search","#0ea5e9,#6366f1"],kategori:["layers","#a855f7,#ec4899"],liste:["star","#eab308,#f97316"],kuyruk:["rocket","#f43f5e,#a855f7"],ayar:["cog","#64748b,#94a3b8"]};
 const TONES=["#5b8cff","#a78bfa","#f472b6","#fb923c","#22d3ee","#34d399","#facc15","#e4ff3d"];
 const NAV_TONE={"$yeni":"#e4ff3d","$plan":"#34d399","$ortam":"#38bdf8","$sohbet":"#fb923c",kreator:"#ff3bd4","$beceri":"#c084fc","$asistan":"#22d3ee",ana:"#e4ff3d","$ara":"#5b8cff",studio:"#fb923c",magaza:"#5b8cff",uygulamalarim:"#34d399",sablonlar:"#a78bfa",baglantilar:"#22d3ee",eylem:"#f472b6",otomasyon:"#facc15","$more":"#94a3b8",oyunlar:"#a78bfa",kategoriler:"#22d3ee",modeller:"#a78bfa",dunya:"#fb923c",olustur:"#22d3ee",paketler:"#34d399","ai-destek":"#f472b6",siparislerim:"#facc15",guncel:"#5b8cff",hesabim:"#94a3b8",siparisler:"#5b8cff",radar:"#fb923c",plan:"#34d399",kesfet:"#22d3ee",kategori:"#a78bfa",liste:"#facc15",kuyruk:"#f472b6",ayar:"#94a3b8"};
@@ -10417,6 +10430,7 @@ const TOURS={
   {v:"uygulamalarim",sel:"main h1",t:"Projeler",s:"Yaptığın her uygulama burada saklanır. Tekrar açıp düzenleyebilir, yayın durumunu görebilirsin."},
   {v:"sablonlar",sel:".tpc",t:"Şablonlar",s:"Sıfırdan başlamak istemiyorsan hazır bir şablon seç. Canlı önizleme ile dene, Stüdyo'da kullan ile kendi markana uyarla. Altındaki önerilen beceri, yapay zekâya o sektörün kurallarını öğretir."},
   {v:"beceriler",sel:".skl-tile",t:"Beceriler",s:"Sektörünü seç. Her beceri o işin yazılımını baştan sona bilir: modüller, ekranlar ve Türkiye'ye özgü kurallar. Yüklediğin beceri her üretimde kullanılır."},
+  {v:"figma",sel:".figma-one,main h1",t:"Figma Kütüphanesi",s:"“Gitmapp'e gönder” yer imini Figma listesinde çalıştır; tasarımlar burada kategorilere ayrılır."},
   {v:"depo",sel:".depo-scan,main h1",t:"Depo",s:"Var olan bir sitenin görsellerini, renklerini ve bölümlerini toplar. Bunları kendi şablonunda ve projelerinde kullanırsın."},
   {v:"baglantilar",sel:".ccard",t:"Bağlantılar",s:"GitHub, Google, Hostinger, Canva gibi hesaplarını buradan bağlarsın. Kodun GitHub'da saklanır, siten kendi alan adında yayına çıkar."},
   {v:"magaza",sel:"main h1,main",t:"Keşfet",s:"Topluluğun yayınladığı uygulamaları incele. Beğendiğini kopyalayıp kendine uyarlayabilirsin."},
@@ -10438,7 +10452,7 @@ const TOURS={
   {v:"sablonlar",sel:".tsh",t:"Şablonun önerilen becerisi",s:"Her şablonun altında ona uygun sektör becerisi yazar. Artı işaretine basınca beceri yüklenir; Stüdyo'da bu şablonu geliştirirken yapay zekâ o sektörün kurallarını uygular."},
   {v:"beceriler",sel:".skl-tile",t:"Becerinin uygun şablonları",s:"Bir sektöre girip beceri kartında Nasıl kullanılır dersen, uygun şablonlar, hazır istemler, önerilen bağlantılar ve yayın adımları sırayla çıkar."}]},
 };
-const PAGE_HELP={ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz ya da bir öneri seç.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, önizler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya içeriklerini üretir ve zamanlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, Stüdyo'da kullan.",temalar:"Temalar: renk ve yazı tipi takımları.","ui-kitler":"UI Kitler: hazır arayüz parçaları.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri.",baglantilar:"Bağlantılar: GitHub, Google, Hostinger, Canva gibi hesapları bağladığın yer.",akademi:"Akademi: yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları.",eylem:"Eylem merkezi: bekleyen işler ve bildirimler.",otomasyon:"Otomasyonlar: zamanlanmış ve tetiklenen işler.",modeller:"Dil modelleri: hangi yapay zekâ modelinin ne işe yaradığı.",hesabim:"Hesabım: profil, kredi ve tercihler.",paketler:"Paketler: hazır hizmet paketleri ve fiyatlar.",olustur:"Bize yaptır: uygulamanı ekibimize sipariş et.","ai-destek":"Yapay zekâ rehberi: hangi işe hangi model.",siparislerim:"Taleplerim: verdiğin siparişlerin durumu.",dunya:"Hazır kodlar: açık kaynak projelerden uygulamalar."};
+const PAGE_HELP={figma:"Figma Community tasarımlarının kapaklarını yer imiyle tek tıkla toplar; Şablon, UI Kit, Wireframe gibi kategorilere ayırır, ZIP olarak indirir ya da Stüdyo’da referans olarak kullanırsın.",ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz ya da bir öneri seç.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, önizler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya içeriklerini üretir ve zamanlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, Stüdyo'da kullan.",temalar:"Temalar: renk ve yazı tipi takımları.","ui-kitler":"UI Kitler: hazır arayüz parçaları.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri.",baglantilar:"Bağlantılar: GitHub, Google, Hostinger, Canva gibi hesapları bağladığın yer.",akademi:"Akademi: yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları.",eylem:"Eylem merkezi: bekleyen işler ve bildirimler.",otomasyon:"Otomasyonlar: zamanlanmış ve tetiklenen işler.",modeller:"Dil modelleri: hangi yapay zekâ modelinin ne işe yaradığı.",hesabim:"Hesabım: profil, kredi ve tercihler.",paketler:"Paketler: hazır hizmet paketleri ve fiyatlar.",olustur:"Bize yaptır: uygulamanı ekibimize sipariş et.","ai-destek":"Yapay zekâ rehberi: hangi işe hangi model.",siparislerim:"Taleplerim: verdiğin siparişlerin durumu.",dunya:"Hazır kodlar: açık kaynak projelerden uygulamalar."};
 // Anlatıcı modu sözlüğü: düğme yazısı → anlamı
 const HELP_TXT={"yayınla":"Uygulamanı canlı bir internet adresine çıkarır. Sonraki yayınlar yeni sürümü yayına alır.","önizleme":"Uygulamanı gerçek kullanıcı gibi denediğin canlı görünüm.","tasarım":"Sayfadaki öğeleri seçip doğrudan düzenlediğin görsel mod.","kod":"Uygulamanın HTML kodu. Bilmen gerekmez; meraklıysan buradan bakarsın.","değişiklikler":"Son istekte nelerin değiştiğini satır satır gösterir.","kaydet":"Projeni hesabına kaydeder; başka cihazdan da açabilirsin.","dallar":"Aynı projenin farklı denemelerini ayrı tutar; beğenmezsen ana sürüm bozulmaz.","commit":"Bu andaki sürümü bir notla geçmişe kaydeder (GitHub dilinde commit).","bağla":"Hesabını Gitmapp'e bağlar; şifren Gitmapp'e gelmez, izin verilen işlemler yapılır.","yükle":"Beceriyi açar; Stüdyo'daki üretimlerde yapay zekâ bu bilgiyi kullanır.","kaldır":"Beceriyi kapatır.","bununla uygulama yap":"Bu beceriyi yükleyip Stüdyo'da örnek verili bir uygulama üretimini başlatır.","stüdyo’da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","stüdyo'da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","canlı önizleme":"Şablonu açmadan önce gerçek haliyle dener.","telefon":"Telefon ekranı boyutunda gösterir.","masaüstü":"Bilgisayar ekranı boyutunda gösterir.","detaylar":"Şablonun içerdiği özellikleri ve kimler için uygun olduğunu gösterir.","sıraya ekle":"Yapay zekâ çalışırken yeni isteğini sıraya koyar; bitince o da yapılır.","model seç":"Hangi yapay zekâ modeliyle üretileceğini seçer. Hızlı ucuzdur, güçlü daha özenlidir.","tara ve ayrıştır":"Siteyi tarar, görselleri indirip logo, banner, ürün gibi gruplara ayırır.","tümünü indir (zip)":"Depodaki her şeyi tek dosya olarak indirir.","şablon oluştur":"Depodaki logo, görsel ve renklerle hazır bir başlangıç sayfası üretir.","nasıl kullanılır":"Bu becerinin adım adım kullanım yolunu açar.","ayrıntı":"Becerinin ekranlarını, iş kurallarını ve veri modelini gösterir.","kredi yükle":"Yapay zekâ üretimleri için kredi satın alırsın.","giriş yap":"Hesabına girersin; projelerin kaydedilir.","durdur":"Süren işi durdurur."};
 const TOUR_NAMES=Object.fromEntries(Object.entries(TOURS).map(([k,v])=>[k,v.name]));
@@ -10677,6 +10691,119 @@ async function depoDownload(path,name){
 }
 const copyText=(t,toast,msg)=>{try{navigator.clipboard.writeText(t);toast(msg||"Panoya kopyalandı")}catch(e){toast("Kopyalanamadı")}};
 const toStudio=(html,title,color)=>dispatchEvent(new CustomEvent("gm:studio",{detail:{html,title:title||"Depo şablonu",emoji:"🗂️",color:color||"#5e5ce6",msgs:[]}}));
+// ---------- v5.90 — Figma Kütüphanesi: Figma Community tasarım kapaklarını tek tıkla topla, kategorilere ayır ----------
+// Figma sayfaları sunucudan okunamadığı için toplama, kullanıcının tarayıcısında Figma sayfasında çalışan yer imiyle yapılır.
+// Yer imi kartları kaydırarak toplar ve Gitmapp'i #figma?al=… ile açar; Gitmapp listeyi hesabındaki kütüphaneye aktarır.
+function figmaBookmarklet(){
+ const target=location.origin+location.pathname+"#figma?al=";
+ const src=`(async()=>{if(!/figma\\.com$/.test(location.hostname)){alert('Bu düğmeyi bir Figma Community sayfasında kullan (ör. figma.com/community/mobile-apps).');return}
+const w=window.open('about:blank','_blank');const seen=new Map();
+const box=document.createElement('div');box.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;background:#111;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px system-ui;box-shadow:0 8px 30px #0006';document.body.appendChild(box);
+const grab=()=>document.querySelectorAll('a[href*="/community/file/"]').forEach(a=>{const m=a.href.match(/\\/community\\/file\\/(\\d+)/);if(!m||seen.has(m[1]))return;const img=a.querySelector('img');if(!img)return;let best=img.currentSrc||img.src,bw=0;(img.srcset||'').split(',').forEach(p=>{const[u,x]=p.trim().split(/\\s+/);const n=parseInt(x)||0;if(u&&n>bw){bw=n;best=u}});const lines=(a.innerText||'').split('\\n').map(s=>s.trim()).filter(Boolean);seen.set(m[1],{id:m[1],t:(img.alt||a.getAttribute('aria-label')||lines[0]||'').slice(0,140),c:(lines[1]||'').slice(0,70),i:new URL(best,location.href).href})});
+let idle=0,last=-1;while(idle<4&&seen.size<500){grab();box.textContent='Gitmapp: '+seen.size+' tasarım toplandı…';window.scrollBy(0,2400);await new Promise(r=>setTimeout(r,1300));idle=seen.size===last?idle+1:0;last=seen.size}
+grab();if(!seen.size){box.textContent='Gitmapp: bu sayfada tasarım kartı bulunamadı';if(w)w.close();setTimeout(()=>box.remove(),5000);return}
+const url='${target}'+encodeURIComponent(JSON.stringify({src:location.href,items:[...seen.values()]}));
+box.textContent='Gitmapp: '+seen.size+' tasarım gönderiliyor ✓';if(w&&!w.closed)w.location.href=url;else location.href=url;setTimeout(()=>box.remove(),4000)})()`;
+ return "javascript:"+encodeURIComponent(src.replace(/\n/g,""));
+}
+function figmaPayload(){
+ const m=location.hash.match(/^#figma\?al=(.+)$/);if(!m)return null;
+ try{const d=JSON.parse(decodeURIComponent(m[1]));history.replaceState(null,"","#figma");if(d&&Array.isArray(d.items)){try{sessionStorage.setItem("figmaPending",JSON.stringify(d))}catch(e){}return d}}catch(e){}
+ history.replaceState(null,"","#figma");return null;
+}
+function FigmaLibrary({auth,openAuth,toast,apiOn,go}){
+ const [d,setD]=useState(null),[cat,setCat]=useState(""),[sel,setSel]=useState([]),[qx,setQx]=useState(""),[busy,setBusy]=useState(""),[big,setBig]=useState(null),[tab,setTab]=useState("galeri"),[logs,setLogs]=useState(null),[paste,setPaste]=useState(false),[pasteTxt,setPasteTxt]=useState("");
+ const [pending,setPending]=useState(()=>{const p=figmaPayload();if(p)return p;try{return JSON.parse(sessionStorage.getItem("figmaPending")||"null")}catch(e){return null}});
+ const [ok,setOk]=useState(()=>!!LS.get("figmaOk",false));
+ const bm=useMemo(figmaBookmarklet,[]);const bmRef=useCallback(el=>{if(el)el.setAttribute("href",bm)},[bm]);
+ const load=useCallback(()=>api("GET","/api/figma/items").then(setD).catch(e=>{setD({items:[],cats:{},progress:{}});toast(e.message)}),[]);
+ useEffect(()=>{if(auth.user&&apiOn)load()},[auth.user?.id,apiOn]);
+ const working=!!(d&&(d.progress?.waiting||d.progress?.running));
+ useEffect(()=>{if(!working)return;const t=setInterval(load,1500);return()=>clearInterval(t)},[working]);
+ useEffect(()=>{if(tab==="gecmis")api("GET","/api/figma/log").then(j=>setLogs(j.log)).catch(e=>toast(e.message))},[tab,d]);
+ const run=async(k,fn)=>{if(busy)return;setBusy(k);try{await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
+ const doImport=(p)=>run("imp",async()=>{const j=await api("POST","/api/figma/import",{items:p.items,src:p.src||"",consent:true});LS.set("figmaOk",true);setOk(true);try{sessionStorage.removeItem("figmaPending")}catch(e){}setPending(null);toast(j.added+" yeni tasarım eklendi"+(j.skipped?" · "+j.skipped+" zaten vardı":"")+", görseller indiriliyor");load()});
+ // Tek tuş: daha önce onay verdiysen yer iminden gelen liste kendiliğinden içe aktarılır
+ useEffect(()=>{if(pending&&ok&&auth.user&&apiOn&&!busy)doImport(pending)},[!!pending,ok,auth.user?.id,apiOn]);
+ if(!apiOn)return html`<section><h1>Figma Kütüphanesi</h1><p class="sub" role="status">Sunucuya bağlanılıyor…</p></section>`;
+ if(!auth.user)return html`<section class="depo"><h1>Figma Kütüphanesi</h1><p class="sub">Figma Community'deki mobil uygulama tasarımlarının kapak görsellerini tek tıkla topla, şablon, UI kit, wireframe gibi kategorilere ayır, ZIP olarak indir ya da projelerinde kullan.${pending?html` <b>${pending.items.length} tasarım seni bekliyor; giriş yapınca aktarılacak.</b>`:""}</p><button class="btn" onClick=${()=>openAuth("Figma Kütüphanesi için giriş yap.")}>Giriş yap</button></section>`;
+ if(!d)return html`<section><h1>Figma Kütüphanesi</h1><p role="status">Yükleniyor…</p></section>`;
+ const cats=d.cats||{},items=d.items||[],P=d.progress||{};
+ const counts=items.reduce((m,a)=>(m[a.category]=(m[a.category]||0)+1,m),{});
+ const ql=qx.trim().toLocaleLowerCase("tr");
+ const shown=items.filter(a=>(!cat||a.category===cat)&&(!ql||(a.title+" "+a.creator+" "+a.tags).toLocaleLowerCase("tr").includes(ql)));
+ const togg=id=>setSel(v=>v.includes(id)?v.filter(i=>i!==id):[...v,id]);
+ const assign=k=>run("as",async()=>{const j=await api("POST","/api/figma/assign",{ids:sel,category:k});toast(j.count+" tasarım → "+cats[k].label);setSel([]);load()});
+ const auto=all=>run("auto",async()=>{const j=await api("POST","/api/figma/auto",all?{all:true}:{});toast(j.count?j.count+" tasarımın kategorisi güncellendi":"Değişiklik yok, kategoriler zaten güncel");load()});
+ const del=ids=>{if(!confirm(ids.length+" tasarım kütüphaneden silinsin mi?"))return;run("del",async()=>{const j=await api("POST","/api/figma/delete",{ids});toast(j.count+" tasarım silindi");setSel(v=>v.filter(i=>!ids.includes(i)));load()})};
+ const addCat=()=>{const label=prompt("Yeni kategori adı (ör. Banka Uygulamaları):");if(!label)return;const keywords=prompt("Otomatik öneri için anahtar kelimeler (virgülle, isteğe bağlı):","")||"";run("cat",async()=>{const j=await api("POST","/api/figma/cats",{label,keywords});setD(x=>({...x,cats:j.cats}));toast("Kategori eklendi: "+label);if(sel.length&&confirm("Seçili "+sel.length+" tasarım bu kategoriye taşınsın mı?")){const r=await api("POST","/api/figma/assign",{ids:sel,category:j.key});setSel([]);toast(r.count+" tasarım taşındı")}load()})};
+ const delCat=k=>{if(!confirm("“"+cats[k].label+"” kategorisi silinsin mi? İçindeki tasarımlar Diğer'e taşınır."))return;run("dc",async()=>{const j=await api("DELETE","/api/figma/cats/"+encodeURIComponent(k));setD(x=>({...x,cats:j.cats}));if(cat===k)setCat("");load()})};
+ const zipDl=(qs,name)=>run("zip",()=>depoDownload("/api/figma/zip"+qs,name));
+ const studio=a=>go("studio",{prompt:`Figma Kütüphanemdeki “${a.title}”${a.creator?" ("+a.creator+")":""} mobil uygulama tasarımını referans alarak benzer düzende, kendi markama uyarlanabilir bir mobil uygulama ekranı hazırla. Referans görsel: ${a.url}`});
+ const pastedImport=()=>{try{const j=JSON.parse(pasteTxt);const p=Array.isArray(j)?{items:j}:j;if(!Array.isArray(p.items))throw 0;setPaste(false);setPasteTxt("");setPending(p)}catch(e){toast("Geçerli bir liste yapıştır (yer iminin ürettiği JSON).")}};
+ const st=a=>a.status==="hazir"?"":a.status==="hata"?"Hata":"İndiriliyor";
+ return html`<section class="depo figma-lib">
+  <div class="depo-top"><div class="depo-h"><div><h1>Figma Kütüphanesi</h1><p class="sub">Figma Community'deki tasarımların kapak görsellerini topla, kategorilere ayır, indir ya da projelerinde kullan.</p></div></div>
+   <div class="depo-acts">
+    <button class="btn" disabled=${!!busy} onClick=${()=>auto(false)}><${Icon} n="sparkles" s=${15}/> ${busy==="auto"?"Ayrıştırılıyor…":"Otomatik kategorile"}</button>
+    <button class="btn g" disabled=${!!busy||!P.done} onClick=${()=>zipDl(cat?"?cat="+encodeURIComponent(cat):"","figma-kutuphanesi"+(cat?"-"+cat:"")+".zip")}><${Icon} n="download" s=${15}/> ${busy==="zip"?"Hazırlanıyor…":cat?(cats[cat]?.label||cat)+" ZIP":"Tümünü indir (ZIP)"}</button>
+   </div></div>
+
+  <div class="box figma-one">
+   <div class="figma-step"><b>1</b><div><strong>Düğmeyi yer imlerine sürükle</strong><span>Bir kez yapman yeterli.</span></div>
+    <a ref=${bmRef} class="btn figma-bm" draggable="true" onClick=${e=>{e.preventDefault();toast("Bu düğmeyi tıklama: tarayıcının yer imi çubuğuna sürükle.")}} title="Yer imleri çubuğuna sürükle"><${Icon} n="bookmark" s=${15}/> Gitmapp'e gönder</a></div>
+   <div class="figma-step"><b>2</b><div><strong>Figma'da bir listeyi aç ve yer imine tıkla</strong><span>Ör. <a href="https://www.figma.com/community/mobile-apps?resource_type=files&editor_type=figma" target="_blank" rel="noopener">figma.com/community/mobile-apps</a>. Sayfa kendiliğinden kaydırılır, tüm kartlar toplanır ve buraya gelir; görseller en yüksek çözünürlükte indirilir.</span></div></div>
+   <div class="figma-step"><b>3</b><div><strong>Kategorilere yerleştir</strong><span>Gelen tasarımlar Şablon, UI Kit, Wireframe, E-ticaret… diye kendiliğinden ayrılır; seçip istediğin kategoriye taşıyabilirsin.</span></div></div>
+   <button class="btn g s" onClick=${()=>setPaste(!paste)}><${Icon} n="paperclip" s=${13}/> Yer imi çalışmazsa: listeyi yapıştır</button>
+   ${paste&&html`<div class="figma-paste"><textarea class="in" rows="4" placeholder='[{"id":"1234567890","t":"Başlık","i":"https://…/kapak.png"}]' value=${pasteTxt} onInput=${e=>setPasteTxt(e.target.value)}></textarea><button class="btn s" onClick=${pastedImport}>Listeyi al</button></div>`}
+  </div>
+
+  ${pending&&html`<div class="box figma-pending" role="status"><${Icon} n="inbox" s=${20}/><div><b>${pending.items.length} tasarım geldi</b><span>${String(pending.src||"").replace(/^https?:\/\/(www\.)?/,"").slice(0,80)}</span></div>
+   ${ok?html`<span class="sub">${busy==="imp"?"Aktarılıyor…":""}</span>`:html`<label class="depo-ok"><input type="checkbox" checked=${false} onChange=${e=>{if(e.target.checked)doImport(pending)}}/> Bu görselleri lisanslarına uygun kullanacağım (Community dosyalarının çoğu CC BY 4.0: yazara atıf ver). Onaylayınca aktarılır; bir dahakine tek tıkla.</label>`}
+   <button class="btn g s" onClick=${()=>{try{sessionStorage.removeItem("figmaPending")}catch(e){}setPending(null)}}>Vazgeç</button></div>`}
+
+  ${working&&html`<div class="box depo-prog" role="status"><span class="spin"></span><b>Görseller indiriliyor</b><span>${P.done} hazır · ${P.waiting} sırada${P.failed?" · "+P.failed+" hata":""}</span></div>`}
+  ${!working&&P.failed>0&&html`<div class="box depo-st err" role="alert">${P.failed} görsel indirilemedi. <button class="btn g s" onClick=${()=>run("rt",async()=>{const j=await api("POST","/api/figma/retry",{});toast(j.count+" görsel yeniden deneniyor");load()})}><${Icon} n="refresh" s=${13}/> Yeniden dene</button></div>`}
+
+  <div class="depo-tabs" role="tablist">${[["galeri","Tasarımlar",items.length],["gecmis","İşlem geçmişi",0]].map(([k,l,n])=>html`<button role="tab" aria-selected=${tab===k} class=${"chip"+(tab===k?" on":"")} onClick=${()=>setTab(k)}>${l}${n?html` <small>${n}</small>`:""}</button>`)}</div>
+
+  ${tab==="gecmis"&&html`<div class="box">${logs===null?html`<p role="status">Yükleniyor…</p>`:!logs.length?html`<p class="sub">Henüz işlem yok.</p>`:html`<ol class="depo-list">${logs.map((l,i)=>html`<li key=${i}><span><b>${l.action}</b> — ${l.detail}</span><small>${l.created}</small></li>`)}</ol>`}</div>`}
+
+  ${tab==="galeri"&&html`<div>
+   ${!items.length?html`<div class="box depo-empty"><${Icon} n="layers" s=${28}/><b>Kütüphane boş</b><span>Yukarıdaki “Gitmapp'e gönder” yer imini bir Figma Community listesinde çalıştır; tasarımlar burada kategorilere ayrılmış olarak görünecek.</span></div>`:html`<div>
+   <div class="depo-filter"><button class=${"chip"+(!cat?" on":"")} onClick=${()=>setCat("")}>Tümü <small>${items.length}</small></button>
+    ${Object.entries(cats).filter(([k,c])=>counts[k]||c.custom).map(([k,c])=>html`<button key=${k} class=${"chip"+(cat===k?" on":"")} onClick=${()=>setCat(k)}>${c.label} <small>${counts[k]||0}</small></button>`)}
+    <button class="chip" onClick=${addCat} title="Yeni kategori"><${Icon} n="plus" s=${13}/> Kategori</button>
+    ${cat&&cats[cat]?.custom&&html`<button class="btn g s" onClick=${()=>delCat(cat)}><${Icon} n="trash" s=${13}/> Kategoriyi sil</button>`}</div>
+   <div class="depo-filter figma-bar"><input class="in s" type="search" aria-label="Ara" placeholder="Ara: başlık, yazar, etiket" value=${qx} onInput=${e=>setQx(e.target.value)} style=${{flex:"1 1 200px"}}/>
+    <button class="btn g s" onClick=${()=>setSel(shown.map(a=>a.id))}>Görünenleri seç (${shown.length})</button>
+    ${sel.length>0&&html`<span class="sub"><b>${sel.length}</b> seçili</span>
+     <select class="in s" aria-label="Seçilenleri taşı" value="" onChange=${e=>{if(e.target.value)assign(e.target.value)}}><option value="">Seçilenleri taşı…</option>${Object.entries(cats).map(([k,c])=>html`<option value=${k}>${c.label}</option>`)}</select>
+     <button class="btn g s" onClick=${()=>zipDl("?ids="+sel.join(","),"figma-secilenler.zip")}><${Icon} n="download" s=${13}/> Seçilenleri indir</button>
+     <button class="btn g s" onClick=${()=>del(sel)}><${Icon} n="trash" s=${13}/> Sil</button>
+     <button class="btn g s" onClick=${()=>setSel([])}>Seçimi temizle</button>`}
+    <button class="btn g s" title="Elle seçtiklerin dahil tüm kategorileri anahtar kelimelere göre yeniden ayır" onClick=${()=>{if(confirm("Elle seçtiğin kategoriler dahil tümü yeniden ayrılsın mı?"))auto(true)}}><${Icon} n="refresh" s=${13}/> Tümünü yeniden ayır</button></div>
+   ${!shown.length?html`<p class="sub">Bu filtrede tasarım yok.</p>`:html`<div class="depo-grid">${shown.map(a=>html`<div class=${"depo-asset"+(sel.includes(a.id)?" on":"")} key=${a.id}>
+    <button type="button" class="depo-thumb" onClick=${()=>a.url?setBig(a):togg(a.id)} aria-label=${a.title+" görselini büyüt"}>${a.url?html`<img src=${a.url} alt=${a.title} loading="lazy"/>`:html`<span class="figma-wait">${st(a)}${a.error?html`<small>${a.error}</small>`:""}</span>`}</button>
+    <label class="depo-pick" title="Seç"><input type="checkbox" checked=${sel.includes(a.id)} onChange=${()=>togg(a.id)}/></label>
+    <div class="depo-info"><b title=${a.title}>${a.title}</b><span>${a.creator||"—"}${a.w?" · "+a.w+"×"+a.h:""}${a.bytes?" · "+fmtBytes(a.bytes):""}</span>
+     <select class="in s" aria-label="Kategori" value=${a.category} onChange=${e=>run("p"+a.id,async()=>{const j=await api("PATCH","/api/figma/items/"+a.id,{category:e.target.value});setD(x=>({...x,items:x.items.map(y=>y.id===a.id?j.item:y)}))})}>${Object.entries(cats).map(([k,c])=>html`<option value=${k}>${c.label}</option>`)}</select>
+     <div class="depo-btns">
+      <a class="btn g s" title="Figma'da aç" href=${a.page} target="_blank" rel="noopener"><${Icon} n="external" s=${13}/></a>
+      ${a.url&&html`<button class="btn g s" title="Bu tasarımdan Stüdyo'da başla" onClick=${()=>studio(a)}><${Icon} n="wand" s=${13}/></button>
+      <button class="btn g s" title="Görsel adresini kopyala" onClick=${()=>copyText(a.url,toast,"Görsel adresi kopyalandı")}><${Icon} n="link" s=${13}/></button>
+      <a class="btn g s" title="İndir" href=${a.url} download=${a.title} target="_blank" rel="noopener"><${Icon} n="download" s=${13}/></a>`}
+      <button class="btn g s" title="Sil" onClick=${()=>del([a.id])}><${Icon} n="trash" s=${13}/></button></div></div></div>`)}</div>`}
+   </div>`}</div>`}
+
+  ${big&&html`<div class="depo-lb" role="dialog" aria-modal="true" aria-label=${big.title} onClick=${e=>{if(e.target===e.currentTarget)setBig(null)}}>
+   <img src=${big.url} alt=${big.title}/>
+   <div><b>${big.title}</b><span>${big.creator||"—"} · ${big.w}×${big.h} · ${cats[big.category]?.label||""}</span>
+    <a href=${big.page} target="_blank" rel="noopener">Figma'da aç ↗</a>
+    <button class="btn s" onClick=${()=>{setBig(null);studio(big)}}><${Icon} n="wand" s=${13}/> Stüdyo'da başla</button>
+    <button class="btn g s" onClick=${()=>setBig(null)}>Kapat</button></div></div>`}
+ </section>`;
+}
 function DepoPage({auth,openAuth,toast,apiOn}){
  const [sites,setSites]=useState(null),[cats,setCats]=useState({}),[kinds,setKinds]=useState({}),[url,setUrl]=useState(""),[pages,setPages]=useState(8),[ok,setOk]=useState(false),[busy,setBusy]=useState(false),[open,setOpen]=useState(()=>{const m=location.hash.match(/[?&]site=([A-Za-z0-9]+)/);return m?m[1]:null});
  const load=useCallback(()=>api("GET","/api/depo/sites").then(j=>{setSites(j.sites);setCats(j.cats);setKinds(j.kinds)}).catch(e=>{setSites([]);toast(e.message)}),[]);
@@ -10972,7 +11099,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Gitmapp Asistan: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,hesap:1};
 const CP_START=[["sparkles","Fikrimi birlikte netleştirelim","Bir uygulama fikrim var, birlikte netleştirelim. Bana sorular sor."],["layers","Bana uygun bir şablon öner","İşime uygun hazır bir şablon öner ve aç."],["sliders","Ayarları benim için yap","Geliştirme ayarlarını benim için en uygun şekilde yap."],["rocket","Yayınlamama yardım et","Uygulamamı yayına almama adım adım yardım et."]];
 const CP_YES=/^(evet|onayla|onaylıyorum|onay|tamam|olur|başla|başlat|yap|devam|tabii|kesinlikle)\b/i,CP_NO=/^(hayır|vazgeç|iptal|atla|dur|istemiyorum|gerek yok)\b/i;
@@ -11703,7 +11830,7 @@ function App(){
  }
  const installButton=()=>!installed&&html`<button class="btn g" onClick=${installApp}><${Icon} n="download" s=${15}/> Uygulamayı yükle</button>`;
 
- const CUST=["ana","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","ui-kitler","depo","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
+ const CUST=["ana","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","ui-kitler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
  const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1);return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
  const [compact,setCompact]=useState(true);const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  useEffect(()=>{if(view!=="studio")return;
@@ -11912,7 +12039,7 @@ function App(){
   else goStore({},true);
  };
  const NAVC=[["ana","Başlangıç"],["studio","Geliştir"],["kreator","Kreatör Stüdyosu"],["uygulamalarim","Projeler"],"$recent","$hist",
-  "Katalog",["magaza","Keşfet"],["sablonlar","Şablonlar"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"],["temalar","Temalar"],["ui-kitler","UI Kitler"],["beceriler","Beceriler"],["depo","Depo","YENİ"],
+  "Katalog",["magaza","Keşfet"],["sablonlar","Şablonlar"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"],["temalar","Temalar"],["ui-kitler","UI Kitler"],["beceriler","Beceriler"],["depo","Depo"],["figma","Figma Kütüphanesi","YENİ"],
   "Geliştirme ve öğrenme",["muhendis","Oracle ve SAP"],["akademi","Akademi","YENİ"],
   "Araçlar",["$ara","Ara",0,"⌘K"],["$asistan","Asistan",0,"⌘J"],"$more",
   "",["guncel","Güncellemeler",isNew?"YENİ":0]];
@@ -11920,7 +12047,7 @@ function App(){
  const NAVA=[["yonetim","Yönetim merkezi"],["ux","Kullanım ve UX"],["yapay-zeka","Yapay zekâ sağlayıcıları"],["eposta","E-posta gönderimi"],["github-ayar","GitHub bağlantısı"],["maliyetler","API maliyetleri"],["odemeler","Kredi ve ödemeler",billingPending],["siparisler","Siparişler",overview.data?.stats.pending],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"],["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],"GitHub",["kesfet","GitHub Radar"],["uretim-ajani","Üretim ajanı"],["beceri-avcisi","Beceri Avcısı"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],["kuyruk","Yapım Kuyruğu",builds.length],"",["guncel","Güncellemeler",isNew?"YENİ":0],["ayar","Ayarlar"]];
  const navGo=(k,extra)=>{if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){setNs({});return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){setCp(!cp);return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
  const navOn=k=>k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":view===k;
- const TITLES={bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Eklentiler",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
+ const TITLES={figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Eklentiler",eylem:"Eylem merkezi",otomasyon:"Otomasyonlar",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  TITLES_ALL=TITLES;window.__gmToast=toast;
  // v5.70 — kullanım ölçümü: sayfa geçişi ve kalma süresi (Ayarlar › analitik kapalıysa gönderilmez)
  const uxRef=useRef({v:null,t:Date.now()});
@@ -12037,6 +12164,7 @@ function App(){
    ${view==="ux"&&html`<${AdminUx}/>`}
    ${view==="beceriler"&&html`<${SkillLibrary} go=${navGo} toast=${toast} apiOn=${apiOn} retry=${()=>retry(x=>x+1)} healthError=${healthError} onTpl=${useTemplate} onSectorPlans=${()=>setSkills("sector")}/>`}
    ${view==="depo"&&html`<${DepoPage} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn}/>`}
+   ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
    ${view==="sablonlar"&&html`<${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
