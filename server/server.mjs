@@ -19,6 +19,8 @@ import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { accessRule } from "./contrast.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
+import { registerElements } from "./elements-lib.mjs";
+import { registerSkillImport } from "./skill-import.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
@@ -2234,6 +2236,9 @@ registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.r
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
+// v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
+registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
+registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
 registerUx({ db, route });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
