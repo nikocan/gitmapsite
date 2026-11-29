@@ -213,3 +213,9 @@ Sektörel kaynaklar veri ve iş akışlarını araştırmak için referanstır. 
 Bir şablon veya tema değiştiğinde sektör dosyalarını tekrar üretmek için `node tools/build_sector_themes.mjs` çalıştırın. Dosyalar `templates/sectors/` altında üretilir. Sektör dizini ve Stüdyo aktarımı `python tools/acceptance/sector_themes.py` ile doğrulanır.
 
 **Keşfet** ve **Şablonlar** içindeki **Figma referansları** seçkisini güncellemek için `validation/catalog/envato-mobil-2026.csv` dosyasını düzenleyip `python tools/build_mobile_references.py` çalıştırın.
+
+## Sektör kataloğu
+
+**Keşfet → Sektör kataloğu** 100 sektörde 300 mobil, web ve premium tasarımı gösterir. **Stüdyo’da taslak aç**, seçilen HTML’i ve düzenlenebilir uyarlama isteğini getirir. Önizleme örnek kayıtlarla çalışır. Kullanıcı Stüdyo’dan gönderme işlemini seçtiğinde üretim başlar.
+
+Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Tarayıcı akışını `python3 tools/acceptance/sector_studio.py` ile doğrulayabilirsiniz. İş verileri, pilot seçimi ve yayın kararı [mühendislik değerlendirmesinde](validation/catalog/sektor-uygulamalari-muhendislik.md) anlatılır.
