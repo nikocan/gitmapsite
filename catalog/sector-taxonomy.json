@@ -1,0 +1,1071 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": 1,
+      "name": "Teknoloji ve Yazılım",
+      "sectors": [
+        {
+          "id": 1,
+          "name": "Yapay Zeka ve Makine Öğrenmesi",
+          "specialties": [
+            "Üretken Yapay Zeka (GenAI)",
+            "Bilgisayarlı Görü (Computer Vision)",
+            "Doğal Dil İşleme (NLP)",
+            "Tahminleyici Analitik",
+            "Otonom Sistem Yazılımları"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Siber Güvenlik ve Veri Koruma",
+          "specialties": [
+            "Ağ Güvenliği",
+            "Bulut Güvenliği",
+            "Sızma Testi (Pentest)",
+            "Kimlik ve Erişim Yönetimi (IAM)",
+            "Adli Bilişim ve Olay Müdahalesi"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Bulut Bilişim ve Veri Merkezleri",
+          "specialties": [
+            "IaaS (Altyapı)",
+            "PaaS (Platform)",
+            "SaaS (Yazılım) Barındırma",
+            "Hibrit Bulut Yönetimi",
+            "Tier-3/Tier-4 Veri Merkezi İşletmeciliği"
+          ]
+        },
+        {
+          "id": 4,
+          "name": "Kurumsal Yazılım ve ERP Sistemleri",
+          "specialties": [
+            "Finans/Muhasebe ERP",
+            "Üretim Planlama (MRP)",
+            "Müşteri İlişkileri (CRM)",
+            "Tedarik Zinciri (SCM)",
+            "İnsan Kaynakları (HCM) Yazılımları"
+          ]
+        },
+        {
+          "id": 5,
+          "name": "Mobil Uygulama Geliştirme",
+          "specialties": [
+            "iOS/Android Yerel Uygulamalar",
+            "Çapraz Platform (Flutter/React Native)",
+            "Mobil Oyun Stüdyoları",
+            "Kurumsal Saha Mobilite Çözümleri"
+          ]
+        },
+        {
+          "id": 6,
+          "name": "Büyük Veri ve Veri Analitiği",
+          "specialties": [
+            "Veri Ambarı Mimarisi",
+            "İş Zekası (BI) Raporlama",
+            "Müşteri Davranış Analitiği",
+            "Gerçek Zamanlı Veri Akışı (Streaming) Mühendisliği"
+          ]
+        },
+        {
+          "id": 7,
+          "name": "Blokzincir ve Web3 Teknolojileri",
+          "specialties": [
+            "Akıllı Sözleşme Geliştirme",
+            "Merkeziyetsiz Finans (DeFi)",
+            "Kurumsal Tedarik Blokzinciri",
+            "NFT ve Dijital Varlık Altyapıları"
+          ]
+        },
+        {
+          "id": 8,
+          "name": "Nesnelerin İnterneti (IoT)",
+          "specialties": [
+            "Akıllı Ev Otomasyonu",
+            "Endüstriyel IoT (IIoT) Sensör Ağları",
+            "Akıllı Şehir Altyapıları",
+            "Giyilebilir Teknoloji Yazılımları"
+          ]
+        },
+        {
+          "id": 9,
+          "name": "Artırılmış ve Sanal Gerçeklik (AR/VR)",
+          "specialties": [
+            "Endüstriyel Eğitim Simülasyonları",
+            "Sanal Mağaza ve Emlak Turları",
+            "Oyun ve Eğlence Deneyimleri",
+            "Mekansal Bilişim"
+          ]
+        },
+        {
+          "id": 10,
+          "name": "Kuantum Bilişim",
+          "specialties": [
+            "Kuantum Algoritma Geliştirme",
+            "Kuantum Kriptografi (QKD)",
+            "Kuantum Donanım ve Soğutma Sistemleri",
+            "Moleküler Simülasyon Hizmetleri"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Finans, Hukuk ve Danışmanlık",
+      "sectors": [
+        {
+          "id": 11,
+          "name": "Bankacılık ve Mevduat Hizmetleri",
+          "specialties": [
+            "Bireysel Bankacılık",
+            "Ticari ve Kurumsal Bankacılık",
+            "Katılım Bankacılığı",
+            "Özel Bankacılık (Varlık Yönetimi)"
+          ]
+        },
+        {
+          "id": 12,
+          "name": "Finansal Teknolojiler (FinTech)",
+          "specialties": [
+            "Ödeme Sistemleri ve Sanal POS",
+            "Dijital Cüzdanlar",
+            "Kitle Fonlaması (Crowdfunding)",
+            "Açık Bankacılık",
+            "Şimdi Al Sonra Öde (BNPL)"
+          ]
+        },
+        {
+          "id": 13,
+          "name": "Sigortacılık ve Emeklilik (InsurTech)",
+          "specialties": [
+            "Hayat ve Bireysel Emeklilik (BES)",
+            "Kasko ve Trafik Sigortaları",
+            "Tamamlayıcı Sağlık Sigortası",
+            "Reasürans ve Kurumsal Risk"
+          ]
+        },
+        {
+          "id": 14,
+          "name": "Yatırım Bankacılığı ve Portföy Yönetimi",
+          "specialties": [
+            "Aracı Kurumlar",
+            "Yatırım Fonu Yönetimi",
+            "Birleşme ve Satın Almalar (M&A)",
+            "Halka Arz (IPO) Danışmanlığı"
+          ]
+        },
+        {
+          "id": 15,
+          "name": "Kripto Varlık ve Dijital Borsa",
+          "specialties": [
+            "Kripto Para Alım-Satım Platformları",
+            "Saklama (Custody) Hizmetleri",
+            "Tokenizasyon Danışmanlığı",
+            "Likidite Sağlayıcılığı"
+          ]
+        },
+        {
+          "id": 16,
+          "name": "Bağımsız Denetim ve Muhasebe",
+          "specialties": [
+            "Yeminli Mali Müşavirlik (YMM)",
+            "Serbest Muhasebeci Mali Müşavirlik (SMMM)",
+            "Uluslararası Finansal Raporlama (UFRS) Denetimi",
+            "Vergi Danışmanlığı"
+          ]
+        },
+        {
+          "id": 17,
+          "name": "Hukuk ve Avukatlık Hizmetleri",
+          "specialties": [
+            "Şirketler ve Ticaret Hukuku",
+            "Fikri Mülkiyet ve Bilişim Hukuku",
+            "İş ve Sosyal Güvenlik Hukuku",
+            "İcra ve İflas Hukuku",
+            "Ceza Hukuku"
+          ]
+        },
+        {
+          "id": 18,
+          "name": "Yönetim ve Strateji Danışmanlığı",
+          "specialties": [
+            "Dijital Dönüşüm Danışmanlığı",
+            "Operasyonel Mükemmellik ve Yalın Üretim",
+            "Sürdürülebilirlik (ESG) Danışmanlığı",
+            "Yeniden Yapılandırma"
+          ]
+        },
+        {
+          "id": 19,
+          "name": "İnsan Kaynakları ve İşe Alım",
+          "specialties": [
+            "Üst Düzey Yönetici Seçme (Headhunting)",
+            "Bordro ve Özlük İşleri Dış Kaynak Kullanımı",
+            "Kurumsal Eğitim ve Yetenek Yönetimi",
+            "Geçici İş İlişkisi"
+          ]
+        },
+        {
+          "id": 20,
+          "name": "Girişim Sermayesi ve Melek Yatırımcılık",
+          "specialties": [
+            "Erken Aşama (Seed) Yatırım Fonları",
+            "Büyüme Sermayesi (Growth Equity)",
+            "Kurumsal Girişim Sermayesi (CVC)",
+            "Kuluçka ve Hızlandırma Merkezleri"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Sağlık ve Yaşam Bilimleri",
+      "sectors": [
+        {
+          "id": 21,
+          "name": "Hastane ve Klinik Hizmetleri",
+          "specialties": [
+            "Genel Hastaneler",
+            "Branş Hastaneleri (Göz, Kalp, Onkoloji)",
+            "Poliklinikler",
+            "Görüntüleme ve Tıbbi Tahlil Laboratuvarları"
+          ]
+        },
+        {
+          "id": 22,
+          "name": "İlaç Üretimi ve Farmasötik",
+          "specialties": [
+            "Eşdeğer (Jenerik) İlaç Üretimi",
+            "Biyobenzer İlaçlar",
+            "Reçetesiz (OTC) Sağlık Ürünleri",
+            "İlaç Ecza Depoculuğu"
+          ]
+        },
+        {
+          "id": 23,
+          "name": "Biyoteknoloji ve Genetik",
+          "specialties": [
+            "Genetik Tanı Merkezleri",
+            "Kök Hücre ve Hücresel Tedaviler",
+            "Aşı Geliştirme",
+            "Tarımsal ve Endüstriyel Biyoteknoloji"
+          ]
+        },
+        {
+          "id": 24,
+          "name": "Tıbbi Cihaz ve Medikal Ekipman",
+          "specialties": [
+            "Tanı ve Görüntüleme Cihazları",
+            "Cerrahi El Aletleri",
+            "Ortopedik İmplant ve Protezler",
+            "Tek Kullanımlık Sarf Malzemeleri"
+          ]
+        },
+        {
+          "id": 25,
+          "name": "Diş Hekimliği ve Ağız Sağlığı",
+          "specialties": [
+            "Ortodonti",
+            "İmplantoloji",
+            "Estetik Diş Hekimliği",
+            "Diş Protez Laboratuvarları",
+            "Çocuk Diş Hekimliği (Pedodonti)"
+          ]
+        },
+        {
+          "id": 26,
+          "name": "Göz Sağlığı ve Optik",
+          "specialties": [
+            "Lazer Göz Cerrahisi Merkezleri",
+            "Optik Gözlük ve Lens Perakendeciliği",
+            "Gözlük Camı ve Çerçeve Üretimi",
+            "Retina ve Katarakt Klinikleri"
+          ]
+        },
+        {
+          "id": 27,
+          "name": "Psikoloji ve Ruh Sağlığı Hizmetleri",
+          "specialties": [
+            "Bireysel ve Çift Terapisi",
+            "Çocuk ve Ergen Psikolojisi",
+            "Kurumsal Çalışan Destek Programları",
+            "Psikiyatri Klinikleri"
+          ]
+        },
+        {
+          "id": 28,
+          "name": "Fizyoterapi ve Rehabilitasyon",
+          "specialties": [
+            "Ortopedik Rehabilitasyon",
+            "Nörolojik Rehabilitasyon",
+            "Sporcu Sağlığı ve Fizyoterapisi",
+            "Pelvik Taban ve Manuel Terapi"
+          ]
+        },
+        {
+          "id": 29,
+          "name": "Veterinerlik ve Hayvan Sağlığı",
+          "specialties": [
+            "Evcil Hayvan (Pet) Klinikleri",
+            "Çiftlik Hayvanları Veterinerliği",
+            "Hayvan Aşı ve İlaç Üretimi",
+            "Hayvan Hastaneleri"
+          ]
+        },
+        {
+          "id": 30,
+          "name": "Yaşlı Bakımı ve Evde Sağlık Hizmetleri",
+          "specialties": [
+            "Huzurevleri ve Yaşlı Bakım Merkezleri",
+            "Evde Hemşirelik ve Doktor Hizmeti",
+            "Palyatif Bakım",
+            "Medikal Cihaz Kiralama"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Üretim ve Ağır Sanayi",
+      "sectors": [
+        {
+          "id": 31,
+          "name": "Otomotiv ve Yan Sanayi",
+          "specialties": [
+            "Binek ve Ticari Araç Üretimi",
+            "Elektrikli Araç Batarya/Motor Sistemleri",
+            "Şasi ve Gövde Parçaları",
+            "Otomotiv Elektroniği ve Aydınlatma"
+          ]
+        },
+        {
+          "id": 32,
+          "name": "Demir-Çelik ve Metalurji",
+          "specialties": [
+            "Uzun ve Yassı Çelik Üretimi",
+            "Alüminyum Ekstrüzyon ve Döküm",
+            "Paslanmaz Çelik İşleme",
+            "Metal Kaplama ve Isıl İşlem"
+          ]
+        },
+        {
+          "id": 33,
+          "name": "Makine ve Endüstriyel Ekipman",
+          "specialties": [
+            "CNC Takım Tezgahları",
+            "Paketleme ve Dolum Makineleri",
+            "Tarım ve İş Makineleri",
+            "Pompa, Vana ve Kompresör Üretimi"
+          ]
+        },
+        {
+          "id": 34,
+          "name": "Savunma ve Askeri Sanayi",
+          "specialties": [
+            "İnsansız Sistemler (İHA/SİHA/İDA)",
+            "Zırhlı Kara Araçları",
+            "Radar ve Elektronik Harp Sistemleri",
+            "Mühimmat ve Roket Teknolojileri"
+          ]
+        },
+        {
+          "id": 35,
+          "name": "Havacılık ve Uzay Sanayi",
+          "specialties": [
+            "Uçak Gövde ve Motor Parçaları",
+            "Uydu ve Fırlatma Sistemleri",
+            "Aviyonik Yazılımlar",
+            "Uçak Bakım-Onarım (MRO) Merkezleri"
+          ]
+        },
+        {
+          "id": 36,
+          "name": "Gemi İnşa ve Tersanecilik",
+          "specialties": [
+            "Ticari Yük ve Tanker Gemileri",
+            "Süper Yat ve Tekne İmalatı",
+            "Gemi Bakım-Onarım (Havuzlama)",
+            "Denizcilik Ekipmanları Üretimi"
+          ]
+        },
+        {
+          "id": 37,
+          "name": "Kimya ve Petrokimya",
+          "specialties": [
+            "Endüstriyel Kimyasallar ve Asitler",
+            "Boya ve Vernik Üretimi",
+            "Temizlik ve Deterjan Hammaddeleri",
+            "Gübre ve Zirai İlaç Kimyası"
+          ]
+        },
+        {
+          "id": 38,
+          "name": "Plastik ve Kauçuk Ürünleri",
+          "specialties": [
+            "Plastik Enjeksiyon Parçalar",
+            "Esnek ve Sert Ambalaj Filmleri",
+            "PVC Profil ve Boru Sistemleri",
+            "Endüstriyel Kauçuk ve Conta"
+          ]
+        },
+        {
+          "id": 39,
+          "name": "Cam ve Seramik Üretimi",
+          "specialties": [
+            "Düz Cam ve Mimari Camlar",
+            "Cam Ev Eşyası ve Ambalaj",
+            "Seramik Karo ve Vitrifiye",
+            "Teknik ve Endüstriyel Seramik"
+          ]
+        },
+        {
+          "id": 40,
+          "name": "Kağıt ve Selüloz Sanayi",
+          "specialties": [
+            "Oluklu Mukavva ve Koli Üretimi",
+            "Temizlik Kağıtları (Peçete/Tuvalet Kağıdı)",
+            "Matbaa ve Ofis Kağıtları",
+            "Selüloz ve Karton Ambalaj"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Enerji ve Doğal Kaynaklar",
+      "sectors": [
+        {
+          "id": 41,
+          "name": "Elektrik Üretimi ve Dağıtımı",
+          "specialties": [
+            "Termik ve Doğal Gaz Çevrim Santralleri",
+            "Bölgesel Elektrik Dağıtım Şebekeleri",
+            "Elektrik Toptan Satış ve Ticareti",
+            "Trafo ve Şalt Tesisleri"
+          ]
+        },
+        {
+          "id": 42,
+          "name": "Güneş Enerjisi Teknolojileri",
+          "specialties": [
+            "Fotovoltaik (PV) Panel Üretimi",
+            "Çatı ve Arazi GES Kurulumu (EPC)",
+            "Solar İnvertör ve Konstrüksiyon",
+            "Tarımsal Sulama GES Sistemleri"
+          ]
+        },
+        {
+          "id": 43,
+          "name": "Rüzgar Enerjisi Sistemleri",
+          "specialties": [
+            "Rüzgar Türbini Kanat ve Kule İmalatı",
+            "Kara (Onshore) ve Deniz Üstü (Offshore) RES İşletmeciliği",
+            "Türbin Bakım Hizmetleri"
+          ]
+        },
+        {
+          "id": 44,
+          "name": "Hidroelektrik ve Jeotermal Enerji",
+          "specialties": [
+            "Barajlı ve Akarsu Tipi HES İşletmeciliği",
+            "Jeotermal Elektrik Santralleri",
+            "Jeotermal Sera ve Bölgesel Isıtma Sistemleri"
+          ]
+        },
+        {
+          "id": 45,
+          "name": "Petrol ve Doğal Gaz Arama/İşleme",
+          "specialties": [
+            "Kara ve Deniz Sondaj Hizmetleri",
+            "Petrol Rafinerileri",
+            "LNG ve Boru Hattı Taşımacılığı",
+            "Akaryakıt Dağıtım ve İstasyon İşletmeciliği"
+          ]
+        },
+        {
+          "id": 46,
+          "name": "Madencilik ve Taş Ocakçılığı",
+          "specialties": [
+            "Metalik Madencilik (Altın, Bakır, Krom)",
+            "Endüstriyel Mineraller (Bor, Feldspat)",
+            "Mermer ve Doğal Taş Ocakları",
+            "Kömür Madenciliği"
+          ]
+        },
+        {
+          "id": 47,
+          "name": "Batarya ve Enerji Depolama",
+          "specialties": [
+            "Lityum-İyon Hücre Üretimi",
+            "Şebeke Ölçekli Enerji Depolama (BESS)",
+            "Elektrikli Araç Şarj Ağı Operatörlüğü",
+            "Batarya Geri Dönüşümü"
+          ]
+        },
+        {
+          "id": 48,
+          "name": "Yeşil Hidrojen ve Biyoyakıtlar",
+          "specialties": [
+            "Elektrolizör Sistemleri",
+            "Biyogaz ve Biyokütle Enerji Santralleri",
+            "Biyodizel ve Sürdürülebilir Havacılık Yakıtı (SAF)"
+          ]
+        },
+        {
+          "id": 49,
+          "name": "Su Arıtma ve Atık Su Yönetimi",
+          "specialties": [
+            "Endüstriyel Atık Su Arıtma Tesisleri",
+            "Deniz Suyu Tuzdan Arındırma (Desalinasyon)",
+            "İçme Suyu Şebeke Yönetimi",
+            "Arıtma Kimyasalları"
+          ]
+        },
+        {
+          "id": 50,
+          "name": "Geri Dönüşüm ve Atık Yönetimi",
+          "specialties": [
+            "Ambalaj Atığı Ayrıştırma",
+            "Elektronik Atık (E-Atık) Geri Kazanımı",
+            "Tehlikeli ve Tıbbi Atık Bertarafı",
+            "Hurda Metal İşleme"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Tarım, Gıda ve İçecek",
+      "sectors": [
+        {
+          "id": 51,
+          "name": "Bitkisel Üretim ve Tarla Tarımı",
+          "specialties": [
+            "Tahıl ve Bakliyat Üretimi",
+            "Endüstriyel Bitkiler (Pamuk, Ayçiçeği, Şeker Pancarı)",
+            "Meyvecilik ve Bağcılık",
+            "Organik Tarım"
+          ]
+        },
+        {
+          "id": 52,
+          "name": "Seracılık ve Dikey Tarım",
+          "specialties": [
+            "Topraksız (Hidroponik) Cam/Plastik Seralar",
+            "Şehir İçi Dikey Tarım Tesisleri",
+            "Fide ve Tohum Islahı",
+            "Mantar Yetiştiriciliği"
+          ]
+        },
+        {
+          "id": 53,
+          "name": "Büyükbaş ve Küçükbaş Hayvancılık",
+          "specialties": [
+            "Süt Sığırcılığı Çiftlikleri",
+            "Besi Sığırcılığı",
+            "Koyun ve Keçi Yetiştiriciliği",
+            "Damızlık Hayvan Islahı"
+          ]
+        },
+        {
+          "id": 54,
+          "name": "Kanatlı Hayvancılık ve Yumurtacılık",
+          "specialties": [
+            "Etlik Piliç (Broiler) Üretimi",
+            "Yumurta Tavukçuluğu",
+            "Kuluçkahane İşletmeciliği",
+            "Hindi ve Ördek Yetiştiriciliği"
+          ]
+        },
+        {
+          "id": 55,
+          "name": "Su Ürünleri ve Balıkçılık",
+          "specialties": [
+            "Açık Deniz Kafes Balıkçılığı (Levrek/Çipura)",
+            "İç Su Alabalık Tesisleri",
+            "Kabuklu Deniz Ürünleri Yetiştiriciliği",
+            "Açık Deniz Avcılığı"
+          ]
+        },
+        {
+          "id": 56,
+          "name": "Süt ve Süt Ürünleri İşleme",
+          "specialties": [
+            "Pastörize ve UHT Süt",
+            "Peynir ve Kaşar Çeşitleri",
+            "Yoğurt ve Ayran Üretimi",
+            "Tereyağı ve Dondurma Sanayi"
+          ]
+        },
+        {
+          "id": 57,
+          "name": "Et ve Şarküteri Ürünleri",
+          "specialties": [
+            "Entegre Et Kesimhaneleri",
+            "Sucuk, Salam ve Sosis Üretimi",
+            "Dondurulmuş Hazır Et Ürünleri",
+            "Sakatat ve Yan Ürün İşleme"
+          ]
+        },
+        {
+          "id": 58,
+          "name": "Unlu Mamuller ve Pastacılık",
+          "specialties": [
+            "Endüstriyel Ekmek Fabrikaları",
+            "Bisküvi, Kek ve Kraker Üretimi",
+            "Dondurulmuş Unlu Mamuller",
+            "Geleneksel Baklava ve Pastacılık"
+          ]
+        },
+        {
+          "id": 59,
+          "name": "İçecek, Meyve Suyu ve Meşrubat",
+          "specialties": [
+            "Doğal Kaynak ve Maden Suyu Şişeleme",
+            "Gazlı İçecekler",
+            "Meyve Suyu ve Konsantre Üretimi",
+            "Çay ve Kahve İşleme/Kavurma"
+          ]
+        },
+        {
+          "id": 60,
+          "name": "Tarım Teknolojileri ve Gübre",
+          "specialties": [
+            "Organomineral ve Kimyevi Gübre Üretimi",
+            "Biyolojik Mücadele ve Bitki Koruma",
+            "Akıllı Sulama Sistemleri",
+            "Tarımsal Drone Hizmetleri"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Perakende, Tüketim ve Moda",
+      "sectors": [
+        {
+          "id": 61,
+          "name": "E-Ticaret ve Pazaryerleri",
+          "specialties": [
+            "Çok Kategorili Pazaryerleri",
+            "Dikey E-Ticaret (Moda, Kozmetik, Elektronik)",
+            "D2C (Üreticiden Tüketiciye) Markalar",
+            "Hızlı Market Teslimatı"
+          ]
+        },
+        {
+          "id": 62,
+          "name": "Hızlı Tüketim Malları (FMCG) ve Süpermarket",
+          "specialties": [
+            "Ulusal Süpermarket Zincirleri",
+            "İndirim (Discount) Marketleri",
+            "Yerel Marketler",
+            "Toptan Gıda ve İhtiyaç Maddeleri (Cash & Carry)"
+          ]
+        },
+        {
+          "id": 63,
+          "name": "Tekstil ve Hazır Giyim",
+          "specialties": [
+            "İplik ve Dokuma Fabrikaları",
+            "Örme ve Boyahane Tesisleri",
+            "Kadın/Erkek/Çocuk Hazır Giyim Perakendesi",
+            "Teknik ve Ev Tekstili"
+          ]
+        },
+        {
+          "id": 64,
+          "name": "Ayakkabı ve Deri Ürünleri",
+          "specialties": [
+            "Spor ve Günlük Ayakkabı Üretimi",
+            "Deri Tabaklama ve İşleme",
+            "Çanta, Kemer ve Saraciye Ürünleri",
+            "Ayakkabı Zincir Mağazaları"
+          ]
+        },
+        {
+          "id": 65,
+          "name": "Mücevherat ve Saatçilik",
+          "specialties": [
+            "Altın ve Pırlanta Takı İmalatı",
+            "Kuyumculuk Perakendesi",
+            "Lüks ve Moda Saat Distribütörlüğü",
+            "Gümüş ve Bijuteri Tasarımı"
+          ]
+        },
+        {
+          "id": 66,
+          "name": "Kozmetik ve Kişisel Bakım",
+          "specialties": [
+            "Cilt ve Saç Bakım Ürünleri",
+            "Renkli Kozmetik ve Makyaj",
+            "Parfümeri ve Esans Üretimi",
+            "Doğal ve Vegan Kozmetik Markaları"
+          ]
+        },
+        {
+          "id": 67,
+          "name": "Mobilya ve Ev Dekorasyonu",
+          "specialties": [
+            "Modüler Panel Mobilya",
+            "Koltuk ve Döşemeli Gruplar",
+            "Ofis ve Bahçe Mobilyaları",
+            "Aydınlatma, Halı ve Ev Aksesuarları"
+          ]
+        },
+        {
+          "id": 68,
+          "name": "Beyaz Eşya ve Ev Aletleri",
+          "specialties": [
+            "Büyük Beyaz Eşya (Buzdolabı, Çamaşır Makinesi)",
+            "Küçük Elektrikli Ev Aletleri",
+            "Isıtma-Soğutma (İklimlendirme) Cihazları",
+            "Ankastre Mutfak Sistemleri"
+          ]
+        },
+        {
+          "id": 69,
+          "name": "Tüketici Elektroniği",
+          "specialties": [
+            "Akıllı Telefon ve Tabletler",
+            "Bilgisayar ve Oyun Donanımları",
+            "Televizyon ve Ses Sistemleri",
+            "Teknoloji Perakende Zincirleri"
+          ]
+        },
+        {
+          "id": 70,
+          "name": "Oyuncak ve Hobi Ürünleri",
+          "specialties": [
+            "Eğitici ve Ahşap Oyuncaklar",
+            "Kutu Oyunları ve Yapbozlar",
+            "Model ve Maket Hobi Ürünleri",
+            "Bebek Araç-Gereçleri"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "İnşaat, Gayrimenkul ve Lojistik",
+      "sectors": [
+        {
+          "id": 71,
+          "name": "Konut ve Ticari Bina İnşaatı",
+          "specialties": [
+            "Toplu Konut ve Lüks Rezidans Projeleri",
+            "AVM ve İş Merkezi İnşaatı",
+            "Endüstriyel Fabrika ve Depo İnşaatı",
+            "Kentsel Dönüşüm Müteahhitliği"
+          ]
+        },
+        {
+          "id": 72,
+          "name": "Altyapı ve Yol Müteahhitliği",
+          "specialties": [
+            "Otoyol, Köprü ve Tünel İnşaatı",
+            "Baraj ve Sulama Kanalları",
+            "Metro ve Raylı Sistem Altyapısı",
+            "Havalimanı ve Liman İnşaatı"
+          ]
+        },
+        {
+          "id": 73,
+          "name": "Mimarlık ve İç Mimarlık",
+          "specialties": [
+            "Mimari Proje ve Kentsel Tasarım",
+            "Ticari Mekan ve Ofis İç Mimarlığı",
+            "Peyzaj Mimarlığı",
+            "Tarihi Eser Restorasyonu"
+          ]
+        },
+        {
+          "id": 74,
+          "name": "Gayrimenkul Geliştirme ve Emlak (PropTech)",
+          "specialties": [
+            "Konut ve Ticari Emlak Danışmanlığı",
+            "Gayrimenkul Yatırım Ortaklıkları (GYO)",
+            "Gayrimenkul Değerleme (Ekspertiz)",
+            "Ortak Çalışma Alanları (Co-working)"
+          ]
+        },
+        {
+          "id": 75,
+          "name": "Yapı Malzemeleri ve Çimento",
+          "specialties": [
+            "Çimento ve Klinker Üretimi",
+            "Hazır Beton Santralleri",
+            "Tuğla, Gazbeton ve Yalıtım Malzemeleri",
+            "Yapı Kimyasalları ve Alçı"
+          ]
+        },
+        {
+          "id": 76,
+          "name": "Karayolu Yük Taşımacılığı",
+          "specialties": [
+            "Yurtiçi Komple (FTL) ve Parsiyel (LTL) Taşımacılık",
+            "Uluslararası Karayolu Nakliyesi",
+            "Soğuk Zincir (Frigorifik) Taşımacılık",
+            "Ağır ve Proje Yük Taşımacılığı"
+          ]
+        },
+        {
+          "id": 77,
+          "name": "Denizyolu ve Konteyner Lojistiği",
+          "specialties": [
+            "Konteyner Hat Operatörlüğü (Armatörlük)",
+            "Dökme Yük ve Tanker Taşımacılığı",
+            "Liman ve Terminal İşletmeciliği",
+            "Gemi Acenteliği ve Brokerlik"
+          ]
+        },
+        {
+          "id": 78,
+          "name": "Havayolu Kargo ve Yolcu Taşımacılığı",
+          "specialties": [
+            "Tarifeli Yolcu Havayolları",
+            "Düşük Maliyetli (Low-Cost) Havayolları",
+            "Hava Kargo ve Ekspres Taşımacılık",
+            "Özel Jet ve Hava Taksi İşletmeciliği"
+          ]
+        },
+        {
+          "id": 79,
+          "name": "Demiryolu Taşımacılığı",
+          "specialties": [
+            "Yük Treni Operatörlüğü",
+            "İntermodal (Tren-Tır) Lojistik",
+            "Yolcu ve Yüksek Hızlı Tren İşletmeciliği",
+            "Vagon ve Lokomotif Bakım Hizmetleri"
+          ]
+        },
+        {
+          "id": 80,
+          "name": "Depolama, Antrepo ve Kurye Hizmetleri",
+          "specialties": [
+            "Gümrüklü Antrepo İşletmeciliği",
+            "E-Ticaret Fulfillment Merkezleri",
+            "Soğuk Hava Depoculuğu",
+            "Şehir İçi Moto-Kurye ve Kargo Dağıtımı"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Medya, Eğlence ve İletişim",
+      "sectors": [
+        {
+          "id": 81,
+          "name": "Telekomünikasyon ve İnternet Servisleri",
+          "specialties": [
+            "Mobil GSM Operatörleri",
+            "Fiber İnternet Servis Sağlayıcıları",
+            "Uydu Haberleşme Hizmetleri",
+            "Kurumsal Veri ve Ses İletişimi"
+          ]
+        },
+        {
+          "id": 82,
+          "name": "Televizyon ve Radyo Yayıncılığı",
+          "specialties": [
+            "Ulusal ve Tematik TV Kanalları",
+            "Dijital Yayın Platformları (OTT/VOD)",
+            "Karasal ve Dijital Radyolar",
+            "Haber Ajansları"
+          ]
+        },
+        {
+          "id": 83,
+          "name": "Sinema ve Dizi Yapımcılığı",
+          "specialties": [
+            "Sinema Filmi Yapım Şirketleri",
+            "Televizyon ve Dijital Platform Dizi Yapımcılığı",
+            "Post-Prodüksiyon ve Görsel Efekt (VFX)",
+            "Sinema Salonu İşletmeciliği"
+          ]
+        },
+        {
+          "id": 84,
+          "name": "Dijital Oyun ve E-Spor",
+          "specialties": [
+            "Mobil Oyun Geliştirme",
+            "PC/Konsol Oyun Stüdyoları",
+            "E-Spor Takımları ve Turnuva Organizasyonu",
+            "Oyun Yayıncılığı ve Dağıtımı"
+          ]
+        },
+        {
+          "id": 85,
+          "name": "Müzik Yapım ve Dijital Akış",
+          "specialties": [
+            "Plak Şirketleri ve Müzik Yapımcılığı",
+            "Dijital Müzik Dağıtım Agregatorleri",
+            "Ses Kayıt ve Mastering Stüdyoları",
+            "Telif ve Eser Hakları Yönetimi"
+          ]
+        },
+        {
+          "id": 86,
+          "name": "Kitap ve Süreli Yayıncılık",
+          "specialties": [
+            "Kültür ve Edebiyat Yayınevleri",
+            "Eğitim ve Sınav Hazırlık Yayıncılığı",
+            "Dijital Dergi ve Gazetecilik",
+            "Sesli Kitap ve E-Kitap Platformları"
+          ]
+        },
+        {
+          "id": 87,
+          "name": "Reklamcılık ve Dijital Pazarlama",
+          "specialties": [
+            "Yaratıcı Reklam Ajansları",
+            "Performans Pazarlama ve SEO Ajansları",
+            "Medya Planlama ve Satın Alma",
+            "Influencer Pazarlama Ajansları"
+          ]
+        },
+        {
+          "id": 88,
+          "name": "Halkla İlişkiler (PR) ve İletişim",
+          "specialties": [
+            "Kurumsal İletişim ve Medya İlişkileri",
+            "Kriz İletişimi Yönetimi",
+            "Marka Konumlandırma",
+            "Kurumsal Sosyal Sorumluluk (KSS) Danışmanlığı"
+          ]
+        },
+        {
+          "id": 89,
+          "name": "Etkinlik, Fuar ve Organizasyon",
+          "specialties": [
+            "Uluslararası İhtisas Fuarları",
+            "Kurumsal Kongre ve Lansman Organizasyonu",
+            "Konser ve Festival Organizatörlüğü",
+            "Düğün ve Davet Planlama"
+          ]
+        },
+        {
+          "id": 90,
+          "name": "Fotoğrafçılık ve Görsel Prodüksiyon",
+          "specialties": [
+            "Ticari Ürün ve Moda Fotoğrafçılığı",
+            "Reklam Filmi Prodüksiyonu",
+            "Drone ile Hava Çekimi",
+            "Stok Fotoğraf ve Video Ajansları"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Eğitim, Turizm ve Yaşam Hizmetleri",
+      "sectors": [
+        {
+          "id": 91,
+          "name": "Okul Öncesi ve K-12 Eğitim",
+          "specialties": [
+            "Anaokulları ve Kreşler",
+            "Özel İlkokul",
+            "Ortaokul ve Liseler",
+            "Uluslararası Müfredat (IB) Okulları",
+            "Sınav Hazırlık Kursları ve Etüt Merkezleri"
+          ]
+        },
+        {
+          "id": 92,
+          "name": "Yükseköğretim ve Üniversiteler",
+          "specialties": [
+            "Vakıf ve Devlet Üniversiteleri",
+            "Meslek Yüksekokulları",
+            "Üniversite Teknoparkları",
+            "Sürekli Eğitim Merkezleri (SEM)"
+          ]
+        },
+        {
+          "id": 93,
+          "name": "Eğitim Teknolojileri (EdTech) ve Çevrimiçi Kurs",
+          "specialties": [
+            "Bireysel Video Eğitim Platformları",
+            "Kurumsal Akademi (LMS) Çözümleri",
+            "Yabancı Dil Öğrenme Uygulamaları",
+            "Kodlama ve Teknoloji Kampları (Bootcamp)"
+          ]
+        },
+        {
+          "id": 94,
+          "name": "Otelcilik ve Konaklama Tesisleri",
+          "specialties": [
+            "5 Yıldızlı Tatil Köyleri (Resort)",
+            "Şehir ve İş Otelleri",
+            "Butik Oteller",
+            "Termal ve Sağlık Otelleri",
+            "Apart ve Kısa Dönem Konaklama"
+          ]
+        },
+        {
+          "id": 95,
+          "name": "Seyahat Acenteleri ve Tur Operatörleri",
+          "specialties": [
+            "Yurtdışı ve Yurtiçi Kültür Turları",
+            "Kurumsal İş Seyahati Yönetimi (MICE)",
+            "Uçak Bileti ve Vize Danışmanlığı",
+            "Gemi (Cruise) Turları"
+          ]
+        },
+        {
+          "id": 96,
+          "name": "Restoran, Kafe ve Yeme-İçme (HoReCa)",
+          "specialties": [
+            "Fine-Dining ve Alakart Restoranlar",
+            "Hızlı Servis (Fast-Food) Zincirleri",
+            "Üçüncü Nesil Kahve Dükkanları",
+            "Kurumsal Catering ve Toplu Yemek"
+          ]
+        },
+        {
+          "id": 97,
+          "name": "Spor Kulüpleri ve Fitness Merkezleri",
+          "specialties": [
+            "Zincir Spor Salonları",
+            "Butik Pilates/Yoga Stüdyoları",
+            "Profesyonel Spor Kulüpleri",
+            "Yüzme Havuzları ve Tenis Akademileri"
+          ]
+        },
+        {
+          "id": 98,
+          "name": "Özel Güvenlik ve Tesis Yönetimi",
+          "specialties": [
+            "Fiziki Özel Güvenlik Hizmetleri",
+            "Elektronik Güvenlik ve Alarm İzleme",
+            "Profesyonel Site ve AVM Yönetimi",
+            "Entegre Tesis İşletmeciliği"
+          ]
+        },
+        {
+          "id": 99,
+          "name": "Temizlik ve Endüstriyel Hijyen Hizmetleri",
+          "specialties": [
+            "Kurumsal Ofis ve Fabrika Temizliği",
+            "Hastane ve Temiz Oda Dezenfeksiyonu",
+            "Dış Cephe Cam Temizliği",
+            "Haşere İlaçlama (Pest Kontrol)"
+          ]
+        },
+        {
+          "id": 100,
+          "name": "Sivil Toplum Kuruluşları (STK) ve Vakıflar",
+          "specialties": [
+            "İnsani Yardım ve Afet Kuruluşları",
+            "Eğitim ve Burs Vakıfları",
+            "Çevre ve Doğa Koruma Dernekleri",
+            "Meslek Odaları ve Sektör Birlikleri"
+          ]
+        }
+      ]
+    }
+  ]
+}

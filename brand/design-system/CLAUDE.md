@@ -9,7 +9,7 @@ Kök `CLAUDE.md` önce gelir; bu dosya arayüze özel ayrıntıdır. Canlı mark
 
 ## Kurallar
 - **Nötr arayüz, tek limon.** Citrus (`--acc`) yalnız marka, bağlantı, odak halkası, eyebrow ve gerçek vurgu. Birincil düğme beyaz (`--ink` üstünde `--on-ink`), ikincil gri (`--fill1`). Limon zeminde metin her zaman `--on-acc`.
-- **Koyu tema.** Yüzeyler `bg` → `bg2` → `card` → `fill1` → `fill2` → `fill3` sırasıyla yükselir.
+- **Ana çalışma alanında koyu tema.** Bağımsız sektör ve mobil tasarım seçkileri ile örnek uygulamalar kendi renk değişkenleriyle açık tema gösterebilir. Yüzeyler `bg` → `bg2` → `card` → `fill1` → `fill2` → `fill3` sırasıyla yükselir.
 - **Yazı.** Arayüz: sistem yazı tipi/Inter; marka ve başlık: Inter 800; asistan yanıtı: Source Serif 4; kod: JetBrains Mono.
 - **Hareket.** Yalnız 150 ms solma, 200 ms panel, çalışan adım nabzı; `cubic-bezier(.2,.8,.2,1)`; `prefers-reduced-motion`'da kapalı.
 - **Erişilebilirlik.** Metin ≥ 4.5:1 (24 px üstü ≥ 3:1); her düğme/alan adlı; dokunmatik hedef ≥ 36 px; telefonda yatay taşma yok; renk tek başına anlam taşımaz.
