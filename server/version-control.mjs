@@ -21,7 +21,7 @@ export function linkedRepo(app, user, need) {
   return match[1] + "/" + match[2];
 }
 
-export function registerVersions({ db, route, ownApp, need, ghApi, slugify, confirmRemoteCommit, userById }) {
+export function registerVersions({ db, route, ownApp, need, ghApi, slugify, confirmRemoteCommit, userById, skillPolicy }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS project_git_remotes (
       app_id TEXT PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE, url TEXT NOT NULL);
@@ -505,9 +505,30 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
   db.exec(`CREATE TABLE IF NOT EXISTS job_commits(job_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, app_id TEXT NOT NULL, source TEXT NOT NULL, repo TEXT,
     branch TEXT NOT NULL, base_head TEXT NOT NULL, message TEXT NOT NULL, html TEXT, status TEXT NOT NULL, sha TEXT, review_branch TEXT, error TEXT,
     tries INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)`);
+  // NULL marks a legacy/unreviewed job. Only trusted server hook context may
+  // supply a receipt; the public commit specification cannot approve skills.
+  if (!sql('PRAGMA table_info(job_commits)').all().some(column => column.name === 'skill_evidence'))
+    db.exec('ALTER TABLE job_commits ADD COLUMN skill_evidence TEXT');
   const JC_COLS = "job_id,app_id,source,repo,branch,base_head,message,status,sha,review_branch,error,tries,created,updated";
   const jobRow = id => sql("SELECT " + JC_COLS + " FROM job_commits WHERE job_id=?").get(id) || null;
+  const jobFull = id => sql('SELECT * FROM job_commits WHERE job_id=?').get(id);
   const jcSet = (id, f) => { const k = Object.keys(f); sql("UPDATE job_commits SET " + k.map(x => x + "=?").join(",") + ",updated=? WHERE job_id=?").run(...k.map(x => f[x]), Date.now(), id); };
+  const approvalError = () => Object.assign(Error('Beceri incelemesi artık geçerli değil; kayıt işlemi durduruldu.'), {code:'skill_approval_changed',status:409});
+  function skillAccepted(row) {
+    if (!row) return false;
+    try {
+      if (row.skill_evidence == null) return skillPolicy?.required?.() !== true;
+      // A captured receipt stays mandatory even if the runtime flag changes.
+      return skillPolicy?.accepts?.(JSON.parse(row.skill_evidence)) === true;
+    } catch { return false; }
+  }
+  function requireSkills(row) {
+    if (!skillAccepted(row) || jobFull(row.job_id)?.skill_evidence !== row.skill_evidence) throw approvalError();
+  }
+  function rejectSkills(id) {
+    jcSet(id, {status:'rejected',html:null,error:approvalError().message});
+    return jobRow(id);
+  }
   const MARK = id => "Gitmapp-Job: " + id;
   const reviewName = (row) => row.branch.slice(0, 80) + "-inceleme-" + row.job_id.slice(0, 6);
   // Sunucu tarafı kontrol: yarıda kesilmiş ya da bozuk sonuç dala yazılmaz
@@ -526,6 +547,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
   }
   function localSave(row, html) {
     return transaction(() => {
+      requireSkills(row);
       const cur = jobRow(row.job_id); if (["saved", "review", "nochange"].includes(cur?.status)) return cur;
       const head = localHead(row.app_id, row.branch);
       if (!head) { jcSet(row.job_id, { status: "failed", error: "Dal bulunamadı.", html: null }); return jobRow(row.job_id); }
@@ -544,27 +566,35 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     });
   }
   async function remoteSave(row, html, user, app) {
+    // Every async read/write can outlive a revocation. An issued remote write
+    // may finish, but no later operation or success is authorized by it.
+    const current = async operation => {
+      requireSkills(row);
+      try { return await operation(); } finally { requireSkills(row); }
+    };
+    const remoteGit = (method, path, body) => current(() => github(user, method, path, body));
+    const remoteApi = (method, path, body) => current(() => ghApi(user.github_token, method, path, body));
     const remote = binding(app, { user }); need(remote && remote.repo === row.repo, 409, "Bağlı depo değişti.");
     const base = "/repos/" + remote.repo, mark = MARK(row.job_id);
-    const head = await remoteHead(user, base, row.branch);
+    const head = await current(() => remoteHead(user, base, row.branch));
     // Önceki deneme (ör. zaman aşımı) aslında uygulanmış mı? Dalın son commit'lerinde iş işaretini ara
     if (head !== row.base_head) {
-      const recent = await ghApi(user.github_token, "GET", base + "/commits?per_page=15&sha=" + encode(row.branch));
+      const recent = await remoteApi("GET", base + "/commits?per_page=15&sha=" + encode(row.branch));
       const hit = recent.ok && Array.isArray(recent.data) ? recent.data.find(c => String(c.commit?.message || "").includes(mark)) : null;
-      const top = hit ? null : await github(user, "GET", base + "/git/commits/" + head);
+      const top = hit ? null : await remoteGit("GET", base + "/git/commits/" + head);
       if (hit || String(top?.message || "").includes(mark)) return { status: "saved", sha: hit ? hit.sha : head };
     }
     confirmRemoteCommit?.(app, html);
-    const parent = await github(user, "GET", base + "/git/commits/" + row.base_head);
-    const tree = await github(user, "POST", base + "/git/trees", { base_tree: parent.tree.sha, tree: [{ path: "index.html", mode: "100644", type: "blob", content: html }] });
+    const parent = await remoteGit("GET", base + "/git/commits/" + row.base_head);
+    const tree = await remoteGit("POST", base + "/git/trees", { base_tree: parent.tree.sha, tree: [{ path: "index.html", mode: "100644", type: "blob", content: html }] });
     if (tree.sha === parent.tree.sha) return { status: "nochange", sha: row.base_head };
-    const commit = await github(user, "POST", base + "/git/commits", { message: row.message + "\n\n" + mark, tree: tree.sha, parents: [row.base_head] });
+    const commit = await remoteGit("POST", base + "/git/commits", { message: row.message + "\n\n" + mark, tree: tree.sha, parents: [row.base_head] });
     if (head === row.base_head) {
-      try { await github(user, "PATCH", base + "/git/refs/heads/" + row.branch.split("/").map(encode).join("/"), { sha: commit.sha, force: false }); return { status: "saved", sha: commit.sha }; }
+      try { await remoteGit("PATCH", base + "/git/refs/heads/" + row.branch.split("/").map(encode).join("/"), { sha: commit.sha, force: false }); return { status: "saved", sha: commit.sha }; }
       catch (e) { if ((e.code ?? e.status) !== 409) throw e; }
     }
     const name = reviewName(row);
-    const made = await ghApi(user.github_token, "POST", base + "/git/refs", { ref: "refs/heads/" + name, sha: commit.sha });
+    const made = await remoteApi("POST", base + "/git/refs", { ref: "refs/heads/" + name, sha: commit.sha });
     if (!made.ok && made.status !== 422) need(false, 502, "İnceleme dalı oluşturulamadı.");
     return { status: "review", sha: commit.sha, review_branch: name, error: "“" + row.branch + "” dalı bu iş sürerken ilerledi." };
   }
@@ -572,8 +602,9 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
   function saveJob(id) {
     if (saving.has(id)) return saving.get(id);
     const p = (async () => {
-      const full = sql("SELECT * FROM job_commits WHERE job_id=?").get(id);
+      const full = jobFull(id);
       if (!full || !full.html || !["saving", "failed"].includes(full.status)) return jobRow(id);
+      if (!skillAccepted(full)) return rejectSkills(id);
       jcSet(id, { status: "saving", tries: full.tries + 1 });
       if (!shapeOk(full.html)) { jcSet(id, { status: "rejected", error: "Sonuç yarıda kesilmiş ya da bozuk geldi; dala yazılmadı." }); return jobRow(id); }
       try {
@@ -581,8 +612,10 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
         const user = userById?.(full.user_id); const app = user && sql("SELECT * FROM apps WHERE id=?").get(full.app_id);
         need(user && app, 404, "Proje bulunamadı.");
         const r = await remoteSave(full, full.html, user, app);
+        requireSkills(full);
         jcSet(id, { status: r.status, sha: r.sha || null, review_branch: r.review_branch || null, error: r.error || null, html: null });
       } catch (e) {
+        if (e.code === 'skill_approval_changed') return rejectSkills(id);
         const known = typeof (e.code ?? e.status) === "number";
         jcSet(id, { status: "failed", error: known ? e.message : "GitHub yanıt vermedi. Yeniden denemede önce ilk isteğin uygulanıp uygulanmadığı kontrol edilir." });
       }
@@ -591,18 +624,40 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     saving.set(id, p); return p;
   }
   // aiJob kancaları: iş başlarken kayıt satırı açılır, bitince sonuç dala yazılır
-  function jobHooks(user, rawSpec) {
+  function jobHooks(user, rawSpec, {skillEvidence} = {}) {
     const spec = jobSpec(user, rawSpec); if (!spec) return null;
+    const userId = user.id;
+    let evidence;
+    try { evidence = skillEvidence == null ? null : JSON.stringify(skillEvidence) ?? 'null'; }
+    catch { throw approvalError(); }
+    if (!skillAccepted({skill_evidence:evidence})) throw approvalError();
+    // A client/job ID may collide with a persisted orphan after a crash. It
+    // cannot borrow that row's destination or its weaker/older skill receipt.
+    const requireBinding = row => {
+      if (!row || row.user_id !== userId || row.skill_evidence !== evidence ||
+          ['app_id','source','repo','branch','base_head'].some(key => row[key] !== spec[key]))
+        throw Object.assign(Error('İş kimliği farklı bir çalışmaya veya beceri incelemesine bağlı; kayıt değiştirilmedi.'), {code:'job_binding_changed',status:409});
+    };
     return {
-      start(j) { sql("INSERT OR IGNORE INTO job_commits(job_id,user_id,app_id,source,repo,branch,base_head,message,status,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(j.id, user.id, spec.app_id, spec.source, spec.repo, spec.branch, spec.base_head, spec.message, "running", Date.now(), Date.now()); },
+      start(j) {
+        sql("INSERT OR IGNORE INTO job_commits(job_id,user_id,app_id,source,repo,branch,base_head,message,status,skill_evidence,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(j.id, userId, spec.app_id, spec.source, spec.repo, spec.branch, spec.base_head, spec.message, "running", evidence, Date.now(), Date.now());
+        requireBinding(jobFull(j.id));
+      },
       async done(j, result) {
-        const cur = jobRow(j.id); if (!cur) return null;
+        const full = jobFull(j.id); if (!full) return null;
+        requireBinding(full);
+        if (!skillAccepted(full)) return rejectSkills(j.id);
+        const cur = jobRow(j.id);
         if (!["running", "dropped"].includes(cur.status)) return cur.status === "failed" ? saveJob(j.id) : cur; // aynı iş ikinci kez işlenirse tek kayıt
         if (!result?.html) { jcSet(j.id, { status: "nochange", error: null }); return jobRow(j.id); }
         jcSet(j.id, { status: "saving", html: result.html });
         return saveJob(j.id);
       },
-      fail(j) { const r = jobRow(j.id); if (r && r.status === "running") jcSet(j.id, { status: "dropped", error: "İş tamamlanamadı; dala bir şey yazılmadı." }); }
+      fail(j) {
+        const full = jobFull(j.id); if (!full) return;
+        requireBinding(full);
+        if (full.status === "running") jcSet(j.id, { status: "dropped", error: "İş tamamlanamadı; dala bir şey yazılmadı." });
+      }
     };
   }
   // Sunucu yeniden başladıysa: sonucu üretilmiş ama kaydı bitmemiş işler sürdürülür; yarıda kalan üretimler düşürülür
