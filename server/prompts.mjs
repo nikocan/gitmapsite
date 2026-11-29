@@ -84,6 +84,7 @@ const CONN_RULES = {
   sheets: (c) => httpsUrl(c.url) && `Google E-Tablolar: kayıt ekleme/gönderme işlemlerinde verileri JSON olarak ${httpsUrl(c.url)} adresine (Apps Script web uygulaması) fetch ile POST et (mode:"no-cors" kullan) ve yerelde de sakla; “E-Tabloya gönder” düğmesi ekle.`,
   supabase: (c) => httpsUrl(c.url) && c.anon && `Supabase: <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> ile createClient("${httpsUrl(c.url)}","${clean(c.anon, 400)}") kullan; verileri ${clean(c.table || "kayitlar", 40)} tablosunda tut (okuma/ekleme/güncelleme/silme). Hata olursa localStorage'a düş ve kullanıcıya bildir.`,
   firebase: (c) => c.config && `Firebase: Firebase JS SDK (gstatic CDN, modüler v10) ile şu yapılandırmayı kullan: ${clean(c.config, 600)}; verileri Firestore'da tut.`,
+  akis: () => "Gitmapp Akış uygulamayı sahibinin hesabıyla sunucuda otomatik ilişkilendirir. Yayın bildirimi için uygulamaya düğme, anahtar, betik veya API isteği ekleme. Yayındaki Gitmapp Bulut Kayıt değişiklikleri, sahibinin Akış kuralını tetikler. Yalnızca bu veri servisi ayrıca seçilmiş ve veriler herkese açık olmaya uygunsa GitmappDB kullan. Yerel ya da harici verilerin Akış’a bağlandığını söyleme.",
   gmai: () => `Gitmapp Yapay Zekâ: sohbet asistanı, metin özeti ya da anlamca arama gereken yerde window.GitmappAI kullan (anahtar gerekmez, başka yapay zekâ API'si kullanma): await GitmappAI.chat("soru" ya da [{role:"user"|"assistant",content}], {system:"asistanın rolü ve uygulamanın konusu"}) → yanıt metni; await GitmappAI.summarize(metin, {length:"kisa"|"orta"|"uzun"}) → özet; await GitmappAI.search(sorgu, öğeler, {keys:["ad","açıklama"], limit:10}) → anlamca en uygun öğeler (sıralı, öğelerin kendisi). Her çağrı async ve hata verebilir (kredi/limit): bekleme durumu göster, try/catch ile hata mesajını kullanıcıya göster, aramada hata olursa basit metin aramasına düş. Sohbet geçmişini dizi olarak tut ve her çağrıda gönder.`,
   gmdb: () => `Gitmapp Bulut Kayıt: verileri herkesle paylaşılan bulutta saklamak için window.GitmappDB (async get(anahtar), set(anahtar, değer), keys()) kullan. Bu nesne yalnızca yayındaki uygulamada vardır; yoksa (önizleme) localStorage'a düş. Kişisel/gizli bilgi saklama.`,
   analytics: (c) => /^G-[A-Z0-9]{4,15}$/.test(c.id || "") && `Google Analytics 4: <head> içine gtag.js ile ${c.id} ölçüm kimliğini ekle.`,
@@ -99,6 +100,7 @@ const CONN_RULES = {
 // "asked": istek servisi açıkça istiyor → kesin kural. "fits": konu uygun → isteğe bağlı kural. null → hiç gönderme.
 export function connUse(id, { kind = "app", prompt = "", edit = false } = {}) {
   const text = String(prompt || "");
+  if (id === "akis") return /gitmapp ak[ıi]ş|otomasyon|otomatik ba[ğg]la|yay[ıi]n bildirimi/i.test(text) ? "asked" : null;
   const v = VISIBLE[id];
   if (v) {
     if (v.words.test(text)) return "asked";

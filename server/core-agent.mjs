@@ -22,6 +22,16 @@ const hash = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").sl
 
 // Kurallar: check(ctx) → [{ key, title, detail, level?, action?, data? }]
 export const RULES = {
+  akis_health: {
+    name: "Gitmapp Akış tetikleyicileri", level: "yuksek", risk: "link",
+    check: ({ automations }) => {
+      const missing = automations?.missingTriggers() || [];
+      if (!missing.length) return [];
+      return [{ key: "akis_health", title: "Gitmapp Akış tetikleyicileri eksik",
+        detail: "API kurulumunu kontrol et. Eksik veritabanı tetikleyicileri: " + missing.join(", "),
+        action: { kind: "link", view: "otomasyon", label: "Gitmapp Akış’ı aç" } }];
+    },
+  },
   mail_failed: {
     name: "Gönderilemeyen e-postalar", level: "orta", risk: "safe",
     check: ({ q }) => {
@@ -107,7 +117,7 @@ export const RULES = {
   denetim: { name: "Arayüz denetimi (dış kaynak)", level: "orta", risk: "link", check: () => [] },
 };
 
-export function registerCoreAgent({ db, route, need, mailReady = () => false, now = () => new Date() }) {
+export function registerCoreAgent({ db, route, need, automations, mailReady = () => false, now = () => new Date() }) {
   db.exec(`CREATE TABLE IF NOT EXISTS core_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, rule TEXT NOT NULL, key TEXT UNIQUE NOT NULL, level TEXT, title TEXT, detail TEXT, action TEXT, data TEXT, status TEXT DEFAULT 'acik', seen INTEGER DEFAULT 1, autos INTEGER DEFAULT 0, snooze_until TEXT, note TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')), closed TEXT);
     CREATE TABLE IF NOT EXISTS core_rules(rule TEXT PRIMARY KEY, weight REAL DEFAULT 1, applied INTEGER DEFAULT 0, done INTEGER DEFAULT 0, dismissed INTEGER DEFAULT 0, false_alarms INTEGER DEFAULT 0, muted INTEGER DEFAULT 0, auto INTEGER DEFAULT 1, updated TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS core_log(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), kind TEXT, rule TEXT, finding_id INTEGER, text TEXT);
@@ -130,7 +140,7 @@ export function registerCoreAgent({ db, route, need, mailReady = () => false, no
     const auto = setting("auto", "1") === "1"; const t0 = Date.now(); let opened = 0, autoDone = 0; const seenKeys = new Set();
     for (const [id, rule] of Object.entries(RULES)) {
       const rr = ruleRow(id); if (rr.muted) continue;
-      let items = []; try { items = rule.check({ q, db, mailReady: mailReady() }) || []; } catch (e) { log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
+      let items = []; try { items = rule.check({ q, db, automations, mailReady: mailReady() }) || []; } catch (e) { log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
       for (const it of items) {
         seenKeys.add(it.key);
         const ex = q("SELECT * FROM core_findings WHERE key=?").get(it.key);
