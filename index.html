@@ -3254,6 +3254,7 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .rel-diff li span{font-size:11px;font-weight:700;flex:none;padding:1px 6px;border-radius:99px}.rel-diff li.add span{background:rgba(34,197,94,.15);color:#86efac}.rel-diff li.del span{background:rgba(248,113,113,.15);color:#fca5a5}
 .rel-pend{font-size:12.5px;opacity:.85;margin:0;display:flex;gap:6px;align-items:flex-start}.rel-acts{display:flex;gap:8px;flex-wrap:wrap}.rel-pv{width:100%;height:420px;border:0;border-radius:12px;background:#fff}
 .rel-hist summary{cursor:pointer;font-size:12.5px;opacity:.8}.rel-h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.rel-h em{font-style:normal;color:#86efac;font-size:12px}
+.auto-form{display:grid;gap:14px}.auto-form h2{margin:0}.auto-form label{display:grid;gap:5px}.auto-form input,.auto-form select{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--txt)}.auto-form button{justify-self:start}.auto-rule{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.auto-rule>div,.auto-rule>h2{flex:1;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=5772">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -10262,7 +10263,11 @@ function ProjectsPage({newProject,openDraft,auth,openAuth,toast,openInStudio,ope
 // Eylem merkezi
 function ActionCenter({auth,go,toast,orders}){
  const [apps,setApps]=useState([]);useEffect(()=>{if(auth.user&&API_ON)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{})},[auth.user&&auth.user.id]);
+ const inbox=useRemoteData(auth.user?.id?"/api/automations":null,auth.user?.id);
  const st=connState();const items=[];
+ for(const item of (inbox.data?.messages||[]).slice(0,5)){
+  items.push(["automation",item.message,item.project,"Otomasyonlar",()=>go("otomasyon")]);
+ }
  if(!auth.user)items.push(["user","Hesabını oluştur","Projelerini kaydetmek, yayınlamak ve kredi kazanmak için ücretsiz hesap aç.","Giriş yap",()=>go("hesabim"),"lemon"]);
  if(auth.user&&(auth.user.credits??0)<10)items.push(["gem","Kredin azalıyor",`${auth.user.credits??0} kredin kaldı. Kredi yükleyebilir ya da kendi API anahtarını bağlayabilirsin.`,"Hesabım",()=>go("hesabim"),"warn"]);
  apps.filter(a=>a.status!=="published").slice(0,3).forEach(a=>items.push(["rocket",`“${a.title}” yayında değil`,"Taslak duruyor. Tek tıkla app.gitmapp.com adresinde yayına alabilirsin.","Projeler",()=>go("uygulamalarim")]));
@@ -10273,10 +10278,52 @@ function ActionCenter({auth,go,toast,orders}){
  return html`<div class="explore" style=${{maxWidth:860}}><div class="ac-h"><h1>Eylem merkezi</h1><p class="sub">Dikkat etmen gereken her şey tek yerde.</p></div>
   <div class="ac">${items.map(([ic,t,d,b,fn,tone],i)=>html`<div class=${"ac-i "+(tone||"")} key=${i}><${Tile} n=${ic} s=${38}/><div style=${{flex:1}}><b>${t}</b><span>${d}</span></div><button class="btn g s" onClick=${fn}>${b}</button></div>`)}</div></div>`;
 }
-// Otomasyonlar (dürüst: altyapı hazırlanıyor, tarifler görünür)
-function Automations({toast}){const [w,setW]=useState(()=>LS.get("autoWish",[])||[]);
+const AUTOMATION_EVENTS={created:"Proje oluşturulduğunda",published:"Proje yayımlandığında"};
+
+function Automations({auth,go,toast}){
+ const uid=auth.user?.id;
+ const request=useRemoteData(uid?"/api/automations":null,uid);
+ const [busy,setBusy]=useState(false);
+ async function change(method,path,body,form){
+  setBusy(true);
+  try{
+   await api(method,path,body);
+   if(form)form.reset();
+   request.refresh();
+  }catch(e){toast(e.message)}finally{setBusy(false)}
+ }
+ function create(e){
+  e.preventDefault();
+  const form=e.currentTarget,values=new FormData(form);
+  return change("POST","/api/automations",Object.fromEntries(values),form);
+ }
+ return html`<div class="explore" style=${{maxWidth:860}}><div class="ac-h"><h1>Otomasyonlar</h1></div>
+  ${!uid?html`<section class="box"><p>Proje olayları için kişisel otomasyon kuralları oluşturmak üzere giriş yap.</p>
+    <button class="btn" onClick=${()=>go("hesabim")}>Giriş yap</button></section>`:
+   !request.data?html`<${LoadState} request=${request}/>`:html`
+   <form class="box auto-form" onSubmit=${create}><h2>Yeni kural</h2>
+    <label>Tetikleyici<select name="event">${Object.entries(AUTOMATION_EVENTS).map(([id,label])=>html`<option value=${id} key=${id}>${label}</option>`)}</select></label>
+    <label>Proje adı şunu içersin (isteğe bağlı)<input name="title_filter" maxLength="80" placeholder="Tüm projeler" /></label>
+    <label>Eylem merkezine yazılacak bildirim<input name="message" required maxLength="240" placeholder="Örneğin: Yayın sonrası kontrolü yap." /></label>
+    <button class="btn" disabled=${busy}>Kuralı kaydet</button>
+   </form>
+   <h2>Kurallarım</h2>
+   ${!request.data.rules.length&&html`<p>Henüz kural oluşturmadın.</p>`}
+   ${request.data.rules.map(rule=>html`<div class="box auto-rule" key=${rule.id}><div><b>${rule.message}</b>
+    <p class="sub">${AUTOMATION_EVENTS[rule.event]} · ${rule.title_filter?"Proje adı: "+rule.title_filter:"Tüm projeler"} · ${rule.enabled?"Etkin":"Duraklatıldı"}</p></div>
+    <button class="btn g s" disabled=${busy} onClick=${()=>change("PATCH","/api/automations/"+rule.id,{enabled:!rule.enabled})}>${rule.enabled?"Duraklat":"Etkinleştir"}</button>
+    <button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm("Bu kural silinsin mi?"))change("DELETE","/api/automations/"+rule.id)}}>Sil</button></div>`)}
+   <div class="auto-rule"><h2>Son bildirimler</h2><button class="btn g s" onClick=${request.refresh}>Yenile</button></div>
+   ${!request.data.messages.length&&html`<p>Bir proje kuralını tetiklediğinde bildirim burada görünür.</p>`}
+   ${request.data.messages.map(item=>html`<div class="box" key=${item.id}><b>${item.message}</b>
+    <p class="sub">${item.project} · ${new Date(item.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</p></div>`)}`}
+  <details><summary>Önerilen tarifler</summary><${AutomationWishes} toast=${toast}/></details>
+ </div>`;
+}
+
+function AutomationWishes({toast}){const [w,setW]=useState(()=>LS.get("autoWish",[])||[]);
  const R=[["calendar","Her sabah 09:00","Bugünkü randevuları WhatsApp'tan bana özetle"],["table","Yeni kayıt geldiğinde","Satırı Google E-Tablolar'a ekle ve e-posta at"],["chart","Her pazartesi","Geçen haftanın ziyaret ve indirme raporunu gönder"],["db","Her gece","Uygulama verilerinin yedeğini al"],["bell","Poliçe/abonelik bitmeden 30 gün önce","Müşteriye hatırlatma mesajı gönder"],["sparkles","Yeni yorum geldiğinde","Yapay zekâ ile kibar bir yanıt taslağı hazırla"]];
- return html`<div class="explore" style=${{maxWidth:980}}><div class="ac-h"><span class="eyebrow">Yakında</span><h1>Otomasyonlar</h1><p class="sub">Uygulamalarının senin yerine düzenli işler yapmasını sağla. Zamanlayıcı ve tetikleyici altyapısı hazırlanıyor; ilgilendiğin tarifleri bu cihazda işaretleyebilirsin.</p></div>
+ return html`<div><p class="sub">İleride kullanmak istediğin tarifleri bu cihazda işaretleyebilirsin.</p>
   <div class="cgrid">${R.map(([ic,t,d],i)=>html`<div class="ccard" key=${i} style=${{cursor:"default"}}><${Tile} n=${ic} s=${44}/><div style=${{flex:1}}><b>${t}</b><span>${d}</span></div><button class=${"chip"+(w.includes(i)?" on":"")} aria-pressed=${w.includes(i)} onClick=${()=>{const n=w.includes(i)?w.filter(x=>x!==i):[...w,i];setW(n);LS.set("autoWish",n);toast(w.includes(i)?"İşaret kaldırıldı":"Bu cihazda işaretlendi")}}>${w.includes(i)?"İşaretlendi":"İstiyorum"}</button></div>`)}</div></div>`}
 
 // Komut paleti (Ara · Ctrl/⌘+K)
@@ -12621,7 +12668,7 @@ function App(){
    ${view==="baglantilar"&&html`<${ConnectorsPage} toast=${toast} go=${navGo}/>`}
    ${view==="kreator"&&html`<${KreatorPage} auth=${auth} toast=${toast} openAuth=${openAuth} go=${navGo}/>`}
    ${view==="eylem"&&html`<${ActionCenter} auth=${auth} go=${navGo} toast=${toast} orders=${orders}/>`}
-   ${view==="otomasyon"&&html`<${Automations} toast=${toast}/>`}
+   ${view==="otomasyon"&&html`<${Automations} key=${auth.user?.id||"guest"} auth=${auth} go=${navGo} toast=${toast}/>`}
    ${view==="akademi"&&html`<${Akademi} go=${navGo} toast=${toast}/>`}
    ${view==="ux"&&html`<${AdminUx}/>`}
    ${view==="elementler"&&html`<${ElementsPage} go=${navGo} toast=${toast} auth=${auth} apiOn=${apiOn}/>`}
