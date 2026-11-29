@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {registerSkills} from './skills.mjs';
+import {createSkillLab} from './agent-skill-lab.mjs';
+test('strict policy blocks legacy publish and auto promotion until independent review',async t=>{
+  const old=process.env.AGENT_SKILL_LAB;process.env.AGENT_SKILL_LAB='1';
+  const db=new DatabaseSync(':memory:');t.after(()=>{db.close();if(old===undefined)delete process.env.AGENT_SKILL_LAB;else process.env.AGENT_SKILL_LAB=old;});
+  const routes=new Map(),need=(ok,status,message)=>{if(!ok)throw Object.assign(Error(message),{status});};
+  const engine=registerSkills({db,route:(m,p,h)=>routes.set(m+' '+p,h),need,HttpErr:Error,chat:async()=>({text:'unused'}),generate:async()=>'<html><meta name="viewport" content="width=device-width"><p>CRM</p></html>',scriptErrors:()=>[],ghFetch:async()=>null,aiReady:()=>true});
+  const skill=db.prepare('SELECT * FROM skills WHERE id=?').get('plan-crm');
+  assert.ok(skill);
+  const body=skill.body.slice(0,1650)+'\nIndependent validation of customer access.';
+  const edit=routes.get('POST /api/admin/skills/:id/edit');
+  const {version}=edit({params:{id:skill.id},body:{body}});
+  const publish=routes.get('POST /api/admin/skills/versions/:vid/publish'),auto=routes.get('POST /api/admin/skills/versions/:vid/auto');
+  assert.throws(()=>publish({params:{vid:version}}),/Bağımsız/);
+  const pending=await auto({params:{vid:version}});assert.equal(pending.promoted,false);assert.equal(pending.awaitingReview,true);
+  const hash=s=>createHash('sha256').update(s).digest('hex'),suite='a'.repeat(64);
+  const candidate=db.prepare('SELECT body FROM skill_versions WHERE id=?').get(version).body;
+  const review={origin:'internal',candidateHash:hash(candidate),security:true,licenseVerified:true,scopePreserved:true};
+  const cases=Array.from({length:3},(_,i)=>({id:'case'+i,suite,baselineHash:hash(skill.body),candidateHash:hash(candidate),heldOut:true,baseline:70,candidate:80,withoutSkill:65,baselineCost:1,candidateCost:1,securityPassed:true,requiredPassed:true}));
+  const lab=createSkillLab(db);assert.equal(lab.record({versionId:version,suite,review,cases}).ok,true);
+  assert.equal(publish({params:{vid:version}}).ok,true);
+  assert.deepEqual(engine.trustedAgentVersions(),[{id:skill.id,version:skill.version+1,sha256:hash(candidate)}]);
+});
