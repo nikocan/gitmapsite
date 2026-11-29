@@ -39,11 +39,11 @@ export function registerAgentChat({db,route,need,ownApp,enabled}) {
   }
   const page=(rows,limit)=>({items:rows.slice(0,limit),more:rows.length>limit,next:rows.slice(0,limit).at(-1)?.seq??null});
   const root='/api/apps/:id/agent-chat';
-  route('GET',root,ctx=>{const {owner,project}=scope(ctx);return {...page(store.messages(owner,project,Number(ctx.query?.after??0)),100),session:store.status(owner,project),executionEnabled:false};});
+  route('GET',root,ctx=>{const {owner,project}=scope(ctx);return {...page(store.messages(owner,project,Number(ctx.url?.searchParams.get("after")??0)),100),session:store.status(owner,project),executionEnabled:false};});
   route('POST',root,ctx=>{const {owner,project}=scope(ctx);const {requestId,text}=ctx.body??{};
     need(validId(requestId)&&validText(text),400,'Geçersiz mesaj');
     let message;try{message=store.append({owner,project,requestId,text});}catch(e){if(e.message==='request_conflict')need(false,409,'Mesaj kimliği daha önce kullanıldı');throw e;}
     return {message,executionEnabled:false};});
-  route('GET',root+'/sessions/:session/events',ctx=>{const {owner,project}=scope(ctx);const rows=store.events(owner,project,ctx.params.session,Number(ctx.query?.after??0));need(rows!==null,404,'Oturum bulunamadı');return page(rows,200);});
+  route('GET',root+'/sessions/:session/events',ctx=>{const {owner,project}=scope(ctx);const rows=store.events(owner,project,ctx.params.session,Number(ctx.url?.searchParams.get("after")??0));need(rows!==null,404,'Oturum bulunamadı');return page(rows,200);});
   return store;
 }
