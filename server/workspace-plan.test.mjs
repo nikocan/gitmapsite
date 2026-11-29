@@ -38,6 +38,9 @@ test("approval binds to exact design and feature revision",()=>{
   p.design.customPrompt="Thin header";
   assert.equal(canStart(p,a.approval,policy).ok,false);
   preview(p);
+  assert.ok(validatePlan(p).includes("design_analysis_pending"));
+  p.design.analysis={status:"ready",rules:["Thin header"],conflicts:[]};
+  preview(p);
   assert.ok(canStart(p,a.approval,policy).errors.includes("approval_required"));
   assert.equal(canStart(p,approvePlan(p).approval,policy).ok,true);
   p.features[0].selected=false; p.revision++;
