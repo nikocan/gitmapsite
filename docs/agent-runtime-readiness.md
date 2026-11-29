@@ -41,3 +41,9 @@ Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlie
 - Seven executor unit tests passed locally (56 total). Docker is unavailable locally; three real Docker acceptance tests are now included in CI. These must pass before claiming actual isolation.
 - Cancellation/timeout removes the container by name; uncertain creation or failed cleanup returns cleanup_required and recovery identity. Durable recovery registration, worker crash reconciliation, private host staging and independent trusted tests remain required. A successful user-authored test is not release approval.
 - No authenticated user API, general terminal, dependency installation, build pipeline, production worker or deployment has been enabled.
+
+## Quality gate pilot
+- Quality checks bind to baseline, candidate and versioned check suite digests. Trusted server config supplies scope and independent checks. Empty changes, out-of-scope changes, stale evidence, missing evidence and failed cleanup prevent verified export.
+- Agent can repair after failed independent check; unverified edits roll back to the initial workspace snapshot. This is a pilot orchestrator, not deployment permission.
+- 64 local tests passed (eight new quality tests). Prior CI run 46290997223 also passed the three actual Docker tests. New quality tests use fixture check adapters, not live model/browser/production tests.
+- Remaining: connect trusted acceptance runner to the quality gate, durable verification receipts, Git revision compare-and-swap and protected publishing. Never infer real functionality from an arbitrary user-authored test.
