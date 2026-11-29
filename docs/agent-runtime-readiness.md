@@ -28,3 +28,9 @@ Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlie
 - 41 local tests passed under Node 22, including five provider-fixture/quota tests. The transport in these tests is simulated. No real provider call, provider SDK integration, or HTTP authentication end-to-end test has been performed.
 - Operator validation: enable the flag in a staging instance, call the administrator route with an existing authenticated session, inspect status/evidence/model/usage and the cost_events table. Never expose credentials or return raw provider errors. Disable the flag after pilot. A verified fixture is evidence of tool orchestration only, not a production-ready software agent.
 - Next gate: per-project isolated worker and real multi-file build/test tools; server-side budget reservations and approved plan/ownership checks before any general-purpose user-facing execution.
+
+## Project workspace pilot
+- In-memory per-job text snapshots, scoped list/read/search/create/replace tools, exact revision hash checks, bounded files and context, case/path collision checks, change manifest, rollback. No filesystem or shell access is granted by this module.
+- Initial snapshots must be selected by a trusted server after ownership checks and secret screening; path exclusions alone do not detect secrets embedded in ordinary source files. No automatic publish/export to production.
+- 49 local tests passed under Node 22, including eight workspace tests; the two workspace file blob hashes match the repository. CI expanded to include the tests.
+- Next: isolated worker with process-tree cleanup, controlled build/test execution, durable artifact persistence, and authenticated project binding. Do not treat the in-memory workspace as OS isolation.
