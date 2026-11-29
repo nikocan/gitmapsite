@@ -3,7 +3,12 @@
 import http from "node:http";
 import gtData from "../skills/gt-context.js";
 import businessCatalog from "../skills/business.js";
-const { businessSkillInstructions } = businessCatalog;
+import { strictSkillReview } from "./agent-skill-lab.mjs";
+// These parallel catalogs have no version receipts. A strict worker consumes
+// guidance exclusively through the versioned skill registry.
+const businessSkillInstructions = ids => strictSkillReview() ? "" : businessCatalog.businessSkillInstructions(ids);
+const personalInstructions = settings => strictSkillReview() ? settings?.userInstructions : settings?.instructions;
+
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { registerReleases } from "./releases.mjs";
 import { GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
@@ -353,6 +358,7 @@ async function postChat(rt, payload, signal) {
   const source = rt.upstream || rt.provider;
   const headers = providerHeaders(source, rt.key);
   const send = async (base, init, candidate = source, model = body.model) => {
+    assertSkillReview(rt);
     const observation = rt.observation;
     const provider = routeProvider(candidate);
     const record = (status) => {
@@ -374,7 +380,7 @@ async function postChat(rt, payload, signal) {
   if (rt.provider === "openai" && OPENAI_REASONING.test(rt.model)) { if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; } delete body.temperature; }
   let r;
   try { r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache(source, rt.base, body) : body) }); }
-  catch (e) { if (rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
+  catch (e) { if (e instanceof HttpErr || rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
   // OpenRouter: bakiye istenen uzunluğu karşılamıyorsa ("can only afford N") karşılanabilen uzunlukla tekrar dene
   if (r.status === 402 && body.max_tokens) { const n = affordable(await r.clone().text(), body.max_tokens); if (n) { console.warn(new Date().toISOString(), "max_tokens bakiyeye göre düşürüldü:", body.max_tokens, "→", n); body.max_tokens = n; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache("gitmapp", rt.base, body) : body) }); } }
   // Bazı modeller sıcaklık ayarını kabul etmez: ayarsız tekrar dene
@@ -409,7 +415,7 @@ async function postChat(rt, payload, signal) {
         console.warn(new Date().toISOString(), "yedek sağlayıcı başarısız:", p + "/" + m, r2.status);
         rt.tried.push({ p: FALLBACK_NAMES[p] || p, status: r2.status, why: shortWhy(await r2.text()) });
         if ([401, 402].includes(r2.status)) PROVIDER_BREAK.set(p, Date.now() + 10 * 60000);
-      } catch (e) { if (signal?.aborted) throw e; }
+      } catch (e) { if (e instanceof HttpErr || signal?.aborted) throw e; }
     }
   }
   return r;
@@ -439,8 +445,15 @@ function visionErr(r, t, messages) {
 }
 // v5.98 — Yetenek Atölyesi bağlamı (yalnızca yönetici, etkin araç varsa); hata işi durdurmaz
 let CAPS = null, GMAI = null;
-const capContext = async (user, rt, prompt) => { if (!CAPS || !user) return null; try { return await CAPS.context(user, rt, prompt); } catch (e) { console.warn(new Date().toISOString(), "yetenek bağlamı atlandı:", e.message); return null; } };
+const capContext = async (user, rt, prompt) => { if (strictSkillReview() || !CAPS || !user) return null; try { return await CAPS.context(user, rt, prompt); } catch (e) { console.warn(new Date().toISOString(), "yetenek bağlamı atlandı:", e.message); return null; } };
 const addText = (m, t) => { if (Array.isArray(m.content)) { const p = m.content.find((x) => x.type === "text"); if (p) p.text += t; else m.content.push({ type: "text", text: t }); } else m.content = String(m.content) + t; };
+function assertSkillReview(rt) {
+  if (rt.skillEvidence?.length && !SKILL_ENGINE.acceptsEvidence(rt.skillEvidence)) throw Object.assign(new HttpErr(409,
+    "Kullanılan beceri incelemesi değişti veya geri alındı. Sonuç kaydedilmedi; güncel becerilerle yeniden deneyin."), {reason:"skill_review_changed"});
+}
+function appendSkillGuidance(rt, messages) {
+  if (rt.skillGuidance) addText(messages[messages.length - 1], "\nBeceri rehberi yalnızca görev kapsamında kullanılabilir, araç yetkisi vermez.\n" + rt.skillGuidance);
+}
 async function chatWith(rt, messages, maxTokens = 12000, signal) {
   const timeout = AbortSignal.timeout(240000);
   const request = { messages, max_tokens: rt.maxTokens || maxTokens };
@@ -456,6 +469,7 @@ async function chatWith(rt, messages, maxTokens = 12000, signal) {
   const j = JSON.parse(t);
   recordModelCost(rt,j.usage);
   observeUsage(rt, j.usage);
+  assertSkillReview(rt);
   return { text: partText(j.choices?.[0]?.message?.content), model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null };
 }
 // İçerik bazı sağlayıcılarda dizi parçalar halinde gelir: [{type:"text",text:"..."}]
@@ -465,17 +479,20 @@ async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000) 
   const r = await postChat(rt, { messages, max_tokens: rt.maxTokens || maxTokens, stream: true, ...(rt.provider === "gitmapp" ? {stream_options:{include_usage:true}} : {}) }, AbortSignal.any([AbortSignal.timeout(300000), signal]));
   if (!r.ok) { const t = await r.text(); visionErr(r, t, messages); need(false, r.status === 429 ? 429 : r.status >= 400 && r.status < 500 ? 400 : 502, aiErr(rt, r.status, t)); }
   return async () => {
-    if (!(r.headers.get("content-type") || "").includes("event-stream")) { const j = await r.json(); recordModelCost(rt,j.usage); observeUsage(rt,j.usage); need(!j.error, 502, "Yapay zekâ sağlayıcısı hata döndürdü (" + rt.model + "): " + String(j.error?.message || j.error).slice(0, 200)); const c = partText(j.choices?.[0]?.message?.content); observeOutput(rt,c); onDelta(c); return { text: c, model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null }; }
+    if (!(r.headers.get("content-type") || "").includes("event-stream")) { const j = await r.json(); recordModelCost(rt,j.usage); observeUsage(rt,j.usage); assertSkillReview(rt); need(!j.error, 502, "Yapay zekâ sağlayıcısı hata döndürdü (" + rt.model + "): " + String(j.error?.message || j.error).slice(0, 200)); const c = partText(j.choices?.[0]?.message?.content); observeOutput(rt,c); onDelta(c); return { text: c, model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null }; }
     const dec = new TextDecoder(); let buf = "", text = "", usage = null, finish = null, perr = null;
     try { for await (const chunk of r.body) {
+      assertSkillReview(rt);
       buf += dec.decode(chunk, { stream: true }); let i;
       while ((i = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (!line.startsWith("data:")) continue; const d = line.slice(5).trim(); if (d === "[DONE]") continue;
-        try { const j = JSON.parse(d); if (j.error) perr = j.error.message || String(j.error); const c = partText(j.choices?.[0]?.delta?.content); if (c) { observeOutput(rt,c); text += c; onDelta(c); } if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason; if (j.usage) usage = j.usage; } catch {}
+        let j; try { j = JSON.parse(d); } catch { continue; }
+        if (j.error) perr = j.error.message || String(j.error); const c = partText(j.choices?.[0]?.delta?.content); if (c) { observeOutput(rt,c); text += c; onDelta(c); } if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason; if (j.usage) usage = j.usage;
       }
     }
     } finally { recordModelCost(rt,usage); observeUsage(rt,usage); }
+    assertSkillReview(rt);
     need(text || !perr, 502, "Yapay zekâ sağlayıcısı akış sırasında hata döndürdü (" + rt.model + "): " + String(perr).slice(0, 200) + " · kredin düşmedi.");
     return { text, model: rt.model, usage, finish };
   };
@@ -525,10 +542,10 @@ function jobSubscribe(res, cors, j) {
 }
 async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, label) {
   // v5.86 — iş bir proje dalına bağlıysa sonuç sunucuda o dala kaydedilir (sekme kapalı olsa da)
-  let hooks = null; try { hooks = body?.commit ? VC.jobHooks(user, body.commit) : null; } catch {}
+  let hooks = null; try { hooks = body?.commit ? VC.jobHooks(user, body.commit, {skillEvidence:rt.skillEvidence}) : null; } catch {}
   const ctl = new AbortController();
   // v5.80 — istemci iş kimliğini önceden verebilir: oturum bağlantı kurulmadan değişse de iş izlenebilir
-  const asked = typeof body?.jobId === "string" && /^[A-Za-z0-9]{16,40}$/.test(body.jobId) && !JOBS.has(body.jobId) && !q("SELECT 1 FROM ai_jobs WHERE id=?").get(body.jobId) ? body.jobId : null;
+  const asked = typeof body?.jobId === "string" && /^[A-Za-z0-9]{16,40}$/.test(body.jobId) && !JOBS.has(body.jobId) && !q("SELECT 1 FROM ai_jobs WHERE id=?").get(body.jobId) && !VC.jobRow(body.jobId) ? body.jobId : null;
   const j = { id: asked || rid(), uid: user.id, kind, model: rt.model, label: String(label || "").slice(0, 120), status: "running", text: "", phases: [], created: Date.now(), subs: new Set(), ends: new Set(), ctl };
   const emit = (o) => { for (const w of j.subs) w(o); };
   JOBS.set(j.id, j);
@@ -549,11 +566,14 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
       completeModel(rt);
       phase("processing");
       j.result = await finish(out);
+      assertSkillReview(rt);
       if (hooks) { phase("saving"); try { j.result.commit = await hooks.done(j, j.result); } catch (e) { j.result.commit = { status: "failed", error: String(e.message || "Kaydedilemedi").slice(0, 200) }; } }
+      assertSkillReview(rt);
       j.result.execution = j.execution = studioExecution(rt);
       j.status = "done"; emit({ t: "done", ...j.result });
     } catch (e) {
       j.status = ctl.signal.aborted ? "canceled" : "error"; j.code = e.code || 500;
+      if (e.reason === "skill_review_changed") { j.result = null; j.text = ""; }
       j.error = ctl.signal.aborted ? "İşi durdurdun · kredi harcanmadı" : e instanceof HttpErr ? e.message : e.name === "TimeoutError" ? "Yapay zekâ yanıtı gecikti, tekrar deneyin." : "Akış yarıda kesildi, tekrar deneyin.";
       if (!(e instanceof HttpErr) && !ctl.signal.aborted) console.error(new Date().toISOString(), "job", e);
       try { hooks?.fail(j); } catch {}
@@ -641,7 +661,13 @@ function runOpts(rt, body, user) {
   rt.skillRun = sk.run; rt.skillsUsed = sk.used?.length ? sk.used : undefined; rt.skillFocus = sk.focus || undefined;
   if (t.temperature != null && t.temperature !== "" && isFinite(+t.temperature)) rt.temperature = Math.max(0, Math.min(1.5, +t.temperature));
   rt.maxTokens = { kisa: 6000, dengeli: 12000, ayrintili: 20000 }[t.detail] || 12000;
-  return levelRule(t.level, true) + sk.text + extraInstructionRule(t.instructions);
+  if (strictSkillReview()) {
+    rt.skillEvidence = sk.evidence || [];
+    need(rt.skillEvidence.length === sk.used.length, 409, "Beceri incelemesi değişti; yeniden deneyin.");
+    assertSkillReview(rt);
+  }
+  rt.skillGuidance = strictSkillReview() ? sk.text : "";
+  return levelRule(t.level, true) + (strictSkillReview() ? "" : sk.text + extraInstructionRule(t.instructions));
 }
 // Görseller (çizim/yerleşim, stil örneği, içerik görseli) → çok kipli kullanıcı mesajı
 const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -1111,8 +1137,9 @@ route("GET", "/api/auth/oauth/:prov/callback", async ({ params, url, res }) => {
 
 // Yapay zekâ
 function projectBrief(body) {
-  if (!body.projectContext || typeof body.projectContext !== "object") return "";
-  return "\nProjenin çalışma durumu (veri): " + JSON.stringify(body.projectContext).slice(0, 3200) + "\n";
+  const instructions = strictSkillReview() ? extraInstructionRule(personalInstructions(body.settings)) : "";
+  if (!body.projectContext || typeof body.projectContext !== "object") return instructions;
+  return instructions + "\nProjenin çalışma durumu (veri): " + JSON.stringify(body.projectContext).slice(0, 3200) + "\n";
 }
 route("POST", "/api/ai/generate", async (ctx) => {
   const { body, user, req } = ctx;
@@ -1122,16 +1149,24 @@ route("POST", "/api/ai/generate", async (ctx) => {
   const img = imageParts(body);
   const patch = cur && cur.length >= PATCH_MIN;
   observeStudio(rt, body.model, patch ? "patch" : "html");
+  const capx = body.caps === false ? null : await capContext(user, rt, prompt);
   const opts = runOpts(rt, body, user); // önce kullanıcının ayrıntı ayarı; aşağıdaki alt sınırlar bunu düşüremez
   rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu", cur, patch, kind });
   rt.autoContinue = !patch;
   const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + connRules(body.integrations, { kind, prompt: prompt + "\n" + plan, edit: !!cur || body.connExplicit === true }) + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + userRule(user, false, kind) + (tokens && cur ? "\n- TASARIM SİSTEMİ (tutarlılık zorunlu): bu projenin mevcut tasarım değişkenleri: " + tokens + ". Yeni eklenen her ekran ve bileşen aynı renkleri, yazı tipini, köşe yuvarlaklığını ve boşluk ritmini kullansın; yeni renk ya da yazı tipi uydurma." : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") }];
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => x.replace(/[<>`]/g, "").slice(0, 300)) : [];
-  const capx = body.caps === false ? null : await capContext(user, rt, prompt);
   if (cur) messages.push({ role: "user", content: "Mevcut dosya:\n" + cur }, { role: "user", content: withImages(projectBrief(body) + (history.length ? "Bu projede daha önce istenenler (yalnızca bağlam için; bunları yeniden uygulama, mevcut dosyada zaten var):\n- " + history.join("\n- ") + "\n\n" : "") + "İstenen değişiklik: " + prompt, img) });
   else messages.push({ role: "user", content: withImages(projectBrief(body) + "Fikir: " + prompt + (plan ? "\n\nOnaylanmış plan (buna sadık kal):\n" + plan : ""), img) });
+  appendSkillGuidance(rt, messages);
   if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
-  const fin = async ({ text, model, usage, finish }) => { const out = await repairScripts(rt, patch ? extractEdit(text, cur, { model, finish }) : extractHtml(text, { model, finish })); SKILL_ENGINE.outcome(rt.skillRun, out); const credits = charge(user, rt, "build", usage); return { ...out, skills: rt.skillsUsed, skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools }; };
+  const fin = async ({ text, model, usage, finish }) => {
+    assertSkillReview(rt);
+    const out = await repairScripts(rt, patch ? extractEdit(text, cur, { model, finish }) : extractHtml(text, { model, finish }));
+    assertSkillReview(rt);
+    SKILL_ENGINE.outcome(rt.skillRun, out);
+    const credits = charge(user, rt, "build", usage);
+    return { ...out, skills: rt.skillsUsed, skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools };
+  };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   const out = await chatWith(rt, messages).catch(error => { throw studioError(error, rt); });
@@ -1152,12 +1187,14 @@ const studioSkills = [
 ];
 db.exec("CREATE TABLE IF NOT EXISTS design_skills(owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, instruction TEXT NOT NULL, PRIMARY KEY(owner,name))");
 function designCatalog(user) {
+  if (strictSkillReview()) return [];
   const personal = user ? q("SELECT name,instruction FROM design_skills WHERE owner=? ORDER BY name").all(user.id) : [];
   return [...studioSkills,...personal.map(row=>({...row,personal:true,tags:[]}))];
 }
 route("GET","/api/design-skills",({user})=>({skills:designCatalog(user)}));
 route("POST","/api/design-skills",({user,body})=>{
   need(user,401,"Beceriyi hesabınıza kaydetmek için giriş yapın");
+  need(!strictSkillReview(),409,"Kişisel tasarım tarifleri bağımsız incelemeye bağlı bir sürüm gerektirir");
   const name=str(body.name,80,"Ad",true).trim(), instruction=str(body.instruction,600,"Talimat",true).trim();
   need(name && instruction,400,"Ad ve talimat gerekli");
   const catalog=designCatalog(user);
@@ -1174,7 +1211,8 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
   const skill = str(body.skill, 120, "Beceri");
   const catalog = designCatalog(user);
   const selected = catalog.find(item=>item.name===skill);
-  const candidates = selected ? [selected] : studioSkills;
+  need(!strictSkillReview() || !skill,409,"İncelenmemiş tasarım becerisi kullanılamaz");
+  const candidates = selected ? [selected] : catalog.filter(item => !item.personal);
   let routeBody = body;
   if (body.autoModel === true && (!body.provider || body.provider === "gitmapp") && CFG.aiKey) {
     const ids = await listModels("gitmapp", CFG.aiKey);
@@ -1183,7 +1221,7 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
     routeBody = {...body,model};
   }
   const rt = await resolveRoute(user, routeBody, req, "plan"); rt.kind = "design";
-  const instructions = String(body.settings?.instructions || "").slice(0, 2500);
+  const instructions = strictSkillReview() ? "" : String(body.settings?.instructions || "").slice(0, 2500);
   const system = "Seçilen arayüz öğesinin tasarımını iyileştir. Yalnız değişen özellikleri tek bir JSON nesnesinde döndür. " +
     "color, backgroundColor: #RRGGBB. padding, gap, borderRadius: 0-96 arasında tamsayı piksel. fontSize: 1-96. " +
     (body.leaf === true ? "text: en çok 500 karakter düz metin. " : "") + "Diğer seçenekler: " + JSON.stringify(designChoices) +
@@ -1209,7 +1247,7 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
   observeStudio(rt, body.model, "plan");
   const signal = responseSignal(res);
-  const { text, usage } = await chatWith(rt, [{ role: "system", content: userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen deneyimli bir ürün tasarımcısı ve yazılım mimarısın. Kullanıcının fikri için tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} yapılacak. Türkçe, kısa ve net bir YAPIM PLANI yaz (en fazla 18 madde): 1) Amaç ve hedef kullanıcı (1 cümle) 2) Ekranlar/bölümler 3) Özellikler 4) Veriler (localStorage'da ne tutulacak) 5) Tasarım (renk, yazı, his). Kod yazma, sadece planı madde işaretleriyle yaz. Kullanıcının istemediği WhatsApp düğmesi, iletişim formu, sosyal medya bağlantısı gibi öğeleri plana koyma${kind === "game" ? "; bu bir oyun, plan yalnızca oynanışı, kontrolleri, seviyeleri ve görselliği kapsasın" : ""}.` + (designRule(body.design, kind) ? "\nTasarım bölümünde şu tasarım dilini kullan:" + designRule(body.design, kind) : "") + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages(projectBrief(body) + prompt, img) }], 1500, signal).catch(error => { throw studioError(error, rt); });
+  const { text, usage } = await chatWith(rt, [{ role: "system", content: userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen deneyimli bir ürün tasarımcısı ve yazılım mimarısın. Kullanıcının fikri için tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} yapılacak. Türkçe, kısa ve net bir YAPIM PLANI yaz (en fazla 18 madde): 1) Amaç ve hedef kullanıcı (1 cümle) 2) Ekranlar/bölümler 3) Özellikler 4) Veriler (localStorage'da ne tutulacak) 5) Tasarım (renk, yazı, his). Kod yazma, sadece planı madde işaretleriyle yaz. Kullanıcının istemediği WhatsApp düğmesi, iletişim formu, sosyal medya bağlantısı gibi öğeleri plana koyma${kind === "game" ? "; bu bir oyun, plan yalnızca oynanışı, kontrolleri, seviyeleri ve görselliği kapsasın" : ""}.` + (designRule(body.design, kind) ? "\nTasarım bölümünde şu tasarım dilini kullan:" + designRule(body.design, kind) : "") + (strictSkillReview() ? "" : extraInstructionRule(body.settings?.instructions)) }, { role: "user", content: withImages(projectBrief(body) + prompt, img) }], 1500, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
@@ -1234,7 +1272,7 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
   observeStudio(rt, body.model, "tasks");
   const signal = responseSignal(res);
-  const { text, usage } = await chatWith(rt, [{ role: "system", content: userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-5 adımlık bir YAPILACAKLAR LİSTESİNE böl. İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)"}]` + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages(projectBrief(body) + prompt, img) }], 1200, signal).catch(error => { throw studioError(error, rt); });
+  const { text, usage } = await chatWith(rt, [{ role: "system", content: userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-5 adımlık bir YAPILACAKLAR LİSTESİNE böl. İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)"}]` + (strictSkillReview() ? "" : extraInstructionRule(body.settings?.instructions)) }, { role: "user", content: withImages(projectBrief(body) + prompt, img) }], 1200, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
   let todos = [];
   try { const m = text.match(/\[[\s\S]*\]/); todos = JSON.parse(m ? m[0] : text); } catch { todos = text.split("\n").map((l) => l.replace(/^[\s\-*\d.)]+/, "").trim()).filter((l) => l.length > 3).map((l) => ({ baslik: l.slice(0, 60), detay: l })); }
@@ -2043,8 +2081,9 @@ route("POST", "/api/github/prototype", async (ctx) => {
   const ui = files.filter((f) => f.s < 40000 && /\.(html?|blade\.php|php|vue|jsx|tsx|svelte|erb|twig|hbs|ejs|py|cshtml|razor)$/i.test(f.p) && /(view|template|page|component|screen|layout|route|controller|model|resources|app\/|src\/|admin|dashboard)/i.test(f.p))
     .sort((a, b) => { const w = (p) => /(layout|dashboard|index|home|app)\b/i.test(p) ? 0 : /(route|model)/i.test(p) ? 1 : 2; return w(a.p) - w(b.p) || a.s - b.s; });
   for (const f of ui) { if (total > 80000 || parts.length >= 34) break; await add(f.p, 12000); }
-  const messages = [{ role: "system", content: GEN_SYSTEM + `\n- GÖREV: Bir GitHub projesinin (${x.framework || x.repo.lang || "bilinmeyen yapı"}) README'si, dosya yapısı ve arayüz dosyaları veriliyor. Projeyi ÇALIŞTIRMADAN anla ve ana ekranlarını SİMÜLE eden, tıklanabilir, TEK DOSYALIK bir PROTOTİP yap. Kurallar: Projenin gerçek modüllerini, menülerini, tablolarını, formlarını ve iş akışlarını (ör. sipariş → onay → sevkiyat) README ve kaynaklardan çıkar; uydurma modül ekleme. Kenar menüsü ya da sekmelerle 4-7 ekran arasında hash yönlendirme ile geçilsin; her ekranda gerçekçi Türkçe örnek veriler, durum rozetleri, arama ve filtre çalışsın; formlar localStorage'a kaydetsin. Arayüz tamamen Türkçe, modern ve sade olsun. En üstte ince bir şerit: “Prototip · ${x.repo.full} yapısından üretildi”. ÖZET yorumunda tespit ettiğin modülleri ve ekranları madde madde yaz.` + runOpts(rt, body) }, { role: "user", content: `Depo: ${x.repo.full} (${x.repo.ref})\nAçıklama: ${x.repo.description || "-"}\n\nDOSYA YAPISI:\n${tree}\n\n${parts.join("\n\n")}` }];
-  const fin = ({ text, model, usage, finish }) => { const o = extractHtml(text, { model, finish }); const credits = charge(user, rt, "prototype", usage); return { ...o, model, provider: rt.provider, spent: rt.credits, credits, repo: x.repo }; };
+  const messages = [{ role: "system", content: GEN_SYSTEM + `\n- GÖREV: Bir GitHub projesinin (${x.framework || x.repo.lang || "bilinmeyen yapı"}) README'si, dosya yapısı ve arayüz dosyaları veriliyor. Projeyi ÇALIŞTIRMADAN anla ve ana ekranlarını SİMÜLE eden, tıklanabilir, TEK DOSYALIK bir PROTOTİP yap. Kurallar: Projenin gerçek modüllerini, menülerini, tablolarını, formlarını ve iş akışlarını (ör. sipariş → onay → sevkiyat) README ve kaynaklardan çıkar; uydurma modül ekleme. Kenar menüsü ya da sekmelerle 4-7 ekran arasında hash yönlendirme ile geçilsin; her ekranda gerçekçi Türkçe örnek veriler, durum rozetleri, arama ve filtre çalışsın; formlar localStorage'a kaydetsin. Arayüz tamamen Türkçe, modern ve sade olsun. En üstte ince bir şerit: “Prototip · ${x.repo.full} yapısından üretildi”. ÖZET yorumunda tespit ettiğin modülleri ve ekranları madde madde yaz.` + runOpts(rt, body, user) }, { role: "user", content: projectBrief(body) + `Depo: ${x.repo.full} (${x.repo.ref})\nAçıklama: ${x.repo.description || "-"}\n\nDOSYA YAPISI:\n${tree}\n\n${parts.join("\n\n")}` }];
+  appendSkillGuidance(rt, messages);
+  const fin = ({ text, model, usage, finish }) => { assertSkillReview(rt); const o = extractHtml(text, { model, finish }); const credits = charge(user, rt, "prototype", usage); return { ...o, model, provider: rt.provider, spent: rt.credits, credits, repo: x.repo }; };
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   return fin(await chatWith(rt, messages, 16000));
 });
@@ -2058,8 +2097,9 @@ route("POST", "/api/github/convert", async (ctx) => {
   const src = repoSource(user, { ...x, entry: x.entry || "index.html" }); let total = 0; const parts = [];
   for (const f of pick) { if (total > 90000 || parts.length >= 40) break; const r = await src.load(f.p, 60000); if (!r || !r.buf) continue; const t = r.buf.toString("utf8"); total += t.length; parts.push(`--- ${f.p} ---\n${t}`); }
   need(parts.length, 422, "Dönüştürülecek kaynak dosya bulunamadı");
-  const messages = [{ role: "system", content: GEN_SYSTEM + `\n- GÖREV: Aşağıda bir GitHub projesinin (${x.framework || "web"} ${x.ui.join("/")}) kaynak dosyaları var. Bu projeyi derleme gerektirmeyen, TEK DOSYALIK, birebir aynı görünen ve aynı işlevleri yapan bir HTML'e dönüştür. Bileşenleri, sayfaları (hash yönlendirme ile), stilleri, metinleri ve verileri koru. React/Vue gerekiyorsa CDN'den yükle (esm.sh ya da unpkg) veya vanilla JS'e çevir. Sunucu/API çağrılarını localStorage ya da örnek verilerle çalışır hale getir; dışarıdaki herkese açık API'leri koruyabilirsin.` + runOpts(rt, body) }, { role: "user", content: `Depo: ${x.repo.full} (${x.repo.ref})\n\n` + parts.join("\n\n") }];
-  const fin = ({ text, model, usage, finish }) => { const o = extractHtml(text, { model, finish }); const credits = charge(user, rt, "github", usage); return { ...o, model, provider: rt.provider, spent: rt.credits, credits, repo: x.repo }; };
+  const messages = [{ role: "system", content: GEN_SYSTEM + `\n- GÖREV: Aşağıda bir GitHub projesinin (${x.framework || "web"} ${x.ui.join("/")}) kaynak dosyaları var. Bu projeyi derleme gerektirmeyen, TEK DOSYALIK, birebir aynı görünen ve aynı işlevleri yapan bir HTML'e dönüştür. Bileşenleri, sayfaları (hash yönlendirme ile), stilleri, metinleri ve verileri koru. React/Vue gerekiyorsa CDN'den yükle (esm.sh ya da unpkg) veya vanilla JS'e çevir. Sunucu/API çağrılarını localStorage ya da örnek verilerle çalışır hale getir; dışarıdaki herkese açık API'leri koruyabilirsin.` + runOpts(rt, body, user) }, { role: "user", content: projectBrief(body) + `Depo: ${x.repo.full} (${x.repo.ref})\n\n` + parts.join("\n\n") }];
+  appendSkillGuidance(rt, messages);
+  const fin = ({ text, model, usage, finish }) => { assertSkillReview(rt); const o = extractHtml(text, { model, finish }); const credits = charge(user, rt, "github", usage); return { ...o, model, provider: rt.provider, spent: rt.credits, credits, repo: x.repo }; };
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   return fin(await chatWith(rt, messages, 20000));
 });
@@ -2225,7 +2265,8 @@ route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(a.id)), release };
 });
 route("POST", "/api/apps/:id/unpublish", ({ user, params }) => { need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id); q("UPDATE apps SET status='draft', listed=0 WHERE id=?").run(a.id); return { ok: true }; });
-const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }) });
+const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }),
+  skillPolicy:{required:strictSkillReview,accepts:evidence=>SKILL_ENGINE.acceptsEvidence(evidence)} });
 VC_READY = true;
 const REL = registerReleases({ db, route, need, ownApp });
 route("POST", "/api/apps/:id/github", async ({ user, params }) => {
@@ -2255,14 +2296,14 @@ registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(p
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
-registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
+registerSkillImport({ db, route, need, ghInspect, repoSource, chat, eligible: row => SKILL_ENGINE.eligible(row), aiReady: () => !!CFG.aiKey });
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (sahibin kredisiyle, sınırlı)
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
-  generate: async (prompt, rule) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000 };
-    const { text, finish, model } = await chatWith(rt, [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES.app + scopeRule("app") + rule }, { role: "user", content: "Fikir: " + prompt }], 12000);
+  generate: async (prompt, rule, {skillEvidence} = {}) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000, skillEvidence };
+    const { text, finish, model } = await chatWith(rt, [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES.app + scopeRule("app") + (strictSkillReview() ? "" : rule) }, { role: "user", content: "Fikir: " + prompt + (strictSkillReview() ? "\nGörev kapsamındaki beceri rehberi: " + rule : "") }], 12000);
     return extractHtml(text, { model, finish }).html; },
   ghFetch: async (p, raw) => { const r = await fetch((E.TEST_GH_API || "https://api.github.com") + p, { headers: { Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", "User-Agent": "gitmapp-skills", ...(GH_TOKEN_ENV ? { Authorization: "Bearer " + GH_TOKEN_ENV } : {}) }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new HttpErr(r.status === 403 || r.status === 429 ? 429 : 502, "GitHub: " + r.status + (r.status === 403 ? " (istek sınırı; GITHUB_TOKEN tanımlayın)" : "")); return raw ? r.text() : r.json(); } });

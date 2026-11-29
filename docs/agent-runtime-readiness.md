@@ -1,5 +1,14 @@
 # Agent runtime readiness — pilot
 
+## Current local review — 30 November 2026
+
+The strict skill policy has been extended across import, activation, legacy generation,
+agent discovery/loading, revocation and saving. The detailed scope, test evidence and
+remaining release gates are in [skill-policy-review.md](skill-policy-review.md).
+These changes are prepared locally against PR #87 (`e08af0d`); they are not evidence
+of a GitHub update, production deployment or a connected production evaluator.
+The milestone counts below describe earlier increments and their stated environments.
+
 ## Verified locally (Node 22, SQLite, fixture model/tool adapters)
 - Bounded execution, cancellation, repeated failures, denied/unknown tool, argument validation and independent verification.
 - Approval binds to the plan revision and exact preview artifact.
@@ -73,11 +82,13 @@ Existing HTML generation remains separate. AUTO_SKILLS=1 enables only the earlie
 - 99 local tests passed, including eight new visual tests. All three new source/test Git blob hashes matched the local tested files. Prior design CI 46291933391 succeeded. New CI includes the visual tests; no live browser or deployment claim.
 
 ## Skill Lab pilot
-- Reuses existing skills/skill_versions catalog. Trusted evaluator receipts bind candidate and baseline content hashes, baseline version and suite hash. Comparison requires at least three held-out paired cases against both baseline and no-skill, no required/security regression, mean improvement >=3 points and candidate cost <=115% of baseline. External guidance requires a pinned GitHub source and reviewed permissive license. These are provisional conservative thresholds, not statistical performance guarantees.
-- New agent allowlist export only includes reviewed, published, non-revoked exact content versions. No external script execution. Current catalog entries are not automatically reviewed by this module.
-- AGENT_SKILL_LAB=1 optionally guards existing candidate publish/auto-promote routes; promotion is transactional. Legacy periodic improvement is paused in strict mode until a trusted evaluator is connected. Flag off preserves current scoring behavior. Direct community import and legacy injection are not yet gated by this strict policy; do not claim global enforcement.
-- Nine new Lab tests passed locally on Node 22 with SQLite, matching GitHub blob hashes. Previous visual CI 46292216745 succeeded. Strict-policy integration test added to CI; latest results not yet confirmed.
-- Remaining: real source discovery with commit pinning, license/security reviewer, independent held-out suite runner, model/provider comparison, controlled rollout, revocation and rollback integration; do not expose record() to untrusted client inputs. No live skill promotion or deployment performed.
+- Reuses the existing skills/skill_versions catalog. Trusted evaluator receipts bind candidate and baseline hashes, baseline/release versions, suite hash and the complete guidance manifest (name, description, category, linked design, test/check metadata, source, license and source evidence). Comparison requires at least three held-out paired cases against both the baseline and no-skill, no required/security regression, mean improvement >=3 points and candidate cost <=115% of baseline. These provisional thresholds are not statistical performance guarantees.
+- AGENT_SKILL_LAB=1 gates community import, administrative activation, manual/automatic promotion, legacy routing/injection and diagnostic execution. Imported guidance starts as an inactive candidate. First activation and enrollment of an existing catalog entry compare against no skill. Body-only historical receipts are invalidated; existing catalog entries require enrollment.
+- Repository sources are pinned to a full commit SHA; the source text, metadata, owner and license receive a server-signed scan ticket. Uploaded or pasted text can receive a ticket only if it matches the server-read pinned source. Source evidence is preserved through editing; a rolled-back external release does not contaminate the restored internal lineage. License guessing and the unsafe-guidance pattern filter are preliminary checks; independent license/security review remains mandatory.
+- Both public catalogs and runtime selection use the same current review. Client-composed catalog text is omitted in strict mode; explicit user instructions stay in user context. Parallel design/business/capability catalogs without versioned reviews are withheld from strict generation. Legacy periodic improvement is paused until a trusted evaluator is connected.
+- Agent metadata discovery and loading retain exact manifest evidence. Revocation, content changes and metadata re-review invalidate running work, verification and persisted artifact export. Legacy JSON/SSE/background generation rechecks evidence across asynchronous provider/repair boundaries. Saved job evidence is also checked during retry and restart recovery. An already-delivered stream chunk or already-issued remote write cannot be recalled; subsequent operations and stale completion are blocked.
+- Rollback is transactional: restore a still-reviewed previous version, otherwise disable the skill. A corrected replacement needs a fresh evaluation. Current local verification and skipped execution gates are recorded in the linked review; earlier CI results do not cover these unpublished changes.
+- Remaining: connect the trusted production license/security reviewer and held-out evaluator, complete staged catalog enrollment, verify Node 22 CI and Docker acceptance, and run authorized staging/provider checks. `record()` is an internal trusted boundary, never an HTTP/client/model assertion. No live skill promotion, merge or deployment was performed by this review.
 
 ## Integrated workflow pilot
 - Internal createAgentWorkflow combines existing durable chat inbox, approved immutable job specification, leased session, scoped text workspace, reviewed skill tools, independent quality gate and create-only GitHub review branch adapter.

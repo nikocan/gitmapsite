@@ -37,6 +37,7 @@ export function createAgentWorkflow(db,{now=Date.now}={}){
       if(row(session.id)?.spec_hash!==specHash)throw Error('workflow_conflict');
     });
   }
+  const stillTrusted = used => lab.acceptsEvidence(used);
   async function run({owner,id,checks,decide,authorize,cleanup,signal,leaseMs=30000,pollMs=1000,maxSteps=20,timeoutMs=120000}){
     if(typeof decide!=='function'||typeof authorize!=='function'||typeof cleanup!=='function'||!Number.isSafeInteger(leaseMs)||leaseMs<1000||leaseMs>600000||!Number.isSafeInteger(pollMs)||pollMs<10||pollMs>leaseMs/2)throw Error('invalid_worker');
     const session=sessions.get(owner,id),stored=row(id);
@@ -46,7 +47,7 @@ export function createAgentWorkflow(db,{now=Date.now}={}){
     const workspace=createAgentWorkspace(spec.baseline,{writable:true});
     const gate=createQualityGate({baseline:spec.baseline,allowedPaths:spec.allowedPaths,checks});
     if(gate.suiteHash!==spec.suiteHash)throw Error('suite_changed');
-    const skills=createAgentSkillTools(db,{trustedVersions:lab.trustedVersions()});
+    const skills=createAgentSkillTools(db,{trustedVersions:lab.trustedEvidence});
     const tools={...workspace.tools,...skills.tools},allowed=new Set(spec.allowedPaths);
     const claim=sessions.claim(owner,id,leaseMs);if(!claim)return null;
     const token=claim.token,ctl=new AbortController(),stop=signal?AbortSignal.any([signal,ctl.signal]):ctl.signal;
@@ -56,25 +57,37 @@ export function createAgentWorkflow(db,{now=Date.now}={}){
       try{if(sessions.get(owner,id)?.status==='running'&&sessions.heartbeat(owner,id,token,leaseMs))return true;}catch{}
       ctl.abort();return false;
     };
+    // Authorization can await a policy service. Recheck at execution as well,
+    // so a review revoked while waiting cannot authorize even a local write.
+    const canContinue=()=>guard()&&!blocked&&stillTrusted(skills.evidence());
+    for(const [name,tool] of Object.entries(tools))tools[name]={...tool,run:(...args)=>{
+      if(!canContinue())return {ok:false,error:'skill_approval_changed'};
+      return tool.run(...args);
+    }};
     const timer=setInterval(guard,pollMs);
     let result;
     try{
-      result=await runAgent({goal:session.goal,tools,decide,signal:stop,maxSteps,timeoutMs,
-        authorize:async req=>guard()&&!blocked&&(!['replace_text','create_file'].includes(req.name)||allowed.has(req.args.path))&&await authorize(req)===true&&guard(),
+      result=await runAgent({goal:session.goal,tools,decide:state=>{
+          if(!canContinue())throw Error('worker_blocked');
+          return decide(state);
+        },signal:stop,maxSteps,timeoutMs,
+        authorize:async req=>canContinue()&&(!['replace_text','create_file'].includes(req.name)||allowed.has(req.args.path))&&await authorize(req)===true&&canContinue(),
         onEvent:e=>{try{if(!sessions.append(owner,id,token,e.type,{name:e.name,status:e.status}))ctl.abort();}catch{ctl.abort();}},
         verify:async({signal:checkSignal})=>{
-          if(blocked||!guard())return {ok:false,reason:'worker_blocked'};
+          if(!canContinue())return {ok:false,reason:'worker_blocked'};
           report=await gate.evaluate(workspace.exportSnapshot(),{signal:checkSignal});
           if(report.requiresWorkerCleanup)blocked=true;
+          if(!canContinue())return {ok:false,reason:'worker_blocked'};
           return {ok:report.ok,evidence:report.evidence,reason:report.status,checks:report.checks};
         }});
       const candidate=workspace.exportSnapshot();
-      const verified=!blocked&&!stop.aborted&&result.status==='verified'&&report?.ok&&snapshotDigest(candidate)===report.revision;
+      const used = skills.evidence();
+      const verified=stillTrusted(used)&&!blocked&&!stop.aborted&&result.status==='verified'&&report?.ok&&snapshotDigest(candidate)===report.revision;
       if(!verified){workspace.rollback();if(result.status==='verified')result={status:'failed'};}
       // Persist evidence and candidate in the SAME transaction as the fenced
       // terminal status; a cancellation or expired lease cannot expose it.
       recorded=sessions.finish(owner,id,token,{...result,requiresWorkerCleanup:true},verified?()=>{
-        q('UPDATE agent_workflow_jobs SET artifact=? WHERE session_id=?').run(JSON.stringify({candidate,report,skills:skills.used()}),id);
+        q('UPDATE agent_workflow_jobs SET artifact=? WHERE session_id=?').run(JSON.stringify({candidate,report,skills:used}),id);
       }:null);
       if(!recorded)sessions.recoverExpired();
     }catch{
@@ -91,7 +104,7 @@ export function createAgentWorkflow(db,{now=Date.now}={}){
     const s=sessions.get(owner,id),r=row(id);
     if(!s||s.status!=='verified'||s.cleanupRequired||!r?.artifact)return null;
     const spec=JSON.parse(r.spec),a=JSON.parse(r.artifact);
-    if(hash(spec)!==r.spec_hash||spec.binding.owner!==owner||spec.binding.project!==s.projectId||snapshotDigest(a.candidate)!==a.report.revision)return null;
+    if(!stillTrusted(a.skills)||hash(spec)!==r.spec_hash||spec.binding.owner!==owner||spec.binding.project!==s.projectId||snapshotDigest(a.candidate)!==a.report.revision)return null;
     return {spec,...a};
   }
   async function save({owner,id,binding,authorized,remote}){
@@ -101,7 +114,17 @@ export function createAgentWorkflow(db,{now=Date.now}={}){
     const b=a.spec.binding;
     if(!binding||['owner','project','repo','branch','head'].some(k=>b[k]!==binding[k]))return {status:'binding_changed'};
     versions.stage({binding:b,job:id,baseline:a.spec.baseline,candidate:a.candidate,report:a.report});
-    return versions.save({binding:b,job:id,baseline:a.spec.baseline,candidate:a.candidate,remote});
+    let invalidated=false;
+    const requireCurrent=()=>{
+      if(invalidated||!artifact(owner,id)){invalidated=true;throw Error('skill_approval_changed');}
+    };
+    // Each remote wait is a revocation boundary. An already-issued write may
+    // complete, but it cannot authorize the next write or a stale success.
+    const guardedRemote=Object.fromEntries(['readRef','readCommit','readTree','createTree','createCommit','createRef'].map(name=>[
+      name,async(...params)=>{requireCurrent();const result=await remote[name](...params);requireCurrent();return result;}
+    ]));
+    const result=await versions.save({binding:b,job:id,baseline:a.spec.baseline,candidate:a.candidate,remote:guardedRemote});
+    return invalidated||!artifact(owner,id)?{status:'skill_approval_changed'}:result;
   }
   return {chat,sessions,enqueue,run,artifact,save};
 }
