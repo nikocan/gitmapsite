@@ -68,7 +68,7 @@ try {
   const sys = prompts.length; ok(sys >= 4, "düzenleme isteklerinde mevcut dosya gönderildi");
   await p.screenshot({ path: join(SHOTS, "1-duzenlemeler.png") });
   // Notlar: iki öğeye not, tek istek
-  await p.locator(".picker-handle").click(); await p.locator(".picker-menu button", { hasText: "Seç" }).click(); await p.waitForTimeout(400);
+  await p.locator(".stage-tabs .st-pick", { hasText: "Seç" }).click(); await p.waitForTimeout(400);
   await frame().locator("#t").click(); await p.locator(".picked").waitFor({ timeout: 5000 });
   await p.locator("textarea.gta").first().fill("Başlığı kırmızı yap"); await p.locator(".note-add").click();
   ok(/1 not/.test(await p.locator(".notes-bar").innerText()), "birinci öğeye not eklendi");
