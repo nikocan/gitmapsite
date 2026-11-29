@@ -64,3 +64,18 @@ export function designPreviewModel(resolved){
   const {design,tokens}=resolved;
   return {kind:"design-schematic",fingerprint:resolved.fingerprint,layout:design.layout,style:design.style,appearance:design.appearance,tokens:structuredClone(tokens),rules:[...(resolved.rules??[])]};
 }
+
+// Apply a server-resolved design to the unified plan, retaining business scope.
+// The analysis is part of the design itself so planFingerprint covers it.
+export function applyDesignToPlan(plan,resolved){
+  if(!Number.isSafeInteger(plan?.revision)||plan.revision<1||plan.revision>=Number.MAX_SAFE_INTEGER)throw Error("invalid_plan");
+  if(!resolved?.design||digest(resolved.design)!==resolved.fingerprint||!["ready","pending","blocked"].includes(resolved.analysisStatus))throw Error("invalid_resolved_design");
+  const analysis={status:resolved.analysisStatus,rules:structuredClone(resolved.rules??[]),conflicts:structuredClone(resolved.conflicts??[])};
+  if(analysis.status==="ready"&&analysis.conflicts.some(c=>c.blocking))throw Error("unresolved_design_conflict");
+  const next=structuredClone(plan);
+  next.revision++;
+  next.design={...structuredClone(resolved.design),analysis};
+  delete next.preview;
+  delete next.approval;
+  return next;
+}
