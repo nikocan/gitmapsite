@@ -95,4 +95,11 @@ export function registerAutomations({ db, route, need, str, rid }) {
     need(result.changes, 404, "Kural bulunamadı");
     return { ok: true };
   });
+  return {
+    missingTriggers() {
+      const expected = ["automation_created","automation_published","automation_trim","akis_first_publish","akis_new_key","akis_changed_value"];
+      const installed = db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger'").all();
+      return expected.filter(name => !installed.some(trigger => trigger.name === name));
+    },
+  };
 }

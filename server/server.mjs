@@ -19,11 +19,13 @@ import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { accessRule } from "./contrast.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
+import { registerCodeAgent } from "./code-agent.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
+import { registerCoreAgent } from "./core-agent.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -1014,7 +1016,15 @@ route("GET","/api/admin/costs",({url})=>{
   return {rows,credits,integrations,total,apiUsd,totalUsd:apiUsd+(fx?integTry/fx:0),fx,fxManual:!!q("SELECT 1 FROM server_settings WHERE k='usd_try_manual'").get(),settings,rates:q("SELECT * FROM cost_rates ORDER BY model").all()};
 });
 
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.98.0" }));
+// v6.3.1: sağlık kontrolündeki sürüm index.html'deki VERSION'dan okunur. Sunucu yalnız server/ değişince yeniden
+// başladığı için dosya her değiştiğinde (mtime) yeniden okunur; böylece yalnız arayüzü değişen sürümler de doğru görünür.
+let buildCache = { mtime: 0, v: "0.0.0" };
+const INDEX_HTML = new URL("../index.html", import.meta.url);
+function buildVersion() {
+  try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
+  return buildCache.v;
+}
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -2242,13 +2252,26 @@ registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.r
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
+// v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
+registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
+  llmFor: async (ownerId) => {
+    const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
+    return async (messages) => {
+      const rt = await resolveRoute(user, E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
+      rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false;
+      const out = await chatWith(rt, messages, 12000);
+      charge(user, rt, "agent", out.usage);
+      return out.text;
+    };
+  } });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (sahibin kredisiyle, sınırlı)
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
-registerAutomations({ db, route, need, str, rid });
+const automations = registerAutomations({ db, route, need, str, rid });
+registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
   generate: async (prompt, rule) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000 };

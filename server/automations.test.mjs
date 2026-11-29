@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { RULES } from "./core-agent.mjs";
 import { randomUUID } from "node:crypto";
 import { registerAutomations } from "./automations.mjs";
 
@@ -45,7 +46,7 @@ test("Akış connects existing and new owned apps and ignores repeated writes an
     INSERT INTO users VALUES('owner'),('other');
     INSERT INTO apps VALUES('owner','Existing','existing','draft'),('other','Other','other','published');`);
   const routes = {};
-  registerAutomations({ db, route: (method,path,fn) => { routes[method+path]=fn; },
+  const automations = registerAutomations({ db, route: (method,path,fn) => { routes[method+path]=fn; },
     need: (ok,code) => { if (!ok) throw Error(String(code)); }, str: val => val, rid: randomUUID });
   function call(method, path, user, body) {
     return routes[method+path]({user: db.prepare("SELECT * FROM users WHERE id=?").get(user),body});
@@ -69,6 +70,11 @@ test("Akış connects existing and new owned apps and ignores repeated writes an
   connect(false);
   db.exec("UPDATE app_data SET v='stopped' WHERE slug='existing'");
   assert.equal(history().length,5);
+  assert.deepEqual(RULES.akis_health.check({automations}), []);
+  db.exec("DROP TRIGGER akis_changed_value");
+  const [finding] = RULES.akis_health.check({automations});
+  assert.match(finding.detail, /akis_changed_value/);
+  assert.equal(finding.action.kind, "link");
   assert.equal(call("GET","/api/automations","other").messages.length,0);
   db.close();
 });
