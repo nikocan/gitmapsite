@@ -17,6 +17,7 @@ import { registerSkills } from "./skills.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
+import { accessRule } from "./contrast.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
@@ -529,7 +530,7 @@ function designRule(d, kind = "app") {
   let blueprint = String(d.blueprint || "").replace(/[<>`]/g, "").slice(0, 1800);
   // Oyunlarda yalnızca renk/yazı/his alınır: uygulama ekran düzeni (kartlar, menüler, sekme çubuğu) oyuna taşınmaz
   if (kind === "game") { style = style.replace(/\s*\S[^.]*\biçin\b[^.]*ekranı\.[\s\S]*$/i, "").replace(/Ekran düzeni:[\s\S]*$/i, "").trim(); blueprint = ""; }
-  return `\n- TASARIM DİLİ “${name}”: Renk paleti → ${cols.join(", ")}. Bu renkleri Tailwind'de özel değerlerle (ör. bg-[${p.pr || "#000000"}]) tutarlı kullan. Yazı tipi: Google Fonts'tan “${font}” (<link> ile yükle, body'ye uygula). Köşe yuvarlaklığı yaklaşık ${radius}px. Stil: ${style}` + (kind === "game" ? " Bu bir oyun: tasarım dilini yalnızca oyun sahnesinin, karakterlerin, HUD'un ve menülerin renk ve havası için kullan; uygulama paneli, kart ızgarası, alt sekme çubuğu ya da sayfa alt bilgisi yapma." : "") + (blueprint ? `\n- EKRAN DÜZENİ (kullanıcının seçtiği panel şablonu; bu yerleşime sadık kal, bölümleri atlama): ${blueprint}` : "");
+  return (`\n- TASARIM DİLİ “${name}”: Renk paleti → ${cols.join(", ")}. Bu renkleri Tailwind'de özel değerlerle (ör. bg-[${p.pr || "#000000"}]) tutarlı kullan. Yazı tipi: Google Fonts'tan “${font}” (<link> ile yükle, body'ye uygula). Köşe yuvarlaklığı yaklaşık ${radius}px. Stil: ${style}` + (kind === "game" ? " Bu bir oyun: tasarım dilini yalnızca oyun sahnesinin, karakterlerin, HUD'un ve menülerin renk ve havası için kullan; uygulama paneli, kart ızgarası, alt sekme çubuğu ya da sayfa alt bilgisi yapma." : "") + (blueprint ? `\n- EKRAN DÜZENİ (kullanıcının seçtiği panel şablonu; bu yerleşime sadık kal, bölümleri atlama): ${blueprint}` : "")) + accessRule(p);
 }
 function extraInstructionRule(value) {
   const instructions = String(value || "").replace(/[<>`]/g, "").trim().slice(0, 3000);

@@ -3028,6 +3028,13 @@ html.rm .ambient i{animation:none}
 .ws-top .pm-btn{flex-shrink:1;min-width:44px;overflow:hidden}
 .ws-top .ccw.rdr-w{display:inline-flex;margin:0!important;flex-shrink:0}
 .ws-more{display:inline-flex}
+/* v5.94 DNA: yalnız 3 hareket (150 ms solma, 200 ms panel, çalışan adım nabzı); süs animasyonları durur */
+.ambient i,.siri i,.home-aurora,.gbox,.gbox.hg,.home-hero .gbox.hg,.home-hero .gbox.hg.typing,.gbox.typing::before,.authx-card,.ca-orb,.ca-ring,.ed-chip,.hb-ic,.picker-handle,.picker-handle .ph-glow,.pm-glow,.activity-icon,.clspark svg,.cp-orb:not(.listen):not(.talk):not(.think),.gmk.g3.wait>svg,.gmk.g3::after,.gmk.wait .gm-agent,.lb-scan,.nr-spot,.rdr-dot::after,.sk-phone,.sk-arrow,.sk-scan,.rec.st-run .rec-open>span:last-child,.nav.rec.st-run .sess-t b{animation:none!important}
+.shim{background:none!important;-webkit-text-fill-color:currentColor;color:var(--txt)!important;animation:none!important}
+.clspark rect{fill:var(--acc)!important}
+.gbox.gbox.gbox.gbox.gbox,.gbox.gbox.gbox.gbox.gbox::before,.gbox.gbox.gbox.gbox.gbox::after{animation:none!important}
+.side .cc-nc-ic.cc-nc-ic{background:#f4f4ef!important;color:#0a0a0a!important;box-shadow:none!important}
+.stage-tabs .st-sp{flex:1}.stage-tabs .st-pick{display:inline-flex;align-items:center;gap:5px}.stage-tabs .st-pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}
 /* v5.92 tek kapı */
 .home-pill,.home-trust,.onb,.catalog-nav{display:none!important}
 .home-guest{margin:12px 0 0;text-align:center;font-size:13px;color:var(--mut)}
@@ -3222,8 +3229,13 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="5.93.0";
+const VERSION="5.94.0";
 const CHANGELOG=[
+ {v:"5.94.0",date:"2026-11-29",items:[
+  "🍋 DNA ve cila: limon sarısı artık yalnızca sinyal (çalışan adım, gönder, Yayınla, seçili öğe). Sürekli dönen kenarlıklar, parıldayan yazılar, yüzen kartlar ve arka plan ışıltıları durduruldu; yalnızca yükleniyor göstergeleri hareket ediyor",
+  "🧾 Akış ayrıntısı: Özet (yalnızca sonuç), Normal (son işin adımları açık) ve Ayrıntılı (tüm adımlar açık). Stüdyo'da ⌘/Ctrl+O ile değişiyor; ⋮ menüsünde ve Ayarlar › Yetenekler'de de var",
+  "🎯 Seçici önizleme çubuğunda: önizlemenin üstünde yüzen sarı düğme kalktı; “Seç” ve “Metin” düğmeleri Önizleme · Tasarım · Kod · Değişiklikler satırının sağında. Esc ile seçimden çıkılıyor",
+  "🔤 Okunurluk (WCAG AA): bir tasarım dili seçiliyken yapay zekâya düğme yazısı, renkli metin ve soluk metin için 4.5:1'i geçen renkler hesaplanıp zorunlu kural olarak veriliyor (ör. Klinik Ferah'ta gök mavisi düğmede beyaz yerine koyu yazı, Neo Banka'da tonu korunarak koyulaştırılmış mor düğme). 12 hazır tasarım dilinin tamamı denetimden geçti"]},
  {v:"5.93.0",date:"2026-11-29",items:[
   "✂️ Fark ile düzenleme: 4 KB'tan büyük projelerde (önceden 9 KB) yapay zekâ sayfanın tamamını yeniden yazmıyor, yalnızca değişen parçaları yazıyor. Renk, tema, kontrast ve yazı tipi isteklerinde yalnızca ilgili CSS kuralları değişiyor; geri kalan her şey birebir korunuyor",
   "🩹 “Yeni sürüm uygulanmadı: yanıt yarıda kesilmiş” hatası giderildi: model yine de tam sayfa yazar ve uzunluk sınırına takılırsa yanıt kaldığı yerden otomatik tamamlatılıyor (önceden düzenleme isteklerinde bu tamamlatma kapalıydı). Yarım kalan değişiklik parçaları da tamamlatılıyor; ek kredi düşmüyor",
@@ -5290,7 +5302,7 @@ async function api(method,path,body,signal){
 }
 function crEvent(j){if(j&&typeof j==="object"&&j.credits!=null&&isFinite(+j.credits))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+j.credits,spent:+(j.spent||0)}}))}
 // ---------- v5.11 — Ayarlar: cihazda anında uygulanır, giriş yapılmışsa hesaba da kaydedilir ----------
-const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,pins:[]};
+const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,flow:"normal",pins:[]};
 let GS={...GS_DEF,...(LS.get("gmSettings",null)||{})};
 if(!LS.get("gsV591",false)){GS={...GS,ghost:false,guide:false};LS.set("gmSettings",GS);LS.set("gsV591",true)}
 function applyGS(){try{document.documentElement.classList.toggle("rm",!!GS.reduceMotion)}catch(e){}}
@@ -5422,6 +5434,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
   case "yetenekler":return html`
    <${StRow} t="Asistan rehberi" d="“Benim için yap” bir şey başlatamazsa Gitmapp Asistan açılır; konuşarak ya da yazarak fikrini netleştirir ve hazır komut yazar."><${StSw} on=${gs.guide} set=${v=>gsSet({guide:v})} label="Asistan rehberi"/><//>
    <${StRow} t="Prompt motoru" d="Yazarken “Okuyor”, durunca gönderince ne olacağını ve kaç kredi harcanacağını gösterir. “tamam” gibi kısa mesajlar kod yazmayı başlatmaz."><${StSw} on=${gs.engine} set=${v=>gsSet({engine:v})} label="Prompt motoru"/><//>
+   <${StRow} t="Akış ayrıntısı" d="Stüdyo’da yapay zekânın adımları ne kadar ayrıntılı görünsün: Özet yalnızca sonucu, Normal son işin adımlarını, Ayrıntılı tüm adımları açık gösterir. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
    <${StRow} t="“Benim için yap” imleci" d="Hayalet imleç ekranda gezip adımları senin gözünün önünde tıklar. Kapalıysa aynı adımlar anında yapılır."><${StSw} on=${gs.ghost} set=${v=>gsSet({ghost:v})} label="Hayalet imleç"/><//>
    <${StRow} t="Sesli yanıtlar" d="Asistan konuşarak anlatırken yanıtlarını sesli okur."><${StSw} on=${gs.voice} set=${v=>gsSet({voice:v})} label="Sesli yanıtlar"/><//>
    <${StRow} t="Asistan rehberini çağır" d="Fikrini konuşarak anlatmak istediğinde."><button class="btn g s" onClick=${()=>{close();setTimeout(()=>sincap("manual"),200)}}><${Icon} n="sparkles" s=${15}/> Çağır</button><//>
@@ -5758,6 +5771,9 @@ const THEMES=[
  {id:"cocuk",name:"Neşeli Renkler",tag:"Eğlenceli, çocuk dostu",font:"Nunito",r:26,p:{bg:"#fef9c3",sf:"#ffffff",pr:"#f97316",ac:"#8b5cf6",tx:"#1e293b"},style:"Çocuk dostu: sarı zemin, turuncu ve mor, çok yuvarlak köşeler, büyük düğmeler, emoji ve çizimler, oyunsu animasyonlar."},
 ];
 const themeById=id=>lookupDesign(id)||THEMES[0];
+// v5.94 — akış yoğunluğu (Claude Code görünüm modları gibi): Özet yalnız sonucu, Normal son işin adımlarını, Ayrıntılı tüm adımları açık gösterir
+const FLOW_MODES=[["ozet","Özet"],["normal","Normal"],["ayrinti","Ayrıntılı"]];
+const flowDef=latest=>GS.flow==="ayrinti"?true:GS.flow==="ozet"?false:latest;
 // Sektörler: anahtar kelimeler + önerilen temalar
 const DSECTORS=[
  {id:"guzellik",l:"Güzellik & Bakım",ic:"sparkles",g:"#ec4899,#f472b6",k:/kuaf|berber|güzellik|guzellik|salon|spa|tırnak|nail|makyaj|cilt|estetik/,th:["lux","pastel","cam"]},
@@ -7561,6 +7577,7 @@ function TryTogether({appId,source="gitmapp",repo,into,cur,rel,toast,close,onHid
 function chatSlim(msgs){return msgs.slice(-80).map(m=>{const o={role:m.role,content:String(m.content||"").slice(0,6000)};if(m.id)o.id=m.id;if(m.scope)o.scope=m.scope;if(m.err)o.err=true;
  if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,model:l.model,job:l.job,kb:l.kb,spent:l.spent,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size}:undefined,res:l.res,commit:l.commit,task:l.task}}return o})}
 function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
+ useGS();
  const [designOpen,setDesignOpen]=useState(false);
  const proposedTitle=useRef("");
  const [gitOpen,setGitOpen]=useState(false),[commitDraft,setCommitDraft]=useState("");
@@ -7911,6 +7928,8 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   const ticket=epoch.current;setTimeout(()=>{if(ticket!==epoch.current||detachRef.current)return;if(sd.sketch){roleRef.current=sd.sketch;fileRef.current&&fileRef.current.click();return}if(sd.auto)seedActions.current.doForMe(sd.kind);else if(sd.prompt)seedActions.current.gen(sd.prompt);else{const ta=document.querySelector(".gta");ta&&ta.focus()}},350)},[seed]);
  async function applyTheme(){const t=themeById(pendTheme);setPendTheme(null);if(!st.html||busy)return;await build("Uygulamanın görsel tasarımını baştan “"+t.name+"” tasarım diline göre yeniden düzenle. Tüm içerik, veriler ve özellikler aynen kalsın; sadece renkler, yazı tipi, köşeler, boşluklar ve bileşen stilleri değişsin.",null,"“"+t.name+"” tasarımını uygula",true)}
  useEffect(()=>{frameRef.current?.contentWindow?.postMessage({gm:"picker-mode",mode:veMode},"*")},[veMode]);
+ useEffect(()=>{const k=e=>{if(e.key==="Escape"&&veMode&&!e.target.closest?.("[role=dialog]")){setVeMode(null);setPicked(null)}
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="o"){e.preventDefault();const i=FLOW_MODES.findIndex(([x])=>x===(GS.flow||"normal"));const n=FLOW_MODES[(i+1)%3];gsSet({flow:n[0]});toast("Akış: "+n[1])}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[veMode]);
  useEffect(()=>{function receive(e){
    const d=e.data;
    if(!veMode||busy||!frameRef.current||e.source!==frameRef.current.contentWindow||!d)return;
@@ -8311,7 +8330,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const flowId=m=>"activity-"+(m.id??m.log.start);
  function toggleFlow(m,reveal=false){
   if(!m)return;
-  const id=flowId(m),cur=flowOpen[id]??(m===latestWork),opening=!cur;
+  const id=flowId(m),cur=flowOpen[id]??flowDef(m===latestWork),opening=!cur;
   setFlowOpen(prev=>({...prev,[id]:opening}));
   if(opening&&reveal)requestAnimationFrame(()=>{
    const chat=chatRef.current,header=document.getElementById(id)?.previousElementSibling;
@@ -8382,7 +8401,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
   <div class="studio-message-text">${m.content}</div>
  </article>`:html`<article class="studio-response" key=${m.id||i}>
-  ${m.log&&html`<${WorkLog} log=${m.log} live=${streamClock.current?.id===m.id?liveRef.current:""} lastAt=${streamClock.current?.id===m.id?streamClock.current.last:null} flowId=${flowId(m)} isOpen=${flowOpen[flowId(m)]??(m===latestWork)} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(lastRetry.current?.id===m.id&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review"))?()=>retryMsg(m):null}/>`}
+  ${m.log&&html`<${WorkLog} log=${m.log} live=${streamClock.current?.id===m.id?liveRef.current:""} lastAt=${streamClock.current?.id===m.id?streamClock.current.last:null} flowId=${flowId(m)} isOpen=${flowOpen[flowId(m)]??flowDef(m===latestWork)} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(lastRetry.current?.id===m.id&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review"))?()=>retryMsg(m):null}/>`}
   ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
    const out=!m.err&&m.log&&m.log.out;
    if(out&&!m.err)return html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(out,m,i)}`;
@@ -8604,7 +8623,8 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
      ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
      ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
      ["phone","Telefon görünümü"+(stage==="phone"?" ✓":""),()=>setStage("phone"),false,"dev-phone"],["tablet","Tablet görünümü"+(stage==="tablet"?" ✓":""),()=>setStage("tablet"),false,"dev-tablet"],["monitor","Masaüstü görünümü"+(stage==="desktop"?" ✓":""),()=>setStage("desktop"),false,"dev-desktop"],
-     ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"]
+     ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
+     ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])
     ].map(([ic,l,fn,dis,k])=>html`<button type="button" role="menuitem" key=${l} class=${"ccpop-i m-"+k} disabled=${dis} onClick=${()=>{setCcMenu(null);fn()}}><${Icon} n=${ic} s=${15}/><span>${l}</span></button>`)}<//>`}</span>
    <button class="ib ws-newchat" disabled=${saving} onClick=${()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}}))} title="Yeni sohbet (⌘/Ctrl+Shift+O)" aria-label="Yeni sohbet"><${EcosystemIcon} name="newchat" s=${18}/></button>
    <span style=${{position:"relative"}}><button class=${"ib ws-chats"+(chatList.length?" has":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="chats"} onClick=${()=>setCcMenu(ccMenu==="chats"?null:"chats")} title="Bu projedeki sohbetler" aria-label="Sohbetler"><${EcosystemIcon} name="chats" s=${18}/>${chatList.length>0&&html`<b>${chatList.length+1}</b>`}</button>${ccMenu==="chats"&&html`<div class="histm glass chatm" role="menu" onMouseLeave=${()=>setCcMenu(null)}><b>Bu projedeki sohbetler</b>
@@ -8638,6 +8658,9 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
     <button aria-label="Tasarımı düzenle" title=${busy?"Üretim tamamlandığında düzenleyebilirsiniz":"Tasarımı düzenle"} disabled=${busy||todo?.running||!st.html} onClick=${openDesign}>Tasarım</button>
     <button aria-pressed=${code&&!designOpen&&!(compare&&versions.length)} onClick=${()=>{setCode(true);setCompare(false);setSidebarClosed(true);setPicked(null);setVeMode(null)}}>Kod</button>
     <button disabled=${!versions.length||busy} aria-pressed=${!!(code&&compare&&versions.length&&!busy)} onClick=${()=>{setCode(true);setCompare(true);setSidebarClosed(true);setPicked(null);setVeMode(null)}}>Değişiklikler</button>
+    <span class="st-sp" aria-hidden="true"></span>
+    <button class="st-pick" aria-pressed=${veMode==="select"} disabled=${!st.html||busy||code} title="Önizlemede bir öğeye dokun: değiştir ya da not ekle (Esc ile çık)" onClick=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}><${Icon} n="cursor" s=${13}/> Seç</button>
+    <button class="st-pick" aria-pressed=${veMode==="text"} disabled=${!st.html||busy||code} title="Önizlemedeki bir yazıya dokunup doğrudan düzenle (Esc ile çık)" onClick=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}><${Icon} n="type" s=${13}/> Metin</button>
     </div>
    <div class=${"ws-prev"+(dropOn?" drop-on":"")} onDragEnter=${e=>{if(st.html&&!code&&[...e.dataTransfer.types].some(t=>t==="Files"||t==="application/x-gm-media")){e.preventDefault();setDropOn(true)}}} onDragOver=${e=>{if(dropOn){e.preventDefault();e.dataTransfer.dropEffect="copy"}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropOn(false)}} onDrop=${onPrevDrop}>
     ${dropOn&&html`<div class="drop-zone" aria-hidden="true"><${Icon} n="image" s=${26}/><b>Görseli bırak</b><small>Sonra önizlemede gideceği öğeye dokun</small></div>`}
@@ -8650,7 +8673,6 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
     ${stagePend&&!code&&html`<div class="stg-bar" role="dialog" aria-label="Görsel yerleştirme"><img src=${stagePend.item.thumb||stagePend.item.url} alt=""/><span><b>Görsel yerleştirildi</b><small>→ ${stagePend.target.alt||"<"+stagePend.target.tag+">"} · sahnede böyle görünecek</small></span><button type="button" class="btn s" onClick=${confirmStage}>Onayla</button><button type="button" class="btn g s" onClick=${undoStage}>Geri al</button></div>`}
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
     ${statusWin()}
-    ${st.html&&!busy&&!code&&html`<${PickerDock} mode=${veMode} onMode=${k=>{setVeMode(k);setPicked(null)}}/>`}
    </div></section>${sessOpen&&sessPanel()}${pilotUI()}${kokOpen&&html`<${Kokpit} close=${()=>setKokOpen(false)} user=${auth.user} html=${st.html} model=${curModel} health=${cHealth} reHealth=${reHealth} applyFix=${applyFix} buildFix=${(p,l)=>build(p,null,"Bağlantı düzeltme: "+l)} go=${go} toast=${toast}/>`}</div>
   ${zoom&&html`<${ViewerBridge} url=${zoom} done=${()=>setZoom(null)}/>`}
   ${mediaOpen&&html`<${MediaStudio} onResult=${r=>setPanels(ps=>[...ps,{id:"p"+Date.now().toString(36),after:st.msgs.length,...r}].slice(-12))} close=${()=>setMediaOpen(false)} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} context=${[st.title,picked?.text].filter(Boolean).join(" · ")} onAdd=${m=>{const id=Math.random().toString(36).slice(2);setSt(s=>({...s,media:[{...m,id},...(s.media||[])].slice(0,8)}));setPlaceSel("media:"+id);toast("Önizlemede görselin gideceği öğeye dokun")}}/>`}
