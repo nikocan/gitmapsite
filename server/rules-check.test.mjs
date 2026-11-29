@@ -1,0 +1,77 @@
+// v6.6 Gitmapp kural kapısı: CLAUDE.md anayasasının makineyle denetlenen kuralları.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { check, report, version, topEntry } from "../tools/rules-check.mjs";
+
+const page = (v, note = "🎨 Açıklayıcı bir Türkçe sürüm notu maddesi", style = "", body = "") =>
+  `<html><style>${style}</style><script>const VERSION="${v}";\nconst CHANGELOG=[\n {v:"${v}",date:"2026-11-30",items:[\n  "${note}"]},\n];${body}</script></html>`;
+const ids = (r, level) => r.filter((x) => !level || x.level === level).map((x) => x.id);
+const idx = (before, after, added = []) => ({ path: "index.html", status: "M", before, after, added });
+
+test("sürüm artmadan arayüz değişikliği geçmez; doğru sürüm ve not geçer", () => {
+  assert.ok(ids(check({ files: [idx(page("6.5.0"), page("6.5.0", undefined, "a{}"))] }), "hata").includes("surum"));
+  assert.ok(ids(check({ files: [idx(page("6.5.0"), page("6.6.0").replace('{v:"6.6.0"', '{v:"6.5.0"'))] }), "hata").includes("surum-notu"));
+  assert.ok(ids(check({ files: [idx(page("6.5.0"), page("6.6.0", "kısa"))] }), "hata").includes("surum-notu"));
+  assert.deepEqual(ids(check({ files: [idx(page("6.5.0"), page("6.6.0"))] }), "hata"), []);
+  // yalnız belge değişikliği sürüm istemez
+  assert.deepEqual(ids(check({ files: [{ path: "README.md", status: "M", before: "a", after: "b", added: ["b"] }] }), "hata"), []);
+});
+
+test("stile yeni ham marka rengi eklenemez, var olanlar sayılmaz; limon düğme uyarılır", () => {
+  const b = page("6.5.0", undefined, ".x{color:#e4ff3d}"), a = page("6.6.0", undefined, ".x{color:#e4ff3d}.y{color:#E4FF3D}.btn{background:var(--acc)}");
+  const r = check({ files: [idx(b, a)] });
+  assert.ok(r.some((x) => x.id === "ham-renk" && /1 yeni #e4ff3d/.test(x.text) && /var\(--acc\)/.test(x.text)));
+  assert.ok(ids(r, "uyarı").includes("limon-dugme"));
+  assert.deepEqual(ids(check({ files: [idx(b, page("6.6.0", undefined, ".x{color:var(--acc)}"))] }), "hata"), []);
+  assert.ok(ids(check({ files: [{ path: "catalog/x.css", status: "M", before: "", after: "a{color:#a3e635}", added: ["a{color:#a3e635}"] }, idx(page("6.5.0"), page("6.6.0"))] }), "hata").includes("ham-renk"));
+});
+
+test("sır, dış paket, sabitlenmemiş CDN ve DROP TABLE hata verir", () => {
+  const files = [
+    { path: "server/x.mjs", status: "M", before: "", after: "", added: ['const k="sk-ant-api03-abcdefghijklmnopqrstuv";', 'import express from "express";', 'db.exec("DROP TABLE users")'] },
+    { path: "server/x.test.mjs", status: "M", before: "", after: "", added: [] },
+    idx(page("6.5.0"), page("6.6.0"), ['<script src="https://unpkg.com/react/umd/react.js"></script>']),
+  ];
+  const e = ids(check({ files }), "hata");
+  for (const id of ["sir", "bagimlilik", "cdn", "veri"]) assert.ok(e.includes(id), id);
+  assert.ok(!ids(check({ files: [idx(page("6.5.0"), page("6.6.0"), ['<script src="https://unpkg.com/react@18.3.1/umd/react.js"></script>'])] })).includes("cdn"));
+  // testteki sahte anahtar ve belgede geçen "DROP TABLE" sözcüğü hata değildir
+  const docs = check({ files: [{ path: "server/a.test.mjs", status: "M", added: ['const k="sk-ant-api03-abcdefghijklmnopqrstuv";'] }, { path: "server/CLAUDE.md", status: "M", added: ["DROP TABLE yazılmaz"] }] });
+  assert.ok(!ids(docs).includes("sir") && !ids(docs).includes("veri"));
+});
+
+test("yeni sunucu modülü testsiz ve belgesiz gelemez", () => {
+  const files = [{ path: "server/yeni.mjs", status: "A", before: null, after: "x", added: ["x"] }, idx(page("6.5.0"), page("6.6.0"))];
+  const r = check({ files });
+  assert.ok(ids(r, "hata").includes("test")); assert.ok(ids(r, "uyarı").includes("readme"));
+  const ok = check({ files: [...files, { path: "server/yeni.test.mjs", status: "A", added: [] }, { path: "README.md", status: "M", added: [] }] });
+  assert.ok(!ids(ok, "hata").includes("test") && !ids(ok).includes("readme"));
+});
+
+test("erişilebilirlik: adsız alan uyarı, simgeli adsız düğme hata; label içindeki ve aria-label'lı alan geçer (htm => dahil)", () => {
+  const add = (l) => check({ files: [{ path: "index.html", status: "M", before: page("6.5.0"), after: page("6.6.0"), added: [l] }] });
+  assert.ok(ids(add('<input class="in" placeholder="Ara" onInput=${e=>setQ(e.target.value)}/>'), "uyarı").includes("erisilebilirlik"));
+  assert.ok(!ids(add('<input class="in" onInput=${e=>setQ(e.target.value)} aria-label="Ara"/>')).includes("erisilebilirlik"));
+  assert.ok(!ids(add('<label>Ad<input class="in" value=${v} onInput=${e=>set(e)}/></label>')).includes("erisilebilirlik"));
+  assert.ok(ids(add('<button class="ib" onClick=${()=>x()}><${Icon} n="x" s=${15}/></button>'), "hata").includes("erisilebilirlik"));
+  assert.ok(!ids(add('<button class="ib" aria-label="Kapat" onClick=${()=>x()}><${Icon} n="x" s=${15}/></button>')).includes("erisilebilirlik"));
+});
+
+test("iş akışı ve anayasa değişikliği işaretlenir; PR açıklamasında değerlendirme aranır", () => {
+  const r = check({ files: [{ path: ".github/workflows/ci.yml", status: "M", added: [] }, { path: "CLAUDE.md", status: "M", added: [] }], prBody: "Açıklama" });
+  assert.ok(ids(r, "uyarı").includes("is-akisi") && ids(r, "bilgi").includes("anayasa") && ids(r, "uyarı").includes("degerlendirme"));
+  assert.ok(!ids(check({ files: [], prBody: "## Kural değerlendirmesi\nAmaç…" })).includes("degerlendirme"));
+  assert.match(report([]), /geçti/); assert.match(report(r), /uyarı/);
+});
+
+test("depodaki anayasa ve mevcut sürüm kapıyla uyumlu", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(topEntry(html).v, version(html), "CHANGELOG en üstü = VERSION");
+  for (const f of ["../CLAUDE.md", "../server/CLAUDE.md", "../brand/design-system/CLAUDE.md"]) {
+    const t = readFileSync(new URL(f, import.meta.url), "utf8");
+    assert.ok(t.length <= 5000, `${f} Kod Ajanı'nın okuma sınırı (5000) içinde`);
+  }
+  const c = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
+  for (const h of ["## 1. Amaç", "## 2. Temel işlemler", "## 3. Değerlendirme kapısı", "## 4. Ürün", "## 5. Tasarım", "## 6. Mühendislik"]) assert.ok(c.includes(h), h);
+});
