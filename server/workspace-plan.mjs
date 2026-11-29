@@ -35,6 +35,8 @@ export function validatePlan(plan) {
   const d = plan?.design;
   if (!text(d?.layout) || !text(d?.style) || !text(d?.palette) || !["light","dark","both"].includes(d?.appearance)) errors.push("design_incomplete");
   if (typeof d?.customPrompt !== "string") errors.push("invalid_design_prompt");
+  if (d?.analysis && (d.analysis.status !== "ready" || !Array.isArray(d.analysis.conflicts) || d.analysis.conflicts.some(c => c?.blocking !== false))) errors.push("design_analysis_pending");
+  if (typeof d?.customPrompt === "string" && d.customPrompt.trim() && !d.analysis) errors.push("design_analysis_pending");
   if (plan?.preview?.status !== "ready" || !id(plan.preview.artifactId) || plan.preview.fingerprint !== planFingerprint(plan)) errors.push("preview_stale");
   return [...new Set(errors)];
 }
