@@ -72,9 +72,26 @@ with sync_playwright() as playwright:
             expect(studio.locator(action).first).to_be_visible()
             assert signature(studio) == before
             if key == "molaseans":
-                page.get_by_role("button", name="Daha fazla araç").click()
-                page.get_by_role("menuitem", name="Telefon görünümü").click()
+                phone_button = page.get_by_role("group", name="Cihaz").get_by_role("button", name="Telefon görünümü")
+                phone_button.click()
+                expect(phone_button).to_have_attribute("aria-pressed", "true")
+                phone = page.locator('iframe[title="Önizleme"].frame-m').first
+                expect(phone).to_be_visible()
+                studio = phone.content_frame
+                expect(studio.locator("html")).to_have_attribute("data-gm-mode", "dark")
+                studio.locator("html").evaluate("""() => new Promise((resolve, reject) => {
+                    const deadline = performance.now() + 3000;
+                    let settle = 0;
+                    function ready() {
+                        settle = innerWidth > 0 && innerWidth <= 390 ? settle + 1 : 0;
+                        if (settle >= 2) return resolve();
+                        if (performance.now() > deadline) return reject(Error("Telefon önizlemesi " + innerWidth + " px"));
+                        requestAnimationFrame(ready);
+                    }
+                    requestAnimationFrame(ready);
+                })""")
                 studio.get_by_role("button", name="Seans seç").first.click()
+                expect(studio.get_by_role("heading", name="Saat seçin")).to_be_visible()
                 studio.get_by_label("Randevu günü").fill((date.today() + timedelta(days=1)).isoformat())
                 studio.get_by_role("button", name="10:30", exact=True).click()
                 studio.get_by_role("button", name="Randevuyu onayla").click()

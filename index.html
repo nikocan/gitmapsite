@@ -1730,7 +1730,7 @@ button.adp-mini{color:inherit;text-align:left}
 .dq-card.warn{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.06)}
 .dq-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dq-h svg{color:#30d158}.dq-card.warn .dq-h svg{color:#ffb347}.dq-h span{color:#a3a29b}
 .dq-h em{font-style:normal;font-size:11px;color:#bdbcb5;border:1px solid #3a3937;border-radius:99px;padding:1px 8px;margin-left:auto}
-.dq-card ul{margin:8px 0 10px 18px;padding:0;color:#d6d5cf;line-height:1.5;overflow-wrap:anywhere}
+.dq-card ul{margin:8px 0 10px 18px;padding:0;color:#d6d5cf;line-height:1.5}
 .nx-sugg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .nx-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 11px;border-radius:99px;border:1px solid #2e2e2c;background:#1a1a19;color:#d6d5cf;font:inherit;font-size:12.5px;cursor:pointer;transition:background .15s,border-color .15s}
 .nx-chip:hover{background:#232322;border-color:#45443f;color:#fff}.nx-chip svg{flex-shrink:0;color:#a3a29b}.nx-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3402,6 +3402,7 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .gin:has(.ccpop),.gbox:has(.ccpop),.ccf:has(.ccpop){position:relative;z-index:60}
 .dq-flow{margin:2px 0 10px;text-align:left}.dq-flow .cx-body{text-align:left;align-items:flex-start}.cx-step.warn .cx-ic{color:var(--warn)}.cx-step.ok .cx-ic{color:var(--ok)}
 .dq-list{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--label2)}.dq-list li{margin:2px 0}
+.dq-list{overflow-wrap:anywhere}
 .dq-note{font-size:12px;opacity:.6;margin:0 0 6px}
 .dq-act{display:inline-block;justify-self:start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
@@ -3455,8 +3456,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.10.1";
+const VERSION="6.10.2";
 const CHANGELOG=[
+ {v:"6.10.2",date:"2026-11-30",items:[
+  "Stüdyo önizlemesi tema veya ekran boyutu değiştiğinde metin kontrastını yeniden ölçüyor. Uyarıda sorunlu metni ve gereken kontrastı görebilirsin.",
+  "Stüdyo araç menüsünü klavyeyle kapattığında odak menüyü açan düğmeye geri dönüyor."]},
  {v:"6.10.1",date:"2026-11-30",items:[
   "🆕 “Yeni çalışma” açık projede artık aynı projede başlıyor: Stüdyo'da bir projedeyken sol menüdeki Yeni çalışma (ya da ⇧⌘O) pencere açmadan aynı projede, ana sürümden yeni bir çalışma dalı açar. Önceden her seferinde boş yeni proje açılıyordu ve aynı projede paralel çalışmanın doğrudan yolu yoktu. Açık bir proje yoksa boş yeni proje açılır (Tek kapı korunur)",
   "🌿 Boş çalışma ekranı başlangıcı tek satırda söylüyor: “Başlangıç: ana sürüm (main) · commit. Değişiklikler … dalına kaydedilir; main sen birleştirene kadar değişmez.” Altında sade bağlantılar: “Kapora… çalışmasının üzerinden başla” (bir önceki çalışmanın değişiklikleri gerekiyorsa), Plan çıkar, Yeni proje başlat",
@@ -7797,10 +7801,21 @@ function BuildStatus({log,secs,live,onStop,flowId,isOpen,onFlow}){
 Object.assign(ICON_SVG,{cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',codeXml:'<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',msgSpark:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M12 8v4"/><path d="M10 10h4"/>',chevUpDown:'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',alertTri:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'});
 function CcPop({close,children,cls=""}){
  const r=useRef(null);
- useEffect(()=>{const h=e=>{if(r.current&&!r.current.contains(e.target)&&!(r.current.parentNode&&r.current.parentNode.contains(e.target)))close()};const k=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
+ useEffect(()=>{
+  const opener=document.activeElement;
+  const belongsToMenu=r.current?.parentElement?.contains(opener)&&!r.current.contains(opener);
+  const h=e=>{if(r.current&&!r.current.contains(e.target)&&!(r.current.parentNode&&r.current.parentNode.contains(e.target)))close()};
+  const k=e=>{
+   if(e.key!=="Escape"||!r.current)return;
+   const restoreFocus=belongsToMenu&&opener?.isConnected&&r.current.contains(document.activeElement);
+   e.stopPropagation();
+   close();
+   if(restoreFocus)opener.focus({preventScroll:true});
+  };
   const t=setTimeout(()=>document.addEventListener("mousedown",h),0);addEventListener("keydown",k);
   requestAnimationFrame(()=>{const f=r.current&&(r.current.querySelector("input")||r.current.querySelector(".ccpop-i:not(:disabled)"));f&&f.focus({preventScroll:true})});
-  return()=>{clearTimeout(t);document.removeEventListener("mousedown",h);removeEventListener("keydown",k)}},[]);
+  return()=>{clearTimeout(t);document.removeEventListener("mousedown",h);removeEventListener("keydown",k)};
+ },[]);
  const [pos,setPos]=useState(null);
  useEffect(()=>{const place=()=>{const host=r.current&&r.current.parentNode;if(!host)return;const b=host.getBoundingClientRect(),W=innerWidth;if(W<=560){setPos(null);return}const w=Math.min(r.current.offsetWidth||300,W-24);const left=cls.includes("r")?Math.max(12,Math.min(b.right-w,W-w-12)):Math.max(12,Math.min(b.left,W-w-12));setPos(cls.includes("dn")||b.top<innerHeight*.45?{position:"fixed",left,top:b.bottom+8,bottom:"auto",right:"auto",maxHeight:Math.max(200,innerHeight-b.bottom-24)}:{position:"fixed",left,bottom:Math.max(12,innerHeight-b.top+8),right:"auto",maxHeight:Math.max(200,b.top-24)})};place();addEventListener("resize",place);addEventListener("scroll",place,true);return()=>{removeEventListener("resize",place);removeEventListener("scroll",place,true)}},[]);
  const nav=e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;const it=[...r.current.querySelectorAll(".ccpop-i:not(:disabled)")];if(!it.length)return;e.preventDefault();const i=it.indexOf(document.activeElement);it[(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length].focus()};

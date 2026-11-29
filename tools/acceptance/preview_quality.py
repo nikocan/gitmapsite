@@ -1,4 +1,6 @@
 """Exercise Studio's automatic contrast report, device changes and theme changes."""
+import re
+
 from playwright.sync_api import expect
 
 from browser_support import BASE_URL, setup, sync_playwright
@@ -57,12 +59,18 @@ with sync_playwright() as playwright:
         }))""", SOURCE)
 
         def device(name):
-            page.get_by_role("button", name="Daha fazla araç").click()
-            page.get_by_role("menuitem", name=name + " görünümü").click()
+            control = page.get_by_role("group", name="Cihaz").get_by_role("button", name=name + " görünümü")
+            control.click()
+            expect(control).to_have_attribute("aria-pressed", "true")
 
         preview = page.frame_locator('iframe[title="Önizleme"]').first
         expect(preview.get_by_role("heading", name="Kontrast örnekleri")).to_be_visible()
-        warning = page.locator(".dq-card li").filter(has_text="Düşük metin kontrastı")
+        check = page.get_by_role("button", name=re.compile(r"^Tasarım denetimi · \d+ uyarı"))
+        expect(check).to_have_attribute("aria-expanded", "false")
+        check.press("Enter")
+        expect(check).to_have_attribute("aria-expanded", "true")
+        warning = page.locator(".dq-flow .dq-list li").filter(has_text="Düşük metin kontrastı")
+        expect(warning).to_be_visible()
         expect(warning).to_contain_text("Normal gri metin” · 3,54:1 (en az 4,5:1)")
         expect(warning).to_contain_text("Büyük soluk metin” · 2,32:1 (en az 3:1)")
         expect(warning).to_contain_text("Yarı saydam metin")
@@ -80,6 +88,16 @@ with sync_playwright() as playwright:
         expect(warning).to_contain_text("Dar ekranda soluk metin")
         expect(warning).not_to_contain_text("Koyu modda soluk metin")
 
+        tools = page.get_by_role("button", name="Daha fazla araç")
+        tools.press("Enter")
+        menu = page.get_by_role("menu")
+        expect(menu).to_be_visible()
+        page.wait_for_function('document.activeElement?.closest("[role=menu]") != null')
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Escape")
+        expect(menu).to_have_count(0)
+        expect(tools).to_be_focused()
+
         device("Masaüstü")
         expect(warning).to_contain_text("Normal gri metin")
         if width == 1440:
@@ -88,5 +106,5 @@ with sync_playwright() as playwright:
         expect(warning).to_contain_text("Dar ekranda soluk metin")
         assert not ai_calls, ai_calls
         assert not errors, errors
-        print(f"{width}px · kontrast eşiği, tema ve cihaz değişimi doğrulandı", flush=True)
+        print(f"{width}px · kontrast, tema, cihaz ve klavye odağı doğrulandı", flush=True)
         browser.close()
