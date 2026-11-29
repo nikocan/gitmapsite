@@ -16,6 +16,8 @@ import { registerOutreach } from "./outreach.mjs";
 import { registerSkills } from "./skills.mjs";
 import { routeSkills } from "./skill-router.mjs";
 import { runProviderPilot, createPilotQuota } from "./agent-provider-pilot.mjs";
+import { createAgentSessions } from "./agent-sessions.mjs";
+import { registerAgentChat } from "./agent-chat.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
@@ -900,6 +902,9 @@ const metaOf = (a) => { let m = {}; try { m = JSON.parse(a.meta || "{}"); } catc
 const appRow = (a, withHtml) => ({ meta: metaOf(a), review:radarRelease.review(a), id: a.id, title: a.title, slug: a.slug, description: a.description, category: a.category, emoji: a.emoji, color: a.color, status: a.status, listed: !!a.listed, price: a.price, downloads: a.downloads, opens: a.opens, github_repo: a.github_repo, pages_url: a.pages_url, created: a.created, updated: a.updated, published_at: a.published_at, url: a.slug && a.status === "published" ? `https://${CFG.appHost}/${a.slug}` : null, ...(withHtml ? { html: a.html, prompt_log: JSON.parse(a.prompt_log || "[]") } : {}) });
 const ownApp = (u, id) => { const a = q("SELECT * FROM apps WHERE id=?").get(id); need(a, 404, "Uygulama bulunamadı"); need(a.owner_id === u.id || isAdmin(u), 403, "Bu uygulama size ait değil"); return a; };
 const radarRelease = registerRadarRelease({ db, route, need, isAdmin, ownApp, appRow });
+// Persist chat only; autonomous execution remains disabled pending worker integration.
+createAgentSessions(db);
+registerAgentChat({ db, route, need, ownApp, enabled: () => E.AGENT_CHAT_PILOT === "1" });
 const listedApp = a => {
   const result = appRow(a);
   const release = fromRadar(a) && radarRelease.release(a.id);
