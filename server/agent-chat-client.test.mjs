@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createChatClient,agentStatus} from '../studio/agent-chat.mjs';
+test('chat transport uses project scope and stable retry identity',async()=>{const calls=[];const c=createChatClient({projectId:'project-1',request:async(...args)=>{calls.push(args);return {};}});await c.page(12);await c.send('hello','same-id');await c.send('hello','same-id');assert.deepEqual(calls,[['GET','/api/apps/project-1/agent-chat?after=12'],['POST','/api/apps/project-1/agent-chat',{text:'hello',requestId:'same-id'}],['POST','/api/apps/project-1/agent-chat',{text:'hello',requestId:'same-id'}]]);assert.throws(()=>createChatClient({projectId:'../x',request:()=>{}}));});
+test('status reflects server state and pending cleanup takes priority',()=>{assert.equal(agentStatus(null),'Henüz çalışma yok');assert.equal(agentStatus({status:'running'}),'Geliştiriliyor');assert.equal(agentStatus({status:'verified',cleanupRequired:true}),'Güvenli temizlik bekleniyor');assert.equal(agentStatus({status:'unknown'}),'Henüz çalışma yok');});
