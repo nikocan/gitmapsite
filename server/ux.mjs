@@ -17,8 +17,14 @@ export function insights({ pages, tours, help, errors, feedback }) {
 
 export function registerUx({ db, route }) {
   const q = (sql) => db.prepare(sql);
-  route("GET", "/api/admin/ux", ({ url }) => {
-    const days = Math.max(1, Math.min(90, Number.parseInt(url.searchParams.get("days"), 10) || 7));
+  route("GET", "/api/admin/ux", ({ url }) => uxReport(db, Number.parseInt(url.searchParams.get("days"), 10) || 7));
+}
+
+// v6.3: Core agent de aynı raporu okur
+export function uxReport(db, daysIn = 7) {
+  const q = (sql) => db.prepare(sql);
+  {
+    const days = Math.max(1, Math.min(90, daysIn || 7));
     const since = `datetime('now','-${days} days')`;
     const W = `created>${since}`;
     const pages = q(`SELECT category view, COUNT(*) visits, COUNT(DISTINCT session_id) sessions FROM events WHERE type='view' AND ${W} AND category IS NOT NULL GROUP BY category ORDER BY visits DESC LIMIT 40`).all();
@@ -38,5 +44,5 @@ export function registerUx({ db, route }) {
     const totals = q(`SELECT COUNT(DISTINCT session_id) sessions, SUM(type='view') views, SUM(type='tour' AND query='start') tours, SUM(type='ui_error') errors, SUM(type='feedback') feedback FROM events WHERE ${W} AND type IN ('view','tour','ui_error','feedback')`).get();
     for (const k of Object.keys(totals)) totals[k] = totals[k] || 0;
     return { days, totals, pages, flows, tours, help, errors, feedback, insights: insights({ pages, tours, help, errors, feedback }) };
-  });
+  }
 }

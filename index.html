@@ -3260,6 +3260,29 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 /* v6.2 UI/UX denetimi: telefonda kısa doğrulama bandı, en az 36px dokunma alanı, Keşfet tanıtım metni kesilmez */
 @media(max-width:700px){.vbar .vbar-long{display:none}}
 @media(pointer:coarse){.btn.s,.el-nav,.conn-side .cs,.navarr{min-height:36px}.arow-title{min-height:32px}}
+
+/* v6.3 Core agent paneli */
+.core{margin-top:var(--space-24);display:flex;flex-direction:column;gap:var(--space-12)}
+.core-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-12);margin:0}
+.core-id{display:flex;gap:var(--space-12);align-items:center;min-width:0}.core-id h2{margin:0 0 2px;font-size:17px}.core-id p{margin:0;color:var(--label2);font-size:13px;line-height:1.45}
+.core-orb{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--on-acc);flex:none}
+.core-ctl{display:flex;align-items:center;gap:var(--space-12);flex-wrap:wrap}
+.core-auto{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--label2);cursor:pointer}.core-auto input{accent-color:var(--acc);width:16px;height:16px}
+.core-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--space-10)}
+.core-tabs{align-self:flex-start;max-width:100%;overflow-x:auto}.core-tabs button{white-space:nowrap}.core-n{background:var(--fill3);color:var(--ink);border-radius:var(--radius-pill);padding:0 7px;font-size:11px;font-weight:600}
+.core-list{display:flex;flex-direction:column;gap:var(--space-10)}
+.core-f{margin:0;display:flex;flex-direction:column;gap:8px}.core-f p{margin:0;color:var(--label2);font-size:13.5px;line-height:1.5}
+.core-fh{display:flex;align-items:center;gap:10px}.core-fh b{font-size:15px}.core-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.core-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mut);font-size:12px}
+.core-lesson{display:flex;gap:6px;align-items:flex-start;color:var(--label2)!important;font-style:italic}
+.core-note{width:100%;font-size:13px}
+.core-acts{display:flex;flex-wrap:wrap;gap:var(--space-8)}
+.core-rules h3{font-size:14px;margin:var(--space-16) 0 var(--space-8)}
+.core-w{display:inline-block;width:70px;height:6px;border-radius:9px;background:var(--fill2);vertical-align:middle;overflow:hidden}.core-w i{display:block;height:100%;background:var(--acc)}
+.core-lessons{margin:0;padding-left:18px;color:var(--label2);font-size:13px;line-height:1.6}.core-lessons small{color:var(--label3)}
+.core-log{margin:0;padding:var(--space-8) var(--space-14);list-style:none;display:flex;flex-direction:column}
+.core-log li{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--sep);font-size:13px;color:var(--label2)}.core-log li:first-child{border-top:0}.core-log li svg{margin-top:2px;color:var(--sys2)}.core-log small{color:var(--label3);white-space:nowrap}
+@media(max-width:700px){.core-head{padding:14px}.core-log li{grid-template-columns:16px 1fr}.core-log small{grid-column:2}}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3287,8 +3310,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.2.0";
+const VERSION="6.3.0";
 const CHANGELOG=[
+ {v:"6.3.0",date:"2026-11-29",items:[
+  "🤖 Core agent (Yönetim merkezi): sistemi 15 dakikada bir tarar. Takip ettikleri: gönderilemeyen e-postalar, e-posta ayarı, 24 saattir yanıt bekleyen siparişler, onay bekleyen havaleler, gönderilemeyen paylaşımlar, yapay zekâ hata artışı, API maliyet sıçraması, doğrulanmayan yeni hesaplar, kullanım ve UX sinyalleri ve geri bildirimler",
+  "🛡️ Onaylı yönetim: güvenli işleri (ör. gönderilemeyen e-postaları yeniden kuyruğa almak) kendisi yapar ve kaydeder. Paylaşımları yeniden göndermek gibi işleri “Uygula” demeden yapmaz; havale onayı ve siparişler gibi para ve müşteri işlerinde yalnız ilgili sayfayı açar",
+  "🧠 Kararlarından öğrenir: Uygula / Çözüldü önceliği artırır, Şimdi değil / Yanlış alarm azaltır; üç kez yanlış alarm alan kural susturulur (panelden geri açılır). Otomatik işi iki kez sonuç vermeyen kural onaya döner. Karar notların ders olarak saklanır ve sonraki bulgularda gösterilir",
+  "📒 Karar kaydı: her tarama, bulgu, otomatik iş, karar ve öğrenme adımı tarihleriyle listelenir; “Güvenli işleri kendim yapayım” anahtarıyla otomatiği tamamen kapatabilirsin",
+  "🔌 Dış denetimler (ör. arayüz denetim betiği) bulgularını Core agent'a gönderebilir; düzelen bulgu bir sonraki raporda kendiliğinden kapanır"]},
  {v:"6.2.0",date:"2026-11-29",items:[
   "🧭 Keşfet sadeleşti: üst üste duran iki sekme satırı teke indi. Sol menüdeki “Katalog” artık “Keşfet”; sayfa başlığı, sol menü ve telefondaki alt menü aynı adı kullanıyor",
   "📱 Telefonda Keşfet'in tanıtım metni artık yarıda kesilmiyor; e-posta doğrulama bandı kısaldı, ekranın üstünü daha az kaplıyor",
@@ -5023,9 +5052,49 @@ function useRemoteData(path,scope=""){
 function LoadState({request}){
  return request.error?html`<div class="box" role="alert">${request.error} <button class="btn g s" onClick=${request.refresh}>Tekrar dene</button></div>`:html`<p role="status">Yükleniyor…</p>`;
 }
-function AdminHome({go,request}){
- return html`<section><h1>Yönetim merkezi</h1><p class="sub">Siparişler, kullanıcı hesapları ve projeler.</p>
- ${request.data?html`<div class="adm-stats">${[["pending","Bekleyen siparişler","siparisler","receipt"],["users","Kullanıcılar","kullanicilar","users"],["projects","Projeler","yonetim-projeler","folder"],["published","Yayındaki projeler","yonetim-projeler","globe"]].map(([k,label,page,icon])=>html`<button key=${k} class="box" onClick=${()=>go(page,k==="published"?"published":"")}><${Icon} n=${icon}/><strong>${request.data.stats[k]}</strong><span>${label}</span></button>`)}</div>`:html`<${LoadState} request=${request}/>`}</section>`;
+// ---------- v6.3 Core agent: sistemi denetleyen, güvenli işleri yapan, riskli işleri onaya sunan ve kararlarından öğrenen yönetici ajanı ----------
+const CORE_LV={yuksek:["Yüksek","var(--bad)"],orta:["Orta","var(--warn)"],bilgi:["Bilgi","var(--sys2)"]};
+const CORE_RISK={safe:"Güvenli · kendim yapabilirim",approval:"Onayınla yaparım",link:"Senin kararın · sayfayı açarım"};
+const CORE_ST={otomatik:"Otomatik yapıldı",uygulandi:"Uygulandı",inceleniyor:"Sayfası açıldı",cozuldu:"Çözüldü",ertelendi:"Ertelendi",yanlis_alarm:"Yanlış alarm",kendiliginden:"Kendiliğinden düzeldi"};
+const CORE_LOG={tarama:"search",bulgu:"alert",otomatik:"bolt",karar:"check",ogrenme:"brain",kapandi:"check",ayar:"cog",hata:"alert"};
+const coreAgo=s=>{if(!s)return "henüz yok";const d=(Date.now()-new Date(String(s).replace(" ","T")+"Z").getTime())/60000;return d<1?"az önce":d<60?Math.round(d)+" dk önce":d<1440?Math.round(d/60)+" sa önce":Math.round(d/1440)+" gün önce"};
+function CoreAgent({go,toast}){
+ const req=useRemoteData("/api/admin/core","core");const [own,setOwn]=useState(null);const [busy,setBusy]=useState("");const [tab,setTab]=useState("acik");const [notes,setNotes]=useState({});
+ const d=own||req.data;
+ const run=async(k,fn)=>{setBusy(k);try{const j=await fn();setOwn(j.state||j);return j}catch(e){toast&&toast(e.message)}finally{setBusy("")}};
+ const decide=(f,decision)=>run("f"+f.id+decision,async()=>{const j=await api("POST","/api/admin/core/findings/"+f.id+"/decide",{decision,note:notes[f.id]||""});setNotes(n=>({...n,[f.id]:""}));if(j.result)toast&&toast(j.result);if(j.go)go(j.go);return j});
+ if(!d)return html`<section class="core" aria-label="Core agent"><${LoadState} request=${req}/></section>`;
+ const tabs=[["acik","Yapılacaklar",d.counts.open],["ogren","Öğrendiklerim"],["kayit","Karar kaydı"],["kapali","Kapananlar"]];
+ return html`<section class="core" aria-labelledby="core-h">
+  <div class="core-head box"><div class="core-id"><span class="core-orb" aria-hidden="true"><${Icon} n="bolt" s=${18}/></span><div><h2 id="core-h">Core agent</h2>
+   <p>Son tarama ${coreAgo(d.settings.lastScan)} · ${d.settings.intervalMin} dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar.</p></div></div>
+   <div class="core-ctl"><label class="core-auto"><input type="checkbox" checked=${d.settings.auto} disabled=${!!busy} onChange=${e=>run("auto",()=>api("PUT","/api/admin/core/settings",{auto:e.target.checked}))}/> Güvenli işleri kendim yapayım</label>
+   <button class="btn s" disabled=${!!busy} onClick=${()=>run("scan",()=>api("POST","/api/admin/core/scan"))}>${busy==="scan"?"Taranıyor…":"Şimdi tara"}</button></div></div>
+  <div class="core-stats">${[["Açık bulgu",d.counts.open],["Yüksek öncelik",d.counts.high],["7 günde otomatik iş",d.counts.auto7],["7 günde senin kararın",d.counts.decided7]].map(([l,v])=>html`<div class="st" key=${l}><b>${v}</b><span>${l}</span></div>`)}</div>
+  <div class="seg core-tabs" role="tablist">${tabs.map(([k,l,n])=>html`<button key=${k} role="tab" aria-selected=${tab===k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}>${l}${n?html` <b class="core-n">${n}</b>`:""}</button>`)}</div>
+  ${tab==="acik"&&(d.open.length?html`<div class="core-list">${d.open.map(f=>{const [lv,col]=CORE_LV[f.level]||CORE_LV.orta;return html`<article class="box core-f" key=${f.id}>
+    <div class="core-fh"><span class="core-dot" style=${{background:col}} aria-hidden="true"></span><b>${f.title}</b></div>
+    <div class="core-meta"><span>${lv} öncelik</span><span>${f.ruleName}</span><span class="tag">${CORE_RISK[f.risk]||CORE_RISK.link}</span>${f.seen>1?html`<span>${f.seen}. kez görüldü</span>`:""}</div>
+    ${f.detail&&f.detail!==f.title&&html`<p>${f.detail}</p>`}
+    ${f.lesson&&html`<p class="core-lesson"><${Icon} n="brain" s=${14}/> Önceki notun: “${f.lesson.text}”</p>`}
+    <input class="in core-note" aria-label="Karar notu" placeholder="Not (isteğe bağlı): neden? Ajan bundan öğrenir" value=${notes[f.id]||""} onInput=${e=>setNotes(n=>({...n,[f.id]:e.target.value}))}/>
+    <div class="core-acts">${f.action&&html`<button class="btn s" disabled=${!!busy} onClick=${()=>decide(f,"apply")}>${f.action.label||"Uygula"}</button>`}
+     <button class="btn g s" disabled=${!!busy} onClick=${()=>decide(f,"done")}>Çözüldü</button>
+     <button class="btn g s" disabled=${!!busy} onClick=${()=>decide(f,"dismiss")}>Şimdi değil</button>
+     <button class="btn g s" disabled=${!!busy} onClick=${()=>decide(f,"false_alarm")}>Yanlış alarm</button></div></article>`})}</div>`
+   :html`<div class="empty">Her şey yolunda. Yeni bir sorun görürsem burada olacak.</div>`)}
+  ${tab==="ogren"&&html`<div class="box core-rules"><p class="sub">Kararların her kuralın önceliğini değiştirir: uygulamak artırır, “şimdi değil” ve “yanlış alarm” azaltır. Üç kez yanlış alarm alan kural susturulur.</p>
+   <div class="adm-table"><table><thead><tr><th>Kural</th><th>Öncelik</th><th>Uygulandı</th><th>Ertelendi</th><th>Yanlış alarm</th><th>Durum</th></tr></thead><tbody>
+   ${d.rules.map(r=>html`<tr key=${r.id}><td>${r.name}</td><td><span class="core-w" aria-label=${"Öncelik "+r.weight+" / 3"}><i style=${{width:(r.weight/3*100)+"%"}}></i></span> ${r.weight}</td><td>${r.applied+r.done}</td><td>${r.dismissed}</td><td>${r.falseAlarms}</td>
+    <td>${r.muted?html`<button class="btn g s" disabled=${!!busy} onClick=${()=>run("r"+r.id,()=>api("PUT","/api/admin/core/rules/"+r.id,{muted:false}))}>Susturuldu · aç</button>`:r.risk==="safe"?html`<label class="core-auto"><input type="checkbox" checked=${r.auto} disabled=${!!busy} onChange=${e=>run("r"+r.id,()=>api("PUT","/api/admin/core/rules/"+r.id,{auto:e.target.checked}))}/> Otomatik</label>`:"Açık"}</td></tr>`)}</tbody></table></div>
+   <h3>Derslerim</h3>${d.lessons.length?html`<ul class="core-lessons">${d.lessons.map(l=>html`<li key=${l.id}>“${l.text}” <small>${coreAgo(l.created)}</small></li>`)}</ul>`:html`<p class="sub">Bir bulguya karar verirken not yazarsan burada ders olarak saklarım.</p>`}</div>`}
+  ${tab==="kayit"&&html`<ol class="box core-log">${d.log.map(l=>html`<li key=${l.id}><${Icon} n=${CORE_LOG[l.kind]||"dot"} s=${14}/><span>${l.text}</span><small>${coreAgo(l.created)}</small></li>`)}</ol>`}
+  ${tab==="kapali"&&(d.recent.length?html`<ol class="box core-log">${d.recent.map(f=>html`<li key=${f.id}><${Icon} n="check" s=${14}/><span>${f.title}${f.note?html` · <i>${f.note}</i>`:""}</span><small>${CORE_ST[f.status]||f.status} · ${coreAgo(f.closed||f.updated)}</small></li>`)}</ol>`:html`<div class="empty">Henüz kapanan bulgu yok.</div>`)}
+ </section>`;
+}
+function AdminHome({go,request,toast}){
+ return html`<section><h1>Yönetim merkezi</h1><p class="sub">Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta.</p>
+ ${request.data?html`<div class="adm-stats">${[["pending","Bekleyen siparişler","siparisler","receipt"],["users","Kullanıcılar","kullanicilar","users"],["projects","Projeler","yonetim-projeler","folder"],["published","Yayındaki projeler","yonetim-projeler","globe"]].map(([k,label,page,icon])=>html`<button key=${k} class="box" onClick=${()=>go(page,k==="published"?"published":"")}><${Icon} n=${icon}/><strong>${request.data.stats[k]}</strong><span>${label}</span></button>`)}</div>`:html`<${LoadState} request=${request}/>`}<${CoreAgent} go=${p=>go(p,"")} toast=${toast}/></section>`;
 }
 // ---------- Yönetim › Yapay zekâ sağlayıcıları: SSH'sız anahtar yönetimi, anında geçerli ----------
 const AI_PROVS=[
@@ -12630,7 +12699,7 @@ function App(){
    ${view==="musteri-avi"&&html`<${AdminOutreach} toast=${toast}/>`}
    ${view==="beceri-avcisi"&&html`<${AdminSkills} toast=${toast}/>`}
    ${view==="yetenek"&&html`<${CapLab} toast=${toast} auth=${auth}/>`}
-   ${view==="yonetim"&&html`<${AdminHome} request=${overview} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
+   ${view==="yonetim"&&html`<${AdminHome} request=${overview} toast=${toast} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${view==="studio"&&html`<${Studio} key=${auth.user?.id||"guest"} onTpl=${useTemplate} compact=${compact} setSidebarClosed=${setCompact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&html`<${HomePage} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
