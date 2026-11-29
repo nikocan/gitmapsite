@@ -4,6 +4,7 @@
 // başarı oranını oluşturur; başarısı düşen beceri hata notlarından yeniden yazılır, testte eskisini geçerse yayına alınır.
 import { ALL_SKILLS, HUNT_TERMS } from "./skills-catalog.mjs";
 import { SECTORS, SECTOR_OF } from "./skills-sectors.mjs";
+import { createSkillLab } from "./agent-skill-lab.mjs";
 
 const MAX_BODY = 1800, MAX_INJECT = 5200;
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n);
@@ -31,6 +32,8 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     CREATE INDEX IF NOT EXISTS skill_runs_created ON skill_runs(created);
   `);
   const q = (sql) => db.prepare(sql);
+  const lab = createSkillLab(db);
+  const strictReview = () => process.env.AGENT_SKILL_LAB === "1";
   for (const s of ALL_SKILLS) if (q("INSERT OR IGNORE INTO skills(id,kind,cat,name,who,body,checks,design,test_prompt) VALUES(?,?,?,?,?,?,?,?,?)").run(s.id, s.kind, s.cat, s.name, s.who, s.body, JSON.stringify(s.checks || []), s.design || null, s.test || null).changes)
     q("INSERT INTO skill_versions(skill_id,version,body,origin,status) VALUES(?,?,?,?,?)").run(s.id, 1, s.body, "katalog", "yayinda");
   const get = (id) => { const s = q("SELECT * FROM skills WHERE id=?").get(id); need(s, 404, "Beceri bulunamadı"); return s; };
@@ -94,12 +97,19 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     const v = q("SELECT * FROM skill_versions WHERE id=?").get(vid); const s = get(v.skill_id);
     if (s.score == null) { const cur = q("SELECT id FROM skill_versions WHERE skill_id=? AND status='yayinda' ORDER BY id DESC").get(s.id); if (cur) await testVersion(cur.id).catch(() => null); }
     const rep = await testVersion(vid); const base = get(s.id).score;
+    // The legacy HTML score is diagnostic only when strict review is enabled.
+    if (strictReview()) {
+      if (!lab.canPromote(vid)) return { promoted: false, awaitingReview: true, score: rep.score, base };
+      promote(vid);
+      return { promoted: true, score: rep.score, base };
+    }
     const win = base == null ? rep.score >= 60 : rep.score >= base;
     if (win) promote(vid); else q("UPDATE skill_versions SET status='reddedildi', note=COALESCE(note,'') || ? WHERE id=?").run(" · testte yayındakini geçemedi (" + rep.score + " < " + base + ")", vid);
     return { promoted: win, score: rep.score, base };
   }
   function promote(vid) {
     const v = q("SELECT * FROM skill_versions WHERE id=?").get(vid); need(v, 404, "Sürüm bulunamadı"); const s = get(v.skill_id);
+    if (strictReview()) need(lab.canPromote(vid), 409, "Bağımsız beceri incelemesi gerekli");
     q("UPDATE skill_versions SET status='eski' WHERE skill_id=? AND status='yayinda'").run(s.id);
     const nv = (q("SELECT MAX(version) m FROM skill_versions WHERE skill_id=?").get(s.id).m || s.version) + (v.version ? 0 : 1);
     q("UPDATE skill_versions SET status='yayinda', version=? WHERE id=?").run(v.version || nv, vid);
@@ -139,7 +149,8 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   // Günlük: yeterince kullanılmış ve başarısı %70'in altındaki en fazla 2 beceriyi iyileştir
   let busy = false;
   async function daily() {
-    if (busy || !aiReady()) return; busy = true;
+    // Do not repeatedly spend model credits on unreviewed candidates in strict mode.
+    if (busy || !aiReady() || strictReview()) return; busy = true;
     try { for (const s of q("SELECT * FROM skills WHERE status='yayinda' AND wins+fails>=8 AND wins*100 < (wins+fails)*70 AND updated < datetime('now','-2 days') ORDER BY fails DESC LIMIT 2").all()) { const vid = await improve(s); await tryPromote(vid); } }
     catch (e) { console.warn(new Date().toISOString(), "beceri iyileştirme:", e.message); } finally { busy = false; }
   }
@@ -162,5 +173,5 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   route("POST", "/api/admin/skills/:id/toggle", ({ params }) => { const s = get(params.id); q("UPDATE skills SET status=? WHERE id=?").run(s.status === "yayinda" ? "kapali" : "yayinda", s.id); return { status: get(s.id).status }; });
 
   const publishedIds = () => q("SELECT id FROM skills WHERE status=\'yayinda\'").all().map(s => s.id);
-  return { inject, outcome, publishedIds };
+  return { inject, outcome, publishedIds, trustedAgentVersions: lab.trustedVersions };
 }
