@@ -108,12 +108,16 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     return { promoted: win, score: rep.score, base };
   }
   function promote(vid) {
-    const v = q("SELECT * FROM skill_versions WHERE id=?").get(vid); need(v, 404, "Sürüm bulunamadı"); const s = get(v.skill_id);
-    if (strictReview()) need(lab.canPromote(vid), 409, "Bağımsız beceri incelemesi gerekli");
-    q("UPDATE skill_versions SET status='eski' WHERE skill_id=? AND status='yayinda'").run(s.id);
-    const nv = (q("SELECT MAX(version) m FROM skill_versions WHERE skill_id=?").get(s.id).m || s.version) + (v.version ? 0 : 1);
-    q("UPDATE skill_versions SET status='yayinda', version=? WHERE id=?").run(v.version || nv, vid);
-    q("UPDATE skills SET body=?, version=?, score=?, status='yayinda', wins=0, fails=0, likes=0, dislikes=0, updated=datetime('now') WHERE id=?").run(v.body, v.version || nv, v.score, s.id); // yeni sürümün başarısı sıfırdan ölçülür
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const v = q("SELECT * FROM skill_versions WHERE id=?").get(vid); need(v, 404, "Sürüm bulunamadı"); const s = get(v.skill_id);
+      if (strictReview()) need(lab.canPromote(vid), 409, "Bağımsız beceri incelemesi gerekli");
+      q("UPDATE skill_versions SET status='eski' WHERE skill_id=? AND status='yayinda'").run(s.id);
+      const nv = (q("SELECT MAX(version) m FROM skill_versions WHERE skill_id=?").get(s.id).m || s.version) + (v.version ? 0 : 1);
+      q("UPDATE skill_versions SET status='yayinda', version=? WHERE id=?").run(v.version || nv, vid);
+      q("UPDATE skills SET body=?, version=?, score=?, status='yayinda', wins=0, fails=0, likes=0, dislikes=0, updated=datetime('now') WHERE id=?").run(v.body, v.version || nv, v.score, s.id);
+      db.exec("COMMIT");
+    } catch (error) { db.exec("ROLLBACK"); throw error; }
   }
   const addCandidate = (s, body, origin, note, source, license) => Number(q("INSERT INTO skill_versions(skill_id,version,body,origin,note,source_url,license,status) VALUES(?,?,?,?,?,?,?,?)").run(s.id, null, clip(body, MAX_BODY), origin, clip(note, 300), source || null, license || null, "aday").lastInsertRowid);
   const aiBody = async (prompt) => { const r = await chat([{ role: "user", content: prompt }], 1600); const t = String(r.text || "").replace(/^```\w*\n?|```$/g, "").trim(); need(t.length > 200, 502, "Yapay zekâ beceri metni üretemedi"); return clip(t, MAX_BODY); };
