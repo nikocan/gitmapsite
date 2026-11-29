@@ -1,0 +1,81 @@
+// Arayüz denetimi (v6.3): tüm bölümleri ziyaretçi, kullanıcı ve yönetici olarak masaüstü ve telefonda gezer;
+// taşma, sayfa hatası, etiketsiz alan, adsız düğme, küçük dokunma alanı ve kontrastı ölçer, ekran görüntüsü alır.
+// Kullanım: node tools/ui-audit.mjs [çıktı klasörü]
+// Core agent'a göndermek için: CORE_REPORT_URL=https://api.gitmapp.com CORE_REPORT_TOKEN=<yönetici oturum anahtarı> node tools/ui-audit.mjs
+import http from "node:http"; import crypto from "node:crypto";
+import { spawn, execFileSync } from "node:child_process"; import { once } from "node:events";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os"; import { join, extname, normalize } from "node:path"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url); const { chromium } = require("playwright");
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("../", import.meta.url)); const OUT = process.argv[2] || join(tmpdir(), "gitmapp-ui-audit"); mkdirSync(OUT,{recursive:true});
+const MIME = { ".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".webp":"image/webp",".mp4":"video/mp4",".jpg":"image/jpeg",".vtt":"text/vtt",".webmanifest":"application/manifest+json" };
+const listen = async (s, port=0) => { s.listen(port,"127.0.0.1"); await once(s,"listening"); return s.address().port; };
+const freePort = async () => { const s=http.createServer(); const p=await listen(s); s.close(); await once(s,"close"); return p; };
+const aiSrv = http.createServer(async (q,r)=>{ for await (const c of q); r.writeHead(200,{"Content-Type":"application/json"}); r.end(JSON.stringify(q.url.endsWith("/models")?{data:[{id:"claude-haiku-5-5"}]}:{choices:[{message:{content:"tamam"},finish_reason:"stop"}],usage:{total_tokens:5}})); });
+const aiBase="http://127.0.0.1:"+await listen(aiSrv)+"/v1";
+const dir=mkdtempSync(join(tmpdir(),"gm-audit-")); const apiPort=await freePort(), webPort=await freePort();
+const apiBase="http://127.0.0.1:"+apiPort, webBase="http://127.0.0.1:"+webPort;
+const env={...process.env,PORT:String(apiPort),DB_PATH:join(dir,"db"),FIGMA_DIR:join(dir,"figma"),AI_BASE:aiBase,AI_KEY:"k-test-123456789012",AI_MODEL:"claude-sonnet-5-5",SECRET:crypto.randomBytes(32).toString("hex"),ADMIN_EMAIL:"y@gitmapp.test",SITE_URL:webBase,CORS_EXTRA:webBase,API_URL:apiBase,GITHUB_CLIENT_ID:"",GOOGLE_CLIENT_ID:"",SIGNUP_CREDITS:"50"};
+const adminPw=execFileSync(process.execPath,[join(ROOT,"server/server.mjs"),"create-admin"],{env,encoding:"utf8"}).match(/Şifre: (\S+)/)[1];
+const api=spawn(process.execPath,[join(ROOT,"server/server.mjs")],{env,stdio:["ignore","pipe","ignore"]}); await once(api.stdout,"data");
+const web=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,"http://x").pathname); if(p==="/config.js"){res.writeHead(200,{"Content-Type":"text/javascript"});return res.end(`window.GMS_CONFIG={api:${JSON.stringify(apiBase)}};`);} if(p==="/sw.js"){res.writeHead(404);return res.end();} if(p.endsWith("/"))p+="index.html"; const f=normalize(join(ROOT,p)); if(!f.startsWith(ROOT)||!existsSync(f)){res.writeHead(404);return res.end();} res.writeHead(200,{"Content-Type":MIME[extname(f)]||"application/octet-stream"}); res.end(readFileSync(f));});
+await listen(web,webPort);
+const post=async(path,body)=>(await fetch(apiBase+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+const userTok=(await post("auth/register",{email:"kafe@gitmapp.test",password:"uzun-bir-sifre-1"})).token;
+const adminTok=(await post("auth/login",{email:"y@gitmapp.test",password:adminPw})).token;
+const src=readFileSync(join(ROOT,"index.html"),"utf8");
+const CUST=JSON.parse(src.match(/const CUST=(\[[^\]]*\])/)[1]); const ADMIN=JSON.parse(src.match(/ADMIN=(\[[^\]]*\])/)[1]);
+const routes=[["anon","ana"],["anon","studio"],...CUST.map(v=>["user",v]),...ADMIN.map(v=>["admin",v])];
+const browser=await chromium.launch(); const report=[];
+const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"};
+ out.hOverflow=document.documentElement.scrollWidth-innerWidth;
+ const name=e=>(e.getAttribute("aria-label")||e.getAttribute("title")||e.innerText||e.getAttribute("aria-labelledby")||"").trim();
+ const ctrls=[...document.querySelectorAll("button,a[href],[role=button],input,select,textarea")].filter(vis);
+ out.controls=ctrls.length;
+ out.unnamed=ctrls.filter(e=>!["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!name(e)&&!e.querySelector("img[alt]:not([alt=''])")).map(e=>e.outerHTML.slice(0,140)).slice(0,8);
+ out.unnamedCount=ctrls.filter(e=>!["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!name(e)&&!e.querySelector("img[alt]:not([alt=''])")).length;
+ out.unlabeledInputs=ctrls.filter(e=>["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&e.type!=="hidden"&&!e.getAttribute("aria-label")&&!e.labels?.length&&!e.getAttribute("title")).map(e=>(e.placeholder||e.name||e.type)).slice(0,8);
+ out.small=innerWidth<500?ctrls.filter(e=>{const r=e.getBoundingClientRect();return (r.width<32||r.height<32)&&!["INPUT"].includes(e.tagName)}).length:null;
+ out.imgNoAlt=[...document.images].filter(i=>vis(i)&&!i.hasAttribute("alt")).length;
+ const lum=c=>{const m=c.match(/[\d.]+/g);if(!m)return null;const [r,g,b]=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return {L:.2126*r+.7152*g+.0722*b,a:m[3]===undefined?1:+m[3]}};
+ const bgOf=e=>{while(e){const c=getComputedStyle(e).backgroundColor;const l=lum(c);if(l&&l.a>.9)return l.L;e=e.parentElement}return lum("rgb(10,10,10)").L};
+ const low=[];for(const e of document.querySelectorAll("body *")){if(!vis(e))continue;const t=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent.trim()).join(" ");if(!t)continue;const s=getComputedStyle(e);const f=lum(s.color);if(!f||f.a<.5||+s.opacity<.5)continue;const b=bgOf(e);const cr=(Math.max(f.L,b)+.05)/(Math.min(f.L,b)+.05);const big=parseFloat(s.fontSize)>=24||(parseFloat(s.fontSize)>=18.6&&+s.fontWeight>=700);if(cr<(big?3:4.5)&&!e.closest("[disabled],:disabled,iframe"))low.push(`${cr.toFixed(2)} ${parseFloat(s.fontSize)}px "${t.slice(0,40)}"`)}
+ out.lowContrastCount=low.length;out.lowContrast=[...new Set(low)].slice(0,8);
+ const main=document.querySelector("main,.main")||document.body;out.h1=[...document.querySelectorAll("h1")].filter(vis).map(h=>h.innerText.trim()).slice(0,3);
+ out.text=(main.innerText||"").replace(/\s+/g," ").slice(0,600);
+ out.loading=/Yükleniyor|yükleniyor…/.test(main.innerText||"");
+ out.fontSizes=[...new Set([...document.querySelectorAll("body *")].filter(e=>vis(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>getComputedStyle(e).fontSize))].length;
+ return out};
+for(const [w,h,tag] of [[1440,900,"d"],[390,844,"m"]]){
+ for(const role of ["anon","user","admin"]){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:tag==="m",hasTouch:tag==="m"});
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com|api\.gitmapp\.com/,r=>r.abort());
+  const p=await ctx.newPage(); const errs=[]; p.on("pageerror",e=>errs.push("pageerror: "+e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,200))});
+  await p.goto(webBase+"/#ana"); const tok=role==="user"?userTok:role==="admin"?adminTok:null;
+  await p.evaluate(t=>{for(const [k,v] of Object.entries({...(t?{tok:t}:{}),seenVer:"999",nrSeen:true,vbarOff:true,installSnooze:9e15,tourDone:true}))localStorage.setItem("gms_"+k,JSON.stringify(v))},tok);
+  for(const [r,v] of routes.filter(x=>x[0]===role)){
+   errs.length=0; await p.goto(webBase+"/#"+v); await p.reload(); await p.waitForTimeout(2200);
+   await p.addStyleTag({content:"*,*::before,*::after{animation:none!important;transition:none!important}"}).catch(()=>{});
+   const res=await p.evaluate(CHECK).catch(e=>({err:String(e)}));
+   const file=`${v}-${role}-${tag}.png`; await p.screenshot({path:join(OUT,file)});
+   report.push({view:v,role,size:tag,errors:[...new Set(errs)].slice(0,6),...res,shot:file});
+   process.stdout.write(".");
+  }
+  await ctx.close();}}
+writeFileSync(join(OUT,"report.json"),JSON.stringify(report,null,1));
+// Core agent'a gönderilecek özet: sayfa × ekran başına somut bulgular
+const items=[]; const add=(x,key,title,detail,level="orta")=>items.push({key:`${x.view}-${x.size}-${key}`,title:`${x.h1?.[0]||x.view} (${x.size==="m"?"telefon":"masaüstü"}): ${title}`,detail,level,view:x.view});
+for(const x of report){
+ if(x.hOverflow>0)add(x,"overflow",`yatay taşma ${x.hOverflow}px`,"Sayfa ekrandan geniş; yatay kaydırma çıkıyor.","yuksek");
+ const pe=x.errors.filter(e=>e.startsWith("pageerror"));if(pe.length)add(x,"error","sayfa hatası",pe.join(" | ").slice(0,600),"yuksek");
+ if(x.unlabeledInputs?.length)add(x,"inputs",`${x.unlabeledInputs.length} etiketsiz alan`,"Ekran okuyucu adı olmayan alanlar: "+x.unlabeledInputs.join(", "));
+ if(x.size==="m"&&x.small>=10)add(x,"tap",`${x.small} küçük dokunma alanı`,"32px'ten küçük düğme ya da bağlantılar telefonda zor dokunuluyor.","bilgi");
+}
+writeFileSync(join(OUT,"core-items.json"),JSON.stringify(items,null,1));
+console.log("\nbulgu:",items.length);
+if(process.env.CORE_REPORT_URL&&process.env.CORE_REPORT_TOKEN){
+ const r=await fetch(process.env.CORE_REPORT_URL.replace(/\/$/,"")+"/api/admin/core/ingest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+process.env.CORE_REPORT_TOKEN},body:JSON.stringify({source:"ui",items})});
+ console.log("Core agent'a gönderildi:",r.status,await r.text());
+}
+await browser.close(); api.kill(); web.close(); aiSrv.close(); console.log("\ndone",report.length);

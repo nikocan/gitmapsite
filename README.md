@@ -8,6 +8,14 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Core agent (v6.3)
+
+- **Nerede:** Yönetim merkezi (`#yonetim`). Sunucu modülü `server/core-agent.mjs`, testler `server/core-agent.test.mjs` ve `tools/acceptance/v630.mjs`.
+- **Ne yapar:** 15 dakikada bir (`CORE_SCAN_MS`) e-posta kuyruğunu, siparişleri, havaleleri, Kreatör paylaşımlarını, yapay zekâ işlerini, API maliyetini, yeni hesap doğrulamalarını ve Kullanım/UX sinyallerini tarar; bulguları öncelik sırasıyla listeler.
+- **Yetki (onaylı yönetim):** güvenli işler (gönderilemeyen e-postayı yeniden kuyruğa almak) otomatik yapılır ve “Güvenli işleri kendim yapayım” anahtarıyla kapatılır; paylaşımı yeniden göndermek gibi işler yalnız “Uygula” ile yapılır; havale, sipariş ve yayın gibi para/müşteri işlerinde ajan yalnız ilgili sayfayı açar.
+- **Öğrenme:** her kuralın 0–3 arası ağırlığı vardır; Uygula/Çözüldü artırır, Şimdi değil/Yanlış alarm azaltır, üç yanlış alarm kuralı susturur. Yanlış alarm 30 gün, “şimdi değil” 3 gün aynı bulguyu kapatır. Otomatik işi iki kez sonuç vermeyen kural onaya döner. Karar notları ders olarak saklanır. Hepsi Karar kaydında görünür.
+- **Dış denetim:** `node tools/ui-audit.mjs` tüm bölümleri masaüstü ve telefonda tarar; `CORE_REPORT_URL` ve `CORE_REPORT_TOKEN` verilirse bulguları `POST /api/admin/core/ingest` ile Core agent'a gönderir.
+
 ## Figma Kütüphanesi (v5.90)
 
 - **Nerede:** Katalog › Figma Kütüphanesi (`#figma`). Giriş yapmış her kullanıcının kendi kütüphanesi vardır.
