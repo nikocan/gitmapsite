@@ -128,6 +128,34 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v620.mjs`.
 
+## Core Agent (v6.3)
+
+Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
+
+**Bağlanma yöntemleri (kolaydan zora):**
+
+| Yöntem | Gerekenler | Yapabildikleri |
+|---|---|---|
+| Gitmapp uygulaması | Yayında proje | Canlı adres taraması, Stüdyo'da dal/sürüm, analiz |
+| GitHub deposu | GitHub bağlantısı, depoda yazma yetkisi | Dallar, yeni dal, son commit'ler, PR karşılaştırma bağlantısı |
+| Core Agent bağlayıcısı | Sunucuda Python 3.8+, dışarıya HTTPS 443 | Envanter, dosya ağacı, sır taraması, bağımlılık denetimi, git, günlük, sağlık; izinle dalda yazma/commit/push ve tanımlı komutlar |
+| Panel API'si | cPanel API token / Plesk REST anahtarı / Hostinger API | Panel yetkileri ölçüsünde yönetim (Python yoksa) |
+| Yalnız web adresi | — | Temel tarama; sahiplik doğrulanınca derin tarama |
+
+**Bağlayıcı (`core-agent/core_agent.py`)** yalnız Python standart kütüphanesini kullanır ve GitHub Actions runner'ları gibi giden HTTPS uzun yoklamayla çalışır; port açmak ya da SSH anahtarı paylaşmak gerekmez. Kurulum: `GET /api/core/agent.py` → `python3 core_agent.py setup --server … --token … --root …` → `python3 core_agent.py run` (kalıcı çalıştırma için `systemd` alt komutu).
+
+**Güvenlik modeli:**
+- Derin tarama (açık `.git`/`.env`, phpinfo, yedekler, klasör listeleme, CORS) yalnız DNS TXT, `/.well-known/gitmapp-verify.txt` ya da meta etiketiyle sahipliği doğrulanmış alan adında çalışır. Tarayıcı iç ağ adreslerini engeller.
+- Token yalnız SHA-256 özeti olarak saklanır, tek tıkla iptal edilir.
+- Bağlayıcı varsayılan salt okunur; `allow_write`, `allow_push`, `allow_run` yalnız sunucudaki `core_agent.json` ile açılır. Sunucu serbest kabuk komutu gönderemez, yalnız sahibin tanımladığı komutları adıyla çağırır.
+- Dosya işlemleri kök klasörle sınırlı (sembolik bağlantı kaçışı engelli). `.env` ve anahtar dosyalarının değerleri gönderilmez; çıktılar maskelenir.
+- Geliştirme dalları canlı klasörün dışında `git worktree` ile açılır; canlı klasör değişmez, ana dala commit/push engelli. Yedekler ve çalışma ağaçları web kökünün dışında (`~/.core-agent`).
+- Yazma görevleri arayüzde onay ister (sunucu 428 döndürür).
+
+**Uç noktalar:** `GET /api/core/meta`, `GET|POST /api/core/sites`, `GET|DELETE /api/core/sites/:id`, `POST …/verify`, `…/scan`, `…/agent-token`, `…/tasks`, `…/playbook`, `…/analyze`, `GET …/github`, `POST …/github/branch`; bağlayıcı: `POST /api/core/agent/hello|poll|result` (`Authorization: Agent <token>`).
+
+Görev kitapları `skills/core-playbooks.js` içindedir (İlk keşif, Güvenlik denetimi, Performans ve sağlık, Hata ayıklama, Bağımlılık bakımı, Dalda geliştirme). Testler: `node --test server/core-agent.test.mjs` (gerçek Python bağlayıcıyla uçtan uca) ve tarayıcıda `node tools/acceptance/v630.mjs`. Yerel hedefleri taramak yalnız testler için `CORE_ALLOW_LOCAL=1`.
+
 ## Yapay zekâ sağlayıcıları ve maliyet
 
 **Önerilen yapılandırma (v5.72):** ana sağlayıcı Claude (Anthropic, doğrudan). `ANTHROPIC_API_KEY` tanımlıysa sunucu bir kez kendiliğinden bu yapılandırmaya geçer (önce anahtarı doğrular, önceki ayarları saklar; `AI_PROFILE_AUTO=0` ile kapatılır). Roller: Sonnet uygulama üretimi, Opus güçlü mod, Haiku plan/yapılacaklar/Asistan/Rehber; yedek sırası OpenRouter → OpenAI → Gemini. Anthropic isteklerinde sunucu yerel Messages API'yi kullanır (`server/anthropic.mjs`), çünkü OpenAI uyumlu katman istem önbelleğini desteklemez. Yönetim › Yapay zekâ sağlayıcıları sayfasındaki "Önerilen yapılandırma" kartından uygulanır, yenilenir ya da önceki ayarlara dönülür.
