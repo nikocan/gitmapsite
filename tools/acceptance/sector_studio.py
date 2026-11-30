@@ -87,6 +87,7 @@ with sync_playwright() as pw:
         page.goto(BASE_URL+'/#magaza')
         shelf=page.locator('.sector-studio-shelf')
         expect(shelf).to_be_visible()
+        shelf.locator('img').scroll_into_view_if_needed()
         assert shelf.locator('img').evaluate('image=>image.decode().then(()=>true)')
         for fmt,label in [('mobile','Mobil uygulamalar'),('web','Web siteleri'),('premium','Premium · Cam')]:
             expect(shelf.get_by_role('link',name=label)).to_have_attribute('href','catalog/sector-studio/?format='+fmt)
