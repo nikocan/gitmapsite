@@ -108,7 +108,8 @@ test("OpenRouter ana iken Anthropic anahtarı varsa önerilen yapılandırmaya k
   assert.equal(live.routing.primary, "Anthropic"); assert.equal(live.routing.direct, true); assert.equal(live.routing.roles[1].model, "claude-haiku-5-5");
   assert.ok(live.recent.length >= 3); assert.equal(live.recent[0].cached_t, 8000); assert.equal(live.recent[0].cost, undefined, "müşteri $ maliyeti görmez");
   const adminLive = await req("GET", "me/ai-live", null, admin); assert.ok(adminLive.spend && adminLive.admin);
-  const rows = (await req("GET", "admin/costs?month=" + new Date().toISOString().slice(0, 7), null, admin)).rows;
+  const reportMonth = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date());
+  const rows = (await req("GET", "admin/costs?month=" + reportMonth, null, admin)).rows;
   const sonnetRow = rows.find((r) => r.model === "claude-sonnet-5-5" && r.kind === "build");
   // 200 girdi × $3 + 8000 önbellek × $0.3 + 300 çıktı × $15 (milyon başına) = 0.0075 $
   assert.ok(sonnetRow && Math.abs(sonnetRow.cost / sonnetRow.calls - 0.0075) < 1e-6, JSON.stringify(sonnetRow));

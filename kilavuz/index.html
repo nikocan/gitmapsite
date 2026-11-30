@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kullanım kılavuzu · Gitmapp</title>
+<link rel="stylesheet" href="../brand/design-system/tokens.css">
+<link rel="stylesheet" href="kilavuz.css">
+<script src="arama.js" defer></script>
+</head><body><header><a href="../">← Gitmapp</a><h1>Kullanım kılavuzu</h1>
+<p>Bir konu seçerek işlem adımlarına ve teknik bilgilere ulaş.</p></header>
+<nav id="konular" aria-label="İçindekiler"><h2>İçindekiler</h2>
+<div id="arama" hidden><label for="konu-ara">Kılavuzda ara</label> <input type="search" id="konu-ara" placeholder="Örneğin: randevu, kredi, dal"><span role="status" id="sonuc"></span></div>
+<h3>Başlangıç ve proje geliştirme</h3><ul>
+<li><a href="#ana">İlk çalışmanı başlat</a></li>
+<li><a href="#oturum">Kayıt, giriş ve hesap kurtarma</a></li>
+<li><a href="#dallar">Dallar, sürüm geçmişi ve birleştirme</a></li>
+<li><a href="#github-aktar">GitHub’dan bir proje açma</a></li>
+<li><a href="#kurgu">Kreatör · Sahnelerden video oluşturma</a></li>
+<li><a href="#planlar">Bir sektör için kurulum planı hazırlama</a></li>
+<li><a href="#core">Core Agent · Siteler</a></li>
+<li><a href="#ajanlar">Ajan Merkezi</a></li>
+<li><a href="#raporlar">Raporlar ve çıktılar</a></li>
+<li><a href="#studio">Stüdyo · Geliştir</a></li>
+<li><a href="#yayin">Yayın merkezi ve alan adı</a></li>
+<li><a href="#asistan">Asistan ve sesli rehber</a></li>
+<li><a href="#uygulamalarim">Projeler</a></li>
+<li><a href="#hesabim">Hesabım, kredi ve kullanım</a></li>
+<li><a href="#ayarlar-paneli">Profil, telefon ve gizlilik ayarları</a></li>
+<li><a href="#gorevler">Oturumlar, arama ve arka plan görevleri</a></li>
+<li><a href="#akademi">Akademi ve anlatımlı turlar</a></li>
+<li><a href="#guncel">Güncellemeler</a></li>
+</ul>
+<h3>Keşfet ve tasarım araçları</h3><ul>
+<li><a href="#magaza">Keşfet ve Oyunlar</a></li>
+<li><a href="#detay">Mağazada uygulama ayrıntısı</a></li>
+<li><a href="#sablonlar">Şablonlar</a></li>
+<li><a href="#temalar">Temalar</a></li>
+<li><a href="#ui-kitler">UI Kitler</a></li>
+<li><a href="#elementler">Elementler</a></li>
+<li><a href="#beceriler">Beceriler ve sektör kurulum planları</a></li>
+<li><a href="#figma">Figma Kütüphanesi</a></li>
+<li><a href="#depo">Depo · Bir sitenin görsellerini kullan</a></li>
+<li><a href="#baglantilar">Eklentiler</a></li>
+<li><a href="#bagdastiricilar">Bağdaştırıcılar</a></li>
+<li><a href="#sektor">Sektör kataloğu</a></li>
+<li><a href="#mobil">Mobil tasarım seçkisi</a></li>
+</ul>
+<h3>Üretim, otomasyon ve hizmet talepleri</h3><ul>
+<li><a href="#kreator">Kreatör Stüdyosu</a></li>
+<li><a href="#otomasyon">Git8 otomasyonları</a></li>
+<li><a href="#eylem">Eylem merkezi</a></li>
+<li><a href="#modeller">Dil modelleri</a></li>
+<li><a href="#muhendis">Geliştirici atölyesi · Oracle ve SAP</a></li>
+<li><a href="#dunya">Hazır Kodlar</a></li>
+<li><a href="#paketler">Paketler</a></li>
+<li><a href="#ai-destek">Yapay Zekâ Rehberi</a></li>
+<li><a href="#olustur">Bize Yaptır · Teklif oluştur</a></li>
+<li><a href="#siparislerim">Taleplerim</a></li>
+</ul>
+<h3>Yönetim merkezi · Yönetici hesabı gerekir</h3><ul>
+<li><a href="#yonetim">Yönetim merkezi ve Core agent</a></li>
+<li><a href="#portfoy">Müşteri portföyü</a></li>
+<li><a href="#filo">Ajan filosu, geliştirme ve yetkiler</a></li>
+<li><a href="#ux">Kullanım ve UX</a></li>
+<li><a href="#yapay-zeka">Yapay zekâ sağlayıcıları</a></li>
+<li><a href="#eposta">E-posta gönderimi</a></li>
+<li><a href="#github-ayar">GitHub bağlantısı</a></li>
+<li><a href="#maliyetler">API ve entegrasyon maliyetleri</a></li>
+<li><a href="#odemeler">Kredi ve ödemeler</a></li>
+<li><a href="#siparisler">Siparişler</a></li>
+<li><a href="#kullanicilar">Kullanıcılar</a></li>
+<li><a href="#yonetim-projeler">Projeler · Yönetici dizini</a></li>
+<li><a href="#radar">Talep Radarı</a></li>
+<li><a href="#plan">İş Planı ve Gelir</a></li>
+<li><a href="#musteri-avi">Müşteri Avı</a></li>
+<li><a href="#kesfet">GitHub Radar</a></li>
+<li><a href="#uretim-ajani">Üretim ajanı</a></li>
+<li><a href="#beceri-avcisi">Beceri Avcısı</a></li>
+<li><a href="#kod-ajani">Kod Ajanı</a></li>
+<li><a href="#yetenek">Yetenek Atölyesi</a></li>
+<li><a href="#kategori">İş Kolları</a></li>
+<li><a href="#liste">Listem</a></li>
+<li><a href="#kuyruk">Yapım Kuyruğu</a></li>
+<li><a href="#ayar">Ayarlar · İşletme ve fiyatlar</a></li>
+</ul>
+</nav><main>
+<section><h2>Başlangıç ve proje geliştirme</h2>
+<article id="ana"><h3>İlk çalışmanı başlat</h3><ol>
+<li>Fikrini bir cümleyle yaz. Kimin kullanacağını ve ilk ekranda hangi işi tamamlayacağını belirt.</li>
+<li>Hazır bir öneriyle de başlayabilirsin. Stüdyo açıldığında isteği kontrol edip üretime gönder.</li>
+</ol><h4>Teknik bilgi</h4><p>Ekran kenarındaki Sihirli imlece dokunarak bulunduğun sayfanın kısayollarını aç. Çift dokunarak soru sorabilir, klavyede Ctrl/⌘ + nokta ile imleci açabilirsin. Misafir olarak başlayabilirsin. Hesabınla giriş yaptığında açılış seni Stüdyo’ya götürür.</p><p>İlgili konular · <a href="#oturum">Kayıt, giriş ve hesap kurtarma</a> · <a href="#studio">Stüdyo · Geliştir</a></p><a href="../#ana">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="oturum"><h3>Kayıt, giriş ve hesap kurtarma</h3><ol>
+<li>Hesap menüsünden Giriş yap / Kayıt ol’u seç. E-postayla kaydolduğunda doğrulama iletisindeki bağlantıyı aç. İleti gelmediyse doğrulama çubuğunda Yeniden gönder’i seç.</li>
+<li>Şifreni unuttuğunda giriş ekranındaki parola kurtarma seçeneğini kullan. E-postaya gelen bağlantıyla yeni parolanı belirle ve aynı hesapla giriş yap.</li>
+</ol><h4>Teknik bilgi</h4><p>Sunucunun yapılandırmasına göre GitHub veya Google ile giriş de sunulur. Kişisel projeleri görebilmek için onları kaydettiğin hesapla giriş yap.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="dallar"><h3>Dallar, sürüm geçmişi ve birleştirme</h3><ol>
+<li>Stüdyo’da Dallar’ı aç. Deneme için ayrı bir dal seç veya oluştur. Değişikliği bu dalda üret ve sürüm geçmişinde kaydı kontrol et.</li>
+<li>Dal haritasında ana dala göre önde ve geride kalan commit sayılarını, dosya farklarını ve test durumunu kontrol et. Dalı ana sürümle karşılaştır. Gitmapp deposunda birleştirme yapabilir, bağlı GitHub deposunda değişiklik isteği (PR) açıp durumunu izleyebilirsin. Ana sürümü önizledikten sonra Yayın merkezi’ne geç.</li>
+</ol><h4>Teknik bilgi</h4><p>Birleştirme proje taslağını günceller. Canlı adres son yayınlanan sürümü göstermeyi sürdürür. Dal değiştiyse birleştirmeden önce karşılaştırmayı yenile.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="github-aktar"><h3>GitHub’dan bir proje açma</h3><ol>
+<li>Projeler’de GitHub’dan içe aktar’ı seç. Depo adresini gir ve inceleme sonucunda bulunan giriş dosyası ile bağımlılık kontrollerine bak.</li>
+<li>HTML veya hazır derleme bulunduğunda önizlemeyi dene. Kaynaktan derleme isteyen projede sunulan canlı önizleme veya prototip seçeneklerini incele. Tasarımını düzenlemek için Stüdyo’ya aktar.</li>
+</ol><h4>Teknik bilgi</h4><p>Statik HTML ile derleme gerektiren proje farklı yollardan açılır. Özel depoya erişmek için GitHub hesabının o depoya izni olmalıdır.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="kurgu"><h3>Kreatör · Sahnelerden video oluşturma</h3><ol>
+<li>Sahneler’de senaryoyu hazırla ve Kurguda sahnele’yi seç. Bölmek istediğin sahneyi seç, gerekirse sahneleri birleştir veya sıralarını değiştir.</li>
+<li>Seslendirmeyi tek sahne veya tüm sahneler için üret. Altyazıyı ve müziği önizle. Dışa aktarımı bitirip indirilen dosyayı oynatarak görüntü ve sesi birlikte kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Seslendirme sunucuda üretilir. Son video tarayıcının kayıt desteğiyle cihazında oluşturulur. İndirme tamamlanana kadar sekmeyi açık tut.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="planlar"><h3>Bir sektör için kurulum planı hazırlama</h3><ol>
+<li>Beceriler’de Kurulum planlarını keşfet’i aç. Hedefini yaz veya iş kolunu seç. Örneğin sağlıkta randevu çakışmasını önlemek için planın kayıt ve kabul koşullarını oku.</li>
+<li>Tek bir aşamayı veya tüm planı Stüdyo’ya taşı. Hazırlanan isteği düzenleyip gönder. Önce kapsamı konuşmak istersen Asistana danış’ı kullan.</li>
+</ol><h4>Teknik bilgi</h4><p>İlerleme bu tarayıcıda plan bazında tutulur. Üretimde kullanılan örnek kayıtları gerçek ödeme veya bildirim sistemlerine bağlamak ayrıca yapılandırma gerektirir.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="core"><h3>Core Agent · Siteler</h3><ol>
+<li>Siteler bölümünde uygulamanı seç veya site adresini ekle. Kullanacağın bağlantı yöntemini seçip bağlantı durumunu kontrol et.</li>
+<li>Son tarama raporundaki bulguları incele. Açıklar ve SLA bölümünden düzeltme durumunu izle. Değişiklik talebi açarken etkilenen siteyi, uygulama penceresini ve geri alma planını belirt.</li>
+</ol><h4>Teknik bilgi</h4><p>Normal değişikliklerde talep sahibinden farklı, doğrulanmış bir yetkili onay verir. Yetkilendirme ve sonuçlar denetim kaydında izlenir.</p><a href="../#core">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ajanlar"><h3>Ajan Merkezi</h3><ol>
+<li>Sunmak istediğin hizmet için bir ajan şablonu seç. Talimatlarını ve kullanacağı becerileri düzenle, ardından sınav sonucunu kontrol et.</li>
+<li>Ajanı bağlı bir siteye ata. Çalıştırma sıklığını seç. Tamamlanan çalıştırmayı açıp uygulanan adımları ve Teknik bilgiler bölümünü incele.</li>
+</ol><h4>Teknik bilgi</h4><p>Talimat değişiklikleri sürümlenir. Çalıştırma kaydında model, süre ve kredi görünür. Eski bir talimat sürümüne geri dönebilirsin.</p><a href="../#ajanlar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="raporlar"><h3>Raporlar ve çıktılar</h3><ol>
+<li>Raporun kapsayacağı siteyi ve dönemi seç. Açık bulguları, ajan çalıştırmalarını ve onaylanan değişiklikleri incele.</li>
+<li>Raporu yazdırabilir, PDF olarak kaydedebilir veya JSON indirebilirsin. Düzenli gönderim için Yetkililer bölümünde alıcıyı, siteyi ve sıklığı seç.</li>
+</ol><h4>Teknik bilgi</h4><p>Paylaşım bağlantısı 90 gün geçerlidir. Düzenli e-postalar alıcı e-postadaki onay bağlantısını açtıktan sonra gönderilir.</p><a href="../#raporlar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="studio"><h3>Stüdyo · Geliştir</h3><ol>
+<li>Yeni çalışma aç. Örneğin “Bir kuaför için hizmet, saat ve randevu özeti olan üç ekran hazırla” yaz. Önce plan görmek istiyorsan planlı çalışmayı seç.</li>
+<li>Önizlemede randevuyu baştan sona dene. Telefon, tablet ve masaüstü boyutları arasında geç. Hata görürsen önizleme konsolunu açıp “Hataları düzelt” ile isteği hazırla.</li>
+<li>Üst çubuktaki kayıt durumuna dokun. Bir denemeyi ayrı tutmak için Dallar’ı aç. Yayınla panelinde hedefi seçip işlem tamamlandığında canlı adresi aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Oturum dalındaki üretimler ayrı sürümler olarak saklanır. Önizlemedeki konsol yalnız görüntüleme sırasında eklenir. Başlangıç ekranındaki hazır sektör uygulamaları yapay zekâ çağrısı yapmadan 0 krediyle açılır. Sonraki düzenlemenin kredi bedelini göndermeden önce kontrol et. Hesabınla başlattığın üretimi Arka plan görevleri’nde izleyebilirsin.</p><p>İlgili konular · <a href="#dallar">Dallar, sürüm geçmişi ve birleştirme</a> · <a href="#gorevler">Oturumlar, arama ve arka plan görevleri</a> · <a href="#yayin">Yayın merkezi ve alan adı</a></p><a href="../#studio">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="yayin"><h3>Yayın merkezi ve alan adı</h3><ol>
+<li>Projeler kartından veya Stüdyo’dan Yayınla’yı aç. İlk yayında kısa adresi yaz ve mağazada listelenme tercihini kontrol et. Yayından sonra canlı adresi aç.</li>
+<li>Sonraki değişikliklerde “Adayı önizle” ile taslağı incele. Yayın geçmişinde gerekirse önceki sürümü seç. Kendi depona kopya için GitHub hesabını bağlayıp GitHub’a kaydet’i kullan.</li>
+<li>Özel alan adı için müsaitliği sorgula. “Benim adıma alın” bir hizmet talebi oluşturur. Mağazada görünmek için açıklama, kategori ve fiyatı kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Yayın adayı ve ziyaretçinin gördüğü sürüm ayrı tutulur. Radar kaynaklı taslakta lisans ve güvenlik kontrolü ile en az 70/100 editör puanı gerekir.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="asistan"><h3>Asistan ve sesli rehber</h3><ol>
+<li>Ctrl/⌘ + J ile Asistan’ı aç. Örneğin “Bir randevu uygulaması için önce plan hazırla” yaz.</li>
+<li>Önerilen adımlarda açılacak ekranı, değişecek ayarı ve kredi kullanacak işlemi kontrol et. İstediğin adımları uygula. Sesli rehberde mikrofon izni veremiyorsan isteğini yazarak ilerle.</li>
+</ol><h4>Teknik bilgi</h4><p>Asistan o anki çalışma bağlamını kullanır. Hesap bağlama gereken adımda ilgili oturum açma ekranına yönlendirilirsin.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="uygulamalarim"><h3>Projeler</h3><ol>
+<li>Projeler’i aç ve devam edeceğin kartı seç. Yeni bir fikir için Yeni proje’yi kullan.</li>
+<li>Kart menüsünden Geliştir’de aç veya Tasarımı düzenle’yi seç. Yayındaki projede Canlı adresi aç ile ziyaretçinin gördüğü sürümü kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Projeler hesabına bağlıdır. Taslakta yaptığın düzenlemeleri canlı adrese aktarmak için yeniden yayınlaman gerekir.</p><p>İlgili konular · <a href="#github-aktar">GitHub’dan bir proje açma</a> · <a href="#studio">Stüdyo · Geliştir</a> · <a href="#yayin">Yayın merkezi ve alan adı</a></p><a href="../#uygulamalarim">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="hesabim"><h3>Hesabım, kredi ve kullanım</h3><ol>
+<li>Hesap menüsünden Kredilerim’i aç. Paketin kredi ve bonus miktarını kontrol edip açık olan ödeme yöntemini seç.</li>
+<li>Havalede gösterilen kodu kullan. Ödeme doğrulanınca bakiyeni, üretim yaptıktan sonra Kullanım geçmişi’nde işlem, model ve düşülen krediyi kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Kullanım geçmişi seçtiğin modeli, yanıt veren modeli ve sağlayıcıyı gösterir. Daha ucuz yedek model yanıt verirse onun kredi bedeli düşer. Kart ödemesinde sağlayıcı doğrulaması, havalede yönetici onayı gerekir. Kendi API anahtarlarını Hesabım ekranından ekleyip kaldırabilirsin.</p><p>İlgili konular · <a href="#oturum">Kayıt, giriş ve hesap kurtarma</a> · <a href="#ayarlar-paneli">Profil, telefon ve gizlilik ayarları</a></p><a href="../#hesabim">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ayarlar-paneli"><h3>Profil, telefon ve gizlilik ayarları</h3><ol>
+<li>Hesap menüsünden Ayarlar’ı aç. Profil bölümünde modele vermek istediğin talimatları düzenle. Telefonda kullanım seçenekleri için Telefon sekmesine geç.</li>
+<li>Gizlilik bölümünde kullanım ölçümü tercihini gözden geçir. Hesabına ait harcamalar için Kullanım, fatura bilgileri için Fatura bölümünü aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Profil, fatura ve kullanım bilgileri için giriş gerekir. Cihaza kaydedilen tercihler başka tarayıcıda farklı olabilir.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="gorevler"><h3>Oturumlar, arama ve arka plan görevleri</h3><ol>
+<li>Sol menüden önceki bir oturumu seç veya Ctrl/⌘ + K ile oturum, sayfa ya da proje ara.</li>
+<li>Çalışan görev göstergesini aç. Çalışıyor bölümünde süreyi izle, gerekirse Durdur’u kullan. Tamamlananlar’dan sonucu kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Görev paneli son 24 saati gösterir. Sunucuda devam etmeyen bir iş “Yarıda kaldı” görünebilir. Yönetici ayrıca Kod Ajanı çalıştırmalarını görür.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="akademi"><h3>Akademi ve anlatımlı turlar</h3><ol>
+<li>Akademi’de alan adı, GitHub ya da tasarım gibi bir konu ara. Ders başlığına dokunarak adımları aç.</li>
+<li>“Bana göster” bulunan derslerde turu başlat. Sonraki ile kendi hızında ilerle. İlgili sayfaya geçmek için Git’i seç.</li>
+</ol><h4>Teknik bilgi</h4><p>Hesap menüsündeki Rehber ve turlar sesli anlatımı açar. Türkçe ses desteği tarayıcıya bağlıdır.</p><a href="../#akademi">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="guncel"><h3>Güncellemeler</h3><ol>
+<li>Güncellemeler’i aç ve sürüm başlığının altındaki değişiklikleri oku.</li>
+<li>Yeni sürüm bildirimi geldiğinde devam eden Stüdyo işini tamamla, ardından güncellemeyi uygula.</li>
+</ol><h4>Teknik bilgi</h4><p>Bildirim açık sürüm ile sunucunun bildirdiği sürümü karşılaştırır. Üretim sürerken sayfayı yenilemek işi kesebilir.</p><a href="../#guncel">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</section>
+<section><h2>Keşfet ve tasarım araçları</h2>
+<article id="magaza"><h3>Keşfet ve Oyunlar</h3><ol>
+<li>Keşfet’i açıp kategori veya arama ile sonuçları daralt. Menüde Oyunlar’ı seçmek oyun kategorisini açar.</li>
+<li>Bir kartı seçerek uygulama ayrıntısına git. Listeye döndüğünde filtreleri değiştirerek benzer uygulamaları karşılaştır.</li>
+</ol><h4>Teknik bilgi</h4><p>Mağaza sonuçları yayınlanan katalog kayıtlarından gelir. Filtreler adres çubuğuna yansır ve aynı seçimi paylaşmana olanak verir.</p><p>İlgili konular · <a href="#sektor">Sektör kataloğu</a> · <a href="#mobil">Mobil tasarım seçkisi</a></p><a href="../#magaza">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="detay"><h3>Mağazada uygulama ayrıntısı</h3><ol>
+<li>Keşfet’ten bir uygulama aç. Ekran görüntülerini, açıklamasını ve geliştiricisini incele.</li>
+<li>Varsa canlı görünümü aç. Benzer uygulamalardan alternatiflere geç veya mağazaya geri dön.</li>
+</ol><h4>Teknik bilgi</h4><p>Her ayrıntı sayfası uygulamanın benzersiz mağaza adresiyle açılır. Yayından kaldırılan kayıt artık bulunamayabilir.</p><a href="#konular">İçindekilere dön</a></article>
+<article id="sablonlar"><h3>Şablonlar</h3><ol>
+<li>Kategori ve tema süzgeçleriyle işletmene uygun başlangıcı seç. Kartın ayrıntılarından örnek ekranları incele.</li>
+<li>Canlı önizlemeyi dene. Şablonu Stüdyo’da açıp örnek içeriği kendi ürünlerin ve iletişim bilgilerinle değiştir.</li>
+</ol><h4>Teknik bilgi</h4><p>Mevcut projeye uyarlama için kullanılabilir bir proje taslağı gerekir. Sonuç çıkmazsa filtreleri temizle.</p><a href="../#sablonlar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="temalar"><h3>Temalar</h3><ol>
+<li>Karşılaştırma örneğini seç. Aynı ekran üzerinde farklı temaların renklerini, yazılarını ve düğmelerini karşılaştır.</li>
+<li>“Temayı canlı dene” ile okunabilirliği kontrol et. Kullanacağın tasarımı Stüdyo’da aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Tema, çalışan örneğin görünümünü belirler. Karşılaştırırken örneği sabit tutmak renk ve tipografi farklarını görünür kılar.</p><a href="../#temalar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ui-kitler"><h3>UI Kitler</h3><ol>
+<li>Bir kit seçip birlikte sunulan ekranları ve bileşenleri incele.</li>
+<li>“Akışı canlı dene” ile ekranlar arasında ilerle. İstediğin kullanıcı yolculuğunu bulduğunda Stüdyo’da aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Kit birbiriyle uyumlu arayüz parçalarını ve örnek akışları içerir. Kendi projenin verilerini Stüdyo’da uyarlarsın.</p><a href="../#ui-kitler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="elementler"><h3>Elementler</h3><ol>
+<li>Kütüphaneden kullanacağın bileşeni seç. Açık ve koyu zeminde görünümünü kontrol et.</li>
+<li>Kodu almak için Kopyala’yı, kayıtlı çalışmana taşımak için Projeme ekle’yi seç. Tek başına düzenlemek için Stüdyo’da aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Kopyalama panoya yazar. Projeye ekleme işleminde hedef projeyi seçmen gerekir.</p><a href="../#elementler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="beceriler"><h3>Beceriler ve sektör kurulum planları</h3><ol>
+<li>İş koluna uygun becerinin ayrıntısını aç. Önerilen ekranlar, veri modeli ve iş kurallarını incele.</li>
+<li>“Nasıl kullanılır” adımlarını izle. Beceriyi yükle veya “Bununla uygulama yap” ile örnek verili üretime başla.</li>
+</ol><h4>Teknik bilgi</h4><p>Yüklenen beceri Stüdyo üretimine talimat sağlar. Sektör planını Stüdyo’ya taşıdığında göndermeden önce isteği düzenleyebilirsin.</p><p>İlgili konular · <a href="#planlar">Bir sektör için kurulum planı hazırlama</a></p><a href="../#beceriler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="figma"><h3>Figma Kütüphanesi</h3><ol>
+<li>Hesabına giriş yap. Bir dosyadan ekran almak için Figma bağlantısını kullan. Community listesindeki kapaklar için “Gitmapp’e gönder” yer imini kullan.</li>
+<li>İçe aktarma sırasında kullanım haklarını kontrol et. Öğeleri kategoriye ata, seçtiklerini ZIP olarak indir. Yer imi çalışmazsa listeyi JSON olarak yapıştır.</li>
+</ol><h4>Teknik bilgi</h4><p>Dosyadan alınan ekranlar ve Community kapakları farklı çıktılardır. Kapaklar arka planda indirilir. Eksik indirmeleri yeniden deneyebilirsin.</p><a href="../#figma">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="depo"><h3>Depo · Bir sitenin görsellerini kullan</h3><ol>
+<li>Herkese açık site adresini gir. Taranacak sayfa sayısını seçip “Tara ve ayrıştır”ı başlat.</li>
+<li>Logo, ürün ve banner gruplarını kontrol et. Dosyaları ZIP olarak indir veya “Şablon oluştur” ile renkleri ve görselleri Stüdyo’ya taşı.</li>
+</ol><h4>Teknik bilgi</h4><p>Tarama 1–25 sayfayı kapsar ve robots.txt kurallarını izler. Dosya imzaları doğrulanır, tekrarlar ayıklanır. Depolanan görseller açık adreslerden sunulur.</p><a href="../#depo">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="baglantilar"><h3>Eklentiler</h3><ol>
+<li>İhtiyacın olan eklentinin kartını aç. İstenen yapılandırma alanlarını doldur ve bağlantıyı etkinleştir.</li>
+<li>Git8 için hesabınla giriş yap. Etkinleştirdikten sonra Git8’e geçerek hangi proje olayında bildirim almak istediğini seç.</li>
+</ol><h4>Teknik bilgi</h4><p>Bağlantının kapsamı eklentiye göre değişir. Git8 hesabındaki mevcut ve yeni projeleri kapsar. Yakında işaretli bağlantılar henüz kullanılamaz.</p><a href="../#baglantilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="bagdastiricilar"><h3>Bağdaştırıcılar</h3><ol>
+<li>Bir hesap kartı seç. “Oturumda bağlantıyı yönet” ile Stüdyo’daki bağlantı panelini aç.</li>
+<li>Kendi servisin için Özel API ekle, MCP sunucusu ekle veya MCP kayıt defteri ekle seçeneklerinden uygun olanı seç. Kaydettikten sonra satırı açıp adresi kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Özel bağlantı tanımları bu tarayıcıda tutulur. Hesap kartındaki “Bağlı” durumu oturumdaki hesaptan gelir.</p><a href="../#bagdastiricilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="sektor"><h3>Sektör kataloğu</h3><ol>
+<li>Sektör ve tasarım biçimi seç. Canlı önizlemede örnek bir kayıt oluşturarak akışı dene.</li>
+<li>“Stüdyo’da taslak aç” ile tasarımı taşı. Hazırlanan istekte işletme bilgilerini doldurup Gönder’e bas.</li>
+</ol><h4>Teknik bilgi</h4><p>Katalog mobil, web ve premium örnekler içerir. Önizleme örnek verilerle çalışır. Taslağı açmak tek başına üretimi başlatmaz.</p><a href="../catalog/sector-studio/">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="mobil"><h3>Mobil tasarım seçkisi</h3><ol>
+<li>Galeride sektör seçerek tasarımları daralt. Kartı açıp renk paletini ve örnek ekranı incele.</li>
+<li>Telefonda kullanacağın akışı örnek üzerinde dene. Başka bir konsept seçmek için galeriye dön.</li>
+</ol><h4>Teknik bilgi</h4><p>Seçilen konsept sayfa adresindeki app parametresiyle açılır. Bu adresi paylaşarak aynı tasarımı gösterebilirsin.</p><a href="../catalog/mobile-concepts/">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</section>
+<section><h2>Üretim, otomasyon ve hizmet talepleri</h2>
+<article id="kreator"><h3>Kreatör Stüdyosu</h3><ol>
+<li>Marka profilini doldur. Sahneler’de içeriğin konusunu ve hedef platformu seçip üretilen metinleri gözden geçir.</li>
+<li>Kurguda sahnele ile senaryoyu aç. Sahneyi böl, sırala veya seslendir. Altyazı ve müziği kontrol edip videoyu dışa aktar.</li>
+<li>Paylaşım zamanını seçip takvimde taslak ve planlı gönderileri kontrol et. Otomatik paylaşım için otomasyon bağlantısını kur. Yorum karşılama alanında her satıra bir yorum girerek yanıt önerileri al.</li>
+</ol><h4>Teknik bilgi</h4><p>Marka profili cihazda tutulur. Video tarayıcıda birleştirilir. Dışa aktarma biçimi tarayıcının MP4 veya WebM kayıt desteğine bağlıdır.</p><p>İlgili konular · <a href="#kurgu">Kreatör · Sahnelerden video oluşturma</a> · <a href="#baglantilar">Eklentiler</a></p><a href="../#kreator">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="otomasyon"><h3>Git8 otomasyonları</h3><ol>
+<li>Hesabına gir, Yeni otomasyon’u aç ve kurala ad ver. İlk kayıt, yayın veya Bulut Kayıt değişikliği için tetikleyici seç. Bulut Kayıt için otomatik proje bağlantısını aç.</li>
+<li>Gerekirse proje adı filtresi ekle ve bildirim metnini yaz. “Örnek projeyle dene” alanına bir proje adı gir. Eşleşmeyi kontrol edip kaydet. Seçtiğin olay gerçekleştiğinde Eylem merkezi’ni kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Örnek denemede bildirim gönderilmez. Kaydedilen kural, seçilen olay ve proje filtresi eşleştiğinde çalışır. Bildirim gelmezse bağlantı durumunu ve filtredeki proje adını kontrol et.</p><p>İlgili konular · <a href="#eylem">Eylem merkezi</a></p><a href="../#otomasyon">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="eylem"><h3>Eylem merkezi</h3><ol>
+<li>Eylem merkezi’ni aç. Bekleyen işin veya Git8 bildiriminin başlığını oku.</li>
+<li>İlgili işe geç. Git8 bildirimini incelediğinde Okundu’yu seç. Beklediğin olay görünmüyorsa Git8 kuralını aç.</li>
+</ol><h4>Teknik bilgi</h4><p>Git8 bildirimleri hesapla ilişkilidir. Bir bildirimi okundu olarak işaretlemek alttaki proje işlemini gerçekleştirmez.</p><a href="../#eylem">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="modeller"><h3>Dil modelleri</h3><ol>
+<li>Model listesini açıp yapacağın işe uygun modeli incele. Hızlı bir taslak ve ayrıntılı geliştirme için seçenekleri karşılaştır.</li>
+<li>Stüdyo’da model seçiciyi aç. Üretimden sonra Hesabım içindeki Kullanım geçmişi’nden kullanılan modeli ve krediyi kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Kullanılabilir modeller platformun sağlayıcı yapılandırmasına, işlem maliyeti model sınıfına bağlıdır.</p><a href="../#modeller">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="muhendis"><h3>Geliştirici atölyesi · Oracle ve SAP</h3><ol>
+<li>Oracle veya SAP sekmesini seç. Kod dosyanı içe aktar ya da metni yapıştır. Hata günlüğünü ve istediğin sonucu ekle.</li>
+<li>Önerilen değişikliği mevcut kodla karşılaştır. Uygun bulduğun düzenlemeyi al ve taslağını kaydet.</li>
+</ol><h4>Teknik bilgi</h4><p>Taslaklar hesap ve platforma göre bu tarayıcıda ayrılır. Oracle ve SAP çalışmalarına ayrı ayrı dönebilirsin.</p><a href="../#muhendis">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="dunya"><h3>Hazır Kodlar</h3><ol>
+<li>İş kolunu seçip dil ve uygunluk filtreleriyle açık kaynak projeleri daralt. Karttan depo ayrıntısını aç.</li>
+<li>Lisansı ve güvenlik değerlendirmesini oku. İstediğin projeyi seçip Bize Yaptır formuna geç.</li>
+</ol><h4>Teknik bilgi</h4><p>Seçim depoyu teklif formuna taşır. Sonuç bulamazsan filtreleri temizleyebilir veya fikrini doğrudan forma yazabilirsin.</p><a href="../#dunya">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="paketler"><h3>Paketler</h3><ol>
+<li>Hizmet paketlerinin kapsamını karşılaştır. Kurulum ve aylık hizmet bedellerini ayrı incele.</li>
+<li>İstediğin paketi seçerek teklif formuna geç. Barındırma, mobil mağaza ve ek hizmet seçimlerinden sonra toplamı yeniden kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Form seçtiğin paketi başlangıç değeri olarak kullanır. Son toplam ek hizmetlere ve tanımlı fiyatlara göre hesaplanır.</p><a href="../#paketler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ai-destek"><h3>Yapay Zekâ Rehberi</h3><ol>
+<li>Eklemek istediğin özelliğin kartını ve aylık başlangıç bedelini incele.</li>
+<li>“Hangi işe hangi model?” tablosunda işini bul. Örneğin sık sorulan sorular için küçük model, uzun belge analizi için güçlü model önerisini incele.</li>
+</ol><h4>Teknik bilgi</h4><p>Kart fiyatları tanımlı hizmet bedeli ve eklenti çarpanına dayanır. Bir eklentiye sipariş vermek için Bize Yaptır formunda seçim yap.</p><a href="../#ai-destek">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="olustur"><h3>Bize Yaptır · Teklif oluştur</h3><ol>
+<li>Uygulama veya marka adını gir, paketi ve sektörü seç. Renk, alan adı, barındırma ve mobil mağaza ihtiyaçlarını belirt.</li>
+<li>İstediğin yapay zekâ eklentilerini seç. Adını ve en az bir iletişim yolunu gir. Özet ekranındaki tek seferlik ve aylık toplamları kontrol edip talebi gönder.</li>
+</ol><h4>Teknik bilgi</h4><p>Talep numarasını sakla. Alan adının müsaitliğini sorgulamak ayrı bir adımdır. Takip için aynı telefon veya e-postayı kullan.</p><p>İlgili konular · <a href="#siparislerim">Taleplerim</a></p><a href="../#olustur">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="siparislerim"><h3>Taleplerim</h3><ol>
+<li>Taleplerim’de marka adı ve talep numarasıyla doğru kaydı bul. Durum çubuğunda hangi aşamaya gelindiğini kontrol et.</li>
+<li>Başka cihazdan takip için Sipariş sorgula’ya numarayı ve başvurudaki telefon veya e-postayı gir. Teslim adresi eklendiyse açıp sonucu incele.</li>
+</ol><h4>Teknik bilgi</h4><p>Sorgulama iki bilginin eşleşmesini gerektirir. Kayıt bulunamadığında numarayı ve başvuruda kullandığın iletişim bilgisini kontrol et.</p><a href="../#siparislerim">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</section>
+<section><h2>Yönetim merkezi · Yönetici hesabı gerekir</h2>
+<article id="yonetim"><h3>Yönetim merkezi ve Core agent</h3><ol>
+<li>Hesap menüsünden Yönetici görünümüne geç. Core agent’ta açık bir bulguyu seçip “Neden görüyorum?” ile etkilenen kayıtları incele.</li>
+<li>“Neye bakıyor” sekmesinden kuralın kaynağını ve son kontrolünü doğrula. Önerilen işi uygula, ertele veya ilgili işlem sayfasına geç. Ardından karar kaydını kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Core agent varsayılan olarak 15 dakikada bir tarar. Güvenli işleri otomatik yapma seçeneği kapatılabilir. Para, hesap ve yayın işlemi için ilgili sayfada insan kararı gerekir.</p><p>İlgili konular · <a href="#filo">Ajan filosu, geliştirme ve yetkiler</a> · <a href="#ux">Kullanım ve UX</a></p><a href="../#yonetim">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="portfoy"><h3>Müşteri portföyü</h3><ol>
+<li>Şirket ve iletişim bilgileriyle müşteriyi ekle. Müşteri kartında ilgili uygulamayı bağla. Sözleşmenin ücretini, dönemini ve bitiş tarihini kaydet.</li>
+<li>Ödeme aldığında tahsilatı kaydet. Açık alacağı ve bu ayki tahsilatı kontrol et. Hatalı bir kaydı iptal ederek geçmişi koruyabilirsin.</li>
+<li>Müşteri kartında uygulama asistanının ve Kod Ajanı’nın model bazında kullanımını incele. Aylık gelir payını yapay zekâ maliyetiyle karşılaştır.</li>
+</ol><h4>Teknik bilgi</h4><p>Tahsilat girişi muhasebe kaydı oluşturur. Uygulamadaki asistanın harcaması filo sinyaliyle gelir. Bitişine 30 gün kalan sözleşmeler Core agent’a düşer.</p><a href="../#portfoy">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="filo"><h3>Ajan filosu, geliştirme ve yetkiler</h3><ol>
+<li>Ajanı merkezde kaydet. Tek seferlik bağlantı kodunu ajan sunucusundaki bağlantı alanına gir. Filo kartında ilk sinyali kontrol et.</li>
+<li>Ajanın Yetkiler sekmesinde profili aç. Her iş için izin kipini, süreyi ve günlük sınırı belirle. Bekleyen istekleri gerekçesiyle değerlendir.</li>
+<li>Geliştirme sekmesinde depoyu seçip oturum aç. Aynı değişikliği sürdürmek için aynı oturuma yaz. Yayından önce test durumunu ve hassas değişiklik onaylarını kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Uygulama sekmesinde canlı adresi telefon genişliğinde açabilirsin. Geliştirme izleme ekranında adımları tekrar oynatabilir, ajanın sorusunu yanıtlayabilir veya aynı taslağa yönlendirme notu bırakabilirsin. Bir geliştirme oturumu tek dal ve tek değişiklik isteği (PR) kullanır. Komut sonucu sonraki sinyalde görünür. Varsayılan sinyal aralığı iki dakikadır.</p><a href="../#filo">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ux"><h3>Kullanım ve UX</h3><ol>
+<li>Sayfalar tablosunda sık ziyaret edilen ekranı bul. Ortalama kalma süresini ve beş saniyeden kısa ziyaretleri birlikte incele.</li>
+<li>Turun hangi adımda bırakıldığına bak. Aynı ekrandaki yardım istekleri, tarayıcı hataları ve geri bildirimlerle karşılaştır. Yenile ile güncel ölçümü al.</li>
+</ol><h4>Teknik bilgi</h4><p>Rapor kullanım olaylarından hesaplanır. Gizlilik ayarında analitiği kapatan kullanıcıların sayfa geçişleri ölçüme girmez.</p><a href="../#ux">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="yapay-zeka"><h3>Yapay zekâ sağlayıcıları</h3><ol>
+<li>Yönetimden sağlayıcı ayarını aç. Kullanmak istediğin servisin bağlantı bilgilerini girip kaydet.</li>
+<li>Sağlayıcı durumunu kontrol et. Kullanılabilir modelleri ve roller için seçilen modelleri incele. Hata halinde bağlantı ve model adını denetle.</li>
+</ol><h4>Teknik bilgi</h4><p>Sağlayıcı anahtarları sunucuda şifreli tutulur. Model yönlendirmesi Stüdyo ve ajan işlerinde kullanılacak sağlayıcıyı etkiler.</p><a href="../#yapay-zeka">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="eposta"><h3>E-posta gönderimi</h3><ol>
+<li>SMTP için sunucu, port, posta kutusu ve göndereni gir. Resend kullanacaksan doğrulanmış gönderen alan adını ve anahtarı tanımla.</li>
+<li>Kaydettikten sonra deneme e-postası gönder. Gönderim kaydında sonucu kontrol et. Başarısızsa hata nedenini düzeltip Yeniden dene’yi seç.</li>
+</ol><h4>Teknik bilgi</h4><p>Resend anahtarı tanımlıysa gönderimde ona öncelik verilir. Kuyruk, gönderilen ve hatalı ileti sayıları ayrı gösterilir.</p><a href="../#eposta">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="github-ayar"><h3>GitHub bağlantısı</h3><ol>
+<li>GitHub’da OAuth uygulaması oluştururken panelde gösterilen dönüş adresini kullan. Client ID ve Client secret değerlerini paneldeki alanlara gir.</li>
+<li>Kaydet ve durum bilgisini kontrol et. Kullanıcı tarafında GitHub bağlama işlemini başlatıp izin ekranından uygulamaya dönebildiğini doğrula.</li>
+</ol><h4>Teknik bilgi</h4><p>Kaydederken bilgiler GitHub üzerinden doğrulanır. Gizli değer şifreli saklanır ve sonradan panelde gösterilmez.</p><a href="../#github-ayar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="maliyetler"><h3>API ve entegrasyon maliyetleri</h3><ol>
+<li>Dönem seçip model çağrılarını ve entegrasyon giderlerini incele. İlgili tarife ve para birimini kontrol et.</li>
+<li>“Fiyat ve kuru güncelle” ile hesapta kullanılan girdileri yenile. Bütçe ve sağlayıcı bakiyesini gözden geçir. Şablon maliyetlerini seçilen modele göre karşılaştır.</li>
+</ol><h4>Teknik bilgi</h4><p>Model tarifesi ve döviz kuru maliyet tahminini etkiler. Dönemde kaydedilmiş çağrı yoksa kullanım tablosu boş görünür.</p><a href="../#maliyetler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="odemeler"><h3>Kredi ve ödemeler</h3><ol>
+<li>Ödemeler listesinde kaydı bul. Havalede işlem kodu ve tutarı banka kaydıyla eşleştirip onayla. Kart işleminde doğrulama durumunu kontrol et.</li>
+<li>Kredi paketlerinde kredi, bonus ve fiyatı düzenleyip kaydet. Yeni alımda sunulacak yöntemleri Havale/EFT ve Stripe ayarlarından seç.</li>
+</ol><h4>Teknik bilgi</h4><p>Aynı ödeme yalnız bir kez krediye dönüşür. Kaldırılan paket geçmiş ödemelerde korunur. İşlem kredileri ayrıca Kredi kuralları’ndan yönetilir.</p><a href="../#odemeler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="siparisler"><h3>Siparişler</h3><ol>
+<li>Arama ile başvuru kaydını bul. Kaydı açıp marka, iletişim ve talep edilen teslim kapsamını kontrol et.</li>
+<li>İş ilerledikçe durumu güncelle. Teslimatta canlı adresi ekle. Müşterinin Taleplerim’den izleyeceği durumu yeniden kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Liste sunucudan sayfalı gelir. Başka sayfada kalan kaydı bulmak için aramayı veya sayfa düğmelerini kullan.</p><a href="../#siparisler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="kullanicilar"><h3>Kullanıcılar</h3><ol>
+<li>Kullanıcı dizininde arama yapıp doğru hesabın e-posta adresini kontrol et.</li>
+<li>Kredi eklemen gerekiyorsa Kredi yükle’yi aç, miktarı kontrol et ve işlemi bir kez gönder. Güncel bakiyeyi yeniden oku.</li>
+</ol><h4>Teknik bilgi</h4><p>Kredi hareketi hesap bazında kaydedilir. İsimleri aynı olan kullanıcıları ayırmak için e-postayı kullan.</p><a href="../#kullanicilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="yonetim-projeler"><h3>Projeler · Yönetici dizini</h3><ol>
+<li>Yönetim menüsündeki Projeler’i aç. Durumu Tümü, Taslak veya Yayında olarak filtrele.</li>
+<li>Aramayla ilgili kaydı daralt. Sonuç yoksa durum filtresini Tümü yapıp yeniden ara.</li>
+</ol><h4>Teknik bilgi</h4><p>Yönetici dizini hesaplar arası proje kayıtlarını sayfalar. Kişisel çalışma alanındaki Projeler ise oturum sahibinin çalışmalarını gösterir.</p><a href="../#yonetim-projeler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="radar"><h3>Talep Radarı</h3><ol>
+<li>Son 1, 7, 30 veya 90 günü seç. Stüdyo’da istenen fikirleri ve aranan kelimeleri incele.</li>
+<li>En çok bakılan kategoriler ve ilgi gören uygulamalarla karşılaştır. Üretilecek yeni taslağı seçerken tekrarlanan talepleri dikkate al.</li>
+</ol><h4>Teknik bilgi</h4><p>Tablolar seçilen dönemdeki olay sayılarını toplar ve ilk 15 sonucu gösterir. Kayıt olmayan grupta “Henüz veri yok” görünür.</p><a href="../#radar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="plan"><h3>İş Planı ve Gelir</h3><ol>
+<li>Gelir hesaplayıcıda beklediğin aylık satış adetlerini ve maliyetleri gir.</li>
+<li>Kurulum gelirlerini, tekrarlayan geliri ve vergi öncesi neti karşılaştır. Bir girdiyi değiştirerek yıllık tekrarlayan gelire etkisini incele.</li>
+</ol><h4>Teknik bilgi</h4><p>Sonuçlar senaryo hesabıdır. Gerçekleşen ödemeleri Kredi ve ödemeler ekranından izleyebilirsin.</p><a href="../#plan">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="musteri-avi"><h3>Müşteri Avı</h3><ol>
+<li>Kurulum bölümünde Places API ve gönderen bilgilerini tanımla. Şehir ve iş kolunu seçip Haritalarda ara.</li>
+<li>Aday kartında site analizini incele. Teklif dizisini başlatmadan önce alıcı ve gönderen bilgilerini kontrol et. Yanıtları ve siparişe dönüşen adayları satış hunisinden takip et.</li>
+</ol><h4>Teknik bilgi</h4><p>Adaylar Google Places API üzerinden gelir. E-postalar gönderim kuyruğundan çıkar. Yanıt alındığında teklif dizisi durur.</p><a href="../#musteri-avi">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="kesfet"><h3>GitHub Radar</h3><ol>
+<li>Depoları iş kolu, proje türü ve Stüdyo’ya aktarım yoluna göre filtrele. Kartı açıp lisans, bakım durumu ve bağımlılık bulgularını incele.</li>
+<li>Adayı yıldızla Listem’e ekle. Tasarımda aç seçeneği varsa taslağı incele. Yayın kararından önce lisans ve güvenlik doğrulamasını tamamla.</li>
+</ol><h4>Teknik bilgi</h4><p>Ön tarama GitHub verilerine dayanır. Radar taslağının yayın değerlendirmesinde işlev, kullanılabilirlik ve sunum puanları kullanılır.</p><p>İlgili konular · <a href="#liste">Listem</a> · <a href="#kuyruk">Yapım Kuyruğu</a></p><a href="../#kesfet">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="uretim-ajani"><h3>Üretim ajanı</h3><ol>
+<li>Ajan ayarlarında tarama kaynaklarını ve aralığını kontrol et. Yeni taslak istiyorsan yapay zekâ üretimini etkinleştir.</li>
+<li>Aylık kredi sınırını belirle. Tarama sonuçlarından üretilen taslağı yönetici projelerinde açıp Stüdyo’da incele.</li>
+</ol><h4>Teknik bilgi</h4><p>Varsayılan tarama aralığı 24 saattir. Ajan günde en fazla bir özgün taslak üretir. Yayını ayrıca değerlendirirsin.</p><a href="../#uretim-ajani">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="beceri-avcisi"><h3>Beceri Avcısı</h3><ol>
+<li>Beceri avla ile adayları topla. Test kuyruğunda adayın kategorisini ve içeriğini incele.</li>
+<li>Test et ve karar ver işlemini başlat. Adayın puanını karşılaştırma puanıyla birlikte oku. Yayına alınan beceriyi kütüphanede kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Bulunan aday önce test kuyruğuna girer. Test sonucu yayına alındı veya reddedildi olarak puanla birlikte gösterilir.</p><a href="../#beceri-avcisi">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="kod-ajani"><h3>Kod Ajanı</h3><ol>
+<li>Projeyi ve depoyu seç. Beklenen değişikliği ve başarı ölçütünü yazıp çalıştırmayı başlat. “Yanıt bekliyor” durumunda ajanın sorusunu cevapla.</li>
+<li>Değişiklik dalını, PR’ı ve test sonucunu incele. Başarısız testte onarım çalışmasını, tamamlandığında yayın durumunu takip et.</li>
+</ol><h4>Teknik bilgi</h4><p>Çalıştırma kredi kullanır. Projede otomatik yayın açıksa başarılı kontrollerden sonra birleştirme başlayabilir. Filo geliştirme oturumlarında yayın ayrıca onaylanır.</p><a href="../#kod-ajani">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="yetenek"><h3>Yetenek Atölyesi</h3><ol>
+<li>Bir API istemcisi veya MCP sunucusunun deposunu seçip yetenek oluştur. Üretilen araçların hangi verileri okuduğunu veya değiştirdiğini incele.</li>
+<li>Kodu incele, gerekli gizli anahtarları tanımla ve hazır olduğunda etkinleştir. MCP bağlantısını kurup Son çalıştırmalar’dan sonucu kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Depo çözümlemesi kredi kullanır. MCP bağlantı anahtarı yalnız oluşturulduğunda tam gösterilir. İhtiyaç kalmadığında kaldırabilirsin.</p><a href="../#yetenek">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="kategori"><h3>İş Kolları</h3><ol>
+<li>Önce GitHub Radar’da bir arama çalıştır veya Listem’e proje ekle. İş Kolları’nı aç.</li>
+<li>Sektöre göre dağılımı incele. İlgilendiğin projeyi açıp ayrıntısını kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Dağılım yüklenmiş sonuçlar ve kaydedilmiş projelerden oluşur. İlk aramadan önce liste boş olabilir.</p><a href="../#kategori">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="liste"><h3>Listem</h3><ol>
+<li>Radar kartlarındaki yıldızla adaylarını kaydet. Listem’de karşılaştırma kutularını işaretle.</li>
+<li>İki ila dört projeyi Karşılaştır ile yan yana incele. Toplu sunumu açabilir veya güvenlik kontrolünü listedeki adaylar için çalıştırabilirsin.</li>
+</ol><h4>Teknik bilgi</h4><p>CSV kopyala ve JSON kopyala sonuçları panoya yazar. Dışa aktarılan alanlar depo adresini, lisansı ve varsa güvenlik notunu içerir.</p><a href="../#liste">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="kuyruk"><h3>Yapım Kuyruğu</h3><ol>
+<li>Depo ayrıntısında Yayın planı sekmesinden projeyi ekle. Kuyrukta doğru proje ve hedefin yer aldığını kontrol et.</li>
+<li>İş ilerledikçe durumunu ve canlı URL’yi güncelle. Teslim adresini açarak sonucu kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Kuyruk geliştirme ve canlıya alma takibini tutar. Satırdaki durum ile gerçekten erişilebilen canlı adresi ayrı kontrol edebilirsin.</p><a href="../#kuyruk">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="ayar"><h3>Ayarlar · İşletme ve fiyatlar</h3><ol>
+<li>Yönetim menüsünde Ayarlar’ı aç. Talepleri alacağın WhatsApp numarasını ülke koduyla gir ve işletme ayarlarını kaydet.</li>
+<li>Paket, mobil, bakım, barındırma ve yapay zekâ bedellerini kontrol et. Fiyatları kaydedip Bize Yaptır formunda yeni bir teklifin özetini incele.</li>
+</ol><h4>Teknik bilgi</h4><p>İşletme ve fiyat ayarları sunucuda saklanır. WhatsApp numarası tanımlıysa müşteri talep gönderdiğinde özet hazır mesaj olarak açılabilir.</p><a href="../#ayar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</section>
+</main></body></html>
