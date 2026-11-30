@@ -24,13 +24,13 @@ const hash = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").sl
 // Kurallar: check(ctx) → [{ key, title, detail, level?, action?, data? }]
 export const RULES = {
   akis_health: {
-    name: "Gitmapp Akış tetikleyicileri", level: "yuksek", risk: "link",
+    name: "Git8 tetikleyicileri", level: "yuksek", risk: "link",
     check: ({ automations }) => {
       const missing = automations?.missingTriggers() || [];
       if (!missing.length) return [];
-      return [{ key: "akis_health", title: "Gitmapp Akış tetikleyicileri eksik",
+      return [{ key: "akis_health", title: "Git8 tetikleyicileri eksik",
         detail: "API kurulumunu kontrol et. Eksik veritabanı tetikleyicileri: " + missing.join(", "),
-        action: { kind: "link", view: "otomasyon", label: "Gitmapp Akış’ı aç" } }];
+        action: { kind: "link", view: "otomasyon", label: "Git8’i aç" } }];
     },
   },
   mail_failed: {
