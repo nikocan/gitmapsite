@@ -31,6 +31,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - **Öğrenme:** `agent_lessons` — CI/yayın hatasının ilk hata satırı ve ajanın `finish.lessons` notları; tekrarlar ayıklanır, son 25 ders her görevin sistem istemine eklenir. Panelden silinebilir, `POST /api/agent/projects/:id/lessons` ile elle eklenebilir.
 - **Oti bağlantısı:** `POST /api/agent/projects/:id/key` tek seferlik `gma_…` anahtarı verir; dış sistem `x-gitmapp-agent-key` başlığıyla yalnız o projeye `POST /api/agent/runs` gönderir ve kendi çalıştırmasını `GET /api/agent/runs/:id` ile izler.
 - **Uç noktalar:** `GET/POST /api/agent/projects`, `PATCH/DELETE /api/agent/projects/:id`, `GET /api/agent/projects/:id/connect`, `GET /api/agent/projects/:id/lessons`, `DELETE /api/agent/lessons/:id`, `GET/POST /api/agent/runs`, `GET /api/agent/runs/:id?after=n`, `POST /api/agent/runs/:id/answer`, `POST /api/agent/runs/:id/cancel`.
+- **Bağlam kapsülü (v6.8):** `ContextPill` + `useHashPanel` (index.html). Çalıştırmanın sağ üstünde en fazla iki panel düğmesi (İlerleme, Çıktılar) ve “⋯” menüsü; açık panel `#kod-ajani?panel=…` adresinde, ⌘1/⌘2 kısayolu, menü ok tuşları/Esc, telefonda aşağı kaydırınca yalnız “⋯”. Yalnız tasarım sistemi değişkenleri kullanır; başka ekranlar aynı bileşeni kullanabilir.
 - Testler: `node --test server/code-agent.test.mjs`; tarayıcıda `node tools/acceptance/v620.mjs` (sahte GitHub `TEST_GH_API`, sahte yapay zekâ; internetsiz ortamda `GMS_CDN_DIR`).
 ## Core agent (v6.3)
 
