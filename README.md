@@ -58,6 +58,13 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 
 - `node tools/ui-audit.mjs` artık `UI_AUDIT_DEVICES` (varsayılan `d,ipad,ipadp,m,s`) cihazlarında çalışır; kesik (`clipped`), örtülen (`covered`) ve kısaltılmış (`truncated`) öğeleri ölçer, Core agent'a bulgu olarak gönderebilir. Kabul testi: `node tools/acceptance/v690.mjs`.
 
+## Sohbet içinde tasarım (v6.25.2)
+
+- **Nerede:** Stüdyo → tamamlanan son çıktı. Kartı büyüt veya **Tasarım**’ı seç. **Önizle** ile uygulamayı sohbet içinde etkileşimli kullan.
+- **Ne yapar:** Çıktıya odaklanınca aynı konuşma ve alttaki yazı/mikrofon alanı açık kalır. Bir öğeye dokunup özelliklerini değiştir veya **Sohbette sor** ile tasarımı değiştirmeden konuş. **Araçlar** panelinde sayfa sonuna bölüm ve yerel PNG/JPEG/WebP eklenebilir. “Bölüm ekle: Başlık | Metin”, “Görsel ekle: Açıklama” ve “Beceri ekle: Ad | Talimat” istekleri doğrulama için ilgili formu hazırlar. Beceri kaydı ayrı, açık bir hesap işlemidir.
+- **Kaydetme:** **Küçült** açık taslağı korur; **Sahneyi kapat** değişiklik varsa vazgeçme onayı ister. **Taslağa kaydet** son çıktı kartını günceller, yayın yapmaz. Bir arada açık menü/tuval/sohbet masaüstünde yan yana, dar ekranda tuval ve sohbet üst üste görünür.
+- **Testler:** `node tools/acceptance/v6250.mjs` (Chromium; masaüstü, iPad ve telefon ölçüleri). Sağlayıcı istekleri ve mikrofon izin sonucu test verisidir.
+
 ## Stüdyo üst çubuğu (v6.8)
 
 - **Yapı (`.ws-head`):** solda proje işareti (`ProjectMark`: simge seçilmemişse adın baş harfi nötr zeminde), ad (`.wh-title`) ve kayıt durumu (`.wh-save`, dokununca kaydeder); sağda Dallar, ⋯ ve Yayınla. Sol menü açıkken menü düğmesi görünmez. Dar ekranda (kapsayıcı sorgusu) Dallar ve Yayınla yazısı gizlenir, tek satır kalır.
