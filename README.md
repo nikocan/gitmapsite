@@ -146,9 +146,9 @@ Bir dalı Gitmapp projesinde kullanmak için **Çalışmayı proje taslağına a
 
 Stüdyo araç çubuğundaki dal göstergesi (↑ önde, ↓ geride ve renkli yayın noktası) ya da Sihirli imleçteki **Dallar**, `GET /api/apps/:id/git/insights?source=gitmapp|github` uç noktasını kullanır. Yanıt her dal için ana dala göre `ahead`/`behind`, ilişki (`esit`, `onde`, `geride`, `ayristi`), etkinlik (`aktif` < 3 gün, `beklemede` < 14 gün, `durgun`, `birlesti`), satır ve dosya farkları, son commitler ve PR bilgisini içerir. `pipeline` alanı son commit, GitHub Actions çalışmaları, dağıtımlar ve canlı adresi verir. GitHub kaynağında en fazla 12 dal karşılaştırılır; Actions veya dağıtım okunamazsa harita yine açılır. Yanıt 45 saniye önbellekte tutulur, `fresh=1` önbelleği atlar.
 
-## Görünen yükseklik ve güvenli alan (v6.12)
+## Görünen yükseklik ve güvenli alan (v6.13)
 
-iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6120.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
+iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6130.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
 
 ## Sihirli imleç
 
