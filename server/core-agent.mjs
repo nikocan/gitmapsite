@@ -156,6 +156,15 @@ export const RULES = {
       return [{ key: "fleet_offline", title: `${rows.length} ajan sinyal göndermiyor`, detail: `Haber alınamayan: ${rows.map((r) => r.name).join(", ")}. Sunucu kapanmış, ağ kesilmiş ya da ajanın anahtarı değişmiş olabilir.`, action: { kind: "link", view: "filo", label: "Ajan filosunu aç" } }];
     },
   },
+  contract_renewal: {
+    area: "Müşteri", watch: "Müşteri portföyündeki aktif sözleşmelerden 30 gün içinde bitecek olanlar.", source: "Müşteri portföyü",
+    name: "Yenilenecek sözleşmeler", level: "orta", risk: "link",
+    check: ({ q }) => {
+      let rows = []; try { rows = q("SELECT c.company, k.title, k.end FROM portfolio_contracts k JOIN portfolio_customers c ON c.id=k.customer_id WHERE k.status='aktif' AND k.end IS NOT NULL AND k.end<=date('now','+30 days') ORDER BY k.end").all(); } catch { return []; }
+      if (!rows.length) return [];
+      return [{ key: "contract_renewal:" + rows.map((r) => r.company + r.end).join("|").slice(0, 120), title: `${rows.length} sözleşme 30 gün içinde bitiyor`, detail: rows.slice(0, 5).map((r) => `${r.company} · ${r.title} · ${r.end}`).join("; ") + ". Yenileme teklifini zamanında gönder.", action: { kind: "link", view: "portfoy", label: "Portföyü aç" } }];
+    },
+  },
   denetim: { name: "Arayüz denetimi (dış kaynak)", area: "Sistem", watch: "Otomatik arayüz denetiminin (5 cihazda ekran taraması) gönderdiği sorunlar: taşan, kesilen ya da üstü kapanan öğeler.", source: "Arayüz denetimi raporu", level: "orta", risk: "link", check: () => [] },
 };
 
