@@ -3326,6 +3326,26 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .lb-base{opacity:1!important}
 .pv-bar{container-type:inline-size}.pv-dev .pv-l{display:none}@container (min-width:860px){.pv-dev .pv-l{display:inline}}
 @media(max-width:700px){.pv-l{display:none}}
+
+/* v6.8 Stüdyo üst çubuğu (ws-head): nötr, tek satır. Kimlik solda (işaret + ad + kayıt durumu), eylemler sağda (Dallar, ⋯, Yayınla) */
+.ws-head{display:flex;align-items:center;gap:var(--space-8);min-height:44px;margin:0 0 var(--space-8);min-width:0;container-type:inline-size}
+.ws-head>*{flex-shrink:0}
+.ws-head .icp-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:var(--r-s);background:none;cursor:pointer}.ws-head .icp-b:hover{background:var(--fill)}
+.pmark{display:grid;place-items:center;border-radius:8px;background:var(--fill2);color:var(--ink);font-family:var(--font-brand);font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px var(--sep)}
+.wh-id{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1 1 auto;max-width:460px}
+.wh-title{background:none;border:1px solid transparent;border-radius:8px;padding:2px 6px;margin-left:-6px;color:var(--txt);font:600 15px/1.25 var(--font-ui);min-width:0;width:100%;text-overflow:ellipsis}
+.wh-title:hover{background:var(--fill)}.wh-title:focus{outline:none;border-color:var(--sep);background:var(--fill1)}.wh-title::placeholder{color:var(--label3)}
+.wh-save{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:0;background:none;padding:0;color:var(--label3);font-size:12px;line-height:1.3;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wh-save i{width:6px;height:6px;border-radius:50%;background:var(--sys3);flex:none}.wh-save.ok i{background:var(--ok)}.wh-save.bad i{background:var(--warn)}.wh-save:hover:not(:disabled){color:var(--label2)}.wh-save:disabled{cursor:default}
+.wh-sp{flex:1 1 0;min-width:0}
+.wh-branch{display:inline-flex;align-items:center;gap:6px;max-width:170px}.wh-branch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh-pub{display:inline-flex;align-items:center;gap:6px}
+.wh-anchors{display:inline-flex;width:0;overflow:visible}.wh-anchors>span>button,.wh-anchors>span>.ib{display:none!important}.wh-anchors>span{position:relative}
+.wh-pmw{position:relative;width:0}.wh-pmw .pm-pop{left:auto;right:0}
+.wh-sug{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icp-reset{display:block;margin:4px 12px 8px;border:0;background:none;color:var(--label2);font-size:12.5px;cursor:pointer;padding:0}.icp-reset:hover{color:var(--ink)}
+@container (max-width:560px){.wh-branch,.wh-sug{display:none}.wh-pub span{display:none}.wh-pub{padding:0 11px}}
+@container (max-width:380px){.wh-save{display:none}}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3353,8 +3373,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.7.0";
+const VERSION="6.8.0";
 const CHANGELOG=[
+ {v:"6.8.0",date:"2026-11-30",items:[
+  "🧭 Stüdyo'nun üst çubuğu yeniden tasarlandı: solda proje işareti, adı ve kayıt durumu; sağda Dallar, ⋯ ve Yayınla. Telefonda tek satıra sığıyor",
+  "🔤 Proje işareti artık yapay zekâ pırıltısı (✨) değil: simge seçmediysen proje adının baş harfi nötr zeminde görünür. Simge ve renk seçmek için işarete dokun; “Baş harfi kullan” ile geri dönebilirsin",
+  "🧹 Renkli “Uygulama · şablon · eklenti” düğmesi kaldırıldı. Şablon ve eklenti ayarları ⋯ › Proje ayarları altında; Dallar ve Şimdi kaydet de bu menüde",
+  "🏷️ + menüsündeki “Katalog” da “Keşfet” oldu; bölüm her yerde tek adla anılıyor",
+  "✂️ Tekrarlar temizlendi: Tam ekran, yeni sekme ve cihaz seçimi yalnız önizleme araç çubuğunda; sol menü açıkken üst çubukta ikinci bir menü düğmesi görünmez"]},
  {v:"6.7.0",date:"2026-11-30",items:[
   "🖼️ Stüdyo'da üretim sürerken önizleme artık bozuk görünmüyor: önceki sürüm temasıyla ve çalışan hâliyle görünür; yeni kod ancak stili hazır tam bir sayfa olduğunda canlı taslak olarak gösterilir. Şablonla başlayan projelerde görülen stilsiz, mavi bağlantılı ara görüntü giderildi",
   "🔍 Önizleme araç çubuğu: Telefon, Tablet, Masaüstü; yakınlaştır, uzaklaştır, sığdır (⌘/Ctrl +, −, 0); yenile; yeni sekmede aç; tam ekran; HTML dosyasını indir",
@@ -8338,7 +8364,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   if(a.t==="kontrol"){if(!st.html)throw new Error("Önce bir uygulama yapılmalı");return g(".sugg .chip.on",()=>review())}
   if(a.t==="kaydet")return g('.ib[title="Kaydet"]',()=>save());
   if(a.t==="depo"){setGitOpen(true);return}
-  if(a.t==="yayinla")return g(".ws-top .btn.s",()=>publish());
+  if(a.t==="yayinla")return g(".ws-head .wh-pub",()=>publish());
   if(a.t==="panel"){if(a.ad==="model")return g('[title="Dil modeli seç"]',()=>setPicker(true));if(a.ad==="tasarim")return g('[title="Tasarım teması"]',()=>setGallery(true));if(a.ad==="ayarlar")return g('.cmp-mode',()=>new Promise(r=>setTimeout(()=>{setRunOpen(true);r()},30)));if(a.ad==="oturum"){setSessOpen(true);return}return}
   if(a.t==="oturumDal"){if(!auth.user)throw new Error("Dalda çalışmak için giriş yap");let appId=st.appId;if(!appId){const app=await save({silent:true});appId=app?.id;if(!appId)throw new Error("Proje kaydedilemedi")}
    const g=st.gitContext,source=g?.source||"gitmapp",repo=g?.repo||null,P="/api/apps/"+appId+"/git",Q="?source="+source,R="&repo="+encodeURIComponent(repo||"");
@@ -8451,7 +8477,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
       <button type="button" role="menuitem" disabled=${atts.length>=3} onClick=${()=>{setPlusOpen(false);fileRef.current.click()}}><${Icon} n="paperclip" s=${18}/><span>Görsel ya da çizim ekle</span><kbd>⌘U</kbd></button>
       <button type="button" role="menuitem" disabled=${atts.length>=3} onClick=${()=>{setPlusOpen(false);roleRef.current="layout";fileRef.current.click()}}><${Icon} n="camera" s=${18}/><span>Çizimden uygulama</span></button>
       ${!st.html&&html`<button type="button" role="menuitem" disabled=${busy} onClick=${()=>{setPlusOpen(false);doForMe()}}><${Icon} n="cursor" s=${18}/><span>Benim için yap</span></button>`}
-      <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);go("katalog")}}><${Icon} n="grid" s=${18}/><span>Katalog: şablon, Figma, Depo</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
+      <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);go("katalog")}}><${Icon} n="grid" s=${18}/><span>Keşfet: şablon, Figma, Depo</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
       <div class="amenu-sep"></div>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setGallery(true)}}><${Icon} n="palette" s=${18}/><span>Tasarım teması</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);dispatchEvent(new Event("gm:beceri"))}}><${Icon} n="brain" s=${18}/><span>Beceriler</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
@@ -8944,45 +8970,36 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  }
  const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>e.currentTarget.contentWindow.postMessage({gm:"picker-mode",mode:veMode},"*"):undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(st.html,true))):preview(st.html),ve?VE_SCRIPT+DROP_SCRIPT:"")} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return st.html?.includes("data-catalog-theme")?html`<${TemplateViewport} device=${sg} z=${z}>${iframe}</${TemplateViewport}>`:html`<${PreviewZoom} device=${sg} z=${z}>${iframe}</${PreviewZoom}>`};
  return html`<div class="ws">${gtPanel}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${designOpen&&st.html&&html`<${DesignScene} stage=${stage} key=${scope+account} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${()=>setDesignOpen(false)} aiBody=${aiBody} spent=${spent} failAuth=${failAuth} save=${value=>{setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:value}));toast("Tasarım taslağa kaydedildi")}}/>`}${pickerEl()}${galEl()}${runEl()}
-  <div class="ws-top">
-   ${sidebarButton}
-   <${IconPick} emoji=${st.emoji} color=${st.color} set=${x=>setSt(s=>({...s,...x}))}/>
-   <input class="in ws-title" value=${st.title} placeholder="Uygulama adı" onInput=${e=>setSt(s=>({...s,title:e.target.value.slice(0,80)}))}/>
-   ${projMagic()}
-   ${(st.html||st.msgs.length>0)&&(()=>{const w=st.gitContext?{k:"depo",ic:"branch",l:(st.gitContext.source==="github"?st.gitContext.repo||"GitHub":"Gitmapp")+" · "+st.gitContext.name,d:"Çalışma alanında (depo dalı)"}:st.appId?{k:"proje",ic:"folder",l:"Proje",d:"Hesabındaki projede kayıtlı"}:{k:"taslak",ic:"edit",l:"Taslak",d:"Yalnızca bu cihazda; kaydedince projeye dönüşür"};
-    return html`<span class="loc-w" key="loc"><button type="button" class=${"loc-chip "+w.k+(ccMenu==="loc"?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="loc"} title=${w.d+" · nereye kaydedileceğini seç"} onClick=${()=>setCcMenu(m=>m==="loc"?null:"loc")}><${Icon} n=${w.ic} s=${13}/><span>${w.l}</span><${Icon} n="chevDown" s=${12}/></button>
-     ${ccMenu==="loc"&&html`<${CcPop} cls="dn" close=${()=>setCcMenu(null)}><div class="ccpop-h">Bu çalışma nerede dursun?<small>${w.d}</small></div>
-      <button type="button" role="menuitem" class="ccpop-i" disabled=${!st.html||saving} onClick=${()=>{setCcMenu(null);save()}}><${Icon} n="folder" s=${15}/><span>${st.appId?"Projeye kaydet":"Yeni proje olarak kaydet"}</span></button>
-      <button type="button" role="menuitem" class="ccpop-i" disabled=${!st.html||busy} onClick=${()=>{setCcMenu(null);dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}}))}}><${Icon} n="layers" s=${15}/><span>Var olan bir projeye ekle</span></button>
-      <button type="button" role="menuitem" class="ccpop-i" disabled=${!st.html||saving} onClick=${()=>{setCcMenu(null);setGitOpen(true)}}><${Icon} n="branch" s=${15}/><span>Çalışma alanına (depoya) kaydet</span></button><//>`}</span>`})()}
-   ${proposedTitle.current&&proposedTitle.current!==st.title&&!busy&&html`<button class="chip" title="Üretilen başlığı kullan" onClick=${()=>setSt(x=>({...x,title:proposedTitle.current}))}>${proposedTitle.current}</button>`}
-   <span style=${{flex:1}}></span>
-   ${seg([["phone","phone","","Telefon"],["tablet","tablet","","Tablet"],["desktop","monitor","","Masaüstü"]],stage,setStage)}
-   <button class="ib t-full" disabled=${!st.html} onClick=${()=>setFull(true)} title="Tam ekran önizleme" aria-label="Tam ekran önizleme"><${Icon} n="expand" s=${15}/></button>
-   <button class="ib t-tab" disabled=${!st.html} onClick=${openTab} title="Yeni sekmede aç" aria-label="Yeni sekmede aç"><${Icon} n="external" s=${15}/></button>
-
-   <span class="t-hist" style=${{position:"relative"}}><button class="ib" disabled=${!versions.length||busy} onClick=${()=>setHist(!hist)} title="Sürüm geçmişi" aria-label="Sürüm geçmişi"><${Icon} n="history" s=${16}/></button>${hist&&html`<div class="histm glass" onMouseLeave=${()=>setHist(false)}><b>Sürüm geçmişi</b>${versions.map((v,i)=>({v,i})).reverse().map(({v,i})=>html`<button key=${i} onClick=${()=>{setVersions(x=>[...x.slice(0,i),st.html]);setSt(s=>({...s,html:v}));setHist(false);toast("Sürüm "+(i+1)+" geri yüklendi")}}><span class="hist-n">${i+1}</span><span>Sürüm ${i+1}<small>${(v.length/1024).toFixed(1)} KB</small></span><${Icon} n="undo" s=${14}/></button>`)}</div>`}</span>
-   <button class="ib t-undo" disabled=${!versions.length||busy} onClick=${undo} title="Önceki sürüm" aria-label="Önceki sürüm"><${Icon} n="undo" s=${16}/></button>
-   <span class="ws-more" style=${{position:"relative"}}><button class=${"ib"+(ccMenu==="more"?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="more"} aria-label="Daha fazla araç" title="Daha fazla" onClick=${()=>setCcMenu(m=>m==="more"?null:"more")}><${Icon} n="more" s=${17}/></button>
-    ${ccMenu==="more"&&html`<${CcPop} cls="r dn" close=${()=>setCcMenu(null)}><div class="ccpop-h">Araçlar</div>${[
-     ["expand","Tam ekran önizleme",()=>setFull(true),!st.html,"t-full"],["external","Yeni sekmede aç",openTab,!st.html,"t-tab"],["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
-     ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
-     ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
-     ["phone","Telefon görünümü"+(stage==="phone"?" ✓":""),()=>setStage("phone"),false,"dev-phone"],["tablet","Tablet görünümü"+(stage==="tablet"?" ✓":""),()=>setStage("tablet"),false,"dev-tablet"],["monitor","Masaüstü görünümü"+(stage==="desktop"?" ✓":""),()=>setStage("desktop"),false,"dev-desktop"],
-     ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
-     ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])
-    ].map(([ic,l,fn,dis,k])=>html`<button type="button" role="menuitem" key=${l} class=${"ccpop-i m-"+k} disabled=${dis} onClick=${()=>{setCcMenu(null);fn()}}><${Icon} n=${ic} s=${15}/><span>${l}</span></button>`)}<//>`}</span>
-   <button class="ib ws-newchat" disabled=${saving} onClick=${()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}}))} title="Yeni sohbet (⌘/Ctrl+Shift+O)" aria-label="Yeni sohbet"><${EcosystemIcon} name="newchat" s=${18}/></button>
+  <header class="ws-head" aria-label="Proje başlığı">
+   ${compact?sidebarButton:""}
+   <${IconPick} emoji=${st.emoji} color=${st.color} title=${st.title} set=${x=>setSt(s=>({...s,...x}))}/>
+   <div class="wh-id">
+    <input class="wh-title" aria-label="Proje adı" value=${st.title} placeholder=${st.html?"Adsız proje":"Yeni proje"} onInput=${e=>setSt(s=>({...s,title:e.target.value.slice(0,80)}))}/>
+    ${(st.html||st.msgs.length>0)&&html`<button type="button" class=${"wh-save"+(saveFailed?" bad":synced?" ok":"")} disabled=${saving||busy||!st.html} onClick=${()=>save()} title=${st.gitContext?"Dala commit kaydet":"Şimdi kaydet"}><i aria-hidden="true"></i><span>${st.gitContext?(localOk?"Dal taslağı":"Cihaza kaydedilemedi"):saveLabel}</span></button>`}
+   </div>
+   ${proposedTitle.current&&proposedTitle.current!==st.title&&!busy&&html`<button class="chip wh-sug" title="Üretilen başlığı kullan" onClick=${()=>setSt(x=>({...x,title:proposedTitle.current}))}>${proposedTitle.current}</button>`}
+   <span class="wh-sp" aria-hidden="true"></span>
+   <button class="btn g s wh-branch" disabled=${saving||!st.html} onClick=${()=>setGitOpen(true)} title="Dallar ve sürüm kontrolü" aria-label=${"Dallar: "+(st.gitContext?.name||"main")}><${Icon} n="branch" s=${15}/><span>${st.gitContext?.name||"Dallar"}</span></button>
+   <span class="wh-anchors">
    <span style=${{position:"relative"}}><button class=${"ib ws-chats"+(chatList.length?" has":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="chats"} onClick=${()=>setCcMenu(ccMenu==="chats"?null:"chats")} title="Bu projedeki sohbetler" aria-label="Sohbetler"><${EcosystemIcon} name="chats" s=${18}/>${chatList.length>0&&html`<b>${chatList.length+1}</b>`}</button>${ccMenu==="chats"&&html`<div class="histm glass chatm" role="menu" onMouseLeave=${()=>setCcMenu(null)}><b>Bu projedeki sohbetler</b>
     <button type="button" role="menuitem" class="on" onClick=${()=>setCcMenu(null)}><span class="hist-n"><${EcosystemIcon} name="chats" s=${14}/></span><span>${chatTitle(st.msgs)}<small>Açık sohbet · ${userTurns} mesaj</small></span></button>
     ${chatList.map(c=>html`<button type="button" role="menuitem" key=${c.id} onClick=${()=>{setCcMenu(null);openChat(c.id)}}><span class="hist-n">${c.plan?html`<${EcosystemIcon} name="plan" s=${14}/>`:c.n}</span><span>${c.title}<small>${new Date(c.at).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · ${c.n} mesaj</small></span></button>`)}
     <button type="button" role="menuitem" class="chatm-new" disabled=${busy||!st.msgs.length} onClick=${()=>{setCcMenu(null);newChat()}}><span class="hist-n"><${Icon} n="plus" s=${14}/></span><span>Bu projede yeni sohbet<small>Dosyalar aynı kalır, sohbet tertemiz başlar</small></span></button></div>`}</span>
-   ${st.html&&html`<button class="ib ws-addpage" disabled=${busy} onClick=${()=>dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}}))} title="Bu sayfayı bir projeye ekle" aria-label="Projeye ekle"><${EcosystemIcon} name="repo" s=${18}/></button>`}
-   <button class="btn g s vc-trigger" disabled=${saving||!st.html} onClick=${()=>setGitOpen(true)} title="Sürüm kontrolü" aria-label="Sürüm kontrolü"><${Icon} n="branch" s=${16}/><span>${st.gitContext?.name||"Dallar"}</span></button>
-   <span class="studio-save" role="status">${st.gitContext?(localOk?"Dal taslağı":"Cihaza kaydedilemedi"):saveLabel}</span><button class="ib" disabled=${saving||busy||!st.html} onClick=${()=>save()} title=${st.gitContext?"Dala commit kaydet":"Kaydet"}><${Icon} n="save" s=${16}/></button>
+   <span class="t-hist" style=${{position:"relative"}}><button class="ib" disabled=${!versions.length||busy} onClick=${()=>setHist(!hist)} title="Sürüm geçmişi" aria-label="Sürüm geçmişi"><${Icon} n="history" s=${16}/></button>${hist&&html`<div class="histm glass" onMouseLeave=${()=>setHist(false)}><b>Sürüm geçmişi</b>${versions.map((v,i)=>({v,i})).reverse().map(({v,i})=>html`<button key=${i} onClick=${()=>{setVersions(x=>[...x.slice(0,i),st.html]);setSt(s=>({...s,html:v}));setHist(false);toast("Sürüm "+(i+1)+" geri yüklendi")}}><span class="hist-n">${i+1}</span><span>Sürüm ${i+1}<small>${(v.length/1024).toFixed(1)} KB</small></span><${Icon} n="undo" s=${14}/></button>`)}</div>`}</span>
    <span class="ccw rdr-w">${(()=>{const n=radarScan().items.filter(i=>i.lv>=2).length;return html`<button class=${"ib"+(ccMenu==="radar"||sessOpen?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="radar"} onClick=${()=>setCcMenu(m=>m==="radar"?null:"radar")} title="Radar: değişiklikler, çıktılar, kaynaklar ve bekleyen işler"><${Icon} n="list" s=${16}/>${n>0&&html`<i class="rdr-badge">${n}</i>`}</button>`})()}${ccMenu==="radar"&&radarPop()}${ccMenu==="sp-br"&&!sessOpen&&html`<${BranchMenu} appId=${st.appId} source=${vcSource} setSource=${setVcSource} active=${st.gitContext} content=${resolve(st.html)} auth=${auth} openAuth=${openAuth} toast=${toast} close=${()=>setCcMenu(null)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch} openPanel=${()=>{setCcMenu(null);setGitOpen(vcSource==="github"?"github":true)}}/>`}</span>
-   <button class="ib t-cp" onClick=${()=>dispatchEvent(new Event("gm:cp"))} title="Asistan: yan sohbet, sesli konuşma (Ctrl+J)" aria-label="Asistan"><${Icon} n="panelR" s=${16}/></button>
-   <button class="btn s t-pub" disabled=${saving||busy||!st.html||!!st.gitContext} title=${st.gitContext?"Yayınlamak için çalışmayı önce proje taslağına aktar":"Yayınla"} onClick=${publish} aria-label="Yayınla"><${EcosystemIcon} name="publish" s=${15}/><span> Yayınla</span></button></div>
+   </span>
+   <span class="ws-more" style=${{position:"relative"}}><button class=${"ib"+(ccMenu==="more"?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="more"} aria-label="Daha fazla araç" title="Daha fazla" onClick=${()=>setCcMenu(m=>m==="more"?null:"more")}><${Icon} n="more" s=${17}/></button>
+    ${ccMenu==="more"&&html`<${CcPop} cls="r dn" close=${()=>setCcMenu(null)}><div class="ccpop-h">Araçlar</div>${[
+     ["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
+     ["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
+     ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
+     ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
+     ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
+     ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])
+    ].map(([ic,l,fn,dis,k])=>html`<button type="button" role="menuitem" key=${l} class=${"ccpop-i m-"+k} disabled=${dis} onClick=${()=>{setCcMenu(null);fn()}}><${Icon} n=${ic} s=${15}/><span>${l}</span></button>`)}<//>`}</span>
+   <span class="pm-w wh-pmw">${pmOpen&&html`<div class="pm-pop" role="dialog" aria-label="Proje ayarları">${setupBar(true)}</div>`}</span>
+   <button class="btn s wh-pub" disabled=${saving||busy||!st.html||!!st.gitContext} title=${st.gitContext?"Yayınlamak için çalışmayı önce proje taslağına aktar":"Yayınla"} onClick=${publish} aria-label="Yayınla"><${EcosystemIcon} name="publish" s=${15}/><span>Yayınla</span></button>
+  </header>
   <div class=${"ws-grid studio-grid"+((st.html||"").includes("Gitmapp hazır şablonu")?" template-stage-first":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat">
     <div class="ws-ctrl"><button type="button" class="studio-preview-jump btn g s" onClick=${()=>{stageRef.current?.scrollIntoView({block:"start"});stageRef.current?.focus({preventScroll:true})}}><${Icon} n="eye" s=${15}/> Önizlemeye git</button></div>
@@ -9165,10 +9182,15 @@ const APP_COLORS=["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff453a","#ff9f0a","#
 Object.assign(SYMBOL_ICON,{"🐍":"gamepad","🧱":"box","🍕":"utensils","🧑‍⚕️":"clinic","🚀":"rocket","🐙":"github","💅":"sparkles","🧖":"heart","📱":"device","🌐":"globe","🎯":"brand_crm"});
 const AppIcon2=({emoji,color,size=64})=>{const c=/^#[0-9a-f]{6}$/i.test(color||"")?color:"#5e5ce6";const n=Object.hasOwn(SYMBOL_ICON,emoji)?SYMBOL_ICON[emoji]:Object.hasOwn(ICON_SVG,emoji||"")?emoji:"sparkles";const light=lumHex(c)>.62;
  return html`<div class="appic" style=${{width:size,height:size,borderRadius:size*.2237,color:light?"#1c1c1e":"#fff",background:"linear-gradient(180deg,color-mix(in srgb,"+c+" 70%,#fff) 0%,"+c+" 55%,color-mix(in srgb,"+c+" 84%,#000) 100%)",boxShadow:"inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.18),0 "+Math.round(size*.08)+"px "+Math.round(size*.22)+"px -"+Math.round(size*.1)+"px rgba(0,0,0,.6)"}}><${Icon} n=${n} s=${Math.round(size*.5)} w=${size>=48?1.6:1.9}/></div>`};
-function IconPick({emoji,color,set}){const [o,setO]=useState(false);useEffect(()=>{if(!o)return;const h=e=>{if(!e.target.closest(".icp"))setO(false)};const k=e=>{if(e.key==="Escape")setO(false)};setTimeout(()=>document.addEventListener("click",h),0);addEventListener("keydown",k);return()=>{document.removeEventListener("click",h);removeEventListener("keydown",k)}},[o]);
- return html`<span class="icp"><button type="button" class="icp-b" title="Uygulama ikonu ve rengi" onClick=${()=>setO(!o)}><${AppIcon2} emoji=${emoji} color=${color} size=${30}/><${Icon} n="chevDown" s=${13} c="#8e8e93"/></button>
+// v6.8: proje işareti. Varsayılan (✨ + mor) yapay zekâ pırıltısıyla karışıyordu; seçilmemişse adın baş harfi nötr zeminde
+const ProjectMark=({emoji,color,title,size=28})=>{const chosen=!!emoji&&!(emoji==="✨"&&(color||"").toLowerCase()==="#5e5ce6");
+ if(chosen)return html`<${AppIcon2} emoji=${emoji} color=${color} size=${size}/>`;
+ const ch=(String(title||"").trim()[0]||"").toLocaleUpperCase("tr");
+ return html`<span class="pmark" style=${{width:size,height:size}} aria-hidden="true">${ch||html`<${Icon} n="folder" s=${Math.round(size*.5)}/>`}</span>`};
+function IconPick({emoji,color,set,title}){const [o,setO]=useState(false);useEffect(()=>{if(!o)return;const h=e=>{if(!e.target.closest(".icp"))setO(false)};const k=e=>{if(e.key==="Escape")setO(false)};setTimeout(()=>document.addEventListener("click",h),0);addEventListener("keydown",k);return()=>{document.removeEventListener("click",h);removeEventListener("keydown",k)}},[o]);
+ return html`<span class="icp"><button type="button" class="icp-b" title="Proje simgesi ve rengi" aria-label="Proje simgesini değiştir" aria-expanded=${o} onClick=${()=>setO(!o)}><${ProjectMark} emoji=${emoji} color=${color} title=${title}/></button>
   ${o&&html`<div class="icp-m amenu"><div class="amenu-h">Simge</div><div class="icp-g">${EMOJIS.map(e=>html`<button type="button" key=${e} class=${e===emoji?"on":""} onClick=${()=>set({emoji:e})}><${AppIcon2} emoji=${e} color=${color} size=${36}/></button>`)}</div>
-   <div class="amenu-sep"></div><div class="amenu-h">Renk</div><div class="icp-c">${APP_COLORS.map(c=>html`<button type="button" key=${c} title=${c} class=${(color||"").toLowerCase()===c?"on":""} style=${{background:c}} onClick=${()=>set({color:c})}></button>`)}<label class="icp-cc" title="Özel renk"><input type="color" value=${color||"#5e5ce6"} onInput=${e=>set({color:e.target.value})}/><${Icon} n="plus" s=${13}/></label></div></div>`}</span>`}
+   <div class="amenu-sep"></div><button type="button" class="icp-reset" onClick=${()=>{set({emoji:"✨",color:"#5e5ce6"});setO(false)}}>Baş harfi kullan</button><div class="amenu-h">Renk</div><div class="icp-c">${APP_COLORS.map(c=>html`<button type="button" key=${c} title=${c} class=${(color||"").toLowerCase()===c?"on":""} style=${{background:c}} onClick=${()=>set({color:c})}></button>`)}<label class="icp-cc" title="Özel renk"><input type="color" value=${color||"#5e5ce6"} onInput=${e=>set({color:e.target.value})}/><${Icon} n="plus" s=${13}/></label></div></div>`}</span>`}
 
 // ---------- Hayalet imleç: "Benim için yap" ----------
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

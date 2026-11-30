@@ -1,4 +1,4 @@
-// v5.91 kabul testi: Sessiz Stüdyo — kendiliğinden açılan pencere ve istek yok, üst çubukta 6 kontrol,
+// v5.91 kabul testi (v6.8'de güncellendi): Sessiz Stüdyo — kendiliğinden açılan pencere ve istek yok, üst çubukta en fazla 8 kontrol,
 // taşınan her araç ⋮ menüsünden çalışıyor, yüzen düğmeler yok, Asistan ve Rehber menülerden açılıyor.
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
@@ -60,7 +60,7 @@ try {
   await p.locator("textarea.gta").first().waitFor({ timeout: 20000 });
   ok(await visible(p, ".skd,.sk-dock,[class*=skill-dock]") === 0, "boş Stüdyo'da Beceriler öneri çubuğu yok");
   await p.locator("textarea.gta").first().fill("Kuaför randevu uygulaması"); await p.keyboard.press("Enter");
-  await p.locator(".ws-top").waitFor({ timeout: 30000 }); await p.waitForTimeout(3000);
+  await p.locator(".ws-head").waitFor({ timeout: 30000 }); await p.waitForTimeout(3000);
   const after = aiCalls; await p.waitForTimeout(25000);
   ok(aiCalls === after, `sorunlu sayfada otomatik düzeltme kendiliğinden istek göndermedi (istek: ${after} → ${aiCalls})`);
   ok(await visible(p, ".plt-win,.plt,[class*=pilot-win]") === 0, "Pilot penceresi kendiliğinden açılmadı");
@@ -72,7 +72,7 @@ try {
   await p.screenshot({ path: join(SHOTS, "2-studyo.png") });
 
   // 3) Üst çubuk: görünen kontroller
-  const ctl = await p.locator(".ws-top").evaluate((top) => [...top.querySelectorAll("button, input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest(".ccpop,.histm,.pm-pop"); }).map((e) => (e.getAttribute("aria-label") || e.getAttribute("title") || e.className || e.tagName).slice(0, 40)));
+  const ctl = await p.locator(".ws-head").evaluate((top) => [...top.querySelectorAll("button, input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest(".ccpop,.histm,.pm-pop"); }).map((e) => (e.getAttribute("aria-label") || e.getAttribute("title") || e.className || e.tagName).slice(0, 40)));
   console.log("   üst çubuk:", ctl.join(" | "));
   ok(ctl.length <= 8, `üst çubukta yalnız kenar çubuğu, proje kimliği (simge, ad, ayarlar), ⋮, Dallar, Kaydet ve Yayınla: ${ctl.length}`);
   // 4) ⋮ menüsünden taşınan araçlar çalışıyor
@@ -80,9 +80,10 @@ try {
   await more.click(); await p.waitForTimeout(300);
   const items = await p.locator(".ccpop .ccpop-i").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
   console.log("   ⋮ menüsü:", items.join(" | "));
-  for (const t of ["Tam ekran", "Yeni sekmede", "Sürüm geçmişi", "Yeni sohbet", "Telefon", "Tablet", "Masaüstü", "sohbetler", "Radar", "Asistan"]) ok(items.some((x) => x.includes(t)), "⋮ menüsünde: " + t);
-  await p.locator(".ccpop .ccpop-i", { hasText: "Masaüstü" }).click(); await p.waitForTimeout(500);
-  ok(await p.locator("iframe.frame-d").count() >= 1, "⋮ › Masaüstü görünümü önizlemeyi masaüstüne geçiriyor");
+  // v6.8: tam ekran, yeni sekme ve cihaz seçimi önizleme araç çubuğuna taşındı; Proje ayarları, Dallar ve Kaydet menüye geldi
+  for (const t of ["Proje ayarları", "Dallar", "Şimdi kaydet", "Sürüm geçmişi", "Yeni sohbet", "sohbetler", "Radar", "Asistan"]) ok(items.some((x) => x.includes(t)), "⋮ menüsünde: " + t);
+  await p.keyboard.press("Escape"); await p.locator('.pv-bar button[aria-label="Masaüstü görünümü"]').click(); await p.waitForTimeout(500);
+  ok(await p.locator("iframe.frame-d").count() >= 1, "araç çubuğu › Masaüstü görünümü önizlemeyi masaüstüne geçiriyor");
   await more.click(); await p.locator(".ccpop .ccpop-i", { hasText: "Bu projedeki sohbetler" }).click(); await p.waitForTimeout(400);
   ok(await visible(p, ".chatm") === 1, "⋮ › Bu projedeki sohbetler menüsü açılıyor");
   await p.keyboard.press("Escape"); await p.mouse.click(700, 500); await p.waitForTimeout(300);

@@ -8,6 +8,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Stüdyo üst çubuğu (v6.8)
+
+- **Yapı (`.ws-head`):** solda proje işareti (`ProjectMark`: simge seçilmemişse adın baş harfi nötr zeminde), ad (`.wh-title`) ve kayıt durumu (`.wh-save`, dokununca kaydeder); sağda Dallar, ⋯ ve Yayınla. Sol menü açıkken menü düğmesi görünmez. Dar ekranda (kapsayıcı sorgusu) Dallar ve Yayınla yazısı gizlenir, tek satır kalır.
+- **Kaldırılan:** renkli "Uygulama · şablon · eklenti" düğmesi (`projMagic`). Proje ayarları (şablon, eklentiler) ⋯ › Proje ayarları ile açılır; Dallar ve Şimdi kaydet de bu menüde. Tam ekran, yeni sekme ve cihaz seçimi yalnız önizleme araç çubuğunda.
+- Testler: `node tools/acceptance/v680.mjs` (v591 ve v592 yeni düzene uyarlandı).
+
 ## Stüdyo önizlemesi (v6.7)
 
 - **Üretim sırasında:** `LiveBuild` önceki sürümü asıl önizlemeyle aynı yoldan (`preview()`: tema, görsel, betik) çizer. Akan kod yalnız `ghostReady()` stili hazır tam bir sayfa dediğinde "Canlı taslak" olur; yama parçaları ve stilsiz ara HTML gösterilmez.
