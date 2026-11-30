@@ -8,6 +8,30 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Proje yetkileri (v6.16)
+
+- **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.
+- **Ne yapar:** Filodaki her uygulama/site bir projedir; ajanın her işi (sinyal, ekran görüntüsü, merkez komutu, geliştirme isteği, iş akışı, kod/veritabanı/hassas yayın) adı konmuş bir yetki ister. Kipler: kapalı, merkez onayıyla (istek merkezde karara düşer, onaylanınca merkez yürütür), açık; süre (1/7/30 gün) ve günlük sınır. Hazır profiller: Yalnız izleme (yeni proje), Geliştirici (geliştirme açılınca), Güvenilir yönetici. Ajan `GET /api/fleet/permissions` ile yetkilerini okur, `POST /api/fleet/permissions/request` ile ister. Her yetki olayı merkezde kayda geçer.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6160.mjs`.
+
+## Geliştirme modu (v6.15)
+
+- **Nerede:** Ajan filosu › ajan › Geliştirme sekmesi (depo seçimi ve oturumlar). Uygulama içi ekran (ör. EczaB2B › Oti Yönetim › Geliştirme) uygulamanın kendisinde yapılır; plan `docs/GELISTIRME_MODU.md`.
+- **Ne yapar:** Kod Ajanı oturumu (`server/code-agent.mjs` `sessions`): bir oturum tek dal ve tek PR'dır; her mesaj aynı dalda yeni bir çalıştırmadır (Claude Code gibi konuşarak ilerler). Ajan oturumda kendisi birleştirmez; `publish` yalnız testler yeşilken ve veritabanı/hassas dosya uyarıları onaylanmışsa birleştirir ve yayını izler; `close` PR'ı kapatır. Uçlar proje anahtarıyla (`x-gitmapp-agent-key`, `/api/agent/sessions/*`) ya da filo anahtarıyla (`/api/fleet/dev/*`, ajana proje bağlıysa) kullanılır.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6150.mjs`.
+
+## Ajan filosu (v6.14)
+
+- **Nerede:** Yönetim › Ajan filosu (`#filo`, `AdminFleet` / `FleetDetail`). Sunucu modülü `server/fleet.mjs`.
+- **Ne yapar:** Core agent'ın kurulu olduğu sunucuları tek merkezden izler ve yönetir. Merkez ajanı kaydeder ve tek seferlik bağlantı kodu verir (anahtar yalnız sha256 özetiyle saklanır). Ajan sunucusu kodu “Bu sunucuyu merkeze bağla” alanına yapıştırır (ya da `FLEET_HUB` + `FLEET_TOKEN`); kod sunucuda şifreli saklanır. Ajan her `FLEET_MS` (varsayılan 2 dk) `POST /api/fleet/report` ile sürüm, sunucu adı, çalışma süresi, ayarlar, kurallar, açık bulgular, yeni Core agent olayları ve ekran görüntülerini (en çok 700 KB, PNG/JPEG/WebP) gönderir. Merkez, yöneticinin komutlarını (yalnız `FLEET_OPS`: tarama, otomatik aç/kapat, kural sustur/otomatik, bulgu kararı) yanıtla iletir; ajan bunları kendi kurallarıyla uygular, sonucunu sonraki sinyalde bildirir ve kendi kaydına “merkezden” diye yazar. Bağlantılı işe (havale, sipariş, yayın) “Uygula” merkezden yapılamaz. Giden metinlerde e-posta adresleri maskelenir. Merkezin kendi Core agent'ı filoda “Bu sunucu” olarak görünür; sinyal kesilen ajan Core agent'ta `fleet_offline` bulgusu açar. `node tools/ui-audit.mjs` sorunlu ekranların görüntülerini `POST /api/admin/fleet/shots` ile filoya ekler.
+- **Testler:** `node --test server/fleet.test.mjs`, `node tools/acceptance/v6140.mjs` (iki gerçek sunucu: merkez + ajan).
+
+## Core agent: neye bakıyor (v6.13)
+
+- **Nerede:** Yönetim merkezi › Core agent › “Neye bakıyor” sekmesi; bulgu kartında “Neden görüyorum?”.
+- **Ne yapar:** her kural alanını, neye baktığını, kaynağını, son kontrol zamanını ve durumunu gösterir; bulgularda etkilenen kayıtlar ve açılma süresi görünür.
+- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6170.mjs`.
+
 ## Arka plan görevleri (v6.9)
 
 - **Nerede:** Sol menüde ve telefonda üst çubukta “N görev çalışıyor” yazısı (`TasksChip`), Stüdyo ⋯ › Arka plan görevleri, ⌘K › Arka plan görevleri. Panel: `TasksSheet` (Çalışıyor / Tamamlananlar, canlı süre, Durdur).
@@ -146,9 +170,9 @@ Bir dalı Gitmapp projesinde kullanmak için **Çalışmayı proje taslağına a
 
 Stüdyo araç çubuğundaki dal göstergesi (↑ önde, ↓ geride ve renkli yayın noktası) ya da Sihirli imleçteki **Dallar**, `GET /api/apps/:id/git/insights?source=gitmapp|github` uç noktasını kullanır. Yanıt her dal için ana dala göre `ahead`/`behind`, ilişki (`esit`, `onde`, `geride`, `ayristi`), etkinlik (`aktif` < 3 gün, `beklemede` < 14 gün, `durgun`, `birlesti`), satır ve dosya farkları, son commitler ve PR bilgisini içerir. `pipeline` alanı son commit, GitHub Actions çalışmaları, dağıtımlar ve canlı adresi verir. GitHub kaynağında en fazla 12 dal karşılaştırılır; Actions veya dağıtım okunamazsa harita yine açılır. Yanıt 45 saniye önbellekte tutulur, `fresh=1` önbelleği atlar.
 
-## Görünen yükseklik ve güvenli alan (v6.13)
+## Görünen yükseklik ve güvenli alan (v6.17)
 
-iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6130.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
+iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6170.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
 
 ## Sihirli imleç
 

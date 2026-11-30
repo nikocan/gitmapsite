@@ -1,4 +1,4 @@
-// v6.13 kabul testi: görünen yükseklik ve güvenli alan (iPad/iPhone ana ekran uygulaması), sihirli imleç
+// v6.13 kabul testi: Core agent neye baktığını gösterir — “Neye bakıyor” sekmesi, başlıkta özet, bulguda “Neden görüyorum?”, etkilenen kayıtlar, açılma süresi; masaüstü ve telefon.
 import http from "node:http";
 import crypto from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
@@ -19,6 +19,7 @@ const freePort = async () => { const s = http.createServer(); const p = await li
 
 
 
+import { DatabaseSync } from "node:sqlite";
 const dir = mkdtempSync(join(tmpdir(), "gitmapp-v6130-")); const apiPort = await freePort(), webPort = await freePort();
 const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
 const env = { ...process.env, PORT: String(apiPort), DB_PATH: join(dir, "db"), SECRET: crypto.randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", SITE_URL: webBase, CORS_EXTRA: webBase, API_URL: apiBase, GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", CORE_FIRST_SCAN_MS: "3600000" };
@@ -28,31 +29,43 @@ const web = http.createServer((req, res) => { let p = decodeURIComponent(new URL
 await listen(web, webPort);
 const post = async (path, body, t) => (await fetch(apiBase + "/api/" + path, { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) })).json();
 const tok = (await post("auth/login", { email: "y@gitmapp.test", password: adminPw })).token;
-// v6.13 kabul testi: iPad/iPhone ana ekran uygulamasında görünen alan 100vh'den kısa olduğunda (ör. 40px)
-// sol menünün altındaki hesap satırı, Stüdyo giriş kutusu ve sihirli imleç ekranın içinde kalır; imleç halkası açılır.
+// Örnek durum: gönderilemeyen e-posta, 2 gündür bekleyen sipariş, bildirilen havale
+const sdb = new DatabaseSync(join(dir, "db"));
+sdb.exec(`INSERT INTO mail_log(to_addr,kind,subject,status,body,tries) VALUES('a@b.test','dogrulama','Doğrula','hata','x',4);
+  INSERT INTO orders(id,created,status,data,brand) VALUES('GM-TEST1',datetime('now','-2 days'),'Yeni talep','{}','Kafe Avlu');
+  INSERT INTO payments(id,credits,amount,method,status,notified) VALUES('PAYTEST',100,50000,'havale','pending',datetime('now'));`);
 const browser = await chromium.launch(); const errs = [];
-const LOSS = 40;
-const prep = async (p) => { await p.goto(webBase + "/#ana"); await p.evaluate((t) => { for (const [k, v] of Object.entries({ tok: t, seenVer: "999", nrSeen: true, moreOpen: true, vbarOff: new Date().toDateString(), installSnooze: 9e15, tourDone: true })) localStorage.setItem("gms_" + k, JSON.stringify(v)); }, tok); };
-const ctxOf = async (o) => { const c = await browser.newContext(o); await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-  await c.addInitScript((L) => Object.defineProperty(window, "innerHeight", { configurable: true, get: () => document.documentElement.clientHeight - L }), LOSS);
-  c.on("page", (pg) => pg.on("pageerror", (e) => { if (!/localStorage' property/.test(e.message)) errs.push(e.message); })); return c; };
-const DEV = { ipad11: { viewport: { width: 1194, height: 834 }, isMobile: true, hasTouch: true }, ipadDikey: { viewport: { width: 834, height: 1194 }, isMobile: true, hasTouch: true }, masaustu: { viewport: { width: 1280, height: 720 } } };
+const prep = async (p) => { await p.goto(webBase + "/#ana"); await p.evaluate((t) => { for (const [k, v] of Object.entries({ tok: t, seenVer: "999", nrSeen: true, vbarOff: new Date().toDateString(), installSnooze: 9e15, tourDone: true })) localStorage.setItem("gms_" + k, JSON.stringify(v)); }, tok); };
 try {
-  for (const [name, o] of Object.entries(DEV)) for (const view of ["ana", "studio", "yonetim"]) {
-    const c = await ctxOf(o), p = await c.newPage(); await prep(p); await p.goto(webBase + "/#" + view); await p.reload(); await p.waitForTimeout(2200);
-    const r = await p.evaluate(() => { const H = innerHeight, vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== "none"; };
-      const all = [".side .cc-me", ".side .side-foot button", ".gbox", "button.orb"].flatMap((s) => [...document.querySelectorAll(s)].filter(vis).map((e) => ({ s, b: Math.round(e.getBoundingClientRect().bottom) })));
-      return { H, side: Math.round(document.querySelector(".side")?.getBoundingClientRect().bottom || 0), cut: all.filter((x) => x.b > H + 1) }; });
-    ok(!r.cut.length, `${name} #${view}: alttaki öğeler görünen alanda (${r.H}px)${r.cut.length ? " → " + JSON.stringify(r.cut) : ""}`);
-    if (r.side) ok(r.side <= r.H + 1, `${name} #${view}: sol menü görünen yükseklikte bitiyor (${r.side}/${r.H})`);
-    if (view === "ana" && name === "ipad11") {
-      await p.screenshot({ path: join(SHOTS, "ipad11-sol-menu.png") });
-      const b = await p.locator("button.orb").boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(700);
-      const n = await p.locator(".orb-ring .orb-bt").evaluateAll((bs) => bs.filter((x) => { const q = x.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; }).length);
-      ok(n >= 5, `sihirli imleç halkası açılıyor ve düğmeler görünen alanda (${n})`);
-      await p.screenshot({ path: join(SHOTS, "ipad11-imlec.png") });
-    }
-    await c.close();
-  }
-  ok(!errs.length, "sayfa hatası yok" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
-} finally { await browser.close(); api.kill(); web.close(); rmSync(dir, { recursive: true, force: true }); }
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  ctx.on("page", (pg) => pg.on("pageerror", (e) => errs.push(e.message)));
+  const p = await ctx.newPage(); await prep(p);
+  await p.goto(webBase + "/#yonetim"); await p.reload();
+  const core = p.locator("section.core"); await core.locator("h2", { hasText: "Core agent" }).waitFor({ timeout: 20000 });
+  await core.getByRole("button", { name: "Şimdi tara" }).click(); await p.waitForTimeout(800);
+  const head = await core.locator(".core-head").innerText();
+  ok(/\d+ alanı izliyorum/.test(head) && /sorunsuz/.test(head) && /alan dikkat istiyor/.test(head), "başlıkta izlenen alan özeti: " + head.split("\n").pop());
+  const f = core.locator("article.core-f", { hasText: "sipariş 24 saattir" });
+  const ft = await f.innerText();
+  ok(/GM-TEST1/.test(ft) && /Etkilenen kayıtlar \(1\)/.test(ft), "bulguda etkilenen sipariş numarası görünüyor");
+  ok(/açıldı/.test(ft) && !/kez görüldü/.test(ft), "“N. kez görüldü” yerine açılma süresi yazıyor");
+  await f.locator("summary", { hasText: "Neden görüyorum?" }).click(); await p.waitForTimeout(200);
+  ok(/24 saatten uzun/.test(await f.innerText()) && /Baktığı yer: Siparişler/.test(await f.innerText()), "“Neden görüyorum?” kuralın neye baktığını söylüyor");
+  await p.screenshot({ path: join(SHOTS, "1-bulgu-neden-1440.png"), fullPage: true });
+  await core.locator(".core-link").click(); await p.waitForTimeout(300);
+  const w = core.locator(".core-watch"); await w.waitFor();
+  const wt = await w.innerText();
+  for (const a of ["Sipariş", "Para", "E-posta", "Yapay zekâ", "Maliyet", "Kullanıcı", "Ürün ve UX", "Sistem"]) ok((await w.textContent()).includes(a), "Neye bakıyor: " + a + " alanı listelendi");
+  ok(await w.locator(".core-w-row.bad").count() >= 2 && await w.locator(".core-w-row.ok").count() >= 5, "sorunlu ve sorunsuz alanlar ayrı durumda");
+  ok(/Son kontrol: (az önce|\d+ dk önce)/.test(wt), "son kontrol zamanı görünüyor");
+  await p.screenshot({ path: join(SHOTS, "2-neye-bakiyor-1440.png"), fullPage: true });
+  await w.locator(".core-w-row.bad").first().getByRole("button").click(); await p.waitForTimeout(300);
+  ok(await core.locator("article.core-f").count() > 0, "alan satırındaki bulgu düğmesi Yapılacaklar'a götürüyor");
+  const m = await browser.newContext({ ...devices["iPhone 13"] }); await m.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const mp = await m.newPage(); mp.on("pageerror", (e) => errs.push(e.message)); await prep(mp); await mp.goto(webBase + "/#yonetim"); await mp.reload();
+  await mp.locator("section.core h2").waitFor({ timeout: 40000 }); await mp.locator("section.core").getByRole("tab", { name: "Neye bakıyor" }).click(); await mp.waitForTimeout(400);
+  ok(await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "telefonda yatay taşma yok");
+  await mp.locator(".core-watch").scrollIntoViewIfNeeded(); await mp.screenshot({ path: join(SHOTS, "3-telefon.png"), fullPage: true });
+  ok(errs.length === 0, "sayfa hatası yok" + (errs.length ? ": " + errs.join(" | ") : ""));
+} finally { await browser.close(); api.kill(); web.close(); sdb.close(); rmSync(dir, { recursive: true, force: true }); }
