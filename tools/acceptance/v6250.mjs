@@ -14,12 +14,23 @@ const catalogDetail = "Katalog ayrıntısı".padEnd(6000 - revisedPlan.length, "
 const plan = "1. Ana ekran: " + "Eski içerik. ".repeat(20) + "\n2. Silinecek modül: " + "örnek ".repeat(80) + "\n3. Ürün listesi: Değişmeden kalacak\n4. Katalog: " + catalogDetail;
 const token = "local-browser-fixture";
 const documentFor = title => '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+'</title><style>body{font:16px system-ui;color:#1a1a1a;background:#fff;margin:0}main{max-width:48rem;margin:auto;padding:20px}article{border:1px solid #ccc;padding:12px;margin:4px}</style></head><body><main><h1>'+title+'</h1>'+Array.from({length:9},(_,i)=>'<article><h2>Örnek ürün '+i+'</h2><p>Ürün ayrıntısı ve fiyat</p></article>').join("")+'</main></body></html>';
-let buildRequest, release, outcome;
+let buildRequest, release, outcome, designRequest, addedSkill;
+const designSkill={name:"Başlık biçimi",tags:["h1"],instruction:"Seçili başlığı düzenle."};
 const testServer = http.createServer(async (req,res) => {
  const url = new URL(req.url, "http://127.0.0.1");
  const json = (body,status=200) => {res.writeHead(status,{"Content-Type":"application/json"});res.end(JSON.stringify(body));};
  if(url.pathname==="/config.js"){res.setHeader("Content-Type","application/javascript");return res.end("window.GMS_CONFIG={api:location.origin}")}
  if(url.pathname==="/sw.js"){res.writeHead(404);return res.end()}
+ if(url.pathname==="/api/design-skills"){
+  if(req.method==="POST"){let raw="";for await(const c of req)raw+=c;addedSkill={...JSON.parse(raw),tags:["h1"],personal:true};return json({skill:addedSkill})}
+  return json({skills:addedSkill?[designSkill,addedSkill]:[designSkill]});
+ }
+ if(url.pathname==="/api/ai/design"){
+  let raw="";for await(const c of req)raw+=c;designRequest=JSON.parse(raw);
+  if(designRequest.prompt.includes("hata denemesi"))return json({error:"Deneme sağlayıcı hatası"},503);
+  return json({values:{text:"Tasarımda güncellendi",fontFamily:"Georgia"},model:"yerel test",skill:designSkill.name});
+ }
+ if(url.pathname==="/api/ai/copilot")return json({reply:"Sohbet sürerken tuval açık."});
  if(url.pathname==="/api/ai/plan")return json({ plan, model:"claude-sonnet-5-5" });
  if(url.pathname==="/api/ai/generate"){
   let raw="";for await(const c of req)raw+=c;buildRequest=JSON.parse(raw);
@@ -35,7 +46,7 @@ const testServer = http.createServer(async (req,res) => {
  const model={id:"claude-sonnet-5-5",name:"Claude Sonnet",tier:"hizli",credits:1};
  if(url.pathname==="/api/health")return json({ ok:true, ai:true, engine:true, build:true });
  if(url.pathname==="/api/models"||url.pathname==="/api/ai/models")return json({ default:model.id,platform:[model],byok:[],tiers:{hizli:1} });
- if(url.pathname==="/api/me")return json({id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100,user:{id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100}});
+ if(url.pathname==="/api/me"||url.pathname==="/api/auth/me")return json({id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100,user:{id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100}});
  if(url.pathname.startsWith("/api/"))return json({});
  const file = path.join(root,url.pathname==="/"?"/index.html":url.pathname);
  if(!file.startsWith(root)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
@@ -47,6 +58,7 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.GIT8_CHROMIUM});
  for(const [name,viewport,hasTouch] of [["masaüstü",{width:1440,height:900},false],["iPad",{width:820,height:1000},true],["telefon",{width:390,height:844},true]]){
+  addedSkill=null;
   const ctx=await browser.newContext({viewport,hasTouch});
   if(vendor)await ctx.route("https://**/*",route=>{
    const url=new URL(route.request().url()),file=path.join(vendor,path.basename(url.pathname));
@@ -95,6 +107,10 @@ try{
   await output.waitFor();
   const result=chat.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Başarılı çıktı"});
   await result.waitFor();
+  // The card itself opens the designer; Önizle switches it to interactive inline mode.
+  const cover=page.getByRole("button",{name:"Önizlemeyi büyüt ve düzenle"});
+  await open(cover);
+  await open(page.getByRole("region",{name:"Tasarım sahnesi"}).getByRole("button",{name:"Küçült"}));
   const before=await output.boundingBox();
   await chat.evaluate(el=>{el.scrollTop=0});
   const after=await output.boundingBox();
@@ -103,20 +119,83 @@ try{
   await chat.locator("#studio-output").waitFor({state:"hidden"});
   await open(output.getByRole("button",{name:"Önizle"}));
   await result.waitFor();
-  await open(output.getByRole("button",{name:"Tasarım",exact:true}));
-  const design=page.getByRole("dialog",{name:"Tasarım sahnesi"});
-  await design.waitFor();
-  await open(design.getByRole("button",{name:"Genişlet"}));
-  assert.equal(await design.getByRole("button",{name:"Daralt"}).getAttribute("aria-pressed"),"true");
-  await open(design.getByRole("button",{name:"Daralt"}));
-  await open(design.getByRole("button",{name:"Sahneyi kapat"}));
-  await result.waitFor();
+  const artifact=page.getByRole("button",{name:"Çıktıyı tam ekranda aç"});
+  const design=page.getByRole("region",{name:"Tasarım sahnesi"});
+  const canvas=design.frameLocator('iframe[title="Tasarım tuvali"]');
+  const composer=page.locator("textarea.gta");
+  const inViewport=async locator=>{
+   const b=await locator.boundingBox();
+   assert.ok(b&&b.width>0&&b.height>0&&b.x>=-1&&b.y>=-1&&b.x+b.width<=viewport.width+1&&b.y+b.height<=viewport.height+1,name+" görünür bileşen: "+locator.toString()+" "+JSON.stringify(b));
+  };
+  await open(artifact);await design.waitFor();
+  assert.notEqual(await design.getAttribute("aria-modal"),"true");
+  for(const l of [composer,chat]){await inViewport(l);assert.equal(await l.evaluate(el=>!!el.closest("[inert]")),false)}
+  assert.ok(await chat.getByText("Ürünleri listeleyen bir site için detaylı bir plan hazırla.",{exact:true}).count()>0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Odakta yatay taşma: "+name);
+  const mode=page.locator(".focus-dest select");
+  await mode.selectOption("chat");
+  await fill("Bu ekranda neler yapabilirim?");
+  await chat.getByText("Sohbet sürerken tuval açık.",{exact:true}).waitFor();
+  await mode.selectOption("design");
+  const nav=page.getByRole("button",{name:"Çalışma alanı menüsü"});
+  await open(nav);
+  if(viewport.width>820){await page.locator("#workspace-navigation").waitFor();await open(nav)}
+  else {const menu=page.getByRole("dialog",{name:"Mobil menü"});await menu.waitFor();await open(menu.getByRole("button",{name:"Menüyü kapat"}))}
+  await open(design.getByRole("button",{name:"Küçült"}));
+  await design.waitFor({state:"hidden"});await result.waitFor();
+  await open(artifact);await design.waitFor();
+  await fill("Bölüm ekle: Teslimat seçenekleri | Mağazadan teslim al.");
+  const content=design.locator("details").filter({has:page.locator("summary",{hasText:"İçerik ekle"})});
+  await content.getByLabel("Bölüm başlığı",{exact:true}).waitFor();
+  assert.equal(await content.getByLabel("Bölüm başlığı",{exact:true}).inputValue(),"Teslimat seçenekleri");
+  assert.equal(await content.getByLabel(/^Bölüm metni/).inputValue(),"Mağazadan teslim al.");
+  await open(content.getByRole("button",{name:"Bölüm ekle",exact:true}));
+  await canvas.getByRole("heading",{name:"Teslimat seçenekleri"}).waitFor();
+  await content.getByLabel("Görsel açıklaması",{exact:true}).fill("Paket örneği");
+  const pixel="iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAFUlEQVR4nGP8z0AYMBGhZlQR3RUBAM/gARe7TQcrAAAAAElFTkSuQmCC";
+  await content.getByLabel("Görsel dosyası",{exact:true}).setInputFiles({name:"paket.png",mimeType:"image/png",buffer:Buffer.from(pixel,"base64")});
+  await open(content.getByRole("button",{name:"Görsel ekle",exact:true}));
+  await canvas.getByRole("img",{name:"Paket örneği"}).waitFor();
+  await open(canvas.getByRole("heading",{name:"Başarılı çıktı"}));
+  await design.getByLabel(/^Metin$/).waitFor();
+  await open(design.getByText("Yeni beceri",{exact:true}));
+  await design.getByLabel("Yeni beceri adı",{exact:true}).fill("Kısa başlık");
+  await design.getByLabel("Beceri talimatı",{exact:true}).fill("Seçili başlığı kısa bir ifadeyle güncelle.");
+  await open(design.getByRole("button",{name:"Beceriyi kaydet",exact:true}));
+  await design.getByRole("combobox",{name:/^Beceri( |$)/}).locator("option",{hasText:"Kısa başlık"}).waitFor({state:"attached"});
+  await design.getByRole("combobox",{name:/^Beceri( |$)/}).selectOption({label:designSkill.name});
+  await composer.fill("Başlığı güncelle");
+  await page.evaluate(()=>{window.SpeechRecognition=class{start(){queueMicrotask(()=>{this.onerror?.({error:"not-allowed"});this.onend?.()})}}});
+  await open(page.getByRole("button",{name:"Sesle yaz",exact:true}));assert.equal(await composer.inputValue(),"Başlığı güncelle");
+  await composer.press("Enter");
+  await canvas.getByRole("heading",{name:"Tasarımda güncellendi"}).waitFor();
+  if(process.env.GIT8_FOCUS_SCREEN_DIR)await page.screenshot({path:path.join(process.env.GIT8_FOCUS_SCREEN_DIR,"gm-focus-"+name+".png")});
+  await open(design.getByRole("button",{name:"Küçült"}));await result.waitFor();await open(artifact);
+  await canvas.getByRole("heading",{name:"Tasarımda güncellendi"}).waitFor();
+  assert.equal(designRequest.tag,"h1");assert.match(designRequest.prompt,/Başlığı güncelle/);
+  assert.equal(designRequest.skill,designSkill.name);
+  await open(design.getByRole("button",{name:"Taslağa kaydet"}));
+  const saved=chat.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Tasarımda güncellendi"});
+  await saved.waitFor();
+  const committed=chat.frameLocator('#studio-output iframe[title="Önizleme"]');
+  await committed.getByRole("heading",{name:"Teslimat seçenekleri"}).waitFor();
+  await committed.getByRole("img",{name:"Paket örneği"}).waitFor();
+  await open(artifact);await open(canvas.getByRole("heading",{name:"Tasarımda güncellendi"}));
+  await design.getByLabel(/^Metin$/).fill("Vazgeçilen başlık");
+  await canvas.getByRole("heading",{name:"Vazgeçilen başlık"}).waitFor();
+  page.once("dialog",d=>d.accept());await open(design.getByRole("button",{name:"Sahneyi kapat"}));
+  await saved.waitFor();
+  await open(artifact);await open(canvas.getByRole("heading",{name:"Tasarımda güncellendi"}));
+  await design.getByLabel(/^Metin$/).waitFor();
+  await composer.fill("hata denemesi");const failed=page.waitForResponse(r=>r.url().endsWith("/api/ai/design")&&r.status()===503);await composer.press("Enter");await failed;
+  await canvas.getByRole("heading",{name:"Tasarımda güncellendi"}).waitFor();
+  await open(design.getByRole("button",{name:"Sahneyi kapat"}));await saved.waitFor();
   outcome="error";release=null;
   await fill("Ürün listesindeki başlıkları ve ekran düzenini değiştir.");
   await chat.getByRole("region",{name:"Geliştirme önizlemesi"}).waitFor();
-  await result.waitFor();assert.ok(await output.isVisible(),"İş sürerken son başarılı çıktı korunur");
+  await saved.waitFor();assert.ok(await output.isVisible(),"İş sürerken son başarılı çıktı korunur");
   release();await chat.getByRole("region",{name:"Geliştirme önizlemesi"}).waitFor({state:"hidden"});
-  await result.waitFor();assert.ok(await output.isVisible(),"Başarısız revizyon çıktıyı değiştirmez");
+  await saved.waitFor();assert.ok(await output.isVisible(),"Başarısız revizyon çıktıyı değiştirmez");
   await fill("/yeni");
   await page.locator(".studio-start").waitFor();
   assert.equal(await output.count(),0);
