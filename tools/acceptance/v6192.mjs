@@ -37,7 +37,7 @@ try {
     await page.locator('nav a[href="#studio"]').click();
     assert.equal(await page.locator("article:target h3").innerText(), "Stüdyo · Geliştir");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    const shots = new URL("validation/screens/v6200/", root);
+    const shots = new URL("validation/screens/v6192/", root);
     mkdirSync(shots, { recursive: true });
     await page.screenshot({ path: fileURLToPath(new URL("kilavuz-" + width + ".png", shots)) });
     await page.locator("article:target a[href='#konular']").click();

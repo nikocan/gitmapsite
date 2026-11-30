@@ -22,7 +22,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 
 ## Kullanım kılavuzu
 
-[Kullanım kılavuzu](kilavuz/index.html) bütün müşteri ve yönetici sayfalarının işlem adımlarını ve teknik bilgilerini içerir. Akademi tüm konulara, çalışma alanındaki Sayfa kılavuzu açık bölümün başlığına gider. Yeni rota eklerken aynı kimlikle bir makale ve içindekiler bağlantısı ekleyin. Kabul testi için `node tools/acceptance/v6200.mjs` çalıştırın.
+[Kullanım kılavuzu](kilavuz/index.html) bütün müşteri ve yönetici sayfalarının işlem adımlarını ve teknik bilgilerini içerir. Akademi tüm konulara, çalışma alanındaki Sayfa kılavuzu açık bölümün başlığına gider. Yeni rota eklerken aynı kimlikle bir makale ve içindekiler bağlantısı ekleyin. Kabul testi için `node tools/acceptance/v6192.mjs` çalıştırın.
 
 ## Proje yetkileri (v6.16)
 
