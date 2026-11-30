@@ -61,7 +61,7 @@ try {
   await page.getByRole("tab", { name: /Güvenlik taraması/ }).click(); await page.getByRole("button", { name: "Derin tarama" }).click();
   await page.locator(".cs-find li", { hasText: ".env dosyası herkese açık" }).waitFor({ timeout: 20000 });
   ok(/Kritik/i.test((await page.locator(".cs-find li .cs-sev").first().textContent()) || ""), "derin tarama: .env açığı kritik olarak en üstte");
-  await page.getByRole("button", { name: /Siteler/ }).click(); await page.locator(".cs-sitecard").first().waitFor();
+  await page.getByRole("button", { name: "Siteler", exact: true }).click(); await page.locator(".cs-sitecard").first().waitFor();
   ok(await page.locator(".cs-sitecard .cs-score").count() === 1, "site kartında puan halkası");
 
   // Bağlayıcı yöntemi → kurulum komutları → gerçek Python bağlayıcı
