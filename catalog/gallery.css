@@ -60,3 +60,7 @@ body:has(.gallery-detail:modal){overflow:hidden}.tpl-dialog.gallery-detail{posit
 .tpl-thumb-message{display:grid;place-items:center;width:100%;height:100%;padding:.5rem;font-size:.8rem;color:#fff;text-align:center}
 .mobile-promo-phone:focus-visible{outline:3px solid var(--acc,#e4ff3d);outline-offset:3px}
 .ws-top>.pm-w>.pm-btn{max-width:min(100%,290px,24vw)!important}
+.sector-studio-shelf h2{margin:0 0 var(--space-8);font-size:clamp(1.5rem,4vw,2.65rem);line-height:1.05}
+.sector-studio-shelf .sector-studio-links{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-top:var(--space-12)}
+.sector-studio-links .btn,.sector-studio-nav{display:inline-flex;align-items:center;min-height:36px;text-decoration:none}
+@media(max-width:700px){.sector-studio-shelf{grid-template-columns:1fr}.sector-studio-shelf figure{display:block;min-height:125px}}

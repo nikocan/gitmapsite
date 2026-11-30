@@ -27,9 +27,9 @@ Her değişiklik şu soruya "evet" demeli: **Bu, bir işletmenin fikrinden yayı
 - Kullanıcıya görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım ilkeleri
-- Renk, boşluk, köşe yalnız tasarım sistemi değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ham renk kodu yazılmaz; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
+- Renk, boşluk, köşe yalnız tasarım sistemi değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ana çalışma alanına ham renk kodu yazılmaz; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
 - Nötr arayüz, tek limon: Citrus yalnız marka, bağlantı, odak halkası, eyebrow ve gerçek vurgu. Butonlar beyaz (`.btn`) ya da gri (`.btn.g`).
-- Yalnız koyu tema. Hareket: 150 ms solma, 200 ms panel, çalışan adım nabzı; `prefers-reduced-motion`'a uy.
+- Gitmapp ana çalışma alanı yalnız koyu tema kullanır. Bağımsız tasarım seçkileri ve ürettikleri uygulama örnekleri, işletmenin seçtiği tasarım dilini göstermek için kapsamı yalnız kendi sayfalarına veya önizleme çerçevelerine ait açık tema ve renk değişkenleri kullanabilir. Hareket: 150 ms solma, 200 ms panel, çalışan adım nabzı; `prefers-reduced-motion`'a uy.
 - Erişilebilirlik: metin kontrastı ≥ 4.5:1; her düğme ve alanın adı var (görünür etiket ya da `aria-label`); dokunmatikte ≥ 36 px; telefonda yatay taşma yok.
 - Tek gezinme: bir bölüm tek adla ve tek sekme satırıyla anılır.
 

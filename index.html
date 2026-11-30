@@ -3360,6 +3360,14 @@ const CHANGELOG=[
   "🔍 Önizleme araç çubuğu: Telefon, Tablet, Masaüstü; yakınlaştır, uzaklaştır, sığdır (⌘/Ctrl +, −, 0); yenile; yeni sekmede aç; tam ekran; HTML dosyasını indir",
   "🧾 Konsol: uygulamanın console çıktıları ve hataları önizlemenin altında listelenir; hata varsa tek dokunuşla “Hataları düzelt” isteği hazırlanır",
   "♿ Kod Ajanı'nın sorularındaki “Diğer…” alanına ekran okuyucu adı verildi"]},
+ {v:"6.6.2",date:"2026-11-29",items:[
+  "Sektör kataloğu görseli, Keşfet’in dar ekranlarında da gösteriliyor."
+ ]},
+ {v:"6.6.1",date:"2026-11-29",items:[
+  "Keşfet’te 100 sektör için 300 mobil, web ve premium tasarım yer alıyor. Açık renkli canlı örneği dene, ardından düzenleyebileceğin taslağı Stüdyo’da aç.",
+  "Mobil seçkiyi sektör kataloğundan açabilirsin. Uygulamaya dönüştürme videosu önizlemeden yayına kadar adımları gösteriyor.",
+  "Açık tema, bağımsız seçkiler ve şablon önizlemelerinde kullanılıyor."
+ ]},
  {v:"6.6.0",date:"2026-11-30",items:[
   "📜 Gitmapp Anayasası: Gitmapp'in amacı, temel işlemleri, ürün, tasarım ve mühendislik ilkeleri tek yerde yazıldı (CLAUDE.md). Claude Code ve Kod Ajanı her görevde bunu okuyor; sunucu ve tasarım için ayrıntılı kurallar ayrı dosyalarda",
   "🚦 Değerlendirme kapısı: her geliştirme önce bu çerçeveden geçiyor. Amaca hizmet etmeyen değişiklik yapılmıyor, ilkelerle çelişen yeniden düzenleniyor, kural yanlışsa aynı değişiklikte gerekçesiyle güncelleniyor",
@@ -9307,6 +9315,15 @@ function DiscoveryExtras({go,startTemplate}){
 
 </div>`;
 }
+function SectorStudioShelf(){
+ const base="catalog/sector-studio/";
+ const formats=[["mobile","Mobil uygulamalar"],["web","Web siteleri"],["premium","Premium · Cam"]];
+ return html`<section class="collection-hero sector-studio-shelf" aria-labelledby="sector-studio-title">
+  <div><h2 id="sector-studio-title">Sektör kataloğu</h2><p>100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen olarak Stüdyo’da aç.</p>
+   <div class="sector-studio-links"><a class="btn s" href=${base}>Tüm sektörler</a>${formats.map(([format,label])=>html`<a class="btn g s" key=${format} href=${base+"?format="+format}>${label}</a>`)}<a class="btn g s" href="catalog/mobile-concepts/">10 mobil tasarım</a></div>
+  </div><figure aria-hidden="true"><img src=${base+"art/group-1.webp"} alt="" width="560" height="278" loading="lazy"/></figure>
+ </section>`;
+}
 function Store({go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl}){
  const {cat,q,sort,full}=filters;
  const [draft,setDraft]=useState(q);
@@ -9356,6 +9373,7 @@ function Store({go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl
   </div>`;
 
  return html`<div class="explore gallery-page">${filtersBar}
+  <${SectorStudioShelf}/>
   <${MobileTemplatePromo} compact=${true} onDemo=${setTdemo} onReferences=${()=>setReferences(true)}/>
   ${references&&html`<${MobileReferences} close=${()=>setReferences(false)}/>`}
   <${ForYou} startTemplate=${startTemplate} onDemo=${setTdemo} onUse=${onTpl} go=${go} onSearch=${w=>{setDraft(w);onFilters({...filters,q:w})}}/>
@@ -12817,6 +12835,23 @@ function App(){
    const draftId=crypto.randomUUID();
    const projectHtml=t.workflow?h.replace('const key="gitmapp-'+t.id+'";','const key="gitmapp-'+draftId+'";'):h;
    setIncoming({draftId,openDesign:t.openDesign===true,templatePrompt:t.projectPrompt,previewDevice:t.previewDevice,html:projectHtml,title:t.name,emoji:t.emoji,color:t.pr,kind:t.projectKind||t.kind,purpose:t.desc,appId:null,msgs:[]});setView("studio")}catch(e){toast(e.message)}};
+ useEffect(()=>{
+  const url=new URL(location.href);
+  const id=url.searchParams.get("sector-template");
+  if(!id||(TOK.get()&&auth.phase==="checking"&&!healthError))return;
+  const hash=location.hash;
+  let active=true;
+  Promise.all([import("./catalog/sector-studio/catalog.js"),import("./catalog/sector-studio/project.js")])
+   .then(async ([catalog,project])=>{
+    const design=await catalog.findDesign(id);
+    if(!active||location.hash!==hash)return;
+    if(!design)throw new Error("Bu sektör tasarımı bulunamadı.");
+    url.searchParams.delete("sector-template");
+    history.replaceState(history.state,"",url);
+    await useTemplate(project.toStudio(design),()=>active);
+   }).catch(error=>{if(active)toast(error.message)});
+  return ()=>{active=false};
+ },[auth.phase,healthError]);
  const openDraft=draft=>{setIncoming(draft);setView("studio")};
  const newProject=()=>startTemplate({kind:"app"});
  const startTemplate=o=>{setSeed({...o,n:Date.now()});setView("studio")};
@@ -12961,7 +12996,7 @@ function App(){
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${view==="studio"&&html`<${Studio} key=${auth.user?.id||"guest"} onTpl=${useTemplate} compact=${compact} setSidebarClosed=${setCompact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&html`<${HomePage} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
-   ${KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="kat-tabs" aria-label="Keşfet">${KAT_VIEWS.map(([k,l])=>html`<button type="button" key=${k} class=${"chip"+(view===k?" on":"")} aria-current=${view===k?"page":undefined} onClick=${()=>navGo(k)}>${l}</button>`)}</nav>`}
+   ${KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="kat-tabs" aria-label="Keşfet">${KAT_VIEWS.map(([k,l])=>html`<button type="button" key=${k} class=${"chip"+(view===k?" on":"")} aria-current=${view===k?"page":undefined} onClick=${()=>navGo(k)}>${l}</button>`)}<a class="chip sector-studio-nav" href="catalog/sector-studio/">Sektör kataloğu</a></nav>`}
    ${view==="muhendis"&&html`<${EngineeringPage} key=${auth.user?.id||"guest"} go=${navGo} auth=${auth} onTpl=${useTemplate}/>`}
    ${view==="bagdastiricilar"&&html`<${AdapterLibrary} go=${navGo} auth=${auth} openSession=${id=>{navGo("studio");history.replaceState(null,"","#studio?panel=oturum&baglanti="+encodeURIComponent(id))}}/>`}
    ${view==="baglantilar"&&html`<${ConnectorsPage} auth=${auth} toast=${toast} go=${navGo}/>`}
