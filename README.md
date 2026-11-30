@@ -20,6 +20,10 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - **Ne yapar:** Uygulama sinyalindeki `app` (ad, canlı adres, asistan, teknoloji, sürüm, özellikler) kimlik kartında görünür; canlı adres merkezde düzenlenebilir (yalnız https). Canlı sayfa masaüstü/telefon genişliğinde çerçevede açılır. İzleme ekranı aşamaları (İstek → Yayında), adımları canlı akışla ve “Tekrar oynat” ile gösterir; üzerinde çalışılan sayfa yanında açılır. Merkez ajanı durdurur, sorusunu yanıtlar, yönlendirir (`/api/admin/fleet/agents/:id/sessions/:sid/message`, aynı taslakta devam) ve not bırakır. Notlar (`agent_session_notes`, uygulamadan `/api/fleet/dev/sessions/:id/note`) ajanın sonraki adımına bağlam olur ve Olaylar'a yazılır. Yayın yine yalnız uygulamadaki istek + yetki/onay yoluyla.
 - **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6180.mjs`.
 
+## Kullanım kılavuzu
+
+[Kullanım kılavuzu](kilavuz/index.html) bütün müşteri ve yönetici sayfalarının işlem adımlarını ve teknik bilgilerini içerir. Akademi tüm konulara, çalışma alanındaki Sayfa kılavuzu açık bölümün başlığına gider. Yeni rota eklerken aynı kimlikle bir makale ve içindekiler bağlantısı ekleyin. Kabul testi için `node tools/acceptance/v6192.mjs` çalıştırın.
+
 ## Proje yetkileri (v6.16)
 
 - **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.

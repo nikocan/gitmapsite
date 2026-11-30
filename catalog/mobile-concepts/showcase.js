@@ -30,7 +30,7 @@ function showGallery() {
     <div class="concept-label"><span><b>${d.name}</b><small>${d.kind}</small></span>${icon("arrow")}</div>
   </a>`).join("");
   root.innerHTML=`<div class="gallery-shell">
-    <a class="back-link" href="../../#magaza">${icon("back")} Gitmapp Keşfet</a>
+    <a class="back-link" href="../../#magaza">${icon("back")} Gitmapp Keşfet</a> <a class="back-link" href="../../kilavuz/#mobil" target="_blank" rel="noopener">Seçki kılavuzu</a>
     <header class="gallery-hero"><div><h1>Mobil tasarım<br>seçkisi.</h1><p>Beş sektörde on uygulama. Bir tasarım seç, telefondaki akışını dene.</p></div><div class="gallery-hero-art" aria-hidden="true"><img src="${preview(MOBILE_CONCEPTS[0])}" alt=""><img src="${preview(MOBILE_CONCEPTS[3])}" alt=""><img src="${preview(MOBILE_CONCEPTS[8])}" alt=""></div></header>
     <nav class="sector-filter" aria-label="Sektör filtreleri">${allSectors.map((name,i)=>`<button type="button" data-sector="${i}" aria-pressed="${i===sectors.indexOf(sector)+1}">${name}</button>`).join("")}</nav>
     <div class="concept-grid">${cards()}</div>
