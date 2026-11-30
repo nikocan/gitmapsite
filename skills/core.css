@@ -90,3 +90,20 @@
   .core-cmd{flex-direction:column;align-items:stretch}.core-inline{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){.core-method{transition:none}}
+
+/* Yönetişim: açıklar, değişiklikler, denetim kaydı */
+.gov-red{color:#ff8787}
+.gov-ftop{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.core-st.st-skip{background:rgba(255,255,255,.06);color:var(--mut)}
+.gov-form{display:grid;gap:8px;margin-top:6px}.gov-form textarea{width:100%;font:inherit;font-size:13px}
+.gov-cr{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
+.gov-cr textarea{width:100%;font:inherit;font-size:13px}
+.gov-tasks{display:grid;gap:8px}.gov-task{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:10px}
+.gov-task .in{flex:1;min-width:min(160px,100%);min-height:38px}.gov-task select.in{flex:0 1 170px}.gov-task .gov-content{flex-basis:100%;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.gov-detail{display:grid;gap:10px;padding:4px 2px}
+.gov-sla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.gov-sla .in{min-height:40px}
+.gov-alarm{border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.08);color:#ffc9c9}
+.gov-audit{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:560px;overflow:auto}
+.gov-audit li{display:grid;grid-template-columns:150px minmax(0,220px) 1fr auto;gap:10px;align-items:baseline;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:12.5px}
+.gov-audit small{color:var(--mut);overflow-wrap:anywhere}.gov-audit code{font-size:11px;color:var(--mut)}.gov-au-at{color:var(--mut);font-size:12px}
+@media(max-width:700px){.gov-audit li{grid-template-columns:1fr auto}.gov-audit small{grid-column:1/-1}.gov-sla{grid-template-columns:repeat(2,minmax(0,1fr))}}

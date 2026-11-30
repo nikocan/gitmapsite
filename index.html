@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=576" />
 <link rel="stylesheet" href="./skills/erp.css?v=620" />
-<link rel="stylesheet" href="./skills/core.css?v=630" />
+<link rel="stylesheet" href="./skills/core.css?v=660" />
 <link rel="stylesheet" href="./skills/agent-hub.css?v=650" />
 <link rel="stylesheet" href="./skills/reports.css?v=650" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -3276,7 +3276,8 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 <script src="skills/panel.js?v=576"></script>
 <script src="skills/erp-panel.js?v=620"></script>
 <script src="skills/core-playbooks.js?v=630"></script>
-<script src="skills/core-panel.js?v=630"></script>
+<script src="skills/gov-panel.js?v=660"></script>
+<script src="skills/core-panel.js?v=660"></script>
 <script src="skills/agent-templates.js?v=640"></script>
 <script src="skills/reports-panel.js?v=650"></script>
 <script src="skills/agent-hub.js?v=650"></script>
@@ -3293,8 +3294,15 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.5.0";
+const VERSION="6.6.0";
 const CHANGELOG=[
+ {v:"6.6.0",date:"2026-11-30",items:[
+  "🏛️ Yönetişim: şirketlerin canlı sistemlerinde çalışırken sektörde kullanılan üç denetim mekanizması Core Agent'a eklendi (araştırma: Tenable, Rapid7, Nucleus bulgu yaşam döngüleri; ITIL 4 değişiklik yönetimi; SOC 2 denetim kaydı uygulamaları; GitHub Copilot ajanının insan onayı modeli)",
+  "🎯 Açıklar ve SLA sekmesi: bulgular artık tek seferlik tarama sonucu değil, takip edilen kayıt. Açık → düzeltiliyor → doğrulama bekliyor → kapandı; iki ardışık temiz taramada kapanır, yeniden görülürse yeniden açılır. Önem derecesine göre kapatma süresi (varsayılan kritik 7, yüksek 30, orta 90, düşük 180 gün, siteye göre ayarlanır), süresi geçenler, süresinde kapanma oranı ve ortalama kapatma süresi. Risk kabulü gerekçe ve en fazla 1 yıllık bitiş tarihi ister; süre dolunca bulgu kendiliğinden açılır. Yanlış pozitif ayrı tutulur",
+  "🔀 Değişiklikler sekmesi (ITIL 4): standart (yalnız geliştirme dalında, düşük risk, önceden onaylı), normal (canlıyı etkileyen işler; talep edenden farklı, e-postası doğrulanmış Yönetici / BT / Güvenlik sorumlusu e-postadaki sayfadan onaylar) ve acil (hemen uygulanır, onay sonradan istenir). Somut geri alma planı zorunlu, uygulama penceresi tanımlanabilir, uygulama bitince otomatik başarılı/başarısız, geri alma kaydı ve uygulama sonrası gözden geçirme ile kapanış",
+  "🔒 Denetim kaydı sekmesi: tüm taramalar, görevler, bulgu kararları, değişiklik onayları ve politika değişiklikleri SHA-256 hash zinciriyle kayıt altında; tek tıkla doğrulama. Yazılan dosyanın içeriği değil, boyutu ve özeti kaydedilir. Zincir başı yetkililere giden raporlara yazılır; bir kayıt değiştirilirse rapor uyarır",
+  "⚖️ Genel sekmesinde Yönetişim kuralları: kapatma süreleri ve “her değişiklik talep üzerinden yapılsın” seçeneği (açıkken elle yazma görevleri reddedilir)",
+  "📑 Raporlara üç yeni bölüm: açık yönetimi ve SLA (kabul edilen riskler dahil), değişiklik yönetimi (onaylayan, sonuç, başarı oranı, acil değişiklikler) ve denetim kaydı bütünlüğü"]},
  {v:"6.5.0",date:"2026-11-29",items:[
   "📑 Raporlar ve çıktılar (Daha fazla › Raporlar ve çıktılar): sunuculardaki uygulamalara müdahale eden ajanların ne yaptığını, hangi dil modelini nasıl kullandığını ve kimin hangi değişikliği onayladığını raporla; yazdır/PDF al, JSON indir, 90 gün geçerli paylaşım bağlantısı oluştur ya da yetkililere e-postayla gönder",
   "🧾 Dönem raporu (tek site ya da tüm siteler, son 7/30/90 gün): özet, sitelerin güvenlik ve SEO puanları (değişimiyle), açık bulgular ve düzeltmeleri, ajan çalıştırmaları, sunucuya müdahalelerin denetim izi (işlem, dal, dosya, boyut, onaylayan, sonuç), kullanılan dil modelleri ve ajanların çalışma biçimi, yöntem ve sınırlar",

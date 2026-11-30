@@ -83,7 +83,7 @@ function CoreSite({id, meta, back, toast, go}) {
   const devBranches = lastOf("git")?.result?.dev_branches || [];
   const scan = d.scan, canAgent = s.method !== "gitmapp" && s.method !== "github", hasAgent = canAgent && (s.method === "agent" || !!agent);
   const host = s.url ? new URL(s.url).hostname : "";
-  const tabs = [["genel","Genel","home"], ["tarama","Güvenlik taraması","shield"], ...(hasAgent ? [["sunucu","Sunucu","server"]] : []), ...(s.method === "github" || hasAgent ? [["dallar","Dallar","branch"]] : []), ["analiz","Yapay zekâ analizi","sparkles"], ...(hasAgent ? [["gecmis","Görev geçmişi","history"]] : [])];
+  const tabs = [["genel","Genel","home"], ["tarama","Güvenlik taraması","shield"], ["aciklar","Açıklar ve SLA","target"], ...(hasAgent ? [["sunucu","Sunucu","server"]] : []), ...(s.method === "github" || hasAgent ? [["dallar","Dallar","branch"]] : []), ["analiz","Yapay zekâ analizi","sparkles"], ...(s.method !== "gitmapp" && s.method !== "github" ? [["degisiklik","Değişiklikler","swap"]] : []), ["denetim","Denetim kaydı","lock"], ...(hasAgent ? [["gecmis","Görev geçmişi","history"]] : [])];
   const installCmd = token && [
     "curl -fsSL " + token.server + "/api/core/agent.py -o ~/core_agent.py",
     "python3 ~/core_agent.py setup --server " + token.server + " --token " + token.token + " --root /var/www/uygulama",
@@ -123,6 +123,7 @@ function CoreSite({id, meta, back, toast, go}) {
 
       ${s.method === "gitmapp" && html`<section class="box core-card"><h3><${Icon} n="apps" s=${17}/> Gitmapp projesi</h3><p class="sub">Bu uygulama Gitmapp'te barınıyor. Kod değişikliklerini Stüdyo'da dallar ve sürümlerle yap; Core Agent canlı adresi tarar ve analiz eder.</p><button type="button" class="btn s" onClick=${() => go("uygulamalarim")}>Projelerde aç</button></section>`}
 
+      <${GovPolicy} siteId=${id} toast=${toast}/>
       <section class="box core-card core-wide"><h3><${Icon} n="layers" s=${17}/> Görev kitapları</h3><p class="sub">Core Agent'ın eğitimli iş akışları: gerekli salt okunur görevleri ve taramayı sırayla çalıştırır, ardından yapay zekâ analiziyle rapor çıkarır.</p>
         <div class="core-pbs">${meta.playbooks.map(p => html`<div class="core-pb" key=${p.id}><span class="erp-kicker">${p.cat}</span><b>${p.name}</b><span>${p.desc}</span>
           <small>${[...p.tasks.map(t => meta.tasks[t].name), ...(p.scan ? [p.deep ? "Derin tarama" : "Tarama"] : [])].join(" · ")}</small>
@@ -176,6 +177,9 @@ function CoreSite({id, meta, back, toast, go}) {
         ${lastOf("git") && html`<${CoreResult} t=${lastOf("git")}/>`}</section>`}
     </div>`}
 
+    ${tab === "aciklar" && html`<${GovFindings} siteId=${id} toast=${toast}/>`}
+    ${tab === "degisiklik" && html`<${GovChanges} siteId=${id} toast=${toast} tasksMeta=${meta.tasks} devBranches=${devBranches}/>`}
+    ${tab === "denetim" && html`<${GovAudit} siteId=${id} toast=${toast}/>`}
     ${tab === "analiz" && html`<div class="core-grid"><section class="box core-card core-wide"><h3><${Icon} n="sparkles" s=${17}/> Yapay zekâ analizi</h3>
       <p class="sub">Son tarama ve görev sonuçlarını kanıt olarak kullanır; bulguları önceliklendirir, düzeltme adımlarını ve sıradaki görevleri yazar.</p>
       <div class="core-row"><select class="in" aria-label="Görev kitabı" value=${pb} onChange=${e => setPb(e.target.value)}>${meta.playbooks.map(p => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}</select>

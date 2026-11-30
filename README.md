@@ -129,6 +129,16 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v620.mjs`.
 
+## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.6)
+
+Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA-YONETISIM.md). Kod: `server/governance.mjs`, `skills/gov-panel.js`; Core Agent'a kancalarla bağlanır (`hooks.audit`, `hooks.onScan`, `hooks.beforeWrite`, `hooks.onTaskDone`).
+
+- **Bulgu yaşam döngüsü (`gov_findings`):** her tarama eşitlenir; 1 temiz tarama → doğrulama bekliyor, 2 → kapandı, yeniden görülürse yeniden açıldı; derin bulgular yalnız derin taramayla kapanır. Risk kabulü gerekçe + ≤1 yıl bitiş; yanlış pozitif gerekçeli. SLA varsayılan 7/30/90/180 gün (`gov_policy`).
+- **Değişiklik yönetimi (`gov_changes`):** standart (yalnız dal/yaz/commit, düşük risk, önceden onaylı), normal (dört göz: talep edenden farklı, doğrulanmış Yönetici/BT/Güvenlik sorumlusu `GET|POST /api/gov/changes/decide/:token` betiksiz form ile onaylar), acil (hemen, sonradan onay). Somut geri alma planı, pencere, otomatik sonuç, geri alma kaydı, gözden geçirme ile kapanış. `requireCr` açıkken elle yazma görevleri 428 döner.
+- **Denetim kaydı (`audit_log`):** site başına SHA-256 hash zinciri, `GET /api/gov/sites/:id/audit` ile doğrulama; dosya içeriği yerine boyut + özet; zincir başı raporlarda.
+- **Uç noktalar:** `GET|PUT /api/gov/sites/:id/policy`, `GET /api/gov/sites/:id/findings`, `POST /api/gov/findings/:id`, `GET|POST /api/gov/sites/:id/changes`, `POST /api/gov/changes/:id/apply|rollback|review|cancel`, `GET /api/gov/sites/:id/audit`.
+- Testler: `node --test server/governance.test.mjs`, tarayıcıda `node tools/acceptance/v660.mjs`.
+
 ## Raporlar ve çıktılar (v6.5)
 
 Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.

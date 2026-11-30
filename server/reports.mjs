@@ -48,6 +48,7 @@ export function renderPeriod(d) {
   return page(d.title, `<header><div><div class="brand"><i>gitmapp</i> Core Agent · Ajan Merkezi</div><h1>${esc(d.title)}</h1><div class="muted">${esc(fmtDate(d.from))} – ${esc(fmtDate(d.to))} · ${esc(d.scope)}</div></div><div class="muted">Rapor no: ${esc(d.id)}<br>Oluşturma: ${esc(fmtDate(d.created))}</div></header>
 <h2>Özet</h2>${kpis([[t.sites, "site"], [t.runs, "ajan çalıştırması"], [t.tasks, "sunucu görevi"], [t.writes, "değişiklik (müdahale)"], [t.critical, "kritik/yüksek açık bulgu"], [num(t.tokens), "dil modeli token"], [num(t.credits), "kredi"]])}
 ${d.highlights.length ? `<div class="note">${d.highlights.map(esc).join("<br>")}</div>` : ""}
+${govHtml(d.governance)}
 <h2>Siteler ve puanlar</h2>${table(["Site", "Bağlantı", "Güvenlik", "SEO", "Bağlayıcı", "Son tarama"], d.sites.map((s) => [`<b>${esc(s.name)}</b><br><span class="muted">${esc(s.url || s.repo || "")}</span>`, esc(s.method) + (s.verified ? "<br><span class=ok>sahiplik doğrulandı</span>" : ""),
   s.security ? `<b>${s.security.last}</b>${s.security.first != null && s.security.first !== s.security.last ? ` <span class="muted">(${s.security.first} → ${s.security.last})</span>` : ""}` : "—", s.seo ? `<b>${s.seo.last}</b>` : "—",
   s.connector ? `${esc(s.connector.host || "?")}<br><span class="muted">v${esc(s.connector.version || "?")} · yazma ${s.connector.policy?.allow_write ? "açık" : "kapalı"} · push ${s.connector.policy?.allow_push ? "açık" : "kapalı"} · komut ${s.connector.policy?.allow_run ? "açık" : "kapalı"}</span>` : "—", esc(fmtDate(s.lastScan))]))}
@@ -59,6 +60,19 @@ ${table(["Tarih", "Site", "İşlem", "Ayrıntı", "Kim", "Sonuç"], d.tasks.map(
 <h2>Kullanılan dil modelleri</h2>${table(["Model", "Sağlayıcı", "Çağrı", "Token", "Kredi", "Ort. süre", "Kullanan ajanlar"], d.models.map((m) => [`<code>${esc(m.model)}</code>`, esc(m.provider || "—"), m.calls, num(m.tokens), num(m.credits), ms(m.avgMs), esc(m.agents.join(", "))]), "Bu dönemde dil modeli kullanılmadı (kural tabanlı özetler).")}
 <h3>Ajanların çalışma biçimi</h3>${table(["Ajan", "Hizmet", "Sürüm", "Düzey / mod", "Araçlar", "Değişiklik önerisi"], d.agents.map((a) => [`<b>${esc(a.name)}</b>`, esc(SVC[a.service] || a.service), "v" + a.version, esc(TIER_TR[a.tier] || a.tier) + "<br><span class=muted>" + esc(KIND_TR[a.kind] || a.kind) + "</span>", esc(a.tools.map((x) => T.tools[x]?.name || x).join(", ")), a.allowWrite ? "Dal + yama önerir" : "Yalnız bulgu"]))}
 ${METHOD}<footer>Bu rapor Gitmapp tarafından ${esc(d.owner)} hesabı için otomatik üretildi. Sorular için hesap sahibine başvurun.</footer>`);
+}
+
+const STATUS_C = { "onay-bekliyor": "Onay bekliyor", onaylandi: "Onaylandı", reddedildi: "Reddedildi", uygulaniyor: "Uygulanıyor", uygulandi: "Uygulandı", basarisiz: "Başarısız", "geri-alindi": "Geri alındı", kapandi: "Kapandı", iptal: "İptal" };
+function govHtml(g) {
+  if (!g) return "";
+  const f = g.findings, c = g.changes; const pct = (v) => (v == null ? "—" : "%" + v);
+  return `<h2>Açık yönetimi ve kapatma süreleri (SLA)</h2>${kpis([[f.openTotal, "açık bulgu"], [f.overdue, "süresi geçen"], [f.closed, "dönemde kapanan"], [pct(f.slaPct), "süresinde kapanma (SLA uyumu)"], [f.mttrDays == null ? "—" : f.mttrDays + " gün", "ortalama kapatma süresi (MTTR)"], [f.falsePositive, "yanlış pozitif"]])}
+<p class="muted">Açık bulguların yaşı: ${Object.entries(f.aging || {}).map(([k, v]) => esc(k) + " gün: " + v).join(" · ")}. Bir bulgu, iki ardışık temiz taramadan sonra kapanır; yeniden görülürse yeniden açılır.</p>
+${f.accepted.length ? `<h3>Kabul edilen riskler</h3>${table(["Önem", "Bulgu", "Gerekçe", "Bitiş", "Kabul eden"], f.accepted.map((a) => [sevBadge(a.sev), esc(a.title), esc(a.reason), esc(fmtDate(a.until)), esc(a.owner || "—")]))}` : ""}
+<h2>Değişiklik yönetimi</h2>${kpis([[c.total, "değişiklik talebi"], [pct(c.successPct), "başarılı değişiklik oranı"], [c.emergency, "acil değişiklik"], [c.pendingApproval, "onay bekleyen"]])}
+${table(["No", "Başlık", "Tür / risk", "Onaylayan", "Durum", "Uygulama", "Gözden geçirme"], c.list.map((x) => [`<code>${esc(x.id)}</code>`, esc(x.title), esc(x.typeTr) + "<br><span class=muted>risk " + esc(x.risk) + "</span>", x.type === "standart" ? "<span class=muted>Önceden onaylı</span>" : esc(x.approver || "—") + (x.decision ? "<br><span class=muted>" + (x.decision === "onay" ? "onayladı" : "reddetti") + " · " + esc(fmtDate(x.decidedAt)) + "</span>" : x.postApprovalPending ? "<br><span class=bad>sonradan onay bekleniyor</span>" : ""), esc(STATUS_C[x.status] || x.status), esc(fmtDate(x.appliedAt)), esc(x.review || "—")]), "Bu dönemde değişiklik talebi yok.")}
+<h2>Denetim kaydı bütünlüğü</h2><p class="muted">Her kayıt bir öncekinin SHA-256 özetini içerir; bir kayıt değiştirilir ya da silinirse zincir kırılır. Aşağıdaki zincir başı özeti bu raporla dışarıya sabitlenir: sonraki raporlarda aynı özetin zincirde bulunması, geçmişin değiştirilmediğini gösterir.</p>
+${table(["Site", "Kayıt", "Doğrulama", "Zincir başı (SHA-256)"], g.audit.map((a) => [esc(a.site), a.count, a.ok ? "<span class=ok>Sağlam</span>" : `<span class=bad>Kırık (kayıt ${esc(a.brokenAt)})</span>`, `<code>${esc(a.head ? a.head.slice(0, 32) + "…" : "—")}</code>`]))}`;
 }
 
 export function renderRun(d) {
@@ -73,10 +87,11 @@ export function renderRun(d) {
 <h2>Yapılan işler</h2>${table(["Adım", "Durum", "Açıklama"], (d.run.steps || []).map((s) => [`<b>${esc(s.name)}</b>`, s.status === "tamam" ? "<span class=ok>Tamam</span>" : s.status === "atlandi" ? "Atlandı" : `<span class=bad>${esc(s.status)}</span>`, esc(s.summary || "")]))}
 ${m.connector ? `<h2>Sunucu bağlayıcısı</h2>${table(["Alan", "Değer"], [["Sunucu", esc(m.connector.host)], ["İşletim sistemi", esc(m.connector.os)], ["Bağlayıcı sürümü", esc(m.connector.version)], ["Kök klasör", `<code>${esc(m.connector.root)}</code>`], ["İzinler", `yazma ${m.connector.policy?.allow_write ? "açık" : "kapalı"} · push ${m.connector.policy?.allow_push ? "açık" : "kapalı"} · komut ${m.connector.policy?.allow_run ? "açık" : "kapalı"}`]])}` : ""}
 <h2>Ajanın raporu</h2><pre>${esc(d.run.report || "")}</pre>${d.run.feedback ? `<div class="note">Kullanıcı değerlendirmesi: ${d.run.feedback === 1 ? "👍 işe yaradı" : "👎 geliştirilmeli"}${d.run.note ? " — " + esc(d.run.note) : ""}</div>` : ""}
+${d.audit ? `<h2>Denetim kaydı</h2><p>${d.audit.ok ? "<span class=ok>Zincir sağlam</span>" : "<span class=bad>Zincir kırık</span>"} · ${d.audit.count} kayıt · zincir başı <code>${esc((d.audit.head || "—").slice(0, 32))}…</code></p>` : ""}
 ${METHOD}<footer>Bu rapor Gitmapp tarafından ${esc(d.owner)} hesabı için otomatik üretildi.</footer>`);
 }
 
-export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailReady, siteUrl, apiBase }) {
+export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailReady, siteUrl, apiBase, gov = () => null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, site_id TEXT, run_id TEXT, kind TEXT NOT NULL, title TEXT, period_from TEXT, period_to TEXT, data TEXT NOT NULL,
       token TEXT UNIQUE, expires TEXT, created TEXT DEFAULT (datetime('now')));
@@ -125,7 +140,14 @@ export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailRea
     const writes = tasks.filter((t) => t.write).length;
     const highlights = [critical && `${critical} kritik/yüksek önemde açık bulgu var; öncelikle bunlar giderilmeli.`, writes && `Dönem içinde sunucuda ${writes} değişiklik işlemi yapıldı (ayrıntılar denetim izinde).`,
       runs.some((r) => r.status === "hata") && `${runs.filter((r) => r.status === "hata").length} ajan çalıştırması hata verdi.`, ...siteRows.filter((s) => s.security?.first != null && s.security.last < s.security.first).map((s) => `${s.name} güvenlik puanı düştü (${s.security.first} → ${s.security.last}).`)].filter(Boolean);
-    return { kind: "donem", scope: siteId ? sites[0]?.name || "Site" : "Tüm siteler (" + sites.length + ")", from: from.toISOString(), to: to.toISOString(), days,
+    const G = gov(); const governance = G ? { findings: G.findingMetrics(ids, F), changes: G.changeMetrics(ids, F), audit: sites.map((s) => ({ site: s.name, ...G.verify(s.id) })) } : null;
+    if (governance) {
+      const gf = governance.findings, gc = governance.changes;
+      if (gf.overdue) highlights.unshift(`${gf.overdue} açık bulgunun kapatma süresi (SLA) doldu.`);
+      if (gc.pendingApproval) highlights.push(`${gc.pendingApproval} değişiklik onay bekliyor (acil değişikliklerin sonradan onayı dahil).`);
+      for (const a of governance.audit.filter((a) => !a.ok)) highlights.unshift(`UYARI: ${a.site} denetim kaydı zinciri doğrulanamadı (kayıt ${a.brokenAt}). Kayıtlar değiştirilmiş olabilir.`);
+    }
+    return { kind: "donem", governance, scope: siteId ? sites[0]?.name || "Site" : "Tüm siteler (" + sites.length + ")", from: from.toISOString(), to: to.toISOString(), days,
       sites: siteRows.map(({ findings, ...s }) => s), findings, runs, tasks, agents, highlights,
       models: [...models.values()].map((m) => ({ model: m.model, provider: m.provider, calls: m.calls, tokens: m.tokens, credits: m.credits, avgMs: m.msN ? Math.round(m.msSum / m.msN) : null, agents: [...m.agents] })).sort((a, b) => b.calls - a.calls),
       totals: { sites: sites.length, runs: runs.length, tasks: tasks.length, writes, critical, tokens: runs.reduce((a, r) => a + (r.tokens || 0), 0), credits: runs.reduce((a, r) => a + (r.credits || 0), 0) } };
@@ -134,7 +156,8 @@ export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailRea
     need(has("hub_runs"), 404, "Çalıştırma bulunamadı");
     const r = q("SELECT r.*, a.name agent, a.user_id FROM hub_runs r JOIN hub_agents a ON a.id=r.agent_id WHERE r.id=?").get(runId); need(r && r.user_id === userId, 404, "Çalıştırma bulunamadı");
     const s = q("SELECT * FROM core_sites WHERE id=?").get(r.site_id) || { name: "Silinmiş site" };
-    return { kind: "calistirma", agent: r.agent, site: { id: s.id, name: s.name, url: s.url }, meta: jp(r.meta, {}),
+    const G = gov();
+    return { kind: "calistirma", audit: G && s.id ? G.verify(s.id) : null, agent: r.agent, site: { id: s.id, name: s.name, url: s.url }, meta: jp(r.meta, {}),
       run: { id: r.id, status: r.status, score: r.score, trigger: r.trigger, version: r.version, steps: jp(r.steps, []), report: r.report, credits: r.credits, feedback: r.feedback, note: r.note, created: r.created } };
   }
   function store(userId, data, { siteId = null, runId = null, title }) {
@@ -156,7 +179,8 @@ export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailRea
       if (!x.confirmed_at) continue;
       const rows = d.kind === "calistirma"
         ? [["Ajan", d.agent], ["Site", d.site.name], ["Durum", d.run.status === "bitti" ? "Bitti" : d.run.status], ["Site puanı", String(d.run.score ?? "—")], ["Dil modeli", d.meta?.model?.model || "Kullanılmadı (kural tabanlı)"]]
-        : [["Kapsam", d.scope], ["Ajan çalıştırması", String(d.totals.runs)], ["Sunucuda değişiklik", String(d.totals.writes)], ["Kritik/yüksek bulgu", String(d.totals.critical)], ["Dil modeli", d.models.map((m) => m.model).join(", ") || "Kullanılmadı"]];
+        : [["Kapsam", d.scope], ["Ajan çalıştırması", String(d.totals.runs)], ["Sunucuda değişiklik", String(d.totals.writes)], ["Kritik/yüksek bulgu", String(d.totals.critical)], ["Dil modeli", d.models.map((m) => m.model).join(", ") || "Kullanılmadı"],
+          ...(d.governance ? [["SLA uyumu / süresi geçen", (d.governance.findings.slaPct == null ? "—" : "%" + d.governance.findings.slaPct) + " / " + d.governance.findings.overdue], ...d.governance.audit.map((a) => ["Denetim zinciri · " + a.site, (a.ok ? "sağlam" : "KIRIK") + (a.head ? " · " + a.head.slice(0, 16) : "")])] : [])];
       const mid = mailTo(x.email, "rapor", { title: r.title, subject: "Gitmapp raporu: " + r.title, intro: `Merhaba${x.name ? " " + x.name : ""}, ${x.role ? x.role + " olarak " : ""}size tanımlanan rapor hazır.${d.highlights?.length ? " " + d.highlights[0] : ""}`,
         rows, button: "Raporun tamamını aç", url: viewUrl(r.token), foot: `Bu e-postayı “${FREQ[x.freq] || x.freq}” tercihiyle aldınız. Almak istemiyorsanız: ${apiBase}/api/reports/unsub/${x.token}` });
       q("INSERT INTO report_sends(report_id,recipient_id,email,mail_id,reason) VALUES(?,?,?,?,?)").run(r.id, x.id, x.email, mid, reason);

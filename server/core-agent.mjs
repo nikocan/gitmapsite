@@ -196,7 +196,9 @@ export async function seoScan(probe, url) {
 }
 
 // ---------- Kayıt ----------
-export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost, apiBase, allowLocal = false, appOf }) {
+export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost, apiBase, allowLocal = false, appOf, hooks = {} }) {
+  // Yönetişim kancaları (governance.mjs): denetim kaydı, tarama sonrası bulgu yaşam döngüsü, yazma öncesi değişiklik denetimi
+  const audit = (siteId, actor, action, detail) => { try { hooks.audit?.(siteId, actor, action, detail); } catch (e) { console.warn("denetim kaydı:", e.message); } };
   db.exec(`
     CREATE TABLE IF NOT EXISTS core_sites(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, url TEXT, method TEXT NOT NULL, app_id TEXT, repo TEXT,
       verify_token TEXT NOT NULL, verified_at TEXT, verified_by TEXT, created TEXT DEFAULT (datetime('now')));
@@ -207,8 +209,16 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     CREATE INDEX IF NOT EXISTS core_tasks_site ON core_tasks(site_id, created);
     CREATE TABLE IF NOT EXISTS core_reports(id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES core_sites(id) ON DELETE CASCADE, kind TEXT, score INTEGER, body TEXT, created TEXT DEFAULT (datetime('now')));
   `);
+  try { db.exec("ALTER TABLE core_tasks ADD COLUMN change_id TEXT"); } catch { }
   const q = (s) => db.prepare(s);
   const probe = makeProbe({ allowLocal });
+  const actorOf = (user) => (user ? { id: user.id, name: user.name || user.email } : { id: null, name: "Sistem" });
+  function saveScan(s, kind, rep, user) {
+    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, kind === "seo" ? "seo" : "scan", rep.score, JSON.stringify(rep));
+    audit(s.id, actorOf(user), kind === "seo" ? "tarama.seo" : rep.deep ? "tarama.derin" : "tarama", { score: rep.score, findings: rep.findings.length });
+    try { hooks.onScan?.(s, kind === "seo" ? "seo" : "scan", rep); } catch (e) { console.warn("bulgu eşitleme:", e.message); }
+    return rep;
+  }
   const waiters = new Map(); // site_id → [resolve]
   const wake = (siteId) => { const w = waiters.get(siteId) || []; waiters.delete(siteId); w.forEach((f) => f()); };
 
@@ -261,7 +271,7 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     const s = own(user, params.id); need(s.url, 400, "Bu sitenin adresi yok");
     if (s.verified_at) return { verified: true, by: s.verified_by };
     const u = new URL(s.url); const tok = s.verify_token; const tried = [];
-    const ok = (by) => { q("UPDATE core_sites SET verified_at=datetime('now'), verified_by=? WHERE id=?").run(by, s.id); return { verified: true, by }; };
+    const ok = (by) => { q("UPDATE core_sites SET verified_at=datetime('now'), verified_by=? WHERE id=?").run(by, s.id); audit(s.id, actorOf(user), "sahiplik.dogrulandi", { by }); return { verified: true, by }; };
     try { const txt = (await dns.resolveTxt(u.hostname)).map((r) => r.join("")); if (txt.includes("gitmapp-verify=" + tok)) return ok("dns"); tried.push("DNS TXT kaydı bulunamadı"); } catch { tried.push("DNS TXT okunamadı"); }
     try { const r = await probe.get(u.origin + "/.well-known/gitmapp-verify.txt", { max: 2000 }); if (r.status === 200 && r.text().trim() === tok) return ok("dosya"); tried.push("Doğrulama dosyası bulunamadı"); } catch { tried.push("Doğrulama dosyası okunamadı"); }
     try { const r = await probe.get(s.url, { max: 400_000 }); const m = r.text().match(/<meta[^>]+name=["']gitmapp-verify["'][^>]*content=["']([^"']+)/i); if (m && m[1] === tok) return ok("meta"); tried.push("Meta etiketi bulunamadı"); } catch { tried.push("Ana sayfa okunamadı"); }
@@ -273,8 +283,7 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     const s = own(user, params.id); need(s.url, 400, "Bu sitenin web adresi yok");
     const deep = body.deep === true; need(!deep || s.verified_at, 403, "Derin tarama için önce alan adı sahipliğini doğrulayın");
     let rep; try { rep = await scanSite(probe, s.url, { deep }); } catch (e) { throw new HttpErr(e.code === "EPRIVATE" ? 400 : 502, "Siteye ulaşılamadı: " + e.message); }
-    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, "scan", rep.score, JSON.stringify(rep));
-    return rep;
+    return saveScan(s, "scan", rep, user);
   });
 
   // ---------- Bağlayıcı token'ı (yalnız bir kez gösterilir) ----------
@@ -283,9 +292,9 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     q("UPDATE core_agents SET revoked=1 WHERE site_id=?").run(s.id); wake(s.id);
     const token = "gca_" + crypto.randomBytes(24).toString("base64url");
     q("INSERT INTO core_agents(id,site_id,token_hash) VALUES(?,?,?)").run(rid(), s.id, sha(token));
-    return { token, server: apiBase };
+    audit(s.id, actorOf(user), "baglayici.token", {}); return { token, server: apiBase };
   });
-  route("DELETE", "/api/core/sites/:id/agent", ({ user, params }) => { const s = own(user, params.id); q("UPDATE core_agents SET revoked=1 WHERE site_id=?").run(s.id); wake(s.id); return { ok: true }; });
+  route("DELETE", "/api/core/sites/:id/agent", ({ user, params }) => { const s = own(user, params.id); q("UPDATE core_agents SET revoked=1 WHERE site_id=?").run(s.id); wake(s.id); audit(s.id, actorOf(user), "baglayici.iptal", {}); return { ok: true }; });
 
   // ---------- Görevler ----------
   const ARG_RULES = { path: 300, content: 1_000_000, name: 80, message: 200, branch: 80, from: 80, repo: 200, depth: 2, lines: 4 };
@@ -299,22 +308,23 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     if (type === "branch") need(out.name, 400, "Dal adı gerekli");
     return out;
   }
-  function queue(user, s, type, args, confirm) {
+  function queue(user, s, type, args, confirm, changeId = null) {
     need(Core.tasks[type], 400, "Bilinmeyen görev");
     need(s.method !== "gitmapp", 400, "Gitmapp uygulamaları Stüdyo'dan geliştirilir");
     need(agentOf(s.id), 400, "Önce Core Agent bağlayıcısını kurun");
     const clean = cleanArgs(type, args);
-    if (Core.tasks[type].write) need(confirm === true, 428, "Bu görev sunucuda değişiklik yapar; onaylayın");
+    if (Core.tasks[type].write) { need(confirm === true, 428, "Bu görev sunucuda değişiklik yapar; onaylayın"); hooks.beforeWrite?.(user, s, type, changeId); }
     need(q("SELECT COUNT(*) n FROM core_tasks WHERE site_id=? AND status='kuyrukta'").get(s.id).n < 20, 429, "Kuyrukta çok fazla görev var");
-    const id = rid(); q("INSERT INTO core_tasks(id,site_id,user_id,type,args) VALUES(?,?,?,?,?)").run(id, s.id, user.id, type, JSON.stringify(clean));
+    const id = rid(); q("INSERT INTO core_tasks(id,site_id,user_id,type,args,change_id) VALUES(?,?,?,?,?,?)").run(id, s.id, user.id, type, JSON.stringify(clean), Core.tasks[type].write ? changeId : null);
+    const { content, ...shown } = clean; audit(s.id, actorOf(user), "gorev.kuyruk", { task: id, type, write: !!Core.tasks[type].write, change: changeId, args: { ...shown, ...(content != null ? { contentBytes: Buffer.byteLength(content), contentSha256: sha(content) } : {}) } });
     wake(s.id); return pubTask(q("SELECT * FROM core_tasks WHERE id=?").get(id));
   }
-  route("POST", "/api/core/sites/:id/tasks", ({ user, params, body }) => ({ task: queue(user, own(user, params.id), String(body.type || ""), body.args || {}, body.confirm) }));
+  route("POST", "/api/core/sites/:id/tasks", ({ user, params, body }) => ({ task: queue(user, own(user, params.id), String(body.type || ""), body.args || {}, body.confirm, body.change ? String(body.change).slice(0, 40) : null) }));
   route("POST", "/api/core/sites/:id/playbook", async ({ user, params, body }) => {
     const s = own(user, params.id); const pb = Core.playbooks.find((p) => p.id === body.id); need(pb, 404, "Görev kitabı bulunamadı");
     const out = { tasks: [], scan: null };
     if (s.method !== "gitmapp" && agentOf(s.id)) for (const t of pb.tasks.filter((t) => READ_TASKS.includes(t))) out.tasks.push(queue(user, s, t, {}, false));
-    if (pb.scan && s.url) { try { const rep = await scanSite(probe, s.url, { deep: !!(pb.deep && s.verified_at) }); q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, "scan", rep.score, JSON.stringify(rep)); out.scan = rep; } catch (e) { out.scanError = e.message; } }
+    if (pb.scan && s.url) { try { const rep = await scanSite(probe, s.url, { deep: !!(pb.deep && s.verified_at) }); saveScan(s, "scan", rep, user); out.scan = rep; } catch (e) { out.scanError = e.message; } }
     need(out.tasks.length || out.scan || out.scanError, 400, "Bu görev kitabı için bağlayıcı ya da web adresi gerekli");
     return out;
   });
@@ -358,6 +368,8 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
     const { site } = agentAuth(req);
     const t = q("SELECT * FROM core_tasks WHERE id=? AND site_id=? AND status='calisiyor'").get(String(body.task || ""), site.id); need(t, 404, "Görev bulunamadı");
     q("UPDATE core_tasks SET status='bitti', ok=?, result=?, error=?, done=datetime('now') WHERE id=?").run(body.ok ? 1 : 0, body.result ? clip(JSON.stringify(body.result), 400_000) : null, body.error ? clip(body.error, 1000) : null, t.id);
+    audit(site.id, { id: null, name: "Core Agent bağlayıcısı" }, "gorev.sonuc", { task: t.id, type: t.type, ok: !!body.ok, error: body.error ? clip(body.error, 200) : null });
+    try { hooks.onTaskDone?.(q("SELECT * FROM core_tasks WHERE id=?").get(t.id)); } catch (e) { console.warn("görev kancası:", e.message); }
     return { ok: true };
   });
   // Takılı kalan görevler (bağlayıcı koptu) 10 dakika sonra hata olarak kapanır
@@ -367,7 +379,7 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
   route("POST", "/api/core/sites/:id/seo", async ({ user, params }) => {
     const s = own(user, params.id); need(s.url, 400, "Bu sitenin web adresi yok");
     let rep; try { rep = await seoScan(probe, s.url); } catch (e) { throw new HttpErr(e.code === "EPRIVATE" ? 400 : 502, "Siteye ulaşılamadı: " + e.message); }
-    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, "seo", rep.score, JSON.stringify(rep)); return rep;
+    return saveScan(s, "seo", rep, user);
   });
 
   route("POST", "/api/core/sites/:id/analyze", async ({ user, params, body, req }) => {
@@ -391,8 +403,8 @@ export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute,
   // Ajan Merkezi'nin kullandığı iç işlevler
   async function runScan(s, kind) {
     const rep = kind === "seo" ? await seoScan(probe, s.url) : await scanSite(probe, s.url, { deep: kind === "deep" });
-    q("INSERT INTO core_reports(id,site_id,kind,score,body) VALUES(?,?,?,?,?)").run(rid(), s.id, kind === "seo" ? "seo" : "scan", rep.score, JSON.stringify(rep)); return rep;
+    return saveScan(s, kind === "seo" ? "seo" : "scan", rep, null);
   }
   const taskRow = (id) => { const t = q("SELECT * FROM core_tasks WHERE id=?").get(id); return t ? pubTask(t) : null; };
-  return { own, queue, agentOf, online, runScan, taskRow, siteById: (id) => q("SELECT * FROM core_sites WHERE id=?").get(id) };
+  return { hooks, own, queue, agentOf, online, runScan, taskRow, audit, siteById: (id) => q("SELECT * FROM core_sites WHERE id=?").get(id) };
 }
