@@ -66,7 +66,7 @@ try {
   ok(await visible(p, ".plt-win,.plt,[class*=pilot-win]") === 0, "Pilot penceresi kendiliğinden açılmadı");
   ok(await visible(p, ".lb-badge") === 0, "önizleme üstünde ikinci durum hapı yok");
   ok(await visible(p, ".swin") === 0, "“Önizlemede sorun bulundu” penceresi kendiliğinden açılmadı");
-  ok(await visible(p, ".dq-card") >= 1, "sorunlar akışta Düzelt düğmesiyle görünüyor");
+  ok(await visible(p, ".dq-flow") >= 1, "sorunlar akışta açılır “Tasarım denetimi” adımı olarak görünüyor (v6.7.1)");
   ok(await p.locator(".ws-grid.sp-on").count() === 0, "sağdaki Oturum paneli kapalı başladı");
   ok(await visible(p, ".nx-chip:not(.hot)") === 0, "istem kutusunun üstünde kendiliğinden öneri çipi yok");
   await p.screenshot({ path: join(SHOTS, "2-studyo.png") });
