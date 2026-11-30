@@ -3319,29 +3319,29 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .h-sep{padding:6px 10px 3px;font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#7d7b76}
 .h-sep:empty{height:1px;padding:0;margin:4px 6px;background:#3a3a37}
 /* v5.86 — yeni çalışmada başlangıç sürümü */
-.ns-from{display:grid;gap:6px;margin:4px 0 10px}.ns-from>b{font-size:12px;color:var(--mut,#a1a1aa);font-weight:600}
+.ns-from{display:grid;gap:6px;margin:4px 0 10px}.ns-from>b{font-size:12px;color:var(--mut,var(--mut));font-weight:600}
 .ns-from-o{display:flex;text-align:left;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:inherit;font:inherit;cursor:pointer}
 .ns-from-o b{display:block;font-size:13.5px}.ns-from-o small{display:block;font-size:12px;opacity:.7;margin-top:2px}.ns-from-o.on{border-color:var(--acc);background:rgba(228,255,61,.07)}
 /* v5.87 — Birlikte dene, bağımlılık işaretleri */
-.br-dep{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:99px;background:rgba(228,255,61,.1);color:var(--acc);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}.br-dep.warn{background:rgba(251,146,60,.12);color:#fdba74}
-.br-btn.hi{background:var(--acc);color:#111}.br-btn.g{background:transparent;border:1px solid rgba(255,255,255,.18)}
+.br-dep{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:99px;background:rgba(228,255,61,.1);color:var(--acc);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}.br-dep.warn{background:rgba(251,146,60,.12);color:var(--warn)}
+.br-btn.hi{background:var(--acc);color:var(--on-acc)}.br-btn.g{background:transparent;border:1px solid rgba(255,255,255,.18)}
 .tt-h{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}.tt-sub{margin:0 0 14px;opacity:.75;font-size:13px;padding-right:30px}
 .tt-grid{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:16px;min-height:62vh}
 .tt-side{display:flex;flex-direction:column;gap:8px;min-width:0}.tt-l{font-size:12px;opacity:.65;font-weight:600}
 .tt-w{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);cursor:pointer}.tt-w.on{border-color:rgba(228,255,61,.55);background:rgba(228,255,61,.05)}
 .tt-w input{margin-top:3px;accent-color:var(--acc)}.tt-w b{display:block;font-size:13px}.tt-w small{display:block;font-size:11.5px;opacity:.6;word-break:break-all}
-.tt-why{display:block;font-style:normal;font-size:12px;margin-top:6px;color:var(--acc);line-height:1.4}.tt-why.warn{color:#fdba74}.tt-why .lnk{font-size:11.5px;margin-left:4px}
-.tt-seg{margin-top:4px}.tt-order{font-size:12px;opacity:.75;margin:0}.tt-err{font-size:12.5px;color:#fca5a5;margin:0}.tt-go{margin-top:auto}.tt-note{font-size:11.5px;opacity:.6}
+.tt-why{display:block;font-style:normal;font-size:12px;margin-top:6px;color:var(--acc);line-height:1.4}.tt-why.warn{color:var(--warn)}.tt-why .lnk{font-size:11.5px;margin-left:4px}
+.tt-seg{margin-top:4px}.tt-order{font-size:12px;opacity:.75;margin:0}.tt-err{font-size:12.5px;color:var(--bad);margin:0}.tt-go{margin-top:auto}.tt-note{font-size:11.5px;opacity:.6}
 .tt-pv{border-radius:14px;overflow:hidden;background:#fff;min-height:420px}.tt-pv iframe{width:100%;height:100%;min-height:62vh;border:0;display:block}.tt-load{display:flex;align-items:center;justify-content:center;gap:8px;height:100%;color:#444;font-size:13px}
 @media(max-width:760px){.tt-grid{grid-template-columns:1fr}.tt-pv iframe{min-height:56vh}}
 /* v5.88 — yayın sürümleri */
 .rel-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;margin-bottom:14px;display:grid;gap:12px}
 .rel-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rel-col{display:grid;gap:2px;min-width:0;flex:1 1 200px}.rel-col small{font-size:11.5px;opacity:.6}.rel-col b{display:flex;align-items:center;gap:6px;font-size:14px}.rel-col span{font-size:12px;opacity:.7}
-.rel-dot{width:8px;height:8px;border-radius:50%;background:#a1a1aa;flex:none}.rel-dot.live{background:#22c55e;box-shadow:0 0 8px #22c55e88}.rel-dot.cand{background:var(--acc);box-shadow:0 0 8px #e4ff3d88}
+.rel-dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}.rel-dot.live{background:var(--ok);box-shadow:0 0 8px var(--ok)88}.rel-dot.cand{background:var(--acc);box-shadow:0 0 8px var(--acc)88}
 .rel-diff{display:grid;gap:8px;font-size:13px}.rel-diff ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.rel-diff li{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03)}
-.rel-diff li span{font-size:11px;font-weight:700;flex:none;padding:1px 6px;border-radius:99px}.rel-diff li.add span{background:rgba(34,197,94,.15);color:#86efac}.rel-diff li.del span{background:rgba(248,113,113,.15);color:#fca5a5}
+.rel-diff li span{font-size:11px;font-weight:700;flex:none;padding:1px 6px;border-radius:99px}.rel-diff li.add span{background:rgba(34,197,94,.15);color:var(--ok)}.rel-diff li.del span{background:rgba(248,113,113,.15);color:var(--bad)}
 .rel-pend{font-size:12.5px;opacity:.85;margin:0;display:flex;gap:6px;align-items:flex-start}.rel-acts{display:flex;gap:8px;flex-wrap:wrap}.rel-pv{width:100%;height:420px;border:0;border-radius:12px;background:#fff}
-.rel-hist summary{cursor:pointer;font-size:12.5px;opacity:.8}.rel-h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.rel-h em{font-style:normal;color:#86efac;font-size:12px}
+.rel-hist summary{cursor:pointer;font-size:12.5px;opacity:.8}.rel-h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.rel-h em{font-style:normal;color:var(--ok);font-size:12px}
 .auto-form{display:grid;gap:14px}.auto-form h2{margin:0}.auto-form label{display:grid;gap:5px}.auto-form input,.auto-form select{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--txt)}.auto-form button{justify-self:start}.auto-rule{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.auto-rule>div,.auto-rule>h2{flex:1;overflow-wrap:anywhere}
 
 /* v6.2 UI/UX denetimi: telefonda kısa doğrulama bandı, en az 36px dokunma alanı, Keşfet tanıtım metni kesilmez */
@@ -3400,10 +3400,10 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 @media(max-width:700px){.pv-l{display:none}}
 /* v6.7.1 — açılır menüler kendi kutusunun altındaki öğelerin arkasında kalmasın; tasarım denetimi akış adımı */
 .gin:has(.ccpop),.gbox:has(.ccpop),.ccf:has(.ccpop){position:relative;z-index:60}
-.dq-flow{margin:2px 0 10px;text-align:left}.dq-flow .cx-body{text-align:left;align-items:flex-start}.cx-step.warn .cx-ic{color:#fbbf24}.cx-step.ok .cx-ic{color:#30d158}
-.dq-list{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.55;color:#c9c7c0}.dq-list li{margin:2px 0}
+.dq-flow{margin:2px 0 10px;text-align:left}.dq-flow .cx-body{text-align:left;align-items:flex-start}.cx-step.warn .cx-ic{color:var(--warn)}.cx-step.ok .cx-ic{color:var(--ok)}
+.dq-list{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--label2)}.dq-list li{margin:2px 0}
 .dq-note{font-size:12px;opacity:.6;margin:0 0 6px}
-.dq-act{display:inline-block;justify-self:start;background:none;border:0;padding:2px 0;color:#e4ff3d;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dq-act{display:inline-block;justify-self:start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
 /* v6.8 Stüdyo üst çubuğu (ws-head): nötr, tek satır. Kimlik solda (işaret + ad + kayıt durumu), eylemler sağda (Dallar, ⋯, Yayınla) */
 .ws-head{display:flex;align-items:center;gap:var(--space-8);min-height:44px;margin:0 0 var(--space-8);min-width:0;container-type:inline-size}
@@ -3424,6 +3424,10 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .icp-reset{display:block;margin:4px 12px 8px;border:0;background:none;color:var(--label2);font-size:12.5px;cursor:pointer;padding:0}.icp-reset:hover{color:var(--ink)}
 @container (max-width:560px){.wh-branch,.wh-sug{display:none}.wh-pub span{display:none}.wh-pub{padding:0 11px}}
 @container (max-width:380px){.wh-save{display:none}}
+/* v6.8.1 — yeni çalışma: başlangıç satırı ve sade seçenekler (Claude Code düzeni) */
+.chat-fresh.nw{text-align:left;align-items:flex-start;gap:6px}
+.nw-base{display:flex;gap:8px;align-items:flex-start;margin:0;color:var(--label2);font-size:13px;line-height:1.5}.nw-base svg{flex:none;margin-top:3px;color:var(--mut)}.nw-base strong{color:var(--txt);font-weight:600}
+.nw-acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:2px}.nw-acts .lnk{background:none;border:0;padding:0;margin:0;font:inherit;font-size:12.5px;min-height:36px;color:var(--acc);cursor:pointer}.nw-acts .nw-new{color:var(--mut)}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3451,8 +3455,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.10.0";
+const VERSION="6.10.1";
 const CHANGELOG=[
+ {v:"6.10.1",date:"2026-11-30",items:[
+  "🆕 “Yeni çalışma” açık projede artık aynı projede başlıyor: Stüdyo'da bir projedeyken sol menüdeki Yeni çalışma (ya da ⇧⌘O) pencere açmadan aynı projede, ana sürümden yeni bir çalışma dalı açar. Önceden her seferinde boş yeni proje açılıyordu ve aynı projede paralel çalışmanın doğrudan yolu yoktu. Açık bir proje yoksa boş yeni proje açılır (Tek kapı korunur)",
+  "🌿 Boş çalışma ekranı başlangıcı tek satırda söylüyor: “Başlangıç: ana sürüm (main) · commit. Değişiklikler … dalına kaydedilir; main sen birleştirene kadar değişmez.” Altında sade bağlantılar: “Kapora… çalışmasının üzerinden başla” (bir önceki çalışmanın değişiklikleri gerekiyorsa), Plan çıkar, Yeni proje başlat",
+  "🧹 İstek yazmadan bıraktığın yeni çalışma Geçmiş'e eklenmiyor; çalışma ilk isteğinle listeye girer",
+  "💬 Sohbetler kaybolmuyor: iş sürerken, başka çalışmaya geçerken ve sekmeyi kapatırken de sohbet hesabına yazılıyor. Başka cihazda açılan ve orada yarıda görünen iş için “sunucuda tamamlandı, sonuç dala kaydedildi” notu çıkıyor",
+  "🎨 Tasarım denetimi adımı, yayın kartı, Birlikte dene ve yeni çalışma görünümleri tasarım sistemi renkleriyle (vurgu, başarı, uyarı, hata) çiziliyor; ham renk kodu kalmadı"]},
  {v:"6.10.0",date:"2026-11-30",items:[
   "🎬 Kreatör Stüdyosu'na Kurgu sekmesi geldi: basit sahne modu. İçerik sekmesinde ürettiğin video senaryosu “Kurguda sahnele” ile sahne sahne zaman çizelgesine dökülür",
   "✂️ Sahneleri böl, sonrakiyle birleştir, sağa-sola taşı, çoğalt ya da sil; süreyi kaydırıcıyla ayarla. Kısayollar: Boşluk oynat, S böl, J birleştir, ← → sar",
@@ -8000,6 +8010,8 @@ function TryTogether({appId,source="gitmapp",repo,into,cur,rel,toast,close,onHid
 // v5.89 — sohbeti hesaba yazmadan önce sadeleştir
 function chatSlim(msgs){return msgs.slice(-80).map(m=>{const o={role:m.role,content:String(m.content||"").slice(0,6000)};if(m.id)o.id=m.id;if(m.scope)o.scope=m.scope;if(m.err)o.err=true;
  if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,model:l.model,job:l.job,kb:l.kb,spent:l.spent,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size}:undefined,res:l.res,commit:l.commit,task:l.task}}return o})}
+// Stüdyo içinden kendi eylem işleyicisine iş gönder (App düzeyindeki cpStudio ile aynı olay)
+const studioAct=a=>new Promise(res=>window.dispatchEvent(new CustomEvent("gm:act",{detail:{a,done:res,active:()=>true}})));
 function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
  useGS();
  const [designOpen,setDesignOpen]=useState(false);
@@ -8081,8 +8093,13 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const startPanel=d=>{pickTheme(d.id,null);const app=PK_APPS.find(a=>a.id===d.app);setInput(app.id==="giris"?"“"+d.name+"” şablonuyla giriş, kayıt ve şifre sıfırlama ekranları olan bir hesap sayfası yap.":"“"+d.name+"” şablonuyla "+app.l+" yönetim paneli yap. Menüde "+app.nav.join(", ")+" olsun; her sayfayı gerçekçi Türkçe örnek verilerle doldur, açık/koyu tema geçişi ekle.");setTimeout(()=>{const t=document.querySelector(".gta");t&&t.focus()},120)};
  useEffect(()=>{setLocalOk(LS.set(store,st)&&LS.set("studioMsgs:"+scope,st.msgs));setSaveFailed(false)},[st]);
  // v5.89 — sohbet hesaba yazılır (sadeleştirilmiş: görseller ve canlı akış metni yok); başka cihazda aynı çalışma açılınca gelir
- const chatPushT=useRef(0);
- useEffect(()=>{if(!auth.user||!st.msgs.length||busy)return;clearTimeout(chatPushT.current);const key=scope,msgs=st.msgs;chatPushT.current=setTimeout(()=>{api("PUT","/api/me/chats",{key,u:Date.now(),msgs:chatSlim(msgs)}).catch(()=>{})},2500);return()=>clearTimeout(chatPushT.current)},[st.msgs,busy,scope]);
+ // bekleyen gönderim iptal edilmez: çalışma değişince hemen, sekme kapanırken keepalive ile gider
+ const chatPushT=useRef(0),chatPend=useRef(null);
+ const chatFlush=(keep)=>{const pd=chatPend.current;if(!pd)return;chatPend.current=null;clearTimeout(chatPushT.current);const body={key:pd.key,u:Date.now(),msgs:chatSlim(pd.msgs)};
+  if(keep&&API){try{const t=TOK.get();fetch(API+"/api/me/chats",{method:"PUT",keepalive:true,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}}else api("PUT","/api/me/chats",body).catch(()=>{})};
+ useEffect(()=>{if(!auth.user||!st.msgs.length)return;chatPend.current={key:scope,msgs:st.msgs};clearTimeout(chatPushT.current);chatPushT.current=setTimeout(()=>chatFlush(false),2500)},[st.msgs,busy,scope]);
+ useEffect(()=>()=>chatFlush(false),[scope]);
+ useEffect(()=>{const h=()=>chatFlush(true);addEventListener("pagehide",h);return()=>{removeEventListener("pagehide",h);chatFlush(false)}},[]);
  const resolve=h=>String(h||"").replace(/\{\{IMG_(\d+)\}\}/g,(m,n)=>(st.assets||{})["IMG_"+n]||m);
  const recordKey="templateRows:"+scope;
  const records=useMemo(()=>LS.get(recordKey,[]),[recordKey,st.html]);
@@ -8469,7 +8486,8 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    if(own&&st.html&&resolve(st.html)!==cur.html){try{head=(await api("POST",P+"/commits"+Q,{name:base,head,message:"Oturum başlangıcı: çalışma alanı",html:resolve(st.html),repo})).head}catch(e){if(!/değişiklik yok/i.test(e.message||""))throw e}}
    const r=await api("POST",P+"/branches"+Q,{name:a.ad,base,head,repo});
    if(["hizli","planli","ajan"].includes(a.mod)){setPrefs(p=>({...p,mode:a.mod,autoMode:false}));prefsRef.current={...prefsRef.current,mode:a.mod}}
-   switchProject({...st,...(own?{}:{html:cur.html||st.html}),appId,gitContext:{source,repo,name:a.ad,head:r.head,base:own?(g?.base&&g.base!==g.name?g.base:base):base},msgs:[],chatId:crypto.randomUUID()});toast("“"+a.ad+"” dalında yeni oturum · "+base+" üzerinden");return}
+   const into=a.into||(own?(g?.base&&g.base!==g.name?g.base:base):base);
+   switchProject({...st,...(own?{}:{html:cur.html||st.html}),appId,gitContext:{source,repo,name:a.ad,head:r.head,base:into,...(base!==into?{from:base,fromTitle:a.fromTitle||base}:{})},msgs:[],chatId:crypto.randomUUID()});toast(base!==into?"Yeni çalışma · “"+(a.fromTitle||base)+"” çalışmasının üzerinden":"Yeni çalışma · "+into+" sürümünden");return}
   if(a.t==="sohbetYeni"){if(!a.fresh&&!a.keep&&(busy||todo?.running))throw new Error("Süren iş bitince bu projede yeni sohbet açılabilir; başka bir oturuma geçebilirsin");if(a.keep){}else if(a.fresh){setTodo(null);setAtts([]);switchProject(blank);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setPlan(null);setInput("")}else newChat();if(["hizli","planli","ajan"].includes(a.mod)){setPrefs(p=>({...p,mode:a.mod,autoMode:false}));prefsRef.current={...prefsRef.current,mode:a.mod}}return}
   if(a.t==="sohbetAc"){openChat(a.id);return}
   if(a.t==="sohbetSil"){deleteChat(a.id);return}
@@ -8913,7 +8931,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  function deleteChat(id){LS.set(chatKey,(LS.get(chatKey,[])||[]).filter(x=>x.id!==id));setChatVer(v=>v+1)}
  const chatList=useMemo(()=>(LS.get(chatKey,[])||[]).map(({id,title,at,n,plan})=>({id,title,at,n,plan})),[chatKey,chatVer]);
  const userTurns=st.msgs.filter(m=>m.role==="user").length;
- useEffect(()=>{window.__gmChats={scope,project:{title:st.title||"",emoji:st.emoji,color:st.color,saved:!!st.appId,html:!!st.html,branch:st.gitContext?.name||null,base:st.gitContext?.base||null,source:st.gitContext?.source||null},active:{id:st.chatId||null,title:chatTitle(st.msgs),n:userTurns,busy},list:chatList};dispatchEvent(new Event("gm:chats"))},[scope,st.title,st.emoji,st.appId,!!st.html,st.chatId,userTurns,busy,chatList,st.gitContext?.name]);
+ useEffect(()=>{window.__gmChats={scope,project:{title:st.title||"",appId:st.appId||null,work:(sessList(account).find(x=>x.key===scope)?.name)||"",emoji:st.emoji,color:st.color,saved:!!st.appId,html:!!st.html,branch:st.gitContext?.name||null,base:st.gitContext?.base||null,source:st.gitContext?.source||null},active:{id:st.chatId||null,title:chatTitle(st.msgs),n:userTurns,busy},list:chatList};dispatchEvent(new Event("gm:chats"))},[scope,st.title,st.emoji,st.appId,!!st.html,st.chatId,userTurns,busy,chatList,st.gitContext?.name]);
  useEffect(()=>()=>{window.__gmChats=null;dispatchEvent(new Event("gm:chats"))},[]);
  const pageMergePrompt=(page,name)=>"PROJEYE YENİ SAYFA EKLE — Aşağıdaki HTML ayrı bir sohbette hazırlanan “"+name+"” sayfasıdır. Bunu mevcut uygulamaya yeni bir ekran/sayfa olarak ekle: menüye ve gezinmeye bağlantı koy, mevcut tasarım diliyle (renk, yazı, bileşen) uyumlu hâle getir, içeriğini ve işlevlerini koru. Var olan ekranları ve verileri bozma.\n\n```html\n"+String(page).slice(0,60000)+"\n```";
  // v5.78 — otomatik kayıt: taslak ve yayınlanmamış projeler sessizce hesaba kaydedilir (yayındaki proje Yayınla ile güncellenir)
@@ -8931,7 +8949,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  useEffect(()=>{const v=()=>{if(!document.hidden){const r=sessList(account).find(x=>x.key===scopeRef.current);if(r&&r.unread)sessPatch(account,scopeRef.current,{unread:false})}};addEventListener("visibilitychange",v);return()=>removeEventListener("visibilitychange",v)},[account]);
  useEffect(()=>{if(!st.html&&!st.msgs.length)return;
   const lastU=st.msgs.findLast(m=>m.role==="user"&&m.content),lw=st.msgs.findLast(m=>m.log);const run=busy||!!todo?.running;
-  const prev=sessList(account).find(x=>x.key===scope);
+  const prev=sessList(account).find(x=>x.key===scope);if(!prev&&!lastU)return;
   sessPut(account,{key:scope,appId:st.appId||null,draftId:st.draftId,git:st.gitContext?{source:st.gitContext.source,repo:st.gitContext.repo||null,name:st.gitContext.name,base:st.gitContext.base||null}:null,title:st.title||"",emoji:st.emoji,color:st.color,ws:sessWs(st),
    ...(()=>{const firstU=st.msgs.find(m=>m.role==="user"&&m.content&&!/^(Otomatik düzeltme|OTOMATİK|Kullanıcı önizlemede)/i.test(String(m.content)));return prev?.named?{}:{name:firstU?(firstU.scope?.title||scShort(firstU.content,46)):(prev?.name||st.title||"")}})(),kind:"dev",
    prompt:lastU?String(lastU.content).replace(/\s+/g," ").slice(0,80):(prev?.prompt||""),at:run||!prev||prev.key!==scope||lastU?.content!==prev?.lastAsk?Date.now():prev.at,lastAsk:lastU?.content||"",
@@ -9051,7 +9069,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   const history=LS.get("studioMsgs:"+key,next.msgs||[]);
   setSt({...next,msgs:history.map(m=>m.log?.running&&!m.log.job?{...m,log:{...m.log,running:false,cut:true}}:m)});
   // bu cihazda sohbet yoksa hesaptan getir
-  if(!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,log:{...m.log,running:false,cut:!m.log.job}}:m)})}).catch(()=>{})}
+  if(!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,content:m.content||(m.log.job?"Bu iş başka bir cihazda başladı ve sunucuda tamamlandı; sonuç bu çalışmanın dalına kaydedildi, önizlemede görüyorsun.":""),log:{...m.log,running:false,cut:!m.log.job,elsewhere:!!m.log.job}}:m)})}).catch(()=>{})}
  }
  function workOnBranch(gitContext,value){
   if(renderEpoch!==epoch.current||detachRef.current)return;
@@ -9100,7 +9118,13 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
   <div class=${"ws-grid studio-grid"+((st.html||"").includes("Gitmapp hazır şablonu")?" template-stage-first":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat">
     <div class="ws-ctrl"><button type="button" class="studio-preview-jump btn g s" onClick=${()=>{stageRef.current?.scrollIntoView({block:"start"});stageRef.current?.focus({preventScroll:true})}}><${Icon} n="eye" s=${15}/> Önizlemeye git</button></div>
-    <div class="ws-msgs" ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">${flowHead()}${!st.msgs.length&&!busy&&st.html&&html`<div class="chat-fresh" role="status"><span class="chat-fresh-ic"><${EcosystemIcon} name="newchat" s=${22}/></span><b>Yeni çalışma · ${st.title||"bu proje"}</b><p>${st.gitContext?.name?html`Başlangıç: <strong>${st.gitContext.base&&st.gitContext.base!==st.gitContext.name?"“"+st.gitContext.base+"” sürümü":"“"+st.gitContext.name+"” sürümü"}</strong>${st.gitContext.head?" ("+st.gitContext.head.slice(0,7)+")":""}. Değişikliklerin ayrı “${st.gitContext.name}” dalına kaydedilir; ana sürüm sen birleştirene kadar değişmez.`:"Dosyalar ve sürümler aynı kaldı; sohbet tertemiz başladı."} Ne yapmak istediğini yaz.</p><div class="chat-fresh-acts"><button type="button" class="chip" onClick=${()=>{setPrefs(p=>({...p,mode:"planli",autoMode:false}));setInput("Bu proje için sıradaki adımların planını çıkar: eksikleri, iyileştirmeleri ve öncelik sırasını yaz.");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}><${EcosystemIcon} name="plan" s=${15}/> Plan çıkar</button>${chatList.length>0&&html`<button type="button" class="chip" onClick=${()=>openChat(chatList[0].id)}><${Icon} n="undo" s=${14}/> Önceki sohbete dön</button>`}</div></div>`}${st.msgs.map((m,i)=>html`${msgEl(m,i)}${panels.filter(p=>p.after===i+1).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt} actions=${p.items[0].type==="image"?[["image","Önizlemeye yerleştir",()=>{const id=Math.random().toString(36).slice(2);setSt(s=>({...s,media:[{url:p.items[0].url,thumb:p.items[0].url,name:p.prompt||"Görsel",src:p.app,id},...(s.media||[])].slice(0,8)}));setPlaceSel("media:"+id);setCode(false);toast("Önizlemede görselin gideceği öğeye dokun")}]]:[]}/>`)}`)}${panels.filter(p=>p.after>st.msgs.length||p.after===0).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt}/>`)}${(()=>{if(busy||!st.html||!qa||qa.len!==st.html.length)return null;const probs=[...qa.errors.map(t=>"JavaScript hatası: "+t),...qa.issues.map(i=>i.t)];
+    <div class="ws-msgs" ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">${flowHead()}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
+     return html`<div class="chat-fresh nw" role="status"><b>Yeni çalışma · ${st.title||"bu proje"}</b>
+      <p class="nw-base"><${Icon} n="branch" s=${14}/><span>${g?.name?html`Başlangıç: <strong>${g.from?"“"+scShort(g.fromTitle||g.from,40)+"” çalışmasının üzerinden":g.base===g.name?"“"+g.name+"” sürümü":"ana sürüm ("+(g.base||"main")+")"}</strong>${g.head?" · "+g.head.slice(0,7):""}. Değişiklikler “${g.name}” dalına kaydedilir; ${g.base||"ana sürüm"} sen birleştirene kadar değişmez.`:"Dosyalar ve sürümler aynı; sohbet tertemiz başladı."}</span></p>
+      <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
+       <button type="button" class="lnk" onClick=${()=>{setPrefs(p=>({...p,mode:"planli",autoMode:false}));setInput("Bu proje için sıradaki adımların planını çıkar: eksikleri, iyileştirmeleri ve öncelik sırasını yaz.");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}>Plan çıkar</button>
+       ${chatList.length>0&&html`<button type="button" class="lnk" onClick=${()=>openChat(chatList[0].id)}>Önceki sohbete dön</button>`}
+       <button type="button" class="lnk nw-new" onClick=${()=>{switchProject(blank);setPrefs(p=>({...p,theme:"auto",sector:"auto"}))}}>Yeni proje başlat</button></div></div>`})()}`}${st.msgs.map((m,i)=>html`${msgEl(m,i)}${panels.filter(p=>p.after===i+1).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt} actions=${p.items[0].type==="image"?[["image","Önizlemeye yerleştir",()=>{const id=Math.random().toString(36).slice(2);setSt(s=>({...s,media:[{url:p.items[0].url,thumb:p.items[0].url,name:p.prompt||"Görsel",src:p.app,id},...(s.media||[])].slice(0,8)}));setPlaceSel("media:"+id);setCode(false);toast("Önizlemede görselin gideceği öğeye dokun")}]]:[]}/>`)}`)}${panels.filter(p=>p.after>st.msgs.length||p.after===0).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt}/>`)}${(()=>{if(busy||!st.html||!qa||qa.len!==st.html.length)return null;const probs=[...qa.errors.map(t=>"JavaScript hatası: "+t),...qa.issues.map(i=>i.t)];
   const fix=()=>build(fixPrompt(probs),null,"Tasarım ajanı: "+probs.length+" sorunu düzelt");
   // v6.7.1 — Claude Code tarzı: denetim, akışta açılır bir adım satırı (büyük kart ve beyaz düğme yok)
   const list=html`<ul class="dq-list">${probs.map((t,i)=>html`<li key=${i}>${t}</li>`)}</ul>`;
@@ -13104,7 +13128,12 @@ function App(){
    if(c.text){await wait(400);await cpStudio({t:"yap",metin:c.text})}
    else setTimeout(()=>document.querySelector("textarea.gta")?.focus(),300);
   }catch(e){toast(e.message||"Oturum başlatılamadı")}};
- const newWork=()=>startSession({kind:"bos",mode:(LS.get("nsLast",{})||{}).mode||((LS.get("studioPrefs",{})||{}).mode)||"hizli",branch:null,text:""});
+ // v6.8.1 — Tek kapı, Codex/Claude Code mantığı: açık bir projedeysen yeni çalışma aynı projede ana sürümden başlar (pencere yok);
+ // değilse boş yeni proje. Boş çalışma ekranı başlangıcı söyler, “açık çalışmanın üzerinden” ve “yeni proje” seçeneklerini sunar.
+ const newWork=()=>{const mode=(LS.get("nsLast",{})||{}).mode||((LS.get("studioPrefs",{})||{}).mode)||"hizli";const pj=view==="studio"&&window.__gmChats?.project;
+  if(auth.user&&pj?.saved&&pj.appId){const main=pj.base||"main";const cur=sessList(sessAcct).find(x=>x.key===window.__gmChats?.scope);LS.set("nwPrev",pj.branch&&pj.branch!==main?{appId:pj.appId,branch:pj.branch,title:(cur&&sessName(cur))||pj.work||pj.branch}:null);
+   return startSession({kind:"ayni",mode,branch:sessBranchName(pj.title),from:main,text:""})}
+  LS.set("nwPrev",null);return startSession({kind:"bos",mode,branch:null,text:""})};
  const openSession=async rec=>{setMore(false);
   if(rec.kind==="chat"){if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});setCp(true);return}
   if(rec.kind==="kreator"){if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});LS.set("crOpen",{topic:rec.topic||"",scene:rec.scene||"",key:rec.key});navGo("kreator");dispatchEvent(new Event("gm:cropen"));return}
