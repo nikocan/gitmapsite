@@ -8,6 +8,16 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Arka plan görevleri (v6.9)
+
+- **Nerede:** Sol menüde ve telefonda üst çubukta “N görev çalışıyor” yazısı (`TasksChip`), Stüdyo ⋯ › Arka plan görevleri, ⌘K › Arka plan görevleri. Panel: `TasksSheet` (Çalışıyor / Tamamlananlar, canlı süre, Durdur).
+- **Ne yapar:** `GET /api/me/tasks` (`server/tasks.mjs`) kullanıcının son 24 saatteki Stüdyo işlerini (`ai_jobs`, etiketiyle) ve yöneticide Kod Ajanı çalıştırmalarını (`agent_runs`) tek listede verir. Bellekte olmayan "running" kayıtları "Yarıda kaldı" olur; durdurma mevcut iptal uçlarıyla (`/api/ai/jobs/:id/cancel`, `/api/agent/runs/:id/cancel`) sunucuda kalıcıdır. İstemci çalışan varken 4 sn, yokken 30 sn'de bir yoklar; iş bitince bildirir.
+- **Testler:** `node --test server/tasks.test.mjs`, `node tools/acceptance/v691.mjs`.
+
+## Mobil ve tablet denetimi (v6.9)
+
+- `node tools/ui-audit.mjs` artık `UI_AUDIT_DEVICES` (varsayılan `d,ipad,ipadp,m,s`) cihazlarında çalışır; kesik (`clipped`), örtülen (`covered`) ve kısaltılmış (`truncated`) öğeleri ölçer, Core agent'a bulgu olarak gönderebilir. Kabul testi: `node tools/acceptance/v690.mjs`.
+
 ## Stüdyo üst çubuğu (v6.8)
 
 - **Yapı (`.ws-head`):** solda proje işareti (`ProjectMark`: simge seçilmemişse adın baş harfi nötr zeminde), ad (`.wh-title`) ve kayıt durumu (`.wh-save`, dokununca kaydeder); sağda Dallar, ⋯ ve Yayınla. Sol menü açıkken menü düğmesi görünmez. Dar ekranda (kapsayıcı sorgusu) Dallar ve Yayınla yazısı gizlenir, tek satır kalır.

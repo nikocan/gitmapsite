@@ -26,6 +26,7 @@ import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
+import { registerTasks } from "./tasks.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -504,6 +505,7 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
 }
 // v5.20 — Bulut işleri: üretim tarayıcı bağlantısından bağımsız sürer; sayfa değişse ya da yenilense de biter, sonuç saklanır
 db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs(id TEXT PRIMARY KEY,user_id TEXT,kind TEXT,status TEXT,result TEXT,error TEXT,created INTEGER,finished INTEGER)`);
+try { db.exec("ALTER TABLE ai_jobs ADD COLUMN label TEXT"); } catch { /* v6.9: iş etiketi zaten var */ }
 const JOBS = new Map();
 function jobPublic(j) { return { id: j.id, kind: j.kind, status: j.status, secs: Math.round(((j.finished || Date.now()) - j.created) / 1000), len: j.text ? j.text.length : 0, error: j.error || null, label: j.label || "", commit: (() => { const c = j.result?.commit || (VC_READY ? VC.jobRow(j.id) : null); return c ? { status: c.status, sha: c.sha || null, branch: c.branch || null, review_branch: c.review_branch || null, error: c.error || null } : null; })() }; }
 let VC_READY = false;
@@ -530,7 +532,7 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
   const emit = (o) => { for (const w of j.subs) w(o); };
   JOBS.set(j.id, j);
   try { hooks?.start(j); } catch {}
-  q("INSERT INTO ai_jobs(id,user_id,kind,status,created) VALUES(?,?,?,?,?)").run(j.id, user.id, kind, "running", j.created);
+  q("INSERT INTO ai_jobs(id,user_id,kind,status,created,label) VALUES(?,?,?,?,?,?)").run(j.id, user.id, kind, "running", j.created, j.label || null);
   j.execution = studioExecution(rt);
   if (rt.observation) rt.observation.publish = (data) => { j.execution = data; emit({ t: "execution", data }); };
   const phase = (name) => { j.phases.push(name); emit({ t: "phase", phase: name }); };
@@ -2272,6 +2274,7 @@ GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () =>
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
 registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
   generate: async (prompt, rule) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000 };
