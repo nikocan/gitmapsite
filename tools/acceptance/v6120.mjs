@@ -26,6 +26,7 @@ const adminPw = execFileSync(process.execPath, [join(ROOT, "server/server.mjs"),
 const api = spawn(process.execPath, [join(ROOT, "server/server.mjs")], { env, stdio: ["ignore", "pipe", "inherit"] }); await once(api.stdout, "data");
 const web = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p === "/config.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.GMS_CONFIG={api:${JSON.stringify(apiBase)}};`); } if (p === "/sw.js") { res.writeHead(404); return res.end(); } if (p.endsWith("/")) p += "index.html"; const f = normalize(join(ROOT, p)); if (!f.startsWith(ROOT) || !existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": MIME[extname(f)] || "application/octet-stream" }); res.end(readFileSync(f)); });
 await listen(web, webPort);
+const post = async (path, body, t) => (await fetch(apiBase + "/api/" + path, { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) })).json();
 const tok = (await post("auth/login", { email: "y@gitmapp.test", password: adminPw })).token;
 // v6.12 kabul testi: iPad/iPhone ana ekran uygulamasında görünen alan 100vh'den kısa olduğunda (ör. 40px)
 // sol menünün altındaki hesap satırı, Stüdyo giriş kutusu ve sihirli imleç ekranın içinde kalır; imleç halkası açılır.

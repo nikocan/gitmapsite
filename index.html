@@ -14008,6 +14008,7 @@ function App(){
   const kes={id:"g:kesfet",label:"Keşfet",icon:"compass",kids:()=>[{id:"k:tum",label:"Tümü",icon:"compass",run:()=>goStore({})},...STORE_CATS2.slice(0,8).map(([k,e,l])=>({id:"k:"+k,label:l.split(" ")[0],emoji:e,icon:"tag",run:()=>goStore({cat:k})}))]};
   const kat={id:"g:kat",label:"Katalog",icon:"layers",kids:()=>[nav("sablonlar","Şablonlar","layout"),nav("temalar","Temalar","palette"),nav("ui-kitler","UI Kitler","shapes"),nav("depo","Depo","package"),nav("dunya","Hazır Kodlar","code")]};
   const arc={id:"g:arc",label:"Araçlar",icon:"wrench",kids:()=>[nav("baglantilar","Bağlantılar","plug"),{id:"beceri",label:"Beceriler",icon:"wand",run:()=>setSkills(true)},nav("kreator","Kreatör","video"),nav("otomasyon","Otomasyon","automation"),nav("eylem","Eylem merkezi","target"),{id:"asistan",label:"Asistan",icon:"bot",run:()=>setCp(true)}]};
+  if(ctxItems.length&&ctxItems.length<3)return [ask,...ctxItems,dev,kes,kat,arc,ara];
   if(ctxItems.length)return [ask,...ctxItems,{id:"g:git",label:"Git",icon:"compass",hint:"Uygulamanın diğer bölümleri",kids:()=>[dev,kes,kat,arc,ara]}];
   return [ask,dev,kes,kat,arc,{id:"dallar",label:"Dallar",icon:"branch",hint:"Dal haritası: aktif dallar, farklar ve canlıya çıkış",run:()=>cpStudio({t:"panel",ad:"dallar"})},ara];
  };
