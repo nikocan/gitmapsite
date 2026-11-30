@@ -3402,6 +3402,7 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .gin:has(.ccpop),.gbox:has(.ccpop),.ccf:has(.ccpop){position:relative;z-index:60}
 .dq-flow{margin:2px 0 10px;text-align:left}.dq-flow .cx-body{text-align:left;align-items:flex-start}.cx-step.warn .cx-ic{color:var(--warn)}.cx-step.ok .cx-ic{color:var(--ok)}
 .dq-list{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--label2)}.dq-list li{margin:2px 0}
+.dq-list{overflow-wrap:anywhere}
 .dq-note{font-size:12px;opacity:.6;margin:0 0 6px}
 .dq-act{display:inline-block;justify-self:start;background:none;border:0;padding:2px 0;color:var(--acc);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
@@ -3455,8 +3456,11 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.10.1";
+const VERSION="6.10.2";
 const CHANGELOG=[
+ {v:"6.10.2",date:"2026-11-30",items:[
+  "Stüdyo önizlemesi tema veya ekran boyutu değiştiğinde metin kontrastını yeniden ölçüyor. Uyarıda sorunlu metni ve gereken kontrastı görebilirsin.",
+  "Stüdyo araç menüsünü klavyeyle kapattığında odak menüyü açan düğmeye geri dönüyor."]},
  {v:"6.10.1",date:"2026-11-30",items:[
   "🆕 “Yeni çalışma” açık projede artık aynı projede başlıyor: Stüdyo'da bir projedeyken sol menüdeki Yeni çalışma (ya da ⇧⌘O) pencere açmadan aynı projede, ana sürümden yeni bir çalışma dalı açar. Önceden her seferinde boş yeni proje açılıyordu ve aynı projede paralel çalışmanın doğrudan yolu yoktu. Açık bir proje yoksa boş yeni proje açılır (Tek kapı korunur)",
   "🌿 Boş çalışma ekranı başlangıcı tek satırda söylüyor: “Başlangıç: ana sürüm (main) · commit. Değişiklikler … dalına kaydedilir; main sen birleştirene kadar değişmez.” Altında sade bağlantılar: “Kapora… çalışmasının üzerinden başla” (bir önceki çalışmanın değişiklikleri gerekiyorsa), Plan çıkar, Yeni proje başlat",
@@ -7066,22 +7070,130 @@ function readDesign(source) {
 // veriyi localStorage'da tutan uygulamalar boş ekran gösterir. Yalnızca önizlemede bellek içi bir depo eklenir.
 const STORE_SHIM='<script data-gm-shim>(function(){addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.gmFb)return;t.dataset.gmFb=1;var a=(t.getAttribute("alt")||"Görsel").replace(/[<>&"]/g,"").slice(0,40);t.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'800\' height=\'500\'><defs><linearGradient id=\'g\' x1=\'0\' y1=\'0\' x2=\'1\' y2=\'1\'><stop offset=\'0\' stop-color=\'#6d5dfc\'/><stop offset=\'1\' stop-color=\'#ec4899\'/></linearGradient></defs><rect width=\'800\' height=\'500\' fill=\'url(#g)\'/><text x=\'400\' y=\'260\' font-family=\'sans-serif\' font-size=\'34\' fill=\'white\' text-anchor=\'middle\' opacity=\'.9\'>"+a+"</text></svg>");t.style.objectFit="cover"},true);})();(function(){function mk(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}["localStorage","sessionStorage"].forEach(function(n){try{window[n].getItem("_")}catch(e){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(_){}}})})();<\/script>';
 // v5.18 — Tasarım ajanı: önizlemede çalışan denetim (kayda girmez) ve tasarım sistemi çıkarımı
-const QA_SCRIPT=`<script data-gm-qa>(function(){var E=[];addEventListener("error",function(e){if(e.target&&e.target!==window&&e.target.tagName){E.push("Yüklenemeyen kaynak: <"+e.target.tagName.toLowerCase()+"> "+String(e.target.src||e.target.href||"").slice(0,80));return}E.push(String(e.message||"Hata").slice(0,160)+(e.lineno?" (satır "+e.lineno+")":""))},true);addEventListener("unhandledrejection",function(e){E.push("Yakalanmamış hata: "+String(e.reason&&e.reason.message||e.reason).slice(0,140))});
-function lum(c){var m=String(c).match(/[\\d.]+/g);if(!m||m.length<3)return null;if(m.length>3&&+m[3]===0)return null;var a=[+m[0],+m[1],+m[2]].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
-function bgOf(el){while(el&&el.nodeType===1){var cs=getComputedStyle(el);if(cs.backgroundImage&&cs.backgroundImage!=="none")return null;var l=lum(cs.backgroundColor);if(l!=null)return l;el=el.parentElement}return 1}
-function run(){var I=[],W=innerWidth,H=innerHeight,b=document.body;if(!b){parent.postMessage({gm:"qa",errors:E,issues:[{k:"bos",t:"Sayfa gövdesi yok"}]},"*");return}
-var all=[].slice.call(b.querySelectorAll("*")),vis=0,small=0,low=[],imgs=0;
-all.forEach(function(el){var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return;var cs=getComputedStyle(el);if(cs.visibility==="hidden"||+cs.opacity===0)return;var own=[].some.call(el.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()});var media=/^(IMG|SVG|CANVAS|VIDEO|INPUT|TEXTAREA|SELECT|BUTTON)$/i.test(el.tagName);
- if((own||media)&&r.bottom>H*.2&&r.top<H*.85&&r.right>0&&r.left<W)vis++;
- if(own){var fs=parseFloat(cs.fontSize);if(fs&&fs<11)small++;if(low.length<4){var bg=bgOf(el),fg=lum(cs.color);if(bg!=null&&fg!=null){var ratio=(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);if(ratio<2.6)low.push(el.textContent.trim().slice(0,30))}}}
- if(el.tagName==="IMG"&&el.complete&&el.naturalWidth===0)imgs++});
-if(vis<3)I.push({k:"bos",t:"Ekranın ortası boş: görünür içerik yok (betik çalışmamış ya da içerik gizli olabilir)"});
-if(document.documentElement.scrollWidth>W+4)I.push({k:"tasma",t:"Yatay taşma: sayfa ekran genişliğini "+(document.documentElement.scrollWidth-W)+" px aşıyor"});
-if(small>4)I.push({k:"yazi",t:small+" metin 11 px'ten küçük; okunması zor"});
-if(low.length)I.push({k:"kontrast",t:"Düşük kontrast: “"+low.join("”, “")+"”"});
-if(imgs)I.push({k:"gorsel",t:imgs+" görsel yüklenemedi"});
-parent.postMessage({gm:"qa",errors:E.slice(0,5),issues:I,w:W,screens:Array.from(document.querySelectorAll("h1,h2,h3,nav a,nav button")).filter(el=>el.getClientRects().length).slice(0,12).map(el=>el.textContent.trim().slice(0,70))},"*")}
-addEventListener("load",function(){run();setTimeout(run,1400);var timer;document.addEventListener("click",function(){clearTimeout(timer);timer=setTimeout(run,160)})})})()<\/script>`;
+function inspectPreviewQuality(){
+ const errors=[];
+ addEventListener("error",event=>{
+  const el=event.target;
+  if(el&&el!==window&&el.tagName){
+   errors.push("Yüklenemeyen kaynak: <"+el.tagName.toLowerCase()+"> "+String(el.src||el.href||"").slice(0,80));
+   return;
+  }
+  errors.push(String(event.message||"Hata").slice(0,160)+(event.lineno?" (satır "+event.lineno+")":""));
+ },true);
+ addEventListener("unhandledrejection",event=>errors.push("Yakalanmamış hata: "+String(event.reason?.message||event.reason).slice(0,140)));
+
+ function rgb(color){
+  const channels=/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(color);
+  return channels?[+channels[1],+channels[2],+channels[3],channels[4]===undefined?1:+channels[4]]:null;
+ }
+ function composite(foreground,background){
+  const alpha=foreground[3];
+  return background.map((channel,i)=>foreground[i]*alpha+channel*(1-alpha));
+ }
+ function luminance(color){
+  const [r,g,b]=color.map(value=>{
+   const channel=value/255;
+   return channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4;
+  });
+  return 0.2126*r+0.7152*g+0.0722*b;
+ }
+ function run(){
+  const body=document.body,width=innerWidth,height=innerHeight;
+  if(!width||!height)return;
+  const issues=[];
+  if(!body){
+   parent.postMessage({gm:"qa",errors:errors.slice(0,5),issues:[{k:"bos",t:"Sayfa gövdesi yok"}]},"*");
+   return;
+  }
+  // Resolve uniform sRGB backgrounds from back to front. Images, gradients and
+  // blended or translucent element groups need a rendered-image assessment.
+  const computed=new WeakMap(), backgrounds=new WeakMap(), uncertain=new WeakMap();
+  function style(el){
+   if(!computed.has(el))computed.set(el,getComputedStyle(el));
+   return computed.get(el);
+  }
+  function uncertainLayer(el){
+   if(!el)return false;
+   if(uncertain.has(el))return uncertain.get(el);
+   const css=style(el);
+   const result=+css.opacity!==1||css.mixBlendMode!=="normal"||css.filter!=="none"||
+    (css.backdropFilter&&css.backdropFilter!=="none")||uncertainLayer(el.parentElement);
+   uncertain.set(el,result);
+   return result;
+  }
+  function background(el){
+   if(!el)return style(document.documentElement).colorScheme.includes("dark")?null:[255,255,255];
+   if(backgrounds.has(el))return backgrounds.get(el);
+   const css=style(el), color=rgb(css.backgroundColor);
+   let result=null;
+   if(css.backgroundImage==="none"&&color){
+    if(color[3]===1)result=color.slice(0,3);
+    else{
+     const below=background(el.parentElement);
+     if(below)result=composite(color,below);
+    }
+   }
+   backgrounds.set(el,result);
+   return result;
+  }
+  function contrast(el,css){
+   if(uncertainLayer(el))return null;
+   const bg=background(el),fg=rgb(css.color);
+   if(!bg||!fg||fg[3]===0)return null;
+   const a=luminance(bg),b=luminance(composite(fg,bg));
+   return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+  }
+
+  let visible=0,small=0,brokenImages=0;
+  const low=new Map();
+  for(const el of body.querySelectorAll("*")){
+   const rect=el.getBoundingClientRect();
+   if(rect.width<2||rect.height<2)continue;
+   const css=style(el);
+   if(css.visibility!=="visible"||+css.opacity===0)continue;
+   const text=Array.from(el.childNodes).filter(node=>node.nodeType===3).map(node=>node.textContent).join(" ").trim();
+   const media=/^(IMG|SVG|CANVAS|VIDEO|INPUT|TEXTAREA|SELECT|BUTTON)$/i.test(el.tagName);
+   if((text||media)&&rect.bottom>height*.2&&rect.top<height*.85&&rect.right>0&&rect.left<width)visible++;
+   if(text){
+    const size=parseFloat(css.fontSize),bold=parseFloat(css.fontWeight)>=700;
+    if(size&&size<11)small++;
+    if(low.size<4&&!el.closest(':disabled,[aria-disabled="true"],[inert]')){
+     const minimum=size>=24||(bold&&size>=56/3)?3:4.5;
+     const ratio=contrast(el,css);
+     if(ratio!==null&&ratio<minimum){
+      const label=text.replace(/\s+/g," ").slice(0,45);
+      if(!low.has(label))low.set(label,"“"+label+"” · "+ratio.toFixed(2).replace(".",",")+":1 (en az "+String(minimum).replace(".",",")+":1)");
+     }
+    }
+   }
+   if(el.tagName==="IMG"&&el.complete&&el.naturalWidth===0)brokenImages++;
+  }
+
+  if(visible<3)issues.push({k:"bos",t:"Ekranın ortası boş: görünür içerik yok (betik çalışmamış ya da içerik gizli olabilir)"});
+  if(document.documentElement.scrollWidth>width+4)issues.push({k:"tasma",t:"Yatay taşma: sayfa ekran genişliğini "+(document.documentElement.scrollWidth-width)+" px aşıyor"});
+  if(small>4)issues.push({k:"yazi",t:small+" metin 11 px'ten küçük; okunması zor"});
+  if(low.size)issues.push({k:"kontrast",t:"Düşük metin kontrastı · "+[...low.values()].join(" · ")});
+  if(brokenImages)issues.push({k:"gorsel",t:brokenImages+" görsel yüklenemedi"});
+  parent.postMessage({gm:"qa",errors:errors.slice(0,5),issues,w:width,screens:Array.from(document.querySelectorAll("h1,h2,h3,nav a,nav button")).filter(el=>el.getClientRects().length).slice(0,12).map(el=>el.textContent.trim().slice(0,70))},"*");
+ }
+ let timer;
+ function schedule(){
+  clearTimeout(timer);
+  timer=setTimeout(run,160);
+ }
+ addEventListener("load",()=>{
+  run();
+  setTimeout(run,1400);
+  document.addEventListener("click",schedule);
+  document.addEventListener("change",schedule);
+  addEventListener("resize",schedule);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",schedule);
+  const observer=new MutationObserver(schedule);
+  observer.observe(document.documentElement,{attributes:true});
+  if(document.body)observer.observe(document.body,{attributes:true});
+ },{once:true});
+}
+const QA_SCRIPT='<script data-gm-qa>('+inspectPreviewQuality.toString()+')();<\/script>';
 const QA_STYLE=`<style data-gm-sb>html{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.4) transparent}::-webkit-scrollbar{width:6px;height:6px;background:transparent}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.4);border-radius:6px}::-webkit-scrollbar-corner{background:transparent}</style>`;
 
 /* ---------- v5.65 Çıktı koruması: bozuk/yarım HTML çalışan sayfanın yerine geçmez ---------- */
@@ -7689,10 +7801,21 @@ function BuildStatus({log,secs,live,onStop,flowId,isOpen,onFlow}){
 Object.assign(ICON_SVG,{cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',codeXml:'<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',msgSpark:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M12 8v4"/><path d="M10 10h4"/>',chevUpDown:'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',alertTri:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'});
 function CcPop({close,children,cls=""}){
  const r=useRef(null);
- useEffect(()=>{const h=e=>{if(r.current&&!r.current.contains(e.target)&&!(r.current.parentNode&&r.current.parentNode.contains(e.target)))close()};const k=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
+ useEffect(()=>{
+  const opener=document.activeElement;
+  const belongsToMenu=r.current?.parentElement?.contains(opener)&&!r.current.contains(opener);
+  const h=e=>{if(r.current&&!r.current.contains(e.target)&&!(r.current.parentNode&&r.current.parentNode.contains(e.target)))close()};
+  const k=e=>{
+   if(e.key!=="Escape"||!r.current)return;
+   const restoreFocus=belongsToMenu&&opener?.isConnected&&r.current.contains(document.activeElement);
+   e.stopPropagation();
+   close();
+   if(restoreFocus)opener.focus({preventScroll:true});
+  };
   const t=setTimeout(()=>document.addEventListener("mousedown",h),0);addEventListener("keydown",k);
   requestAnimationFrame(()=>{const f=r.current&&(r.current.querySelector("input")||r.current.querySelector(".ccpop-i:not(:disabled)"));f&&f.focus({preventScroll:true})});
-  return()=>{clearTimeout(t);document.removeEventListener("mousedown",h);removeEventListener("keydown",k)}},[]);
+  return()=>{clearTimeout(t);document.removeEventListener("mousedown",h);removeEventListener("keydown",k)};
+ },[]);
  const [pos,setPos]=useState(null);
  useEffect(()=>{const place=()=>{const host=r.current&&r.current.parentNode;if(!host)return;const b=host.getBoundingClientRect(),W=innerWidth;if(W<=560){setPos(null);return}const w=Math.min(r.current.offsetWidth||300,W-24);const left=cls.includes("r")?Math.max(12,Math.min(b.right-w,W-w-12)):Math.max(12,Math.min(b.left,W-w-12));setPos(cls.includes("dn")||b.top<innerHeight*.45?{position:"fixed",left,top:b.bottom+8,bottom:"auto",right:"auto",maxHeight:Math.max(200,innerHeight-b.bottom-24)}:{position:"fixed",left,bottom:Math.max(12,innerHeight-b.top+8),right:"auto",maxHeight:Math.max(200,b.top-24)})};place();addEventListener("resize",place);addEventListener("scroll",place,true);return()=>{removeEventListener("resize",place);removeEventListener("scroll",place,true)}},[]);
  const nav=e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;const it=[...r.current.querySelectorAll(".ccpop-i:not(:disabled)")];if(!it.length)return;e.preventDefault();const i=it.indexOf(document.activeElement);it[(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length].focus()};
