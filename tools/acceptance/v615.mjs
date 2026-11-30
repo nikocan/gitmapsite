@@ -1,5 +1,5 @@
 // v6.5.0 kabul testi: Raporlar ve çıktılar — yetkili onayı, dönem raporu, önizleme ve gönderim, dil modelleri sekmesi, çalıştırma teknik bilgileri.
-// Çalıştırma: node tools/acceptance/v650.mjs
+// Çalıştırma: node tools/acceptance/v615.mjs
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -12,11 +12,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const SHOTS = join(ROOT, "validation/screens/v650"); mkdirSync(SHOTS, { recursive: true });
+const SHOTS = join(ROOT, "validation/screens/v615"); mkdirSync(SHOTS, { recursive: true });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "image/webp" };
 const freePort = async () => { const s = http.createServer(); s.listen(0, "127.0.0.1"); await once(s, "listening"); const p = s.address().port; s.close(); await once(s, "close"); return p; };
 const ok = (c, m) => { console.log((c ? "✔ " : "✘ ") + m); if (!c) process.exitCode = 1; };
-const dir = mkdtempSync(join(tmpdir(), "gitmapp-v650-")); const outbox = join(dir, "outbox"); const apiPort = await freePort(), webPort = await freePort();
+const dir = mkdtempSync(join(tmpdir(), "gitmapp-v615-")); const outbox = join(dir, "outbox"); const apiPort = await freePort(), webPort = await freePort();
 const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
 const mails = () => { try { return readdirSync(outbox).sort().map((f) => JSON.parse(readFileSync(join(outbox, f), "utf8"))); } catch { return []; } };
 const target = http.createServer((req, res) => { res.writeHead(new URL(req.url, "http://x").pathname === "/" ? 200 : 404, { "Content-Type": "text/html", Server: "Apache/2.4.29" }); res.end("<html><head><title>Firma</title></head><body><h1>x</h1></body></html>"); });

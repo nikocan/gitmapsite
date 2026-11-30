@@ -23,7 +23,7 @@ import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
-import { registerCoreAgent } from "./core-agent.mjs";
+import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
 import { registerReports } from "./reports.mjs";
 import { registerGovernance } from "./governance.mjs";
@@ -2249,7 +2249,7 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () 
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (sahibin kredisiyle, sınırlı)
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
-const CORE = registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
+const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;
 const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) => mailTo(...a), mailReady: () => mailReady(), siteUrl: CFG.site, apiBase: CFG.api, gov: () => GOV });
 GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });

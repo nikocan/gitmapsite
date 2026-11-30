@@ -1,5 +1,5 @@
 // v6.3.0 kabul testi: Core Agent sayfası, tarama, sahiplik doğrulama ve gerçek Python bağlayıcıyla görevler.
-// Çalıştırma: node tools/acceptance/v630.mjs
+// Çalıştırma: node tools/acceptance/v613.mjs
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -12,11 +12,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const SHOTS = join(ROOT, "validation/screens/v630"); mkdirSync(SHOTS, { recursive: true });
+const SHOTS = join(ROOT, "validation/screens/v613"); mkdirSync(SHOTS, { recursive: true });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "image/webp" };
 const freePort = async () => { const s = http.createServer(); s.listen(0, "127.0.0.1"); await once(s, "listening"); const p = s.address().port; s.close(); await once(s, "close"); return p; };
 const ok = (c, m) => { console.log((c ? "✔ " : "✘ ") + m); if (!c) process.exitCode = 1; };
-const dir = mkdtempSync(join(tmpdir(), "gitmapp-v630-")); const apiPort = await freePort(), webPort = await freePort();
+const dir = mkdtempSync(join(tmpdir(), "gitmapp-v613-")); const apiPort = await freePort(), webPort = await freePort();
 const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
 // Zayıf hedef site (yerel)
 const state = {};

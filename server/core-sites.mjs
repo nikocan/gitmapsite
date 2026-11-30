@@ -196,7 +196,7 @@ export async function seoScan(probe, url) {
 }
 
 // ---------- Kayıt ----------
-export function registerCoreAgent({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost, apiBase, allowLocal = false, appOf, hooks = {} }) {
+export function registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost, apiBase, allowLocal = false, appOf, hooks = {} }) {
   // Yönetişim kancaları (governance.mjs): denetim kaydı, tarama sonrası bulgu yaşam döngüsü, yazma öncesi değişiklik denetimi
   const audit = (siteId, actor, action, detail) => { try { hooks.audit?.(siteId, actor, action, detail); } catch (e) { console.warn("denetim kaydı:", e.message); } };
   db.exec(`

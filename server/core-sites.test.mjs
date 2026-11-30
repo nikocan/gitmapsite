@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, existsSync
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeProbe, scanSite } from "./core-agent.mjs";
+import { makeProbe, scanSite } from "./core-sites.mjs";
 
 const SERVER = fileURLToPath(new URL("server.mjs", import.meta.url));
 const AGENT = fileURLToPath(new URL("../core-agent/core_agent.py", import.meta.url));

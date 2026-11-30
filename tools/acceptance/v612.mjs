@@ -1,4 +1,4 @@
-// v6.2.0 kabul testi: Logo · Mikro modül haritası, beceri bulucu ve otomatik beceri önerisi. Çalıştırma: node tools/acceptance/v620.mjs
+// v6.2.0 kabul testi: Logo · Mikro modül haritası, beceri bulucu ve otomatik beceri önerisi. Çalıştırma: node tools/acceptance/v612.mjs
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -11,11 +11,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const SHOTS = join(ROOT, "validation/screens/v620"); mkdirSync(SHOTS, { recursive: true });
+const SHOTS = join(ROOT, "validation/screens/v612"); mkdirSync(SHOTS, { recursive: true });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "image/webp" };
 const freePort = async () => { const s = http.createServer(); s.listen(0, "127.0.0.1"); await once(s, "listening"); const p = s.address().port; s.close(); await once(s, "close"); return p; };
 const ok = (c, m) => { console.log((c ? "✔ " : "✘ ") + m); if (!c) process.exitCode = 1; };
-const dir = mkdtempSync(join(tmpdir(), "gitmapp-v620-")); const apiPort = await freePort(), webPort = await freePort();
+const dir = mkdtempSync(join(tmpdir(), "gitmapp-v612-")); const apiPort = await freePort(), webPort = await freePort();
 const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
 const api = spawn(process.execPath, [join(ROOT, "server/server.mjs")], { env: { ...process.env, PORT: String(apiPort), DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", SITE_URL: webBase, CORS_EXTRA: webBase, API_URL: apiBase, GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_KEY: "" }, stdio: ["ignore", "pipe", "inherit"] }); await once(api.stdout, "data");
 const web = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p === "/config.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.GMS_CONFIG={api:${JSON.stringify(apiBase)}};`); } if (p === "/sw.js") { res.writeHead(404); return res.end(); } if (p.endsWith("/")) p += "index.html"; const f = normalize(join(ROOT, p)); if (!f.startsWith(ROOT) || !existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": MIME[extname(f)] || "application/octet-stream" }); res.end(readFileSync(f)); }); web.listen(webPort, "127.0.0.1"); await once(web, "listening");

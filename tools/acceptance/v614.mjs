@@ -1,5 +1,5 @@
 // v6.4.0 kabul testi: Ajan Merkezi — şablondan ajan, yetiştirme (sürüm, sınav, geri yükleme), çalıştırma raporu, geri bildirim, görevlendirme.
-// Çalıştırma: node tools/acceptance/v640.mjs
+// Çalıştırma: node tools/acceptance/v614.mjs
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -12,11 +12,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const SHOTS = join(ROOT, "validation/screens/v640"); mkdirSync(SHOTS, { recursive: true });
+const SHOTS = join(ROOT, "validation/screens/v614"); mkdirSync(SHOTS, { recursive: true });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "image/webp" };
 const freePort = async () => { const s = http.createServer(); s.listen(0, "127.0.0.1"); await once(s, "listening"); const p = s.address().port; s.close(); await once(s, "close"); return p; };
 const ok = (c, m) => { console.log((c ? "✔ " : "✘ ") + m); if (!c) process.exitCode = 1; };
-const dir = mkdtempSync(join(tmpdir(), "gitmapp-v640-")); const apiPort = await freePort(), webPort = await freePort();
+const dir = mkdtempSync(join(tmpdir(), "gitmapp-v614-")); const apiPort = await freePort(), webPort = await freePort();
 const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
 const target = http.createServer((req, res) => { if (new URL(req.url, "http://x").pathname === "/") { res.writeHead(200, { "Content-Type": "text/html", Server: "nginx/1.14.0" }); return res.end("<html><head><title>Firma</title></head><body><h1>A</h1><img src=a.png></body></html>"); } res.writeHead(404); res.end(); });
 target.listen(0, "127.0.0.1"); await once(target, "listening"); const targetUrl = "http://127.0.0.1:" + target.address().port + "/";

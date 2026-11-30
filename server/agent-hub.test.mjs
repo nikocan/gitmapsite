@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { cleanConfig, systemPrompt } from "./agent-hub.mjs";
-import { makeProbe, seoScan } from "./core-agent.mjs";
+import { makeProbe, seoScan } from "./core-sites.mjs";
 const require = createRequire(import.meta.url);
 const T = require("../skills/agent-templates.js");
 const { businessSkills } = require("../skills/business.js");
