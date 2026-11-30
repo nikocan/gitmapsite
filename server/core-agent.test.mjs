@@ -174,3 +174,19 @@ test("v6.16.1 ai_balance: sağlayıcı 402/401 ve düşük OpenRouter bakiyesi b
   agent.scan("test");
   assert.equal(db.prepare("SELECT COUNT(*) n FROM core_findings WHERE rule='ai_balance' AND status='acik'").get().n, 0);
 });
+
+test("v6.19.1 model_truth: seçilen model %20'den fazla başka modele düşerse bulgu, azsa sessiz", () => {
+  const { db, agent } = setup({ mail: true });
+  db.exec(`CREATE TABLE usage(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, created TEXT DEFAULT (datetime('now')), kind TEXT, provider TEXT, model TEXT, tokens INTEGER, credits INTEGER, requested TEXT, served TEXT);
+    INSERT INTO usage(requested, model, served) VALUES ('openai/gpt-6.2','gpt-6.2','openai'),('openai/gpt-6.2','gpt-6.2','openai'),('claude-sonnet-5-5','anthropic/claude-sonnet-5.5','ana'),
+      ('openai/gpt-6.2','claude-sonnet-5-5','ana'),('openai/gpt-6.2','claude-sonnet-5-5','ana'),('openai/gpt-6.2','claude-sonnet-5-5','ana');`);
+  agent.scan("test");
+  const f = db.prepare("SELECT level, title, detail FROM core_findings WHERE rule='model_truth' AND status='acik'").get();
+  assert.ok(f, "bulgu açılmalı");
+  assert.equal(f.level, "yuksek");
+  assert.match(f.title, /%50 başka model/);
+  assert.match(f.detail, /gpt-6\.2 → claude-sonnet-5-5 \(3\)/);
+  db.exec("DELETE FROM usage WHERE model='claude-sonnet-5-5'; INSERT INTO usage(requested, model) VALUES ('x','x'),('x','x'),('x','x');");
+  agent.scan("test");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM core_findings WHERE rule='model_truth' AND status='acik'").get().n, 0);
+});

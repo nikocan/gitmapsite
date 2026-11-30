@@ -247,4 +247,8 @@ test("v6.13 son çare: seçilen GPT modelinin bütün sağlayıcıları düşers
   assert.equal(r.status, 200, JSON.stringify(j));
   assert.equal(j.model, "claude-sonnet-5-5");
   assert.deepEqual(primary.seen.filter((c) => c.body).map((c) => c.body.model), ["claude-sonnet-5-5"]);
+  // v6.19.1 — kullanım kaydı seçilen modeli ve gerçekte yanıtlayanı ayrı tutar; kullanıcı farkı Hesabım'da görür
+  const me = await (await fetch(base + "/api/me/usage", { headers: { Authorization: "Bearer " + token } })).json();
+  assert.deepEqual({ requested: me.usage[0].requested, model: me.usage[0].model, served: me.usage[0].served }, { requested: "openai/gpt-6.2", model: "claude-sonnet-5-5", served: "ana" });
+  assert.deepEqual(me.summary.truth, { picked: 1, same: 0 });
 });

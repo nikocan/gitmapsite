@@ -112,6 +112,22 @@ export const RULES = {
       return out;
     },
   },
+  model_truth: {
+    area: "Yapay zekâ", watch: "Son 24 saatte kullanıcıların seçtiği model ile isteği gerçekte yanıtlayan model aynı mı? En az 5 istekten %20'si başka modele düştüyse uyarır; %50'yi geçerse yüksek önceliğe çıkar. Kullanıcı seçtiği modelin parasını öder, farklı modelin yanıt vermesi güveni sarsar.", source: "Kullanım kayıtları (seçilen ve yanıtlayan model)",
+    name: "Seçilen model gerçekten yanıt veriyor mu", level: "orta", risk: "link",
+    check: ({ q }) => {
+      let rows = []; try { rows = q("SELECT requested, model, served FROM usage WHERE requested IS NOT NULL AND created>=datetime('now','-1 day')").all(); } catch { return []; }
+      const n = (x) => String(x || "").toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9]/g, "");
+      const off = rows.filter((r) => n(r.requested) !== n(r.model));
+      if (rows.length < 5 || off.length / rows.length < 0.2) return [];
+      const pairs = {}; for (const r of off) { const k = r.requested.replace(/^.*\//, "") + " → " + String(r.model).replace(/^.*\//, ""); pairs[k] = (pairs[k] || 0) + 1; }
+      const top = Object.entries(pairs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(", ");
+      const pct = Math.round((off.length / rows.length) * 100);
+      return [{ key: "model_truth", level: pct >= 50 ? "yuksek" : "orta", title: `Son 24 saatte seçilen modelin yerine %${pct} başka model yanıt verdi`,
+        detail: `${rows.length} istekten ${off.length} tanesinde kullanıcının seçtiği model yanıt vermedi; yedek zincir başka modele geçti. En sık: ${top}. Seçilen modelin sağlayıcısında bakiye, kota ya da model adı sorunu olabilir; Yapay zekâ ayarlarından modeli test et.`,
+        action: { kind: "link", view: "yapay-zeka", label: "Yapay zekâ ayarlarını aç" }, data: { total: rows.length, off: off.length } }];
+    },
+  },
   cost_spike: {
     area: "Maliyet", watch: "Bu haftaki API maliyeti önceki 3 haftanın ortalamasının 2 katını (ve 1 doları) geçti mi?", source: "API maliyet kayıtları",
     name: "API maliyetinde sıçrama", level: "orta", risk: "link",

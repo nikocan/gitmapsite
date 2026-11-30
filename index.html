@@ -2536,6 +2536,15 @@ button.adp-mini{color:inherit;text-align:left}
 .sx-status{margin:14px auto 0;font-size:12.5px;color:var(--label3)}
 .sx-status button{border:0;background:none;color:#8fb4ff;font:inherit;cursor:pointer;padding:0 2px}
 .sx-ideas{text-align:left;padding-top:8px}
+.sx-free{text-align:left;padding-top:8px;margin-bottom:22px}
+.sx-free-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+.sx-free-c{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--fill1);color:var(--txt);font:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.sx-free-c:hover:not(:disabled){background:var(--fill2);border-color:var(--sep)}.sx-free-c:disabled{opacity:.5;cursor:default}
+.sx-free-c>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}.sx-free-c b{font-size:14px;font-weight:600}.sx-free-c small{font-size:12px;color:var(--mut)}
+.sx-free-e{font-size:22px;line-height:1}.sx-free-c em{font-style:normal;font-size:11.5px;color:var(--acc);white-space:nowrap}
+.sx-free-note{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:10px 2px 0;font-size:12.5px;line-height:1.5;color:var(--mut)}.sx-free-note>span{flex:1;min-width:200px}
+.use-off{display:block;font-size:11.5px;color:var(--mut)}
+.use-truth{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 10px;font-size:13px;color:var(--mut)}
 .sx-ideas-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 12px}
 .sx-ideas-h h2{margin:0;font-size:13px;font-weight:500;color:#cfcfc8;letter-spacing:0}
 .sx-ideas-h span{font-size:12px;color:var(--label3)}
@@ -3770,8 +3779,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.19.0";
+const VERSION="6.19.1";
 const CHANGELOG=[
+ {v:"6.19.1",date:"2026-11-30",items:[
+  "🎁 Kredi harcamadan başla: Stüdyo'nun açılışında restoran, fırın, diş kliniği, veteriner, spor salonu, emlak, otel ve online mağaza için hazır uygulamalar var. Biri seçilince uygulama yapay zekâ kullanılmadan, 0 krediyle açılır. Sonra yapay zekâyla değiştirirsin; küçük düzenleme 1 kredi",
+  "💎 Aynı bölümde kredinin neye yettiği yazıyor: küçük düzenleme, yeni uygulama ve zor işler için kaç kredi gerektiği ve tek dokunuşla kredi yükleme",
+  "🔍 Model gerçekliği: Hesabım › Kullanım geçmişinde seçtiğin model yanıt vermediyse hangi modelin çalıştığı ve hangi sağlayıcının yanıtladığı yazıyor. Üstteki özet son 30 günde seçtiğin modelin kaç istekte gerçekten yanıt verdiğini söylüyor",
+  "⚖️ Seçtiğin model yanıt vermeyip daha ucuz bir model devreye girerse kredi ucuz olanın fiyatıyla düşer",
+  "🧭 Core agent seçilen modelin yerine sık sık başka model yanıt veriyorsa (son 24 saatte %20'den fazla) yöneticiyi uyarır ve en sık geçişleri listeler"]},
  {v:"6.19.0",date:"2026-11-30",items:[
   "💼 Müşteri portföyü (Yönetim › Müşteri portföyü): her müşterinin şirketi, uygulamaları, sözleşmeleri (yıllık, aylık ya da tek seferlik ücret, dönem, kalan gün), tahsilatları, Gitmapp kredi bakiyesi ve ödemeleri tek yerde. Üstte toplamlar: yıllık tekrarlayan gelir, 30 günde yenilenecek sözleşme, açık alacak, bu ay tahsilat ve bu ay yapay zekâ maliyeti",
   "🤖 Yapay zekâ harcaması: müşterinin uygulamasındaki asistanın (ör. EczaB2B'de Oti) ve Kod Ajanı geliştirmelerinin model bazında istek, token, kredi ve maliyeti (dolar ve TL); bu ay ve bu yıl. Bu ayki gelir payından maliyet düşülünce kalan (marj) görünür",
@@ -5961,6 +5976,8 @@ function AdminMail({toast,auth}){
  </section>`}
 /* ---------- v5.72 Canlı yapay zekâ: şu an hangi iş hangi modelle, son istekler, harcama ---------- */
 const AI_KIND={build:"Üretim",update:"Düzenleme",plan:"Plan / yapılacaklar",review:"Kontrol",copilot:"Asistan",rehber:"Rehber",prototype:"Prototip",github:"GitHub dönüştürme","radar-design":"Radar tasarımı",chat:"Diğer"};
+const modelKey=id=>String(id||"").toLowerCase().replace(/^.*\//,"").replace(/[^a-z0-9]/g,"");
+const PROVIDER_NAMES={openai:"OpenAI",openrouter:"OpenRouter",anthropic:"Anthropic",gemini:"Gemini",deepseek:"DeepSeek",hostinger:"Hostinger"};
 const SERVED={ana:"ana",openrouter:"yedek · OpenRouter",anthropic:"yedek · Anthropic",openai:"yedek · OpenAI",gemini:"yedek · Gemini",deepseek:"yedek · DeepSeek",hostinger:"yedek · Hostinger"};
 const usdF=n=>n==null?"—":"$"+(+n).toLocaleString("tr-TR",{minimumFractionDigits:n&&Math.abs(n)<0.1?4:2,maximumFractionDigits:n&&Math.abs(n)<0.1?4:2});
 const tryF=(n,fx)=>n==null||!fx?"":"≈ "+(n*fx).toLocaleString("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2});
@@ -6505,6 +6522,9 @@ function ResetBox({token,auth,toast,close}){const [pw,setPw]=useState(""),[pw2,s
   ${error&&html`<p role="alert">${error}</p>`}<button class="btn" disabled=${busy}>${busy?"Kaydediliyor…":"Şifreyi değiştir"}</button></form></div>`}
 const Modal=({close,children,w=440})=>{useEffect(()=>{const k=e=>{if(e.key==="Escape"){e.preventDefault();close()}};addEventListener("keydown",k,true);return()=>removeEventListener("keydown",k,true)},[close]);return html`<div class="drawer" style=${{justifyContent:"center",alignItems:"center",padding:16}} onClick=${close}><div class="box" role="dialog" aria-modal="true" style=${{width:"100%",maxWidth:w,maxHeight:"92vh",overflow:"auto",padding:22,margin:0,position:"relative"}} onClick=${e=>e.stopPropagation()}><button class="btn g s" aria-label="Kapat" style=${{position:"absolute",right:12,top:12}} onClick=${close}>✕</button>${children}</div></div>`};
 
+// v6.19.1 — Kredi harcamadan başla: sektör kataloğundaki (catalog/sector-studio) hazır uygulamalar; id = sektör numarası
+const FREE_STARTS=[{id:96,e:"🍽️",n:"Restoran ve kafe",d:"Menü ve masa ayırtma"},{id:58,e:"🥐",n:"Fırın ve pastane",d:"Özel pasta siparişi"},{id:25,e:"🦷",n:"Diş kliniği",d:"Randevu takvimi"},{id:29,e:"🐾",n:"Veteriner",d:"Muayene ve bakım"},
+ {id:97,e:"🏋️",n:"Spor ve fitness",d:"Ders ve katılım"},{id:74,e:"🏠",n:"Emlak ofisi",d:"İlan ve gösterim"},{id:94,e:"🛎️",n:"Otel ve pansiyon",d:"Oda ve rezervasyon"},{id:61,e:"🛍️",n:"Online mağaza",d:"Ürün ve sepet"}];
 const START_CHIPS={
  app:[["calendar","Randevu","Müşterilerin hizmet ve saat seçip randevu alabildiği, benim de günlük randevuları yönetebildiğim bir uygulama"],["chart","Dashboard","Satış, sipariş ve müşteri verilerini KPI kartları, grafikler ve filtrelenebilir tabloyla gösteren bir yönetim paneli"],["userRound","Müşteri portalı","Müşterilerin giriş yapıp siparişlerini, faturalarını ve destek taleplerini takip ettiği bir müşteri portalı"],["wrench","Dahili araç","Ekibimin iş taleplerini oluşturup atadığı, durumunu güncellediği ve raporladığı bir dahili iş takip aracı"],["package","Stok & sipariş","Ürün listesi, stok adedi, kritik stok uyarısı ve günlük satış kaydı olan bir stok uygulaması"]],
  site:[["rocket","Landing page","Ürünüm için güçlü bir başlık, özellikler, fiyatlandırma, müşteri yorumları ve kayıt formu olan bir tanıtım sayfası"],["globe","Kurumsal site","Şirketim için hizmetler, ekip, referanslar, SSS ve iletişim formu olan kurumsal bir web sitesi"],["image","Portfolyo","İşlerimi galeri halinde sergilediğim, hakkımda ve iletişim bölümü olan şık bir portfolyo sitesi"],["book","Blog","Kategorili yazılar, arama ve öne çıkan içerikler olan sade bir blog sitesi"],["card","Satış sayfası","Tek ürün için fayda odaklı anlatım, sık sorulan sorular ve satın al düğmesi olan bir satış sayfası"]],
@@ -9773,6 +9793,11 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,
  const hasWork=st.html||busy||plan||st.msgs.length;
  if(!hasWork){const kind=prefs.kind||"app";const starters=START_CHIPS[kind]||START_CHIPS.app;const ideas=TEMPLATES.map((t,i)=>[t,i]).sort((a,b)=>((a[0][3]||"app")===kind?0:1)-((b[0][3]||"app")===kind?0:1)).slice(0,6);
   const fill=(p,ic)=>{if(ic)setSt(s=>({...s,emoji:ic}));setInput(p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})};
+  // v6.19.1 — Kredisiz başlangıç: sektör kataloğundaki hazır uygulama yapay zekâ çağrısı olmadan açılır
+  const tierCost=k=>(models?.data?.tiers||{})[k]??({hizli:1,dengeli:3,guclu:8})[k];
+  const openFree=async s=>{if(busy)return;try{const [catalog,project]=await Promise.all([import("./catalog/sector-studio/catalog.js"),import("./catalog/sector-studio/project.js")]);
+   const design=await catalog.findDesign(s.id+"-"+(kind==="site"?"web":"mobile"));if(!design)throw new Error("Bu hazır uygulama şu an açılamadı. Başka bir sektör seç ya da fikrini yaz.");
+   track("starter_free",{category:"studio",repo:"sector:"+design.id,meta:{kind}});await onTpl(project.toStudio(design))}catch(e){toast(e.message)}};
   return html`<div class="hero studio-start sx">${gtPanel}${pickerEl()}${galEl()}${runEl()}
   <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
@@ -9783,6 +9808,11 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,
    ${input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
+  ${prefs.kind!=="game"&&html`<section class="sx-free" aria-labelledby="sx-free-h">
+   <div class="sx-ideas-h"><h2 id="sx-free-h">Kredi harcamadan başla</h2><span>Hazır uygulama 0 kredi</span></div>
+   <div class="sx-free-grid">${FREE_STARTS.map(s=>html`<button type="button" class="sx-free-c" key=${s.id} disabled=${busy} onClick=${()=>openFree(s)}><span class="sx-free-e" aria-hidden="true">${s.e}</span><span><b>${s.n}</b><small>${s.d}</small></span><em>0 kredi</em></button>`)}</div>
+   <p class="sx-free-note"><${Icon} n="gem" s=${14}/> <span>${auth.user?"Kredin: "+(auth.user.credits??0)+". ":"Ücretsiz hesapla hoş geldin kredisi alırsın. "}Hazır uygulamayı açmak ücretsiz. Sonra yapay zekâyla değiştirirsin: küçük düzenleme ${tierCost("hizli")} kredi (Hızlı model), yeni uygulama ${tierCost("dengeli")} kredi (Dengeli), en zor işler ${tierCost("guclu")} kredi (Güçlü).</span>${auth.user&&html`<button type="button" class="sx-act" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>Kredi yükle</button>`}</p>
+  </section>`}
   <section class="sx-ideas" aria-labelledby="sx-ideas-h">
    <div class="sx-ideas-h"><h2 id="sx-ideas-h">Bir fikirle başla</h2><span>Seç, düzenle, gönder</span></div>
    <div class="sx-grid">${ideas.map(([[ic,t,p,k],i])=>html`<button type="button" class="sx-idea" data-i=${i} key=${t} onClick=${()=>{setPrefs(x=>({...x,kind:k||"app"}));fill(p,ic)}}>
@@ -13121,7 +13151,8 @@ function Account({auth,health,toast,models,go}){
    ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} aria-label=${b.label+" API anahtarı"} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
     <a href=${b.keyUrl} target="_blank" style=${{fontSize:12}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
-  ${!u?html`<div class="empty">Yükleniyor…</div>`:!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp":"🔑 "+x.provider)}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
+  ${u&&u.summary?.truth?.picked>0&&html`<p class="use-truth" role="status"><${Icon} n=${u.summary.truth.same===u.summary.truth.picked?"check":"alert"} s=${15}/> Son 30 günde model seçtiğin ${u.summary.truth.picked} isteğin ${u.summary.truth.same} tanesini seçtiğin model yanıtladı.${u.summary.truth.same<u.summary.truth.picked?" Diğerlerinde seçtiğin model o an yanıt vermedi; işin durmasın diye başka model devreye girdi. Hangi modelin çalıştığı aşağıda yazıyor. Çalışan model daha ucuzsa kredi onun fiyatıyla düşer.":""}</p>`}
+  ${!u?html`<div class="empty">Yükleniyor…</div>`:!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):"🔑 "+x.provider)}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
  </div>`;
 }
 

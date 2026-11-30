@@ -88,6 +88,9 @@ CREATE TABLE IF NOT EXISTS credit_log(id INTEGER PRIMARY KEY AUTOINCREMENT, user
 `);
 try { db.exec("ALTER TABLE users ADD COLUMN credits INTEGER DEFAULT " + (+(E.SIGNUP_CREDITS || 25))); } catch { }
 try { db.exec("ALTER TABLE apps ADD COLUMN meta TEXT DEFAULT '{}'"); } catch { }
+// v6.19.1 — Model gerçekliği: kullanıcının seçtiği model ve isteği gerçekte yanıtlayan sağlayıcı ("ana" ya da yedek adı)
+try { db.exec("ALTER TABLE usage ADD COLUMN requested TEXT"); } catch { }
+try { db.exec("ALTER TABLE usage ADD COLUMN served TEXT"); } catch { }
 try { db.exec("ALTER TABLE users ADD COLUMN ref_by TEXT"); } catch { }
 // v5.11 — Ayarlar > Profil ve tercihler
 for (const c of ["nickname TEXT", "role TEXT", "instructions TEXT", "avatar TEXT", "prefs TEXT"]) { try { db.exec("ALTER TABLE users ADD COLUMN " + c); } catch { } }
@@ -263,14 +266,14 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     const upstream = target?.provider;
     // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
     return { kind, provider, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
-      upstream, servedBy: upstream, credits: user ? credits : 0, uid: user?.id || null };
+      upstream, servedBy: upstream, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
   need(row, 412, PROVIDERS[provider].label + " anahtarınız bağlı değil (Hesabım → API anahtarlarım)");
   need(typeof body.model === "string" && body.model.length > 1 && body.model.length < 120, 400, "Model seçin");
   useAi("k:" + user.id, 500, false);
-  return { kind, provider, base: pbase(provider), key: decKey(row.enc), model: body.model, credits: 0, uid: user.id };
+  return { kind, provider, base: pbase(provider), key: decKey(row.enc), model: body.model, credits: 0, uid: user.id, requested: body.model };
 }
 // ---------- Yedek sağlayıcı zinciri ----------
 // Platform sağlayıcısı (varsayılan Hostinger AI Router) bakiye bitti (402), model yok (404), kota (429), yetki (403) ya da
@@ -427,9 +430,10 @@ async function postChat(rt, payload, signal) {
       } catch (e) { if (signal?.aborted) throw e; }
     }
     // v6.13 — Son çare: seçilen GPT modelinin bütün sağlayıcıları düştüyse iş durmaz, Gitmapp'in ana sağlayıcısındaki varsayılan modelle sürer
-    if (rt.upstream && !signal?.aborted) {
+    // v6.19.1 — Ana sağlayıcıdan seçilen bir model (ör. listedeki GPT) düştüğünde de aynı son çare uygulanır
+    if ((rt.upstream || rt.picked) && !signal?.aborted) {
       const m = await defaultModel().catch(() => null);
-      if (m) {
+      if (m && (rt.upstream || m !== body.model)) {
         const b3 = withPromptCache("gitmapp", CFG.aiBase, { ...body, model: m });
         try {
           const r3 = await send(CFG.aiBase, { method: "POST", signal, headers: providerHeaders("gitmapp", CFG.aiKey), body: JSON.stringify(b3) }, "gitmapp", m);
@@ -631,8 +635,11 @@ async function aiStream({ res, cors }, rt, messages, finish) {
 }
 function charge(user, rt, kind, usage) {
   if (!user) return null;
+  // v6.19.1 — Yedek zincir daha ucuz bir modele geçtiyse kullanıcı seçtiği pahalı modelin değil, çalışan modelin fiyatını öder
+  if (rt.provider === "gitmapp" && rt.credits) rt.credits = Math.min(rt.credits, Math.max(1, Math.round(TIER_CREDITS[tierOf(rt.model)] * (rt.kind === "plan" ? 0.34 : 1))));
   if (rt.credits) { q("UPDATE users SET credits=credits-? WHERE id=?").run(rt.credits, user.id); q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(user.id, -rt.credits, kind + ":" + rt.model); }
-  q("INSERT INTO usage(user_id,kind,provider,model,tokens,credits) VALUES(?,?,?,?,?,?)").run(user.id, kind, rt.provider, rt.model, usage ? usage.total_tokens || 0 : 0, rt.credits);
+  const served = rt.provider === "gitmapp" ? rt.servedBy || "ana" : rt.provider;
+  q("INSERT INTO usage(user_id,kind,provider,model,tokens,credits,requested,served) VALUES(?,?,?,?,?,?,?,?)").run(user.id, kind, rt.provider, rt.model, usage ? usage.total_tokens || 0 : 0, rt.credits, rt.requested || null, served);
   return q("SELECT credits FROM users WHERE id=?").get(user.id).credits;
 }
 async function chat(messages, maxTokens = 12000) {
@@ -1720,7 +1727,10 @@ route("GET", "/api/me/usage", ({ user }) => {
   const topup = q("SELECT COALESCE(SUM(amount),0) s FROM credit_log WHERE user_id=? AND amount>0").get(user.id).s;
   const byModel = q("SELECT COALESCE(model,'?') model, provider, COALESCE(SUM(credits),0) s, COUNT(*) n, COALESCE(SUM(tokens),0) t FROM usage WHERE user_id=? AND created>=? GROUP BY model, provider ORDER BY s DESC LIMIT 8").all(user.id, d30);
   const daily = q("SELECT substr(created,1,10) d, COALESCE(SUM(credits),0) s, COUNT(*) n FROM usage WHERE user_id=? AND created>=? GROUP BY d ORDER BY d").all(user.id, d7);
-  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel, daily, received: topup }, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: q("SELECT created,kind,provider,model,tokens,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id), log: q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id) };
+  // v6.19.1 — Model gerçekliği: son 30 günde seçtiği modelin kaç istekte gerçekten yanıt verdiği
+  const picked = q("SELECT requested, model FROM usage WHERE user_id=? AND created>=? AND requested IS NOT NULL").all(user.id, d30);
+  const truth = { picked: picked.length, same: picked.filter((r) => normId(r.requested) === normId(r.model)).length };
+  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel, daily, received: topup, truth }, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id), log: q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id) };
 });
 route("POST", "/api/admin/credits", ({ user, body }) => {
   need(isAdmin(user), 403, "Yönetici yetkisi gerekli");
