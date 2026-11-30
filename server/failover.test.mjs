@@ -16,7 +16,7 @@ async function fake(handler) {
   const s = http.createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c;
     const j = body ? JSON.parse(body) : null; seen.push({ url: req.url, body: j, auth: req.headers.authorization });
-    const [status, out] = handler(req.url, j);
+    const [status, out] = handler(req.url, j, req.headers.authorization);
     res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(out));
   });
   s.listen(0, "127.0.0.1"); await once(s, "listening");
@@ -204,4 +204,31 @@ test("birincil 400 verirse yedek sağlayıcı denenir; boş mesajlar gönderilme
   const j2 = await r2.json();
   assert.match(j2.error, /isteği reddetti \(400.*text content blocks must be non-empty/);
   assert.doesNotMatch(j2.error, /\{"error"/);
+});
+
+test("v6.13 GPT: OpenAI anahtarı varsa doğrudan OpenAI'ye gider; OpenAI bakiye/kota verirse OpenRouter'a, OpenRouter 402 verirse diğer yedeğe geçer", async (t) => {
+  const plan = JSON.stringify([{ baslik: "Kur", detay: "İlk sürüm" }]);
+  let openaiDown = false;
+  const primary = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "claude-sonnet-5-5" }] }] : [200, { choices: [{ message: { content: plan } }] }]);
+  const backup = await fake((url, body, auth) => {
+    if (url.endsWith("/models")) return [200, { data: auth === "Bearer oa-key" ? [{ id: "gpt-6.2" }, { id: "gpt-6.2-2026-01-01" }, { id: "whisper-1" }] : auth === "Bearer an-key" ? [{ id: "claude-sonnet-5-5" }] : [{ id: "openai/gpt-6.2" }] }];
+    if (auth === "Bearer oa-key" && openaiDown) return [429, { error: { message: "insufficient_quota" } }];
+    if (auth === "Bearer or-key") return [402, { error: { message: "insufficient credits" } }];
+    return [200, { choices: [{ message: { content: plan } }], usage: { total_tokens: 4 } }];
+  });
+  t.after(() => { primary.close(); backup.close(); });
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODELS: "", AI_MODEL: "claude-sonnet-5-5", HELPER_MODEL: "off",
+    OPENAI_API_KEY: "oa-key", OPENROUTER_API_KEY: "or-key", ANTHROPIC_API_KEY: "an-key", AI_FALLBACKS: "openai,openrouter,anthropic", TEST_PROVIDER_BASE: backup.base });
+  const base = "http://127.0.0.1:" + port;
+  const catalog = await (await fetch(base + "/api/ai/models")).json();
+  assert.deepEqual(catalog.platform.filter((m) => m.source).map((m) => [m.id, m.source]), [["openai/gpt-6.2", "openai"]]);
+  const { token } = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "g@example.test", password: "sifre-12345" }) })).json();
+  const ask = () => fetch(base + "/api/ai/plan", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ prompt: "alışveriş botu", provider: "gitmapp", model: "openai/gpt-6.2" }) });
+  const r1 = await ask(); assert.equal(r1.status, 200, await r1.clone().text());
+  const sent = () => backup.seen.filter((c) => c.body).map((c) => [c.auth, c.body.model]);
+  assert.deepEqual(sent(), [["Bearer oa-key", "gpt-6.2"]]);
+  openaiDown = true; backup.seen.length = 0;
+  const r2 = await ask(); assert.equal(r2.status, 200, await r2.clone().text());
+  assert.deepEqual(sent().map((x) => x[0]), ["Bearer oa-key", "Bearer or-key", "Bearer an-key"]);
+  assert.ok(primary.seen.every((c) => !c.body));
 });
