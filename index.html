@@ -3352,6 +3352,13 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .icp-reset{display:block;margin:4px 12px 8px;border:0;background:none;color:var(--label2);font-size:12.5px;cursor:pointer;padding:0}.icp-reset:hover{color:var(--ink)}
 @container (max-width:560px){.wh-branch,.wh-sug{display:none}.wh-pub span{display:none}.wh-pub{padding:0 11px}}
 @container (max-width:380px){.wh-save{display:none}}
+
+/* v6.9 sol menü: iOS Safari'de alt çubuk kesilmesin (görünen yükseklik), kullanıcı satırı iki satır */
+.side{height:100vh;height:100dvh}
+.cc-me{height:auto;min-height:48px;padding:6px 10px 6px 6px}
+.cc-me-t{flex-direction:column;align-items:flex-start;gap:1px;white-space:nowrap}
+.cc-me-t b{font-size:14.5px;line-height:1.25;max-width:100%}
+.cc-me-t span{font-size:12px;line-height:1.25;color:var(--label3);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -8928,7 +8935,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const hasWork=st.html||busy||plan||st.msgs.length;
  if(!hasWork){const kind=prefs.kind||"app";const starters=START_CHIPS[kind]||START_CHIPS.app;const ideas=TEMPLATES.map((t,i)=>[t,i]).sort((a,b)=>((a[0][3]||"app")===kind?0:1)-((b[0][3]||"app")===kind?0:1)).slice(0,6);
   const fill=(p,ic)=>{if(ic)setSt(s=>({...s,emoji:ic}));setInput(p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})};
-  return html`<div class="hero studio-start sx">${gtPanel}<div class="studio-start-nav">${sidebarButton}</div>${pickerEl()}${galEl()}${runEl()}
+  return html`<div class="hero studio-start sx">${gtPanel}${compact&&html`<div class="studio-start-nav">${sidebarButton}</div>`}${pickerEl()}${galEl()}${runEl()}
   <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
    <h1 class="sx-hello">${(()=>{const n=auth.user&&(auth.user.nickname||String(auth.user.name||"").split(" ")[0]);return n?"Merhaba "+n+", ne yapıyoruz?":"Ne yapıyoruz?"})()}</h1>
@@ -12991,9 +12998,9 @@ function App(){
    <button type="button" class="cc-newchat" onClick=${()=>newWork()} title="Yeni çalışma (⌘/Ctrl+Shift+O)"><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>Yeni çalışma</span><kbd>⇧⌘O</kbd></button>
    <nav class="navs" aria-label="Ana menü">
     ${navList()}</nav>
-   <div class="side-foot"><button type="button" class="cc-foot-new" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label="Yeni çalışma" onClick=${()=>newWork()}><${Icon} n="edit" s=${17}/></button>
+   <div class="side-foot">
     <div class="side-more">
-     <button type="button" class="cc-me" aria-haspopup="menu" aria-expanded=${sMenu} aria-controls="side-options" title="Hesap, ayarlar ve seçenekler" onClick=${()=>setSMenu(!sMenu)}><span class="cc-av">${auth.user?.avatar?html`<img src=${auth.user.avatar} alt=""/>`:auth.user?initials(auth.user)[0]:"G"}</span><span class="cc-me-t"><b>${auth.user?(auth.user.nickname||(auth.user.name||auth.user.email||"Kullanıcı").split(" ")[0]):"Misafir"}</b><span>${"· "+(!apiOn?"bağlanıyor…":auth.user?(isAdm?"Yönetici":(auth.user.credits??0)+" kredi"):"Giriş yap")}</span></span><${Icon} n="chevUpDown" s=${16}/></button>
+     <button type="button" class="cc-me" aria-haspopup="menu" aria-expanded=${sMenu} aria-controls="side-options" title="Hesap, ayarlar ve seçenekler" onClick=${()=>setSMenu(!sMenu)}><span class="cc-av">${auth.user?.avatar?html`<img src=${auth.user.avatar} alt=""/>`:auth.user?initials(auth.user)[0]:"G"}</span><span class="cc-me-t"><b>${auth.user?(auth.user.nickname||(auth.user.name||auth.user.email||"Kullanıcı").split(" ")[0]):"Misafir"}</b><span>${!apiOn?"Bağlanıyor…":auth.user?(()=>{const nm=(auth.user.nickname||(auth.user.name||auth.user.email||"").split(" ")[0]).toLocaleLowerCase("tr");const cr=(auth.user.credits??0)+" kredi";return isAdm?(nm==="yönetici"?cr:"Yönetici · "+cr):cr})():"Giriş yap"}</span></span><${Icon} n="chevUpDown" s=${16}/></button>
      ${sMenu&&html`<div class="smenu" id="side-options" role="menu">
       <div class="sm-h">${auth.user?html`<b>${auth.user.name||auth.user.email}</b>${auth.user.email&&auth.user.name?auth.user.email:""}`:html`<b>Misafir çalışma alanı</b>Hesapsız 3 deneme`}</div>
       ${(auth.user?.admin||mode==="admin")&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button key=${k} class=${mode===k?"on":""} onClick=${()=>{setSMenu(false);switchMode(k)}}>${l}</button>`)}</div>`}
