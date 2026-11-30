@@ -1,0 +1,23 @@
+/* Raporlar ve çıktılar */
+.rep-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rep-list>li{display:flex;gap:6px;align-items:center}
+.rep-item{flex:1;display:flex;align-items:center;gap:12px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.rep-item:hover{border-color:#3a3a3a}
+.rep-kind{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex-shrink:0;background:rgba(116,192,252,.12);color:#74c0fc}.rep-kind.calistirma{background:rgba(167,139,250,.14);color:#b197fc}
+.rep-main{display:grid;gap:2px;flex:1;min-width:0}.rep-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rep-main small{color:var(--mut);font-size:12px}
+.rep-sent{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+.rep-viewer .eng-head h2{font-size:20px}
+.rep-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.rep-frame{width:100%;height:min(62vh,640px);border:1px solid var(--line);border-radius:12px;background:#f4f4f1}
+.rep-send{display:grid;gap:8px;margin-top:12px}.rep-send h3{margin:0;display:flex;gap:8px;align-items:center;font-size:15px}
+.rep-recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:6px}
+.rep-days{max-width:160px;min-height:38px}
+.rep-kpis{margin:4px 0 10px}
+.rep-table{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.rep-table table{width:100%;border-collapse:collapse;font-size:13px}
+.rep-table th,.rep-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.rep-table th{font-size:11.5px;color:var(--mut);font-weight:600;background:rgba(255,255,255,.02);white-space:nowrap}
+.rep-table tr:last-child td{border-bottom:0}.rep-table code{font-size:12px;color:#e9ecef}
+.hub-tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px;margin:10px 0}
+.hub-tech div{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.hub-tech span{font-size:11.5px;color:var(--mut)}.hub-tech b{font-size:13px;overflow-wrap:anywhere}
+.rep-send>.btn{justify-self:start}
