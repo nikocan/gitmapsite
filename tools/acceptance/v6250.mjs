@@ -15,6 +15,7 @@ const plan = "1. Ana ekran: " + "Eski içerik. ".repeat(20) + "\n2. Silinecek mo
 const token = "local-browser-fixture";
 const documentFor = title => '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+'</title><style>body{font:16px system-ui;color:#1a1a1a;background:#fff;margin:0}main{max-width:48rem;margin:auto;padding:20px}article{border:1px solid #ccc;padding:12px;margin:4px}</style></head><body><main><h1>'+title+'</h1>'+Array.from({length:9},(_,i)=>'<article><h2>Örnek ürün '+i+'</h2><p>Ürün ayrıntısı ve fiyat</p></article>').join("")+'</main></body></html>';
 let buildRequest, release, outcome, designRequest, addedSkill;
+const agentRequests=[];
 const designSkill={name:"Başlık biçimi",tags:["h1"],instruction:"Seçili başlığı düzenle."};
 const testServer = http.createServer(async (req,res) => {
  const url = new URL(req.url, "http://127.0.0.1");
@@ -34,6 +35,7 @@ const testServer = http.createServer(async (req,res) => {
  if(url.pathname==="/api/ai/plan")return json({ plan, model:"claude-sonnet-5-5" });
  if(url.pathname==="/api/ai/generate"){
   let raw="";for await(const c of req)raw+=c;buildRequest=JSON.parse(raw);
+  if(buildRequest.prompt.includes("Ajan adımı")||buildRequest.prompt.includes("İkinci adım"))agentRequests.push(buildRequest.prompt);
   res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache"});
   const emit=ev=>res.write("data: "+JSON.stringify(ev)+"\n\n");
   emit({t:"phase",phase:"connected"});emit({t:"delta",d:documentFor("Taslak önizleme")});
@@ -200,6 +202,38 @@ try{
   await page.locator(".studio-start").waitFor();
   assert.equal(await output.count(),0);
   assert.equal(await analysis.count(),0);
+  agentRequests.length=0;outcome="ok";release=null;
+  await fill("/ajan Katalog için iki adımlı bir uygulama yap.");
+  const tasks=page.getByRole("region",{name:"Yapılacaklar"});
+  await open(tasks.getByRole("button",{name:"Geliştirmeyi başlat"}));
+  await chat.frameLocator('iframe[title="Canlı taslak"]').getByRole("heading",{name:"Taslak önizleme"}).waitFor();
+  await open(tasks.getByRole("button",{name:"Bu adımdan sonra dur"}));
+  release();
+  await tasks.getByRole("button",{name:"Devam et",exact:true}).waitFor();
+  await page.reload();
+  await tasks.getByText("1/2",{exact:true}).waitFor();
+  assert.equal(agentRequests.length,1);
+  release=null;
+  await open(tasks.getByRole("button",{name:"Devam et",exact:true}));
+  await chat.frameLocator('iframe[title="Canlı taslak"]').getByRole("heading",{name:"Taslak önizleme"}).waitFor();
+  assert.match(buildRequest.prompt,/2\. adımı uygula: İkinci adım/);
+  // İkinci adım hem ilk çağrıda hem otomatik yeniden denemede başarısız olsun.
+  outcome="error";release();release=null;
+  await page.waitForRequest(req=>req.url().endsWith("/api/ai/generate"));
+  await chat.frameLocator('iframe[title="Canlı taslak"]').getByRole("heading",{name:"Taslak önizleme"}).waitFor();
+  assert.ok(release,"Otomatik yeniden deneme sunucuya ulaştı");release();
+  await tasks.getByRole("button",{name:"Başarısız adımdan devam et"}).waitFor();
+  await page.reload();
+  await tasks.getByText("1/2",{exact:true}).waitFor();
+  outcome="ok";
+  await open(tasks.getByRole("button",{name:"Başarısız adımdan devam et"}));
+  await chat.frameLocator('iframe[title="Canlı taslak"]').getByRole("heading",{name:"Taslak önizleme"}).waitFor();
+  release();
+  await tasks.getByText("2/2",{exact:true}).waitFor();
+  assert.equal(agentRequests.length,4);
+  assert.ok(agentRequests.slice(1).every(prompt=>prompt.includes("2. adımı uygula: İkinci adım")));
+  await page.reload();
+  assert.equal(await tasks.count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Yatay taşma olmamalı: "+name);
   assert.deepEqual(errors,[],name+" tarayıcı hataları");
   console.log("Geçti:",name);
