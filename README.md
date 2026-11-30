@@ -8,6 +8,13 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Stüdyo önizlemesi (v6.7)
+
+- **Üretim sırasında:** `LiveBuild` önceki sürümü asıl önizlemeyle aynı yoldan (`preview()`: tema, görsel, betik) çizer. Akan kod yalnız `ghostReady()` stili hazır tam bir sayfa dediğinde "Canlı taslak" olur; yama parçaları ve stilsiz ara HTML gösterilmez.
+- **Araç çubuğu (`.pv-bar`):** Telefon / Tablet / Masaüstü, yakınlaştırma (%50–%200, ⌘/Ctrl +, −, 0; uygulamayı yeniden yüklemez), yenile, konsol, yeni sekme, tam ekran, HTML indir. Kullanım `preview_tool` olayıyla Kullanım ve UX raporuna (`tools`) yazılır.
+- **Konsol:** önizlemeye yalnız görüntülemede eklenen `CONSOLE_SCRIPT` `console.*`, hata ve yakalanmamış söz kayıtlarını iletir; her yüklemede sıfırlanır; "Hataları düzelt" isteği hazırlar. Kaydedilen koda girmez.
+- Testler: `node tools/acceptance/v670.mjs`, `node --test server/ux.test.mjs`.
+
 ## Gitmapp Anayasası ve kural kapısı (v6.6)
 
 - **Anayasa:** [CLAUDE.md](CLAUDE.md) — amaç, temel işlemler, değerlendirme kapısı, ürün/tasarım/mühendislik ilkeleri. Ayrıntılar: [server/CLAUDE.md](server/CLAUDE.md), [brand/design-system/CLAUDE.md](brand/design-system/CLAUDE.md). Claude Code ve Kod Ajanı bu dosyaları her görevde okur (her biri 5.000 karakter sınırında).
