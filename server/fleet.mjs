@@ -77,7 +77,7 @@ export function decodeCode(code) {
   return { hub: u.origin, token: o.token, name: String(o.name || "").slice(0, 60) };
 }
 
-export function registerFleet({ db, route, need, core, dev = null, encKey = (s) => s, decKey = (s) => s, version = () => "0.0.0", hubUrl = "", now = () => new Date(), env = process.env, fetchImpl = (...a) => fetch(...a) }) {
+export function registerFleet({ db, route, need, core, dev = null, onUsage = () => {}, usageOf = () => null, encKey = (s) => s, decKey = (s) => s, version = () => "0.0.0", hubUrl = "", now = () => new Date(), env = process.env, fetchImpl = (...a) => fetch(...a) }) {
   db.exec(`CREATE TABLE IF NOT EXISTS fleet_agents(id TEXT PRIMARY KEY, name TEXT, env TEXT, token_hash TEXT, created TEXT DEFAULT (datetime('now')), first_seen TEXT, last_seen TEXT, host TEXT, version TEXT, started TEXT, uptime INTEGER, interval_s INTEGER, auto INTEGER, last_scan TEXT, scan_min INTEGER, counts TEXT, rules TEXT, open TEXT, cursor INTEGER DEFAULT 0, reports INTEGER DEFAULT 0, online_s INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0, note TEXT);
     CREATE TABLE IF NOT EXISTS fleet_events(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, remote_id INTEGER, created TEXT, kind TEXT, rule TEXT, text TEXT, UNIQUE(agent_id, remote_id, created));
     CREATE INDEX IF NOT EXISTS fleet_events_agent ON fleet_events(agent_id, id);
@@ -127,6 +127,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
     for (const k of r.acks || []) q("UPDATE fleet_cmds SET status=?, result=?, done=? WHERE id=? AND agent_id=? AND status!='tamam'").run(k.ok ? "tamam" : "hata", clip(k.result, 300), at, Number(k.id), agentId);
     if (perms.mode(agentId, "izle.ekran") === "on") for (const s of (r.shots || []).slice(0, 3)) { try { storeShot(agentId, s); } catch { } }
     if (r.app) q("UPDATE fleet_agents SET app=? WHERE id=?").run(JSON.stringify(appOf(r.app)), agentId);
+    if (Array.isArray(r.usage)) { try { onUsage(agentId, r.usage); } catch { } }
     const full = r.counts && r.rules;
     if (full) {
       const iv = Math.max(1, Math.min(3600, +r.interval || 120)); const gap = a.last_seen ? (t.getTime() - ts(a.last_seen)) / 1000 : 0;
@@ -218,6 +219,8 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
       cmds: q("SELECT id, op, label, by, created, status, sent, done, result FROM fleet_cmds WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
       dev: devState(a),
       perms: perms.state(a.id),
+      aiMonth: usageOf(a.id),
+      customer: (() => { try { return a.customer_id ? q("SELECT id, company FROM portfolio_customers WHERE id=?").get(a.customer_id) || null : null; } catch { return null; } })(),
     };
   }
   route("GET", "/api/admin/fleet", () => list());

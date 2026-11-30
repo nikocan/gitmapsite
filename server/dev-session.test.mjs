@@ -50,13 +50,13 @@ function setup() {
   const need = (c, s, m) => { if (!c) { const e = new Error(m); e.status = s; throw e; } };
   // Sahte model: her çalıştırmanın ilk mesajına göre senaryo seçer
   const script = {
-    ilk: [{ say: "Paneli okuyorum", action: { type: "read", path: "src/panel.tsx" } }, { say: "Başlığı değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Panel'", new: "'Kontrol paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Panel başlığı", summary: "Panel başlığı “Kontrol paneli” oldu." } }],
+    ilk: [{ say: "Paneli okuyorum", action: { type: "read", path: "src/panel.tsx" } }, { say: "Başlığı değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Panel'", new: "'Kontrol paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Panel başlığı", summary: "Panel başlığı “Kontrol paneli” oldu.", suggestions: ["Başlığa sayfa açıklaması ekleyebiliriz", "Mobilde başlığı kısaltabiliriz"] } }],
     devam: [{ say: "Kaydı ekliyorum", action: { type: "write", path: "drizzle/migrations/0700_baslik.sql", content: "insert into release_notes(title) values('Panel başlığı');" } }, { say: "Hazır", action: { type: "finish", title: "Sürüm notu", summary: "Güncellemeler kaydı eklendi." } }],
     tekrar: [{ say: "Değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Kontrol paneli'", new: "'Yönetim paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Başlık", summary: "Başlık değişti." } }],
   };
   const prompts = [];
-  const llmFor = async () => { let i = -1, sc = null; return async (msgs) => { if (!sc) { prompts.push(msgs[1].content); } if (!sc) sc = /DEVAM İSTEĞİ/.test(msgs[1].content) ? script.devam : /tekrar/.test(msgs[1].content) ? script.tekrar : script.ilk; i++; return JSON.stringify(sc[Math.min(i, sc.length - 1)]); }; };
-  const code = registerCodeAgent({ db, route, need, isAdmin: (u) => !!u?.admin, rid: (n = 12) => crypto.randomBytes(n).toString("hex").slice(0, n), encKey: (x) => x, decKey: (x) => x, llmFor, userById: () => ({ github_token: "ghp_test" }), fetchImpl: gh.fetchImpl, pollMs: 0 });
+  const llmFor = async (ownerId, meter) => { let i = -1, sc = null; return async (msgs) => { meter?.add?.({ model: "claude-sonnet-5-5", tokens: 100, credits: 0.5 }); if (!sc) { prompts.push(msgs[1].content); } if (!sc) sc = /DEVAM İSTEĞİ/.test(msgs[1].content) ? script.devam : /tekrar/.test(msgs[1].content) ? script.tekrar : script.ilk; i++; return JSON.stringify(sc[Math.min(i, sc.length - 1)]); }; };
+  const code = registerCodeAgent({ db, route, need, isAdmin: (u) => !!u?.admin, rid: (n = 12) => crypto.randomBytes(n).toString("hex").slice(0, n), encKey: (x) => x, decKey: (x) => x, llmFor, userById: () => ({ github_token: "ghp_test" }), fetchImpl: gh.fetchImpl, pollMs: 0, costOf: () => ({ usd: 0.0125, tokens: 300 }) });
   db.prepare("INSERT INTO agent_projects(id,owner_id,repo,branch,test_check,deploy_workflow,auto_deploy) VALUES('p1','u1','o/r','main','verify','',1)").run();
   const core = registerCoreAgent({ db, route, need, mailReady: () => true });
   const fleet = registerFleet({ db, route, need, core, dev: code, hubUrl: "https://hub.test", env: { FLEET_MS: "3600000", FLEET_FIRST_MS: "3600000" } });
@@ -224,4 +224,17 @@ test("v6.18: uygulama kimliği, notlar ajana gider, merkezden izleme ve yönlend
   const other = await call("POST", "/api/admin/fleet/agents", { body: { name: "Başka" } });
   await call("PUT", "/api/admin/fleet/agents/:id", { params: { id: other.agent.id }, body: { devProject: "p1" } });
   assert.equal((await call("GET", "/api/admin/fleet/agents/:id/sessions/:sid", { params: { id: other.agent.id, sid: s.id } })).status, 404);
+});
+
+test("v6.19: geliştirmenin harcaması (model, token, kredi, $) ve ajanın önerileri görünür", async () => {
+  const { call } = setup();
+  const made = await call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B" } });
+  const as = { req: { headers: { authorization: "Bearer " + made.token } } };
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, body: { devProject: "p1" } });
+  const s = await call("POST", "/api/fleet/dev/sessions", { ...as, body: { text: "Panel başlığını Kontrol paneli yap" } });
+  const v = await until(async () => { const x = await call("GET", "/api/fleet/dev/sessions/:id", { ...as, params: { id: s.id } }); return x.status === "hazir" && x; });
+  assert.deepEqual(v.usage.models, ["claude-sonnet-5-5"]); assert.equal(v.usage.tokens, 300); assert.equal(v.usage.credits, 1.5); assert.equal(v.usage.usd, 0.0125); assert.equal(v.usage.runs, 1);
+  assert.deepEqual(v.suggestions, ["Başlığa sayfa açıklaması ekleyebiliriz", "Mobilde başlığı kısaltabiliriz"]);
+  const d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id } });
+  assert.equal(d.dev.sessions[0].usage.credits, 1.5, "merkez listesinde harcama var");
 });

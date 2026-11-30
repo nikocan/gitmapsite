@@ -34,7 +34,7 @@ export const ACTIONS = {
   ask: "{questions:[{question, header, options:[{label, description?}]}]}: kullanıcıya en fazla 3 çoktan seçmeli soru (yalnız gerçekten kararsız kaldığında)",
   run_script: "{language:'python'|'node', code}: yerel kum havuzunda betik çalıştır (ağ anahtarı yok, 20 sn, dosya sistemi geçici)",
   run_workflow: "{workflow, inputs?}: bağlı deponun izin verilen GitHub Actions iş akışını çalıştır ve sonucunu/günlüğünü al (sunucu/DB erişimi bu yolla)",
-  finish: "{title, summary, lessons?:[...]} : değişiklikleri dala yaz ve PR aç; lessons bu depoda öğrendiğin kısa kalıcı dersler",
+  finish: "{title, summary, lessons?:[...], suggestions?:[...]} : değişiklikleri dala yaz ve PR aç; lessons bu depoda öğrendiğin kısa kalıcı dersler; suggestions kullanıcıya en çok 3 kısa, sade Türkçe sonraki adım önerisi (ör. “Arama sonuçlarına filtre ekleyebiliriz”)",
   give_up: "{reason}: iş yapılamıyorsa dur",
 };
 export function agentSystem({ project, lessons = [], guides = "", workflows = [] }) {
@@ -275,7 +275,7 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
           pr = { ...(await gh.commitAndPR({ branch, files, title, body })), branch };
           step("pr", `PR #${pr.number} açıldı: ${title}`, pr.url);
         }
-        emit({ t: "pr", number: pr.number, url: pr.url, branch: pr.branch, ...(session ? { summary: clip(a.summary || "", 1500), files: Object.keys(files) } : {}) });
+        emit({ t: "pr", number: pr.number, url: pr.url, branch: pr.branch, ...(session ? { summary: clip(a.summary || "", 1500), files: Object.keys(files), suggestions: (Array.isArray(a.suggestions) ? a.suggestions : []).slice(0, 3).map((x) => clip(x, 200)) } : {}) });
         // Testler (CI): deponun kendi doğrulaması — ajan kendi testini bypass edemez.
         const ci = await waitCheck(gh, pr.sha, project.test_check, { sleep, pollMs, timeoutMs: ciTimeoutMs, cancelled, step });
         if (ci.state === "failure") {
@@ -347,7 +347,7 @@ async function waitRun(gh, { file, sha, since }, { sleep, pollMs, timeoutMs, can
 }
 
 // ---------- Sunucu kaydı: tablolar, uç noktalar, çalıştırmalar ----------
-export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, llmFor, userById, fetchImpl, runScript = runScriptLocal, pollMs = 15000 }) {
+export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, llmFor, userById, fetchImpl, runScript = runScriptLocal, pollMs = 15000, costOf = () => ({ usd: 0, tokens: 0 }) }) {
   db.exec(`CREATE TABLE IF NOT EXISTS agent_projects(id TEXT PRIMARY KEY, owner_id TEXT, repo TEXT NOT NULL, branch TEXT DEFAULT 'main', title TEXT, test_check TEXT DEFAULT '', deploy_workflow TEXT DEFAULT '', workflows TEXT DEFAULT '[]', auto_deploy INTEGER DEFAULT 0, token_enc TEXT, key_hash TEXT, created TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(id TEXT PRIMARY KEY, project_id TEXT, owner_id TEXT, task TEXT, source TEXT DEFAULT 'panel', status TEXT, result TEXT, events TEXT DEFAULT '[]', created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_lessons(id TEXT PRIMARY KEY, project_id TEXT, text TEXT, source TEXT, created TEXT DEFAULT (datetime('now')))`);
@@ -438,7 +438,9 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     (async () => {
       let result;
       try {
-        const llm = await llmFor(ownerId);
+        // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
+        const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 80), Math.round(+u.tokens || 0), +u.credits || 0, id) };
+        const llm = await llmFor(ownerId, meter);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
           session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
@@ -488,7 +490,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   // kendisi birleştirmez: testler geçince “hazır” olur; yayın yalnız kullanıcının açık “Yayına al” isteğiyle ve testler
   // yeşilken yapılır. Veritabanı ya da hassas (ödeme, fatura, yetki) dosyası değiştiyse yayın ek onay ister.
   db.exec(`CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, project_id TEXT, source TEXT, title TEXT, page TEXT, branch TEXT, pr_number INTEGER, pr_url TEXT, pr_sha TEXT, files TEXT DEFAULT '[]', flags TEXT DEFAULT '[]', status TEXT DEFAULT 'acik', deploy TEXT, published_by TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
-  if (!q("PRAGMA table_info(agent_runs)").all().some((c) => c.name === "session_id")) db.exec("ALTER TABLE agent_runs ADD COLUMN session_id TEXT");
+  for (const [c, t] of [["session_id", "TEXT"], ["model", "TEXT"], ["tokens", "INTEGER DEFAULT 0"], ["credits", "REAL DEFAULT 0"]]) if (!q("PRAGMA table_info(agent_runs)").all().some((x) => x.name === c)) db.exec(`ALTER TABLE agent_runs ADD COLUMN ${c} ${t}`);
   // v6.17: geliştirme notları — uygulamadaki kullanıcının ya da merkezin bıraktığı notlar; ajan sonraki adımda dikkate alır
   db.exec(`CREATE TABLE IF NOT EXISTS agent_session_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, author TEXT, by TEXT, text TEXT, created TEXT DEFAULT (datetime('now')))`);
   const notesOf = (sid) => q("SELECT id, author, by, text, created FROM agent_session_notes WHERE session_id=? ORDER BY id").all(sid);
@@ -510,6 +512,12 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     q("UPDATE agent_sessions SET branch=COALESCE(branch,?), pr_number=?, pr_url=?, pr_sha=?, files=?, flags=?, updated=datetime('now') WHERE id=?").run(result.pr.branch || null, result.pr.number, result.pr.url, result.pr.sha || null, JSON.stringify(files.slice(0, 100)), JSON.stringify(flags), sid);
   }
   const liveOf = (sid) => { const r = q("SELECT id FROM agent_runs WHERE session_id=? ORDER BY created DESC LIMIT 1").get(sid); const l = r && LIVE.get(r.id); return l && ["running", "waiting"].includes(l.status) ? r.id : null; };
+  // v6.19: oturumun harcaması (her çalıştırmanın modeli, tokenı, kredisi ve dolar maliyeti)
+  function usageOf(sid) {
+    const runs = q("SELECT id, model, tokens, credits FROM agent_runs WHERE session_id=?").all(sid);
+    let usd = 0; for (const r of runs) usd += +costOf(r.id)?.usd || 0;
+    return { models: [...new Set(runs.map((r) => r.model).filter(Boolean))], tokens: runs.reduce((a, r) => a + (+r.tokens || 0), 0), credits: Math.round(runs.reduce((a, r) => a + (+r.credits || 0), 0) * 100) / 100, usd: Math.round(usd * 10000) / 10000, runs: runs.length };
+  }
   function sessionView(sid, after = 0) {
     const x = sessionRow(sid); const runs = q("SELECT * FROM agent_runs WHERE session_id=? ORDER BY created").all(x.id);
     const last = runs[runs.length - 1]; const cur = last ? runPub(last, after) : null; const res = cur?.result || null;
@@ -517,7 +525,8 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     if (!["yayinlaniyor", "yayinda", "yayin_hatasi", "kapali"].includes(state)) state = !cur ? "acik" : cur.status === "running" ? "calisiyor" : cur.status === "waiting" ? "soru" : res?.status === "pr_ready" ? "hazir" : res?.status === "waiting_ci" ? "test" : cur.status === "cancelled" ? "durduruldu" : ["failed", "interrupted"].includes(cur.status) ? "sorun" : x.pr_number ? "hazir" : "acik";
     return { id: x.id, project_id: x.project_id, title: x.title, page: x.page, source: x.source, status: state, branch: x.branch, pr: x.pr_number ? { number: x.pr_number, url: x.pr_url } : null,
       files: JSON.parse(x.files || "[]"), flags: JSON.parse(x.flags || "[]"), deploy: x.deploy, publishedBy: x.published_by, created: x.created, updated: x.updated,
-      canPublish: state === "hazir" && !!x.pr_number, notes: notesOf(x.id), messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
+      canPublish: state === "hazir" && !!x.pr_number, notes: notesOf(x.id), usage: usageOf(x.id),
+      suggestions: (() => { const ev = last ? runPub(last, 0).events : []; for (let i = ev.length - 1; i >= 0; i--) if (ev[i].t === "pr" && Array.isArray(ev[i].suggestions)) return ev[i].suggestions; return []; })(), messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
   }
   const sessions = {
     create(p, text, { page = "", source = "oti", title = "", workflows = true } = {}) {
@@ -543,7 +552,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       return sessionView(x.id);
     },
     view(p, sid, after) { const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); return sessionView(x.id, after); },
-    list(p) { return q("SELECT id FROM agent_sessions WHERE project_id=? ORDER BY updated DESC LIMIT 30").all(p.id).map((r) => { const v = sessionView(r.id); return { id: v.id, title: v.title, status: v.status, page: v.page, source: v.source, pr: v.pr, flags: v.flags, updated: v.updated, created: v.created }; }); },
+    list(p) { return q("SELECT id FROM agent_sessions WHERE project_id=? ORDER BY updated DESC LIMIT 30").all(p.id).map((r) => { const v = sessionView(r.id); return { id: v.id, title: v.title, status: v.status, page: v.page, source: v.source, pr: v.pr, flags: v.flags, updated: v.updated, created: v.created, usage: v.usage }; }); },
     answer(p, sid, answers) {
       const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); const rid_ = liveOf(x.id); const live = rid_ && LIVE.get(rid_);
       need(live?.waiter && live.status === "waiting", 409, "Ajan şu an yanıt beklemiyor"); need(answers && typeof answers === "object", 400, "Yanıt yok");

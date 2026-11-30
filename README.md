@@ -8,6 +8,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Müşteri portföyü ve yapay zekâ harcaması (v6.19)
+
+- **Nerede:** Yönetim › Müşteri portföyü (`#portfoy`, `AdminPortfolio` / `PfCustomer`). Sunucu modülü `server/portfolio.mjs`.
+- **Ne yapar:** Müşteri (şirket, yetkili), bağlı uygulamalar (filo projeleri, `fleet_agents.customer_id`), sözleşmeler (yıllık/aylık/tek seferlik, kuruş, dönem, kalan gün, yenileme), tahsilat kaydı (muhasebe kaydı; silinmez, iptal edilir), Gitmapp hesabı (kredi bakiyesi, bu ay harcanan, kredi ödemeleri yalnız okunur), yapay zekâ harcaması: uygulamanın sinyalindeki asistan kullanımı (`fleet_ai_usage`, gün + model) ve Kod Ajanı geliştirmeleri (`agent_runs` model/token/kredi + `cost_events.ref` dolar maliyeti); USD fiyatı `cost_rates`'ten, TL'ye güncel kurla. Toplamlar: yıllık tekrarlayan gelir, 30 günde yenilenecek, açık alacak, bu ay tahsilat, bu ay yapay zekâ. Core agent `contract_renewal` kuralı bitişine 30 gün kalan sözleşmeyi bulgu yapar. Geliştirme izleme ekranında o geliştirmenin modeli, tokenı, kredisi, maliyeti ve ajanın önerileri görünür.
+- **Testler:** `node --test server/portfolio.test.mjs server/dev-session.test.mjs`, `node tools/acceptance/v6190.mjs`.
+
 ## Uygulama, canlı sayfa ve geliştirme izleme (v6.18)
 
 - **Nerede:** Ajan filosu › ajan › Uygulama sekmesi (`FleetLive`) ve Geliştirme sekmesinde bir geliştirmeye dokununca açılan izleme ekranı (`FleetSession`).
