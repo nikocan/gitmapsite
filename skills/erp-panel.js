@@ -47,7 +47,7 @@ function useSkillToggle(toast) {
   useEffect(() => { const h = () => setOn(skillsOn()); addEventListener("gm:skills", h); return () => removeEventListener("gm:skills", h); }, []);
   const save = next => { const uniq = [...new Set(next)]; if (LS.set("skills", uniq) === false) return toast("Beceri tercihi bu tarayıcıda kaydedilemedi."); setOn(uniq); dispatchEvent(new Event("gm:skills")); };
   const toggle = (id, name) => { const has = on.includes(id); save(has ? on.filter(x => x !== id) : [...on, id]); toast(has ? "Beceri kaldırıldı" : (name ? name + " yüklendi" : "Beceri yüklendi") + " · yeni üretimlerde kullanılacak"); };
-  const addMany = (ids, label) => { const add = ids.filter(id => !on.includes(id)); save([...on, ...add]); toast(add.length ? add.length + " beceri yüklendi" + (label ? " · " + label : "") : "Bu beceriler zaten yüklü"); };
+  const addMany = (ids, label) => { track("skill_find", {category:"toplu-yukle", query:label || ""}); const add = ids.filter(id => !on.includes(id)); save([...on, ...add]); toast(add.length ? add.length + " beceri yüklendi" + (label ? " · " + label : "") : "Bu beceriler zaten yüklü"); };
   const removeMany = ids => { save(on.filter(x => !ids.includes(x))); toast("Beceriler kaldırıldı"); };
   return {on, toggle, addMany, removeMany};
 }

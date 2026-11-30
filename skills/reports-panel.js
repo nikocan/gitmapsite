@@ -11,7 +11,7 @@ function ReportViewer({id, close, toast, recipients}) {
   useEffect(() => { api("GET", "/api/reports/" + id).then(setD).catch(e => toast(e.message)); }, [id]);
   const ok = (recipients || []).filter(x => x.confirmed && (!x.siteId || !d?.report.siteId || x.siteId === d.report.siteId));
   const download = () => { const b = new Blob([JSON.stringify(d.data, null, 2)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = d.report.id + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const send = async () => { setBusy(true); try { const j = await api("POST", "/api/reports/" + id + "/send", {recipients:sel}); toast(j.sent.length + " yetkiliye gönderildi"); const n = await api("GET", "/api/reports/" + id); setD(n); setSel([]); } catch (e) { toast(e.message); } finally { setBusy(false); } };
+  const send = async () => { setBusy(true); track("report_action", {category:"gonder"}); try { const j = await api("POST", "/api/reports/" + id + "/send", {recipients:sel}); toast(j.sent.length + " yetkiliye gönderildi"); const n = await api("GET", "/api/reports/" + id); setD(n); setSel([]); } catch (e) { toast(e.message); } finally { setBusy(false); } };
   return html`<${UiDialog} label="Rapor" width="1040px" close=${close}><div class="skill-detail rep-viewer">
     <div class="eng-head"><div><span class="erp-kicker">${d ? (d.report.kind === "calistirma" ? "Çalıştırma raporu" : "Dönem raporu") + " · " + d.report.id : "Rapor"}</span><h2>${d?.report.title || "Yükleniyor…"}</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
     ${d && html`<div class="rep-actions">
@@ -37,7 +37,7 @@ function ReportsPage({go, toast, auth}) {
   useEffect(() => { if (!auth?.user) return; loadList(); loadRecs(); api("GET", "/api/core/sites").then(j => setSites(j.sites)).catch(() => {}); }, [auth?.user?.id]);
   useEffect(() => { if (auth?.user && tab === "modeller") api("GET", "/api/reports/usage?days=" + days).then(setUsage).catch(e => toast(e.message)); }, [tab, days, auth?.user?.id]);
   if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1>Raporlar ve çıktılar</h1><p>Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporla; yetkililere gönder. Kullanmak için giriş yap.</p></div></div></section>`;
-  const act = async (key, fn, ok) => { setBusy(key); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
+  const act = async (key, fn, ok) => { setBusy(key); track("report_action", {category:key}); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
   const tabs = [["raporlar","Raporlar","file"], ["yeni","Yeni rapor","plus"], ["yetkililer","Yetkililer","users"], ["modeller","Dil modelleri ve müdahaleler","cpu"]];
   return html`<section class="explore csite rep">
     <div class="cs-hero"><div><span class="erp-kicker">Raporlar ve çıktılar</span><h1>Ajanların yaptığı her iş kayıt altında</h1>

@@ -18,7 +18,7 @@ function CoreConnect({meta, close, onDone, toast}) {
   useEffect(() => { if (method === "gitmapp" && !apps) api("GET", "/api/apps").then(j => setApps((j.apps || []).filter(a => a.slug))).catch(() => setApps([])); }, [method]);
   const m = meta.methods.find(x => x.id === method);
   const submit = async e => { e.preventDefault(); setBusy(true); setErr("");
-    try { const j = await api("POST", "/api/core/sites", {method, ...f}); toast("Bağlandı: " + j.site.name); onDone(j.site.id); }
+    try { const j = await api("POST", "/api/core/sites", {method, ...f}); track("core_action", {category:"baglan:" + method}); toast("Bağlandı: " + j.site.name); onDone(j.site.id); }
     catch (x) { setErr(x.message); } finally { setBusy(false); } };
   return html`<${UiDialog} label="Yeni bağlantı" width="720px" close=${close}><div class="skill-detail cs-connect">
     <div class="eng-head"><div><span class="erp-kicker">Core Agent</span><h2>${m ? m.name : "Nasıl bağlanalım?"}</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
@@ -73,7 +73,7 @@ function CoreSite({id, meta, back, toast, go}) {
   if (err) return html`<div class="csite"><button class="btn g s" onClick=${back}><${Icon} n="arrowLeft" s=${15}/> Siteler</button><p class="cs-err">${err}</p></div>`;
   if (!d) return html`<div class="csite"><p class="sub">Yükleniyor…</p></div>`;
   const s = d.site, agent = s.agent, info = agent?.info || {};
-  const act = async (key, fn, ok) => { setBusy(key); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); await load(); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
+  const act = async (key, fn, ok) => { setBusy(key); track("core_action", {category:key.slice(0, 40)}); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); await load(); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
   const task = (type, args = {}, label) => act("t-" + type, () => {
     const w = meta.tasks[type]?.write;
     if (w && !confirm((label || meta.tasks[type].name) + "\n\nBu görev sunucuda değişiklik yapar. Bağlayıcıda izin verilmişse uygulanır. Devam edilsin mi?")) throw new Error("Vazgeçildi");

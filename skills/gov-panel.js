@@ -17,7 +17,7 @@ function GovFindings({siteId, toast}) {
   if (!d) return html`<p class="sub">Yükleniyor…</p>`;
   const m = d.metrics; const open = ["acik", "yeniden-acildi", "duzeltiliyor", "dogrulama"];
   const list = d.findings.filter(f => filter === "acik" ? open.includes(f.status) : filter === "kapandi" ? f.status === "kapandi" : filter === "istisna" ? ["kabul", "yanlis"].includes(f.status) : true);
-  const act = (f, action, extra = {}) => api("POST", "/api/gov/findings/" + f.id, {action, ...extra}).then(() => { toast("Kaydedildi · denetim kaydına yazıldı"); setForm(null); load(); }).catch(e => toast(e.message));
+  const act = (f, action, extra = {}) => (track("core_action", {category:"bulgu:" + action}), api("POST", "/api/gov/findings/" + f.id, {action, ...extra}).then(() => { toast("Kaydedildi · denetim kaydına yazıldı"); setForm(null); load(); }).catch(e => toast(e.message)));
   return html`<div class="cs-grid">
     <section class="box cs-card hub-wide"><div class="hub-row-h"><h3><${Icon} n="target" s=${17}/> Açık yönetimi</h3><span class="sub">Kapatma süreleri: ${Object.entries(GOV_SEV).map(([k, [l]]) => l + " " + d.policy.sla[k] + " gün").join(" · ")}</span></div>
       <div class="hub-kpis rep-kpis"><div><b>${m.openTotal}</b><span>açık</span></div><div><b class=${m.overdue ? "gov-red" : ""}>${m.overdue}</b><span>süresi geçen</span></div><div><b>${m.closed}</b><span>kapanan</span></div>
@@ -53,7 +53,7 @@ function GovChanges({siteId, toast, tasksMeta, devBranches}) {
   useEffect(() => { if (!running) return; const t = setInterval(load, 2000); return () => clearInterval(t); }, [running]);
   if (!d) return html`<p class="sub">Yükleniyor…</p>`;
   const setTask = (i, patch) => setF({...f, tasks:f.tasks.map((t, j) => j === i ? {...t, ...patch, args:{...t.args, ...(patch.args || {})}} : t)});
-  const submit = () => api("POST", "/api/gov/sites/" + siteId + "/changes", {...f, windowStart:f.windowStart || undefined, windowEnd:f.windowEnd || undefined}).then(j => { toast(j.change.status === "onay-bekliyor" ? j.change.id + " onaylayıcıya e-postayla gönderildi" : j.change.id + " oluşturuldu"); setOpen(false); setF(blank); load(); }).catch(e => toast(e.message));
+  const submit = () => (track("core_action", {category:"degisiklik:" + f.type}), api("POST", "/api/gov/sites/" + siteId + "/changes", {...f, windowStart:f.windowStart || undefined, windowEnd:f.windowEnd || undefined}).then(j => { toast(j.change.status === "onay-bekliyor" ? j.change.id + " onaylayıcıya e-postayla gönderildi" : j.change.id + " oluşturuldu"); setOpen(false); setF(blank); load(); }).catch(e => toast(e.message)));
   const call = (path, body, msg) => api("POST", "/api/gov/changes/" + path, body).then(() => { toast(msg); load(); }).catch(e => toast(e.message));
   const c = d.changes.find(x => x.id === sel);
   return html`<div class="cs-grid">

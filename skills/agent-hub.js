@@ -13,7 +13,7 @@ function HubMeter({value, label}) { const v = value ?? 0; const c = v >= 80 ? "#
 
 function HubCreate({meta, close, onDone, toast}) {
   const [busy, setBusy] = useState("");
-  const make = async (body, key) => { setBusy(key); try { const j = await api("POST", "/api/hub/agents", body); toast(j.agent.name + " oluşturuldu"); onDone(j.agent.id); } catch (e) { toast(e.message); } finally { setBusy(""); } };
+  const make = async (body, key) => { setBusy(key); track("hub_action", {category:"olustur:" + (body.template || body.service)}); try { const j = await api("POST", "/api/hub/agents", body); toast(j.agent.name + " oluşturuldu"); onDone(j.agent.id); } catch (e) { toast(e.message); } finally { setBusy(""); } };
   return html`<${UiDialog} label="Yeni ajan" width="820px" close=${close}><div class="skill-detail">
     <div class="eng-head"><div><span class="erp-kicker">Ajan Merkezi</span><h2>Hangi hizmet için ajan?</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
     <p>Eğitilmiş bir şablondan başla; talimatını, araçlarını ve sınavlarını sonra kendi şirketine göre yetiştir.</p>
@@ -56,7 +56,7 @@ function HubTrain({d, meta, reload, toast}) {
   const a = d.agent; const [cfg, setCfg] = useState(a.config), [note, setNote] = useState(""), [busy, setBusy] = useState(""), [exam, setExam] = useState(null), [sq, setSq] = useState("");
   useEffect(() => setCfg(a.config), [a.version]);
   const dirty = JSON.stringify(cfg) !== JSON.stringify(a.config);
-  const run = async (key, fn, ok) => { setBusy(key); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); await reload(); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
+  const run = async (key, fn, ok) => { setBusy(key); track("hub_action", {category:"yetistir:" + key}); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); await reload(); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
   const setEval = (i, k, v) => setCfg({...cfg, evals:cfg.evals.map((e, j) => j === i ? {...e, [k]:v} : e)});
   const skillIx = useMemo(() => GitmappFinder.createIndex(businessSkills.map(s => ({id:s.id, n:s.n, d:s.d, kw:s.kw || "", group:s.group || ""})), {n:3, kw:2.4, group:1.4, d:1.2}), []);
   const found = sq.trim() ? skillIx.search(sq, {limit:8}).map(r => r.doc).filter(s => !cfg.skills.includes(s.id)) : [];
@@ -111,7 +111,7 @@ function HubAgent({id, meta, back, toast, go}) {
   useEffect(() => { if (!running) return; const t = setInterval(load, 2000); return () => clearInterval(t); }, [running]);
   if (!d) return html`<div class="csite"><p class="sub">Yükleniyor…</p></div>`;
   const a = d.agent, svc = hubSvc(meta, a.service);
-  const startRun = () => api("POST", "/api/hub/agents/" + a.id + "/run", {siteId:site, question:qn}).then(j => { setOpen(j.run); setQn(""); load(); }).catch(e => toast(e.message));
+  const startRun = () => (track("hub_action", {category:"calistir:" + a.service}), api("POST", "/api/hub/agents/" + a.id + "/run", {siteId:site, question:qn}).then(j => { setOpen(j.run); setQn(""); load(); }).catch(e => toast(e.message)));
   const noSites = !sites.length;
   return html`<div class="csite hub-agent">
     <div class="cs-site-head"><button type="button" class="btn g s" onClick=${back}><${Icon} n="arrowLeft" s=${15}/> Ajanlar</button>
