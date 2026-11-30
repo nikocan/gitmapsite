@@ -11322,6 +11322,7 @@ function CrKurgu({scene,out,media,setMedia,toast,auth,need,go}){
  const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0")+"."+Math.floor(x*10%10)};
  const voiced=clips.filter(c=>c.audio).length;
  return html`<div class="kg">
+  <${GuideLink} topic="kurgu" label="Video kurgu kılavuzu"/>
   <div class="kg-bar" role="toolbar" aria-label="Kurgu araçları">
    <button type="button" class="btn s" disabled=${!!busy} onClick=${fromScript}><${Icon} n="sparkles" s=${14}/>Senaryodan kur</button>
    <button type="button" class="btn g s" disabled=${!!busy||!media.length} onClick=${fromMedia}><${Icon} n="image" s=${14}/>Üretilen medyadan</button>
@@ -12328,7 +12329,7 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  const tog=s=>{const has=on.includes(s.id);save(has?on.filter(x=>x!==s.id):[...on,s.id]);toast(has?"Beceri kaldırıldı":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
  const start=s=>{if(!on.includes(s.id))save([...on.filter(x=>!(data.skills.find(y=>y.id===x)?.kind==="gelistirme")),s.id]);toast(s.name+" becerisiyle başlıyor");go("studio",{prompt:s.test||s.name+" uygulaması yap; örnek verilerle dolu olsun."})};
  const heading=html`<${CollectionNav} page="beceriler" go=${go}/><${CollectionHero} title="Beceriler" copy="Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle." image="skills" caption="Sektörel beceri kütüphanesi"/>
- <div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`;
+ <div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><${GuideLink} topic="planlar" label="Kurulum planı kılavuzu"/><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`;
  if(err||healthError||!data)return html`<section class="explore gallery-page">${heading}<p role="status">${err||(healthError?"Beceriler yüklenemedi.":"Beceriler yükleniyor…")}</p>${(err||healthError)&&html`<button type="button" class="btn g" onClick=${()=>{if(healthError)retry();else {setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))}}}>Tekrar dene</button>`}</section>`;
  const plans=data.skills.filter(s=>s.kind==="gelistirme");const sectors=data.sectors||[];
  const qq=q.trim().toLocaleLowerCase("tr");
@@ -13450,7 +13451,7 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
   <div class="ghi-b">
    <div class="ghi-side">
     ${R&&R.description&&html`<p class="ghi-desc">${R.description}</p>`}
-    <div class="ghi-sec">Kontroller</div>
+    <${GuideLink} topic="github-aktar" label="İçe aktarma kılavuzu"/><div class="ghi-sec">Kontroller</div>
     ${busy==="inspect"&&!info?html`<div class="ghi-chk"><${ActivityIcon} name="github" size=${14}/><span class="shimmer">Depo, dosyalar ve bağımlılıklar kontrol ediliyor…</span></div>`:""}
     ${info&&info.checks.map((c,i)=>html`<div class="ghi-chk" key=${i}><${Icon} n=${ST_IC[c.st][0]} s=${14} c=${ST_IC[c.st][1]}/><span>${c.t}</span></div>`)}
     ${info&&info.deps.length>0&&html`<button class="ghi-deps-t" onClick=${()=>setShowDeps(!showDeps)}><${Icon} n="package" s=${14}/> ${info.deps.filter(d=>!d.dev).length} bağımlılık · ${info.deps.filter(d=>d.dev).length} geliştirme <${Icon} n=${showDeps?"chevDown":"chevRight"} s=${13}/></button>${showDeps&&html`<div class="ghi-deps">${info.deps.map(d=>html`<span key=${d.n} class=${d.dev?"dev":""}>${d.n}<i>${d.v}</i></span>`)}</div>`}`}
@@ -14192,6 +14193,7 @@ function BranchMap({info,current,close,onSwitch,openPanel}){
   <header><div><h2 id="bm-h"><${Icon} n="branch" s=${18}/> Dal haritası</h2><small>${ready?(d.source==="github"?html`<a href=${d.url} target="_blank" rel="noopener">${d.repo}</a>`:"Gitmapp bulutu")+" · varsayılan dal "+d.defaultBranch:"Dallar, farklar ve canlıya çıkış"}${d?.checked?html` · <time>${brAgo(d.checked)} denetlendi${d.cached?" (önbellek)":""}</time>`:""}</small></div>
    <div class="bm-hb"><button type="button" class="ib" title="Yenile" aria-label="Yenile" disabled=${loading} onClick=${info.reload}><${Icon} n="refresh" s=${16} style=${loading?{animation:"spin 1s linear infinite"}:null}/></button><button type="button" class="ib" title="Kapat" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div></header>
   <div class="vc-body bm-body">
+  <${GuideLink} topic="dallar" label="Dallar ve sürüm geçmişi kılavuzu"/>
   ${err&&html`<p class="vc-error" role="alert">${err}</p>`}
   ${!d&&!err&&html`<div class="bm-skel"><i></i><i></i><i></i></div>`}
   ${d?.setup&&html`<div class="vc-gh"><p><b>${d.setup==="account"?"GitHub hesabını bağla.":"Bu projeye bir GitHub deposu bağla."}</b> Dal haritası, deponun dallarını, ana dala göre farklarını, PR’ları, GitHub Actions kontrollerini ve dağıtımları gerçek zamanlı gösterir.</p><button type="button" class="btn" onClick=${()=>{close();openPanel()}}>Sürüm panelini aç</button></div>`}
