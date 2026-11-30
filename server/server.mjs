@@ -19,10 +19,14 @@ import { registerDepo } from "./depo.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { accessRule } from "./contrast.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
+import { registerCodeAgent } from "./code-agent.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
+import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
+import { registerCoreAgent } from "./core-agent.mjs";
+import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
 import { registerReports } from "./reports.mjs";
@@ -124,7 +128,7 @@ const isAdmin = (u) => !!u && !!CFG.admin && u.email.toLowerCase() === CFG.admin
 const jsonObj = (t) => { try { const v = JSON.parse(t || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 const keyLast4 = (id, prov) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider=?").get(id, prov)?.last4 || null; } catch { return null; } };
 const hostingerLast4 = (id) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider='hostinger'").get(id)?.last4 || null; } catch { return null; } };
-const pubUser = (u) => u && ({ id: u.id, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
+const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
 // Kullanıcının Ayarlar > Profil'de yazdıkları: her yapay zekâ isteğine veri olarak eklenir; güvenlik kurallarını değiştiremez
 const PROFILE_ROLES = ["Restoran ve kafe", "Sağlık ve klinik", "Eğitim", "E-ticaret ve mağaza", "Emlak", "Hizmet işletmesi", "Pazarlama ve ajans", "Yazılım ve teknoloji", "Finans", "Öğrenci", "Diğer"];
 function userRule(user, before = false, kind = null) {
@@ -505,6 +509,7 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
 }
 // v5.20 — Bulut işleri: üretim tarayıcı bağlantısından bağımsız sürer; sayfa değişse ya da yenilense de biter, sonuç saklanır
 db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs(id TEXT PRIMARY KEY,user_id TEXT,kind TEXT,status TEXT,result TEXT,error TEXT,created INTEGER,finished INTEGER)`);
+try { db.exec("ALTER TABLE ai_jobs ADD COLUMN label TEXT"); } catch { /* v6.9: iş etiketi zaten var */ }
 const JOBS = new Map();
 function jobPublic(j) { return { id: j.id, kind: j.kind, status: j.status, secs: Math.round(((j.finished || Date.now()) - j.created) / 1000), len: j.text ? j.text.length : 0, error: j.error || null, label: j.label || "", commit: (() => { const c = j.result?.commit || (VC_READY ? VC.jobRow(j.id) : null); return c ? { status: c.status, sha: c.sha || null, branch: c.branch || null, review_branch: c.review_branch || null, error: c.error || null } : null; })() }; }
 let VC_READY = false;
@@ -531,7 +536,7 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
   const emit = (o) => { for (const w of j.subs) w(o); };
   JOBS.set(j.id, j);
   try { hooks?.start(j); } catch {}
-  q("INSERT INTO ai_jobs(id,user_id,kind,status,created) VALUES(?,?,?,?,?)").run(j.id, user.id, kind, "running", j.created);
+  q("INSERT INTO ai_jobs(id,user_id,kind,status,created,label) VALUES(?,?,?,?,?,?)").run(j.id, user.id, kind, "running", j.created, j.label || null);
   j.execution = studioExecution(rt);
   if (rt.observation) rt.observation.publish = (data) => { j.execution = data; emit({ t: "execution", data }); };
   const phase = (name) => { j.phases.push(name); emit({ t: "phase", phase: name }); };
@@ -754,6 +759,7 @@ Nasıl davranırsın:
 - HER ZAMAN ŞU ANKİ PROJEYE göre konuş: durumdaki studyo.baslik, studyo.tur, studyo.icerik (başlık ve bölümler) ve studyo.sonIstekler hangi projede olduğunu söyler. Sohbet geçmişindeki başka bir projenin (ör. önceki bir oyunun) konusunu, adını ya da özelliklerini yeni isteğe TAŞIMA. studyo.tur "game" değilse kullanıcının uygulamasına "oyun" deme; emlak uygulamasında karakter/düşman gibi oyun öğeleri önerme.
 - Kullanıcı "eksikler var, resimler bozuk, profesyonel yap" gibi genel bir şikâyette bulunursa studyo.icerik'teki bölümlere bakarak o uygulamaya ÖZEL, somut bir düzeltme istemi yaz (hangi ekran, hangi eksik, görseller nasıl düzeltilecek).
 - Alan adı ve barındırma: kullanıcı alan adı/hosting isterse önce projeyi kaydettir, sonra "yayinla" eylemiyle Yayınla panelini aç; orada adım adım ücretsiz app.gitmapp.com adresi, alan adı sorgusu (Hostinger) ve “benim adıma alın” talebi var. Hostinger hesabını bağlamak için "hesap" eylemini (ad: hostinger) kullan; API anahtarını kullanıcı hPanel › Hesap › API'den alır, anahtarı ASLA sohbette isteme.
+- Gitmapp Akış, proje geliştirme otomasyonudur. Kullanıcı otomatik bağlantı isterse {"t":"baglan","id":"akis"} eylemini kullan. Kapsamını açıkla: hesaptaki kayıtlı ve yeni Gitmapp projelerine uygulanır. Açıkken proje yayınları Eylem merkezine düşer. Kullanıcı Bulut Kayıt değişikliklerini izlemek isterse bağlantı kapalıysa önce baglan eylemi öner, sonra akis_kural eylemiyle kuralı oluştur. Önizleme, dış sistemler ve yerel kayıtlar bu olayı üretmez. Geliştirme hatasında mevcut proje ve bildirilen hata üzerinden bir sonraki adımı öner.
 - Bağlantılar: kullanıcı WhatsApp, Analytics, harita gibi bir servis isterse ve gerekli bilgiyi (telefon, kimlik, adres) verdiyse "baglan" eylemiyle bağla; bilgi eksikse önce kibarca sor. Katalog durumda "baglantilar.katalog" içinde (parantezde gerekli alanlar). Açık olanlar "baglantilar.acik".
 - Kullanıcı bir ayar, ekran ya da işlem isterse açıklama yapmak yerine eylemle kendin yap. Kredi harcayan ya da geri alınamayan adımlar (yap, kontrol, kaydet, yayinla, sablon, yeni) ekranda kullanıcının tek tık onayıyla çalışır; bunu bir cümleyle belirt.
 - Bilmediğin bir şeyi uydurma. Listede olmayan sayfa, tema ya da şablon kimliği kullanma.
@@ -774,6 +780,7 @@ Eylem türleri:
 - {"t":"sablon","id":"<şablon kimliği>"} şablonu Stüdyo'ya alır (onay ister).
 - {"t":"panel","ad":"model|tasarim|beceriler|ara|ayarlar|oturum"} ilgili paneli açar ("oturum": Stüdyo'daki ortam, bağlam, bağdaştırıcılar, çıktılar ve değişiklikler paneli).
 - {"t":"baglan","id":"<bağlantı kimliği>","alanlar":{"phone":"905551112233"}} uygulama bağlantısını açar ve ayarlar; {"t":"baglan","id":"whatsapp","kapat":true} kapatır (onay ister).
+- {"t":"akis_kural","event":"created|published|data_saved","title_filter":"proje adında geçen ifade","message":"Eylem merkezine yazılacak metin"} Akış kuralını kaydeder. title_filter boşsa tüm projeler kapsanır. Yalnız bu üç tetikleyiciyi ve Eylem merkezi bildirimini sun.
 - {"t":"hesap","ad":"github|google|hostinger"} hesap bağlantısını başlatır (onay ister).
 - {"t":"yeni"} yeni boş proje başlatır (onay ister).
 - {"t":"github","url":"<GitHub adresi>","devral":false} GitHub deposunu/dosya yolunu içe aktarır ve önizler; "devral":true ise bağımlılıkları kontrol edip projeyi Gitmapp'e alır ve yayınlar (onay ister). Kullanıcı bir GitHub adresi verirse bu eylemi kullan.
@@ -1015,7 +1022,15 @@ route("GET","/api/admin/costs",({url})=>{
   return {rows,credits,integrations,total,apiUsd,totalUsd:apiUsd+(fx?integTry/fx:0),fx,fxManual:!!q("SELECT 1 FROM server_settings WHERE k='usd_try_manual'").get(),settings,rates:q("SELECT * FROM cost_rates ORDER BY model").all()};
 });
 
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: "5.98.0" }));
+// v6.3.1: sağlık kontrolündeki sürüm index.html'deki VERSION'dan okunur. Sunucu yalnız server/ değişince yeniden
+// başladığı için dosya her değiştiğinde (mtime) yeniden okunur; böylece yalnız arayüzü değişen sürümler de doğru görünür.
+let buildCache = { mtime: 0, v: "0.0.0" };
+const INDEX_HTML = new URL("../index.html", import.meta.url);
+function buildVersion() {
+  try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
+  return buildCache.v;
+}
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -1349,6 +1364,16 @@ route("POST", "/api/media/fetch", async ({ user, body }) => {
   const type = (r.headers.get("content-type") || "").split(";")[0]; need(/^image\/(png|jpeg|webp|gif)$/.test(type), 415, "Yalnızca görseller uygulamaya gömülebilir");
   const buf = Buffer.from(await r.arrayBuffer()); need(buf.length <= 6_000_000, 413, "Görsel çok büyük");
   return { data: "data:" + type + ";base64," + buf.toString("base64") };
+});
+// Kurgu (Kreatör): üretilen görsel/videoyu aynı kökenden ham bayt olarak verir; tarayıcı tuvalde işleyip dışa aktarabilsin.
+route("POST", "/api/media/blob", async ({ user, body, res, cors }) => {
+  need(user, 401, "Giriş yapın"); const url = String(body.url || "");
+  need(/^https:\/\//.test(url) && MEDIA_URLS.get(user.id)?.has(url), 403, "Bu adres medya stüdyosundan gelmiyor");
+  const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); need(r.ok, 502, "Medya indirilemedi");
+  const type = (r.headers.get("content-type") || "").split(";")[0];
+  need(/^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime))$/.test(type), 415, "Kurguya yalnızca görsel ve video alınabilir");
+  const buf = Buffer.from(await r.arrayBuffer()); need(buf.length <= 80_000_000, 413, "Medya çok büyük (en fazla 80 MB)");
+  res.writeHead(200, { "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
 });
 // Canva Connect: OAuth (PKCE) → tasarım oluştur → Canva'da düzenle → geri dön → PNG dışa aktar
 const CANVA = "https://api.canva.com/rest/v1"; const CANVA_PKCE = new Map();
@@ -1732,7 +1757,7 @@ const tagText = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\
 // Seslendirme: sunucu anahtarıyla Türkçe ses üretir
 const ttsKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || "";
 const ttsBase = () => (E.TTS_BASE || (E.TEST_PROVIDER_BASE ? E.TEST_PROVIDER_BASE : "https://api.openai.com/v1")).replace(/\/+$/, "");
-route("POST", "/api/ai/tts", async ({ body, user, req, res }) => {
+route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
   need(ttsKey(), 503, "Doğal ses bu sunucuda kapalı");
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
@@ -1741,7 +1766,7 @@ route("POST", "/api/ai/tts", async ({ body, user, req, res }) => {
   const r = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + ttsKey(), "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
   need(r && r.ok, r?.status === 429 ? 429 : 502, r?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (r ? " (" + r.status + ")" : ""));
   const buf = Buffer.from(await r.arrayBuffer());
-  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store" }); res.end(buf); return null;
+  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
 });
 route("POST", "/api/ai/rehber", async (ctx) => {
   const { body, user, req } = ctx;
@@ -2243,12 +2268,27 @@ registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.r
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
+// v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
+registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
+  llmFor: async (ownerId) => {
+    const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
+    return async (messages) => {
+      const rt = await resolveRoute(user, E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
+      rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false;
+      const out = await chatWith(rt, messages, 12000);
+      charge(user, rt, "agent", out.usage);
+      return out.text;
+    };
+  } });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (sahibin kredisiyle, sınırlı)
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
+const automations = registerAutomations({ db, route, need, str, rid });
+registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;
 const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) => mailTo(...a), mailReady: () => mailReady(), siteUrl: CFG.site, apiBase: CFG.api, gov: () => GOV });

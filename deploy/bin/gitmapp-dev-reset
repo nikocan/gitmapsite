@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Test ortamının verisini canlıdan yeniden klonlar.
+# Canlı veritabanı çalışırken tutarlı bir kopyası alınır (VACUUM INTO); canlı servis durdurulmaz.
+# Kopya temizlenir: e-posta ayarı silinir, bekleyen e-postalar iptal edilir.
+# Test ortamı farklı SECRET kullandığı için canlıdaki şifreli Stripe/e-posta anahtarları orada çözülemez.
+# Kullanım: sudo gitmapp-dev-reset [--yes]
+set -euo pipefail
+NODE="/opt/gitmapp/node/bin/node"
+PROD_DATA="/var/lib/gitmapp"
+DEV_DATA="/var/lib/gitmapp-dev"
+PROD_DB="$PROD_DATA/data.db"
+DEV_DB="$DEV_DATA/data.db"
+say(){ echo -e "\033[1;34m==> $*\033[0m"; }
+fail(){ echo -e "\033[1;31mDURDU: $*\033[0m"; exit 1; }
+[ "$(id -u)" -eq 0 ] || fail "root olarak çalıştırın (sudo)."
+[ -x "$NODE" ] || fail "$NODE yok; önce deploy/setup-api.sh çalışmış olmalı."
+[ -f "$PROD_DB" ] || fail "Canlı veritabanı bulunamadı: $PROD_DB"
+if [ "${1:-}" != "--yes" ]; then
+  read -r -p "Test ortamındaki veri silinip canlının kopyası yüklenecek. Devam? (e/H) " a </dev/tty || a=""
+  [[ "$a" =~ ^[eEyY]$ ]] || { echo "Vazgeçildi."; exit 0; }
+fi
+mkdir -p "$DEV_DATA"
+TMP="$DEV_DATA/.snapshot.$$.db"
+rm -f "$TMP"
+say "Canlı veritabanının anlık kopyası alınıyor"
+"$NODE" --no-warnings -e '
+const { DatabaseSync } = require("node:sqlite");
+const src = new DatabaseSync(process.argv[1], { readOnly: true });
+src.exec("VACUUM INTO " + JSON.stringify(process.argv[2]).replace(/"/g, "\x27"));
+src.close();' "$PROD_DB" "$TMP"
+
+say "Kopya temizleniyor (e-posta ayarı, bekleyen gönderimler)"
+"$NODE" --no-warnings -e '
+const { DatabaseSync } = require("node:sqlite");
+const db = new DatabaseSync(process.argv[1]);
+const run = (s) => { try { db.exec(s); } catch (e) { console.log("  atlandı:", e.message.slice(0, 80)); } };
+run("DELETE FROM server_settings WHERE k IN (\x27mail_cfg\x27)");
+run("UPDATE mail_log SET status=\x27iptal\x27 WHERE status=\x27bekliyor\x27");
+db.close();' "$TMP"
+
+say "Test servisi durduruluyor ve veri değiştiriliyor"
+systemctl stop gitmapp-api-dev 2>/dev/null || true
+rm -f "$DEV_DB" "$DEV_DB-wal" "$DEV_DB-shm"
+mv "$TMP" "$DEV_DB"
+for d in depo figma; do
+  rm -rf "${DEV_DATA:?}/$d"
+  [ -d "$PROD_DATA/$d" ] && cp -a "$PROD_DATA/$d" "$DEV_DATA/$d"
+done
+mkdir -p "$DEV_DATA/outbox"
+chown -R gitmapp:gitmapp "$DEV_DATA" && chmod 700 "$DEV_DATA"
+date -Is > "$DEV_DATA/.cloned-at"
+systemctl start gitmapp-api-dev 2>/dev/null || true
+echo "Test verisi canlıdan yenilendi ($(cat "$DEV_DATA/.cloned-at"))."

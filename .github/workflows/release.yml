@@ -1,0 +1,106 @@
+name: Canlıya Yayınla
+
+# Test ortamında (develop) onaylanan sürümü canlıya (main) taşır, sürüm etiketi ve GitHub Release oluşturur.
+# Sunucu main dalını 5 dakikada bir çeker; canlı site en geç 5 dakika içinde güncellenir.
+# develop ile main aynı noktada kalır: test ortamı yayınlanan son sürümle devam eder.
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Sürüm (ör. v6.2.0). Boş bırakılırsa son sürümün yama numarası bir artar."
+        required: false
+        default: ""
+      not:
+        description: "Sürüm notu (isteğe bağlı)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Testler (geçmezse yayın durur)
+        run: node --no-warnings --test server/*.test.mjs
+
+      - name: Yayına uygunluk kontrolü
+        id: kontrol
+        run: |
+          git fetch -q origin main develop --tags
+          if ! git merge-base --is-ancestor origin/main origin/develop; then
+            echo "::error::Canlıda (main) test ortamında olmayan değişiklik var. 'main → develop senkron' iş akışının bitmesini bekleyin veya çakışmayı çözün."
+            exit 1
+          fi
+          AHEAD=$(git rev-list --count origin/main..origin/develop)
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "::error::Yayınlanacak yeni değişiklik yok: develop ile main aynı."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse origin/develop)" >> "$GITHUB_OUTPUT"
+          echo "eski=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+
+      - name: Sürüm numarası
+        id: surum
+        env:
+          GIRDI: ${{ inputs.surum }}
+        run: |
+          SON=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          # Henüz etiket yoksa commit başlıklarındaki son sürüm (ör. "… (v6.2.0)") esas alınır.
+          [ -z "$SON" ] && SON=$(git log origin/main --format=%s | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          if [ -n "$GIRDI" ]; then V="$GIRDI"
+          elif [ -z "$SON" ]; then V="v1.0.0"
+          else IFS=. read -r MA MI PA <<< "${SON#v}"; V="v$MA.$MI.$((PA+1))"; fi
+          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Sürüm biçimi vX.Y.Z olmalı: $V"; exit 1; }
+          git rev-parse -q --verify "refs/tags/$V" >/dev/null && { echo "::error::$V zaten var."; exit 1; }
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "son=$SON" >> "$GITHUB_OUTPUT"
+
+      - name: Canlıya taşı (develop → main) ve etiketle
+        env:
+          V: ${{ steps.surum.outputs.v }}
+          SHA: ${{ steps.kontrol.outputs.sha }}
+        run: |
+          git config user.name "gitmapp-yayin"
+          git config user.email "actions@users.noreply.github.com"
+          git push origin "$SHA:refs/heads/main"
+          git tag -a "$V" "$SHA" -m "Gitmapp $V"
+          git push origin "$V"
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.surum.outputs.v }}
+          SHA: ${{ steps.kontrol.outputs.sha }}
+          ESKI: ${{ steps.kontrol.outputs.eski }}
+          NOT: ${{ inputs.not }}
+        run: |
+          {
+            [ -n "$NOT" ] && printf '%s\n\n' "$NOT"
+            echo "## Değişiklikler"
+            git log --no-merges --pretty='- %s (%h)' "$ESKI..$SHA" | head -100
+          } > notlar.md
+          gh release create "$V" --title "Gitmapp $V" --notes-file notlar.md --target "$SHA"
+          {
+            echo "### ✅ $V canlıya alındı"
+            echo "- Sunucu en geç 5 dakika içinde günceller: https://gitmapp.com"
+            echo "- Test ortamı (develop) aynı sürümle devam ediyor."
+            echo
+            cat notlar.md
+          } >> "$GITHUB_STEP_SUMMARY"

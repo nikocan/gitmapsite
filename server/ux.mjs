@@ -1,6 +1,6 @@
 // Kullanım ve UX analizi: sayfa geçişleri, kalma süreleri, tur hunisi, anlatıcı modu tıklamaları, tarayıcı hataları,
 // kullanıcı geri bildirimleri ve bunlardan otomatik çıkarılan iyileştirme önerileri (yönetici paneli).
-export const UX_EVENTS = ["view", "tour", "help_click", "ui_error", "feedback"];
+export const UX_EVENTS = ["view", "tour", "help_click", "ui_error", "feedback", "preview_tool"];
 
 export function insights({ pages, tours, help, errors, feedback }) {
   const out = [];
@@ -17,8 +17,14 @@ export function insights({ pages, tours, help, errors, feedback }) {
 
 export function registerUx({ db, route }) {
   const q = (sql) => db.prepare(sql);
-  route("GET", "/api/admin/ux", ({ url }) => {
-    const days = Math.max(1, Math.min(90, Number.parseInt(url.searchParams.get("days"), 10) || 7));
+  route("GET", "/api/admin/ux", ({ url }) => uxReport(db, Number.parseInt(url.searchParams.get("days"), 10) || 7));
+}
+
+// v6.3: Core agent de aynı raporu okur
+export function uxReport(db, daysIn = 7) {
+  const q = (sql) => db.prepare(sql);
+  {
+    const days = Math.max(1, Math.min(90, daysIn || 7));
     const since = `datetime('now','-${days} days')`;
     const W = `created>${since}`;
     const pages = q(`SELECT category view, COUNT(*) visits, COUNT(DISTINCT session_id) sessions FROM events WHERE type='view' AND ${W} AND category IS NOT NULL GROUP BY category ORDER BY visits DESC LIMIT 40`).all();
@@ -34,9 +40,11 @@ export function registerUx({ db, route }) {
     }).sort((a, b) => b.start - a.start);
     const help = q(`SELECT query label, COUNT(*) n FROM events WHERE type='help_click' AND ${W} AND query IS NOT NULL GROUP BY query ORDER BY n DESC LIMIT 15`).all();
     const errors = q(`SELECT query msg, category view, COUNT(*) n, MAX(created) last FROM events WHERE type='ui_error' AND ${W} GROUP BY query ORDER BY n DESC LIMIT 20`).all();
+    // v6.7: Stüdyo önizleme araçlarının kullanımı (cihaz, yakınlaştırma, konsol, yenile, indir…)
+    const tools = q(`SELECT query tool, COUNT(*) n FROM events WHERE type='preview_tool' AND ${W} AND query IS NOT NULL GROUP BY query ORDER BY n DESC LIMIT 15`).all();
     const feedback = q(`SELECT query text, category view, created FROM events WHERE type='feedback' AND ${W} ORDER BY id DESC LIMIT 30`).all();
     const totals = q(`SELECT COUNT(DISTINCT session_id) sessions, SUM(type='view') views, SUM(type='tour' AND query='start') tours, SUM(type='ui_error') errors, SUM(type='feedback') feedback FROM events WHERE ${W} AND type IN ('view','tour','ui_error','feedback')`).get();
     for (const k of Object.keys(totals)) totals[k] = totals[k] || 0;
-    return { days, totals, pages, flows, tours, help, errors, feedback, insights: insights({ pages, tours, help, errors, feedback }) };
-  });
+    return { days, totals, pages, flows, tours, help, errors, feedback, tools, insights: insights({ pages, tours, help, errors, feedback }) };
+  }
 }

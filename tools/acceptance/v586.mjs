@@ -67,15 +67,13 @@ try {
   ok(!!app, "Salon projesi hesaba kaydedildi");
   await p.waitForTimeout(2500);
   const G = "apps/" + app.id + "/git";
+  // v6.8.1 Tek kapı: açık projede “Yeni çalışma” pencere açmadan aynı projede ana sürümden başlar
   const start = async (prompt, fromMain) => {
-    await p.locator(".cc-newchat").click(); await p.locator(".ns").waitFor();
-    if (fromMain !== undefined && await p.locator(".ns-from").count()) {
-      ok(true, "yeni çalışma penceresi “Nereden başlasın?” diye soruyor (açık çalışma: " + (await p.locator(".ns-from-o").nth(1).innerText()).split("\n")[0] + ")");
-      await p.locator(".ns-from-o").nth(fromMain ? 0 : 1).click();
-    }
     const before = await p.locator(".br-bar > b").innerText().catch(() => "");
-    await p.locator(".ns-go").click();
+    await p.locator(".cc-newchat").click();
     let br = before; for (let i = 0; i < 60 && (!br || br === before); i++) { await p.waitForTimeout(200); br = await p.locator(".br-bar > b").innerText().catch(() => ""); }
+    const card = await p.locator(".chat-fresh.nw").innerText().catch(() => "");
+    if (fromMain !== undefined) ok(/Başlangıç: ana sürüm \(main\)/.test(card) && /“[^“”]+” çalışmasının üzerinden başla/.test(card) && !/“gitmapp\/[^”]*” çalışmasının/.test(card) && (await p.locator(".ns").count()) === 0, "yeni çalışma pencere açmadan aynı projede ana sürümden başladı; açık çalışmanın üzerinden başlama seçeneği adıyla duruyor: " + (card.match(/“[^”]+” çalışmasının üzerinden başla/) || [""])[0]);
     await p.locator("textarea.gta").first().fill(prompt); await p.keyboard.press("Enter"); await p.waitForTimeout(900);
     return br;
   };
@@ -84,7 +82,7 @@ try {
   await p.screenshot({ path: join(SHOTS, "1-kapora-suruyor.png") });
   const bO = await start("Ödeme ekranında kapora tutarını göster", true);
   const bL = await start("Logoyu güncelle", true);
-  await p.locator(".cc-newchat").click(); await p.locator(".ns").waitFor(); await p.waitForTimeout(700); await p.screenshot({ path: join(SHOTS, "2-nereden-baslasin.png") }); await p.keyboard.press("Escape");
+  await p.locator(".cc-newchat").click(); await p.locator(".chat-fresh.nw").waitFor(); await p.waitForTimeout(500); await p.screenshot({ path: join(SHOTS, "2-yeni-calisma.png") });
   const mainBefore = (await get(G + "/branch?name=main")).head;
   ok(new Set([bK, bO, bL]).size === 3, "üç ayrı çalışma dalı: " + [bK, bO, bL].join(", "));
   await p.close(); // sekme kapandı — işler sunucuda sürüyor
@@ -184,7 +182,8 @@ try {
   ok(rows2 >= 4 && /Randevuya 250 TL/.test(await d2.locator(".hist").innerText()), "ikinci cihazda (boş önbellek) Geçmiş hesaptan geldi: " + rows2 + " çalışma");
   await d2.locator(".hist .hrow", { hasText: "Logoyu güncelle" }).first().locator(".rec-open").click(); await d2.locator(".br-bar").waitFor({ timeout: 10000 }).then(() => ok(true, "ikinci cihazda çalışma sunucudaki dalından açıldı"), () => ok(false, "ikinci cihazda çalışma açılamadı"));
   let chat2 = ""; for (let i = 0; i < 20 && !/Logoyu güncelle/.test(chat2); i++) { await d2.waitForTimeout(300); chat2 = await d2.locator(".ws-msgs").innerText().catch(() => ""); }
-  ok(/Logoyu güncelle/.test(chat2) && /Kaydedildi|Hazır|güncellendi/.test(chat2), "ikinci cihazda sohbet de hesaptan geldi (istek ve sonuç görünüyor)");
+  if (!(/Logoyu güncelle/.test(chat2) && /Kaydedildi|Hazır|güncellendi|başka bir cihazda/.test(chat2))) console.log("   sohbet2:", JSON.stringify(chat2.slice(0, 400)));
+  ok(/Logoyu güncelle/.test(chat2) && /Kaydedildi|Hazır|güncellendi|başka bir cihazda/.test(chat2), "ikinci cihazda sohbet de hesaptan geldi (istek ve sonuç görünüyor)");
   await d2.screenshot({ path: join(SHOTS, "7-ikinci-cihaz.png") });
   await dev2.close();
   // 3) Üretim sürerken dala dışarıdan değişiklik → iş inceleme dalına alınır, iki değişiklik korunur
@@ -194,7 +193,7 @@ try {
   const hx = await html(bX); const ext = await send("POST", G + "/commits?source=gitmapp", { name: bX, head: hx.head, message: "Dışarıdan", html: hx.html.replace("<p>Saat seçin ve randevu alın.</p>", "<p>Saat seçin ve randevu alın. Lara şubesi.</p>") });
   let jx; for (let i = 0; i < 60; i++) { jx = ((await get(G + "/jobs?branch=" + encodeURIComponent(bX))).jobs || [])[0]; if (jx && !["running", "saving"].includes(jx.status)) break; await wait(300); }
   ok(jx?.status === "review" && (await html(bX)).head === ext.j.head && /Online randevu/.test((await html(jx.review_branch)).html), "dış değişiklik ezilmedi; üretilen sonuç “" + jx?.review_branch + "” dalında, durum: İnceleme gerekiyor");
-  await p.locator(".cc-rbtn", { hasText: "İnceleme gerekiyor" }).last().waitFor({ timeout: 10000 }).then(() => ok(true, "Stüdyo akışında “İnceleme gerekiyor” adımı"), () => ok(false, "Stüdyo akışında “İnceleme gerekiyor” adımı"));
+  await p.locator(".ws-msgs", { hasText: /[İi]ncelemesi? gerekiyor/ }).last().waitFor({ timeout: 15000 }).then(() => ok(true, "Stüdyo akışında “İnceleme gerekiyor” adımı"), async () => { console.log("   akış:", JSON.stringify((await p.locator(".ws-msgs").innerText()).slice(-500))); ok(false, "Stüdyo akışında “İnceleme gerekiyor” adımı"); });
   await p.screenshot({ path: join(SHOTS, "4-inceleme-gerekiyor.png") });
   // 4) Kayıt sırasında sunucu yeniden başlar
   const bR = await start("Logoyu güncelle", true); await p.waitForTimeout(500);

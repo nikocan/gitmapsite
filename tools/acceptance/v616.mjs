@@ -40,16 +40,16 @@ try {
   await fetch(apiBase + mails().find((m) => m.to === "mudur@firma.test").text.match(/\/api\/reports\/confirm\/[\w-]+/)[0]);
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 2 }); const page = await ctx.newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message)); page.on("dialog", (d) => d.accept());
-  await prep(page, T); await page.goto(webBase + "/#core?site=" + site.id); await page.reload(); await page.locator(".core-tabs").waitFor({ timeout: 20000 });
+  await prep(page, T); await page.goto(webBase + "/#core?site=" + site.id); await page.reload(); await page.locator(".cs-tabs").waitFor({ timeout: 20000 });
   // Kurallar
   await page.locator(".gov-sla input").first().waitFor(); ok(await page.locator(".gov-sla input").count() === 4, "Genel: yönetişim kuralları kartı");
   // Açıklar
-  await page.getByRole("tab", { name: /Açıklar ve SLA/ }).click(); await page.locator(".core-find li").first().waitFor({ timeout: 15000 });
-  ok(/son tarih/.test(await page.locator(".core-find li").first().innerText()), "bulgularda SLA son tarihi");
-  const banner = page.locator(".core-find li", { hasText: "Sunucu sürümü" });
+  await page.getByRole("tab", { name: /Açıklar ve SLA/ }).click(); await page.locator(".cs-find li").first().waitFor({ timeout: 15000 });
+  ok(/son tarih/.test(await page.locator(".cs-find li").first().innerText()), "bulgularda SLA son tarihi");
+  const banner = page.locator(".cs-find li", { hasText: "Sunucu sürümü" });
   await banner.getByRole("button", { name: "Riski kabul et" }).click(); await banner.getByLabel("Gerekçe").fill("Eski yük dengeleyici; WAF kuralı başlığı maskeliyor, Q1'de değişecek");
   await banner.getByRole("button", { name: "Kaydet" }).click(); await page.waitForTimeout(500);
-  await page.locator(".erp-seg button", { hasText: "Kabul" }).click(); ok(/Kabul edilen risk/.test(await page.locator(".core-find").innerText()), "risk gerekçe ve tarihle kabul edildi");
+  await page.locator(".erp-seg button", { hasText: "Kabul" }).click(); ok(/Kabul edilen risk/.test(await page.locator(".cs-find").innerText()), "risk gerekçe ve tarihle kabul edildi");
   await page.locator(".erp-seg button", { hasText: "Açık" }).first().click(); await page.screenshot({ path: join(SHOTS, "1-aciklar.png") });
   // Değişiklik: standart, uygula
   await page.getByRole("tab", { name: /Değişiklikler/ }).click(); await page.getByRole("button", { name: "+ Yeni talep" }).click();
@@ -59,26 +59,26 @@ try {
   await page.getByRole("button", { name: "+ İşlem ekle" }).click(); await page.locator(".gov-task").nth(2).getByLabel("İşlem", { exact: true }).selectOption("commit"); await page.locator(".gov-task").nth(2).getByLabel("Dal", { exact: true }).fill("core/baslik"); await page.getByLabel("Commit mesajı").fill("Başlık güncellendi");
   await page.getByLabel(/Geri alma planı/).fill("Gerekirse core/baslik dalı silinir; canlı klasöre dokunulmadığı için başka işlem gerekmez (5 dk, Ayşe).");
   await page.screenshot({ path: join(SHOTS, "2-talep.png") });
-  await page.getByRole("button", { name: "Talebi oluştur" }).click(); await page.locator(".core-hist li").first().waitFor();
-  await page.locator(".core-hist .core-find-t").first().click(); await page.getByRole("button", { name: "Uygula", exact: true }).click();
-  await page.locator(".core-hist .core-st", { hasText: "Uygulandı" }).waitFor({ timeout: 25000 }); ok(true, "standart değişiklik bağlayıcıyla uygulandı");
+  await page.getByRole("button", { name: "Talebi oluştur" }).click(); await page.locator(".cs-hist li").first().waitFor();
+  await page.locator(".cs-hist .cs-find-t").first().click(); await page.getByRole("button", { name: "Uygula", exact: true }).click();
+  await page.locator(".cs-hist .cs-st", { hasText: "Uygulandı" }).waitFor({ timeout: 25000 }); ok(true, "standart değişiklik bağlayıcıyla uygulandı");
   ok(/Başlık güncellendi/.test(execFileSync("git", ["log", "--oneline", "core/baslik", "-n", "1"], { cwd: root }).toString()) && readFileSync(join(root, "index.html"), "utf8") === "<h1>eski</h1>", "dalda commit var, canlı değişmedi");
-  await page.locator(".core-hist .core-find-t").first().click(); await page.locator(".core-hist .core-find-t").first().click();
+  await page.locator(".cs-hist .cs-find-t").first().click(); await page.locator(".cs-hist .cs-find-t").first().click();
   await page.getByLabel("Gözden geçirme").fill("Başlık dalda güncellendi; PR ile birleştirilecek, sorun yok."); await page.getByRole("button", { name: "Gözden geçir ve kapat" }).click();
-  await page.locator(".core-hist .core-st", { hasText: "Kapandı" }).waitFor({ timeout: 8000 }); ok(true, "uygulama sonrası gözden geçirme ile kapandı");
+  await page.locator(".cs-hist .cs-st", { hasText: "Kapandı" }).waitFor({ timeout: 8000 }); ok(true, "uygulama sonrası gözden geçirme ile kapandı");
   // Normal değişiklik → onay sayfası
   const nc = await call("POST", `/api/gov/sites/${site.id}/changes`, { title: "Canlıyı güncelle", type: "normal", risk: "orta", reason: "Güvenlik başlıkları", tasks: [{ type: "pull", args: {} }], rollback: "Önceki commit'e git checkout ile dönülür ve servis yeniden başlatılır (10 dk, BT).", approverId: (await call("GET", `/api/gov/sites/${site.id}/changes`, null, T)).approvers[0].id }, T);
   await new Promise((r) => setTimeout(r, 300)); const link = mails().find((m) => m.to === "mudur@firma.test" && /onaylayın/.test(m.subject)).text.match(/https?:\/\/\S+\/decide\/[\w-]+/)[0].replace(/^https?:\/\/[^/]+/, apiBase);
   const dp = await ctx.newPage(); await dp.goto(link); ok(await dp.getByRole("button", { name: "Onaylıyorum" }).count() === 1, "yetkili onay sayfası (betiksiz form)");
   await dp.screenshot({ path: join(SHOTS, "3-onay-sayfasi.png") }); await dp.getByRole("button", { name: "Onaylıyorum" }).click(); await dp.locator("text=onayınız kaydedildi").waitFor(); ok(true, "yetkili e-postadaki sayfadan onayladı");
-  await page.reload(); await page.getByRole("tab", { name: /Değişiklikler/ }).click(); await page.locator(".core-hist li", { hasText: nc.change.id }).locator(".core-st", { hasText: "Onaylandı" }).waitFor({ timeout: 8000 }); ok(true, "uygulamada onaylandı görünüyor");
+  await page.reload(); await page.getByRole("tab", { name: /Değişiklikler/ }).click(); await page.locator(".cs-hist li", { hasText: nc.change.id }).locator(".cs-st", { hasText: "Onaylandı" }).waitFor({ timeout: 8000 }); ok(true, "uygulamada onaylandı görünüyor");
   // Denetim kaydı
   await page.getByRole("tab", { name: /Denetim kaydı/ }).click(); await page.locator(".gov-audit li").first().waitFor();
-  ok(/Zincir sağlam/.test(await page.locator(".core-note").first().innerText()), "denetim zinciri sağlam");
+  ok(/Zincir sağlam/.test(await page.locator(".cs-note").first().innerText()), "denetim zinciri sağlam");
   ok(/Değişiklik onaylandı/.test(await page.locator(".gov-audit").innerText()) && /Murat Demir/.test(await page.locator(".gov-audit").innerText()), "onay, onaylayanın adıyla kayıtta");
   await page.screenshot({ path: join(SHOTS, "4-denetim.png") });
   const m = await browser.newContext({ ...devices["iPhone 13"] }); const mp = await m.newPage(); mp.on("pageerror", (e) => errs.push(e.message));
-  await prep(mp, T); await mp.goto(webBase + "/#core?site=" + site.id); await mp.reload(); await mp.locator(".core-tabs").waitFor({ timeout: 20000 });
+  await prep(mp, T); await mp.goto(webBase + "/#core?site=" + site.id); await mp.reload(); await mp.locator(".cs-tabs").waitFor({ timeout: 20000 });
   for (const t of [/Açıklar/, /Değişiklikler/, /Denetim/]) { await mp.getByRole("tab", { name: t }).click(); await mp.waitForTimeout(500); }
   ok(await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, "telefonda yatay taşma yok"); await mp.screenshot({ path: join(SHOTS, "5-telefon.png") });
   ok(!errs.length, "sayfa hatası yok" + (errs.length ? ": " + errs.join(" | ") : ""));

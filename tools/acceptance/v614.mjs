@@ -33,14 +33,14 @@ try {
   await page.getByRole("button", { name: "Şablonları gör" }).click(); await page.locator(".hub-tpl").first().waitFor();
   ok(await page.locator(".hub-tpl").count() === 7, "7 ajan şablonu"); await page.screenshot({ path: join(SHOTS, "1-sablonlar.png") });
   await page.locator(".hub-tpl", { hasText: "Güvenlik Ajanı" }).click(); await page.locator(".hub-agent").waitFor();
-  ok(/Güvenlik Ajanı/.test(await page.locator(".core-site-title").innerText()) && /v1/.test(await page.locator(".core-site-title").innerText()), "ajan v1 olarak oluşturuldu");
+  ok(/Güvenlik Ajanı/.test(await page.locator(".cs-site-title").innerText()) && /v1/.test(await page.locator(".cs-site-title").innerText()), "ajan v1 olarak oluşturuldu");
 
   // Çalıştır → rapor
   await page.getByRole("button", { name: /Güvenlik Ajanı çalışsın/ }).click(); await page.locator(".hub-steps").waitFor();
-  await page.locator(".core-md").waitFor({ timeout: 30000 });
+  await page.locator(".cs-md").waitFor({ timeout: 30000 });
   const steps = await page.locator(".hub-steps li").allInnerTexts();
   ok(steps.some((s) => /Tamam[\s\S]*Güvenlik taraması/.test(s)) && steps.some((s) => /Atlandı[\s\S]*Derin[\s\S]*Sahiplik/.test(s)) && steps.some((s) => /Atlandı[\s\S]*bağlayıcısı yok/.test(s)), "rapor adımları: tarama tamam, derin ve sunucu görevleri gerekçeyle atlandı");
-  ok(/Kural tabanlı özet/.test(await page.locator(".core-md").innerText()), "yapay zekâsız kural tabanlı özet");
+  ok(/Kural tabanlı özet/.test(await page.locator(".cs-md").innerText()), "yapay zekâsız kural tabanlı özet");
   await page.screenshot({ path: join(SHOTS, "2-rapor.png") });
   await page.getByLabel("Geri bildirim notu").fill("Nginx yapılandırma örneği eksik"); await page.getByRole("button", { name: /Geliştirilmeli/ }).click();
   await page.locator(".ui-dialog").getByRole("button", { name: "Kapat" }).click();
@@ -50,11 +50,11 @@ try {
   await page.getByRole("tab", { name: /Yetiştir/ }).click(); await page.getByLabel("Ajan talimatı").waitFor();
   await page.getByLabel("Ajan talimatı").fill("Kısa talimat"); await page.getByRole("button", { name: "Yeni sürüm olarak kaydet" }).click();
   await page.locator(".hub-issues li").first().waitFor(); ok(/Talimat çok kısa/.test(await page.locator(".hub-issues").innerText()), "yapılandırma denetimi kısa talimatı yakaladı");
-  ok(/v2/.test(await page.locator(".core-site-title").innerText()), "yeni sürüm v2");
+  ok(/v2/.test(await page.locator(".cs-site-title").innerText()), "yeni sürüm v2");
   await page.getByRole("button", { name: "Sınavı çalıştır" }).click(); await page.waitForTimeout(800);
   ok(/25 kredi/.test(await page.locator("body").innerText()), "sınav bakiyeyi bozmuyor (25 kredi)");
   await page.locator(".hub-vers li", { hasText: "v1" }).getByRole("button", { name: "Geri yükle" }).click(); await page.waitForTimeout(800);
-  ok(/v3/.test(await page.locator(".core-site-title").innerText()) && !(await page.locator(".hub-issues").count()), "v1 geri yüklendi (v3), uyarı kalmadı");
+  ok(/v3/.test(await page.locator(".cs-site-title").innerText()) && !(await page.locator(".hub-issues").count()), "v1 geri yüklendi (v3), uyarı kalmadı");
   await page.screenshot({ path: join(SHOTS, "3-yetistir.png"), fullPage: false });
 
   // Görevlendirme

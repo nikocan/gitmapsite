@@ -32,7 +32,7 @@
 .hub-tools{display:grid;gap:6px}
 .hub-tool{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:11px;cursor:pointer}.hub-tool.on{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
 .hub-tool input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}.hub-tool span{display:grid;gap:2px}.hub-tool small{font-size:12px;color:var(--mut)}
-.chip.on{border-color:var(--acc);color:var(--txt)}
+.hub-train .chip.on{border-color:var(--acc);color:var(--txt)}
 .hub-eval{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px}.hub-eval textarea{width:100%;font:inherit;font-size:13px}
 .hub-save{grid-column:1/-1;position:sticky;bottom:12px;z-index:4;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(15,15,15,.94);backdrop-filter:blur(10px)}
 .hub-save .in{flex:1;min-width:180px;min-height:40px}

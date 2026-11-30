@@ -38,13 +38,13 @@ try {
 
   // Yetkili ekle → onay bekliyor → e-postadaki bağlantıyla onay
   await page.getByRole("tab", { name: "Yetkililer" }).click();
-  await page.locator(".core-form input").nth(0).fill("Mehmet BT"); await page.locator(".core-form input[type=email]").fill("bt@firma.test");
+  await page.locator(".cs-form input").nth(0).fill("Mehmet BT"); await page.locator(".cs-form input[type=email]").fill("bt@firma.test");
   await page.getByRole("button", { name: "Ekle ve onay iste" }).click(); await page.locator(".hub-vers li", { hasText: "bt@firma.test" }).waitFor();
   ok(/Onay bekliyor/.test(await page.locator(".hub-vers li").first().innerText()), "yeni yetkili onay bekliyor");
   await page.waitForTimeout(300); const conf = mails().find((m) => m.to === "bt@firma.test"); ok(!!conf, "onay e-postası gönderildi");
   await fetch(apiBase + conf.text.match(/\/api\/reports\/confirm\/[\w-]+/)[0]);
   await page.getByRole("tab", { name: "Raporlar", exact: true }).click(); await page.getByRole("tab", { name: "Yetkililer" }).click(); await page.reload();
-  await page.locator(".hub-vers li .core-badge.ok").waitFor({ timeout: 10000 }); ok(true, "yetkili onaylandı");
+  await page.locator(".hub-vers li .cs-badge.ok").waitFor({ timeout: 10000 }); ok(true, "yetkili onaylandı");
   await page.screenshot({ path: join(SHOTS, "1-yetkililer.png") });
 
   // Dönem raporu → önizleme → gönder
@@ -68,8 +68,8 @@ try {
   await page.screenshot({ path: join(SHOTS, "3-modeller.png") });
 
   // Ajan Merkezi: teknik bilgiler + rapor oluştur
-  await page.goto(webBase + "/#ajanlar?ajan=" + ag.id); await page.reload(); await page.locator(".core-hist li").first().waitFor({ timeout: 20000 });
-  await page.locator(".core-hist .core-find-t").first().click(); await page.locator(".hub-tech").waitFor();
+  await page.goto(webBase + "/#ajanlar?ajan=" + ag.id); await page.reload(); await page.locator(".cs-hist li").first().waitFor({ timeout: 20000 });
+  await page.locator(".cs-hist .cs-find-t").first().click(); await page.locator(".hub-tech").waitFor();
   const tech = await page.locator(".hub-tech").innerText(); ok(/Kullanılmadı \(kural tabanlı\)/.test(tech) && /Salt okunur/.test(tech) && /v1/.test(tech), "çalıştırmada teknik bilgiler");
   const [pop] = await Promise.all([ctx.waitForEvent("page"), page.getByRole("button", { name: "Rapor oluştur" }).click()]);
   await pop.waitForLoadState(); ok(/Yapılan işler/.test(await pop.locator("body").innerText()), "çalıştırma raporu paylaşım bağlantısında açıldı");

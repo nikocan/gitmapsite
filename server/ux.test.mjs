@@ -32,6 +32,7 @@ test("API: kullanım olayları kaydedilir, yönetici analizi ve öneri döner, m
   for (let k = 0; k < 3; k++) await ev({ type: "help_click", query: "Dallar", category: "studio" });
   await ev({ type: "ui_error", query: "x is undefined", category: "studio" }); await ev({ type: "ui_error", query: "x is undefined", category: "studio" });
   await ev({ type: "feedback", query: "Yayınla düğmesini bulamadım", category: "studio" });
+  for (const tool of ["console", "console", "zoom:1.5"]) assert.equal((await ev({ type: "preview_tool", query: tool, category: "studio" })).status, 200);
   assert.equal((await ev({ type: "kotu-tur" })).status, 400);
   const admin = (await req("POST", "auth/login", { email: env.ADMIN_EMAIL, password: pw })).token;
   const user = (await req("POST", "auth/register", { email: "u@example.test", password: "uzun-bir-sifre-1" })).token;
@@ -42,6 +43,7 @@ test("API: kullanım olayları kaydedilir, yönetici analizi ve öneri döner, m
   assert.equal(d.pages.find((p) => p.view === "ana").avgMs, 12000);
   assert.deepEqual([d.flows[0].from, d.flows[0].to, d.flows[0].n].sort(), ["ana", "depo", 6].sort());
   const g = d.tours.find((x) => x.id === "genel"); assert.deepEqual([g.start, g.done, g.dropStep], [4, 1, 2]);
+  assert.deepEqual(d.tools[0], { tool: "console", n: 2 });
   assert.equal(d.help[0].label, "Dallar"); assert.equal(d.errors[0].n, 2); assert.equal(d.feedback[0].text, "Yayınla düğmesini bulamadım");
   assert.ok(d.insights.some((x) => /depo/.test(x.text) && x.level === "yuksek")); assert.ok(d.insights.some((x) => /3\. adımda/.test(x.text)));
   assert.equal(d.totals.feedback, 1);
