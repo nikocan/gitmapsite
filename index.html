@@ -3805,8 +3805,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.25.0";
+const VERSION="6.25.1";
 const CHANGELOG=[
+ {v:"6.25.1",date:"2026-11-30",items:["Stüdyo’da uzun bir planı adım adım kısaltabilirsin. Kaç karakter çıkarman gerektiğini planda görürsün."]},
  {v:"6.25.0",date:"2026-11-30",items:["Stüdyo: Önizleme ve canlı gelişmeler sohbette. Son çıktı kaydırırken elinin altında.","Analizden çıkan iş adımlarını dokunarak düzenle veya çıkar. Geliştirme güncel planla başlar."]},
  {v:"6.19.1",date:"2026-11-30",items:[
   "🎁 Kredi harcamadan başla: Stüdyo'nun açılışında restoran, fırın, diş kliniği, veteriner, spor salonu, emlak, otel ve online mağaza için hazır uygulamalar var. Biri seçilince uygulama yapay zekâ kullanılmadan, 0 krediyle açılır. Sonra yapay zekâyla değiştirirsin; küçük düzenleme 1 kredi",
@@ -7533,6 +7534,7 @@ function splitStudioPlan(source){
  }
  return parts;
 }
+const STUDIO_PLAN_LIMIT=6000;
 function studioPlanText(items){return items.map((item,i)=>(i+1)+". "+item.title+(item.detail?": "+item.detail:"")).join("\n")}
 function StudioPlanEdit({item,close,onSave,onRemove}){
  const dlg=useRef(null);
@@ -8887,7 +8889,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,
  function saveTodo(next,key=editKey){setTodo(next);if(next){if(!LS.set("studioTodo:"+key,next)){LS.del("studioTodo:"+key);toast("İş adımları yalnız bu oturumda tutulacak.")}}else LS.del("studioTodo:"+key)}
  function editCommit(next){if(!itemEdit||itemEdit.scope!==scope||busy||todo?.running)return;const {kind,i}=itemEdit;
   const update=items=>next?items.map((v,j)=>j===i?next:v):items.filter((v,j)=>i!==j);
-  if(kind==="plan"&&plan){const items=update(plan.items),text=studioPlanText(items);if(text.length>6000){toast("Plan en fazla 6000 karakter olabilir. Metni kısaltıp tekrar dene.");return}savePlan({...plan,items,text});}
+  if(kind==="plan"&&plan){const items=update(plan.items);savePlan({...plan,items,text:studioPlanText(items)});}
   if(kind==="todo"&&todo?.awaiting){saveTodo({...todo,items:update(todo.items)});}
   track("studio_analysis_edit",{category:"studio",meta:{kind,action:next?"save":"remove"}});closeItem();
  }const lastRetry=useRef(null);const streamClock=useRef(null);
@@ -9132,7 +9134,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,
   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,text);if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined);
   return j&&!j.rejected?j.html:null}
  async function approvePlan(){
-  const p=plan;if(!p||busy||!p.text.trim())return;if(p.text.length>6000){toast("Geliştirmeden önce planı 6000 karakterin altına indir.");return}
+  const p=plan;if(!p||busy||!p.text.trim())return;if(p.text.length>STUDIO_PLAN_LIMIT)return;
   savePlan(null);followChat.current=true;setOutputOpen(true);
   const ticket=epoch.current;if(!await build(p.prompt,p.text,"Planı onayladım, yap.",false,{...p.im,thumbs:undefined})&&epoch.current===ticket)savePlan(p);
  }
@@ -9635,7 +9637,8 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,
  const planCard=()=>plan&&html`<section class="studio-plan" aria-label="Becerilerim · Yapım planı">
   <header><h2>Becerilerim · Yapım planı</h2></header>
   ${plan.items.length?html`<ol class="studio-plan-items">${plan.items.map((item,i)=>html`<li key=${item.id}><button type="button" class="studio-plan-item" disabled=${busy} onClick=${e=>editItem("plan",i,e.currentTarget)}><b>${item.title}</b>${item.detail&&html`<small>${item.detail}</small>`}</button></li>`)}</ol>`:html`<p>Analizde iş adımı kalmadı. Yeniden planlayabilir ya da yeni bir istek yazabilirsin.</p>`}
-  <div class="studio-plan-actions"><button type="button" class="btn s" disabled=${busy||!plan.text.trim()} onClick=${approvePlan}>Geliştirmeyi başlat</button><button type="button" class="btn g s" disabled=${busy} onClick=${()=>requestPlan(plan.prompt,plan.im,true)}>Yeniden planla</button><button type="button" class="btn g s" disabled=${busy} onClick=${()=>savePlan(null)}>Vazgeç</button></div>
+  ${plan.text.length>STUDIO_PLAN_LIMIT&&html`<p role="status">Geliştirmeyi başlatmak için planı ${plan.text.length-STUDIO_PLAN_LIMIT} karakter kısalt.</p>`}
+  <div class="studio-plan-actions"><button type="button" class="btn s" disabled=${busy||!plan.text.trim()||plan.text.length>STUDIO_PLAN_LIMIT} onClick=${approvePlan}>Geliştirmeyi başlat</button><button type="button" class="btn g s" disabled=${busy} onClick=${()=>requestPlan(plan.prompt,plan.im,true)}>Yeniden planla</button><button type="button" class="btn g s" disabled=${busy} onClick=${()=>savePlan(null)}>Vazgeç</button></div>
  </section>`;
  useEffect(()=>{if(st.html&&GM_INTERNAL.test(st.html)){const c=stripInternal(st.html);if(c!==st.html)setSt(s=>({...s,html:c}))}},[st.html]);
  const latestWork=st.msgs.findLast(m=>m.log);
