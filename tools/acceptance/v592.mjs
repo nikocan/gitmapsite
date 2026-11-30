@@ -1,5 +1,5 @@
 // v5.92 kabul testi: Tek kapı — misafir sağ üstten kaydolur, giriş yapınca Başlangıç = Stüdyo, tek kutuyla 3 adımda
-// ilk uygulama; sade sol menü, sekmeli Katalog, + menüsüne taşınan bağlantılar.
+// ilk uygulama; sade sol menü, sekmeli Keşfet, + menüsüne taşınan bağlantılar.
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -52,7 +52,7 @@ try {
   const nav = await p.locator("#workspace-navigation .navs > button.nav, #workspace-navigation .navs > div > button.nav").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
   console.log("   sol menü:", nav.join(" | "));
   ok(!nav.some((t) => /^Başlangıç|^Geliştir$|Şablonlar|UI Kitler|Oracle/.test(t)), "sol menüde Başlangıç, Geliştir ve katalog alt öğeleri yok");
-  ok(["Projeler", "Katalog"].every((t) => nav.some((x) => x.startsWith(t))), "sol menüde Projeler ve Katalog var");
+  ok(["Projeler", "Keşfet"].every((t) => nav.some((x) => x.startsWith(t))), "sol menüde Projeler ve Keşfet var (v6.2: Katalog → Keşfet)");
   // 3) Ücretsiz başla → kayıt ekranı → hesap oluştur
   const t0 = Date.now(); let clicks = 0;
   await p.locator(".guest-auth .ga-start").click(); clicks++; await p.waitForTimeout(500);
@@ -71,21 +71,21 @@ try {
   await p.waitForFunction(() => (document.querySelector("textarea.gta")?.value || "").length > 5, null, { timeout: 5000 });
   const filled = await p.locator("textarea.gta").first().inputValue(); ok(filled.length > 5, "örnek çipi kutuyu dolduruyor");
   await p.locator("textarea.gta").first().focus(); await p.keyboard.press("Enter"); clicks++;
-  await p.locator(".ws-top").waitFor({ timeout: 30000 }); await p.waitForTimeout(1500);
+  await p.locator(".ws-head").waitFor({ timeout: 30000 }); await p.waitForTimeout(1500);
   ok(aiCalls >= 1 && clicks <= 4, `kayıttan ilk uygulamaya ${clicks} etkileşim (Ücretsiz başla, Hesap oluştur, örnek, gönder) · ${Math.round((Date.now() - t0) / 1000)} sn`);
   // 5) + menüsü
   await p.locator(".plusw .gatt").click(); await p.waitForTimeout(300);
   const plus = await p.locator('[role=menuitem]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
-  ok(plus.some((t) => t.includes("Çizimden uygulama")) && plus.some((t) => t.includes("Katalog")), "+ menüsünde Çizimden uygulama ve Katalog var");
-  await p.locator('[role=menuitem]', { hasText: "Katalog" }).click(); await p.waitForTimeout(1200);
-  ok(await visible(p, ".kat-tabs .chip") === 9, "Katalog 9 sekmeli tek sayfa olarak açılıyor");
+  ok(plus.some((t) => t.includes("Çizimden uygulama")) && plus.some((t) => t.includes("Keşfet")), "+ menüsünde Çizimden uygulama ve Keşfet var");
+  await p.locator('[role=menuitem]', { hasText: "Keşfet" }).click(); await p.waitForTimeout(1200);
+  const katN = await p.locator(".kat-tabs .chip").count(); ok(katN >= 10 && await p.locator(".kat-tabs").count() === 1 && await p.locator(".collection-nav").count() === 0 && await p.locator(".kat-tabs .chip", { hasText: "Elementler" }).count() === 1, "Keşfet tek sekme satırlı tek sayfa (" + katN + " sekme, Elementler dahil)");
   await p.locator(".kat-tabs .chip", { hasText: "Figma Kütüphanesi" }).click(); await p.waitForTimeout(800);
   ok(/#figma/.test(p.url()) && await p.locator(".kat-tabs .chip.on").innerText() === "Figma Kütüphanesi", "sekmeler sayfalar arasında geçiş yapıyor");
   await p.screenshot({ path: join(SHOTS, "3-katalog.png") });
   // 6) Katalog son sekmeyi hatırlıyor; Yeni çalışma pencere açmıyor
   await p.locator("#workspace-navigation button.nav", { hasText: "Projeler" }).click(); await p.waitForTimeout(600);
-  await p.locator("#workspace-navigation button.nav", { hasText: "Katalog" }).click(); await p.waitForTimeout(800);
-  ok(/#figma/.test(p.url()), "Katalog'a dönünce son bakılan sekme açılıyor");
+  await p.locator("#workspace-navigation button.nav", { hasText: "Keşfet" }).click(); await p.waitForTimeout(800);
+  ok(/#figma/.test(p.url()), "Keşfet'e dönünce son bakılan sekme açılıyor");
   await p.locator(".cc-newchat").click(); await p.waitForTimeout(1500);
   ok(await visible(p, ".ns-card") === 0 && /#studio/.test(p.url()), "Yeni çalışma pencere açmadan Stüdyo'ya götürüyor");
   // 7) Daha fazla içinde Akademi

@@ -107,7 +107,7 @@ await p.getByRole("button", { name: "Proje bağla" }).first().click();
   await p.waitForTimeout(2500);
   ok(/storefront-review\.ts içinde/.test(await p.locator(".ka-side").innerText()), "ajanın çıkardığı ders panelde");
   await p.screenshot({ path: join(SHOTS, "3-canliya-alindi.png"), fullPage: true });
-  // v6.8 araç kapsülü (cam, sürüklenebilir): Kullanım · Etkinlik · ⋯
+  // v6.9 araç kapsülü (cam, sürüklenebilir): Kullanım · Etkinlik · ⋯
   const dock = p.locator(".gmdock");
   ok(await dock.count() === 1 && await p.locator(".ka-flow").count() === 1, "kapsül sayfada, akış her zaman görünür");
   await dock.getByRole("button", { name: /^Etkinlik/ }).click();
@@ -151,6 +151,7 @@ await p.getByRole("button", { name: "Proje bağla" }).first().click();
   ok(/^gma_/.test(key), "Oti için proje anahtarı üretildi");
   const anon = await fetch(apiBase + "/api/agent/projects"); ok(anon.status === 401, "girişsiz erişim yok");
   // Stüdyo'da da aynı kapsül (konum kalıcı)
-  await p.goto(webBase + "/#studio"); await p.locator(".gmdock").waitFor(); ok(await p.locator(".gmdock").count() === 1, "Stüdyo'da kapsül var");
+  await p.evaluate(() => localStorage.removeItem("gms_dockCorner"));
+  await p.goto(webBase + "/#studio"); await p.reload(); await p.locator(".gmdock").waitFor(); await p.waitForTimeout(500); await p.screenshot({ path: join(SHOTS, "8-studyo.png") }); ok(await p.locator(".gmdock").count() === 1, "Stüdyo'da kapsül var");
   ok(errs.length === 0, "sayfa hatası yok" + (errs.length ? ": " + errs.join(" | ") : ""));
 } finally { await browser.close(); api.kill(); for (const s of [web, aiSrv, ghSrv]) s.close(); rmSync(dir, { recursive: true, force: true }); }
