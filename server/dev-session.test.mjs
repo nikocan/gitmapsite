@@ -50,18 +50,19 @@ function setup() {
   const need = (c, s, m) => { if (!c) { const e = new Error(m); e.status = s; throw e; } };
   // Sahte model: her çalıştırmanın ilk mesajına göre senaryo seçer
   const script = {
-    ilk: [{ say: "Paneli okuyorum", action: { type: "read", path: "src/panel.tsx" } }, { say: "Başlığı değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Panel'", new: "'Kontrol paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Panel başlığı", summary: "Panel başlığı “Kontrol paneli” oldu." } }],
+    ilk: [{ say: "Paneli okuyorum", action: { type: "read", path: "src/panel.tsx" } }, { say: "Başlığı değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Panel'", new: "'Kontrol paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Panel başlığı", summary: "Panel başlığı “Kontrol paneli” oldu.", suggestions: ["Başlığa sayfa açıklaması ekleyebiliriz", "Mobilde başlığı kısaltabiliriz"] } }],
     devam: [{ say: "Kaydı ekliyorum", action: { type: "write", path: "drizzle/migrations/0700_baslik.sql", content: "insert into release_notes(title) values('Panel başlığı');" } }, { say: "Hazır", action: { type: "finish", title: "Sürüm notu", summary: "Güncellemeler kaydı eklendi." } }],
     tekrar: [{ say: "Değiştiriyorum", action: { type: "edit", path: "src/panel.tsx", old: "'Kontrol paneli'", new: "'Yönetim paneli'" } }, { say: "Hazır", action: { type: "finish", title: "Başlık", summary: "Başlık değişti." } }],
   };
-  const llmFor = async () => { let i = -1, sc = null; return async (msgs) => { if (!sc) sc = /DEVAM İSTEĞİ/.test(msgs[1].content) ? script.devam : /tekrar/.test(msgs[1].content) ? script.tekrar : script.ilk; i++; return JSON.stringify(sc[Math.min(i, sc.length - 1)]); }; };
-  const code = registerCodeAgent({ db, route, need, isAdmin: (u) => !!u?.admin, rid: (n = 12) => crypto.randomBytes(n).toString("hex").slice(0, n), encKey: (x) => x, decKey: (x) => x, llmFor, userById: () => ({ github_token: "ghp_test" }), fetchImpl: gh.fetchImpl, pollMs: 0 });
+  const prompts = [];
+  const llmFor = async (ownerId, meter) => { let i = -1, sc = null; return async (msgs) => { meter?.add?.({ model: "claude-sonnet-5-5", tokens: 100, credits: 0.5 }); if (!sc) { prompts.push(msgs[1].content); } if (!sc) sc = /DEVAM İSTEĞİ/.test(msgs[1].content) ? script.devam : /tekrar/.test(msgs[1].content) ? script.tekrar : script.ilk; i++; return JSON.stringify(sc[Math.min(i, sc.length - 1)]); }; };
+  const code = registerCodeAgent({ db, route, need, isAdmin: (u) => !!u?.admin, rid: (n = 12) => crypto.randomBytes(n).toString("hex").slice(0, n), encKey: (x) => x, decKey: (x) => x, llmFor, userById: () => ({ github_token: "ghp_test" }), fetchImpl: gh.fetchImpl, pollMs: 0, costOf: () => ({ usd: 0.0125, tokens: 300 }) });
   db.prepare("INSERT INTO agent_projects(id,owner_id,repo,branch,test_check,deploy_workflow,auto_deploy) VALUES('p1','u1','o/r','main','verify','',1)").run();
   const core = registerCoreAgent({ db, route, need, mailReady: () => true });
   const fleet = registerFleet({ db, route, need, core, dev: code, hubUrl: "https://hub.test", env: { FLEET_MS: "3600000", FLEET_FIRST_MS: "3600000" } });
   const admin = { admin: true, name: "Yönetici" };
   const call = async (m, p, args = {}) => { try { return await routes[m + " " + p]({ params: {}, body: {}, url: new URL("http://x/"), user: admin, req: { headers: {} }, ...args }); } catch (e) { return { error: e.message, status: e.status }; } };
-  return { gh, db, code, fleet, call };
+  return { gh, db, code, fleet, call, prompts };
 }
 const until = async (fn, ms = 4000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } return v; };
 
@@ -186,4 +187,54 @@ test("yetki çerçevesi: varsayılan ret, kipler, günlük sınır, süre, istek
   assert.equal((await call("POST", "/api/fleet/report", { ...as(made.token), body: { counts: {}, rules: [] } })).status, 403);
   await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "merkez.komut" }, body: { mode: "off" } });
   assert.match((await call("POST", "/api/admin/fleet/agents/:id/cmd", { params: { id }, body: { op: "scan" } })).error, /merkez komutlarını kabul etmiyor/);
+});
+
+test("v6.18: uygulama kimliği, notlar ajana gider, merkezden izleme ve yönlendirme kayda geçer", async () => {
+  const { call, prompts } = setup();
+  const made = await call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B" } });
+  const as = (token) => ({ req: { headers: { authorization: "Bearer " + token } } });
+  const id = made.agent.id;
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id }, body: { devProject: "p1" } });
+  // uygulama kimliği sinyalle gelir; http adresi kabul edilmez
+  const rep = await call("POST", "/api/fleet/report", { ...as(made.token), body: { counts: { open: 0 }, rules: [], interval: 120, version: "abc", app: { name: "EczaB2B", url: "https://eczab2b.com/panel", assistant: "Oti Yönetim", stack: "TanStack Start · Supabase", features: ["Sipariş", { name: "Fatura", desc: "e-Fatura ve iade" }] } } });
+  assert.ok(rep.ok, JSON.stringify(rep));
+  let d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } });
+  assert.equal(d.agent.app.name, "EczaB2B"); assert.equal(d.agent.siteUrl, "https://eczab2b.com"); assert.equal(d.agent.app.features[1].desc, "e-Fatura ve iade");
+  assert.match((await call("PUT", "/api/admin/fleet/agents/:id", { params: { id }, body: { siteUrl: "http://kotu.test" } })).error, /https/);
+  // oturum + uygulamadan not
+  const s = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Panel başlığını Kontrol paneli yap", page: "/panel" } });
+  await until(async () => (await call("GET", "/api/fleet/dev/sessions/:id", { ...as(made.token), params: { id: s.id } })).status === "hazir");
+  const n = await call("POST", "/api/fleet/dev/sessions/:id/note", { ...as(made.token), params: { id: s.id }, body: { text: "Başlık mobilde tek satıra sığsın" } });
+  assert.equal(n.notes[0].author, "uygulama");
+  // merkez izler, not bırakır ve yönlendirir; yönlendirme devam isteği olur ve notlar ajana gider
+  const mv = await call("GET", "/api/admin/fleet/agents/:id/sessions/:sid", { params: { id, sid: s.id } });
+  assert.equal(mv.notes.length, 1); assert.ok(mv.current.events.length > 0, "merkez canlı adımları görür");
+  await call("POST", "/api/admin/fleet/agents/:id/sessions/:sid/note", { params: { id, sid: s.id }, body: { text: "Sürüm notunu da ekle" } });
+  const ys = await call("POST", "/api/admin/fleet/agents/:id/sessions/:sid/message", { params: { id, sid: s.id }, body: { text: "Güncellemeler kaydını da ekle lütfen" } });
+  assert.ok(!ys.error, ys.error);
+  const v2 = await until(async () => { const v = await call("GET", "/api/admin/fleet/agents/:id/sessions/:sid", { params: { id, sid: s.id } }); return v.status === "hazir" && v.messages.length === 2 && v; });
+  assert.ok(v2, "yönlendirme sonrası hazır");
+  assert.deepEqual(v2.notes.map((x) => x.author), ["uygulama", "merkez"]);
+  assert.equal(v2.messages[1].text, "Güncellemeler kaydını da ekle lütfen", "kullanıcıya ham istek görünür");
+  assert.match(prompts.at(-1), /DEVAM İSTEĞİ[\s\S]*Bu geliştirme için bırakılan notlar[\s\S]*mobilde tek satıra[\s\S]*Sürüm notunu/, "notlar ajana bağlam olarak gitti");
+  d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } });
+  const ev = d.events.map((e) => e.text).join("\n");
+  assert.match(ev, /Not \(.*\): Başlık mobilde/); assert.match(ev, /Merkez notu \(Yönetici\): Sürüm notunu/); assert.match(ev, /Merkez yönlendirmesi \(Yönetici\): Güncellemeler/);
+  // başka ajanın oturumu merkez ucunda da görünmez
+  const other = await call("POST", "/api/admin/fleet/agents", { body: { name: "Başka" } });
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id: other.agent.id }, body: { devProject: "p1" } });
+  assert.equal((await call("GET", "/api/admin/fleet/agents/:id/sessions/:sid", { params: { id: other.agent.id, sid: s.id } })).status, 404);
+});
+
+test("v6.19: geliştirmenin harcaması (model, token, kredi, $) ve ajanın önerileri görünür", async () => {
+  const { call } = setup();
+  const made = await call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B" } });
+  const as = { req: { headers: { authorization: "Bearer " + made.token } } };
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, body: { devProject: "p1" } });
+  const s = await call("POST", "/api/fleet/dev/sessions", { ...as, body: { text: "Panel başlığını Kontrol paneli yap" } });
+  const v = await until(async () => { const x = await call("GET", "/api/fleet/dev/sessions/:id", { ...as, params: { id: s.id } }); return x.status === "hazir" && x; });
+  assert.deepEqual(v.usage.models, ["claude-sonnet-5-5"]); assert.equal(v.usage.tokens, 300); assert.equal(v.usage.credits, 1.5); assert.equal(v.usage.usd, 0.0125); assert.equal(v.usage.runs, 1);
+  assert.deepEqual(v.suggestions, ["Başlığa sayfa açıklaması ekleyebiliriz", "Mobilde başlığı kısaltabiliriz"]);
+  const d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id } });
+  assert.equal(d.dev.sessions[0].usage.credits, 1.5, "merkez listesinde harcama var");
 });

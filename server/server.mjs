@@ -27,6 +27,7 @@ import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
+import { registerPortfolio } from "./portfolio.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -316,6 +317,8 @@ function withPromptCache(p, base, body) {
 const affordable = (t, cur) => { const m = String(t).match(/can only afford (\d+)/i); if (!m) return 0; const n = Math.floor(+m[1] * 0.9); return n >= 1500 && n < cur ? n : 0; };
 const shortWhy = (t) => { let j = null; try { j = JSON.parse(t); } catch { } return String(j?.error?.message || j?.error || j?.message || t || "").replace(/\s+/g, " ").slice(0, 160); };
 const PROVIDER_BREAK = new Map(); // yedek sağlayıcı → bu zamana kadar atla (bakiye/anahtar hatası)
+const PROVIDER_FAIL = new Map(); // v6.16.1 — sağlayıcı ("gitmapp" = ana) → son 401/402 { status, at, why }; başarılı yanıtta silinir
+const PROVIDER_BALANCE = new Map(); // v6.16.1 — sağlayıcı → { balance, note, at } (OpenRouter, 30 dakikada bir)
 const FALLBACK_NAMES = { hostinger: "Hostinger AI Router", openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", deepseek: "DeepSeek" };
 const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /openrouter\.ai/.test(CFG.aiBase) ? "OpenRouter" : /router\.hostinger\.com/.test(CFG.aiBase) ? "Hostinger AI Router" : /anthropic\.com/.test(CFG.aiBase) ? "Anthropic" : /openai\.com/.test(CFG.aiBase) ? "OpenAI" : CFG.aiBase.replace(/^https?:\/\//, "").split("/")[0];
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
@@ -373,6 +376,11 @@ async function postChat(rt, payload, signal) {
     try {
       const response = await aiFetch(base + "/chat/completions", init);
       record(response.status);
+      // v6.16.1 — Gitmapp'in kendi anahtarlarında bakiye/anahtar hatası Core agent'a bildirilir (kullanıcı anahtarları hariç)
+      if (rt.provider === "gitmapp") {
+        if (response.ok) PROVIDER_FAIL.delete(candidate);
+        else if ([401, 402].includes(response.status)) PROVIDER_FAIL.set(candidate, { status: response.status, at: Date.now(), why: shortWhy(await response.clone().text()) });
+      }
       return response;
     } catch (error) { if (!signal?.aborted) record(0); throw error; }
   };
@@ -962,6 +970,9 @@ async function refreshFx() {
 }
 setTimeout(() => refreshFx().catch(() => { }), 12000).unref(); setInterval(() => refreshFx().catch(() => { }), 12 * 3600e3).unref();
 try { db.exec("CREATE INDEX IF NOT EXISTS cost_user ON cost_events(user_id, id)"); } catch { }
+// v6.19: maliyetin ait olduğu iş (ör. Kod Ajanı çalıştırması) — geliştirme ve müşteri harcamasında gösterilir
+if (!q("PRAGMA table_info(cost_events)").all().some((c) => c.name === "ref")) db.exec("ALTER TABLE cost_events ADD COLUMN ref TEXT");
+try { db.exec("CREATE INDEX IF NOT EXISTS cost_ref ON cost_events(ref)"); } catch { }
 // Fiyat: önce birebir model adı, yoksa aynı modelin başka yazımı (anthropic/claude-sonnet-5.5 = claude-sonnet-5-5)
 function rateFor(model) {
   const exact = q("SELECT * FROM cost_rates WHERE model=?").get(model); if (exact) return exact;
@@ -976,8 +987,8 @@ function recordModelCost(rt, usage) {
   const raw = rate && measured ? ((input-cached-write)*rate.input + cached*(rate.cached ?? rate.input*0.1) + write*rate.input*1.25 + output*rate.output)/1e6 : null;
   const fx = fxGet(); const amount = raw == null ? null : (rate.currency || "TRY") === "USD" ? raw : fx ? raw / fx : null; // her zaman USD saklanır
   const total = usage?.total_tokens ?? (measured ? input+output : null);
-  q("INSERT INTO cost_events(provider,model,kind,tokens,cost,user_id,served,input_t,output_t,cached_t,write_t,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,'USD')")
-    .run(rt.provider,rt.model,rt.kind || "chat",Number.isSafeInteger(total) ? total : null,amount,rt.uid || null,rt.provider === "gitmapp" ? (rt.servedBy || "ana") : rt.provider,measured ? input : null,measured ? output : null,measured ? cached : null,measured ? write : null);
+  q("INSERT INTO cost_events(provider,model,kind,tokens,cost,user_id,served,input_t,output_t,cached_t,write_t,currency,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,'USD',?)")
+    .run(rt.provider,rt.model,rt.kind || "chat",Number.isSafeInteger(total) ? total : null,amount,rt.uid || null,rt.provider === "gitmapp" ? (rt.servedBy || "ana") : rt.provider,measured ? input : null,measured ? output : null,measured ? cached : null,measured ? write : null,rt.ref || null);
 }
 // Model fiyatlarını otomatik güncelle: OpenRouter'ın herkese açık listesi sağlayıcı liste fiyatlarını verir (önbellek okuma dahil).
 // Panelden elle girilen fiyat (source='panel') korunur; otomatik olanlar günde bir yenilenir.
@@ -2293,16 +2304,19 @@ registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(p
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
 // v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
 const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
-  llmFor: async (ownerId) => {
+  // v6.19: meter → maliyet çalıştırmaya bağlanır (cost_events.ref) ve çalıştırma model/token/kredi toplar
+  llmFor: async (ownerId, meter) => {
     const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
     return async (messages) => {
       const rt = await resolveRoute(user, E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
-      rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false;
+      rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false; rt.ref = meter?.ref || null;
       const out = await chatWith(rt, messages, 12000);
       charge(user, rt, "agent", out.usage);
+      meter?.add?.({ model: rt.model, provider: rt.provider, tokens: out.usage?.total_tokens || 0, credits: rt.credits || 0 });
       return out.text;
     };
-  } });
+  },
+  costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
@@ -2310,8 +2324,28 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () 
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
-const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
-registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
+// v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
+const aiHealth = () => ({
+  fails: [...PROVIDER_FAIL].filter(([, f]) => Date.now() - f.at < 6 * 3600e3)
+    .map(([id, f]) => ({ id, name: id === "gitmapp" ? primaryName() : FALLBACK_NAMES[id] || id, primary: id === "gitmapp", status: f.status, why: f.why })),
+  balances: [...PROVIDER_BALANCE].map(([id, b]) => ({ id, name: "OpenRouter", primary: id === "gitmapp", balance: b.balance, note: b.note, warn: +(E.AI_BALANCE_WARN || 2) })),
+});
+async function probeBalances() {
+  const orPrimary = /openrouter\.ai/.test(CFG.aiBase || "");
+  const id = orPrimary ? "gitmapp" : "openrouter", key = orPrimary ? CFG.aiKey : FALLBACK_KEYS.openrouter;
+  PROVIDER_BALANCE.delete(orPrimary ? "openrouter" : "gitmapp");
+  if (!key) { PROVIDER_BALANCE.delete(id); return; }
+  const c = await orCredits(key, orPrimary ? CFG.aiBase : pbase("openrouter")).catch(() => null);
+  if (c && c.balance != null) PROVIDER_BALANCE.set(id, { balance: c.balance, note: c.note || "", at: Date.now() });
+}
+setTimeout(() => probeBalances().catch(() => {}), +(E.AI_BALANCE_FIRST_MS || 60000)).unref();
+setInterval(() => probeBalances().catch(() => {}), +(E.AI_BALANCE_MS || 30 * 60000)).unref();
+const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady(), aiHealth });
+let portfolio = null; // v6.19: filo sinyalindeki asistan kullanımı portföye yazılır
+registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, list) => portfolio?.recordUsage(id, list), usageOf: (id) => portfolio?.aiOf([id], new Date().toISOString().slice(0, 7) + "-01") || null, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
+// v6.19 Müşteri portföyü: sözleşme, tahsilat, bakiye ve yapay zekâ harcaması (USD fiyatı cost_rates'ten, TL'ye güncel kurla)
+const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
+portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;

@@ -9,6 +9,18 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Müşteri portföyü ve yapay zekâ harcaması (v6.19)
+
+- **Nerede:** Yönetim › Müşteri portföyü (`#portfoy`, `AdminPortfolio` / `PfCustomer`). Sunucu modülü `server/portfolio.mjs`.
+- **Ne yapar:** Müşteri (şirket, yetkili), bağlı uygulamalar (filo projeleri, `fleet_agents.customer_id`), sözleşmeler (yıllık/aylık/tek seferlik, kuruş, dönem, kalan gün, yenileme), tahsilat kaydı (muhasebe kaydı; silinmez, iptal edilir), Gitmapp hesabı (kredi bakiyesi, bu ay harcanan, kredi ödemeleri yalnız okunur), yapay zekâ harcaması: uygulamanın sinyalindeki asistan kullanımı (`fleet_ai_usage`, gün + model) ve Kod Ajanı geliştirmeleri (`agent_runs` model/token/kredi + `cost_events.ref` dolar maliyeti); USD fiyatı `cost_rates`'ten, TL'ye güncel kurla. Toplamlar: yıllık tekrarlayan gelir, 30 günde yenilenecek, açık alacak, bu ay tahsilat, bu ay yapay zekâ. Core agent `contract_renewal` kuralı bitişine 30 gün kalan sözleşmeyi bulgu yapar. Geliştirme izleme ekranında o geliştirmenin modeli, tokenı, kredisi, maliyeti ve ajanın önerileri görünür.
+- **Testler:** `node --test server/portfolio.test.mjs server/dev-session.test.mjs`, `node tools/acceptance/v6190.mjs`.
+
+## Uygulama, canlı sayfa ve geliştirme izleme (v6.18)
+
+- **Nerede:** Ajan filosu › ajan › Uygulama sekmesi (`FleetLive`) ve Geliştirme sekmesinde bir geliştirmeye dokununca açılan izleme ekranı (`FleetSession`).
+- **Ne yapar:** Uygulama sinyalindeki `app` (ad, canlı adres, asistan, teknoloji, sürüm, özellikler) kimlik kartında görünür; canlı adres merkezde düzenlenebilir (yalnız https). Canlı sayfa masaüstü/telefon genişliğinde çerçevede açılır. İzleme ekranı aşamaları (İstek → Yayında), adımları canlı akışla ve “Tekrar oynat” ile gösterir; üzerinde çalışılan sayfa yanında açılır. Merkez ajanı durdurur, sorusunu yanıtlar, yönlendirir (`/api/admin/fleet/agents/:id/sessions/:sid/message`, aynı taslakta devam) ve not bırakır. Notlar (`agent_session_notes`, uygulamadan `/api/fleet/dev/sessions/:id/note`) ajanın sonraki adımına bağlam olur ve Olaylar'a yazılır. Yayın yine yalnız uygulamadaki istek + yetki/onay yoluyla.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6180.mjs`.
+
 ## Proje yetkileri (v6.16)
 
 - **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.
@@ -31,7 +43,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 
 - **Nerede:** Yönetim merkezi › Core agent › “Neye bakıyor” sekmesi; bulgu kartında “Neden görüyorum?”.
 - **Ne yapar:** her kural alanını, neye baktığını, kaynağını, son kontrol zamanını ve durumunu gösterir; bulgularda etkilenen kayıtlar ve açılma süresi görünür.
-- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6130.mjs`.
+- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6170.mjs`.
 
 ## Arka plan görevleri (v6.9)
 
@@ -167,6 +179,18 @@ Gitmapp sekmesi geçmişi proje sahibinin hesabında, SQLite üzerinde tutar. Gi
 
 Bir dalı Gitmapp projesinde kullanmak için **Çalışmayı proje taslağına aktar** seçeneğini kullanıp projeyi kaydedin. Yayın işlemini Stüdyo’nun **Yayınla** düğmesinden başlatabilirsiniz. Sürüm kontrolü testleri Node.js üzerinde `node --test server/version-control.test.mjs` komutuyla çalışır.
 
+### Dal haritası
+
+Stüdyo araç çubuğundaki dal göstergesi (↑ önde, ↓ geride ve renkli yayın noktası) ya da Sihirli imleçteki **Dallar**, `GET /api/apps/:id/git/insights?source=gitmapp|github` uç noktasını kullanır. Yanıt her dal için ana dala göre `ahead`/`behind`, ilişki (`esit`, `onde`, `geride`, `ayristi`), etkinlik (`aktif` < 3 gün, `beklemede` < 14 gün, `durgun`, `birlesti`), satır ve dosya farkları, son commitler ve PR bilgisini içerir. `pipeline` alanı son commit, GitHub Actions çalışmaları, dağıtımlar ve canlı adresi verir. GitHub kaynağında en fazla 12 dal karşılaştırılır; Actions veya dağıtım okunamazsa harita yine açılır. Yanıt 45 saniye önbellekte tutulur, `fresh=1` önbelleği atlar.
+
+## Görünen yükseklik ve güvenli alan (v6.17)
+
+iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6170.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
+
+## Sihirli imleç
+
+Her sayfada duran limon sarısı küre (`MagicOrb`). Dokunmak kısayol halkasını açar; basılı tutup kaydırmak, parmak kaldırılmadan seçim yapar; çift dokunuş kısa soru balonunu (`/api/ai/copilot`) açar; sürüklemek konumu değiştirir ve küre en yakın kenara yapışır (`gms_orbPos`). Kısayollar sayfaya göre değişir; bir ekran `useOrbContext(() => ({ items, state }))` ile kendi kısayollarını ve durumunu ekleyebilir. Kullanım sayıları `gms_orbUse` içinde tutulur ve sık kullanılanlar öne alınır. Klavye: ⌘/Ctrl + . aç/kapat, oklar, Enter, Esc.
+
 ## Kredi ve ödemeler
 
 Kullanıcılar **Kredi yükle** penceresinden paket seçer, kartla (Stripe Checkout) ya da Havale/EFT ile öder. Yönetim → **Kredi ve ödemeler** sayfası gelirleri, bekleyen ödemeleri, havale onayını, iptali ve iadeyi; paket fiyatlarını, hoş geldin kredisini, davet bonusunu ve işlem başı krediyi yönetir.
@@ -196,7 +220,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **İyileştirme:** 8+ kullanımı olup başarısı %70'in altında kalan beceriler 6 saatte bir hata notlarından yeniden yazılıp test edilir (`SKILLS_TICK_MS`). Tüm sürümler saklanır.
 - Testler: `node --test server/skills.test.mjs`.
 
-## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.17)
+## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.20)
 
 - **Nerede:** Katalog › Beceriler › **Logo · Mikro modülleri** (`#beceriler?gorunum=erp`) ve **Beceri bul** (`#beceriler?gorunum=bul`).
 - **Veri (`skills/erp-modules.js`):** Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden derlenen 104 beceri, 17 kategori ve 6 hazır paket. Her becerinin talimatı, kabul senaryosu ve ürün eşlemesi vardır. Ürün kodu veya ekranı kopyalanmaz; oranlar ve limitler parametre olarak istenir. Beceriler `skills/business.js` üzerinden `group:"ERP"` iş becerisi olarak hem tarayıcıya hem sunucuya (`businessSkillInstructions`) katılır.
@@ -204,7 +228,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v612.mjs`.
 
-## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.21)
+## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.24)
 
 Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA-YONETISIM.md). Kod: `server/governance.mjs`, `skills/gov-panel.js`; Core Agent'a kancalarla bağlanır (`hooks.audit`, `hooks.onScan`, `hooks.beforeWrite`, `hooks.onTaskDone`).
 
@@ -214,7 +238,7 @@ Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA
 - **Uç noktalar:** `GET|PUT /api/gov/sites/:id/policy`, `GET /api/gov/sites/:id/findings`, `POST /api/gov/findings/:id`, `GET|POST /api/gov/sites/:id/changes`, `POST /api/gov/changes/:id/apply|rollback|review|cancel`, `GET /api/gov/sites/:id/audit`.
 - Testler: `node --test server/governance.test.mjs`, tarayıcıda `node tools/acceptance/v616.mjs`.
 
-## Raporlar ve çıktılar (v6.20)
+## Raporlar ve çıktılar (v6.23)
 
 Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.
 
@@ -226,7 +250,7 @@ Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve te
 - **Uç noktalar:** `GET|POST /api/reports`, `POST /api/reports/run/:id`, `GET|DELETE /api/reports/:id`, `POST /api/reports/:id/send`, `GET|POST /api/reports/recipients`, `PATCH|DELETE /api/reports/recipients/:id`, `POST /api/reports/recipients/:id/resend`, `GET /api/reports/confirm/:token`, `GET /api/reports/unsub/:token`, `GET /api/reports/usage?days=`.
 - Testler: `node --test server/reports.test.mjs` (gerçek bağlayıcı ve e-posta kutusuyla uçtan uca), tarayıcıda `node tools/acceptance/v615.mjs`.
 
-## Ajan Merkezi (v6.19)
+## Ajan Merkezi (v6.22)
 
 Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
 
@@ -239,7 +263,7 @@ Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çal�
 - **Uç noktalar:** `GET /api/hub/meta`, `GET|POST /api/hub/agents`, `GET|PUT|DELETE /api/hub/agents/:id`, `POST …/status|restore|eval|improve|assign|run`, `DELETE /api/hub/assign/:id`, `GET /api/hub/runs`, `GET /api/hub/runs/:id`, `POST /api/hub/runs/:id/feedback`; SEO: `POST /api/core/sites/:id/seo`.
 - Testler: `node --test server/agent-hub.test.mjs`, tarayıcıda `node tools/acceptance/v614.mjs`.
 
-## Core Agent · Siteler (v6.18)
+## Core Agent · Siteler (v6.21)
 
 Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
 

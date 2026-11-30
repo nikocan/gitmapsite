@@ -134,3 +134,47 @@ Bu oturumda EczaB2B deposuna yalnız okuma izni vardı. Aşağıdaki iş, depoya
 - Ajan metin modeliyle çalışır; yöneticinin eklediği ekran görüntüsünü bugün doğrudan görmez. Görüntü istekle birlikte saklanabilir, ama ajana yalnız sayfa yolu ve yazılı tarif gider.
 - EczaB2B'de veriden yalıtılmış bir önizleme sunucusu yok. Bu yüzden önizleme yalnız ekran görüntüleriyle yapılır. Ayrı bir önizleme ortamı (ör. `dev.eczab2b.com`) kurulursa “Önizle” düğmesi canlı denemeye dönüşebilir.
 - Oturum motoru Gitmapp sunucusu yeniden başlarsa yarım kalan çalıştırmayı “yarıda kaldı” olarak işaretler. Yönetici “Düzelt” ile aynı dalda devam ettirebilir.
+
+## 8. Oti geliştirmeye ne zaman ve nasıl geçer?
+
+Ayrı bir “geliştirme moduna geç” adımı yok. Yönetici Oti Yönetim ile normal konuşurken bir değişiklik ister (“Sipariş listesine ilaç adıyla arama ekle”, “bu ekrandaki hatayı düzelt”). Oti bunun bir geliştirme isteği olduğunu anlar ve taslağı sohbetin içinde kart olarak hazırlar.
+
+1. **Başlat:** Yönetici karttaki “Başlat”a dokunur. Model kendi başına başlatamaz; dokunuş insanın onayıdır.
+2. **Geliştirme:** Kod Ajanı ayrı bir dalda çalışır. Adımlar sohbette akar: okuyor, düzenliyor, testler çalışıyor. Gitmapp merkezinde aynı iş aşama aşama izlenir.
+3. **Önizleme:** Taslak testlerden geçince kart “İncele ve yayına al” olur. Geliştirme sayfasında ne değiştiği, değişen dosyalar, uyarılar, ajanın önerileri ve harcanan kredi görünür. Yönetici “Düzelt” ile aynı taslakta devam eder.
+4. **Canlıya al:** “Yayına al” yalnız testler yeşilse çalışır. Veritabanı ya da ödeme dosyası varsa ek onay, proje yetkisi “merkez onayıyla” ise merkezde onay istenir.
+
+**Yalnız değişen kısım:** Yayın, canlıdaki koda yalnız bu taslağın değişikliğini ekler; diğer bölümlerin kodu aynı kalır. Yeni sürüm sağlık kontrolünden geçemezse önceki sürüme kendiliğinden dönülür.
+
+**Sınır:** Yayın, uygulamanın tamamını yeniden derleyip yükler. Bölüm bazında ayrı yayın (özellik anahtarı) bugün yok.
+
+**Sayfalar kendiliğinden güncellenir:** Yeni sürüm çıkınca arka plandaki sekmeler kendiliğinden yenilenir. Açık sayfada “Yenile” bildirimi çıkar; yarım bir form kaybolmasın diye zorla yenilenmez.
+
+**Bilgi ve öneri:** Ajan her işin sonunda sade dille ne yaptığını ve en çok üç sonraki adım önerisini yazar. Oti “geliştirmeler ne durumda?” sorusunu bu bilgilerle yanıtlar.
+
+## 9. Durum ve yön (takip tablosu)
+
+Son güncelleme: 30 Kasım 2026.
+
+| Parça | Durum | Nerede |
+|---|---|---|
+| Core agent “Neye bakıyor” (v6.13) | Canlıda | gitmapp.com › Yönetim merkezi |
+| Ajan filosu: sinyal, olay, ekran görüntüsü, merkez komutları (v6.14) | Canlıda | gitmapp.com › Ajan filosu |
+| Geliştirme modu: Kod Ajanı oturumu, tek dal + PR, yayın kapısı (v6.15) | Canlıda | Gitmapp API |
+| Proje yetkileri: kapalı / merkez onayıyla / açık, süre, sınır, istekler (v6.16) | Canlıda | Ajan filosu › Yetkiler |
+| EczaB2B Geliştirme alanı (0641) | Canlıda | eczab2b.com › Yönetim › Sistem › Geliştirme |
+| Merkez: Uygulama kartı, canlı sayfa, geliştirme izleme ve müdahale, notlar (v6.18) | PR #110 | Ajan filosu › Uygulama / Geliştirme |
+| Merkez: Müşteri portföyü, sözleşme/tahsilat, yapay zekâ harcaması, geliştirme maliyeti ve öneriler (v6.19) | PR #110 | Yönetim › Müşteri portföyü |
+| EczaB2B: Oti ile takip, notlar, kimlik sinyali (0642) | PR #227 | Oti Yönetim, Geliştirme sayfası |
+| EczaB2B: sohbetten “Başlat”, öneriler, yeni sürüm bildirimi, Oti kullanım özeti (0643) | PR #227 | Oti sohbeti |
+| EczaB2B'nin merkeze bağlanması (anahtar + “Zamanlanmış işleri kur”) | Yöneticinin kurulumunu bekliyor | §6 kurulum adımları |
+
+**Yön (sıradaki adımlar):**
+1. Kurulum tamamlanınca ilk gerçek geliştirmeyi uçtan uca denemek: EczaB2B'de istek → merkezde izleme → yayın onayı → canlı.
+2. Ekran görüntülü önizleme: taslak hazır olunca EczaB2B'nin `screens.yml` iş akışıyla değişen sayfanın görüntüsünü alıp sonuç kartına ve merkeze koymak (izleme ekranındaki “canlı sayfa” bugün yalnız yayındaki hâli gösteriyor).
+3. Gerçek önizleme ortamı (ör. dev.eczab2b.com, canlı veriden yalıtılmış) ve bölüm bazında yayın için özellik anahtarları.
+5. Müşteri faturalandırması: yıllık ücret yenileme hatırlatması e-postası ve yapay zekâ harcamasının müşteriye yansıtılması kuralı (bugün yalnız görünüyor, otomatik borçlandırma yok).
+4. Görsel girdi: yöneticinin eklediği ekran görüntüsünü ajana iletmek (metin modelinin sınırı, §7).
+
+**Bilinen test sorunu:** Kabul testlerinde yaklaşık üç denemede bir, sayfa açılırken yerel API isteklerinin (`/api/auth/me`, `/api/ai/models`, `/api/events`) tarayıcıda 90 saniyeden uzun beklediği görüldü. Aynı anda sunucu doğrudan yoklandığında her uç milisaniyeler içinde yanıt veriyor. Kök neden bulunamadı; tarayıcı bağlantı havuzu ya da test ortamının ağ ayarı inceleniyor. Canlı sitede görülmedi.
+
