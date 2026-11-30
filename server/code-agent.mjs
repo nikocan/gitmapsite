@@ -77,7 +77,7 @@ function numbered(text, from = 1, to = from + 399) {
 }
 
 // ---------- GitHub bağlantısı (Full Connect: depo, CI, yayın, iş akışları) ----------
-export function githubPort({ token, repo, base, fetchImpl = fetch, apiBase = process.env.TEST_GH_API || "https://api.github.com" }) {
+export function githubPort({ token, repo, base, head = "", fetchImpl = fetch, apiBase = process.env.TEST_GH_API || "https://api.github.com" }) {
   const call = async (method, p, body, raw = false) => {
     const r = await fetchImpl(apiBase + p, { method, redirect: "follow", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "gitmapp-agent", "X-GitHub-Api-Version": "2022-11-28", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const t = await r.text(); if (raw) return { ok: r.ok, status: r.status, text: t };
@@ -87,37 +87,50 @@ export function githubPort({ token, repo, base, fetchImpl = fetch, apiBase = pro
   const must = (r, what) => { if (!r.ok) throw new Error(`${what} başarısız (GitHub ${r.status}${r.data?.message ? ": " + r.data.message : ""})`); return r.data; };
   const cache = new Map();
   let treeCache = null;
+  const at = head || base; // okuma dalı: geliştirme oturumunda oturumun kendi dalı
+  // v6.15: dosyaları blob → ağaç → commit olarak hazırlar (PR açma ve var olan dala ekleme ortak yolu)
+  const makeCommit = async (parentSha, files, message) => {
+    const commit = must(await call("GET", `/repos/${repo}/git/commits/${parentSha}`), "Ana commit");
+    const items = [];
+    for (const [p, content] of Object.entries(files)) {
+      if (content === null) { items.push({ path: p, mode: "100644", type: "blob", sha: null }); continue; }
+      const blob = must(await call("POST", `/repos/${repo}/git/blobs`, { content: Buffer.from(content, "utf8").toString("base64"), encoding: "base64" }), "Dosya yükleme");
+      items.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const tree = must(await call("POST", `/repos/${repo}/git/trees`, { base_tree: commit.tree.sha, tree: items }), "Ağaç");
+    return must(await call("POST", `/repos/${repo}/git/commits`, { message, tree: tree.sha, parents: [parentSha] }), "Commit");
+  };
   return {
-    repo, base,
+    repo, base, head,
     async access() { const r = await call("GET", `/repos/${repo}`); return r.ok ? { ok: true, push: !!r.data?.permissions?.push, private: !!r.data?.private, default_branch: r.data?.default_branch } : { ok: false, status: r.status }; },
     async tree() {
       if (treeCache) return treeCache;
-      const d = must(await call("GET", `/repos/${repo}/git/trees/${encodeURIComponent(base)}?recursive=1`), "Depo ağacı");
+      const d = must(await call("GET", `/repos/${repo}/git/trees/${encodeURIComponent(at)}?recursive=1`), "Depo ağacı");
       treeCache = (d.tree || []).filter((x) => x.type === "blob").map((x) => ({ path: x.path, size: x.size || 0 }));
       return treeCache;
     },
     async read(p) {
       if (cache.has(p)) return cache.get(p);
-      const d = must(await call("GET", `/repos/${repo}/contents/${p.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(base)}`), p + " okunamadı");
+      const d = must(await call("GET", `/repos/${repo}/contents/${p.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(at)}`), p + " okunamadı");
       if (d.encoding !== "base64" || typeof d.content !== "string") throw new Error(p + " metin dosyası değil");
       const text = Buffer.from(d.content, "base64").toString("utf8"); cache.set(p, text); return text;
     },
     async commitAndPR({ branch, files, title, body }) {
       const ref = must(await call("GET", `/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "Ana dal");
-      const baseSha = ref.object.sha;
-      const commit = must(await call("GET", `/repos/${repo}/git/commits/${baseSha}`), "Ana commit");
-      const items = [];
-      for (const [p, content] of Object.entries(files)) {
-        if (content === null) { items.push({ path: p, mode: "100644", type: "blob", sha: null }); continue; }
-        const blob = must(await call("POST", `/repos/${repo}/git/blobs`, { content: Buffer.from(content, "utf8").toString("base64"), encoding: "base64" }), "Dosya yükleme");
-        items.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
-      }
-      const tree = must(await call("POST", `/repos/${repo}/git/trees`, { base_tree: commit.tree.sha, tree: items }), "Ağaç");
-      const c = must(await call("POST", `/repos/${repo}/git/commits`, { message: `${title}\n\n${body}\n\nGitmapp Kod Ajanı`, tree: tree.sha, parents: [baseSha] }), "Commit");
+      const c = await makeCommit(ref.object.sha, files, `${title}\n\n${body}\n\nGitmapp Kod Ajanı`);
       must(await call("POST", `/repos/${repo}/git/refs`, { ref: "refs/heads/" + branch, sha: c.sha }), "Dal");
       const pr = must(await call("POST", `/repos/${repo}/pulls`, { title, head: branch, base, body }), "PR");
-      return { number: pr.number, url: pr.html_url, sha: c.sha };
+      return { number: pr.number, url: pr.html_url, sha: c.sha, branch };
     },
+    // v6.15 geliştirme oturumu: aynı değişiklik dalına yeni commit ekler; PR aynı kalır
+    async pushTo({ branch, files, title }) {
+      const ref = must(await call("GET", `/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`), "Değişiklik dalı");
+      const c = await makeCommit(ref.object.sha, files, `${title}\n\nGitmapp Kod Ajanı (geliştirme oturumu)`);
+      must(await call("PATCH", `/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, { sha: c.sha }), "Dal güncelleme");
+      return { sha: c.sha };
+    },
+    async prFiles(n) { const d = must(await call("GET", `/repos/${repo}/pulls/${n}/files?per_page=100`), "PR dosyaları"); return (d || []).map((f) => ({ path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions })); },
+    async closePR(n) { must(await call("PATCH", `/repos/${repo}/pulls/${n}`, { state: "closed" }), "PR kapatma"); return true; },
     async check(sha, name) {
       const d = must(await call("GET", `/repos/${repo}/commits/${sha}/check-runs?per_page=100`), "Testler");
       const runs = (d.check_runs || []).filter((x) => !name || x.name === name);
@@ -168,7 +181,8 @@ export function runScriptLocal({ language, code }, { timeoutMs = 20000 } = {}) {
  * Tek bir çalıştırma. Tüm G/Ç enjekte edilir (test edilebilir): gh (githubPort), llm(messages)->text,
  * emit(event), ask(questions)->Promise<answers>, lessons(), learn(text, source), runScript, sleep, cancelled().
  */
-export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, pollMs = 15000, ciTimeoutMs = 25 * 60000 }) {
+export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null }) {
+  // session: { branch?, pr? } → geliştirme oturumu: değişiklik oturumun tek dalında/PR'ında birikir, ajan asla kendisi birleştirmez
   const staged = new Map();
   const workflows = (project.workflows || []).filter(Boolean);
   const step = (kind, text, detail) => emit({ t: "step", kind, text: clip(text, 400), ...(detail ? { detail: clip(detail, 4000) } : {}) });
@@ -252,9 +266,16 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         const branch = `gitmapp-agent/${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(3).toString("hex")}`;
         const body = `${clip(a.summary || "", 3000)}\n\nDeğişen dosyalar:\n${Object.keys(files).map((f) => "- " + f).join("\n")}\n\nGörev: ${clip(task, 600)}`;
         for (const l of (Array.isArray(a.lessons) ? a.lessons : []).slice(0, 3)) learn(clip(l, 300), "ajan");
-        pr = await gh.commitAndPR({ branch, files, title, body });
-        step("pr", `PR #${pr.number} açıldı: ${title}`, pr.url);
-        emit({ t: "pr", number: pr.number, url: pr.url, branch });
+        const onto = session ? (pr?.branch || session.branch) : null;
+        if (onto) {
+          const pushed = await gh.pushTo({ branch: onto, files, title });
+          pr = { number: pr?.number || session.pr?.number, url: pr?.url || session.pr?.url, sha: pushed.sha, branch: onto };
+          step("pr", `Değişiklik aynı dala eklendi (PR #${pr.number}): ${title}`, pr.url);
+        } else {
+          pr = { ...(await gh.commitAndPR({ branch, files, title, body })), branch };
+          step("pr", `PR #${pr.number} açıldı: ${title}`, pr.url);
+        }
+        emit({ t: "pr", number: pr.number, url: pr.url, branch: pr.branch, ...(session ? { summary: clip(a.summary || "", 1500), files: Object.keys(files) } : {}) });
         // Testler (CI): deponun kendi doğrulaması — ajan kendi testini bypass edemez.
         const ci = await waitCheck(gh, pr.sha, project.test_check, { sleep, pollMs, timeoutMs: ciTimeoutMs, cancelled, step });
         if (ci.state === "failure") {
@@ -263,12 +284,12 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
           if (lesson) learn(lesson, "ci");
           step("ci", `Testler başarısız (${project.test_check || "tüm kontroller"})`, tailErrors(log));
           if (++repairs > MAX_REPAIRS) return { status: "failed", pr, error: "Testler onarım denemelerinden sonra da geçmedi" };
-          messages.push({ role: "user", content: `PR #${pr.number} testleri BAŞARISIZ. Hata günlüğü:\n${tailErrors(log)}\n\nHatayı düzelt (edit/write) ve tekrar finish kullan. Yeni PR açılır.` });
+          messages.push({ role: "user", content: `PR #${pr.number} testleri BAŞARISIZ. Hata günlüğü:\n${tailErrors(log)}\n\nHatayı düzelt (edit/write) ve tekrar finish kullan. ${session ? "Düzeltme aynı dala eklenir." : "Yeni PR açılır."}` });
           continue;
         }
         if (ci.state !== "success") return { status: "waiting_ci", pr, note: ci.state === "missing" ? "Bu depoda test kontrolü bulunamadı; birleştirme size bırakıldı." : "Testler zamanında bitmedi; PR açık." };
         step("ci", `Testler geçti (${project.test_check || "tüm kontroller"})`);
-        if (!project.auto_deploy) return { status: "pr_ready", pr };
+        if (session || !project.auto_deploy) return { status: "pr_ready", pr };
         const sha = await gh.merge(pr.number, title);
         step("deploy", `PR #${pr.number} birleştirildi; yayın izleniyor`);
         if (!project.deploy_workflow) return { status: "merged", pr, sha };
@@ -400,30 +421,34 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   });
 
   const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, status: live?.status || r.status, result: r.result ? JSON.parse(r.result) : null, created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
-  const start = (p, task, ownerId, source) => {
+  const start = (p, task, ownerId, source, sess = null, opts = {}) => {
     need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
     need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
     const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok (Full Connect › GitHub)");
     const id = rid(16);
-    q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status) VALUES(?,?,?,?,?,'running')").run(id, p.id, ownerId, task.trim().slice(0, 4000), source);
+    const fullTask = sess ? sessionTask(sess, task.trim()) : task; // önceki istekler bu çalıştırma kaydından önce okunur
+    q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status,session_id) VALUES(?,?,?,?,?,'running',?)").run(id, p.id, ownerId, task.trim().slice(0, 4000), source, sess?.id || null);
     const live = { project: p.id, status: "running", events: [], pending: null, waiter: null, cancel: false };
     LIVE.set(id, live);
     const save = () => q("UPDATE agent_runs SET events=?, status=?, updated=datetime('now') WHERE id=?").run(JSON.stringify(live.events.slice(-500)), live.status, id);
     let saveTimer = null;
     const emit = (e) => { live.events.push({ ...e, at: Date.now() }); clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); };
     const ask = (questions) => new Promise((resolve) => { live.status = "waiting"; live.pending = questions; save(); live.waiter = (a) => { live.status = "running"; live.pending = null; resolve(a); }; });
-    const proj = { ...pub(p), workflows: JSON.parse(p.workflows || "[]") };
+    const proj = { ...pub(p), workflows: opts.workflows === false ? [] : JSON.parse(p.workflows || "[]") }; // v6.16: proje yetkisi iş akışını kapatabilir
     (async () => {
       let result;
       try {
         const llm = await llmFor(ownerId);
-        result = await runAgent({ task, project: proj, gh: githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }), llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs });
+        const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl });
+        result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
+          session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
+        if (sess && result?.pr?.number) await sessionAfterRun(sess.id, gh, result).catch(() => {});
       } catch (e) { result = { status: "failed", error: String(e?.message || e).slice(0, 500) }; }
       live.status = result.status === "cancelled" ? "cancelled" : ["failed", "gave_up", "deploy_failed"].includes(result.status) ? "failed" : "done";
       emit({ t: "result", ...result });
       clearTimeout(saveTimer); save();
       q("UPDATE agent_runs SET result=? WHERE id=?").run(JSON.stringify(result), id);
-      setTimeout(() => LIVE.delete(id), 60000);
+      setTimeout(() => LIVE.delete(id), 60000).unref?.();
     })();
     return id;
   };
@@ -458,5 +483,98 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     live.cancel = true; if (live.waiter) { const w = live.waiter; live.waiter = null; w({ iptal: "Kullanıcı çalıştırmayı durdurdu" }); }
     return { ok: true };
   });
-  return { runAgent, LIVE };
+  // ---------- v6.15 Geliştirme oturumu (uygulama içi “Claude Code gibi” geliştirme) ----------
+  // Bir oturum = tek konu, tek değişiklik dalı, tek PR. Her mesaj aynı dalda yeni bir çalıştırmadır. Ajan oturumda asla
+  // kendisi birleştirmez: testler geçince “hazır” olur; yayın yalnız kullanıcının açık “Yayına al” isteğiyle ve testler
+  // yeşilken yapılır. Veritabanı ya da hassas (ödeme, fatura, yetki) dosyası değiştiyse yayın ek onay ister.
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, project_id TEXT, source TEXT, title TEXT, page TEXT, branch TEXT, pr_number INTEGER, pr_url TEXT, pr_sha TEXT, files TEXT DEFAULT '[]', flags TEXT DEFAULT '[]', status TEXT DEFAULT 'acik', deploy TEXT, published_by TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
+  if (!q("PRAGMA table_info(agent_runs)").all().some((c) => c.name === "session_id")) db.exec("ALTER TABLE agent_runs ADD COLUMN session_id TEXT");
+  const sessionRow = (id) => { const x = q("SELECT * FROM agent_sessions WHERE id=?").get(String(id)); need(x, 404, "Geliştirme oturumu bulunamadı"); return x; };
+  const sessionTask = (sess, text) => {
+    const prev = q("SELECT task, result FROM agent_runs WHERE session_id=? ORDER BY created").all(sess.id);
+    const ctx = sess.page ? `Kullanıcı bu isteği uygulamanın şu sayfasındayken yazdı: ${sess.page}.` : "";
+    if (!prev.length) return [text, ctx, "Bu bir uygulama içi geliştirme oturumudur: kullanıcı teknik değildir. Değişikliği küçük ve geri alınabilir tut; Güncellemeler kaydını (release_notes) deponun kuralına göre ekle; summary'yi kullanıcıya sade Türkçe ile yaz."].filter(Boolean).join("\n\n");
+    return [`DEVAM İSTEĞİ: ${text}`, ctx, `Bu oturumda daha önce yapılanlar (aynı dal ${sess.branch || "-"}, PR #${sess.pr_number || "-"}; üzerine çalış, baştan yazma):`,
+      ...prev.map((r, i) => { let res = {}; try { res = JSON.parse(r.result || "{}"); } catch { } return `${i + 1}. ${clip(r.task, 300)} → ${res.status || "?"}`; })].filter(Boolean).join("\n");
+  };
+  const SENSITIVE = /(payment|odeme|ödeme|iyzico|invoice|fatura|ledger|refund|iade|escrow|payout|wallet|checkout|auth|permission|personnel|role|secret)/i;
+  const MIGRATION = /(^|\/)(drizzle|supabase|migrations?)\/.*\.(sql|json)$|\.sql$/i;
+  async function sessionAfterRun(sid, gh, result) {
+    const files = await gh.prFiles(result.pr.number).catch(() => []);
+    const flags = [...(files.some((f) => MIGRATION.test(f.path)) ? ["veritabani"] : []), ...(files.some((f) => SENSITIVE.test(f.path)) ? ["hassas"] : [])];
+    q("UPDATE agent_sessions SET branch=COALESCE(branch,?), pr_number=?, pr_url=?, pr_sha=?, files=?, flags=?, updated=datetime('now') WHERE id=?").run(result.pr.branch || null, result.pr.number, result.pr.url, result.pr.sha || null, JSON.stringify(files.slice(0, 100)), JSON.stringify(flags), sid);
+  }
+  const liveOf = (sid) => { const r = q("SELECT id FROM agent_runs WHERE session_id=? ORDER BY created DESC LIMIT 1").get(sid); const l = r && LIVE.get(r.id); return l && ["running", "waiting"].includes(l.status) ? r.id : null; };
+  function sessionView(sid, after = 0) {
+    const x = sessionRow(sid); const runs = q("SELECT * FROM agent_runs WHERE session_id=? ORDER BY created").all(x.id);
+    const last = runs[runs.length - 1]; const cur = last ? runPub(last, after) : null; const res = cur?.result || null;
+    let state = x.status;
+    if (!["yayinlaniyor", "yayinda", "yayin_hatasi", "kapali"].includes(state)) state = !cur ? "acik" : cur.status === "running" ? "calisiyor" : cur.status === "waiting" ? "soru" : res?.status === "pr_ready" ? "hazir" : res?.status === "waiting_ci" ? "test" : cur.status === "cancelled" ? "durduruldu" : ["failed", "interrupted"].includes(cur.status) ? "sorun" : x.pr_number ? "hazir" : "acik";
+    return { id: x.id, project_id: x.project_id, title: x.title, page: x.page, source: x.source, status: state, branch: x.branch, pr: x.pr_number ? { number: x.pr_number, url: x.pr_url } : null,
+      files: JSON.parse(x.files || "[]"), flags: JSON.parse(x.flags || "[]"), deploy: x.deploy, publishedBy: x.published_by, created: x.created, updated: x.updated,
+      canPublish: state === "hazir" && !!x.pr_number, messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
+  }
+  const sessions = {
+    create(p, text, { page = "", source = "oti", title = "", workflows = true } = {}) {
+      need(typeof text === "string" && text.trim().length >= 8, 400, "Ne istediğini biraz daha ayrıntılı yaz");
+      const id = rid(16);
+      q("INSERT INTO agent_sessions(id,project_id,source,title,page) VALUES(?,?,?,?,?)").run(id, p.id, String(source).slice(0, 40), clip(title || text, 90).replace(/\n/g, " "), String(page || "").slice(0, 200));
+      try { start(p, text.trim(), p.owner_id, String(source).slice(0, 20), sessionRow(id), { workflows }); }
+      catch (e) { q("UPDATE agent_sessions SET status='kapali' WHERE id=?").run(id); throw e; }
+      return sessionView(id);
+    },
+    message(p, sid, text, { workflows = true } = {}) {
+      const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı");
+      need(!["yayinlaniyor", "yayinda", "kapali"].includes(x.status), 409, "Bu oturum kapandı; yeni bir geliştirme başlat");
+      need(!liveOf(x.id), 409, "Ajan hâlâ çalışıyor; bitince yaz ya da durdur");
+      start(p, String(text || "").trim(), p.owner_id, x.source, x, { workflows }); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
+      return sessionView(x.id);
+    },
+    view(p, sid, after) { const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); return sessionView(x.id, after); },
+    list(p) { return q("SELECT id FROM agent_sessions WHERE project_id=? ORDER BY updated DESC LIMIT 30").all(p.id).map((r) => { const v = sessionView(r.id); return { id: v.id, title: v.title, status: v.status, page: v.page, source: v.source, pr: v.pr, flags: v.flags, updated: v.updated, created: v.created }; }); },
+    answer(p, sid, answers) {
+      const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); const rid_ = liveOf(x.id); const live = rid_ && LIVE.get(rid_);
+      need(live?.waiter && live.status === "waiting", 409, "Ajan şu an yanıt beklemiyor"); need(answers && typeof answers === "object", 400, "Yanıt yok");
+      const w = live.waiter; live.waiter = null; w(Object.fromEntries(Object.entries(answers).slice(0, 3).map(([k, v]) => [String(k).slice(0, 300), String(v).slice(0, 400)]))); return sessionView(x.id);
+    },
+    stop(p, sid) { const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); const rid_ = liveOf(x.id); need(rid_, 409, "Ajan şu an çalışmıyor"); const live = LIVE.get(rid_); live.cancel = true; if (live.waiter) { const w = live.waiter; live.waiter = null; w({ iptal: "Kullanıcı durdurdu" }); } return sessionView(x.id); },
+    async publish(p, sid, { confirm = [], by = "" } = {}) {
+      const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı");
+      const v = sessionView(x.id); need(v.canPublish, 409, v.status === "calisiyor" ? "Ajan hâlâ çalışıyor" : "Yayına alınacak hazır bir değişiklik yok");
+      const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok");
+      const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
+      const ci = await gh.check(x.pr_sha, p.test_check); need(ci.state === "success", 409, ci.state === "failure" ? "Testler geçmedi; önce ajandan düzeltmesini iste" : "Testler henüz bitmedi; biraz sonra yeniden dene");
+      const flags = JSON.parse(x.flags || "[]"); const miss = flags.filter((f) => !(Array.isArray(confirm) && confirm.includes(f)));
+      need(!miss.length, 428, "Bu değişiklik " + miss.map((f) => (f === "veritabani" ? "veritabanını" : "ödeme, fatura ya da yetki dosyalarını")).join(" ve ") + " değiştiriyor; yayın için ayrıca onayla");
+      const sha = await gh.merge(x.pr_number, x.title);
+      q("UPDATE agent_sessions SET status=?, published_by=?, deploy=?, updated=datetime('now') WHERE id=?").run(p.deploy_workflow ? "yayinlaniyor" : "yayinda", String(by || "").slice(0, 60), p.deploy_workflow ? "Yayın başladı" : "Birleştirildi", x.id);
+      if (p.deploy_workflow) (async () => {
+        const dep = await waitRun(gh, { file: p.deploy_workflow, sha }, { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), pollMs, timeoutMs: 25 * 60000, cancelled: () => false }).catch((e) => "Başarısız: " + e.message);
+        q("UPDATE agent_sessions SET status=?, deploy=?, updated=datetime('now') WHERE id=?").run(/^Başarılı/.test(dep) ? "yayinda" : "yayin_hatasi", clip(dep, 1500), x.id);
+      })();
+      return sessionView(x.id);
+    },
+    async close(p, sid) {
+      const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); need(!["yayinlaniyor", "yayinda"].includes(x.status), 409, "Yayına alınmış oturum kapatılamaz");
+      if (liveOf(x.id)) sessions.stop(p, sid);
+      if (x.pr_number) { const token = tokenFor(p); if (token) await githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }).closePR(x.pr_number).catch(() => {}); }
+      q("UPDATE agent_sessions SET status='kapali', updated=datetime('now') WHERE id=?").run(x.id); return sessionView(x.id);
+    },
+  };
+  // Uçlar: proje anahtarı (x-gitmapp-agent-key, ör. Oti Yönetim) ya da Gitmapp yöneticisi
+  const projectFrom = (user, req, pid) => {
+    const auth = String(req?.headers?.["x-gitmapp-agent-key"] || "");
+    if (auth) { const p = q("SELECT * FROM agent_projects WHERE key_hash=?").get(crypto.createHash("sha256").update(auth).digest("hex")); need(p, 401, "Geçersiz proje anahtarı"); return p; }
+    admin(user); return project(pid);
+  };
+  const pidOf = (sid) => q("SELECT project_id FROM agent_sessions WHERE id=?").get(String(sid))?.project_id;
+  route("GET", "/api/agent/sessions", ({ user, req, url }) => ({ sessions: sessions.list(projectFrom(user, req, url.searchParams.get("project"))) }));
+  route("POST", "/api/agent/sessions", ({ user, req, body }) => sessions.create(projectFrom(user, req, body?.project_id), body?.text, { page: body?.page, source: req?.headers?.["x-gitmapp-agent-key"] ? "oti" : "panel" }));
+  route("GET", "/api/agent/sessions/:id", ({ user, req, params, url }) => sessions.view(projectFrom(user, req, pidOf(params.id)), params.id, Math.max(0, +url.searchParams.get("after") || 0)));
+  route("POST", "/api/agent/sessions/:id/message", ({ user, req, params, body }) => sessions.message(projectFrom(user, req, pidOf(params.id)), params.id, body?.text));
+  route("POST", "/api/agent/sessions/:id/answer", ({ user, req, params, body }) => sessions.answer(projectFrom(user, req, pidOf(params.id)), params.id, body?.answers));
+  route("POST", "/api/agent/sessions/:id/stop", ({ user, req, params }) => sessions.stop(projectFrom(user, req, pidOf(params.id)), params.id));
+  route("POST", "/api/agent/sessions/:id/publish", ({ user, req, params, body }) => sessions.publish(projectFrom(user, req, pidOf(params.id)), params.id, { confirm: body?.confirm, by: body?.by || user?.name }));
+  route("POST", "/api/agent/sessions/:id/close", ({ user, req, params }) => sessions.close(projectFrom(user, req, pidOf(params.id)), params.id));
+  return { runAgent, LIVE, sessions, project: (id) => q("SELECT * FROM agent_projects WHERE id=?").get(String(id)), projects: () => q("SELECT id, repo, title FROM agent_projects ORDER BY created").all() };
 }

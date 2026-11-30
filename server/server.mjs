@@ -26,6 +26,7 @@ import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
+import { registerFleet } from "./fleet.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -263,8 +264,9 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     if (!user) { need(tier !== "guclu", 403, "Güçlü modelleri kullanmak için ücretsiz hesap oluşturun."); useAi("ip:" + clientIp(req), CFG.aiDailyAnon, true); }
     else { const u = q("SELECT credits FROM users WHERE id=?").get(user.id); need((u.credits ?? 0) >= credits, 402, `Krediniz yetersiz (gereken ${credits}, kalan ${u.credits ?? 0}). Hesabım sayfasından kredi yükleyebilir ya da kendi API anahtarınızı bağlayabilirsiniz.`); useAi("u:" + user.id, 300, false); }
     const upstream = target?.provider;
+    // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
     return { kind, provider, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
-      upstream, servedBy: upstream, noFailover: !!upstream, credits: user ? credits : 0, uid: user?.id || null };
+      upstream, servedBy: upstream, credits: user ? credits : 0, uid: user?.id || null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
@@ -283,10 +285,14 @@ const FALLBACK_ENV = { hostinger: "HOSTINGER_AI_KEY", openrouter: "OPENROUTER_AP
 const envHostingerKey = () => { if (E.HOSTINGER_FALLBACK !== "1") return ""; const b = AI_ENV0.AI_BASE || "https://router.hostinger.com/v1"; return /router\.hostinger\.com/.test(b) ? AI_ENV0.AI_KEY : ""; };
 const FALLBACK_KEYS = new Proxy({}, { get: (_, p) => E[FALLBACK_ENV[p]] || (p === "hostinger" ? envHostingerKey() : "") });
 const fallbackChain = () => String(E.AI_FALLBACKS || "openrouter,anthropic,openai,gemini,deepseek,hostinger").split(",").map((x) => x.trim()).filter((p) => (PROVIDERS[p] || SERVER_PROVIDERS[p]) && p !== "gitmapp" && FALLBACK_KEYS[p] && (SERVER_PROVIDERS[p] || PROVIDERS[p]).base().replace(/\/+$/, "") !== CFG.aiBase); // ana sağlayıcı kendi yedeği olmaz
+// v6.13 — GPT modelleri: OpenAI anahtarı varsa doğrudan OpenAI'den (OpenRouter bakiyesine bağlı kalmaz), yoksa OpenRouter'dan.
+// Katalogda kimlik hep "openai/gpt-…" biçimindedir; doğrudan OpenAI'ye giderken önek atılır.
+const directGpt = (id) => /^(?:gpt-|chatgpt-|o\d)/i.test(id) && usable(id) && !/-\d{4}-\d{2}-\d{2}$|search|instruct|codex|computer/i.test(id);
 async function platformGpt() {
-  if (!fallbackChain().includes("openrouter")) return [];
-  const ids = await listModels("openrouter", FALLBACK_KEYS.openrouter).catch(() => []);
-  return [...new Set(ids.filter(routerGpt))].map((id) => ({ id, provider: "openrouter" }));
+  const chain = fallbackChain(), out = new Map();
+  if (chain.includes("openai")) for (const id of await listModels("openai", FALLBACK_KEYS.openai).catch(() => [])) if (directGpt(id)) out.set("openai/" + id, { id: "openai/" + id, provider: "openai" });
+  if (chain.includes("openrouter")) for (const id of await listModels("openrouter", FALLBACK_KEYS.openrouter).catch(() => [])) if (routerGpt(id) && !out.has(id)) out.set(id, { id, provider: "openrouter" });
+  return [...out.values()];
 }
 const normId = (id) => String(id || "").toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9]/g, "");
 async function mapModel(provider, key, model) {
@@ -370,10 +376,11 @@ async function postChat(rt, payload, signal) {
       return response;
     } catch (error) { if (!signal?.aborted) record(0); throw error; }
   };
-  const body = { model: rt.model, ...payload, ...(rt.temperature != null ? { temperature: rt.temperature } : {}) };
+  // Doğrudan OpenAI'ye giden katalog kimliğinden (openai/gpt-…) önek atılır
+  const body = { model: source === "openai" && rt.provider === "gitmapp" ? String(rt.model).replace(/^openai\//, "") : rt.model, ...payload, ...(rt.temperature != null ? { temperature: rt.temperature } : {}) };
   if (Array.isArray(body.messages)) body.messages = cleanMessages(body.messages);
   // v5.95 — OpenAI'nin akıl yürüten modelleri (GPT-5 ve sonrası, o-serisi) doğrudan API'de max_tokens ve sıcaklık kabul etmez
-  if (rt.provider === "openai" && OPENAI_REASONING.test(rt.model)) { if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; } delete body.temperature; }
+  if (source === "openai" && OPENAI_REASONING.test(rt.model)) { if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; } delete body.temperature; }
   let r;
   try { r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache(source, rt.base, body) : body) }); }
   catch (e) { if (rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
@@ -399,8 +406,10 @@ async function postChat(rt, payload, signal) {
   }
   let bad400 = false; if (r.status === 400) { const t = await r.clone().text(); bad400 = !/image|vision|multimodal/i.test(t); if (bad400) console.warn(new Date().toISOString(), "400:", rt.model, providerReason(t)); }
   if (rt.provider === "gitmapp" && !r.ok && (FAILOVER_STATUS(r.status) || bad400) && !rt.noFailover && !signal?.aborted) {
-    rt.tried = [{ p: primaryName(), status: r.status, why: shortWhy(await r.clone().text()) }];
+    rt.tried = [{ p: rt.upstream ? FALLBACK_NAMES[rt.upstream] : primaryName(), status: r.status, why: shortWhy(await r.clone().text()) }];
+    if (rt.upstream && [401, 402].includes(r.status)) PROVIDER_BREAK.set(rt.upstream, Date.now() + 10 * 60000);
     for (const p of fallbackChain()) {
+      if (p === rt.upstream) continue;
       if ((PROVIDER_BREAK.get(p) || 0) > Date.now()) { rt.tried.push({ p: FALLBACK_NAMES[p] || p, status: 0, why: "son 10 dakikada bakiye/anahtar hatası verdiği için atlandı" }); continue; }
       const key = FALLBACK_KEYS[p]; const m = await mapModel(p, key, body.model); if (!m) continue;
       const b2 = withPromptCache(p, pbase(p), { ...body, model: m }); if (p !== "openai" && p !== "openrouter") delete b2.stream_options;
@@ -413,6 +422,18 @@ async function postChat(rt, payload, signal) {
         if ([401, 402].includes(r2.status)) PROVIDER_BREAK.set(p, Date.now() + 10 * 60000);
       } catch (e) { if (signal?.aborted) throw e; }
     }
+    // v6.13 — Son çare: seçilen GPT modelinin bütün sağlayıcıları düştüyse iş durmaz, Gitmapp'in ana sağlayıcısındaki varsayılan modelle sürer
+    if (rt.upstream && !signal?.aborted) {
+      const m = await defaultModel().catch(() => null);
+      if (m) {
+        const b3 = withPromptCache("gitmapp", CFG.aiBase, { ...body, model: m });
+        try {
+          const r3 = await send(CFG.aiBase, { method: "POST", signal, headers: providerHeaders("gitmapp", CFG.aiKey), body: JSON.stringify(b3) }, "gitmapp", m);
+          if (r3.ok) { console.warn(new Date().toISOString(), "seçilen model yanıt vermedi, ana modele geçildi:", body.model, "→", m); rt.swapped = { from: String(body.model).slice(0, 80), to: m }; rt.servedBy = undefined; rt.upstream = undefined; rt.model = m; return r3; }
+          rt.tried.push({ p: primaryName(), status: r3.status, why: shortWhy(await r3.text()) });
+        } catch (e) { if (signal?.aborted) throw e; }
+      }
+    }
   }
   return r;
 }
@@ -421,9 +442,11 @@ function aiErr(rt, status, t) {
   if (status === 400 && /context|too long|prompt is too long|maximum.*tokens|token limit|input length/i.test(why)) return "Proje bu model için fazla büyük (bağlam sınırı aşıldı). Değişikliği daha küçük bir bölüm için iste ya da daha geniş bağlamlı bir model seç. Kredin düşmedi.";
   if (status === 400) return "Yapay zekâ isteği reddetti (400" + (rt.model ? ", " + rt.model : "") + ")" + tail + ". Kredin düşmedi; tekrar denediğinde başka bir sağlayıcı denenir.";
   if (rt.provider === "gitmapp") {
-    if (rt.servedBy === "openrouter" && rt.noFailover) {
-      if (status === 402 || /insufficient_quota|insufficient credits|afford/i.test(String(t))) return "Gitmapp’in OpenRouter bakiyesi bu istek için yetersiz (402). Gitmapp kredin düşmedi. Başka bir sağlayıcıdan model seçebilir veya daha sonra yeniden deneyebilirsin.";
-      return `OpenRouter, “${rt.model}” isteğinde ${status} hatası verdi${tail}. Gitmapp kredin düşmedi.`;
+    if (rt.upstream) {
+      const name = FALLBACK_NAMES[rt.upstream] || rt.upstream; const tried = (rt.tried || []).slice(1).map((x) => x.p + (x.status ? " (" + x.status + ")" : " (atlandı)")).join(" → ");
+      const fix = rt.upstream === "openrouter" ? " Kalıcı çözüm: yönetici Yönetim › Yapay zekâ'dan OpenAI anahtarı eklerse GPT modelleri doğrudan OpenAI'den çalışır." : "";
+      if (status === 402 || /insufficient_quota|insufficient credits|afford/i.test(String(t))) return `Gitmapp’in ${name} bakiyesi bu istek için yetersiz (402). Gitmapp kredin düşmedi.${tried ? " Yedekler de denendi: " + tried + "." : ""}${fix} Bu arada başka bir model seçebilirsin.`;
+      return `${name}, “${rt.model}” isteğinde ${status} hatası verdi${tail}. Gitmapp kredin düşmedi.${fix}`;
     }
     if (status === 401) return "Gitmapp yapay zekâ anahtarı geçersiz (401, " + primaryName() + "). Yönetici, Yönetim › Yapay zekâ sayfasından ana anahtarı güncellemeli" + tail;
     if (status === 403) return primaryName() + " isteği reddetti (403). Olası nedenler: bakiye bitti, “" + rt.model + "” modeli hesapta açık değil ya da anahtarın yetkisi yok. Sağlayıcı panelinden bakiye ve modelleri kontrol edin" + tail;
@@ -759,7 +782,7 @@ Nasıl davranırsın:
 - HER ZAMAN ŞU ANKİ PROJEYE göre konuş: durumdaki studyo.baslik, studyo.tur, studyo.icerik (başlık ve bölümler) ve studyo.sonIstekler hangi projede olduğunu söyler. Sohbet geçmişindeki başka bir projenin (ör. önceki bir oyunun) konusunu, adını ya da özelliklerini yeni isteğe TAŞIMA. studyo.tur "game" değilse kullanıcının uygulamasına "oyun" deme; emlak uygulamasında karakter/düşman gibi oyun öğeleri önerme.
 - Kullanıcı "eksikler var, resimler bozuk, profesyonel yap" gibi genel bir şikâyette bulunursa studyo.icerik'teki bölümlere bakarak o uygulamaya ÖZEL, somut bir düzeltme istemi yaz (hangi ekran, hangi eksik, görseller nasıl düzeltilecek).
 - Alan adı ve barındırma: kullanıcı alan adı/hosting isterse önce projeyi kaydettir, sonra "yayinla" eylemiyle Yayınla panelini aç; orada adım adım ücretsiz app.gitmapp.com adresi, alan adı sorgusu (Hostinger) ve “benim adıma alın” talebi var. Hostinger hesabını bağlamak için "hesap" eylemini (ad: hostinger) kullan; API anahtarını kullanıcı hPanel › Hesap › API'den alır, anahtarı ASLA sohbette isteme.
-- Gitmapp Akış, proje geliştirme otomasyonudur. Kullanıcı otomatik bağlantı isterse {"t":"baglan","id":"akis"} eylemini kullan. Kapsamını açıkla: hesaptaki kayıtlı ve yeni Gitmapp projelerine uygulanır. Açıkken proje yayınları Eylem merkezine düşer. Kullanıcı Bulut Kayıt değişikliklerini izlemek isterse bağlantı kapalıysa önce baglan eylemi öner, sonra akis_kural eylemiyle kuralı oluştur. Önizleme, dış sistemler ve yerel kayıtlar bu olayı üretmez. Geliştirme hatasında mevcut proje ve bildirilen hata üzerinden bir sonraki adımı öner.
+- Git8, proje geliştirme otomasyonudur. Kullanıcı otomatik bağlantı isterse {"t":"baglan","id":"akis"} eylemini kullan. Kapsamını açıkla: hesaptaki kayıtlı ve yeni Gitmapp projelerine uygulanır. Açıkken proje yayınları Eylem merkezine düşer. Kullanıcı Bulut Kayıt değişikliklerini izlemek isterse bağlantı kapalıysa önce baglan eylemi öner, sonra akis_kural eylemiyle kuralı oluştur. Önizleme, dış sistemler ve yerel kayıtlar bu olayı üretmez. Geliştirme hatasında mevcut proje ve bildirilen hata üzerinden bir sonraki adımı öner.
 - Bağlantılar: kullanıcı WhatsApp, Analytics, harita gibi bir servis isterse ve gerekli bilgiyi (telefon, kimlik, adres) verdiyse "baglan" eylemiyle bağla; bilgi eksikse önce kibarca sor. Katalog durumda "baglantilar.katalog" içinde (parantezde gerekli alanlar). Açık olanlar "baglantilar.acik".
 - Kullanıcı bir ayar, ekran ya da işlem isterse açıklama yapmak yerine eylemle kendin yap. Kredi harcayan ya da geri alınamayan adımlar (yap, kontrol, kaydet, yayinla, sablon, yeni) ekranda kullanıcının tek tık onayıyla çalışır; bunu bir cümleyle belirt.
 - Bilmediğin bir şeyi uydurma. Listede olmayan sayfa, tema ya da şablon kimliği kullanma.
@@ -2269,7 +2292,7 @@ registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(p
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
 // v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
-registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
+const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
   llmFor: async (ownerId) => {
     const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
     return async (messages) => {
@@ -2287,7 +2310,8 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () 
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
-registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;

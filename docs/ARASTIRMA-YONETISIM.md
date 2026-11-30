@@ -1,6 +1,6 @@
 # Şirket sistemlerinde ajanla çalışma: araştırma ve mantık çerçevesi
 
-Bu belge, Core Agent ve Ajan Merkezi'nin şirketlerin canlı uygulama ve sunucularında nasıl çalışması gerektiğini, sektördeki örnek uygulamalara dayanarak tarif eder. Uygulamadaki karşılıkları v6.16.0 ile eklendi.
+Bu belge, Core Agent ve Ajan Merkezi'nin şirketlerin canlı uygulama ve sunucularında nasıl çalışması gerektiğini, sektördeki örnek uygulamalara dayanarak tarif eder. Uygulamadaki karşılıkları v6.21.0 ile eklendi.
 
 ## Mantık çerçevesi
 

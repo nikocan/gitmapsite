@@ -78,3 +78,50 @@ test("Akış connects existing and new owned apps and ignores repeated writes an
   assert.equal(call("GET","/api/automations","other").messages.length,0);
   db.close();
 });
+
+test("Git8 upgrades existing rules and keeps previews, edits and historical inbox state separate", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY);
+    CREATE TABLE apps(id TEXT PRIMARY KEY,owner_id TEXT,title TEXT,status TEXT DEFAULT 'draft',slug TEXT);
+    CREATE TABLE app_data(slug TEXT,k TEXT,v TEXT,PRIMARY KEY(slug,k));
+    CREATE TABLE automation_rules(id TEXT PRIMARY KEY,user_id TEXT,event TEXT,title_filter TEXT,message TEXT,enabled INTEGER DEFAULT 1);
+    CREATE TABLE automation_messages(id INTEGER PRIMARY KEY,user_id TEXT,event TEXT,project TEXT,message TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
+    INSERT INTO users VALUES('owner'),('other');
+    INSERT INTO automation_rules VALUES('original','owner','created','Takvim','Eski kural',1);
+    INSERT INTO automation_messages(user_id,event,project,message) VALUES('owner','created','Eski Takvim','Eski bildirim');
+    CREATE TRIGGER automation_created AFTER INSERT ON apps BEGIN
+      INSERT INTO automation_messages(user_id,event,project,message) VALUES(NEW.owner_id,'created',NEW.title,'legacy');
+    END;`);
+  const routes = new Map();
+  const automations = registerAutomations({ db, route: (method,path,handler) => routes.set(method+path,handler),
+    need: (condition,status) => { if (!condition) throw Error(String(status)); }, str: value => value, rid: randomUUID });
+  const call = (method, path, uid = "owner", body = {}, id) =>
+    routes.get(method+"/api/automations"+path)({ user:uid&&{id:uid}, body, params:{id} });
+  assert.equal(call("GET","").rules[0].name,"");
+  assert.equal(call("GET","").messages[0].message,"Eski bildirim");
+  assert.deepEqual(automations.missingTriggers(),[]);
+
+  const draft = {event:"published",name:"Takvim yayını",description:"Canlı sayfayı doğrula.",title_filter:"Takvim",message:"Yayını kontrol et."};
+  const {id}=call("POST","","owner",draft);
+  assert.throws(()=>call("POST","/preview",null,{...draft,projectTitle:"Takvim"}),/401/);
+  assert.equal(call("POST","/preview","owner",{...draft,projectTitle:"takvim"}).matches,false);
+  assert.deepEqual(call("POST","/preview","owner",{...draft,projectTitle:"Yeni Takvim"}),{matches:true,message:draft.message});
+  assert.equal(call("GET","").messages.length,1);
+  db.exec("INSERT INTO apps(id,owner_id,title) VALUES('project','owner','Yeni Takvim'); UPDATE apps SET status='published' WHERE id='project';");
+  const history = call("GET","").messages;
+  assert.deepEqual(history.map(item=>item.message),["Yayını kontrol et.","Eski kural","Eski bildirim"]);
+  assert.equal(history[0].rule_name,draft.name);
+  assert.throws(()=>call("PUT","/:id","other",draft,id),/404/);
+  call("PATCH","/:id","owner",{enabled:false},id);
+  call("PUT","/:id","owner",{...draft,name:"Güncel Takvim",description:"Yeni açıklama"},id);
+  const saved = call("GET","").rules.find(rule=>rule.id===id);
+  assert.equal(saved.name,"Güncel Takvim");
+  assert.equal(saved.description,"Yeni açıklama");
+  assert.equal(saved.enabled,0);
+  assert.ok(saved.last_run_at);
+  assert.equal(call("GET","").messages[0].rule_name,draft.name);
+  assert.throws(()=>call("PATCH","/messages/:id","other",{},history[0].id),/404/);
+  call("PATCH","/messages/:id","owner",{},history[0].id);
+  assert.ok(call("GET","").messages[0].read_at);
+  db.close();
+});

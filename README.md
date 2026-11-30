@@ -9,6 +9,30 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Proje yetkileri (v6.16)
+
+- **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.
+- **Ne yapar:** Filodaki her uygulama/site bir projedir; ajanın her işi (sinyal, ekran görüntüsü, merkez komutu, geliştirme isteği, iş akışı, kod/veritabanı/hassas yayın) adı konmuş bir yetki ister. Kipler: kapalı, merkez onayıyla (istek merkezde karara düşer, onaylanınca merkez yürütür), açık; süre (1/7/30 gün) ve günlük sınır. Hazır profiller: Yalnız izleme (yeni proje), Geliştirici (geliştirme açılınca), Güvenilir yönetici. Ajan `GET /api/fleet/permissions` ile yetkilerini okur, `POST /api/fleet/permissions/request` ile ister. Her yetki olayı merkezde kayda geçer.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6160.mjs`.
+
+## Geliştirme modu (v6.15)
+
+- **Nerede:** Ajan filosu › ajan › Geliştirme sekmesi (depo seçimi ve oturumlar). Uygulama içi ekran (ör. EczaB2B › Oti Yönetim › Geliştirme) uygulamanın kendisinde yapılır; plan `docs/GELISTIRME_MODU.md`.
+- **Ne yapar:** Kod Ajanı oturumu (`server/code-agent.mjs` `sessions`): bir oturum tek dal ve tek PR'dır; her mesaj aynı dalda yeni bir çalıştırmadır (Claude Code gibi konuşarak ilerler). Ajan oturumda kendisi birleştirmez; `publish` yalnız testler yeşilken ve veritabanı/hassas dosya uyarıları onaylanmışsa birleştirir ve yayını izler; `close` PR'ı kapatır. Uçlar proje anahtarıyla (`x-gitmapp-agent-key`, `/api/agent/sessions/*`) ya da filo anahtarıyla (`/api/fleet/dev/*`, ajana proje bağlıysa) kullanılır.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6150.mjs`.
+
+## Ajan filosu (v6.14)
+
+- **Nerede:** Yönetim › Ajan filosu (`#filo`, `AdminFleet` / `FleetDetail`). Sunucu modülü `server/fleet.mjs`.
+- **Ne yapar:** Core agent'ın kurulu olduğu sunucuları tek merkezden izler ve yönetir. Merkez ajanı kaydeder ve tek seferlik bağlantı kodu verir (anahtar yalnız sha256 özetiyle saklanır). Ajan sunucusu kodu “Bu sunucuyu merkeze bağla” alanına yapıştırır (ya da `FLEET_HUB` + `FLEET_TOKEN`); kod sunucuda şifreli saklanır. Ajan her `FLEET_MS` (varsayılan 2 dk) `POST /api/fleet/report` ile sürüm, sunucu adı, çalışma süresi, ayarlar, kurallar, açık bulgular, yeni Core agent olayları ve ekran görüntülerini (en çok 700 KB, PNG/JPEG/WebP) gönderir. Merkez, yöneticinin komutlarını (yalnız `FLEET_OPS`: tarama, otomatik aç/kapat, kural sustur/otomatik, bulgu kararı) yanıtla iletir; ajan bunları kendi kurallarıyla uygular, sonucunu sonraki sinyalde bildirir ve kendi kaydına “merkezden” diye yazar. Bağlantılı işe (havale, sipariş, yayın) “Uygula” merkezden yapılamaz. Giden metinlerde e-posta adresleri maskelenir. Merkezin kendi Core agent'ı filoda “Bu sunucu” olarak görünür; sinyal kesilen ajan Core agent'ta `fleet_offline` bulgusu açar. `node tools/ui-audit.mjs` sorunlu ekranların görüntülerini `POST /api/admin/fleet/shots` ile filoya ekler.
+- **Testler:** `node --test server/fleet.test.mjs`, `node tools/acceptance/v6140.mjs` (iki gerçek sunucu: merkez + ajan).
+
+## Core agent: neye bakıyor (v6.13)
+
+- **Nerede:** Yönetim merkezi › Core agent › “Neye bakıyor” sekmesi; bulgu kartında “Neden görüyorum?”.
+- **Ne yapar:** her kural alanını, neye baktığını, kaynağını, son kontrol zamanını ve durumunu gösterir; bulgularda etkilenen kayıtlar ve açılma süresi görünür.
+- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6130.mjs`.
+
 ## Arka plan görevleri (v6.9)
 
 - **Nerede:** Sol menüde ve telefonda üst çubukta “N görev çalışıyor” yazısı (`TasksChip`), Stüdyo ⋯ › Arka plan görevleri, ⌘K › Arka plan görevleri. Panel: `TasksSheet` (Çalışıyor / Tamamlananlar, canlı süre, Durdur).
@@ -172,7 +196,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **İyileştirme:** 8+ kullanımı olup başarısı %70'in altında kalan beceriler 6 saatte bir hata notlarından yeniden yazılıp test edilir (`SKILLS_TICK_MS`). Tüm sürümler saklanır.
 - Testler: `node --test server/skills.test.mjs`.
 
-## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.12)
+## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.17)
 
 - **Nerede:** Katalog › Beceriler › **Logo · Mikro modülleri** (`#beceriler?gorunum=erp`) ve **Beceri bul** (`#beceriler?gorunum=bul`).
 - **Veri (`skills/erp-modules.js`):** Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden derlenen 104 beceri, 17 kategori ve 6 hazır paket. Her becerinin talimatı, kabul senaryosu ve ürün eşlemesi vardır. Ürün kodu veya ekranı kopyalanmaz; oranlar ve limitler parametre olarak istenir. Beceriler `skills/business.js` üzerinden `group:"ERP"` iş becerisi olarak hem tarayıcıya hem sunucuya (`businessSkillInstructions`) katılır.
@@ -180,7 +204,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v612.mjs`.
 
-## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.16)
+## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.21)
 
 Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA-YONETISIM.md). Kod: `server/governance.mjs`, `skills/gov-panel.js`; Core Agent'a kancalarla bağlanır (`hooks.audit`, `hooks.onScan`, `hooks.beforeWrite`, `hooks.onTaskDone`).
 
@@ -190,7 +214,7 @@ Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA
 - **Uç noktalar:** `GET|PUT /api/gov/sites/:id/policy`, `GET /api/gov/sites/:id/findings`, `POST /api/gov/findings/:id`, `GET|POST /api/gov/sites/:id/changes`, `POST /api/gov/changes/:id/apply|rollback|review|cancel`, `GET /api/gov/sites/:id/audit`.
 - Testler: `node --test server/governance.test.mjs`, tarayıcıda `node tools/acceptance/v616.mjs`.
 
-## Raporlar ve çıktılar (v6.15)
+## Raporlar ve çıktılar (v6.20)
 
 Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.
 
@@ -202,7 +226,7 @@ Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve te
 - **Uç noktalar:** `GET|POST /api/reports`, `POST /api/reports/run/:id`, `GET|DELETE /api/reports/:id`, `POST /api/reports/:id/send`, `GET|POST /api/reports/recipients`, `PATCH|DELETE /api/reports/recipients/:id`, `POST /api/reports/recipients/:id/resend`, `GET /api/reports/confirm/:token`, `GET /api/reports/unsub/:token`, `GET /api/reports/usage?days=`.
 - Testler: `node --test server/reports.test.mjs` (gerçek bağlayıcı ve e-posta kutusuyla uçtan uca), tarayıcıda `node tools/acceptance/v615.mjs`.
 
-## Ajan Merkezi (v6.14)
+## Ajan Merkezi (v6.19)
 
 Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
 
@@ -215,7 +239,7 @@ Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çal�
 - **Uç noktalar:** `GET /api/hub/meta`, `GET|POST /api/hub/agents`, `GET|PUT|DELETE /api/hub/agents/:id`, `POST …/status|restore|eval|improve|assign|run`, `DELETE /api/hub/assign/:id`, `GET /api/hub/runs`, `GET /api/hub/runs/:id`, `POST /api/hub/runs/:id/feedback`; SEO: `POST /api/core/sites/:id/seo`.
 - Testler: `node --test server/agent-hub.test.mjs`, tarayıcıda `node tools/acceptance/v614.mjs`.
 
-## Core Agent · Siteler (v6.13)
+## Core Agent · Siteler (v6.18)
 
 Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
 

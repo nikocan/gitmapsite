@@ -81,7 +81,7 @@ for(const tag of DEV){const [w,h,touch]=DEVICES[tag];
   await ctx.close();}}
 writeFileSync(join(OUT,"report.json"),JSON.stringify(report,null,1));
 // Core agent'a gönderilecek özet: sayfa × ekran başına somut bulgular
-const items=[]; const add=(x,key,title,detail,level="orta")=>items.push({key:`${x.view}-${x.size}-${key}`,title:`${x.h1?.[0]||x.view} (${({d:"masaüstü",ipad:"iPad yatay",ipadp:"iPad dikey",m:"telefon",s:"küçük telefon"})[x.size]||x.size}): ${title}`,detail,level,view:x.view});
+const items=[]; const add=(x,key,title,detail,level="orta")=>items.push({key:`${x.view}-${x.size}-${key}`,title:`${x.h1?.[0]||x.view} (${({d:"masaüstü",ipad:"iPad yatay",ipadp:"iPad dikey",m:"telefon",s:"küçük telefon"})[x.size]||x.size}): ${title}`,detail,level,view:x.view,shot:x.shot});
 for(const x of report){
  if(x.hOverflow>0)add(x,"overflow",`yatay taşma ${x.hOverflow}px`,"Sayfa ekrandan geniş; yatay kaydırma çıkıyor.","yuksek");
  const pe=x.errors.filter(e=>e.startsWith("pageerror"));if(pe.length)add(x,"error","sayfa hatası",pe.join(" | ").slice(0,600),"yuksek");
@@ -95,5 +95,8 @@ console.log("\nbulgu:",items.length);
 if(process.env.CORE_REPORT_URL&&process.env.CORE_REPORT_TOKEN){
  const r=await fetch(process.env.CORE_REPORT_URL.replace(/\/$/,"")+"/api/admin/core/ingest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+process.env.CORE_REPORT_TOKEN},body:JSON.stringify({source:"ui",items})});
  console.log("Core agent'a gönderildi:",r.status,await r.text());
+ // v6.14: sorun bulunan ekranların görüntüleri Ajan filosuna gider (merkeze bağlıysa oradan merkeze iletilir)
+ const flagged=[...new Set(items.map(i=>i.shot).filter(Boolean))].map(f=>({f,b:readFileSync(join(OUT,f))})).filter(x=>x.b.length<=700*1024).slice(0,6);
+ if(flagged.length){const s=await fetch(process.env.CORE_REPORT_URL.replace(/\/$/,"")+"/api/admin/fleet/shots",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+process.env.CORE_REPORT_TOKEN},body:JSON.stringify({shots:flagged.map(x=>({title:"Arayüz denetimi: "+x.f.replace(/\.png$/,""),mime:"image/png",data:x.b.toString("base64")}))})});console.log("Ajan filosuna ekran görüntüsü:",s.status)}
 }
 await browser.close(); api.kill(); web.close(); aiSrv.close(); console.log("\ndone",report.length);
