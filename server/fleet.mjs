@@ -76,7 +76,7 @@ export function decodeCode(code) {
   return { hub: u.origin, token: o.token, name: String(o.name || "").slice(0, 60) };
 }
 
-export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey = (s) => s, version = () => "0.0.0", hubUrl = "", now = () => new Date(), env = process.env, fetchImpl = (...a) => fetch(...a) }) {
+export function registerFleet({ db, route, need, core, dev = null, encKey = (s) => s, decKey = (s) => s, version = () => "0.0.0", hubUrl = "", now = () => new Date(), env = process.env, fetchImpl = (...a) => fetch(...a) }) {
   db.exec(`CREATE TABLE IF NOT EXISTS fleet_agents(id TEXT PRIMARY KEY, name TEXT, env TEXT, token_hash TEXT, created TEXT DEFAULT (datetime('now')), first_seen TEXT, last_seen TEXT, host TEXT, version TEXT, started TEXT, uptime INTEGER, interval_s INTEGER, auto INTEGER, last_scan TEXT, scan_min INTEGER, counts TEXT, rules TEXT, open TEXT, cursor INTEGER DEFAULT 0, reports INTEGER DEFAULT 0, online_s INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0, note TEXT);
     CREATE TABLE IF NOT EXISTS fleet_events(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, remote_id INTEGER, created TEXT, kind TEXT, rule TEXT, text TEXT, UNIQUE(agent_id, remote_id, created));
     CREATE INDEX IF NOT EXISTS fleet_events_agent ON fleet_events(agent_id, id);
@@ -84,6 +84,7 @@ export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey
     CREATE TABLE IF NOT EXISTS fleet_cmds(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, op TEXT, args TEXT, label TEXT, by TEXT, created TEXT DEFAULT (datetime('now')), status TEXT DEFAULT 'bekliyor', sent TEXT, done TEXT, result TEXT);
     CREATE TABLE IF NOT EXISTS fleet_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), title TEXT, mime TEXT, data BLOB);`);
   const q = (sql) => db.prepare(sql);
+  if (!q("PRAGMA table_info(fleet_agents)").all().some((c) => c.name === "dev_project")) db.exec("ALTER TABLE fleet_agents ADD COLUMN dev_project TEXT");
   const setting = (k, d = null) => { const r = q("SELECT v FROM server_settings WHERE k=?").get("fleet_" + k); return r ? r.v : d; };
   const setSetting = (k, v) => v == null ? q("DELETE FROM server_settings WHERE k=?").run("fleet_" + k) : q("INSERT INTO server_settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run("fleet_" + k, String(v));
   const INTERVAL = Math.max(1000, +env.FLEET_MS || 120000);
@@ -174,6 +175,7 @@ export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey
       events7: q("SELECT COUNT(*) n FROM fleet_events WHERE agent_id=? AND created>=datetime('now','-7 days')").get(a.id).n,
       pending: q("SELECT COUNT(*) n FROM fleet_cmds WHERE agent_id=? AND status IN ('bekliyor','gonderildi')").get(a.id).n,
       shots: q("SELECT COUNT(*) n FROM fleet_shots WHERE agent_id=?").get(a.id).n,
+      devProject: a.dev_project || null,
     };
   };
   const agentOr404 = (id) => { const a = q("SELECT * FROM fleet_agents WHERE id=?").get(String(id)); need(a, 404, "Ajan bulunamadı"); return a; };
@@ -201,6 +203,7 @@ export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey
       events: q(`SELECT id, remote_id, created, kind, rule, text FROM fleet_events WHERE agent_id=? ${K[kind] ? "AND (" + K[kind] + ")" : ""} ORDER BY created DESC, id DESC LIMIT 150`).all(a.id),
       shots: q("SELECT id, created, title, bytes FROM fleet_shots WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
       cmds: q("SELECT id, op, label, by, created, status, sent, done, result FROM fleet_cmds WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
+      dev: devState(a),
     };
   }
   route("GET", "/api/admin/fleet", () => list());
@@ -216,6 +219,12 @@ export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey
     if (body.name != null) { const n = String(body.name).trim().slice(0, 60); need(n, 400, "Ad boş olamaz"); q("UPDATE fleet_agents SET name=? WHERE id=?").run(n, a.id); }
     if (body.env != null) q("UPDATE fleet_agents SET env=? WHERE id=?").run(String(body.env).slice(0, 20), a.id);
     if (body.note != null) q("UPDATE fleet_agents SET note=? WHERE id=?").run(String(body.note).slice(0, 300), a.id);
+    if (body.devProject !== undefined) {
+      const pid = String(body.devProject || "");
+      need(!pid || dev?.project(pid), 400, "Kod Ajanı projesi bulunamadı");
+      q("UPDATE fleet_agents SET dev_project=? WHERE id=?").run(pid || null, a.id);
+      fleetLog(a.id, "ayar", pid ? `Geliştirme modu açıldı: ${dev.project(pid).repo}` : "Geliştirme modu kapatıldı");
+    }
     return detail(a.id);
   });
   route("POST", "/api/admin/fleet/agents/:id/rotate", ({ params }) => { const a = agentOr404(params.id); need(a.id !== LOCAL, 400, "Bu sunucunun anahtarı yok"); return codeFor(a.id, a.name, newToken(a.id)); });
@@ -235,6 +244,23 @@ export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey
     if (a.id === LOCAL) localTick();
     return { id: Number(r.lastInsertRowid), ...detail(a.id) };
   });
+
+  // ---- v6.15 Geliştirme modu: merkeze bağlı uygulama, kendi filo anahtarıyla Kod Ajanı oturumu açar ----
+  // Ajanın yalnız kendisine bağlanan projede (dev_project) çalışabilir; oturumların yayını yine açık onay ve yeşil test ister.
+  const fleetLog = (agentId, kind, text) => q("INSERT INTO fleet_events(agent_id,remote_id,created,kind,rule,text) VALUES(?,NULL,?,?,?,?)").run(agentId, iso(now()), kind, "gelistirme", clip(text, 500));
+  function devState(a) {
+    const p = a.dev_project && dev?.project(a.dev_project);
+    return { available: !!dev, projects: dev ? dev.projects() : [], project: p ? { id: p.id, repo: p.repo, title: p.title || p.repo } : null, sessions: p ? dev.sessions.list(p) : [] };
+  }
+  const devFor = (req) => { const a = authAgent(req); const p = a.dev_project && dev?.project(a.dev_project); need(p, 403, "Bu uygulamada geliştirme modu kapalı. Merkezdeki Ajan filosundan açılabilir."); return { a, p }; };
+  route("GET", "/api/fleet/dev", ({ req }) => { const { p } = devFor(req); return { enabled: true, project: { repo: p.repo, title: p.title || p.repo }, sessions: dev.sessions.list(p) }; });
+  route("POST", "/api/fleet/dev/sessions", ({ req, body }) => { const { a, p } = devFor(req); const v = dev.sessions.create(p, body?.text, { page: body?.page, source: "filo:" + a.id }); fleetLog(a.id, "gelistirme", `Geliştirme başladı: ${v.title}`); return v; });
+  route("GET", "/api/fleet/dev/sessions/:id", ({ req, params, url }) => { const { p } = devFor(req); return dev.sessions.view(p, params.id, Math.max(0, +url.searchParams.get("after") || 0)); });
+  route("POST", "/api/fleet/dev/sessions/:id/message", ({ req, params, body }) => { const { a, p } = devFor(req); const v = dev.sessions.message(p, params.id, body?.text); fleetLog(a.id, "gelistirme", `Devam isteği: ${clip(body?.text, 160)}`); return v; });
+  route("POST", "/api/fleet/dev/sessions/:id/answer", ({ req, params, body }) => { const { p } = devFor(req); return dev.sessions.answer(p, params.id, body?.answers); });
+  route("POST", "/api/fleet/dev/sessions/:id/stop", ({ req, params }) => { const { p } = devFor(req); return dev.sessions.stop(p, params.id); });
+  route("POST", "/api/fleet/dev/sessions/:id/publish", async ({ req, params, body }) => { const { a, p } = devFor(req); const v = await dev.sessions.publish(p, params.id, { confirm: body?.confirm, by: maskEmail(body?.by || "") }); fleetLog(a.id, "karar", `Yayına alındı: ${v.title}${body?.by ? " (" + maskEmail(body.by) + ")" : ""}`); return v; });
+  route("POST", "/api/fleet/dev/sessions/:id/close", async ({ req, params }) => { const { a, p } = devFor(req); const v = await dev.sessions.close(p, params.id); fleetLog(a.id, "gelistirme", `Geliştirmeden vazgeçildi: ${v.title}`); return v; });
 
   // ---- Ajan (client) tarafı ----
   function readConn() {

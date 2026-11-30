@@ -8,6 +8,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Geliştirme modu (v6.15)
+
+- **Nerede:** Ajan filosu › ajan › Geliştirme sekmesi (depo seçimi ve oturumlar). Uygulama içi ekran (ör. EczaB2B › Oti Yönetim › Geliştirme) uygulamanın kendisinde yapılır; plan `docs/GELISTIRME_MODU.md`.
+- **Ne yapar:** Kod Ajanı oturumu (`server/code-agent.mjs` `sessions`): bir oturum tek dal ve tek PR'dır; her mesaj aynı dalda yeni bir çalıştırmadır (Claude Code gibi konuşarak ilerler). Ajan oturumda kendisi birleştirmez; `publish` yalnız testler yeşilken ve veritabanı/hassas dosya uyarıları onaylanmışsa birleştirir ve yayını izler; `close` PR'ı kapatır. Uçlar proje anahtarıyla (`x-gitmapp-agent-key`, `/api/agent/sessions/*`) ya da filo anahtarıyla (`/api/fleet/dev/*`, ajana proje bağlıysa) kullanılır.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6150.mjs`.
+
 ## Ajan filosu (v6.14)
 
 - **Nerede:** Yönetim › Ajan filosu (`#filo`, `AdminFleet` / `FleetDetail`). Sunucu modülü `server/fleet.mjs`.

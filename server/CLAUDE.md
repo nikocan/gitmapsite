@@ -21,6 +21,7 @@ Kök `CLAUDE.md` önce gelir; bu dosya sunucuya özel ayrıntıdır.
 - Para, ödeme, sipariş, kullanıcı hesabı, yayın ve müşteriye giden mesaj `safe` olamaz.
 - Her otomatik iş ve karar `core_log` ya da modülün kendi kaydına yazılır; geri izlenebilir olmalı.
 - Ajan filosu (`fleet.mjs`): merkezden ajana giden komut yalnız `FLEET_OPS` beyaz listesindendir ve ajan kendi kurallarıyla yeniden denetler. Para, ödeme, sipariş, hesap, yayın ve müşteriye giden iş merkezden tetiklenmez; bağlantılı (`link`) işe merkezden “Uygula” yoktur. Ajan anahtarı yalnız özetiyle saklanır; ajandan merkeze giden metinde e-posta adresi maskelenir; merkez adresi https olur (yalnız yerel testte http).
+- Geliştirme oturumu (`code-agent.mjs` `sessions`, `/api/agent/sessions/*`, `/api/fleet/dev/*`): oturum tek dal + tek PR; devam istekleri aynı dala eklenir; oturumda `auto_deploy` yok sayılır. `publish` testler yeşil değilse 409, veritabanı/hassas dosya onayı eksikse 428 döner. Filo ajanı yalnız kendisine bağlı projede (`dev_project`) oturum açabilir.
 
 ## Test
 - Yeni modül → `server/<modül>.test.mjs`. Saf mantık için `new DatabaseSync(":memory:")` ve sahte `route`; uç nokta ve yetki için `admin.test.mjs`'teki gibi gerçek sunucu (`create-admin`, `PORT=0`).

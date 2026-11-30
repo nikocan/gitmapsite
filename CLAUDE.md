@@ -10,6 +10,7 @@ Her değişiklik şu soruya "evet" demeli: **Bu, bir işletmenin fikrinden yayı
 - Müşteri: Keşfet (şablon, tema, element, beceri) → Stüdyo'da anlat, üret, önizle → kaydet, dal, yayınla → kredi (kart/havale) → Taleplerim.
 - Yönetici: Yönetim merkezi ve Core agent, siparişler, kullanıcılar, ödemeler, maliyetler, yapay zekâ sağlayıcıları, Radar, Üretim ajanı, Kod Ajanı, Akış.
 - Ajanlar "onaylı yönetim" ile çalışır: güvenli iş otomatik (kapatılabilir); riskli iş yalnız "Uygula" ile; para, hesap, yayın ve müşteri işinde ajan yalnız ilgili sayfayı açar.
+- Geliştirme modu (Kod Ajanı oturumu, uygulama içinden): ajan yalnız kendi dalına yazar ve kendisi birleştirmez; yayın yalnız insanın açık “Yayına al” isteği ve yeşil testle olur; veritabanı ya da ödeme/fatura/yetki dosyası değiştiyse ek onay gerekir. Ayrıntı: `docs/GELISTIRME_MODU.md`.
 - Yayın: `develop` → test (dev.gitmapp.com) → Actions › Canlıya Yayınla → `main` → canlı. Sunucu 5 dakikada bir çeker. `main`'e doğrudan birleştirme yalnız yöneticinin açık onayıyla.
 
 ## 3. Değerlendirme kapısı (her geliştirmeden önce)
