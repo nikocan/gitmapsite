@@ -28,7 +28,7 @@ const src=readFileSync(join(ROOT,"index.html"),"utf8");
 const CUST=JSON.parse(src.match(/const CUST=(\[[^\]]*\])/)[1]); const ADMIN=JSON.parse(src.match(/ADMIN=(\[[^\]]*\])/)[1]);
 const routes=[["anon","ana"],["anon","studio"],...CUST.map(v=>["user",v]),...ADMIN.map(v=>["admin",v])];
 const browser=await chromium.launch(); const report=[];
-const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"};
+const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);const d=e.closest("details:not([open])");if(d&&!e.closest("summary"))return false;return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"};
  out.hOverflow=document.documentElement.scrollWidth-innerWidth;
  const name=e=>(e.getAttribute("aria-label")||e.getAttribute("title")||e.innerText||e.getAttribute("aria-labelledby")||"").trim();
  const ctrls=[...document.querySelectorAll("button,a[href],[role=button],input,select,textarea")].filter(vis);
@@ -36,6 +36,19 @@ const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();co
  out.unnamed=ctrls.filter(e=>!["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!name(e)&&!e.querySelector("img[alt]:not([alt=''])")).map(e=>e.outerHTML.slice(0,140)).slice(0,8);
  out.unnamedCount=ctrls.filter(e=>!["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!name(e)&&!e.querySelector("img[alt]:not([alt=''])")).length;
  out.unlabeledInputs=ctrls.filter(e=>["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&e.type!=="hidden"&&!e.getAttribute("aria-label")&&!e.labels?.length&&!e.getAttribute("title")).map(e=>(e.placeholder||e.name||e.type)).slice(0,8);
+ // v6.9: kesik (görünür alanın %90'ından azı ekranda ya da taşmayı gizleyen bir kutunun içinde), örtülen (merkezinde başka öğe var), kısaltılmış etiket
+ const lbl=e=>(e.getAttribute("aria-label")||e.innerText||e.getAttribute("title")||e.className||e.tagName).toString().trim().replace(/\s+/g," ").slice(0,40);
+ const fixedish=e=>{for(let a=e;a&&a!==document.body;a=a.parentElement){const p=getComputedStyle(a).position;if(p==="fixed"||p==="sticky")return true}return false};
+ // ekran kenarı yalnız sabit/yapışkan öğeleri keser (normal içerik kaydırılınca görünür); yatay kenar her zaman sayılır
+ const clipRect=e=>{let r=e.getBoundingClientRect(),fx=fixedish(e),x1=Math.max(r.left,0),y1=fx?Math.max(r.top,0):r.top,x2=Math.min(r.right,innerWidth),y2=fx?Math.min(r.bottom,innerHeight):r.bottom;for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/hidden|clip/.test(cs.overflowX+cs.overflowY)){const q=a.getBoundingClientRect();x1=Math.max(x1,q.left);y1=Math.max(y1,q.top);x2=Math.min(x2,q.right);y2=Math.min(y2,q.bottom)}if(cs.position==="fixed")break}return Math.max(0,x2-x1)*Math.max(0,y2-y1)/Math.max(1,r.width*r.height)};
+ const inScroll=e=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowX+cs.overflowY)&&(a.scrollHeight>a.clientHeight+2||a.scrollWidth>a.clientWidth+2))return true}return false};
+ const pool=[...document.querySelectorAll("button,a[href],[role=button],input:not([type=hidden]),select,textarea,.logo,h1")].filter(vis);
+ out.clipped=pool.filter(e=>{const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return false;const v=clipRect(e);if(v>=.9)return false;const onScreenPart=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;if(!onScreenPart)return false;if(inScroll(e))return false;return v>0}).map(e=>lbl(e)+" ("+Math.round(clipRect(e)*100)+"%)").slice(0,10);
+ // kaydırma kutusunun görünen alanı dışındaki (kaydırınca görünecek) öğeler örtülmüş sayılmaz; sabit çubuğun altındaki içerik, sayfa daha aşağı kayabiliyorsa sayılmaz
+ const inView=e=>{const r=e.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll|hidden|clip/.test(cs.overflowX+cs.overflowY)){const q=a.getBoundingClientRect();if(cx<q.left||cx>q.right||cy<q.top||cy>q.bottom)return false}}return true};
+ const canScrollPast=(t,e)=>{let f=t;while(f&&f!==document.body&&getComputedStyle(f).position!=="fixed"&&getComputedStyle(f).position!=="sticky")f=f.parentElement;if(!f||f===document.body)return false;for(let a=e.parentElement;a;a=a.parentElement){const sc=a===document.documentElement||a===document.body?document.scrollingElement:a;const cs=getComputedStyle(a);if(sc===document.scrollingElement||/auto|scroll/.test(cs.overflowY)){if(sc.scrollHeight-sc.clientHeight-sc.scrollTop>f.getBoundingClientRect().height-2)return true}if(a===document.documentElement)break}return false};
+ out.covered=pool.filter(e=>{const r=e.getBoundingClientRect();if(r.width<8||r.height<8)return false;const cx=r.left+r.width/2,cy=r.top+r.height/2;if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;if(!inView(e))return false;const t=document.elementFromPoint(cx,cy);if(!t||e.contains(t)||t.contains(e))return false;if(t.closest("dialog[open],[role=dialog],.drawer,.toast,.smenu,.ccpop,.amenu"))return false;if(!t.closest("button,a,[role=button],input"))return false;return !canScrollPast(t,e)}).map(e=>{const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return lbl(e)+" ← "+lbl(t.closest("button,a,[role=button],input"))}).slice(0,10);
+ out.truncated=pool.filter(e=>{if(!/BUTTON|A/.test(e.tagName))return false;const t=[e,...e.querySelectorAll("span,b")].find(x=>getComputedStyle(x).textOverflow==="ellipsis"&&x.scrollWidth>x.clientWidth+1);return !!t}).map(lbl).slice(0,10);
  out.small=innerWidth<500?ctrls.filter(e=>{const r=e.getBoundingClientRect();return (r.width<32||r.height<32)&&!["INPUT"].includes(e.tagName)}).length:null;
  out.imgNoAlt=[...document.images].filter(i=>vis(i)&&!i.hasAttribute("alt")).length;
  const lum=c=>{const m=c.match(/[\d.]+/g);if(!m)return null;const [r,g,b]=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return {L:.2126*r+.7152*g+.0722*b,a:m[3]===undefined?1:+m[3]}};
@@ -47,9 +60,12 @@ const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();co
  out.loading=/Yükleniyor|yükleniyor…/.test(main.innerText||"");
  out.fontSizes=[...new Set([...document.querySelectorAll("body *")].filter(e=>vis(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>getComputedStyle(e).fontSize))].length;
  return out};
-for(const [w,h,tag] of [[1440,900,"d"],[390,844,"m"]]){
+// v6.9: cihazlar UI_AUDIT_DEVICES ile seçilir (ör. "d,m"); varsayılan: masaüstü, iPad yatay/dikey, iPhone, küçük Android
+const DEVICES={d:[1440,900,false],ipad:[1366,1024,true],ipadp:[834,1194,true],m:[390,844,true],s:[360,740,true]};
+const DEV=(process.env.UI_AUDIT_DEVICES||"d,ipad,ipadp,m,s").split(",").filter(k=>DEVICES[k]);
+for(const tag of DEV){const [w,h,touch]=DEVICES[tag];
  for(const role of ["anon","user","admin"]){
-  const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:tag==="m",hasTouch:tag==="m"});
+  const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:touch&&w<500,hasTouch:touch});
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|api\.gitmapp\.com/,r=>r.abort());
   const p=await ctx.newPage(); const errs=[]; p.on("pageerror",e=>errs.push("pageerror: "+e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,200))});
   await p.goto(webBase+"/#ana"); const tok=role==="user"?userTok:role==="admin"?adminTok:null;
@@ -65,12 +81,14 @@ for(const [w,h,tag] of [[1440,900,"d"],[390,844,"m"]]){
   await ctx.close();}}
 writeFileSync(join(OUT,"report.json"),JSON.stringify(report,null,1));
 // Core agent'a gönderilecek özet: sayfa × ekran başına somut bulgular
-const items=[]; const add=(x,key,title,detail,level="orta")=>items.push({key:`${x.view}-${x.size}-${key}`,title:`${x.h1?.[0]||x.view} (${x.size==="m"?"telefon":"masaüstü"}): ${title}`,detail,level,view:x.view});
+const items=[]; const add=(x,key,title,detail,level="orta")=>items.push({key:`${x.view}-${x.size}-${key}`,title:`${x.h1?.[0]||x.view} (${({d:"masaüstü",ipad:"iPad yatay",ipadp:"iPad dikey",m:"telefon",s:"küçük telefon"})[x.size]||x.size}): ${title}`,detail,level,view:x.view});
 for(const x of report){
  if(x.hOverflow>0)add(x,"overflow",`yatay taşma ${x.hOverflow}px`,"Sayfa ekrandan geniş; yatay kaydırma çıkıyor.","yuksek");
  const pe=x.errors.filter(e=>e.startsWith("pageerror"));if(pe.length)add(x,"error","sayfa hatası",pe.join(" | ").slice(0,600),"yuksek");
  if(x.unlabeledInputs?.length)add(x,"inputs",`${x.unlabeledInputs.length} etiketsiz alan`,"Ekran okuyucu adı olmayan alanlar: "+x.unlabeledInputs.join(", "));
- if(x.size==="m"&&x.small>=10)add(x,"tap",`${x.small} küçük dokunma alanı`,"32px'ten küçük düğme ya da bağlantılar telefonda zor dokunuluyor.","bilgi");
+ if((x.size==="m"||x.size==="s")&&x.small>=10)add(x,"tap",`${x.small} küçük dokunma alanı`,"32px'ten küçük düğme ya da bağlantılar telefonda zor dokunuluyor.","bilgi");
+ if(x.clipped?.length)add(x,"clip",`${x.clipped.length} kesik öğe`,"Ekrandan ya da kutusundan taşan, kısmen görünen öğeler: "+x.clipped.join(", "),"orta");
+ if(x.covered?.length)add(x,"cover",`${x.covered.length} öğenin üstüne başka öğe binmiş`,"Dokunulamayan öğeler (← üstündeki): "+x.covered.join(", "),"yuksek");
 }
 writeFileSync(join(OUT,"core-items.json"),JSON.stringify(items,null,1));
 console.log("\nbulgu:",items.length);

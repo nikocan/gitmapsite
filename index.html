@@ -3429,6 +3429,40 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .chat-fresh.nw{text-align:left;align-items:flex-start;gap:6px}
 .nw-base{display:flex;gap:8px;align-items:flex-start;margin:0;color:var(--label2);font-size:13px;line-height:1.5}.nw-base svg{flex:none;margin-top:3px;color:var(--mut)}.nw-base strong{color:var(--txt);font-weight:600}
 .nw-acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:2px}.nw-acts .lnk{background:none;border:0;padding:0;margin:0;font:inherit;font-size:12.5px;min-height:36px;color:var(--acc);cursor:pointer}.nw-acts .nw-new{color:var(--mut)}
+
+/* v6.9 sol menü: iOS Safari'de alt çubuk kesilmesin (görünen yükseklik), kullanıcı satırı iki satır */
+.side{height:100vh;height:100dvh}
+.cc-me{height:auto;min-height:48px;padding:6px 10px 6px 6px}
+.cc-me-t{flex-direction:column;align-items:flex-start;gap:1px;white-space:nowrap}
+.cc-me-t b{font-size:14.5px;line-height:1.25;max-width:100%}
+.cc-me-t span{font-size:12px;line-height:1.25;color:var(--label3);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* v6.9 telefonda giriş kutusu: mod etiketi gizlenir (simge + nokta kalır), model adı sığar; Ayarlar tabloları kendi içinde kayar */
+@media(max-width:480px){.gbox .gbar .cmp-mode .cmp-l{display:none}.gbox .gbar .cmp-b{padding:0 5px;gap:4px}}
+.tpl-cost{min-width:0;max-width:100%;overflow-x:auto}
+
+/* v6.9 Arka plan görevleri */
+.tk-chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--sep);background:var(--fill1);color:var(--ink);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tk-chip:hover{background:var(--fill2)}
+.tk-chip.side{width:100%;justify-content:flex-start;border-radius:10px;margin:6px 0 2px;min-height:36px}.tk-chip.side>svg{margin-left:auto;color:var(--sys2)}
+.tk-chip.top{margin-right:8px}
+.tk-spin{width:8px;height:8px;border-radius:50%;background:var(--acc);display:inline-block;flex:none;animation:tkpulse 1.2s ease-in-out infinite}
+@keyframes tkpulse{50%{opacity:.35;transform:scale(.75)}}
+@media (prefers-reduced-motion:reduce){.tk-spin{animation:none}}
+.tk-bg{align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);z-index:90}
+.tk-sheet{width:min(720px,100%);max-height:min(86dvh,760px);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:var(--r-l) var(--r-l) 0 0;padding:10px 18px 22px;box-shadow:var(--shadow-float)}
+@media(min-width:821px){.tk-bg{align-items:center}.tk-sheet{border-radius:var(--r-l);border-bottom:1px solid var(--line)}}
+.tk-sheet>header{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:6px}.tk-sheet>header h2{margin:0;text-align:center;font-size:17px}
+.tk-sec{display:flex;align-items:center;gap:6px;margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--label2);background:none;border:0;padding:0}.tk-sec span{color:var(--label3);font-weight:500}
+.tk-tog{cursor:pointer}.tk-tog svg{color:var(--sys2)}
+.tk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tk-row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r-m);background:var(--card);border:1px solid var(--line)}
+.tk-ic{display:grid;place-items:center;color:var(--sys2)}.tk-row.failed .tk-ic,.tk-row.interrupted .tk-ic{color:var(--warn)}
+.tk-main{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.tk-main b{font-size:14px;font-weight:600;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-main small{font-size:12.5px;color:var(--label3);font-variant-numeric:tabular-nums}.tk-main em{display:block;font-style:normal;color:var(--label2);margin-top:2px}
+.tk-stop{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--fill3);background:none;color:var(--ink);cursor:pointer}.tk-stop:hover{background:var(--fill2)}
+.tk-sq{width:11px;height:11px;border-radius:2px;border:2px solid currentColor}
+.tk-empty{margin:4px 0 8px}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3456,8 +3490,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.10.2";
+const VERSION="6.11.0";
 const CHANGELOG=[
+ {v:"6.11.0",date:"2026-11-30",items:[
+  "🧭 Arka plan görevleri: Stüdyo'da başlattığın üretimler (yöneticide Kod Ajanı görevleri de) çalışırken sol menüde ve telefonda üst çubukta “N görev çalışıyor” yazısı çıkar. Dokununca açılan panelde çalışanlar canlı süreyle, bitenler son 24 saatle listelenir; her çalışan işi tek dokunuşla durdurabilirsin",
+  "🛡️ Panel sunucudan okunur: biten iş “çalışıyor” olarak takılı kalmaz, durdurduğun iş yenileyince geri gelmez, sunucu yeniden başladıysa iş “Yarıda kaldı” olarak görünür. Görev yokken de ⋯ menüsünden ya da aramadan (⌘K) açılır; iş bitince haber verir",
+  "📱 Tablet ve telefonda sol menü düzeldi: logonun üstüne binen menü düğmesi kalktı, alttaki ikinci “Yeni çalışma” düğmesi adının üstüne binmiyor, kullanıcı satırı iPad Safari'de ekranın altında kesilmiyor; ad ve rol iki satırda",
+  "⌨️ Telefonda giriş kutusunun alt satırı sığıyor: çalışma modu yalnız simgesiyle görünür (adı ekran okuyucuya söylenir), “Hızlı” artık kesilmiyor. Dikey iPad'de Ayarlar sayfasındaki tablo sayfayı taşırmıyor, kendi içinde kayıyor",
+  "🔍 Arayüz denetimi 5 cihazda çalışıyor (masaüstü, iPad yatay/dikey, iPhone, küçük Android) ve yeni üç şeyi ölçüyor: kesilen öğeler, başka öğenin altında kalan düğmeler ve “…” ile kısalan etiketler"]},
  {v:"6.10.2",date:"2026-11-30",items:[
   "Stüdyo önizlemesi tema veya ekran boyutu değiştiğinde metin kontrastını yeniden ölçüyor. Uyarıda sorunlu metni ve gereken kontrastı görebilirsin.",
   "Stüdyo araç menüsünü klavyeyle kapattığında odak menüyü açan düğmeye geri dönüyor."]},
@@ -8333,7 +8373,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
      setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log}}:m)}));
      return;
     }
-    if(String(phase).startsWith("job:")){const jid=phase.slice(4);log.job=jid;jobRef.current=jid;LS.set("bgJob",{id:jid,account,scope,label:String(task||userText||STUDIO_ACTIVITY[kind]?.waiting||"Üretim").slice(0,60),start});setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log}}:m)}));return}
+    if(String(phase).startsWith("job:")){const jid=phase.slice(4);log.job=jid;jobRef.current=jid;LS.set("bgJob",{id:jid,account,scope,label:String(task||userText||STUDIO_ACTIVITY[kind]?.waiting||"Üretim").slice(0,60),start});setTimeout(()=>dispatchEvent(new Event("gm:tasks")),1500);setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log}}:m)}));return}
     if(["connected","processing","continuing","saving"].includes(phase))record(phase);
    });
    if(!valid())return null;
@@ -8688,7 +8728,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
      ${plat.map(m=>html`<button type="button" key=${m.id} role="menuitemradio" aria-checked=${!prefs.autoModel&&prefs.provider==="gitmapp"&&curModel===m.id} class="ccpop-i two mdl-i" onClick=${()=>{setPrefs(p=>({...p,provider:"gitmapp",model:m.id,autoModel:false}));cl()}}><${FamLogo} f=${m.family} s=${16}/><span><b>${shortModel(m.id)} <em class=${"mdl-t "+m.tier}>${TIER_INFO[m.tier]?.l.split(" ")[0]||m.tier}</em></b><small>${USE[m.tier]||""}</small></span><i class="mdl-c">${m.credits}<${Icon} n="gem" s=${11}/></i>${!prefs.autoModel&&prefs.provider==="gitmapp"&&curModel===m.id?html`<${Icon} n="check" s=${15} w=${2.2} c="#8fb4ff"/>`:""}</button>`)}
      ${!plat.length&&it(!prefs.autoModel,"cpu",curModel?prettyModel(curModel):"Sabit model",(curInfo?curInfo.credits+" kredi / işlem · ":"")+"her işte aynı model",()=>{setPrefs(p=>({...p,autoModel:false}));cl()})}
      <div class="ccpop-sep"></div>${it(false,"cpu","ChatGPT / GPT","GPT modellerini seç ve test et",()=>{cl();setPicker("gpt")})}<button type="button" role="menuitem" class="ccpop-i two" onClick=${()=>{cl();setPicker("perf")}}><${Icon} n="chart" s=${16}/><span><b>Model performansı</b><small>Yanıt sürelerini ve sonuçları gör</small></span></button>${it(false,"layers","Tüm modeller…","ChatGPT modellerini seç, test et veya kendi anahtarını kullan",()=>{cl();setPicker(true)})}<//>`})()}</span>
-   <span class="ccw"><button type="button" class=${"cmp-b cmp-mode"+(cmpOpen==="mode"?" on":"")+(prefs.autoMode?" auto":"")} title="Çalışma modu" aria-haspopup="menu" aria-expanded=${cmpOpen==="mode"} onClick=${()=>tog("mode")}><${Icon} n=${MI[modeEff]} s=${14}/><span class="cmp-l">${ML[modeEff]}</span>${adv&&html`<i class="cmp-dot" title="Gelişmiş ayar değiştirildi"></i>`}<${Icon} n="chevDown" s=${12} w=${2}/></button>
+   <span class="ccw"><button type="button" class=${"cmp-b cmp-mode"+(cmpOpen==="mode"?" on":"")+(prefs.autoMode?" auto":"")} title="Çalışma modu" aria-label=${"Çalışma modu: "+ML[modeEff]} aria-haspopup="menu" aria-expanded=${cmpOpen==="mode"} onClick=${()=>tog("mode")}><${Icon} n=${MI[modeEff]} s=${14}/><span class="cmp-l">${ML[modeEff]}</span>${adv&&html`<i class="cmp-dot" title="Gelişmiş ayar değiştirildi"></i>`}<${Icon} n="chevDown" s=${12} w=${2}/></button>
     ${cmpOpen==="mode"&&html`<${CcPop} cls="r cmp-pop" close=${cl}><div class="ccpop-h">Çalışma modu</div>
      ${it(modeEff==="oto","sparkles","Otomatik","Büyük yeni işte önce plan, düzenlemelerde doğrudan",()=>setMode("oto"))}
      ${it(modeEff==="hizli","zap","Hızlı","Komutu hemen uygular",()=>setMode("hizli"))}
@@ -9154,7 +9194,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
  const hasWork=st.html||busy||plan||st.msgs.length;
  if(!hasWork){const kind=prefs.kind||"app";const starters=START_CHIPS[kind]||START_CHIPS.app;const ideas=TEMPLATES.map((t,i)=>[t,i]).sort((a,b)=>((a[0][3]||"app")===kind?0:1)-((b[0][3]||"app")===kind?0:1)).slice(0,6);
   const fill=(p,ic)=>{if(ic)setSt(s=>({...s,emoji:ic}));setInput(p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})};
-  return html`<div class="hero studio-start sx">${gtPanel}<div class="studio-start-nav">${sidebarButton}</div>${pickerEl()}${galEl()}${runEl()}
+  return html`<div class="hero studio-start sx">${gtPanel}${compact&&html`<div class="studio-start-nav">${sidebarButton}</div>`}${pickerEl()}${galEl()}${runEl()}
   <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
    <h1 class="sx-hello">${(()=>{const n=auth.user&&(auth.user.nickname||String(auth.user.name||"").split(" ")[0]);return n?"Merhaba "+n+", ne yapıyoruz?":"Ne yapıyoruz?"})()}</h1>
@@ -9217,6 +9257,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    </div>
    ${proposedTitle.current&&proposedTitle.current!==st.title&&!busy&&html`<button class="chip wh-sug" title="Üretilen başlığı kullan" onClick=${()=>setSt(x=>({...x,title:proposedTitle.current}))}>${proposedTitle.current}</button>`}
    <span class="wh-sp" aria-hidden="true"></span>
+   ${compact&&html`<${TasksChip}/>`}
    <button class="btn g s wh-branch" disabled=${saving||!st.html} onClick=${()=>setGitOpen(true)} title="Dallar ve sürüm kontrolü" aria-label=${"Dallar: "+(st.gitContext?.name||"main")}><${Icon} n="branch" s=${15}/><span>${st.gitContext?.name||"Dallar"}</span></button>
    <span class="wh-anchors">
    <span style=${{position:"relative"}}><button class=${"ib ws-chats"+(chatList.length?" has":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="chats"} onClick=${()=>setCcMenu(ccMenu==="chats"?null:"chats")} title="Bu projedeki sohbetler" aria-label="Sohbetler"><${EcosystemIcon} name="chats" s=${18}/>${chatList.length>0&&html`<b>${chatList.length+1}</b>`}</button>${ccMenu==="chats"&&html`<div class="histm glass chatm" role="menu" onMouseLeave=${()=>setCcMenu(null)}><b>Bu projedeki sohbetler</b>
@@ -9229,7 +9270,7 @@ function Studio({onTpl,compact,setSidebarClosed,auth,openAuth,toast,openPublish,
    <span class="ws-more" style=${{position:"relative"}}><button class=${"ib"+(ccMenu==="more"?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="more"} aria-label="Daha fazla araç" title="Daha fazla" onClick=${()=>setCcMenu(m=>m==="more"?null:"more")}><${Icon} n="more" s=${17}/></button>
     ${ccMenu==="more"&&html`<${CcPop} cls="r dn" close=${()=>setCcMenu(null)}><div class="ccpop-h">Araçlar</div>${[
      ["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
-     ["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
+     ["list","Arka plan görevleri",tasksOpen,false,"tasks"],["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
      ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
      ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
      ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
@@ -10187,6 +10228,33 @@ function TemplateScreens({t,mode}){
  </div>`;
 }
 function TplCard({t,onDemo}){return html`<${TemplateTile} t=${t} onDemo=${onDemo}/>`}
+// ---------- v6.9 Arka plan görevleri (Claude'daki panel gibi): çalışan ve biten işler tek yerde ----------
+// Sunucu (GET /api/me/tasks) tek doğruluk kaynağı: takılı "Çalışıyor" olmaz, durdurma kalıcıdır, panel görev yokken de açılır.
+const TASKS={data:null,open:false,stopping:{},subs:new Set(),set(o){Object.assign(this,o);this.subs.forEach(f=>f())}};
+const tasksOpen=()=>{TASKS.set({open:true});track("preview_tool",{query:"tasks"})};
+function useTasks(){const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);TASKS.subs.add(h);return()=>TASKS.subs.delete(h)},[]);return TASKS}
+const tkDur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+" sa "+m+" dk":m?m+" dk "+x+" sn":x+" sn"};
+function TasksChip({variant=""}){const T=useTasks();const n=T.data?.count||0;if(!n)return null;
+ return html`<button type="button" class=${"tk-chip "+variant} onClick=${tasksOpen} aria-haspopup="dialog" title="Arka plan görevleri"><span class="tk-spin" aria-hidden="true"></span><span>${n} görev çalışıyor</span>${variant==="side"&&html`<${Icon} n="chevRight" s=${14}/>`}</button>`}
+function TasksSheet({go,toast}){const T=useTasks();const [,tick]=useState(0);const [showDone,setShowDone]=useState(true);const ref=useRef(null);
+ const d=T.data;const run=d?.running||[],done=d?.done||[];
+ useEffect(()=>{if(!T.open||!run.length)return;const i=setInterval(()=>tick(x=>x+1),1000);return()=>clearInterval(i)},[T.open,run.length]);
+ useEffect(()=>{if(!T.open)return;ref.current?.focus();const k=e=>{if(e.key==="Escape")TASKS.set({open:false})};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[T.open]);
+ if(!T.open)return null;
+ const close=()=>TASKS.set({open:false});const live=x=>x.secs+(x.state==="running"&&d?(Date.now()-d.at)/1000:0);
+ const stop=async x=>{TASKS.set({stopping:{...TASKS.stopping,[x.id]:1}});try{await api("POST",x.type==="kod-ajani"?"/api/agent/runs/"+x.id+"/cancel":"/api/ai/jobs/"+x.id+"/cancel");toast&&toast("Durduruldu: "+x.title)}catch(e){toast&&toast(e.message)}dispatchEvent(new Event("gm:tasks"))};
+ const ST={done:["check","Tamamlandı"],failed:["alert","Tamamlanamadı"],stopped:["stop","Durduruldu"],interrupted:["alert","Yarıda kaldı"]};
+ const row=x=>html`<li key=${x.type+x.id} class=${"tk-row "+x.state}><span class="tk-ic" aria-hidden="true">${x.state==="running"?html`<span class="tk-spin"></span>`:html`<${Icon} n=${x.type==="kod-ajani"?"code":"terminal"} s=${16}/>`}</span>
+  <button type="button" class="tk-main" onClick=${()=>{close();go(x.open.view)}} title="Aç"><b>${x.title}</b><small>${x.kind} · ${x.state==="running"?(x.detail?x.detail+" · ":"")+tkDur(live(x)):(ST[x.state]||ST.done)[1]+" · "+tkDur(x.secs)}${x.state!=="running"&&x.detail&&x.state!=="done"?html`<em>${x.detail}</em>`:""}</small></button>
+  ${x.state==="running"&&x.canStop&&html`<button type="button" class="tk-stop" disabled=${!!T.stopping[x.id]} aria-label=${"Durdur: "+x.title} title="Durdur" onClick=${()=>stop(x)}>${T.stopping[x.id]?html`<span class="tk-spin"></span>`:html`<span class="tk-sq"></span>`}</button>`}</li>`;
+ return html`<div class="drawer tk-bg" onClick=${close}><section class="tk-sheet" role="dialog" aria-modal="true" aria-labelledby="tk-h" tabindex="-1" ref=${ref} onClick=${e=>e.stopPropagation()}>
+  <header><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button><h2 id="tk-h">Arka plan görevleri</h2><span></span></header>
+  ${!d?html`<p class="sub tk-empty">Yükleniyor…</p>`:html`
+  <h3 class="tk-sec">Çalışıyor <span>${run.length}</span></h3>
+  ${run.length?html`<ul class="tk-list">${run.map(row)}</ul>`:html`<p class="sub tk-empty">Şu an arka planda çalışan görev yok. Stüdyo'da başlattığın üretimler${d&&done.some(x=>x.type==="kod-ajani")?" ve Kod Ajanı görevleri":""} sekmeyi kapatsan da burada sürer.</p>`}
+  <button type="button" class="tk-sec tk-tog" aria-expanded=${showDone} onClick=${()=>setShowDone(v=>!v)}>Tamamlananlar <span>${done.length}</span><${Icon} n=${showDone?"chevDown":"chevRight"} s=${14}/></button>
+  ${showDone&&(done.length?html`<ul class="tk-list">${done.map(row)}</ul>`:html`<p class="sub tk-empty">Son 24 saatte biten görev yok.</p>`)}`}
+ </section></div>`}
 function TemplateViewport({device,children,z=1}){
  const root=useRef(null);
  const [size,setSize]=useState(null);
@@ -10988,7 +11056,7 @@ function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSessio
  useEffect(()=>{ref.current&&ref.current.focus();if(API_ON){if(auth.user)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{});api("GET","/api/store").then(j=>setStore(j.apps)).catch(()=>{})}},[]);
  const P=[["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Gitmapp Akış","Otomasyon kuralları"],["modeller","cpu","Dil modelleri",""],["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
  const ql=q.toLocaleLowerCase("tr");const m=s=>!ql||String(s).toLocaleLowerCase("tr").includes(ql);
- const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...P.filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];
+ const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...[...P,["__tasks","list","Arka plan görevleri","Çalışan ve biten işler"]].filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>p[0]==="__tasks"?tasksOpen():go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];
  const pick=r=>{close();r&&r.run()};
  const key=e=>{if(e.key==="ArrowDown"){e.preventDefault();setI(x=>Math.min(res.length-1,x+1))}else if(e.key==="ArrowUp"){e.preventDefault();setI(x=>Math.max(0,x-1))}else if(e.key==="Enter"){e.preventDefault();pick(res[i])}else if(e.key==="Escape")close()};
  let lastG="";
@@ -13179,6 +13247,14 @@ function App(){
  const config=useRemoteData(apiOn?"/api/settings":null);
  useEffect(()=>{if(config.data){siteSettings=config.data;setSettingsVersion(v=>v+1)}},[config.data]);
  const auth=useAuth(apiOn);
+ // v6.9 arka plan görevleri: çalışan varken 4 sn, yokken 30 sn'de bir; odağa dönünce ve iş başlatılınca hemen
+ useEffect(()=>{if(!apiOn||!auth.user){TASKS.set({data:null});return}let t,alive=true;
+  const poll=async()=>{clearTimeout(t);try{const j=await api("GET","/api/me/tasks");if(!alive)return;const prev=new Set((TASKS.data?.running||[]).map(x=>x.type+x.id));
+    for(const x of j.done)if(prev.has(x.type+x.id)){const m=x.state==="done"?"Arka plan görevi bitti: ":x.state==="stopped"?"Durduruldu: ":"Görev tamamlanamadı: ";toast(m+x.title);try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Gitmapp",{body:m+x.title,icon:"brand/app-icon.svg"})}catch(e){}}
+    const st={...TASKS.stopping};for(const k of Object.keys(st))if(!j.running.some(x=>x.id===k))delete st[k];TASKS.set({data:j,stopping:st})}catch(e){}
+   if(alive)t=setTimeout(poll,(TASKS.data?.count||0)>0?4000:30000)};
+  const now=()=>poll();poll();addEventListener("gm:tasks",now);addEventListener("focus",now);
+  return()=>{alive=false;clearTimeout(t);removeEventListener("gm:tasks",now);removeEventListener("focus",now)}},[apiOn,auth.user?.id]);
  const [bg,setBg]=useState(null);
  useEffect(()=>{let t,alive=true;const tick=async()=>{const b=LS.get("bgJob",null);if(!b||b.account!==auth.user?.id||!auth.user||view==="studio"){alive&&setBg(null);return}
   try{const j=await api("GET","/api/ai/jobs/"+b.id);if(!alive)return;setBg({...b,...j});if(j.status!=="running"&&!b.told){LS.set("bgJob",{...b,told:true});toast(j.status==="done"?"Bulutta süren iş bitti · Stüdyo'da aç":"Bulut işi tamamlanamadı")}}catch(e){if(e.status===404){LS.del("bgJob");alive&&setBg(null)}}};
@@ -13455,11 +13531,12 @@ function App(){
   <aside id="workspace-navigation" class="side cc-side glass noprint"><div class="side-top"><div class="logo"><${BrandMark} s=${28} label="Gitmapp"/><${Wordmark} s=${19}/></div>
     <span class="st-acts"><button type="button" class="cc-tg2" title="Ara: çalışmalar, projeler, sayfalar (⌘K)" aria-label="Ara" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${17}/></button>${view==="studio"&&html`<button type="button" class="cc-tg" aria-controls="workspace-navigation" aria-label="Sol menüyü kapat" title="Sol menüyü kapat (⌘/Ctrl+B)" onClick=${()=>setCompact(true)}><${Icon} n="panelR" s=${17}/></button>`}</span></div>
    <button type="button" class="cc-newchat" onClick=${()=>newWork()} title="Yeni çalışma (⌘/Ctrl+Shift+O)"><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>Yeni çalışma</span><kbd>⇧⌘O</kbd></button>
+   <${TasksChip} variant="side"/>
    <nav class="navs" aria-label="Ana menü">
     ${navList()}</nav>
-   <div class="side-foot"><button type="button" class="cc-foot-new" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label="Yeni çalışma" onClick=${()=>newWork()}><${Icon} n="edit" s=${17}/></button>
+   <div class="side-foot">
     <div class="side-more">
-     <button type="button" class="cc-me" aria-haspopup="menu" aria-expanded=${sMenu} aria-controls="side-options" title="Hesap, ayarlar ve seçenekler" onClick=${()=>setSMenu(!sMenu)}><span class="cc-av">${auth.user?.avatar?html`<img src=${auth.user.avatar} alt=""/>`:auth.user?initials(auth.user)[0]:"G"}</span><span class="cc-me-t"><b>${auth.user?(auth.user.nickname||(auth.user.name||auth.user.email||"Kullanıcı").split(" ")[0]):"Misafir"}</b><span>${"· "+(!apiOn?"bağlanıyor…":auth.user?(isAdm?"Yönetici":(auth.user.credits??0)+" kredi"):"Giriş yap")}</span></span><${Icon} n="chevUpDown" s=${16}/></button>
+     <button type="button" class="cc-me" aria-haspopup="menu" aria-expanded=${sMenu} aria-controls="side-options" title="Hesap, ayarlar ve seçenekler" onClick=${()=>setSMenu(!sMenu)}><span class="cc-av">${auth.user?.avatar?html`<img src=${auth.user.avatar} alt=""/>`:auth.user?initials(auth.user)[0]:"G"}</span><span class="cc-me-t"><b>${auth.user?(auth.user.nickname||(auth.user.name||auth.user.email||"Kullanıcı").split(" ")[0]):"Misafir"}</b><span>${!apiOn?"Bağlanıyor…":auth.user?(()=>{const nm=(auth.user.nickname||(auth.user.name||auth.user.email||"").split(" ")[0]).toLocaleLowerCase("tr");const cr=(auth.user.credits??0)+" kredi";return isAdm?(nm==="yönetici"?cr:"Yönetici · "+cr):cr})():"Giriş yap"}</span></span><${Icon} n="chevUpDown" s=${16}/></button>
      ${sMenu&&html`<div class="smenu" id="side-options" role="menu">
       <div class="sm-h">${auth.user?html`<b>${auth.user.name||auth.user.email}</b>${auth.user.email&&auth.user.name?auth.user.email:""}`:html`<b>Misafir çalışma alanı</b>Hesapsız 3 deneme`}</div>
       ${(auth.user?.admin||mode==="admin")&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button key=${k} class=${mode===k?"on":""} onClick=${()=>{setSMenu(false);switchMode(k)}}>${l}</button>`)}</div>`}
@@ -13481,7 +13558,8 @@ function App(){
   <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Yeni"],["studio","Geliştir"],["uygulamalarim","Projeler"],["magaza","Keşfet"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${()=>setMore(!more)}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
   ${more&&html`<div class="sheet-bg noprint" onClick=${()=>setMore(false)}><nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" onClick=${e=>e.stopPropagation()}><div class="sheet-close"><span>Menü</span><button class="ib sm" aria-label="Menüyü kapat" onClick=${()=>{setMore(false);document.querySelector(".bnav-more")?.focus()}}><${Icon} n="x" s=${15}/></button></div><button class="sheet-st" onClick=${()=>{setMore(false);openSettings("genel")}}><${UserAvatar} u=${auth.user||{name:"Misafir"}} s=${30}/><span><b>${auth.user?(auth.user.nickname||auth.user.name||auth.user.email):"Misafir"}</b><small>Ayarlar, profil ve kullanım</small></span><${Icon} n="chevRight" s=${16}/></button>${mode==="musteri"&&html`<form class="sbox" onSubmit=${e=>{e.preventDefault();const v=e.target.q.value.trim();if(v){setMore(false);goStore({q:v})}}}><${Icon} n="search" s=${16} c="#888883"/><input name="q" placeholder="Uygulama ara" autocomplete="off"/></form>`}${auth.user?.admin&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button class=${mode===k?"on":""} onClick=${()=>{setMore(false);switchMode(k)}}>${l}</button>`)}</div>`}<div class="sheet-grid">${installButton()}${navList(true)}${apiOn&&!auth.user?html`<button class="btn" style=${{width:"100%",marginTop:8}} onClick=${()=>{setMore(false);openAuth("")}}>Giriş yap / Kayıt ol</button>`:apiOn?html`<button class="nav" onClick=${()=>navGo("hesabim")}><${Tile} k="hesabim"/><span>Hesabım · ${auth.user.credits??0} kredi</span></button><button class="nav" onClick=${()=>{setMore(false);auth.logout();setView("ana");toast("Çıkış yapıldı")}}><${Icon} n="logout"/><span>Çıkış yap</span></button>`:""}</div></nav></div>`}
   ${bg&&view!=="studio"&&html`<button type="button" class=${"bg-pill "+bg.status} onClick=${()=>navGo("studio")} title="Stüdyo'ya dön">${bg.status==="running"?html`<${ClSpark} s=${15}/><span><b>Bulutta üretiliyor</b><small>${bg.label} · ${clTime(bg.secs||0)}</small></span>`:bg.status==="done"?html`<${Icon} n="check" s=${15}/><span><b>Hazır</b><small>Stüdyo'da aç</small></span>`:html`<${Icon} n="alert" s=${15}/><span><b>Tamamlanamadı</b><small>Ayrıntı Stüdyo'da</small></span>`}</button>`}
-  <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" style=${{marginLeft:"auto"}} onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
+  <${TasksSheet} go=${navGo} toast=${toast}/>
+  <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
    ${needLogin?html`<section class="box adm-gate">
     ${healthError||auth.phase==="error"?html`<h1>Yönetici girişi</h1><p role="alert">Oturum sunucusuna ulaşılamadı.</p><button class="btn" onClick=${()=>apiOn?auth.refresh():retry(x=>x+1)}>Tekrar dene</button>`:
     !apiOn||auth.phase==="checking"?html`<p role="status">Yönetici oturumu kontrol ediliyor…</p>`:
