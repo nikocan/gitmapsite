@@ -417,6 +417,18 @@ async function postChat(rt, payload, signal) {
         if ([401, 402].includes(r2.status)) PROVIDER_BREAK.set(p, Date.now() + 10 * 60000);
       } catch (e) { if (signal?.aborted) throw e; }
     }
+    // v6.13 — Son çare: seçilen GPT modelinin bütün sağlayıcıları düştüyse iş durmaz, Gitmapp'in ana sağlayıcısındaki varsayılan modelle sürer
+    if (rt.upstream && !signal?.aborted) {
+      const m = await defaultModel().catch(() => null);
+      if (m) {
+        const b3 = withPromptCache("gitmapp", CFG.aiBase, { ...body, model: m });
+        try {
+          const r3 = await send(CFG.aiBase, { method: "POST", signal, headers: providerHeaders("gitmapp", CFG.aiKey), body: JSON.stringify(b3) }, "gitmapp", m);
+          if (r3.ok) { console.warn(new Date().toISOString(), "seçilen model yanıt vermedi, ana modele geçildi:", body.model, "→", m); rt.swapped = { from: String(body.model).slice(0, 80), to: m }; rt.servedBy = undefined; rt.upstream = undefined; rt.model = m; return r3; }
+          rt.tried.push({ p: primaryName(), status: r3.status, why: shortWhy(await r3.text()) });
+        } catch (e) { if (signal?.aborted) throw e; }
+      }
+    }
   }
   return r;
 }

@@ -232,3 +232,19 @@ test("v6.13 GPT: OpenAI anahtarı varsa doğrudan OpenAI'ye gider; OpenAI bakiye
   assert.deepEqual(sent().map((x) => x[0]), ["Bearer oa-key", "Bearer or-key", "Bearer an-key"]);
   assert.ok(primary.seen.every((c) => !c.body));
 });
+
+test("v6.13 son çare: seçilen GPT modelinin bütün sağlayıcıları düşerse iş ana sağlayıcının varsayılan modeliyle sürer", async (t) => {
+  const plan = JSON.stringify([{ baslik: "Kur", detay: "İlk sürüm" }]);
+  const primary = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "claude-sonnet-5-5" }] }] : [200, { choices: [{ message: { content: plan } }], usage: { total_tokens: 3 } }]);
+  const backup = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "openai/gpt-6.2" }] }] : [402, { error: { message: "insufficient credits" } }]);
+  t.after(() => { primary.close(); backup.close(); });
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODELS: "", AI_MODEL: "claude-sonnet-5-5", HELPER_MODEL: "off",
+    OPENROUTER_API_KEY: "or-key", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: "", AI_FALLBACKS: "openrouter", TEST_PROVIDER_BASE: backup.base });
+  const base = "http://127.0.0.1:" + port;
+  const { token } = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "s@example.test", password: "sifre-12345" }) })).json();
+  const r = await fetch(base + "/api/ai/plan", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ prompt: "alışveriş botu", provider: "gitmapp", model: "openai/gpt-6.2" }) });
+  const j = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(j));
+  assert.equal(j.model, "claude-sonnet-5-5");
+  assert.deepEqual(primary.seen.filter((c) => c.body).map((c) => c.body.model), ["claude-sonnet-5-5"]);
+});
