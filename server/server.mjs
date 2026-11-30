@@ -29,6 +29,10 @@ import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
 import { registerTasks } from "./tasks.mjs";
+import { registerCoreSites } from "./core-sites.mjs";
+import { registerAgentHub } from "./agent-hub.mjs";
+import { registerReports } from "./reports.mjs";
+import { registerGovernance } from "./governance.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -2353,6 +2357,11 @@ registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, 
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
+const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
+let GOV = null;
+const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) => mailTo(...a), mailReady: () => mailReady(), siteUrl: CFG.site, apiBase: CFG.api, gov: () => GOV });
+GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });
+registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
   generate: async (prompt, rule) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000 };
@@ -2522,7 +2531,7 @@ route("PATCH", "/api/admin/projects/:id", ({params,body}) => {
 });
 
 // Talep radarı
-const EV = ["search", "category_view", "app_view", "app_want", "wizard_submit", "radar_search", "studio_prompt", "store_view", "store_open", "template_use", "template_demo", ...UX_EVENTS];
+const EV = ["search", "category_view", "app_view", "app_want", "wizard_submit", "radar_search", "studio_prompt", "store_view", "store_open", "template_use", "template_demo", "core_action", "hub_action", "report_action", "skill_find", ...UX_EVENTS];
 route("POST", "/api/events", ({ body, user }) => {
   need(EV.includes(body.type), 400, "Olay türü geçersiz");
   q("INSERT INTO events(session_id,user_id,type,query,category,repo,meta) VALUES(?,?,?,?,?,?,?)").run(str(body.session_id, 64, "Oturum"), user ? user.id : null, body.type, str(body.query, 200, "Sorgu"), str(body.category, 60, "Kategori"), str(body.repo, 200, "Depo"), body.meta ? JSON.stringify(body.meta).slice(0, 4000) : null);

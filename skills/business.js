@@ -81,12 +81,18 @@ businessSkills.push(...oracleSkills,{
  check:"Ödeme bekleme sinyali tek başına hasarın neden beklediğini kanıtlamaz. İlgili olay kimliğini ve geçiş kaydını iste.",src:"gitmapp"
 });
 
+// Logo ve Mikro modüllerinden derlenen ERP becerileri (skills/erp-modules.js)
+const erpModuleSkills = typeof GitmappErp !== "undefined" ? GitmappErp.skills
+  : typeof require === "function" ? require("./erp-modules.js").skills : [];
+businessSkills.push(...erpModuleSkills);
+
 function businessSkillInstructions(ids) {
   if (!Array.isArray(ids)) return "";
   const selected = businessSkills.filter(skill => ids.includes(skill.id));
   if (!selected.length) return "";
   return "\nSeçili iş becerilerinden yalnız bu projeye ve istenen değişikliğe uyanları kullan. Dış bağlantı yoksa örnek veriyle çalış ve simülasyonu belirt.\n"+
     (selected.some(skill=>skill.group==="GitSap")?"GitSap: Seçilen süreçlerde ortak şirket, malzeme, belge ve satır kimlikleri kullan. Hareketleri kaynak belgeye bağla. Çift bildirimi ve ters kaydı örnek verilerle denetle.\n":"")+
-    selected.map(skill => skill.n+" — "+skill.p).join("\n");
+    (selected.some(skill=>skill.group==="ERP")?"ERP modülleri: Seçilen modülleri tek bir veri modelinde birleştir; cari, malzeme, belge ve satır kimliklerini ortak kullan. Her hareketi kaynak belgeye bağla, bakiyeleri hareketlerden hesapla, tutarları kuruş tamsayı tut. Kabul senaryolarını örnek veriyle uygulama içinde doğrulanabilir yap.\n":"")+
+    selected.slice(0, 12).map(skill => skill.n+" — "+skill.p).join("\n");
 }
 if (typeof module !== "undefined" && module.exports) module.exports = {businessSkills,businessSkillInstructions};

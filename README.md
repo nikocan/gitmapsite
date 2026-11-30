@@ -7,6 +7,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Müşteri görünümü: Uygulama Dünyası, Uygulamamı Oluştur, Paketler, Yapay Zekâ Destekleri, Taleplerim
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
+- Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
 ## Müşteri portföyü ve yapay zekâ harcaması (v6.19)
 
@@ -225,6 +226,77 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Test:** aday ve yayındaki sürüm aynı test istemiyle üretilir; beklenen kavramlar, sözdizimi, mobil uyum ve içerik miktarıyla 0–100 puanlanır; aday eşit ya da daha iyiyse yayına alınır.
 - **İyileştirme:** 8+ kullanımı olup başarısı %70'in altında kalan beceriler 6 saatte bir hata notlarından yeniden yazılıp test edilir (`SKILLS_TICK_MS`). Tüm sürümler saklanır.
 - Testler: `node --test server/skills.test.mjs`.
+
+## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.20)
+
+- **Nerede:** Katalog › Beceriler › **Logo · Mikro modülleri** (`#beceriler?gorunum=erp`) ve **Beceri bul** (`#beceriler?gorunum=bul`).
+- **Veri (`skills/erp-modules.js`):** Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden derlenen 104 beceri, 17 kategori ve 6 hazır paket. Her becerinin talimatı, kabul senaryosu ve ürün eşlemesi vardır. Ürün kodu veya ekranı kopyalanmaz; oranlar ve limitler parametre olarak istenir. Beceriler `skills/business.js` üzerinden `group:"ERP"` iş becerisi olarak hem tarayıcıya hem sunucuya (`businessSkillInstructions`) katılır.
+- **Motor (`skills/finder.js`):** Türkçe normalleştirme, hafif kök bulma, eş anlamlı sözlüğü, Damerau-Levenshtein yazım toleransı, alan ağırlıklı BM25, kapsama ve tam ifade ödülü, güven düzeyi ve “neden” açıklaması. Beceri bulucu, ERP sayfası ve Beceri yöneticisi araması bu motoru kullanır.
+- **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
+- Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v612.mjs`.
+
+## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.24)
+
+Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA-YONETISIM.md). Kod: `server/governance.mjs`, `skills/gov-panel.js`; Core Agent'a kancalarla bağlanır (`hooks.audit`, `hooks.onScan`, `hooks.beforeWrite`, `hooks.onTaskDone`).
+
+- **Bulgu yaşam döngüsü (`gov_findings`):** her tarama eşitlenir; 1 temiz tarama → doğrulama bekliyor, 2 → kapandı, yeniden görülürse yeniden açıldı; derin bulgular yalnız derin taramayla kapanır. Risk kabulü gerekçe + ≤1 yıl bitiş; yanlış pozitif gerekçeli. SLA varsayılan 7/30/90/180 gün (`gov_policy`).
+- **Değişiklik yönetimi (`gov_changes`):** standart (yalnız dal/yaz/commit, düşük risk, önceden onaylı), normal (dört göz: talep edenden farklı, doğrulanmış Yönetici/BT/Güvenlik sorumlusu `GET|POST /api/gov/changes/decide/:token` betiksiz form ile onaylar), acil (hemen, sonradan onay). Somut geri alma planı, pencere, otomatik sonuç, geri alma kaydı, gözden geçirme ile kapanış. `requireCr` açıkken elle yazma görevleri 428 döner.
+- **Denetim kaydı (`audit_log`):** site başına SHA-256 hash zinciri, `GET /api/gov/sites/:id/audit` ile doğrulama; dosya içeriği yerine boyut + özet; zincir başı raporlarda.
+- **Uç noktalar:** `GET|PUT /api/gov/sites/:id/policy`, `GET /api/gov/sites/:id/findings`, `POST /api/gov/findings/:id`, `GET|POST /api/gov/sites/:id/changes`, `POST /api/gov/changes/:id/apply|rollback|review|cancel`, `GET /api/gov/sites/:id/audit`.
+- Testler: `node --test server/governance.test.mjs`, tarayıcıda `node tools/acceptance/v616.mjs`.
+
+## Raporlar ve çıktılar (v6.23)
+
+Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.
+
+- **Teknik kayıt (`hub_runs.meta`):** ajan adı/sürüm/düzey/mod, araçlar ve beceriler, tetikleyici, bağlayıcı (sunucu, işletim sistemi, sürüm, kök, izinler), dil modeli (model, sağlayıcı, girdi/çıktı/toplam token, yanıt sınırı, model süresi, kredi), modele gönderilen veri miktarı ve türü, bulgu dağılımı, toplam süre. Core Agent analizlerinde de model, sağlayıcı, token ve maliyet saklanır.
+- **Rapor türleri:** dönem raporu (tek site ya da tüm siteler, 7/30/90 gün) ve tek ajan çalıştırması raporu. Bölümler: özet ve öne çıkanlar, site puanları (değişimle), açık bulgular, ajan çalıştırmaları, sunucuya müdahalelerin denetim izi (işlem, dal, dosya yolu ve boyutu, onaylayan, sonuç; dosya içeriği rapora girmez), kullanılan dil modelleri, ajanların çalışma biçimi, yöntem ve sınırlar.
+- **Çıktılar:** betiksiz, yazdırılabilir HTML (PDF), JSON, 90 gün geçerli paylaşım bağlantısı `GET /api/reports/v/:token` (CSP `default-src 'none'`, `noindex`, `no-store`).
+- **Yetkililer:** ad, e-posta, rol, site ve sıklık (her çalıştırmada, yalnız kritik/yüksek bulguda, haftalık, aylık). Çift onay: onay bağlantısına tıklanmadan rapor gönderilmez (hesap sahibinin doğrulanmış kendi adresi hariç); her e-postada çıkış bağlantısı vardır.
+- **Otomatik gönderim:** ajan çalıştırması bitince `onRunDone`; haftalık/aylık özetler `REPORT_TICK_MS` (varsayılan 1 saat) ile.
+- **Uç noktalar:** `GET|POST /api/reports`, `POST /api/reports/run/:id`, `GET|DELETE /api/reports/:id`, `POST /api/reports/:id/send`, `GET|POST /api/reports/recipients`, `PATCH|DELETE /api/reports/recipients/:id`, `POST /api/reports/recipients/:id/resend`, `GET /api/reports/confirm/:token`, `GET /api/reports/unsub/:token`, `GET /api/reports/usage?days=`.
+- Testler: `node --test server/reports.test.mjs` (gerçek bağlayıcı ve e-posta kutusuyla uçtan uca), tarayıcıda `node tools/acceptance/v615.mjs`.
+
+## Ajan Merkezi (v6.22)
+
+Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
+
+- **Şablonlar (`skills/agent-templates.js`):** Güvenlik, Performans ve işletim, Geliştirme, Bakım, Olay müdahale, SEO ve erişilebilirlik, ERP danışmanı. Her biri talimat, araç seti, düzey ve sınav senaryolarıyla gelir.
+- **Araçlar:** güvenlik taraması, derin tarama (doğrulanmış alan adı), SEO ve erişilebilirlik denetimi (`seoScan`), Core Agent bağlayıcısının salt okunur görevleri (envanter, ağaç, sır, bağımlılık, git, günlük, sağlık).
+- **Beceriler:** iş ve ERP becerileri (`skills/business.js`, Logo · Mikro modülleri) ajan istemine eklenir.
+- **Yetiştirme:** her değişiklik `hub_versions` tablosunda yeni sürüm; `lint` yapılandırma puanı (yapay zekâ gerekmez) ve senaryo sınavı (`grade`, beklenen/yasaklı kavramlar). Sınav puanı = %30 yapılandırma + %70 senaryo. “Geri bildirimden iyileştir” olumsuz notlar ve sınav hatalarından yeni talimat yazar; sınavda geride kalırsa önceki sürüm geri yüklenir.
+- **Çalıştırma:** her zaman salt okunur. Adımlar (tamam/atlandı/hata ve gerekçesi) ve rapor saklanır; yapay zekâ yoksa kural tabanlı özet üretilir. 👍/👎 ve not ile geri bildirim.
+- **Görevlendirme ve zamanlama:** Core Agent sitelerine elle, günlük ya da haftalık; ilk çalıştırma hemen seçeneği. Zamanlayıcı `HUB_TICK_MS` (varsayılan 10 dk), bağlayıcı görevlerini bekleme süresi `HUB_TASK_WAIT_MS` (varsayılan 120 sn).
+- **Uç noktalar:** `GET /api/hub/meta`, `GET|POST /api/hub/agents`, `GET|PUT|DELETE /api/hub/agents/:id`, `POST …/status|restore|eval|improve|assign|run`, `DELETE /api/hub/assign/:id`, `GET /api/hub/runs`, `GET /api/hub/runs/:id`, `POST /api/hub/runs/:id/feedback`; SEO: `POST /api/core/sites/:id/seo`.
+- Testler: `node --test server/agent-hub.test.mjs`, tarayıcıda `node tools/acceptance/v614.mjs`.
+
+## Core Agent · Siteler (v6.21)
+
+Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
+
+**Bağlanma yöntemleri (kolaydan zora):**
+
+| Yöntem | Gerekenler | Yapabildikleri |
+|---|---|---|
+| Gitmapp uygulaması | Yayında proje | Canlı adres taraması, Stüdyo'da dal/sürüm, analiz |
+| GitHub deposu | GitHub bağlantısı, depoda yazma yetkisi | Dallar, yeni dal, son commit'ler, PR karşılaştırma bağlantısı |
+| Core Agent bağlayıcısı | Sunucuda Python 3.8+, dışarıya HTTPS 443 | Envanter, dosya ağacı, sır taraması, bağımlılık denetimi, git, günlük, sağlık; izinle dalda yazma/commit/push ve tanımlı komutlar |
+| Panel API'si | cPanel API token / Plesk REST anahtarı / Hostinger API | Panel yetkileri ölçüsünde yönetim (Python yoksa) |
+| Yalnız web adresi | — | Temel tarama; sahiplik doğrulanınca derin tarama |
+
+**Bağlayıcı (`core-agent/core_agent.py`)** yalnız Python standart kütüphanesini kullanır ve GitHub Actions runner'ları gibi giden HTTPS uzun yoklamayla çalışır; port açmak ya da SSH anahtarı paylaşmak gerekmez. Kurulum: `GET /api/core/agent.py` → `python3 core_agent.py setup --server … --token … --root …` → `python3 core_agent.py run` (kalıcı çalıştırma için `systemd` alt komutu).
+
+**Güvenlik modeli:**
+- Derin tarama (açık `.git`/`.env`, phpinfo, yedekler, klasör listeleme, CORS) yalnız DNS TXT, `/.well-known/gitmapp-verify.txt` ya da meta etiketiyle sahipliği doğrulanmış alan adında çalışır. Tarayıcı iç ağ adreslerini engeller.
+- Token yalnız SHA-256 özeti olarak saklanır, tek tıkla iptal edilir.
+- Bağlayıcı varsayılan salt okunur; `allow_write`, `allow_push`, `allow_run` yalnız sunucudaki `core_agent.json` ile açılır. Sunucu serbest kabuk komutu gönderemez, yalnız sahibin tanımladığı komutları adıyla çağırır.
+- Dosya işlemleri kök klasörle sınırlı (sembolik bağlantı kaçışı engelli). `.env` ve anahtar dosyalarının değerleri gönderilmez; çıktılar maskelenir.
+- Geliştirme dalları canlı klasörün dışında `git worktree` ile açılır; canlı klasör değişmez, ana dala commit/push engelli. Yedekler ve çalışma ağaçları web kökünün dışında (`~/.core-agent`).
+- Yazma görevleri arayüzde onay ister (sunucu 428 döndürür).
+
+**Uç noktalar:** `GET /api/core/meta`, `GET|POST /api/core/sites`, `GET|DELETE /api/core/sites/:id`, `POST …/verify`, `…/scan`, `…/agent-token`, `…/tasks`, `…/playbook`, `…/analyze`, `GET …/github`, `POST …/github/branch`; bağlayıcı: `POST /api/core/agent/hello|poll|result` (`Authorization: Agent <token>`).
+
+Görev kitapları `skills/core-playbooks.js` içindedir (İlk keşif, Güvenlik denetimi, Performans ve sağlık, Hata ayıklama, Bağımlılık bakımı, Dalda geliştirme). Testler: `node --test server/core-sites.test.mjs` (gerçek Python bağlayıcıyla uçtan uca) ve tarayıcıda `node tools/acceptance/v613.mjs`. Yerel hedefleri taramak yalnız testler için `CORE_ALLOW_LOCAL=1`.
 
 ## Yapay zekâ sağlayıcıları ve maliyet
 
