@@ -3458,6 +3458,16 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .core-lesson{display:flex;gap:6px;align-items:flex-start;color:var(--label2)!important;font-style:italic}
 .core-note{width:100%;font-size:13px}
 .core-acts{display:flex;flex-wrap:wrap;gap:var(--space-8)}
+/* v6.13 Core agent: neye baktığı görünür */
+.core-sum{margin-top:4px!important}.core-link{background:none;border:0;padding:0;color:var(--acc);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.core-okt{color:var(--ok)}
+.core-refs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.core-refs code{font-size:12px;background:var(--fill3);border-radius:var(--radius-pill);padding:1px 8px;color:var(--ink)}
+.core-why{font-size:13px;color:var(--label2)}.core-why summary{cursor:pointer;color:var(--label2);min-height:28px;display:flex;align-items:center}.core-why p{margin:4px 0 0!important}
+.core-watch{display:flex;flex-direction:column;gap:var(--space-12)}.core-area h3{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.core-w-row{display:flex;gap:var(--space-12);align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.core-st{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none;background:var(--ok)}.core-w-row.bad .core-st{background:var(--bad)}.core-w-row.err .core-st{background:var(--warn)}.core-w-row.off .core-st{background:var(--mut)}
+.core-w-b{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.core-w-b b{font-size:14px}.core-w-b span{font-size:13px;color:var(--label2);line-height:1.45}.core-w-b small{font-size:12px;color:var(--mut)}
+.core-w-s{flex:none;font-size:12.5px;color:var(--label2);white-space:nowrap}.core-w-row.ok .core-w-s{color:var(--ok)}
+@media(max-width:600px){.core-w-row{flex-wrap:wrap}.core-w-s{margin-left:21px}}
 .core-rules h3{font-size:14px;margin:var(--space-16) 0 var(--space-8)}
 .core-w{display:inline-block;width:70px;height:6px;border-radius:9px;background:var(--fill2);vertical-align:middle;overflow:hidden}.core-w i{display:block;height:100%;background:var(--acc)}
 .core-lessons{margin:0;padding-left:18px;color:var(--label2);font-size:13px;line-height:1.6}.core-lessons small{color:var(--label3)}
@@ -3584,8 +3594,13 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.12.0";
+const VERSION="6.13.0";
 const CHANGELOG=[
+ {v:"6.13.0",date:"2026-11-30",items:[
+  "🔭 Core agent artık neye baktığını gösteriyor: Yönetim merkezi › Core agent › “Neye bakıyor” sekmesinde izlenen 12 alan (sipariş, para, e-posta, yapay zekâ, maliyet, kullanıcı, paylaşım, ürün ve UX, sistem) gruplu listelenir. Her alanın neyi kontrol ettiği, eşiği, veriyi nereden aldığı, son kontrol zamanı ve durumu (sorun yok / bulgu var / susturuldu) tek satırda",
+  "🧾 Başlıkta özet: “12 alanı izliyorum · 10 sorunsuz · 2 alan dikkat istiyor”. Özete dokununca “Neye bakıyor” sekmesi açılır",
+  "❓ Her bulgu kartında “Neden görüyorum?”: kuralın neye baktığı ve sorun düzelince kartın kendiliğinden kapanacağı yazar. Siparişler ve e-postalar gibi kayda bağlı bulgularda etkilenen kayıtlar (ör. sipariş numaraları) görünür",
+  "🕒 Anlaşılmayan “52. kez görüldü” yerine “3 gün önce açıldı · 52 taramada hâlâ var” yazıyor: sorunun ne kadar süredir beklediğini hemen görürsün"]},
  {v:"6.12.0",date:"2026-11-30",items:[
   "Git8 ile proje otomasyonlarını adlandır, düzenle ve örnek bir proje adıyla dene. Çalışma geçmişini ve Eylem merkezi bildirimlerini ayrı ayrı izle.",
   "Git8 ve Eylem merkezi sol menüden açılır. Dokunmatik cihazlarda menüyü kaydırarak kapatabilirsin."]},
@@ -5431,18 +5446,21 @@ function CoreAgent({go,toast}){
  const run=async(k,fn)=>{setBusy(k);try{const j=await fn();setOwn(j.state||j);return j}catch(e){toast&&toast(e.message)}finally{setBusy("")}};
  const decide=(f,decision)=>run("f"+f.id+decision,async()=>{const j=await api("POST","/api/admin/core/findings/"+f.id+"/decide",{decision,note:notes[f.id]||""});setNotes(n=>({...n,[f.id]:""}));if(j.result)toast&&toast(j.result);if(j.go)go(j.go);return j});
  if(!d)return html`<section class="core" aria-label="Core agent"><${LoadState} request=${req}/></section>`;
- const tabs=[["acik","Yapılacaklar",d.counts.open],["ogren","Öğrendiklerim"],["kayit","Karar kaydı"],["kapali","Kapananlar"],["ilkeler","İlkeler"]];
+ const tabs=[["acik","Yapılacaklar",d.counts.open],["izle","Neye bakıyor"],["ogren","Öğrendiklerim"],["kayit","Karar kaydı"],["kapali","Kapananlar"],["ilkeler","İlkeler"]];
  return html`<section class="core" aria-labelledby="core-h">
   <div class="core-head box"><div class="core-id"><span class="core-orb" aria-hidden="true"><${Icon} n="bolt" s=${18}/></span><div><h2 id="core-h">Core agent</h2>
-   <p>Son tarama ${coreAgo(d.settings.lastScan)} · ${d.settings.intervalMin} dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar.</p></div></div>
+   <p>Son tarama ${coreAgo(d.settings.lastScan)} · ${d.settings.intervalMin} dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar.</p>
+   ${d.counts.rules&&html`<p class="core-sum"><button class="core-link" onClick=${()=>setTab("izle")}>${d.counts.rules} alanı izliyorum</button> · <span class="core-okt">${d.counts.healthy} sorunsuz</span>${d.counts.rules-d.counts.healthy>0?html` · <span>${d.counts.rules-d.counts.healthy} alan dikkat istiyor</span>`:""}</p>`}</div></div>
    <div class="core-ctl"><label class="core-auto"><input type="checkbox" checked=${d.settings.auto} disabled=${!!busy} onChange=${e=>run("auto",()=>api("PUT","/api/admin/core/settings",{auto:e.target.checked}))}/> Güvenli işleri kendim yapayım</label>
    <button class="btn s" disabled=${!!busy} onClick=${()=>run("scan",()=>api("POST","/api/admin/core/scan"))}>${busy==="scan"?"Taranıyor…":"Şimdi tara"}</button></div></div>
   <div class="core-stats">${[["Açık bulgu",d.counts.open],["Yüksek öncelik",d.counts.high],["7 günde otomatik iş",d.counts.auto7],["7 günde senin kararın",d.counts.decided7]].map(([l,v])=>html`<div class="st" key=${l}><b>${v}</b><span>${l}</span></div>`)}</div>
   <div class="seg core-tabs" role="tablist">${tabs.map(([k,l,n])=>html`<button key=${k} role="tab" aria-selected=${tab===k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}>${l}${n?html` <b class="core-n">${n}</b>`:""}</button>`)}</div>
   ${tab==="acik"&&(d.open.length?html`<div class="core-list">${d.open.map(f=>{const [lv,col]=CORE_LV[f.level]||CORE_LV.orta;return html`<article class="box core-f" key=${f.id}>
     <div class="core-fh"><span class="core-dot" style=${{background:col}} aria-hidden="true"></span><b>${f.title}</b></div>
-    <div class="core-meta"><span>${lv} öncelik</span><span>${f.ruleName}</span><span class="tag">${CORE_RISK[f.risk]||CORE_RISK.link}</span>${f.seen>1?html`<span>${f.seen}. kez görüldü</span>`:""}</div>
+    <div class="core-meta"><span>${lv} öncelik</span><span>${f.ruleName}</span><span class="tag">${CORE_RISK[f.risk]||CORE_RISK.link}</span><span title=${"Ajan her taramada bu sorunu yeniden kontrol eder; "+f.seen+" taramada hâlâ vardı"}>${coreAgo(f.created)} açıldı${f.seen>1?" · "+f.seen+" taramada hâlâ var":""}</span></div>
     ${f.detail&&f.detail!==f.title&&html`<p>${f.detail}</p>`}
+    ${f.refs&&html`<p class="core-refs">Etkilenen kayıtlar (${f.refs.n}): ${f.refs.sample.map(x=>html`<code key=${x}>${x}</code>`)}${f.refs.n>f.refs.sample.length?" +"+(f.refs.n-f.refs.sample.length):""}</p>`}
+    ${f.why&&html`<details class="core-why"><summary>Neden görüyorum?</summary><p><b>${f.area}</b> · ${f.why}</p><p>Baktığı yer: ${f.source}. Sorun ortadan kalkınca bu kart bir sonraki taramada kendiliğinden kapanır.</p></details>`}
     ${f.lesson&&html`<p class="core-lesson"><${Icon} n="brain" s=${14}/> Önceki notun: “${f.lesson.text}”</p>`}
     <input class="in core-note" aria-label="Karar notu" placeholder="Not (isteğe bağlı): neden? Ajan bundan öğrenir" value=${notes[f.id]||""} onInput=${e=>setNotes(n=>({...n,[f.id]:e.target.value}))}/>
     <div class="core-acts">${f.action&&html`<button class="btn s" disabled=${!!busy} onClick=${()=>decide(f,"apply")}>${f.action.label||"Uygula"}</button>`}
@@ -5450,6 +5468,10 @@ function CoreAgent({go,toast}){
      <button class="btn g s" disabled=${!!busy} onClick=${()=>decide(f,"dismiss")}>Şimdi değil</button>
      <button class="btn g s" disabled=${!!busy} onClick=${()=>decide(f,"false_alarm")}>Yanlış alarm</button></div></article>`})}</div>`
    :html`<div class="empty">Her şey yolunda. Yeni bir sorun görürsem burada olacak.</div>`)}
+  ${tab==="izle"&&html`<div class="box core-watch"><p class="sub">Her ${d.settings.intervalMin} dakikada bu alanları kontrol ederim. Yeşil: sorun yok. Kırmızı: Yapılacaklar'da kartı var. Gri: susturuldu.</p>
+   ${[...new Set(d.rules.map(r=>r.area))].map(a=>html`<div class="core-area" key=${a}><h3>${a}</h3>${d.rules.filter(r=>r.area===a).map(r=>{const k=r.muted?"off":r.checkError?"err":r.open?"bad":"ok";return html`<div class=${"core-w-row "+k} key=${r.id}>
+    <span class="core-st" aria-hidden="true"></span><div class="core-w-b"><b>${r.name}</b><span>${r.watch}</span><small>Kaynak: ${r.source} · Son kontrol: ${coreAgo(r.lastCheck)} · ${CORE_RISK[r.risk]||CORE_RISK.link}</small></div>
+    <span class="core-w-s">${r.muted?"Susturuldu":r.checkError?"Kontrol edilemedi":r.open?html`<button class="btn g s" onClick=${()=>setTab("acik")}>${r.open} bulgu</button>`:"Sorun yok"}</span></div>`})}</div>`)}</div>`}
   ${tab==="ogren"&&html`<div class="box core-rules"><p class="sub">Kararların her kuralın önceliğini değiştirir: uygulamak artırır, “şimdi değil” ve “yanlış alarm” azaltır. Üç kez yanlış alarm alan kural susturulur.</p>
    <div class="adm-table"><table><thead><tr><th>Kural</th><th>Öncelik</th><th>Uygulandı</th><th>Ertelendi</th><th>Yanlış alarm</th><th>Durum</th></tr></thead><tbody>
    ${d.rules.map(r=>html`<tr key=${r.id}><td>${r.name}</td><td><span class="core-w" aria-label=${"Öncelik "+r.weight+" / 3"}><i style=${{width:(r.weight/3*100)+"%"}}></i></span> ${r.weight}</td><td>${r.applied+r.done}</td><td>${r.dismissed}</td><td>${r.falseAlarms}</td>

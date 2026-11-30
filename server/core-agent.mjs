@@ -24,6 +24,7 @@ const hash = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").sl
 // Kurallar: check(ctx) → [{ key, title, detail, level?, action?, data? }]
 export const RULES = {
   akis_health: {
+    area: "Sistem", watch: "Otomasyon motorunun (Git8) veritabanı tetikleyicileri kurulu mu? Eksikse yeni sipariş, ödeme ve kayıt olayları otomasyonlara ulaşmaz.", source: "Git8 kurulum kontrolü",
     name: "Git8 tetikleyicileri", level: "yuksek", risk: "link",
     check: ({ automations }) => {
       const missing = automations?.missingTriggers() || [];
@@ -34,6 +35,7 @@ export const RULES = {
     },
   },
   mail_failed: {
+    area: "E-posta", watch: "Son 7 günde 4 denemede de gönderilemeyen e-postalar. Güvenli iş: ajan bunları kendisi yeniden kuyruğa alabilir.", source: "E-posta gönderim kaydı",
     name: "Gönderilemeyen e-postalar", level: "orta", risk: "safe",
     check: ({ q }) => {
       const rows = q("SELECT id FROM mail_log WHERE status='hata' AND body IS NOT NULL AND created>=datetime('now','-7 days') ORDER BY id LIMIT 200").all();
@@ -42,6 +44,7 @@ export const RULES = {
     },
   },
   mail_unconfigured: {
+    area: "E-posta", watch: "E-posta gönderimi ayarlı değilken kuyrukta bekleyen e-posta var mı? Doğrulama, şifre sıfırlama ve sipariş e-postaları gitmez.", source: "E-posta ayarları ve kuyruk",
     name: "E-posta gönderimi kapalı", level: "yuksek", risk: "link",
     check: ({ q, mailReady }) => {
       if (mailReady) return [];
@@ -51,6 +54,7 @@ export const RULES = {
     },
   },
   orders_waiting: {
+    area: "Sipariş", watch: "“Yeni talep” durumunda 24 saatten uzun süredir yanıtlanmamış siparişler.", source: "Siparişler",
     name: "Yanıt bekleyen siparişler", level: "yuksek", risk: "link",
     check: ({ q }) => {
       const rows = q("SELECT id FROM orders WHERE status='Yeni talep' AND created<=datetime('now','-1 day') ORDER BY created").all();
@@ -59,6 +63,7 @@ export const RULES = {
     },
   },
   payments_notified: {
+    area: "Para", watch: "Kullanıcının “ödedim” dediği, henüz onaylanmamış havaleler. Para işi: ajan onaylamaz, yalnız sayfayı açar.", source: "Kredi ve ödemeler",
     name: "Onay bekleyen havaleler", level: "yuksek", risk: "link",
     check: ({ q }) => {
       let rows = [];
@@ -68,6 +73,7 @@ export const RULES = {
     },
   },
   creator_failed: {
+    area: "Paylaşım", watch: "Son 3 günde Kreatör Stüdyosu’nda gönderilemeyen sosyal medya paylaşımları. Kullanıcı adına paylaşım olduğu için onayın gerekir.", source: "Kreatör Stüdyosu paylaşımları",
     name: "Gönderilemeyen paylaşımlar", level: "orta", risk: "approval",
     check: ({ q }) => {
       const rows = q("SELECT id FROM creator_posts WHERE status='hata' AND updated>=datetime('now','-3 days')").all();
@@ -76,6 +82,7 @@ export const RULES = {
     },
   },
   ai_failures: {
+    area: "Yapay zekâ", watch: "Son 24 saatte üretim işlerinin en az %30’u (ve en az 3 iş) başarısızsa uyarır; %60’ı geçerse yüksek önceliğe çıkar.", source: "Yapay zekâ iş kayıtları",
     name: "Yapay zekâ işlerinde hata artışı", level: "orta", risk: "link",
     check: ({ q }) => {
       const since = Date.now() - 864e5;
@@ -85,6 +92,7 @@ export const RULES = {
     },
   },
   cost_spike: {
+    area: "Maliyet", watch: "Bu haftaki API maliyeti önceki 3 haftanın ortalamasının 2 katını (ve 1 doları) geçti mi?", source: "API maliyet kayıtları",
     name: "API maliyetinde sıçrama", level: "orta", risk: "link",
     check: ({ q }) => {
       const w = q("SELECT COALESCE(SUM(cost),0) c FROM cost_events WHERE created>=datetime('now','-7 days')").get().c;
@@ -94,6 +102,7 @@ export const RULES = {
     },
   },
   signup_unverified: {
+    area: "Kullanıcı", watch: "Son 7 günde kaydolan en az 5 kişiden e-postasını doğrulayanlar %30’un altında mı?", source: "Kullanıcı kayıtları",
     name: "Doğrulanmayan yeni hesaplar", level: "orta", risk: "link",
     check: ({ q }) => {
       const r = q("SELECT COUNT(*) n, SUM(email_verified=1) ok FROM users WHERE created>=datetime('now','-7 days') AND created<=datetime('now','-1 day') AND pass IS NOT NULL").get();
@@ -102,6 +111,7 @@ export const RULES = {
     },
   },
   ux: {
+    area: "Ürün ve UX", watch: "Son 7 günün kullanım sinyalleri: 5 saniyede terk edilen sayfalar, yarıda bırakılan turlar, çok açıklama istenen düğmeler, tarayıcı hataları.", source: "Kullanım ve UX",
     name: "Kullanım ve UX sinyalleri", level: "orta", risk: "link",
     check: ({ db }) => {
       let rep; try { rep = uxReport(db, 7); } catch { return []; }
@@ -109,13 +119,14 @@ export const RULES = {
     },
   },
   feedback: {
+    area: "Ürün ve UX", watch: "Son 2 günde kullanıcılardan gelen geri bildirimler.", source: "Kullanıcı geri bildirimleri",
     name: "Yeni kullanıcı geri bildirimleri", level: "bilgi", risk: "link",
     check: ({ q }) => {
       const n = q("SELECT COUNT(*) n FROM events WHERE type='feedback' AND created>=datetime('now','-2 days')").get().n;
       return n ? [{ key: "feedback:" + new Date().toISOString().slice(0, 10), title: `${n} yeni kullanıcı geri bildirimi`, detail: "Son iki günde gelen geri bildirimleri oku; tekrar edenler ürün yol haritasına girmeli.", action: { kind: "link", view: "ux", label: "Geri bildirimleri aç" } }] : [];
     },
   },
-  denetim: { name: "Arayüz denetimi (dış kaynak)", level: "orta", risk: "link", check: () => [] },
+  denetim: { name: "Arayüz denetimi (dış kaynak)", area: "Sistem", watch: "Otomatik arayüz denetiminin (5 cihazda ekran taraması) gönderdiği sorunlar: taşan, kesilen ya da üstü kapanan öğeler.", source: "Arayüz denetimi raporu", level: "orta", risk: "link", check: () => [] },
 };
 
 export function registerCoreAgent({ db, route, need, automations, mailReady = () => false, now = () => new Date() }) {
@@ -139,9 +150,11 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
 
   function scan(reason = "zamanlı") {
     const auto = setting("auto", "1") === "1"; const t0 = Date.now(); let opened = 0, autoDone = 0; const seenKeys = new Set();
+    const checked = {}; // v6.13: her kuralın son kontrol sonucu (panelde “Neye bakıyor” sekmesi)
     for (const [id, rule] of Object.entries(RULES)) {
       const rr = ruleRow(id); if (rr.muted) continue;
-      let items = []; try { items = rule.check({ q, db, automations, mailReady: mailReady() }) || []; } catch (e) { log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
+      let items = []; try { items = rule.check({ q, db, automations, mailReady: mailReady() }) || []; } catch (e) { checked[id] = { at: iso(), n: 0, err: 1 }; log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
+      checked[id] = { at: iso(), n: items.length };
       for (const it of items) {
         seenKeys.add(it.key);
         const ex = q("SELECT * FROM core_findings WHERE key=?").get(it.key);
@@ -172,7 +185,7 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
     for (const f of q("SELECT id, key, rule, title FROM core_findings WHERE status='acik' AND rule!='denetim'").all()) {
       if (!seenKeys.has(f.key) && !ruleRow(f.rule).muted) { q("UPDATE core_findings SET status='kendiliginden', closed=datetime('now'), updated=datetime('now') WHERE id=?").run(f.id); log("kapandi", `Sorun artık görünmüyor: ${f.title}`, f.rule, f.id); }
     }
-    setSetting("last_scan", iso());
+    setSetting("last_scan", iso()); setSetting("rule_status", JSON.stringify(checked));
     log("tarama", `${reason} tarama: ${opened} yeni/yeniden açılan bulgu, ${autoDone} otomatik işlem (${Date.now() - t0} ms)`);
     return { opened, autoDone };
   }
@@ -207,8 +220,12 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
   }
 
   function state() {
-    const parse = (f) => ({ ...f, action: JSON.parse(f.action || "null"), data: undefined, ruleName: RULES[f.rule]?.name || f.rule, risk: RULES[f.rule]?.risk || "link", lesson: q("SELECT text, created FROM core_lessons WHERE rule=? ORDER BY id DESC LIMIT 1").get(f.rule) || null });
-    const rules = Object.entries(RULES).map(([id, r]) => { const x = ruleRow(id); return { id, name: r.name, risk: r.risk, weight: x.weight, applied: x.applied, done: x.done, dismissed: x.dismissed, falseAlarms: x.false_alarms, muted: !!x.muted, auto: !!x.auto }; });
+    // v6.13: bulgunun neden açıldığı (kuralın baktığı yer) ve etkilenen kayıtlardan kısa bir örnek
+    const refs = (f) => { try { const ids = JSON.parse(f.data || "null")?.ids; return Array.isArray(ids) && ids.length ? { n: ids.length, sample: ids.slice(0, 5).map(String) } : null; } catch { return null; } };
+    const parse = (f) => ({ ...f, action: JSON.parse(f.action || "null"), data: undefined, refs: refs(f), ruleName: RULES[f.rule]?.name || f.rule, risk: RULES[f.rule]?.risk || "link", area: RULES[f.rule]?.area || "Sistem", why: RULES[f.rule]?.watch || "", source: RULES[f.rule]?.source || "", lesson: q("SELECT text, created FROM core_lessons WHERE rule=? ORDER BY id DESC LIMIT 1").get(f.rule) || null });
+    let st = {}; try { st = JSON.parse(setting("rule_status", "{}")) || {}; } catch { }
+    const openBy = {}; for (const r of q("SELECT rule, COUNT(*) n FROM core_findings WHERE status='acik' GROUP BY rule").all()) openBy[r.rule] = r.n;
+    const rules = Object.entries(RULES).map(([id, r]) => { const x = ruleRow(id); return { id, name: r.name, area: r.area || "Sistem", watch: r.watch || "", source: r.source || "", lastCheck: st[id]?.at || null, checkError: !!st[id]?.err, open: openBy[id] || 0, risk: r.risk, weight: x.weight, applied: x.applied, done: x.done, dismissed: x.dismissed, falseAlarms: x.false_alarms, muted: !!x.muted, auto: !!x.auto }; });
     const W = Object.fromEntries(rules.map((r) => [r.id, r.weight]));
     const open = q("SELECT * FROM core_findings WHERE status='acik'").all().map(parse).sort((a, b) => (LEVEL[b.level] || 1) * (W[b.rule] ?? 1) - (LEVEL[a.level] || 1) * (W[a.rule] ?? 1) || b.updated.localeCompare(a.updated));
     return {
@@ -216,7 +233,7 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
       open, recent: q("SELECT * FROM core_findings WHERE status!='acik' ORDER BY updated DESC LIMIT 20").all().map(parse),
       rules, lessons: q("SELECT * FROM core_lessons ORDER BY id DESC LIMIT 20").all(),
       log: q("SELECT * FROM core_log ORDER BY id DESC LIMIT 60").all(),
-      counts: { open: open.length, high: open.filter((f) => f.level === "yuksek").length, auto7: q("SELECT COUNT(*) n FROM core_log WHERE kind='otomatik' AND created>=datetime('now','-7 days')").get().n, decided7: q("SELECT COUNT(*) n FROM core_log WHERE kind='karar' AND created>=datetime('now','-7 days')").get().n },
+      counts: { rules: rules.length, healthy: rules.filter((r) => !r.muted && !r.open && !r.checkError).length, open: open.length, high: open.filter((f) => f.level === "yuksek").length, auto7: q("SELECT COUNT(*) n FROM core_log WHERE kind='otomatik' AND created>=datetime('now','-7 days')").get().n, decided7: q("SELECT COUNT(*) n FROM core_log WHERE kind='karar' AND created>=datetime('now','-7 days')").get().n },
     };
   }
 

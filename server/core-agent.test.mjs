@@ -139,3 +139,19 @@ test("sunucuda yalnız yönetici erişir", async (t) => {
   const version = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8").match(/const VERSION="([\d.]+)"/)[1];
   assert.equal((await req("GET", "health")).build, version);
 });
+
+test("v6.13: her kural neye baktığını, son kontrolünü ve durumunu söyler; bulgu nedenini ve etkilenen kayıtları taşır", () => {
+  const { db, agent, call } = setup({ mail: true });
+  db.exec(`INSERT INTO orders(id,created) VALUES('GM-A',datetime('now','-3 days')),('GM-B',datetime('now','-2 days'));`);
+  agent.scan("test");
+  const s = call("GET", "/api/admin/core");
+  assert.ok(s.rules.every((r) => r.area && r.watch && r.source), "her kuralın alanı, açıklaması ve kaynağı var");
+  const o = s.rules.find((r) => r.id === "orders_waiting");
+  assert.equal(o.open, 1); assert.ok(o.lastCheck, "son kontrol zamanı kayıtlı");
+  assert.equal(s.rules.find((r) => r.id === "mail_failed").open, 0);
+  assert.equal(s.counts.rules, s.rules.length);
+  assert.equal(s.counts.healthy, s.rules.filter((r) => !r.open && !r.muted).length);
+  const f = s.open.find((x) => x.rule === "orders_waiting");
+  assert.equal(f.area, "Sipariş"); assert.match(f.why, /24 saat/);
+  assert.deepEqual(f.refs, { n: 2, sample: ["GM-A", "GM-B"] });
+});
