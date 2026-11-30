@@ -93,13 +93,19 @@ test("uygulama içi geliştirme: filo anahtarıyla oturum, aynı PR'da devam, ek
   // 3) yayın: onaysız 428, onaylı birleşir; yayın sonrası yeni mesaj kabul edilmez
   const no = await call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as(made.token), params: { id: s.id }, body: {} });
   assert.equal(no.status, 428); assert.match(no.error, /veritabanını/);
-  const pub = await call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as(made.token), params: { id: s.id }, body: { confirm: ["veritabani"], by: "nahit@ornek.com" } });
-  assert.equal(pub.status, "yayinda"); assert.deepEqual(gh.merged, [1]); assert.equal(pub.publishedBy, "n***@ornek.com");
+  // varsayılan Geliştirici profili: yayın merkez onayıyla → istek oluşur, birleştirme olmaz
+  const ask = await call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as(made.token), params: { id: s.id }, body: { confirm: ["veritabani"], by: "nahit@ornek.com" } });
+  assert.equal(ask.status, "onay_bekliyor"); assert.deepEqual(gh.merged, [], "merkez onayı olmadan birleşmedi");
+  assert.equal(ask.request.kind, "yayin"); assert.deepEqual(ask.request.payload.flags, ["veritabani"]);
+  const dec = await call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(ask.request.id) }, body: { approve: true, note: "Geçiş dosyasına baktım" } });
+  assert.equal(dec.perms.requests[0].status, "tamam"); assert.deepEqual(gh.merged, [1]);
+  const pub = await call("GET", "/api/fleet/dev/sessions/:id", { ...as(made.token), params: { id: s.id } });
+  assert.equal(pub.status, "yayinda"); assert.match(pub.publishedBy, /n\*\*\*@ornek\.com · merkez onayı: Yönetici/);
   assert.match((await call("POST", "/api/fleet/dev/sessions/:id/message", { ...as(made.token), params: { id: s.id }, body: { text: "Bir şey daha ekle lütfen" } })).error, /kapandı/);
   // merkez görür: filo olayları ve oturum listesi
   const d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id } });
   assert.equal(d.dev.project.repo, "o/r"); assert.equal(d.dev.sessions[0].status, "yayinda");
-  assert.ok(d.events.some((e) => /Geliştirme başladı/.test(e.text)) && d.events.some((e) => /Yayına alındı/.test(e.text)));
+  assert.ok(d.events.some((e) => /Geliştirme başladı/.test(e.text)) && d.events.some((e) => /yayına alındı/i.test(e.text)));
   // 4) vazgeç: PR kapanır
   const s2 = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Panel başlığını tekrar değiştir" } });
   await until(async () => (await call("GET", "/api/fleet/dev/sessions/:id", { ...as(made.token), params: { id: s2.id } })).status === "hazir");
@@ -123,4 +129,61 @@ test("yetki: oturum uçları proje anahtarı ya da Gitmapp yöneticisi ister", a
   const list = await call("GET", "/api/agent/sessions", { user: null, req: { headers: { "x-gitmapp-agent-key": key } } });
   assert.equal(list.sessions.length, 1);
   await until(async () => (await call("GET", "/api/agent/sessions/:id", { user: null, req: { headers: { "x-gitmapp-agent-key": key } }, params: { id: s.id } })).status === "hazir");
+});
+
+
+test("yetki çerçevesi: varsayılan ret, kipler, günlük sınır, süre, istek ve karar; her olay merkezde", async () => {
+  const { db, call } = setup();
+  const made = await call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B" } });
+  const as = (token) => ({ req: { headers: { authorization: "Bearer " + token } } });
+  const id = made.agent.id; const ev = async () => (await call("GET", "/api/admin/fleet/agents/:id", { params: { id } })).events.map((e) => e.text).join("\n");
+  // yeni proje: yalnız izleme
+  let d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } });
+  assert.equal(d.perms.grants["izle.sinyal"].mode, "on"); assert.equal(d.perms.grants["gelistir.oturum"].mode, "off"); assert.equal(d.perms.grants["yayin.kod"].mode, "off");
+  // geliştirme modu açılınca Geliştirici profili; sonra oturum kapatılırsa 403 ve kayıt
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id }, body: { devProject: "p1" } });
+  d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } });
+  assert.equal(d.perms.grants["gelistir.oturum"].mode, "on"); assert.equal(d.perms.grants["yayin.kod"].mode, "ask"); assert.equal(d.perms.grants["gelistir.oturum"].limit, 20);
+  await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "gelistir.oturum" }, body: { mode: "off" } });
+  const denied = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Panel başlığını Kontrol paneli yap" } });
+  assert.equal(denied.status, 403); assert.match(denied.error, /merkezden yetki gerekiyor: Geliştirme isteği gönderme/);
+  assert.match(await ev(), /Yetki yok: Geliştirme isteği gönderme/);
+  // veritabanı yayını “açık” verilemez (yalnız kapalı ya da merkez onayıyla)
+  assert.match((await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "yayin.veritabani" }, body: { mode: "on" } })).error, /bu seçenek yok/);
+  // ajan yetki ister → merkez onaylar → kip ve süre uygulanır
+  const req = await call("POST", "/api/fleet/permissions/request", { ...as(made.token), body: { cap: "gelistir.oturum", reason: "Sipariş ekranında küçük düzeltmeler", mode: "on" } });
+  assert.equal(req.status, "bekliyor");
+  assert.equal((await call("GET", "/api/admin/fleet")).totals.requests, 1);
+  // ajan kendi yetkisini değiştiremez: yönetici ucu ajan anahtarını kabul etmez (yalnız /api/admin/ altında, yönetici oturumu ister)
+  d = await call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(req.id) }, body: { approve: true } });
+  assert.equal(d.perms.grants["gelistir.oturum"].mode, "on"); assert.match(await ev(), /Yetki istendi: Geliştirme isteği gönderme/); assert.match(await ev(), /Onaylandı: Geliştirme isteği gönderme/);
+  // “merkez onayıyla” kipinde geliştirme isteği onaya düşer, onaylanınca merkez başlatır
+  await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "gelistir.oturum" }, body: { mode: "ask", limit: 2 } });
+  const pend = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Panel başlığını Kontrol paneli yap", page: "/panel" } });
+  assert.equal(pend.status, "onay_bekliyor"); assert.equal(pend.request.kind, "oturum");
+  const ok = await call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(pend.request.id) }, body: { approve: true } });
+  assert.match(ok.perms.requests.find((r) => r.id === pend.request.id).result, /^Oturum: /);
+  assert.equal(ok.dev.sessions.length, 1); assert.equal(ok.dev.sessions[0].page, "/panel");
+  // reddedilen istek iş yapmaz
+  const p2 = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Bütün sayfaları baştan tasarla lütfen" } });
+  await call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(p2.request.id) }, body: { approve: false, note: "Çok geniş" } });
+  assert.equal((await call("GET", "/api/admin/fleet/agents/:id", { params: { id } })).dev.sessions.length, 1); assert.match(await ev(), /Reddedildi: .*Not: Çok geniş/);
+  // günlük sınır: 2 kullanım doldu → 429
+  const lim = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Bir şey daha değiştir lütfen" } });
+  assert.equal(lim.status, 429); assert.match(lim.error, /hakkı doldu \(2\)/);
+  // süreli yetki dolunca kapanır
+  await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "gelistir.is_akisi" }, body: { mode: "on", days: 1 } });
+  d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } }); assert.ok(d.perms.grants["gelistir.is_akisi"].expires);
+  db.prepare("UPDATE fleet_grants SET expires=datetime('now','-1 minute') WHERE agent_id=? AND cap='gelistir.is_akisi'").run(id);
+  d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id } }); assert.equal(d.perms.grants["gelistir.is_akisi"].mode, "off"); assert.match(await ev(), /Süresi doldu: Sunucu iş akışı çalıştırma/);
+  // başka ajanın oturumu görünmez
+  const other = await call("POST", "/api/admin/fleet/agents", { body: { name: "Başka" } });
+  await call("PUT", "/api/admin/fleet/agents/:id", { params: { id: other.agent.id }, body: { devProject: "p1" } });
+  assert.equal((await call("GET", "/api/fleet/dev", as(other.token))).sessions.length, 0);
+  assert.equal((await call("GET", "/api/fleet/dev/sessions/:id", { ...as(other.token), params: { id: ok.dev.sessions[0].id } })).status, 404);
+  // izleme yetkisi kapalıysa sinyal 403, komut gönderilemez
+  await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "izle.sinyal" }, body: { mode: "off" } });
+  assert.equal((await call("POST", "/api/fleet/report", { ...as(made.token), body: { counts: {}, rules: [] } })).status, 403);
+  await call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id, cap: "merkez.komut" }, body: { mode: "off" } });
+  assert.match((await call("POST", "/api/admin/fleet/agents/:id/cmd", { params: { id }, body: { op: "scan" } })).error, /merkez komutlarını kabul etmiyor/);
 });

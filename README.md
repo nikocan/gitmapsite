@@ -8,6 +8,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Proje yetkileri (v6.16)
+
+- **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.
+- **Ne yapar:** Filodaki her uygulama/site bir projedir; ajanın her işi (sinyal, ekran görüntüsü, merkez komutu, geliştirme isteği, iş akışı, kod/veritabanı/hassas yayın) adı konmuş bir yetki ister. Kipler: kapalı, merkez onayıyla (istek merkezde karara düşer, onaylanınca merkez yürütür), açık; süre (1/7/30 gün) ve günlük sınır. Hazır profiller: Yalnız izleme (yeni proje), Geliştirici (geliştirme açılınca), Güvenilir yönetici. Ajan `GET /api/fleet/permissions` ile yetkilerini okur, `POST /api/fleet/permissions/request` ile ister. Her yetki olayı merkezde kayda geçer.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6160.mjs`.
+
 ## Geliştirme modu (v6.15)
 
 - **Nerede:** Ajan filosu › ajan › Geliştirme sekmesi (depo seçimi ve oturumlar). Uygulama içi ekran (ör. EczaB2B › Oti Yönetim › Geliştirme) uygulamanın kendisinde yapılır; plan `docs/GELISTIRME_MODU.md`.

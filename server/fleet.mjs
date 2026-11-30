@@ -15,6 +15,7 @@
 import crypto from "node:crypto";
 import os from "node:os";
 import { RULES } from "./core-agent.mjs";
+import { registerPerms, CAPS } from "./fleet-perms.mjs";
 
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 export const maskEmail = (t) => String(t ?? "").replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g, "$1***@$2");
@@ -87,10 +88,14 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
   if (!q("PRAGMA table_info(fleet_agents)").all().some((c) => c.name === "dev_project")) db.exec("ALTER TABLE fleet_agents ADD COLUMN dev_project TEXT");
   const setting = (k, d = null) => { const r = q("SELECT v FROM server_settings WHERE k=?").get("fleet_" + k); return r ? r.v : d; };
   const setSetting = (k, v) => v == null ? q("DELETE FROM server_settings WHERE k=?").run("fleet_" + k) : q("INSERT INTO server_settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run("fleet_" + k, String(v));
+  const fleetLog = (agentId, kind, text) => q("INSERT INTO fleet_events(agent_id,remote_id,created,kind,rule,text) VALUES(?,NULL,?,?,?,?)").run(agentId, iso(now()), kind, "gelistirme", clip(text, 500));
+  const perms = registerPerms({ db, need, now, log: fleetLog });
   const INTERVAL = Math.max(1000, +env.FLEET_MS || 120000);
   const startedAt = new Date(now().getTime() - Math.round(process.uptime() * 1000));
   const LOCAL = "yerel";
   q("INSERT OR IGNORE INTO fleet_agents(id,name,env) VALUES(?,?,?)").run(LOCAL, "Bu sunucu", env.FLEET_ENV || (env.NODE_ENV === "production" ? "canli" : "yerel"));
+  // v6.16: yetki çerçevesine geçiş — yetkisi tanımlanmamış ajan en az yetkiyle başlar (geliştirmesi açıksa Geliştirici profili)
+  for (const a of q("SELECT id, dev_project FROM fleet_agents").all()) if (!perms.hasAny(a.id)) perms.applyProfile(a.id, a.dev_project ? "gelistirici" : "izleme", "Yetki çerçevesine geçiş");
 
   // ---- Ajan raporu (yerel ya da uzak) ----
   function buildReport(cursor) {
@@ -116,7 +121,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
   function ingest(agentId, r) {
     const a = q("SELECT * FROM fleet_agents WHERE id=?").get(agentId); const t = now(); const at = iso(t);
     for (const k of r.acks || []) q("UPDATE fleet_cmds SET status=?, result=?, done=? WHERE id=? AND agent_id=? AND status!='tamam'").run(k.ok ? "tamam" : "hata", clip(k.result, 300), at, Number(k.id), agentId);
-    for (const s of (r.shots || []).slice(0, 3)) { try { storeShot(agentId, s); } catch { } }
+    if (perms.mode(agentId, "izle.ekran") === "on") for (const s of (r.shots || []).slice(0, 3)) { try { storeShot(agentId, s); } catch { } }
     const full = r.counts && r.rules;
     if (full) {
       const iv = Math.max(1, Math.min(3600, +r.interval || 120)); const gap = a.last_seen ? (t.getTime() - ts(a.last_seen)) / 1000 : 0;
@@ -132,7 +137,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
       q("UPDATE fleet_agents SET cursor=? WHERE id=?").run(cursor, agentId);
       q("DELETE FROM fleet_events WHERE agent_id=? AND id < (SELECT COALESCE(MIN(id),0) FROM (SELECT id FROM fleet_events WHERE agent_id=? ORDER BY id DESC LIMIT 3000))").run(agentId, agentId);
     }
-    const cmds = q("SELECT id, op, args, by FROM fleet_cmds WHERE agent_id=? AND status='bekliyor' ORDER BY id LIMIT 10").all(agentId);
+    const cmds = perms.mode(agentId, "merkez.komut") === "on" ? q("SELECT id, op, args, by FROM fleet_cmds WHERE agent_id=? AND status='bekliyor' ORDER BY id LIMIT 10").all(agentId) : [];
     for (const c of cmds) q("UPDATE fleet_cmds SET status='gonderildi', sent=? WHERE id=?").run(at, c.id);
     return { ok: true, cursor: q("SELECT cursor FROM fleet_agents WHERE id=?").get(agentId).cursor, interval: Math.round(INTERVAL / 1000), cmds: cmds.map((c) => ({ id: c.id, op: c.op, args: JSON.parse(c.args || "{}"), by: c.by })) };
   }
@@ -159,6 +164,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
   };
   route("POST", "/api/fleet/report", ({ req, body }) => {
     const a = authAgent(req); const t = Date.now();
+    need(perms.mode(a.id, "izle.sinyal") === "on", 403, "Bu projenin sinyal gönderme yetkisi kapalı");
     need(!body.counts || t - (lastHit.get(a.id) || 0) >= 200, 429, "Çok sık sinyal"); if (body.counts) lastHit.set(a.id, t);
     if (body.name && !a.name) q("UPDATE fleet_agents SET name=? WHERE id=?").run(clip(body.name, 60), a.id);
     return ingest(a.id, body || {});
@@ -176,6 +182,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
       pending: q("SELECT COUNT(*) n FROM fleet_cmds WHERE agent_id=? AND status IN ('bekliyor','gonderildi')").get(a.id).n,
       shots: q("SELECT COUNT(*) n FROM fleet_shots WHERE agent_id=?").get(a.id).n,
       devProject: a.dev_project || null,
+      requests: perms.pending(a.id),
     };
   };
   const agentOr404 = (id) => { const a = q("SELECT * FROM fleet_agents WHERE id=?").get(String(id)); need(a, 404, "Ajan bulunamadı"); return a; };
@@ -192,7 +199,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
     const live = agents.filter((a) => !a.revoked);
     return {
       agents, client: clientState(), ops: FLEET_OPS, interval: Math.round(INTERVAL / 1000),
-      totals: { agents: live.length, online: live.filter((a) => a.online).length, open: live.reduce((s, a) => s + (a.counts.open || 0), 0), high: live.reduce((s, a) => s + (a.counts.high || 0), 0), fixes7: live.reduce((s, a) => s + a.fixes7, 0) },
+      totals: { requests: perms.pending(), agents: live.length, online: live.filter((a) => a.online).length, open: live.reduce((s, a) => s + (a.counts.open || 0), 0), high: live.reduce((s, a) => s + (a.counts.high || 0), 0), fixes7: live.reduce((s, a) => s + a.fixes7, 0) },
     };
   }
   function detail(id, kind) {
@@ -204,6 +211,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
       shots: q("SELECT id, created, title, bytes FROM fleet_shots WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
       cmds: q("SELECT id, op, label, by, created, status, sent, done, result FROM fleet_cmds WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
       dev: devState(a),
+      perms: perms.state(a.id),
     };
   }
   route("GET", "/api/admin/fleet", () => list());
@@ -211,6 +219,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
     const name = String(body.name || "").trim().slice(0, 60); need(name, 400, "Ajana bir ad ver (ör. Kafe Avlu sunucusu)");
     const id = crypto.randomBytes(6).toString("hex");
     q("INSERT INTO fleet_agents(id,name,env) VALUES(?,?,?)").run(id, name, String(body.env || "musteri").slice(0, 20));
+    perms.applyProfile(id, "izleme", "Yeni proje");
     return { agent: summary(agentOr404(id)), ...codeFor(id, name, newToken(id)) };
   });
   route("GET", "/api/admin/fleet/agents/:id", ({ params, url }) => detail(params.id, url.searchParams.get("kind")));
@@ -224,6 +233,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
       need(!pid || dev?.project(pid), 400, "Kod Ajanı projesi bulunamadı");
       q("UPDATE fleet_agents SET dev_project=? WHERE id=?").run(pid || null, a.id);
       fleetLog(a.id, "ayar", pid ? `Geliştirme modu açıldı: ${dev.project(pid).repo}` : "Geliştirme modu kapatıldı");
+      if (pid && perms.mode(a.id, "gelistir.oturum") === "off") perms.applyProfile(a.id, "gelistirici", "Geliştirme modu açıldı");
     }
     return detail(a.id);
   });
@@ -236,6 +246,7 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
   route("POST", "/api/admin/fleet/agents/:id/cmd", ({ params, body, user }) => {
     const a = agentOr404(params.id); need(!a.revoked, 400, "Bu ajanın bağlantısı iptal edildi");
     const op = String(body.op || ""); need(FLEET_OPS[op], 400, "Bu komut merkezden gönderilemez");
+    need(perms.mode(a.id, "merkez.komut") === "on", 400, "Bu proje merkez komutlarını kabul etmiyor (Yetkiler › Merkez komutlarını alma)");
     const args = {};
     if (op.startsWith("rule_")) { args.rule = String(body.args?.rule || "").slice(0, 40); need(args.rule, 400, "Kural seçilmedi"); }
     if (op === "decide") { args.finding = Number(body.args?.finding); args.decision = String(body.args?.decision || ""); args.note = String(body.args?.note || "").slice(0, 400); need(args.finding && DECISIONS[args.decision], 400, "Geçersiz karar"); }
@@ -247,20 +258,59 @@ export function registerFleet({ db, route, need, core, dev = null, encKey = (s) 
 
   // ---- v6.15 Geliştirme modu: merkeze bağlı uygulama, kendi filo anahtarıyla Kod Ajanı oturumu açar ----
   // Ajanın yalnız kendisine bağlanan projede (dev_project) çalışabilir; oturumların yayını yine açık onay ve yeşil test ister.
-  const fleetLog = (agentId, kind, text) => q("INSERT INTO fleet_events(agent_id,remote_id,created,kind,rule,text) VALUES(?,NULL,?,?,?,?)").run(agentId, iso(now()), kind, "gelistirme", clip(text, 500));
   function devState(a) {
     const p = a.dev_project && dev?.project(a.dev_project);
     return { available: !!dev, projects: dev ? dev.projects() : [], project: p ? { id: p.id, repo: p.repo, title: p.title || p.repo } : null, sessions: p ? dev.sessions.list(p) : [] };
   }
   const devFor = (req) => { const a = authAgent(req); const p = a.dev_project && dev?.project(a.dev_project); need(p, 403, "Bu uygulamada geliştirme modu kapalı. Merkezdeki Ajan filosundan açılabilir."); return { a, p }; };
-  route("GET", "/api/fleet/dev", ({ req }) => { const { p } = devFor(req); return { enabled: true, project: { repo: p.repo, title: p.title || p.repo }, sessions: dev.sessions.list(p) }; });
-  route("POST", "/api/fleet/dev/sessions", ({ req, body }) => { const { a, p } = devFor(req); const v = dev.sessions.create(p, body?.text, { page: body?.page, source: "filo:" + a.id }); fleetLog(a.id, "gelistirme", `Geliştirme başladı: ${v.title}`); return v; });
-  route("GET", "/api/fleet/dev/sessions/:id", ({ req, params, url }) => { const { p } = devFor(req); return dev.sessions.view(p, params.id, Math.max(0, +url.searchParams.get("after") || 0)); });
-  route("POST", "/api/fleet/dev/sessions/:id/message", ({ req, params, body }) => { const { a, p } = devFor(req); const v = dev.sessions.message(p, params.id, body?.text); fleetLog(a.id, "gelistirme", `Devam isteği: ${clip(body?.text, 160)}`); return v; });
-  route("POST", "/api/fleet/dev/sessions/:id/answer", ({ req, params, body }) => { const { p } = devFor(req); return dev.sessions.answer(p, params.id, body?.answers); });
-  route("POST", "/api/fleet/dev/sessions/:id/stop", ({ req, params }) => { const { p } = devFor(req); return dev.sessions.stop(p, params.id); });
-  route("POST", "/api/fleet/dev/sessions/:id/publish", async ({ req, params, body }) => { const { a, p } = devFor(req); const v = await dev.sessions.publish(p, params.id, { confirm: body?.confirm, by: maskEmail(body?.by || "") }); fleetLog(a.id, "karar", `Yayına alındı: ${v.title}${body?.by ? " (" + maskEmail(body.by) + ")" : ""}`); return v; });
-  route("POST", "/api/fleet/dev/sessions/:id/close", async ({ req, params }) => { const { a, p } = devFor(req); const v = await dev.sessions.close(p, params.id); fleetLog(a.id, "gelistirme", `Geliştirmeden vazgeçildi: ${v.title}`); return v; });
+  const mine = (a, p, sid) => { const v = dev.sessions.view(p, sid); need(v.source === "filo:" + a.id, 404, "Geliştirme oturumu bulunamadı"); return v; };
+  const wf = (a) => perms.mode(a.id, "gelistir.is_akisi") === "on";
+  const capsFor = (v) => ["yayin.kod", ...(v.flags || []).map((f) => (f === "veritabani" ? "yayin.veritabani" : "yayin.hassas"))];
+  // Merkez onayı gelince işi merkez yürütür
+  async function runApproved(r, by) {
+    const a = agentOr404(r.agentId); const p = a.dev_project && dev?.project(a.dev_project);
+    try {
+      need(p, 409, "Projenin geliştirme modu kapalı");
+      if (r.kind === "oturum") { const v = r.payload.session ? dev.sessions.message(p, r.payload.session, r.payload.text, { workflows: wf(a) }) : dev.sessions.create(p, r.payload.text, { page: r.payload.page, source: "filo:" + a.id, workflows: wf(a) }); fleetLog(a.id, "gelistirme", `Merkez onayıyla başladı: ${v.title}`); perms.finish(r.id, "tamam", "Oturum: " + v.id); }
+      else if (r.kind === "yayin") { const v = await dev.sessions.publish(p, r.payload.session, { confirm: r.payload.confirm, by: `${r.payload.by || "Uygulama yöneticisi"} · merkez onayı: ${by}` }); fleetLog(a.id, "karar", `Merkez onayıyla yayına alındı: ${v.title}`); perms.finish(r.id, "tamam", v.status === "yayinda" ? "Yayında" : "Yayın başladı"); }
+      else if (r.kind === "yetki") { perms.set(a.id, r.cap, { mode: r.payload?.mode && CAPS[r.cap].modes.includes(r.payload.mode) ? r.payload.mode : CAPS[r.cap].modes.includes("ask") ? "ask" : "on", days: r.payload?.days, by }); perms.finish(r.id, "tamam", "Yetki verildi"); }
+    } catch (e) { perms.finish(r.id, "hata", e.message); fleetLog(r.agentId, "hata", `Onaylanan iş yapılamadı: ${e.message}`); }
+  }
+  route("GET", "/api/fleet/permissions", ({ req }) => { const a = authAgent(req); const st = perms.state(a.id); return { grants: st.grants, caps: st.caps, modes: st.modes, requests: st.requests }; });
+  route("POST", "/api/fleet/permissions/request", ({ req, body }) => { const a = authAgent(req); const cap = String(body?.cap || ""); need(CAPS[cap], 400, "Bilinmeyen yetki"); return perms.request(a.id, { cap, reason: body?.reason, payload: body?.mode ? { mode: String(body.mode) } : null }); });
+  route("GET", "/api/fleet/dev", ({ req }) => { const { a, p } = devFor(req); return { enabled: perms.mode(a.id, "gelistir.oturum") !== "off", project: { repo: p.repo, title: p.title || p.repo }, grants: perms.state(a.id).grants, sessions: dev.sessions.list(p).filter((x) => x.source === "filo:" + a.id) }; });
+  route("POST", "/api/fleet/dev/sessions", ({ req, body }) => {
+    const { a, p } = devFor(req); const text = String(body?.text || "").trim(); need(text.length >= 8, 400, "Ne istediğini biraz daha ayrıntılı yaz");
+    if (perms.require(a.id, "gelistir.oturum", { use: true }) === "ask") return { status: "onay_bekliyor", request: perms.request(a.id, { cap: "gelistir.oturum", kind: "oturum", reason: `Geliştirme isteği: ${text.slice(0, 200)}`, payload: { text, page: String(body?.page || "").slice(0, 200) } }) };
+    const v = dev.sessions.create(p, text, { page: body?.page, source: "filo:" + a.id, workflows: wf(a) }); fleetLog(a.id, "gelistirme", `Geliştirme başladı: ${v.title}`); return v;
+  });
+  route("GET", "/api/fleet/dev/sessions/:id", ({ req, params, url }) => { const { a, p } = devFor(req); mine(a, p, params.id); return dev.sessions.view(p, params.id, Math.max(0, +url.searchParams.get("after") || 0)); });
+  route("POST", "/api/fleet/dev/sessions/:id/message", ({ req, params, body }) => {
+    const { a, p } = devFor(req); mine(a, p, params.id); const text = String(body?.text || "").trim();
+    if (perms.require(a.id, "gelistir.oturum", { use: true }) === "ask") return { status: "onay_bekliyor", request: perms.request(a.id, { cap: "gelistir.oturum", kind: "oturum", reason: `Devam isteği: ${text.slice(0, 200)}`, payload: { text, session: params.id } }) };
+    const v = dev.sessions.message(p, params.id, text, { workflows: wf(a) }); fleetLog(a.id, "gelistirme", `Devam isteği: ${clip(text, 160)}`); return v;
+  });
+  route("POST", "/api/fleet/dev/sessions/:id/answer", ({ req, params, body }) => { const { a, p } = devFor(req); mine(a, p, params.id); return dev.sessions.answer(p, params.id, body?.answers); });
+  route("POST", "/api/fleet/dev/sessions/:id/stop", ({ req, params }) => { const { a, p } = devFor(req); mine(a, p, params.id); return dev.sessions.stop(p, params.id); });
+  route("POST", "/api/fleet/dev/sessions/:id/publish", async ({ req, params, body }) => {
+    const { a, p } = devFor(req); const v = mine(a, p, params.id);
+    need(v.canPublish, 409, v.status === "calisiyor" ? "Ajan hâlâ çalışıyor" : "Yayına alınacak hazır bir değişiklik yok");
+    const confirm = Array.isArray(body?.confirm) ? body.confirm.map(String) : []; const miss = (v.flags || []).filter((f) => !confirm.includes(f));
+    need(!miss.length, 428, "Bu değişiklik " + miss.map((f) => (f === "veritabani" ? "veritabanını" : "ödeme, fatura ya da yetki dosyalarını")).join(" ve ") + " değiştiriyor; yayın için ayrıca onayla");
+    const by = maskEmail(body?.by || "");
+    if (perms.require(a.id, capsFor(v)) === "ask") return { status: "onay_bekliyor", request: perms.request(a.id, { cap: capsFor(v).at(-1), kind: "yayin", reason: `Yayın: ${v.title}${v.flags.length ? " (" + v.flags.join(", ") + ")" : ""}`, payload: { session: v.id, confirm, by, title: v.title, flags: v.flags, pr: v.pr } }) };
+    const out = await dev.sessions.publish(p, params.id, { confirm, by }); fleetLog(a.id, "karar", `Yayına alındı: ${out.title}${by ? " (" + by + ")" : ""}`); return out;
+  });
+  route("POST", "/api/fleet/dev/sessions/:id/close", async ({ req, params }) => { const { a, p } = devFor(req); mine(a, p, params.id); const v = await dev.sessions.close(p, params.id); fleetLog(a.id, "gelistirme", `Geliştirmeden vazgeçildi: ${v.title}`); return v; });
+  // Merkez: yetki tanımları ve istek kararları
+  route("PUT", "/api/admin/fleet/agents/:id/grants/:cap", ({ params, body, user }) => { const a = agentOr404(params.id); perms.set(a.id, params.cap, { mode: String(body.mode || ""), limit: body.limit, days: body.days, by: maskEmail(user?.name || user?.email || "Yönetici") }); return detail(a.id); });
+  route("POST", "/api/admin/fleet/agents/:id/profile", ({ params, body, user }) => { const a = agentOr404(params.id); perms.applyProfile(a.id, String(body.profile || ""), maskEmail(user?.name || user?.email || "Yönetici")); return detail(a.id); });
+  route("POST", "/api/admin/fleet/requests/:rid/decide", async ({ params, body, user }) => {
+    const by = maskEmail(user?.name || user?.email || "Yönetici");
+    const r = perms.decide(params.rid, { approve: !!body.approve, note: body.note, by });
+    if (body.approve) await runApproved(r, by);
+    return detail(r.agentId);
+  });
 
   // ---- Ajan (client) tarafı ----
   function readConn() {

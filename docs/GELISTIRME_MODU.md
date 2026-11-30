@@ -61,6 +61,9 @@ Oturum durumları: `calisiyor`, `soru`, `test`, `hazir`, `sorun`, `durduruldu`, 
 
 ## 4. Kurallar (kesin)
 
+v6.16 ile her iş ayrıca projenin merkezdeki yetkisine bağlıdır: `gelistir.oturum`, `yayin.kod`, `yayin.veritabani`, `yayin.hassas`. Varsayılan profilde yayın merkez onayıyla yapılır. Ayrıntı: `docs/YETKI_CERCEVESI.md`.
+
+
 1. **Kim kullanır:** Yalnız platform yöneticisi. EczaB2B'de `has_role(admin)` her sunucu fonksiyonunda yeniden denetlenir. Firma sahipleri ve personel geliştirme modunu görmez. Oti'nin izinleri (`oti_capabilities`) geliştirme yetkisi vermez.
 2. **Model gönderemez, insan gönderir:** Oti yalnız taslak hazırlar. Gönder, yanıtla, durdur, yayına al ve vazgeç düğmeleri yalnız insanın dokunuşuyla çalışır. Modelin “onaylandı” demesi onay değildir (CANO risk matrisi).
 3. **Main'e dokunulmaz:** Ajan yalnız kendi `gitmapp-agent/*` dalına yazar. Bir oturumdaki bütün istekler aynı dal ve aynı PR'da birikir. Oturumda ajan, proje ayarı ne olursa olsun **asla kendisi birleştirmez**.

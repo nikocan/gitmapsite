@@ -421,7 +421,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   });
 
   const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, status: live?.status || r.status, result: r.result ? JSON.parse(r.result) : null, created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
-  const start = (p, task, ownerId, source, sess = null) => {
+  const start = (p, task, ownerId, source, sess = null, opts = {}) => {
     need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
     need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
     const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok (Full Connect › GitHub)");
@@ -434,7 +434,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     let saveTimer = null;
     const emit = (e) => { live.events.push({ ...e, at: Date.now() }); clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); };
     const ask = (questions) => new Promise((resolve) => { live.status = "waiting"; live.pending = questions; save(); live.waiter = (a) => { live.status = "running"; live.pending = null; resolve(a); }; });
-    const proj = { ...pub(p), workflows: JSON.parse(p.workflows || "[]") };
+    const proj = { ...pub(p), workflows: opts.workflows === false ? [] : JSON.parse(p.workflows || "[]") }; // v6.16: proje yetkisi iş akışını kapatabilir
     (async () => {
       let result;
       try {
@@ -515,19 +515,19 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       canPublish: state === "hazir" && !!x.pr_number, messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
   }
   const sessions = {
-    create(p, text, { page = "", source = "oti", title = "" } = {}) {
+    create(p, text, { page = "", source = "oti", title = "", workflows = true } = {}) {
       need(typeof text === "string" && text.trim().length >= 8, 400, "Ne istediğini biraz daha ayrıntılı yaz");
       const id = rid(16);
       q("INSERT INTO agent_sessions(id,project_id,source,title,page) VALUES(?,?,?,?,?)").run(id, p.id, String(source).slice(0, 40), clip(title || text, 90).replace(/\n/g, " "), String(page || "").slice(0, 200));
-      try { start(p, text.trim(), p.owner_id, String(source).slice(0, 20), sessionRow(id)); }
+      try { start(p, text.trim(), p.owner_id, String(source).slice(0, 20), sessionRow(id), { workflows }); }
       catch (e) { q("UPDATE agent_sessions SET status='kapali' WHERE id=?").run(id); throw e; }
       return sessionView(id);
     },
-    message(p, sid, text) {
+    message(p, sid, text, { workflows = true } = {}) {
       const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı");
       need(!["yayinlaniyor", "yayinda", "kapali"].includes(x.status), 409, "Bu oturum kapandı; yeni bir geliştirme başlat");
       need(!liveOf(x.id), 409, "Ajan hâlâ çalışıyor; bitince yaz ya da durdur");
-      start(p, String(text || "").trim(), p.owner_id, x.source, x); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
+      start(p, String(text || "").trim(), p.owner_id, x.source, x, { workflows }); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
       return sessionView(x.id);
     },
     view(p, sid, after) { const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); return sessionView(x.id, after); },
