@@ -37,6 +37,9 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   const rp = await req("POST", "creator/replies", { comments: "Kaç saatte açıksınız?\nharika" }, tok);
   assert.equal(rp.yanitlar.length, 1, "geçersiz sıra numarası atılır");
   assert.equal(rp.yanitlar[0].tur, "soru");
+  // Kurgu: medya vekili yalnız girişli kullanıcıya ve yalnız stüdyonun ürettiği adreslere açık
+  assert.equal((await req("POST", "media/blob", { url: "https://cdn.example/a.mp4" })).status, 401);
+  assert.equal((await req("POST", "media/blob", { url: "https://evil.example/x.mp4" }, tok)).status, 403);
   // Webhook yokken gönderim: anlaşılır hata
   const p0 = await req("POST", "creator/posts", { title: "Taslak", platforms: ["instagram"], caption: "x" }, tok);
   assert.equal(p0.post.status, "taslak");
