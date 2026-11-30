@@ -94,7 +94,10 @@ Bir iş birden çok yetki gerektiriyorsa **en kısıtlayıcı kip** geçerlidir.
   - Geçmiş istekler.
 - Ajan › **Olaylar**: bütün yetki olayları, diğer olaylarla aynı zaman çizgisinde.
 
-## 8. EczaB2B'de yapılacaklar
+## 8. EczaB2B'de yapılanlar
+
+Aşağıdakiler `nikocan/eczab2b` deposunda `claude/oti-gelistirme-modu-20261130` dalında yapıldı (kurulum: `docs/GELISTIRME_MODU.md` §6).
+
 
 1. Oti Yönetim › Geliştirme ekranı açılırken `GET /api/fleet/permissions` okunur. Kapalı yetkinin düğmesi gizlenmez, **“Merkezden iste”** düğmesine dönüşür (gerekçe sorulur). Kullanıcı neyin neden yapılamadığını görür.
 2. “Merkez onayıyla” kipindeki işten sonra ekranda “Merkezin onayını bekliyor” kartı çıkar. Onay ya da ret düşünce kart güncellenir (oturum listesi ve istekler 5 sn'de bir okunur).

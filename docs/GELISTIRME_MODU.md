@@ -105,7 +105,19 @@ Kullanıcı yazılımcı değil, işletme yöneticisi. Ekran Claude Code'un düz
 
 **Erişilebilirlik:** Dokunma alanı ≥ 44 px (EczaB2B kuralı), durumlar renk ve metinle birlikte verilir, canlı akış `aria-live="polite"`.
 
-## 6. EczaB2B'de yapılacaklar (uygulama planı)
+## 6. EczaB2B'de yapılanlar (dal: `claude/oti-gelistirme-modu-20261130`)
+
+Yapıldı: `/admin-gelistirme` (Yönetim › Sistem › Geliştirme), `src/lib/oti-admin/gitmapp-dev.ts` + `.functions.ts` + testler, Oti taslak kartının bu alanı açması, `set-agent-key.sh`'nin filo anahtarını (`gfa_`) kabul etmesi, 0641 sürüm kaydı. Tip denetimi, tüm testler (2674) ve VPS derlemesi geçti. Ekran yerelde görsel olarak denenmedi (uygulama canlı veriyi paylaşıyor); ilk görsel kontrol PR'daki ekran görüntüleriyle ya da yayından sonra yapılmalı.
+
+**Kurulum (bir kez):**
+1. Gitmapp › Ajan filosu › Yeni ajan ekle: “EczaB2B”, ortam “Canlı”. Bağlantı kodunun altındaki “Sunucu ayarıyla bağlamak istersen” bölümünden `FLEET_TOKEN` (gfa_…) değerini kopyala.
+2. Ajan › Geliştirme: depo olarak EczaB2B'yi seç (Geliştirici profili gelir: yayın merkez onayıyla).
+3. GitHub › nikocan/eczab2b › Settings › Secrets: `GITMAPP_AGENT_KEY` değerini bu `gfa_…` anahtarıyla değiştir.
+4. Actions › “Gitmapp ajan anahtari” › Kur. Betik anahtarı merkezde dener, `GITMAPP_FLEET_TOKEN` olarak yazar ve uygulamayı yeniden başlatır.
+
+**Sonraki adım:** EczaB2B henüz merkeze sinyal (çalışma süresi, sağlık) göndermiyor; filo kartında “Henüz bağlanmadı” görünür. Zamanlanmış işlere küçük bir sinyal işi eklenmeli.
+
+### İlk plan (başvuru için)
 
 Bu oturumda EczaB2B deposuna yalnız okuma izni vardı. Aşağıdaki iş, depoya yazma izni verildiğinde ya da EczaB2B'nin kendi Claude Code oturumunda yapılabilir:
 
