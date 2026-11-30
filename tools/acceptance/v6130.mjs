@@ -45,7 +45,7 @@ try {
   const core = p.locator("section.core"); await core.locator("h2", { hasText: "Core agent" }).waitFor({ timeout: 20000 });
   await core.getByRole("button", { name: "Şimdi tara" }).click(); await p.waitForTimeout(800);
   const head = await core.locator(".core-head").innerText();
-  ok(/12 alanı izliyorum/.test(head) && /sorunsuz/.test(head) && /alan dikkat istiyor/.test(head), "başlıkta izlenen alan özeti: " + head.split("\n").pop());
+  ok(/\d+ alanı izliyorum/.test(head) && /sorunsuz/.test(head) && /alan dikkat istiyor/.test(head), "başlıkta izlenen alan özeti: " + head.split("\n").pop());
   const f = core.locator("article.core-f", { hasText: "sipariş 24 saattir" });
   const ft = await f.innerText();
   ok(/GM-TEST1/.test(ft) && /Etkilenen kayıtlar \(1\)/.test(ft), "bulguda etkilenen sipariş numarası görünüyor");

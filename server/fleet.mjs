@@ -1,0 +1,294 @@
+// v6.14 Ajan filosu: Core agent'ın kurulu olduğu her sunucu tek merkezden izlenir ve yönetilir.
+//
+// İki rol aynı modülde:
+//   Merkez (hub)  → ajanları kaydeder, her ajana tek seferlik bağlantı kodu verir; ajanlardan gelen sinyali
+//                   (çalışma süresi, sürüm, ayarlar, kurallar, açık bulgular), olay kaydını ve ekran görüntülerini saklar;
+//                   yöneticinin komutlarını kuyruğa alır ve bir sonraki sinyalde ajana iletir.
+//   Ajan (client) → kendi Core agent durumunu ve yeni olaylarını belirli aralıkla merkeze gönderir (POST /api/fleet/report),
+//                   dönen komutları yalnız beyaz listeden (FLEET_OPS) ve kendi kurallarıyla uygular, sonucu bir sonraki
+//                   sinyalde bildirir. Her sunucu kendini “Bu sunucu” (yerel) olarak da filoda görür.
+//
+// Güvenlik: ajan anahtarı yalnız özetiyle (sha256) saklanır, iptal edilebilir ve yenilenebilir; bağlantı kodu sunucuda
+// şifreli tutulur. Merkezden para, hesap, yayın ya da müşteriye giden iş tetiklenemez: komut listesi tarama, otomatik
+// aç/kapat, kural ayarı ve bulgu kararından ibarettir; “Uygula” yalnız ajanın kendi tanımlı işi (“do”) için geçerlidir.
+// Giden metinlerde e-posta adresleri maskelenir. Merkez adresi https olmalıdır (yalnız yerel testte http).
+import crypto from "node:crypto";
+import os from "node:os";
+import { RULES } from "./core-agent.mjs";
+
+const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
+export const maskEmail = (t) => String(t ?? "").replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g, "$1***@$2");
+const clip = (t, n) => maskEmail(t).slice(0, n);
+const iso = (d) => d.toISOString().replace("T", " ").slice(0, 19);
+const ts = (s) => (s ? new Date(String(s).replace(" ", "T") + "Z").getTime() : 0);
+
+// Merkezden gönderilebilen komutlar (beyaz liste)
+export const FLEET_OPS = {
+  scan: "Şimdi tara",
+  auto_on: "Güvenli işleri otomatik yapmayı aç",
+  auto_off: "Güvenli işleri otomatik yapmayı kapat",
+  rule_mute: "Kuralı sustur",
+  rule_unmute: "Kuralı yeniden aç",
+  rule_auto_on: "Kuralın otomatiğini aç",
+  rule_auto_off: "Kuralın otomatiğini kapat",
+  decide: "Bulguya karar ver",
+};
+const DECISIONS = { done: "çözüldü", dismiss: "ertelendi", false_alarm: "yanlış alarm", apply: "uygulandı" };
+const SHOT_MIME = { "image/png": [0x89, 0x50], "image/jpeg": [0xff, 0xd8], "image/webp": [0x52, 0x49] };
+const SHOT_MAX = 700 * 1024;
+
+export function commandLabel(op, args = {}) {
+  const base = FLEET_OPS[op] || op;
+  if (op === "decide") return `Bulgu #${args.finding}: ${DECISIONS[args.decision] || args.decision}`;
+  if (op.startsWith("rule_")) return `${base} (${args.rule})`;
+  return base;
+}
+
+// Ajan tarafı: komutu yerel Core agent'ta uygular. Merkeze güvenmez; her şeyi yeniden denetler.
+export function runFleetCommand(core, cmd, by = "merkez") {
+  const a = cmd.args || {}; const via = ` (merkezden: ${by})`;
+  switch (cmd.op) {
+    case "scan": { const r = core.scan("merkezden istenen"); return `Tarama tamam: ${r.opened} yeni bulgu, ${r.autoDone} otomatik iş`; }
+    case "auto_on": case "auto_off": core.setAuto(cmd.op === "auto_on", via); return cmd.op === "auto_on" ? "Güvenli işler yeniden otomatik" : "Otomatik işler kapatıldı; her iş onaya sunulacak";
+    case "rule_mute": case "rule_unmute": core.setRule(String(a.rule), { muted: cmd.op === "rule_mute" }, via); return cmd.op === "rule_mute" ? "Kural susturuldu" : "Kural yeniden açıldı";
+    case "rule_auto_on": case "rule_auto_off": core.setRule(String(a.rule), { auto: cmd.op === "rule_auto_on" }, via); return cmd.op === "rule_auto_on" ? "Kuralın otomatiği açıldı" : "Kuralın otomatiği kapatıldı";
+    case "decide": {
+      const f = core.finding(Number(a.finding)); if (!f) throw new Error("Bu bulgu ajanda yok");
+      if (f.status !== "acik") throw new Error("Bulgu zaten kapanmış");
+      if (!DECISIONS[a.decision]) throw new Error("Geçersiz karar");
+      const act = JSON.parse(f.action || "null");
+      // merkezden “Uygula” yalnız güvenli işte; müşteri adına iş (ör. paylaşım) ve bağlantılı iş o sunucuda onaylanır
+      if (a.decision === "apply" && (act?.kind !== "do" || RULES[f.rule]?.risk !== "safe")) throw new Error("Bu iş yalnız o sunucunun kendi yönetim panelinde onaylanır");
+      const r = core.decide(f.id, a.decision, String(a.note || "").slice(0, 400), `${by} (merkez)`);
+      return r.result || `“${f.title}” ${DECISIONS[a.decision]}`;
+    }
+    default: throw new Error("Bu komut tanımlı değil");
+  }
+}
+
+export const encodeCode = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+export function decodeCode(code) {
+  let o; try { o = JSON.parse(Buffer.from(String(code).trim(), "base64url").toString("utf8")); } catch { return null; }
+  if (!o || typeof o.hub !== "string" || !/^gfa_[a-z0-9]+_[A-Za-z0-9_-]{20,}$/.test(String(o.token))) return null;
+  let u; try { u = new URL(o.hub); } catch { return null; }
+  const local = ["127.0.0.1", "localhost", "::1"].includes(u.hostname);
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null;
+  return { hub: u.origin, token: o.token, name: String(o.name || "").slice(0, 60) };
+}
+
+export function registerFleet({ db, route, need, core, encKey = (s) => s, decKey = (s) => s, version = () => "0.0.0", hubUrl = "", now = () => new Date(), env = process.env, fetchImpl = (...a) => fetch(...a) }) {
+  db.exec(`CREATE TABLE IF NOT EXISTS fleet_agents(id TEXT PRIMARY KEY, name TEXT, env TEXT, token_hash TEXT, created TEXT DEFAULT (datetime('now')), first_seen TEXT, last_seen TEXT, host TEXT, version TEXT, started TEXT, uptime INTEGER, interval_s INTEGER, auto INTEGER, last_scan TEXT, scan_min INTEGER, counts TEXT, rules TEXT, open TEXT, cursor INTEGER DEFAULT 0, reports INTEGER DEFAULT 0, online_s INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0, note TEXT);
+    CREATE TABLE IF NOT EXISTS fleet_events(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, remote_id INTEGER, created TEXT, kind TEXT, rule TEXT, text TEXT, UNIQUE(agent_id, remote_id, created));
+    CREATE INDEX IF NOT EXISTS fleet_events_agent ON fleet_events(agent_id, id);
+    CREATE TABLE IF NOT EXISTS fleet_shots(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, created TEXT DEFAULT (datetime('now')), title TEXT, mime TEXT, data BLOB, bytes INTEGER);
+    CREATE TABLE IF NOT EXISTS fleet_cmds(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, op TEXT, args TEXT, label TEXT, by TEXT, created TEXT DEFAULT (datetime('now')), status TEXT DEFAULT 'bekliyor', sent TEXT, done TEXT, result TEXT);
+    CREATE TABLE IF NOT EXISTS fleet_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), title TEXT, mime TEXT, data BLOB);`);
+  const q = (sql) => db.prepare(sql);
+  const setting = (k, d = null) => { const r = q("SELECT v FROM server_settings WHERE k=?").get("fleet_" + k); return r ? r.v : d; };
+  const setSetting = (k, v) => v == null ? q("DELETE FROM server_settings WHERE k=?").run("fleet_" + k) : q("INSERT INTO server_settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run("fleet_" + k, String(v));
+  const INTERVAL = Math.max(1000, +env.FLEET_MS || 120000);
+  const startedAt = new Date(now().getTime() - Math.round(process.uptime() * 1000));
+  const LOCAL = "yerel";
+  q("INSERT OR IGNORE INTO fleet_agents(id,name,env) VALUES(?,?,?)").run(LOCAL, "Bu sunucu", env.FLEET_ENV || (env.NODE_ENV === "production" ? "canli" : "yerel"));
+
+  // ---- Ajan raporu (yerel ya da uzak) ----
+  function buildReport(cursor) {
+    const st = core.state(); const logMax = db.prepare("SELECT COALESCE(MAX(id),0) m FROM core_log").get().m;
+    return {
+      version: version(), host: os.hostname(), started: iso(startedAt), uptime: Math.round(process.uptime()), interval: Math.round(INTERVAL / 1000),
+      settings: { auto: st.settings.auto, lastScan: st.settings.lastScan, intervalMin: st.settings.intervalMin }, counts: st.counts,
+      rules: st.rules.map((r) => ({ id: r.id, name: r.name, area: r.area, risk: r.risk, open: r.open, muted: r.muted, auto: r.auto, weight: r.weight, lastCheck: r.lastCheck, checkError: r.checkError })),
+      open: st.open.slice(0, 30).map((f) => ({ id: f.id, rule: f.rule, ruleName: f.ruleName, area: f.area, level: f.level, risk: f.risk, title: clip(f.title, 200), detail: clip(f.detail, 500), created: f.created, seen: f.seen, canApply: f.action?.kind === "do" && f.risk === "safe", applyLabel: f.action?.kind === "do" && f.risk === "safe" ? f.action.label : null })),
+      logMax, log: (cursor > logMax ? core.logSince(0, 200) : core.logSince(cursor, 200)).map((l) => ({ id: l.id, created: l.created, kind: l.kind, rule: l.rule, text: clip(l.text, 500) })),
+    };
+  }
+
+  function storeShot(agentId, s) {
+    const mime = String(s?.mime || "image/png"); need(SHOT_MIME[mime], 400, "Ekran görüntüsü PNG, JPEG ya da WebP olmalı");
+    const buf = Buffer.from(String(s.data || "").replace(/^data:[^,]+,/, ""), "base64");
+    need(buf.length > 16 && buf.length <= SHOT_MAX, 400, "Ekran görüntüsü en çok 700 KB olabilir");
+    need(SHOT_MIME[mime].every((b, i) => buf[i] === b), 400, "Ekran görüntüsü dosyası bozuk");
+    q("INSERT INTO fleet_shots(agent_id,title,mime,data,bytes,created) VALUES(?,?,?,?,?,?)").run(agentId, clip(s.title || "Ekran görüntüsü", 160), mime, buf, buf.length, s.created ? String(s.created).slice(0, 19) : iso(now()));
+    q("DELETE FROM fleet_shots WHERE agent_id=? AND id NOT IN (SELECT id FROM fleet_shots WHERE agent_id=? ORDER BY id DESC LIMIT 40)").run(agentId, agentId);
+  }
+
+  function ingest(agentId, r) {
+    const a = q("SELECT * FROM fleet_agents WHERE id=?").get(agentId); const t = now(); const at = iso(t);
+    for (const k of r.acks || []) q("UPDATE fleet_cmds SET status=?, result=?, done=? WHERE id=? AND agent_id=? AND status!='tamam'").run(k.ok ? "tamam" : "hata", clip(k.result, 300), at, Number(k.id), agentId);
+    for (const s of (r.shots || []).slice(0, 3)) { try { storeShot(agentId, s); } catch { } }
+    const full = r.counts && r.rules;
+    if (full) {
+      const iv = Math.max(1, Math.min(3600, +r.interval || 120)); const gap = a.last_seen ? (t.getTime() - ts(a.last_seen)) / 1000 : 0;
+      const add = a.last_seen && gap > 0 && gap <= Math.max(iv * 3, 90) ? Math.round(gap) : 0;
+      q(`UPDATE fleet_agents SET first_seen=COALESCE(first_seen,?), last_seen=?, host=?, version=?, started=?, uptime=?, interval_s=?, auto=?, last_scan=?, scan_min=?, counts=?, rules=?, open=?, reports=reports+1, online_s=online_s+? WHERE id=?`)
+        .run(at, at, clip(r.host, 80), clip(r.version, 20), clip(r.started, 19), Math.round(+r.uptime || 0), iv, r.settings?.auto ? 1 : 0, r.settings?.lastScan ? clip(r.settings.lastScan, 19) : null, Math.round(+r.settings?.intervalMin || 0) || null,
+          JSON.stringify(r.counts), JSON.stringify((r.rules || []).slice(0, 60)), JSON.stringify((r.open || []).slice(0, 30)), add, agentId);
+      let cursor = a.cursor; if (+r.logMax < cursor) cursor = 0; // ajanın kaydı sıfırlandıysa baştan al
+      for (const l of (r.log || []).slice(0, 200)) {
+        q("INSERT OR IGNORE INTO fleet_events(agent_id,remote_id,created,kind,rule,text) VALUES(?,?,?,?,?,?)").run(agentId, Number(l.id), clip(l.created, 19), clip(l.kind, 20), l.rule ? clip(l.rule, 40) : null, clip(l.text, 500));
+        cursor = Math.max(cursor, Number(l.id) || 0);
+      }
+      q("UPDATE fleet_agents SET cursor=? WHERE id=?").run(cursor, agentId);
+      q("DELETE FROM fleet_events WHERE agent_id=? AND id < (SELECT COALESCE(MIN(id),0) FROM (SELECT id FROM fleet_events WHERE agent_id=? ORDER BY id DESC LIMIT 3000))").run(agentId, agentId);
+    }
+    const cmds = q("SELECT id, op, args, by FROM fleet_cmds WHERE agent_id=? AND status='bekliyor' ORDER BY id LIMIT 10").all(agentId);
+    for (const c of cmds) q("UPDATE fleet_cmds SET status='gonderildi', sent=? WHERE id=?").run(at, c.id);
+    return { ok: true, cursor: q("SELECT cursor FROM fleet_agents WHERE id=?").get(agentId).cursor, interval: Math.round(INTERVAL / 1000), cmds: cmds.map((c) => ({ id: c.id, op: c.op, args: JSON.parse(c.args || "{}"), by: c.by })) };
+  }
+
+  const exec = (cmds, by) => cmds.map((c) => { try { return { id: c.id, ok: true, result: runFleetCommand(core, c, c.by || by) }; } catch (e) { return { id: c.id, ok: false, result: e.message }; } });
+
+  // Yerel: bu sunucunun kendi Core agent'ı filoda “Bu sunucu” olarak görünür; komutları hemen uygulanır.
+  function localTick() {
+    const a = q("SELECT cursor FROM fleet_agents WHERE id=?").get(LOCAL);
+    const out = ingest(LOCAL, buildReport(a.cursor));
+    if (out.cmds.length) ingest(LOCAL, { acks: exec(out.cmds, "merkez") });
+    return out;
+  }
+
+  // ---- Merkez uçları ----
+  const lastHit = new Map(); // ajan başına son tam sinyal zamanı (ms), aşırı sık sinyali keser
+  const authAgent = (req) => {
+    const m = String(req.headers.authorization || "").match(/^Bearer (gfa_([a-z0-9]+)_[A-Za-z0-9_-]{20,})$/);
+    need(m, 401, "Ajan anahtarı eksik");
+    const a = q("SELECT * FROM fleet_agents WHERE id=?").get(m[2]);
+    const ok = a && a.token_hash && !a.revoked && crypto.timingSafeEqual(Buffer.from(sha(m[1])), Buffer.from(a.token_hash));
+    need(ok, 401, "Ajan anahtarı geçersiz ya da iptal edildi");
+    return a;
+  };
+  route("POST", "/api/fleet/report", ({ req, body }) => {
+    const a = authAgent(req); const t = Date.now();
+    need(!body.counts || t - (lastHit.get(a.id) || 0) >= 200, 429, "Çok sık sinyal"); if (body.counts) lastHit.set(a.id, t);
+    if (body.name && !a.name) q("UPDATE fleet_agents SET name=? WHERE id=?").run(clip(body.name, 60), a.id);
+    return ingest(a.id, body || {});
+  });
+
+  const onlineOf = (a) => !!a.last_seen && (now().getTime() - ts(a.last_seen)) / 1000 <= Math.max((a.interval_s || 120) * 3, 90);
+  const summary = (a) => {
+    const counts = JSON.parse(a.counts || "null") || {};
+    return {
+      id: a.id, name: a.name, env: a.env, local: a.id === LOCAL, host: a.host, version: a.version, created: a.created, firstSeen: a.first_seen, lastSeen: a.last_seen,
+      online: !a.revoked && onlineOf(a), revoked: !!a.revoked, started: a.started, uptime: a.uptime, onlineS: a.online_s, reports: a.reports, interval: a.interval_s,
+      auto: !!a.auto, lastScan: a.last_scan, scanMin: a.scan_min, counts, note: a.note || "",
+      fixes7: q("SELECT COUNT(*) n FROM fleet_events WHERE agent_id=? AND created>=datetime('now','-7 days') AND (kind='otomatik' OR kind='kapandi' OR (kind='karar' AND text LIKE '%uygulandı%'))").get(a.id).n,
+      events7: q("SELECT COUNT(*) n FROM fleet_events WHERE agent_id=? AND created>=datetime('now','-7 days')").get(a.id).n,
+      pending: q("SELECT COUNT(*) n FROM fleet_cmds WHERE agent_id=? AND status IN ('bekliyor','gonderildi')").get(a.id).n,
+      shots: q("SELECT COUNT(*) n FROM fleet_shots WHERE agent_id=?").get(a.id).n,
+    };
+  };
+  const agentOr404 = (id) => { const a = q("SELECT * FROM fleet_agents WHERE id=?").get(String(id)); need(a, 404, "Ajan bulunamadı"); return a; };
+  const newToken = (id) => { const token = `gfa_${id}_${crypto.randomBytes(24).toString("base64url")}`; q("UPDATE fleet_agents SET token_hash=?, revoked=0 WHERE id=?").run(sha(token), id); return token; };
+  const hubOrigin = () => { const h = hubUrl || env.API_URL || ""; try { return new URL(h).origin; } catch { return ""; } };
+  const codeFor = (id, name, token) => ({ token, code: encodeCode({ hub: hubOrigin(), token, name }), hub: hubOrigin() });
+
+  function clientState() {
+    const conn = readConn();
+    return conn ? { connected: true, hub: conn.hub, name: conn.name, lastOk: setting("last_ok"), lastError: setting("last_error"), lastTry: setting("last_try"), interval: Math.round(INTERVAL / 1000) } : { connected: false };
+  }
+  function list() {
+    const agents = q("SELECT * FROM fleet_agents ORDER BY (id='yerel') DESC, revoked, name").all().map(summary);
+    const live = agents.filter((a) => !a.revoked);
+    return {
+      agents, client: clientState(), ops: FLEET_OPS, interval: Math.round(INTERVAL / 1000),
+      totals: { agents: live.length, online: live.filter((a) => a.online).length, open: live.reduce((s, a) => s + (a.counts.open || 0), 0), high: live.reduce((s, a) => s + (a.counts.high || 0), 0), fixes7: live.reduce((s, a) => s + a.fixes7, 0) },
+    };
+  }
+  function detail(id, kind) {
+    const a = agentOr404(id);
+    const K = { duzeltme: "kind IN ('otomatik','kapandi') OR (kind='karar' AND text LIKE '%uygulandı%')", bulgu: "kind='bulgu'", karar: "kind IN ('karar','ogrenme')", merkez: "text LIKE '%merkez%'", hata: "kind='hata'", tarama: "kind='tarama'" };
+    return {
+      agent: { ...summary(a), rules: JSON.parse(a.rules || "[]"), open: JSON.parse(a.open || "[]") },
+      events: q(`SELECT id, remote_id, created, kind, rule, text FROM fleet_events WHERE agent_id=? ${K[kind] ? "AND (" + K[kind] + ")" : ""} ORDER BY created DESC, id DESC LIMIT 150`).all(a.id),
+      shots: q("SELECT id, created, title, bytes FROM fleet_shots WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
+      cmds: q("SELECT id, op, label, by, created, status, sent, done, result FROM fleet_cmds WHERE agent_id=? ORDER BY id DESC LIMIT 40").all(a.id),
+    };
+  }
+  route("GET", "/api/admin/fleet", () => list());
+  route("POST", "/api/admin/fleet/agents", ({ body }) => {
+    const name = String(body.name || "").trim().slice(0, 60); need(name, 400, "Ajana bir ad ver (ör. Kafe Avlu sunucusu)");
+    const id = crypto.randomBytes(6).toString("hex");
+    q("INSERT INTO fleet_agents(id,name,env) VALUES(?,?,?)").run(id, name, String(body.env || "musteri").slice(0, 20));
+    return { agent: summary(agentOr404(id)), ...codeFor(id, name, newToken(id)) };
+  });
+  route("GET", "/api/admin/fleet/agents/:id", ({ params, url }) => detail(params.id, url.searchParams.get("kind")));
+  route("PUT", "/api/admin/fleet/agents/:id", ({ params, body }) => {
+    const a = agentOr404(params.id);
+    if (body.name != null) { const n = String(body.name).trim().slice(0, 60); need(n, 400, "Ad boş olamaz"); q("UPDATE fleet_agents SET name=? WHERE id=?").run(n, a.id); }
+    if (body.env != null) q("UPDATE fleet_agents SET env=? WHERE id=?").run(String(body.env).slice(0, 20), a.id);
+    if (body.note != null) q("UPDATE fleet_agents SET note=? WHERE id=?").run(String(body.note).slice(0, 300), a.id);
+    return detail(a.id);
+  });
+  route("POST", "/api/admin/fleet/agents/:id/rotate", ({ params }) => { const a = agentOr404(params.id); need(a.id !== LOCAL, 400, "Bu sunucunun anahtarı yok"); return codeFor(a.id, a.name, newToken(a.id)); });
+  route("POST", "/api/admin/fleet/agents/:id/revoke", ({ params }) => { const a = agentOr404(params.id); need(a.id !== LOCAL, 400, "Bu sunucu iptal edilemez"); q("UPDATE fleet_agents SET revoked=1 WHERE id=?").run(a.id); q("UPDATE fleet_cmds SET status='iptal' WHERE agent_id=? AND status IN ('bekliyor','gonderildi')").run(a.id); return list(); });
+  route("GET", "/api/admin/fleet/agents/:id/shots/:sid", ({ params }) => {
+    const s = q("SELECT id, created, title, mime, data FROM fleet_shots WHERE agent_id=? AND id=?").get(String(params.id), Number(params.sid)); need(s, 404, "Ekran görüntüsü bulunamadı");
+    return { id: s.id, created: s.created, title: s.title, src: `data:${s.mime};base64,${Buffer.from(s.data).toString("base64")}` };
+  });
+  route("POST", "/api/admin/fleet/agents/:id/cmd", ({ params, body, user }) => {
+    const a = agentOr404(params.id); need(!a.revoked, 400, "Bu ajanın bağlantısı iptal edildi");
+    const op = String(body.op || ""); need(FLEET_OPS[op], 400, "Bu komut merkezden gönderilemez");
+    const args = {};
+    if (op.startsWith("rule_")) { args.rule = String(body.args?.rule || "").slice(0, 40); need(args.rule, 400, "Kural seçilmedi"); }
+    if (op === "decide") { args.finding = Number(body.args?.finding); args.decision = String(body.args?.decision || ""); args.note = String(body.args?.note || "").slice(0, 400); need(args.finding && DECISIONS[args.decision], 400, "Geçersiz karar"); }
+    const by = maskEmail(user?.name || user?.email || "Yönetici");
+    const r = q("INSERT INTO fleet_cmds(agent_id,op,args,label,by) VALUES(?,?,?,?,?)").run(a.id, op, JSON.stringify(args), commandLabel(op, args), by);
+    if (a.id === LOCAL) localTick();
+    return { id: Number(r.lastInsertRowid), ...detail(a.id) };
+  });
+
+  // ---- Ajan (client) tarafı ----
+  function readConn() {
+    if (env.FLEET_HUB && env.FLEET_TOKEN) return decodeCode(encodeCode({ hub: env.FLEET_HUB, token: env.FLEET_TOKEN, name: env.FLEET_NAME || "" }));
+    const raw = setting("conn"); if (!raw) return null;
+    try { return JSON.parse(decKey(raw)); } catch { return null; }
+  }
+  let pendingAcks = [], timer = null, busy = false;
+  async function clientTick() {
+    const conn = readConn(); if (!conn || busy) return null; busy = true; setSetting("last_try", iso(now()));
+    try {
+      const cursor = +setting("cursor", 0) || 0; const shots = q("SELECT id, created, title, mime, data FROM fleet_outbox ORDER BY id LIMIT 3").all();
+      const body = { name: conn.name, ...buildReport(cursor), acks: pendingAcks, shots: shots.map((s) => ({ created: s.created, title: s.title, mime: s.mime, data: Buffer.from(s.data).toString("base64") })) };
+      const r = await fetchImpl(conn.hub + "/api/fleet/report", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + conn.token }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg = r.status === 401 ? "Merkez bu ajanı tanımıyor ya da anahtarı iptal edildi. Merkezden yeni bağlantı kodu al." : (j.error || "Merkez yanıt vermedi (" + r.status + ")");
+        if (setting("last_error") !== msg) core.log("hata", "Merkeze sinyal gönderilemedi: " + msg);
+        setSetting("last_error", msg); return { ok: false, error: msg };
+      }
+      pendingAcks = []; for (const s of shots) q("DELETE FROM fleet_outbox WHERE id=?").run(s.id);
+      setSetting("cursor", j.cursor || 0); setSetting("last_ok", iso(now()));
+      if (setting("last_error")) { core.log("ayar", "Merkezle bağlantı yeniden kuruldu"); setSetting("last_error", null); }
+      if (j.cmds?.length) { pendingAcks = exec(j.cmds, "merkez"); busy = false; setTimeout(() => clientTick().catch(() => { }), 300).unref?.(); }
+      return { ok: true, cmds: j.cmds?.length || 0 };
+    } catch (e) {
+      const msg = "Merkeze ulaşılamadı: " + (e.name === "TimeoutError" ? "zaman aşımı" : e.cause?.code || e.message);
+      if (setting("last_error") !== msg) core.log("hata", msg); setSetting("last_error", msg); return { ok: false, error: msg };
+    } finally { busy = false; }
+  }
+
+  route("PUT", "/api/admin/fleet/connect", async ({ body }) => {
+    const conn = decodeCode(body.code); need(conn, 400, "Bağlantı kodu geçersiz. Merkezdeki Ajan filosu sayfasından kodu yeniden kopyala.");
+    need(!(env.FLEET_HUB && env.FLEET_TOKEN), 409, "Bu sunucunun merkez bağlantısı sunucu ayarlarından geliyor.");
+    setSetting("conn", encKey(JSON.stringify(conn))); setSetting("cursor", 0); setSetting("last_error", null); setSetting("last_ok", null);
+    const r = await clientTick();
+    if (!r?.ok) { setSetting("conn", null); need(false, 400, "Merkeze bağlanılamadı. " + (r?.error || "")); }
+    core.log("ayar", `Bu sunucu merkeze bağlandı (${new URL(conn.hub).host})`);
+    return list();
+  });
+  route("DELETE", "/api/admin/fleet/connect", () => { if (setting("conn")) core.log("ayar", "Merkez bağlantısı kesildi"); setSetting("conn", null); setSetting("last_error", null); setSetting("last_ok", null); return list(); });
+  // Bu sunucuda alınan ekran görüntüsü (ör. arayüz denetimi): yerelde saklanır, merkeze bağlıysa bir sonraki sinyalle gider
+  route("POST", "/api/admin/fleet/shots", ({ body }) => {
+    const items = Array.isArray(body.shots) ? body.shots.slice(0, 6) : [body]; let n = 0;
+    for (const s of items) {
+      storeShot(LOCAL, s);
+      if (readConn()) { const row = q("SELECT title, mime, data FROM fleet_shots WHERE agent_id=? ORDER BY id DESC LIMIT 1").get(LOCAL); q("INSERT INTO fleet_outbox(title,mime,data) VALUES(?,?,?)").run(row.title, row.mime, row.data); q("DELETE FROM fleet_outbox WHERE id NOT IN (SELECT id FROM fleet_outbox ORDER BY id DESC LIMIT 20)").run(); }
+      n++;
+    }
+    core.log("ayar", `${n} ekran görüntüsü eklendi${readConn() ? "; merkeze gönderilecek" : ""}`);
+    return { ok: true, received: n };
+  });
+
+  setTimeout(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, Math.min(INTERVAL, +env.FLEET_FIRST_MS || 5000)).unref?.();
+  timer = setInterval(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, INTERVAL); timer.unref?.();
+  return { ingest, localTick, clientTick, buildReport, list, detail, LOCAL };
+}

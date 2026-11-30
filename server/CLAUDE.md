@@ -20,6 +20,7 @@ Kök `CLAUDE.md` önce gelir; bu dosya sunucuya özel ayrıntıdır.
 - Her otomatik iş bir risk sınıfı taşır: `safe` (kendisi yapar, kapatılabilir), `approval` (yalnız yönetici "Uygula" ile), `link` (yalnız sayfayı açar).
 - Para, ödeme, sipariş, kullanıcı hesabı, yayın ve müşteriye giden mesaj `safe` olamaz.
 - Her otomatik iş ve karar `core_log` ya da modülün kendi kaydına yazılır; geri izlenebilir olmalı.
+- Ajan filosu (`fleet.mjs`): merkezden ajana giden komut yalnız `FLEET_OPS` beyaz listesindendir ve ajan kendi kurallarıyla yeniden denetler. Para, ödeme, sipariş, hesap, yayın ve müşteriye giden iş merkezden tetiklenmez; bağlantılı (`link`) işe merkezden “Uygula” yoktur. Ajan anahtarı yalnız özetiyle saklanır; ajandan merkeze giden metinde e-posta adresi maskelenir; merkez adresi https olur (yalnız yerel testte http).
 
 ## Test
 - Yeni modül → `server/<modül>.test.mjs`. Saf mantık için `new DatabaseSync(":memory:")` ve sahte `route`; uç nokta ve yetki için `admin.test.mjs`'teki gibi gerçek sunucu (`create-admin`, `PORT=0`).

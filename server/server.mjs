@@ -26,6 +26,7 @@ import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
+import { registerFleet } from "./fleet.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
@@ -2283,7 +2284,8 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () 
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
-registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady() });
+registerFleet({ db, route, need, core: coreAgent, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,

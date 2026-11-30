@@ -126,6 +126,15 @@ export const RULES = {
       return n ? [{ key: "feedback:" + new Date().toISOString().slice(0, 10), title: `${n} yeni kullanıcı geri bildirimi`, detail: "Son iki günde gelen geri bildirimleri oku; tekrar edenler ürün yol haritasına girmeli.", action: { kind: "link", view: "ux", label: "Geri bildirimleri aç" } }] : [];
     },
   },
+  fleet_offline: {
+    area: "Sistem", watch: "Ajan filosundaki sunuculardan sinyal gönderme aralığının 3 katından uzun süredir haber alınamayanlar.", source: "Ajan filosu",
+    name: "Sinyal göndermeyen ajanlar", level: "yuksek", risk: "link",
+    check: ({ q }) => {
+      let rows = []; try { rows = q("SELECT name, last_seen FROM fleet_agents WHERE revoked=0 AND id!='yerel' AND last_seen IS NOT NULL AND (julianday('now')-julianday(last_seen))*86400 > MAX(COALESCE(interval_s,120)*3,90)").all(); } catch { return []; }
+      if (!rows.length) return [];
+      return [{ key: "fleet_offline", title: `${rows.length} ajan sinyal göndermiyor`, detail: `Haber alınamayan: ${rows.map((r) => r.name).join(", ")}. Sunucu kapanmış, ağ kesilmiş ya da ajanın anahtarı değişmiş olabilir.`, action: { kind: "link", view: "filo", label: "Ajan filosunu aç" } }];
+    },
+  },
   denetim: { name: "Arayüz denetimi (dış kaynak)", area: "Sistem", watch: "Otomatik arayüz denetiminin (5 cihazda ekran taraması) gönderdiği sorunlar: taşan, kesilen ya da üstü kapanan öğeler.", source: "Arayüz denetimi raporu", level: "orta", risk: "link", check: () => [] },
 };
 
@@ -242,13 +251,15 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
   route("GET", "/api/admin/core/ilkeler", () => ({ files: ["CLAUDE.md", "server/CLAUDE.md", "brand/design-system/CLAUDE.md"].map((path) => { try { return { path, text: readFileSync(new URL("../" + path, import.meta.url), "utf8") }; } catch { return null; } }).filter(Boolean) }));
   route("POST", "/api/admin/core/scan", () => { scan("elle başlatılan"); return state(); });
   route("POST", "/api/admin/core/findings/:id/decide", ({ params, body, user }) => { const r = decide(Number(params.id), body.decision, String(body.note || "").slice(0, 400), user?.name || user?.email); return { ...r, state: state() }; });
-  route("PUT", "/api/admin/core/settings", ({ body }) => { if (typeof body.auto === "boolean") { setSetting("auto", body.auto ? "1" : "0"); log("ayar", body.auto ? "Güvenli işleri otomatik yapma açıldı" : "Güvenli işleri otomatik yapma kapatıldı; her işlem onaya sunulacak"); } return state(); });
-  route("PUT", "/api/admin/core/rules/:id", ({ params, body }) => {
-    need(RULES[params.id], 404, "Kural bulunamadı"); ruleRow(params.id);
-    if (typeof body.muted === "boolean") { q("UPDATE core_rules SET muted=?, weight=CASE WHEN ?=0 AND weight<0.5 THEN 0.5 ELSE weight END WHERE rule=?").run(body.muted ? 1 : 0, body.muted ? 1 : 0, params.id); log("ayar", `“${RULES[params.id].name}” ${body.muted ? "susturuldu" : "yeniden açıldı"}`, params.id); }
-    if (typeof body.auto === "boolean") { q("UPDATE core_rules SET auto=? WHERE rule=?").run(body.auto ? 1 : 0, params.id); log("ayar", `“${RULES[params.id].name}” otomatik işlem ${body.auto ? "açıldı" : "kapatıldı"}`, params.id); }
-    return state();
-  });
+  // v6.14: ayar değişiklikleri hem panelden hem merkezden (Ajan filosu) aynı yoldan geçer; `via` kayda yazılır
+  function setAuto(on, via = "") { setSetting("auto", on ? "1" : "0"); log("ayar", (on ? "Güvenli işleri otomatik yapma açıldı" : "Güvenli işleri otomatik yapma kapatıldı; her işlem onaya sunulacak") + via); }
+  function setRule(id, body, via = "") {
+    need(RULES[id], 404, "Kural bulunamadı"); ruleRow(id);
+    if (typeof body.muted === "boolean") { q("UPDATE core_rules SET muted=?, weight=CASE WHEN ?=0 AND weight<0.5 THEN 0.5 ELSE weight END WHERE rule=?").run(body.muted ? 1 : 0, body.muted ? 1 : 0, id); log("ayar", `“${RULES[id].name}” ${body.muted ? "susturuldu" : "yeniden açıldı"}${via}`, id); }
+    if (typeof body.auto === "boolean") { q("UPDATE core_rules SET auto=? WHERE rule=?").run(body.auto ? 1 : 0, id); log("ayar", `“${RULES[id].name}” otomatik işlem ${body.auto ? "açıldı" : "kapatıldı"}${via}`, id); }
+  }
+  route("PUT", "/api/admin/core/settings", ({ body }) => { if (typeof body.auto === "boolean") setAuto(body.auto); return state(); });
+  route("PUT", "/api/admin/core/rules/:id", ({ params, body }) => { setRule(params.id, body); return state(); });
   // Dış denetimler (ör. tools/ui-audit.mjs) bulgularını buraya gönderir
   route("POST", "/api/admin/core/ingest", ({ body }) => {
     const items = Array.isArray(body.items) ? body.items.slice(0, 100) : []; need(items.length, 400, "Bulgu yok");
@@ -271,5 +282,5 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
   const SCAN_MS = Math.max(60000, +process.env.CORE_SCAN_MS || 15 * 60000);
   setTimeout(() => { try { scan("açılış"); } catch { } }, +process.env.CORE_FIRST_SCAN_MS || 30000).unref();
   setInterval(() => { try { scan(); } catch { } }, SCAN_MS).unref();
-  return { scan, decide, state };
+  return { scan, decide, state, setAuto, setRule, log, logSince: (id, n = 200) => q("SELECT id, created, kind, rule, text FROM core_log WHERE id>? ORDER BY id LIMIT ?").all(Number(id) || 0, n), finding: (id) => q("SELECT * FROM core_findings WHERE id=?").get(id) };
 }
