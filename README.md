@@ -172,7 +172,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **İyileştirme:** 8+ kullanımı olup başarısı %70'in altında kalan beceriler 6 saatte bir hata notlarından yeniden yazılıp test edilir (`SKILLS_TICK_MS`). Tüm sürümler saklanır.
 - Testler: `node --test server/skills.test.mjs`.
 
-## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.2)
+## Logo · Mikro modül becerileri ve beceri bulma motoru (v6.12)
 
 - **Nerede:** Katalog › Beceriler › **Logo · Mikro modülleri** (`#beceriler?gorunum=erp`) ve **Beceri bul** (`#beceriler?gorunum=bul`).
 - **Veri (`skills/erp-modules.js`):** Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden derlenen 104 beceri, 17 kategori ve 6 hazır paket. Her becerinin talimatı, kabul senaryosu ve ürün eşlemesi vardır. Ürün kodu veya ekranı kopyalanmaz; oranlar ve limitler parametre olarak istenir. Beceriler `skills/business.js` üzerinden `group:"ERP"` iş becerisi olarak hem tarayıcıya hem sunucuya (`businessSkillInstructions`) katılır.
@@ -180,7 +180,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v612.mjs`.
 
-## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.6)
+## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.16)
 
 Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA-YONETISIM.md). Kod: `server/governance.mjs`, `skills/gov-panel.js`; Core Agent'a kancalarla bağlanır (`hooks.audit`, `hooks.onScan`, `hooks.beforeWrite`, `hooks.onTaskDone`).
 
@@ -190,7 +190,7 @@ Araştırma ve mantık çerçevesi: [docs/ARASTIRMA-YONETISIM.md](docs/ARASTIRMA
 - **Uç noktalar:** `GET|PUT /api/gov/sites/:id/policy`, `GET /api/gov/sites/:id/findings`, `POST /api/gov/findings/:id`, `GET|POST /api/gov/sites/:id/changes`, `POST /api/gov/changes/:id/apply|rollback|review|cancel`, `GET /api/gov/sites/:id/audit`.
 - Testler: `node --test server/governance.test.mjs`, tarayıcıda `node tools/acceptance/v616.mjs`.
 
-## Raporlar ve çıktılar (v6.5)
+## Raporlar ve çıktılar (v6.15)
 
 Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporlar; onaylı yetkililere gönderir. Sayfa: **Daha fazla › Raporlar ve çıktılar** (`#raporlar`). Kod: `server/reports.mjs`, `skills/reports-panel.js`.
 
@@ -202,7 +202,7 @@ Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve te
 - **Uç noktalar:** `GET|POST /api/reports`, `POST /api/reports/run/:id`, `GET|DELETE /api/reports/:id`, `POST /api/reports/:id/send`, `GET|POST /api/reports/recipients`, `PATCH|DELETE /api/reports/recipients/:id`, `POST /api/reports/recipients/:id/resend`, `GET /api/reports/confirm/:token`, `GET /api/reports/unsub/:token`, `GET /api/reports/usage?days=`.
 - Testler: `node --test server/reports.test.mjs` (gerçek bağlayıcı ve e-posta kutusuyla uçtan uca), tarayıcıda `node tools/acceptance/v615.mjs`.
 
-## Ajan Merkezi (v6.4)
+## Ajan Merkezi (v6.14)
 
 Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çalıştırma merkezi. Sayfa: **Daha fazla › Ajan Merkezi** (`#ajanlar`).
 
@@ -215,7 +215,7 @@ Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çal�
 - **Uç noktalar:** `GET /api/hub/meta`, `GET|POST /api/hub/agents`, `GET|PUT|DELETE /api/hub/agents/:id`, `POST …/status|restore|eval|improve|assign|run`, `DELETE /api/hub/assign/:id`, `GET /api/hub/runs`, `GET /api/hub/runs/:id`, `POST /api/hub/runs/:id/feedback`; SEO: `POST /api/core/sites/:id/seo`.
 - Testler: `node --test server/agent-hub.test.mjs`, tarayıcıda `node tools/acceptance/v614.mjs`.
 
-## Core Agent (v6.3)
+## Core Agent · Siteler (v6.13)
 
 Şirketlerin canlı uygulama ve sitelerini bağlama, tarama, analiz, açık bulma, dalda geliştirme ve yönetim. Sayfa: **Daha fazla › Core Agent** (`#core`).
 
