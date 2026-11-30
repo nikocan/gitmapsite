@@ -77,7 +77,7 @@ try {
   await p.goto(webBase + "/#kod-ajani"); await p.reload();
   try { await p.getByRole("button", { name: "Proje bağla" }).first().waitFor({ timeout: 20000 }); } catch (e) { await p.screenshot({ path: join(SHOTS, "0-hata.png") }); console.log("HATA ekranı:", (await p.locator("body").innerText()).slice(0, 600), errs); throw e; }
   ok(await p.locator("h1", { hasText: "Kod Ajanı" }).count() === 1, "Kod Ajanı ekranı açıldı");
-  await p.getByRole("button", { name: "Proje bağla" }).first().click();
+await p.getByRole("button", { name: "Proje bağla" }).first().click();
   const f = p.locator(".ka-form");
   await f.locator("input").nth(0).fill("nikocan/eczab2b");
   await f.locator("input").nth(1).fill("Ecza B2B · Oti");
@@ -107,6 +107,42 @@ try {
   await p.waitForTimeout(2500);
   ok(/storefront-review\.ts içinde/.test(await p.locator(".ka-side").innerText()), "ajanın çıkardığı ders panelde");
   await p.screenshot({ path: join(SHOTS, "3-canliya-alindi.png"), fullPage: true });
+  // v6.9 araç kapsülü (cam, sürüklenebilir): Kullanım · Etkinlik · ⋯
+  const dock = p.locator(".gmdock");
+  ok(await dock.count() === 1 && await p.locator(".ka-flow").count() === 1, "kapsül sayfada, akış her zaman görünür");
+  await dock.getByRole("button", { name: /^Etkinlik/ }).click();
+  const sheet = p.locator(".gmdock-sheet"); await sheet.waitFor();
+  await p.waitForTimeout(300);
+  const st = await sheet.innerText();
+  ok(/storefront-review\.ts/.test(st) && /PR #1/.test(st), "Etkinlik: değişen dosya ve PR");
+  ok(/panel=etkinlik/.test(await p.evaluate(() => location.hash)), "açık panel adrese yazıldı");
+  await p.screenshot({ path: join(SHOTS, "4-etkinlik.png") });
+  await p.keyboard.press("Escape"); ok(await sheet.count() === 0, "Esc Etkinlik'i kapattı");
+  await dock.getByRole("button", { name: "Kullanım" }).click();
+  await p.locator(".gmdock-usage .gmdock-card").first().waitFor();
+  ok(/Kalan kredi/.test(await p.locator(".gmdock-usage").innerText()) && /Kredi ekle/.test(await p.locator(".gmdock-usage").innerText()), "Kullanım: kredi ve dönemler");
+  await p.waitForTimeout(250); await p.screenshot({ path: join(SHOTS, "5-kullanim.png") });
+  await p.keyboard.press("Escape");
+  await dock.getByRole("button", { name: "Diğer işlemler" }).click();
+  const menuTxt = await p.locator(".gmdock-menu").innerText();
+  ok(/PR #1 aç/.test(menuTxt) && /Yayın kaydını aç/.test(menuTxt) && /Çalıştırmayı kapat/.test(menuTxt) && /Yeni oturum/.test(menuTxt) && /Oturumda bul/.test(menuTxt), "⋯ menüsü: sayfa işleri + genel işler");
+  await p.waitForTimeout(250); await p.screenshot({ path: join(SHOTS, "6-kapsul-menu.png") });
+  await p.getByRole("menuitem", { name: /Oturumda bul/ }).click();
+  await p.getByRole("searchbox").or(p.getByLabel("Oturumda ara")).first().fill("storefront");
+  await p.waitForTimeout(400);
+  ok(/^1\/\d+$/.test((await p.locator(".gmfind small").innerText()).trim()), "Oturumda bul: eşleşme sayısı");
+  await p.screenshot({ path: join(SHOTS, "7-bul.png") });
+  await p.keyboard.press("Escape"); ok(await p.locator(".gmfind").count() === 0, "Esc aramayı kapattı");
+  // Sürükle: sol alta bırak, konum kalıcı
+  const bb = await dock.boundingBox();
+  await p.mouse.move(bb.x + 4, bb.y + bb.height / 2); await p.mouse.down();
+  await p.mouse.move(420, 600, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const nb = await dock.boundingBox();
+  const ml = await p.evaluate(() => document.querySelector("main.main").getBoundingClientRect().left);
+  ok(nb.x < ml + 40 && nb.x >= ml && nb.y > 400, "kapsül sürüklenip sol alt köşeye oturdu");
+  ok(await p.evaluate(() => localStorage.getItem("gm:dockCorner") || localStorage.getItem("dockCorner") || Object.keys(localStorage).filter(k => /dockCorner/.test(k)).map(k => localStorage.getItem(k))[0]) !== null, "konum kaydedildi");
+  await p.reload(); await p.locator(".gmdock").waitFor();
+  await p.waitForTimeout(400); const rb = await p.locator(".gmdock").boundingBox(); ok(rb.x < ml + 40 && rb.y > 400, "yeniden yüklemede konum korunuyor");
   // Oti anahtarı: dış sistem yalnız bu projeye görev gönderebilir
   await p.getByRole("button", { name: /Oti'ye bağla/ }).click(); await p.locator(".ka-key code").waitFor();
   const key = await p.locator(".ka-key code").innerText();
@@ -114,5 +150,8 @@ try {
   ok(bad.status === 401, "yanlış Oti anahtarı reddedildi");
   ok(/^gma_/.test(key), "Oti için proje anahtarı üretildi");
   const anon = await fetch(apiBase + "/api/agent/projects"); ok(anon.status === 401, "girişsiz erişim yok");
+  // Stüdyo'da da aynı kapsül (konum kalıcı)
+  await p.evaluate(() => localStorage.removeItem("gms_dockCorner"));
+  await p.goto(webBase + "/#studio"); await p.reload(); await p.locator(".gmdock").waitFor(); await p.waitForTimeout(500); await p.screenshot({ path: join(SHOTS, "8-studyo.png") }); ok(await p.locator(".gmdock").count() === 1, "Stüdyo'da kapsül var");
   ok(errs.length === 0, "sayfa hatası yok" + (errs.length ? ": " + errs.join(" | ") : ""));
 } finally { await browser.close(); api.kill(); for (const s of [web, aiSrv, ghSrv]) s.close(); rmSync(dir, { recursive: true, force: true }); }
