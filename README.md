@@ -30,7 +30,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 
 - **Nerede:** Yönetim merkezi › Core agent › “Neye bakıyor” sekmesi; bulgu kartında “Neden görüyorum?”.
 - **Ne yapar:** her kural alanını, neye baktığını, kaynağını, son kontrol zamanını ve durumunu gösterir; bulgularda etkilenen kayıtlar ve açılma süresi görünür.
-- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6130.mjs`.
+- **Testler:** `node --test server/core-agent.test.mjs`, `node tools/acceptance/v6170.mjs`.
 
 ## Arka plan görevleri (v6.9)
 
@@ -165,6 +165,18 @@ Hızlı yol: giriş alanının altındaki çubukta **dal adına** tıklayın. Me
 Gitmapp sekmesi geçmişi proje sahibinin hesabında, SQLite üzerinde tutar. GitHub sekmesi mevcut OAuth bağlantısını kullanır. Kendi hesabınızda yazma yetkiniz bulunan bir depoyu bağlayabilir veya yeni, herkese açık bir depo oluşturabilirsiniz. GitHub commit’i seçilen daldaki kök `index.html` dosyasını günceller. Dal başka bir yerde ilerlediyse panel yeni sürümle karşılaştırmanızı ister.
 
 Bir dalı Gitmapp projesinde kullanmak için **Çalışmayı proje taslağına aktar** seçeneğini kullanıp projeyi kaydedin. Yayın işlemini Stüdyo’nun **Yayınla** düğmesinden başlatabilirsiniz. Sürüm kontrolü testleri Node.js üzerinde `node --test server/version-control.test.mjs` komutuyla çalışır.
+
+### Dal haritası
+
+Stüdyo araç çubuğundaki dal göstergesi (↑ önde, ↓ geride ve renkli yayın noktası) ya da Sihirli imleçteki **Dallar**, `GET /api/apps/:id/git/insights?source=gitmapp|github` uç noktasını kullanır. Yanıt her dal için ana dala göre `ahead`/`behind`, ilişki (`esit`, `onde`, `geride`, `ayristi`), etkinlik (`aktif` < 3 gün, `beklemede` < 14 gün, `durgun`, `birlesti`), satır ve dosya farkları, son commitler ve PR bilgisini içerir. `pipeline` alanı son commit, GitHub Actions çalışmaları, dağıtımlar ve canlı adresi verir. GitHub kaynağında en fazla 12 dal karşılaştırılır; Actions veya dağıtım okunamazsa harita yine açılır. Yanıt 45 saniye önbellekte tutulur, `fresh=1` önbelleği atlar.
+
+## Görünen yükseklik ve güvenli alan (v6.17)
+
+iPad ve iPhone'da ana ekrana eklenmiş uygulamada ve Safari'de `100vh`/`100dvh` görünen alandan büyük olabiliyor; sol menünün altı ve alttaki düğmeler kesiliyordu. `index.html` görünen yüksekliği `window.innerHeight` ile ölçüp `--app-h` değişkenine yazar (boyut değişince, döndürünce ve geri dönünce yeniden). Tüm `100vh`/`100dvh` kullanımları bu değişkene bağlıdır; yeni stil yazarken `var(--app-h)` kullanın. Alt kenara yapışan öğeler `var(--safe-b)` (ana ekran çizgisi boşluğu) ekler. Test: `node tools/acceptance/v6170.mjs` (görünen alanı 40px kısaltarak iPad, dikey iPad ve masaüstünde ölçer).
+
+## Sihirli imleç
+
+Her sayfada duran limon sarısı küre (`MagicOrb`). Dokunmak kısayol halkasını açar; basılı tutup kaydırmak, parmak kaldırılmadan seçim yapar; çift dokunuş kısa soru balonunu (`/api/ai/copilot`) açar; sürüklemek konumu değiştirir ve küre en yakın kenara yapışır (`gms_orbPos`). Kısayollar sayfaya göre değişir; bir ekran `useOrbContext(() => ({ items, state }))` ile kendi kısayollarını ve durumunu ekleyebilir. Kullanım sayıları `gms_orbUse` içinde tutulur ve sık kullanılanlar öne alınır. Klavye: ⌘/Ctrl + . aç/kapat, oklar, Enter, Esc.
 
 ## Kredi ve ödemeler
 
