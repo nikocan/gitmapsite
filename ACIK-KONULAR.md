@@ -1,0 +1,24 @@
+# Açık konular ve uyarılar
+
+Yeni bir işe başlamadan önce bu listeye bak. İlgili bir konuya dokunulduğunda kullanıcıya hatırlat; konu kapanınca satırı “Kapananlar”a taşı.
+
+## Canlıda doğrulanması gerekenler
+- [ ] **Yapay zekâ ile çalışan kısımlar test edilmedi** (geliştirme ortamında yapay zekâ anahtarı yoktu): Ajan Merkezi senaryo sınavı, “Geri bildirimden iyileştir”, ajan çalıştırmalarındaki yapay zekâ analizi, Core Agent analizi. Canlıda bir ajanla bir kez denenmeli. (v6.3–v6.5)
+- [ ] **Raporlarda model bilgileri gerçek değerle görülmedi**: model, sağlayıcı, token, model süresi alanları canlıda bir çalıştırmadan sonra kontrol edilmeli; özellikle Anthropic yanıtında token alanlarının (`input_tokens`/`output_tokens`) doğru okunduğu. (v6.5)
+- [ ] **E-posta gönderimi**: raporlar ve yetkili onayları için Yönetim › E-posta (SMTP ya da Resend) ayarlı olmalı; ayar yoksa raporlar yalnız bağlantıyla paylaşılır. (v6.5)
+
+## Karar bekleyenler
+- [ ] **Kredi ve paketler**: zamanlanmış ajan çalıştırmaları ve sınavlar kullanıcının kredisinden düşüyor; şirket paketlerine nasıl yansıyacağı belirlenmeli. (v6.4)
+- [ ] **Sözleşme maddesi**: şirketlerle yapılan sözleşmeye tarama ve sunucu erişim izni maddesi eklenmeli (uygulama sahiplik doğrulamasını zaten zorunlu tutuyor). (v6.3)
+- [ ] **Mikro modül eşlemesi**: Mikro'nun paket bazında resmi modül listesi bulunamadı; Run/Jump/Fly eşlemesi tipik kapsamdır, resmi kaynakla doğrulanmalı. (v6.2)
+
+## Sonraki adım olarak önerilenler
+- [ ] **Panel API yöntemi**: cPanel UAPI ve Plesk REST ile dosya/SSL/veritabanı yönetimi henüz bağlı değil; şu an yalnız tarama ve kurulum rehberi var. (v6.3)
+
+## Geliştirici notları (tekrar etmesin)
+- İstemcideki `api()` yanıtın en üst düzeyindeki `credits` alanını kullanıcı bakiyesi sayar (`crEvent`). Harcanan tutar için `spent` ya da `cost` kullan.
+- `htm` şablonlarında boş elemanlar kapalı yazılmalı: `<br/>`, `<input/>`, `<img/>`. `<br>` sayfayı bozar.
+- Yeni `GET /api/x/:id` rotası eklerken aynı önekteki sabit rotaları (`/api/x/usage` gibi) ondan önce kaydet.
+
+## Kapananlar
+- (henüz yok)
