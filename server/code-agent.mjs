@@ -489,12 +489,17 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   // yeşilken yapılır. Veritabanı ya da hassas (ödeme, fatura, yetki) dosyası değiştiyse yayın ek onay ister.
   db.exec(`CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, project_id TEXT, source TEXT, title TEXT, page TEXT, branch TEXT, pr_number INTEGER, pr_url TEXT, pr_sha TEXT, files TEXT DEFAULT '[]', flags TEXT DEFAULT '[]', status TEXT DEFAULT 'acik', deploy TEXT, published_by TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
   if (!q("PRAGMA table_info(agent_runs)").all().some((c) => c.name === "session_id")) db.exec("ALTER TABLE agent_runs ADD COLUMN session_id TEXT");
+  // v6.17: geliştirme notları — uygulamadaki kullanıcının ya da merkezin bıraktığı notlar; ajan sonraki adımda dikkate alır
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_session_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, author TEXT, by TEXT, text TEXT, created TEXT DEFAULT (datetime('now')))`);
+  const notesOf = (sid) => q("SELECT id, author, by, text, created FROM agent_session_notes WHERE session_id=? ORDER BY id").all(sid);
   const sessionRow = (id) => { const x = q("SELECT * FROM agent_sessions WHERE id=?").get(String(id)); need(x, 404, "Geliştirme oturumu bulunamadı"); return x; };
   const sessionTask = (sess, text) => {
     const prev = q("SELECT task, result FROM agent_runs WHERE session_id=? ORDER BY created").all(sess.id);
     const ctx = sess.page ? `Kullanıcı bu isteği uygulamanın şu sayfasındayken yazdı: ${sess.page}.` : "";
-    if (!prev.length) return [text, ctx, "Bu bir uygulama içi geliştirme oturumudur: kullanıcı teknik değildir. Değişikliği küçük ve geri alınabilir tut; Güncellemeler kaydını (release_notes) deponun kuralına göre ekle; summary'yi kullanıcıya sade Türkçe ile yaz."].filter(Boolean).join("\n\n");
-    return [`DEVAM İSTEĞİ: ${text}`, ctx, `Bu oturumda daha önce yapılanlar (aynı dal ${sess.branch || "-"}, PR #${sess.pr_number || "-"}; üzerine çalış, baştan yazma):`,
+    const notes = notesOf(sess.id).slice(-10).map((n) => `- (${n.author === "merkez" ? "merkez" : "uygulama yöneticisi"}) ${clip(n.text, 400)}`);
+    const noteBlock = notes.length ? `Bu geliştirme için bırakılan notlar (uy):\n${notes.join("\n")}` : "";
+    if (!prev.length) return [text, ctx, noteBlock, "Bu bir uygulama içi geliştirme oturumudur: kullanıcı teknik değildir. Değişikliği küçük ve geri alınabilir tut; Güncellemeler kaydını (release_notes) deponun kuralına göre ekle; summary'yi kullanıcıya sade Türkçe ile yaz."].filter(Boolean).join("\n\n");
+    return [`DEVAM İSTEĞİ: ${text}`, ctx, noteBlock, `Bu oturumda daha önce yapılanlar (aynı dal ${sess.branch || "-"}, PR #${sess.pr_number || "-"}; üzerine çalış, baştan yazma):`,
       ...prev.map((r, i) => { let res = {}; try { res = JSON.parse(r.result || "{}"); } catch { } return `${i + 1}. ${clip(r.task, 300)} → ${res.status || "?"}`; })].filter(Boolean).join("\n");
   };
   const SENSITIVE = /(payment|odeme|ödeme|iyzico|invoice|fatura|ledger|refund|iade|escrow|payout|wallet|checkout|auth|permission|personnel|role|secret)/i;
@@ -512,7 +517,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     if (!["yayinlaniyor", "yayinda", "yayin_hatasi", "kapali"].includes(state)) state = !cur ? "acik" : cur.status === "running" ? "calisiyor" : cur.status === "waiting" ? "soru" : res?.status === "pr_ready" ? "hazir" : res?.status === "waiting_ci" ? "test" : cur.status === "cancelled" ? "durduruldu" : ["failed", "interrupted"].includes(cur.status) ? "sorun" : x.pr_number ? "hazir" : "acik";
     return { id: x.id, project_id: x.project_id, title: x.title, page: x.page, source: x.source, status: state, branch: x.branch, pr: x.pr_number ? { number: x.pr_number, url: x.pr_url } : null,
       files: JSON.parse(x.files || "[]"), flags: JSON.parse(x.flags || "[]"), deploy: x.deploy, publishedBy: x.published_by, created: x.created, updated: x.updated,
-      canPublish: state === "hazir" && !!x.pr_number, messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
+      canPublish: state === "hazir" && !!x.pr_number, notes: notesOf(x.id), messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
   }
   const sessions = {
     create(p, text, { page = "", source = "oti", title = "", workflows = true } = {}) {
@@ -528,6 +533,13 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       need(!["yayinlaniyor", "yayinda", "kapali"].includes(x.status), 409, "Bu oturum kapandı; yeni bir geliştirme başlat");
       need(!liveOf(x.id), 409, "Ajan hâlâ çalışıyor; bitince yaz ya da durdur");
       start(p, String(text || "").trim(), p.owner_id, x.source, x, { workflows }); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
+      return sessionView(x.id);
+    },
+    note(p, sid, { text, author = "uygulama", by = "" }) {
+      const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı");
+      const t = String(text || "").trim(); need(t.length >= 2 && t.length <= 1000, 400, "Not 2–1000 karakter olmalı");
+      q("INSERT INTO agent_session_notes(session_id,author,by,text) VALUES(?,?,?,?)").run(x.id, author === "merkez" ? "merkez" : "uygulama", String(by || "").slice(0, 60), t);
+      q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
       return sessionView(x.id);
     },
     view(p, sid, after) { const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); return sessionView(x.id, after); },
@@ -575,6 +587,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   route("POST", "/api/agent/sessions/:id/answer", ({ user, req, params, body }) => sessions.answer(projectFrom(user, req, pidOf(params.id)), params.id, body?.answers));
   route("POST", "/api/agent/sessions/:id/stop", ({ user, req, params }) => sessions.stop(projectFrom(user, req, pidOf(params.id)), params.id));
   route("POST", "/api/agent/sessions/:id/publish", ({ user, req, params, body }) => sessions.publish(projectFrom(user, req, pidOf(params.id)), params.id, { confirm: body?.confirm, by: body?.by || user?.name }));
+  route("POST", "/api/agent/sessions/:id/note", ({ user, req, params, body }) => sessions.note(projectFrom(user, req, pidOf(params.id)), params.id, { text: body?.text, author: req?.headers?.["x-gitmapp-agent-key"] ? "uygulama" : "merkez", by: req?.headers?.["x-gitmapp-agent-key"] ? "" : user?.name }));
   route("POST", "/api/agent/sessions/:id/close", ({ user, req, params }) => sessions.close(projectFrom(user, req, pidOf(params.id)), params.id));
   return { runAgent, LIVE, sessions, project: (id) => q("SELECT * FROM agent_projects WHERE id=?").get(String(id)), projects: () => q("SELECT id, repo, title FROM agent_projects ORDER BY created").all() };
 }

@@ -8,6 +8,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 
+## Uygulama, canlı sayfa ve geliştirme izleme (v6.18)
+
+- **Nerede:** Ajan filosu › ajan › Uygulama sekmesi (`FleetLive`) ve Geliştirme sekmesinde bir geliştirmeye dokununca açılan izleme ekranı (`FleetSession`).
+- **Ne yapar:** Uygulama sinyalindeki `app` (ad, canlı adres, asistan, teknoloji, sürüm, özellikler) kimlik kartında görünür; canlı adres merkezde düzenlenebilir (yalnız https). Canlı sayfa masaüstü/telefon genişliğinde çerçevede açılır. İzleme ekranı aşamaları (İstek → Yayında), adımları canlı akışla ve “Tekrar oynat” ile gösterir; üzerinde çalışılan sayfa yanında açılır. Merkez ajanı durdurur, sorusunu yanıtlar, yönlendirir (`/api/admin/fleet/agents/:id/sessions/:sid/message`, aynı taslakta devam) ve not bırakır. Notlar (`agent_session_notes`, uygulamadan `/api/fleet/dev/sessions/:id/note`) ajanın sonraki adımına bağlam olur ve Olaylar'a yazılır. Yayın yine yalnız uygulamadaki istek + yetki/onay yoluyla.
+- **Testler:** `node --test server/dev-session.test.mjs`, `node tools/acceptance/v6180.mjs`.
+
 ## Proje yetkileri (v6.16)
 
 - **Nerede:** Ajan filosu › ajan › Yetkiler sekmesi; filo kartında “N istek kararını bekliyor”. Sunucu modülü `server/fleet-perms.mjs`, kurallar `docs/YETKI_CERCEVESI.md`.

@@ -134,3 +134,24 @@ Bu oturumda EczaB2B deposuna yalnız okuma izni vardı. Aşağıdaki iş, depoya
 - Ajan metin modeliyle çalışır; yöneticinin eklediği ekran görüntüsünü bugün doğrudan görmez. Görüntü istekle birlikte saklanabilir, ama ajana yalnız sayfa yolu ve yazılı tarif gider.
 - EczaB2B'de veriden yalıtılmış bir önizleme sunucusu yok. Bu yüzden önizleme yalnız ekran görüntüleriyle yapılır. Ayrı bir önizleme ortamı (ör. `dev.eczab2b.com`) kurulursa “Önizle” düğmesi canlı denemeye dönüşebilir.
 - Oturum motoru Gitmapp sunucusu yeniden başlarsa yarım kalan çalıştırmayı “yarıda kaldı” olarak işaretler. Yönetici “Düzelt” ile aynı dalda devam ettirebilir.
+
+## 8. Durum ve yön (takip tablosu)
+
+Son güncelleme: 30 Kasım 2026.
+
+| Parça | Durum | Nerede |
+|---|---|---|
+| Core agent “Neye bakıyor” (v6.13) | Canlıda | gitmapp.com › Yönetim merkezi |
+| Ajan filosu: sinyal, olay, ekran görüntüsü, merkez komutları (v6.14) | Canlıda | gitmapp.com › Ajan filosu |
+| Geliştirme modu: Kod Ajanı oturumu, tek dal + PR, yayın kapısı (v6.15) | Canlıda | Gitmapp API |
+| Proje yetkileri: kapalı / merkez onayıyla / açık, süre, sınır, istekler (v6.16) | Canlıda | Ajan filosu › Yetkiler |
+| EczaB2B Geliştirme alanı (0641) | Canlıda | eczab2b.com › Yönetim › Sistem › Geliştirme |
+| Merkez: Uygulama kartı, canlı sayfa, geliştirme izleme ve müdahale, notlar (v6.18) | PR'da (develop'a) | Ajan filosu › Uygulama / Geliştirme |
+| EczaB2B: Oti ile takip, notlar, kimlik sinyali (0642) | PR'da (main'e) | Oti Yönetim, Geliştirme sayfası |
+| EczaB2B'nin merkeze bağlanması (anahtar + “Zamanlanmış işleri kur”) | Yöneticinin kurulumunu bekliyor | §6 kurulum adımları |
+
+**Yön (sıradaki adımlar):**
+1. Kurulum tamamlanınca ilk gerçek geliştirmeyi uçtan uca denemek: EczaB2B'de istek → merkezde izleme → yayın onayı → canlı.
+2. Ekran görüntülü önizleme: taslak hazır olunca EczaB2B'nin `screens.yml` iş akışıyla değişen sayfanın görüntüsünü alıp sonuç kartına ve merkeze koymak (izleme ekranındaki “canlı sayfa” bugün yalnız yayındaki hâli gösteriyor).
+3. Oti'nin sohbet içinde geliştirme durumunu kart olarak çizmesi (bugün metinle özetliyor ve sayfa düğmesi veriyor).
+4. Görsel girdi: yöneticinin eklediği ekran görüntüsünü ajana iletmek (metin modelinin sınırı, §7).
