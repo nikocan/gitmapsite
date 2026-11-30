@@ -107,6 +107,22 @@ try {
   await p.waitForTimeout(2500);
   ok(/storefront-review\.ts içinde/.test(await p.locator(".ka-side").innerText()), "ajanın çıkardığı ders panelde");
   await p.screenshot({ path: join(SHOTS, "3-canliya-alindi.png"), fullPage: true });
+  // v6.8 bağlam kapsülü
+  const pill = p.locator(".ka-run .cpill");
+  ok(await pill.count() === 1 && await pill.getByRole("button", { name: /İlerleme/ }).getAttribute("aria-pressed") === "true", "kapsül: İlerleme açık ve halkalı");
+  await pill.getByRole("button", { name: /Çıktılar/ }).click();
+  ok(/storefront-review\.ts/.test(await p.locator(".ka-out").innerText()) && /PR #1/.test(await p.locator(".ka-out").innerText()), "kapsül: Çıktılar değişen dosyayı ve PR'ı gösteriyor");
+  ok(/panel=ciktilar/.test(await p.evaluate(() => location.hash)), "açık panel adrese yazıldı");
+  await pill.getByRole("button", { name: "Diğer işlemler" }).click();
+  const menuTxt = await p.locator(".cpill-menu").innerText();
+  ok(/PR #1 aç/.test(menuTxt) && /Yayın kaydını aç/.test(menuTxt) && /Çalıştırmayı kapat/.test(menuTxt), "⋯ menüsü: PR, yayın kaydı, kapat");
+  await p.screenshot({ path: join(SHOTS, "4-kapsul-menu.png") });
+  await p.keyboard.press("Escape");
+  ok(await p.locator(".cpill-menu").count() === 0, "Esc menüyü kapattı");
+  await p.keyboard.press("Control+1");
+  ok(await p.locator(".ka-flow").count() === 1, "⌘1/Ctrl+1 İlerleme'ye döndü");
+  await p.reload(); await p.locator(".ka-h").first().click(); await p.locator(".ka-run .cpill").waitFor();
+  ok(await p.locator(".ka-flow").count() === 1, "yeniden yüklemede adres paneli korunuyor");
   // Oti anahtarı: dış sistem yalnız bu projeye görev gönderebilir
   await p.getByRole("button", { name: /Oti'ye bağla/ }).click(); await p.locator(".ka-key code").waitFor();
   const key = await p.locator(".ka-key code").innerText();
