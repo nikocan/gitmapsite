@@ -3,9 +3,94 @@
 GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş hazır uygulamaları işletmelere sunan; markaya göre özelleştirip alan adı, Hostinger sunucusu ve istenirse App Store / Google Play'e kadar teslim eden platform.
 
 - Canlı: https://gitmapp.com (yedek: https://nikocan.github.io/gitmapsite/)
+- Test: https://dev.gitmapp.com (`develop` dalı). Geliştirme `develop`'ta yapılır, **Actions › Canlıya Yayınla** ile canlıya çıkar. Ayrıntı: [deploy/ORTAMLAR.md](deploy/ORTAMLAR.md)
 - Müşteri görünümü: Uygulama Dünyası, Uygulamamı Oluştur, Paketler, Yapay Zekâ Destekleri, Taleplerim
 - Yönetici görünümü: Siparişler, İş Planı & Gelir, GitHub Radar, İş Kolları, Listem, Yapım Kuyruğu, Ayarlar
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
+
+## Arka plan görevleri (v6.9)
+
+- **Nerede:** Sol menüde ve telefonda üst çubukta “N görev çalışıyor” yazısı (`TasksChip`), Stüdyo ⋯ › Arka plan görevleri, ⌘K › Arka plan görevleri. Panel: `TasksSheet` (Çalışıyor / Tamamlananlar, canlı süre, Durdur).
+- **Ne yapar:** `GET /api/me/tasks` (`server/tasks.mjs`) kullanıcının son 24 saatteki Stüdyo işlerini (`ai_jobs`, etiketiyle) ve yöneticide Kod Ajanı çalıştırmalarını (`agent_runs`) tek listede verir. Bellekte olmayan "running" kayıtları "Yarıda kaldı" olur; durdurma mevcut iptal uçlarıyla (`/api/ai/jobs/:id/cancel`, `/api/agent/runs/:id/cancel`) sunucuda kalıcıdır. İstemci çalışan varken 4 sn, yokken 30 sn'de bir yoklar; iş bitince bildirir.
+- **Testler:** `node --test server/tasks.test.mjs`, `node tools/acceptance/v691.mjs`.
+
+## Mobil ve tablet denetimi (v6.9)
+
+- `node tools/ui-audit.mjs` artık `UI_AUDIT_DEVICES` (varsayılan `d,ipad,ipadp,m,s`) cihazlarında çalışır; kesik (`clipped`), örtülen (`covered`) ve kısaltılmış (`truncated`) öğeleri ölçer, Core agent'a bulgu olarak gönderebilir. Kabul testi: `node tools/acceptance/v690.mjs`.
+
+## Stüdyo üst çubuğu (v6.8)
+
+- **Yapı (`.ws-head`):** solda proje işareti (`ProjectMark`: simge seçilmemişse adın baş harfi nötr zeminde), ad (`.wh-title`) ve kayıt durumu (`.wh-save`, dokununca kaydeder); sağda Dallar, ⋯ ve Yayınla. Sol menü açıkken menü düğmesi görünmez. Dar ekranda (kapsayıcı sorgusu) Dallar ve Yayınla yazısı gizlenir, tek satır kalır.
+- **Kaldırılan:** renkli "Uygulama · şablon · eklenti" düğmesi (`projMagic`). Proje ayarları (şablon, eklentiler) ⋯ › Proje ayarları ile açılır; Dallar ve Şimdi kaydet de bu menüde. Tam ekran, yeni sekme ve cihaz seçimi yalnız önizleme araç çubuğunda.
+- Testler: `node tools/acceptance/v680.mjs` (v591 ve v592 yeni düzene uyarlandı).
+
+## Stüdyo önizlemesi (v6.7)
+
+- **Üretim sırasında:** `LiveBuild` önceki sürümü asıl önizlemeyle aynı yoldan (`preview()`: tema, görsel, betik) çizer. Akan kod yalnız `ghostReady()` stili hazır tam bir sayfa dediğinde "Canlı taslak" olur; yama parçaları ve stilsiz ara HTML gösterilmez.
+- **Araç çubuğu (`.pv-bar`):** Telefon / Tablet / Masaüstü, yakınlaştırma (%50–%200, ⌘/Ctrl +, −, 0; uygulamayı yeniden yüklemez), yenile, konsol, yeni sekme, tam ekran, HTML indir. Kullanım `preview_tool` olayıyla Kullanım ve UX raporuna (`tools`) yazılır.
+- **Konsol:** önizlemeye yalnız görüntülemede eklenen `CONSOLE_SCRIPT` `console.*`, hata ve yakalanmamış söz kayıtlarını iletir; her yüklemede sıfırlanır; "Hataları düzelt" isteği hazırlar. Kaydedilen koda girmez.
+- Testler: `node tools/acceptance/v670.mjs`, `node --test server/ux.test.mjs`.
+
+## Gitmapp Anayasası ve kural kapısı (v6.6)
+
+- **Anayasa:** [CLAUDE.md](CLAUDE.md) — amaç, temel işlemler, değerlendirme kapısı, ürün/tasarım/mühendislik ilkeleri. Ayrıntılar: [server/CLAUDE.md](server/CLAUDE.md), [brand/design-system/CLAUDE.md](brand/design-system/CLAUDE.md). Claude Code ve Kod Ajanı bu dosyaları her görevde okur (her biri 5.000 karakter sınırında).
+- **Değerlendirme kapısı:** her geliştirme önce amaca ve ilkelere göre değerlendirilir; uymayan yeniden düzenlenir ya da kural aynı PR'da gerekçesiyle güncellenir. PR açıklamasında `## Kural değerlendirmesi` bölümü olur (şablon: `.github/pull_request_template.md`).
+- **Kural kapısı:** `node tools/rules-check.mjs [taban] [hedef]` — sürüm/sürüm notu, ham marka rengi, sır, dış paket, sabitlenmemiş CDN, DROP TABLE, testsiz yeni modül, adsız simgeli düğme (hata); adsız alan, limon düğme, iş akışı değişikliği, eksik değerlendirme (uyarı). CI'da (`Testler`) her PR ve push'ta çalışır. Testler: `node --test server/rules-check.test.mjs`.
+- **Uygulamada:** Yönetim merkezi › Core agent › **İlkeler** (`GET /api/admin/core/ilkeler`).
+
+## Kod Ajanı + Full Connect (v6.4)
+
+- **Nerede:** Yönetim › GitHub › Kod Ajanı (`#kod-ajani`, yalnız yönetici). Sunucu: `server/code-agent.mjs`.
+- **Akış (Claude Code düzeni):** görev → `list/read/grep` → gerekirse `ask` (en fazla 3 çoktan seçmeli soru; çalıştırma "Yanıt bekliyor" olur) → `edit/write` (bellekte hazırlanır) → `finish` ile tek commit + dal (`gitmapp-agent/…`) + PR → deponun test kontrolü (`test_check`, ör. `verify`) beklenir → test hatasında günlük modele verilir ve onarım PR'ı açılır (en fazla 2) → proje `auto_deploy` ise squash birleştirme ve `deploy_workflow` izlenir; yayın düşerse yine onarım.
+- **Model protokolü:** her adım tek JSON `{"say","action":{"type",…}}`; sağlayıcıdan bağımsızdır (araç çağrısı desteği gerekmez). Model Gitmapp yönlendirmesiyle seçilir (`AGENT_MODEL` ile sabitlenebilir), kredi `agent` olarak düşer.
+- **Güvenlik:** `.github/workflows`, `.env`, anahtar ve kilit dosyalarına yazılamaz; yol `..`/mutlak olamaz. Sunucu/DB erişimi yalnız projede izinli iş akışlarıyla (`run_workflow`) yapılır; gizli anahtarlar GitHub Secrets'ta kalır. `run_script` Python (`-I -S`) ya da Node (`--permission`) ile geçici klasörde, boş ortamda, 20 sn sınırla çalışır.
+- **Öğrenme:** `agent_lessons` — CI/yayın hatasının ilk hata satırı ve ajanın `finish.lessons` notları; tekrarlar ayıklanır, son 25 ders her görevin sistem istemine eklenir. Panelden silinebilir, `POST /api/agent/projects/:id/lessons` ile elle eklenebilir.
+- **Oti bağlantısı:** `POST /api/agent/projects/:id/key` tek seferlik `gma_…` anahtarı verir; dış sistem `x-gitmapp-agent-key` başlığıyla yalnız o projeye `POST /api/agent/runs` gönderir ve kendi çalıştırmasını `GET /api/agent/runs/:id` ile izler.
+- **Uç noktalar:** `GET/POST /api/agent/projects`, `PATCH/DELETE /api/agent/projects/:id`, `GET /api/agent/projects/:id/connect`, `GET /api/agent/projects/:id/lessons`, `DELETE /api/agent/lessons/:id`, `GET/POST /api/agent/runs`, `GET /api/agent/runs/:id?after=n`, `POST /api/agent/runs/:id/answer`, `POST /api/agent/runs/:id/cancel`.
+- **Gitmapp araç kapsülü (v6.9):** Nerede: `GitmappDock`, `dockSet`, `useFindBar` (index.html), Stüdyo ve Kod Ajanı'nda `document.body`'ye portal ile açılır. Ne yapar: cam, kayan göstergeli, sürüklenebilir kapsül — Kullanım (`/api/me/usage`: kredi, bugün/7/30 gün, kaç gün yeter), Etkinlik (sayfanın `dockSet` ile verdiği çıktılar + `/api/ai/jobs`), “⋯” (sayfa işleri + Yeni oturum, Oturumda bul [CSS Custom Highlight], Bağlantıyı kopyala, Güncellemeler). ⌘1/⌘2/⌘F, Esc; köşe `gms_dockCorner`, açık panel `?panel=`. Olay: `dock_move`. Testler: `tools/acceptance/v620.mjs` (ekranlar `validation/screens/v620`).
+- **Kreatör › Kurgu (v6.10):** Nerede: `CrKurgu`, `crDraw`, `CR_KURGU` (index.html); sunucu `POST /api/media/blob` (stüdyonun ürettiği medyayı aynı kökenden verir) ve `POST /api/ai/tts`. Ne yapar: senaryodan sahne sahne kurgu; böl, birleştir, sırala, çoğalt, sil; sahne ya da toplu seslendirme; altyazı ve müzik; tuval + MediaRecorder ile tarayıcıda tek videoda birleştirip MP4/WebM indirme. Olaylar: `kurgu_kur`, `kurgu_bol`, `kurgu_birlestir`, `kurgu_ses`, `kurgu_disa`. Testler: `server/creator.test.mjs`, `tools/acceptance/v6100.mjs` (ekranlar `validation/screens/v6100`).
+- Testler: `node --test server/code-agent.test.mjs`; tarayıcıda `node tools/acceptance/v620.mjs` (sahte GitHub `TEST_GH_API`, sahte yapay zekâ; internetsiz ortamda `GMS_CDN_DIR`).
+## Core agent (v6.3)
+
+- **Nerede:** Yönetim merkezi (`#yonetim`). Sunucu modülü `server/core-agent.mjs`, testler `server/core-agent.test.mjs` ve `tools/acceptance/v630.mjs`.
+- **Ne yapar:** 15 dakikada bir (`CORE_SCAN_MS`) e-posta kuyruğunu, siparişleri, havaleleri, Kreatör paylaşımlarını, yapay zekâ işlerini, API maliyetini, yeni hesap doğrulamalarını ve Kullanım/UX sinyallerini tarar; bulguları öncelik sırasıyla listeler.
+- **Yetki (onaylı yönetim):** güvenli işler (gönderilemeyen e-postayı yeniden kuyruğa almak) otomatik yapılır ve “Güvenli işleri kendim yapayım” anahtarıyla kapatılır; paylaşımı yeniden göndermek gibi işler yalnız “Uygula” ile yapılır; havale, sipariş ve yayın gibi para/müşteri işlerinde ajan yalnız ilgili sayfayı açar.
+- **Öğrenme:** her kuralın 0–3 arası ağırlığı vardır; Uygula/Çözüldü artırır, Şimdi değil/Yanlış alarm azaltır, üç yanlış alarm kuralı susturur. Yanlış alarm 30 gün, “şimdi değil” 3 gün aynı bulguyu kapatır. Otomatik işi iki kez sonuç vermeyen kural onaya döner. Karar notları ders olarak saklanır. Hepsi Karar kaydında görünür.
+- **Dış denetim:** `node tools/ui-audit.mjs` tüm bölümleri masaüstü ve telefonda tarar; `CORE_REPORT_URL` ve `CORE_REPORT_TOKEN` verilirse bulguları `POST /api/admin/core/ingest` ile Core agent'a gönderir.
+
+## Figma Kütüphanesi (v5.90)
+
+- **Nerede:** Katalog › Figma Kütüphanesi (`#figma`). Giriş yapmış her kullanıcının kendi kütüphanesi vardır.
+- **Toplama:** Figma sayfaları sunucudan okunamadığı için toplama, kullanıcının tarayıcısında çalışan **“Gitmapp'e gönder”** yer imiyle yapılır. Yer imi Figma Community listesini kaydırır, kartlardan dosya kimliği, başlık, yazar ve srcset içindeki en büyük kapak görselini toplar ve Gitmapp'i `#figma?al=<liste>` ile açar. İlk seferdeki lisans onayından sonra liste kendiliğinden içe aktarılır. Yer imi çalışmazsa liste JSON olarak yapıştırılabilir.
+- **Sunucu (`server/figma-lib.mjs`):** `POST /api/figma/import` görselleri arka planda (3'erli) `FIGMA_DIR` (varsayılan `/var/lib/gitmapp/figma`) altına indirir; yalnız Figma görsel alan adlarına izin verilir, iç ağ adresleri engellenir. Anahtar kelimelerle 15 kategoriye ayırır (sektör kelimeleri “template/kit” gibi genel kelimelerden önceliklidir). Uç noktalar: `GET /api/figma/items`, `PATCH /api/figma/items/:id`, `POST /api/figma/assign`, `POST /api/figma/auto`, `POST /api/figma/retry`, `POST /api/figma/delete`, `POST|DELETE /api/figma/cats`, `GET /api/figma/zip?cat=&ids=`, `GET /api/figma/log`, herkese açık `GET /api/figma/f/:dosya`.
+- Testler: `node --test server/figma-lib.test.mjs`, tarayıcıda `node tools/acceptance/v590.mjs` (internetsiz ortamda `GMS_CDN_DIR` ile React/htm yerelden verilir).
+
+## Oturumlar, oturum dalları ve PR (v5.80)
+
+- **Oturumlar:** sol menüde çalışma geçmişi (`localStorage` `sessions:<hesap>`), depo/çalışma alanına göre gruplanır ve son etkinliğe göre sıralanır. Ayrılırken oturumun son hâli `sessSnap:<kapsam>` olarak saklanır (son 10 oturum); tıklayınca yüklenir.
+- **Arka plan:** giriş yapmış kullanıcının üretimleri sunucu işi olarak sürer. İstemci iş kimliğini önceden (`jobId`) gönderir, sunucu işi bağlantı kurulmadan kaydeder. Sol menü süren işleri `GET /api/ai/jobs/:id` ile 4 sn'de bir yoklar ve sürüyor/bitti/hata simgesini gösterir.
+- **Oturum dalı:** yeni oturum varsayılan olarak yeni dalda açılır (`gitmapp/<proje>-xxxx`). Dalda her üretimden sonra otomatik commit atılır.
+- **Uç noktalar:** `GET /api/apps/:id/git/compare` (önde/geride, PR), `POST /api/apps/:id/git/merge` (yalnız Gitmapp; main'e birleşince proje taslağı güncellenir), `POST /api/apps/:id/git/pulls`, `POST /api/apps/:id/git/pulls/:n/merge`.
+- Testler: `node --test server/version-control.test.mjs`, tarayıcıda `node tools/acceptance/v580.mjs` (sahte GitHub sunucusu `TEST_GH_API` ile).
+
+## Geliştirme akışı ve otomatik kayıt (v5.78)
+
+- Akış Claude Code düzenindedir: son işin adımları açık, öncekiler tek özet satırında (adım sayısı, süre, boyut, model, kredi); tıklayınca açılır. “Kod yazıldı” adımı modelin yazdığı kodun son 4.000 karakterini gösterir.
+- Çıktı tek satırdır (index.html +/−, önizle/kod/commit simgeleri). Tasarım denetimi sorun yoksa tek satır; önizleme üstündeki durum penceresi yalnızca sorun veya kod kontrolü bulgusunda açılır. Beceriler çubuğu Stüdyo'da kapalı başlar (`skDockWs`).
+- **Otomatik kayıt:** giriş yapılmışsa taslak ve yayınlanmamış projeler değişiklikten ~2,5 sn sonra sessizce `POST/PUT /api/apps` ile kaydedilir (art arda 3 hatada durur). Yayındaki projeler canlı adresi değiştirmemek için otomatik kaydedilmez; **Yayınla** ile güncellenir. Dal üzerinde çalışırken kayıt commit ile yapılır.
+- Test: `node tools/acceptance/v578.mjs`.
+
+## Yeni sohbet, ortam seçici ve sık kullanılanlar (v5.77)
+
+Claude Code (claude.ai/code) ve ChatGPT Codex düzenini izler: her sohbet bir **ortamda** (depo + dal) çalışır.
+
+- **Yeni sohbet** düğmesi sol menünün en üstündedir (⌘/Ctrl+Shift+O). Üç başlangıç: *Bu projede yeni sohbet* (dosyalar, sürümler ve dal korunur; sohbet tertemiz başlar), *Boş sayfa* (yeni proje) ve *Bir depodan*.
+- **Ortam seçici:** Bulut sekmesi kayıtlı Gitmapp projelerini, GitHub sekmesi `GET /api/me/github/repos` ile bağlı hesabın yazabildiği depoları listeler; dal adı girilebilir. Son ortam `localStorage` `nsLast` anahtarında tutulur.
+- **Mod:** Hızlı, Plan (`planli`, önce plan) veya Ajan. İlk mesaj yazılırsa sohbet açılır açılmaz gönderilir.
+- **Sohbetler** proje kapsamına göre `studioChats:<kapsam>` anahtarında saklanır (en fazla 20 sohbet, her biri son 40 mesaj). Sol menüde proje adının altında ve Stüdyo üst çubuğunda listelenir. Taslak buluta kaydedilip kimlik değişince sohbetler yeni kapsama taşınır.
+- **Projeye ekle:** üst çubuktaki depo simgesi, açık sayfayı seçilen projeye yeni ekran olarak ekletir (yapay zekâ menü bağlantısı ve tasarım uyumu yapar).
+- **Sık kullanılanlar:** sol menüde iki tonlu simgelerle üçlü ızgara; kalem simgesiyle düzenlenir (`favNav`). Simgeler `brand/ecosystem.svg` içinde: `newchat`, `chats`, `plan`, `environment`, `repo`, `branch`, `favorites`.
+- Testler: `node --test server/version-control.test.mjs` ve tarayıcıda `node tools/acceptance/v577.mjs`.
 
 ## Keşif hafızası ve kişisel öneriler
 
@@ -24,6 +109,8 @@ Kullanıcı kartın ⋯ menüsünden hafızayı sıfırlayabilir veya kapatabili
 Giriş yapmış kullanıcının hafızası hesabında da tutulur (`user_taste` tablosu; `GET`, `PUT`, `DELETE /api/me/taste`). Girişte cihazdaki ve hesaptaki profil birleştirilir, sonraki değişiklikler birkaç saniye gecikmeyle yazılır. Sunucu gelen veriyi temizler: yalnızca beklenen alanlar, sınırlı sayıda anahtar, geçerli renk kodları ve en fazla 32 KB. Hafıza kapatıldığında hesaptaki veri de boşaltılır. Testler: `node --test server/taste.test.mjs`.
 
 ## Stüdyo işlem akışı
+
+Sohbetin üstündeki iş başlığı son isteğin kısa adını ve kapsamını (`Proje › Sayfa › Bölüm`) gösterir. Kapsam `promptScope()` ile istemci tarafında hesaplanır: istek metni uygulama HTML'indeki sekme/ekran işaretleri (`data-screen`, `data-page`, `data-tab`, `role=tabpanel`), menü bağlantıları, bölüm başlıkları ve formlarla eşleştirilir; önizlemede seçilen öğe varsa onun sayfası ve adı kullanılır. Kapsam kullanıcı mesajına ve işlem günlüğüne (`log.scope`) yazılır. Başlıktan iş listesi ve aynı bölümde devam önerileri açılır.
 
 Her üretim adımı kısa bir anlatım cümlesi ve altında açılır bir işlem satırı olarak gösterilir. Çalışan satırda turuncu-sarı nokta göstergesi ve süre bulunur. İş bitince adımlar "Çalıştırıldı N adım" satırında toplanır. Önizlemenin sağ altındaki durum penceresi son adımın çıktısını (satır farkı, onarılan hatalar, süre, kredi), kod kontrolü bulgularını ve önizleme sorunlarını gösterir; sorun varsa **Düzelt** ile otomatik onarım başlatılır.
 
@@ -94,7 +181,11 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 
 ## Yapay zekâ sağlayıcıları ve maliyet
 
-Platform çağrıları varsayılan olarak `AI_BASE` / `AI_KEY` (Hostinger AI Router) üzerinden yapılır. `AI_BASE` OpenAI uyumlu herhangi bir uç nokta olabilir; örneğin doğrudan OpenRouter için `AI_BASE=https://openrouter.ai/api/v1`, `AI_KEY=sk-or-…` ve `AI_MODELS` içinde OpenRouter model adları (`anthropic/claude-sonnet-4.5,openai/gpt-5.2`).
+**Önerilen yapılandırma (v5.72):** ana sağlayıcı Claude (Anthropic, doğrudan). `ANTHROPIC_API_KEY` tanımlıysa sunucu bir kez kendiliğinden bu yapılandırmaya geçer (önce anahtarı doğrular, önceki ayarları saklar; `AI_PROFILE_AUTO=0` ile kapatılır). Roller: Sonnet uygulama üretimi, Opus güçlü mod, Haiku plan/yapılacaklar/Asistan/Rehber; yedek sırası OpenRouter → OpenAI → Gemini. Anthropic isteklerinde sunucu yerel Messages API'yi kullanır (`server/anthropic.mjs`), çünkü OpenAI uyumlu katman istem önbelleğini desteklemez. Yönetim › Yapay zekâ sağlayıcıları sayfasındaki "Önerilen yapılandırma" kartından uygulanır, yenilenir ya da önceki ayarlara dönülür.
+
+**Maliyet:** API giderleri dolar olarak kaydedilir (giriş, önbellekten okunan, önbelleğe yazılan ve çıkış token'ları ayrı). Model fiyatları OpenRouter'ın herkese açık listesinden günde bir otomatik güncellenir (`AUTO_RATES=0` kapatır; panelden girilen tarife önceliklidir). Dolar/TL kuru günde iki kez otomatik alınır, panelden elle de girilebilir. Kokpit'te "Canlı · modeller ve harcama" bölümü anlık durumu gösterir.
+
+Eski düzende platform çağrıları `AI_BASE` / `AI_KEY` (Hostinger AI Router) üzerinden yapılırdı. `AI_BASE` OpenAI uyumlu herhangi bir uç nokta olabilir; örneğin doğrudan OpenRouter için `AI_BASE=https://openrouter.ai/api/v1`, `AI_KEY=sk-or-…` ve `AI_MODELS` içinde OpenRouter model adları (`anthropic/claude-sonnet-4.5,openai/gpt-5.2`).
 
 **Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 403, 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
 
@@ -104,7 +195,8 @@ Platform çağrıları varsayılan olarak `AI_BASE` / `AI_KEY` (Hostinger AI Rou
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` | Doğrudan sağlayıcı anahtarları |
 | `AI_FALLBACKS` | Deneme sırası (varsayılan `hostinger,openrouter,anthropic,openai,gemini,deepseek`; ana sağlayıcı kendi yedeği olmaz) |
 | `HOSTINGER_AI_KEY` | Hostinger AI Router yedeği; tanımlı değilse sunucu dosyasındaki Hostinger `AI_KEY` kullanılır |
-| `PROMPT_CACHE` | `0` yapılırsa Claude istem önbelleği kapanır (varsayılan açık) |
+| `PROMPT_CACHE` | `0` yapılırsa Claude istem önbelleği kapanır (varsayılan açık). Sistem istemi ve 12.000 karakterden büyük "Mevcut dosya" mesajı önbelleğe alınır |
+| `HELPER_MODEL` | Plan, yapılacaklar, Asistan ve Rehber gibi yardımcı çağrıların modeli. Boşsa platform listesindeki ilk hızlı model (ör. `gpt-5.4-mini`); `off` yazılırsa kullanıcının seçtiği model kullanılır. Asıl sayfa üretimi her zaman seçilen modelle yapılır |
 | `COPILOT_MODEL`, `VISION_MODEL` | Asistan ve görsel okuma için sabit model |
 
 `/api/health` yanıtındaki `aiFallbacks` alanı etkin yedekleri listeler. Yedek testleri: `node --test server/failover.test.mjs`.
@@ -130,3 +222,33 @@ Mağazada ücretli ürünler için alıcı talep açar. Ödeme dış sağlayıc�
 **Katalog › Depo** bir site adresini 1–25 sayfa tarar; görselleri (img, srcset, data-src, CSS arka planları, og:image, favicon, satır içi SVG) indirir, dosya imzasından doğrular, tekrarları ayıklar ve Logo, İkon, Banner, Ürün, Galeri, Kişi, Arka plan, Paylaşım görseli olarak ayrıştırır. Menü kategorilerini, renk/yazı tipi temasını (Tema CSS), betiksiz ekran kopyasını ve bölüm bileşenlerini çıkarır. Depodan Stüdyo'ya şablon açılır, her şey ZIP olarak indirilir.
 
 Dosyalar `DEPO_DIR` (varsayılan: veritabanının yanında `depo/`) altında tutulur ve `/api/depo/f/...` adresinden herkese açık sunulur. Yalnız herkese açık adresler taranır; `DEPO_ALLOW_LOCAL=1` yalnızca testler içindir. robots.txt kurallarına uyulur. Testler: `node --test server/depo.test.mjs` ve tarayıcıda `node tools/acceptance/depo.mjs`.
+
+## Sektör kurulum planları
+
+**Stüdyo → Ekle → Beceriler** veya **Beceriler → Kurulum planlarını keşfet** bölümünde uygulama hedefini yazın veya sektör seçin. Açılan planda işin durumları, temel kayıtlar ve tamamlanma koşulu yer alır. Planın tamamını ya da tek bir aşamayı Stüdyo’daki düzenlenebilir isteme aktarabilirsiniz. **Asistana danış** aynı hedefle bir sohbet taslağı açar. İlerleme, her plan için bu tarayıcıda işaretlenir.
+
+Katalog 24 sektör, 240 ayrı iş akışı ve sektör başına 200 uygulama görevinden oluşur. Her sektörde 10 iş akışı, her akışta beş aşama ve aşama başına dört çıktı vardır. Örneğin yazılımda sürüm onayı, sağlıkta randevu çakışması ve perakendede kısmi iade farklı kayıtlarla ve kabul koşullarıyla tanımlanır. Veri modeli, işlem listesi ve kabul testi gibi yeniden kullanılan görevler, seçilen iş akışının kayıtlarını ve kurallarını alır. Ayrıca 16 ortak beceri katalogda yer alır. Mevcut tasarım, kalite ve modül becerilerine **Becerileri yönet** düğmesinden de ulaşılabilir.
+
+### Araştırma kaynakları ve kapsam
+
+- Sektörlerin kapsama kontrolü için NACE Rev. 2.1’in A–V bölümleri kullanıldı. Etiketler Türkçe ürün araması için düzenlendi. Restoran ve güzellik ayrı sektör kartları olarak öne çıkarıldı. Uygulama hedeflerini belirlerken mesleklerin günlük iş ve görevlerinden yararlanıldı. [Eurostat NACE](https://ec.europa.eu/eurostat/web/nace) · [O*NET Content Model](https://www.onetcenter.org/content.html) · [ESCO](https://esco.ec.europa.eu/en/about-esco/faq)
+- Ticaret, lojistik ve turizmde sipariş, iade, izlenebilirlik, sefer ve rezervasyon veri akışları incelendi. [Shopify sipariş ve gönderim](https://shopify.dev/docs/apps/build/orders-fulfillment) · [GS1 EPCIS](https://www.gs1.org/standards/epcis) · [GTFS](https://gtfs.org/documentation/overview/) · [OpenTravel](https://opentravel.org/download-specs/) · [Odoo restoran iş akışları](https://www.odoo.com/documentation/saas-19.3/applications/sales/point_of_sale/restaurant.html)
+- Sağlık, eğitim, saha ve imalatta kayıtlar ile süreç sınırları incelendi. Randevu, sınıf, kalite kontrol ve saha konusu için bu belgelerden hareketle uygulama görevleri yazıldı. [HL7 FHIR kaynakları](https://hl7.org/fhir/resourcelist.html) · [OneRoster](https://www.1edtech.org/standards/oneroster) · [ISA-95](https://opcfoundation.org/markets-collaboration/isa-95/) · [Frappe üretim](https://docs.frappe.io/erpnext/manufacturing) · [buildingSMART BCF](https://www.buildingsmart.org/standards/bsi-standards/bim-collaboration-format/) · [OGC SensorThings](https://docs.ogc.org/is/23-019/23-019.html)
+- Kamu, finans ve uluslararası çalışmalarda başvuru durumu, tedarik sürümü, işlem birleştirme ve faaliyet kaydı örnekleri incelendi. GİB kaynağı Türkiye’deki e-Arşiv Fatura akışına bağlandı. [Open311](https://wiki.open311.org/GeoReport_v2/) · [Open Contracting](https://standard.open-contracting.org/latest/en/) · [ISO 20022](https://www.iso.org/standard/20022-1) · [Stripe Billing](https://docs.stripe.com/billing) · [GİB e-Arşiv Fatura](https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Finfografikler%2Fpdfs%2Fe_arsiv_fatura.pdf) · [IATI](https://reference.iatistandard.org/en/iati-standard/)
+- Keşif, ayrıntı ve uygulama arasındaki geçiş için aşamalı gösterim kullanıldı. Kullanıcı aktarmadan önce çıktıyı ve kabul koşulunu görür. Klavye ve telefon kullanımına uygun yerleşim için W3C’nin diyalog ve erişilebilirlik kılavuzlarından yararlanıldı. [Agent Skills](https://agentskills.io/specification) · [Microsoft Human–AI Interaction](https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/) · [W3C modal diyalog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+Sektörel kaynaklar veri ve iş akışlarını araştırmak için referanstır. Katalogdaki özgün yönergeler Stüdyo’nun örnek veriyle başlatılan uygulama üretimine yön verir. Canlı ödeme, bildirim ve dış sistem akışları ilgili proje bağlantılarının kurulmasını gerektirir. Beceri tercihleri tarayıcıda saklanır. Planlama, Ajan ve üretim isteklerine ilgili etkin sektör becerilerinden en fazla ikisi, istem bütçesi içinde eklenir.
+
+## Sektör şablonları
+
+**Şablonlar** sayfasında kategori ve tema seçerek telefon, tablet veya masaüstü önizlemesini açın. **Sektör HTML dosyaları** seçilen kategorinin 50 görünümünü ayrı dosyalar olarak listeler.
+
+Bir şablon veya tema değiştiğinde sektör dosyalarını tekrar üretmek için `node tools/build_sector_themes.mjs` çalıştırın. Dosyalar `templates/sectors/` altında üretilir. Sektör dizini ve Stüdyo aktarımı `python tools/acceptance/sector_themes.py` ile doğrulanır.
+
+**Keşfet** ve **Şablonlar** içindeki **Figma referansları** seçkisini güncellemek için `validation/catalog/envato-mobil-2026.csv` dosyasını düzenleyip `python tools/build_mobile_references.py` çalıştırın.
+
+## Sektör kataloğu
+
+**Keşfet → Sektör kataloğu** 100 sektörde 300 mobil, web ve premium tasarımı gösterir. **Stüdyo’da taslak aç**, seçilen HTML’i ve düzenlenebilir uyarlama isteğini getirir. Önizleme örnek kayıtlarla çalışır. Kullanıcı Stüdyo’dan gönderme işlemini seçtiğinde üretim başlar.
+
+Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Tarayıcı akışını `python3 tools/acceptance/sector_studio.py` ile doğrulayabilirsiniz. İş verileri, pilot seçimi ve yayın kararı [mühendislik değerlendirmesinde](validation/catalog/sektor-uygulamalari-muhendislik.md) anlatılır.

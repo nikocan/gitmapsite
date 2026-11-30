@@ -3,6 +3,7 @@
 // Kullanıcı üretimlerinde kullanılan beceriler kaydedilir; sonuç (temiz / onarıldı / hata) ve kullanıcının 👍/👎 oyu
 // başarı oranını oluşturur; başarısı düşen beceri hata notlarından yeniden yazılır, testte eskisini geçerse yayına alınır.
 import { ALL_SKILLS, HUNT_TERMS } from "./skills-catalog.mjs";
+import { SECTORS, SECTOR_OF } from "./skills-sectors.mjs";
 
 const MAX_BODY = 1800, MAX_INJECT = 5200;
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n);
@@ -34,21 +35,25 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     q("INSERT INTO skill_versions(skill_id,version,body,origin,status) VALUES(?,?,?,?,?)").run(s.id, 1, s.body, "katalog", "yayinda");
   const get = (id) => { const s = q("SELECT * FROM skills WHERE id=?").get(id); need(s, 404, "Beceri bulunamadı"); return s; };
   const rate = (s) => { const n = s.wins + s.fails; return n ? Math.round((s.wins / n) * 100) : null; };
-  const pub = (s, body = true) => ({ id: s.id, kind: s.kind, cat: s.cat, name: s.name, who: s.who, version: s.version, score: s.score, uses: s.uses, success: rate(s), likes: s.likes, dislikes: s.dislikes, design: s.design, updated: s.updated, ...(body ? { body: s.body } : {}) });
+  const pub = (s, body = true) => ({ id: s.id, kind: s.kind, cat: s.cat, sector: SECTOR_OF[s.cat] || null, test: s.test_prompt || null, name: s.name, who: s.who, version: s.version, score: s.score, uses: s.uses, success: rate(s), likes: s.likes, dislikes: s.dislikes, design: s.design, updated: s.updated, ...(body ? { body: s.body } : {}) });
 
   // ---------- Üretime enjekte etme ve kullanım kaydı ----------
   // Plan becerisi seçilince bağlı tasarım becerisi ve temel kalite becerisi kendiliğinden eklenir.
-  function inject(ids, userId) {
-    if (!Array.isArray(ids) || !ids.length) return { text: "", run: null };
+  // focus: { skill, module } — Stüdyo'daki beceri modülü düğmesi; yalnızca o modül eklenir, becerinin ilgili kısımları uygulanır
+  function inject(ids, userId, focus) {
+    if (!Array.isArray(ids) || !ids.length) return { text: "", run: null, used: [] };
     const want = []; for (const id of ids.slice(0, 6)) { const s = q("SELECT * FROM skills WHERE id=? AND status='yayinda'").get(String(id)); if (!s || want.some((w) => w.id === s.id)) continue; want.push(s);
       if (s.design && !ids.includes(s.design)) { const d = q("SELECT * FROM skills WHERE id=? AND status='yayinda'").get(s.design); if (d && !want.some((w) => w.id === d.id)) want.push(d); } }
     if (want.some((s) => s.kind === "gelistirme") && !want.some((s) => s.id === "kalite-temiz-mimari")) { const k = q("SELECT * FROM skills WHERE id='kalite-temiz-mimari' AND status='yayinda'").get(); if (k) want.push(k); }
-    if (!want.length) return { text: "", run: null };
+    if (!want.length) return { text: "", run: null, used: [] };
     let text = "", used = [];
     for (const s of want) { const part = "\n### " + s.name + " (beceri " + s.id + " v" + s.version + ")\n" + s.body + "\n"; if (text.length + part.length > MAX_INJECT) break; text += part; used.push(s); }
     const run = Number(q("INSERT INTO skill_runs(user_id,skill_ids,versions) VALUES(?,?,?)").run(userId || null, JSON.stringify(used.map((s) => s.id)), JSON.stringify(used.map((s) => s.version))).lastInsertRowid);
     q(`UPDATE skills SET uses=uses+1 WHERE id IN (${used.map(() => "?").join(",")})`).run(...used.map((s) => s.id));
-    return { run, text: "\n- YÜKLÜ BECERİLER (Gitmapp tarafından test edilmiş uzmanlık; isteğe uygun olduğu ölçüde uygula, kullanıcının açık isteği önceliklidir; kapsamı küçük bir istekte tüm modülleri zorla ekleme):" + text };
+    const f = focus && typeof focus === "object" ? { skill: clip(focus.skill, 80), module: clip(focus.module, 80) } : null;
+    const fs = f && f.module && used.find((s) => s.id === f.skill);
+    const focusText = fs ? `\n- ODAK MODÜL: “${fs.name}” becerisinin “${f.module}” modülü. Bu istekte YALNIZCA bu modülü uygulamaya eksiksiz ekle ya da tamamla: becerideki bu modülle ilgili VERİ alanlarını, EKRANLARI ve İŞ KURALLARINI uygula, menüye/gezinmeye ekle, örnek verilerle doldur, diğer modüllerle (ör. aynı müşteri/hasta kaydı) bağla. Mevcut modülleri, tasarımı ve verileri bozma; diğer eksik modülleri bu istekte ekleme.` : "";
+    return { run, used: used.map((s) => ({ id: s.id, name: s.name, version: s.version, kind: s.kind })), focus: fs ? { skill: fs.id, name: fs.name, module: f.module } : null, text: "\n- YÜKLÜ BECERİLER (Gitmapp tarafından test edilmiş uzmanlık; isteğe uygun olduğu ölçüde uygula, kullanıcının açık isteği önceliklidir; kapsamı küçük bir istekte tüm modülleri zorla ekleme):" + text + focusText };
   }
   const bump = (ids, col, n = 1) => ids.length && q(`UPDATE skills SET ${col}=MAX(0,${col}+?) WHERE id IN (${ids.map(() => "?").join(",")})`).run(n, ...ids);
   // Üretim bitince otomatik sonuç: temiz = başarı, otomatik onarıldı = başarı (not düşülür), sözdizimi hatası kaldıysa = başarısız
@@ -68,7 +73,7 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     if (v < 0 && r.outcome !== "hata") { bump(ids, "wins", -1); bump(ids, "fails"); } // kullanıcı beğenmediyse başarı sayılmaz
     q("UPDATE skill_runs SET feedback=?, note=COALESCE(?,note) WHERE id=?").run(v, clip(body.note, 300) || null, r.id); return { ok: true };
   });
-  route("GET", "/api/skills", () => ({ skills: q("SELECT * FROM skills WHERE status='yayinda' ORDER BY CASE kind WHEN 'gelistirme' THEN 0 WHEN 'tasarim' THEN 1 ELSE 2 END, name").all().map((s) => pub(s)) }));
+  route("GET", "/api/skills", () => ({ sectors: SECTORS.map(({ id, name, icon, desc }) => ({ id, name, icon, desc })), skills: q("SELECT * FROM skills WHERE status='yayinda' ORDER BY CASE kind WHEN 'gelistirme' THEN 0 WHEN 'tasarim' THEN 1 ELSE 2 END, name").all().map((s) => pub(s)) }));
 
   // ---------- Test: aynı test istemiyle üret, ölç ----------
   async function testBody(s, body) {

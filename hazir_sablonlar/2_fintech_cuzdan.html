@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovaPay - FinTech & Kripto Cüzdan</title>
+  <link rel="stylesheet" href="vitrin.css">
+  <script src="demo.js" defer></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans">
+  <nav class="border-b border-zinc-800 px-6 py-4 flex justify-between items-center">
+    <div class="font-bold text-xl text-violet-400">⚡ NovaPay FinTech</div>
+    <button class="bg-violet-600 px-4 py-2 rounded-xl text-sm font-semibold" data-open="yukle">+ Para Yükle</button>
+  </nav>
+  <main class="max-w-5xl mx-auto p-6 mt-4">
+    <h1 class="sr-only">NovaPay cüzdan özeti</h1>
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="bg-gradient-to-br from-violet-600 to-indigo-700 p-6 rounded-2xl">
+        <p class="text-violet-200 text-sm">Toplam Bakiye</p>
+        <h2 class="text-3xl font-bold mt-1" id="bakiye" data-amount="148920.50">₺148.920,50</h2>
+        <p class="text-xs text-violet-200 mt-4">Örnek cüzdan · 8912</p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+        <p class="text-zinc-400 text-sm">Aylık Gelir</p>
+        <h3 class="text-2xl font-bold text-emerald-400 mt-1">+₺42.500,00</h3>
+        <span class="text-xs text-zinc-500 mt-3 block">Geçen aya göre %18 artış</span>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+        <p class="text-zinc-400 text-sm">Hızlı İşlemler</p>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-xs text-center">
+          <button class="bg-zinc-800 p-2 rounded-xl" type="button" data-open="qr">QR Öde</button>
+          <button class="bg-zinc-800 p-2 rounded-xl" type="button" data-open="transfer">Transfer</button>
+          <button class="bg-zinc-800 p-2 rounded-xl" type="button" data-open="kart">Sanal Kart</button>
+        </div>
+      </div>
+    </div>
+  </main>
+<dialog id="yukle" class="demo-dialog" aria-labelledby="yukle-baslik"><div class="dialog-head"><h2 id="yukle-baslik">Örnek bakiye yükle</h2><form method="dialog"><button type="submit">Kapat</button></form></div><form id="bakiye-form"><label for="tutar">Tutar (₺)</label><input id="tutar" name="tutar" type="number" min="1" max="100000" step="1" value="500" required><button type="submit" class="demo-button">Demoda yükle</button><p role="status" class="mt-3"></p></form></dialog><dialog id="qr" class="demo-dialog" aria-labelledby="qr-baslik"><div class="dialog-head"><h2 id="qr-baslik">QR ödeme</h2><form method="dialog"><button type="submit">Kapat</button></form></div><p>Örnek işlem ekranı. Ödeme bağlantısı kurulmadı.</p></dialog><dialog id="transfer" class="demo-dialog" aria-labelledby="transfer-baslik"><div class="dialog-head"><h2 id="transfer-baslik">Transfer</h2><form method="dialog"><button type="submit">Kapat</button></form></div><p>Örnek gönderen hesap: NovaPay · 8912</p></dialog><dialog id="kart" class="demo-dialog" aria-labelledby="kart-baslik"><div class="dialog-head"><h2 id="kart-baslik">Sanal kart</h2><form method="dialog"><button type="submit">Kapat</button></form></div><p>Örnek kart: •••• •••• •••• 8912</p></dialog>
+<footer class="demo-footer"><a href="galeri.html">Şablon vitrinine dön</a><p>Gitmapp şablon demosu · Örnek veriler bu oturumda kalır.</p><p data-page-status role="status"></p></footer>
+</body>
+</html>

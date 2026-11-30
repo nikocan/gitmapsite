@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Test ortamını develop dalıyla eşitler (cron, 2 dakikada bir).
+# GitHub'daki "Test ortamını canlıdan yenile" iş akışı dev-reset-* etiketi bırakırsa veriyi de canlıdan kopyalar.
+set -uo pipefail
+DIR="/var/www/gitmapp-dev"
+DATA="/var/lib/gitmapp-dev"
+exec 9>/run/gitmapp-dev-update.lock
+flock -n 9 || exit 0
+cd "$DIR" || exit 0
+git config --global --get-all safe.directory 2>/dev/null | grep -qx "$DIR" || git config --global --add safe.directory "$DIR"
+git fetch -q --prune --tags --force origin develop || exit 0
+RESTART=0
+
+LAST_TAG=$(git tag -l 'dev-reset-*' | sort | tail -1)
+DONE_TAG=$(cat "$DATA/.last-reset-tag" 2>/dev/null || echo "")
+if [ -n "$LAST_TAG" ] && [ "$LAST_TAG" != "$DONE_TAG" ] && [[ "$LAST_TAG" > "$DONE_TAG" ]]; then
+  echo "$(date -Is) $LAST_TAG: veri canlıdan yenileniyor"
+  if /usr/local/bin/gitmapp-dev-reset --yes; then echo "$LAST_TAG" > "$DATA/.last-reset-tag"; RESTART=1; fi
+fi
+
+OLD=$(git rev-parse HEAD)
+NEW=$(git rev-parse origin/develop)
+if [ "$OLD" != "$NEW" ]; then
+  git reset -q --hard "$NEW"
+  git clean -qfd -e config.js >/dev/null 2>&1 || true
+  echo "$(date -Is) develop $NEW: $(git log -1 --format=%s | cut -c1-90)"
+  git diff --quiet "$OLD" "$NEW" -- server/ 2>/dev/null || RESTART=1
+fi
+if [ "$RESTART" = 1 ]; then systemctl restart gitmapp-api-dev && echo "$(date -Is) test API yeniden başlatıldı"; fi
+exit 0

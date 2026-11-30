@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LezzetQR - Restoran & Masa Sipariş</title>
+  <link rel="stylesheet" href="vitrin.css">
+  <script src="demo.js" defer></script>
+</head>
+<body class="bg-amber-50/40 text-stone-900 font-sans">
+  <nav class="bg-stone-900 text-amber-400 px-6 py-4 flex justify-between items-center">
+    <div class="font-bold text-xl">🍽️ LezzetQR Bistro</div>
+    <span class="text-xs bg-amber-500/20 px-3 py-1 rounded-full">Masa No: 12</span><button type="button" class="text-xs text-white" data-open="sepet">Siparişim (<span data-cart-count>0</span>)</button>
+  </nav>
+  <main class="max-w-4xl mx-auto p-6">
+    <h1 class="text-2xl font-bold mb-4">Şefin Önerileri</h1>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-4 rounded-2xl border flex justify-between items-center">
+        <div><h3 class="font-bold">Trüflü Dana Bonfile</h3><p class="text-xs text-stone-500 mt-1">Közlenmiş sebze ve özel sos eşliğinde</p><p class="font-bold text-amber-600 mt-2">₺680</p></div>
+        <button class="bg-stone-900 text-white px-4 py-2 rounded-xl text-xs" data-add="Trüflü Dana Bonfile" data-price="680">+ Ekle</button>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border flex justify-between items-center">
+        <div><h3 class="font-bold">Odun Ateşinde Pizza</h3><p class="text-xs text-stone-500 mt-1">Manda mozarella, taze fesleğen</p><p class="font-bold text-amber-600 mt-2">₺420</p></div>
+        <button class="bg-stone-900 text-white px-4 py-2 rounded-xl text-xs" data-add="Odun Ateşinde Pizza" data-price="420">+ Ekle</button>
+      </div>
+    </div>
+  </main>
+<dialog id="sepet" class="demo-dialog" aria-labelledby="sepet-baslik"><div class="dialog-head"><h2 id="sepet-baslik">Masa siparişi</h2><form method="dialog"><button type="submit">Kapat</button></form></div><ul data-cart-items></ul><p class="mt-4 font-bold" data-cart-total></p><button class="demo-button mt-4" type="button" data-cart-clear>Sepeti boşalt</button></dialog>
+<footer class="demo-footer"><a href="galeri.html">Şablon vitrinine dön</a><p>Gitmapp şablon demosu · Örnek veriler bu oturumda kalır.</p><p data-page-status role="status"></p></footer>
+</body>
+</html>
