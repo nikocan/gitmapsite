@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 process.env.CORE_FIRST_SCAN_MS = "3600000";
 const { registerCoreAgent } = await import("./core-agent.mjs");
 
-function setup({ mail = false } = {}) {
+function setup({ mail = false, aiHealth } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
   CREATE TABLE mail_log(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), to_addr TEXT, kind TEXT, subject TEXT, status TEXT, error TEXT, tries INTEGER DEFAULT 0, via TEXT, body TEXT, sent TEXT);
@@ -26,7 +26,7 @@ function setup({ mail = false } = {}) {
   const routes = {};
   const route = (m, p, fn) => { routes[m + " " + p] = fn; };
   const need = (c, s, m) => { if (!c) { const e = new Error(m); e.status = s; throw e; } };
-  const agent = registerCoreAgent({ db, route, need, mailReady: () => mail });
+  const agent = registerCoreAgent({ db, route, need, mailReady: () => mail, aiHealth });
   const call = (m, p, args = {}) => routes[m + " " + p]({ params: {}, body: {}, user: { name: "Yönetici" }, ...args });
   return { db, agent, call };
 }
@@ -154,4 +154,23 @@ test("v6.13: her kural neye baktığını, son kontrolünü ve durumunu söyler;
   const f = s.open.find((x) => x.rule === "orders_waiting");
   assert.equal(f.area, "Sipariş"); assert.match(f.why, /24 saat/);
   assert.deepEqual(f.refs, { n: 2, sample: ["GM-A", "GM-B"] });
+});
+
+test("v6.16.1 ai_balance: sağlayıcı 402/401 ve düşük OpenRouter bakiyesi bulgu olur, düzelince kendiliğinden kapanır", () => {
+  let health = {
+    fails: [{ id: "gitmapp", name: "Hostinger AI Router", primary: true, status: 402, why: "insufficient credits" },
+      { id: "openai", name: "OpenAI", primary: false, status: 401, why: "invalid key" }],
+    balances: [{ id: "openrouter", name: "OpenRouter", primary: false, balance: 1.25, warn: 2, note: "" }],
+  };
+  const { db, agent } = setup({ mail: true, aiHealth: () => health });
+  agent.scan("test");
+  const rows = db.prepare("SELECT key, level, title, action FROM core_findings WHERE rule='ai_balance' AND status='acik' ORDER BY key").all();
+  assert.deepEqual(rows.map((r) => [r.key, r.level]), [["ai_balance:gitmapp", "yuksek"], ["ai_balance:low:openrouter", "orta"], ["ai_balance:openai", "orta"]]);
+  assert.match(rows[0].title, /Hostinger AI Router bakiyesi bitti \(402\)/);
+  assert.match(rows[1].title, /OpenRouter bakiyesi azaldı: \$1\.25/);
+  assert.match(rows[2].title, /OpenAI anahtarı reddedildi \(401\)/);
+  assert.equal(JSON.parse(rows[0].action).view, "yapay-zeka");
+  health = { fails: [], balances: [{ id: "openrouter", name: "OpenRouter", primary: false, balance: 25, warn: 2, note: "" }] };
+  agent.scan("test");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM core_findings WHERE rule='ai_balance' AND status='acik'").get().n, 0);
 });
