@@ -1359,6 +1359,16 @@ route("POST", "/api/media/fetch", async ({ user, body }) => {
   const buf = Buffer.from(await r.arrayBuffer()); need(buf.length <= 6_000_000, 413, "Görsel çok büyük");
   return { data: "data:" + type + ";base64," + buf.toString("base64") };
 });
+// Kurgu (Kreatör): üretilen görsel/videoyu aynı kökenden ham bayt olarak verir; tarayıcı tuvalde işleyip dışa aktarabilsin.
+route("POST", "/api/media/blob", async ({ user, body, res, cors }) => {
+  need(user, 401, "Giriş yapın"); const url = String(body.url || "");
+  need(/^https:\/\//.test(url) && MEDIA_URLS.get(user.id)?.has(url), 403, "Bu adres medya stüdyosundan gelmiyor");
+  const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); need(r.ok, 502, "Medya indirilemedi");
+  const type = (r.headers.get("content-type") || "").split(";")[0];
+  need(/^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime))$/.test(type), 415, "Kurguya yalnızca görsel ve video alınabilir");
+  const buf = Buffer.from(await r.arrayBuffer()); need(buf.length <= 80_000_000, 413, "Medya çok büyük (en fazla 80 MB)");
+  res.writeHead(200, { "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
+});
 // Canva Connect: OAuth (PKCE) → tasarım oluştur → Canva'da düzenle → geri dön → PNG dışa aktar
 const CANVA = "https://api.canva.com/rest/v1"; const CANVA_PKCE = new Map();
 const b64url = (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -1741,7 +1751,7 @@ const tagText = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\
 // Seslendirme: sunucu anahtarıyla Türkçe ses üretir
 const ttsKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || "";
 const ttsBase = () => (E.TTS_BASE || (E.TEST_PROVIDER_BASE ? E.TEST_PROVIDER_BASE : "https://api.openai.com/v1")).replace(/\/+$/, "");
-route("POST", "/api/ai/tts", async ({ body, user, req, res }) => {
+route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
   need(ttsKey(), 503, "Doğal ses bu sunucuda kapalı");
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
@@ -1750,7 +1760,7 @@ route("POST", "/api/ai/tts", async ({ body, user, req, res }) => {
   const r = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + ttsKey(), "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
   need(r && r.ok, r?.status === 429 ? 429 : 502, r?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (r ? " (" + r.status + ")" : ""));
   const buf = Buffer.from(await r.arrayBuffer());
-  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store" }); res.end(buf); return null;
+  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
 });
 route("POST", "/api/ai/rehber", async (ctx) => {
   const { body, user, req } = ctx;
