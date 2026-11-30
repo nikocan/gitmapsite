@@ -3644,6 +3644,13 @@ const CHANGELOG=[
   "🧾 Başlıkta özet: “12 alanı izliyorum · 10 sorunsuz · 2 alan dikkat istiyor”. Özete dokununca “Neye bakıyor” sekmesi açılır",
   "❓ Her bulgu kartında “Neden görüyorum?”: kuralın neye baktığı ve sorun düzelince kartın kendiliğinden kapanacağı yazar. Siparişler ve e-postalar gibi kayda bağlı bulgularda etkilenen kayıtlar (ör. sipariş numaraları) görünür",
   "🕒 Anlaşılmayan “52. kez görüldü” yerine “3 gün önce açıldı · 52 taramada hâlâ var” yazıyor: sorunun ne kadar süredir beklediğini hemen görürsün"]},
+ {v:"6.12.1",date:"2026-11-30",items:[
+  "🔌 GPT modelleri artık OpenRouter bakiyesine bağlı değil: yönetici OpenAI anahtarı eklediyse GPT seçtiğinde istek doğrudan OpenAI'ye gider. Katalogda GPT modelleri OpenAI'nin kendi listesinden gelir",
+  "🛟 Seçtiğin GPT modelinin sağlayıcısı bakiye ya da kota hatası verirse (402, 429) iş durmaz: sırayla OpenAI, OpenRouter ve diğer yedek sağlayıcılar denenir. Bakiyesi biten sağlayıcı 10 dakika atlanır, kredin yalnız başarılı yanıtta düşer",
+  "🧯 Son çare: seçtiğin modelin bütün sağlayıcıları yanıt vermezse iş durmaz, Gitmapp'in ana modeliyle tamamlanır",
+  "🔁 Ajan modunda bir adım geçici bir hataya (bağlantı, zaman aşımı, sağlayıcı yoğunluğu ya da yarım yanıt) takılırsa birkaç saniye sonra kendiliğinden bir kez yeniden denenir; çoğu durumda “Başarısız adımdan devam et” düğmesine hiç gerek kalmaz",
+  "🛠️ Stüdyo'da proje başlığı satırı görünürken ekranın boşalmasına yol açan hata düzeltildi",
+  "💬 Hata kalırsa mesaj hangi sağlayıcıların denendiğini ve kalıcı çözümü (OpenAI anahtarı eklemek) söyler"]},
  {v:"6.12.0",date:"2026-11-30",items:[
   "Git8 ile proje otomasyonlarını adlandır, düzenle ve örnek bir proje adıyla dene. Çalışma geçmişini ve Eylem merkezi bildirimlerini ayrı ayrı izle.",
   "Git8 ve Eylem merkezi sol menüden açılır. Dokunmatik cihazlarda menüyü kaydırarak kapatabilirsin."]},
@@ -8443,7 +8450,7 @@ function chatSlim(msgs){return msgs.slice(-80).map(m=>{const o={role:m.role,cont
  if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,model:l.model,job:l.job,kb:l.kb,spent:l.spent,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size}:undefined,res:l.res,commit:l.commit,task:l.task}}return o})}
 // Stüdyo içinden kendi eylem işleyicisine iş gönder (App düzeyindeki cpStudio ile aynı olay)
 const studioAct=a=>new Promise(res=>window.dispatchEvent(new CustomEvent("gm:act",{detail:{a,done:res,active:()=>true}})));
-function Studio({onTpl,setSidebarClosed,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
+function Studio({onTpl,setSidebarClosed,sidebarClosed=false,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
  useGS();
  const [designOpen,setDesignOpen]=useState(false);
  const proposedTitle=useRef("");
@@ -8780,7 +8787,11 @@ function Studio({onTpl,setSidebarClosed,auth,openAuth,toast,openPublish,incoming
   setTodo(o=>({...o,awaiting:false,running:true}));let html=st.html;const all=items.map((x,i)=>(i+1)+". "+x.title).join("\n");
   for(let i=0;i<items.length;i++){if(stopRef.current)break;if(items[i].state==="done")continue;items[i].state="run";put();
    const first=!html;const prompt=first?t.prompt+"\n\nTüm yapılacaklar:\n"+all+"\n\nŞimdi yalnız şu adımı yap: "+items[i].detail:"Yapılacaklar listesindeki "+(i+1)+". adımı uygula: "+items[i].detail+"\n(Önceki adımları bozma.)";
-   SKILL_FOCUS=items[i].focus||null;const r=await build(prompt,null,"Adım "+(i+1)+": "+items[i].title,false,i===0&&t.im?{...t.im,thumbs:undefined}:null,html||"");SKILL_FOCUS=null;
+   const step=()=>build(prompt,null,"Adım "+(i+1)+": "+items[i].title,false,i===0&&t.im?{...t.im,thumbs:undefined}:null,html||"");
+   SKILL_FOCUS=items[i].focus||null;let r=await step();
+   // v6.13 — Geçici bir hata (ağ, zaman aşımı, sağlayıcı yoğunluğu) adımı hemen düşürmez: kısa bir beklemeden sonra adım bir kez kendiliğinden yeniden denenir
+   if(!r&&!stopRef.current&&ticket===epoch.current&&!abortRef.current){track("agent_step_retry",{category:"studio",meta:{step:i+1}});toast("Adım "+(i+1)+" yeniden deneniyor");await wait(2500);if(ticket===epoch.current&&!stopRef.current)r=await step()}
+   SKILL_FOCUS=null;
    if(ticket!==epoch.current)return;
    if(!r){items[i].state=stopRef.current?"wait":"err";put();break}html=r;items[i].state="done";put()}
   setTodo(o=>o&&{...o,running:false});toast(items.some(x=>x.state==="err")?"Bir adım başarısız oldu":items.every(x=>x.state==="done")?"Ajan tamamlandı":"Ajan durduruldu")}
@@ -9523,7 +9534,7 @@ function Studio({onTpl,setSidebarClosed,auth,openAuth,toast,openPublish,incoming
    </div>
    ${proposedTitle.current&&proposedTitle.current!==st.title&&!busy&&html`<button class="chip wh-sug" title="Üretilen başlığı kullan" onClick=${()=>setSt(x=>({...x,title:proposedTitle.current}))}>${proposedTitle.current}</button>`}
    <span class="wh-sp" aria-hidden="true"></span>
-   ${compact&&html`<${TasksChip}/>`}
+   ${sidebarClosed&&html`<${TasksChip}/>`}
    <button class="btn g s wh-branch" disabled=${saving||!st.html} onClick=${()=>setGitOpen(true)} title="Dallar ve sürüm kontrolü" aria-label=${"Dallar: "+(st.gitContext?.name||"main")}><${Icon} n="branch" s=${15}/><span>${st.gitContext?.name||"Dallar"}</span></button>
    <span class="wh-anchors">
    <span style=${{position:"relative"}}><button class=${"ib ws-chats"+(chatList.length?" has":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="chats"} onClick=${()=>setCcMenu(ccMenu==="chats"?null:"chats")} title="Bu projedeki sohbetler" aria-label="Sohbetler"><${EcosystemIcon} name="chats" s=${18}/>${chatList.length>0&&html`<b>${chatList.length+1}</b>`}</button>${ccMenu==="chats"&&html`<div class="histm glass chatm" role="menu" onMouseLeave=${()=>setCcMenu(null)}><b>Bu projedeki sohbetler</b>
@@ -14008,7 +14019,7 @@ function App(){
    ${auth.user&&(view==="studio"||view==="kod-ajani")&&html`<${GitmappDock} key=${view} auth=${auth} go=${navGo} toast=${toast}/>`}
    ${view==="yonetim"&&html`<${AdminHome} request=${overview} toast=${toast} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
-   ${view==="studio"&&html`<${Studio} key=${auth.user?.id||"guest"} onTpl=${useTemplate} setSidebarClosed=${setCompact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
+   ${view==="studio"&&html`<${Studio} key=${auth.user?.id||"guest"} onTpl=${useTemplate} setSidebarClosed=${setCompact} sidebarClosed=${compact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&html`<${HomePage} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
    ${KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="kat-tabs" aria-label="Keşfet">${KAT_VIEWS.map(([k,l])=>html`<button type="button" key=${k} class=${"chip"+(view===k?" on":"")} aria-current=${view===k?"page":undefined} onClick=${()=>navGo(k)}>${l}</button>`)}<a class="chip sector-studio-nav" href="catalog/sector-studio/">Sektör kataloğu</a></nav>`}
    ${view==="muhendis"&&html`<${EngineeringPage} key=${auth.user?.id||"guest"} go=${navGo} auth=${auth} onTpl=${useTemplate}/>`}
