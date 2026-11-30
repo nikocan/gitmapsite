@@ -1,0 +1,93 @@
+// v6.10 kabul testi: Kreatör › Kurgu (basit sahne modu) — senaryodan sahnele, böl, birleştir, sırala, seslendir,
+// altyazı ve tek videoda birleştirip indir. Sahte yapay zekâ ve sahte seslendirme (WAV).
+import http from "node:http";
+import crypto from "node:crypto";
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, extname, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const SHOTS = join(ROOT, "validation/screens/v6100"); mkdirSync(SHOTS, { recursive: true });
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const ok = (c, m) => { console.log((c ? "✔ " : "✘ ") + m); if (!c) process.exitCode = 1; };
+const listen = async (s, port = 0) => { s.listen(port, "127.0.0.1"); await once(s, "listening"); return s.address().port; };
+const freePort = async () => { const s = http.createServer(); const p = await listen(s); s.close(); await once(s, "close"); return p; };
+// Sahte seslendirme: 0,6 sn sessiz WAV
+const wav = (() => { const sr = 8000, n = Math.round(sr * 0.6), b = Buffer.alloc(44 + n * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(800 * Math.sin(i / 6)), 44 + i * 2); return b; })();
+const OUT = { baslik: "Latte", kanca: "3 malzemeyle köpüklü latte", metinler: { instagram: "Evde latte ☕", tiktok: "Latte tarifi" }, etiketler: ["#latte"], cta: "Kaydet", gorsel_istem: "latte art closeup", zaman: "19:00",
+  video_senaryo: [{ sn: "0-2", sahne: "Fincana yakın çekim", ses: "Evde kafe lattesi mi?" }, { sn: "2-4", sahne: "Sütü köpürt", ses: "Sütü kavanozda çalkala." }, { sn: "4-5", sahne: "Dök ve sun", ses: "Afiyet olsun!" }], fikirler: [] };
+let ttsHits = 0;
+const aiSrv = http.createServer(async (q, r) => { let b = ""; for await (const c of q) b += c;
+  if (q.url.endsWith("/audio/speech")) { ttsHits++; r.writeHead(200, { "Content-Type": "audio/mpeg" }); return r.end(wav); }
+  r.writeHead(200, { "Content-Type": "application/json" });
+  if (q.url.endsWith("/models")) return r.end(JSON.stringify({ data: [{ id: "claude-sonnet-5-5" }] }));
+  r.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(OUT) }, finish_reason: "stop" }], usage: { total_tokens: 100 } })); });
+const aiBase = "http://127.0.0.1:" + await listen(aiSrv) + "/v1";
+const dir = mkdtempSync(join(tmpdir(), "gitmapp-v6100-")); const apiPort = await freePort(), webPort = await freePort();
+const apiBase = "http://127.0.0.1:" + apiPort, webBase = "http://127.0.0.1:" + webPort;
+const env = { ...process.env, PORT: String(apiPort), DB_PATH: join(dir, "db"), FIGMA_DIR: join(dir, "figma"), AI_BASE: aiBase, AI_KEY: "k-test-123456789012", AI_MODEL: "claude-sonnet-5-5", SECRET: crypto.randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", SITE_URL: webBase, CORS_EXTRA: webBase, API_URL: apiBase, GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "" };
+env.TTS_API_KEY = "k-tts-test"; env.TTS_BASE = aiBase;
+const api = spawn(process.execPath, [join(ROOT, "server/server.mjs")], { env, stdio: ["ignore", "pipe", "inherit"] }); await once(api.stdout, "data");
+const web = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p === "/config.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.GMS_CONFIG={api:${JSON.stringify(apiBase)}};`); } if (p === "/sw.js") { res.writeHead(404); return res.end(); } if (p.endsWith("/")) p += "index.html"; const f = normalize(join(ROOT, p)); if (!f.startsWith(ROOT) || !existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": MIME[extname(f)] || "application/octet-stream" }); res.end(readFileSync(f)); });
+await listen(web, webPort);
+const post = async (path, body, t) => (await fetch(apiBase + "/api/" + path, { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) })).json();
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const offline = async (ctx) => { const d = process.env.GMS_CDN_DIR; if (!d) return;
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, body: "" }));
+  await ctx.route("https://cdn.jsdelivr.net/**", (r) => r.abort());
+  await ctx.route("https://unpkg.com/**", (r) => { const m = new URL(r.request().url()).pathname.match(/^\/([^@/]+)@([^/]+)\/(.+)$/); const f = m && join(d, m[1] + "-" + m[2], m[3]); return f && existsSync(f) ? r.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(f) }) : r.abort(); }); };
+const prep = async (p, t) => { await p.goto(webBase + "/#ana"); await p.evaluate((t) => { for (const [k, v] of Object.entries({ tok: t, seenVer: "999", nrSeen: true, vbarOff: true, installSnooze: 9e15, tourDone: true })) localStorage.setItem("gms_" + k, JSON.stringify(v)); }, t); };
+try {
+  const tok = (await post("auth/register", { email: "kreator@gitmapp.test", password: "uzun-bir-sifre-1" })).token;
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); const errs = [];
+  await offline(ctx); ctx.on("page", (pg) => pg.on("pageerror", (e) => errs.push(e.message)));
+  const p = await ctx.newPage(); await prep(p, tok);
+  await p.goto(webBase + "/#kreator"); await p.reload();
+  await p.getByRole("tab", { name: /Kurgu/ }).waitFor({ timeout: 20000 });
+  ok(await p.getByRole("tab", { name: /Kurgu/ }).count() === 1, "Kreatör'de Kurgu sekmesi var");
+  await p.getByRole("tab", { name: /İçerik/ }).click();
+  await p.getByLabel("Konu").fill("Evde 3 malzemeyle köpüklü latte");
+  await p.getByRole("button", { name: /İçeriği üret/ }).click();
+  await p.getByRole("button", { name: /Kurguda sahnele/ }).waitFor({ timeout: 20000 });
+  await p.getByRole("button", { name: /Kurguda sahnele/ }).click();
+  await p.locator(".kg-empty").waitFor();
+  await p.screenshot({ path: join(SHOTS, "1-bos.png") });
+  await p.getByRole("button", { name: /3 sahnelik senaryodan kur/ }).click();
+  await p.locator(".kg-clip").first().waitFor();
+  ok(await p.locator(".kg-clip").count() === 3, "senaryodan 3 sahne kuruldu");
+  ok(/0:05\.0/.test(await p.locator(".kg-time").innerText()), "toplam süre senaryodan (5 sn)");
+  // Böl: 1. sahnenin ortasına tıkla, S
+  await p.locator(".kg-clip").first().click({ position: { x: 34, y: 38 } });
+  await p.getByRole("button", { name: "Böl" }).click();
+  ok(await p.locator(".kg-clip").count() === 4, "sahne ortadan bölündü");
+  await p.getByRole("button", { name: /Sonrakiyle birleştir/ }).click();
+  ok(await p.locator(".kg-clip").count() === 3, "bölünen sahne sonrakiyle birleşti");
+  await p.locator(".kg-clip").first().click();
+  await p.getByRole("button", { name: "Sağa taşı" }).click();
+  ok(/^2\./.test(await p.locator(".kg-clip.on .kg-ct").innerText()), "sahne sağa taşındı");
+  await p.getByRole("button", { name: "Sola taşı" }).click();
+  await p.getByRole("button", { name: /Tümünü seslendir/ }).click();
+  await p.waitForFunction(() => document.querySelectorAll(".kg-clip .kg-cm").length && [...document.querySelectorAll(".kg-clip .kg-cm")].every((x) => x.textContent.includes("🎙")), null, { timeout: 20000 });
+  ok(ttsHits === 3, "3 sahne seslendirildi (" + ttsHits + " istek)");
+  ok(/3\/3 seslendirildi/.test(await p.locator(".kg-tlh").innerText()), "zaman çizelgesi seslendirmeyi gösteriyor");
+  const lit = await p.evaluate(() => { const c = document.querySelector(".kg-frame canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] + d[i + 1] + d[i + 2] > 300) n++; return n; });
+  ok(lit > 0, "önizlemede altyazı çiziliyor");
+  await p.screenshot({ path: join(SHOTS, "2-kurgu.png") });
+  await p.getByRole("button", { name: /Videoyu oluştur/ }).click();
+  await p.locator(".kg-done").waitFor({ timeout: 30000 });
+  const info = await p.locator(".kg-done").innerText();
+  ok(/Video hazır/.test(info) && /(MP4|WEBM)/.test(info), "tek videoda birleştirildi: " + info.split("\n")[1]);
+  const size = await p.evaluate(async () => (await (await fetch(document.querySelector(".kg-done a").href)).blob()).size);
+  ok(size > 5000, "video dosyası dolu (" + size + " bayt)");
+  await p.screenshot({ path: join(SHOTS, "3-video-hazir.png") });
+  await p.getByRole("button", { name: "İçeriğe ekle" }).click();
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "telefonda yatay taşma yok");
+  await p.screenshot({ path: join(SHOTS, "4-telefon.png"), fullPage: false });
+  ok(errs.length === 0, "sayfa hatası yok" + (errs.length ? ": " + errs.join(" | ") : ""));
+} finally { await browser.close(); api.kill(); for (const s of [web, aiSrv]) s.close(); rmSync(dir, { recursive: true, force: true }); }
