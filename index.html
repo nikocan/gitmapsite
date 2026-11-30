@@ -3621,8 +3621,12 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.16.0";
+const VERSION="6.16.1";
 const CHANGELOG=[
+ {v:"6.16.1",date:"2026-11-30",items:[
+  "🔋 Core agent yapay zekâ sağlayıcılarının bakiyesini izliyor: OpenRouter bakiyesi 30 dakikada bir okunuyor, 2 doların altına inince Eylem merkezinde uyarı çıkıyor (eşik AI_BALANCE_WARN ile değişir)",
+  "🚨 Ana sağlayıcı, OpenAI ya da OpenRouter bakiye bitti (402) veya anahtar reddedildi (401) derse Core agent bunu hemen bulgu olarak gösterir ve tek dokunuşla Yapay zekâ ayarlarını açar; sağlayıcı yeniden yanıt verince bulgu kendiliğinden kapanır",
+  "Böylece bakiye kullanıcı “Başarısız adım” görmeden yüklenebilir; bu sırada istekler yedek sağlayıcılara gitmeye devam eder"]},
  {v:"6.16.0",date:"2026-11-30",items:[
   "🔐 Proje yetkileri: Ajan filosundaki her uygulama ya da site bir proje. Projedeki ajan (ör. EczaB2B'deki Oti) bir işi yapmadan önce merkezden yetki almış olmalı. Tanımlanmamış ya da süresi dolmuş yetki kapalıdır",
   "🎚️ Ajan › Yetkiler sekmesi: sinyal, ekran görüntüsü, merkez komutu, geliştirme isteği, iş akışı, kod yayını, veritabanı yayını, ödeme/fatura/yetki yayını için kapalı, merkez onayıyla ya da açık seç. Süre (1/7/30 gün) ve günlük sınır koyabilirsin. Hazır profiller: Yalnız izleme, Geliştirici, Güvenilir yönetici",

@@ -91,6 +91,27 @@ export const RULES = {
       return [{ key: "ai_failures", title: `Son 24 saatte yapay zekâ işlerinin %${Math.round((r.bad / r.n) * 100)}'i başarısız`, detail: `${r.n} işten ${r.bad} tanesi tamamlanamadı. Sağlayıcı anahtarını, kotayı ve yedek sağlayıcıyı kontrol et.`, level: r.bad / r.n >= 0.6 ? "yuksek" : "orta", action: { kind: "link", view: "yapay-zeka", label: "Sağlayıcıları aç" } }];
     },
   },
+  ai_balance: {
+    area: "Yapay zekâ", watch: "Yapay zekâ sağlayıcılarının (ana sağlayıcı, OpenAI, OpenRouter …) son 6 saatte verdiği bakiye ve anahtar hataları (401, 402) ile OpenRouter hesap bakiyesi. Bakiye bitmeden uyarır; kullanıcı “Başarısız adım” görmeden yüklemen için.", source: "Sağlayıcı yanıtları ve OpenRouter bakiyesi (30 dakikada bir)",
+    name: "Yapay zekâ sağlayıcı bakiyesi", level: "yuksek", risk: "link",
+    check: ({ aiHealth }) => {
+      const h = aiHealth?.() || {}; const out = [];
+      const fix = { kind: "link", view: "yapay-zeka", label: "Yapay zekâ ayarlarını aç" };
+      for (const f of h.fails || []) out.push({ key: "ai_balance:" + f.id, level: f.primary ? "yuksek" : "orta",
+        title: f.name + (f.status === 401 ? " anahtarı reddedildi (401)" : " bakiyesi bitti (402)"),
+        detail: `${f.name} son isteklerde ${f.status} döndürdü${f.why ? ": " + f.why : ""}. ${f.primary ? "Ana sağlayıcı olduğu için istekler yedeklere gidiyor; yedekler de biterse kullanıcı hata görür." : "İstekler şimdilik diğer sağlayıcılara gidiyor."} ${f.status === 401 ? "Anahtarı Yönetim › Yapay zekâ'dan yenile." : "Sağlayıcı panelinden bakiye yükle ya da otomatik yüklemeyi aç."}`,
+        action: fix, data: { provider: f.id, status: f.status } });
+      for (const b of h.balances || []) {
+        if (b.balance == null || b.balance >= b.warn) continue;
+        const left = "$" + b.balance.toFixed(2);
+        out.push({ key: "ai_balance:low:" + b.id, level: b.balance <= 0.05 ? "yuksek" : "orta",
+          title: b.balance <= 0.05 ? b.name + " bakiyesi bitti" : b.name + " bakiyesi azaldı: " + left,
+          detail: `${b.name} hesabında ${left} kaldı (uyarı eşiği $${b.warn}). Bitmeden yükle; ${b.primary ? "ana sağlayıcı bu olduğu için bitince tüm istekler yedeklere düşer." : "bitince bu sağlayıcıya giden istekler yedeklere düşer."}${b.note ? " " + b.note : ""}`,
+          action: fix, data: { provider: b.id, balance: b.balance } });
+      }
+      return out;
+    },
+  },
   cost_spike: {
     area: "Maliyet", watch: "Bu haftaki API maliyeti önceki 3 haftanın ortalamasının 2 katını (ve 1 doları) geçti mi?", source: "API maliyet kayıtları",
     name: "API maliyetinde sıçrama", level: "orta", risk: "link",
@@ -138,7 +159,7 @@ export const RULES = {
   denetim: { name: "Arayüz denetimi (dış kaynak)", area: "Sistem", watch: "Otomatik arayüz denetiminin (5 cihazda ekran taraması) gönderdiği sorunlar: taşan, kesilen ya da üstü kapanan öğeler.", source: "Arayüz denetimi raporu", level: "orta", risk: "link", check: () => [] },
 };
 
-export function registerCoreAgent({ db, route, need, automations, mailReady = () => false, now = () => new Date() }) {
+export function registerCoreAgent({ db, route, need, automations, mailReady = () => false, aiHealth = () => null, now = () => new Date() }) {
   db.exec(`CREATE TABLE IF NOT EXISTS core_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, rule TEXT NOT NULL, key TEXT UNIQUE NOT NULL, level TEXT, title TEXT, detail TEXT, action TEXT, data TEXT, status TEXT DEFAULT 'acik', seen INTEGER DEFAULT 1, autos INTEGER DEFAULT 0, snooze_until TEXT, note TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')), closed TEXT);
     CREATE TABLE IF NOT EXISTS core_rules(rule TEXT PRIMARY KEY, weight REAL DEFAULT 1, applied INTEGER DEFAULT 0, done INTEGER DEFAULT 0, dismissed INTEGER DEFAULT 0, false_alarms INTEGER DEFAULT 0, muted INTEGER DEFAULT 0, auto INTEGER DEFAULT 1, updated TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS core_log(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), kind TEXT, rule TEXT, finding_id INTEGER, text TEXT);
@@ -162,7 +183,7 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
     const checked = {}; // v6.13: her kuralın son kontrol sonucu (panelde “Neye bakıyor” sekmesi)
     for (const [id, rule] of Object.entries(RULES)) {
       const rr = ruleRow(id); if (rr.muted) continue;
-      let items = []; try { items = rule.check({ q, db, automations, mailReady: mailReady() }) || []; } catch (e) { checked[id] = { at: iso(), n: 0, err: 1 }; log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
+      let items = []; try { items = rule.check({ q, db, automations, mailReady: mailReady(), aiHealth }) || []; } catch (e) { checked[id] = { at: iso(), n: 0, err: 1 }; log("hata", `${rule.name} kuralı çalışmadı: ${e.message}`, id); continue; }
       checked[id] = { at: iso(), n: items.length };
       for (const it of items) {
         seenKeys.add(it.key);
