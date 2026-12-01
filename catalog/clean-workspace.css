@@ -4,7 +4,6 @@
  --clean-composer:var(--clean-night-composer);--clean-soft:var(--clean-night-soft);--clean-hover:var(--clean-night-hover);
  --clean-line:var(--clean-night-line);--clean-text:var(--clean-night-text);--clean-muted:var(--clean-night-muted);
  --clean-action:var(--clean-night-action);--clean-user:var(--clean-night-user);
- --clean-glow-blue:var(--clean-night-glow-blue);--clean-glow-cyan:var(--clean-night-glow-cyan);
  --clean-shadow:var(--clean-night-shadow);--clean-composer-shadow:var(--clean-night-composer-shadow);
  color-scheme:dark
 }
@@ -13,7 +12,6 @@
  --clean-composer:var(--clean-day-composer);--clean-soft:var(--clean-day-soft);--clean-hover:var(--clean-day-hover);
  --clean-line:var(--clean-day-line);--clean-text:var(--clean-day-text);--clean-muted:var(--clean-day-muted);
  --clean-action:var(--clean-day-action);--clean-user:var(--clean-day-user);
- --clean-glow-blue:var(--clean-day-glow-blue);--clean-glow-cyan:var(--clean-day-glow-cyan);
  --clean-shadow:var(--clean-day-shadow);--clean-composer-shadow:var(--clean-day-composer-shadow);
  color-scheme:light
 }
@@ -31,17 +29,16 @@
 }
 html,body{background:var(--clean-bg);color:var(--clean-text)}
 .app.work-shell{position:relative;isolation:isolate;background:var(--clean-bg);--conversation-width:820px;--work-bar-h:48px}
-.app.work-shell::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 34vw 74% at -9% 48%,var(--clean-glow-blue),transparent 74%),radial-gradient(ellipse 32vw 74% at 108% 58%,var(--clean-glow-cyan),transparent 74%)}
-.app.work-shell::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 62% 180px at 48% -155px,var(--clean-glow-blue),transparent 80%)}
 .work-shell>.ambient{display:none!important}
 .work-shell .main{position:relative;z-index:1;background:transparent!important;width:100%;min-width:0;padding:0!important}
 .work-shell.nav-compact .main{padding-left:0!important}
 .work-shell .main>.view-in,.work-shell .ws,.work-shell .ws-grid,.work-shell .ws-chat{background:transparent}
 .work-shell .main>.view-in{scrollbar-gutter:auto}
 
-/* Navigation is a compact floating surface; it never squeezes the canvas. */
+/* Keep navigation in the shell layout on tablets and desktops. */
 @media(min-width:821px){
- .work-shell:not(.nav-compact)>.side.cc-side{position:fixed;inset:var(--space-12) auto var(--space-12) var(--space-12);width:232px;flex-basis:232px;height:calc(var(--app-h) - var(--space-24))!important;max-height:calc(var(--app-h) - var(--space-24));padding:var(--space-8)!important;gap:var(--space-4);border:0;border-radius:var(--r-l);z-index:60;background:var(--clean-panel)!important;box-shadow:var(--clean-shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+ .work-shell .work-bar .work-mobile{display:none}
+ .work-shell:not(.nav-compact)>.side.cc-side{position:relative;inset:auto;flex:0 0 clamp(216px,20vw,260px);width:auto;height:var(--app-h)!important;max-height:var(--app-h);padding:var(--space-8)!important;border:0;border-right:1px solid var(--clean-line)!important;border-radius:0;background:var(--clean-panel)!important;box-shadow:none}
 }
 .work-shell .cc-side .side-top{min-height:44px;padding:var(--space-4) var(--space-8)!important;margin:0;gap:var(--space-4)}
 .work-shell .cc-side .side-top .wordmark{font-size:21px!important}
@@ -55,16 +52,16 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .cc-side .side-foot{padding:var(--space-8) var(--space-4) 0;border:0}
 .work-shell .cc-side :is(.nav,.cc-newchat):hover,.work-shell .cc-side .nav.on{background:var(--clean-hover)!important}
 .work-shell :is(.cc-tg,.cc-tg2){width:36px;height:36px;min-width:36px}
-.work-shell .sheet-bg #mobile-navigation{position:absolute;inset:var(--space-8) auto var(--space-8) var(--space-8);width:min(280px,calc(100% - 32px));height:calc(var(--app-h) - var(--space-16));max-height:calc(var(--app-h) - var(--space-16));padding:var(--space-12);border:0;border-radius:var(--r-l);background:var(--clean-panel)!important;box-shadow:var(--clean-shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.work-shell .sheet-bg #mobile-navigation{position:absolute;inset:var(--space-8) auto var(--space-8) var(--space-8);width:min(280px,calc(100% - 32px));height:calc(var(--app-h) - var(--space-16));max-height:calc(var(--app-h) - var(--space-16));padding:var(--space-12);border:0;border-radius:var(--r-l);background:var(--clean-panel)!important;box-shadow:var(--clean-shadow)}
 .work-shell #mobile-navigation :is(.sheet-close,.sheet-st,.appearance-picker){border:0;background:transparent}
 .work-shell #mobile-navigation .sheet-grid{gap:var(--space-4)}
 .work-shell #mobile-navigation .nav{min-height:44px;padding:var(--space-8) var(--space-10);font-size:14px}
-.work-shell :is(.sp,.ds-panel){border:0!important;background:var(--clean-panel)!important;box-shadow:var(--clean-shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.work-shell :is(.sp,.ds-panel){border:0!important;background:var(--clean-panel)!important;box-shadow:var(--clean-shadow)}
 .work-shell .ws-grid.sp-on>.sp{position:absolute;inset:var(--space-8) var(--space-8) var(--space-8) auto;width:min(288px,calc(100% - 32px));max-height:none;z-index:45;border-radius:var(--r-l)}
 
 /* One short upper row. Existing menus remain mounted and reachable. */
 .work-shell .work-bar{height:48px;min-height:48px;max-height:48px;padding:0 var(--space-16);gap:var(--space-6);border:0;background:transparent;flex-wrap:nowrap}
-.work-shell .work-bar .work-mobile{display:inline-flex;align-items:center;justify-content:center;flex:none}
+@media(max-width:820px){.work-shell .work-bar .work-mobile{display:inline-flex;align-items:center;justify-content:center;flex:none}}
 .work-shell .work-bar>select{height:36px;min-height:36px;font-size:15px;max-width:210px;padding:var(--space-4) var(--space-8);font-weight:500}
 .work-shell .work-bar .work-context{max-width:200px;font-size:12px;color:var(--clean-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .work-shell .ws-head,.work-shell .ws-top,.work-shell .work-account .ws-head{height:40px;min-height:40px;max-height:40px;padding:0;gap:var(--space-6);border:0;background:transparent;flex-wrap:nowrap}
@@ -109,7 +106,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-workspace-title>strong{max-width:180px;font-size:12px;color:var(--clean-muted)}
 .work-shell .studio-output-tabs{flex:1;min-width:0;justify-content:center;padding:0;gap:var(--space-4);border:0;overflow-x:auto;scrollbar-width:none}
 .work-shell .studio-output-tabs>button{height:36px;min-height:36px;padding:var(--space-4) var(--space-8);font-size:12px;border:0;border-radius:var(--r-s);background:transparent;color:var(--clean-muted)}
-.work-shell .studio-output-tabs>button[aria-selected=true]{border:0;background:var(--clean-soft);color:var(--clean-text)}
+.work-shell .studio-output-tabs>button[aria-selected=true]{border:0;border-radius:0;box-shadow:inset 0 -2px var(--clean-text);color:var(--clean-text)}
 .work-shell .studio-output-tabs>button>svg{display:none}
 .work-shell .studio-workspace-actions{display:flex;flex:none;gap:var(--space-4)}
 .work-shell .studio-pane .pv-bar,.work-shell .studio-code-view>header{border:0;background:transparent}
@@ -162,7 +159,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .canvas-request-mode{border:0}
 .work-shell .studio-focus .focus-status:not(:empty){border:0;background:var(--clean-float);box-shadow:var(--clean-shadow)}
 .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline{grid-template-columns:300px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)}
-.work-shell .ws.studio-focus.focus-chat-open .ws-chat{display:flex!important;flex-direction:column;grid-column:1;grid-row:1;min-width:0;min-height:0;width:300px;height:100%;margin:0;padding:0;background:var(--clean-panel);border:0;border-radius:0;z-index:35;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.work-shell .ws.studio-focus.focus-chat-open .ws-chat{display:flex!important;flex-direction:column;grid-column:1;grid-row:1;min-width:0;min-height:0;width:300px;height:100%;margin:0;padding:0;background:var(--clean-panel);border:0;border-radius:0;z-index:35}
 .work-shell .ws.studio-focus.focus-chat-open .studio-pane{grid-column:2;grid-row:1;min-width:0;min-height:0}
 .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-msgs{position:relative;inset:auto;transform:none;display:flex;flex:1;align-self:stretch;justify-self:stretch;width:100%;min-width:0;min-height:0;height:auto;max-height:none;margin:0;padding:var(--space-12)!important;gap:var(--space-16)!important;overflow:auto;background:transparent;border:0;box-shadow:none}
 .work-shell .studio-focus .focus-chat-head{position:sticky;top:calc(-1 * var(--space-12));min-height:44px;margin:calc(-1 * var(--space-12)) calc(-1 * var(--space-12)) 0;padding:var(--space-4) var(--space-12);border:0;background:var(--clean-float)}
@@ -173,6 +170,22 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-focus.focus-chat-open .canvas-composer .ghw{grid-column:1;min-width:0}
 .work-shell .studio-focus.focus-chat-open .canvas-composer .gbar{grid-column:2;gap:0}
 .work-shell .studio-focus.focus-chat-open .ws-msgs :is(.mu,.ma-t,.ma-t>div,.studio-message-text){font-size:14px!important;line-height:1.65}
+
+@media(min-width:821px){
+ .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline{grid-template-columns:clamp(248px,27vw,344px) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat{display:contents!important}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-msgs{grid-column:1;grid-row:1;background:var(--clean-panel);border-right:1px solid var(--clean-line)}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-in{grid-column:1/-1;grid-row:2;width:100%;padding:var(--space-8) clamp(16px,4vw,52px) calc(var(--space-8) + var(--safe-b));border-top:1px solid var(--clean-line);background:var(--clean-bg)}
+ .work-shell .ws.studio-focus .studio-workspace-bar:has(>.pv-bar){height:auto;flex-wrap:wrap;border-bottom:1px solid var(--clean-line)}
+ .work-shell .ws.studio-focus .studio-workspace-bar>.pv-bar{order:1;flex:1 0 100%;border-top:1px solid var(--clean-line)}
+ .work-shell .ws.studio-focus .studio-workspace-bar>.pv-bar>.pv-dev{display:flex}
+ .work-shell .ws.studio-focus .studio-workspace-bar .pv-tools-label{display:inline;font-size:12px}
+ .work-shell .ws.studio-focus .studio-workspace-bar>.pv-bar>button{width:auto;gap:var(--space-4)}
+ .work-shell .ws.studio-focus .studio-pane .pv-extra .pv-device-menu{display:none}
+ .work-shell .ws.studio-focus .studio-pane:has(.studio-workspace-bar>.pv-bar)>.pv-extra{top:88px}
+}
+.work-shell .pj-img{display:block;width:100%;padding:0;border:0;background:var(--clean-soft);color:var(--clean-text)}
+.work-shell .pj-head .pj-newb{background:var(--ink);color:var(--on-ink)!important}
 
 /* Operational pages keep their information without a dashboard of boxed cells. */
 .work-shell .view-in :is(.box,.workspace-card,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.erp-bundle,.rep-item,.pj,.ac-i,.empty,.workspace-empty,.hub-empty,.workspace-notice,.adm-table,.rep-table,.table-wrap,.st){border:0!important;border-radius:var(--r-m);box-shadow:none;background:transparent}
@@ -270,10 +283,6 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
  .work-shell .cc-side .nav,.work-shell #mobile-navigation .nav{min-height:44px}
  .work-shell .gbar :is(.gatt,.gsend,.composer-mic){height:40px;min-height:40px;min-width:40px}
 }
-@supports not (backdrop-filter:blur(1px)){
- .work-shell:not(.nav-compact)>.side.cc-side,.work-shell .sheet-bg #mobile-navigation,.work-shell :is(.sp,.ds-panel),.work-shell .ws.studio-focus.focus-chat-open .ws-chat{background:var(--clean-float)!important}
-}
 @media(prefers-reduced-motion:reduce){
- .app.work-shell::before,.app.work-shell::after{animation:none;transition:none}
  .work-shell :is(.cc-side,.ds-panel,.sp,.studio-pane,.ws-chat){animation:none!important;transition:none!important;scroll-behavior:auto}
 }

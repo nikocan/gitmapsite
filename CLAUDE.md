@@ -29,12 +29,12 @@ Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya
 
 ## 5. Tasarım
 - Renk, boşluk, köşe yalnız tasarım değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ana çalışma alanında ham renk kodu yok; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
-- 1 Aralık 2026 son kullanıcı talebi: gece mavisi zemin, sabit kenar ışıkları, kompakt cam paneller; çalışma alanında dekoratif tablo/kart çizgileri yok. Tek limon: Citrus yalnız marka, bağlantı, odak halkası ve gerçek vurgu. Düğmeler `--ink`/`--on-ink`, `--fill1` veya `--workspace-action` kullanır.
+- 1 Aralık 2026 son kullanıcı talebi: nötr kömür grisi zemin, opak paneller ve geniş ekranda içeriğe yer ayıran gezinme sütunu; çalışma alanında dekoratif tablo/kart çizgileri yok. Tek limon: Citrus yalnız marka, bağlantı, odak halkası ve gerçek vurgu. Düğmeler `--ink`/`--on-ink`, `--fill1` veya `--workspace-action` kullanır.
 - Aynı talebe göre varsayılan Koyu. Sistem/Açık/Koyu seçilebilir; v2'de açıkça seçilen tercihler v3'te korunur. Yeni/eski işaretsiz kayıt Koyu başlar. Sistem'de cihaz değişimi izlenir. Tema yalnız kabuğu etkiler; üretilen uygulama/tasarım kendi temasını korur. Hareket: 150 ms solma, 200 ms panel; `prefers-reduced-motion`'a uy.
 - Yükseklik: `100vh`/`100dvh` yerine JS ile ölçülen `var(--app-h)`; iOS ana ekranının kısa alanını hesaba kat. Alta yapışan öğeye `var(--safe-b)` ekle.
 - Erişilebilirlik: metin kontrastı ≥ 4.5:1; her düğme ve alanın adı var (görünür etiket ya da `aria-label`); dokunmatikte ≥ 36 px; telefonda yatay taşma yok.
 - Tek gezinme: bölümün tek adı ve tek sekme satırı olur.
-- Aynı tarihli ChatGPT/Codex talebi: sistem yazı tipi, düz sohbet, tek mesaj kutusu. Sonuç konuşmada kalır; Önizleme/Tasarım/Kod kullanıcı eylemiyle açılır. Tasarım ayrı geniş tuvaldir: tek araç satırı, gerektiğinde açılan yan sohbet/özellikler paneli. Sohbet açıkken geçmiş ve mevcut tek mesaj kutusu aynı yan kolonda; kapalıyken kompakt prompt.
+- Aynı tarihli ChatGPT/Codex talebi: sistem yazı tipi, düz sohbet, tek mesaj kutusu. Sonuç konuşmada kalır; Önizleme/Tasarım/Kod kullanıcı eylemiyle açılır. Tasarım ayrı geniş tuvaldir: tek araç satırı, gerektiğinde açılan yan sohbet/özellikler paneli. Proje açılınca geniş ekranda geçmiş solda, önizleme sağda ve tek mesaj kutusu alttadır.
 
 ## 6. Mühendislik
 - Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.

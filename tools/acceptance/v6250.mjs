@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const layoutTest = process.argv.includes("--layout");
 const vendor = process.env.GIT8_CDN_DIR;
 const revisedPlan = "1. Güncel ana ekran: Yeni içerik, eklenen satır.\n2. Ürün listesi: Değişmeden kalacak\n3. Katalog: ";
 const catalogDetail = "Katalog ayrıntısı".padEnd(6000 - revisedPlan.length, "a");
@@ -56,6 +57,11 @@ const testServer = http.createServer(async (req,res) => {
  if(url.pathname==="/api/health")return json({ ok:true, ai:true, engine:true, build:true });
  if(url.pathname==="/api/models"||url.pathname==="/api/ai/models")return json({ default:model.id,platform:[model],byok:[],tiers:{hizli:1} });
  if(url.pathname==="/api/me"||url.pathname==="/api/auth/me")return json({id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100,user:{id:"qa-01",email:"qa@example.test",name:"Nahit",credits:100}});
+ if(layoutTest && url.pathname==="/api/apps/demo/git/insights")return json({branches:[],pipeline:{}});
+ if(layoutTest && ["/api/apps","/api/apps/demo"].includes(url.pathname)){
+  const app={id:"demo", title:"Forma mağaza",status:"draft",updated:"2026-12-01 23:00:00",html:documentFor("Forma mağaza"),prompt_log:[{role:"user",content:"Koleksiyonu göster."}]};
+  return json(url.pathname==="/api/apps"?{apps:[app]}:{app});
+ }
  if(url.pathname.startsWith("/api/"))return json({});
  const file = path.join(root,url.pathname==="/"?"/index.html":url.pathname);
  if(!file.startsWith(root)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
@@ -66,7 +72,7 @@ testServer.listen(0,"127.0.0.1");await once(testServer,"listening");
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.GIT8_CHROMIUM});
- for(const [name,viewport,hasTouch] of [["masaüstü",{width:1440,height:900},false],["iPad",{width:820,height:1000},true],["telefon",{width:390,height:844},true]]){
+ for(const [name,viewport,hasTouch] of [["masaüstü",{width:1440,height:900},false],["iPad",{width:layoutTest?1194:820,height:layoutTest?702:1000},true],["telefon",{width:390,height:844},true]]){
   addedSkill=null;
   const ctx=await browser.newContext({viewport,hasTouch});
   if(vendor)await ctx.route("https://**/*",route=>{
@@ -74,7 +80,7 @@ try{
    return url.hostname==="unpkg.com"&&fs.existsSync(file)?route.fulfill({path:file,contentType:"application/javascript"}):route.fulfill({status:200,body:"",contentType:"text/css"});
   });
   const page=await ctx.newPage(),errors=[];
-  page.on("pageerror",e=>errors.push(e.message));
+  page.on("pageerror",e=>{errors.push(e.message);if(layoutTest)console.error(e.stack)});
   page.setDefaultTimeout(12000);
   const goto=()=>page.goto("http://127.0.0.1:"+testServer.address().port+"/#studio");
   const open=el=>hasTouch?el.tap():el.click();
@@ -82,6 +88,14 @@ try{
   await page.addInitScript(token=>{if(window.top!==window.self)return;for(const [k,v] of Object.entries({tok:token,seenVer:"6.25.1",nrSeen:true,installSnooze:9e15,tourDone:true,studioPrefs:{mode:"planli",autoMode:false}}))if(!localStorage.getItem("gms_"+k))localStorage.setItem("gms_"+k,JSON.stringify(v));},token);
   await goto();
   await page.waitForURL("**/#ana");
+  if(layoutTest){
+   const {checkLayout}=await import("./v6284-layout.mjs");
+   await checkLayout(page,open,viewport);
+   assert.deepEqual(errors,[]);
+   console.log("Sohbet, projeler ve çalışma alanı geçti:",name);
+   await ctx.close();
+   continue;
+  }
   await page.getByRole("combobox",{name:"Çalışma alanı",exact:true}).selectOption("code");
   await page.locator(".studio-start").waitFor();
   assert.equal(await page.locator(".studio-stage").count(),0,"İlk açılışta boş önizleme olmamalı");
