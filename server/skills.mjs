@@ -38,13 +38,12 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   const pub = (s, body = true) => ({ id: s.id, kind: s.kind, cat: s.cat, sector: SECTOR_OF[s.cat] || null, test: s.test_prompt || null, name: s.name, who: s.who, version: s.version, score: s.score, uses: s.uses, success: rate(s), likes: s.likes, dislikes: s.dislikes, design: s.design, updated: s.updated, ...(body ? { body: s.body } : {}) });
 
   // ---------- Üretime enjekte etme ve kullanım kaydı ----------
-  // Plan becerisi seçilince bağlı tasarım becerisi ve temel kalite becerisi kendiliğinden eklenir.
+  // Yalnız kullanıcının seçtiği beceriler eklenir.
   // focus: { skill, module } — Stüdyo'daki beceri modülü düğmesi; yalnızca o modül eklenir, becerinin ilgili kısımları uygulanır
   function inject(ids, userId, focus) {
     if (!Array.isArray(ids) || !ids.length) return { text: "", run: null, used: [] };
     const want = []; for (const id of ids.slice(0, 6)) { const s = q("SELECT * FROM skills WHERE id=? AND status='yayinda'").get(String(id)); if (!s || want.some((w) => w.id === s.id)) continue; want.push(s);
-      if (s.design && !ids.includes(s.design)) { const d = q("SELECT * FROM skills WHERE id=? AND status='yayinda'").get(s.design); if (d && !want.some((w) => w.id === d.id)) want.push(d); } }
-    if (want.some((s) => s.kind === "gelistirme") && !want.some((s) => s.id === "kalite-temiz-mimari")) { const k = q("SELECT * FROM skills WHERE id='kalite-temiz-mimari' AND status='yayinda'").get(); if (k) want.push(k); }
+    }
     if (!want.length) return { text: "", run: null, used: [] };
     let text = "", used = [];
     for (const s of want) { const part = "\n### " + s.name + " (beceri " + s.id + " v" + s.version + ")\n" + s.body + "\n"; if (text.length + part.length > MAX_INJECT) break; text += part; used.push(s); }

@@ -53,6 +53,7 @@ test("Design skills select a model, keep manual choices and save reusable instru
   assert.equal(first.status,200);
   const result=await first.json();
   assert.equal(result.model,model);
+  assert.equal(result.skill,"");
   assert.deepEqual(result.values,{gap:8});
   const saved={name:"Dar menü",instruction:result.recipe};
   assert.equal((await call("design-skills",saved)).status,401);

@@ -4088,6 +4088,7 @@ body:has(.chat-workspace) .gmdock{display:none}
  .studio-workspace-title>strong{flex:1;min-width:56px}
  .studio-output-tabs{justify-content:flex-start}
 }
+.prompt-actions{display:flex;align-items:center;gap:var(--space-6);flex-wrap:wrap}.prompt-skills{max-height:calc(var(--app-h) * .55);overflow:auto}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -4112,7 +4113,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/sectors.js?v=576"></script>
 <script src="skills/catalog.js?v=576"></script>
 <script src="skills/panel.js?v=576"></script>
-<script src="skills/erp-panel.js?v=6279"></script>
+<script src="skills/erp-panel.js?v=6283"></script>
 <script src="skills/core-playbooks.js?v=630"></script>
 <script src="skills/gov-panel.js?v=660"></script>
 <script src="skills/core-panel.js?v=6279"></script>
@@ -4135,8 +4136,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.28.2";
+const VERSION="6.28.3";
 const CHANGELOG=[
+ {v:"6.28.3",date:"2026-12-01",items:["Stüdyo’da aynı proje içinde sohbet edebilir, geliştirmeye geçebilir ve /beceri ile kullanacağın becerileri seçebilirsin."]},
  {v:"6.28.2",date:"2026-12-01",items:["Hesap değiştirirken bekleyen sohbet kaydı önceki hesabında kalır; geciken proje ve kredi yanıtları yeni hesabın ekranına taşınmaz.","Üretilen görsel projeye eklenemediğinde medya penceresi açık kalır. Sonucunu kaybetmeden yeniden deneyebilir veya indirebilirsin."]},
  {v:"6.28.1",date:"2026-12-01",items:["Çalışma alanı gece mavisi, kenar ışıkları ve kompakt cam panellerle sadeleşti. Üst araçlar tek satırda; panel, kart ve bölüm çizgileri kaldırıldı.","Sonuçlar konuşmada kalır. Önizleme, Tasarım ve Kod kısayolları hem çıktıdan hem proje başlığından açılır; yeni çıktı sohbeti kendiliğinden bölmez.","Tasarım ayrı ve geniş tuvalde açılır. Tek araç satırından sohbete dönebilir, özellikleri açabilir veya görünümler arasında geçebilirsin. Tasarım sohbeti açıldığında mesaj geçmişi ve yazı alanı aynı kompakt yan panelde kalır.","Yeni başlangıç görünümü Koyu. Daha önce seçtiğin Sistem, Açık veya Koyu korunur; görünüm ayarı yalnız Gitmapp kabuğunu değiştirir.","Tasarım, önizleme ve kod araçları telefon ve iPad’de tek satıra toplandı; ikincil araçlar menüden erişilir. Tasarım kaydından sonra oluşabilen boş önizleme düzeltildi; taslak ve uygulamanın form durumu görünüm geçişlerinde korunur."]},
  {v:"6.28.0",date:"2026-12-01",items:["Bağlantılar tek merkezde: GitHub, Google, Canva, Higgsfield ve Hostinger hesapları, gerçek erişim durumu ve kullanılabilir işlemleri aynı ekranda gösterir. Yeniden bağlanma ve bağlantı denetimi buradan yapılır.","Projeler, kataloglar, beceriler, ajanlar ve yönetim ekranları ortak açık/koyu görünüm, sayfa başlığı, form ve tablo düzeni kullanır. Sol menüde bağlantılar ve ajanlar doğrudan açılır; yönetici araçları işlerine göre gruplanır.","Canva ve Higgsfield araçları bağlantı merkezinden mevcut çalışma alanında açılır. Sonuçlar aynı projenin sohbetine ve görsel atölyesine alınır. Canva dönüşü doğrulanır ve yinelenen dışa aktarma önlenir.","Google giriş hesabı ile Drive, Gmail ve Takvim yetkileri birbirinden ayrılır. Uygulama eklentileri ayrı yapılandırma olarak korunur; yerel bir ayar artık doğrulanmış hesap bağlantısı gibi gösterilmez.","Sağlayıcı hataları, eksik yetki, süre aşımı ve denetlenemeyen anahtarlar açık durumlarla gösterilir. Hesap değiştirilince önceki bağlantı sonucu yeni hesaba taşınmaz."]},
@@ -8616,7 +8618,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    </details>${!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
    <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
    <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
-   <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">İsteğime göre seç</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
+   <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
    ${catalog.filter(item=>item.tags.includes(target.tag)).slice(0,3).map(item=>html`<button key=${item.name} disabled=${asking} onClick=${()=>{setSkill(item.name);suggest(item.name)}}>${item.name}</button>`)}
    <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
    ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
@@ -8937,7 +8939,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
   :html`<div class="ms-gen"><label>Ne üretelim?<textarea class="in" rows="3" maxlength="2000" value=${prompt} onInput=${e=>setPrompt(e.target.value)} placeholder="Ör: gece şehir ışıklarında video dublaj yapan bir yayıncı, neon mor tonlar, sinematik"></textarea></label>
    <div class="ms-row">${seg([["image","Görsel"],["video","Video"]],type,setType)}${seg([["1:1","1:1"],["16:9","16:9"],["9:16","9:16"],["4:3","4:3"]],aspect,setAspect)}<span style=${{flex:1}}></span>${job?html`<button class="btn g s" disabled=${busy==="cancel"} onClick=${cancel}>İptal iste</button>`:""}<button class="btn" disabled=${!!busy||!!pending||prompt.trim().length<3} onClick=${()=>generate()}><${Icon} n="sparkles" s=${15}/> ${busy==="gen"?"Üretiliyor…":"Üret"}</button></div>
    <small class="ms-note">Model: ${type==="image"?"Ideogram 4.0":"HappyHorse 1.1 (5 sn, 720p)"} · Higgsfield ••••${u.higgsfield}</small></div>`}`;
- const cv=html`${!health.canva?html`<p class="ms-note">Canva bağlantısı bu çalışma alanında henüz açılmadı. Bağlantılar ekranından kurulum durumunu görebilirsin.</p>`:!u?.canva?html`<p class="ms-note">Canva hesabını bağla; Gitmapp senin adına yeni tasarım açar, işin bitince PNG olarak geri alır.</p><button class="btn" onClick=${linkCanva}>Canva'yı bağla</button>`
+ const cv=html`${!health?.canva?html`<p class="ms-note">Canva bağlantısı bu çalışma alanında henüz açılmadı. Bağlantılar ekranından kurulum durumunu görebilirsin.</p>`:!u?.canva?html`<p class="ms-note">Canva hesabını bağla; Gitmapp senin adına yeni tasarım açar, işin bitince PNG olarak geri alır.</p><button class="btn" onClick=${linkCanva}>Canva'yı bağla</button>`
   :html`<div class="ms-gen"><label>Boyut</label><div class="ms-row">${seg([["1200x628","Kart / kapak"],["1080x1080","Kare"],["1080x1920","Hikâye"],["500x500","Logo"]],size,setSize)}<span style=${{flex:1}}></span><button class="btn" disabled=${!!busy||cstate==="export"} onClick=${openCanva}>${busy==="design"?"Açılıyor…":"Canva'da tasarla"}</button></div>
    ${cstate==="paused"&&html`<div class="ms-wait" role="status"><span>Dışa aktarma kaydı korundu. Aynı işi kontrol ederek devam edebilirsin.</span><button type="button" class="btn" onClick=${exportCanva}>İşi kontrol et</button>${stored.current.canva?.creating&&html`<button type="button" class="btn g" onClick=${()=>clearUnknown("canva")}>Kaydı kaldır</button>`}</div>`}
    ${design&&cstate==="edit"&&html`<div class="ms-wait"><span class="ccspin"></span><span>Canva'da düzenliyorsun. Bitince Canva'daki “Gitmapp'e dön” düğmesine bas ya da pencereyi kapat; tasarım otomatik alınır.</span><button type="button" class="btn g s" onClick=${()=>{pop.current=window.open(design.edit_url,"canva","width=1280,height=860");if(!pop.current)setErr("Açılır pencereye izin verip tekrar dene.")}}>Pencereyi aç</button><button class="btn s" onClick=${exportCanva}>Bitti, al</button></div>`}
@@ -9277,10 +9279,6 @@ const htmlText=h=>String(h||"").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*
 // Modül uygulamada var mı: modül adındaki ana kelime sayfa metninde ya da kodda geçiyor mu
 function modCovered(m,txt,code){const w=modWords(m);if(!w.length)return false;return w.slice(0,2).some(x=>txt.includes(x)||code.includes(x.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i")))}
 const modPrompt=(s,m)=>`Beceri modülü ekle — ${s.name} › ${m}. Bu uygulamaya “${m}” modülünü eksiksiz ekle: becerideki ilgili veri alanlarını, ekranları ve iş kurallarını uygula, menüye/gezinmeye ekle, örnek verilerle doldur ve diğer modüllerle bağla. Mevcut özellikleri ve tasarımı bozma.`;
-// Projeye uyan sektör becerisini tahmin et (ad, kullanıcı ve modül kelimeleri)
-function suggestSkill(plans,text){const t=String(text||"").toLocaleLowerCase("tr");if(t.length<6)return null;let best=null,score=0;
- for(const s of plans){const words=[...modWords(s.name),...modWords(s.who||"")];let n=0;const nameHit=modWords(s.name).some(w=>w.length>=4&&t.includes(w));if(!nameHit)continue;for(const w of new Set(words))if(w.length>=4&&t.includes(w))n+=2;for(const m of skillMods(s))if(modWords(m).some(w=>w.length>=4&&t.includes(w)))n+=1;if(n>score){score=n;best=s}}
- return score>=3?best:null}
 // v5.83 — seçilen beceri modülleri ve küçük beceriler tek, açıklamalı bir isteğe dönüşür
 function composeSkills(sel){const mods=sel.filter(x=>x.t==="mod"),mis=sel.filter(x=>x.t==="mi"),by={};
  mods.forEach(x=>{(by[x.s.id]=by[x.s.id]||{s:x.s,ms:[]}).ms.push(x.m.replace(/\s*\([^)]*\)/,""))});
@@ -9299,19 +9297,17 @@ function StudioSkillDock({html:h,busy,projectText,onModule,onComplete,onMicro,on
  // Seviye atlama efekti: kapsanan modül sayısı artınca
  useEffect(()=>{for(const r of rows){const p=prev.current[r.s.id];if(p!=null&&r.done>p){setLv({name:r.s.name,n:r.done,t:r.mods.length,k:Date.now()});GMD.buzz&&GMD.buzz(12)}prev.current[r.s.id]=r.done}},[rows.map(r=>r.s.id+":"+r.done).join("|")]);
  useEffect(()=>{if(!lv)return;const t=setTimeout(()=>setLv(null),2600);return()=>clearTimeout(t)},[lv]);
- const sug=!loaded.length?suggestSkill(plans,projectText+" "+txt.slice(0,4000)):null;
  const micro=SKILLS.filter(x=>!x.group&&x.id!=="oyun-hissi");
  const qq=q.trim().toLocaleLowerCase("tr");const found=pick?plans.filter(s=>!on.includes(s.id)&&(!qq||(s.name+" "+s.who+" "+(skillParts(s.body)["MODÜLLER"]||"")).toLocaleLowerCase("tr").includes(qq))).slice(0,8):[];
  const missing=rows.flatMap(r=>r.mods.filter(x=>!x.ok).map(x=>({s:r.s,m:x.m})));
- if(start&&!rows.length&&!sug&&!pick)return null;
- const head=rows.length?rows.map(r=>html`<span class="skd-chip" key=${r.s.id} title=${r.s.name}><${Icon} n="brain" s=${12}/>${skShort(r.s.name)}<em>${r.done}/${r.mods.length}</em></span>`):html`<span class="skd-mute">${sug?"Öneri: "+skShort(sug.name):"Küçük beceriler ve sektör planları"}</span>`;
+ if(start&&!rows.length&&!pick)return null;
+ const head=rows.length?rows.map(r=>html`<span class="skd-chip" key=${r.s.id} title=${r.s.name}><${Icon} n="brain" s=${12}/>${skShort(r.s.name)}<em>${r.done}/${r.mods.length}</em></span>`):html`<span class="skd-mute">Küçük beceriler ve sektör planları</span>`;
  return html`<div class=${"skd"+(open?" open":"")+(busy?" busy":"")}>
   <div class="skd-bar"><button type="button" class="skd-tg" aria-expanded=${open} onClick=${()=>setOpen(!open)}><${Icon} n="layers" s=${14}/><b>Beceriler</b></button><div class="skd-chips">${head}${sel.length>0&&!open&&html`<span class="skd-chip sel">${sel.length} seçili</span>`}</div>
    ${missing.length>0&&h&&html`<button type="button" class="skd-go" disabled=${busy} title="Eksik modülleri sırayla, istem yazmadan ekler" onClick=${()=>onComplete(missing)}><${Icon} n="rocket" s=${13}/> Uçtan uca tamamla <em>${missing.length}</em></button>`}
    <button type="button" class="ib sm" aria-label=${open?"Beceri panelini kapat":"Beceri panelini aç"} onClick=${()=>setOpen(!open)}><${Icon} n=${open?"chevDown":"chevUp"} s=${14}/></button></div>
   ${lv&&html`<div class="skd-lv" key=${lv.k}><${Icon} n="sparkles" s=${13}/> Seviye ${lv.n}/${lv.t} · ${skShort(lv.name)}</div>`}
   ${open&&html`<div class="skd-body">
-   ${sug&&html`<div class="skd-sug"><${Icon} n="lightbulb" s=${14}/><span>Bu proje <b>${sug.name}</b> becerisine uyuyor: modülleri ve iş kuralları hazır.</span><button class="btn s" onClick=${()=>{loadSkill(sug.id,toast,sug.name)}}>İçe aktar</button></div>`}
    ${rows.map(r=>html`<div class="skd-sk" key=${r.s.id}><div class="skd-sk-h"><b>${r.s.name}</b><span class="skd-meter" title=${r.done+"/"+r.mods.length+" modül uygulamada"}><i style=${{width:(r.mods.length?r.done/r.mods.length*100:0)+"%"}}></i></span><small>Seviye ${r.done}/${r.mods.length}</small>
      <button class="ib sm" title="Beceriyi kaldır" aria-label=${r.s.name+" becerisini kaldır"} onClick=${()=>{LS.set("skills",skillsOn().filter(x=>x!==r.s.id));dispatchEvent(new Event("gm:skills"))}}><${Icon} n="x" s=${12}/></button></div>
     ${!h?html`<div class="skd-start"><span>Henüz uygulama yok.</span><button class="btn s" disabled=${busy} onClick=${()=>onStart(r.s)}><${Icon} n="sparkles" s=${13}/> Bu beceriyle başlat</button></div>`:html`<div class="skd-mods">${r.mods.map(x=>html`<button type="button" key=${x.m} class=${"skd-mod"+(x.ok?" ok":"")+(isSel({t:"mod",s:r.s,m:x.m})?" sel":"")} aria-pressed=${isSel({t:"mod",s:r.s,m:x.m})} disabled=${busy&&!onCompose} title=${x.ok?"Uygulamada var · yine de geliştirmek için tıkla":"Tek tıkla ekle: "+x.m} onClick=${()=>onCompose?togSel({t:"mod",s:r.s,m:x.m}):onModule(r.s,x.m)}><${Icon} n=${x.ok?"checkCircle":"plusCircle"} s=${13}/>${x.m.replace(/\s*\([^)]*\)/,"")}</button>`)}</div>`}</div>`)}
@@ -9653,19 +9649,25 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   const to=md.platform.find(m=>n(m.id)===n(prefs.model))||md.platform.find(m=>fam(m.id)===fam(prefs.model)&&kind(m.id)===kind(prefs.model))||md.platform.find(m=>fam(m.id)===fam(prefs.model));
   setPrefs(p=>({...p,model:to?to.id:"",autoModel:to?p.autoModel:true}));toast("“"+shortModel(prefs.model)+"” artık açık değil · "+(to?shortModel(to.id)+" seçildi":"model otomatik seçilecek"))},[md.platform.length,prefs.model]);
  useEffect(()=>{if(prefs.provider!=="gitmapp"&&md.byok.length&&!md.byok.find(b=>b.provider===prefs.provider&&b.connected))setPrefs(p=>({...p,provider:"gitmapp",model:""}))},[md.byok.length]);
- function projectSkillIds(request=""){
-  const loaded=skillsOn().filter(id=>businessSkills.some(skill=>skill.id===id));
-  const selected=[...loaded,...autoSkillIds(request,loaded)];
-  if((st.html||"").includes('<meta name="gitmapp-scenario" content="oracle-diagnostics">'))return [...new Set([...selected,"oracle-ap","oracle-queue","oracle-hfm"])];
-  if(!(st.html||"").includes('<meta name="gitmapp-scenario" content="gitsap-production">'))return selected;
-  return [...new Set([...selected,"gitsap-tedarik","gitsap-uretim","gitsap-fatura","gitsap-finans"])];
- }
+ const skillIndex=useSkillIdx();
+ const [skillDialog,setSkillDialog]=useState(false);
+ const projectSkills=Array.isArray(st.promptSkills)?st.promptSkills:[...new Set([...skillsOn(),...sectorSkillIds()])];
+ const projectSkillIds=()=>projectSkills.filter(id=>businessSkills.some(skill=>skill.id===id));
+ const serverSkillIds=()=>projectSkills.filter(id=>!GitmappSkills.bySkill.has(id)&&!SKILLS.some(skill=>skill.id===id)).slice(0,6);
+ const skillLabel=id=>GitmappSkills.bySkill.get(id)?.n||skillIndex[id]?.name||SKILLS.find(skill=>skill.id===id)?.label||SKILLS.find(skill=>skill.id===id)?.n||id;
+ const changeSkill=id=>{
+  const next=projectSkills.includes(id)?projectSkills.filter(x=>x!==id):[...projectSkills,id];
+  if(next.length>projectSkills.length&&next.length>6){toast("Bir proje için en fazla 6 beceri seçebilirsin.");return}
+  setSt(s=>({...s,promptSkills:next,composerMode:"build"}));track("skill_find",{query:id,category:"studio"});
+ };
+ const closeSkills=()=>{setSkillDialog(false);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
+ const chatMode=st.composerMode==="chat";
  const selectedModel=()=>{
   const current=prefsRef.current;
   if(current.provider!=="gitmapp")return current.model||undefined;
   return (current.autoModel?pickModel(primaryModels,"dengeli")?.id:null)||current.model||md.default||undefined;
  };
- const aiBody=(request="")=>({businessSkillIds:projectSkillIds(request),projectContext:proje,settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,instructions:sectorSkillText([runRef.current.instructions,skillText()].filter(Boolean).join("\n"),[request,proje.amac].filter(Boolean).join(" ")),skills:skillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,provider:prefsRef.current.provider,model:selectedModel()});
+ const aiBody=(request="")=>({businessSkillIds:projectSkillIds(),projectContext:proje,settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,instructions:[runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,provider:prefsRef.current.provider,model:selectedModel()});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
  const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(e.status===402)go&&go("hesabim")};
@@ -9679,7 +9681,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   abortRef.current=controller;
   lastRetry.current={id,run:retry};
   followChat.current=true;
-  const log={kind,running:true,start,last:start,events:[],images,model:selectedModel(),requestedModel:selectedModel(),task,job:job||undefined,req:{skills:skillIds().map(id=>({id,name:SKILL_NAMES[id]||id})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
+  const log={kind,running:true,start,last:start,events:[],images,model:selectedModel(),requestedModel:selectedModel(),task,job:job||undefined,req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   streamClock.current={id,last:start};
   const requestScope=promptScope(userText||req?.text||task||"",st.html||"",st.title,prefs.kind);log.scope=requestScope;
   const request=userText?[{role:"user",content:userText,imgs,scope:requestScope}]:[];
@@ -9880,7 +9882,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   if(c==="/ajan"){if(!arg){setPrefs(p=>({...p,mode:"ajan"}));toast("Ajan modu açık");return}setPrefs(p=>({...p,mode:"ajan"}));prefsRef.current={...prefsRef.current,mode:"ajan"};return agent(arg)}
   if(c==="/plan"){setPrefs(p=>({...p,mode:"planli"}));if(arg){prefsRef.current={...prefsRef.current,mode:"planli"};setTimeout(()=>gen(arg),0)}return}
   if(c==="/github"){dispatchEvent(new CustomEvent("gm:gh",{detail:{url:arg||"",auto:false}}));return}if(c==="/devral"){if(!ghFind(arg)){say("Kullanım: /devral github.com/kullanici/depo");return}dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(arg),auto:true}}));return}if(c==="/kontrol")return review();if(c==="/geri")return undo();if(c==="/kaydet")return save();if(c==="/yayinla")return publish();
-  if(c==="/beceri"){dispatchEvent(new CustomEvent("gm:skilldock",{detail:"open"}));return}
+  if(c==="/beceri"){setSkillDialog(true);return}
   if(c==="/tamamla"){const btn=document.querySelector(".skd-go");if(btn)btn.click();else say("Tamamlanacak modül yok. Önce /beceri ile bir sektör becerisi içe aktar.");return}
   if(c==="/gorsel")return fileRef.current&&fileRef.current.click();if(c==="/tasarim")return setGallery(true);if(c==="/model")return setPicker(true);if(c==="/ayarlar")return setTimeout(()=>setRunOpen(true),0);
   if(c==="/yeni"){if(switchProject(blank)===false)return;setInput("");setAtts([]);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setPlan(null);setTodo(null);return}
@@ -9892,7 +9894,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  async function save(opt){const silent=opt&&opt.silent===true;
   if(st.gitContext){if(silent)return null;setGitOpen(true);return null}
   if(!auth.user){if(silent)return null;LS.set("claimDraft",st.draftId);openAuth("Uygulamanızı kaydetmek ve yayınlamak için ücretsiz hesap oluşturun. Çalışmanız kaybolmaz.");return null}
-  const ticket=epoch.current;const body={title:st.title||"Adsız uygulama",html:resolve(st.html),emoji:st.emoji,color:st.color,prompt_log:st.msgs.filter(m=>m.content).map(m=>({role:m.role,content:m.content})).slice(-50),meta:{source:st.source,radarOrigin:st.radarOrigin,purpose:st.purpose||firstUser?.content?.slice(0,220),model:curModel||undefined,kind:prefs.kind,theme:effTheme.id,provider:prefs.provider}};
+  const ticket=epoch.current;const body={title:st.title||"Adsız uygulama",html:resolve(st.html),emoji:st.emoji,color:st.color,prompt_log:st.msgs.filter(m=>m.content).map(m=>({role:m.role,content:m.content})).slice(-50),meta:{promptSkills:st.promptSkills,source:st.source,radarOrigin:st.radarOrigin,purpose:st.purpose||firstUser?.content?.slice(0,220),model:curModel||undefined,kind:prefs.kind,theme:effTheme.id,provider:prefs.provider}};
   if(body.html.length>1500000||new TextEncoder().encode(JSON.stringify(body)).length>2600000){setSaveFailed(true);if(!silent)toast("Proje kayıt sınırını aşıyor. Büyük görselleri küçültüp yeniden dene; cihazdaki taslağın korunuyor.");return null}setSaving(true);
   try{let j;try{j=st.appId?await api("PUT","/api/apps/"+st.appId,body):await api("POST","/api/apps",body)}catch(e){if(st.appId&&(e.status===404||e.status===403))j=await api("POST","/api/apps",body);else throw e}
    if(ticket!==epoch.current||detachRef.current)return null;
@@ -9916,6 +9918,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  useEffect(()=>{let tm;const h=()=>{if(!API_ON||!window.__gmPendingGen)return;clearTimeout(tm);tm=setTimeout(()=>{const t=window.__gmPendingGen;if(!t||!API_ON)return;window.__gmPendingGen=null;toast("Bağlantı geri geldi · isteğin başlatılıyor");seedActions.current.gen(t)},700)};h();addEventListener("gm:api-on",h);return()=>{clearTimeout(tm);removeEventListener("gm:api-on",h)}},[]);
  useEffect(()=>{if(!seed)return;const sd=seed;clearSeed&&clearSeed();
   if(sd.skillRequest){
+   setSt(s=>({...s,composerMode:"build",...(sd.skillId?{promptSkills:[...new Set([sd.skillId,...projectSkills])].slice(0,6)}:{})}));
    if(sd.skillKind&&!st.html&&!inputRef.current.trim())setPrefs(p=>({...p,kind:sd.skillKind}));
    setInput(previous=>[previous,sd.skillRequest].filter(Boolean).join("\n\n"));
    requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
@@ -9984,6 +9987,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   ekranlar:screens,bilesen:picked?.component||picked?.tag||screens[0],
   secili:picked?{secici:picked.sel?.slice(0,150),metin:picked.text?.slice(0,100)}:null,
   tema:effTheme.name,cihaz:stage,
+  sohbet:st.msgs.filter(m=>m.content&&!m.err).slice(-4).map(m=>({rol:m.role,metin:String(m.content).slice(0,350)})),
   sonDegisiklikler:st.msgs.filter(m=>m.role==="assistant"&&m.content&&!m.err).slice(-3).map(m=>m.content.slice(0,120)),
   tasarim:designChanges,sonDuzenleme:recentDiff
  };
@@ -10017,7 +10021,15 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   if(a.t==="yeni"){if(switchProject(blank)===false)return false;setTodo(null);setAtts([]);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setPlan(null);setInput("");return}};
  useEffect(()=>{const h=e=>{const {a,done,active}=e.detail||{};if(!a)return;Promise.resolve().then(()=>actRef.current&&actRef.current(a,active)).then(result=>done&&done(result),er=>{toast(er.message||"Adım yapılamadı");done&&done(false)})};addEventListener("gm:act",h);return()=>{removeEventListener("gm:act",h);window.__gmStudio={acik:false}}},[]);
  const [flash,setFlash]=useState(0);const fire=()=>{ghRemember(input);setFlash(Date.now());setTimeout(()=>setFlash(0),900)};
- const submitInput=()=>editing?focusSend():gen();
+ const submitInput=()=>{
+  if(editing)return focusSend();
+  if(!chatMode||input.trim().startsWith("/"))return gen();
+  if(busy||todo?.running||atts.some(a=>a.loading))return;
+  const text=input.trim()||(atts.length?"Ekli görseli incele.":"");
+  if(!text)return;
+  if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}
+  setInput("");return askStudio(text,takeImages());
+ };
  const send=e=>{e.preventDefault();fire();submitInput()};
  const key=e=>{if(e.key==="Tab"&&input.startsWith("/")&&!input.includes(" ")){const o=SLASH.find(([k])=>k.startsWith(input.toLowerCase()));if(o){e.preventDefault();setInput(o[0]+" ")}return}if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){if(GS.sendKey==="mod"&&!(e.metaKey||e.ctrlKey))return;e.preventDefault();fire();submitInput()}};
  const seg=(items,val,set,label)=>html`<div class="seg" role="group" aria-label=${label}>${items.map(([k,ic,l,tip])=>html`<button type="button" data-k=${k} aria-label=${l||tip} aria-pressed=${val===k} title=${tip||""} class=${val===k?"on":""} onClick=${()=>set(k)}><${Icon} n=${ic} s=${15}/>${l&&html`<span>${l}</span>`}</button>`)}</div>`;
@@ -10098,11 +10110,17 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   </span>`};
  const slashOpts=input.startsWith("/")&&!input.includes(" ")?SLASH.filter(([k])=>k.startsWith(input.toLowerCase())):[];
  const prompt=(big)=>html`<form onSubmit=${send} class=${"gbox"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}><div class="gin" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
+   ${!focused&&!editing&&html`<div class="prompt-actions">
+    ${seg([["chat","chat","Sohbet"],["build","code","Geliştir"]],chatMode?"chat":"build",mode=>setSt(s=>({...s,composerMode:mode})),"İstek türü")}
+    ${!chatMode&&html`<button type="button" class="btn g s" aria-haspopup="dialog" onClick=${()=>setSkillDialog(true)}><${Icon} n="layers" s=${15}/> Beceri seç</button>`}
+    ${!chatMode&&projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}
+   </div>`}
+   ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} close=${closeSkills}/>`}
    ${ghFind(input)&&!input.startsWith("/")&&html`<div class="gh-detect"><${Icon} n="github" s=${15}/><span style=${{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>GitHub deposu: <b>${ghShort(ghFind(input))}</b></span><button type="button" class="btn g s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:false}}))}}><${Icon} n="eye" s=${13}/> Önizle</button><button type="button" class="btn s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:true}}))}}><${Icon} n="rocket" s=${13}/> Devral</button></div>`}
-   ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
+   ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/beceri"){setInput("");setSkillDialog(true);return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
    ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
    ${focused&&editing&&html`<label class="canvas-request-mode"><select aria-label="İstek türü" title="İsteğin nereye uygulansın?" value=${focusMode} onChange=${e=>setFocusMode(e.target.value)}><option value="design">Tasarım</option><option value="chat">Sohbet</option></select></label>`}
-   <${GhostTA} className="gta" aria-label=${st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${focused} rows=${focused?1:big?3:2} style=${{minHeight:focused?36:big?96:52}} disabled=${!!todo?.running} placeholder=${focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?(st.title||"Bu proje")+" için bir değişiklik iste…":prefs.kind==="game"?"Bir oyun anlat: uzay gemisiyle meteorlardan kaçılan, güçlendirmeler toplanan…":prefs.kind==="site"?"Bir site anlat: mimarlık ofisim için projeler, ekip ve iletişim formu…":"Bir uygulama anlat: pilates stüdyom için ders programı ve rezervasyon…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
+   <${GhostTA} className="gta" aria-label=${chatMode&&!focused&&!editing?"Sohbet mesajı":st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${focused} rows=${focused?1:big?3:2} style=${{minHeight:focused?36:big?96:52}} disabled=${!!todo?.running} placeholder=${chatMode&&!focused&&!editing?"Bir soru sor, hesaplama iste veya fikrini tartış…":focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?(st.title||"Bu proje")+" için bir değişiklik iste…":prefs.kind==="game"?"Bir oyun anlat: uzay gemisiyle meteorlardan kaçılan, güçlendirmeler toplanan…":prefs.kind==="site"?"Bir site anlat: mimarlık ofisim için projeler, ekip ve iletişim formu…":"Bir uygulama anlat: pilates stüdyom için ders programı ve rezervasyon…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
    ${scopeLive&&st.html&&!busy&&!todo?.running&&(()=>{const sc=scopeLive,TUR={app:"uygulama",site:"site",game:"oyun"}[prefs.kind]||"uygulama";
     const what=!st.html?"Yeni "+TUR+" sıfırdan yazılacak":picked?"Seçtiğin öğe değişecek":sc.how==="genel"?"Bütün uygulamaya uygulanacak":"Yalnızca bu kısım değişecek, gerisi korunur";
     const how=prefs.autoMode?"Oto: büyük işte önce plan, küçük işte doğrudan":{hizli:"Hızlı: doğrudan yazar",planli:"Planlı: önce plan çıkarır, onaylayınca yazar",ajan:"Ajan: işi adımlara böler, sırayla yapar"}[prefs.mode]||"Hızlı: doğrudan yazar";
@@ -10113,6 +10131,8 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
    <div class="gbar"><input type="file" accept="image/*" multiple hidden ref=${fileRef} onCancel=${()=>{roleRef.current=null}} onChange=${e=>{addFiles(e.target.files,roleRef.current);roleRef.current=null;e.target.value=""}}/>
     <span class="plusw"><button type="button" class=${"gatt"+(plusOpen?" on":"")} disabled=${busy} title="Ekle" aria-haspopup="menu" aria-expanded=${plusOpen} onClick=${()=>setPlusOpen(!plusOpen)}><${Icon} n="plus" s=${18}/></button>
      ${plusOpen&&html`<${ComposerMenu}>
+      <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setMediaOpen({provider:"higgsfield",prompt:input})}}><${Icon} n="video" s=${18}/><span>Görsel veya video üret</span></button>
+      ${[["Tablo","grid"],["Grafik","chart"]].map(([name,icon])=>html`<button type="button" role="menuitem" key=${name} onClick=${()=>{setPlusOpen(false);setSt(s=>({...s,composerMode:"build"}));setInput(name+" oluştur. "+input);document.querySelector(".gta")?.focus()}}><${Icon} n=${icon} s=${18}/><span>${name} oluştur</span></button>`)}
       <button type="button" role="menuitem" disabled=${atts.length>=3} onClick=${()=>{setPlusOpen(false);fileRef.current.click()}}><${Icon} n="paperclip" s=${18}/><span>Görsel ya da çizim ekle</span><kbd>⌘U</kbd></button>
       <button type="button" role="menuitem" disabled=${atts.length>=3} onClick=${()=>{setPlusOpen(false);roleRef.current="layout";fileRef.current.click()}}><${Icon} n="camera" s=${18}/><span>Çizimden uygulama</span></button>
       ${!st.html&&html`<button type="button" role="menuitem" disabled=${busy} onClick=${()=>{setPlusOpen(false);doForMe()}}><${Icon} n="cursor" s=${18}/><span>Benim için yap</span></button>`}
@@ -10120,7 +10140,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setGtRequest(n=>n+1)}}><${Icon} n="wrench" s=${18}/><span>Teknik destek</span>${gtAlerts>0&&html`<small>${gtAlerts} uyarı</small>`}</button>
       <div class="amenu-sep"></div>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setGallery(true)}}><${Icon} n="palette" s=${18}/><span>Tasarım teması</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
-      <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);dispatchEvent(new Event("gm:beceri"))}}><${Icon} n="brain" s=${18}/><span>Beceriler</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
+      <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setSkillDialog(true)}}><${Icon} n="brain" s=${18}/><span>Beceriler</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);setPicker(true)}}><${Icon} n="cpu" s=${18}/><span>Dil modeli</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);go("otomasyon")}}><${Icon} n="automation" s=${18}/><span>Git8</span><small>${auth.user?.akis?"Kuralları yönet":"Projeleri bağla"}</small></button>
       <button type="button" role="menuitem" onClick=${()=>{setPlusOpen(false);go&&go("baglantilar")}}><${Icon} n="plug" s=${18}/><span>Bağlantılar</span><${Icon} n="chevRight" s=${15} c="#8e8e93"/></button>
@@ -10435,7 +10455,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  }
  function chatBusy(){if(busy||todo?.running){toast("Süren iş bitince sohbet değiştirilebilir");return true}return false}
  function newChat(){
-  if(chatBusy()||!closeFocus())return false;chatPending.current=null;
+  if(chatBusy()||!closeFocus())return false;chatPending.current=null;setSkillDialog(false);
   const list=archivedChats(LS.get(chatKey,[])||[]);
   if(!LS.set(chatKey,list))toast("Cihazda yer kalmadı · önceki sohbet saklanamadı");
   stopRef.current=true;lastRetry.current=null;setFlowOpen({});setRequestInfo(false);setItemEdit(null);setPlan(null);setTodo(null);setAtts([]);setInput("");setQueue([]);
@@ -10447,7 +10467,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   if(id===st.chatId||chatBusy())return;
   const list=LS.get(chatKey,[])||[],c=list.find(x=>x.id===id);
   if(!c){toast("Bu sohbet bulunamadı");return}
-  if(!closeFocus())return;chatPending.current=null;LS.set(chatKey,archivedChats(list).filter(x=>x.id!==id));
+  if(!closeFocus())return;chatPending.current=null;setSkillDialog(false);LS.set(chatKey,archivedChats(list).filter(x=>x.id!==id));
   lastRetry.current=null;setFlowOpen({});setPlan(null);setTodo(null);setAtts([]);setInput("");
   const nextKey=analysisKey(scope,c.id);setItemEdit(null);setPlan(LS.get("studioPlan:"+nextKey,null));setTodo(LS.get("studioTodo:"+nextKey,null));
   setSt(s=>({...s,msgs:c.msgs||[],chatId:c.id}));setChatVer(v=>v+1);
@@ -10462,10 +10482,10 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  const autoSaveFails=useRef(0);
  useEffect(()=>{
   if(!auth.user||!API_ON||!st.html||busy||todo?.running||saving||st.gitContext||st.live||autoSaveFails.current>=3)return;
-  if(saved&&saved.userId===auth.user.id&&["appId","html","title","emoji","color","msgs","assets"].every(k=>saved[k]===st[k]))return;
+  if(saved&&saved.userId===auth.user.id&&["appId","html","title","emoji","color","msgs","assets","promptSkills"].every(k=>saved[k]===st[k]))return;
   const t=setTimeout(()=>{save({silent:true}).then(a=>{autoSaveFails.current=a?0:autoSaveFails.current+1})},saveFailed?8000:2500);
   return()=>clearTimeout(t);
- },[st.html,st.title,st.emoji,st.color,st.msgs,st.assets,busy,!!todo?.running,saving,auth.user?.id,saved]);
+ },[st.html,st.title,st.emoji,st.color,st.msgs,st.assets,st.promptSkills,busy,!!todo?.running,saving,auth.user?.id,saved]);
  // v5.80 — oturum kaydı: sol menüdeki “Oturumlar” listesi (çalışma alanı, dal, durum, son istek)
  const stRef=useRef(st);stRef.current=st;const scopeRef=useRef(scope);scopeRef.current=scope;
  useEffect(()=>()=>{const x=stRef.current;if(x.html||x.msgs.length)sessSnap(account,scopeRef.current,x)},[]);
@@ -10563,26 +10583,26 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
    <h1 class="sx-hello">${(()=>{const n=auth.user&&(auth.user.nickname||String(auth.user.name||"").split(" ")[0]);return n?"Merhaba "+n+", ne yapıyoruz?":"Ne yapıyoruz?"})()}</h1>
-   <div class="start-type">${typeSwitch()}</div>
+   ${!chatMode&&html`<div class="start-type">${typeSwitch()}</div>`}
    ${escCard()}${prompt(true)}${ccFoot()}
-   <div class="sx-chips" role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
-   ${input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
+   <div class="sx-chips" hidden=${chatMode} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
+   ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
-  <details class="start-examples"><summary>Şablonlar ve başlangıç fikirleri</summary>
+  <details hidden=${chatMode} class="start-examples"><summary>Şablonlar ve başlangıç fikirleri</summary>
   ${prefs.kind!=="game"&&html`<section class="sx-free" aria-labelledby="sx-free-h">
    <div class="sx-ideas-h"><h2 id="sx-free-h">Kredi harcamadan başla</h2><span>Hazır uygulama 0 kredi</span></div>
    <div class="sx-free-grid">${FREE_STARTS.map(s=>html`<button type="button" class="sx-free-c" key=${s.id} disabled=${busy} onClick=${()=>openFree(s)}><span class="sx-free-e" aria-hidden="true">${s.e}</span><span><b>${s.n}</b><small>${s.d}</small></span><em>0 kredi</em></button>`)}</div>
    <p class="sx-free-note"><${Icon} n="gem" s=${14}/> <span>${auth.user?"Kredin: "+(auth.user.credits??0)+". ":"Ücretsiz hesapla hoş geldin kredisi alırsın. "}Hazır uygulamayı açmak ücretsiz. Sonra yapay zekâyla değiştirirsin: küçük düzenleme ${tierCost("hizli")} kredi (Hızlı model), yeni uygulama ${tierCost("dengeli")} kredi (Dengeli), en zor işler ${tierCost("guclu")} kredi (Güçlü).</span>${auth.user&&html`<button type="button" class="sx-act" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>Kredi yükle</button>`}</p>
   </section>`}
-  <section class="sx-ideas" aria-labelledby="sx-ideas-h">
+  <section class="sx-ideas" hidden=${chatMode} aria-labelledby="sx-ideas-h">
    <div class="sx-ideas-h"><h2 id="sx-ideas-h">Bir fikirle başla</h2><span>Seç, düzenle, gönder</span></div>
    <div class="sx-grid">${ideas.map(([[ic,t,p,k],i])=>html`<button type="button" class="sx-idea" data-i=${i} key=${t} onClick=${()=>{setPrefs(x=>({...x,kind:k||"app"}));fill(p,ic)}}>
     <${AppIcon2} emoji=${ic} color=${APP_COLORS[i%9]} size=${30}/><span class="sx-idea-t"><b>${t}</b><small>${p}</small></span><${Icon} n="arrowUp" s=${14}/></button>`)}</div>
   </section></details>
  </div>`}
 
- const synced=saved&&saved.userId===auth.user?.id&&saved.prefs===prefs&&["appId","html","title","emoji","color","msgs","assets"].every(k=>saved[k]===st[k]);
+ const synced=saved&&saved.userId===auth.user?.id&&saved.prefs===prefs&&["appId","html","title","emoji","color","msgs","assets","promptSkills"].every(k=>saved[k]===st[k]);
  const saveLabel=saving?"Kaydediliyor…":saveFailed?"Kaydedilemedi · yeniden denenecek":synced?"Kaydedildi":st.live&&st.appId?"Yayında · değişiklik için Yayınla":auth.user?"Otomatik kaydediliyor":localOk?"Cihazda taslak":"Cihaza kaydedilemedi";
 
  const openDesign=e=>{if(!st.html)return;focusReturn.current=e?.currentTarget||document.querySelector('[aria-label="Tasarımı düzenle"]');setCode(false);setVeMode(null);setPicked(null);setSessOpen(false);setOutputOpen(true);setWorkspaceOpen(true);setSceneSmall(false);setDesignOpen(true);setOutputTab("design");setFullScreen(true);setFocusChatOpen(false);requestAnimationFrame(()=>document.querySelector(".studio-scene")?.focus({preventScroll:true}));track("preview_tool",{query:"focus-design"})};
@@ -10599,7 +10619,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
    }catch(e){if(chatPending.current===ticket)designMessage("assistant","Sohbet yanıtı alınamadı: "+e.message)}finally{if(chatPending.current===ticket){chatPending.current=null;setFocusChatSending(false)}}
  }
  function switchProject(project){
-  if(!closeFocus())return false;chatPending.current=null;
+  if(!closeFocus())return false;chatPending.current=null;setSkillDialog(false);
   if(st.html||st.msgs.length){sessSnap(account,scope,st);if(busy||todo?.running)sessPatch(account,scope,jobRef.current?{status:"running",job:jobRef.current}:{status:"error",unread:true,note:"Yarıda kaldı"})}
   if(hasLocalDraft(account,st)){
    const indexKey="localDrafts:"+account,index=LS.get(indexKey,[]);
@@ -12898,9 +12918,8 @@ const SKILLS=[
 ];
 const skillsOn=()=>LS.get("skills",[])||[];
 const LEGACY_SKILLS=SKILLS.filter(skill=>!skill.group);
-const skillText=()=>{const on=skillsOn();return SKILLS.filter(x=>!x.group&&on.includes(x.id)).map(x=>"["+x.n+"] "+x.p).join("\n")};
+const skillText=(on=skillsOn())=>{return SKILLS.filter(x=>!x.group&&on.includes(x.id)).map(x=>"["+x.n+"] "+x.p).join("\n")};
 // v5.61 — sunucudaki test edilmiş beceriler (uygulama planları, tasarım, kalite) kimlikle gönderilir; metni sunucu ekler
-const skillIds=()=>{const on=skillsOn();return on.filter(id=>!SKILLS.some(x=>x.id===id)).filter(id=>!/^plan-/.test(id)||(SKILL_FOCUS&&SKILL_FOCUS.skill===id)).slice(0,6)};
 const SK_KIND={gelistirme:["Uygulama planları","layers"],tasarim:["Tasarım","palette"],kalite:["Kalite","check"]};
 let TITLES_ALL={};
 /* ================= v5.70 REHBER: şablon-beceri eşleştirme, anlatıcı tur, anlatıcı modu, Akademi ================= */
@@ -13167,7 +13186,7 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  const pick=id=>{setSec(id);setOpen("");history.replaceState(null,"","#beceriler"+(id?"?sektor="+id:""));window.scrollTo(0,0)};
  const save=n=>{setOn(n);LS.set("skills",n);dispatchEvent(new Event("gm:skills"))};
  const tog=s=>{const has=on.includes(s.id);save(has?on.filter(x=>x!==s.id):[...on,s.id]);toast(has?"Beceri kaldırıldı":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
- const start=s=>{if(!on.includes(s.id))save([...on.filter(x=>!(data.skills.find(y=>y.id===x)?.kind==="gelistirme")),s.id]);toast(s.name+" becerisiyle başlıyor");go("studio",{prompt:s.test||s.name+" uygulaması yap; örnek verilerle dolu olsun."})};
+ const start=s=>go("studio",{skillId:s.id,skillRequest:s.test||s.name+" uygulaması yap; örnek verilerle dolu olsun."});
  const heading=html`<${CollectionNav} page="beceriler" go=${go}/><${CollectionHero} title="Beceriler" copy="Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle." image="skills" caption="Sektörel beceri kütüphanesi"/>
  <div class="skl-views" role="tablist" aria-label="Beceri görünümü">${SKL_VIEWS.map(([id,l,ic])=>html`<button type="button" role="tab" key=${id} id=${"sklv-"+id} aria-selected=${view===id} onClick=${()=>pickView(id)}><${Icon} n=${ic} s=${16}/>${l}${id==="erp"&&html`<em>${GitmappErp.skills.length}</em>`}</button>`)}</div>
  ${view==="planlar"&&html`<div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><${GuideLink} topic="planlar" label="Kurulum planı kılavuzu"/><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`}`;
@@ -13189,7 +13208,7 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
   ${qq?html`<div><p class="sub">${list.length} beceri bulundu</p><div class="skl-grid">${list.map(card)}</div>${!list.length&&html`<div class="box skl-empty">Bu aramayla beceri yok. Aradığın sektörü <b>Yeni</b> ekranında anlatman yeterli; yapay zekâ genel becerilerle yine de üretir.</div>`}</div>`:
   cur?html`<div><div class="skl-top"><button class="btn g s" onClick=${()=>pick("")}><${Icon} n="arrowLeft" s=${15}/> Tüm sektörler</button><${Tile} n=${cur.icon} s=${40}/><div><h2>${cur.name}</h2><p class="sub">${cur.desc}</p></div></div><div class="skl-grid">${list.map(card)}</div></div>`:
   html`<div><div class="gallery-grid skl-secs">${sectors.map(s=>{const n=plans.filter(p=>p.sector===s.id).length;const t=catalogTemplate(sectorExample[s.id]||"crm");return html`<${GalleryTile} key=${s.id} cls="skl-tile" title=${s.name} meta=${n+" beceri"} description=${s.desc} art=${html`<${TplThumb} t=${t}/>`} preview=${html`<${TplThumb} t=${t}/>`} action=${()=>pick(s.id)}/>`})}</div>
-   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve daha fazlası. Sektör planı yüklediğinde uygun tasarım ve kalite becerisi kendiliğinden eklenir.</span></div><button class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div>
+   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve daha fazlası. Stüdyo’da kullanacağın tasarım ve kalite becerilerini istem alanından seç.</span></div><button class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div>
    <${CommunitySkills} admin=${admin} toast=${toast} on=${on} tog=${tog} go=${go}/></div>`}
  ${selected&&html`<${UiDialog} label=${selected.name} width="660px" close=${()=>setOpen("")}><div class="skill-detail"><div class="eng-head"><h2>${selected.name}</h2><button class="ib" aria-label="Kapat" onClick=${()=>setOpen("")}><${Icon} n="x"/></button></div><p>${selected.who}</p>
  <div class="skl-m"><span>v${selected.version}</span><span>${selected.uses} kullanım</span>${selected.score!=null&&html`<span>Test ${selected.score}/100</span>`}${selected.success!=null&&html`<span>Başarı %${selected.success}</span>`}</div>
@@ -13199,6 +13218,16 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  <button class="chip" aria-expanded=${!!how} onClick=${()=>setHow(how?"":selected.id)}>Nasıl kullanılır</button>${how&&html`<${SkillHowTo} s=${selected} sector=${selected.sector} onTpl=${onTpl} go=${go} toast=${toast}/>`}</div></${UiDialog}>`}
  </section>`;
 }
+function PromptSkillPicker({index,selected,toggle,close}){
+ const [query,setQuery]=useState("");
+ const docs=useMemo(()=>[...skillFinderDocs(Object.values(index)).filter(item=>item.type!=="akis"),...GitmappSkills.skills.map(item=>({...item,cat:GitmappSkills.workflowById.get(item.workflow)?.name}))],[index]);
+ const [limit,setLimit]=useState(40);
+ const term=GitmappFinder.normalize(query);
+ const list=docs.filter(item=>!term||GitmappFinder.normalize([item.n,item.id,item.cat].join(" ")).includes(term));
+ return html`<${UiDialog} label="Proje becerileri" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><button type="button" class="btn s" onClick=${close}>Tamam</button></header>
+  <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
+  <div class="prompt-skills">${list.slice(0,limit).map(item=>html`<button type="button" class="ccpop-i two" key=${item.id} aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small></span></button>`)}${list.length>limit&&html`<button type="button" class="btn g s" onClick=${()=>setLimit(limit+40)}>Daha fazla göster</button>`}${!list.length&&html`<p>Beceri bulunamadı.</p>`}</div><//>`;
+}
 function SkillsModal({close,toast,account,auth}){
  const [localOn,setOn]=useState(skillsOn);const on=auth.user?.akis?[...localOn,"akis"]:localOn;const [tab,setTab]=useState("gelistirme");const [q,setQ]=useState("");const [srv,setSrv]=useState(null);const [open,setOpen]=useState("");const [last,setLast]=useState(()=>LS.get("lastSkillRun",null));
  const [group,setGroup]=useState("");const [design,setDesign]=useState([]),[designError,setDesignError]=useState("");
@@ -13207,7 +13236,7 @@ function SkillsModal({close,toast,account,auth}){
  useEffect(()=>{if(tab!=="sahne")return;let active=true;setDesign([]);setDesignError("");api("GET","/api/design-skills").then(j=>{if(active)setDesign(j.skills)}).catch(e=>{if(active)setDesignError(e.message)});return()=>{active=false}},[tab,account,srvAttempt]);
  const connector=CONN.find(c=>c.id==="akis");
  const all=[{id:"akis",n:connector.n,d:connector.how,kind:"hizli"},...(srv||[]).map(x=>({...x,srv:true,n:x.name,d:x.who})),...SKILLS.map(x=>({...x,kind:x.group?"is":"hizli"}))];
- const tog=async id=>{if(id==="akis"){try{await connectAkis(auth,!auth.user?.akis)}catch(e){toast(e.message)}return}const n=localOn.includes(id)?localOn.filter(x=>x!==id):[...localOn,id];setOn(n);LS.set("skills",n);dispatchEvent(new Event("gm:skills"));const x=all.find(s=>s.id===id);toast(on.includes(id)?"Beceri kaldırıldı":x&&x.kind==="gelistirme"?"Uygulama planı yüklendi · tasarım ve temiz mimari becerileri de birlikte uygulanır":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
+ const tog=async id=>{if(id==="akis"){try{await connectAkis(auth,!auth.user?.akis)}catch(e){toast(e.message)}return}const n=localOn.includes(id)?localOn.filter(x=>x!==id):[...localOn,id];setOn(n);LS.set("skills",n);dispatchEvent(new Event("gm:skills"));const x=all.find(s=>s.id===id);toast(on.includes(id)?"Beceri kaldırıldı":x&&x.kind==="gelistirme"?"Uygulama planı yüklendi":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
  const vote=good=>{api("POST","/api/skills/feedback",{run:last.id,good}).then(()=>{toast(good?"Teşekkürler · beceri puanı arttı":"Teşekkürler · beceri bu nota göre iyileştirilecek");LS.set("lastSkillRun",null);setLast(null)}).catch(e=>toast(e.message))};
  const qq=q.toLocaleLowerCase("tr");
  const rank=useMemo(()=>q.trim()?rankSkillList(all.map(x=>({id:x.id,n:x.n,d:x.d,group:x.group||"",body:x.body||x.p||"",kw:x.kw||""})),q):null,[q,srv]);
@@ -15358,7 +15387,7 @@ function App(){
     let gc={source:"github",repo:c.env.full_name,name:base,head:d.head,base};
     if(c.branch){const r=await api("POST",P+"/branches?source=github",{name:c.branch,base,head:d.head,repo:c.env.full_name});if(!active())return false;gc={...gc,name:c.branch,head:r.head}}
     const j=await api("GET","/api/apps/"+id);if(!active())return false;
-    setIncoming({html:d.html||"",title:j.app.title,emoji:j.app.emoji,color:j.app.color,appId:id,gitContext:gc,msgs:[]});setView("studio");await wait(800);
+    setIncoming({html:d.html||"",title:j.app.title,emoji:j.app.emoji,color:j.app.color,appId:id,promptSkills:j.app.meta?.promptSkills,gitContext:gc,msgs:[]});setView("studio");await wait(800);
     if(!active()||await cpStudio({t:"sohbetYeni",keep:true,mod:c.mode},active)===false)return false;
    }else{
     if(c.kind==="depo"&&c.env?.type==="gitmapp"){const j=await api("GET","/api/apps/"+c.env.id);if(!active()||openInStudio(j.app,false,ticket)===false)return false;await wait(800);if(!active())return false}
@@ -15398,7 +15427,7 @@ function App(){
    if(snap&&(snap.html||snap.title)){setIncoming({...snap,openDesign:false,msgs:[]});setView("studio");return true}
    if(rec.appId){const j=await api("GET","/api/apps/"+rec.appId);if(!active())return false;let html=j.app.html,gc=rec.git||null;
     if(gc){const d=await api("GET","/api/apps/"+rec.appId+"/git/branch?source="+gc.source+"&name="+encodeURIComponent(gc.name)+"&repo="+encodeURIComponent(gc.repo||""));if(!active())return false;if(d.html!=null)html=d.html;gc={...gc,head:d.head}}
-    setIncoming({html,openDesign:false,title:j.app.title,emoji:j.app.emoji,color:j.app.color,appId:j.app.id,draftId:rec.draftId,gitContext:gc,live:j.app.status==="published",msgs:[]});setView("studio");return true}
+    setIncoming({html,openDesign:false,title:j.app.title,emoji:j.app.emoji,color:j.app.color,appId:j.app.id,promptSkills:j.app.meta?.promptSkills,draftId:rec.draftId,gitContext:gc,live:j.app.status==="published",msgs:[]});setView("studio");return true}
    const d=LS.get("localDraft:"+rec.key,null);if(d){setIncoming({...d,openDesign:false,msgs:[]});setView("studio");return true}
    toast("Bu oturumun dosyası bu cihazda bulunamadı");sessDel(sessAcct,rec.key);
   }catch(e){if(active())toast(e.message||"Oturum açılamadı")}
@@ -15492,7 +15521,7 @@ function App(){
  const addBuild=(r,notes,prof)=>setBuilds([{full:r.full_name,url:r.html_url,notes,fw:prof.fw,target:prof.target,status:"Bekliyor",created:new Date().toISOString()},...builds.filter(b=>b.full!==r.full_name)]);
  async function runAll(arr){setBusyAll(true);for(const r of arr){try{setSec(r.full_name,await securityScan(r))}catch(e){toast(e.message);break}}setBusyAll(false);toast("Toplu test tamamlandı")}
  const goWizard=(repo,tier,cat)=>{setPick(repo||tier?{repo,cat:cat&&cat.id,tier:tier||(repo?tierOf(repo,cat):undefined)}:null);setView("olustur")};
- const openInStudio=(a,openDesign=false,ticket=beginProjectChange())=>{if(ticket===null||!projectActive(ticket))return false;setCp(false);setIncoming({openDesign,purpose:a.meta?.purpose,source:a.meta?.source,radarOrigin:a.meta?.radarOrigin,kind:a.meta?.kind,theme:a.meta?.theme,html:a.html,title:a.title,emoji:a.emoji||"✨",color:a.color||"#5e5ce6",live:!!(a.url||a.status==="published"),msgs:(a.prompt_log||[]).slice(-30),appId:a.id});setView("studio")};
+ const openInStudio=(a,openDesign=false,ticket=beginProjectChange())=>{if(ticket===null||!projectActive(ticket))return false;setCp(false);setIncoming({openDesign,promptSkills:a.meta?.promptSkills,purpose:a.meta?.purpose,source:a.meta?.source,radarOrigin:a.meta?.radarOrigin,kind:a.meta?.kind,theme:a.meta?.theme,html:a.html,title:a.title,emoji:a.emoji||"✨",color:a.color||"#5e5ce6",live:!!(a.url||a.status==="published"),msgs:(a.prompt_log||[]).slice(-30),appId:a.id});setView("studio")};
  const isAdm=!!(auth.user&&auth.user.admin);
  useEffect(()=>{const g=e=>{const d=e.detail||{};let u=String(d.url||"").trim();if(!u){u=prompt("GitHub deposu ya da dosya yolu (ör. github.com/kullanici/depo):","")||"";u=u.trim()}if(u)setGh({url:u,auto:!!d.auto,review:!!d.review,n:Date.now(),projectIntent:projectIntent.current})};addEventListener("gm:gh",g);const co=()=>setCrOpen(true);addEventListener("gm:cr",co);const so=e=>{if(e.detail&&e.detail.html){if(e.detail.projectIntent!=null&&!projectActive(e.detail.projectIntent))return;const ticket=beginProjectChange();if(ticket===null)return;const {projectIntent:ignored,...project}=e.detail;setCur(null);setCp(false);setIncoming(project);setView("studio")}};addEventListener("gm:studio",so);const sk=e=>setSkills(e.detail==="manage"?"manage":"sector");addEventListener("gm:beceri",sk);
   const c=e=>{const d=e.detail||{};auth.patch({credits:d.credits});if(d.spent>0){const x=LS.get("crSession",{n:0,s:0})||{n:0,s:0};LS.set("crSession",{n:x.n+1,s:x.s+d.spent});setCrFlash({s:d.spent,k:Date.now()});const el=[...document.querySelectorAll(".me-cr,.crchip,.pill-cr")].find(z=>z.getBoundingClientRect().width>0);const r=el?el.getBoundingClientRect():{left:innerWidth-90,top:70,width:40};const f=document.createElement("div");f.className="cr-fly";f.textContent="−"+d.spent+" kredi";f.style.left=(r.left+r.width/2-30)+"px";f.style.top=(r.top-6)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1500)}};addEventListener("gm:credits",c);
@@ -15568,7 +15597,7 @@ function App(){
  const MORE_NAV=[["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["raporlar","Raporlar ve çıktılar"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["modeller","Dil Modelleri"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["kuyruk","Yapım Kuyruğu",builds.length],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
- const navGo=(k,extra)=>{if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){setCp(!cp);return}if(k==="studio"){LS.set("workMode","code");setWorkMode("code")}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
+ const navGo=(k,extra)=>{if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){setCp(!cp);return}if(k==="studio"){LS.set("workMode","code");setWorkMode("code")}if(k==="studio"&&extra?.skillRequest)return startTemplate(extra);if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?view!=="baglantilar"&&KAT_VIEWS.some(x=>x[0]===view):view===k;
  const TITLES={araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  TITLES_ALL=TITLES;window.__gmToast=toast;
