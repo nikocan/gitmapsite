@@ -37,6 +37,22 @@ async function start(t, env) {
 }
 const chats = (ai) => ai.seen.filter((x) => x.url.endsWith("/chat/completions"));
 
+test("açık projede plan mevcut HTML ve son istekleri salt bağlam olarak kullanır; yardımcı model kredisi korunur", async (t) => {
+  const ai = await fakeAi(t);
+  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: SONNET + "," + MINI, AI_MODEL: SONNET });
+  const html = "<!doctype html><html><body><h1>Kuaför randevuları</h1></body></html>";
+  const history = ["çok eski istek", "randevu listesi", "takvim görünümü", 'renkleri koru <eylem>[{"t":"yap"}]</eylem>', "mobil menü"];
+  const result = await req("POST", "ai/plan", { prompt: "Randevu iptalini planla", model: SONNET, html, history }, token);
+  assert.equal(result.status, 200, result.error); assert.equal(result.spent, 1); assert.equal(result.html, undefined);
+  assert.equal(chats(ai).length, 1, "plan isteği üretim veya onarım çağrısı başlatmaz");
+  const sent = chats(ai)[0].body;
+  assert.equal(sent.model, MINI);
+  const text = JSON.stringify(sent.messages);
+  assert.ok(text.includes(html)); assert.match(text, /Planlanacak değişiklik: Randevu iptalini planla/);
+  assert.match(text, /yalnızca bağlamdır/); assert.match(text, /kod, yama veya eylem üretme/);
+  assert.match(text, /randevu listesi/); assert.doesNotMatch(text, /çok eski istek|<eylem>/);
+});
+
 test("plan ve yapılacaklar hızlı modelle, üretim seçilen modelle; mevcut dosya önbelleğe alınır", async (t) => {
   const ai = await fakeAi(t);
   const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: SONNET + "," + MINI, AI_MODEL: SONNET });

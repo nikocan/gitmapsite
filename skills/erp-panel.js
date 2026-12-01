@@ -17,11 +17,9 @@ function skillFinderDocs(serverSkills = []) {
   return docs;
 }
 const FINDER_FIELDS = {n:3, kw:2.4, cat:1.4, d:1.2, body:0.35};
-let finderCache = {key:"", index:null};
 function skillFinderIndex(serverSkills = []) {
-  const key = serverSkills.length + ":" + businessSkills.length;
-  if (finderCache.key !== key) finderCache = {key, index:GitmappFinder.createIndex(skillFinderDocs(serverSkills), FINDER_FIELDS)};
-  return finderCache.index;
+  // Bileşenin useMemo'su dizini korur; yeni içerik aynı sayıda beceri içerse de yeniden dizinlenir.
+  return GitmappFinder.createIndex(skillFinderDocs(serverSkills), FINDER_FIELDS);
 }
 // Var olan listeyi (SkillsModal) motorla sıralar: kimlik → puan
 function rankSkillList(list, query) {
@@ -160,8 +158,10 @@ function SkillFinderView({go, toast, serverSkills}) {
   const last = LS.get("skillAutoLast", null);
   const index = useMemo(() => skillFinderIndex(serverSkills || []), [serverSkills]);
   const results = useMemo(() => text.trim().length > 1 ? GitmappFinder.confidence(index.search(text, {limit:40})) : [], [text, index]);
-  const shown = results.filter(r => !types || r.doc.type === types);
   const typeCounts = results.reduce((a, r) => (a[r.doc.type] = (a[r.doc.type] || 0) + 1, a), {});
+  const activeType = types && typeCounts[types] ? types : "";
+  const shown = results.filter(r => !activeType || r.doc.type === activeType);
+  const changeText = value => { setText(value); setTypes(""); };
   const loadable = r => r.doc.type !== "akis";
   const high = shown.filter(r => r.level === "yüksek" && loadable(r)).map(r => r.doc.id);
   const setAutoPref = v => { setAuto(v); LS.set("skillAuto", v); toast(v ? "Otomatik beceri önerisi açık" : "Otomatik beceri önerisi kapalı"); };
@@ -172,19 +172,20 @@ function SkillFinderView({go, toast, serverSkills}) {
   return html`<div class="finder">
     <div class="box finder-ask">
       <label for="finder-text"><b>İşini ya da yapmak istediğin uygulamayı anlat</b><span>Motor Logo · Mikro modüllerini, uygulama planlarını, iş süreçlerini ve ${typeof GitmappSkills !== "undefined" ? GitmappSkills.workflows.length : 0} sektör iş akışını tarar.</span></label>
-      <textarea id="finder-text" class="in" rows="3" placeholder="Örn: Toptan gıda dağıtıyorum; bayilerden sipariş alıp plasiyerle tahsilat yapıyorum" value=${text} onInput=${e => setText(e.target.value)}></textarea>
-      <div class="sugg">${FINDER_EXAMPLES.map(x => html`<button type="button" class="chip" key=${x} onClick=${() => setText(x)}>${x}</button>`)}</div>
+      <textarea id="finder-text" class="in" rows="3" aria-controls="finder-results" placeholder="Örn: Toptan gıda dağıtıyorum; bayilerden sipariş alıp plasiyerle tahsilat yapıyorum" value=${text} onInput=${e => changeText(e.target.value)}></textarea>
+      <div class="sugg">${FINDER_EXAMPLES.map(x => html`<button type="button" class="chip" key=${x} onClick=${() => changeText(x)}>${x}</button>`)}</div>
     </div>
 
     ${results.length > 0 && html`<div class="finder-bar">
-      <div class="erp-seg" role="group" aria-label="Beceri türü"><button type="button" aria-pressed=${!types} class=${!types ? "on" : ""} onClick=${() => setTypes("")}>Tümü ${results.length}</button>
-        ${Object.entries(typeCounts).map(([t, n]) => html`<button type="button" key=${t} aria-pressed=${types === t} class=${types === t ? "on" : ""} onClick=${() => setTypes(t)}>${SKILL_TYPE[t]?.[0] || t} ${n}</button>`)}</div>
+      <div class="erp-seg" role="group" aria-label="Beceri türü"><button type="button" aria-pressed=${!activeType} class=${!activeType ? "on" : ""} onClick=${() => setTypes("")}>Tümü ${results.length}</button>
+        ${Object.entries(typeCounts).map(([t, n]) => html`<button type="button" key=${t} aria-pressed=${activeType === t} class=${activeType === t ? "on" : ""} onClick=${() => setTypes(t)}>${SKILL_TYPE[t]?.[0] || t} ${n}</button>`)}</div>
       <span class="finder-acts">${high.length > 0 && html`<button type="button" class="btn s" onClick=${() => addMany(high, "en uygun eşleşmeler")}>Yüksek eşleşenleri yükle (${high.length})</button>`}
         <button type="button" class="btn g s" onClick=${() => { addMany(high, ""); go("studio", {prompt:text}); }}>Bununla Stüdyo'da başla</button></span>
     </div>`}
 
-    ${text.trim().length > 1 && !results.length && html`<div class="box skl-empty">Eşleşen beceri bulunamadı. Daha genel bir kelime dene (ör. “stok”, “fatura”, “randevu”) ya da isteğini Stüdyo'ya doğrudan yaz; yapay zekâ genel becerilerle yine üretir.</div>`}
-    <ol class="finder-list">${shown.map(r => html`<li key=${r.doc.id} class="finder-item">
+    ${text.trim().length > 1 && html`<p class="sub" role="status" aria-atomic="true">${shown.length} beceri bulundu${activeType ? " · " + (SKILL_TYPE[activeType]?.[0] || activeType) : ""}.</p>`}
+    ${text.trim().length > 1 && !shown.length && html`<div class="box skl-empty"><p>Eşleşen beceri bulunamadı. Daha genel bir kelime dene (ör. “stok”, “fatura”, “randevu”) veya bu istekle Stüdyo'da başla.</p><button type="button" class="btn g s" onClick=${() => go("studio", {prompt:text})}>Stüdyo'da başla</button></div>`}
+    <ol class="finder-list" id="finder-results" aria-label="Beceri sonuçları">${shown.map(r => html`<li key=${r.doc.id} class="finder-item">
       <span class=${"finder-lv lv-" + (r.level === "yüksek" ? "hi" : r.level === "orta" ? "mid" : "lo")} title="Eşleşme düzeyi">${r.level}</span>
       <div><span class="erp-kicker"><${Icon} n=${SKILL_TYPE[r.doc.type]?.[1] || "sparkles"} s=${12}/> ${SKILL_TYPE[r.doc.type]?.[0] || r.doc.type}${r.doc.cat ? " · " + r.doc.cat : ""}</span>
         <b>${r.doc.n}</b>${r.doc.d && html`<span class="finder-d">${r.doc.d}</span>`}<small class="erp-why">Neden: ${GitmappFinder.explain(r)}</small>

@@ -1,6 +1,6 @@
 // Kullanım ve UX analizi: sayfa geçişleri, kalma süreleri, tur hunisi, anlatıcı modu tıklamaları, tarayıcı hataları,
 // kullanıcı geri bildirimleri ve bunlardan otomatik çıkarılan iyileştirme önerileri (yönetici paneli).
-export const UX_EVENTS = ["view", "tour", "help_click", "ui_error", "feedback", "preview_tool"];
+export const UX_EVENTS = ["view", "tour", "help_click", "ui_error", "feedback", "preview_tool", "navigation_menu", "navigation_section"];
 
 export function insights({ pages, tours, help, errors, feedback }) {
   const out = [];
