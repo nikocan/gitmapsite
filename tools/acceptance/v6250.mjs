@@ -32,7 +32,13 @@ const testServer = http.createServer(async (req,res) => {
   if(designRequest.prompt.includes("hata denemesi"))return json({error:"Deneme sağlayıcı hatası"},503);
   return json({values:{text:"Tasarımda güncellendi",fontFamily:"Georgia"},model:"yerel test",skill:designSkill.name});
  }
- if(url.pathname==="/api/ai/copilot")return json({reply:"Sohbet sürerken tuval açık."});
+ if(url.pathname==="/api/ai/copilot"){
+  const reply="Sohbet sürerken tuval açık.";
+  let raw="";for await(const chunk of req)raw+=chunk;
+  if(!JSON.parse(raw).stream)return json({reply});
+  res.writeHead(200,{"Content-Type":"text/event-stream"});
+  return res.end("data: "+JSON.stringify({t:"done",reply})+"\n\n");
+ }
  if(url.pathname==="/api/ai/plan")return json({ plan, model:"claude-sonnet-5-5" });
  if(url.pathname==="/api/ai/generate"){
   let raw="";for await(const c of req)raw+=c;buildRequest=JSON.parse(raw);
@@ -74,7 +80,10 @@ try{
   const open=el=>hasTouch?el.tap():el.click();
   const fill=async text=>{const input=page.locator("textarea.gta");await input.fill(text);await input.press("Enter")};
   await page.addInitScript(token=>{if(window.top!==window.self)return;for(const [k,v] of Object.entries({tok:token,seenVer:"6.25.1",nrSeen:true,installSnooze:9e15,tourDone:true,studioPrefs:{mode:"planli",autoMode:false}}))if(!localStorage.getItem("gms_"+k))localStorage.setItem("gms_"+k,JSON.stringify(v));},token);
-  await goto();await page.locator(".studio-start").waitFor();
+  await goto();
+  await page.waitForURL("**/#ana");
+  await page.getByRole("combobox",{name:"Çalışma alanı",exact:true}).selectOption("code");
+  await page.locator(".studio-start").waitFor();
   assert.equal(await page.locator(".studio-stage").count(),0,"İlk açılışta boş önizleme olmamalı");
   if(process.argv.includes("--composer")){
    await checkComposer(page,open,fill);
