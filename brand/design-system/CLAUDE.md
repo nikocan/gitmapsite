@@ -8,13 +8,16 @@ Kök `CLAUDE.md` önce gelir; bu dosya arayüze özel ayrıntıdır. Canlı mark
 - Bileşen sınıfları uygulamadakiyle aynıdır (`.btn`, `.btn.g`, `.getbtn`, `.chip`, `.pill`, `.seg`, `.in`, `.card`, `.tag`, `.grade`, `.nav`, `.tab`, `.st`, `.toast`); yeni bileşen önce bunlardan biriyle karşılanmaya çalışılır.
 
 ## Kurallar
-- **Nötr arayüz, tek limon.** Citrus (`--acc`) yalnız marka, bağlantı, odak halkası, eyebrow ve gerçek vurgu. Birincil düğme beyaz (`--ink` üstünde `--on-ink`), ikincil gri (`--fill1`). Limon zeminde metin her zaman `--on-acc`.
-- **Ana çalışma alanında koyu tema.** Bağımsız sektör ve mobil tasarım seçkileri ile örnek uygulamalar kendi renk değişkenleriyle açık tema gösterebilir. Yüzeyler `bg` → `bg2` → `card` → `fill1` → `fill2` → `fill3` sırasıyla yükselir.
-- **Yazı.** Arayüz: sistem yazı tipi/Inter; marka ve başlık: Inter 800; asistan yanıtı: Source Serif 4; kod: JetBrains Mono.
+- **Gece mavisi, cam ve tek limon.** Kullanıcının 1 Aralık 2026 son talebiyle kabuk gece mavisi zemin, sabit kenar ışıkları ve kompakt cam paneller kullanır. Çalışma alanı dekoratif kart, tablo ve bölüm çizgileriyle parçalanmaz; ayrım boşluk ve yüzey tonlarıyladır. Citrus (`--acc`) yalnız marka, bağlantı, odak halkası, eyebrow ve gerçek vurgu. Düğmeler görünümün `--ink`/`--on-ink`, `--fill1` veya ChatGPT referanslı eylemlerde `--workspace-action` tokenlarını kullanır. Limon zeminde metin her zaman `--on-acc`.
+- **Koyu başlangıç; Sistem/Açık/Koyu seçimi.** Yeni başlangıç Koyu'dur. v2'de kaydedilmiş üç açık tercih korunur; eski işaretsiz varsayılan kayıt Koyu'ya geçer. `workspaceAppearanceVersion=3`; anahtarlar `gms_workspaceAppearance` ve `gms_workspaceAppearanceVersion`. Sistem seçiliyken cihazın değişimi izlenir. İlk boyamadan önce uygulanır.
+- **Tema kapsamı.** Sohbet, tasarım araçları, yönetim ve `document.body` içine portal olarak açılan menü/pencereler ortak tokenları kullanır. Üretilen uygulama iframe'i, sektör/mobil örnekleri ve tasarım içeriği kendi temasını korur; kabuk tercihi bunlara zorla uygulanmaz. Yüzeyler `bg` → `bg2` → `card` → `fill1` → `fill2` → `fill3` sırasıyla yükselir.
+- **Tuval önceliği.** Düzenleme görünümünde tek çalışma başlığı, kısa bağlamsal araç satırı ve kompakt mesaj kutusu kullanılır. Sohbet/özellikler ihtiyaç olduğunda açılır; aynı araçlar üst üste satırlarda tekrarlanmaz. Panel açma ve sekme değişimi iframe'i yeniden oluşturarak form, kaydırma, seçim veya taslağı sıfırlamamalıdır. Tablet ve telefonda araçların kapladığı alan ayrıca ölçülür. Açık tasarım sohbetinde geçmiş ve mevcut tek mesaj kutusu aynı kompakt yan kolonda kalır. Sonuç oluşması ana sohbeti otomatik bölmez.
+- **Yazı.** Arayüz: sistem yazı tipi/Inter; marka ve başlık: Inter 800; asistan yanıtı: sohbet ve geliştirici çalışma alanında sistem yazı tipi (kullanıcının ChatGPT/Codex yerleşimi talebi), diğer bağımsız yüzeylerde Source Serif 4; kod: JetBrains Mono.
 - **Hareket.** Yalnız 150 ms solma, 200 ms panel, çalışan adım nabzı; `cubic-bezier(.2,.8,.2,1)`; `prefers-reduced-motion`'da kapalı.
 - **Erişilebilirlik.** Metin ≥ 4.5:1 (24 px üstü ≥ 3:1); her düğme/alan adlı; dokunmatik hedef ≥ 36 px; telefonda yatay taşma yok; renk tek başına anlam taşımaz.
 - **Gezinme.** Bir bölüm tek adla anılır (ör. "Keşfet"); aynı sayfada iki sekme satırı olmaz.
 
 ## Doğrulama
+- Görünüm mantığı: `node --test tools/acceptance/v6278-appearance.test.mjs`. Hedefli tarayıcı kontrolü Sistem/Açık/Koyu, eski tercih geçişi, portal pencere kontrastı ve 1194 × 702 iPad tuval alanını kapsar; çalıştırma sonuçları ayrıca kaydedilir.
 - Arayüz değişikliğinden sonra `node tools/ui-audit.mjs` çalıştır: etiketsiz alan, adsız düğme, küçük hedef, taşma ve sayfa hatası raporlanır; bulgular Core agent'a gönderilebilir.
 - Görünümü değiştirmeyen düzenlemelerde (ör. değişkene taşıma) önce/sonra ekran görüntüsü piksel farkı 0 olmalı.

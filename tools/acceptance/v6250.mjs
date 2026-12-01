@@ -105,23 +105,24 @@ try{
   assert.match(buildRequest.plan,/Ürün listesi: Değişmeden kalacak/);
   assert.doesNotMatch(buildRequest.plan,/Silinecek modül/);
   release();
-  const output=page.getByRole("region",{name:"Sabit son çıktı"});
+  const output=page.getByRole("navigation",{name:"Proje görünümü"});
   await output.waitFor();
-  const result=chat.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Başarılı çıktı"});
+  const result=page.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Başarılı çıktı"});
   await result.waitFor();
-  // The card itself opens the designer; Önizle switches it to interactive inline mode.
-  const cover=page.getByRole("button",{name:"Önizlemeyi büyüt ve düzenle"});
+  if(process.env.GIT8_FOCUS_SCREEN_DIR)await page.screenshot({path:path.join(process.env.GIT8_FOCUS_SCREEN_DIR,"calisma-"+name+".png")});
+  // The toolbar opens the designer without covering the interactive preview.
+  const cover=output.getByRole("button",{name:"Tasarım",exact:true});
   await open(cover);
   await open(page.getByRole("region",{name:"Tasarım sahnesi"}).getByRole("button",{name:"Küçült"}));
   const before=await output.boundingBox();
-  await chat.evaluate(el=>{el.scrollTop=0});
+  await page.locator(".ws-msgs").evaluate(el=>{el.scrollTop=0});
   const after=await output.boundingBox();
   assert.equal(before.y,after.y,"Son çıktı sohbet kaydırmasından etkilenmemeli");
-  await open(output.getByRole("button",{name:"Daralt"}));
-  await chat.locator("#studio-output").waitFor({state:"hidden"});
-  await open(output.getByRole("button",{name:"Önizle"}));
+  await open(output.getByRole("button",{name:"Konuşma",exact:true}));
+  await page.locator("#studio-output").waitFor({state:"hidden"});
+  await open(output.getByRole("button",{name:"Önizleme",exact:true}));
   await result.waitFor();
-  const artifact=page.getByRole("button",{name:"Çıktıyı tam ekranda aç"});
+  const artifact=output.getByRole("button",{name:"Tasarım",exact:true});
   const design=page.getByRole("region",{name:"Tasarım sahnesi"});
   const canvas=design.frameLocator('iframe[title="Tasarım tuvali"]');
   const composer=page.locator("textarea.gta");
@@ -177,9 +178,9 @@ try{
   assert.equal(designRequest.tag,"h1");assert.match(designRequest.prompt,/Başlığı güncelle/);
   assert.equal(designRequest.skill,designSkill.name);
   await open(design.getByRole("button",{name:"Taslağa kaydet"}));
-  const saved=chat.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Tasarımda güncellendi"});
+  const saved=page.frameLocator('#studio-output iframe[title="Önizleme"]').getByRole("heading",{name:"Tasarımda güncellendi"});
   await saved.waitFor();
-  const committed=chat.frameLocator('#studio-output iframe[title="Önizleme"]');
+  const committed=page.frameLocator('#studio-output iframe[title="Önizleme"]');
   await committed.getByRole("heading",{name:"Teslimat seçenekleri"}).waitFor();
   await committed.getByRole("img",{name:"Paket örneği"}).waitFor();
   await open(artifact);await open(canvas.getByRole("heading",{name:"Tasarımda güncellendi"}));

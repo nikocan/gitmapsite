@@ -48,6 +48,8 @@ try {
   ok(await visible(p, ".home-pill,.home-trust,.onb") === 0, "tanıtım hapı, özellik satırı ve İlk adımlar kartı yok");
   ok(/3 deneme/.test(await p.locator(".home-guest").innerText()), "kutunun altında misafir hakkı yazıyor");
   await p.screenshot({ path: join(SHOTS, "1-misafir.png") });
+  const categories=await p.locator(".home-chips").boundingBox(),projects=await p.locator(".home-sheet").boundingBox();
+  ok(categories && projects && categories.y+categories.height<=projects.y,"Projeler başlangıç kategorilerini örtmüyor");
   // 2) Sol menü
   const nav = await p.locator("#workspace-navigation .navs > button.nav, #workspace-navigation .navs > div > button.nav").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
   console.log("   sol menü:", nav.join(" | "));
@@ -57,7 +59,7 @@ try {
   const t0 = Date.now(); let clicks = 0;
   await p.locator(".guest-auth .ga-start").click(); clicks++; await p.waitForTimeout(500);
   ok(/Hesap oluştur/.test(await p.locator(".auth-h").innerText()), "Ücretsiz başla doğrudan hesap oluşturma ekranını açıyor");
-  await p.locator('input[placeholder="Adınız"]').fill("Deneme Kullanıcı");
+  await p.locator('input[autocomplete="name"]').fill("Deneme Kullanıcı");
   await p.locator('input[type=email]').fill("d" + randomBytes(3).toString("hex") + "@gitmapp.test");
   await p.locator('input[type=password]').fill("parola1234");
   await p.locator(".authx button.btn", { hasText: "Hesap oluştur" }).click(); clicks++;
@@ -76,11 +78,13 @@ try {
   // 5) + menüsü
   await p.locator(".plusw .gatt").click(); await p.waitForTimeout(300);
   const plus = await p.locator('[role=menuitem]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()));
-  ok(plus.some((t) => t.includes("Çizimden uygulama")) && plus.some((t) => t.includes("Keşfet")), "+ menüsünde Çizimden uygulama ve Keşfet var");
-  await p.locator('[role=menuitem]', { hasText: "Keşfet" }).click(); await p.waitForTimeout(1200);
-  const katN = await p.locator(".kat-tabs .chip").count(); ok(katN >= 10 && await p.locator(".kat-tabs").count() === 1 && await p.locator(".collection-nav").count() === 0 && await p.locator(".kat-tabs .chip", { hasText: "Elementler" }).count() === 1, "Keşfet tek sekme satırlı tek sayfa (" + katN + " sekme, Elementler dahil)");
-  await p.locator(".kat-tabs .chip", { hasText: "Figma Kütüphanesi" }).click(); await p.waitForTimeout(800);
-  ok(/#figma/.test(p.url()) && await p.locator(".kat-tabs .chip.on").innerText() === "Figma Kütüphanesi", "sekmeler sayfalar arasında geçiş yapıyor");
+  ok(plus.some(t=>t.includes("Çizimden uygulama")) && plus.some(t=>t.includes("Eklentiler ve beceriler")), "Ekle menüsünde çizim ve eklentiler var");
+  await p.getByRole("menuitem",{name:/Eklentiler ve beceriler/}).click();
+  await p.locator(".tool-list button").filter({hasText:"Elementler"}).click();
+  const catalog=p.getByLabel("Katalog bölümü");
+  ok(await catalog.locator("option").count()>=10,"Katalog bölümlerine tek seçiciden erişilir");
+  await catalog.selectOption("figma");
+  ok(/#figma/.test(p.url()) && await catalog.inputValue()==="figma","Figma kütüphanesi açılır");
   await p.screenshot({ path: join(SHOTS, "3-katalog.png") });
   // 6) Katalog son sekmeyi hatırlıyor; Yeni çalışma pencere açmıyor
   await p.locator("#workspace-navigation button.nav", { hasText: "Projeler" }).click(); await p.waitForTimeout(600);

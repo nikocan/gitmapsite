@@ -57,7 +57,7 @@ try {
   assert.equal(await guide.getAttribute("href"), "kilavuz/#akademi");
   assert.equal(await page.getByRole("link", { name: "Kullanım kılavuzu", exact: true }).getAttribute("href"), "kilavuz/");
   await page.setViewportSize({ width: 390, height: 840 });
-  await page.locator(".bnav-more").click();
+  await page.getByRole("button",{name:"Ana menüyü aç"}).click();
   assert.equal(await page.locator("#mobile-navigation").getByRole("link", {name:"Sayfa kılavuzu"}).getAttribute("href"), "kilavuz/#akademi");
   console.log(ids.length + " kılavuz konusu, masaüstü ve mobil görünüm doğrulandı.");
 } finally {

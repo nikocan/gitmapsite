@@ -50,15 +50,12 @@ function TemplateTile({t,onDemo,reason}){
   cls="tpc" art=${html`<${TplThumb} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
 }
 function CollectionNav({page,go}){
- // v6.2: üstteki Keşfet sekmeleri (kat-tabs) tek gezinme satırı; bu ikinci satır kaldırıldı
+ // Keşfet sekmeleri (kat-tabs) ortak kabukta; koleksiyonlarda ikinci gezinme satırı yok.
  return null;
- const entries=[["magaza","Keşfet"],["sablonlar","Şablonlar"],["baglantilar","Eklentiler"],["bagdastiricilar","Bağdaştırıcılar"],["beceriler","Beceriler"],["muhendis","Oracle ve SAP"]];
- return html`<nav class="collection-nav" aria-label="Koleksiyonlar">${entries.map(([id,name])=>html`<button type="button" key=${id} aria-current=${page===id?"page":undefined} onClick=${()=>go(id)}>${name}</button>`)}</nav>`;
 }
 function CollectionHero({title,copy,image,caption,action,cta,template}){
- return html`<header class="collection-hero"><div><h1>${title}</h1><p>${copy}</p>${action&&html`<button type="button" class="hero-action" onClick=${action}>${cta}</button>`}</div>
- <figure>${template&&action?html`<button type="button" class="catalog-image-action" aria-label=${template.name+" · Önizlemeyi aç"} onClick=${action}><${TplThumb} t=${template} eager=${true}/></button>`
- :html`<img src=${CATALOG_ART+image+".webp"} alt=${caption} fetchpriority="high"/>`}</figure></header>`;
+ return html`<header class=${"collection-hero workspace-page-header"+(template&&action?" has-preview":"")}><div><h1>${title}</h1><p>${copy}</p>${action&&html`<button type="button" class="hero-action" onClick=${action}>${cta||"Önizle"}</button>`}</div>
+ ${template&&action&&html`<figure><button type="button" class="catalog-image-action" aria-label=${template.name+" · Önizlemeyi aç"} onClick=${action}><${TplThumb} t=${template} eager=${true}/></button></figure>`}</header>`;
 }
 function ConnectorArt({c,adapter}){
  const src=CATALOG_ART+(adapter&&adapter!=="github"?"adapter-"+adapter:"conn-"+c.id)+".webp";
@@ -70,15 +67,16 @@ const accountAdapters=[
  ["canva","Canva","Tasarımları açma ve düzenleme","instagram"]
 ];
 function AdapterLibrary({go,auth,openSession}){
- const [selected,setSelected]=useState(null),[custom,setCustom]=useState(null),[saved,setSaved]=useState(connState);
+ const [custom,setCustom]=useState(null),[saved,setSaved]=useState(connState);
  const extras=Object.entries(saved).filter(([id])=>id.startsWith("custom:")||id.startsWith("mcp:"));
  function save(id,value){const next={...connState()};if(value)next[id]=value;else delete next[id];LS.set("conns",next);setSaved(next);dispatchEvent(new Event("gm:conns"));setCustom(null)}
+ useEffect(()=>{const sync=()=>setSaved(connState());addEventListener("gm:conns",sync);return()=>removeEventListener("gm:conns",sync)},[]);
+ const manageAccount=id=>{if(go)go("baglantilar");else if(openSession)openSession(id)};
  return html`<div class="explore gallery-page"><${CollectionNav} page="bagdastiricilar" go=${go}/>
- <${CollectionHero} title="Bağdaştırıcılar" copy="Çalışma alanına hesaplarını, kendi API’lerini ve MCP sunucularını bağla." image="connectors" caption="Bağdaştırıcı çalışma alanı"/>
- <h2>Hesap bağlantıları</h2><div class="gallery-grid">${accountAdapters.map(entry=>{const [id,name,desc,scene]=entry,c=CONN.find(x=>x.id===scene);return html`<${GalleryTile} key=${id} title=${name} meta=${desc} description=${desc} art=${html`<${ConnectorArt} c=${c} adapter=${id}/>`} tag=${auth.user?.[id]?"Bağlı":""} action=${()=>setSelected(entry)}/>`})}</div>
- <h2>Özel bağlantılar</h2><div class="adapter-actions">${[["custom","Özel API ekle"],["mcp","MCP sunucusu ekle"],["reg","MCP kayıt defteri ekle"]].map(([k,n])=>html`<button type="button" key=${k} class="btn g s" onClick=${()=>setCustom(k)}>${n}</button>`)}</div>
+ <${CollectionHero} title="Bağdaştırıcılar" copy="Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet."/>
+ <h2>Hesap bağlantıları</h2><p class="sub">Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir.</p><div class="gallery-grid">${accountAdapters.map(entry=>{const [id,name,desc,scene]=entry,c=CONN.find(x=>x.id===scene);return html`<${GalleryTile} key=${id} title=${name} meta=${desc} description=${desc} art=${html`<${ConnectorArt} c=${c} adapter=${id}/>`} label=${name+" · Bağlantıları yönet"} action=${()=>manageAccount(id)}/>`})}</div>
+ <h2>Özel bağlantılar</h2><p class="sub">Kendi API veya araç sunucunu tanımla. Tanım kaydetmek, hesap bağlantısı kurmaz.</p><div class="adapter-actions">${[["custom","Özel API ekle"],["mcp","MCP sunucusu ekle"],["reg","MCP kayıt defteri ekle"]].map(([k,n])=>html`<button type="button" key=${k} class="btn g s" onClick=${()=>setCustom(k)}>${n}</button>`)}</div>
  ${extras.map(([key,v])=>html`<button type="button" class="adapter-row" key=${key} onClick=${()=>setCustom({edit:key,...v})}><img src=${CATALOG_ART+"conn-api.webp"} alt="" width="56" height="36"/><b>${v.name}</b><small>${v.url}</small></button>`)}
- ${selected&&html`<${UiDialog} label=${selected[1]} width="440px" close=${()=>setSelected(null)}><div class="adapter-dialog"><h2>${selected[1]}</h2><p>${selected[2]}</p><p>${auth.user?.[selected[0]]?"Hesabına bağlı.":"Henüz bağlı bir hesap yok."}</p><button class="btn" onClick=${()=>{setSelected(null);openSession(selected[0])}}>Oturumda bağlantıyı yönet</button><button type="button" class="btn g" onClick=${()=>setSelected(null)}>Kapat</button></div></${UiDialog}>`}
  ${custom&&html`<${CustomConn} kind=${custom.edit?(custom.kind||custom.edit.split(":")[0]):custom} v=${custom.edit?custom:null} close=${()=>setCustom(null)} onSave=${save}/>`}</div>`;
 }
 
