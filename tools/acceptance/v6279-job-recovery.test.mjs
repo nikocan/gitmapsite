@@ -74,7 +74,7 @@ function harness(reply, { automaticTimers = true, initialMessage, guard } = {}) 
     lastRetry: { current: null }, followChat: { current: false }, stopRef: { current: false },
     account: "owner-1", scope: WORKSPACE, auth: { user: { id: "owner-1" } },
     prefs: { kind: "app", mode: "hizli" }, curModel: "test-model", SKILL_NAMES: {}, SKILL_FOCUS: null,
-    selectedModel: () => "test-model", skillIds: () => [],
+    selectedModel: () => "test-model", projectSkills: [], skillLabel: id => id,
     promptScope: () => ({ kind: "region", target: "selected-title", label: "Change title only" }),
     setBusy(value) { context.busy = value; }, setT0() {}, setLive(value) { context.live = value; },
     setFlowOpen() {}, setRequestInfo() {},
