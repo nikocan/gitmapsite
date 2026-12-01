@@ -79,15 +79,7 @@ try {
   await page.getByRole("button", { name: /Yüksek eşleşenleri yükle/ }).click();
   ok((await skills(page)).includes("erp-mobil-plasiyer"), "yüksek eşleşenler yüklendi");
 
-  // 7) Otomatik öneri motoru
-  const auto = await page.evaluate(() => ({ cek: autoSkillIds("Çek ve senet portföyü takibi yapan bir uygulama", []), kuafor: autoSkillIds("Kuaför salonu için tanıtım sayfası", []), loaded: autoSkillIds("çek senet portföyü", ["erp-finans-cek-senet"]) }));
-  ok(auto.cek.includes("erp-finans-cek-senet"), "otomatik öneri: çek isteği → Çek ve senet portföyü");
-  ok(auto.kuafor.length === 0, "otomatik öneri: ilgisiz istek → boş");
-  ok(!auto.loaded.includes("erp-finans-cek-senet"), "otomatik öneri yüklü beceriyi tekrar eklemiyor");
-  await page.reload(); await page.locator(".finder-auto").waitFor();
-  ok(/Son otomatik ekleme: Çek ve senet portföyü/.test(await page.locator(".finder-auto").innerText()), "son otomatik ekleme panelde görünüyor");
-  await page.locator(".finder-switch input").uncheck();
-  ok(await page.evaluate(() => autoSkillIds("Çek ve senet portföyü takibi", []).length === 0), "kapatılınca otomatik öneri durur");
+  ok(await page.locator(".finder-auto").count() === 0, "Üretimde otomatik beceri seçimi sunulmaz");
 
   // 8) Telefon görünümü
   const m = await browser.newContext({ ...devices["iPhone 13"] }); const mp = await m.newPage(); mp.on("pageerror", (e) => errs.push(e.message));

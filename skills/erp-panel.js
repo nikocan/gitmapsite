@@ -1,4 +1,4 @@
-// Beceriler sayfası: Logo · Mikro ERP modül tarayıcısı, beceri bulucu ve üretimde otomatik beceri önerisi.
+// Beceriler sayfası: Logo · Mikro ERP modül tarayıcısı, beceri bulucu ve elle beceri seçimi.
 // Ana betikteki html, useState, useMemo, useEffect, LS, Icon, UiDialog ve skillsOn küresellerini çalışma anında kullanır.
 
 const SKILL_TYPE = {erp:["ERP modülü","package"], plan:["Uygulama planı","layers"], is:["İş süreci","briefcase"], akis:["Sektör iş akışı","branch"], hizli:["Hızlı ayar","zap"], tasarim:["Tasarım","palette"], kalite:["Kalite","check"]};
@@ -25,19 +25,6 @@ function skillFinderIndex(serverSkills = []) {
 function rankSkillList(list, query) {
   const ix = GitmappFinder.createIndex(list, {n:3, group:1.4, d:1.2, body:0.35, kw:2.4});
   return new Map(ix.search(query, {limit:list.length}).map((r, i) => [r.doc.id, i]));
-}
-
-// Üretim isteğinden yüksek güvenle eşleşen ERP/iş becerilerini seç (en fazla 2). Kapatılabilir: LS skillAuto=false
-const ERP_ONLY_INDEX = () => {
-  if (!ERP_ONLY_INDEX.ix) ERP_ONLY_INDEX.ix = GitmappFinder.createIndex(GitmappErp.skills.map(s => ({id:s.id, n:s.n, d:s.d, kw:s.kw, cat:ERP_CAT_NAME[s.cat]})), {n:3, kw:2.4, cat:1.4, d:1.2});
-  return ERP_ONLY_INDEX.ix;
-};
-function autoSkillIds(request, selected = []) {
-  if (!request || LS.get("skillAuto", true) === false) return [];
-  const results = GitmappFinder.confidence(ERP_ONLY_INDEX().search(request, {limit:6}));
-  const picked = results.filter(r => r.level === "yüksek" && r.score >= 14 && r.coverage >= 0.5 && !selected.includes(r.doc.id)).slice(0, 2);
-  if (picked.length) LS.set("skillAutoLast", {at:Date.now(), request:String(request).slice(0, 140), ids:picked.map(r => r.doc.id), why:picked.map(r => GitmappFinder.explain(r))});
-  return picked.map(r => r.doc.id);
 }
 
 function useSkillToggle(toast) {
@@ -154,8 +141,6 @@ function SkillFinderView({go, toast, serverSkills}) {
   const {on, toggle, addMany} = useSkillToggle(toast);
   const [text, setText] = useState(() => (location.hash.match(/[?&]q=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/[?&]q=([^&]+)/)[1]) : "");
   const [types, setTypes] = useState("");
-  const [auto, setAuto] = useState(() => LS.get("skillAuto", true) !== false);
-  const last = LS.get("skillAutoLast", null);
   const index = useMemo(() => skillFinderIndex(serverSkills || []), [serverSkills]);
   const results = useMemo(() => text.trim().length > 1 ? GitmappFinder.confidence(index.search(text, {limit:40})) : [], [text, index]);
   const typeCounts = results.reduce((a, r) => (a[r.doc.type] = (a[r.doc.type] || 0) + 1, a), {});
@@ -164,7 +149,6 @@ function SkillFinderView({go, toast, serverSkills}) {
   const changeText = value => { setText(value); setTypes(""); };
   const loadable = r => r.doc.type !== "akis";
   const high = shown.filter(r => r.level === "yüksek" && loadable(r)).map(r => r.doc.id);
-  const setAutoPref = v => { setAuto(v); LS.set("skillAuto", v); toast(v ? "Otomatik beceri önerisi açık" : "Otomatik beceri önerisi kapalı"); };
   const act = r => r.doc.type === "akis"
     ? html`<button type="button" class="erp-tog" onClick=${() => go("studio", {prompt:GitmappSkills.planPrompt(r.doc.ref)})}><${Icon} n="arrowRight" s=${14}/> Planı aktar</button>`
     : html`<button type="button" class=${"erp-tog" + (on.includes(r.doc.id) ? " on" : "")} aria-pressed=${on.includes(r.doc.id)} aria-label=${(on.includes(r.doc.id) ? "Kaldır: " : "Yükle: ") + r.doc.n} onClick=${() => toggle(r.doc.id, r.doc.n)}>${on.includes(r.doc.id) ? html`<${Icon} n="check" s=${14}/> Yüklü` : html`<${Icon} n="plus" s=${14}/> Yükle`}</button>`;
@@ -180,7 +164,7 @@ function SkillFinderView({go, toast, serverSkills}) {
       <div class="erp-seg" role="group" aria-label="Beceri türü"><button type="button" aria-pressed=${!activeType} class=${!activeType ? "on" : ""} onClick=${() => setTypes("")}>Tümü ${results.length}</button>
         ${Object.entries(typeCounts).map(([t, n]) => html`<button type="button" key=${t} aria-pressed=${activeType === t} class=${activeType === t ? "on" : ""} onClick=${() => setTypes(t)}>${SKILL_TYPE[t]?.[0] || t} ${n}</button>`)}</div>
       <span class="finder-acts">${high.length > 0 && html`<button type="button" class="btn s" onClick=${() => addMany(high, "en uygun eşleşmeler")}>Yüksek eşleşenleri yükle (${high.length})</button>`}
-        <button type="button" class="btn g s" onClick=${() => { addMany(high, ""); go("studio", {prompt:text}); }}>Bununla Stüdyo'da başla</button></span>
+        <button type="button" class="btn g s" onClick=${() => { go("studio", {prompt:text}); }}>Bununla Stüdyo'da başla</button></span>
     </div>`}
 
     ${text.trim().length > 1 && html`<p class="sub" role="status" aria-atomic="true">${shown.length} beceri bulundu${activeType ? " · " + (SKILL_TYPE[activeType]?.[0] || activeType) : ""}.</p>`}
@@ -192,17 +176,12 @@ function SkillFinderView({go, toast, serverSkills}) {
         ${r.doc.type === "erp" && html`<${ErpVendorPills} skill=${r.doc.ref} compact=${false}/>`}</div>
       ${act(r)}</li>`)}</ol>
 
-    <div class="box finder-auto">
-      <div><b>Üretimde otomatik beceri önerisi</b><span>Stüdyo'ya yazdığın istek bir ERP modülüyle yüksek düzeyde eşleşirse, o modülün kuralları (en fazla 2) o üretime kendiliğinden eklenir. Yüklediğin becerilere dokunmaz.</span>
-        ${last && last.ids && html`<small class="erp-why">Son otomatik ekleme: ${last.ids.map(id => GitmappErp.byId.get(id)?.n || id).join(", ")} · “${last.request}”</small>`}</div>
-      <label class="finder-switch"><input type="checkbox" checked=${auto} onChange=${e => setAutoPref(e.target.checked)}/><span>${auto ? "Açık" : "Kapalı"}</span></label>
-    </div>
     <details class="erp-src"><summary>Beceri bulma motoru nasıl çalışır</summary><ol>
       <li><b>Normalleştirme:</b> büyük-küçük harf, Türkçe karakterler ve noktalama eşitlenir (“Çek” = “cek”).</li>
       <li><b>Kök bulma:</b> çoğul ve hâl ekleri atılır (“faturalarımız” → “fatura”, “depolar” → “depo”).</li>
       <li><b>Eş anlamlılar:</b> ${GitmappFinder.synonyms.size} terim için iş dili sözlüğü (“maaş” → bordro, “toptancı” → bayi, “demirbaş” → amortisman).</li>
       <li><b>Yazım toleransı:</b> 5+ harfli kelimelerde 1, 8+ harflide 2 harf hata ve harf yer değiştirmesi kabul edilir (“bodro” → bordro).</li>
       <li><b>Puanlama:</b> BM25 alan ağırlıklı puan (ad ×3, anahtar kelime ×2.4, kategori ×1.4, açıklama ×1.2, içerik ×0.35); tüm kelimeleri karşılayan ve tam ifadeyi içeren sonuç öne çıkar.</li>
-      <li><b>Güven düzeyi:</b> en iyi sonuca göre yüksek / orta / düşük; otomatik öneri yalnız yüksek eşleşmeleri kullanır.</li></ol></details>
+      <li><b>Güven düzeyi:</b> en iyi sonuca göre yüksek / orta / düşük.</li></ol></details>
   </div>`;
 }

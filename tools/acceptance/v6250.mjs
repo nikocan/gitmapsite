@@ -1,4 +1,5 @@
 // Stüdyo: onaylı adımlar, canlı ve sabit çıktı, proje yalıtımı, tasarım çekmecesi.
+import { checkComposer } from "./v6265.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { once } from "node:events";
@@ -75,6 +76,13 @@ try{
   await page.addInitScript(token=>{if(window.top!==window.self)return;for(const [k,v] of Object.entries({tok:token,seenVer:"6.25.1",nrSeen:true,installSnooze:9e15,tourDone:true,studioPrefs:{mode:"planli",autoMode:false}}))if(!localStorage.getItem("gms_"+k))localStorage.setItem("gms_"+k,JSON.stringify(v));},token);
   await goto();await page.locator(".studio-start").waitFor();
   assert.equal(await page.locator(".studio-stage").count(),0,"İlk açılışta boş önizleme olmamalı");
+  if(process.argv.includes("--composer")){
+   await checkComposer(page,open,fill);
+   assert.deepEqual(errors,[]);
+   console.log("Stüdyo istem alanı geçti:",name);
+   await ctx.close();
+   continue;
+  }
   await fill("Ürünleri listeleyen bir site için detaylı bir plan hazırla.");
   const analysis=page.getByRole("region",{name:"Becerilerim · Yapım planı"});
   const first=analysis.getByRole("button",{name:/Ana ekran/});

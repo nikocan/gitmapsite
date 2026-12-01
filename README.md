@@ -307,7 +307,7 @@ Gitmapp'in kendi müşterisini bulduğu satış hattı: **sektör araştırması
 
 ## Beceriler ve Beceri Avcısı
 
-Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura, ERP, stok, B2B bayi, POS, İK, randevu, proje, helpdesk, EBYS, beyaz masa, saha servis, filo, okul, satın alma, klinik, e-ticaret), **tasarım** ve **kalite** becerisi yükler. İstemci yalnızca beceri kimliklerini gönderir (`settings.skills`); metni sunucu ekler. Plan becerisi seçilince bağlı tasarım becerisi ve temiz mimari kendiliğinden eklenir. Katalog: `server/skills-catalog.mjs`.
+Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura, ERP, stok, B2B bayi, POS, İK, randevu, proje, helpdesk, EBYS, beyaz masa, saha servis, filo, okul, satın alma, klinik, e-ticaret), **tasarım** ve **kalite** becerisi yükler. İstemci yalnızca beceri kimliklerini gönderir (`settings.skills`); metni sunucu ekler. Tasarım ve kalite becerileri de istem alanından ayrı ayrı seçilebilir. Katalog: `server/skills-catalog.mjs`.
 
 - Her üretim `skill_runs` tablosuna yazılır: sonuç (temiz / otomatik onarıldı / sözdizimi hatası) ve kullanıcının 👍/👎 oyu (`POST /api/skills/feedback`) başarı oranını oluşturur.
 - **Beceri Avcısı** (Yönetim): GitHub'da lisanslı, güncel, 200+ yıldızlı açık kaynak muadilleri bulur; README'den öğrendiği işlevlerle aday sürüm yazar (kod kopyalanmaz). `GITHUB_TOKEN` tanımlanırsa arama sınırı yükselir.
@@ -320,7 +320,7 @@ Kullanıcı Beceriler panelinden **uygulama planı** (CRM, ön muhasebe/e-Fatura
 - **Nerede:** Katalog › Beceriler › **Logo · Mikro modülleri** (`#beceriler?gorunum=erp`) ve **Beceri bul** (`#beceriler?gorunum=bul`).
 - **Veri (`skills/erp-modules.js`):** Logo (GO 3, Tiger 3, Tiger 3 Enterprise, Tiger Wings, Netsis 3, Netsis Wings, j-HR, Flow, Mind, e-Logo) ve Mikro (Run, Jump, Fly, Şirketim, Power) ürünlerindeki modüllerden derlenen 104 beceri, 17 kategori ve 6 hazır paket. Her becerinin talimatı, kabul senaryosu ve ürün eşlemesi vardır. Ürün kodu veya ekranı kopyalanmaz; oranlar ve limitler parametre olarak istenir. Beceriler `skills/business.js` üzerinden `group:"ERP"` iş becerisi olarak hem tarayıcıya hem sunucuya (`businessSkillInstructions`) katılır.
 - **Motor (`skills/finder.js`):** Türkçe normalleştirme, hafif kök bulma, eş anlamlı sözlüğü, Damerau-Levenshtein yazım toleransı, alan ağırlıklı BM25, kapsama ve tam ifade ödülü, güven düzeyi ve “neden” açıklaması. Beceri bulucu, ERP sayfası ve Beceri yöneticisi araması bu motoru kullanır.
-- **Otomatik öneri:** Stüdyo isteği bir ERP modülüyle yüksek güvenle eşleşirse en fazla 2 modül o üretime eklenir (`autoSkillIds`, `skills/erp-panel.js`). Kapatma: Beceri bul › Üretimde otomatik beceri önerisi (`gms_skillAuto`).
+- **Stüdyo’da seçim.** İstem alanındaki **Beceri seç** düğmesi veya `/beceri` proje becerilerini açar. Seçimi göndermeden önce değiştirebilirsin. Sohbet ve Geliştir aynı konuşmayı kullanır. Tarayıcı doğrulaması için `node tools/acceptance/v6250.mjs --composer` çalıştırılır.
 - Testler: `node --test server/erp-skills.test.mjs`, tarayıcıda `node tools/acceptance/v612.mjs`.
 
 ## Yönetişim: açıklar, değişiklikler, denetim kaydı (v6.24)

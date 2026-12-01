@@ -1007,6 +1007,7 @@ route("GET", "/api/ai/jobs/:id/stream", ({ user, params, res, cors }) => { jobSu
 route("POST", "/api/ai/jobs/:id/cancel", ({ user, params }) => { const j = jobFor(user, params.id); if (j.ctl && j.status === "running") j.ctl.abort(); return { ok: true }; });
 route("GET", "/api/ai/jobs", ({ user }) => { need(user, 401, "Giriş yapın"); return { jobs: [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map(jobPublic) }; });
 const cleanMeta = (m, old, allowRadar = false) => { let o = {}; try { o = JSON.parse(old || "{}"); } catch { } if (!m || typeof m !== "object") return JSON.stringify(o);
+  if (Array.isArray(m.promptSkills)) o.promptSkills=[...new Set(m.promptSkills.filter(id=>typeof id==="string"&&/^[a-z0-9_/-]{1,160}$/i.test(id)))].slice(0,6);
   if (typeof m.purpose === "string") o.purpose=m.purpose.slice(0,220);
   if (/^[\w.\-/:]{1,80}$/.test(m.model || "")) o.model = m.model; if (["app", "site", "game"].includes(m.kind)) o.kind = m.kind; if (/^[a-z]{2,20}$/.test(m.theme || "")) o.theme = m.theme; if (/^[a-z]{2,20}$/.test(m.provider || "")) o.provider = m.provider; if (!o.source && /^github:[\w.-]{1,60}\/[\w.-]{1,100}(@[\w./-]{1,80})?$/.test(m.source || "")) o.source = m.source;
   if (allowRadar && !o.radarOrigin && o.source && ["import","live","conversion","prototype"].includes(m.radarOrigin)) o.radarOrigin=m.radarOrigin;
@@ -1292,7 +1293,7 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
   const skill = str(body.skill, 120, "Beceri");
   const catalog = designCatalog(user);
   const selected = catalog.find(item=>item.name===skill);
-  const candidates = selected ? [selected] : studioSkills;
+  const candidates = selected ? [selected] : [];
   let routeBody = body;
   if (body.autoModel === true && (!body.provider || body.provider === "gitmapp") && CFG.aiKey) {
     const ids = await listModels("gitmapp", CFG.aiKey);
@@ -1305,7 +1306,7 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
   const system = "Seçilen arayüz öğesinin tasarımını iyileştir. Yalnız değişen özellikleri tek bir JSON nesnesinde döndür. " +
     "color, backgroundColor: #RRGGBB. padding, gap, borderRadius: 0-96 arasında tamsayı piksel. fontSize: 1-96. " +
     (body.leaf === true ? "text: en çok 500 karakter düz metin. " : "") + "Diğer seçenekler: " + JSON.stringify(designChoices) +
-    " Ayrıca skillName alanında isteğe en uygun adayın adını, recipe alanında başka projelerde kullanılabilecek kısa bir Türkçe tasarım talimatını ver. Özel adları ve proje metinlerini tarife taşıma.";
+    " Ayrıca recipe alanında başka projelerde kullanılabilecek kısa bir Türkçe tasarım talimatını ver. Özel adları ve proje metinlerini tarife taşıma.";
   const { text, usage } = await chatWith(rt, [{ role: "system", content: system }, { role: "user", content: projectBrief(body) + JSON.stringify({ target, prompt, skill, candidates, instructions }) }], 700);
   let raw;
   try { raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); } catch {}
@@ -1318,8 +1319,8 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
     if (k === "text" && body.leaf === true && typeof v === "string" && v.length <= 500) values.text = v;
   }
   need(Object.keys(values).length, 502, "Model uygulanabilir bir özellik önermedi");
-  const matched = selected || candidates.find(item=>item.name===raw.skillName) || candidates.find(item=>item.tags.includes(target.tag));
-  return { values, skill:matched?.name || skill, model:rt.model, recipe:typeof raw.recipe==="string"?raw.recipe.trim().slice(0,600):matched?.instruction,
+  const matched = selected;
+  return { values, skill:matched?.name || "", model:rt.model, recipe:typeof raw.recipe==="string"?raw.recipe.trim().slice(0,600):matched?.instruction,
     credits: charge(user, rt, "design", usage), spent: rt.credits };
 });
 route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {

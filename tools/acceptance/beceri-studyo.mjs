@@ -56,10 +56,8 @@ try {
   await p.waitForFunction(() => /Seviye 7\/7/.test(document.querySelector(".skd")?.innerText || ""), null, { timeout: 60000 });
   ok(seen.length - n0 === 4, "uçtan uca: kalan 4 modül sırayla eklendi (" + (seen.length - n0) + " istek) · Seviye 7/7");
   await p.waitForTimeout(1500); await p.screenshot({ path: join(SHOTS, "5-tamamlandi.png") });
-  // Öneri: beceri yüklü değilken projeye uyan beceri önerilir
-  await p.evaluate(() => { localStorage.setItem("gms_skills", "[]"); dispatchEvent(new Event("gm:skills")); }); await p.waitForTimeout(500);
-  const sug = await p.locator(".skd-sug").innerText().catch(() => ""); ok(/Klinik/.test(sug), "öneri: " + sug.replace(/\s+/g, " ").slice(0, 90));
-  await p.screenshot({ path: join(SHOTS, "6-oneri.png") });
+  await p.evaluate(() => { localStorage.setItem("gms_skills", "[]"); dispatchEvent(new Event("gm:skills")); });
+  ok(await p.locator(".skd-sug").count() === 0, "Sohbet metninden beceri önerilmez");
   const m = await browser.newContext({ ...devices["iPhone 13"] }); const mp = await m.newPage(); await mp.goto(webBase + "/#ana"); await mp.evaluate((t) => { for (const [k, v] of Object.entries({ tok: t, seenVer: "999", nrSeen: true, skills: ["plan-klinik"] })) localStorage.setItem("gms_" + k, JSON.stringify(v)); }, user);
   await mp.goto(webBase + "/#studio"); await mp.reload(); await mp.locator(".skd").waitFor({ timeout: 20000 }); await mp.waitForTimeout(800);
   const sw = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(sw <= 1, "telefonda yatay taşma yok (" + sw + "px)"); await mp.screenshot({ path: join(SHOTS, "7-telefon.png") });
