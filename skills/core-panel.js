@@ -110,6 +110,7 @@ function CoreSite({id, meta, back, toast, go}) {
         ${vres && !vres.verified && html`<p class="cs-err">${vres.tried.join(" · ")}</p>`}</section>`}
 
       ${canAgent && html`<section class="box cs-card"><h3><${Icon} n="terminal" s=${17}/> Core Agent bağlayıcısı</h3>
+        <p class="sub">Sunucundaki bağlayıcı, izin verdiğin envanter, dosya ve komut görevlerini çalıştırır. Merkezdeki Kod Ajanı ise bağlı GitHub deposunda geliştirme için kullanılır; iki yolun izinleri ayrıdır.</p>
         ${agent && !token ? html`<p class="sub">${agent.online ? "Çevrimiçi" : "Son görülme " + coreTime(agent.lastSeen)}${info.host ? " · " + info.host : ""}${info.root ? " · " + info.root : ""}</p>
           <div class="adapter-actions"><button type="button" class="btn g s" onClick=${() => confirm("Yeni token oluşturulursa mevcut bağlayıcının bağlantısı kesilir. Devam?") && act("tok", () => api("POST", "/api/core/sites/" + id + "/agent-token").then(j => (setToken(j), j)), "Yeni token oluşturuldu")}>Token'ı yenile</button>
           <button type="button" class="btn g s" onClick=${() => confirm("Bağlayıcının erişimi hemen iptal edilsin mi?") && act("rev", () => api("DELETE", "/api/core/sites/" + id + "/agent"), "Bağlayıcı erişimi iptal edildi")}>Erişimi iptal et</button></div>`
@@ -124,7 +125,7 @@ function CoreSite({id, meta, back, toast, go}) {
       ${s.method === "gitmapp" && html`<section class="box cs-card"><h3><${Icon} n="apps" s=${17}/> Gitmapp projesi</h3><p class="sub">Bu uygulama Gitmapp'te barınıyor. Kod değişikliklerini Stüdyo'da dallar ve sürümlerle yap; Core Agent canlı adresi tarar ve analiz eder.</p><button type="button" class="btn s" onClick=${() => go("uygulamalarim")}>Projelerde aç</button></section>`}
 
       <${GovPolicy} siteId=${id} toast=${toast}/>
-      <section class="box cs-card cs-wide"><h3><${Icon} n="layers" s=${17}/> Görev kitapları</h3><p class="sub">Core Agent'ın eğitimli iş akışları: gerekli salt okunur görevleri ve taramayı sırayla çalıştırır, ardından yapay zekâ analiziyle rapor çıkarır.</p>
+      <section class="box cs-card cs-wide"><h3><${Icon} n="layers" s=${17}/> Görev kitapları</h3><p class="sub">Hazır denetim akışları, gerekli salt okunur görevleri ve taramayı başlatır. Sonuçları Yapay zekâ analizi sekmesinde değerlendirebilirsin.</p>
         <div class="cs-pbs">${meta.playbooks.map(p => html`<div class="cs-pb" key=${p.id}><span class="erp-kicker">${p.cat}</span><b>${p.name}</b><span>${p.desc}</span>
           <small>${[...p.tasks.map(t => meta.tasks[t].name), ...(p.scan ? [p.deep ? "Derin tarama" : "Tarama"] : [])].join(" · ")}</small>
           <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => act("pb-" + p.id, () => api("POST", "/api/core/sites/" + id + "/playbook", {id:p.id}), j => p.name + " başladı · " + j.tasks.length + " görev" + (j.scan ? " · puan " + j.scan.score : ""))}>${busy === "pb-" + p.id ? "Çalışıyor…" : "Çalıştır"}</button></div>`)}</div></section>
@@ -199,12 +200,12 @@ function CoreAgentPage({go, toast, auth}) {
   const pick = id => { setSel(id); history.replaceState(null, "", "#core" + (id ? "?site=" + id : "")); window.scrollTo(0, 0); };
   const loadSites = () => api("GET", "/api/core/sites").then(j => setSites(j.sites)).catch(e => setErr(e.message));
   useEffect(() => { api("GET", "/api/core/meta").then(setMeta).catch(e => setErr(e.message)); if (auth?.user) loadSites(); }, [auth?.user?.id]);
-  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><h1>Core Agent</h1><p>Şirketlerin canlı uygulama ve sitelerini tarayan, analiz eden, açıkları bulan ve dallarda geliştiren ajan. Kullanmak için giriş yap.</p></div></section>`;
+  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><h1>Core Agent · Siteler</h1><p>Uygulama ve sitelerini bağla, tara ve analiz et. Sunucu bağlayıcısıyla, izin verdiğin değişiklikleri ayrı dalda uygula. Kullanmak için giriş yap.</p></div></section>`;
   if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
   if (!meta || !sites) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
   if (sel) return html`<section class="explore"><${CoreSite} key=${sel} id=${sel} meta=${meta} toast=${toast} go=${go} back=${() => { pick(""); loadSites(); }}/></section>`;
   return html`<section class="explore csite">
-    <div class="cs-hero"><div><span class="erp-kicker">Core Agent</span><h1>Canlı uygulamanı bağla, tara, geliştir</h1>
+    <div class="cs-hero"><div><span class="erp-kicker">Core Agent · Siteler</span><h1>Canlı uygulamanı bağla, tara, geliştir</h1>
       <p>Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap.</p></div>
       <button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni bağlantı</button></div>
     ${!sites.length ? html`<div class="cs-methods cs-intro">${[...meta.methods].sort((a, b) => a.ease - b.ease).map(x => html`<button type="button" key=${x.id} class="cs-method" onClick=${() => setAdd(true)}>

@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { runAgent, parseStep, lessonFromFailure, PROTECTED, agentSystem, runScriptLocal, safePath } from "./code-agent.mjs";
 
 function fakeGh(files, script = {}) {
@@ -96,11 +99,45 @@ test("sistem istemi dersleri ve depo kurallarını taşır", () => {
   assert.match(s, /enum değerlerini kontrol et/); assert.match(s, /db-inspect\.yml/); assert.match(s, /AGENTS\.md/);
 });
 
-test("yerel betik: Python ortam değişkeni ve gizli anahtar görmez, süre sınırı var", async () => {
-  process.env.GIZLI_TEST = "s3cr3t";
-  const r = await runScriptLocal({ language: "python", code: "import os\nprint(os.environ.get('GIZLI_TEST','yok'), 2+2)" });
-  if (/Çalıştırılamadı/.test(r.output)) return; // python3 yoksa atla
-  assert.equal(r.ok, true); assert.match(r.output, /yok 4/);
-  const slow = await runScriptLocal({ language: "python", code: "while True: pass" }, { timeoutMs: 500 });
-  assert.equal(slow.ok, false); assert.match(slow.output, /durduruldu/);
+test("yerel Python yürütülmez; çalışma dizini dışındaki dosyayı değiştiremez", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-python-test-"));
+  const marker = path.join(dir, "marker.txt"); fs.writeFileSync(marker, "degismedi");
+  try {
+    const r = await runScriptLocal({ language: "python", code: `open(${JSON.stringify(marker)}, 'w').write('degisti')` });
+    assert.equal(r.ok, false); assert.match(r.output, /Yerel Python çalıştırması kapalı/);
+    assert.equal(fs.readFileSync(marker, "utf8"), "degismedi");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("model Python isterse çalıştırıcı çağrılmaz ve başarılı eylem bildirilmez", async () => {
+  let calls = 0; const events = [];
+  await runAgent({ task: "Python betiği çalıştır", project: base, gh: fakeGh({}), llm: llmFrom([
+    { action: { type: "run_script", language: "python", code: "print(4)" } },
+    { action: { type: "give_up", reason: "İzinli iş akışı gerekli" } },
+  ]), emit: (e) => events.push(e), ask: async () => ({}), runScript: async () => { calls++; return { ok: true, output: "4" }; } });
+  assert.equal(calls, 0); assert.ok(events.some((e) => e.kind === "error" && /Yerel Python/.test(e.text)));
+  assert.ok(!events.some((e) => e.kind === "cmd" && /Python/.test(e.text)));
+});
+
+test("yerel Node geçici klasörü okuyabilir; dış dosyayı okuyamaz/yazamaz, sunucu ortamını almaz", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-node-test-"));
+  const marker = path.join(dir, "marker.txt"); fs.writeFileSync(marker, "DIS_DOSYA_MARKER");
+  const old = process.env.GMA_TEST_SECRET; process.env.GMA_TEST_SECRET = "SUNUCU_ORTAMI_MARKER";
+  try {
+    const code = `import fs from 'node:fs';
+console.log('own-script', fs.readFileSync(import.meta.filename, 'utf8').length > 0);
+console.log('env', process.env.GMA_TEST_SECRET || 'yok');
+try { console.log('external', fs.readFileSync(${JSON.stringify(marker)}, 'utf8')); } catch (e) { console.log('read', e.code); }
+try { fs.writeFileSync(${JSON.stringify(marker)}, 'degisti'); } catch (e) { console.log('write', e.code); }
+try { fs.writeFileSync('new-file.txt', 'local'); } catch (e) { console.log('local-write', e.code); }`;
+    const r = await runScriptLocal({ language: "node", code });
+    assert.equal(r.ok, true, r.output); assert.match(r.output, /own-script true/); assert.match(r.output, /env yok/);
+    assert.match(r.output, /read ERR_ACCESS_DENIED/); assert.match(r.output, /write ERR_ACCESS_DENIED/); assert.match(r.output, /local-write ERR_ACCESS_DENIED/);
+    assert.doesNotMatch(r.output, /DIS_DOSYA_MARKER|SUNUCU_ORTAMI_MARKER/); assert.equal(fs.readFileSync(marker, "utf8"), "DIS_DOSYA_MARKER");
+  } finally { if (old === undefined) delete process.env.GMA_TEST_SECRET; else process.env.GMA_TEST_SECRET = old; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("yerel Node sonsuz döngüsü süre sonunda sonlandırılır", async () => {
+  const slow = await runScriptLocal({ language: "node", code: "while (true) {}" }, { timeoutMs: 150 });
+  assert.equal(slow.ok, false); assert.match(slow.output, /0.15 sn sınırı aşıldı, durduruldu/);
 });

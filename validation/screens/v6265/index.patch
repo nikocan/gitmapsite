@@ -1,0 +1,24 @@
+diff --git a/index.html b/index.html
+index f5163740adca94ca088e04a9dd9b5dfd17c30c66..466de25f6fe60ada91b2cca21d785f462cde9be1 100644
+--- a/index.html
++++ b/index.html
+@@ -3862,8 +3862,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
+ const html=htm.bind(React.createElement);
+ 
+ /* ================= SÜRÜM / GÜNCELLEMELER ================= */
+-const VERSION="6.26.4";
++const VERSION="6.26.5";
+ const CHANGELOG=[
++ {v:"6.26.5",date:"2026-12-01",items:["Ajan Merkezi: görevliye model, günlük çalışma ve kredi sınırı, yanıt uzunluğu; görevlendirmeye saat, saat dilimi ve görev açıklaması eklendi. Hazır şablon, uygulama asistanı, merkezî Kod Ajanı ve sunucu bağlayıcısının rolleri açıklandı.","Geliştirme yayınında dosya incelemesi ve testler aynı kod sürümüne bağlandı. Dosyalar doğrulanamazsa veya onaydan sonra kod değişirse yayın durur. Güvenli bir çalışma alanı sağlamayan yerel Python betikleri kapatıldı."]},
+  {v:"6.26.4",date:"2026-12-01",items:["Model performansı ve ortak açılır pencerelerde arka sayfanın yazılarının görünmesine yol açan saydam yüzey düzeltildi. Pencere ve menü içerikleri opak, arka plan karartması ayrı kaldı."]},
+  {v:"6.26.3",date:"2026-12-01",items:["Ajan bir adımda durduğunda veya hata aldığında sayfayı yenileyip kalan işlere devam edebilirsin. Tamamlanan adımlar tekrar çalıştırılmaz."]},
+  {v:"6.26.1",date:"2026-11-30",items:["Kullanım kılavuzu geliştirme ortamına taşındı. Core Agent, Ajan Merkezi ve raporlar için sayfaya özel adımlar eklendi."]},
+@@ -12949,7 +12950,7 @@ function CodeAgent({toast,auth}){
+  if(!d)return html`<section><h1>Kod Ajanı</h1><p role="status">Yükleniyor…</p></section>`;
+  const grouped=kaGroups(events);const lastGroup=grouped.map(x=>x.t).lastIndexOf("group");const st=KA_ST[run?.status]||null;const result=[...events].reverse().find(e=>e.t==="result");
+  return html`<section class="depo kodajan">
+-  <div class="depo-top"><div class="depo-h"><div><h1>Kod Ajanı</h1><p class="sub">Bağlı bir depoda Claude Code gibi çalışır: okur, planlar, gerekirse sorar, değiştirir, PR açar, deponun testlerini bekler; izin verdiysen testler geçince yayınlar. Her çalıştırmadan ders çıkarır.</p></div>
++  <div class="depo-top"><div class="depo-h"><div><h1>Kod Ajanı</h1><p class="sub">Bağlı projenin kodunu Gitmapp merkezinden geliştirir: okur, planlar, ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
+    <button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div>
+   ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
+    ${!form.id&&html`<label>GitHub deposu<input class="in" placeholder="nikocan/eczab2b" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>`}

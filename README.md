@@ -9,6 +9,14 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Ajan operasyon merkezi ve geliştirme güvenliği (v6.26.5)
+
+- **Nerede:** Ajan Merkezi (`#ajanlar`, `skills/agent-hub.js`, `server/agent-hub.mjs`), Core Agent bağlantıları ve Kod Ajanı geliştirme oturumları. Rol ve entegrasyon haritası: [Ajan operasyon merkezi](docs/AJAN_OPERASYON_MERKEZI.md).
+- **Ne yapar:** Uzman ajana platform modelini, yanıt token sınırını, günlük çalıştırma ve kredi sınırını tanımlar; site görevine açıklama, saat, saat dilimi ve hafta günü ekler. Hazır olmak, bağlantının açık olması ve bir işin gerçekten çalışması ayrı kavramlardır. Uzman ajan çalıştırması salt okunur kalır; yama önerme seçeneği canlıya yazma yetkisi vermez.
+- **Geliştirme oturumları:** PR dosyaları tamamen okunmadan yayın hazırlanmaz. Değişiklik listesi, test sonucu ve yayın onayı aynı PR sürümüne bağlanır; birleştirme beklenen commit ile kilitlenir. Bekleyen filo isteği uygulanırken proje bağlantısı, oturum sahibi ve yetki tekrar denetlenir.
+- **Yerel betik sınırı:** Python'un `-I -S` seçenekleri dosya sistemini yalıtmadığı için yerel Python çalıştırması kapatıldı. Node betiği sunucu ortamını devralmaz, yalnız geçici betik klasörünü okuyabilir ve süreyle sınırlandırılır; ağ/işletim sistemi yalıtımı sağlamaz. Tam çalışma ortamı gerektiren işler izinli proje iş akışına veya ayrıca kurulacak gerçek bir kum havuzuna yönlendirilmelidir.
+- **Testler:** `node tools/rules-check.mjs`, `node --test server/*.test.mjs`, `node tools/acceptance/v6265.mjs`. Yerel kabul testleri gerçek kullanıcı hesabı, model çağrısı veya canlı yayın kullanmaz.
+
 ## Açılır pencerelerde okunabilirlik (v6.26.4)
 
 - **Nerede:** Stüdyo › model seçici › Model performansı ve ortak pencere/menü yüzeyleri (`index.html`, `UiDialog`, `CcPop`).
