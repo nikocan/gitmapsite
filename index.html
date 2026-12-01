@@ -1045,7 +1045,7 @@ body,button,input,textarea,select{font-family:-apple-system,BlinkMacSystemFont,"
 .nav b{background:var(--fill3)!important;color:var(--ink)!important;font-weight:600}
 .bnav button.on{color:#fff}.bnav button.on .bn-ic{background:var(--fill2)!important;color:#fff!important}
 /* Apple menüleri */
-.amenu,.wsw-m,.pj-menu,.histm,.slashm{background:rgba(40,40,42,.97)!important;backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);border:1px solid rgba(255,255,255,.09)!important;border-radius:16px!important;box-shadow:0 24px 60px -12px rgba(0,0,0,.78),0 0 0 .5px rgba(0,0,0,.6)!important;padding:6px!important}
+.amenu,.wsw-m,.pj-menu,.histm,.slashm{background:var(--fill1)!important;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--sep)!important;border-radius:var(--r-m)!important;box-shadow:var(--shadow-float)!important;padding:var(--space-6)!important}
 .amenu button,.wsw-m>button,.pj-menu button,.histm button,.slashm button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font-size:14.5px;line-height:1.2;padding:9px 12px;border-radius:10px;text-align:left;cursor:pointer}
 .amenu button:hover:not(:disabled),.wsw-m>button:hover,.pj-menu button:hover,.histm button:hover,.slashm button:hover{background:rgba(255,255,255,.08)}
 .amenu button:disabled{opacity:.4}.amenu button>span{flex:1}
@@ -1423,7 +1423,7 @@ select.st-in{appearance:auto}
 .studio-start .gsend{flex-shrink:0}
 .studio-start .dstrip{margin-top:12px}
 .skpromo .sketch-upload{flex:none;min-height:38px}
-dialog.ui-dialog{padding:0;border:0;background:transparent;color:var(--ink);width:min(var(--dialog-width),calc(100% - 24px));max-width:none;max-height:calc(var(--app-h) - 24px);overflow:auto}
+dialog.ui-dialog{padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg2);color:var(--txt);box-shadow:var(--shadow-float);width:min(var(--dialog-width),calc(100% - 24px));max-width:none;max-height:calc(var(--app-h) - 24px);overflow:auto}
 .ui-dialog::backdrop{background:rgba(0,0,0,.64)}
 .ui-dialog .runpanel{position:static;width:100%;background:#19191b!important;box-shadow:none;animation:none}
 .ui-dialog .dg,.ui-dialog .mp,.ui-dialog .st{width:100%;max-height:calc(var(--app-h) - 24px)}
@@ -1881,7 +1881,7 @@ button.adp-mini{color:inherit;text-align:left}
 .ccf-b>svg{color:#a3a19a;flex:none}.ccf-b>svg:last-child{color:#77756f}
 .ccf-dot{width:6px;height:6px;border-radius:50%;background:#d97757;flex:none;box-shadow:0 0 0 3px rgba(217,119,87,.15)}
 .ccring{display:grid;place-items:center;width:28px;height:28px;flex:none}.ccring svg.ccr-spin{animation:clrot 1s linear infinite}
-.ccpop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:90;width:max-content;min-width:250px;max-width:min(340px,calc(100vw - 32px));padding:5px;border-radius:14px;background:#262624;border:1px solid #3a3a37;box-shadow:0 22px 50px -14px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.2);animation:ccIn .14s cubic-bezier(.2,.8,.2,1);font-size:14px;color:#e8e6e1;text-align:left}
+.ccpop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:90;width:max-content;min-width:250px;max-width:min(340px,calc(100vw - 32px));padding:var(--space-6);border-radius:var(--r-m);background:var(--fill1);border:1px solid var(--sep);box-shadow:var(--shadow-float);backdrop-filter:none;-webkit-backdrop-filter:none;animation:ccIn .14s cubic-bezier(.2,.8,.2,1);font-size:14px;color:var(--txt);text-align:left}
 .ccpop.r{left:auto;right:0}.ccpop-br{min-width:300px}
 @keyframes ccIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
 .ccpop-h{display:flex;align-items:center;gap:8px;padding:7px 10px 5px;font-size:12px;font-weight:600;color:#8a8882;letter-spacing:.01em}.ccpop-h small{margin-left:auto;font-weight:400;font-size:11.5px}
@@ -3822,6 +3822,10 @@ body:has(.studio-focus) :is(.gmdock,.orb,.nr-fabw){display:none!important}
 .app.env-test .ws.ws-inline.studio-focus{height:calc(var(--app-h) - var(--env-bar-h))}
 .env-menu-link{display:flex;align-items:center;gap:9px;min-height:38px;padding:6px 10px;color:var(--txt);text-decoration:none;border-radius:8px}
 .env-menu-link:hover{background:var(--fill2)}
+/* v6.26.4 — pencere içeriği opak, dış karartma ayrı. */
+.ui-dialog>.glass,.drawer>.glass,.sheet-bg>.sheet{background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
+.cs-menu.glass,.hbm-l.glass,.nr-menu{background:var(--fill1);backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--txt)}
+.ccpop .ccpop-h,.ccpop .ccpop-i small,.ccpop .ccpop-i em,.ccpop p.ccpop-note{color:var(--label2)}
 </style>
 <link rel="stylesheet" href="catalog/gallery.css?v=620">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
@@ -3858,8 +3862,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.26.3";
+const VERSION="6.26.4";
 const CHANGELOG=[
+ {v:"6.26.4",date:"2026-12-01",items:["Model performansı ve ortak açılır pencerelerde arka sayfanın yazılarının görünmesine yol açan saydam yüzey düzeltildi. Pencere ve menü içerikleri opak, arka plan karartması ayrı kaldı."]},
  {v:"6.26.3",date:"2026-12-01",items:["Ajan bir adımda durduğunda veya hata aldığında sayfayı yenileyip kalan işlere devam edebilirsin. Tamamlanan adımlar tekrar çalıştırılmaz."]},
  {v:"6.26.1",date:"2026-11-30",items:["Kullanım kılavuzu geliştirme ortamına taşındı. Core Agent, Ajan Merkezi ve raporlar için sayfaya özel adımlar eklendi."]},
  {v:"6.26.0",date:"2026-11-30",items:[
