@@ -9,6 +9,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Açılır pencerelerde okunabilirlik (v6.26.4)
+
+- **Nerede:** Stüdyo › model seçici › Model performansı ve ortak pencere/menü yüzeyleri (`index.html`, `UiDialog`, `CcPop`).
+- **Ne yapar:** Pencerenin kendi yüzeyini opak koyu tema rengiyle kaplar; arka sayfadaki yazılar pencere içeriğine karışmaz. Ekleme, komut, proje ve geçmiş menüleri de opak yüzey kullanır. Dış karartma perdesi korunur.
+- **Testler:** `tools/acceptance/v6264.mjs` masaüstü ve 390 px telefonda model menüsü/penceresinin opaklığı, metin kontrastı, native modal katmanı, odak, Escape ile kapanma ve arka plan karartmasını sınar; yerel test verileri kullanır. Uygulama düzeltmesi yalnız CSS ve sürüm notlarını değiştirir.
+
 ## Müşteri portföyü ve yapay zekâ harcaması (v6.19)
 
 - **Nerede:** Yönetim › Müşteri portföyü (`#portfoy`, `AdminPortfolio` / `PfCustomer`). Sunucu modülü `server/portfolio.mjs`.
