@@ -82,6 +82,7 @@ async function api(endpoint,body) {
   await aside.waitFor({state:'hidden'});
   await p.keyboard.press('Control+b');
   await aside.waitFor();
+  await aside.getByRole("button",{name:"Daha fazla",exact:true}).click();
   await p.locator('#workspace-navigation').getByRole('button',{name:'Git8',exact:true}).click();
   await p.waitForURL('**/#otomasyon');
   await main.getByRole('heading',{name:'Git8',exact:true}).waitFor();
@@ -144,14 +145,15 @@ async function api(endpoint,body) {
 
   const [mobile,m]=await open(browser,{...devices['iPhone 13'],defaultBrowserType:undefined});
   const mobileMenu=m.locator('#mobile-navigation');
-  await m.locator('.bnav-more').tap();
+  await m.getByRole("button",{name:"Ana menüyü aç"}).tap();
   await mobileMenu.waitFor();
   await m.waitForTimeout(320);
   const handle=await mobileMenu.locator('.sheet-close').boundingBox();
   await swipe(await mobile.newCDPSession(m),[handle.x+handle.width/2,handle.y+15],[handle.x+handle.width/2,handle.y+140]);
   await mobileMenu.waitFor({state:'hidden'});
   await m.waitForTimeout(350);
-  await m.locator('.bnav-more').tap();
+  await m.getByRole("button",{name:"Ana menüyü aç"}).tap();
+  if(!await mobileMenu.getByRole("button",{name:"Git8",exact:true}).isVisible())await mobileMenu.getByRole("button",{name:"Daha fazla",exact:true}).tap();
   await mobileMenu.getByRole('button',{name:'Git8',exact:true}).tap();
   const mobileMain=m.locator('main');
   await mobileMain.getByRole('heading',{name:'Git8',exact:true}).waitFor();

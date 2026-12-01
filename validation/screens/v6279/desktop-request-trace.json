@@ -1,0 +1,53 @@
+{
+  "version": "6.27.9",
+  "viewport": {
+    "width": 1363,
+    "height": 936,
+    "scrollWidth": 1363
+  },
+  "workspace": {
+    "workspace": "split",
+    "view": "preview"
+  },
+  "composerCount": 1,
+  "chat": {
+    "x": 320,
+    "y": 64,
+    "width": 302,
+    "height": 659,
+    "visible": true
+  },
+  "pane": {
+    "x": 630,
+    "y": 64,
+    "width": 723,
+    "height": 872,
+    "visible": true
+  },
+  "preview": {
+    "x": 631,
+    "y": 112,
+    "width": 722,
+    "height": 824,
+    "visible": true
+  },
+  "image": null,
+  "design": null,
+  "imageState": null,
+  "errors": [],
+  "aiRequests": [
+    {
+      "path": "/api/ai/copilot",
+      "method": "POST",
+      "mode": "sohbet",
+      "model": "Önizleme",
+      "hasHtml": true
+    },
+    {
+      "path": "/api/ai/plan",
+      "method": "POST",
+      "model": "Önizleme",
+      "hasHtml": true
+    }
+  ]
+}

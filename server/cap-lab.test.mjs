@@ -137,6 +137,12 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
   assert.equal(g2.capTools, undefined, "ilgisiz istekte araç çalışmaz");
   const cp = await call("POST", "ai/copilot", { messages: [{ role: "user", content: "Ankara'da hava nasıl?" }] }, adm);
   assert.equal(cp.capTools?.[0]?.ok, true, cp.error);
+  const chatStart = seen.length;
+  const runsBeforeChat = (await call("GET", "caps", null, adm)).runs.length;
+  const chat = await call("POST", "ai/copilot", { mode: "sohbet", caps: true, messages: [{ role: "user", content: "Ankara'da hava nasıl?" }] }, adm);
+  assert.equal(chat.status, 200, chat.error); assert.equal(chat.capTools, undefined);
+  assert.equal(seen.length - chatStart, 1, "sohbet kipinde yalnızca yanıt çağrısı; araç seçicisi çağrılmaz");
+  assert.equal((await call("GET", "caps", null, adm)).runs.length, runsBeforeChat, "caps:true gelse de sohbet araç çalıştırmaz");
 
   // Yönetici olmayan kullanıcının üretiminde seçici çağrılmaz
   const n0 = seen.length; await call("POST", "ai/generate", { prompt: "hava durumu kartı", kind: "app" }, usr);

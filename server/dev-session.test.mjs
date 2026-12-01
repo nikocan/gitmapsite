@@ -15,6 +15,9 @@ function fakeGitHub() {
   const files = { main: { "AGENTS.md": "- Her değişiklik release_notes ekler.", "src/panel.tsx": "export const Baslik = 'Panel';\n" } };
   const commits = {}; let n = 0; const refs = { main: "c0" }; commits.c0 = { tree: "t-main", files: { ...files.main } };
   const trees = { "t-main": { ...files.main } }; const blobs = {}; const pulls = []; const merged = []; const calls = [];
+  const control = { filesStatus: 200, extraFiles: [], beforeMerge: null, onCheck: null, mergeBodies: [] };
+  const changedFiles = (pr) => { const head = commits[refs[pr.head]].files; const base = commits[refs.main].files; return [...new Set([...Object.keys(head), ...Object.keys(base)])].filter((k) => head[k] !== base[k]).map((filename) => ({ filename, status: head[filename] == null ? "removed" : base[filename] == null ? "added" : "modified", additions: 1, deletions: 0 })).concat(control.extraFiles); };
+  const advance = (branch, changes) => { const sha = "external" + ++n; commits[sha] = { files: { ...commits[refs[branch]].files, ...changes }, parent: refs[branch] }; refs[branch] = sha; return sha; };
   const json = (status, data) => ({ ok: status < 300, status, text: async () => JSON.stringify(data) });
   const fetchImpl = async (url, opt = {}) => {
     const u = new URL(url); const p = u.pathname.replace(/^\/repos\/o\/r/, ""); const m = opt.method || "GET"; const b = opt.body ? JSON.parse(opt.body) : null; calls.push(m + " " + p);
@@ -30,13 +33,14 @@ function fakeGitHub() {
     if (m === "POST" && p === "/git/refs") { refs[b.ref.replace("refs/heads/", "")] = b.sha; return json(201, {}); }
     if (m === "PATCH" && (x = p.match(/^\/git\/refs\/heads\/(.+)$/))) { refs[decodeURIComponent(x[1])] = b.sha; return json(200, {}); }
     if (m === "POST" && p === "/pulls") { const pr = { number: pulls.length + 1, head: b.head, state: "open" }; pulls.push(pr); return json(201, { number: pr.number, html_url: "https://github.com/o/r/pull/" + pr.number }); }
-    if (m === "GET" && (x = p.match(/^\/pulls\/(\d+)\/files$/))) { const pr = pulls[x[1] - 1]; const head = commits[refs[pr.head]].files; const base = commits[refs.main].files; return json(200, Object.keys(head).filter((k) => head[k] !== base[k]).map((filename) => ({ filename, status: base[filename] == null ? "added" : "modified", additions: 1, deletions: 0 }))); }
-    if (m === "GET" && /^\/commits\/.+\/check-runs$/.test(p)) return json(200, { check_runs: [{ name: "verify", status: "completed", conclusion: "success" }] });
-    if (m === "PUT" && (x = p.match(/^\/pulls\/(\d+)\/merge$/))) { const pr = pulls[x[1] - 1]; merged.push(pr.number); pr.state = "merged"; refs.main = refs[pr.head]; return json(200, { sha: refs.main }); }
+    if (m === "GET" && (x = p.match(/^\/pulls\/(\d+)$/))) { const pr = pulls[x[1] - 1]; return json(200, { number: pr.number, state: pr.state, merged: pr.state === "merged", head: { ref: pr.head, sha: refs[pr.head], repo: { full_name: "o/r" } }, base: { ref: "main", sha: refs.main, repo: { full_name: "o/r" } }, changed_files: changedFiles(pr).length }); }
+    if (m === "GET" && (x = p.match(/^\/pulls\/(\d+)\/files$/))) { if (control.filesStatus !== 200) return json(control.filesStatus, { message: "Dosyalar alınamadı" }); const page = +(u.searchParams.get("page") || 1); return json(200, changedFiles(pulls[x[1] - 1]).slice((page - 1) * 100, page * 100)); }
+    if (m === "GET" && /^\/commits\/.+\/check-runs$/.test(p)) { control.onCheck?.(); return json(200, { check_runs: [{ name: "verify", status: "completed", conclusion: "success" }] }); }
+    if (m === "PUT" && (x = p.match(/^\/pulls\/(\d+)\/merge$/))) { const pr = pulls[x[1] - 1]; control.mergeBodies.push(b); control.beforeMerge?.(pr); if (b.sha && b.sha !== refs[pr.head]) return json(409, { message: "Head branch was modified" }); merged.push(pr.number); pr.state = "merged"; refs.main = refs[pr.head]; return json(200, { sha: refs.main }); }
     if (m === "PATCH" && (x = p.match(/^\/pulls\/(\d+)$/))) { pulls[x[1] - 1].state = b.state; return json(200, {}); }
     return json(404, { message: "fake: " + m + " " + p });
   };
-  return { fetchImpl, refs, commits, pulls, merged, calls, head: (br) => commits[refs[br]].files };
+  return { fetchImpl, refs, commits, pulls, merged, calls, control, advance, head: (br) => commits[refs[br]].files };
 }
 
 function setup() {
@@ -237,4 +241,96 @@ test("v6.19: geliştirmenin harcaması (model, token, kredi, $) ve ajanın öner
   assert.deepEqual(v.suggestions, ["Başlığa sayfa açıklaması ekleyebiliriz", "Mobilde başlığı kısaltabiliriz"]);
   const d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id } });
   assert.equal(d.dev.sessions[0].usage.credits, 1.5, "merkez listesinde harcama var");
+});
+
+async function readyFleet(ctx) {
+  const made = await ctx.call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B" } });
+  const as = { req: { headers: { authorization: "Bearer " + made.token } } };
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, body: { devProject: "p1" } });
+  const s = await ctx.call("POST", "/api/fleet/dev/sessions", { ...as, body: { text: "Panel başlığını Kontrol paneli yap" } });
+  const v = await until(async () => { const x = await ctx.call("GET", "/api/fleet/dev/sessions/:id", { ...as, params: { id: s.id } }); return ["hazir", "sorun"].includes(x.status) && x; });
+  assert.ok(v, "çalıştırma sonuçlanmalı");
+  return { made, as, s, v };
+}
+
+test("PR dosyaları alınamazsa hazır sayılmaz; hata görünür ve aynı PR'da devam edilebilir", async () => {
+  const ctx = setup(); ctx.gh.control.filesStatus = 503;
+  const { as, s, v } = await readyFleet(ctx);
+  assert.equal(v.status, "sorun"); assert.equal(v.canPublish, false); assert.equal(v.pr.number, 1); assert.equal(v.pr.sha, null);
+  assert.match(v.current.result.error, /PR dosyaları başarısız/);
+  const blocked = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id }, body: { confirm: ["veritabani", "hassas"] } });
+  assert.equal(blocked.status, 409); assert.deepEqual(ctx.gh.merged, []);
+  ctx.gh.control.filesStatus = 200;
+  await ctx.call("POST", "/api/fleet/dev/sessions/:id/message", { ...as, params: { id: s.id }, body: { text: "Güncellemeler kaydını da ekle" } });
+  const recovered = await until(async () => { const x = await ctx.call("GET", "/api/fleet/dev/sessions/:id", { ...as, params: { id: s.id } }); return x.status === "hazir" && x; });
+  assert.equal(ctx.gh.pulls.length, 1, "hata yeni bir dal/PR üretmedi"); assert.equal(recovered.pr.number, 1); assert.ok(recovered.pr.sha);
+  assert.deepEqual(recovered.flags, ["veritabani"]);
+});
+
+test("100 dosyayı aşan PR ve adı değişen hassas dosya tam incelenir", async () => {
+  const ctx = setup();
+  ctx.gh.control.extraFiles = [...Array.from({ length: 99 }, (_, i) => ({ filename: `docs/konu-${i}.md`, status: "added" })),
+    { filename: "drizzle/migrations/0710_test.sql", status: "added" },
+    { filename: "src/yeni-modul.ts", previous_filename: "src/payments.ts", status: "renamed" }];
+  const { as, s, v } = await readyFleet(ctx);
+  assert.equal(v.status, "hazir"); assert.equal(v.files.length, 102); assert.deepEqual(v.flags, ["veritabani", "hassas"]);
+  const missing = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id }, body: { confirm: ["veritabani"] } });
+  assert.equal(missing.status, 428); assert.match(missing.error, /ödeme, fatura ya da yetki/); assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("yayın öncesi dosya kanıtı yeniden alınır; GitHub hatasında birleşmez", async () => {
+  const ctx = setup(); const { as, s } = await readyFleet(ctx);
+  ctx.gh.control.filesStatus = 503;
+  const out = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id } });
+  assert.match(out.error, /PR dosyaları başarısız/); assert.deepEqual(ctx.gh.merged, []);
+  assert.equal(ctx.db.prepare("SELECT COUNT(*) n FROM fleet_requests WHERE kind='yayin'").get().n, 0, "kanıtsız yayın onayı oluşturulmadı");
+});
+
+test("dışarıdan yeni commit gelirse eski yeşil testle yayın yapılamaz", async () => {
+  const ctx = setup(); const { as, s, v } = await readyFleet(ctx);
+  const newSha = ctx.gh.advance(v.branch, { "src/payments.ts": "export const limit = 999;" });
+  assert.notEqual(newSha, v.pr.sha);
+  const out = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id }, body: { confirm: ["hassas"] } });
+  assert.equal(out.status, 409); assert.match(out.error, /son incelemeden sonra değişti/); assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("inceleme ile birleştirme arasında commit değişirse SHA kilidi yayını engeller", async () => {
+  const ctx = setup(); const { s, v } = await readyFleet(ctx);
+  ctx.gh.control.beforeMerge = (pr) => { ctx.gh.advance(pr.head, { "src/sonradan.ts": "export const changed = true;" }); };
+  const out = await ctx.call("POST", "/api/agent/sessions/:id/publish", { params: { id: s.id } });
+  assert.match(out.error, /Head branch was modified/); assert.equal(ctx.gh.control.mergeBodies[0].sha, v.pr.sha); assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("merkezdeki yayın onayı yalnız istendiği PR sürümü için geçerlidir", async () => {
+  const ctx = setup(); const { as, s, v } = await readyFleet(ctx);
+  const pending = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id } });
+  assert.equal(pending.status, "onay_bekliyor"); assert.equal(pending.request.payload.pr.sha, v.pr.sha);
+  await ctx.call("POST", "/api/fleet/dev/sessions/:id/message", { ...as, params: { id: s.id }, body: { text: "Güncellemeler kaydını da ekle" } });
+  await until(async () => { const x = await ctx.call("GET", "/api/fleet/dev/sessions/:id", { ...as, params: { id: s.id } }); return x.status === "hazir" && x.messages.length === 2 && x; });
+  const decision = await ctx.call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(pending.request.id) }, body: { approve: true } });
+  const record = decision.perms.requests.find((r) => r.id === pending.request.id);
+  assert.equal(record.status, "hata"); assert.match(record.result, /Onaydan sonra taslak değişti/); assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("bekleyen işin proje/yetki bağlamı değişirse eski merkez onayı yürütülmez", async () => {
+  const ctx = setup(); const { as, made, s } = await readyFleet(ctx);
+  const pending = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id } });
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id: made.agent.id, cap: "yayin.kod" }, body: { mode: "off" } });
+  const denied = await ctx.call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(pending.request.id) }, body: { approve: true } });
+  assert.match(denied.perms.requests.find((r) => r.id === pending.request.id).result, /merkezden yetki gerekiyor/); assert.deepEqual(ctx.gh.merged, []);
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id: made.agent.id, cap: "gelistir.oturum" }, body: { mode: "ask" } });
+  const task = await ctx.call("POST", "/api/fleet/dev/sessions", { ...as, body: { text: "Başka bir panel hazırla lütfen" } });
+  ctx.db.prepare("INSERT INTO agent_projects(id,owner_id,repo,branch,test_check) VALUES('p2','u1','o/r','main','verify')").run();
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, body: { devProject: "p2" } });
+  const retargeted = await ctx.call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(task.request.id) }, body: { approve: true } });
+  assert.match(retargeted.perms.requests.find((r) => r.id === task.request.id).result, /bağlı proje değişti/);
+  assert.equal(ctx.db.prepare("SELECT COUNT(*) n FROM agent_sessions WHERE project_id='p2'").get().n, 0);
+});
+
+test("yayın kontrolü sürerken yetki kaldırılırsa birleştirmeden önce yeniden denetlenir", async () => {
+  const ctx = setup(); const { as, made, s } = await readyFleet(ctx);
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id: made.agent.id, cap: "yayin.kod" }, body: { mode: "on" } });
+  ctx.gh.control.onCheck = () => { ctx.db.prepare("DELETE FROM fleet_grants WHERE agent_id=? AND cap='yayin.kod'").run(made.agent.id); };
+  const out = await ctx.call("POST", "/api/fleet/dev/sessions/:id/publish", { ...as, params: { id: s.id } });
+  assert.equal(out.status, 403); assert.match(out.error, /merkezden yetki gerekiyor/); assert.deepEqual(ctx.gh.merged, []);
 });

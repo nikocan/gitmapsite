@@ -9,6 +9,84 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Ortak çalışma alanı ve bağlantı merkezi (v6.28.0)
+
+- **Nerede:** `catalog/unified-workspace.css`, ortak katalog bileşenleri `catalog/gallery.js`, hesap arayüzü `catalog/connector-center.js` / `.css`, mevcut OAuth ve anahtar akışlarını bağlayan `catalog/connector-host.js`; `index.html` içindeki gezinme, `MediaStudio` ve `GhTokenForm`.
+- **Ne yapar:** Sohbet, geliştirme, projeler, katalog, beceriler, ajanlar ve yönetim aynı görünüm tokenlarını ve sayfa bileşenlerini kullanır. Bağlantılar ve Ajanlar sol menüden doğrudan açılır. Yönetici menüsü Genel, Üretim, Bağlantılar ve maliyet, İş geliştirme ve Hesap gruplarına ayrılır. Proje/sohbet geçmişi, devam eden işler, tasarım taslağı ve görünüm tercihi korunur.
+- **Bağlantı modeli:** GitHub, Google, Canva, Higgsfield ve Hostinger için hesap kaydı, sunucu kurulumu, sağlık kontrolü, işlem yetkisi ve istenen izinler ayrı gösterilir. Arama, filtre, ayrıntı, yeniden bağlama, bağlantıyı kesme ve sağlayıcıya özel yeniden deneme bulunur. Yerel uygulama eklentileri aynı sayfadan açılır; bu ayarlar doğrulanmış hesap veya çalışan MCP bağlantısı gibi sunulmaz.
+- **Sunucu modülü — nerede:** `server/workspace-connectors.mjs`, kayıt noktası `server/server.mjs`. **Ne yapar:** Kimlik doğrulamalı `GET /api/me/connectors` ve uyumlu `/api/me/connectors/health` yanıtlarını ortak üretir. `fresh=1&provider=canva` yalnız o sağlayıcıyı yeniler. Önbellek kullanıcıya bağlıdır, 60 saniye yaşar, hesap değişimi ve OAuth yenilemesinde temizlenir. Yanıtlar `no-store` taşır; sır veya ham sağlayıcı hatası döndürmez. **Testler:** `server/workspace-connectors.test.mjs`, `server/connectors.test.mjs`.
+- **Gerçek kapsam:** Google bağlantısı yalnız giriş içindir; Drive/Gmail/Takvim API'leri uygulanmadı. Canva, yapılandırılmış OAuth üzerinden tasarım ve PNG dışa aktarma sunar. Higgsfield anahtarının kaydı üretim yetkisinin doğrulandığını kanıtlamaz; üretim sağlayıcı bakiyesini kullanabilir. Hostinger kişisel anahtarı plan kontrolü içindir; kişisel hesaba dosya yükleme veya satın alma yapmaz. GitHub hesap doğrulaması her depoda yazma izni anlamına gelmez.
+- **Medya akışı:** Canva/Higgsfield bağlantısından araç mevcut çalışma alanında açılır; boş projede de kullanılabilir. Canva dönüş mesajı hem açılan pencereyi hem API origin'ini doğrular. Ref kilitleri yinelenen üretim/dışa aktarmayı engeller. Bilinen iş kimlikleri hesap bazında korunur ve aynı iş `GET` ile sürdürülür. Oluşturma isteği sürerken kapanan pencerenin geç kabul edilen iş kimliği özgün hesapta saklanır; başka hesaba çıktı eklenmez. Kimliği alınamayan iş otomatik yeniden başlatılmaz; kullanıcı sağlayıcı hesabını kontrol ederek yerel kaydı kaldırabilir. Pencereyi kapatmak sağlayıcı işini iptal etmez.
+- **Aynı konuşmada devam:** Bağlantı kartının önerdiği istek açık Stüdyo konuşmasının mesaj kutusuna eklenir; mevcut taslak korunur ve otomatik gönderilmez. GitHub depo aracı ile Canva/Higgsfield medya araçları aynı projede açılır. Proje/hesap değişirse gecikmiş geçiş uygulanmaz; zaman aşımı veya reddedilen aktarım başarı sayılmaz. `tools/acceptance/v6280-handoff.test.mjs` bu davranışları doğrular.
+- **Testler:** `node tools/acceptance/v6280.mjs --logic` bağımlılıksız bağlantı/medya yarış testlerini çalıştırır. `node tools/acceptance/v6280.mjs --prepare /absolute/qa --vendor /absolute/vendor` gerçek hesap ve ücretli çağrı kullanmayan etkileşimli önizleme hazırlar. Yönetilen ortamda `sites-preview start /absolute/qa` ve desteklenen tarayıcı kullanılır. İsteğe bağlı `tools/acceptance/v6280-workspace.mjs` Chromium bulunan geliştirici ortamında görsel kabul kontrollerini çalıştırır. Gerçek sağlayıcı hesabı kabulü ile yerel sahte sağlayıcı testleri farklı doğrulamalardır.
+
+## Sohbet, devam eden işler ve geliştirme dalları (v6.27.9)
+
+- **Nerede:** `index.html` içindeki Stüdyo, `apiJobStream`, proje/komut/beceri araması; `skills/erp-panel.js`; `server/server.mjs` içindeki sohbet ve plan uç noktaları. Ajan sınırları `server/agent-hub.mjs`, saat dilimli görev zamanı yeni `server/hub-schedule.mjs`, yayın denetimi `server/fleet.mjs` ve `server/code-agent.mjs` içindedir.
+- **Ne yapar:** Türkçe sorular aynı Stüdyo konuşmasında, seçilen modelle ve uygulama eylemi olmadan yanıtlanır. Planlı mod mevcut projeyi de salt bağlam olarak kullanır; üretim yalnız plan onayıyla başlar. Onay bekleyen plan geçmişten açılınca korunur. Reddedilen çıktı başarı sayılmaz. Kopan üretim bağlantısı aynı iş kimliğinden en fazla üç kez okunur; bağlantı hâlâ yoksa iş kaydı korunur ve **İşi kontrol et** sunulur. Bekleyen iş bitmeden yeni üretim veya kuyruk tüketimi başlamaz.
+- **Arama ve erişilebilirlik:** Beceri sorgusu değişince eski tür filtresi temizlenir; eşit uzunlukta yeni katalog yeniden indekslenir. Proje araması seçili şablon/popüler/proje listesinde kalır. Komut seçimi klavyeyle görünür alana kayar. Arama ve beceri pencereleri etiketli native dialog kullanır; yükleme hataları yeniden denenebilir.
+- **Ajanlar:** Model, yanıt uzunluğu, günlük çağrı/kredi sınırı ve kalıcı bütçe rezervasyonları; günlük/haftalık görevlerde saat dilimi. Yayın onayı ve testler incelenen PR'ın aynı SHA'sına bağlanır. Kaynak doğrulanamıyorsa veya onaydan sonra değiştiyse yayın durur.
+- **Kaynak ve dallar:** GitHub'a aktarılmamış 6.27.7/6.27.8 kaynağı doğrulanmış Git bundle'ından, geçmişi korunarak alındı. #116 mobil yüksekliği ve #121 ajan denetimi seçici taşındı; #101 sohbet sözleşmesi yeni tasarıma uyarlandı. Eski arayüzler topluca birleştirilmedi. Ayrıntı: [geliştirme dalı karşılaştırması](docs/DEVELOPMENT-BRANCH-AUDIT-20261201.md).
+- **Testler:** `node --test server/*.test.mjs`; `node tools/acceptance/v6279.mjs --logic`. İkinci komut 6.27.6–6.27.9 hedefli arayüz regresyonlarını çalıştırır. `v6279.mjs --prepare /absolute/qa-checkout --vendor /absolute/pinned-vendor` desteklenen tarayıcıyla kontrol için yalıtılmış bir önizleme hazırlar; sürümü sabit React 18.3.1 / ReactDOM 18.3.1 / htm 3.1.1 dosyaları gerekir. Önizleme yalnız test verileri kullanır; gerçek sağlayıcı, ödeme, GitHub ve yayın çağrısı yapmaz.
+- **Doğrulama sınırı:** [6.27.9 kabul raporu](validation/screens/v6279/README.md) yerel testler ile gerçek tarayıcı gözlemlerini ayırır. Canlı sağlayıcı yapılandırması ve fiziksel iOS klavyesi bu ortamda doğrulanmış sayılmaz.
+
+## Sistem görünümü ve öncelikli tasarım tuvali (v6.27.8)
+
+- **Nerede:** `catalog/workspace-appearance.js` görünüm tercihini ve cihaz temasını yönetir; `catalog/appearance-overlays.css` açılır pencere ve menü renklerini eşler; `catalog/canvas-workspace.css`, `Studio` ve `DesignScene` düzenleme alanını sadeleştirir. Renklerin kaynağı `brand/design-system/tokens.json` ve ondan üretilen `tokens.css` dosyasıdır.
+- **Görünüm:** Varsayılan **Sistem**, `prefers-color-scheme` değişimini izler. Hesap ve mobil menüdeki **Sistem / Açık / Koyu** seçimi saklanır; elle seçilen Açık/Koyu cihaz temasından etkilenmez. Başlangıç görünümü ilk boyamadan önce uygulanır. Ortak kabuk, mesaj kutuları ve `document.body` içine açılan pencereler aynı görünümü kullanır; üretilen uygulamanın iframe içeriği kendi temasını korur.
+- **Eski tercihlerin geçişi:** Önceki sürüm varsayılan açık görünümü de kaydettiği için işaretsiz `light`, açık bir kullanıcı seçiminden ayırt edilemez. `workspaceAppearanceVersion=2` geçişi bu kaydı Sistem'e çevirir; mevcut koyu tercih korunur. Fiziksel saklama anahtarları `gms_workspaceAppearance` ve `gms_workspaceAppearanceVersion` olur. Sürüm 2 sonrasında kullanıcının Açık/Koyu seçimi korunur; saklama kapalıysa görünüm mevcut oturumda uygulanır.
+- **Tuval:** Düzenleme görünümünde alanın önceliği tuvaldedir. Tek çalışma başlığı, kısa bağlamsal araçlar ve kompakt mesaj kutusu kullanılır. Sohbet ve özellikler gerektiğinde açılır; aynı eylemler birden çok başlık satırında tekrarlanmaz. Panel veya sekme değişimi açık iframe'i, seçimi, kaydırma konumunu ve taslağı sıfırlamamalıdır.
+- **Testler:** `node --test tools/acceptance/v6278-appearance.test.mjs tools/acceptance/v6278-preview-qa.test.mjs` görünür önizleme denetimini, başlangıç, sistem değişimi, elle seçim ve eski kayıt geçişini denetler. 1194 × 702 iPad alanı, 390 × 700 telefon, pencere kontrastı, sohbet/özellik panelleri ve taslak sürekliliği tarayıcıda kontrol edildi. Ölçümler ve sınırlar: [6.27.8 doğrulama raporu](validation/ui-6.27.8/README.md). Fiziksel iOS sanal klavye testi ayrıca gerekir.
+- **Kural değerlendirmesi:** Kullanıcının cihaz temasını otomatik izleme ve tasarım alanını büyütme talebi, önceki varsayılan açık görünüm kuralını günceller. Renkler tokenlardan gelir; yeni dış bağımlılık eklenmez. Mevcut sunucu ve yayın kapıları korunur.
+
+## Sohbet ve geliştirici yerleşimi (v6.27.6)
+
+- **Nerede:** Stüdyo ve sohbet, `catalog/conversation-shell.css`, `DesignScene`.
+- **Ne yapar:** Ortak sol menü, sade üst başlık, geniş sohbet, altta tek prompt, sağda ayarlanabilir çalışma alanı. Sistem yazı tipi, nötr mesaj balonu ve düz prompt yüzeyi aynı düzeni kullanır. Mikrofon gönder düğmesinin yanında; teknik destek Ekle menüsündedir. Tablet genişliklerinde sohbet ve çalışma paneli birlikte kalır.
+- **Düzeltme:** Bekleyen tasarım yanıtı yalnız istekten sonra elle değiştirilmemiş alanlara uygulanır. Metin ve hazır stil seçimleri korunur; tüm öneriler elle geçersiz kılındıysa uygulama yapılmış gibi bildirilmez.
+- **Testler:** `node --test tools/acceptance/v6276-design-race.test.mjs` gerçek işlevlerde gecikmiş yanıt ve elle düzenleme yarışını denetler. `node tools/acceptance/v6274.mjs --state-only` mevcut taslak, hesap ve proje sınırlarını korur. Görsel eşleşme ayrıca çalışan önizleme üzerinde kontrol edilmelidir.
+- **Kural değerlendirmesi:** Kullanıcının ChatGPT/Codex ile aynı yerleşim talebi, çalışma alanındaki önceki serif/renkli mesaj yaklaşımının yerini aldı; tasarım kuralları bu gerekçeyle güncellendi. Marka kimliği Gitmapp olarak kalır.
+
+## Sohbet yanında çalışma alanı ve Görsel Atölyesi (v6.27.5)
+
+- **Nerede:** Stüdyo (`index.html`: `Studio`, `DesignScene`). Görsel Atölyesi `catalog/image-workspace.js` ve `catalog/image-workspace.css`; şablon görünümü `catalog/workspace-templates.css`, `DesignGallery` ve `DesignStrip`.
+- **Ne yapar:** Masaüstünde Gitmapp menüsü solda, konuşma ortada ve tek mesaj kutusu konuşmanın altında kalır. Çalışma kartı aynı projeyi sağ bölmede açar. Bölmenin kenarı sürüklenerek veya odaklı ayırıcıda sol/sağ ok tuşlarıyla ayarlanır; genişlik tercihi saklanır. **Büyüt** tam ekrana geçer, **Sohbetin yanına dön** aynı bölmeyi geri getirir. Telefonda çalışma ve sohbet tek alanı paylaşır; **Sohbete dön** açık düzenlemeleri korur. Mobil üst çubuğun ölçülen yüksekliği, sarılan hesap düğmeleri ve güvenli alt boşluk birlikte hesaba katılır.
+- **Sekmeler ve tasarım:** **Önizleme / Tasarım / Görsel / Kod / Değişiklikler** tek satırda aynı bölmeyi yönetir. Tasarım sekmesi seçili öğenin renk, biçim, metin ve hareket özelliklerini düzenler. Tasarım ve Görsel sekmeleri gizlendiğinde bileşenleri açık tutulur; taslakları kaybolmaz. Tasarım kaydı yalnız tasarım editörünü kapatır; açık görsel düzenlemesini silmez. Önizleme iframe'i Kod, Değişiklikler ve sohbete dönüşte yeniden oluşturulmaz. Proje veya bölümden ayrılma tasarım ve görsel editörlerinin ikisinin de kayıt korumasından geçer.
+- **Görsel Atölyesi:** Proje medyasından, Tasarım'da seçili görselden veya **Görsel** sekmesinden açılır. PNG/JPEG/WebP/GIF dosyası yükleme, alan seçimi, oranlı kırpma, döndürme, yatay yansıtma, seçili alanı saydamlaştırma, ışık/kontrast, geri al/ileri al, geçmiş ve Önce / Sonra gerçek yerel görüntü işlemleridir. GIF'in ilk karesi kullanılır. **Projeye ekle** kaynak fotoğrafı değiştirmeden yeni bir kopyayı medya tepsisine ekler; buradan önizlemeye yerleştirilir. PNG indirilebilir. **Yeni görsel** mevcut yapay zekâ üretim penceresini açar; yeni bir yapay zekâ fotoğraf düzenleme servisi eklenmedi. Eski projeden gelen yükleme veya kayıt sonucu yeni projeye yazamaz.
+- **Şablonlar:** Galeri ve öneri şeridi nötr kartlar, belirgin kategori/arama/filtre alanları ve açık seçim işareti kullanır. Tasarım tercihi seçmek üretimi kendiliğinden başlatmaz.
+- **Testler:** `node tools/acceptance/v6274.mjs --state-only` 6 proje geçişi ve 12 başlangıç/giriş senaryosuyla medya bütçesi, geciken dosya ve proje kapsamı korumalarını çalıştırır. Tam `v6274.mjs` yerel HTTP fikstürüyle masaüstü/telefon bölmesini, tek mesaj kutusunu, sürükleme ve klavyeyle genişletmeyi, Büyüt/geri dönüşü, iframe durumunu, tasarım taslağını, iptali ve boş yeni çalışmayı denetler. `v6275.mjs` Görsel Atölyesi işlemlerini gerçek piksel ve dosya çıktısıyla; geciken yükleme/kayıtların proje yalıtımını dört ekran ölçüsünde sınar. Tarayıcı testleri Chromium ve sabit React/ReactDOM/htm dosyaları için `GIT8_CHROMIUM` / `GIT8_CDN_DIR` ortam değişkenlerini destekler. Bunlar canlı hesaba veya ücretli modele istek yapmaz.
+
+## Boş yeni çalışma ve hesap başlangıcı (v6.27.4)
+
+- **Nerede:** `Studio`, `startSession`, `newWork`, proje ve şablon açma yolları (`index.html`).
+- **Ne yapar:** **Yeni çalışma**, kayıtlı bir proje açıkken de yeni kimlikli boş taslak ve sohbet başlatır. Önceki proje ve konuşma geçmişte korunur; eski proje/şablon isteğinin gecikmiş yanıtı yeni çalışmayı dolduramaz. Aynı projede yeni sohbet ayrı bir eylemdir. Ayrılma onayı iptal edilirse yeni görünüm, proje veya üretim başlamaz.
+- **Açılış ve giriş:** Normal yeni pencere/açılış ile giriş sonrası boş sohbet gelir. Önceki çalışma Geçmiş'te, kayıtsız taslak ayrıca Projeler'de korunur. Aynı sekmede gerçek sayfa yenilemesi hesap kapsamlı devam işaretiyle etkin projeyi ve sohbeti sürdürür; çıkış işareti temizler. Açık proje/şablon bağlantısı, kaydetmek için yapılan misafir girişi ve hesap bağlama dönüşü kendi hedefini korur. Hesap doğrulanıp başlangıç hazırlanırken eski proje/sohbet bileşeni oluşturulmaz. Yerel arşiv saklanamazsa eski kaydın üzerine yazılmaz; yeni boş çalışma bellekte açılır ve saklama hatası bildirilir.
+- **Testler:** `tools/acceptance/v6274.mjs` boş çalışma, tekrarlanan iptal, gecikmiş proje/şablon, geçmişi koruma, yeni pencere/yenileme farkı, giriş/çıkış, hesap ayrımı, açık hedefler, misafir kaydı, OAuth dönüşü ve saklama hatasını kapsar.
+
+## Açılır kategori menüsü ve dokunma hareketleri (v6.27.3)
+
+- **Nerede:** Çalışma alanı yan menüsü; Geçmiş ve yönetici GitHub gibi mevcut kategori başlıkları (`navList`, `histEl`, `useNavigationSwipe`). Koşullu Projelerin grubu da aynı aç/kapat davranışını kullanır. `server/ux.mjs` menü ve kategori kullanım olaylarını kabul eder.
+- **Ne yapar:** Kategori başlıkları hem masaüstünde hem telefonda açılıp kapanır; mevcut `secOff` tercihi korunur. Telefonda sol üst menü düğmesinden başlayan sağa hareket menüyü açar, menü başlığından başlayan sola hareket kapatır. En az 64 px ve dikeyden 1,8 kat baskın hareket gerekir; dikey kaydırma, çoklu dokunma, seçili metin ve tarayıcının ilk 24 px kenar bölgesi hareketi tetiklemez. Tuval ve giriş alanlarına hareket dinleyicisi eklenmez. Alt çubuğun sağındaki Diğer düğmesi dokunarak açılır. Düğme, Escape ve perde üzerinden kapatma çalışır; klavye odağı açan düğmeye döner. Ctrl/Cmd+K aramayı açmadan menüyü kapatır; iki panelin odak tuzakları çakışmaz.
+- **Testler:** `node tools/acceptance/v6273.mjs --logic` 17 jest sınırını tarayıcı olmadan denetler. Betiğin normal çalışması masaüstü/390 px kategori tercihini, gerçek dokunma olaylarını, gezinme/taslak yalıtımını, odak ve azaltılmış hareket davranışını sınar; çalışan Chromium gerekir. `server/ux.test.mjs` iki kullanım olayının gerçek HTTP üzerinden kabulünü ve SQLite kaydını doğrular. Yeni bağımlılık yoktur.
+
+## Geniş tuval ve sade çalışma araçları (v6.27.2)
+
+- **Nerede:** Stüdyo › Tasarım / Önizleme (`index.html`, `DesignScene`, `Studio`).
+- **Ne yapar:** Tam ekran tuval tek sütun kullanır; mesaj kutusu alttadır. Sohbet geçmişi düğmeyle açılır ve yeni yanıt kapalıyken işaretlenir. Özellikler kapalı başlar, tuvalin boyutunu değiştirmeyen bir çekmece olarak açılır. Normal önizlemede yardımcı işlemler Araçlar altında, konsol ise Hata ve kayıtlar adıyla bulunur; hata sayısı araçlar kapalıyken de görünür. Yazılı ve sesle gönderilen kullanıcı mesajları aynı mavi/beyaz balonu kullanır. Küçük durum noktası yalnız gerçek mikrofon başlangıcı, aktif tasarım/sohbet isteği, ses hazırlama/okuma ve çalışan adım sırasında görünür; iptal edildiğinde durur. `brand/design-system/tokens.json` ve üretilen `tokens.css` mesaj renklerini tanımlar. Ortak `UiDialog` kabuğu opak yüzey sağlar; kendi arka planı olmayan Model performansı gibi içerikler artık arka sayfayı göstermez. `CcPop`, komut/ekleme menüleri, proje/geçmiş menüleri ve cam panel içerikleri opak tema yüzeylerini kullanır; perde karartması ayrı tutulur.
+- **Testler:** `tools/acceptance/v6272.mjs` yerleşim, araç çekmeceleri, sohbet ve hata kayıtlarının kullanılabilirliğini; `tools/acceptance/v6271.mjs` seçim, kayıt ve iptal korumalarını denetler.
+
+## Tasarım seçimi ve çalışma kaydı (v6.27.1)
+
+- **Nerede:** Stüdyo › Tasarım; `DesignScene`, `focusSend`, `studioSceneKey` (`index.html`).
+- **Ne yapar:** Seçili öğe ve taslaktaki güncel özellikleri sohbet asistanına aktarır. İlk bulut kaydı proje kimliği atadığında açık tasarımı korur. Kaydedilmemiş değişikliklerde sohbet, proje ve bölüm geçişini kullanıcının kararına bırakır; otomatik sürüm yenilemesini kayda kadar erteler.
+- **Testler:** `server/design-selection.test.mjs` gerçek HTTP uç noktası ve sağlayıcı protokolünü; `tools/acceptance/v6271.mjs` seçim bağlamı, gecikmiş kayıt/yanıt, gezinme ve kayıt sonrası yeniden açmayı denetler. Genel Stüdyo akışı `tools/acceptance/v6250.mjs`, yeni yerleşim `tools/acceptance/v6270.mjs` ile sınanır.
+
+## Temiz çalışma alanı (v6.28.1)
+
+- **Nerede:** Sohbet/Stüdyo, Önizleme, Tasarım ve Kod; ortak araç sayfaları.
+- **Ne yapar:** Gece mavisi kabuk, sabit kenar ışığı ve kompakt cam paneller. Tek satır üst araçları; çizgisiz ana yüzeyler. Çıktı sohbeti kendiliğinden bölmez; Önizleme/Tasarım/Kod kısayolları açık seçimle çalışır. Tasarım ayrı geniş tuvalde açılır, gerektiğinde solda geçmiş ve tek mesaj kutusu birlikte görünür. Dar ekranlarda ikincil tasarım araçları menüden erişilir. Mevcut Sistem/Açık/Koyu tercihi korunur; yeni başlangıç Koyu'dur.
+- **Testler:** `node --test tools/acceptance/v6278-appearance.test.mjs`; `node tools/acceptance/v6279.mjs --logic`; `node tools/acceptance/v6280.mjs --logic`. Tarayıcı kabulü `validation/screens/v6281/README.md` içinde kaydedilir.
+
 ## Açılır pencerelerde okunabilirlik (v6.26.4)
 
 - **Nerede:** Stüdyo › model seçici › Model performansı ve ortak pencere/menü yüzeyleri (`index.html`, `UiDialog`, `CcPop`).
@@ -81,7 +159,7 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 ## Stüdyo önizlemesi (v6.7)
 
 - **Üretim sırasında:** `LiveBuild` önceki sürümü asıl önizlemeyle aynı yoldan (`preview()`: tema, görsel, betik) çizer. Akan kod yalnız `ghostReady()` stili hazır tam bir sayfa dediğinde "Canlı taslak" olur; yama parçaları ve stilsiz ara HTML gösterilmez.
-- **Araç çubuğu (`.pv-bar`):** Telefon / Tablet / Masaüstü, yakınlaştırma (%50–%200, ⌘/Ctrl +, −, 0; uygulamayı yeniden yüklemez), yenile, konsol, yeni sekme, tam ekran, HTML indir. Kullanım `preview_tool` olayıyla Kullanım ve UX raporuna (`tools`) yazılır.
+- **Araç çubuğu (`.pv-bar`):** Telefon / Tablet / Masaüstü, yakınlaştırma (%50–%200, ⌘/Ctrl +, −, 0; uygulamayı yeniden yüklemez), tam ekran; Araçlar altında yakınlaştırma, yenile, Hata ve kayıtlar, yeni sekme ve HTML indir. Kullanım `preview_tool` olayıyla Kullanım ve UX raporuna (`tools`) yazılır.
 - **Konsol:** önizlemeye yalnız görüntülemede eklenen `CONSOLE_SCRIPT` `console.*`, hata ve yakalanmamış söz kayıtlarını iletir; her yüklemede sıfırlanır; "Hataları düzelt" isteği hazırlar. Kaydedilen koda girmez.
 - Testler: `node tools/acceptance/v670.mjs`, `node --test server/ux.test.mjs`.
 
@@ -381,3 +459,19 @@ Bir şablon veya tema değiştiğinde sektör dosyalarını tekrar üretmek içi
 **Keşfet → Sektör kataloğu** 100 sektörde 300 mobil, web ve premium tasarımı gösterir. **Stüdyo’da taslak aç**, seçilen HTML’i ve düzenlenebilir uyarlama isteğini getirir. Önizleme örnek kayıtlarla çalışır. Kullanıcı Stüdyo’dan gönderme işlemini seçtiğinde üretim başlar.
 
 Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Tarayıcı akışını `python3 tools/acceptance/sector_studio.py` ile doğrulayabilirsiniz. İş verileri, pilot seçimi ve yayın kararı [mühendislik değerlendirmesinde](validation/catalog/sektor-uygulamalari-muhendislik.md) anlatılır.
+
+
+### 6.27.7 · Ortak çalışma görünümü
+- **Nerede:** `catalog/conversation-shell.css`, `index.html`, `brand/design-system/tokens.json`.
+- **Ne yapar:** 1 Aralık 2026 ChatGPT ekran referansına göre açık/koyu ortak kabuk, geniş çerçevesiz sohbet, tek üst başlık ve tek mesaj kutusu; geliştirici/yönetimde düz bölümler. Proje çıktısı yanında açılır.
+- **Düzeltmeler:** Gizlenen geçmiş/Radar menüleri görünür popover hostunda kalır; görsel tepsisi aynı URL'yi tekrar göstermez. Eksik kullanım yanıtı tüm ekranı düşürmez; panelde Yenile/Kapat korunur. Kod Ajanı araçları ortak başlık menüsünde açılır.
+- **Doğrulama:** `node --test tools/acceptance/v6276-design-race.test.mjs tools/acceptance/v6277-usage.test.mjs`, `node tools/acceptance/v6274.mjs --state-only`, `node tools/acceptance/v6273.mjs --logic`; masaüstü, iPad ve telefon etkileşim incelemesi.
+
+
+### 6.28.2 · Hesap izolasyonu ve doğrulanmış çalışma alanı
+
+- **Nerede:** Stüdyo sohbeti, proje listesi, bağlantı merkezinden açılan Medya stüdyosu.
+- **Ne yapar:** Bekleyen sohbet kaydını, geç gelen proje ve kredi yanıtlarını oluşturuldukları oturumla sınırlar. Aynı kullanıcı yeniden giriş yaptığında proje listesi yenilenir. Görsel projeye kaydedilemediğinde sonuç ve pencere açık kalır.
+- **Çalışma düzeni:** 6.27.7–6.28.1 zinciri; tek sohbet ve mesaj kutusu, ayrı geniş tasarım tuvali, Önizleme/Tasarım/Kod kısayolları, bağlantı merkezi ve PR #121 ajan denetimleri birlikte bulunur.
+- **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6282.mjs --logic` (128), kural kapısı ve telefon/iPad/masaüstü tarayıcı kabulü. [Ayrıntılı kabul kaydı](validation/screens/v6282/README.md).
+- **Kural uyumu:** Kök yönerge tüm izin/yayın/test koşulları korunarak 5000 karakterlik okuma sınırına sığdırıldı. İş akışları ve onay kuralları değiştirilmedi.

@@ -1,10 +1,10 @@
 # Gitmapp Anayasası — kod ve uygulama hafızası
 
-Bu dosya Gitmapp'in kalıcı hafızasıdır. Claude Code ve Gitmapp Kod Ajanı her görevde okur; kurallar kesindir. Ayrıntı: `server/CLAUDE.md` (sunucu), `brand/design-system/CLAUDE.md` (tasarım).
+Kalıcı hafızadır; Claude Code ve Kod Ajanı her görevde okur, uygular. Ayrıntı: `server/CLAUDE.md` (sunucu), `brand/design-system/CLAUDE.md` (tasarım).
 
 ## 1. Amaç
-Gitmapp, işletmelerin ve üreticilerin fikirlerini Türkçe anlatarak dakikalar içinde çalışan uygulama, site ve oyuna dönüştürmesini; lisansı ve güvenliği denetlenmiş açık kaynak projeleri markalarına uyarlayıp alan adı, sunucu ve mağazaya kadar teslim almasını sağlar.
-Her değişiklik şu soruya "evet" demeli: **Bu, bir işletmenin fikrinden yayındaki uygulamaya daha hızlı, daha güvenli ya da daha ucuz ulaşmasını sağlıyor mu?**
+Gitmapp, işletme ve üreticinin Türkçe fikrini dakikalar içinde çalışan uygulama, site ve oyuna dönüştürür; lisans/güvenlik denetimli açık kaynak projeleri markaya uyarlar, alan adı, sunucu ve mağazaya teslim eder.
+Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya daha hızlı, güvenli ya da ucuz ulaşmasını sağlıyor mu?**
 
 ## 2. Temel işlemler (bozulmaz)
 - Müşteri: Keşfet (şablon, tema, element, beceri) → Stüdyo'da anlat, üret, önizle → kaydet, dal, yayınla → kredi (kart/havale) → Taleplerim.
@@ -14,31 +14,32 @@ Her değişiklik şu soruya "evet" demeli: **Bu, bir işletmenin fikrinden yayı
 - Yayın: `develop` → test (dev.gitmapp.com) → Actions › Canlıya Yayınla → `main` → canlı. Sunucu 5 dakikada bir çeker. `main`'e doğrudan birleştirme yalnız yöneticinin açık onayıyla.
 
 ## 3. Değerlendirme kapısı (her geliştirmeden önce)
-1. **Amaç:** 1. bölümdeki soruyu yanıtla. "Hayır" ise yapma ya da amaca bağlayacak şekilde yeniden tanımla.
-2. **Uyum:** 4–6. bölümlerle karşılaştır. Çelişen değişikliği kurala uyacak şekilde yeniden düzenle.
-3. **Kural eksik ya da yanlışsa:** kuralı sessizce çiğneme. Aynı PR'da bu dosyayı (gerekirse `tools/rules-check.mjs`'i) gerekçesiyle güncelle ve sürüm notuna yaz.
-4. **Kayıt:** PR açıklamasına `## Kural değerlendirmesi` bölümü yaz: amaç, ilgili kurallar, uyum ya da yapılan uyarlama.
+1. **Amaç:** 1'e yanıt "Hayır" ise yapma veya amaca uyarla.
+2. **Uyum:** 4–6'ya aykırı değişikliği kurala uyarla.
+3. **Eksik/yanlış kural:** sessizce çiğneme; aynı PR'da bu dosyayı (gerekirse `tools/rules-check.mjs`'i) gerekçesiyle güncelle, sürüm notuna yaz.
+4. **Kayıt:** PR'da `## Kural değerlendirmesi` bölümüne amacı, ilgili kuralları, uyumu veya uyarlamayı yaz.
 5. **Kapı:** `node tools/rules-check.mjs` ve `node --test server/*.test.mjs` geçmeden birleştirme yok (CI'da çalışır).
 
-## 4. Ürün ve içerik ilkeleri
-- Türkçe önce; "sen" diliyle, kısa, sonuç odaklı ("Uygulaman yayında"). Düğmelerde kısa fiil: Yayınla, Önizle, Kaydet.
-- Kullanıcı teknik bilgi gerektirmez; jargon görmez. Hata mesajı ne olduğunu ve ne yapacağını söyler.
-- Kişisel veri en az: tercih hafızası cihazda, hesapta yalnız temizlenmiş haliyle. Günlükte sır ve kişisel veri olmaz.
-- Her yeni özellik izlenebilir olur (olay ya da UX sinyali); Core agent sorununu görebilmeli.
-- Kullanıcıya görünen her değişiklik Güncellemeler sekmesinde anlatılır.
+## 4. Ürün ve içerik
+- Türkçe önce; "sen" dili, kısa ve sonuç odaklı ("Uygulaman yayında"). Düğmeler kısa fiil: Yayınla, Önizle, Kaydet.
+- Teknik bilgi gerekmez; jargon yok. Hata, ne olduğunu ve sonraki adımı söyler.
+- Kişisel veri en az: tercihler cihazda, hesapta yalnız temizlenmiş hali; günlükte sır/kişisel veri yok.
+- Yeni özellik izlenebilir (olay veya UX sinyali); Core agent sorununu görebilmeli.
+- Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
-## 5. Tasarım ilkeleri
-- Renk, boşluk, köşe yalnız tasarım sistemi değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ana çalışma alanına ham renk kodu yazılmaz; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
-- Nötr arayüz, tek limon: Citrus yalnız marka, bağlantı, odak halkası, eyebrow ve gerçek vurgu. Butonlar beyaz (`.btn`) ya da gri (`.btn.g`).
-- Gitmapp ana çalışma alanı yalnız koyu tema kullanır. Bağımsız tasarım seçkileri ve ürettikleri uygulama örnekleri, işletmenin seçtiği tasarım dilini göstermek için kapsamı yalnız kendi sayfalarına veya önizleme çerçevelerine ait açık tema ve renk değişkenleri kullanabilir. Hareket: 150 ms solma, 200 ms panel, çalışan adım nabzı; `prefers-reduced-motion`'a uy.
-- Ekran yüksekliği: `100vh`/`100dvh` yazılmaz, `var(--app-h)` kullanılır (iOS ana ekran uygulamasında görünen alan daha kısadır; değer JS ile ölçülür). Alt kenara yapışan öğe `var(--safe-b)` boşluğunu ekler.
+## 5. Tasarım
+- Renk, boşluk, köşe yalnız tasarım değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ana çalışma alanında ham renk kodu yok; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
+- 1 Aralık 2026 son kullanıcı talebi: gece mavisi zemin, sabit kenar ışıkları, kompakt cam paneller; çalışma alanında dekoratif tablo/kart çizgileri yok. Tek limon: Citrus yalnız marka, bağlantı, odak halkası ve gerçek vurgu. Düğmeler `--ink`/`--on-ink`, `--fill1` veya `--workspace-action` kullanır.
+- Aynı talebe göre varsayılan Koyu. Sistem/Açık/Koyu seçilebilir; v2'de açıkça seçilen tercihler v3'te korunur. Yeni/eski işaretsiz kayıt Koyu başlar. Sistem'de cihaz değişimi izlenir. Tema yalnız kabuğu etkiler; üretilen uygulama/tasarım kendi temasını korur. Hareket: 150 ms solma, 200 ms panel; `prefers-reduced-motion`'a uy.
+- Yükseklik: `100vh`/`100dvh` yerine JS ile ölçülen `var(--app-h)`; iOS ana ekranının kısa alanını hesaba kat. Alta yapışan öğeye `var(--safe-b)` ekle.
 - Erişilebilirlik: metin kontrastı ≥ 4.5:1; her düğme ve alanın adı var (görünür etiket ya da `aria-label`); dokunmatikte ≥ 36 px; telefonda yatay taşma yok.
-- Tek gezinme: bir bölüm tek adla ve tek sekme satırıyla anılır.
+- Tek gezinme: bölümün tek adı ve tek sekme satırı olur.
+- Aynı tarihli ChatGPT/Codex talebi: sistem yazı tipi, düz sohbet, tek mesaj kutusu. Sonuç konuşmada kalır; Önizleme/Tasarım/Kod kullanıcı eylemiyle açılır. Tasarım ayrı geniş tuvaldir: tek araç satırı, gerektiğinde açılan yan sohbet/özellikler paneli. Sohbet açıkken geçmiş ve mevcut tek mesaj kutusu aynı yan kolonda; kapalıyken kompakt prompt.
 
-## 6. Mühendislik ilkeleri
-- Yapı: tek `index.html` (React 18 + htm, derleme yok, CDN sürümleri sabit); sunucu Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık ya da derleme adımı ancak bu dosya güncellenerek gelir.
-- Sürüm: kullanıcıya ya da sunucuya dokunan her değişiklikte `index.html` `VERSION` artar ve CHANGELOG'un en üstüne aynı sürümle Türkçe not eklenir. Sunucu sürümü buradan okur.
-- Test: sunucu değişikliği `server/*.test.mjs` ile, arayüz değişikliği `tools/acceptance/vXYZ.mjs` ile (ekranlar `validation/screens/vXYZ`). Testler hep yeşil.
-- Güvenlik: sır, anahtar, parola koda ve günlüğe yazılmaz; `.github/workflows` yalnız insan onayıyla değişir; yönetici uçları `/api/admin/` altında.
-- Yeni modül README'de "Nerede / Ne yapar / Testler" ile anlatılır.
-- Küçük, geri alınabilir değişiklik; var olan deseni ve adlandırmayı izle.
+## 6. Mühendislik
+- Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.
+- Kullanıcı/sunucu değişikliğinde `index.html` `VERSION` artar; CHANGELOG başına aynı sürümle Türkçe not eklenir. Sunucu sürümü buradan okur.
+- Test: sunucu için `server/*.test.mjs`, arayüz için `tools/acceptance/vXYZ.mjs` (ekranlar `validation/screens/vXYZ`). Testler hep yeşil.
+- Güvenlik: sır, anahtar, parola koda/günlüğe yazılmaz; `.github/workflows` yalnız insan onayıyla değişir; yönetici uçları `/api/admin/` altında.
+- Yeni modül README'de: "Nerede / Ne yapar / Testler".
+- Küçük, geri alınabilir değişiklik; var olan desen/adlandırmayı izle.

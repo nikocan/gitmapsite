@@ -32,7 +32,7 @@ try {
   assert.equal(await badge.count(),visible?1:0);
   if(visible){assert.equal(await badge.textContent(),"Dev ortamı");assert.ok((await badge.boundingBox()).y<160);}
   assert.equal(await page.getByText("TEST ORTAMI",{exact:true}).count(),0);
-  if(mobile){await page.locator(".bnav-more").click();const m=page.getByRole("navigation",{name:"Mobil menü"});assert.equal(await m.getByRole("link",{name:"Canlı Gitmapp’i aç"}).getAttribute("href"),live);}
+  if(mobile){await page.getByRole("button",{name:"Ana menüyü aç"}).click();const m=page.getByRole("navigation",{name:"Mobil menü"});assert.equal(await m.getByRole("link",{name:"Canlı Gitmapp’i aç"}).getAttribute("href"),live);}
   else {await page.locator(".cc-me").click();const i=page.getByRole("menuitem",{name:origin===dev?"Canlı Gitmapp’i aç":"Dev ortamını aç"});assert.equal(await i.getAttribute("href"),origin===dev?live:dev);assert.equal(await i.getAttribute("target"),"_blank");}
   await context.close();
  }

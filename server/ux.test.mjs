@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 import { insights } from "./ux.mjs";
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
@@ -33,6 +34,18 @@ test("API: kullanım olayları kaydedilir, yönetici analizi ve öneri döner, m
   await ev({ type: "ui_error", query: "x is undefined", category: "studio" }); await ev({ type: "ui_error", query: "x is undefined", category: "studio" });
   await ev({ type: "feedback", query: "Yayınla düğmesini bulamadım", category: "studio" });
   for (const tool of ["console", "console", "zoom:1.5"]) assert.equal((await ev({ type: "preview_tool", query: tool, category: "studio" })).status, 200);
+  const navigation = [
+    { type: "navigation_menu", query: "open:swipe" },
+    { type: "navigation_menu", query: "close:button" },
+    { type: "navigation_section", query: "$sess", meta: { open: false } },
+    { type: "navigation_section", query: "GitHub", meta: { open: true } }
+  ];
+  for (const event of navigation) assert.equal((await ev(event)).status, 200, event.type + " kullanımı kabul edilir");
+  const saved = new DatabaseSync(env.DB_PATH, { readOnly: true });
+  try {
+    const rows = saved.prepare("SELECT type, query, meta FROM events WHERE type IN ('navigation_menu','navigation_section') ORDER BY id").all();
+    assert.deepEqual(rows.map(r => ({ type: r.type, query: r.query, ...(r.meta ? { meta: JSON.parse(r.meta) } : {}) })), navigation, "menü kaynağı ve kategori açık/kapalı bilgisi kaybolmadan kaydedilir");
+  } finally { saved.close(); }
   assert.equal((await ev({ type: "kotu-tur" })).status, 400);
   const admin = (await req("POST", "auth/login", { email: env.ADMIN_EMAIL, password: pw })).token;
   const user = (await req("POST", "auth/register", { email: "u@example.test", password: "uzun-bir-sifre-1" })).token;
