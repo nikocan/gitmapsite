@@ -80,7 +80,7 @@
 .chat-workspace .cp-box{padding:var(--space-14) var(--space-16) var(--space-10)!important}
 .chat-workspace .cp-box textarea{font-size:16px;min-height:40px;line-height:1.5}
 .chat-workspace .cp-bar{min-height:36px;gap:var(--space-4)}
-.chat-workspace .cp-bar .ib,.chat-workspace .cp-bar button{width:36px;height:36px;min-width:36px;border:0;border-radius:var(--radius-pill);background:transparent}
+.chat-workspace .cp-bar>.ib,.chat-workspace .cp-bar>button{width:36px;height:36px;min-width:36px;border:0;border-radius:var(--radius-pill);background:transparent}
 .chat-workspace .cp-h{position:absolute;right:var(--space-20);top:0;z-index:4;padding:0;border:0;background:transparent}
 .chat-workspace .cp-hello h1{font-size:32px;font-weight:500;letter-spacing:-.035em}
 .work-shell :focus-visible{outline-offset:3px}

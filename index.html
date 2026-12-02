@@ -4099,12 +4099,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
-<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.27.7">
+<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.29.9">
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.27.9">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.27.8">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.29.8">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.29.9">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.29.1">
 </head>
 <body>
@@ -4149,8 +4149,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.29.8";
+const VERSION="6.29.9";
 const CHANGELOG=[
+ {v:"6.29.9",date:"2026-12-02",items:["Sohbette artı menüsünden dosya ve araçlara ulaş. Yeni sohbetin altındaki görselli Keşfet kartlarından bir beceri, görsel çalışma veya şablon seç."]},
  {v:"6.29.8",date:"2026-12-02",items:["İstek alanının üstünden becerini seçebilir, altından ek dosya, model, ses ve gönderme araçlarını kullanabilirsin. Yan menüden seçilen bağlantı, Bağlantılar sayfasında tek pencerede açılır. Sohbet ve Stüdyo ek menüsünden Google Drive dosyası seçebilirsin."]},
  {v:"6.29.7",date:"2026-12-02",items:["Stüdyo’da Frontend Design, Superpowers ve Code Review becerilerini seçebilir, örnek isteği düzenleyebilirsin. Superpowers otomatik modda işi onaylı ajan adımlarına böler."]},
  {v:"6.29.6",date:"2026-12-02",items:["GitHub’dan içe aktardığın projede Tasarımda aç düğmesi seni doğrudan tasarım tuvaline götürür."]},
@@ -14414,7 +14415,11 @@ function CreditAdmin({selected="",done,close,toast}){
 
 const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
-const CP_START=[["sparkles","Fikrimi birlikte netleştirelim","Bir uygulama fikrim var, birlikte netleştirelim. Bana sorular sor."],["layers","Bana uygun bir şablon öner","İşime uygun hazır bir şablon öner ve aç."],["sliders","Ayarları benim için yap","Geliştirme ayarlarını benim için en uygun şekilde yap."],["rocket","Yayınlamama yardım et","Uygulamamı yayına almama adım adım yardım et."]];
+const CHAT_DISCOVERY=[
+ {action:"skills",category:"Beceriler",title:"Bir uzmanlık seç",detail:"Kod inceleme, planlama ve tasarım becerilerini keşfet.",image:"catalog/teknoloji.webp"},
+ {action:"media",category:"Görsel ve medya",title:"Görsel üret",detail:"Bir ürün çekimi veya afiş için fikrini tarif et.",image:"templates/art/forma-sneaker.webp"},
+ {action:"templates",category:"Şablonlar",title:"Bir şablonla başla",detail:"Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",image:"templates/art/kavurma.webp"}
+];
 const CP_YES=/^(evet|onayla|onaylıyorum|onay|tamam|olur|başla|başlat|yap|devam|tabii|kesinlikle)\b/i,CP_NO=/^(hayır|vazgeç|iptal|atla|dur|istemiyorum|gerek yok)\b/i;
 function cpParse(text){text=String(text||"");const m=text.match(/<eylem>([\s\S]*?)(<\/eylem>|$)/i);let acts=[];
  const body=text.replace(/<eylem>[\s\S]*?(<\/eylem>|$)/gi,"").replace(/```(?:json)?\s*\[\s*\{"t"[\s\S]*?```/g,"").trim();
@@ -14524,7 +14529,7 @@ function Copilot(props){
 function cpSessNote(auth,scope,msgs,running){try{const acct=auth.user?.id||"guest";const proj=JSON.parse(scope);if(proj[1])return;const first=msgs.find(m=>m.role==="user"&&m.content);if(!first)return;
  const key="chat:"+scope;const prev=sessList(acct).find(x=>x.key===key);
  sessPut(acct,{key,kind:"chat",ws:{kind:"chat",id:"chat",label:"Asistan"},name:prev?.named?prev.name:scShort(first.content,46),prompt:String(msgs.filter(m=>m.role==="user").at(-1)?.content||"").slice(0,80),status:running?"running":"done",unread:!running&&prev?.status==="running"&&document.hidden,at:Date.now()})}catch(e){}}
-function CopilotThread({health,scope,scopeOverride,visible=true,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools}){const [driveOpen,setDriveOpen]=useState(false);const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
+function CopilotThread({health,scope,scopeOverride,visible=true,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools,workspaceAction}){const [driveOpen,setDriveOpen]=useState(false);const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
  const [savedRoute,setSavedRoute]=useState(()=>LS.get("cpModel:"+scope,null));
  const [modelPicker,setModelPicker]=useState(false);
  const studio=ctx().studyo;
@@ -14691,18 +14696,30 @@ function CopilotThread({health,scope,scopeOverride,visible=true,close,run,ctx,au
    ${driveOpen&&visible&&html`<${DriveImport} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>20000)throw new Error("Sohbet için 20.000 karakter veya daha kısa bir dosya seç.");return addCpFiles([new File([file.content],file.name,{type:file.type})])}}/> `}
    ${(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
 ${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}<input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}><textarea ref=${taRef} aria-label="Asistana mesaj" rows="1" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuşabilir ya da yazabilirsin…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>{setT(e.target.value);e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"}} onKeyDown=${key}></textarea></div>
-    <div class="cp-bar"><details class="chat-tool-menu" open=${cpTools} onToggle=${e=>setCpTools(e.currentTarget.open)} onBlur=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setCpTools(false)}} onKeyDown=${e=>{if(e.key==="Escape"){e.stopPropagation();setCpTools(false);e.currentTarget.querySelector("summary").focus()}}}>
+    <div class="cp-bar"><details class="chat-tool-menu" open=${cpTools} onToggle=${e=>{
+      const menu=e.currentTarget;
+      if(menu.open){
+       const box=menu.getBoundingClientRect(),edge=menu.closest(".cp").getBoundingClientRect();
+       const above=box.top-Math.max(0,edge.top),below=Math.min(innerHeight,edge.bottom)-box.bottom;
+       menu.dataset.side=above>=240||above>=below?"above":"below";
+       menu.style.setProperty("--menu-room",Math.max(48,(menu.dataset.side==="above"?above:below)-12)+"px");
+      }
+      setCpTools(menu.open)
+     }} onBlur=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setCpTools(false)}} onKeyDown=${e=>{if(e.key==="Escape"){e.stopPropagation();setCpTools(false);e.currentTarget.querySelector("summary").focus()}}}>
      <summary aria-label="Ekle ve araçlar" title="Ekle ve araçlar"><${Icon} n="plus" s=${18}/></summary><div>
-      <button type="button" disabled=${cpAtt.length>=4} onClick=${()=>{setCpTools(false);setDriveOpen(true)}}><${Icon} n="file" s=${16}/>Drive’dan dosya ekle</button>
-      <button type="button" onClick=${()=>{setCpTools(false);openSettings("yetenekler")}}><${Icon} n="headphones" s=${16}/>Ses ayarları</button>
       <button type="button" disabled=${cpAtt.length>=4} onClick=${()=>{setCpTools(false);cpFile.current.click()}}><${Icon} n="paperclip" s=${16}/>Dosya veya görsel ekle</button>
+      <button type="button" disabled=${cpAtt.length>=4} onClick=${()=>{setCpTools(false);setDriveOpen(true)}}><${Icon} n="file" s=${16}/>Drive’dan dosya ekle</button>
       <button type="button" onClick=${()=>{setCpTools(false);openTools("araclar")}}><${Icon} n="grid" s=${16}/>Araçlar ve beceriler</button>
       <button type="button" onClick=${()=>{setCpTools(false);openTools("baglantilar")}}><${Icon} n="plug" s=${16}/>Bağlantıları yönet</button>
+      <button type="button" onClick=${()=>{setCpTools(false);openSettings("yetenekler")}}><${Icon} n="headphones" s=${16}/>Ses ayarları</button>
      </div></details>   ${billing&&html`<button type="button" class="ib sm" title=${modelAccountName(billing.provider)+" · "+(billing.model||"Model seç")} disabled=${busy} onClick=${()=>setModelPicker(true)}><${Icon} n="cpu" s=${16}/><span class="sr-only">${modelAccountName(billing.provider)}${billing.model?" · "+prettyModel(billing.model):""}</span></button>`}<button class=${"ib sm"+(listen&&!voice?" rec":"")} title="Bir kez sesle söyle" onClick=${()=>{if(listen){stopListen();return}startListen()}}><${Icon} n="mic" s=${16}/></button>
      <button class=${"ib sm"+(voice?" rec":"")} title=${voice?"Sesli sohbeti bitir":voiceError||"Sesli sohbet (eller serbest)"} onClick=${toggleVoice}><${Icon} n="headphones" s=${16}/></button>
      <span class="cp-note">${auto?"Oto pilot":"Sohbet"} · Enter ile gönder</span><span style=${{flex:1}}></span>
      <button type="button" class="cp-send" disabled=${!busy&&!t.trim()&&!cpAtt.length} onClick=${()=>busy?stopReply():send()} title=${busy?"Yanıtı durdur":"Gönder"} aria-label=${busy?"Yanıtı durdur":"Gönder"}><${Icon} n=${busy?"stop":"arrowUp"} s=${16} w=${2.3}/></button></div></div>
- ${!msgs.length&&html`<div class="cp-start work-starters">${CP_START.slice(0,3).map(([ic,l,q])=>html`<button type="button" key=${l} onClick=${()=>{setT(q);taRef.current?.focus()}}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>`}
+ ${!msgs.length&&html`<section class="chat-discovery" aria-label="Keşfet">
+  <h2>Keşfet</h2><div class="chat-discovery-grid">${CHAT_DISCOVERY.map(card=>html`<button type="button" key=${card.action} onClick=${()=>{track("navigation_menu",{query:"chat-discovery:"+card.action});workspaceAction(card.action)}}>
+   <img alt="" src=${card.image}/><span class="discovery-copy"><small>${card.category}</small><strong>${card.title}</strong><span>${card.detail}</span></span><${Icon} n="arrowRight" s=${16}/>
+  </button>`)}</div></section>`}
  </aside>`;
 }
 
@@ -16352,7 +16369,7 @@ function App(){
    ${view==="guncel"&&html`<${Updates}/>`}
    ${view==="ayar"&&html`<${SettingsEditor} toast=${toast} config=${config}/>`}
    </div>`}
-  ${workspaceReady?html`<${Copilot} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp} scopeOverride=${pinnedChatScope} openTools=${navGo} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
+  ${workspaceReady?html`<${Copilot} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp} scopeOverride=${pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}

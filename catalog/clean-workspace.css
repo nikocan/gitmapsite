@@ -385,3 +385,34 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 }
 .work-shell .chat-workspace .cp-in>.cp-box{min-height:0}
 .work-shell .cp-in>.cp-bar{margin-top:var(--space-4);flex-wrap:wrap}
+
+/* Empty conversation and its workspace shortcuts */
+.chat-workspace .main>.cp:has(.chat-discovery){justify-content:flex-start;overflow-y:auto}
+.chat-workspace .cp:has(.chat-discovery) .cp-msgs{margin-top:auto;padding-block:var(--space-24) var(--space-8);gap:0}
+.chat-workspace .cp:has(.chat-discovery) .cp-in{flex:none}
+.chat-workspace .cp-hello h1{margin-block:var(--space-16)}
+.chat-discovery{flex:none;box-sizing:border-box;width:min(calc(100% - 48px),var(--conversation-width));margin:var(--space-8) auto auto;padding-bottom:calc(var(--space-32) + var(--safe-b))}
+.chat-discovery h2{font-size:20px;letter-spacing:-.03em;margin:0 0 var(--space-12)}
+.chat-discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-12)}
+.chat-discovery-grid button{position:relative;display:flex;flex-direction:column;text-align:left;overflow:hidden;border:0;border-radius:var(--r-m);padding:0;background:var(--workspace-soft);color:var(--txt);font:inherit;cursor:pointer}
+.chat-discovery-grid button:hover,.chat-discovery-grid button:focus-visible{background:var(--workspace-hover)}
+.chat-discovery-grid img{width:100%;height:clamp(76px,10vw,128px);object-fit:cover}
+.discovery-copy{display:grid;gap:var(--space-4);padding:var(--space-12) var(--space-16) var(--space-16)}
+.discovery-copy small{color:var(--label2);font-size:12px;padding-right:var(--space-20)}
+.discovery-copy strong{font-size:17px;letter-spacing:-.025em}
+.discovery-copy>span{color:var(--label2);font-size:13px;line-height:1.45}
+.chat-discovery-grid button>svg{position:absolute;right:var(--space-12);top:calc(clamp(76px,10vw,128px) + var(--space-12))}
+.chat-workspace .chat-tool-menu>summary{border-radius:var(--radius-pill)}
+.chat-workspace .chat-tool-menu[open]>summary,.chat-workspace .chat-tool-menu>summary:hover{background:var(--workspace-hover)}
+.chat-workspace .chat-tool-menu[open]>div{width:min(260px,calc(100vw - 48px));max-height:var(--menu-room);overflow-y:auto;box-sizing:border-box}
+.chat-workspace .chat-tool-menu[data-side=below]>div{top:calc(100% + var(--space-8));bottom:auto}
+.chat-workspace .chat-tool-menu button{justify-content:flex-start;text-align:left;height:auto;min-height:44px;line-height:1.35}
+.chat-workspace .chat-tool-menu button svg{flex:none}
+@media(max-width:640px){
+ .chat-discovery{width:calc(100% - 24px)}
+ .chat-discovery-grid{grid-template-columns:1fr;gap:var(--space-8)}
+ .chat-discovery-grid button{flex-direction:row;align-items:stretch}
+ .chat-discovery-grid img{width:26%;position:absolute;inset:0 auto 0 0;height:100%}
+ .discovery-copy{margin-left:26%;padding:var(--space-12) var(--space-24) var(--space-12) var(--space-12)}
+ .chat-discovery-grid button>svg{top:var(--space-12);right:var(--space-8)}
+}
