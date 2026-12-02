@@ -59,6 +59,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     if (result.ok) return result.data;
     if (result.status === 401) need(false, 412, "GitHub oturumunun süresi doldu. Hesabı yeniden bağlayın.");
     if (result.status === 403 || result.status === 429) need(false, result.status, "GitHub işlemi engelledi. Depo iznini, dal korumasını ve istek sınırını kontrol edin.");
+    if (path === "/user/repos" && result.status === 422) need(false, 409, "GitHub bu depo adını kabul etmedi. Başka bir ad dene.");
     if (result.status === 409 || result.status === 422) need(false, 409, "GitHub değişikliği kabul etmedi. Dal adını, dal korumasını ve son commit’i kontrol edin.");
     if (result.status === 404) need(false, 404, "GitHub deposu, dalı veya dosyası bulunamadı.");
     need(false, 502, "GitHub şu anda yanıt veremiyor.");
@@ -93,14 +94,22 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     need(ctx.user, 401, "Depoları görmek için giriş yapın.");
     if (!ctx.user.github_token) return { setup:"account", repos:[] };
     const q = String(ctx.url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 80);
-    const list = await github(ctx.user, "GET", "/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator");
+    const page = Number(ctx.url.searchParams.get("page") || 1);
+    need(Number.isSafeInteger(page) && page >= 1, 400, "Geçersiz depo sayfası.");
+    const list = await github(ctx.user, "GET", "/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator" + (page > 1 ? "&page=" + page : ""));
     const repos = (Array.isArray(list) ? list : [])
       .filter(r => r && r.full_name && !r.archived && !r.disabled && r.permissions?.push !== false)
       .filter(r => !q || r.full_name.toLowerCase().includes(q) || String(r.description || "").toLowerCase().includes(q))
-      .slice(0, 50)
       .map(r => ({ full_name:r.full_name, name:r.name, private:!!r.private, default_branch:r.default_branch || "main",
         description:String(r.description || "").slice(0, 140), pushed_at:r.pushed_at || null, url:r.html_url }));
-    return { login:ctx.user.github_login || null, repos };
+    return { login:ctx.user.github_login || null, repos, nextPage:list?.length === 100 ? page + 1 : null };
+  });
+  route("POST", "/api/me/github/repos", async ctx => {
+    need(ctx.user, 401, "Depo oluşturmak için giriş yap.");
+    const name = String(ctx.body.name || "").trim();
+    need(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(name), 400, "Depo adını harf veya rakamla başlat. Nokta, tire ve alt çizgi kullanabilirsin.");
+    const repo = await github(ctx.user, "POST", "/user/repos", { name, private:true, auto_init:true });
+    return { full_name:repo.full_name, name:repo.name, default_branch:repo.default_branch, private:repo.private, url:repo.html_url };
   });
   const root = "/api/apps/:id/git";
   route("POST", root + "/link", async ctx => {

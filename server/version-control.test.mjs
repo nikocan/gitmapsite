@@ -17,8 +17,8 @@ function fixture(t, ghApi = () => assert.fail("unexpected GitHub request")) {
   registerVersions({ db, ghApi, need, slugify: () => "katalog",
     route: (method, path, fn) => routes.set(method + " " + path, fn),
     ownApp: (_, id) => db.prepare("SELECT * FROM apps WHERE id=?").get(id) });
-  const direct = (method, path, query = "", actor = user) =>
-    routes.get(method + " " + path)({ params:{}, url:new URL("https://example.test" + path + query), body:{}, user:actor });
+  const direct = (method, path, query = "", actor = user, body = {}) =>
+    routes.get(method + " " + path)({ params:{}, url:new URL("https://example.test" + path + query), body, user:actor });
   function run(method, path, body = {}, actor = user) {
     const url = new URL("https://example.test/api/apps/:id/git" + path);
     return routes.get(method + " " + url.pathname)({ params:{id:"a"}, url, body, user:actor });
@@ -271,4 +271,37 @@ test("GitHub session branch: PR status, open and merge through the bound reposit
   const after = await run("GET", "/compare?source=github&repo=owner%2Fexport&from=gitmapp%2Fs1&into=main");
   assert.deepEqual(after.pr, { number:7, state:"open", url:"https://github.com/owner/export/pull/7", title:"Kuaför oturumu", draft:false, base:"main" });
   await assert.rejects(run("POST", "/pulls?source=github", { repo:"baska/depo", head:"gitmapp/s1" }), { status:409 });
+});
+
+test("environment picker creates an initialized private repository for the signed-in account", async t => {
+  const repo = {name:"deneme", full_name:"owner/deneme", private:true, default_branch:"main", html_url:"https://github.com/owner/deneme"};
+  const { direct } = fixture(t, async (_, method, path, body) => {
+    assert.equal(method, "POST");
+    assert.equal(path, "/user/repos");
+    assert.deepEqual(body, {name:"deneme", private:true, auto_init:true});
+    return {ok:true, data:repo};
+  });
+  const path = "/api/me/github/repos";
+  await assert.rejects(direct("POST", path, "", null), {status:401});
+  await assert.rejects(direct("POST", path, "", undefined, {name:"a/b"}), {status:400});
+  const result = await direct("POST", path, "", undefined, {name:"deneme"});
+  assert.equal(result.full_name, repo.full_name);
+  assert.equal(result.default_branch, "main");
+});
+
+test("repository picker includes every item on a full page and requests the next GitHub page", async t => {
+  const { direct } = fixture(t, async (_, method, path) => {
+    assert.equal(method, "GET");
+    const page = new URL(path, "https://api.github.com").searchParams.get("page");
+    assert.ok(page === null || page === "2");
+    const count = page ? 1 : 100;
+    return {ok:true, data:Array.from({length:count}, (_, i) => ({full_name:"owner/project-" + (page ? 101 : i + 1)}))};
+  });
+  const path = "/api/me/github/repos";
+  const first = await direct("GET", path);
+  assert.equal(first.repos.length, 100);
+  assert.equal(first.nextPage, 2);
+  const last = await direct("GET", path, "?page=2");
+  assert.equal(last.repos[0].full_name, "owner/project-101");
+  assert.equal(last.nextPage, null);
 });

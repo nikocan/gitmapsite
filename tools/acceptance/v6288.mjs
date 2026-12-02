@@ -86,8 +86,9 @@ try {
       await page.waitForFunction(()=>window.GM_WORKSPACE_QA?.requests.some(x=>x.path==="/api/me/tasks"));
       if(await page.locator(".chat-workspace").count())await page.keyboard.press("Control+j");
       await page.evaluate(()=>{location.hash="studio"});
-      const strip=page.locator(".studio-model-strip").filter({visible:true}).first();
-      await strip.getByRole("button",{name:"GPT modeli seç"}).click();
+      const strip=page.locator("form.gbox").filter({visible:true}).first();
+      await strip.getByRole("button",{name:"Ekle",exact:true}).click();
+      await page.getByRole("menuitem",{name:"GPT modeli seç"}).click();
       const dialog=page.getByRole("dialog",{name:"Dil modeli seç"});
       await dialog.locator("button.mp-m").filter({hasText:"gpt-account"}).click();
       await strip.getByRole("button",{name:/ChatGPT planım · GPT Account/i}).waitFor();
@@ -96,7 +97,9 @@ try {
       if(await page.locator(".chat-workspace").count())await page.keyboard.press("Control+j");
       await page.evaluate(()=>{location.hash="studio"});
       await strip.getByRole("button",{name:/ChatGPT planım · GPT Account/i}).waitFor();
-      assert.match(await strip.innerText(),/100 kredi/);
+      await strip.getByRole("button",{name:"Ekle",exact:true}).click();
+      await page.getByText("Gitmapp bakiyesi · 100 kredi",{exact:true}).first().waitFor();
+      await strip.getByRole("button",{name:"Ekle",exact:true}).click();
       const input=page.locator("textarea.gta");
       await input.fill("Bu uygulama nasıl çalışıyor?");await input.press("Enter");
       await page.waitForFunction(()=>window.sentModels.length===1);

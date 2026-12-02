@@ -100,7 +100,7 @@ try{
    await ctx.close();
    continue;
   }
-  await page.getByRole("combobox",{name:"Çalışma alanı",exact:true}).selectOption("code");
+  await page.locator("select.workspace-mode-picker:visible").first().selectOption("code");
   await page.locator(".studio-start").waitFor();
   assert.equal(await page.locator(".studio-stage").count(),0,"İlk açılışta boş önizleme olmamalı");
   if(process.argv.includes("--composer")){
