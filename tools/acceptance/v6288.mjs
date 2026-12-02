@@ -49,13 +49,13 @@ try {
     const expected=accounts.at(-1);
     const model=expected==="chatgpt"?"gpt-account":"claude-account";
     async function chooseAndSend(input,chooseButton,count){
-      if(accounts.length===2){
+      if(accounts.length===2||count===2&&expected==="anthropic"){
         const pick = count===1?page.getByRole("button",{name:chooseButton,exact:true}):page.locator("form.gbox button.btn.g.s").filter({hasText:/hesap seç|ChatGPT planım/i}).first();
         await pick.click().catch(async error=>{
           console.error(errors,await page.evaluate(()=>({hash:location.hash,studio:window.__gmStudio?.provider,labels:[...document.querySelectorAll("button")].map(b=>b.textContent).filter(s=>/hesap|model/i.test(s)).slice(-14),title:document.querySelector("h1")?.textContent})));throw error;
         });
         const dialog=page.getByRole("dialog",{name:"Dil modeli seç"});
-        await dialog.getByRole("button",{name:"chatgpt",exact:true}).click();
+        if(accounts.length>1)await dialog.getByRole("button",{name:expected,exact:true}).click();
         await dialog.locator("button.mp-m").filter({hasText:model}).click();
       }
       await page.getByRole("button",{name:new RegExp(expected==="chatgpt"?"ChatGPT planım ·":"Anthropic API hesabım ·")}).first().waitFor();
@@ -71,6 +71,39 @@ try {
     await chooseAndSend(page.locator("textarea.gta"),"Bu sohbet için hesap seç",2);
     assert.deepEqual(errors,[]);
     console.log(accounts.join(" + ")+" → "+model+" (Asistan ve Stüdyo)");
+    if(accounts.length===2){
+      await page.setViewportSize({width:1280,height:894});
+      await page.addInitScript(()=>{
+        if(sessionStorage.getItem("legacy-checked"))return;
+        const blank={draftId:"legacy-empty",html:"",msgs:[],billingRoute:{provider:"anthropic",model:"claude-fable-5-2",autoModel:false}};
+        localStorage.setItem("gms_studio:qa-workspace",JSON.stringify(blank));
+        localStorage.removeItem("gms_studioModelChoice:qa-workspace");
+        sessionStorage.clear();
+        sessionStorage.setItem("legacy-checked","1");
+        sessionStorage.setItem("qa-workspace-seeded-6279","1");
+      });
+      await page.reload();
+      await page.waitForFunction(()=>window.GM_WORKSPACE_QA?.requests.some(x=>x.path==="/api/me/tasks"));
+      if(await page.locator(".chat-workspace").count())await page.keyboard.press("Control+j");
+      await page.evaluate(()=>{location.hash="studio"});
+      const strip=page.locator(".studio-model-strip").filter({visible:true}).first();
+      await strip.getByRole("button",{name:"GPT modeli seç"}).click();
+      const dialog=page.getByRole("dialog",{name:"Dil modeli seç"});
+      await dialog.locator("button.mp-m").filter({hasText:"gpt-account"}).click();
+      await strip.getByRole("button",{name:/ChatGPT planım · GPT Account/i}).waitFor();
+      await page.reload();
+      await page.waitForFunction(()=>window.GM_WORKSPACE_QA?.requests.some(x=>x.path==="/api/me/tasks"));
+      if(await page.locator(".chat-workspace").count())await page.keyboard.press("Control+j");
+      await page.evaluate(()=>{location.hash="studio"});
+      await strip.getByRole("button",{name:/ChatGPT planım · GPT Account/i}).waitFor();
+      assert.match(await strip.innerText(),/100 kredi/);
+      const input=page.locator("textarea.gta");
+      await input.fill("Bu uygulama nasıl çalışıyor?");await input.press("Enter");
+      await page.waitForFunction(()=>window.sentModels.length===1);
+      const request=await page.evaluate(()=>window.sentModels[0]);
+      assert.deepEqual([request.provider,request.model],["chatgpt","gpt-account"]);
+      assert.deepEqual(errors,[]);
+    }
     await page.close();
   }
 } finally { await browser.close(); }
