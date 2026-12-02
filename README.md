@@ -514,3 +514,7 @@ Sohbet ve Stüdyo ek menüsünde **Drive’dan dosya ekle** seçeneği bulunur. 
 Google Cloud projesinde Drive API ve Google Picker API etkin olmalı. Web OAuth istemcisine Gitmapp adresini yetkili JavaScript kaynağı olarak ekle. Sunucuda `GOOGLE_CLIENT_ID`, `GOOGLE_CLOUD_PROJECT_NUMBER` ve `GOOGLE_PICKER_API_KEY` değerlerini tanımla. Picker anahtarı tarayıcıya açıktır. Anahtarı Google Picker API ve Gitmapp alan adıyla sınırla. Dosya seçici kullanıcıdan `drive.file` izni ister ve erişim belirtecini yalnız işlem sırasında bellekte tutar.
 
 Dosya okuma kontrolleri için `node --test tools/acceptance/v6295-drive.test.mjs` çalıştırılır.
+
+### Proje asistanı
+
+Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu seçicisinden açılır. Açık projedeki son istek, son yanıt, hata, kuyruk ve onay durumunu gösterir. Önizleme denetimi çalıştığında güncel çıktının bulgularını getirir. Planla, Tasarım öner ve Geliştir seçili sohbetin taslağına düzenlenebilir bir istek ekler. Gönderilen istek mevcut asistanın araç ve onay akışını kullanır. Çıktı varsa önizleme ve tasarım tuvali aynı projede açılır. Tarayıcı doğrulaması için `tools/acceptance/v6301-project-assistant.mjs` çalıştırılır.
