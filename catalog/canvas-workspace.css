@@ -72,7 +72,6 @@
 .work-shell .studio-focus .canvas-composer>.gin:has(.canvas-request-mode){grid-template-columns:auto minmax(0,1fr) auto}
 .work-shell .studio-focus .canvas-composer .ghw{min-width:0;align-self:center}
 .work-shell .studio-focus .canvas-composer .gta{min-height:36px!important;max-height:120px;font-size:16px!important;line-height:24px!important;padding:var(--space-6) 0!important;resize:none;border:0;background:transparent}
-.work-shell .studio-focus .canvas-composer .ghx{min-height:36px!important;padding:var(--space-6) 0!important}
 .work-shell .studio-focus .canvas-composer .gbar{display:flex;align-items:center;gap:var(--space-4);margin:0;min-height:36px;align-self:end;width:auto}
 .work-shell .studio-focus.studio-editing .canvas-composer .gbar>:not(.composer-mic):not(.gsend):not(.nx-qbtn){display:none!important}
 .work-shell .studio-focus .canvas-composer .composer-mic,.work-shell .studio-focus .canvas-composer .gsend{height:36px;width:36px;min-width:36px;padding:var(--space-4)}

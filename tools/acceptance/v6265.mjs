@@ -65,7 +65,7 @@ export async function checkComposer(page, open, fill) {
  await picker.getByRole("textbox",{name:"Beceri ara"}).fill("KVKK");
  await open(picker.getByRole("button",{name:/KVKK form bileşenleri/}).first());
  await open(picker.getByRole("button",{name:"Yazı alanına dön"}));
- assert.match(await prompt.inputValue(),/^Taslak isteğim\n\nKVKK form bileşenleri becerisini uygula\./);
+ assert.equal(await prompt.inputValue(),"Taslak isteğim");
  await page.getByRole("button",{name:"KVKK form bileşenleri becerisini kaldır"}).waitFor();
  await open(page.locator(".prompt-actions").getByRole("button",{name:"Sohbet",exact:true}));
  const sent=page.waitForRequest(req=>req.url().endsWith("/api/ai/copilot"));
