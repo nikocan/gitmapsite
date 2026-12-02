@@ -24,6 +24,10 @@ const testServer = http.createServer(async (req,res) => {
  const json = (body,status=200) => {res.writeHead(status,{"Content-Type":"application/json"});res.end(JSON.stringify(body));};
  if(url.pathname==="/config.js"){res.setHeader("Content-Type","application/javascript");return res.end("window.GMS_CONFIG={api:location.origin}")}
  if(url.pathname==="/sw.js"){res.writeHead(404);return res.end()}
+ if(url.pathname==="/api/me/tasks"){
+  const running=[{id:"test-task",type:"studio",kind:"Stüdyo",title:"Yerleşimi düzenle",state:"running",secs:1,open:{view:"studio"}}];
+  return json({running,done:[],count:running.length,at:Date.now()});
+ }
  if(url.pathname==="/api/design-skills"){
   if(req.method==="POST"){let raw="";for await(const c of req)raw+=c;addedSkill={...JSON.parse(raw),tags:["h1"],personal:true};return json({skill:addedSkill})}
   return json({skills:addedSkill?[designSkill,addedSkill]:[designSkill]});
@@ -85,7 +89,7 @@ try{
   const goto=()=>page.goto("http://127.0.0.1:"+testServer.address().port+"/#studio");
   const open=el=>hasTouch?el.tap():el.click();
   const fill=async text=>{const input=page.locator("textarea.gta");await input.fill(text);await input.press("Enter")};
-  await page.addInitScript(token=>{if(window.top!==window.self)return;for(const [k,v] of Object.entries({tok:token,seenVer:"6.25.1",nrSeen:true,installSnooze:9e15,tourDone:true,studioPrefs:{mode:"planli",autoMode:false}}))if(!localStorage.getItem("gms_"+k))localStorage.setItem("gms_"+k,JSON.stringify(v));},token);
+  await page.addInitScript(token=>{if(window.top!==window.self)return;for(const [k,v] of Object.entries({tok:token,skills:["legacy-installed"],seenVer:"6.25.1",nrSeen:true,installSnooze:9e15,tourDone:true,studioPrefs:{mode:"planli",autoMode:false}}))if(!localStorage.getItem("gms_"+k))localStorage.setItem("gms_"+k,JSON.stringify(v));},token);
   await goto();
   await page.waitForURL("**/#ana");
   if(layoutTest){

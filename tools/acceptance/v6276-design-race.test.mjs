@@ -15,6 +15,9 @@ const fieldsStart=revisedStart>=0?revisedStart:source.indexOf(" const setField="
 const fieldsEnd=source.indexOf("\n function canLeave()",fieldsStart);
 const suggestStart=source.indexOf(" async function suggest(chosen=skill,text=prompt,fromChat=false){",sceneStart);
 const suggestEnd=source.indexOf(" // Only create trusted DOM nodes:",suggestStart);
+const cursorStart=source.indexOf("  // A completion belongs to one request",sceneStart);
+const cursorEnd=cursorStart>=0?source.indexOf(" const changed=",cursorStart):-1;
+const cursorSource=cursorStart>=0&&cursorEnd>cursorStart?source.slice(cursorStart,cursorEnd):"";
 assert.ok(sceneStart>=0&&fieldsStart>sceneStart&&fieldsEnd>fieldsStart&&suggestStart>fieldsEnd&&suggestEnd>suggestStart,"Actual DesignScene handler boundaries must be present.");
 
 const plain=value=>JSON.parse(JSON.stringify(value));
@@ -26,13 +29,25 @@ function harness(){
   asking:false,request:{current:0},device:"auto",project:{html:"<h1>Original</h1>"},values:{text:"Original",fontSize:28},autoModel:false,
   useRef:current=>({current}),
   setRecipe:value=>{recipe=value;},setAsking:value=>{context.asking=value;},setFeedback:value=>{feedback=value;},
-  setDelta:update=>{delta=typeof update==="function"?update(delta):update;},
+  setDelta:update=>{
+   delta=typeof update==="function"?update(delta):update;
+   // v6.28.4 waits for the frame to acknowledge the accepted DOM changes.
+   // This earlier field-race suite models that successful frame response;
+   // delayed, failed and mismatched acknowledgements have their own suite.
+   context.handlers?.sendRules?.([{path:context.target.path,values:delta}]);
+  },
+  account:"test-account",TOK:{get:()=>"test-session"},
+  setTimeout:()=>1,clearTimeout(){},
+  post:message=>{
+   if(message.gm==="design-rules"&&message.activity)
+    context.handlers.cursorResult({...message.activity,ok:true});
+  },
   api:(method,url,body)=>new Promise((resolve,reject)=>requests.push({method,url,body:plain(body),resolve,reject})),
   aiBody:()=>({projectContext:{project:"Forma"}}),designTokens:()=>({}),spent(){},report:(role,content)=>messages.push({role,content}),failAuth(){},
  };
  vm.createContext(context);
- vm.runInContext(source.slice(fieldsStart,fieldsEnd)+source.slice(suggestStart,suggestEnd)+
-  ";globalThis.handlers={setField,setFields:typeof setFields==='function'?setFields:null,suggest};",context);
+ vm.runInContext(cursorSource+source.slice(fieldsStart,fieldsEnd)+source.slice(suggestStart,suggestEnd)+
+  ";globalThis.handlers={setField,setFields:typeof setFields==='function'?setFields:null,suggest,sendRules:typeof sendRules==='function'?sendRules:null,cursorResult:typeof cursorResult==='function'?cursorResult:null};",context);
  return {context,requests,messages,...context.handlers,state:()=>plain({delta,feedback,recipe,asking:context.asking})};
 }
 

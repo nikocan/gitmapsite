@@ -6,7 +6,7 @@ import businessCatalog from "../skills/business.js";
 const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { registerReleases } from "./releases.mjs";
-import { GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
+import { parseAgentTodos, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { scriptErrors } from "./quality.mjs";
 import { sendMail, layout } from "./mail.mjs";
 import { registerRadar } from "./radar.mjs";
@@ -462,7 +462,7 @@ function aiErr(rt, status, t) {
   if (rt.provider === "gitmapp") {
     if (rt.upstream) {
       const name = FALLBACK_NAMES[rt.upstream] || rt.upstream; const tried = (rt.tried || []).slice(1).map((x) => x.p + (x.status ? " (" + x.status + ")" : " (atlandı)")).join(" → ");
-      const fix = rt.upstream === "openrouter" ? " Kalıcı çözüm: yönetici Yönetim › Yapay zekâ'dan OpenAI anahtarı eklerse GPT modelleri doğrudan OpenAI'den çalışır." : "";
+      const fix = rt.upstream === "openrouter" ? " Yönetici, Yönetim › Yapay zekâ bölümünde sağlayıcı bakiyesini ve model erişimini kontrol edebilir." : "";
       if (status === 402 || /insufficient_quota|insufficient credits|afford/i.test(String(t))) return `Gitmapp’in ${name} bakiyesi bu istek için yetersiz (402). Gitmapp kredin düşmedi.${tried ? " Yedekler de denendi: " + tried + "." : ""}${fix} Bu arada başka bir model seçebilirsin.`;
       return `${name}, “${rt.model}” isteğinde ${status} hatası verdi${tail}. Gitmapp kredin düşmedi.${fix}`;
     }
@@ -531,7 +531,7 @@ export const isPatchText = (t) => /<<<\s*ARA/.test(t);
 export const isFullDoc = (t) => !isPatchText(t) && /<!DOCTYPE html|<html/i.test(t);
 export const patchCut = (t) => isPatchText(t) && t.lastIndexOf("<<<") > t.search(/>>>\s*YAZ(?![\s\S]*>>>\s*YAZ)/);
 export function needsMore(rt, t, finish) {
-  if (!/^(length|max_tokens)$/.test(finish || "")) return null;
+  if (!t.trim() || !/^(length|max_tokens)$/.test(finish || "")) return null;
   if (isPatchText(t)) return patchCut(t) ? "patch" : null;
   if (/<\/html>/i.test(t)) return null;
   return rt.autoContinue || isFullDoc(t) ? "html" : null;
@@ -1360,9 +1360,7 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const signal = responseSignal(res);
   const { text, usage } = await chatWith(rt, [{ role: "system", content: userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-5 adımlık bir YAPILACAKLAR LİSTESİNE böl. İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)"}]` + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages(projectBrief(body) + prompt, img) }], 1200, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
-  let todos = [];
-  try { const m = text.match(/\[[\s\S]*\]/); todos = JSON.parse(m ? m[0] : text); } catch { todos = text.split("\n").map((l) => l.replace(/^[\s\-*\d.)]+/, "").trim()).filter((l) => l.length > 3).map((l) => ({ baslik: l.slice(0, 60), detay: l })); }
-  todos = (Array.isArray(todos) ? todos : []).slice(0, 6).map((t) => ({ title: String(t.baslik || t.title || "").slice(0, 80), detail: String(t.detay || t.detail || t.baslik || "").slice(0, 400) })).filter((t) => t.title);
+  const todos = parseAgentTodos(text);
   need(todos.length, 502, "Yapılacaklar listesi çıkarılamadı, tekrar deneyin");
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);

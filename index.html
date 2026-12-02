@@ -1424,7 +1424,7 @@ select.st-in{appearance:auto}
 .studio-start .gsend{flex-shrink:0}
 .studio-start .dstrip{margin-top:12px}
 .skpromo .sketch-upload{flex:none;min-height:38px}
-dialog.ui-dialog{padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg2);color:var(--txt);box-shadow:var(--shadow-float);width:min(var(--dialog-width),calc(100% - 24px));max-width:none;max-height:calc(var(--app-h) - 24px);overflow:auto}
+dialog.ui-dialog{padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg2);color:var(--txt);box-shadow:var(--shadow-float);width:min(var(--dialog-width,560px),calc(100% - 24px));max-width:none;max-height:calc(var(--app-h) - 24px);overflow:auto}
 .ui-dialog::backdrop{background:rgba(0,0,0,.64)}
 .ui-dialog .runpanel{position:static;width:100%;background:#19191b!important;box-shadow:none;animation:none}
 .ui-dialog .dg,.ui-dialog .mp,.ui-dialog .st{width:100%;max-height:calc(var(--app-h) - 24px)}
@@ -3270,14 +3270,6 @@ html.rm .ambient i{animation:none}
 .ambient i,.siri i,.home-aurora,.gbox,.gbox.hg,.home-hero .gbox.hg,.home-hero .gbox.hg.typing,.gbox.typing::before,.authx-card,.ca-orb,.ca-ring,.ed-chip,.hb-ic,.picker-handle,.picker-handle .ph-glow,.pm-glow,.activity-icon,.clspark svg,.cp-orb:not(.listen):not(.talk):not(.think),.gmk.g3.wait>svg,.gmk.g3::after,.gmk.wait .gm-agent,.lb-scan,.nr-spot,.rdr-dot::after,.sk-phone,.sk-arrow,.sk-scan,.rec.st-run .rec-open>span:last-child,.nav.rec.st-run .sess-t b{animation:none!important}
 .shim{background:none!important;-webkit-text-fill-color:currentColor;color:var(--txt)!important;animation:none!important}
 .clspark rect{fill:var(--acc)!important}
-/* v5.95 istem çerçevesi: sabit ince kenar; her yeni sayfa açılışında bir kez limon ışıltı; çalışırken ince limon kenar; parıltı yok */
-.gbox.gbox.gbox.gbox.gbox{background:rgba(255,255,255,.13)!important;animation:gmIntro 1.6s cubic-bezier(.2,.8,.2,1) .1s 1 both!important}
-.gbox.gbox.gbox.gbox.gbox:focus-within{background:rgba(255,255,255,.24)!important}
-.gbox.gbox.gbox.gbox.gbox.busy,.gbox.gbox.gbox.gbox.gbox.sent{background:rgba(228,255,61,.42)!important}
-.gbox.gbox.gbox.gbox.gbox::before,.gbox.gbox.gbox.gbox.gbox::after{display:none!important;animation:none!important}
-@keyframes gmIntro{0%{box-shadow:0 0 0 0 rgba(228,255,61,0)}35%{box-shadow:0 0 0 1px rgba(228,255,61,.55),0 0 26px 2px rgba(228,255,61,.16)}100%{box-shadow:0 0 0 0 rgba(228,255,61,0)}}
-@media (prefers-reduced-motion:reduce){.gbox.gbox.gbox.gbox.gbox{animation:none!important}}
-html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 .bs-bar i{background:var(--acc)!important;box-shadow:none!important}
 .gstop-ring{border-top-color:var(--acc)!important}
 .ccf .k-env .ccf-b>span{display:inline!important}
@@ -3616,15 +3608,15 @@ html.rm .gbox.gbox.gbox.gbox.gbox{animation:none!important}
 /* v6.9 Arka plan görevleri */
 .tk-chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--sep);background:var(--fill1);color:var(--ink);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap}
 .tk-chip:hover{background:var(--fill2)}
-.tk-chip.side{width:100%;justify-content:flex-start;border-radius:10px;margin:6px 0 2px;min-height:36px}.tk-chip.side>svg{margin-left:auto;color:var(--sys2)}
-.tk-chip.top{margin-right:8px}
+.tk-chip.tk-side{width:100%;justify-content:flex-start;border-radius:10px;margin:6px 0 2px;min-height:36px}.tk-chip.tk-side>svg{margin-left:auto;color:var(--sys2)}
+.tk-chip.tk-top{margin-right:8px}
 .tk-spin{width:8px;height:8px;border-radius:50%;background:var(--acc);display:inline-block;flex:none;animation:tkpulse 1.2s ease-in-out infinite}
 @keyframes tkpulse{50%{opacity:.35;transform:scale(.75)}}
 @media (prefers-reduced-motion:reduce){.tk-spin{animation:none}}
 .tk-bg{align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);z-index:90}
 .tk-sheet{width:min(720px,100%);max-height:min(86dvh,760px);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:var(--r-l) var(--r-l) 0 0;padding:10px 18px 22px;box-shadow:var(--shadow-float)}
 @media(min-width:821px){.tk-bg{align-items:center}.tk-sheet{border-radius:var(--r-l);border-bottom:1px solid var(--line)}}
-.tk-sheet>header{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:6px}.tk-sheet>header h2{margin:0;text-align:center;font-size:17px}
+.tk-sheet>header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;margin-bottom:6px}.tk-sheet>header h2{margin:0;text-align:center;font-size:17px}
 .tk-sec{display:flex;align-items:center;gap:6px;margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--label2);background:none;border:0;padding:0}.tk-sec span{color:var(--label3);font-weight:500}
 .tk-tog{cursor:pointer}.tk-tog svg{color:var(--sys2)}
 .tk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -4099,7 +4091,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.27.8">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.28.0">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.4">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.5">
 </head>
 <body>
 <div id="root"></div>
@@ -4126,6 +4118,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/connector-center.js?v=6.28.0"></script>
 <script src="catalog/connector-host.js?v=6.28.0"></script>
 <script src="catalog/image-workspace.js?v=6.27.5"></script>
+<script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4136,8 +4129,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.28.4";
+const VERSION="6.28.5";
 const CHANGELOG=[
+ {v:"6.28.5",date:"2026-12-02",items:["Çalışan görev menüde tek satırda kalır. Mesaj kutusu çalışma sırasında nötr rengini korur. Beceri seçimi projeye özeldir.","Tasarımda seçili öğenin özellikleri önce açılır. İşlem imleci seçili öğeyi izler ve değişiklik doğrulandığında sonucu gösterir.","Ajan planındaki başlık ve açıklamalar ayrı okunur. Geçersiz plan göreve dönüştürülmez."]},
  {v:"6.28.4",date:"2026-12-01",items:["Sohbet ve Projeler nötr renklerde açılır. Geniş ekranda menü içeriğe yer bırakır. Çıktısı olan projeyi açınca sohbet solda, önizleme sağda ve mesaj kutusu altta görünür."]},
  {v:"6.28.3",date:"2026-12-01",items:["Stüdyo’da aynı proje içinde sohbet edebilir, geliştirmeye geçebilir ve /beceri ile kullanacağın becerileri seçebilirsin."]},
  {v:"6.28.2",date:"2026-12-01",items:["Hesap değiştirirken bekleyen sohbet kaydı önceki hesabında kalır; geciken proje ve kredi yanıtları yeni hesabın ekranına taşınmaz.","Üretilen görsel projeye eklenemediğinde medya penceresi açık kalır. Sonucunu kaybetmeden yeniden deneyebilir veya indirebilirsin."]},
@@ -5498,7 +5492,7 @@ function Discover({results,setResults,open,saved,toggleSave,secs,go}){
    setResults(append?[...new Map([...results,...j.items].map(r=>[r.id,r])).values()]:j.items);
    LS.set("q",nextQuery);
    if(!append&&request.q)track("radar_search",{query:request.q});
-  }catch(e){if(!controller.signal.aborted)setError(e.message)}
+  }catch(e){if(!controller.signal.aborted)setError(e.message==="Failed to fetch"?"GitHub aramasına bağlanılamadı. Yeniden deneyebilirsin.":e.message)}
   finally{if(active.current===controller){active.current=null;setLoading(false)}}
  }
  useEffect(()=>{if(!results.length)run()},[]);
@@ -5934,7 +5928,7 @@ function Packages({goWizard}){
  const rows=[["site","Tek sayfa / kurumsal site, portfolyo, blog",["Hazır tasarım + markanıza uyarlama","Alan adı bağlama + SSL","Mobil uyumlu","İletişim formu, harita, WhatsApp butonu"]],["is","Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları",["Hızlı Site paketindeki her şey","Kullanıcı girişi ve yönetim paneli","Türkçeleştirme ve logo/renk","Veritabanı kurulumu ve yedekleme","Güvenlik testi + bağımlılık güncellemesi"]],["platform","E-ticaret, eğitim platformu, SaaS, çok kullanıcılı sistemler",["İş Uygulaması paketindeki her şey","Ödeme altyapısı (PayTR / iyzico)","Özel geliştirmeler (2 hafta dahil)","Performans ve ölçeklendirme ayarları"]]];
  return html`<div><h1>Paketler ve Fiyatlar</h1><p class="sub">Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir.</p>
   <div class="grid">${rows.map(([k,d,f],i)=>html`<div class="box" style=${{display:"flex",flexDirection:"column",gap:8,margin:0,borderColor:i===1?"var(--acc)":"var(--line)"}}>
-   ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"#fff",border:0}}>En çok tercih edilen</span>`:""}
+   ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"var(--on-acc)",border:0}}>En çok tercih edilen</span>`:""}
    <div style=${{fontSize:28}}>${symbolIcon(TIERS[k].ic,26)}</div><b style=${{fontSize:18}}>${TIERS[k].name}</b><span style=${{color:"var(--mut)"}}>${d}</span>
    <div><span style=${{fontSize:28,fontWeight:800}}>${tl(P[k])}</span><span style=${{color:"var(--mut)"}}> tek sefer</span></div><span style=${{color:"var(--mut)",fontSize:12}}>Teslim: ${TIERS[k].gun}</span>
    <ul style=${{paddingLeft:18,lineHeight:1.8,margin:"6px 0",flex:1}}>${f.map(x=>html`<li>${x}</li>`)}</ul>
@@ -8061,7 +8055,7 @@ function elementPath(node){
    }
    return parts;
  }
-function designRuntime(rules, editing, nodePath, vectors) {
+function designRuntime(rules, editing, nodePath, vectors, activityFactory, activityTheme) {
  const sheet = document.createElement("style");
  document.head.append(sheet);
  let active = null, selecting = editing;
@@ -8115,11 +8109,29 @@ function designRuntime(rules, editing, nodePath, vectors) {
  render();
  new MutationObserver(()=>{if(rules.some(r=>typeof r.values.text==="string")) applyText()}).observe(document.body,{subtree:true,childList:true,characterData:true});
  if(!editing) return;
+  const activity=activityFactory?.({window,document,theme:activityTheme,resolveTarget:path=>document.querySelector(selector(path)),
+    onResult:result=>parent.postMessage({gm:"design-activity-result",...result},"*")});
+  function applied(path,values){
+    const el=document.querySelector(selector(path));if(!el?.isConnected||!values||!Object.keys(values).length)return false;
+    const css=getComputedStyle(el),clean=value=>String(value).replace(/[\s"']/g,"").toLowerCase();
+    return Object.entries(values).every(([name,value])=>{
+      if(name==="text")return labelNode(el)?.data===value;
+      if(name==="icon")return getComputedStyle(el,"::before").content===JSON.stringify(value+" ");
+      if(name==="primary"||name==="accent")return el.localName==="body"&&clean(css.getPropertyValue(name==="primary"?"--pr":"--ac"))===clean(value);
+      if(!["color","backgroundColor","fontSize","borderRadius","padding","textAlign","fontFamily","flexDirection","gap","justifyContent"].includes(name))return false;
+      const actual=css[name];
+      if(["padding","fontSize","borderRadius","gap"].includes(name))return String(actual).split(/\s+/).every(part=>Number.parseFloat(part)===Number(value));
+      if((name==="color"||name==="backgroundColor")&&/^#[a-f0-9]{6}$/i.test(value))return clean(actual)==="rgb("+[1,3,5].map(at=>parseInt(value.slice(at,at+2),16)).join(",")+")";
+      return clean(actual)===clean(value);
+    });
+  }
  const overlay=document.createElement("style");
  overlay.textContent="[data-gms-target]{outline:2px solid #775bf5!important;outline-offset:-2px!important}";
  document.head.append(overlay);
  function pick(el) {
    if(!el || !(el instanceof HTMLElement) || el===document.documentElement) return;
+   // Selection is provisional until the parent accepts discarding pending edits.
+   // Its idle message cancels accepted changes; design-restore preserves a declined change.
    if(active) active.removeAttribute("data-gms-target");
    active=el; active.setAttribute("data-gms-target","");
    const s=getComputedStyle(el),label=labelNode(el);
@@ -8134,8 +8146,9 @@ function designRuntime(rules, editing, nodePath, vectors) {
  },true);
  window.addEventListener("message",e=>{
    if(e.source!==parent || !e.data) return;
-   if(e.data.gm==="design-clear" && active){active.removeAttribute("data-gms-target");active=null}
-   if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting&&active) active.removeAttribute("data-gms-target")}
+    if(e.data.gm==="design-activity"){activity?.update(e.data);return}
+    if(e.data.gm==="design-clear"){activity?.invalidate();if(active){active.removeAttribute("data-gms-target");active=null}}
+    if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting){activity?.invalidate();if(active)active.removeAttribute("data-gms-target")}}
    if(e.data.gm==="design-export")parent.postMessage({gm:"design-vectors",snapshot:vectors()},"*");
    if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","")}
    if(e.data.gm==="design-page")pick(document.body);
@@ -8150,7 +8163,13 @@ function designRuntime(rules, editing, nodePath, vectors) {
      if(el)pick(el);
    }
    if(e.data.gm==="design-parent" && active?.isConnected) pick(active.parentElement);
-   if(e.data.gm==="design-rules"){rules=e.data.rules;render()}
+    if(e.data.gm==="design-rules"){
+      const operation=e.data.activity;
+      if(operation&&!activity?.canApply(operation)){activity?.complete({...operation,ok:false,error:"Seçili öğe değişti. Yeniden seç ve dene."});return}
+      rules=e.data.rules;
+      try{render();if(operation)activity?.verify({...operation,error:"Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene."},()=>applied(operation.path,operation.values))}
+      catch(error){if(operation)activity?.complete({...operation,ok:false,error:"Değişiklik uygulanamadı. Öğeyi yeniden seç ve dene."});else throw error}
+    }
  });
 }
 const designMarker=/\n<!-- gitmapp-design:v1 --><script type="application\/json" data-gms-rules>([^<]*)<\/script><script>[\s\S]*?<\/script><!-- \/gitmapp-design -->/;
@@ -8368,7 +8387,10 @@ function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STO
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
- const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+editing+','+elementPath.toString()+(editing?','+sceneVectors.toString():'')+');<\/script><!-- /gitmapp-design -->';
+ const factory=editing&&typeof window!=="undefined"&&window.GM_DESIGN_ACTIVITY?.createRuntime;
+ const tokens=factory?getComputedStyle(document.documentElement):null;
+ const theme=tokens?Object.fromEntries(Object.entries({accent:"--acc",background:"--card",text:"--txt",error:"--warn",radius:"--r-m",gap:"--space-6",pad:"--space-8"}).map(([key,name])=>[key,tokens.getPropertyValue(name).trim()])):{};
+ const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+editing+','+elementPath.toString()+(editing?','+sceneVectors.toString()+','+(factory?factory.toString():'null')+','+JSON.stringify(theme).replace(/</g,"\\u003c"):'')+');<\/script><!-- /gitmapp-design -->';
  const closing=/<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.exec(base);
  return closing?base.slice(0,closing.index)+block+base.slice(closing.index):base+block;
 }
@@ -8427,6 +8449,48 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  },[]);
  const zoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
+  // A completion belongs to one request, selection and signed-in session.
+  const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
+  const sessionToken=TOK.get();identity.current={account,token:sessionToken};
+  function clearCursor(ticket){
+    if(ticket!==undefined&&cursor.current?.requestId!==ticket)return;
+    clearTimeout(cursorTimer.current);cursorTimer.current=0;cursor.current=null;post({gm:"design-activity",phase:"idle"});if(alive.current)setAsking(false);
+  }
+  function currentCursor(ticket){
+    const c=cursor.current;
+    return alive.current&&request.current===ticket&&c?.requestId===ticket&&c.account===identity.current.account&&c.token===TOK.get();
+  }
+  function beginCursor(ticket,path,phase="thinking",details={}){
+    clearCursor();cursor.current={requestId:ticket,path,key:JSON.stringify(path),account:identity.current.account,token:TOK.get(),awaiting:false,...details};
+    post({gm:"design-activity",phase,requestId:ticket,path});
+  }
+  function queueCursor(ticket,values,details={}){
+    if(!currentCursor(ticket)||!Object.keys(values).length)return false;
+    const c=Object.assign(cursor.current,details,{awaiting:true});
+    c.queued={requestId:ticket,path:c.path,values,label:details.label||"Tuvalde güncellendi · kaydedilmedi"};
+    post({gm:"design-activity",phase:"applying",requestId:ticket,path:c.path});
+    clearTimeout(cursorTimer.current);
+    cursorTimer.current=setTimeout(()=>{
+      if(!currentCursor(ticket)){clearCursor(ticket);return}
+      if(!c.awaiting)return;c.awaiting=false;c.queued=null;setAsking(false);
+      const message="Tuvalden doğrulama alınamadı. Öğeyi yeniden seçip dene; taslağın korunuyor.";
+      setFeedback(message);if(c.fromChat)report("assistant",message);
+      post({gm:"design-activity",phase:"error",requestId:ticket,path:c.path,label:"Tuval doğrulanamadı"});
+    },3000);
+    return true;
+  }
+  function sendRules(next){
+    const c=cursor.current,operation=c&&currentCursor(c.requestId)&&c.queued;
+    if(operation)c.queued=null;
+    post({gm:"design-rules",rules:next,...(operation?{activity:operation}:{})});
+  }
+  function cursorResult(result){
+    const c=cursor.current;
+    if(!currentCursor(result.requestId)||!c.awaiting||JSON.stringify(result.path)!==c.key)return;
+    clearTimeout(cursorTimer.current);cursorTimer.current=0;c.awaiting=false;c.queued=null;setAsking(false);
+    if(result.ok===true){if(c.commitRecipe)setRecipe(r=>r&&({...r,applied:true}));setFeedback(c.feedback||"Seçime uygulandı · taslağa kaydedebilirsin");if(c.fromChat)report("assistant",c.success||"Seçili öğe taslakta güncellendi. Çıktıya aktarmak için Taslağa kaydet’e dokun.")}
+    else{const message="Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene.";setFeedback(message);if(c.fromChat)report("assistant",message)}
+  }
  const changed=base!==initial.base||JSON.stringify(initial.rules)!==JSON.stringify(rules);
  const pending=Object.keys(delta).length>0;
  const id=JSON.stringify(target?.path);
@@ -8442,13 +8506,18 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      secili:target?{etiket:target.tag,metin:String(values.text??target.label).slice(0,200),ozellikler:values,yol:target.path}:null}};
    return ()=>{stateRef.current=null};
  });
- useEffect(()=>{
-   return ()=>{request.current++};
- },[]);
+  useEffect(()=>{
+    alive.current=true;return ()=>{alive.current=false;request.current++;clearCursor()};
+  },[]);
+  useEffect(()=>{
+    const c=cursor.current;
+    if(c&&(c.account!==account||c.token!==sessionToken)){clearCursor();request.current++;setRecipe(null)}
+  },[account,sessionToken]);
  useEffect(()=>{
    function receive(e){
      const d=e.data;
      if(e.source!==frame.current?.contentWindow)return;
+      if(d?.gm==="design-activity-result"){cursorResult(d);return}
      if(d?.gm==="design-vectors"&&exportRequested.current){
        exportRequested.current=false;
        if(Array.isArray(d.snapshot?.layers)&&Number.isFinite(d.snapshot.width)&&Number.isFinite(d.snapshot.height))downloadVectors(d.snapshot,project.title||"gitmapp");
@@ -8461,7 +8530,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      if(!selecting||d?.gm!=="design-pick"||!validTarget(d.path)||typeof d.label!=="string"||d.tag!==d.path.at(-1).tag||typeof d.original!=="string"||!d.current||Object.values(d.current).some(v=>v!==null&&typeof v!=="string"&&typeof v!=="number")) return;
      if(pending&&JSON.stringify(d.path)===id)return;
      if(pending&&JSON.stringify(d.path)!==id&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?")){post({gm:"design-restore",path:target.path});return}
-     request.current++; setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
+      request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
    }
    window.addEventListener("message",receive);return ()=>window.removeEventListener("message",receive);
  },[selecting,pending,id,target]);
@@ -8470,10 +8539,14 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    const merged={...existing?.values,...delta};
    return [...rules.filter(r=>JSON.stringify(r.path)!==id),{path:target.path,original:existing?.original??target.original,values:merged}];
  }
- useEffect(()=>{post({gm:"design-rules",rules:pending?nextRules():rules})},[rules,delta]);
- function showRules(next){setRules(next);post({gm:"design-rules",rules:next});setDelta({})}
+  useEffect(()=>{sendRules(pending?nextRules():rules)},[rules,delta]);
+  function showRules(next){setRules(next);sendRules(next);setDelta({})}
  function checkpoint(){setHistory(h=>[...h.slice(-19),{base,rules}])}
- function apply(){checkpoint();showRules(nextRules());setRecipe(r=>r&&({...r,applied:true}));setFeedback("Seçime uygulandı")}
+  function apply(){
+    if(!target||!pending||asking)return;const next=nextRules(),ticket=++request.current;
+    beginCursor(ticket,target.path,"applying");setAsking(true);queueCursor(ticket,next.find(r=>JSON.stringify(r.path)===id).values,{label:"Seçime uygulandı · kaydedilmedi",commitRecipe:true});
+    checkpoint();showRules(next);
+  }
  function finish(){
    if(project.html!==openedHtml){setFeedback("Bu sırada çıktı değişti. Güncel çıktıyı korumak için sahneyi kapatıp yeniden aç.");return}
    const result=designDocument(base,nextRules());
@@ -8488,16 +8561,18 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    const task=(mention?input.slice(mention.name.length+1).trim():input)||item?.instruction;
    if(!target||!task||asking)return;
    setRecipe(null);
-   const ticket=++request.current,manualAtStart={...fieldRevision.current};setAsking(true);setFeedback("");
+    const ticket=++request.current,manualAtStart={...fieldRevision.current};beginCursor(ticket,target.path,"thinking",{fromChat});setAsking(true);setFeedback("");
    try{
      const j=await api("POST","/api/ai/design",{...aiBody(),projectContext:{...aiBody().projectContext,cihaz:device,marka:designTokens(project.html),secili:{metin:target.label,etiket:target.tag},bilesen:target.tag},prompt:task,skill:chosen,autoModel,tag:target.tag,label:target.label,leaf:target.leaf,current:{...values,text:target.leaf?values.text:undefined}});
-     spent(j);if(request.current!==ticket)return;
+      if(!currentCursor(ticket)){clearCursor(ticket);return}spent(j);
      // A delayed suggestion may update only fields the user has not edited since asking.
      const proposed=Object.fromEntries(Object.entries(j.values||{}).filter(([key])=>(fieldRevision.current[key]||0)===(manualAtStart[key]||0)));
      const keptManual=Object.keys(proposed).length<Object.keys(j.values||{}).length;
-     setDelta(d=>({...d,...proposed}));if(fromChat)report("assistant",Object.keys(proposed).length?"Seçili öğe taslakta güncellendi. Çıktıya aktarmak için Taslağa kaydet’e dokun.":"Bu sırada elle değiştirdiğin alanlar korundu. Yeni bir istek yazabilirsin.");setFeedback([j.skill,j.model,keptManual?"Son elle düzenlemelerin korundu":"Öneri hazır"].filter(Boolean).join(" · "));
+      const feedback=[j.skill,j.model,keptManual?"Son elle düzenlemelerin korundu":"Öneri tuvalde · henüz kaydedilmedi"].filter(Boolean).join(" · ");
+      if(Object.keys(proposed).length){queueCursor(ticket,proposed,{feedback,label:"Öneri tuvalde · kaydedilmedi"});setDelta(d=>({...d,...proposed}))}
+      else{clearCursor(ticket);setFeedback(feedback);if(fromChat)report("assistant","Bu sırada elle değiştirdiğin alanlar korundu. Yeni bir istek yazabilirsin.")}
      if(j.recipe&&Object.keys(proposed).length)setRecipe({name:(j.skill||"Tasarım")+" tarifim",instruction:j.recipe,applied:false});
-   }catch(e){if(request.current===ticket){setFeedback(e.message);if(fromChat)report("assistant","Tasarım isteği uygulanamadı: "+e.message);failAuth(e)}}finally{if(request.current===ticket)setAsking(false)}
+    }catch(e){if(currentCursor(ticket)){post({gm:"design-activity",phase:"error",requestId:ticket,path:target.path,label:"İstek uygulanamadı"});setFeedback(e.message);if(fromChat)report("assistant","Tasarım isteği uygulanamadı: "+e.message);failAuth(e)}else clearCursor(ticket)}finally{if(alive.current&&request.current===ticket&&!cursor.current?.awaiting)setAsking(false)}
  }
  // Only create trusted DOM nodes: user text and alt labels are never interpreted as markup.
  function insertContent(kind){
@@ -8568,7 +8643,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  function download(){
    downloadDesign(resolve(designDocument(base,nextRules())),"text/html;charset=utf-8","gitmapp-tasarim.html");
  }
- function undoDesign(){if(!history.length)return;request.current++;setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
+  function undoDesign(){if(!history.length)return;request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
  const mcp={name:"figma",type:"http",url:"https://mcp.figma.com/mcp"};
  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
@@ -8576,7 +8651,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    <div class="ds-tool-group">
     <button type="button" class="ds-tool ds-return" aria-label="Sohbete dön" title="Sohbete dön · taslak korunur" onClick=${focusControls.minimize}><${Icon} n="panelLeft" s=${17}/></button>
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
-    <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
+     <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
     <details class="ds-page-menu"><summary title="Görünümler, sayfa ve araçlar" aria-label="Sayfa ve bölümler"><${Icon} n="layers" s=${16}/></summary><div>
      <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("preview")}}>Önizlemeyi aç</button>
      <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("code")}}>Kodu aç</button>
@@ -8604,6 +8679,14 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
    <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"})}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div></div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler"><div class="ds-panel-head"><h3>Özellikler</h3><button type="button" class="ib" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
+   ${!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
+   <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
+   <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
+   <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
+   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
+   ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
+   </details>
+   <button class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`}
    <details ref=${contentPanel}><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
     <label>Bölüm başlığı<input maxlength="100" value=${sectionName} onInput=${e=>setSectionName(e.target.value)}/></label>
     <label>Bölüm metni<textarea aria-label="Bölüm metni" rows="2" maxlength="1500" value=${sectionText} onInput=${e=>setSectionText(e.target.value)}></textarea></label>
@@ -8616,15 +8699,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     <label>Yeni beceri adı<input maxlength="80" disabled=${!account||saving} value=${customSkill.name} onInput=${e=>setCustomSkill({...customSkill,name:e.target.value})}/></label>
     <label>Beceri talimatı<textarea aria-label="Beceri talimatı" maxlength="600" disabled=${!account||saving} value=${customSkill.instruction} onInput=${e=>setCustomSkill({...customSkill,instruction:e.target.value})}></textarea></label>
     <button type="button" disabled=${!account||saving||!customSkill.name.trim()||!customSkill.instruction.trim()} onClick=${createSkill}>Beceriyi kaydet</button>
-   </details>${!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
-   <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
-   <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
-   <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
-   ${catalog.filter(item=>item.tags.includes(target.tag)).slice(0,3).map(item=>html`<button key=${item.name} disabled=${asking} onClick=${()=>{setSkill(item.name);suggest(item.name)}}>${item.name}</button>`)}
-   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
-   ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
    </details>
-   <button class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`}
    <p role="status">${feedback}</p>
    <details open=${figma} onToggle=${e=>setFigma(e.currentTarget.open)}><summary>Figma’ya aktar</summary><p>Tasarımı indirip MCP istemcinizde açın. Figma izinlerini kendi hesabınızla verin.</p>
    <button disabled=${pending} title="Görünen metinleri ve renk yüzeylerini düzenlenebilir vektörler olarak indir" onClick=${()=>{exportRequested.current=true;post({gm:"design-export"})}}>Ekranı SVG indir</button><p>SVG, görünen metin ve renk yüzeylerini içerir. Dosyayı Figma tuvaline sürükleyin. Tam sayfa için HTML aktarımını kullanın.</p>
@@ -9079,7 +9154,9 @@ function CcPop({close,children,cls=""}){
   return()=>{clearTimeout(t);document.removeEventListener("mousedown",h);removeEventListener("keydown",k)};
  },[]);
  const [pos,setPos]=useState(null);
- useEffect(()=>{
+ const composerPopup=cls.includes("cmp-pop");
+ React.useLayoutEffect(()=>{
+  if(composerPopup)r.current?.showPopover?.();
   const place=()=>{
    let host=r.current?.parentElement;
    // Flattened toolbar wrappers have no box; use their nearest real header box.
@@ -9094,7 +9171,7 @@ function CcPop({close,children,cls=""}){
   return()=>{removeEventListener("resize",place);removeEventListener("scroll",place,true)};
  },[]);
  const nav=e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;const it=[...r.current.querySelectorAll(".ccpop-i:not(:disabled)")];if(!it.length)return;e.preventDefault();const i=it.indexOf(document.activeElement);it[(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length].focus()};
- return html`<div ref=${r} class=${"ccpop "+cls} style=${pos||undefined} role="menu" onKeyDown=${nav}>${children}</div>`;
+ return html`<div ref=${r} class=${"ccpop "+cls} popover=${composerPopup?"manual":undefined} style=${pos||undefined} role="menu" onKeyDown=${nav}>${children}</div>`;
 }
 function ProjectMenu({auth,openAuth,cur,title,close,go,toast,onNew}){
  const [apps,setApps]=useState(null),[err,setErr]=useState(""),[busy,setBusy]=useState("");
@@ -9658,7 +9735,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  useEffect(()=>{if(prefs.provider!=="gitmapp"&&md.byok.length&&!md.byok.find(b=>b.provider===prefs.provider&&b.connected))setPrefs(p=>({...p,provider:"gitmapp",model:""}))},[md.byok.length]);
  const skillIndex=useSkillIdx();
  const [skillDialog,setSkillDialog]=useState(false);
- const projectSkills=Array.isArray(st.promptSkills)?st.promptSkills:[...new Set([...skillsOn(),...sectorSkillIds()])];
+ const projectSkills=Array.isArray(st.promptSkills)?st.promptSkills:[];
  const projectSkillIds=()=>projectSkills.filter(id=>businessSkills.some(skill=>skill.id===id));
  const serverSkillIds=()=>projectSkills.filter(id=>!GitmappSkills.bySkill.has(id)&&!SKILLS.some(skill=>skill.id===id)).slice(0,6);
  const skillLabel=id=>GitmappSkills.bySkill.get(id)?.n||skillIndex[id]?.name||SKILLS.find(skill=>skill.id===id)?.label||SKILLS.find(skill=>skill.id===id)?.n||id;
@@ -9686,7 +9763,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   if(requestInfo){setFlowOpen(prev=>({...prev,["activity-"+id]:true}));setRequestInfo(false)}
   const start=Date.now(),controller=new AbortController();
   abortRef.current=controller;
-  lastRetry.current={id,run:retry};
+  lastRetry.current={id,run:retry,retryable:false};
   followChat.current=true;
   const log={kind,running:true,start,last:start,events:[],images,model:selectedModel(),requestedModel:selectedModel(),task,job:job||undefined,req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   streamClock.current={id,last:start};
@@ -9739,6 +9816,9 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
    else if(error.net&&log.job){log.pending=true;LS.set("bgJob",{id:log.job,account,scope,label:String(task||userText||"Üretim").slice(0,60),start});finish({pending:true},"Bağlantı kesildi; iş sunucuda sürüyor olabilir. “İşi kontrol et” ile aynı işin sonucunu al. Yeni bir üretim başlatılmadı.")}
    else{
     const message=error.message||"Bilinmeyen hata";
+    const statuses=(error.execution||log.execution)?.attempts?.map(a=>Number(a.status))||[];
+    const temporary=[408,429,500,503,504];
+    if(lastRetry.current?.id===id)lastRetry.current.retryable=temporary.includes(Number(error.status))||temporary.includes(statuses.at(-1));
     const asked=String(message).match(/^Model kod yerine şunu yazdı: «([\s\S]*?)»/);
     if(asked){finish({asked:true,execution:error.execution||log.execution,res:{summary:asked[1].slice(0,600)}},asked[1]+"\n\nYanıtını yaz, isteğinle birlikte modele geri göndereyim.",false);return null}
     finish({error:true,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
@@ -9867,14 +9947,18 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   setInput(v=>v.trim()?v.trim()+"\n\n"+text:text);toast("İstek hazır · düzenleyip gönderebilirsin");requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);t.scrollTop=t.scrollHeight}})};
  const skComplete=missing=>{if(busy||todo?.running||!missing.length)return;const by=missing[0].s;setTodo({prompt:by.test||by.name,auto:true,awaiting:true,running:false,items:missing.map(x=>({title:skShort(x.s.name)+" › "+x.m,detail:modPrompt(x.s,x.m),focus:{skill:x.s.id,module:x.m},state:"wait"}))});toast(missing.length+" modül sırayla eklenecek · Durdur ile istediğin an kesebilirsin")};
 
- async function runTodos(){const ticket=epoch.current,t=todo;if(!t?.items.length||t.running||abortRef.current)return;LS.del("studioTodo:"+editKey);setOutputOpen(true);stopRef.current=false;let items=t.items.map(x=>({...x}));const put=()=>setTodo(o=>o&&{...o,items:items.map(x=>({...x}))});
+ async function runTodos(){const ticket=epoch.current,t=todo;if(!t?.items.length||t.running||abortRef.current)return;
+  if(t.items.some(item=>/^\s*"(?:baslik|başlık|detay|title|detail)"\s*:/i.test(item.title))){
+   setInput(t.prompt||"");saveTodo(null);toast("Önceki plan okunamadı. İsteğini yeniden göndererek yeni bir plan oluşturabilirsin.");return;
+  }
+  LS.del("studioTodo:"+editKey);setOutputOpen(true);stopRef.current=false;let items=t.items.map(x=>({...x}));const put=()=>setTodo(o=>o&&{...o,items:items.map(x=>({...x}))});
   setTodo(o=>({...o,awaiting:false,running:true}));let html=st.html;const all=items.map((x,i)=>(i+1)+". "+x.title).join("\n");
   for(let i=0;i<items.length;i++){if(stopRef.current)break;if(items[i].state==="done")continue;items[i].state="run";put();
    const first=!html;const stepBrief=items[i].title+(items[i].detail?" — "+items[i].detail:"");const prompt=first?t.prompt+"\n\nGüncel ve onaylı kapsam (ilk istekle çelişirse bu listeyi uygula):\n"+all+"\n\nŞimdi yalnız şu adımı yap: "+stepBrief:"Yapılacaklar listesindeki "+(i+1)+". adımı uygula: "+stepBrief+"\n(Önceki adımları bozma.)";
    const step=()=>build(prompt,null,"Adım "+(i+1)+": "+items[i].title,false,i===0&&t.im?{...t.im,thumbs:undefined}:null,html||"");
    SKILL_FOCUS=items[i].focus||null;let r=await step();
    // v6.13 — Geçici bir hata (ağ, zaman aşımı, sağlayıcı yoğunluğu) adımı hemen düşürmez: kısa bir beklemeden sonra adım bir kez kendiliğinden yeniden denenir
-   if(!r&&!stopRef.current&&ticket===epoch.current&&!abortRef.current){track("agent_step_retry",{category:"studio",meta:{step:i+1}});toast("Adım "+(i+1)+" yeniden deneniyor");await wait(2500);if(ticket===epoch.current&&!stopRef.current)r=await step()}
+   if(!r&&lastRetry.current?.retryable&&!stopRef.current&&ticket===epoch.current&&!abortRef.current){track("agent_step_retry",{category:"studio",meta:{step:i+1}});toast("Adım "+(i+1)+" yeniden deneniyor");await wait(2500);if(ticket===epoch.current&&!stopRef.current)r=await step()}
    SKILL_FOCUS=null;
    if(ticket!==epoch.current)return;
    if(!r){items[i].state=stopRef.current?"wait":"err";put();break}html=r;items[i].state="done";put()}
@@ -11670,7 +11754,7 @@ const tasksOpen=()=>{TASKS.set({open:true});track("preview_tool",{query:"tasks"}
 function useTasks(){const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);TASKS.subs.add(h);return()=>TASKS.subs.delete(h)},[]);return TASKS}
 const tkDur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+" sa "+m+" dk":m?m+" dk "+x+" sn":x+" sn"};
 function TasksChip({variant=""}){const T=useTasks();const n=T.data?.count||0;if(!n)return null;
- return html`<button type="button" class=${"tk-chip "+variant} onClick=${tasksOpen} aria-haspopup="dialog" title="Arka plan görevleri"><span class="tk-spin" aria-hidden="true"></span><span>${n} görev çalışıyor</span>${variant==="side"&&html`<${Icon} n="chevRight" s=${14}/>`}</button>`}
+ return html`<button type="button" class=${"tk-chip tk-"+variant} onClick=${tasksOpen} aria-haspopup="dialog" title="Arka plan görevleri"><span class="tk-spin" aria-hidden="true"></span><span>${n} görev çalışıyor</span>${variant==="side"&&html`<${Icon} n="chevRight" s=${14}/>`}</button>`}
 function TasksSheet({go,toast}){const T=useTasks();const [,tick]=useState(0);const [showDone,setShowDone]=useState(true);const ref=useRef(null);
  const d=T.data;const run=d?.running||[],done=d?.done||[];
  useEffect(()=>{if(!T.open||!run.length)return;const i=setInterval(()=>tick(x=>x+1),1000);return()=>clearInterval(i)},[T.open,run.length]);
@@ -11687,7 +11771,7 @@ function TasksSheet({go,toast}){const T=useTasks();const [,tick]=useState(0);con
   ${!d?html`<p class="sub tk-empty">Yükleniyor…</p>`:html`
   <h3 class="tk-sec">Çalışıyor <span>${run.length}</span></h3>
   ${run.length?html`<ul class="tk-list">${run.map(row)}</ul>`:html`<p class="sub tk-empty">Şu an arka planda çalışan görev yok. Stüdyo'da başlattığın üretimler${d&&done.some(x=>x.type==="kod-ajani")?" ve Kod Ajanı görevleri":""} sekmeyi kapatsan da burada sürer.</p>`}
-  <button type="button" class="tk-sec tk-tog" aria-expanded=${showDone} onClick=${()=>setShowDone(v=>!v)}>Tamamlananlar <span>${done.length}</span><${Icon} n=${showDone?"chevDown":"chevRight"} s=${14}/></button>
+  <button type="button" class="tk-sec tk-tog" aria-expanded=${showDone} onClick=${()=>setShowDone(v=>!v)}>Geçmiş görevler <span>${done.length}</span><${Icon} n=${showDone?"chevDown":"chevRight"} s=${14}/></button>
   ${showDone&&(done.length?html`<ul class="tk-list">${done.map(row)}</ul>`:html`<p class="sub tk-empty">Son 24 saatte biten görev yok.</p>`)}`}
  </section></div>`}
 function TemplateViewport({device,children,z=1}){
@@ -12956,7 +13040,7 @@ const SECTOR_CONN={
 let SKILL_IDX=null,SKILL_NAMES={};const skillIdx=()=>!API_ON?Promise.resolve(null):SKILL_IDX||(SKILL_IDX=api("GET","/api/skills").then(j=>{const m=Object.fromEntries((j.skills||[]).map(s=>[s.id,s]));for(const s of j.skills||[])SKILL_NAMES[s.id]=s.name;return m}).catch(()=>{SKILL_IDX=null;return {}}));
 // Sunucu bağlantısı henüz kurulmadıysa boş sonucu saklamadan kısa aralıklarla yeniden dener
 function useSkillIdx(){const [m,setM]=useState(null);useEffect(()=>{let a=true,t=0;const go=()=>skillIdx().then(x=>{if(!a)return;if(x)setM(x);else t=setTimeout(go,700)});go();return()=>{a=false;clearTimeout(t)}},[]);return m||{}}
-const loadSkill=(id,toast,name)=>{const on=skillsOn();if(!on.includes(id)){LS.set("skills",[...on,id]);dispatchEvent(new Event("gm:skills"))}toast&&toast((name||"Beceri")+" yüklendi · Stüdyo'daki üretimlerde kullanılacak")};
+const loadSkill=(id,toast,name)=>{const on=skillsOn();if(!on.includes(id)){LS.set("skills",[...on,id]);dispatchEvent(new Event("gm:skills"))}toast&&toast((name||"Beceri")+" kütüphanene eklendi · Projende Beceri seç ile kullanabilirsin")};
 // Şablon kartındaki önerilen beceri satırı
 function TplSkillHint({t}){const idx=useSkillIdx();const ids=(TPL_SKILL[t.id]||[]).filter(id=>idx[id]);const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);addEventListener("gm:skills",h);return()=>removeEventListener("gm:skills",h)},[]);
  if(!ids.length)return null;const on=skillsOn();
@@ -13231,7 +13315,7 @@ function PromptSkillPicker({index,selected,toggle,close}){
  const [limit,setLimit]=useState(40);
  const term=GitmappFinder.normalize(query);
  const list=docs.filter(item=>!term||GitmappFinder.normalize([item.n,item.id,item.cat].join(" ")).includes(term));
- return html`<${UiDialog} label="Proje becerileri" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><button type="button" class="btn s" onClick=${close}>Tamam</button></header>
+ return html`<${UiDialog} label="Proje becerileri" width="620px" className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><button type="button" class="btn s" onClick=${close}>Tamam</button></header>
   <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
   <div class="prompt-skills">${list.slice(0,limit).map(item=>html`<button type="button" class="ccpop-i two" key=${item.id} aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small></span></button>`)}${list.length>limit&&html`<button type="button" class="btn g s" onClick=${()=>setLimit(limit+40)}>Daha fazla göster</button>`}${!list.length&&html`<p>Beceri bulunamadı.</p>`}</div><//>`;
 }

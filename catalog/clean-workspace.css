@@ -80,7 +80,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .ws:not(.studio-focus) .ws-in{width:min(calc(100% - 48px),var(--conversation-width));max-width:none;padding:var(--space-8) 0 calc(var(--space-20) + var(--safe-b));margin:0 auto;background:transparent;border:0}
 .work-shell :is(.ma,.ma-t,.ma-t>div,.cp-t,.studio-message-text){font-size:16px;line-height:1.7;letter-spacing:0;color:var(--clean-text)}
 .work-shell :is(.mu,.cp-u,.studio-user-message>.studio-message-text){background:var(--clean-user)!important;color:var(--clean-text)!important;font-size:16px;line-height:1.6;border:0;border-radius:var(--r-l)!important}
-.work-shell .gbox,.work-shell .gbox:is(.busy,.typing,.sent,:focus-within),.work-shell .cp-box{border:0!important;border-radius:var(--r-l)!important;background:var(--clean-composer)!important;box-shadow:var(--clean-composer-shadow)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.work-shell .gbox,.work-shell .gbox:is(.busy,.typing,.sent,:focus-within),.work-shell .cp-box{border:0!important;border-radius:var(--r-l)!important;background:var(--clean-composer)!important;box-shadow:var(--clean-composer-shadow)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 .work-shell .gbox>.gin{min-height:96px;padding:var(--space-12) var(--space-16)!important}
 .work-shell .gta,.work-shell .cp-box textarea{font-size:16px!important;line-height:1.6!important;color:var(--clean-text)!important}
 .work-shell .gbar{margin-top:var(--space-8);gap:var(--space-6)}
@@ -286,3 +286,18 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 @media(prefers-reduced-motion:reduce){
  .work-shell :is(.cc-side,.ds-panel,.sp,.studio-pane,.ws-chat){animation:none!important;transition:none!important;scroll-behavior:auto}
 }
+
+/* The composer menus use the browser top layer, anchored to their trigger. */
+.ccpop.cmp-pop[popover]{margin:0}
+.work-shell .gbox>.gin{background:var(--clean-composer)!important}
+dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--space-12);padding:var(--space-16);overflow:hidden}
+.prompt-skill-dialog .eng-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);margin:0}
+.prompt-skill-dialog .eng-head h2{margin:0}
+.prompt-skill-dialog>.in{width:100%;flex-shrink:0}
+.prompt-skill-dialog .prompt-skills{min-height:0;overscroll-behavior:contain}
+.prompt-skill-dialog .ccpop-i{width:100%;text-align:start;padding:var(--space-10);border-radius:var(--r-s)}
+.prompt-skill-dialog .ccpop-i[aria-pressed=true]{background:var(--clean-hover)}
+
+.work-shell .view-in :is(.bc-empty,.kok-mute){color:var(--clean-muted)}
+.work-shell .view-in .radar-alert{color:var(--clean-text);background:var(--clean-soft)}
+.work-shell .side-foot .cc-me{padding-inline-end:var(--space-8)!important}
