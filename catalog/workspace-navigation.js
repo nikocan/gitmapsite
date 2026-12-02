@@ -31,9 +31,12 @@
     const h = React.createElement;
     const icon = (name, size = 17) => Icon ? h(Icon, { n: name, s: size }) : null;
     function WorkspaceModePicker({ mode, onMode, disabled = false }) {
-      return h("select", { className: "workspace-mode-picker", "aria-label": "Çalışma modu", value: mode === ASSISTANT.id ? mode : modeOf(mode), disabled,
-        onChange: event => { const next = event.target.value; if (!disabled && PICKER_ITEMS.some(item => item.id === next)) onMode?.(next); } },
-      PICKER_ITEMS.map(item => h("option", { key: item.id, value: item.id }, item.label)));
+      const active = mode === ASSISTANT.id ? mode : modeOf(mode);
+      return h("div", { className: "workspace-sections", role: "group", "aria-label": "Çalışma modu" },
+        PICKER_ITEMS.map(item => h("button", {
+          key: item.id, type: "button", disabled, title: item.label, "aria-label": item.label,
+          "aria-pressed": active === item.id, onClick: () => { if (!disabled) onMode?.(item.id); }
+        }, icon(item.icon, 23))));
     }
     function ContextNavigation({ mode, project = {}, current = {}, tasks, connectors, connectorsLoading = false, connectorsError, onMode, onAction, onConnector, onTasks }) {
       const selectedMode = mode === ASSISTANT.id ? "chat" : modeOf(mode), services = relevantConnectors(connectors, selectedMode);

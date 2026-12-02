@@ -12,13 +12,15 @@ const find = (tree, fn) => [...nodes(tree)].find(fn);
 
 test("The mode picker forwards only a supported explicit user choice", () => {
   const selected = [], picker = WorkspaceModePicker({ mode: "unknown", onMode: mode => selected.push(mode) });
-  assert.equal(picker.props.value, "code");
+  const buttons = [...nodes(picker)].filter(node => node.type === "button");
   assert.equal(picker.props["aria-label"], "Çalışma modu");
-  picker.props.onChange({ target: { value: "design" } });
-  picker.props.onChange({ target: { value: "publish" } });
-  assert.deepEqual(selected, ["design"]);
+  assert.deepEqual(buttons.map(node => node.props["aria-label"]), ["Sohbet", "Kodlama", "Tasarım", "Proje asistanı"]);
+  assert.equal(buttons[1].props["aria-pressed"], true);
+  buttons[2].props.onClick();
   const disabled = WorkspaceModePicker({ mode: "chat", disabled: true, onMode: mode => selected.push(mode) });
-  disabled.props.onChange({ target: { value: "code" } });
+  const code = find(disabled, node => node.props["aria-label"] === "Kodlama");
+  assert.equal(code.props.disabled, true);
+  code.props.onClick();
   assert.deepEqual(selected, ["design"]);
 });
 test("Changing navigation renders no document, resets no state, and triggers only the selected callback", () => {
