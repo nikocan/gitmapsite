@@ -170,3 +170,32 @@ export function levelRule(level, forReport = false) {
     : "Kısa ve teknik konuş; terimleri açıklama, temelleri tekrar etme. Doğrudan sonuca ve gerekiyorsa teknik ayrıntıya (dosya, bileşen, veri yapısı, API) geç. Seçenekleri artı/eksileriyle tek cümlede karşılaştır.";
   return "\n- KULLANICIYA GÖRE ANLATIM: kullanıcı " + (t === "deneyimli" ? "DENEYİMLİ" : "YENİ BAŞLAYAN") + why + ". " + (t === "deneyimli" ? den : yeni);
 }
+
+// Parse the complete agent plan before it can be charged or executed.
+export function parseAgentTodos(text) {
+  const raw = String(text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
+  const start = raw.indexOf("[");
+  let rows;
+  try {
+    const value = JSON.parse(raw);
+    rows = Array.isArray(value) ? value : value?.todos;
+  } catch {
+    if (start >= 0 && raw.lastIndexOf("]") > start) {
+      try { rows = JSON.parse(raw.slice(start, raw.lastIndexOf("]") + 1)); } catch { return []; }
+    } else if (/[[\]{}]|^\s*"(?:baslik|başlık|title|detay|detail)"\s*:/im.test(raw)) {
+      return [];
+    } else {
+      rows = raw.split(/\r?\n/).map(line => line.replace(/^[\s\-*•\d.)]+/, "").trim())
+        .filter(line => line.length > 3).map(line => ({title: line, detail: line}));
+    }
+  }
+  if (!Array.isArray(rows)) return [];
+  const todos = [];
+  for (const row of rows.slice(0, 6)) {
+    const title = row?.baslik ?? row?.başlık ?? row?.title;
+    const detail = row?.detay ?? row?.detail ?? title;
+    if (typeof title !== "string" || !title.trim() || typeof detail !== "string") return [];
+    todos.push({title:title.trim().slice(0, 80), detail:detail.trim().slice(0, 400)});
+  }
+  return todos;
+}

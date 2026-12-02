@@ -2,6 +2,27 @@
 import assert from "node:assert/strict";
 export async function checkComposer(page, open, fill) {
  const prompt=page.locator("textarea.gta");
+ const vw=page.viewportSize().width;
+ const trigger=page.getByRole("button",{name:/^Çalışma modu:/});
+ await open(trigger);
+ const menu=page.locator(".cmp-pop:visible");
+ const box=await menu.boundingBox();
+ assert.ok(box && box.x >= 0 && box.x+box.width<=vw+1 && box.y>=0 && box.y+box.height<=page.viewportSize().height+1, "Mod menüsü görünür alanda olmalı");
+ await page.keyboard.press("Escape");
+ const chip=page.locator("#workspace-navigation .tk-chip");
+ if(await chip.isVisible()){
+  assert.ok((await chip.boundingBox()).height<=48, "Çalışan görev navigasyonu örtmemeli");
+  await open(chip);
+  const tasks=page.getByRole("dialog",{name:"Arka plan görevleri"});
+  await tasks.getByText("Yerleşimi düzenle",{exact:true}).waitFor();
+  await open(tasks.getByRole("button",{name:"Kapat",exact:true}));
+ }
+ const colors=await page.locator(".gbox:visible").first().evaluate(form=>{
+  const read=()=>getComputedStyle(form).backgroundColor;
+  const idle=read();form.classList.add("busy");
+  const busy=read();form.classList.remove("busy");return {idle,busy};
+ });
+ assert.equal(colors.idle,colors.busy, "Çalışma durumu istem kutusunun rengini değiştirmemeli");
  await open(page.locator("button.gatt[title=Ekle]"));
  await open(page.getByRole("menuitem",{name:"Görsel veya video üret"}));
  const media=page.getByRole("dialog",{name:"Medya stüdyosu"});
@@ -9,6 +30,10 @@ export async function checkComposer(page, open, fill) {
  await prompt.fill("Taslak isteğim");
  await open(page.getByRole("button",{name:"Beceri seç",exact:true}));
  const picker=page.getByRole("dialog",{name:"Proje becerileri"});
+ const pickerBox=await picker.boundingBox();
+ assert.ok(pickerBox.width<=620 && pickerBox.x>=8 && pickerBox.x+pickerBox.width<=vw-8);
+ assert.equal(await picker.locator('[aria-pressed="true"]').count(),0);
+ assert.equal(await page.locator(".prompt-actions .chip").count(),0);
  await picker.getByRole("textbox",{name:"Beceri ara"}).fill("KVKK");
  await open(picker.getByRole("button",{name:/KVKK form bileşenleri/}).first());
  await open(picker.getByRole("button",{name:"Tamam"}));

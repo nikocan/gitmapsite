@@ -475,3 +475,11 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 - **Çalışma düzeni:** 6.27.7–6.28.1 zinciri; tek sohbet ve mesaj kutusu, ayrı geniş tasarım tuvali, Önizleme/Tasarım/Kod kısayolları, bağlantı merkezi ve PR #121 ajan denetimleri birlikte bulunur.
 - **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6282.mjs --logic` (128), kural kapısı ve telefon/iPad/masaüstü tarayıcı kabulü. [Ayrıntılı kabul kaydı](validation/screens/v6282/README.md).
 - **Kural uyumu:** Kök yönerge tüm izin/yayın/test koşulları korunarak 5000 karakterlik okuma sınırına sığdırıldı. İş akışları ve onay kuralları değiştirilmedi.
+
+### 6.28.5 · Tasarımda canlı işlem imleci ve Stüdyo
+
+- **Nerede:** `catalog/design-activity.js` tuval içindeki işlem imlecini; `index.html` içindeki `DesignScene` ve `designRuntime` gerçek isteğin ve öğe değişikliğinin durumunu yönetir.
+- **Ne yapar:** Ortak mesaj kutusundan veya tasarım özelliklerinden gönderilen seçili öğe isteğini hazırlanıyor, uygulanıyor, tamamlandı ve hata durumlarıyla gösterir. İmleç öğenin gerçek konumunu izler; durum etiketi dar ekranda seçili metni örtmez. Başarı yalnız metin ve hesaplanan stiller tuvalde doğrulanınca gösterilir; kısa CSS geçişlerinin bitmesi beklenir.
+- **Yaşam döngüsü:** Onaylanan seçim, oturum, hesap veya sahne değişince eski yanıt bırakılır. Bekleyen düzenlemeyi atma sorusunda vazgeçildiğinde asıl seçim, elle değişiklikler ve devam eden istek korunur. Aynı seçicinin altında başka bir DOM öğesi oluşursa eski değişiklik ona uygulanmaz. Hareket azaltma tercihi korunur; imleç kaydedilen HTML'e veya vektör çıktısına eklenmez.
+- **Ses yolu:** Mevcut **Sesle yaz** ortak mesaj kutusunu doldurur. Gönderilen tasarım isteği aynı seçili öğe ve imleç akışına girer; bu sürüm yeni bir ses sağlayıcısı veya arka planda sürekli dinleme eklemez.
+- **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6284.mjs --logic` (156); 28 yeni imleç testi, önceki elle düzenleme yarışları, masaüstü/tablet/telefon ve CSS geçişli gerçek tarayıcı kabulü. Seçim değiştirme onayında kabul ve vazgeçme yolları gerçek sahne/tuval işleyicileriyle ayrıca doğrulanır. [Kabul kaydı](validation/screens/v6284/README.md).
