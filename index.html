@@ -4113,10 +4113,10 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.32.5">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.32.6">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
-<link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.32.1">
-<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.32.1">
+<link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.32.6">
+<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.32.6">
 </head>
 <body>
 <div id="root"></div>
@@ -4144,7 +4144,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
 <script src="catalog/workspace-navigation.js?v=6.32.2"></script>
-<script src="catalog/workspace-toolbox.js?v=6.31.1"></script>
+<script src="catalog/workspace-toolbox.js?v=6.32.6"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/image-workspace.js?v=6.27.5"></script>
@@ -4161,8 +4161,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.32.5";
+const VERSION="6.32.6";
 const CHANGELOG=[
+ {v:"6.32.6",date:"2026-12-03",items:["Sabitlenen araçlar üst çubukta yan yana durur. Önizleme araçları tuvali örtmeden açılır. Tasarım özellikleri ve kaydetme işlemi ayrı simgelerle gösterilir."]},
  {v:"6.32.5",date:"2026-12-03",items:["Sohbet yanıtlarında Gitmapp uygulama ikonunu, yanıtı üreten modeli ve işlem durumunu gör. Çalıştırılan araçları ve sonuçlarını incele. Esc ile üretimi durdurup aynı konuşmada devam et."]},
  {v:"6.32.2",date:"2026-12-03",items:["Gitmapp Ajanı artık model seçiminde, proje asistanında ve Ajan modunda aynı sincap simgesiyle görünür. Model ve hesap seçimi tek düğmede toplandı. Yan menüden Google Drive dosyalarını açık sohbet veya proje taslağına ekleyebilirsin."]},
  {v:"6.32.1",date:"2026-12-03",items:["Sohbet, Kodlama, Tasarım ve Proje asistanı arasında üst çubuktaki sabit ikonlarla geç. Tasarım tuvalinde cihaz boyutunu tek dokunuşla seç.","Araç kutusu açıldığında sohbet ve önizleme kullanılabilir kalır. Büyütülen panel önceki genişliğine döner."]},
@@ -8823,18 +8824,9 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    <div class="ds-tool-group">
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
-    <details class="ds-page-menu"><summary title="Görünümler, sayfa ve araçlar" aria-label="Sayfa ve bölümler"><${Icon} n="layers" s=${16}/></summary><div>
-     <button type="button" onClick=${e=>{setSelecting(true);post({gm:"design-mode",selecting:true});e.currentTarget.closest("details").open=false}}>Öğe seç</button>
-     <button type="button" onClick=${e=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;setAsking(false);setSelecting(false);setTarget(null);setDelta({});post({gm:"design-mode",selecting:false});e.currentTarget.closest("details").open=false}}>Sayfada gezin</button>
-     <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("preview")}}>Önizlemeyi aç</button>
-     <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("code")}}>Kodu aç</button>
-     <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("diff")}}>Değişiklikleri incele</button>
+    <details class="ds-page-menu"><summary title="Sayfa ve bölümler" aria-label="Sayfa ve bölümler"><${Icon} n="layers" s=${16}/></summary><div>
      <button type="button" onClick=${e=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"});e.currentTarget.closest("details").open=false}}>Tüm sayfayı seç</button>
      <label>Bölüme git<select aria-label="Tasarım bölümü" value="" onFocus=${()=>post({gm:"design-sections"})} onPointerDown=${()=>post({gm:"design-sections"})} onChange=${e=>{const row=sections[+e.target.value];if(!row)return;setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});e.currentTarget.closest("details").open=false}}><option value="">Bölüm seç</option>${sections.map((row,i)=>html`<option key=${i} value=${i}>${row.label}</option>`)}</select></label>
-     <button type="button" disabled=${!history.length} onClick=${e=>{e.currentTarget.closest("details").open=false;undoDesign()}}>Son değişikliği geri al</button>
-     ${target?.image&&focusControls.openImage&&html`<button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})}}>Seçili görseli düzenle</button>`}
-     <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.toggleMenu?.(e)}}>Gitmapp menüsü</button>
-     <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;exit()}}>Tasarımı kapat</button>
     </div></details>
     <span class="ds-toolbar-divider" aria-hidden="true"></span>
 
@@ -8846,7 +8838,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    <div class="ds-tool-actions">
     ${target?.image&&focusControls.openImage&&html`<button type="button" class="ds-tool ds-image-action" title="Seçili görseli düzenle" onClick=${()=>focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})}><${Icon} n="image" s=${16}/><span>Görsel</span></button>`}
     <button type="button" class="ds-tool ds-undo" aria-label="Son tasarım değişikliğini geri al" title="Geri al" disabled=${!history.length} onClick=${undoDesign}><${Icon} n="undo" s=${16}/></button>
-    <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve araçlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${17}/></button>
+    <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Tasarım özellikleri" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="sliders" s=${17}/></button>
     <button type="button" class="btn s ds-save" aria-label="Taslağa kaydet" title="Taslağa kaydet" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${15}/><span>Kaydet</span></button>
     <button type="button" class="ib ds-close" aria-label="Sahneyi kapat" title="Tasarımı kapat" onClick=${exit}><${Icon} n="x" s=${16}/></button>
    </div>
@@ -9675,7 +9667,7 @@ function StudioHeader({children,focused=false,kind="studio",hidden=false}){
  const header=html`<header hidden=${hidden} class=${kind==="chat"?"cp-h":"ws-head"} aria-label=${kind==="chat"?"Sohbet araçları":"Proje başlığı"}>${children}</header>`;
  return host?ReactDOM.createPortal(header,host):header;
 }
-function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openMobileMenu,mobileOpenSwipe,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
+function Studio({modeRequest=null,workspaceActive=true,onTpl,sidebarClosed=false,auth,openAuth,toast,openPublish,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions}){
  useGS();
  const [designOpen,setDesignOpen]=useState(false),[workspaceOpen,setWorkspaceOpen]=useState(false),[sceneSmall,setSceneSmall]=useState(false),[focusMode,setFocusMode]=useState("design");
  const [fullScreen,setFullScreen]=useState(false),[outputTab,setOutputTab]=useState("preview"),[imageOpen,setImageOpen]=useState(false),[initialImage,setInitialImage]=useState(null),[savedImage,setSavedImage]=useState(null);
@@ -11091,7 +11083,6 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
      onFinish=${()=>track("preview_tool",{query:"workspace-resize"})}/>
    <aside class="studio-pane" id="studio-workspace-pane" aria-label="Çalışma alanı" hidden=${!paneOpen}>
     <header class="studio-workspace-bar studio-icon-bar" aria-label=${st.title||"Çalışman"}>
-     <div class="studio-workspace-title"><button type="button" class="ib studio-pane-menu" aria-label="Çalışma alanı menüsü" title="Çalışma alanı menüsü" aria-controls=${matchMedia("(max-width:820px)").matches?"mobile-navigation":"workspace-navigation"} aria-expanded=${matchMedia("(max-width:820px)").matches?mobileMenuOpen:!sidebarClosed} ...${mobileOpenSwipe} onClick=${()=>matchMedia("(max-width:820px)").matches?openMobileMenu():setSidebarClosed(!sidebarClosed)}><${Icon} n="studioMenu" s=${24}/></button></div>
      <nav class="studio-output-tabs" role="tablist" aria-label="Çalışma görünümü">
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme" aria-selected=${outputTab==="preview"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${24}/></button>
       <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" disabled=${!st.html} onClick=${openDesign}><${Icon} n="studioDesign" s=${24}/></button>
@@ -11109,11 +11100,7 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
     <div class="seg pv-dev" role="group" aria-label="Cihaz">${[["phone","phone","Telefon"],["tablet","tablet","Tablet"],["desktop","monitor","Masaüstü"]].map(([d,ic,l])=>html`<button key=${d} class=${stage===d?"on":""} aria-pressed=${stage===d} aria-label=${l+" görünümü"} title=${l} onClick=${pvTool("device:"+d,()=>setStage(d))}><${Icon} n=${ic} s=${14}/><span class="pv-l">${l}</span></button>`)}</div>
     <span class="st-sp" aria-hidden="true"></span>
     <button type="button" class="btn g s" aria-label="Araçlar" title="Önizleme araçları" aria-expanded=${previewToolsOpen} aria-controls="preview-extra-tools" onClick=${pvTool("tools",()=>{setPreviewToolsOpen(o=>!o);if(previewToolsOpen)setConOpen(false)})}><${Icon} n="sliders" s=${14}/>${con.some(c=>c.level==="error")&&html`<span class="pv-error-badge" aria-label=${con.filter(c=>c.level==="error").length+" hata"}>${con.filter(c=>c.level==="error").length} hata</span>`}</button>
-   </div>`}
-     ${paneOpen&&outputTab==="code"&&st.html&&html`<div class="studio-code-tools studio-context-bar" role="group" aria-label="Kod araçları"><button type="button" class="ib" title="Kodu kopyala" aria-label="Kodu kopyala" onClick=${async()=>{try{await navigator.clipboard.writeText(st.html);toast("Kod kopyalandı")}catch(e){toast("Kopyalanamadı")}}}><${Icon} n="copy" s=${15}/></button></div>`}
-   <section class="studio-stage" id="studio-output" hidden=${!paneOpen||outputTab==="design"||outputTab==="image"||!st.html} ref=${stageRef} tabindex="-1" role="tabpanel" aria-labelledby=${code?(compare?"studio-tab-changes":"studio-tab-code"):"studio-tab-preview"}>
-   ${!code&&st.html&&html`<div class="pv-extra" id="preview-extra-tools" hidden=${!previewToolsOpen} role="group" aria-label="Ek önizleme araçları" onKeyDown=${e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setPreviewToolsOpen(false);setConOpen(false);splitGrid.current?.querySelector('[aria-controls="preview-extra-tools"]')?.focus()}}}>
-    <div class="seg pv-dev pv-device-menu" role="group" aria-label="Cihaz">${[["phone","phone","Telefon"],["tablet","tablet","Tablet"],["desktop","monitor","Masaüstü"]].map(([d,ic,l])=>html`<button key=${d} class=${stage===d?"on":""} aria-pressed=${stage===d} aria-label=${l+" görünümü"} title=${l} onClick=${pvTool("device:"+d,()=>setStage(d))}><${Icon} n=${ic} s=${14}/><span class="pv-l">${l}</span></button>`)}</div>
+   <div class="pv-extra" id="preview-extra-tools" hidden=${!previewToolsOpen} role="group" aria-label="Ek önizleme araçları" onKeyDown=${e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setPreviewToolsOpen(false);setConOpen(false);splitGrid.current?.querySelector('[aria-controls="preview-extra-tools"]')?.focus()}}}>
     <button class="btn g s" aria-pressed=${veMode==="select"} disabled=${busy} title="Önizlemede bir öğeye dokun" onClick=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}><${Icon} n="cursor" s=${13}/>Seç</button>
     <button class="btn g s" aria-pressed=${veMode==="text"} disabled=${busy} title="Önizlemedeki bir yazıyı düzenle" onClick=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}><${Icon} n="type" s=${13}/>Metin</button>
     <div class="pv-zoom" role="group" aria-label="Yakınlaştırma"><button class="ib sm" aria-label="Uzaklaştır" title="Uzaklaştır (⌘/Ctrl −)" disabled=${pz<=PZ_STEPS[0]} onClick=${()=>zoomStep(-1)}><${Icon} n="minus" s=${14}/></button><button class="pv-pct" title="Sığdır (⌘/Ctrl 0)" aria-label=${pz===1?"Yakınlaştırma: sığdır":"Yakınlaştırma yüzde "+Math.round(pz*100)+", sığdırmak için dokun"} onClick=${pvTool("fit",()=>setPz(1))}>${pz===1?"Sığdır":"%"+Math.round(pz*100)}</button><button class="ib sm" aria-label="Yakınlaştır" title="Yakınlaştır (⌘/Ctrl +)" disabled=${pz>=PZ_STEPS.at(-1)} onClick=${()=>zoomStep(1)}><${Icon} n="plus" s=${14}/></button></div>
@@ -11121,7 +11108,11 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
     <button class=${"pv-con"+(conOpen?" on":"")} aria-expanded=${conOpen} aria-controls="preview-diagnostics" title="Uygulamanın hata ve teknik kayıtları" onClick=${pvTool("console",()=>setConOpen(o=>!o))}><${Icon} n="terminal" s=${14}/>Hata ve kayıtlar${con.length>0&&html`<b>${con.length}</b>`}</button>
     <button class="btn g s" onClick=${pvTool("tab",openTab)}><${Icon} n="external" s=${14}/>Yeni sekmede aç</button>
     <button class="btn g s" aria-label="HTML dosyasını indir" onClick=${pvTool("download",downloadHtml)}><${Icon} n="download" s=${14}/>İndir</button>
+   </div>
    </div>`}
+     ${paneOpen&&outputTab==="code"&&st.html&&html`<div class="studio-code-tools studio-context-bar" role="group" aria-label="Kod araçları"><button type="button" class="ib" title="Kodu kopyala" aria-label="Kodu kopyala" onClick=${async()=>{try{await navigator.clipboard.writeText(st.html);toast("Kod kopyalandı")}catch(e){toast("Kopyalanamadı")}}}><${Icon} n="copy" s=${15}/></button></div>`}
+   <section class="studio-stage" id="studio-output" hidden=${!paneOpen||outputTab==="design"||outputTab==="image"||!st.html} ref=${stageRef} tabindex="-1" role="tabpanel" aria-labelledby=${code?(compare?"studio-tab-changes":"studio-tab-code"):"studio-tab-preview"}>
+
    <div class=${"ws-prev"+(dropOn?" drop-on":"")} onDragEnter=${e=>{if(st.html&&!code&&[...e.dataTransfer.types].some(t=>t==="Files"||t==="application/x-gm-media")){e.preventDefault();setDropOn(true)}}} onDragOver=${e=>{if(dropOn){e.preventDefault();e.dataTransfer.dropEffect="copy"}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropOn(false)}} onDrop=${onPrevDrop}>
     ${dropOn&&html`<div class="drop-zone" aria-hidden="true"><${Icon} n="image" s=${26}/><b>Görseli bırak</b><small>Sonra önizlemede gideceği öğeye dokun</small></div>`}
     <div class="studio-preview-view" hidden=${code}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
@@ -11133,7 +11124,7 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
    </div></section>
 ${designOpen&&st.html&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}><${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} aiBody=${aiBody} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking}
-   focusControls=${{openView:revealOutput,openImage:openImageWorkspace,closeHistory:()=>{if(!focusChatOpen)return false;setFocusChatOpen(false);return true},toggleMenu:e=>matchMedia("(max-width:820px)").matches?openMobileMenu(e):setSidebarClosed(!sidebarClosed)}}
+   focusControls=${{openImage:openImageWorkspace,closeHistory:()=>{if(!focusChatOpen)return false;setFocusChatOpen(false);return true}}}
    save=${value=>{if(busy||todo?.running){toast("Süren iş bitince taslağı kaydedebilirsin.");return false}if(studioSceneKey(account,stRef.current)!==sceneKey||stRef.current.html!==st.html){toast("Çıktı değişti. Güncel tasarımı yeniden aç.");return false}setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>studioSceneKey(account,s)===sceneKey&&s.html===st.html?{...s,html:value}:s);track("preview_tool",{query:"focus-save"});toast("Tasarım son çıktıya kaydedildi");return true}}/></div>`}
    ${imageOpen&&html`<div class="studio-image-slot" id="studio-image-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-image" hidden=${!paneOpen||outputTab!=="image"}><${ImageWorkspace} key=${sceneKey} projectKey=${sceneKey} images=${tray} initialImage=${initialImage} controllerRef=${imageState} onSave=${saveWorkspaceImage} onGenerate=${()=>setMediaOpen(true)} loadRemote=${async url=>(await api("POST","/api/media/fetch",{url})).data} toast=${toast}/>${savedImage&&st.html&&html`<div class="studio-image-place"><span>${savedImage.name||"Düzenlenmiş görsel"}</span><button type="button" class="btn g s" onClick=${placeWorkspaceImage}><${Icon} n="image" s=${15}/>Önizlemeye yerleştir</button></div>`}</div>`}
    </aside>${sessOpen&&sessPanel()}${pilotUI()}${kokOpen&&html`<${Kokpit} close=${()=>setKokOpen(false)} user=${auth.user} html=${st.html} model=${curModel} health=${cHealth} reHealth=${reHealth} applyFix=${applyFix} buildFix=${(p,l)=>build(p,null,"Bağlantı düzeltme: "+l)} go=${go} toast=${toast}/>`}</div>
@@ -16490,12 +16481,13 @@ function App(){
    ${cp&&view==="studio"&&chats?.project?.title&&html`<span class="work-context">${chats.project.title}</span>`}
    <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
    <button class="ib work-shortcuts" type="button" aria-pressed=${showOrb} aria-label="Sihirli imleç" title="Sihirli imleç" onClick=${()=>{LS.set("workspaceOrb",!showOrb);setShowOrb(!showOrb)}}><${Icon} n="cursor" s=${17}/></button>
+  ${workspaceReady&&(cp||view==="studio")&&html`<${WorkspaceToolbox} key=${JSON.stringify([sessAcct,activeWorkspaceMode])}
+    preference=${"toolbox:"+sessAcct+":"+activeWorkspaceMode} tools=${toolboxTools} onAction=${toolboxAction}/>`}
   ${!auth.user&&apiOn&&view==="ana"&&html`<div class="guest-auth noprint"><button type="button" class="btn g s" onClick=${()=>openAuth("")}>Giriş yap</button><button type="button" class="btn s ga-start" onClick=${()=>openAuth("__kayit")}>Ücretsiz başla</button></div>`}
    ${auth.user&&["studio","kod-ajani"].includes(view)&&!cp&&html`<span class="work-account" id="studio-utilities">${view==="kod-ajani"&&html`<details class="conversation-options workspace-options"><summary aria-label="Çalışma araçları" title="Çalışma araçları"><${Icon} n="more" s=${20}/></summary><div class="cp-tools">${[["kullanim","Kullanım","gem"],["etkinlik","Etkinlik","copy"],["more","Oturum işlemleri","more"]].map(([panel,label,icon])=>html`<button key=${panel} type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;dispatchEvent(new CustomEvent("gm:dock-panel",{detail:panel}))}}><${Icon} n=${icon} s=${16}/>${label}</button>`)}</div></details>`}</span>`}
    ${cp&&html`<span class="work-account" id="chat-utilities"></span>`}
   </header>`}
-  ${workspaceReady&&(cp||view==="studio")&&html`<${WorkspaceToolbox} key=${JSON.stringify([sessAcct,activeWorkspaceMode])}
-    preference=${"toolbox:"+sessAcct+":"+activeWorkspaceMode} tools=${toolboxTools} onAction=${toolboxAction}/>`}
+
   ${IS_DEV_ENV&&html`<div class="env-preview noprint" role="status">Dev ortamı</div>`}${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&view!=="otomasyon"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
    ${needLogin?html`<section class="box adm-gate">
     ${healthError||auth.phase==="error"?html`<h1>Yönetici girişi</h1><p role="alert">Oturum sunucusuna ulaşılamadı.</p><button class="btn" onClick=${()=>apiOn?auth.refresh():retry(x=>x+1)}>Tekrar dene</button>`:
@@ -16514,7 +16506,7 @@ function App(){
    ${view==="yonetim"&&html`<${AdminHome} request=${overview} toast=${toast} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${!workspaceReady&&["ana","studio"].includes(view)&&html`<div class="blank" role="status">${auth.phase==="error"?"Oturum doğrulanamadı; bağlantı yeniden denendiğinde devam edilecek.":"Oturum hazırlanıyor…"}</div>`}
-   ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
+   ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} sidebarClosed=${compact} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&workspaceReady&&html`<${HomePage} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
    ${view!=="baglantilar"&&KAT_VIEWS.some(x=>x[0]===view)&&html`<nav class="tool-breadcrumb" aria-label="Keşfet">
     <button type="button" onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${16}/>Araçlar ve beceriler</button><${Icon} n="chevRight" s=${14}/>

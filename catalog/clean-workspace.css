@@ -150,7 +150,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-chat-toggle)[aria-expanded=true],.work-shell .studio-scene .ds-toolbar .ds-tool[aria-pressed=true]{background:var(--clean-soft);color:var(--clean-text)}
 .work-shell .studio-scene .ds-toolbar .ds-device{width:92px;max-width:92px;padding:var(--space-4) var(--space-8);background:var(--clean-soft);border:0}
 .work-shell .studio-scene .ds-toolbar .ds-selected{max-width:160px;font-size:11px;color:var(--clean-muted)}
-.work-shell .studio-scene .ds-toolbar .ds-save{border:0;background:var(--clean-soft)!important;color:var(--clean-text)!important}
+.work-shell .studio-scene .ds-toolbar .ds-save{border:0;background:var(--clean-action)!important;color:var(--clean-bg)!important}
 .work-shell .ds-toolbar-divider{display:none}
 .work-shell .studio-scene :is(.ds-work,.ds-board,.ds-viewport){border:0;background:transparent;background-image:none;min-width:0}
 .work-shell .studio-scene .ds-board{padding:0;gap:0}
@@ -253,8 +253,6 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
  .work-shell .studio-workspace-bar>.pv-bar .pv-error-badge{position:absolute;font-size:10px;transform:translate(8px,-12px)}
 }
 @container workspace (max-width:650px){
- /* These actions remain available in the page menu on a narrow canvas. */
- .work-shell .studio-scene .ds-toolbar :is(.ds-close,.ds-undo,.ds-image-action){display:none}
  .work-shell .studio-workspace-bar{padding-inline:var(--space-4);gap:var(--space-4)}
  .work-shell .studio-workspace-title{flex:0 0 auto;gap:var(--space-4)}
  .work-shell .studio-workspace-title>strong{display:none}
@@ -279,8 +277,6 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 @container workspace (max-width:430px){
  .work-shell .studio-scene .ds-toolbar{gap:0;padding-inline:var(--space-4)}
  .work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions){gap:0}
- /* The existing page menu keeps navigation available without crowding the canvas controls. */
- .work-shell .studio-scene .ds-toolbar .ds-tool-group>button[aria-label="Gezin"]{display:none}
  .work-shell .studio-scene .ds-toolbar .ds-page-menu>div{left:50%;transform:translateX(-50%)}
  .work-shell .studio-scene .ds-toolbar .ds-device{width:64px;max-width:64px;font-size:11px}
  .work-shell .studio-scene .ds-toolbar .ds-save{padding-inline:var(--space-4)}

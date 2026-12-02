@@ -142,11 +142,10 @@ try {
     });
     assert.deepEqual(toolbarLayout, { overlaps:[], undersized:[], outside:[] }, "Design toolbar targets must fit without overlapping");
     const pan = designToolbar.locator('.ds-tool-group>button[aria-label="Gezin"]');
-    if (await pan.isVisible()) await pan.click();
-    else {
-      await designToolbar.locator(".ds-page-menu>summary").click();
-      await designToolbar.getByRole("button", { name:"Sayfada gezin", exact:true }).click();
+    for (const name of ["Gezin", "Sahneyi kapat", "Son tasarım değişikliğini geri al", "Tasarım özellikleri", "Taslağa kaydet"]) {
+      assert.ok(await designToolbar.getByRole("button", { name, exact:true }).isVisible(), name);
     }
+    await pan.click();
     const select = designToolbar.getByRole("button", { name:"Öğe seç", exact:true });
     assert.equal(await select.getAttribute("aria-pressed"), "false", "Pan remains available through the toolbar or its page menu");
     await select.click();
@@ -161,6 +160,11 @@ try {
     await previewTools.click();
     const previewMenu = pane.locator("#preview-extra-tools");
     await previewMenu.waitFor();
+    assert.equal(await pane.getByRole("group", {name:"Cihaz", exact:true}).count(), 1);
+    assert.equal(await page.locator(".work-bar .tb-top .tb-toggle:visible").count(), 1);
+    const stageBox = await pane.locator("#studio-output").boundingBox();
+    const toolsBox = await previewMenu.boundingBox();
+    assert.ok(toolsBox.y + toolsBox.height <= stageBox.y + 1, "Önizleme araçları tuvali örtüyor");
     await previewMenu.getByRole("button", { name:"Önizlemeyi yenile", exact:true }).press("Escape");
     assert.equal(await previewTools.getAttribute("aria-expanded"), "false");
     assert.ok(await previewTools.evaluate(button => button === document.activeElement));

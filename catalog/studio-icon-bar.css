@@ -107,17 +107,17 @@
 @media (hover:hover) {
   .workspace-sections button:hover { background:var(--clean-hover); color:var(--clean-text) }
 }
-.work-shell .studio-scene .ds-toolbar .ds-device-icons {max-width:none; margin:0; justify-self:center}
+.work-shell .studio-scene .ds-toolbar .ds-device-icons {max-width:none; margin:0; justify-self:start; border-inline-start:1px solid var(--clean-line); padding-inline-start:var(--space-8)}
 .work-shell .studio-scene .ds-toolbar {
-  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  display:grid; grid-template-columns:auto auto minmax(0,1fr);
 }
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions {justify-self:end}
-@container workspace (max-width: 680px) {
+@container workspace (max-width: 600px) {
   .work-shell .studio-scene .ds-toolbar {
     display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0;
     height:auto; max-height:none; padding-block:var(--space-4);
   }
-  .ds-toolbar .ds-device-icons {grid-column:1/-1; grid-row:2; justify-self:center}
+  .work-shell .studio-scene .ds-toolbar .ds-device-icons {grid-column:1/-1; grid-row:2; border:0; padding:0}
   .ds-toolbar .ds-tool-actions {grid-column:2; grid-row:1}
 }
 @media (max-width:560px) {
@@ -254,4 +254,45 @@
 }
 .work-shell .studio-split .ws-in .gx :is(.gx-t > b, .gx-sc) {
   color: inherit;
+}
+
+/* A small inset keeps the first controls clear of the standalone status area. */
+.work-shell .work-bar:has(.tb-top) {
+  box-sizing:border-box; justify-content:flex-start; align-content:center;
+  height:auto; max-height:none; padding-block:calc(var(--safe-t) + var(--space-6)) var(--space-4);
+  background:var(--clean-panel); border-bottom:1px solid var(--clean-line);
+}
+.work-shell .workspace-sections {padding-inline:var(--space-4);border-radius:var(--r-m);background:var(--clean-bg)}
+.work-shell .studio-pane > .studio-icon-bar {grid-template-columns:minmax(0,1fr) auto}
+.work-shell .studio-pane .studio-icon-bar > .studio-output-tabs {grid-area:1 / 1;justify-content:flex-start}
+.work-shell .studio-pane .studio-icon-bar > .studio-workspace-actions {grid-area:1 / 2}
+.work-shell .studio-pane .studio-context-bar > .pv-extra {
+  position:static; flex:1 1 0; flex-wrap:nowrap; min-width:0; width:auto; max-width:none;
+  max-height:none; margin:0; padding:0 var(--space-4); gap:var(--space-4);
+  overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin;
+  background:transparent; box-shadow:none; border-radius:0; border-inline-start:1px solid var(--clean-line);
+}
+.work-shell .studio-pane .studio-context-bar > .pv-extra :is(button,.pv-zoom) {
+  flex:none; width:auto; max-width:none; min-width:36px; white-space:nowrap;
+}
+.work-shell .studio-pane .studio-context-bar > .pv-extra button {gap:var(--space-4);padding-inline:var(--space-8)}
+.work-shell .studio-pane .studio-context-bar > .pv-extra button > svg {width:16px;height:16px}
+.work-shell .studio-scene .ds-toolbar .ds-tool-group {justify-content:flex-start}
+.work-shell .studio-scene .ds-toolbar .ds-page-menu>div {left:0;transform:none}
+.work-shell .studio-scene .ds-toolbar button[aria-controls="scene-inspector"] {border:1px solid var(--clean-line)}
+.work-shell .studio-scene .ds-toolbar button[aria-expanded=true] {background:var(--clean-soft);color:var(--clean-text)}
+
+@container workspace (max-width: 568px) {
+  .work-shell .studio-pane > .studio-icon-bar {display:flex;flex-wrap:wrap;justify-content:space-between}
+  .work-shell .studio-pane .studio-icon-bar > .studio-output-tabs {flex:0 0 auto;gap:0}
+  .work-shell .studio-pane .studio-icon-bar > .studio-workspace-actions {margin-inline-start:auto}
+  .work-shell .studio-pane > .studio-context-bar:has(.pv-extra:not([hidden])) {flex-wrap:wrap}
+  .work-shell .studio-pane .studio-context-bar > .pv-extra {flex-basis:100%;border-inline:0}
+}
+
+@media(min-width:821px) {
+  .work-shell .side .workspace-context-nav :is(.workspace-mode-tabs,.workspace-assistant-link) {display:none}
+}
+@media(min-width:1051px) {
+  .work-shell .work-bar:has(.tb-top) .work-account {flex:0 1 auto}
 }
