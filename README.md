@@ -541,3 +541,9 @@ Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu se
 4. Yeni sektör (örneğin oyun) için kataloğa bir paket, anahtar ifadeleri, sekiz katmanın önerileri ve dayanaklarını ekle. Bir katmana başka bir paketin becerisini önkoşul yapmak için paket düzeyinde örneğin `"requires":{"operations":["distribution/api"]}` tanımla. Eksik kimlik ve bağımlılık döngüsü başlatmada yakalanır.
 
 Araştırma ve çözümleme yerel kurallar ve SQLite ile çalışır. Bir Stüdyo planı ya da üretimi başlatmak mevcut sağlayıcı ve kredi akışını kullanır.
+
+### Çalışma alanında araç kutusu
+
+Sohbet, Kodlama ve Tasarım ekranlarında **Araç kutusu** düğmesi sağ paneli açar. Bir aracı tutamacından üst veya alt satıra sürükle. Geri almak için açık panele veya araç kutusu düğmesine bırak. Dokunmatik ekranda ve klavyeyle aynı işlem aracın konum listesinden yapılır. Panel genişliğini kenarından, ok tuşlarıyla veya genişlik düğmesiyle ayarlayabilirsin. Sabitlenen panel geniş ekranda kendi sütununu kullanır. Yerleşimler aynı cihazda her hesap ve mod için ayrı saklanır.
+
+Regresyon testi mevcut yerel CDN dosyalarıyla `node tools/acceptance/v6291-workspace.mjs` üzerinden çalışır. Bu senaryo `v6302-toolbox.mjs` kontrollerini de yürütür.
