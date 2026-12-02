@@ -4148,8 +4148,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.29.5";
+const VERSION="6.29.6";
 const CHANGELOG=[
+ {v:"6.29.6",date:"2026-12-02",items:["GitHub’dan içe aktardığın projede Tasarımda aç düğmesi seni doğrudan tasarım tuvaline götürür."]},
  {v:"6.29.5",date:"2026-12-02",items:["Beceri seçince düzenleyebileceğin bir istek taslağa eklenir. Sohbette model ve ses araçları yazı alanında simge olarak görünür.","Kodlama kutusundan bağlı depoyu görebilir, ortam seçebilir ve özel GitHub deposu oluşturabilirsin."]},
  {v:"6.29.4",date:"2026-12-02",items:["Asistan ve Stüdyo sohbetlerinde uzun soruların sonu artık kesilmiyor. Asistan hesaplamaları ve karşılaştırmaları soruna göre ayrıntılandırabiliyor."]},
  {v:"6.29.3",date:"2026-12-02",items:["Kodlama ekranındaki mesaj kutusunda hesabını, modelini ve Gitmapp bakiyeni görebilirsin. GPT modelleri doğrudan açılır. Yeni sohbette son seçtiğin hesap ve model hatırlanır."]},
@@ -16300,7 +16301,7 @@ function App(){
   <${MagicOrb} hidden=${!showOrb} items=${orbItems} ctxLabel=${TITLES[view]||"Ana sayfa"} run=${cpRun} ctx=${cpCtx} toast=${toast} openCopilot=${()=>setCp(true)}/>
 
 
-  ${gh&&html`<${GhImport} key=${gh.n} url=${gh.url} auto=${gh.auto} review=${gh.review} close=${()=>setGh(null)} auth=${auth} openAuth=${openAuth} toast=${toast} models=${models} go=${navGo} onStudio=${o=>{if(gh.projectIntent!=null&&!projectActive(gh.projectIntent))return;if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming({...o,openDesign:false});setView("studio")}}/>`}
+  ${gh&&html`<${GhImport} key=${gh.n} url=${gh.url} auto=${gh.auto} review=${gh.review} close=${()=>setGh(null)} auth=${auth} openAuth=${openAuth} toast=${toast} models=${models} go=${navGo} onStudio=${o=>{if(gh.projectIntent!=null&&!projectActive(gh.projectIntent))return;if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming(o);setView("studio")}}/>`}
   ${newBuild&&html`<div class="upd-bar" role="status"><${Icon} n="download" s=${15}/><span>Yeni sürüm hazır: <b>v${newBuild}</b> (şu an v${VERSION})${updLeft!=null&&updLeft>0?html` · <b>${updLeft} sn</b> içinde kendiliğinden uygulanacak`:""}</span>${updLeft!=null&&updLeft>0&&html`<button class="btn g s" onClick=${()=>{LS.set("updSnooze",newBuild);setUpdLeft(null)}}>Ertele</button>`}<button class="btn s" onClick=${()=>{if(window.__gmStudio?.calisiyor){toast("Stüdyo'da işlem sürüyor · bitince yenile, yoksa iş yarıda kalır");return}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.update()))}catch(e){}location.reload()}}>Yenile</button><button class="ib" aria-label="Kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${14}/></button></div>`}
   ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} close=${()=>setStOpen(null)}/>`}
   ${crOpen&&auth.user&&html`<${CreditPanel} auth=${auth} close=${()=>setCrOpen(false)} go=${navGo} flash=${crFlash}/>`}
