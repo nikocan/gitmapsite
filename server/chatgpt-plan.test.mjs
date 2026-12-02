@@ -64,10 +64,10 @@ test("uses the selected account for Responses and maps text and usage for both S
     assert.deepEqual([data.model,data.store,data.stream,data.instructions],["my-model",false,true,"Instructions"]);
     assert.equal(data.input[0].content[1].type,"input_image");
     assert.equal("max_output_tokens" in data,false);
-    return new Response([{type:"response.output_text.delta",delta:"Merhaba"},{type:"response.completed",response:{usage:{input_tokens:3,output_tokens:2,total_tokens:5}}}].map(v=>"data: "+JSON.stringify(v)+"\r\n\r\n").join(""));
+    return new Response([{type:"response.output_text.delta",delta:"Merhaba"},{type:"response.completed",response:{model:"served-snapshot",usage:{input_tokens:3,output_tokens:2,total_tokens:5}}}].map(v=>"data: "+JSON.stringify(v)+"\r\n\r\n").join(""));
   };
   const result=await (await planCompletion("https://api.openai.com/v1",init(false),request)).json();
-  assert.equal(result.choices[0].message.content,"Merhaba");assert.equal(result.usage.total_tokens,5);
+  assert.equal(result.model,"served-snapshot"); assert.equal(result.choices[0].message.content,"Merhaba");assert.equal(result.usage.total_tokens,5);
   assert.match(await (await planCompletion("https://api.openai.com/v1",init(true),request)).text(),/"content":"Merhaba"/);
 });
 test("quota and incomplete upstream streams do not produce a successful completion",async()=>{

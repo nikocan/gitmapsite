@@ -4129,8 +4129,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.28.8";
+const VERSION="6.28.9";
 const CHANGELOG=[
+ {v:"6.28.9",date:"2026-12-02",items:["Bağlı OpenAI API hesabın sohbet, kod, tasarım ve ajanda öncelikli. İşlem sonucunda sağlayıcının bildirdiği modeli görebilirsin."]},
  {v:"6.28.8",date:"2026-12-02",items:["Asistan ve Stüdyo sohbetlerinde kullanılacak hesabı ve modeli seçebilirsin. Claude kullanımın bağlı Anthropic API hesabına, desteklenen ChatGPT bağlantısında kullanım kendi planına yazılır."]},
  {v:"6.28.7",date:"2026-12-02",items:["GitHub Radar arama uyarısı koyu ve açık görünümde okunabilir tema rengini kullanır."]},
  {v:"6.28.6",date:"2026-12-02",items:["Geliştirme ekranında ChatGPT / GPT kısayolu, OpenAI anahtarın bağlıysa bu anahtarın modellerini açar. GPT seçiminde hangi hesabın kullanıldığını alt çubukta görebilirsin. Bakiye hatasında Model değiştir ile bağlı anahtarının modellerine geçebilirsin."]},
@@ -6421,10 +6422,10 @@ function AiProfileCard({toast,onChange}){
  const load=()=>api("GET","/api/admin/ai/profile").then(setP).catch(()=>{});useEffect(()=>{load()},[]);
  const act=async(k,path,msg)=>{setBusy(k);try{const j=await api("POST",path,{});if(j.fields)onChange(j);await load();toast(msg)}catch(e){toast(e.message)}finally{setBusy("")}};
  if(!p)return null;
- return html`<div class=${"box ai-card ai-prof"+(p.applied?" ok":"")}><div class="ai-h"><div><h2>${p.applied?"✓ Önerilen yapılandırma etkin":"Önerilen yapılandırma"}</h2>
+ return html`<div class=${"box ai-card ai-prof"+(p.applied?" ok":"")}><div class="ai-h"><div><h2>${p.applied?"Claude profili etkin":"İsteğe bağlı Claude profili"}</h2>
   <p>Ana sağlayıcı <b>Claude (Anthropic, doğrudan)</b> ve istem önbelleği · Uygulama üretimi <b>Sonnet</b>, güçlü mod <b>Opus</b>, plan/yapılacaklar/Asistan/Rehber <b>Haiku</b> · Yedek sırası <b>OpenRouter → OpenAI → Gemini</b>. Fiyatlar ve dolar kuru otomatik güncellenir.</p></div></div>
   <div class="ai-prof-st"><span>Şu an: <b>${p.primary}</b>${p.direct?" · doğrudan":""}${p.cache?" · önbellek açık":" · önbellek yok"}</span>${p.backupAt&&html`<span>Önceki ayarlar saklandı (${p.backupAt})</span>`}${p.error&&html`<span class="bad">Son otomatik geçiş denemesi: ${p.error}</span>`}${!p.hasAnthropic&&html`<span class="bad">Önce aşağıdaki Yedek sağlayıcılar › Anthropic'e anahtar ekle.</span>`}</div>
-  <div class="ai-prof-act">${!p.applied&&html`<button class="btn" disabled=${!!busy||!p.hasAnthropic} onClick=${()=>act("apply","/api/admin/ai/profile/apply","Önerilen yapılandırma uygulandı · ana sağlayıcı Claude")}>${busy==="apply"?"Uygulanıyor…":"Önerilen yapılandırmayı uygula"}</button>`}
+  <div class="ai-prof-act">${!p.applied&&html`<button class="btn" disabled=${!!busy||!p.hasAnthropic} onClick=${()=>act("apply","/api/admin/ai/profile/apply","Önerilen yapılandırma uygulandı · ana sağlayıcı Claude")}>${busy==="apply"?"Uygulanıyor…":"Claude profilini uygula"}</button>`}
    ${p.applied&&html`<button class="btn g s" disabled=${!!busy} onClick=${()=>act("apply","/api/admin/ai/profile/apply","Yapılandırma yenilendi · en yeni Claude modelleri seçildi")}>${busy==="apply"?"Yenileniyor…":"Modelleri yenile"}</button>`}
    ${p.backupAt&&html`<button class="btn g s" disabled=${!!busy} onClick=${()=>{if(confirm("Önceki yapay zekâ ayarlarına dönülsün mü?"))act("back","/api/admin/ai/profile/rollback","Önceki yapılandırmaya dönüldü")}}>Önceki ayarlara dön</button>`}
    <button class="btn g s" disabled=${!!busy} onClick=${()=>act("rates","/api/admin/costs/refresh-rates","Model fiyatları ve dolar kuru güncellendi")}>${busy==="rates"?"Güncelleniyor…":"Fiyat ve kuru güncelle"}</button></div>
@@ -6439,6 +6440,12 @@ function AdminAI({toast}){
  async function removeHostinger(){if(!confirm("Hostinger AI Router tamamen bırakılsın mı? Ana sağlayıcı OpenRouter olur, Hostinger yedek listesinden de çıkar."))return;setBusy("rmh");try{const j=await api("POST","/api/admin/ai/remove-hostinger");keep(j);toast("Hostinger kaldırıldı · ana sağlayıcı OpenRouter")}catch(e){toast(e.message)}finally{setBusy("")}}
  // Adres düğmeleri tek başına adres kaydetmez: adres, anahtar ve model listesi birlikte değişir
  async function preset(u){if(u===st.base)return;
+  if(u==="https://api.openai.com/v1"){
+    setBusy("swap");
+    try{const j=await api("POST","/api/admin/ai/openai-primary",{});keep(j);toast("OpenAI ana sağlayıcı oldu · "+j.model)}
+    catch(e){toast(e.message)}finally{setBusy("")}
+    return;
+  }
   if(/anthropic\.com/.test(u)){setBusy("swap");try{const j=await api("POST","/api/admin/ai/profile/apply");keep(j);toast("Ana sağlayıcı Claude (Anthropic) · önerilen yapılandırma uygulandı")}catch(e){toast(e.message)}finally{setBusy("")}return}
   if(/openrouter\.ai/.test(u)){if(!f("OPENROUTER_API_KEY").set){toast("Önce Yedek sağlayıcılar › OpenRouter'a anahtarı kaydet");return}return /router\.hostinger\.com/.test(st.base)&&!st.note?swap():(async()=>{setBusy("swap");try{const j=await api("POST","/api/admin/ai/openrouter-primary");keep(j);toast("Ana sağlayıcı OpenRouter")}catch(e){toast(e.message)}finally{setBusy("")}})()}
   if(/router\.hostinger\.com/.test(u)){if(!confirm("Ana sağlayıcı sunucu dosyasındaki Hostinger ayarlarına dönsün mü? Panelde girilen ana adres, anahtar ve model listesi silinir."))return;for(const n of ["AI_BASE","AI_KEY","AI_MODELS","AI_MODEL"])if(f(n).source==="panel")await save(n,"");return}
@@ -6461,9 +6468,9 @@ function AdminAI({toast}){
    <div class="ai-presets">${AI_BASES.map(([u,l])=>html`<button type="button" key=${u} class=${"chip"+(st.base===u?" on":"")} disabled=${!!busy} onClick=${()=>preset(u)}>${l}</button>`)}</div>
    ${field("AI_BASE","Adres","https://…/v1")}${field("AI_KEY","API anahtarı","sk-…",{secret:true})}${field("AI_MODELS","Model listesi (virgülle)","claude-sonnet-5,gpt-5.2",{area:true})}${field("AI_MODEL","Varsayılan model","boş bırakılırsa listeden seçilir")}
    ${result("primary")}</div>
-  <div class="box ai-card"><div class="ai-h"><div><h2>Yedek sağlayıcılar</h2><p>Ana sağlayıcı bakiye bitti, model yok, yoğunluk ya da hata verirse istek sırayla bunlara gider; kullanıcı hata görmez.</p></div></div>
+  <div class="box ai-card"><div class="ai-h"><div><h2>Yedek sağlayıcılar</h2><p>Gitmapp kredisiyle yapılan işlemlerde yalnızca deneme sırasına eklediğin ve anahtarı bağlı sağlayıcılar kullanılır.</p></div></div>
    ${AI_PROVS.slice(1).filter(pv=>!(pv.id==="hostinger"&&/router\.hostinger\.com/.test(st.base)&&!f(pv.env).set)).map(pv=>{const x=f(pv.env);return html`<div class="ai-prov" key=${pv.id}><div class="ai-ph"><b>${pv.n}</b>${x.set?html`<span class="pill-ok">anahtar var · ••••${x.last4}</span>`:html`<span class="pill-no">anahtar yok</span>`}<a href=${pv.keyUrl} target="_blank" rel="noopener">Anahtar al</a>${(st.byok||[]).find(b=>b.provider===pv.id)&&!x.set?html`<button class="btn s" disabled=${busy==="imp:"+pv.id} onClick=${()=>importKey(pv.id)}>Hesabımdaki anahtarı kullan (••••${(st.byok||[]).find(b=>b.provider===pv.id).last4})</button>`:""}<span style=${{flex:1}}></span>${x.set&&html`<button class="btn g s" disabled=${busy.startsWith("t:")} onClick=${()=>test(pv.id)}>Test et</button>`}</div><small>${pv.d}</small>${field(pv.env,"API anahtarı","",{secret:true})}${result(pv.id)}</div>`})}
-   ${field("AI_FALLBACKS","Deneme sırası","hostinger,openrouter,anthropic,openai,gemini,deepseek")}</div>
+   ${field("AI_FALLBACKS","Deneme sırası","Örnek: openrouter,anthropic")}</div>
   <div class="box ai-card"><div class="ai-h"><div><h2>Yardımcı modeller</h2><p>Plan, yapılacaklar listesi, Asistan ve Rehber ucuz ve hızlı bir modelle çalışır; asıl uygulama üretimi kullanıcının seçtiği modelde kalır. Görsel ekli mesajlarda görsel okuyan model kullanılır.</p></div></div>
    ${field("HELPER_MODEL","Yardımcı model (plan, yapılacaklar, asistan)","boş: listedeki hızlı model · off: kullanıcının modeli")}${field("COPILOT_MODEL","Asistan modeli","boş: yardımcı model")}${field("VISION_MODEL","Görsel okuyan model","boş: otomatik")}</div>
  </section>`;
@@ -7073,13 +7080,13 @@ function CcRow({label,detail,icon,run,err,time,children,open0=false}){
   </button>${o&&has&&html`<div class="cc-body">${children}</div>`}</div>`}
 const studioDuration=ms=>Number.isFinite(ms)?(ms<10000?(ms/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" sn":clTime(Math.round(ms/1000))):"—";
 const studioCount=n=>Number.isFinite(n)?n.toLocaleString("tr-TR"):"—";
-const executionMode={patch:"Değişen parçalar",html:"Tam HTML",review:"Kod inceleme",plan:"Yapım planı",tasks:"Yapılacaklar listesi"};
+const executionMode={chat:"Sohbet",patch:"Değişen parçalar",html:"Tam HTML",review:"Kod inceleme",plan:"Yapım planı",tasks:"Yapılacaklar listesi"};
 function StudioModelInfo({log}){
  const ex=log.execution||{},usage=ex.usage||{},actual=ex.actual,route=ex.routed;
  return html`<dl class="cc-metrics">
    <div><dt>İstenen model</dt><dd>${ex.requested||log.requestedModel||log.model||"Otomatik"}</dd></div>
    ${route&&html`<div><dt>Yönlendirilen model</dt><dd>${route.model} <small>${route.provider}</small></dd></div>`}
-   <div><dt>Yanıtı veren model</dt><dd>${actual?html`${actual.model} <small>${actual.provider}</small>`:!log.running&&!studioFailed(log)&&!ex.routed?log.model||"—":"—"}</dd></div>
+   <div><dt>Yanıtı veren model</dt><dd>${actual?html`${actual.model} <small>${actual.provider}</small>`:log.running?"—":"Sağlayıcı model kimliği bildirmedi"}</dd></div>
    ${ex.mode&&html`<div><dt>İstek türü</dt><dd>${executionMode[ex.mode]||"Üretim"}</dd></div>`}
    <div><dt>İlk yanıt</dt><dd>${studioDuration(ex.firstOutputMs)}</dd></div>
    <div><dt>Model süresi</dt><dd>${studioDuration(ex.modelMs)}</dd></div>
@@ -7132,7 +7139,7 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel}){
  return html`<section class="studio-activity cc">
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   ${!log.running&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>
-   <${Icon} n=${log.stopped?"stop":failed?"alert":log.asked?"help":"check"} s=${14}/><span>${studioStatus(log)}</span><time>${clTime(elapsed)}</time><${Icon} n=${isOpen?"chevDown":"chevRight"} s=${15}/></button>`}
+   <${Icon} n=${log.stopped?"stop":failed?"alert":log.asked?"help":"check"} s=${14}/><span>${studioStatus(log)}${!failed&&actual?" · "+actual.provider+" · "+actual.model:""}</span><time>${clTime(elapsed)}</time><${Icon} n=${isOpen?"chevDown":"chevRight"} s=${15}/></button>`}
   <div id=${flowId} class="cc-flow cc-timeline" hidden=${!isOpen}>
    <${CcRow} label="İstek" detail=${source} icon="send">
     <${ClIO} label="Gönderilen metin" mono=${false}>${log.req?.text||"—"}<//>
@@ -8571,7 +8578,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      // A delayed suggestion may update only fields the user has not edited since asking.
      const proposed=Object.fromEntries(Object.entries(j.values||{}).filter(([key])=>(fieldRevision.current[key]||0)===(manualAtStart[key]||0)));
      const keptManual=Object.keys(proposed).length<Object.keys(j.values||{}).length;
-      const feedback=[j.skill,j.model,keptManual?"Son elle düzenlemelerin korundu":"Öneri tuvalde · henüz kaydedilmedi"].filter(Boolean).join(" · ");
+      const feedback=[j.skill,j.actual?j.actual.provider+" · "+j.actual.model:"Sağlayıcı model kimliği bildirmedi",keptManual?"Son elle düzenlemelerin korundu":"Öneri tuvalde · henüz kaydedilmedi"].filter(Boolean).join(" · ");
       if(Object.keys(proposed).length){queueCursor(ticket,proposed,{feedback,label:"Öneri tuvalde · kaydedilmedi"});setDelta(d=>({...d,...proposed}))}
       else{clearCursor(ticket);setFeedback(feedback);if(fromChat)report("assistant","Bu sırada elle değiştirdiğin alanlar korundu. Yeni bir istek yazabilirsin.")}
      if(j.recipe&&Object.keys(proposed).length)setRecipe({name:(j.skill||"Tasarım")+" tarifim",instruction:j.recipe,applied:false});
@@ -9757,7 +9764,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  const selectedModel=()=>{
   const current=prefsRef.current;
   if(current.provider!=="gitmapp")return current.model||undefined;
-  return (current.autoModel?pickModel(primaryModels,"dengeli")?.id:null)||current.model||md.default||undefined;
+  return current.autoModel?undefined:current.model||md.default||undefined;
  };
  const aiBody=(request="")=>({businessSkillIds:projectSkillIds(),projectContext:proje,settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,instructions:[runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,provider:prefsRef.current.provider,model:selectedModel()});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
@@ -9811,6 +9818,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
     if(["connected","processing","continuing","saving"].includes(phase))record(phase);
    });
    if(!valid())return null;
+   if(result.execution)log.execution=result.execution;
    const message=onDone(result);
    spent(result);
    if(result.skillRun)LS.set("lastSkillRun",{id:result.skillRun,at:Date.now()});
@@ -10192,10 +10200,10 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   const adv=(runSet.temperature!=null||runSet.instructions||runSet.detail&&runSet.detail!=="dengeli");
   return html`<span class="cmp" role="group" aria-label="Model ve çalışma modu">
    <span class="ccw"><button type="button" class=${"cmp-b"+(cmpOpen==="model"?" on":"")+(prefs.autoModel?" auto":"")} title="Dil modeli seç" aria-haspopup="menu" aria-expanded=${cmpOpen==="model"} onClick=${()=>needsAccount?setPicker(true):tog("model")}>${!prefs.autoModel&&curInfo?html`<${FamLogo} f=${curInfo.family} s=${14}/>`:html`<${Icon} n=${prefs.autoModel?"sparkles":"cpu"} s=${14}/>`}<span class="cmp-l">${mName}</span><${Icon} n="chevDown" s=${12} w=${2}/></button>
-    ${cmpOpen==="model"&&(()=>{const plat=primaryModels.slice().sort((a,b)=>({hizli:0,dengeli:1,guclu:2}[a.tier]??3)-({hizli:0,dengeli:1,guclu:2}[b.tier]??3));const auto=pickModel(primaryModels,"dengeli")||{},help=plat.find(m=>m.tier==="hizli");
+    ${cmpOpen==="model"&&(()=>{const plat=primaryModels.slice().sort((a,b)=>({hizli:0,dengeli:1,guclu:2}[a.tier]??3)-({hizli:0,dengeli:1,guclu:2}[b.tier]??3));const auto=primaryModels.find(m=>m.id===md.default)||{},help=plat.find(m=>m.tier==="hizli");
      const USE={hizli:"Küçük düzeltme, metin ve renk değişikliği",dengeli:"Önerilen · iş uygulamaları, çok ekranlı siteler",guclu:"Büyük, karmaşık iş; zor hata ayıklama"};
      return html`<${CcPop} cls="r cmp-pop mdl-pop" close=${cl}><div class="ccpop-h">Dil modeli<small>uygulamayı yazan yapay zekâ</small></div>
-     ${it(prefs.autoModel,"sparkles","Otomatik",(auto.id?"Uygulamayı "+shortModel(auto.id)+" yazar ("+auto.credits+" kredi)":"Dengeli model")+(help?"; plan ve Asistan "+shortModel(help.id)+" ("+help.credits+" kredi)":""),()=>{chooseRoute({provider:"gitmapp",model:"",autoModel:true});cl()})}
+     ${it(prefs.autoModel,"sparkles","Otomatik · Gitmapp kredisi",(auto.id?"Uygulamayı "+shortModel(auto.id)+" yazar ("+auto.credits+" kredi)":"Dengeli model")+(help?"; plan ve Asistan "+shortModel(help.id)+" ("+help.credits+" kredi)":""),()=>{chooseRoute({provider:"gitmapp",model:"",autoModel:true});cl()})}
      <div class="ccpop-sep"></div>
      ${plat.map(m=>html`<button type="button" key=${m.id} role="menuitemradio" aria-checked=${!prefs.autoModel&&prefs.provider==="gitmapp"&&curModel===m.id} class="ccpop-i two mdl-i" onClick=${()=>{chooseRoute({provider:"gitmapp",model:m.id,autoModel:false});cl()}}><${FamLogo} f=${m.family} s=${16}/><span><b>${shortModel(m.id)} <em class=${"mdl-t "+m.tier}>${TIER_INFO[m.tier]?.l.split(" ")[0]||m.tier}</em></b><small>${USE[m.tier]||""}</small></span><i class="mdl-c">${m.credits}<${Icon} n="gem" s=${11}/></i>${!prefs.autoModel&&prefs.provider==="gitmapp"&&curModel===m.id?html`<${Icon} n="check" s=${15} w=${2.2} c="#8fb4ff"/>`:""}</button>`)}
      ${!plat.length&&it(!prefs.autoModel,"cpu",curModel?prettyModel(curModel):"Sabit model",(curInfo?curInfo.credits+" kredi / işlem · ":"")+"her işte aynı model",()=>{chooseRoute({provider:prefs.provider,model:curModel,autoModel:false});cl()})}
@@ -10522,6 +10530,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
   ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
   <div class="studio-message-text">${m.content}</div>
  </article>`:html`<article class="studio-response" key=${m.id||i}>
+  ${m.actual!==undefined&&html`<small>${m.actual?m.actual.provider+" · "+m.actual.model:"Sağlayıcı model kimliği bildirmedi"}</small>`}
   ${m.log&&html`<${WorkLog} log=${m.log} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} isOpen=${flowOpen[flowId(m)]??flowDef(m===latestWork)} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
   ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
    const out=!m.err&&m.log&&m.log.out;
@@ -10706,7 +10715,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
  const saveLabel=saving?"Kaydediliyor…":saveFailed?"Kaydedilemedi · yeniden denenecek":synced?"Kaydedildi":st.live&&st.appId?"Yayında · değişiklik için Yayınla":auth.user?"Otomatik kaydediliyor":localOk?"Cihazda taslak":"Cihaza kaydedilemedi";
 
  const openDesign=e=>{if(!st.html)return;focusReturn.current=e?.currentTarget||document.querySelector('[aria-label="Tasarımı düzenle"]');setCode(false);setVeMode(null);setPicked(null);setSessOpen(false);setOutputOpen(true);setWorkspaceOpen(true);setSceneSmall(false);setDesignOpen(true);setOutputTab("design");setFullScreen(true);setFocusChatOpen(false);requestAnimationFrame(()=>document.querySelector(".studio-scene")?.focus({preventScroll:true}));track("preview_tool",{query:"focus-design"})};
- function designMessage(role,content){if(studioSceneKey(account,stRef.current)!==sceneKey)return;setSt(s=>studioSceneKey(account,s)===sceneKey?{...s,msgs:[...s.msgs,{role,content}]}:s);if(role==="assistant")setFocusUnread(!focusHistoryOpen.current);followChat.current=true}
+ function designMessage(role,content,actual){if(studioSceneKey(account,stRef.current)!==sceneKey)return;setSt(s=>studioSceneKey(account,s)===sceneKey?{...s,msgs:[...s.msgs,{role,content,actual}]}:s);if(role==="assistant")setFocusUnread(!focusHistoryOpen.current);followChat.current=true}
  async function focusSend(){
    const text=input.trim();if(!text)return;
    if(focusMode==="design"){if(sceneCommand.current?.(text))setInput("");else toast("Öğeyi seç ve isteğini yeniden gönder.");return}
@@ -10715,7 +10724,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
    try{const body=aiBody(text),selection=sceneState.current?.context||{};
      const j=await api("POST","/api/ai/copilot",{...body,projectContext:{...body.projectContext,...selection},messages:[...st.msgs.filter(m=>m.content).slice(-15).map(({role,content})=>({role,content})),{role:"user",content:text}],context:{konum:"Stüdyo · tasarım",proje:st.title,...selection,calisma:body.projectContext},mode:"sohbet",caps:false});
      spent(j);
-     if(chatPending.current===ticket)designMessage("assistant",j.reply||"Yanıt alınamadı.")
+     if(chatPending.current===ticket)designMessage("assistant",j.reply||"Yanıt alınamadı.",j.execution?.actual||null)
    }catch(e){if(chatPending.current===ticket)designMessage("assistant","Sohbet yanıtı alınamadı: "+e.message)}finally{if(chatPending.current===ticket){chatPending.current=null;setFocusChatSending(false)}}
  }
  function switchProject(project){
@@ -14032,25 +14041,25 @@ const prettyModel=id=>{const s=shortModel(id).replace(/:.*$/,"");if(!s)return ""
 const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
 
 function modelAccountName(provider){
- return ({chatgpt:"ChatGPT planım",anthropic:"Anthropic API hesabım",gitmapp:"Gitmapp",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||provider+" API hesabım";
+ return ({openai:"OpenAI API hesabım",chatgpt:"ChatGPT planım",anthropic:"Anthropic API hesabım",gitmapp:"Gitmapp",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||provider+" API hesabım";
 }
 function usePersonalModel(models,auth,scope,saved,onAuto,toast,previous={}){
  const catalog=models?.data;
- const connected=catalog?.byok?.filter(x=>x.connected&&["anthropic","chatgpt"].includes(x.provider))||[];
+ const connected=catalog?.byok?.filter(x=>x.connected&&["openai","anthropic","chatgpt"].includes(x.provider))||[];
  const waiting=TOK.get()&&(!auth.user||!catalog||catalog.catalogFailed);
- const single=connected.length===1?connected[0].provider:null;
+ const single=connected.find(x=>x.provider==="openai")?.provider||connected.find(x=>x.provider==="chatgpt")?.provider||null;
  useEffect(()=>{
   if(waiting||saved||!single)return;
   const controller=new AbortController();
-  api("GET","/api/keys/"+single+"/models",undefined,controller.signal).then(({models:list})=>{
-   const model=list.find(m=>previous.provider===single&&m.id===previous.model)||list[0];
+  api("GET","/api/keys/"+single+"/models",undefined,controller.signal).then(({models:list,default:preferred})=>{
+   const model=list.find(m=>previous.provider===single&&m.id===previous.model)||list.find(m=>m.id===preferred)||(single!=="openai"&&list[0]);
    if(!controller.signal.aborted&&model)onAuto({provider:single,model:model.id,autoModel:false});
   }).catch(error=>{if(!controller.signal.aborted)toast(error.message)});
   return()=>controller.abort();
  },[scope,saved?.provider,saved?.model,single,waiting,catalog]);
  if(waiting)return {provider:"pending",model:""};
  if(saved)return saved;
- if(connected.length>1)return {provider:"choose",model:""};
+ if(!single&&connected.length)return {provider:"choose",model:""};
  return single?{provider:single,model:""}:null;
 }
 function useModels(apiOn,userId){
@@ -14098,7 +14107,7 @@ function ModelPicker({models,initialTab,sel,setSel,close,auth,go}){
   <div class="mp-h"><span class="mp-hi"><${Icon} n="cpu" s=${20}/></span><div style=${{flex:1}}><h2>Dil modeli seç</h2><p>Kullanım seçtiğin hesaba yazılır. Bağlı hesabın limitine ulaşırsan yeni bir hesap seçebilirsin.</p></div><button class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   <div class="mp-tabs"><button class=${tab==="gitmapp"?"on":""} onClick=${()=>setTab("gitmapp")}><${Icon} n="gem" s=${15}/> Gitmapp kredisi</button><button class=${tab==="gpt"?"on":""} aria-pressed=${tab==="gpt"} onClick=${()=>setTab("gpt")}><span aria-hidden="true"><${FamLogo} f="gpt" s=${18}/></span> GPT · Gitmapp kredisi</button>${conn.map(b=>html`<button key=${b.provider} class=${tab===b.provider?"on":""} onClick=${()=>setTab(b.provider)}>${PB[b.provider]?html`<${BrandLogo} b=${PB[b.provider]} s=${18} tile=${false}/>`:html`<${Icon} n="key" s=${15}/>`} ${b.label}</button>`)}<button onClick=${()=>{close();go("hesabim")}}><${Icon} n="plus" s=${15}/> Kendi anahtarımı bağla</button></div>
   ${tab==="gitmapp"&&html`<div class="mp-tiers">${Object.entries(TIER_INFO).map(([k,t])=>html`<div key=${k} class="mp-tier" style=${{["--tc"]:t.c}}><span class="mp-ti"><${Icon} n=${TIER_IC[k]} s=${16} w=${2}/></span><div><b>${t.l} <em>${(d.tiers||{})[k]||"?"} kredi</em></b><span>${t.d}</span></div></div>`)}</div>`}
-  <div class="mp-body">${!models.data||(!platform&&connected&&!pm[tab]&&!loadError[tab])?html`<div class="empty">Modeller yükleniyor…</div>`:!list.length?html`<div class="empty">${platform?(d.error||(tab==="gpt"?"Şu anda Gitmapp kredisiyle seçilebilen GPT modeli yok.":"Model listesi alınamadı.")):(loadError[tab]||(connected?"Bu anahtarla model bulunamadı.":"Hesabım bölümünden sağlayıcı anahtarını yeniden bağla."))}</div>`:
+  <div class="mp-body">${platform&&d.platformCatalog==="configured"&&html`<p>Sağlayıcı kataloğuna ulaşılamadı. Ana sağlayıcının modelleri kayıtlı ayarlardan gösteriliyor.</p>`}${!models.data||(!platform&&connected&&!pm[tab]&&!loadError[tab])?html`<div class="empty">Modeller yükleniyor…</div>`:!list.length?html`<div class="empty">${platform?(d.error||(tab==="gpt"?"Şu anda Gitmapp kredisiyle seçilebilen GPT modeli yok.":"Model listesi alınamadı.")):(loadError[tab]||(connected?"Bu anahtarla model bulunamadı.":"Hesabım bölümünden sağlayıcı anahtarını yeniden bağla."))}</div>`:
   Object.entries(groups).map(([f,ms])=>{const F=fam(f);return html`<section key=${f} class="mp-fam">
    <div class="mp-fh"><${FamLogo} f=${f} s=${44}/><div style=${{flex:1,minWidth:0}}><b>${F.n} <span>· ${F.by}</span></b><p>${F.best}</p><div class="mp-sk">${(FAM_SKILLS[f]||[]).map(x=>html`<span key=${x}>${x}</span>`)}</div></div></div>
    <div class="mp-grid">${ms.map(m=>{
@@ -14385,7 +14394,7 @@ function CopilotThread({scope,close,run,ctx,auth,models,openAuth,toast,skillDraf
   LS.set("cpLast",[...(LS.get("cpLast",[])||[]),text.slice(0,300)].slice(-12));
   const next=[...R.current.msgs,{role:"user",content:text,voice:!!fromVoice,pj,pjAd,imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="";const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
   try{const j=await apiStream("/api/ai/copilot",{messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err).slice(-16).map(m=>({role:m.role,content:m.role==="assistant"?(m.raw||m.content):m.content})),context:R.current.ctx(),...(chosen?{provider:chosen.provider,model:chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active())return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},controller.signal);
-   if(!active())return;const raw=(j&&j.reply)||acc;const p=cpParse(raw);const msg={role:"assistant",content:p.body||(p.acts.length?"Hemen yapıyorum.":"…"),raw,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.model,ttl};
+   if(!active())return;const raw=(j&&j.reply)||acc;const p=cpParse(raw);const msg={role:"assistant",content:p.body||(p.acts.length?"Hemen yapıyorum.":"…"),raw,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.actual?.model,provider:j?.execution?.actual?.provider,modelUnknown:!!j?.execution&&!j.execution.actual,ttl};
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setRun0(null);setBusy(false);R.current.busy=false;
    const sp=(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto){await sp;await runActs(mi,false)}else{await sp;relisten()}
@@ -14406,7 +14415,7 @@ function CopilotThread({scope,close,run,ctx,auth,models,openAuth,toast,skillDraf
   return html`<div class="cp-acts"><div class="cl-row cp-ah">${head}<span style=${{flex:1}}></span>${pend&&!asking&&ri<0&&(sBusy?html`<span class="cp-busy">Stüdyo'da iş sürüyor · “Geliştir” adımı sıraya eklenir</span>`:html`<button class="cp-all" onClick=${()=>runActs(mi,true)}>Hepsini uygula</button>`)}</div>
   <div class="cl-card">${m.acts.map((a,ai)=>{const [ic,l,d]=cpLabel(a);const s=st[ai];const k=mi+"-"+ai;return html`<div key=${ai} class=${"cp-a "+s}><span class="cp-ai">${s==="done"?html`<${Icon} n="check" s=${14} w=${2.2}/>`:s==="run"?html`<${ActivityIcon} name=${ic} size=${14}/>`:s==="skip"?html`<${Icon} n="x" s=${13}/>`:html`<${Icon} n=${ic} s=${14}/>`}</span><div class="cp-at"><b class=${s==="run"?"shimmer":""}>${l}</b>${d&&html`<small class=${a.t==="prompt"?"cp-pr":""}>${d}</small>`}</div>
    ${s==="wait"||s==="ask"?html`<span class="cp-ab">${s==="ask"&&html`<button class="cp-skip" onClick=${()=>skipAct(mi,ai)}>Atla</button>`}<button class=${"cp-ok"+(s==="ask"?" pulse":"")} data-k=${k} disabled=${sBusy&&["kontrol","kaydet","yayinla","sablon","yeni"].includes(a.t)} onClick=${()=>okAct(mi,ai)}>${s==="ask"?"Onayla":"Uygula"}</button></span>`:s==="skip"?html`<span class="cp-st">atlandı</span>`:s==="done"&&typeof stepT.current[k]==="number"&&stepT.current[k]<1e9?html`<span class="cp-st">${clTime(stepT.current[k])}</span>`:""}</div>`})}</div></div>`};
- const thinkRow=(m,mi)=>m.think||m.model?html`<div class="cl-sec"><button type="button" class="cl-row" onClick=${()=>setOpenTh(o=>({...o,[mi]:!o[mi]}))}><span>${[m.think&&"İlk yanıt "+clTime(m.think),m.model&&shortModel(m.model)].filter(Boolean).join(" · ")}</span><${Icon} n=${openTh[mi]?"chevUp":"chevRight"} s=${14}/></button>
+ const thinkRow=(m,mi)=>m.think||m.model||m.modelUnknown?html`<div class="cl-sec"><button type="button" class="cl-row" onClick=${()=>setOpenTh(o=>({...o,[mi]:!o[mi]}))}><span>${[m.think&&"İlk yanıt "+clTime(m.think),m.provider,m.model||(m.modelUnknown?"Sağlayıcı model kimliği bildirmedi":"")].filter(Boolean).join(" · ")}</span><${Icon} n=${openTh[mi]?"chevUp":"chevRight"} s=${14}/></button>
   ${openTh[mi]&&html`<div class="cl-think"><div class="cl-tt">${(m.ttl||"İstek değerlendiriliyor").replace(/değerlendiriliyor$/,"değerlendirildi")}</div><p>Ekran bağlamı ve önceki konuşma okundu.</p><p>${m.acts?m.acts.length+" adımlık bir plan hazırlandı"+(auto?"; oto pilot onay gereken adımlarda duracak.":"; adımlar onayınla uygulanacak."):"Yanıt hazırlandı."}</p></div>`}</div>`:"";
  return html`<aside class="cp glass" role="complementary" aria-label="Gitmapp Asistan">
   <${StudioHeader} kind="chat">${orb}<div class="cp-ht"><b>${ctx().studyo?.baslik||"Sohbet"}</b><small>${busy?html`<${ActivityIcon} size=${11}/> <span class="shimmer">${status}</span>`:status}</small></div><details class="conversation-options"><summary aria-label="Sohbet seçenekleri" title="Sohbet seçenekleri"><${Icon} n="more" s=${20}/></summary><div class="cp-tools">

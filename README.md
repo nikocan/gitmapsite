@@ -388,19 +388,21 @@ Görev kitapları `skills/core-playbooks.js` içindedir (İlk keşif, Güvenlik 
 
 ## Yapay zekâ sağlayıcıları ve maliyet
 
-**Önerilen yapılandırma (v5.72):** ana sağlayıcı Claude (Anthropic, doğrudan). `ANTHROPIC_API_KEY` tanımlıysa sunucu bir kez kendiliğinden bu yapılandırmaya geçer (önce anahtarı doğrular, önceki ayarları saklar; `AI_PROFILE_AUTO=0` ile kapatılır). Roller: Sonnet uygulama üretimi, Opus güçlü mod, Haiku plan/yapılacaklar/Asistan/Rehber; yedek sırası OpenRouter → OpenAI → Gemini. Anthropic isteklerinde sunucu yerel Messages API'yi kullanır (`server/anthropic.mjs`), çünkü OpenAI uyumlu katman istem önbelleğini desteklemez. Yönetim › Yapay zekâ sağlayıcıları sayfasındaki "Önerilen yapılandırma" kartından uygulanır, yenilenir ya da önceki ayarlara dönülür.
+Sohbet, Stüdyo ve kullanıcıya ait ajan çağrılarında açık hesap seçimi korunur. Seçim yoksa kullanıcının bağlı OpenAI API anahtarı öne alınır. Model bu anahtarla alınan katalogdan seçilir. Kişisel hesap hata verirse işlem durur. Sonuçta sağlayıcının bildirdiği model kimliği gösterilir.
+
+Platformda açık bir adres tanımlanmamışsa `OPENAI_API_KEY` doğrudan OpenAI için kullanılır. Önceden tanımlanmış adres ve ona ait anahtar birlikte korunur. Tek başına eski `AI_KEY` eski yönlendiricide kalır. Ana sağlayıcının kataloğunda açık bir model tercihi yoksa GPT seçilir. Mevcut sunucuyu geçirmek için Yönetim › Yapay zekâ sağlayıcıları › Ana sağlayıcı altında OpenAI seçilir. Sunucu platform anahtarının güncel kataloğunu kontrol eder ve adres, anahtar ve model ayarlarını tek işlemde kaydeder. Claude profili yönetici tarafından elle uygulanabilir.
 
 **Maliyet:** API giderleri dolar olarak kaydedilir (giriş, önbellekten okunan, önbelleğe yazılan ve çıkış token'ları ayrı). Model fiyatları OpenRouter'ın herkese açık listesinden günde bir otomatik güncellenir (`AUTO_RATES=0` kapatır; panelden girilen tarife önceliklidir). Dolar/TL kuru günde iki kez otomatik alınır, panelden elle de girilebilir. Kokpit'te "Canlı · modeller ve harcama" bölümü anlık durumu gösterir.
 
 Eski düzende platform çağrıları `AI_BASE` / `AI_KEY` (Hostinger AI Router) üzerinden yapılırdı. `AI_BASE` OpenAI uyumlu herhangi bir uç nokta olabilir; örneğin doğrudan OpenRouter için `AI_BASE=https://openrouter.ai/api/v1`, `AI_KEY=sk-or-…` ve `AI_MODELS` içinde OpenRouter model adları (`anthropic/claude-sonnet-4.5,openai/gpt-5.2`).
 
-**Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 403, 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
+**Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
 
 | Değişken | Açıklama |
 | --- | --- |
 | `OPENROUTER_API_KEY` | OpenRouter anahtarı (tek anahtarla Claude, GPT, Gemini, DeepSeek, Qwen) |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` | Doğrudan sağlayıcı anahtarları |
-| `AI_FALLBACKS` | Deneme sırası (varsayılan `hostinger,openrouter,anthropic,openai,gemini,deepseek`; ana sağlayıcı kendi yedeği olmaz) |
+| `AI_FALLBACKS` | Platform için izin verilen yedeklerin sırası. Boşsa yedek kapalıdır. Eski `HOSTINGER_FALLBACK=1` açıkça Hostinger yedeğini seçer. |
 | `HOSTINGER_AI_KEY` | Hostinger AI Router yedeği; tanımlı değilse sunucu dosyasındaki Hostinger `AI_KEY` kullanılır |
 | `PROMPT_CACHE` | `0` yapılırsa Claude istem önbelleği kapanır (varsayılan açık). Sistem istemi ve 12.000 karakterden büyük "Mevcut dosya" mesajı önbelleğe alınır |
 | `HELPER_MODEL` | Plan, yapılacaklar, Asistan ve Rehber gibi yardımcı çağrıların modeli. Boşsa platform listesindeki ilk hızlı model (ör. `gpt-5.4-mini`); `off` yazılırsa kullanıcının seçtiği model kullanılır. Asıl sayfa üretimi her zaman seçilen modelle yapılır |

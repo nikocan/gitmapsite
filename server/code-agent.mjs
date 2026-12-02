@@ -459,7 +459,11 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       let result;
       try {
         // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
-        const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 80), Math.round(+u.tokens || 0), +u.credits || 0, id) };
+        const meter = { ref: id, add(u) {
+          const model = u.model || null;
+          q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(model, Math.round(+u.tokens || 0), +u.credits || 0, id);
+          emit({ t: "step", kind: "model", text: model ? u.provider + " · " + model : "Sağlayıcı model kimliği bildirmedi" });
+        } };
         const llm = await llmFor(ownerId, meter);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,

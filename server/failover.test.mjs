@@ -33,7 +33,7 @@ async function start(t, env) {
 
 test("birincil sağlayıcı bakiye bitti (402) → istek yedek sağlayıcıya gider, Claude için istem önbelleği eklenir", async (t) => {
   const primary = await fake((url) => url.endsWith("/models") ? [404, {}] : [402, { error: { message: "insufficient credits" } }]);
-  const backup = await fake((url, body) => url.endsWith("/models") ? [200, { data: [{ id: "anthropic/claude-sonnet-4.5" }, { id: "openai/gpt-5.2" }] }] : [200, { choices: [{ message: { content: body.stream ? "<!doctype html><html><head><title>Takvim</title></head><body><main>Takvim</main></body></html>" : "yedekten yanıt" }, finish_reason: "stop" }], usage: { total_tokens: 10 } }]);
+  const backup = await fake((url, body) => url.endsWith("/models") ? [200, { data: [{ id: "anthropic/claude-sonnet-4.5" }, { id: "openai/gpt-5.2" }] }] : [200, { model: body.model, choices: [{ message: { content: body.stream ? "<!doctype html><html><head><title>Takvim</title></head><body><main>Takvim</main></body></html>" : "yedekten yanıt" }, finish_reason: "stop" }], usage: { total_tokens: 10 } }]);
   t.after(() => { primary.close(); backup.close(); });
   const api = await start(t, { AI_BASE: primary.base, AI_KEY: "k-primary", AI_MODELS: "claude-sonnet-4.5", COPILOT_MODEL: "claude-sonnet-4.5", OPENROUTER_API_KEY: "k-backup", AI_FALLBACKS: "openrouter", TEST_PROVIDER_BASE: backup.base });
   const r = await fetch("http://127.0.0.1:" + api.port + "/api/ai/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "merhaba" }] }) });
@@ -93,7 +93,7 @@ test("Studio tests GPT-6 Sol and reports the selected model and timings through 
     ] }];
     if (body.model === "openai/gpt-5.2") return [402, { error: { message: "insufficient credits" } }];
     const content = body.stream ? "<!doctype html><html><head><title>Takvim</title></head><body><main>Takvim</main></body></html>" : "OK";
-    return [200, { choices: [{ message: { content } }], usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 } }];
+    return [200, { model: body.model, choices: [{ message: { content } }], usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 } }];
   });
   t.after(() => { primary.close(); backup.close(); });
   const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "platform-key", AI_MODELS: "",
@@ -189,14 +189,14 @@ test("doğal ses: OpenAI anahtarı varsa /api/ai/tts mp3 döner ve Türkçe tali
   assert.equal((await fetch("http://127.0.0.1:" + api2.port + "/api/ai/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "x" }) })).status, 503);
 });
 
-test("birincil 400 verirse yedek sağlayıcı denenir; boş mesajlar gönderilmez; yedek yoksa okunur 400 mesajı döner", async (t) => {
+test("birincil 400 verirse istek başka bir sağlayıcıya gönderilmez; boş mesajlar gönderilmez; yedek yoksa okunur 400 mesajı döner", async (t) => {
   const primary = await fake((url) => url.endsWith("/models") ? [404, {}] : [400, { error: { message: "messages: text content blocks must be non-empty" } }]);
   const backup = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "anthropic/claude-sonnet-4.5" }] }] : [200, { choices: [{ message: { content: "yedek tamam" }, finish_reason: "stop" }], usage: { total_tokens: 5 } }]);
   t.after(() => { primary.close(); backup.close(); });
   const api = await start(t, { AI_BASE: primary.base, AI_KEY: "k", AI_MODELS: "claude-sonnet-4.5", COPILOT_MODEL: "claude-sonnet-4.5", OPENROUTER_API_KEY: "k2", AI_FALLBACKS: "openrouter", TEST_PROVIDER_BASE: backup.base });
   const r = await fetch("http://127.0.0.1:" + api.port + "/api/ai/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "" }, { role: "user", content: "merhaba" }] }) });
   const j = await r.json();
-  assert.equal(r.status, 200, JSON.stringify(j)); assert.equal(j.reply, "yedek tamam");
+  assert.equal(r.status, 400); assert.match(j.error, /400/); assert.equal(backup.seen.length, 0);
   const sent = primary.seen.find((x) => x.url.endsWith("/chat/completions")).body.messages;
   assert.ok(sent.every((m) => (typeof m.content === "string" ? m.content.trim() : m.content.length)), "boş mesaj gönderilmemeli");
   const api2 = await start(t, { AI_BASE: primary.base, AI_KEY: "k", AI_MODELS: "claude-sonnet-4.5", COPILOT_MODEL: "claude-sonnet-4.5", AI_FALLBACKS: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: "" });
@@ -251,4 +251,56 @@ test("v6.13 son çare: seçilen GPT modelinin bütün sağlayıcıları düşers
   const me = await (await fetch(base + "/api/me/usage", { headers: { Authorization: "Bearer " + token } })).json();
   assert.deepEqual({ requested: me.usage[0].requested, model: me.usage[0].model, served: me.usage[0].served }, { requested: "openai/gpt-6.2", model: "claude-sonnet-5-5", served: "ana" });
   assert.deepEqual(me.summary.truth, { picked: 1, same: 0 });
+});
+
+test("kişisel OpenAI kataloğu sohbet, üretim, tasarım ve ajan çağrılarını hesabında tutar", async t => {
+  const platform = await fake((url, body) => url.endsWith("/models")
+    ? [200, { data: [{ id: "claude-sonnet" }, { id: "gpt-6.2-sol" }] }]
+    : [200, { model: body.model, choices: [{ message: { content: "Platform yanıtı" } }] }]);
+  const selected = "gpt-6.2-sol", snapshot = selected + "-2026-11-26";
+  let status = 200, reported = snapshot, content = "Hazır";
+  const personal = await fake((url, body) => url.endsWith("/models")
+    ? [200, { data: ["tts-1", "gpt-image-1", "gpt-6.2-astra", selected].map(id => ({ id })) }]
+    : [status, status === 200 ? { model: reported, choices: [{ message: { content }, finish_reason: "stop" }] } : { error: { message: "quota" } }]);
+  t.after(() => { platform.close(); personal.close(); });
+  const { port } = await start(t, { AI_BASE: platform.base, AI_KEY: "local-platform-key", AI_MODEL: "", AI_MODELS: "",
+    TEST_PROVIDER_BASE: personal.base, OPENROUTER_API_KEY: "local-backup-key", AI_FALLBACKS: "openrouter", HELPER_MODEL: "off" });
+  let token;
+  async function api(method, path, body, expected = 200) {
+    const response = await fetch("http://127.0.0.1:" + port + "/api/" + path, { method,
+      headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) }, body: body && JSON.stringify(body) });
+    const data = await response.json();
+    assert.equal(response.status, expected, JSON.stringify(data));
+    return data;
+  }
+  ({ token } = await api("POST", "auth/register", { email: "routing@example.test", password: "test-1234567" }));
+  const question = { messages: [{ role: "user", content: "Merhaba" }] };
+  const before = (await api("GET", "me/usage")).credits;
+  assert.equal((await api("POST", "ai/copilot", question)).model, selected);
+  const key = "test-only-personal-key-000";
+  await api("PUT", "keys/openai", { key });
+  const catalog = await api("GET", "keys/openai/models");
+  assert.equal(catalog.default, selected);
+  assert.deepEqual(catalog.models.map(m => m.id), ["gpt-6.2-astra", selected]);
+  const actual = { provider: "OpenAI", model: snapshot };
+  assert.deepEqual((await api("POST", "ai/copilot", question)).execution.actual, actual);
+  content = "<!doctype html><html><head><title>Deneme</title></head><body><main>Merhaba</main></body></html>";
+  assert.deepEqual((await api("POST", "ai/generate", { prompt: "Küçük bir site", caps: false })).execution.actual, actual);
+  content = '{"gap":8}';
+  assert.deepEqual((await api("POST", "ai/design", { prompt: "Aralığı azalt", tag: "nav", autoModel: true })).actual, actual);
+  const { templates } = await api("GET", "hub/meta");
+  const { agent } = await api("POST", "hub/agents", { template: templates.find(x => x.evals > 0).id });
+  content = "Örnek ajan yanıtı";
+  const evaluation = await api("POST", "hub/agents/" + agent.id + "/eval", {});
+  assert.ok(evaluation.cases.length);
+  assert.deepEqual(evaluation.cases[0].actual, actual);
+  reported = null;
+  assert.equal((await api("POST", "ai/copilot", question)).execution.actual, undefined);
+  await api("POST", "ai/copilot", { ...question, model: "gpt-unlisted" }, 404);
+  status = 429;
+  await api("POST", "ai/plan", { prompt: "Test" }, 429);
+  assert.equal((await api("GET", "me/usage")).credits, before);
+  assert.ok(personal.seen.filter(c => c.body).every(c => c.body.model === selected && c.auth === "Bearer " + key));
+  assert.equal(platform.seen.filter(c => c.body).length, 1);
+  assert.equal((await api("POST", "ai/copilot", { ...question, provider: "gitmapp", model: "claude-sonnet" })).model, "claude-sonnet");
 });

@@ -80,10 +80,13 @@ async function start(t, env) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test("OpenRouter ana iken Anthropic anahtarı varsa önerilen yapılandırmaya kendiliğinden geçer; Claude doğrudan ve önbellekli çalışır; Kokpit canlı veri ve $ maliyet; geri dönüş", async (t) => {
+test("OpenRouter ana iken Anthropic anahtarı varsa profili yalnız açık yönetici seçimi uygular; Claude doğrudan ve önbellekli çalışır; Kokpit canlı veri ve $ maliyet; geri dönüş", async (t) => {
   const ant = await fakeAnthropic(t); const or = await fakeOpenAI(t); const rates = await fakeRates(t);
   const { req, admin, user } = await start(t, { AI_BASE: or.base + "/openrouter.ai/api/v1", AI_KEY: "sk-or-v1-" + "a".repeat(40), ANTHROPIC_API_KEY: "sk-ant-" + "b".repeat(40), ANTHROPIC_BASE: ant.base, RATES_URL: rates, AI_PROFILE_DELAY_MS: "200" });
-  let p; for (let i = 0; i < 40; i++) { p = await req("GET", "admin/ai/profile", null, admin); if (p.applied) break; await wait(100); }
+  await wait(350);
+  assert.equal((await req("GET", "admin/ai/profile", null, admin)).direct, false);
+  await req("POST", "admin/ai/profile/apply", {}, admin);
+  const p = await req("GET", "admin/ai/profile", null, admin);
   assert.equal(p.applied, true, JSON.stringify(p)); assert.equal(p.primary, "Anthropic"); assert.ok(p.backupAt);
   const ai = await req("GET", "admin/ai", null, admin); const f = Object.fromEntries(ai.fields.map((x) => [x.name, x]));
   assert.equal(f.AI_MODEL.value, "claude-sonnet-5-5"); assert.equal(f.HELPER_MODEL.value, "claude-haiku-5-5"); assert.match(f.AI_MODELS.value, /opus/);

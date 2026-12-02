@@ -13,7 +13,7 @@ const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 const SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
 const question = { messages: [{ role: "user", content: "Gitmapp nedir?" }] };
 
-async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
+async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, reportedModel, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
   const seen = [];
   const http = createServer(async (req, res) => {
     const json = (status, body) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -24,7 +24,7 @@ async function provider(t, { native = false, models = [SONNET, HAIKU], modelsSta
     if (native) return json(200, { model: body.model, content: [{ type: "text", text: reply }], stop_reason: "end_turn", usage: { input_tokens: 5, output_tokens: 5 } });
     if (body.stream) {
       res.writeHead(200, { "Content-Type": "text/event-stream" });
-      for (const ch of reply) res.write("data: " + JSON.stringify({ choices: [{ delta: { content: ch } }] }) + "\n\n");
+      for (const ch of reply) res.write("data: " + JSON.stringify({ model: reportedModel, choices: [{ delta: { content: ch } }] }) + "\n\n");
       res.end("data: " + JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
     } else json(200, { choices: [{ message: { content: reply }, finish_reason: "stop" }], usage: { total_tokens: 10 } });
   });
@@ -215,4 +215,18 @@ test("Claude Studio work spends only the member's Anthropic balance and stops on
   assert.deepEqual(calls,[{model:SONNET,key},{model:SONNET,key}]);
   assert.equal(primary.seen.length,0);
   assert.equal((await req("GET","me/usage",null,token)).credits,10);
+});
+
+test("akışta yanıtlanan kişisel model, istenen takma addan ayrı görünür", async t => {
+  const selected = "gpt-6.2-sol";
+  const model = selected + "-2026-11-26";
+  const ai = await provider(t, { models: [selected], reportedModel: model });
+  const { req } = await start(t, { AI_KEY: "", TEST_PROVIDER_BASE: ai.base });
+  const { token } = await req("POST", "auth/register", { email: "sse@example.test", password: "test-1234567" });
+  await req("PUT", "keys/openai", { key: "test-only-sse-00000" }, token);
+  const stream = await req("POST", "ai/copilot", { ...question, stream: true, mode: "sohbet" }, token, true);
+  const events = (await stream.text()).split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6)));
+  assert.equal(events.at(-1).t, "done");
+  assert.equal(events.at(-1).execution.routed.model, selected);
+  assert.deepEqual(events.at(-1).execution.actual, { provider: "OpenAI", model });
 });

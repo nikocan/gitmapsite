@@ -72,7 +72,10 @@ function sseTransform(res) {
           while ((i = buf.indexOf("\n")) >= 0) {
             const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith("data:")) continue;
             let e; try { e = JSON.parse(l.slice(5).trim()); } catch { continue; }
-            if (e.type === "message_start") usage = { ...(e.message?.usage || {}) };
+            if (e.type === "message_start") {
+              usage = { ...(e.message?.usage || {}) };
+              if (e.message?.model) ctl.enqueue(line({ model: e.message.model, choices: [] }));
+            }
             else if (e.type === "content_block_delta" && e.delta?.type === "text_delta") ctl.enqueue(line({ choices: [{ index: 0, delta: { content: e.delta.text } }] }));
             else if (e.type === "message_delta") { if (e.usage) usage = { ...usage, ...e.usage }; if (e.delta?.stop_reason) finish = finishOf(e.delta.stop_reason); }
             else if (e.type === "error") ctl.enqueue(line({ error: { message: e.error?.message || "Anthropic akış hatası" } }));
