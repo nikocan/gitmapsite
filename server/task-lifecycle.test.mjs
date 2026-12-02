@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createActivityFeed, artifactVerification, verifiedArtifact } from "./task-lifecycle.mjs";
+import { inspectScripts } from "./quality.mjs";
+
+const PAGE = "<!doctype html><html><head><title>Taslak</title></head><body><h1>Merhaba</h1><script>const x = 1;</script></body></html>";
+
+test("işlemin kimliği sabit, sırası artan; yeniden bağlanan istemci son durumu bir kez alır", () => {
+  const emitted = [], feed = createActivityFeed({ runId: "run-1", now: () => 123 });
+  feed.connect(event => emitted.push(event));
+  const start = feed.emit("model", { kind: "tool", status: "running", text: "Bağlanıyor", tool: "model" });
+  feed.emit("context", { status: "completed", text: "Bağlam hazır" });
+  const done = feed.emit("model", { kind: "tool", status: "completed", text: "Bağlandı", tool: "model" });
+  assert.equal(start.id, done.id);
+  assert.deepEqual(emitted.map(e => [e.t, e.event.seq]), [["activity", 1], ["activity", 2], ["activity", 3]]);
+  assert.deepEqual(feed.snapshot().map(e => [e.id, e.status, e.seq]), [["run-1:context", "completed", 2], ["run-1:model", "completed", 3]]);
+  assert.equal(done.at, 123);
+});
+
+test("kalıcı etkinlik listesi ve istemciye giden metinler sınırlı kalır", () => {
+  const feed = createActivityFeed({ runId: "bounded", limit: 2 });
+  for (let i = 0; i < 4; i++) feed.emit(String(i), { text: "x".repeat(2000), tool: "m".repeat(150) });
+  assert.deepEqual(feed.snapshot().map(e => e.seq), [3, 4]);
+  assert.ok(feed.snapshot().every(e => e.text.length === 1200 && e.tool.length === 100));
+});
+
+test("iptal yalnız sürmekte olan işlemleri kapatır; tamamlanan araç başarılı kalır", () => {
+  const feed = createActivityFeed({ runId: "cancel" });
+  feed.emit("tool", { status: "completed", text: "Araç sonucu alındı" });
+  feed.emit("model", { status: "running", text: "Yanıt hazırlanıyor" });
+  feed.finish("cancelled", "İş durduruldu");
+  const events = feed.snapshot();
+  assert.equal(events.find(e => e.id.endsWith(":tool")).status, "completed");
+  assert.equal(events.find(e => e.id.endsWith(":model")).status, "cancelled");
+  assert.equal(events.at(-1).status, "cancelled");
+  assert.ok(!events.some(e => e.status === "running"));
+});
+
+test("statik sözdizimi başarısı tarayıcı veya etkileşim testine dönüşmez", () => {
+  const result = artifactVerification({ html: PAGE });
+  assert.equal(result.outcome, "ready_for_review");
+  assert.equal(result.verification.status, "not_run");
+  assert.equal(result.verification.checks.find(c => c.id === "script-syntax").status, "passed");
+  assert.equal(result.verification.checks.find(c => c.id === "runtime").status, "not_run");
+  const external = artifactVerification({ html: PAGE.replace("<script>const x = 1;</script>", '<script type="module">import a from "b";</script><script src="app.js"></script>') });
+  assert.equal(external.verification.checks.find(c => c.id === "script-syntax").status, "not_run");
+  assert.equal(external.verification.checks.find(c => c.id === "external-scripts").status, "not_run");
+});
+
+test("tüm sözdizimi hataları sayılır, tanı metni sınırlıdır ve sonuç inceleme gerektirir", () => {
+  const html = "<html><body>" + "<script>const broken = ;</script>".repeat(5) + "</body></html>";
+  const audit = inspectScripts(html);
+  assert.equal(audit.errorCount, 5);
+  assert.equal(audit.checked, 5);
+  assert.equal(audit.errors.length, 3);
+  const result = artifactVerification({ html });
+  assert.equal(result.outcome, "needs_attention");
+  assert.equal(result.verification.status, "failed");
+  assert.match(result.verification.checks.find(c => c.id === "script-syntax").detail, /^5 sözdizimi hatası/);
+});
+
+test("kesilen belge, kapanmayan betik ve uygulanmayan yama hazır sayılamaz", () => {
+  for (const out of [
+    { html: PAGE.replace("</html>", "") },
+    { html: PAGE, truncated: true },
+    { html: PAGE.replace("</script>", "") },
+    { html: PAGE.replace("<script>const x = 1;</script>", "<style>body{") },
+    { html: PAGE, unappliedPatches: 1 },
+  ]) {
+    const result = artifactVerification(out);
+    assert.equal(result.outcome, "needs_attention");
+    assert.ok(result.verification.checks.some(c => c.status === "failed"));
+  }
+});
+
+test("modelin kontrol iddiası gerçek sunucu doğrulamasıyla değiştirilir", () => {
+  for (const line of ["Kontrol: Tüm düğmeler test edildi.", "**Kontrol:** Tüm düğmeler test edildi.", "- **Kontrol**: Tüm düğmeler test edildi."]) {
+    const result = verifiedArtifact({ html: PAGE, summary: "Sonuç: Başlık güncellendi.\n" + line + "\nSonraki: Önizlemeyi aç." });
+    assert.doesNotMatch(result.summary, /Tüm düğmeler test edildi/);
+    assert.match(result.summary, /Başlık güncellendi/);
+    assert.match(result.summary, /Tarayıcıda çalışma ve etkileşim testi henüz yapılmadı/);
+    assert.equal(result.summary.match(/Kontrol:/g).length, 1);
+  }
+});

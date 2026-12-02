@@ -9,6 +9,20 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Geliştirme akışı ve doğrulama (v6.29.1)
+
+Sohbet, Kodlama ve Tasarım aynı proje, taslak ve başlangıç amacıyla devam eder. Menü sütunu içerikle birlikte yer açar; dar çalışma alanında yardımcı paneller tuvalin altına yerleşir. 6.28.4'ün nötr renkleri ve geniş ekranda proje açılışındaki sohbet/önizleme/tek mesaj kutusu düzeni korunur.
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/task-lifecycle.mjs`, `server/server.mjs`, `server/cap-lab.mjs` | Gerçek işlem olaylarına sabit kimlik ve artan sıra numarası verir. Kalıcı işte aynı olaylar yeniden okunur. Dosya ve betik kontrolünü tarayıcı testinden ayırır; denenmeyen tarayıcı akışı `not_run` kalır. | `server/task-lifecycle.test.mjs`, `server/generation-lifecycle.test.mjs` |
+| `server/code-agent.mjs`, `server/fleet.mjs` | İptal ve geç gelen sonuç sınırlarını, bekleyen/atlanmış CI durumlarını ve birleştirme ile yayın sonucunun ayrımını korur. | `server/code-agent-lifecycle.test.mjs`, mevcut geliştirme oturumu testleri |
+| `catalog/development-context.js`, `catalog/conversation-format.js`, `catalog/workspace-navigation.js` ve eşlik eden CSS | Başlangıç amacını güncel istekten ve kaydedilmiş yönergelerden ayırır; güvenli zengin metin, bağlama uygun gezinme ve aynı projede mod geçişleri sağlar. | `tools/acceptance/v6291-*.test.mjs`, `tools/acceptance/v6279-job-recovery.test.mjs` |
+
+Akışın bitmesi, çıktının tarayıcıda çalıştığını kanıtlamaz. Statik hata `needs_attention`, incelenebilir taslak `ready_for_review` taşır. Durdurma isteğinin kabulü `cancelling`, doğrulanmış bitişi `cancelled` olur. Yarım metinden sonra gelen sağlayıcı hatası başarıya dönüşmez. Gerçek sağlayıcı hesabı, fiziksel iPad/Safari ve canlı yayın kontrolleri yerel testlerden ayrı değerlendirilir.
+
+Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptance/*.test.mjs` ve `node tools/rules-check.mjs`. Tarayıcı kabulü: `GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs`; tüm sayfalar için mevcut `tools/ui-audit.mjs` kullanılır. Testler gerçek müşteri hesabı veya ücretli üretim gerektirmez.
+
 ## Ortak çalışma alanı ve bağlantı merkezi (v6.28.0)
 
 - **Nerede:** `catalog/unified-workspace.css`, ortak katalog bileşenleri `catalog/gallery.js`, hesap arayüzü `catalog/connector-center.js` / `.css`, mevcut OAuth ve anahtar akışlarını bağlayan `catalog/connector-host.js`; `index.html` içindeki gezinme, `MediaStudio` ve `GhTokenForm`.
@@ -475,3 +489,11 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 - **Çalışma düzeni:** 6.27.7–6.28.1 zinciri; tek sohbet ve mesaj kutusu, ayrı geniş tasarım tuvali, Önizleme/Tasarım/Kod kısayolları, bağlantı merkezi ve PR #121 ajan denetimleri birlikte bulunur.
 - **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6282.mjs --logic` (128), kural kapısı ve telefon/iPad/masaüstü tarayıcı kabulü. [Ayrıntılı kabul kaydı](validation/screens/v6282/README.md).
 - **Kural uyumu:** Kök yönerge tüm izin/yayın/test koşulları korunarak 5000 karakterlik okuma sınırına sığdırıldı. İş akışları ve onay kuralları değiştirilmedi.
+
+### 6.28.5 · Tasarımda canlı işlem imleci ve Stüdyo
+
+- **Nerede:** `catalog/design-activity.js` tuval içindeki işlem imlecini; `index.html` içindeki `DesignScene` ve `designRuntime` gerçek isteğin ve öğe değişikliğinin durumunu yönetir.
+- **Ne yapar:** Ortak mesaj kutusundan veya tasarım özelliklerinden gönderilen seçili öğe isteğini hazırlanıyor, uygulanıyor, tamamlandı ve hata durumlarıyla gösterir. İmleç öğenin gerçek konumunu izler; durum etiketi dar ekranda seçili metni örtmez. Başarı yalnız metin ve hesaplanan stiller tuvalde doğrulanınca gösterilir; kısa CSS geçişlerinin bitmesi beklenir.
+- **Yaşam döngüsü:** Onaylanan seçim, oturum, hesap veya sahne değişince eski yanıt bırakılır. Bekleyen düzenlemeyi atma sorusunda vazgeçildiğinde asıl seçim, elle değişiklikler ve devam eden istek korunur. Aynı seçicinin altında başka bir DOM öğesi oluşursa eski değişiklik ona uygulanmaz. Hareket azaltma tercihi korunur; imleç kaydedilen HTML'e veya vektör çıktısına eklenmez.
+- **Ses yolu:** Mevcut **Sesle yaz** ortak mesaj kutusunu doldurur. Gönderilen tasarım isteği aynı seçili öğe ve imleç akışına girer; bu sürüm yeni bir ses sağlayıcısı veya arka planda sürekli dinleme eklemez.
+- **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6284.mjs --logic` (156); 28 yeni imleç testi, önceki elle düzenleme yarışları, masaüstü/tablet/telefon ve CSS geçişli gerçek tarayıcı kabulü. Seçim değiştirme onayında kabul ve vazgeçme yolları gerçek sahne/tuval işleyicileriyle ayrıca doğrulanır. [Kabul kaydı](validation/screens/v6284/README.md).

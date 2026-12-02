@@ -311,3 +311,28 @@ test("A failed key completion callback is handled without an unhandled rejection
   assert.match(fixture.render().state.error, /Hesap yenilenemedi/);
   fixture.dispose();
 });
+
+test("Contextual provider selection waits for account data and does not reopen after closing", async () => {
+  const pending = [], props = { accountKey: "a", signedIn: true, initialProvider: "github", refreshKey: 0,
+    loadConnectors: () => { const request = deferred(); pending.push(request); return request.promise; } };
+  const fixture = componentHarness(props);
+  let tree = fixture.render();
+  assert.equal(find(tree, node => node.type === "dialog").props.ref.current.open, false);
+  pending[0].resolve(data()); await tick(); fixture.render(); tree = fixture.render();
+  const dialog = find(tree, node => node.type === "dialog");
+  assert.equal(dialog.props.ref.current.open, true);
+  assert.match(plain(dialog), /current-account/);
+  find(tree, node => node.props["aria-label"] === "Bağlantı ayrıntılarını kapat").props.onClick();
+  tree = fixture.render();
+  assert.equal(find(tree, node => node.type === "dialog").props.ref.current.open, false);
+  fixture.render({ ...props, refreshKey: 1 }); pending[1].resolve(data({ account: "refreshed" })); await tick();
+  fixture.render({ ...props, refreshKey: 1 }); tree = fixture.render({ ...props, refreshKey: 1 });
+  assert.equal(find(tree, node => node.type === "dialog").props.ref.current.open, false);
+  fixture.dispose();
+});
+
+test("The connector host forwards the provider requested from contextual navigation", () => {
+  const fixture = hostHarness({ initialProvider: "canva" });
+  assert.equal(templateValue(fixture.render(), "initialProvider"), "canva");
+  fixture.dispose();
+});

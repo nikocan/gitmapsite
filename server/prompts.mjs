@@ -7,7 +7,7 @@ export const REPORT_RULE = `ÖZET yorumunun biçimi (kullanıcıya sohbette ayne
 (İlk cümle sonucu söyler: ne yaptın ve kullanıcı şimdi ne görüyor. Örn: "Emlak ilanlarına fiyat filtresi ve ilan detay penceresi ekledim.")
 - (yapılan somut değişiklik; kullanıcının diliyle, kod terimi kullanmadan)
 - (en fazla 4 madde; küçük işte madde yazmayabilirsin)
-Kontrol: (neyin çalıştığından emin olduğun ya da emin olamadığın tek cümle; örn. "Liste ilk açılışta örnek ilanlarla dolu geliyor." Varsayım yaptıysan burada söyle.)
+Kontrol: (yalnızca gerçekten yapılan kontrolü veya açık kalan doğrulamayı söyle; kod yazmak test çalıştırmak değildir. Tarayıcı, düğmeler, veritabanı, ödeme veya yayın denenmediyse başarılı olduğunu söyleme. Varsayım yaptıysan belirt.)
 Sıradaki: (kullanıcının bir sonraki adımı için tek, kısa, somut öneri; komut gibi yazılabilir olsun. Örn: "İlanlara harita görünümü ekleyelim mi?")
 -->
 AŞAMALI YAPIM (yalnızca büyük isteklerde): istek tek seferde eksiksiz ve kaliteli yapılamayacak kadar büyükse (çok sayıda ekran, rol, entegrasyon) her şeyi yarım yapma. Önce 1. aşamayı EKSİKSİZ yap: tasarım dili, ana ekranlar ve temel akış örnek verilerle çalışır olsun. Kalanları ÖZET'in sonunda şöyle listele:
@@ -169,4 +169,33 @@ export function levelRule(level, forReport = false) {
     ? "ÖZET kısa ve teknik olabilir: değişen bölüm/bileşen adlarını, veri yapısını ya da kütüphaneyi açıkça yaz; temel kavramları açıklama."
     : "Kısa ve teknik konuş; terimleri açıklama, temelleri tekrar etme. Doğrudan sonuca ve gerekiyorsa teknik ayrıntıya (dosya, bileşen, veri yapısı, API) geç. Seçenekleri artı/eksileriyle tek cümlede karşılaştır.";
   return "\n- KULLANICIYA GÖRE ANLATIM: kullanıcı " + (t === "deneyimli" ? "DENEYİMLİ" : "YENİ BAŞLAYAN") + why + ". " + (t === "deneyimli" ? den : yeni);
+}
+
+// Parse the complete agent plan before it can be charged or executed.
+export function parseAgentTodos(text) {
+  const raw = String(text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
+  const start = raw.indexOf("[");
+  let rows;
+  try {
+    const value = JSON.parse(raw);
+    rows = Array.isArray(value) ? value : value?.todos;
+  } catch {
+    if (start >= 0 && raw.lastIndexOf("]") > start) {
+      try { rows = JSON.parse(raw.slice(start, raw.lastIndexOf("]") + 1)); } catch { return []; }
+    } else if (/[[\]{}]|^\s*"(?:baslik|başlık|title|detay|detail)"\s*:/im.test(raw)) {
+      return [];
+    } else {
+      rows = raw.split(/\r?\n/).map(line => line.replace(/^[\s\-*•\d.)]+/, "").trim())
+        .filter(line => line.length > 3).map(line => ({title: line, detail: line}));
+    }
+  }
+  if (!Array.isArray(rows)) return [];
+  const todos = [];
+  for (const row of rows.slice(0, 6)) {
+    const title = row?.baslik ?? row?.başlık ?? row?.title;
+    const detail = row?.detay ?? row?.detail ?? title;
+    if (typeof title !== "string" || !title.trim() || typeof detail !== "string") return [];
+    todos.push({title:title.trim().slice(0, 80), detail:detail.trim().slice(0, 400)});
+  }
+  return todos;
 }

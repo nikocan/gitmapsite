@@ -172,6 +172,7 @@
       const [selection, setSelection] = useState(null), [actionState, setActionState] = useState(null);
       const callbacks = useRef(props), currentScope = useRef(scope), resource = useRef(null), actionTicket = useRef(0), pendingAction = useRef(null);
       const dialog = useRef(null), returnFocus = useRef(null), input = useRef(null), refreshRevision = useRef(refreshKey);
+      const initialSelection = useRef(null);
       const uid = useId();
       callbacks.current = props; currentScope.current = scope;
       const state = snapshot.scope === scope ? snapshot : emptySnapshot(scope);
@@ -206,6 +207,17 @@
         refreshRevision.current = refreshKey;
         if (scope) resource.current?.refresh({ fresh: true });
       }, [refreshKey, scope]);
+
+      // The contextual menu may open one provider. Wait for this account's
+      // catalog; refreshing or closing details must not repeatedly reopen it.
+      useEffect(() => {
+        const provider = text(props.initialProvider, 80);
+        if (!scope || !provider || state.items === null || !items.some(item => item.id === provider)) return;
+        if (initialSelection.current?.scope === scope && initialSelection.current?.provider === provider) return;
+        initialSelection.current = { scope, provider };
+        returnFocus.current = null;
+        setSelection({ id: provider, scope });
+      }, [scope, props.initialProvider, state.items]);
 
       useEffect(() => {
         const node = dialog.current;

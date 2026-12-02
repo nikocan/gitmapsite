@@ -35,7 +35,7 @@ function fakeGitHub() {
     if (m === "POST" && p === "/pulls") { const pr = { number: pulls.length + 1, head: b.head, state: "open" }; pulls.push(pr); return json(201, { number: pr.number, html_url: "https://github.com/o/r/pull/" + pr.number }); }
     if (m === "GET" && (x = p.match(/^\/pulls\/(\d+)$/))) { const pr = pulls[x[1] - 1]; return json(200, { number: pr.number, state: pr.state, merged: pr.state === "merged", head: { ref: pr.head, sha: refs[pr.head], repo: { full_name: "o/r" } }, base: { ref: "main", sha: refs.main, repo: { full_name: "o/r" } }, changed_files: changedFiles(pr).length }); }
     if (m === "GET" && (x = p.match(/^\/pulls\/(\d+)\/files$/))) { if (control.filesStatus !== 200) return json(control.filesStatus, { message: "Dosyalar alınamadı" }); const page = +(u.searchParams.get("page") || 1); return json(200, changedFiles(pulls[x[1] - 1]).slice((page - 1) * 100, page * 100)); }
-    if (m === "GET" && /^\/commits\/.+\/check-runs$/.test(p)) { control.onCheck?.(); return json(200, { check_runs: [{ name: "verify", status: "completed", conclusion: "success" }] }); }
+    if (m === "GET" && /^\/commits\/.+\/check-runs$/.test(p)) { await control.onCheck?.(); return json(200, { check_runs: control.checkRuns || [{ name: "verify", status: "completed", conclusion: "success" }] }); }
     if (m === "PUT" && (x = p.match(/^\/pulls\/(\d+)\/merge$/))) { const pr = pulls[x[1] - 1]; control.mergeBodies.push(b); control.beforeMerge?.(pr); if (b.sha && b.sha !== refs[pr.head]) return json(409, { message: "Head branch was modified" }); merged.push(pr.number); pr.state = "merged"; refs.main = refs[pr.head]; return json(200, { sha: refs.main }); }
     if (m === "PATCH" && (x = p.match(/^\/pulls\/(\d+)$/))) { pulls[x[1] - 1].state = b.state; return json(200, {}); }
     return json(404, { message: "fake: " + m + " " + p });
@@ -69,6 +69,124 @@ function setup() {
   return { gh, db, code, fleet, call, prompts };
 }
 const until = async (fn, ms = 4000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } return v; };
+
+test("Atlanan kontrol oturumu hazır yapmaz ve waiting_ci sonucu saklanır", async () => {
+  const ctx = setup();
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "skipped" }];
+  const s = ctx.code.sessions.create(ctx.code.project("p1"), "Panel başlığını yeniden düzenle", { source: "panel" });
+  const v = await until(() => { const current = ctx.code.sessions.view(ctx.code.project("p1"), s.id); return current.current?.status === "waiting_ci" && current; });
+  assert.ok(v, "atlanan kontrol terminal waiting_ci durumuna geçmeli");
+  assert.equal(v.status, "test"); assert.equal(v.canPublish, false); assert.equal(v.current.result.verification.status, "not_run");
+  assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("Oturum CI yenilemesi bekleyen sonucu korur, aynı SHA yeşil olunca geçmişle birlikte hazır yapar", async () => {
+  const ctx = setup(), p = ctx.code.project("p1");
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "neutral" }];
+  const s = ctx.code.sessions.create(p, "Panel başlığını yeniden düzenle", { source: "panel" });
+  const waiting = await until(() => { const v = ctx.code.sessions.view(p, s.id); return v.status === "test" && v; });
+  assert.ok(waiting);
+  const from = ctx.gh.calls.length, usage = waiting.usage, args = { params: { id: s.id }, body: { expectedSha: waiting.pr.sha } };
+  assert.equal((await ctx.call("POST", "/api/agent/sessions/:id/recheck", { ...args, user: null })).status, 401);
+  assert.equal((await ctx.call("POST", "/api/agent/sessions/:id/recheck", { ...args, user: { admin: false } })).status, 403);
+  assert.equal((await ctx.call("POST", "/api/agent/sessions/:id/recheck", { ...args, body: { expectedSha: "old-sha" } })).status, 409);
+  for (const checkRuns of [[], [{ name: "verify", status: "in_progress", conclusion: null }], [{ name: "verify", status: "completed", conclusion: "neutral" }]]) {
+    ctx.gh.control.checkRuns = checkRuns;
+    const pending = await ctx.call("POST", "/api/agent/sessions/:id/recheck", args);
+    assert.equal(pending.status, "test"); assert.equal(pending.canPublish, false); assert.equal(pending.current.result.verification.status, "not_run");
+  }
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "success" }];
+  const ready = await ctx.code.sessions.review(p, s.id, { expectedSha: waiting.pr.sha });
+  assert.equal(ready.status, "hazir"); assert.equal(ready.canPublish, true); assert.equal(ready.current.status, "done");
+  assert.equal(ready.current.result.status, "pr_ready"); assert.equal(ready.current.result.verification.status, "passed");
+  assert.equal(ready.current.events.filter(e => e.t === "result").at(-1).status, "pr_ready");
+  const checks = ready.current.events.filter(e => e.t === "activity" && e.event.id === ready.current.id + ":ci");
+  assert.equal(checks.at(-1).event.status, "completed"); assert.ok(checks.at(-1).event.seq > checks[0].event.seq);
+  assert.deepEqual(ready.usage, usage); assert.deepEqual(ctx.gh.merged, []);
+  assert.ok(ctx.gh.calls.slice(from).every(c => c.startsWith("GET ")), "yenileme GitHub'a yazmaz");
+  ctx.code.LIVE.delete(ready.current.id);
+  const saved = ctx.code.sessions.view(p, s.id);
+  assert.equal(saved.current.result.status, "pr_ready"); assert.equal(saved.current.status, "done");
+  assert.equal(saved.current.events.filter(e => e.t === "result").at(-1).status, "pr_ready");
+});
+
+test("Bağımsız çalışma CI yenilemesi SHA yarışını reddeder ve auto_deploy açıkken bile yalnız incelemeye hazır yapar", async () => {
+  const ctx = setup();
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "skipped" }];
+  const made = await ctx.call("POST", "/api/agent/runs", { user: { id: "u1", admin: true }, body: { project_id: "p1", task: "Panel başlığını yeniden düzenle" } });
+  const args = { params: { id: made.id } };
+  const waiting = await until(async () => { const v = await ctx.call("GET", "/api/agent/runs/:id", args); return v.status === "waiting_ci" && v; });
+  assert.ok(waiting);
+  const request = { ...args, body: { expectedSha: waiting.result.pr.sha } }, from = ctx.gh.calls.length;
+  assert.equal((await ctx.call("POST", "/api/agent/runs/:id/recheck", { ...request, user: null })).status, 401);
+  assert.equal((await ctx.call("POST", "/api/agent/runs/:id/recheck", { ...request, user: { admin: false } })).status, 403);
+  assert.equal((await ctx.call("POST", "/api/agent/runs/:id/recheck", { ...request, body: {} })).status, 409);
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "success" }];
+  ctx.gh.control.onCheck = () => ctx.gh.advance(waiting.result.pr.branch, { "src/other.js": "changed" });
+  const stale = await ctx.call("POST", "/api/agent/runs/:id/recheck", request);
+  assert.equal(stale.status, 409); assert.equal((await ctx.call("GET", "/api/agent/runs/:id", args)).status, "waiting_ci");
+  ctx.gh.control.onCheck = null; ctx.gh.refs[waiting.result.pr.branch] = waiting.result.pr.sha;
+  const ready = await ctx.call("POST", "/api/agent/runs/:id/recheck", request);
+  assert.equal(ready.status, "done"); assert.equal(ready.result.status, "pr_ready"); assert.equal(ready.result.pr.sha, waiting.result.pr.sha);
+  assert.equal(ready.events.filter(e => e.t === "result").at(-1).status, "pr_ready");
+  assert.deepEqual(ctx.gh.merged, []); assert.ok(ctx.gh.calls.slice(from).every(c => c.startsWith("GET ")));
+});
+
+test("Filo CI yenilemesi yetkiyi yeniden denetler; başarısız kontrol hazır duruma dönmez", async () => {
+  const ctx = setup();
+  const made = await ctx.call("POST", "/api/admin/fleet/agents", { body: { name: "Kontrol uygulaması" } }), aid = made.agent.id;
+  await ctx.call("PUT", "/api/admin/fleet/agents/:id", { params: { id: aid }, body: { devProject: "p1" } });
+  const auth = { req: { headers: { authorization: "Bearer " + made.token } } };
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "neutral" }];
+  const s = await ctx.call("POST", "/api/fleet/dev/sessions", { ...auth, body: { text: "Panel başlığını yeniden düzenle" } });
+  const waiting = await until(() => { const v = ctx.code.sessions.view(ctx.code.project("p1"), s.id); return v.status === "test" && v; });
+  assert.ok(waiting);
+  const args = { ...auth, params: { id: s.id }, body: { expectedSha: waiting.pr.sha } };
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "success" }];
+  ctx.gh.control.onCheck = () => ctx.call("PUT", "/api/admin/fleet/agents/:id/grants/:cap", { params: { id: aid, cap: "gelistir.oturum" }, body: { mode: "off" } });
+  assert.equal((await ctx.call("POST", "/api/fleet/dev/sessions/:id/recheck", args)).status, 403);
+  assert.equal(ctx.code.sessions.view(ctx.code.project("p1"), s.id).status, "test");
+  ctx.gh.control.onCheck = null;
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "failure" }];
+  const adminArgs = { params: { id: aid, sid: s.id }, body: { expectedSha: waiting.pr.sha } };
+  const failed = await ctx.call("POST", "/api/admin/fleet/agents/:id/sessions/:sid/recheck", adminArgs);
+  assert.equal(failed.status, "sorun"); assert.equal(failed.current.status, "failed"); assert.equal(failed.canPublish, false);
+  assert.equal(failed.current.result.verification.status, "failed");
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "success" }];
+  assert.equal((await ctx.call("POST", "/api/admin/fleet/agents/:id/sessions/:sid/recheck", adminArgs)).status, 409);
+  assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("Yayın anında neutral test sonucu önceki hazır durumuyla birleştirilemez", async () => {
+  const ctx = setup(), p = ctx.code.project("p1");
+  const s = ctx.code.sessions.create(p, "Panel başlığını yeniden düzenle", { source: "panel" });
+  assert.ok(await until(() => ctx.code.sessions.view(p, s.id).canPublish));
+  ctx.gh.control.checkRuns = [{ name: "verify", status: "completed", conclusion: "neutral" }];
+  await assert.rejects(ctx.code.sessions.publish(p, s.id), error => error.status === 409);
+  assert.deepEqual(ctx.gh.merged, []);
+});
+
+test("CI yanıtı gecikirken durdurma yalnız ACK verir; PR korunur ve geç success hazır yapmaz", async () => {
+  const ctx = setup(), p = ctx.code.project("p1");
+  let release, entered = false;
+  const delayed = new Promise(resolve => { release = resolve; });
+  ctx.gh.control.onCheck = () => { entered = true; return delayed; };
+  const s = ctx.code.sessions.create(p, "Panel başlığını yeniden düzenle", { source: "panel" });
+  assert.ok(await until(() => entered));
+  const ack = ctx.code.sessions.stop(p, s.id);
+  assert.equal(ack.cancelRequested, true); assert.equal(ack.current.status, "running");
+  assert.equal(ack.current.result, null);
+  release();
+  const terminal = await until(() => { const value = ctx.code.sessions.view(p, s.id); return value.status === "durduruldu" && value; });
+  assert.ok(terminal); assert.equal(terminal.current.status, "cancelled"); assert.equal(terminal.cancelRequested, false);
+  assert.equal(terminal.canPublish, false); assert.equal(terminal.pr.number, 1); assert.equal(terminal.pr.sha, null);
+  assert.equal(terminal.current.result.pr.number, 1); assert.deepEqual(ctx.gh.merged, []);
+  assert.ok(!terminal.current.events.some(e => e.t === "step" && /Testler geçti/.test(e.text)));
+  const calls = ctx.gh.calls.length;
+  assert.equal((await ctx.call("POST", "/api/agent/runs/:id/recheck", { params: { id: terminal.current.id }, body: { expectedSha: terminal.current.result.pr.sha } })).status, 409);
+  assert.equal((await ctx.call("POST", "/api/agent/sessions/:id/recheck", { params: { id: s.id }, body: { expectedSha: terminal.current.result.pr.sha } })).status, 409);
+  assert.equal(ctx.gh.calls.length, calls, "iptal edilen çalışma CI okumasıyla tekrar hazır yapılamaz");
+});
 
 test("uygulama içi geliştirme: filo anahtarıyla oturum, aynı PR'da devam, ek onaylı yayın", async () => {
   const { gh, call } = setup();
@@ -105,12 +223,13 @@ test("uygulama içi geliştirme: filo anahtarıyla oturum, aynı PR'da devam, ek
   const dec = await call("POST", "/api/admin/fleet/requests/:rid/decide", { params: { rid: String(ask.request.id) }, body: { approve: true, note: "Geçiş dosyasına baktım" } });
   assert.equal(dec.perms.requests[0].status, "tamam"); assert.deepEqual(gh.merged, [1]);
   const pub = await call("GET", "/api/fleet/dev/sessions/:id", { ...as(made.token), params: { id: s.id } });
-  assert.equal(pub.status, "yayinda"); assert.match(pub.publishedBy, /n\*\*\*@ornek\.com · merkez onayı: Yönetici/);
+  assert.equal(pub.status, "birlestirildi"); assert.match(pub.deploy, /Canlı yayın doğrulanmadı/); assert.match(pub.publishedBy, /n\*\*\*@ornek\.com · merkez onayı: Yönetici/);
   assert.match((await call("POST", "/api/fleet/dev/sessions/:id/message", { ...as(made.token), params: { id: s.id }, body: { text: "Bir şey daha ekle lütfen" } })).error, /kapandı/);
   // merkez görür: filo olayları ve oturum listesi
   const d = await call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id } });
-  assert.equal(d.dev.project.repo, "o/r"); assert.equal(d.dev.sessions[0].status, "yayinda");
-  assert.ok(d.events.some((e) => /Geliştirme başladı/.test(e.text)) && d.events.some((e) => /yayına alındı/i.test(e.text)));
+  assert.equal(d.dev.project.repo, "o/r"); assert.equal(d.dev.sessions[0].status, "birlestirildi");
+  assert.ok(d.events.some((e) => /Geliştirme başladı/.test(e.text)) && d.events.some((e) => /birleştirildi; canlı yayın doğrulanmadı/i.test(e.text)));
+  assert.ok(!d.events.some((e) => /yayına alındı/i.test(e.text)), "birleştirme canlı yayın olarak bildirilmez");
   // 4) vazgeç: PR kapanır
   const s2 = await call("POST", "/api/fleet/dev/sessions", { ...as(made.token), body: { text: "Panel başlığını tekrar değiştir" } });
   await until(async () => (await call("GET", "/api/fleet/dev/sessions/:id", { ...as(made.token), params: { id: s2.id } })).status === "hazir");

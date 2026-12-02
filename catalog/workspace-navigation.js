@@ -1,0 +1,58 @@
+/* Presentation only: the host owns work, documents, project identity and modes. */
+(function (root) {
+  "use strict";
+  const MODES = Object.freeze([
+    { id: "chat", label: "Sohbet", icon: "msgSpark" },
+    { id: "code", label: "Kodlama", icon: "codeXml" },
+    { id: "design", label: "Tasarım", icon: "palette" }
+  ]);
+  const TOOLS = Object.freeze({
+    chat: [["skills", "Beceriler", "layers"], ["media", "Görsel ve medya", "image"], ["templates", "Şablonlar", "layout"]],
+    code: [["code", "Dosya ve kod", "codeXml", true], ["diff", "Değişiklikler", "gitCompare", true], ["preview", "Önizleme", "eye", true], ["versions", "Sürüm geçmişi", "history"], ["skills", "Beceriler", "layers"]],
+    design: [["design", "Tasarım sahnesi", "palette"], ["properties", "Özellikler", "sliders", true], ["media", "Görsel ve medya", "image"], ["templates", "Şablonlar", "layout"], ["skills", "Beceriler", "layers"]]
+  });
+  const LABELS = Object.freeze({ connected: "Bağlı", linked: "Giriş hesabı", disconnected: "Bağlı değil", unconfigured: "Kurulum gerekli", expired: "Yeniden bağla", limited: "Erişim sınırlı", rate_limited: "Daha sonra dene", error: "Kontrol edilemedi", unknown: "Doğrulanmadı" });
+  const text = (value, limit = 180) => typeof value === "string" ? value.trim().slice(0, limit) : "";
+  const modeOf = value => MODES.some(mode => mode.id === value) ? value : "code";
+  const count = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
+  function relevantConnectors(items, mode) {
+    const seen = new Set();
+    return (Array.isArray(items) ? items : []).filter(item => {
+      if (!item || !/^[a-z0-9][a-z0-9_-]*$/i.test(item.id || "") || seen.has(item.id)) return false;
+      seen.add(item.id);
+      if (mode === "chat") return true;
+      return mode === "design" ? item.category === "creative" || ["canva", "higgsfield"].includes(item.id)
+        : item.category === "development" || ["github", "hostinger"].includes(item.id);
+    }).sort((a, b) => Number(b.status === "connected") - Number(a.status === "connected")).slice(0, 8);
+  }
+  root.GM_WORKSPACE_NAVIGATION = function ({ React, Icon }) {
+    const h = React.createElement;
+    const icon = (name, size = 17) => Icon ? h(Icon, { n: name, s: size }) : null;
+    function WorkspaceModePicker({ mode, onMode, disabled = false }) {
+      return h("select", { className: "workspace-mode-picker", "aria-label": "Çalışma modu", value: modeOf(mode), disabled,
+        onChange: event => { const next = event.target.value; if (!disabled && MODES.some(item => item.id === next)) onMode?.(next); } },
+      MODES.map(item => h("option", { key: item.id, value: item.id }, item.label)));
+    }
+    function ContextNavigation({ mode, project = {}, current = {}, tasks, connectors, connectorsLoading = false, connectorsError, onMode, onAction, onConnector, onTasks }) {
+      const selectedMode = modeOf(mode), services = relevantConnectors(connectors, selectedMode);
+      const running = Array.isArray(tasks?.running) ? tasks.running.length : count(tasks?.count);
+      const queue = count(current.queue), title = text(project.title) || "Yeni çalışma";
+      const currentLabel = current.awaiting ? "Onayını bekliyor" : current.busy ? "Çalışma sürüyor" : queue ? queue + " istek sırada" : "";
+      const action = (id, label, symbol, disabled = false) => h("button", { key: id, type: "button", className: "nav workspace-context-action", disabled: disabled || typeof onAction !== "function", onClick: () => { if (!disabled) onAction?.(id); } }, icon(symbol), h("span", null, label));
+      return h("section", { className: "workspace-context-nav", "aria-label": "Çalışma araçları" },
+        h("div", { className: "workspace-mode-tabs", role: "group", "aria-label": "Çalışma modları" }, MODES.map(item => h("button", { key: item.id, type: "button", "aria-pressed": selectedMode === item.id, disabled: typeof onMode !== "function", onClick: () => onMode?.(item.id) }, icon(item.icon, 18), h("span", null, item.label)))),
+        currentLabel && h("div", { className: "workspace-current-work", role: "status", "aria-live": "polite" }, icon(current.awaiting ? "clock" : "activity", 15), h("span", null, currentLabel, current.busy && queue ? " · " + queue + " istek sırada" : ""), text(current.title) && h("small", null, text(current.title))),
+        running > 0 && h("button", { type: "button", className: "nav workspace-task-link", onClick: () => onTasks?.(), disabled: typeof onTasks !== "function" }, icon("activity"), h("span", null, "Hesabındaki işler"), h("small", null, running + " sürüyor")),
+        h("div", { className: "workspace-project-context" }, h("strong", { title }, title), text(project.branch) && h("small", { title: text(project.branch) }, icon("branch", 12), text(project.branch))),
+        h("div", { className: "workspace-context-tools", role: "group", "aria-label": MODES.find(item => item.id === selectedMode).label + " araçları" }, TOOLS[selectedMode].map(([id, label, symbol, documentRequired]) => action(id, label, symbol, !!documentRequired && !project.hasDocument))),
+        h("div", { className: "workspace-nav-group" }, h("h3", { className: "workspace-nav-group-title" }, "Bağlantılar"),
+          connectorsLoading && h("p", { className: "workspace-context-note", role: "status" }, "Bağlantılar kontrol ediliyor…"),
+          connectorsError && h("p", { className: "workspace-context-note", role: "status" }, "Bağlantı durumu alınamadı. Bağlantılar bölümünden yeniden dene."),
+          !connectorsLoading && !connectorsError && !services.length && h("p", { className: "workspace-context-note" }, "Bu modda bağlı hizmet yok."),
+          services.map(item => h("button", { key: item.id, type: "button", className: "nav workspace-connector-link", disabled: typeof onConnector !== "function", onClick: () => onConnector?.(item.id), "aria-label": (text(item.name) || item.id) + " bağlantısını incele" }, icon(item.id === "github" ? "github" : "plug"), h("span", null, text(item.name) || item.id), h("small", null, Object.hasOwn(LABELS, item.status) ? LABELS[item.status] : LABELS.unknown)))
+        )
+      );
+    }
+    return { ContextNavigation, WorkspaceModePicker };
+  };
+})(typeof window === "undefined" ? globalThis : window);
