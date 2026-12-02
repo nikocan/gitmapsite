@@ -1513,9 +1513,10 @@ button,a,[role=button],.chip,summary,label{-webkit-tap-highlight-color:transpare
 .cc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px 12px;margin:0}
 .cc-metrics div{min-width:0}.cc-metrics dt{font-size:11px;color:var(--mut,#aaa);margin-bottom:3px}
 .cc-metrics dd{margin:0;color:var(--txt,#eee);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.cc-metrics small{display:block;color:var(--mut,#aaa)}
+.cc-model-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;margin-bottom:1rem}.cc-model-head small,.cc-model-head strong{display:block}.cc-model-head small{color:var(--mut)}.cc-model-head strong{color:var(--txt);overflow-wrap:anywhere}.cc-model-head svg{color:var(--acc)}
 .cc-attempts{margin:10px 0 0;padding:6px 0 0;list-style:none;border-top:1px solid var(--line,#333)}
 .cc-attempts li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;overflow-wrap:anywhere}
-.cc-attempts small{color:var(--mut,#aaa);flex:none}
+.cc-attempts small{color:var(--mut);text-align:end;max-width:50%}
 .cc-perf{padding:20px;color:var(--txt,#eee)}.cc-perf header{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:14px}
 .cc-perf h2,.cc-perf h3,.cc-perf p{margin:0}.cc-perf p{font-size:13px;color:var(--mut,#aaa);margin-top:4px}
 .cc-perf-list{display:grid;gap:8px;max-height:60vh;overflow:auto}.cc-perf article{padding:12px;border:1px solid var(--line,#333);border-radius:10px}.cc-perf article .cc-metrics{margin-top:10px}
@@ -4145,8 +4146,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.29.1";
+const VERSION="6.29.2";
 const CHANGELOG=[
+ {v:"6.29.2",date:"2026-12-02",items:["Stüdyo’da bağlantı kurulan sağlayıcıyı ve yanıtta bildirilen modeli izleyebilir, işlem için öngörülen krediyle harcanan Gitmapp kredisini görebilirsin."]},
  {v:"6.29.1",date:"2026-12-02",items:["Sohbet, Kodlama ve Tasarım aynı proje bağlamıyla devam eder. Menü açıldığında içerik yer açar; hızlı dokunmatik kaydırma ve dar tablet düzeni korunur.","Yapılan işlemler, kısa ara açıklamalar ve kontrol sonuçları konuşmada görünür. Bekleyen test veya onay tamamlanmış sayılmaz; tarayıcıda denenmeyen çıktı açıkça belirtilir.","Durdurma isteği ile işin gerçekten durması ayrı gösterilir. İptal edilen iş gecikmiş yanıtla yeniden ilerlemez; başarısız asistan eylemi tamamlandı sayılmaz.","Başlangıç amacı, güncel istek ve kaydedilmiş yönergeler aynı projede korunur. Yanıtlar başlık, liste, bağlantı, tablo ve kopyalanabilir kod bloklarıyla okunur; eski mesajı okurken akış aşağı çekmez.","Proje açılışındaki sohbet, önizleme ve tek mesaj kutusu düzeni korunur. Görünüm değiştirirken taslak, ekler, önizleme ve arka plandaki metin yanıtı kaybolmaz.","Yeni proje düğmesi, paket etiketleri ve kaynak bağlantıları daha okunaklı ve rahat dokunulur. Mesaj kutusu gönderim sırasında da nötr yüzeyini korur."]},
  {v:"6.28.8",date:"2026-12-02",items:["Asistan ve Stüdyo sohbetlerinde kullanılacak hesabı ve modeli seçebilirsin. Claude kullanımın bağlı Anthropic API hesabına, desteklenen ChatGPT bağlantısında kullanım kendi planına yazılır."]},
  {v:"6.28.7",date:"2026-12-02",items:["GitHub Radar arama uyarısı koyu ve açık görünümde okunabilir tema rengini kullanır."]},
@@ -7074,7 +7076,7 @@ function studioStage(log={}){
  if(events.includes("receiving"))return ["output",log.kind==="review"?"Düzeltilen kod alınıyor":"Kod alınıyor"];
  if(log.kind==="plan")return ["wait","Yapım planı bekleniyor"];
  if(log.kind==="agent")return ["wait","Yapılacaklar listesi bekleniyor"];
- if(events.includes("connected")||log.execution?.attempts?.length)return ["wait","İlk yanıt bekleniyor"];
+ if(events.includes("connected")||log.execution?.actual)return ["wait","İlk yanıt bekleniyor"];
  return ["wait","Modele bağlanılıyor"];
 }
 function studioStatus(log){
@@ -7129,27 +7131,37 @@ function ConversationVerification({verification}){
 }
 const studioDuration=ms=>Number.isFinite(ms)?(ms<10000?(ms/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" sn":clTime(Math.round(ms/1000))):"—";
 const studioCount=n=>Number.isFinite(n)?n.toLocaleString("tr-TR"):"—";
-const executionMode={patch:"Değişen parçalar",html:"Tam HTML",review:"Kod inceleme",plan:"Yapım planı",tasks:"Yapılacaklar listesi"};
+const executionMode={chat:"Sohbet",patch:"Değişen parçalar",html:"Tam HTML",review:"Kod inceleme",plan:"Yapım planı",tasks:"Yapılacaklar listesi"};
+function studioAttemptStatus(status){
+ if(status>=200&&status<300)return "Bağlandı · "+status;
+ const reason={402:"Sağlayıcı bakiyesi yetersiz",404:"Model bulunamadı",429:"İstek sınırına ulaşıldı"}[status];
+ return status?(reason||"İstek başarısız")+" · "+status:"Bağlantı hatası";
+}
 function StudioModelInfo({log}){
  const ex=log.execution||{},usage=ex.usage||{},actual=ex.actual,route=ex.routed;
- return html`<dl class="cc-metrics">
-   <div><dt>İstenen model</dt><dd>${ex.requested||log.requestedModel||log.model||"Otomatik"}</dd></div>
-   ${route&&html`<div><dt>Yönlendirilen model</dt><dd>${route.model} <small>${route.provider}</small></dd></div>`}
-   <div><dt>Yanıtı veren model</dt><dd>${actual?html`${actual.model} <small>${actual.provider}</small>`:!log.running&&!studioFailed(log)&&!ex.routed?log.model||"—":"—"}</dd></div>
+ const quoted=log.running&&Number.isFinite(ex.quotedCredits);
+ const credit=Number.isFinite(log.spent)?studioCount(log.spent):quoted?studioCount(ex.quotedCredits):log.running?"Bekleniyor":"Bildirilmedi";
+ return html`<header class="cc-model-head" role="status">
+   <div><small>${actual?"Bağlantı kurulan sağlayıcı":"Model bağlantısı"}</small><strong>${actual?.provider||(log.running?"Bağlanıyor…":"Bağlantı bilgisi yok")}</strong></div>
+   <div><small>${quoted?"Tahmini Gitmapp kredisi":"Harcanan Gitmapp kredisi"}</small><strong><${Icon} n="coins" s=${15}/> ${credit}</strong></div>
+  </header><dl class="cc-metrics">
+   <div><dt>Seçilen model</dt><dd>${prettyModel(ex.requested||log.requestedModel||log.model)||"Otomatik"}</dd></div>
+   ${route&&html`<div><dt>İlk yönlendirme</dt><dd>${prettyModel(route.model)} <small>${route.provider}</small></dd></div>`}
+   ${actual&&html`<div><dt>Bağlantı kurulan model</dt><dd>${prettyModel(actual.model)}</dd></div>`}
+   <div><dt>Yanıtta bildirilen model</dt><dd>${ex.reportedModel||(log.running&&ex.firstOutputMs==null?"Bekleniyor":"Bildirilmedi")}</dd></div>
    ${ex.mode&&html`<div><dt>İstek türü</dt><dd>${executionMode[ex.mode]||"Üretim"}</dd></div>`}
    <div><dt>İlk yanıt</dt><dd>${studioDuration(ex.firstOutputMs)}</dd></div>
    <div><dt>Model süresi</dt><dd>${studioDuration(ex.modelMs)}</dd></div>
    <div><dt>Sunucu süresi</dt><dd>${log.running?"—":studioDuration(ex.totalMs)}</dd></div>
    <div><dt>Girdi / çıktı tokenı</dt><dd>${studioCount(usage.prompt_tokens)} / ${studioCount(usage.completion_tokens)}</dd></div>
-   ${Number.isFinite(log.spent)&&html`<div><dt>Harcanan kredi</dt><dd>${studioCount(log.spent)}</dd></div>`}
   </dl>
-  ${ex.attempts?.length>0&&html`<ol class="cc-attempts" aria-label="Sağlayıcı denemeleri">${ex.attempts.map((a,i)=>html`<li key=${i}><span>${a.provider} · ${prettyModel(a.model)}</span><small>${a.status?"HTTP "+a.status:"Bağlantı hatası"}</small></li>`)}</ol>`}`;
+  ${ex.attempts?.length>0&&html`<ol class="cc-attempts" aria-label="Sağlayıcı denemeleri">${ex.attempts.map((a,i)=>html`<li key=${i}><span>${a.provider} · ${prettyModel(a.model)}</span><small>${studioAttemptStatus(a.status)}</small></li>`)}</ol>`}`;
 }
 function StudioPerformance({messages,close}){
  const groups=new Map();
  for(const {log} of messages){
   if(!log?.execution||log.running||log.stopped||log.cut)continue;
-  const ex=log.execution,last=ex.attempts?.at(-1),chosen=ex.actual||last||ex.routed;
+  const ex=log.execution,last=ex.attempts?.at(-1),chosen=ex.reportedModel&&ex.actual?{...ex.actual,model:ex.reportedModel}:ex.actual||last||ex.routed;
   if(!chosen?.model)continue;
   const key=JSON.stringify([chosen.provider,chosen.model,ex.mode]);
   const group=groups.get(key)||{...chosen,mode:ex.mode,ok:0,count:0,first:[],modelTimes:[]};
@@ -7175,12 +7187,10 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel}){
  const events=log.events||[],failed=studioFailed(log),[stage,label]=studioStage(log);
  const elapsed=log.running?Math.max(0,Math.floor((Date.now()-log.start)/1000)):log.secs||0;
  const text=(log.running?live:log.res?.tail)||"";
- const requested=log.execution?.requested||log.requestedModel||log.model;
- const actual=log.execution?.actual;
- const transition=actual&&requested&&actual.model!==requested;
- const routed=log.execution?.routed;
+ const actual=log.execution?.actual,routed=log.execution?.routed;
  const changedProvider=actual&&routed&&routed.provider!==actual.provider;
- const usageDetail=transition?prettyModel(requested)+" → "+prettyModel(actual.model):[actual?prettyModel(actual.model):requested&&prettyModel(requested),actual?.provider].filter(Boolean).join(" · ");
+ const usageDetail=[prettyModel(log.execution?.reportedModel||actual?.model),actual?.provider,
+  Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
  const source=log.scope?.section||log.scope?.page;
  const hasOutput=events.includes("receiving")||!!text;
  const preview=events.includes("preview")&&!failed;
@@ -7195,7 +7205,7 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel}){
    <${CcRow} label="İstek" detail=${source} icon="send">
     <${ClIO} label="Gönderilen metin" mono=${false}>${log.req?.text||"—"}<//>
    <//>
-   <${CcRow} label="Model ve süreler" detail=${usageDetail} icon="cpu" open0=${false}><${StudioModelInfo} log=${log}/><//>
+   <${CcRow} label="Model ve kullanım" detail=${usageDetail} icon="cpu" open0=${log.running}><${StudioModelInfo} log=${log}/><//>
    ${log.res?.skillFocus&&html`<${CcRow} label="Beceri modülü uygulandı" detail=${log.res.skillFocus.module} icon="brain"/>`}
    ${log.res?.capTools?.length>0&&html`<${CcRow} label="Yetenek kullanıldı" detail=${log.res.capTools.map(x=>(x.ok?"":"✗ ")+x.title).slice(0,3).join(", ")} icon="plug"/>`}
    ${changedProvider&&html`<p class="cc-note">Sağlayıcı değişti · ${routed.provider} → ${actual.provider}</p>`}
@@ -9897,7 +9907,7 @@ function Studio({modeRequest=null,onWorkspaceMode,workspaceActive=true,onTpl,set
    if(result.skillRun)LS.set("lastSkillRun",{id:result.skillRun,at:Date.now()});
    const endEvent=result.rejected?null:typeof finalEvent==="function"?finalEvent(result):finalEvent;
    if(endEvent)record(endEvent);
-   finish({rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,skillFocus:result.skillFocus||null,capTools:result.capTools||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
+   finish({execution:result.execution||log.execution,rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,skillFocus:result.skillFocus||null,capTools:result.capTools||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
    return result;
   }catch(error){
    if(!valid())return null;

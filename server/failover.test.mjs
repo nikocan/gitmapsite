@@ -93,7 +93,7 @@ test("Studio tests GPT-6 Sol and reports the selected model and timings through 
     ] }];
     if (body.model === "openai/gpt-5.2") return [402, { error: { message: "insufficient credits" } }];
     const content = body.stream ? "<!doctype html><html><head><title>Takvim</title></head><body><main>Takvim</main></body></html>" : "OK";
-    return [200, { choices: [{ message: { content } }], usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 } }];
+    return [200, { model: "gpt-6-sol-snapshot", choices: [{ message: { content } }], usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 } }];
   });
   t.after(() => { primary.close(); backup.close(); });
   const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "platform-key", AI_MODELS: "",
@@ -131,6 +131,10 @@ test("Studio tests GPT-6 Sol and reports the selected model and timings through 
   const done = events.at(-1);
   assert.equal(done.t, "done", JSON.stringify(done));
   assert.equal(done.execution.requested, model);
+  assert.equal(done.execution.reportedModel, "gpt-6-sol-snapshot");
+  assert.equal(events[1].data.quotedCredits, done.spent);
+  assert.ok(events.some(event => event.t === "execution" && event.data.reportedModel === "gpt-6-sol-snapshot"));
+  assert.ok(events.some(event => event.t === "execution" && event.data.usage?.total_tokens === 8));
   assert.deepEqual(done.execution.actual, { model, provider: "OpenRouter" });
   assert.deepEqual(done.execution.attempts, [{ model, provider: "OpenRouter", status: 200 }]);
   assert.deepEqual(done.execution.usage, { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 });
