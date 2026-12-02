@@ -6,6 +6,8 @@
     { id: "code", label: "Kodlama", icon: "codeXml" },
     { id: "design", label: "Tasarım", icon: "palette" }
   ]);
+  const ASSISTANT = { id: "assistant", label: "Proje asistanı", icon: "sparkles" };
+  const PICKER_ITEMS = [...MODES, ASSISTANT];
   const TOOLS = Object.freeze({
     chat: [["skills", "Beceriler", "layers"], ["media", "Görsel ve medya", "image"], ["templates", "Şablonlar", "layout"]],
     code: [["code", "Dosya ve kod", "codeXml", true], ["diff", "Değişiklikler", "gitCompare", true], ["preview", "Önizleme", "eye", true], ["versions", "Sürüm geçmişi", "history"], ["skills", "Beceriler", "layers"]],
@@ -29,18 +31,19 @@
     const h = React.createElement;
     const icon = (name, size = 17) => Icon ? h(Icon, { n: name, s: size }) : null;
     function WorkspaceModePicker({ mode, onMode, disabled = false }) {
-      return h("select", { className: "workspace-mode-picker", "aria-label": "Çalışma modu", value: modeOf(mode), disabled,
-        onChange: event => { const next = event.target.value; if (!disabled && MODES.some(item => item.id === next)) onMode?.(next); } },
-      MODES.map(item => h("option", { key: item.id, value: item.id }, item.label)));
+      return h("select", { className: "workspace-mode-picker", "aria-label": "Çalışma modu", value: mode === ASSISTANT.id ? mode : modeOf(mode), disabled,
+        onChange: event => { const next = event.target.value; if (!disabled && PICKER_ITEMS.some(item => item.id === next)) onMode?.(next); } },
+      PICKER_ITEMS.map(item => h("option", { key: item.id, value: item.id }, item.label)));
     }
     function ContextNavigation({ mode, project = {}, current = {}, tasks, connectors, connectorsLoading = false, connectorsError, onMode, onAction, onConnector, onTasks }) {
-      const selectedMode = modeOf(mode), services = relevantConnectors(connectors, selectedMode);
+      const selectedMode = mode === ASSISTANT.id ? "chat" : modeOf(mode), services = relevantConnectors(connectors, selectedMode);
       const running = Array.isArray(tasks?.running) ? tasks.running.length : count(tasks?.count);
       const queue = count(current.queue), title = text(project.title) || "Yeni çalışma";
       const currentLabel = current.awaiting ? "Onayını bekliyor" : current.busy ? "Çalışma sürüyor" : queue ? queue + " istek sırada" : "";
       const action = (id, label, symbol, disabled = false) => h("button", { key: id, type: "button", className: "nav workspace-context-action", disabled: disabled || typeof onAction !== "function", onClick: () => { if (!disabled) onAction?.(id); } }, icon(symbol), h("span", null, label));
       return h("section", { className: "workspace-context-nav", "aria-label": "Çalışma araçları" },
-        h("div", { className: "workspace-mode-tabs", role: "group", "aria-label": "Çalışma modları" }, MODES.map(item => h("button", { key: item.id, type: "button", "aria-pressed": selectedMode === item.id, disabled: typeof onMode !== "function", onClick: () => onMode?.(item.id) }, icon(item.icon, 18), h("span", null, item.label)))),
+        h("button", { type: "button", className: "nav workspace-assistant-link", "aria-pressed": mode === ASSISTANT.id, disabled: !onMode, onClick: () => onMode(ASSISTANT.id) }, icon(ASSISTANT.icon), ASSISTANT.label),
+        h("div", { className: "workspace-mode-tabs", role: "group", "aria-label": "Çalışma modları" }, MODES.map(item => h("button", { key: item.id, type: "button", "aria-pressed": mode === item.id, disabled: typeof onMode !== "function", onClick: () => onMode?.(item.id) }, icon(item.icon, 18), h("span", null, item.label)))),
         currentLabel && h("div", { className: "workspace-current-work", role: "status", "aria-live": "polite" }, icon(current.awaiting ? "clock" : "activity", 15), h("span", null, currentLabel, current.busy && queue ? " · " + queue + " istek sırada" : ""), text(current.title) && h("small", null, text(current.title))),
         running > 0 && h("button", { type: "button", className: "nav workspace-task-link", onClick: () => onTasks?.(), disabled: typeof onTasks !== "function" }, icon("activity"), h("span", null, "Hesabındaki işler"), h("small", null, running + " sürüyor")),
         h("div", { className: "workspace-project-context" }, h("strong", { title }, title), text(project.branch) && h("small", { title: text(project.branch) }, icon("branch", 12), text(project.branch))),
@@ -54,6 +57,27 @@
         )
       );
     }
-    return { ContextNavigation, WorkspaceModePicker };
+    function ProjectBrief({ project, onDraft, onView, busy }) {
+      const status = !project ? "Bir fikirle başla" : project.awaiting ? "Onayın bekleniyor" : project.busy ? "Çalışma sürüyor" : project.error ? "Son adım tamamlanamadı" : project.hasDocument ? "Önizleme hazır" : "Proje taslağı";
+      const draft = (label, symbol, prompt) => h("button", { type: "button", className: "btn g s", disabled: busy, onClick: () => onDraft(prompt) }, icon(symbol, 15), label);
+      const open = (label, symbol, view) => h("button", { type: "button", className: "btn g s", onClick: () => onView(view) }, icon(symbol, 15), label);
+      return h("section", { className: "project-brief", "aria-label": ASSISTANT.label },
+        h("div", { className: "project-brief-title" }, icon(ASSISTANT.icon, 20), h("h2", null, project?.title || ASSISTANT.label)),
+        h("p", { role: "status" }, [project?.branch, status, project?.queue ? project.queue + " istek sırada" : ""].filter(Boolean).join(" · ")),
+        project?.lastRequest && h("p", null, h("strong", null, "Son istek"), " ", project.lastRequest),
+        (project?.error || project?.lastReply) && h("p", null, h("strong", null, project.error ? "Hata" : "Son yanıt"), " ", project.error || project.lastReply),
+        project?.issueCount != null && h("p", null, h("strong", null, "Önizleme denetimi"), " ", project.issueCount ? project.issueCount + " bulgu" + (project.firstIssue ? " · " + project.firstIssue : "") : "Sorun bildirilmedi."),
+        h("div", { className: "project-brief-actions" },
+          project?.firstIssue && draft("Bulguyu incele", "alert", "Önizleme denetimindeki şu bulguyu incele ve ilgili ekran için bir düzeltme öner.\n\n" + project.firstIssue),
+          project?.awaiting && open("Onayı incele", "clock", "approval"),
+          draft("Planla", "layers", "Projenin hedefini ve mevcut durumunu kullanarak geliştirme adımlarını ve kabul ölçütlerini öner."),
+          draft("Tasarım öner", "palette", "Kullanıcı akışını, ekran yerleşimini ve etkileşimleri tasarla. Varsa açık projenin ekranlarını ve son isteğimi temel al."),
+          draft("Geliştir", "codeXml", "Konuştuğumuz hedefi ve son tasarım kararlarını kullanarak Stüdyo’da geliştirmeyi başlat. Çıktıyı önizlemeye hazırla."),
+          project?.hasDocument && open("Tasarımda aç", "palette", "design"),
+          project?.hasDocument && open("Önizle", "eye", "preview")
+        )
+      );
+    }
+    return { ContextNavigation, WorkspaceModePicker, ProjectBrief };
   };
 })(typeof window === "undefined" ? globalThis : window);
