@@ -49,7 +49,8 @@
           connectorsLoading && h("p", { className: "workspace-context-note", role: "status" }, "Bağlantılar kontrol ediliyor…"),
           connectorsError && h("p", { className: "workspace-context-note", role: "status" }, "Bağlantı durumu alınamadı. Bağlantılar bölümünden yeniden dene."),
           !connectorsLoading && !connectorsError && !services.length && h("p", { className: "workspace-context-note" }, "Bu modda bağlı hizmet yok."),
-          services.map(item => h("button", { key: item.id, type: "button", className: "nav workspace-connector-link", disabled: typeof onConnector !== "function", onClick: () => onConnector?.(item.id), "aria-label": (text(item.name) || item.id) + " bağlantısını incele" }, icon(item.id === "github" ? "github" : "plug"), h("span", null, text(item.name) || item.id), h("small", null, Object.hasOwn(LABELS, item.status) ? LABELS[item.status] : LABELS.unknown)))
+          selectedMode !== "design" && h("button", {type:"button", className:"nav workspace-connector-link", disabled:typeof onConnector !== "function", onClick:()=>onConnector?.("drive")}, icon("file"), h("span", null, "Google Drive"), h("small", null, "Dosya seç")),
+          services.map(item => h("button", { key: item.id, type: "button", className: "nav workspace-connector-link", disabled: typeof onConnector !== "function", onClick: () => onConnector?.(item.id), "aria-label": (text(item.name) || item.id) + " bağlantısını incele" }, icon(({github:"github",canva:"palette",higgsfield:"video",hostinger:"server"})[item.id] || "plug"), h("span", null, text(item.name) || item.id), h("small", null, Object.hasOwn(LABELS, item.status) ? LABELS[item.status] : LABELS.unknown)))
         )
       );
     }

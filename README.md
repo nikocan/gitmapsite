@@ -506,3 +506,11 @@ Asistan ve Stüdyo, bağlı tek Anthropic veya ChatGPT hesabının modelini kull
 `server/chatgpt-plan.mjs` ChatGPT plan iznini, şifreli oturum yenilemeyi ve Responses API akışını yönetir. Barındırılan kurulumda OpenAI tarafından **doğrudan plan kullanımına yetkilendirilmiş** bir OAuth istemcisi gerekir. Bu uygulama `client_secret_basic` kullanır. Kayıtlı dönüş adresi `${API_URL}/api/chatgpt/callback` olmalıdır. `CHATGPT_PLAN_CLIENT_ID` ve `CHATGPT_PLAN_CLIENT_SECRET` yalnızca sunucuda yapılandırılır. İstemci tanımlanana kadar bağlantı kapalı görünür. Kullanıcı Hesabım'dan bağlantıyı kaldırabilir, plan iznini ChatGPT ayarlarından yönetebilir.
 
 Testler `node --test server/chatgpt-plan.test.mjs server/copilot-routing.test.mjs` ile çalışır.
+
+### Google Drive dosya seçici
+
+Sohbet ve Stüdyo ek menüsünde **Drive’dan dosya ekle** seçeneği bulunur. Bağlantılar sayfasından da dosya seçip Stüdyo taslağına aktarabilirsin. Google Dokümanlar metin olarak, E-Tablolar ilk sayfanın CSV içeriği olarak alınır. TXT ve CSV dosyaları da seçilebilir.
+
+Google Cloud projesinde Drive API ve Google Picker API etkin olmalı. Web OAuth istemcisine Gitmapp adresini yetkili JavaScript kaynağı olarak ekle. Sunucuda `GOOGLE_CLIENT_ID`, `GOOGLE_CLOUD_PROJECT_NUMBER` ve `GOOGLE_PICKER_API_KEY` değerlerini tanımla. Picker anahtarı tarayıcıya açıktır. Anahtarı Google Picker API ve Gitmapp alan adıyla sınırla. Dosya seçici kullanıcıdan `drive.file` izni ister ve erişim belirtecini yalnız işlem sırasında bellekte tutar.
+
+Dosya okuma kontrolleri için `node --test tools/acceptance/v6295-drive.test.mjs` çalıştırılır.

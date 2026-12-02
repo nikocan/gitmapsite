@@ -362,3 +362,26 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .work-shell .gbar .cmp-l,.work-shell .gbar .cmp-b>svg:last-child{display:none}
 .work-shell .gbar .cmp-b{min-width:36px;min-height:36px;justify-content:center}
 .work-shell .gbar .composer-repo{min-width:0;flex-shrink:1}
+/* Keep account, context and actions around a separate editable surface. */
+.work-shell form.gbox.prompt-shell,
+.work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within){
+ display:flex;flex-direction:column;gap:var(--space-4);min-width:0;
+ padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important
+}
+.work-shell form.prompt-shell .prompt-actions{gap:var(--space-4)}
+.work-shell form.prompt-shell>.gin{
+ display:block!important;min-width:0;min-height:0!important;
+ padding:var(--space-8) var(--space-12)!important;border-radius:var(--r-m)!important;
+ background:var(--clean-composer)!important
+}
+.work-shell form.prompt-shell>.gin:focus-within,.work-shell form.prompt-shell.drag>.gin{outline:2px solid var(--acc)}
+.work-shell form.prompt-shell>.gbar{margin:0;align-self:stretch;flex-wrap:wrap}
+.work-shell form.prompt-shell .canvas-request-mode{align-self:flex-start}
+@media(max-width:600px){
+ .work-shell form.prompt-shell .prompt-actions .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .ui-dialog .ms>header{flex-wrap:wrap}
+ .ui-dialog .ms>header .seg{order:1;flex-basis:100%;flex-wrap:wrap}
+ .ui-dialog .ms>header>.ib{margin-inline-start:auto}
+}
+.work-shell .chat-workspace .cp-in>.cp-box{min-height:0}
+.work-shell .cp-in>.cp-bar{margin-top:var(--space-4);flex-wrap:wrap}

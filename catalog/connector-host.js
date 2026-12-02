@@ -1,7 +1,7 @@
 /* Account connections share one host flow; application addons keep their existing configuration. */
 (function (global) {
   "use strict";
-  global.GM_CONNECTOR_HOST = function ({React, html, Icon, UiDialog, api, LS, API, GhTokenForm, AppIntegrationsPage}) {
+  global.GM_CONNECTOR_HOST = function ({React, html, Icon, UiDialog, DriveImport, api, LS, API, GhTokenForm, AppIntegrationsPage}) {
     const {useState, useEffect, useRef, useCallback} = React;
     const Center = global.GM_CONNECTOR_CENTER({React, Icon});
     const paths = {github: "/api/connect/github-token", hostinger: "/api/connect/hostinger", higgsfield: "/api/connect/higgsfield"};
@@ -36,8 +36,10 @@
         </div>
       <//>`;
     }
-    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent, initialProvider}) {
+    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent, initialProvider, providerRequest, driveConfig}) {
       const [section, setSection] = useState("accounts"), [keyProvider, setKeyProvider] = useState(null);
+      const [driveOpen, setDriveOpen] = useState(false);
+      useEffect(() => {setDriveOpen(initialProvider === "drive");}, [initialProvider, providerRequest]);
       const [refreshKey, setRefreshKey] = useState(0), [actionError, setActionError] = useState("");
       const accountKey = auth.user?.id || "guest", account = useRef(accountKey), alive = useRef(true);
       account.current = accountKey;
@@ -91,13 +93,19 @@
         return {refresh: false};
       }
       function prompt(text, context) {
-        if (["canva", "higgsfield"].includes(context?.connectorId)) return onUseProvider(context.connectorId, text);
+        if (["canva", "higgsfield"].includes(context?.connectorId)) return onUseProvider(context.connectorId, text, context.capabilityId);
         return onPrompt(text, context);
       }
       return html`<div class="connector-workspace">
-        ${section === "accounts" ? html`<${Center} key=${accountKey} accountKey=${accountKey} initialProvider=${initialProvider} signedIn=${!!auth.user} loadConnectors=${loadConnectors} refreshKey=${refreshKey} onAction=${action} onEvent=${onEvent} onPrompt=${prompt} onSignIn=${() => openAuth("Bağlantılarını görmek için giriş yap.")} onOpenIntegrations=${() => setSection("integrations")}/>` : html`
+        ${section === "accounts" ? html`<${Center} key=${accountKey} accountKey=${accountKey} initialProvider=${initialProvider} providerRequest=${providerRequest} signedIn=${!!auth.user} loadConnectors=${loadConnectors} refreshKey=${refreshKey} onAction=${action} onEvent=${onEvent} onPrompt=${prompt} onSignIn=${() => openAuth("Bağlantılarını görmek için giriş yap.")} onOpenIntegrations=${() => setSection("integrations")}/>` : html`
           <div class="connector-back-row"><button type="button" class="btn g" onClick=${() => setSection("accounts")}><${Icon} n="arrowLeft" s=${16}/>Bağlantılara dön</button><span>Uygulama eklentileri</span></div>
           <${AppIntegrationsPage} auth=${auth} toast=${toast} go=${go}/>`}
+        ${section === "accounts" && html`<section class="gcc-integrations"><div><h2>Google Drive</h2><p>Doküman veya tablo seçip içeriğini Stüdyo taslağına ekle.</p></div><button type="button" class="btn g s" onClick=${()=>setDriveOpen(true)}>Drive’dan dosya seç</button></section>`}
+        ${driveOpen && html`<${DriveImport} config=${driveConfig} close=${()=>setDriveOpen(false)} onFile=${async file=>{
+          const draft=file.name+"\n"+file.content;
+          if(draft.length>4000)throw new Error("Dosya adı ve içerik toplamı 4000 karakteri geçiyor. Daha kısa bir dosya seç.");
+          if(await onPrompt(draft)===false)throw new Error("Dosya taslağa eklenemedi. Tekrar dene.");
+        }}/>`}
         ${actionError && html`<p role="alert">${actionError}</p>`}
         ${keyProvider && html`<${KeyDialog} key=${accountKey + keyProvider.id} provider=${keyProvider} auth=${auth} close=${() => setKeyProvider(null)} onSaved=${saved}/>`}
       </div>`;

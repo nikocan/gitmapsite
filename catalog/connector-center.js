@@ -213,11 +213,11 @@
       useEffect(() => {
         const provider = text(props.initialProvider, 80);
         if (!scope || !provider || state.items === null || !items.some(item => item.id === provider)) return;
-        if (initialSelection.current?.scope === scope && initialSelection.current?.provider === provider) return;
-        initialSelection.current = { scope, provider };
+        if (initialSelection.current?.scope === scope && initialSelection.current?.provider === provider && initialSelection.current?.request === props.providerRequest) return;
+        initialSelection.current = { scope, provider, request: props.providerRequest };
         returnFocus.current = null;
         setSelection({ id: provider, scope });
-      }, [scope, props.initialProvider, state.items]);
+      }, [scope, props.initialProvider, props.providerRequest, state.items]);
 
       useEffect(() => {
         const node = dialog.current;
