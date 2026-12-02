@@ -40,11 +40,10 @@ try {
     const bar = page.locator("form.prompt-shell:visible .gbar").first();
     const textarea = page.locator("textarea.gta:visible").first();
     await textarea.fill("Korunacak taslak");
-    const mode = bar.getByRole("button", { name: /^Çalışma modu:/ });
+    const mode = bar.getByRole("group",{name:"Üretim modu"}).getByRole("button",{name:"Ajan",exact:true});
     await mode.click();
-    await page.getByRole("menuitemradio", {name: /^Ajan/}).click();
     await mode.locator('img[src^="brand/app-icon.svg"]').waitFor();
-    assert.equal(await mode.getAttribute("aria-label"), "Çalışma modu: Ajan");
+    assert.equal(await mode.getAttribute("aria-pressed"),"true");
     const model = bar.getByRole("button",{name:/^Dil modeli seç/});
     await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
@@ -55,14 +54,15 @@ try {
     const controls = bar.locator("button:visible");
     const bounds = await controls.evaluateAll(buttons => buttons.map(button => {
       const b = button.getBoundingClientRect();
-      return {name:button.title, x:b.left, y:b.top, right:b.right, width:b.width, height:b.height};
+      const rail = button.closest(".direct-tools");
+      const container = rail ? rail.getBoundingClientRect() : b;
+      return {name:button.title, x:container.left, y:b.top, right:container.right, width:b.width, height:b.height};
     }));
     for (const b of bounds) {
       assert.ok(b.x>=0 && b.right<=width+1 && b.width>=36 && b.height>=36, device+" "+JSON.stringify(b));
     }
     if(output) await bar.screenshot({path:path.join(output,device+".png")});
-    await bar.getByRole("button",{name:"Ekle",exact:true}).click();
-    await page.getByRole("menuitem",{name:"Drive’dan dosya ekle"}).click();
+    await bar.getByRole("button",{name:"Drive’dan dosya ekle"}).click();
     const drive = page.getByRole("dialog",{name:"Drive’dan dosya ekle"});
     await drive.getByRole("button",{name:"Kapat"}).click();
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
@@ -81,6 +81,22 @@ try {
       await page.locator(".cp-bar:visible").getByRole("button",{name:/Dil modeli seç/}).click();
       await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
     }
+    await page.goto(origin+"/?catalog-test=1#ui-kitler");
+    const nav=page.getByRole("navigation",{name:"Katalog bölümü"});
+    const kit=nav.getByRole("button",{name:"UI Kitler",exact:true});
+    await kit.waitFor();
+    assert.equal(await kit.getAttribute("aria-current"),"page");
+    assert.equal(await nav.locator("select").count(),0);
+    for (const button of await nav.getByRole("button").all()) {
+      assert.equal(await button.locator("svg,img").count(),1);
+      const box=await button.boundingBox();
+      assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=44);
+    }
+    if(output) await nav.screenshot({path:path.join(output,device+"-catalog.png")});
+    await nav.getByRole("button",{name:"Temalar",exact:true}).click();
+    await nav.getByRole("button",{name:"Temalar",exact:true}).and(page.locator('[aria-current="page"]')).waitFor();
+    await nav.getByRole("button",{name:"Araçlar ve beceriler"}).click();
+    await page.getByRole("heading",{name:"Araçlar ve beceriler",exact:true}).waitFor();
     assert.deepEqual(errors,[]);
     console.log(device+" passed");
     await context.close();

@@ -2,6 +2,7 @@
 window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track }) {
   const { useState, useRef, useEffect, useLayoutEffect } = React;
   const labels = { box: "Kutuda", top: "Üst satırda", bottom: "Alt satırda" };
+  const placementIcons = { box: "box", top: "arrowUp", bottom: "arrowDown" };
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
   function StudioResizer({ label, controls, value, min, max, step, atPointer, onChange, onFinish, hidden, className = "studio-resizer" }) {
@@ -66,7 +67,19 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
     const toggle = () => open ? close() : setOpen(true);
     useLayoutEffect(() => {
       if (!open || !shell) return;
+      const shelf = top.current;
+      const updateInset = () => panel.current?.style.setProperty("--shelf-bottom", Math.ceil(shelf.getBoundingClientRect().bottom) + "px");
+      updateInset();
+      const observer = new ResizeObserver(updateInset);
+      observer.observe(shelf);
+      const header = shell.querySelector(".work-bar");
+      if (header) observer.observe(header);
+      window.addEventListener("resize", updateInset);
       panel.current.querySelector(".tb-close").focus({ preventScroll: true });
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", updateInset);
+      };
     }, [open, shell]);
     useEffect(() => {
       function key(event) {
@@ -95,7 +108,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       const id = focusAfterMove.current;
       if (!id) return;
       focusAfterMove.current = null;
-      const item = shell?.querySelector('[data-tool="' + CSS.escape(id) + '"] select');
+      const item = shell?.querySelector('[data-tool="' + CSS.escape(id) + '"] [aria-pressed="true"]');
       (item?.closest('[aria-hidden="true"]') ? trigger.current : item)?.focus({ preventScroll: true });
     }, [pins, shell]);
     function start(event, id) {
@@ -137,9 +150,11 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
             if (open && !pinned) close();
             onAction(id);
           }}><${Icon} n=${symbol} s=${16}/><span>${name}</span></button>
-          <select aria-label=${name + " konumu"} value=${zone} onChange=${e => place(id,e.target.value,true)}>
-            ${Object.entries(labels).map(([key,label]) => html`<option key=${key} value=${key}>${label}</option>`)}
-          </select></div>`);
+          <div class="tb-placements" role="group" aria-label=${name + " konumu"}>
+            ${Object.entries(labels).map(([key,label]) => html`<button key=${key} type="button" title=${label}
+              aria-label=${label} aria-pressed=${zone===key} onClick=${()=>{if(zone!==key)place(id,key,true)}}>
+              <${Icon} n=${placementIcons[key]} s=${16}/></button>`)}
+          </div></div>`);
     }
     return html`<${React.Fragment}>
       <div role="group" aria-label="Üst araç satırı" class=${"tb-shelf tb-top" + (dragging ? " tb-target" : "")} ref=${top}>

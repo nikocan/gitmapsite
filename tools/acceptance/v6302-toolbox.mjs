@@ -52,9 +52,9 @@ export async function checkPlacement(page, device, width) {
     assert.ok((await panel.boundingBox()).width < before.width-40);
   }
   for (const id of ["canva","higgsfield","connections","skills","agents","versions"]) {
-    await tool(panel,id).locator("select").selectOption("top");
+    await tool(panel,id).getByRole("button",{name:"Üst satırda",exact:true}).click();
     await tool(top,id).waitFor();
-    await tool(top,id).locator("select").selectOption("box");
+    await tool(top,id).getByRole("button",{name:"Kutuda",exact:true}).click();
     await tool(panel,id).waitFor();
   }
   if (device === "desktop" || device === "ipad") {
@@ -63,7 +63,7 @@ export async function checkPlacement(page, device, width) {
     await drag(page,device,tool(bottom,"skills").locator(".tb-grip"),panel.locator("header"));
     await tool(panel,"skills").waitFor();
   }
-  await tool(panel,"canva").locator("select").selectOption("bottom");
+  await tool(panel,"canva").getByRole("button",{name:"Alt satırda",exact:true}).click();
   await close(page);
   assert.equal(await triggerOf(page).evaluate(el => el === document.activeElement),true);
 }
@@ -73,7 +73,7 @@ export async function checkModeTools(page, mode) {
   await open(page);
   await tool(panel, mode === "chat" ? "media" : "properties").waitFor();
   assert.equal(await tool(panel,"versions").count(),0);
-  assert.equal(await tool(panel,"canva").locator("select").inputValue(),"box");
+  assert.equal(await tool(panel,"canva").getByRole("button",{name:"Kutuda",exact:true}).getAttribute("aria-pressed"),"true");
   assert.equal(await panel.getByLabel("Paneli sabitle").getAttribute("aria-pressed"),"false");
   await close(page);
 }
@@ -90,19 +90,19 @@ export async function checkRestoreAndLaunch(page) {
   await tool(bottom,"canva").waitFor();
   await panel.getByLabel("Paneli sabitle").click();
   await close(page);
-  await tool(bottom,"canva").getByRole("button").click();
+  await tool(bottom,"canva").locator(".tb-action").click();
   const media = page.getByRole("dialog",{name:"Medya stüdyosu"});
   await media.waitFor();
   assert.equal(await media.locator("header").getByRole("button",{name:"Canva'da tasarla",exact:true}).getAttribute("aria-pressed"),"true");
   await media.getByRole("button",{name:"Kapat",exact:true}).click();
   await open(page);
-  await tool(panel,"higgsfield").getByRole("button").click();
+  await tool(panel,"higgsfield").locator(".tb-action").click();
   await media.waitFor();
   assert.equal(await media.locator("header").getByRole("button",{name:"Higgsfield ile üret",exact:true}).getAttribute("aria-pressed"),"true");
   await media.getByRole("button",{name:"Kapat",exact:true}).click();
   for (const [id,hash] of [["agents","#ajanlar"],["connections","#baglantilar"]]) {
     await open(page);
-    await tool(panel,id).getByRole("button").click();
+    await tool(panel,id).locator(".tb-action").click();
     await page.waitForURL(url => url.hash === hash);
     await page.getByRole("group",{name:"Çalışma modu",exact:true}).getByRole("button",{name:"Kodlama",exact:true}).click();
     await triggerOf(page).waitFor();
