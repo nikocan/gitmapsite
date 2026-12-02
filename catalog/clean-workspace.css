@@ -351,3 +351,14 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .work-shell .view-in :is(.bc-empty,.kok-mute){color:var(--clean-muted)}
 .work-shell .view-in p.radar-alert[role="alert"]{color:var(--clean-text);background:var(--clean-soft)}
 .work-shell .side-foot .cc-me{padding-inline-end:var(--space-8)!important}
+
+:root[data-pointer-focus] :is(.work-shell,.ui-dialog,.drawer) :is(textarea,input,button,summary,select):focus{outline:none}
+:root[data-pointer-focus] :is(.gbox,.cp-box,.ns,.studio-scene) textarea:focus{box-shadow:none;caret-color:var(--txt)}
+.work-shell .composer-repo,.work-shell .composer-account{display:inline-flex;align-items:center;gap:var(--space-4);height:36px;min-width:36px;background:transparent;border:0;color:var(--mut);cursor:pointer}
+.composer-repo span{max-width:min(25vw,180px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-create-repo{display:flex;align-items:center;gap:var(--space-8)}
+.ns-create-repo input{min-width:0;flex:1}
+.cp-bar .sr-only,.composer-account .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.work-shell .gbar .cmp-l,.work-shell .gbar .cmp-b>svg:last-child{display:none}
+.work-shell .gbar .cmp-b{min-width:36px;min-height:36px;justify-content:center}
+.work-shell .gbar .composer-repo{min-width:0;flex-shrink:1}

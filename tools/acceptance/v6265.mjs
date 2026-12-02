@@ -3,6 +3,25 @@ import assert from "node:assert/strict";
 export async function checkComposer(page, open, fill) {
  const prompt=page.locator("textarea.gta");
  const vw=page.viewportSize().width;
+ let loads=0;
+ const repo={name:"deneme",full_name:"qa/deneme",private:true,default_branch:"main",url:"https://github.com/qa/deneme"};
+ await page.route("**/api/me/github/repos",route=>{
+  if(route.request().method()==="POST"){
+   assert.deepEqual(route.request().postDataJSON(),{name:"deneme"});
+   return route.fulfill({json:repo});
+  }
+  if(++loads===1)return route.fulfill({status:503,json:{error:"Depolar yüklenemedi."}});
+  return route.fulfill({json:{login:"qa",repos:[]}});
+ });
+ await open(page.locator(".composer-repo:visible"));
+ const environment=page.getByRole("dialog",{name:"Yeni çalışma"});
+ await open(environment.getByRole("button",{name:"Tekrar dene"}));
+ await environment.getByLabel("Yeni özel depo adı").fill("deneme");
+ await open(environment.getByRole("button",{name:"Özel depo oluştur"}));
+ await environment.locator('[role="option"][aria-selected="true"]').filter({hasText:"qa/deneme"}).waitFor();
+ await open(environment.getByRole("button",{name:"Kapat",exact:true}));
+ await open(prompt);
+ assert.equal(await prompt.evaluate(node=>getComputedStyle(node).outlineStyle),"none");
  const trigger=page.getByRole("button",{name:/^Çalışma modu:/});
  await open(trigger);
  const menu=page.locator(".cmp-pop:visible");
@@ -36,8 +55,8 @@ export async function checkComposer(page, open, fill) {
  assert.equal(await page.locator(".prompt-actions .chip").count(),0);
  await picker.getByRole("textbox",{name:"Beceri ara"}).fill("KVKK");
  await open(picker.getByRole("button",{name:/KVKK form bileşenleri/}).first());
- await open(picker.getByRole("button",{name:"Tamam"}));
- assert.equal(await prompt.inputValue(),"Taslak isteğim");
+ await open(picker.getByRole("button",{name:"Yazı alanına dön"}));
+ assert.match(await prompt.inputValue(),/^Taslak isteğim\n\nKVKK form bileşenleri becerisini uygula\./);
  await page.getByRole("button",{name:"KVKK form bileşenleri becerisini kaldır"}).waitFor();
  await open(page.locator(".prompt-actions").getByRole("button",{name:"Sohbet",exact:true}));
  const sent=page.waitForRequest(req=>req.url().endsWith("/api/ai/copilot"));
