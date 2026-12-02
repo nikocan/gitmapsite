@@ -54,7 +54,7 @@ try {
         return selected.toString().trim();
       });
     };
-    const shortcuts = page.getByRole("combobox", { name:"Alıntı için kısayol" });
+    const shortcuts = page.getByRole("group", { name:"Alıntı için kısayol" });
     assert.equal(await shortcuts.count(),0);
     assert.equal(await ask.count(),0);
     const original = await select(page.getByText(/Çalışma alanında bir metin seçip/).first());
@@ -72,8 +72,8 @@ try {
       assert.equal(await quote.evaluate(el => getComputedStyle(el.parentElement).animationName),"none");
     }
     const action = {desktop:"Açıkla", ipad:"Özetle", "narrow-tablet":"Sadeleştir", phone:"Kodu incele"}[device];
-    const prompt = await shortcuts.locator("option").filter({hasText:action}).getAttribute("value");
-    await shortcuts.selectOption({label:action});
+    const prompt = {desktop:"Bu metni açıkla.", ipad:"Bu metnin ana fikrini iki cümlede özetle.", "narrow-tablet":"Bu metni anlamını koruyarak daha sade bir dille yeniden yaz.", phone:"Seçili kodun ne yaptığını açıkla ve varsa düzeltilmesi gereken noktaları belirt."}[device];
+    await shortcuts.getByRole("button",{name:action,exact:true}).click();
     assert.equal(await composer.inputValue(),prompt);
     assert.equal(await shortcuts.count(),0);
     assert.equal(await page.evaluate(() => capturedQuestions.length),0);
