@@ -106,12 +106,15 @@
 .work-shell .view-in :is(p[role="status"],.workspace-loading){color:var(--label2);line-height:1.6}
 .work-shell .view-in :is(.workspace-notice,.box[role="alert"]){padding:var(--space-16);border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:var(--r-m);background:color-mix(in srgb,var(--warn) 5%,var(--workspace-float));color:var(--txt);line-height:1.6}
 .work-shell .view-in :is(.cs-err,.ms-err,.csh-err,p.err,p[role="alert"],.workspace-error){color:var(--bad);overflow-wrap:anywhere}
+.work-shell .view-in p.radar-alert{background:var(--workspace-soft);color:var(--txt);border-color:var(--line)}
+.work-shell .kok-mute{color:var(--mut)}
 .work-shell .view-in :is(.workspace-notice,.workspace-error) :is(button,a){margin-inline-start:var(--space-8)}
 
 /* Project and connector lists use the same controls and surfaces. */
 .work-shell .pj-shell{background:transparent;border:0;box-shadow:none}
 .work-shell .pj-bar{background:transparent;border-color:var(--line);gap:var(--space-8);padding:var(--space-12) 0;flex-wrap:wrap}
 .work-shell :is(.pj-t,.pj-all,.pj-newb){color:var(--txt);min-height:40px;border-color:var(--line);font-size:13px}
+.work-shell .pj-newb{background:var(--ink);color:var(--on-ink)}
 .work-shell .pj-t.on{background:var(--workspace-soft);color:var(--txt)}
 .work-shell .pj-q{flex:1 1 220px;max-width:320px}
 .work-shell .pj-m{padding:var(--space-12);gap:var(--space-8);color:var(--txt)}

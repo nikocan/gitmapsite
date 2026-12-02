@@ -7,6 +7,7 @@ import vm from "node:vm";
 import test from "node:test";
 
 const source = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+const developmentContext = fs.readFileSync(new URL("../../catalog/development-context.js", import.meta.url), "utf8");
 function between(first, next) {
   const start = source.indexOf(first), end = source.indexOf(next, start + first.length);
   assert.ok(start >= 0 && end > start, `Actual source boundaries: ${first} → ${next}`);
@@ -15,6 +16,7 @@ function between(first, next) {
 const streams = between("const netErr=", "const STUDIO_ACTIVITY=");
 const activity = between(" async function runActivity(", " function runStream(");
 const startStream = between(" function runStream(", ' useEffect(()=>{dispatchEvent(new CustomEvent("gm:busy"');
+const cancelControl = between(" async function stopGen(", ' useEffect(()=>{if(!busy)return;const k=');
 const statuses = between("const STUDIO_ACTIVITY=", "// v5.14 — Claude Code tarzı işlem kartı");
 const serialize = between("function chatSlim(", "// Stüdyo içinden kendi eylem işleyicisine");
 const retryControl = between(" function retryMsg(", " async function gen(");
@@ -93,8 +95,10 @@ function harness(reply, { automaticTimers = true, initialMessage, guard } = {}) 
     toast: value => notifications.push(value)
   };
   context.stRef.current = context.st;
+  context.window = context;
   vm.createContext(context);
-  vm.runInContext(streams + statuses + serialize + activity + startStream + ";globalThis.handlers={apiStream,apiJobStream,runActivity,resumeJob,runStream,studioStatus,studioFailed,chatSlim};", context);
+  vm.runInContext(developmentContext, context);
+  vm.runInContext(streams + statuses + serialize + activity + startStream + cancelControl + ";globalThis.handlers={apiStream,apiJobStream,runActivity,resumeJob,runStream,stopGen,studioStatus,studioFailed,chatSlim,upsertActivity,activityVerification};", context);
   const h = context.handlers;
   const message = () => context.st.msgs.findLast(item => item.log);
   return { context, clock, requests, phases, credits, charged, notifications, storage, writes, deleted, message, ...h,
@@ -349,4 +353,67 @@ test("A pending job arriving during the queue delay cannot silently consume the 
   rig.clock.fireAll(); await Promise.resolve();
   assert.equal(input.calls.length, 0); assert.equal(rig.requests.length, 0);
   assert.deepEqual(plain(rig.context.queue), ["Next requested change"], "The guard must run before dequeue, not only inside gen()");
+});
+
+test("Activity replay updates one row and cannot regress a newer operation or mix runs", () => {
+  const { upsertActivity } = harness(() => sse(done()));
+  const event = { id: "run:syntax", runId: "run", seq: 2, kind: "tool", status: "running", text: "Kod kontrol ediliyor", tool: "check" };
+  const first = upsertActivity([], event);
+  const completed = upsertActivity(first, { ...event, seq: 4, status: "completed", text: "Kod kontrol edildi" });
+  assert.equal(completed.length, 1); assert.equal(completed[0].status, "completed");
+  assert.equal(upsertActivity(completed, event), completed);
+  assert.equal(upsertActivity(completed, { ...event, runId: "other", seq: 8 }), completed);
+  assert.equal(upsertActivity(completed, { ...event, seq: NaN }), completed);
+});
+
+test("A failed static check stays visible and browser verification is never inferred from stream completion", async () => {
+  const verification = { status: "failed", checks: [{ id: "syntax", label: "Sözdizimi", status: "failed" }, { id: "runtime", label: "Tarayıcı", status: "not_run" }], note: "Tarayıcı testi yapılmadı." };
+  const rig = harness(() => sse(done({ outcome: "needs_attention", verification })));
+  await rig.start();
+  assert.equal(rig.message().log.outcome, "needs_attention");
+  assert.equal(rig.message().log.verification.checks[1].status, "not_run");
+  assert.match(rig.studioStatus(rig.message().log), /kontrol gerekiyor/);
+});
+
+test("A partial response followed by a provider error stays failed with its partial text", async () => {
+  const rig = harness(() => sse({ t: "delta", d: "Partial provider output" }, { t: "error", error: "Sağlayıcı bağlantısı kesildi", status: 502 }));
+  await rig.start();
+  assert.equal(rig.message().log.error, true); assert.equal(rig.message().err, true);
+  assert.match(rig.message().log.res.tail, /Partial provider output/);
+  assert.equal(rig.charged.length, 0);
+});
+
+test("Cancelling acknowledgement keeps watching until the terminal cancellation arrives", async () => {
+  let reject;
+  const rig = harness(() => sse(done()));
+  rig.context.api = async () => ({ status: "cancelling" });
+  const promise = rig.runActivity("build", "Change title", () => new Promise((_, no) => { reject = no; }), () => assert.fail("Cancelled job applied output"), { job: JOB });
+  rig.context.jobRef.current = JOB;
+  await rig.stopGen();
+  assert.equal(rig.context.abortRef.current.signal.aborted, false);
+  assert.equal(rig.message().log.cancelling, true); assert.equal(rig.message().log.running, true);
+  reject(Object.assign(new Error("İşlem durduruldu"), { status: 499 }));
+  await promise;
+  assert.equal(rig.message().log.stopped, true); assert.equal(rig.message().log.running, false);
+});
+
+test("An unsuccessful cancel request does not falsely mark the job stopped", async () => {
+  let resolve;
+  const rig = harness(() => sse(done()));
+  rig.context.api = async () => { throw new Error("Offline"); };
+  const promise = rig.runActivity("build", "Change title", () => new Promise(yes => { resolve = yes; }), value => value.summary, { job: JOB });
+  rig.context.jobRef.current = JOB;
+  await rig.stopGen();
+  assert.equal(rig.message().log.cancelling, false); assert.equal(rig.message().log.stopped, undefined);
+  assert.match(rig.notifications.at(-1), /Durdurma doğrulanamadı/);
+  resolve(done()); await promise;
+  assert.equal(rig.message().log.error, undefined); assert.equal(rig.message().log.stopped, undefined);
+});
+
+test("A producer that ignores abort cannot apply a late successful result", async () => {
+  let resolve, applied = 0;
+  const rig = harness(() => sse(done()));
+  const promise = rig.runActivity("chat", "Explain this", () => new Promise(yes => { resolve = yes; }), () => { applied++; return "Incorrect completion"; });
+  await rig.stopGen(); resolve({ reply: "Late answer" }); await promise;
+  assert.equal(applied, 0); assert.equal(rig.message().log.stopped, true); assert.equal(rig.charged.length, 0);
 });

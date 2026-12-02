@@ -1,0 +1,122 @@
+// Actual application in Chromium with local fixture accounts and no provider calls.
+// GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const origin = "http://127.0.0.1:8791";
+const vendor = process.env.GIT8_CDN_DIR;
+if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
+const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
+  .replace('const version="6.28.0"', 'const version="6.29.1"');
+const output = process.env.GIT8_FOCUS_SCREEN_DIR;
+if (output) fs.mkdirSync(output, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
+const results = [];
+try {
+  for (const [device, width, height] of [["desktop",1440,900],["ipad",1194,702],["narrow-tablet",834,1194],["phone",390,844]]) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    await context.route("**/*", async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "unpkg.com") return route.fulfill({ path: path.join(vendor, path.basename(url.pathname)) });
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === "/config.js") return route.fulfill({ contentType: "application/javascript", body: fixture });
+      if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 503, json: { error: "Unexpected network call in local fixture" } });
+      const file = path.resolve(root, "." + (url.pathname === "/" ? "/index.html" : url.pathname));
+      if (!file.startsWith(root) || url.pathname === "/sw.js" || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ path: file });
+    });
+    const page = await context.newPage(), errors = [];
+    page.on("pageerror", error => { errors.push(error.message); console.error(device + " pageerror: " + error.message); });
+    page.setDefaultTimeout(12000);
+    await page.goto(origin + "/#studio");
+    try { await page.locator(".work-bar").waitFor(); }
+    catch (error) { console.error((await page.locator("body").innerText()).slice(0,1200)); if (output) await page.screenshot({path:path.join(output,device+"-startup-error.png")}); throw error; }
+    await page.evaluate(() => {
+      dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } }));
+    });
+    const preview = page.frameLocator('#studio-output iframe[title="Önizleme"]');
+    await preview.getByRole("heading", { name: "Yeni sezon, yeni başlangıç.", exact: true }).waitFor();
+    await preview.getByLabel("Adın").fill("Korunan form " + device);
+    await preview.getByRole("button", { name: "Sepete ekle: 0", exact: true }).click();
+    await page.locator('#studio-output iframe[title="Önizleme"]').evaluate(node => { node.dataset.testIdentity = "same-document"; });
+    const history = page.locator("#studio-chat-history"), pane = page.locator("#studio-workspace-pane");
+    if (width > 820) {
+      const layout = await page.evaluate(() => {
+        const box = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height }; };
+        return { main:box("main.main"), nav:box("#workspace-navigation"), history:box("#studio-chat-history"), pane:box("#studio-workspace-pane"), composer:box(".canvas-composer"), available:document.querySelector(".ws").clientWidth };
+      });
+      if (layout.nav.width) assert.ok(layout.main.x >= layout.nav.x + layout.nav.width - 1, "Navigation overlaps the workspace");
+      if (layout.available > 800) {
+        assert.ok(layout.history.x + layout.history.width <= layout.pane.x + 1, "Project history must be left of the preview");
+        assert.ok(layout.composer.y >= layout.pane.y + layout.pane.height - 1, "The single composer must be below the project columns");
+      } else assert.ok(layout.history.y >= layout.pane.y + layout.pane.height - 1, "Narrow tablet history needs room below the canvas");
+    } else {
+      assert.equal(await history.isVisible(), false);
+      await page.getByRole("button", { name:"Sohbeti göster", exact:true }).click();
+    }
+    assert.equal(await page.locator("textarea.gta:visible").count(), 1);
+    const input = page.locator("textarea.gta:visible");
+    await input.fill("Bu istek taslakta kalsın");
+    const mode = page.locator("select.workspace-mode-picker:visible").first();
+    await mode.selectOption("chat");
+    await page.locator(".cp-box textarea:visible").waitFor();
+    await mode.selectOption("code");
+    await page.locator(".studio-code-view:visible").waitFor();
+    assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in code mode");
+    await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
+    assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
+    await preview.getByRole("button", { name: "Sepete ekle: 1", exact:true }).waitFor();
+    assert.equal(await page.locator('#studio-output iframe[title="Önizleme"]').getAttribute("data-test-identity"), "same-document");
+    await mode.selectOption("design");
+    await page.getByRole("region", { name:"Tasarım sahnesi" }).waitFor();
+    assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in design mode");
+    const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
+    const toolbarLayout = await designToolbar.evaluate(toolbar => {
+      const area = toolbar.getBoundingClientRect();
+      const controls = [...toolbar.querySelectorAll("button,select,summary")].map(node => ({ node, rect:node.getBoundingClientRect(), label:node.getAttribute("aria-label") || node.title || node.textContent.trim() })).filter(({node,rect}) => rect.width && rect.height && getComputedStyle(node).visibility !== "hidden");
+      const overlaps = [], undersized = [], outside = [];
+      for (const [index, control] of controls.entries()) {
+        const r = control.rect;
+        if (r.width < 35.5 || r.height < 35.5) undersized.push(control.label);
+        if (r.left < area.left - .5 || r.right > area.right + .5 || r.top < area.top - .5 || r.bottom > area.bottom + .5) outside.push(control.label);
+        for (const other of controls.slice(index + 1)) {
+          const width = Math.min(r.right, other.rect.right) - Math.max(r.left, other.rect.left);
+          const height = Math.min(r.bottom, other.rect.bottom) - Math.max(r.top, other.rect.top);
+          if (width > 1 && height > 1) overlaps.push([control.label, other.label]);
+        }
+      }
+      return { overlaps, undersized, outside };
+    });
+    assert.deepEqual(toolbarLayout, { overlaps:[], undersized:[], outside:[] }, "Design toolbar targets must fit without overlapping");
+    const pan = designToolbar.locator('.ds-tool-group>button[aria-label="Gezin"]');
+    if (await pan.isVisible()) await pan.click();
+    else {
+      await designToolbar.locator(".ds-page-menu>summary").click();
+      await designToolbar.getByRole("button", { name:"Sayfada gezin", exact:true }).click();
+    }
+    const select = designToolbar.getByRole("button", { name:"Öğe seç", exact:true });
+    assert.equal(await select.getAttribute("aria-pressed"), "false", "Pan remains available through the toolbar or its page menu");
+    await select.click();
+    assert.equal(await select.getAttribute("aria-pressed"), "true");
+    if (output) await page.screenshot({ path: path.join(output, device + "-design.png") });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal document overflow");
+    await mode.selectOption("code");
+    await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
+    assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
+    assert.equal(await page.locator("textarea.gta").inputValue(), "Bu istek taslakta kalsın");
+    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(33, 33, 33)");
+    await page.evaluate(() => GitmappAppearance.setPreference("light"));
+    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 255, 255)");
+    assert.deepEqual(errors, []);
+    results.push({ device, width, height, passed: true, checks: ["navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "design-toolbar-targets", "design-pan-available", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors"] });
+    await context.close();
+    console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
+  }
+} finally {
+  if (output) fs.writeFileSync(path.join(output, "workspace-results.json"), JSON.stringify(results, null, 2) + "\n");
+  await browser.close();
+}
