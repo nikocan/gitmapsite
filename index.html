@@ -9825,7 +9825,7 @@ function Studio({onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openM
    else{
     const message=error.message||"Bilinmeyen hata";
     const statuses=(error.execution||log.execution)?.attempts?.map(a=>Number(a.status))||[];
-    const temporary=prefsRef.current.provider==="gitmapp"?[408,429,500,503,504]:[408,500,503,504];
+    const temporary=prefs.provider==="gitmapp"?[408,429,500,503,504]:[408,500,503,504];
     if(lastRetry.current?.id===id)lastRetry.current.retryable=temporary.includes(Number(error.status))||temporary.includes(statuses.at(-1));
     const asked=String(message).match(/^Model kod yerine şunu yazdı: «([\s\S]*?)»/);
     if(asked){finish({asked:true,execution:error.execution||log.execution,res:{summary:asked[1].slice(0,600)}},asked[1]+"\n\nYanıtını yaz, isteğinle birlikte modele geri göndereyim.",false);return null}
