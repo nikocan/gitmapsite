@@ -104,7 +104,7 @@ export async function checkRestoreAndLaunch(page) {
     await open(page);
     await tool(panel,id).getByRole("button").click();
     await page.waitForURL(url => url.hash === hash);
-    await page.locator("select.workspace-mode-picker:visible").first().selectOption("code");
+    await page.getByRole("group",{name:"Çalışma modu",exact:true}).getByRole("button",{name:"Kodlama",exact:true}).click();
     await triggerOf(page).waitFor();
   }
 }

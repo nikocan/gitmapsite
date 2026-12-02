@@ -21,3 +21,15 @@
 .workspace-context-nav :is(button,select):focus-visible,.workspace-mode-picker:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(pointer:coarse){.workspace-mode-picker{min-height:44px}.workspace-context-nav .nav{min-height:44px}.work-shell .studio-scene .ds-toolbar .workspace-mode-picker{height:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){.workspace-context-nav *{animation:none!important;transition:none!important}}
+
+.workspace-assistant-link[aria-pressed="true"]{background:var(--fill2);color:var(--txt)}
+.project-brief{width:min(calc(100% - var(--space-32)),var(--conversation-width));margin-inline:auto;padding:var(--space-16);border-radius:var(--r-m);background:var(--bg2);color:var(--txt);max-height:36%;overflow:auto;flex:none;box-sizing:border-box}
+.project-brief-title,.project-brief-actions{display:flex;align-items:center;gap:var(--space-8)}
+.project-brief-title svg{color:var(--acc);flex:none}
+.project-brief h2{font-size:1.1rem;margin:0;overflow-wrap:anywhere}
+.project-brief p{font-size:.875rem;line-height:1.5;color:var(--label2);margin:var(--space-4) 0;overflow-wrap:anywhere}
+.project-brief-actions{flex-wrap:wrap;margin-top:var(--space-8)}
+.project-brief-actions button{min-height:36px}
+@container workspace (max-width:430px){
+ .work-shell .studio-scene .ds-toolbar .workspace-mode-picker{width:78px;min-width:0;padding-inline:var(--space-4)}
+}

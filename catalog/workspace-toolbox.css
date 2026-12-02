@@ -13,7 +13,7 @@
 .tb-toggle {display:flex;gap:var(--space-6);align-items:center;flex:none;margin-left:auto;padding-inline:var(--space-10);font-size:13px}
 .tb-panel button:hover,.tb-toggle:hover,.tb-item button:hover,.tb-item select:hover {background:var(--fill1)}
 .tb-panel {--tb-w:min(var(--toolbox-width,320px),calc(100% - 16px));position:fixed;z-index:26;inset:0 0 auto auto;width:var(--tb-w);height:var(--app-h);display:flex;flex-direction:column;min-height:0;padding-bottom:var(--safe-b);background:var(--clean-panel);box-shadow:var(--clean-shadow);transition:opacity 150ms var(--ease),transform 200ms var(--ease),visibility 200ms}
-.tb-panel[data-open=false] {opacity:0;transform:translateX(100%);visibility:hidden;pointer-events:none}
+.tb-panel[data-open=false] {opacity:0;transform:translateX(100%);visibility:hidden;pointer-events:none;transition:opacity 150ms var(--ease),transform 200ms var(--ease),visibility 0s 200ms}
 .tb-panel header {display:flex;align-items:center;gap:var(--space-4);padding:var(--space-6) var(--space-8)}
 .tb-panel header strong {flex:1}
 .tb-panel header button {min-width:36px;display:grid;place-items:center}
