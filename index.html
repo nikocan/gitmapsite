@@ -4104,7 +4104,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.27.8">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.29.7">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.29.8">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.29.1">
 </head>
 <body>
@@ -4129,10 +4129,10 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=6.28.0"></script>
-<script src="catalog/drive-import.js?v=6.29.7"></script>
-<script src="catalog/connector-center.js?v=6.29.7"></script>
-<script src="catalog/connector-host.js?v=6.29.7"></script>
-<script src="catalog/workspace-navigation.js?v=6.29.7"></script>
+<script src="catalog/drive-import.js?v=6.29.8"></script>
+<script src="catalog/connector-center.js?v=6.29.8"></script>
+<script src="catalog/connector-host.js?v=6.29.8"></script>
+<script src="catalog/workspace-navigation.js?v=6.29.8"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/image-workspace.js?v=6.27.5"></script>
@@ -4149,9 +4149,10 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.29.7";
+const VERSION="6.29.8";
 const CHANGELOG=[
- {v:"6.29.7",date:"2026-12-02",items:["İstek alanının üstünden becerini seçebilir, altından ek dosya, model, ses ve gönderme araçlarını kullanabilirsin. Yan menüden seçilen bağlantı, Bağlantılar sayfasında tek pencerede açılır. Sohbet ve Stüdyo ek menüsünden Google Drive dosyası seçebilirsin."]},
+ {v:"6.29.8",date:"2026-12-02",items:["İstek alanının üstünden becerini seçebilir, altından ek dosya, model, ses ve gönderme araçlarını kullanabilirsin. Yan menüden seçilen bağlantı, Bağlantılar sayfasında tek pencerede açılır. Sohbet ve Stüdyo ek menüsünden Google Drive dosyası seçebilirsin."]},
+ {v:"6.29.7",date:"2026-12-02",items:["Stüdyo’da Frontend Design, Superpowers ve Code Review becerilerini seçebilir, örnek isteği düzenleyebilirsin. Superpowers otomatik modda işi onaylı ajan adımlarına böler."]},
  {v:"6.29.6",date:"2026-12-02",items:["GitHub’dan içe aktardığın projede Tasarımda aç düğmesi seni doğrudan tasarım tuvaline götürür."]},
  {v:"6.29.5",date:"2026-12-02",items:["Beceri seçince düzenleyebileceğin bir istek taslağa eklenir. Sohbette model ve ses araçları yazı alanında simge olarak görünür.","Kodlama kutusundan bağlı depoyu görebilir, ortam seçebilir ve özel GitHub deposu oluşturabilirsin."]},
  {v:"6.29.4",date:"2026-12-02",items:["Asistan ve Stüdyo sohbetlerinde uzun soruların sonu artık kesilmiyor. Asistan hesaplamaları ve karşılaştırmaları soruna göre ayrıntılandırabiliyor."]},
@@ -9905,7 +9906,7 @@ function Studio({modeRequest=null,onWorkspaceMode,workspaceActive=true,onTpl,set
   if(next.length>projectSkills.length&&next.length>6){toast("Bir proje için en fazla 6 beceri seçebilirsin.");return}
   const skill=SKILLS.find(item=>item.id===id)||GitmappSkills.bySkill.get(id)||skillIndex[id];
   const instruction=skill?.p||skill?.d||skill?.who||"";
-  const snippet=[skillLabel(id)+" becerisini uygula.",instruction].filter(Boolean).join(" ");
+  const snippet=skill?.example||[skillLabel(id)+" becerisini uygula.",instruction].filter(Boolean).join(" ");
   if(next.includes(id))setInput(draft=>[draft,snippet].filter(Boolean).join("\n\n"));
   else setInput(draft=>draft.split("\n\n").filter(line=>line!==snippet).join("\n\n"));
   setSt(s=>({...s,promptSkills:next,composerMode:"build"}));track("skill_find",{query:id,category:"studio"});
@@ -10091,7 +10092,11 @@ function Studio({modeRequest=null,onWorkspaceMode,workspaceActive=true,onTpl,set
   if(!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}
   escOk.current=false;setEsc(null);
   setInput("");track("studio_prompt",{query:text,meta:{kind:prefs.kind,model:curModel,mode:prefs.mode,images:atts.length}});
-  const modeNow=prefs.autoMode?(!st.html&&text.length>260?"planli":"hizli"):prefs.mode;
+  let modeNow=prefs.mode;
+  if(prefs.autoMode){
+   modeNow=!st.html&&text.length>260?"planli":"hizli";
+   if(projectSkills.includes("superpowers"))modeNow="ajan";
+  }
   if(modeNow==="ajan"){const result=await agent(text);return result?{ok:true,status:"waiting_approval",message:"Adım listesi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}:false}
   if(modeNow==="planli"){const result=await requestPlan(text,takeImages());return result?{ok:true,status:"waiting_approval",message:"Plan Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}:false}
   return build(text,null,text,false,takeImages())}
@@ -10407,7 +10412,15 @@ function Studio({modeRequest=null,onWorkspaceMode,workspaceActive=true,onTpl,set
     ${!chatMode&&projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}
    </div>`}
    ${driveOpen&&html`<${DriveImport} key=${account+":"+sceneKey} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>6000)throw new Error("Stüdyo için 6000 karakter veya daha kısa bir dosya seç.");setInput(previous=>[previous,file.name+"\n"+file.content].filter(Boolean).join("\n\n"))}}/>`}
-   ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} close=${closeSkills}/>`}
+   ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
+    if(!projectSkills.includes(recipe.id)){
+     if(projectSkills.length>=6){toast("Önce bir beceriyi kaldır.");return}
+     changeSkill(recipe.id);
+    }else{
+     setInput(previous=>previous.split("\n\n").includes(recipe.example)?previous:[previous.trimEnd(),recipe.example].filter(Boolean).join("\n\n"));
+    }
+    setSt(s=>({...s,composerMode:"build"}));closeSkills();
+   }} close=${closeSkills}/>`}
    ${ghFind(input)&&!input.startsWith("/")&&html`<div class="gh-detect"><${Icon} n="github" s=${15}/><span style=${{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>GitHub deposu: <b>${ghShort(ghFind(input))}</b></span><button type="button" class="btn g s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:false}}))}}><${Icon} n="eye" s=${13}/> Önizle</button><button type="button" class="btn s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:true}}))}}><${Icon} n="rocket" s=${13}/> Devral</button></div>`}
    ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/beceri"){setInput("");setSkillDialog(true);return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
    ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
@@ -13196,7 +13209,13 @@ const FAM_SKILLS={claude:["Kod yazma","Uzun dosya","Hatasız düzenleme","Türk�
 const TIER_IC={hizli:"zap",dengeli:"scale",guclu:"rocket"};
 
 /* ================= v4.4 — BECERİLER, ŞABLON PANELİ, SADE YERLEŞİM ================= */
+const studioRecipes = [
+ {id:"frontend-design",n:"Frontend Design",d:"Telefon ve masaüstü için erişilebilir arayüz tasarla.",example:"Randevu ekranında uygun saatleri göster. Tarih ve saat seçimini telefonda tek elle kullanılabilir hale getir.",p:"İstenen ekranın ana kullanıcı görevini belirle. Mevcut tasarım dilini koruyarak içerik sırasını, tipografiyi ve ana eylemi bu göreve göre düzenle. Dar ve geniş ekranları, klavye odağını, boş listeyi ve işlem hatasını ele al."},
+ {id:"superpowers",n:"Superpowers",d:"Otomatik modda işi onaylı adımlara böl; her adım için bir kabul ölçütü belirle.",example:"Randevu akışını küçük adımlara böl. Aynı saatin iki kez seçilmesini önle ve her adımın nasıl sınanacağını belirt.",p:"İşi tek tek doğrulanabilir adımlara böl. Her adımda beklenen davranışı, en küçük değişikliği ve normal akış ile hata durumunu sınayacak bir kabul senaryosunu belirt. Hata varsa gözlemden hareketle nedenini araştır. Çalıştırılmayan testleri bekliyor olarak belirt."},
+ {id:"code-review",n:"Code Review",d:"Kod değişikliklerinin veri, hata yönetimi ve mevcut davranış üzerindeki etkisini incele.",example:"Mevcut formun kayıt akışını incele. Çift gönderim ve başarısız kayıt durumlarında hangi davranışın bozulduğunu açıkla.",p:"İstenen değişikliğin etkilediği kodu incele. Veri kaybı, çift işlem, eksik hata yönetimi ve mevcut davranışta bozulma ara. Bulguyu tetikleyen girdiyi ve beklenen sonucu belirt. Düzeltme istendiğinde yalnız doğrulanan soruna yönelik değişikliği yap. Kanıt bulunmayan bir hatayı kesin bulgu olarak sunma."}
+].map(recipe=>({...recipe,src:"gitmapp"}));
 const SKILLS=[
+ ...studioRecipes,
  ...businessSkills,
  {id:"kurumsal-dil",label:"Kurumsal Türkçe",n:"kurumsal-dil",d:"Tüm metinleri resmi, güven veren kurumsal Türkçeyle yazar; argo ve emoji kullanmaz.",src:"gitmapp",p:"Metinler resmi ve kurumsal Türkçe olsun, emoji ve argo kullanma, kısa ve net cümleler kur."},
  {id:"kvkk",label:"KVKK form bileşenleri",n:"kvkk-uyumu",d:"Formlara KVKK aydınlatma onayı, gizlilik bağlantısı ve çerez bildirimi ekler.",src:"gitmapp",p:"Kişisel veri toplayan her forma KVKK aydınlatma metni onay kutusu, alt bilgiye Gizlilik Politikası bağlantısı ve sayfaya sade bir çerez bildirimi ekle."},
@@ -13517,16 +13536,20 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  <button class="chip" aria-expanded=${!!how} onClick=${()=>setHow(how?"":selected.id)}>Nasıl kullanılır</button>${how&&html`<${SkillHowTo} s=${selected} sector=${selected.sector} onTpl=${onTpl} go=${go} toast=${toast}/>`}</div></${UiDialog}>`}
  </section>`;
 }
-function PromptSkillPicker({index,selected,toggle,close}){
+function PromptSkillPicker({index,selected,toggle,useExample,close}){
  const [query,setQuery]=useState("");
  const docs=useMemo(()=>[...skillFinderDocs(Object.values(index)).filter(item=>item.type!=="akis"),...GitmappSkills.skills.map(item=>({...item,cat:GitmappSkills.workflowById.get(item.workflow)?.name}))],[index]);
  const [limit,setLimit]=useState(40);
- const term=GitmappFinder.normalize(query);
- const list=docs.filter(item=>!term||GitmappFinder.normalize([item.n,item.id,item.cat].join(" ")).includes(term));
- return html`<${UiDialog} label="Proje becerileri" width="620px" className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><button type="button" class="btn s" onClick=${close}>Yazı alanına dön</button></header>
+ const finder=useMemo(()=>GitmappFinder.createIndex(docs,{...FINDER_FIELDS,id:2}),[docs]);
+ const results=useMemo(()=>query.trim()?finder.search(query,{limit:docs.length}):null,[query,finder,docs]);
+ const list=results?results.map(result=>result.doc):[...docs.filter(item=>item.ref?.example),...docs.filter(item=>!item.ref?.example)];
+ return html`<${UiDialog} label="Proje becerileri" width="620px" className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><small role="status">${selected.length}/6 seçili</small><button type="button" class="btn s" onClick=${close}>Yazı alanına dön</button></header>
   <p class="sub">Bir beceri seçtiğinde örnek isteği taslağına eklenir. Göndermeden önce düzenleyebilirsin.</p>
-  <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
-  <div class="prompt-skills">${list.slice(0,limit).map(item=>html`<button type="button" class="ccpop-i two" key=${item.id} aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small></span></button>`)}${list.length>limit&&html`<button type="button" class="btn g s" onClick=${()=>setLimit(limit+40)}>Daha fazla göster</button>`}${!list.length&&html`<p>Beceri bulunamadı.</p>`}</div><//>`;
+  <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri veya yapmak istediğin işi ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
+  <div class="prompt-skills">${list.slice(0,limit).map((item,i)=>html`<div key=${item.id}>
+   <button type="button" class="ccpop-i two" aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small>${results&&html`<small>${GitmappFinder.explain(results[i])}</small>`}</span></button>
+   ${item.ref?.example&&html`<button type="button" class="btn g s" aria-label=${item.n+" örnek isteğini kullan"} onClick=${()=>useExample(item.ref)}>Örnek isteği kullan</button>`}
+  </div>`)}${list.length>limit&&html`<button type="button" class="btn g s" onClick=${()=>setLimit(limit+40)}>Daha fazla göster</button>`}${!list.length&&html`<p>Beceri bulunamadı.</p>`}</div><//>`;
 }
 function SkillsModal({close,toast,account,auth}){
  const [localOn,setOn]=useState(skillsOn);const on=auth.user?.akis?[...localOn,"akis"]:localOn;const [tab,setTab]=useState("gelistirme");const [q,setQ]=useState("");const [srv,setSrv]=useState(null);const [open,setOpen]=useState("");const [last,setLast]=useState(()=>LS.get("lastSkillRun",null));

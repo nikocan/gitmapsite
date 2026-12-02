@@ -53,6 +53,15 @@ export async function checkComposer(page, open, fill) {
  assert.ok(pickerBox.width<=620 && pickerBox.x>=8 && pickerBox.x+pickerBox.width<=vw-8);
  assert.equal(await picker.locator('[aria-pressed="true"]').count(),0);
  assert.equal(await page.locator(".prompt-actions .chip").count(),0);
+ for(const name of ["Frontend Design","Superpowers","Code Review"]){
+  const search=picker.getByRole("textbox",{name:"Beceri ara"});
+  await search.fill(name);
+  await open(picker.getByRole("button",{name:name+" örnek isteğini kullan"}));
+  assert.ok((await prompt.inputValue()).startsWith("Taslak isteğim\n\n"));
+  await open(page.getByRole("button",{name:name+" becerisini kaldır"}));
+  await prompt.fill("Taslak isteğim");
+  await open(page.getByRole("button",{name:"Beceri seç",exact:true}));
+ }
  await picker.getByRole("textbox",{name:"Beceri ara"}).fill("KVKK");
  await open(picker.getByRole("button",{name:/KVKK form bileşenleri/}).first());
  await open(picker.getByRole("button",{name:"Yazı alanına dön"}));
@@ -76,4 +85,10 @@ export async function checkComposer(page, open, fill) {
  await picker.waitFor();
  assert.equal(await picker.locator('[aria-pressed="true"]').count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await open(picker.getByRole("button",{name:"Superpowers örnek isteğini kullan"}));
+ await open(trigger);
+ await open(page.getByRole("menuitemradio",{name:/^Otomatik/}));
+ const agentRequest=page.waitForRequest(req=>req.url().endsWith("/api/ai/todos"));
+ await fill("Randevuları yöneten bir uygulama oluştur.");
+ assert.match((await agentRequest).postDataJSON().settings.instructions,/\[Superpowers\]/);
 }
