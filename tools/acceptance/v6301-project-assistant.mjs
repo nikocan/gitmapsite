@@ -39,8 +39,8 @@ try {
       dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } }));
     });
     await page.frameLocator('#studio-output iframe[title="Önizleme"]').getByLabel("Adın").waitFor();
-    const picker = page.getByRole("combobox", { name: "Çalışma modu", exact:true }).first();
-    await picker.selectOption("assistant");
+    const picker = page.getByRole("group", { name:"Çalışma modu", exact:true });
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
     const brief = page.getByRole("region", { name: "Proje asistanı" });
     await brief.getByRole("heading", { name: "Forma mağaza" }).waitFor();
     assert.match(await brief.innerText(), /Sade bir forma mağazası/);
@@ -50,20 +50,20 @@ try {
     const draft = await input.inputValue();
     assert.match(draft, /^Sepeti telefonda/);
     assert.match(draft, /kabul ölçütlerini/);
-    await picker.selectOption("chat");
+    await picker.getByRole("button", { name:"Sohbet", exact:true }).click();
     assert.equal(await brief.count(), 0);
     assert.equal(await input.inputValue(), draft);
-    await picker.selectOption("assistant");
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
     await input.press("Enter");
     await page.locator(".cp-m .cp-t").getByText(/Mesajın konuşmaya eklendi/).first().waitFor();
     await brief.getByRole("button", { name: "Tasarımda aç" }).click();
     await page.getByRole("region", { name: "Tasarım sahnesi" }).waitFor();
-    await picker.selectOption("assistant");
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
     await page.locator(".cp-u").getByText(/Sepeti telefonda/).waitFor();
     await brief.getByRole("button", { name: "Önizle" }).click();
     await page.frameLocator('#studio-output iframe[title="Önizleme"]').getByLabel("Adın").waitFor();
     // A provider-proposed action must reach the existing Studio after the user applies it.
-    await picker.selectOption("assistant");
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
     await page.evaluate(() => {
       const original = window.fetch;
       window.fetch = (url, options) => {
@@ -78,7 +78,7 @@ try {
     await page.waitForFunction(() => window.__gmStudio?.istemKutusu === "Sepet düğmesini büyüt.");
     await brief.getByRole("button", {name:"Önizle"}).click();
     await page.evaluate(() => GM_WORKSPACE_QA.second());
-    await picker.selectOption("assistant");
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
     await brief.getByRole("heading", { name: "İkinci proje" }).waitFor();
     assert.equal(await page.locator(".cp-u").count(), 0);
     assert.ok(!(await brief.innerText()).includes("Sade bir forma"));

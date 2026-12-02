@@ -64,22 +64,66 @@ try {
     assert.equal(await page.locator("textarea.gta:visible").count(), 1);
     const input = page.locator("textarea.gta:visible");
     await input.fill("Bu istek taslakta kalsın");
-    const mode = page.locator("select.workspace-mode-picker:visible").first();
-    await mode.selectOption("chat");
+    const mode = page.getByRole("group", { name:"Çalışma modu", exact:true });
+    async function sectionPositions() {
+      return mode.getByRole("button").evaluateAll(buttons => buttons.map(button => {
+        const { left, top, width, height } = button.getBoundingClientRect();
+        return [Math.round(left), Math.round(top), width, height];
+      }));
+    }
+    const sections = await sectionPositions();
+    assert.equal(sections.length, 4);
+    assert.ok(sections.every(([left, top, w, h]) => left >= 0 && top >= 0 && left+w <= width && w >= 36 && h >= 36));
+    await mode.getByRole("button", { name:"Sohbet", exact:true }).click();
     await page.locator(".cp-box textarea:visible").waitFor();
     await checkModeTools(page, "chat");
-    await mode.selectOption("code");
+    assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
+    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
     await page.locator(".studio-code-view:visible").waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in code mode");
     await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     await preview.getByRole("button", { name: "Sepete ekle: 1", exact:true }).waitFor();
     assert.equal(await page.locator('#studio-output iframe[title="Önizleme"]').getAttribute("data-test-identity"), "same-document");
-    await mode.selectOption("design");
+    const header = pane.locator(".studio-icon-bar");
+    async function navigationGeometry() {
+      return header.evaluate(async bar => {
+        const transitions = [];
+        for (let node = bar; node; node = node.parentElement) {
+          transitions.push(...node.getAnimations().filter(animation => animation.effect.getComputedTiming().endTime < Infinity));
+        }
+        await Promise.allSettled(transitions.map(animation => animation.finished));
+        return [...bar.querySelectorAll("button")].map(el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+      });
+    }
+    const slots = await navigationGeometry();
+    for (const tabName of ["Tasarımı düzenle", "Görsel Atölyesi", "Kod", "Değişiklikler", "Önizleme"]) {
+      const tab = header.getByRole("tab", { name:tabName, exact:true });
+      await tab.click();
+      assert.equal(await tab.getAttribute("aria-selected"), "true");
+      assert.deepEqual(await navigationGeometry(), slots, tabName + ": ana düğmeler yer değiştirdi");
+      const box = await tab.boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1);
+      assert.equal(await tab.innerText(), "");
+      assert.equal(await pane.getByRole("toolbar", {name:"Tasarım araçları", exact:true}).isVisible(), tabName === "Tasarımı düzenle");
+    }
+    await mode.getByRole("button", { name:"Tasarım", exact:true }).click();
     await page.getByRole("region", { name:"Tasarım sahnesi" }).waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in design mode");
     await checkModeTools(page, "design");
+    assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
     const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
+    const devices = designToolbar.getByRole("group", {name:"Tuval ekran boyutu"});
+    for (const [name, width] of [["Telefon",390],["Tablet",768],["Masaüstü",1280],["Sığdır","100%"]]) {
+      const button = devices.getByRole("button", {name, exact:true});
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      assert.equal(await devices.locator('[aria-pressed="true"]').count(), 1);
+      assert.equal(await page.locator('iframe[title="Tasarım tuvali"]').evaluate(frame => frame.style.width), typeof width === "number" ? width+"px" : width);
+    }
     const toolbarLayout = await designToolbar.evaluate(toolbar => {
       const area = toolbar.getBoundingClientRect();
       const controls = [...toolbar.querySelectorAll("button,select,summary")].map(node => ({ node, rect:node.getBoundingClientRect(), label:node.getAttribute("aria-label") || node.title || node.textContent.trim() })).filter(({node,rect}) => rect.width && rect.height && getComputedStyle(node).visibility !== "hidden");
@@ -109,7 +153,7 @@ try {
     assert.equal(await select.getAttribute("aria-pressed"), "true");
     if (output) await page.screenshot({ path: path.join(output, device + "-design.png") });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal document overflow");
-    await mode.selectOption("code");
+    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
     await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     assert.equal(await page.locator("textarea.gta").inputValue(), "Bu istek taslakta kalsın");
@@ -125,7 +169,7 @@ try {
     assert.equal(await secondPanel.getByLabel("Canva konumu").inputValue(),"box");
     assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "design-toolbar-targets", "design-pan-available", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","fixed-mode-controls","device-switch-and-sizing","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }
