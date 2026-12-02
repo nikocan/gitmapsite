@@ -462,7 +462,7 @@ function aiErr(rt, status, t) {
   if (rt.provider === "gitmapp") {
     if (rt.upstream) {
       const name = FALLBACK_NAMES[rt.upstream] || rt.upstream; const tried = (rt.tried || []).slice(1).map((x) => x.p + (x.status ? " (" + x.status + ")" : " (atlandı)")).join(" → ");
-      const fix = rt.upstream === "openrouter" ? " Yönetici, Yönetim › Yapay zekâ bölümünde sağlayıcı bakiyesini ve model erişimini kontrol edebilir." : "";
+      const fix = rt.upstream === "openrouter" ? " Kendi OpenAI anahtarın bağlıysa Model değiştir üzerinden OpenAI (GPT) listesinden bir model seç. Yönetici, Yönetim › Yapay zekâ bölümünde sağlayıcı bakiyesini ve model erişimini kontrol edebilir." : "";
       if (status === 402 || /insufficient_quota|insufficient credits|afford/i.test(String(t))) return `Gitmapp’in ${name} bakiyesi bu istek için yetersiz (402). Gitmapp kredin düşmedi.${tried ? " Yedekler de denendi: " + tried + "." : ""}${fix} Bu arada başka bir model seçebilirsin.`;
       return `${name}, “${rt.model}” isteğinde ${status} hatası verdi${tail}. Gitmapp kredin düşmedi.${fix}`;
     }
