@@ -184,3 +184,35 @@ test("sohbet preserves user JSON and ordinary t fields while removing known acti
   const only = await req("POST", "ai/copilot", { mode: "sohbet", messages: [{ role: "user", content: onlyJson }] });
   assert.equal(only.status, 200, only.error); assert.equal(ai.seen.at(-1).body.messages.at(-1).content, onlyJson);
 });
+
+test("Claude Studio work spends only the member's Anthropic balance and stops on unlink or quota", async t => {
+  const primary = await provider(t);
+  let limited = false;
+  const calls = [];
+  const http = createServer(async (request, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (new URL(request.url,"http://test").pathname.endsWith("/models")) return res.end(JSON.stringify({data:[{id:SONNET}]}));
+    let raw=""; for await (const part of request) raw+=part;
+    calls.push({key:request.headers["x-api-key"],model:JSON.parse(raw).model});
+    if(limited){res.statusCode=429;return res.end(JSON.stringify({error:{message:"quota"}}));}
+    res.end(JSON.stringify({model:SONNET,content:[{type:"text",text:"1. Ekranı hazırla"}],usage:{input_tokens:7,output_tokens:4}}));
+  });
+  http.listen(0,"127.0.0.1");await once(http,"listening");t.after(()=>http.close());
+  const {req}=await start(t,{AI_BASE:primary.base,ANTHROPIC_BASE:"http://127.0.0.1:"+http.address().port+"/v1",SIGNUP_CREDITS:"10"});
+  const {token}=await req("POST","auth/register",{email:"claude@example.test",password:"test-account-password"});
+  const body={provider:"anthropic",model:SONNET,prompt:"Bir uygulama planla"};
+  const key="local-member-key-for-routing";
+  assert.equal((await req("PUT","keys/anthropic",{key},token)).status,200);
+  const ok=await req("POST","ai/plan",body,token);
+  assert.equal(ok.status,200,ok.error); assert.equal(ok.spent,0);
+  assert.equal((await req("GET","me/usage",null,token)).credits,10);
+  limited=true;
+  assert.equal((await req("POST","ai/plan",body,token)).status,429);
+  await req("DELETE","keys/anthropic",null,token);
+  assert.equal((await req("POST","ai/plan",body,token)).status,412);
+  assert.equal((await req("PUT","keys/chatgpt",{key},token)).status,400);
+  assert.equal((await req("POST","ai/plan",{...body,provider:"choose"},token)).status,400);
+  assert.deepEqual(calls,[{model:SONNET,key},{model:SONNET,key}]);
+  assert.equal(primary.seen.length,0);
+  assert.equal((await req("GET","me/usage",null,token)).credits,10);
+});

@@ -10,7 +10,7 @@ assert.ok(start > 0 && end > start);
 function harness(run) {
   let active = true;
   const messages = [{ acts: [{ t:"first" }, { t:"second" }], st:["wait","wait"] }], calls=[], notices=[];
-  const context = { Date, R:{current:{msgs:messages,actionBusy:false,voice:false,run:async action=>{calls.push(action.t);return run(action);}}},
+  const context = { Date, billingRef:{current:{provider:"anthropic",model:"claude-account"}}, R:{current:{msgs:messages,actionBusy:false,voice:false,run:async (action,active,billing)=>{calls.push(action.t);return run(action,billing);}}},
     active:()=>active, stepT:{current:{}}, setMsgs:update=>{context.R.current.msgs=update(context.R.current.msgs);},
     toast:message=>notices.push(message), wait:async()=>{}, CP_CONFIRM:{}, relisten(){}, waitRef:{current:null},
     setAsking(){}, ghostHide(){}, recRef:{current:null} };
@@ -43,4 +43,11 @@ test("Successful actions complete in order and a second click cannot start a con
 test("A late host result after a project change cannot mark the new context completed",async()=>{
   let resolve;const h=harness(()=>new Promise(yes=>{resolve=yes;}));const pending=h.runActs(0,true);
   h.deactivate();resolve(true);await pending;assert.deepEqual(h.calls,["first"]);assert.deepEqual(h.states(),["run","wait"]);
+});
+test("A confirmed action forwards the selected personal account to the Studio host",async()=>{
+  let account;
+  const h=harness((action,billing)=>{account=billing;return true;});
+  await h.exec(0,0);
+  assert.deepEqual(account,{provider:"anthropic",model:"claude-account"});
+  assert.deepEqual(h.states(),["done","wait"]);
 });

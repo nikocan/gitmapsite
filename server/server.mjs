@@ -1,5 +1,6 @@
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
+import { registerChatGPT, planCompletion } from "./chatgpt-plan.mjs";
 import http from "node:http";
 import gtData from "../skills/gt-context.js";
 import businessCatalog from "../skills/business.js";
@@ -189,6 +190,7 @@ function useAi(key, limit, anon) {
 // Sağlayıcılar: "gitmapp" (Hostinger AI Router, Gitmapp kredisiyle) + kullanıcının kendi anahtarıyla (BYOK) OpenAI uyumlu uç noktalar
 const PROVIDERS = {
   gitmapp: { label: "Gitmapp (Hostinger AI Router)", base: () => CFG.aiBase },
+  chatgpt: { label: "ChatGPT planım", base: () => "https://api.openai.com/v1" },
   anthropic: { label: "Anthropic Claude", base: () => anthropicBase(), keyUrl: "https://platform.claude.com/settings/keys", hint: "sk-ant-…" },
   openai: { label: "OpenAI (GPT)", base: () => "https://api.openai.com/v1", keyUrl: "https://platform.openai.com/api-keys", hint: "sk-…" },
   gemini: { label: "Google Gemini", base: () => "https://generativelanguage.googleapis.com/v1beta/openai", keyUrl: "https://aistudio.google.com/apikey", hint: "AIza…" },
@@ -206,7 +208,7 @@ const compatibleModels = (ids, base) => isAnthropicUrl(base + "/models") ? ids.f
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
 // Yalnızca sunucunun kullandığı sağlayıcılar (kullanıcıların kendi anahtar listesinde görünmez)
 const SERVER_PROVIDERS = { hostinger: { label: "Hostinger AI Router", base: () => "https://router.hostinger.com/v1" } };
-const pbase = (p) => (p !== "gitmapp" && E.TEST_PROVIDER_BASE) ? E.TEST_PROVIDER_BASE : (SERVER_PROVIDERS[p] || PROVIDERS[p]).base();
+const pbase = (p) => (p !== "gitmapp" && p !== "chatgpt" && E.TEST_PROVIDER_BASE) ? E.TEST_PROVIDER_BASE : (SERVER_PROVIDERS[p] || PROVIDERS[p]).base();
 // Ana sağlayıcı yüzlerce model listeliyorsa (OpenRouter) kullanıcıya yalnızca seçilenler gösterilir:
 // AI_MODELS'teki adlar birebir ya da başka biçimde (claude-sonnet-4.5 → anthropic/claude-sonnet-4.5) eşlenir; hiçbiri yoksa seçkin bir set.
 function curateModels(ids) {
@@ -239,7 +241,7 @@ async function listModels(provider, key) {
   }
   need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
   const j = await r.json();
-  let ids = (j.data || j.models || []).map((m) => String(m.id || m.name || "").replace(/^models\//, "")).filter((x) => x && usable(x));
+  let ids = provider === "chatgpt" ? (j.models || []).filter(m => m.visibility === "list" && typeof m.slug === "string").map(m => m.slug) : (j.data || j.models || []).map((m) => String(m.id || m.name || "").replace(/^models\//, "")).filter((x) => x && usable(x));
   ids = compatibleModels(ids, pbase(provider));
   // Ana sağlayıcı yüzlerce model listeliyorsa (OpenRouter) kullanıcıya yalnızca AI_MODELS'te seçilenler gösterilir
   if (provider === "gitmapp") ids = curateModels(ids);
@@ -260,7 +262,8 @@ const encKey = (plain) => { const iv = crypto.randomBytes(12); const c = crypto.
 const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from(x, "base64")); const d = crypto.createDecipheriv("aes-256-gcm", KEY_ENC, iv); d.setAuthTag(tag); return Buffer.concat([d.update(e), d.final()]).toString("utf8"); };
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
 async function resolveRoute(user, body, req, kind, opts = {}) {
-  const provider = PROVIDERS[body.provider] ? body.provider : "gitmapp";
+  const provider = body.provider ?? "gitmapp";
+  need(Object.hasOwn(PROVIDERS, provider), 400, "Kullanılacak hesabı ve modeli seç.");
   if (provider === "gitmapp") {
     need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
     const ids = await listModels("gitmapp", CFG.aiKey);
@@ -281,10 +284,11 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
-  need(row, 412, PROVIDERS[provider].label + " anahtarınız bağlı değil (Hesabım → API anahtarlarım)");
+  need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
   need(typeof body.model === "string" && body.model.length > 1 && body.model.length < 120, 400, "Model seçin");
   useAi("k:" + user.id, 500, false);
-  return { kind, provider, base: pbase(provider), key: decKey(row.enc), model: body.model, credits: 0, uid: user.id, requested: body.model };
+  const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc);
+  return { kind, provider, base: pbase(provider), key, model: body.model, credits: 0, uid: user.id, requested: body.model };
 }
 // ---------- Yedek sağlayıcı zinciri ----------
 // Platform sağlayıcısı (varsayılan Hostinger AI Router) bakiye bitti (402), model yok (404), kota (429), yetki (403) ya da
@@ -329,7 +333,7 @@ const shortWhy = (t) => { let j = null; try { j = JSON.parse(t); } catch { } ret
 const PROVIDER_BREAK = new Map(); // yedek sağlayıcı → bu zamana kadar atla (bakiye/anahtar hatası)
 const PROVIDER_FAIL = new Map(); // v6.16.1 — sağlayıcı ("gitmapp" = ana) → son 401/402 { status, at, why }; başarılı yanıtta silinir
 const PROVIDER_BALANCE = new Map(); // v6.16.1 — sağlayıcı → { balance, note, at } (OpenRouter, 30 dakikada bir)
-const FALLBACK_NAMES = { hostinger: "Hostinger AI Router", openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", deepseek: "DeepSeek" };
+const FALLBACK_NAMES = { chatgpt: "ChatGPT", hostinger: "Hostinger AI Router", openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", deepseek: "DeepSeek" };
 const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /openrouter\.ai/.test(CFG.aiBase) ? "OpenRouter" : /router\.hostinger\.com/.test(CFG.aiBase) ? "Hostinger AI Router" : /anthropic\.com/.test(CFG.aiBase) ? "Anthropic" : /openai\.com/.test(CFG.aiBase) ? "OpenAI" : CFG.aiBase.replace(/^https?:\/\//, "").split("/")[0];
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
 function observeStudio(rt, requested, mode) {
@@ -392,7 +396,7 @@ async function postChat(rt, payload, signal) {
       observation.publish?.(studioExecution(rt));
     };
     try {
-      const response = await aiFetch(base + "/chat/completions", init);
+      const response = candidate === "chatgpt" ? await planCompletion(base, init) : await aiFetch(base + "/chat/completions", init);
       record(response.status);
       // v6.16.1 — Gitmapp'in kendi anahtarlarında bakiye/anahtar hatası Core agent'a bildirilir (kullanıcı anahtarları hariç)
       if (rt.provider === "gitmapp") {
@@ -410,6 +414,7 @@ async function postChat(rt, payload, signal) {
   let r;
   try { r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache(source, rt.base, body) : body) }); }
   catch (e) { if (rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
+  if (rt.provider === "chatgpt" || (rt.provider === "anthropic" && [402,429].includes(r.status))) return r;
   // OpenRouter: bakiye istenen uzunluğu karşılamıyorsa ("can only afford N") karşılanabilen uzunlukla tekrar dene
   if (r.status === 402 && body.max_tokens) { const n = affordable(await r.clone().text(), body.max_tokens); if (n) { console.warn(new Date().toISOString(), "max_tokens bakiyeye göre düşürüldü:", body.max_tokens, "→", n); body.max_tokens = n; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache("gitmapp", rt.base, body) : body) }); } }
   // Bazı modeller sıcaklık ayarını kabul etmez: ayarsız tekrar dene
@@ -466,6 +471,11 @@ async function postChat(rt, payload, signal) {
 }
 function aiErr(rt, status, t) {
   const why = providerReason(t); const tail = why ? ": " + why : "";
+  if (rt.provider === "anthropic" || rt.provider === "chatgpt") {
+    if (status === 429 || status === 402 || /insufficient_quota|credit balance/i.test(why)) return PROVIDERS[rt.provider].label + " kullanım sınırına ulaştı. Limitini kontrol et veya başka bir hesap seç.";
+    if (status === 401 || status === 403) return "Seçili hesap erişimi reddetti. Hesabım sayfasından bağlantını yenile.";
+    if (status === 400) return "Seçili hesap isteği reddetti (400). Modeli ve istek boyutunu kontrol et.";
+  }
   if (status === 400 && /context|too long|prompt is too long|maximum.*tokens|token limit|input length/i.test(why)) return "Proje bu model için fazla büyük (bağlam sınırı aşıldı). Değişikliği daha küçük bir bölüm için iste ya da daha geniş bağlamlı bir model seç. Kredin düşmedi.";
   if (status === 400) return "Yapay zekâ isteği reddetti (400" + (rt.model ? ", " + rt.model : "") + ")" + tail + ". Kredin düşmedi; tekrar denediğinde başka bir sağlayıcı denenir.";
   if (rt.provider === "gitmapp") {
@@ -1003,9 +1013,9 @@ async function copilotRoute(user, body, hasImages) {
   if (provider !== "gitmapp") {
     need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
     const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
-    need(row, 412, PROVIDERS[provider].label + " anahtarınız bağlı değil (Hesabım → API anahtarlarım)");
+    need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
     need(requested, 400, "Model seçin");
-    const key = decKey(row.enc); const model = listedModel(await listModels(provider, key), requested);
+    const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const model = listedModel(await listModels(provider, key), requested);
     need(model, 404, "Seçili sohbet modeli artık bu sağlayıcıda bulunmuyor. Model listesinden başka bir model seç.");
     return { ...rt, base: pbase(provider), key, model };
   }
@@ -1097,6 +1107,8 @@ async function appData(req, res, a, key) {
 // ---------- API ----------
 const routes = [];
 const route = (m, p, fn) => routes.push({ m, re: new RegExp("^" + p.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
+const chatgpt = registerChatGPT({ route, q, need, encKey, decKey, api: CFG.api, site: CFG.site,
+  clientId: E.CHATGPT_PLAN_CLIENT_ID, secret: E.CHATGPT_PLAN_CLIENT_SECRET });
 route("GET", "/api/ai/jobs/:id", ({ user, params }) => jobPublic(jobFor(user, params.id)));
 route("GET", "/api/ai/jobs/:id/stream", ({ user, params, res, cors }) => { jobSubscribe(res, cors, jobFor(user, params.id)); return null; });
 route("POST", "/api/ai/jobs/:id/cancel", ({ user, params }) => {
@@ -1468,7 +1480,7 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   need(todos.length, 502, "Yapılacaklar listesi çıkarılamadı, tekrar deneyin");
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
-  return { todos, model: rt.model, spent: rt.credits, credits, per: TIER_CREDITS[tierOf(rt.model)] || 0, execution: studioExecution(rt) };
+  return { todos, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
@@ -1484,7 +1496,7 @@ route("GET", "/api/ai/models", async ({ user }) => {
   }
   const keys = user ? q("SELECT provider,last4,created FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = Object.entries(PROVIDERS).filter(([k]) => k !== "gitmapp").map(([k, p]) => { const kk = keys.find((x) => x.provider === k); return { provider: k, label: p.label, keyUrl: p.keyUrl, hint: p.hint, connected: !!kk, last4: kk ? kk.last4 : null }; });
-  return { platform, default: def, tiers: TIER_CREDITS, byok, error: err };
+  return { chatgptEnabled: chatgpt.enabled, platform, default: def, tiers: TIER_CREDITS, byok, error: err };
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
@@ -1510,19 +1522,20 @@ route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   return { ok: replied, message: replied ? "Yanıt verdi" : "Model boş yanıt döndürdü" };
 });
 route("GET", "/api/keys/:prov/models", async ({ user, params }) => {
-  need(user, 401, "Giriş yapın"); need(PROVIDERS[params.prov] && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
+  need(user, 401, "Giriş yapın"); need(Object.hasOwn(PROVIDERS, params.prov) && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, params.prov); need(row, 412, "Anahtar bağlı değil");
-  const ids = await listModels(params.prov, decKey(row.enc));
+  const ids = await listModels(params.prov, params.prov === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc));
   return { models: ids.map((id) => ({ id, family: familyOf(id), tier: tierOf(id) })) };
 });
 route("PUT", "/api/keys/:prov", async ({ user, params, body }) => {
-  need(user, 401, "Giriş yapın"); need(PROVIDERS[params.prov] && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
+  need(user, 401, "Giriş yapın"); need(Object.hasOwn(PROVIDERS, params.prov) && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
+  need(params.prov !== "chatgpt", 400, "ChatGPT hesabını yetkilendirme ekranından bağla.");
   const key = (str(body.key, 400, "Anahtar", true) || "").trim(); need(key.length >= 16 && !/\s/.test(key), 400, "Anahtar biçimi geçersiz");
   const ids = await listModels(params.prov, key);
   q("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?) ON CONFLICT(user_id,provider) DO UPDATE SET enc=excluded.enc,last4=excluded.last4,created=datetime('now')").run(user.id, params.prov, encKey(key), key.slice(-4));
   return { ok: true, models: ids.length };
 });
-route("DELETE", "/api/keys/:prov", ({ user, params }) => { need(user, 401, "Giriş yapın"); q("DELETE FROM user_keys WHERE user_id=? AND provider=?").run(user.id, params.prov); return { ok: true }; });
+route("DELETE", "/api/keys/:prov", ({ user, params }) => { need(user, 401, "Giriş yapın"); if (params.prov === "chatgpt") chatgpt.cancel(user.id); q("DELETE FROM user_keys WHERE user_id=? AND provider=?").run(user.id, params.prov); return { ok: true }; });
 // Bağdaştırıcılar: hesap düzeyinde GitHub / Google / Hostinger bağlantıları
 route("PUT", "/api/connect/hostinger", async ({ user, body }) => {
   need(user, 401, "Giriş yapın");
