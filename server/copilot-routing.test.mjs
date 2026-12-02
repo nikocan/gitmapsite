@@ -216,3 +216,22 @@ test("Claude Studio work spends only the member's Anthropic balance and stops on
   assert.equal(primary.seen.length,0);
   assert.equal((await req("GET","me/usage",null,token)).credits,10);
 });
+
+test("copilot preserves long questions and recent replies within the conversation budget", async t => {
+  const ai = await provider(t);
+  const { req } = await start(t, { AI_BASE: ai.base });
+  const messages = [
+    { role: "user", content: "a".repeat(60000) },
+    { role: "assistant", content: "İlk konu kapandı." },
+    { role: "user", content: "Bütçem ne kadardı?" },
+    { role: "assistant", content: "Önerdiğin bütçe 500 TL." },
+    { role: "user", content: "b".repeat(5000) + " Bu bütçeyle kaç tane alabilirim?" }
+  ];
+  for (const mode of ["sohbet", undefined]) {
+    const result = await req("POST", "ai/copilot", { mode, caps: false, messages });
+    assert.equal(result.status, 200);
+    assert.deepEqual(ai.seen.at(-1).body.messages.slice(1), messages.slice(2));
+  }
+  const tooLong = await req("POST", "ai/copilot", { messages: [{ role: "user", content: "a".repeat(64001) }] });
+  assert.equal(tooLong.status, 400);
+});
