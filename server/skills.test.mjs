@@ -94,6 +94,31 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const focused = await req("POST", "ai/generate", { prompt: "Teklifler modülünü ekle", kind: "app", settings: { skills: ["plan-crm"], skillFocus: { skill: "plan-crm", module: "Teklifler" } } }, user);
   assert.equal(focused.status, 200); assert.deepEqual(focused.skillFocus, { skill: "plan-crm", name: "CRM · müşteri ve satış takibi", module: "Teklifler" });
   assert.match(prompts.at(-1), /ODAK MODÜL: “CRM · müşteri ve satış takibi” becerisinin “Teklifler” modülü/);
+
+  // Gerçek HTTP girişleri, yerel sahte sağlayıcı ve mevcut yönetici yetki kapısı.
+  const evidence = {package:"distribution",title:"Teslim kaydı",url:"https://example.org/dispatch",
+    text:"The consignment API accepts a delivery event and returns a persistent outcome."};
+  const researchPath = "admin/expertise/research";
+  assert.equal((await req("POST", researchPath, evidence)).status, 401);
+  assert.equal((await req("POST", researchPath, evidence, user)).status, 403);
+  const draft = await req("POST", researchPath, evidence, admin);
+  assert.equal(draft.status, 200);
+  const approved = await req("POST", researchPath + "/" + draft.id + "/review", {layer:"api",useDraft:true}, admin);
+  assert.equal(approved.status, 200);
+  const goal = {goal:"Dağıtım yönetimi"};
+  const settings = {skills:["plan-crm"],expertise:["distribution/api"]};
+  const mixed = await req("POST","ai/generate",{prompt:"Teslimat API ekranını kur",projectContext:goal,settings},user);
+  assert.equal(mixed.status,200);
+  assert.equal(mixed.skills[0].id,"plan-crm");
+  assert.equal(mixed.expertise.skills.at(-1).research[0].id,draft.id);
+  assert.ok(prompts.at(-1).includes(approved.reviews[0].guidance));
+  const planned = await req("POST","ai/plan",{prompt:"API tasarla",projectContext:goal},user);
+  assert.equal(planned.status,200);
+  assert.equal(planned.expertise.skills.at(-1).id,"distribution/api");
+  assert.ok(prompts.at(-1).includes("[distribution/api"));
+  const preview = await req("POST","expertise/resolve",{selection:["distribution/api"]});
+  assert.equal(preview.skills.at(-1).additions[0].url,evidence.url);
+
 });
 
 test("sektör kütüphanesi: her plan bir sektörde, her sektörün becerisi var", async () => {
