@@ -1,0 +1,101 @@
+// Actual application in Chromium with local fixture accounts and no provider calls.
+// GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6325-reply-flow.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const origin = "http://127.0.0.1:8791";
+const vendor = process.env.GIT8_CDN_DIR;
+if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
+const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
+  .replace('const version="6.28.0"', 'const version="6.32.5"');
+const output = process.env.GIT8_FOCUS_SCREEN_DIR;
+if (output) fs.mkdirSync(output, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
+const results = [];
+try {
+  for (const [device, width, height] of [["desktop",1440,900],["ipad",1194,702],["narrow-tablet",834,1194],["phone",390,844]]) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    await context.route("**/*", async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "unpkg.com") return route.fulfill({ path: path.join(vendor, path.basename(url.pathname)) });
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === "/config.js") return route.fulfill({ contentType: "application/javascript", body: fixture });
+      if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 503, json: { error: "Unexpected network call in local fixture" } });
+      const file = path.resolve(root, "." + (url.pathname === "/" ? "/index.html" : url.pathname));
+      if (!file.startsWith(root) || url.pathname === "/sw.js" || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ path: file });
+    });
+    const page = await context.newPage(), errors = [];
+    page.on("pageerror", error => { errors.push(error.message); console.error(device + " pageerror: " + error.message); });
+    page.setDefaultTimeout(12000);
+    await page.goto(origin + "/#studio");
+    try { await page.locator(".work-bar").waitFor(); }
+    catch (error) { console.error((await page.locator("body").innerText()).slice(0,1200)); if (output) await page.screenshot({path:path.join(output,device+"-startup-error.png")}); throw error; }
+    await page.evaluate(() => {
+      dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } }));
+    });
+    await page.frameLocator('#studio-output iframe[title="Önizleme"]').getByLabel("Adın").waitFor();
+    const picker = page.getByRole("group", { name:"Çalışma modu", exact:true });
+    await picker.getByRole("button", { name:"Proje asistanı", exact:true }).click();
+    const brief = page.getByRole("region", { name: "Proje asistanı" });
+    await brief.getByRole("heading", { name: "Forma mağaza" }).waitFor();
+    assert.match(await brief.innerText(), /Sade bir forma mağazası/);
+    const input = page.locator(".cp-box textarea:visible");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    // Drive individual server events explicitly so each intermediate state is observable.
+    await page.evaluate(()=>{
+      const base=window.fetch;
+      window.fetch=(url,options)=>{
+        if(!String(url).endsWith("/api/ai/copilot"))return base(url,options);
+        return Promise.resolve(new Response(new ReadableStream({start(controller){
+          const write=event=>controller.enqueue(new TextEncoder().encode("data: "+JSON.stringify(event)+"\n\n"));
+          window.emitReply=write;
+          window.finishReply=()=>{
+            write({t:"done", reply:"Tamam", model:"route-alias", execution:{reportedModel:"served-model"},
+              capTools:[{tool:"inspect",title:"Proje inceleme",ok:true}]});
+            controller.close();
+          };
+          options.signal.addEventListener("abort",()=>controller.error(new DOMException("Durduruldu","AbortError")),{once:true});
+          write({t:"execution",data:{routed:{model:"request-only"}}});
+        }}),{headers:{"content-type":"text/event-stream"}}));
+      };
+    });
+    async function start(){
+      await input.fill("Projeyi incele");
+      await input.press("Enter");
+      await page.getByRole("button",{name:"Yanıtı durdur"}).waitFor();
+    }
+    const head=page.locator(".cp-m .reply-author").last();
+    await start();
+    assert.doesNotMatch(await head.innerText(),/Gitmapp Ajanı|request-only/);
+    await page.evaluate(()=>window.emitReply({t:"execution",data:{reportedModel:"served-model"}}));
+    await head.getByText("served-model").waitFor();
+    await page.evaluate(()=>window.emitReply({t:"activity",event:{id:"test:cap-1",runId:"test",seq:1,kind:"tool",tool:"search",status:"running",text:"Dosyalar aranıyor"}}));
+    await head.getByText("Dosyalar aranıyor").waitFor();
+    await page.evaluate(()=>{
+      window.emitReply({t:"activity",event:{id:"test:cap-1",runId:"test",seq:2,kind:"tool",tool:"search",status:"completed",text:"Dosya bulundu"}});
+      window.emitReply({t:"delta",d:"Tamam"});
+    });
+    await head.getByText("Yanıt yazılıyor").waitFor();
+    await page.evaluate(()=>window.finishReply());
+    await head.getByText("Yanıt hazır").waitFor();
+    assert.doesNotMatch(await head.innerText(),/route-alias/);
+    await head.locator("summary").click();
+    await head.getByText("Proje inceleme · Tamamlandı").waitFor();
+    await start();
+    await input.fill("Sonraki isteğim");
+    await input.press("Escape");
+    await head.getByText("Durduruldu").waitFor();
+    assert.equal(await input.inputValue(),"Sonraki isteğim");
+    assert.equal(await head.locator(".reply-model").count(),0);
+    assert.equal(await page.locator(".cp-m .reply-author img").last().getAttribute("src"),"brand/app-icon.svg?v=agent");
+    assert.deepEqual(errors,[]);
+    results.push(device);
+    await context.close();
+  }
+  console.log(results);
+} finally { await browser.close(); }
