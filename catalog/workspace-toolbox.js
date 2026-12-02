@@ -133,7 +133,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
             onPointerDown=${e => start(e,id)} onPointerMove=${move}
             onPointerUp=${e => finish(e,false)} onPointerCancel=${e => finish(e,true)}
             onLostPointerCapture=${e => finish(e,true)}>⠿</span>
-          <button type="button" class="tb-action" disabled=${disabled} onClick=${() => {
+          <button type="button" class="tb-action" title=${name} disabled=${disabled} onClick=${() => {
             if (open && !pinned) close();
             onAction(id);
           }}><${Icon} n=${symbol} s=${16}/><span>${name}</span></button>
@@ -143,11 +143,11 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
     }
     return html`<${React.Fragment}>
       <div role="group" aria-label="Üst araç satırı" class=${"tb-shelf tb-top" + (dragging ? " tb-target" : "")} ref=${top}>
-        ${shelf("top")}${dragging && html`<small>Üste bırak</small>`}
+        <div class="tb-shortcuts">${shelf("top")}${dragging && html`<small>Üste bırak</small>`}</div>
         <button type="button" class="tb-toggle" ref=${trigger} aria-expanded=${open} aria-controls="workspace-toolbox"
-          title="Araç kutusu (Alt+Shift+B)" onClick=${toggle}><${Icon} n="panelR" s=${17}/>Araç kutusu</button>
+          aria-label="Araç kutusu" title="Araç kutusu (Alt+Shift+B)" onClick=${toggle}><${Icon} n="wrench" s=${18}/><span>Araç kutusu</span></button>
       </div>
-      <div role="group" aria-label="Alt araç satırı" class=${"tb-shelf tb-bottom" + (dragging ? " tb-target" : "")} ref=${bottom}>${shelf("bottom")}${dragging && html`<small>Alta bırak</small>`}</div>
+      ${shell && ReactDOM.createPortal(html`<div role="group" aria-label="Alt araç satırı" class=${"tb-shelf tb-bottom" + (dragging ? " tb-target" : "")} ref=${bottom}>${shelf("bottom")}${dragging && html`<small>Alta bırak</small>`}</div>`, shell.querySelector("main.main"))}
       ${shell && ReactDOM.createPortal(html`<aside id="workspace-toolbox" ref=${panel} class="tb-panel"
         inert=${open ? undefined : ""} aria-hidden=${!open} data-open=${open} data-pinned=${pinned} aria-label="Araç kutusu">
         <header><strong>Araç kutusu</strong>
