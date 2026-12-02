@@ -515,6 +515,10 @@ Google Cloud projesinde Drive API ve Google Picker API etkin olmalı. Web OAuth 
 
 Dosya okuma kontrolleri için `node --test tools/acceptance/v6295-drive.test.mjs` çalıştırılır.
 
+### Proje asistanı
+
+Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu seçicisinden açılır. Açık projedeki son istek, son yanıt, hata, kuyruk ve onay durumunu gösterir. Önizleme denetimi çalıştığında güncel çıktının bulgularını getirir. Planla, Tasarım öner ve Geliştir seçili sohbetin taslağına düzenlenebilir bir istek ekler. Gönderilen istek mevcut asistanın araç ve onay akışını kullanır. Çıktı varsa önizleme ve tasarım tuvali aynı projede açılır. Tarayıcı doğrulaması için `tools/acceptance/v6301-project-assistant.mjs` çalıştırılır.
+
 ## Kaynaklı uzmanlık ve araştırma
 
 | Nerede | Ne yapar | Testler |
