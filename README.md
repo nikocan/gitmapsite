@@ -483,3 +483,11 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 - **Yaşam döngüsü:** Onaylanan seçim, oturum, hesap veya sahne değişince eski yanıt bırakılır. Bekleyen düzenlemeyi atma sorusunda vazgeçildiğinde asıl seçim, elle değişiklikler ve devam eden istek korunur. Aynı seçicinin altında başka bir DOM öğesi oluşursa eski değişiklik ona uygulanmaz. Hareket azaltma tercihi korunur; imleç kaydedilen HTML'e veya vektör çıktısına eklenmez.
 - **Ses yolu:** Mevcut **Sesle yaz** ortak mesaj kutusunu doldurur. Gönderilen tasarım isteği aynı seçili öğe ve imleç akışına girer; bu sürüm yeni bir ses sağlayıcısı veya arka planda sürekli dinleme eklemez.
 - **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6284.mjs --logic` (156); 28 yeni imleç testi, önceki elle düzenleme yarışları, masaüstü/tablet/telefon ve CSS geçişli gerçek tarayıcı kabulü. Seçim değiştirme onayında kabul ve vazgeçme yolları gerçek sahne/tuval işleyicileriyle ayrıca doğrulanır. [Kabul kaydı](validation/screens/v6284/README.md).
+
+### Asistan ve Stüdyo için kişisel model hesabı
+
+Asistan ve Stüdyo, bağlı tek Anthropic veya ChatGPT hesabının modelini kullanır. İkisi de bağlıysa kullanıcı sohbetin model seçicisinden hesabını seçer. Kişisel hesapla yapılan istekler Gitmapp kredisini tüketmez. Anthropic için kullanıcı Hesabım sayfasından kendi API anahtarını bağlar.
+
+`server/chatgpt-plan.mjs` ChatGPT plan iznini, şifreli oturum yenilemeyi ve Responses API akışını yönetir. Barındırılan kurulumda OpenAI tarafından **doğrudan plan kullanımına yetkilendirilmiş** bir OAuth istemcisi gerekir. Bu uygulama `client_secret_basic` kullanır. Kayıtlı dönüş adresi `${API_URL}/api/chatgpt/callback` olmalıdır. `CHATGPT_PLAN_CLIENT_ID` ve `CHATGPT_PLAN_CLIENT_SECRET` yalnızca sunucuda yapılandırılır. İstemci tanımlanana kadar bağlantı kapalı görünür. Kullanıcı Hesabım'dan bağlantıyı kaldırabilir, plan iznini ChatGPT ayarlarından yönetebilir.
+
+Testler `node --test server/chatgpt-plan.test.mjs server/copilot-routing.test.mjs` ile çalışır.
