@@ -2,7 +2,7 @@
 // Yaşam döngüsü: katalog / beceri avcısı / iyileştirme → ADAY sürüm → TEST (aynı istemle üretip ölç) → en iyisi YAYINDA.
 // Kullanıcı üretimlerinde kullanılan beceriler kaydedilir; sonuç (temiz / onarıldı / hata) ve kullanıcının 👍/👎 oyu
 // başarı oranını oluşturur; başarısı düşen beceri hata notlarından yeniden yazılır, testte eskisini geçerse yayına alınır.
-import { ALL_SKILLS, HUNT_TERMS } from "./skills-catalog.mjs";
+import { ALL_SKILLS, HUNT_TERMS, CHAT_GUIDE_ID } from "./skills-catalog.mjs";
 import { SECTORS, SECTOR_OF } from "./skills-sectors.mjs";
 
 const MAX_BODY = 1800, MAX_INJECT = 5200;
@@ -40,10 +40,21 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   // ---------- Üretime enjekte etme ve kullanım kaydı ----------
   // Yalnız kullanıcının seçtiği beceriler eklenir.
   // focus: { skill, module } — Stüdyo'daki beceri modülü düğmesi; yalnızca o modül eklenir, becerinin ilgili kısımları uygulanır
+  const published = q("SELECT * FROM skills WHERE id=? AND status='yayinda'");
+  function selectedSkills(ids) {
+    if (!Array.isArray(ids)) return [];
+    return [...new Set(ids.slice(0, 6).filter(id => typeof id === "string"))].map(id => published.get(id)).filter(Boolean);
+  }
+
+  function conversationSkills(ids) {
+    const guide = published.get(CHAT_GUIDE_ID);
+    const selected = selectedSkills(ids).filter(skill => skill.id !== CHAT_GUIDE_ID);
+    const context = (guide ? [guide, ...selected] : selected).map(skill => skill.body).join("\n\n");
+    return context.slice(0, MAX_INJECT);
+  }
+
   function inject(ids, userId, focus) {
-    if (!Array.isArray(ids) || !ids.length) return { text: "", run: null, used: [] };
-    const want = []; for (const id of ids.slice(0, 6)) { const s = q("SELECT * FROM skills WHERE id=? AND status='yayinda'").get(String(id)); if (!s || want.some((w) => w.id === s.id)) continue; want.push(s);
-    }
+    const want = selectedSkills(ids);
     if (!want.length) return { text: "", run: null, used: [] };
     let text = "", used = [];
     for (const s of want) { const part = "\n### " + s.name + " (beceri " + s.id + " v" + s.version + ")\n" + s.body + "\n"; if (text.length + part.length > MAX_INJECT) break; text += part; used.push(s); }
@@ -160,5 +171,5 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   route("POST", "/api/admin/skills/:id/edit", ({ params, body }) => { const s = get(params.id); const b = clip(body.body, MAX_BODY).trim(); need(b.length >= 80, 400, "Beceri metni çok kısa"); return { version: addCandidate(s, b, "yonetici", clip(body.note, 200) || "Yönetici düzenlemesi") }; });
   route("POST", "/api/admin/skills/:id/toggle", ({ params }) => { const s = get(params.id); q("UPDATE skills SET status=? WHERE id=?").run(s.status === "yayinda" ? "kapali" : "yayinda", s.id); return { status: get(s.id).status }; });
 
-  return { inject, outcome };
+  return { inject, outcome, conversationSkills };
 }

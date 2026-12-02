@@ -55,11 +55,21 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const list = await req("GET", "skills"); assert.equal(list.skills.length, ALL_SKILLS.length); assert.equal(list.skills[0].kind, "gelistirme");
   assert.ok(list.sectors.length >= 17); assert.equal(list.skills.find((s) => s.id === "plan-eczane").sector, "saglik"); assert.match(list.skills.find((s) => s.id === "plan-eczane").test, /Eczane/);
   // Yalnız seçilen plan becerisi sistem istemine eklenir
-  const gen = await req("POST", "ai/generate", { prompt: "Satış ekibim için CRM", kind: "app", settings: { skills: ["plan-crm", "yok-boyle"] } }, user);
+  const gen = await req("POST", "ai/generate", { prompt: "Satış ekibim için CRM", kind: "app", settings: { skills: ["plan-crm", "chatgpt-calisma", "yok-boyle"] } }, user);
   assert.equal(gen.status, 200); assert.ok(gen.skillRun);
   const sys = prompts.at(-1); assert.match(sys, /YÜKLÜ BECERİLER/); assert.match(sys, /CRM · müşteri ve satış takibi/);
-  assert.deepEqual(gen.skills.map((x) => x.id), ["plan-crm"], "kullanılan beceriler yanıtta döner");
+  assert.deepEqual(gen.skills.map((x) => x.id), ["plan-crm", "chatgpt-calisma"], "kullanılan beceriler yanıtta döner");
   assert.ok(!/ODAK MODÜL/.test(sys));
+  const guide = list.skills.find(s => s.id === "chatgpt-calisma");
+  assert.ok(sys.includes(guide.body));
+  const ask = { mode: "sohbet", settings: { skills: ["chatgpt-calisma", "plan-crm", "yok-boyle"] }, messages: [{ role: "user", content: "Fırsat takibini açıkla." }] };
+  assert.equal((await req("POST", "ai/copilot", ask, user)).status, 200);
+  assert.equal(prompts.at(-1).split(guide.body).length, 2);
+  assert.ok(prompts.at(-1).includes(list.skills.find(s => s.id === "plan-crm").body));
+  assert.equal((await req("POST", "admin/skills/chatgpt-calisma/toggle", {}, admin)).status, "kapali");
+  assert.equal((await req("POST", "ai/copilot", ask, user)).status, 200);
+  assert.ok(!prompts.at(-1).includes(guide.body));
+
   let a = await req("GET", "admin/skills", null, admin); let crm = a.skills.find((s) => s.id === "plan-crm");
   assert.equal(crm.uses, 1); assert.equal(crm.success, 100); assert.equal(a.runs.ok, 1);
   // Kullanıcı beğenmezse başarı düşer; başkasının kaydına oy verilemez

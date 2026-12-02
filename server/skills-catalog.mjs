@@ -3,6 +3,8 @@
 // Bunlar belirli bir markanın kopyası değildir: o yazılım türünün işlevlerini, veri modelini ve iş kurallarını tarif eder.
 // checks: test üretiminde çıktıda aranacak kavramlar (küçük harf; '|' ile alternatifler).
 
+import { readFileSync } from "node:fs";
+import { frontmatter } from "./skill-import.mjs";
 import { SECTOR_SKILLS, SECTOR_HUNT } from "./skills-sectors.mjs";
 
 const dev = (id, ad, kim, govde, checks, tasarim) => ({ id: "plan-" + id, kind: "gelistirme", cat: id, name: ad, who: kim, body: govde.trim(), checks, design: tasarim, test: ad + " uygulaması yap; örnek verilerle dolu olsun." });
@@ -147,7 +149,14 @@ GÜVEN: fiyat ve süre her adımda görünür, onay ekranında özet ve "takvime
 ];
 
 // Kalite becerileri: her uygulamada "tertemiz" çıktı için yazılım mühendisliği kuralları
+const guideFile = readFileSync(new URL("./builtin-skills/chatgpt-calisma/SKILL.md", import.meta.url), "utf8");
+const guideMeta = frontmatter(guideFile);
+export const CHAT_GUIDE_ID = guideMeta.name;
+
 export const QUALITY = [
+  { id: CHAT_GUIDE_ID, kind: "kalite", cat: "kalite", name: "ChatGPT tarzı çalışma",
+    who: guideMeta.description, body: guideFile.replace(/^---[\s\S]*?\r?\n---\r?\n/, "").trim(),
+    test: "Klavyeyle kullanılabilen bir kayıt formu yap. Geçersiz girişte hatayı alanın yanında göster.", checks: ["label", "required|geçersiz|hata"] },
   { id: "kalite-temiz-mimari", kind: "kalite", cat: "kalite", name: "Temiz mimari", who: "Tüm uygulamalar", checks: ["localstorage", "function"], body: `KOD DÜZENİ: tek bir durum nesnesi (state) + saf render fonksiyonları + olay işleyicileri; veri erişimi tek bir depo katmanından (load/save) geçer.
 İSİMLENDİRME: anlamlı Türkçe/İngilizce tutarlı adlar, sihirli sayı yok, sabitler üstte.
 VERİ: localStorage'a sürüm anahtarıyla yaz (app:v1), okumada bozuk veriye karşı try/catch ve varsayılan; tarihleri ISO, tutarları kuruş tamsayı sakla.

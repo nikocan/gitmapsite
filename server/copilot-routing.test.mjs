@@ -230,7 +230,9 @@ test("copilot preserves long questions and recent replies within the conversatio
   for (const mode of ["sohbet", undefined]) {
     const result = await req("POST", "ai/copilot", { mode, caps: false, messages });
     assert.equal(result.status, 200);
-    assert.deepEqual(ai.seen.at(-1).body.messages.slice(1), messages.slice(2));
+    const sent = ai.seen.at(-1).body.messages;
+    assert.match(sent[1].content, /ChatGPT tarzı çalışma/);
+    assert.deepEqual(sent.slice(2), messages.slice(2));
   }
   const tooLong = await req("POST", "ai/copilot", { messages: [{ role: "user", content: "a".repeat(64001) }] });
   assert.equal(tooLong.status, 400);
