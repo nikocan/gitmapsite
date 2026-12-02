@@ -302,7 +302,8 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
         need(current.pr.number === r.payload.pr.number && JSON.stringify(current.flags) === JSON.stringify(r.payload.flags), 409, "Yayın kapsamı değişti; güncel değişiklikler için yeniden onay iste");
         perms.require(a.id, capsFor(current));
         const v = await dev.sessions.publish(p, r.payload.session, { confirm: r.payload.confirm, expectedSha: r.payload.pr.sha, expectedFlags: r.payload.flags, authorize: authorizePublish(a.id, p.id, true), by: `${r.payload.by || "Uygulama yöneticisi"} · merkez onayı: ${by}` });
-        fleetLog(a.id, "karar", `Merkez onayıyla yayına alındı: ${v.title}`); perms.finish(r.id, "tamam", v.status === "yayinda" ? "Yayında" : "Yayın başladı");
+        const result = v.status === "yayinda" ? "Yayın doğrulandı" : v.status === "birlestirildi" ? "Birleştirildi; canlı yayın doğrulanmadı" : "Yayın iş akışının sonucu bekleniyor";
+        fleetLog(a.id, "karar", `Merkez onayıyla ${result.toLocaleLowerCase("tr")}: ${v.title}`); perms.finish(r.id, "tamam", result);
       }
       else if (r.kind === "yetki") { perms.set(a.id, r.cap, { mode: r.payload?.mode && CAPS[r.cap].modes.includes(r.payload.mode) ? r.payload.mode : CAPS[r.cap].modes.includes("ask") ? "ask" : "on", days: r.payload?.days, by }); perms.finish(r.id, "tamam", "Yetki verildi"); }
     } catch (e) { perms.finish(r.id, "hata", e.message); fleetLog(r.agentId, "hata", `Onaylanan iş yapılamadı: ${e.message}`); }
@@ -323,6 +324,13 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
   });
   route("POST", "/api/fleet/dev/sessions/:id/answer", ({ req, params, body }) => { const { a, p } = devFor(req); mine(a, p, params.id); perms.require(a.id, "gelistir.oturum"); return dev.sessions.answer(p, params.id, body?.answers); });
   route("POST", "/api/fleet/dev/sessions/:id/stop", ({ req, params }) => { const { a, p } = devFor(req); mine(a, p, params.id); return dev.sessions.stop(p, params.id); });
+  route("POST", "/api/fleet/dev/sessions/:id/recheck", ({ req, params, body }) => {
+    const { a, p } = devFor(req); mine(a, p, params.id); perms.require(a.id, "gelistir.oturum");
+    return dev.sessions.recheck(p, params.id, { expectedSha: body?.expectedSha, authorize: () => {
+      const current = devFor(req); need(current.a.id === a.id && current.p.id === p.id, 409, "Uygulamanın proje bağlantısı değişti; yeniden dene");
+      mine(current.a, current.p, params.id); perms.require(a.id, "gelistir.oturum");
+    } });
+  });
   route("POST", "/api/fleet/dev/sessions/:id/publish", async ({ req, params, body }) => {
     const { a, p } = devFor(req); mine(a, p, params.id);
     const v = await dev.sessions.review(p, params.id);
@@ -331,7 +339,9 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     need(!miss.length, 428, "Bu değişiklik " + miss.map((f) => (f === "veritabani" ? "veritabanını" : "ödeme, fatura ya da yetki dosyalarını")).join(" ve ") + " değiştiriyor; yayın için ayrıca onayla");
     const by = maskEmail(body?.by || "");
     if (perms.require(a.id, capsFor(v)) === "ask") return { status: "onay_bekliyor", request: perms.request(a.id, { cap: capsFor(v).at(-1), kind: "yayin", reason: `Yayın: ${v.title}${v.flags.length ? " (" + v.flags.join(", ") + ")" : ""}`, payload: { projectId: p.id, session: v.id, confirm, by, title: v.title, flags: v.flags, pr: v.pr } }) };
-    const out = await dev.sessions.publish(p, params.id, { confirm, by, expectedSha: v.pr.sha, expectedFlags: v.flags, authorize: authorizePublish(a.id, p.id) }); fleetLog(a.id, "karar", `Yayına alındı: ${out.title}${by ? " (" + by + ")" : ""}`); return out;
+    const out = await dev.sessions.publish(p, params.id, { confirm, by, expectedSha: v.pr.sha, expectedFlags: v.flags, authorize: authorizePublish(a.id, p.id) });
+    const result = out.status === "yayinda" ? "Yayın doğrulandı" : out.status === "birlestirildi" ? "Birleştirildi; canlı yayın doğrulanmadı" : "Yayın iş akışının sonucu bekleniyor";
+    fleetLog(a.id, "karar", `${result}: ${out.title}${by ? " (" + by + ")" : ""}`); return out;
   });
   route("POST", "/api/fleet/dev/sessions/:id/note", ({ req, params, body }) => { const { a, p } = devFor(req); mine(a, p, params.id); need(perms.mode(a.id, "gelistir.oturum") !== "off", 403, "Bu iş için merkezden yetki gerekiyor: Geliştirme isteği gönderme"); const v = dev.sessions.note(p, params.id, { text: body?.text, author: "uygulama" }); fleetLog(a.id, "not", `Not (${v.title}): ${clip(body?.text, 200)}`); return v; });
   route("POST", "/api/fleet/dev/sessions/:id/close", async ({ req, params }) => { const { a, p } = devFor(req); mine(a, p, params.id); const v = await dev.sessions.close(p, params.id); fleetLog(a.id, "gelistirme", `Geliştirmeden vazgeçildi: ${v.title}`); return v; });
@@ -340,9 +350,13 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
   const adminSession = (id, sid) => { const a = agentOr404(id); const p = a.dev_project && dev?.project(a.dev_project); need(p, 404, "Bu ajanda geliştirme modu kapalı"); const v = dev.sessions.view(p, sid); need(v.source === "filo:" + a.id, 404, "Geliştirme oturumu bulunamadı"); return { a, p, v }; };
   const byOf = (user) => maskEmail(user?.name || user?.email || "Yönetici");
   route("GET", "/api/admin/fleet/agents/:id/sessions/:sid", ({ params, url }) => { const { p } = adminSession(params.id, params.sid); return dev.sessions.view(p, params.sid, Math.max(0, +url.searchParams.get("after") || 0)); });
+  route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/recheck", ({ params, body }) => {
+    const { p } = adminSession(params.id, params.sid);
+    return dev.sessions.recheck(p, params.sid, { expectedSha: body?.expectedSha, authorize: () => need(adminSession(params.id, params.sid).p.id === p.id, 409, "Uygulamanın proje bağlantısı değişti; yeniden dene") });
+  });
   route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/message", ({ params, body, user }) => { const { a, p } = adminSession(params.id, params.sid); const text = String(body?.text || "").trim(); need(text.length >= 8, 400, "Yönlendirmeyi biraz daha ayrıntılı yaz"); const v = dev.sessions.message(p, params.sid, text, { workflows: wf(a) }); fleetLog(a.id, "gelistirme", `Merkez yönlendirmesi (${byOf(user)}): ${clip(text, 200)}`); return v; });
   route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/note", ({ params, body, user }) => { const { a, p } = adminSession(params.id, params.sid); const v = dev.sessions.note(p, params.sid, { text: body?.text, author: "merkez", by: byOf(user) }); fleetLog(a.id, "not", `Merkez notu (${byOf(user)}): ${clip(body?.text, 200)}`); return v; });
-  route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/stop", ({ params, user }) => { const { a, p } = adminSession(params.id, params.sid); const v = dev.sessions.stop(p, params.sid); fleetLog(a.id, "gelistirme", `Merkez ajanı durdurdu (${byOf(user)}): ${v.title}`); return v; });
+  route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/stop", ({ params, user }) => { const { a, p } = adminSession(params.id, params.sid); const v = dev.sessions.stop(p, params.sid); fleetLog(a.id, "gelistirme", `Merkez durdurma isteği gönderdi (${byOf(user)}): ${v.title}`); return v; });
   route("POST", "/api/admin/fleet/agents/:id/sessions/:sid/answer", ({ params, body }) => { const { p } = adminSession(params.id, params.sid); return dev.sessions.answer(p, params.sid, body?.answers); });
 
   // Merkez: yetki tanımları ve istek kararları

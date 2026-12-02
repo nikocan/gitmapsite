@@ -36,7 +36,7 @@
         </div>
       <//>`;
     }
-    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent}) {
+    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent, initialProvider}) {
       const [section, setSection] = useState("accounts"), [keyProvider, setKeyProvider] = useState(null);
       const [refreshKey, setRefreshKey] = useState(0), [actionError, setActionError] = useState("");
       const accountKey = auth.user?.id || "guest", account = useRef(accountKey), alive = useRef(true);
@@ -95,7 +95,7 @@
         return onPrompt(text, context);
       }
       return html`<div class="connector-workspace">
-        ${section === "accounts" ? html`<${Center} key=${accountKey} accountKey=${accountKey} signedIn=${!!auth.user} loadConnectors=${loadConnectors} refreshKey=${refreshKey} onAction=${action} onEvent=${onEvent} onPrompt=${prompt} onSignIn=${() => openAuth("Bağlantılarını görmek için giriş yap.")} onOpenIntegrations=${() => setSection("integrations")}/>` : html`
+        ${section === "accounts" ? html`<${Center} key=${accountKey} accountKey=${accountKey} initialProvider=${initialProvider} signedIn=${!!auth.user} loadConnectors=${loadConnectors} refreshKey=${refreshKey} onAction=${action} onEvent=${onEvent} onPrompt=${prompt} onSignIn=${() => openAuth("Bağlantılarını görmek için giriş yap.")} onOpenIntegrations=${() => setSection("integrations")}/>` : html`
           <div class="connector-back-row"><button type="button" class="btn g" onClick=${() => setSection("accounts")}><${Icon} n="arrowLeft" s=${16}/>Bağlantılara dön</button><span>Uygulama eklentileri</span></div>
           <${AppIntegrationsPage} auth=${auth} toast=${toast} go=${go}/>`}
         ${actionError && html`<p role="alert">${actionError}</p>`}

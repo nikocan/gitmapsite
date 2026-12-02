@@ -9,6 +9,20 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Geliştirme akışı ve doğrulama (v6.29.1)
+
+Sohbet, Kodlama ve Tasarım aynı proje, taslak ve başlangıç amacıyla devam eder. Menü sütunu içerikle birlikte yer açar; dar çalışma alanında yardımcı paneller tuvalin altına yerleşir. 6.28.4'ün nötr renkleri ve geniş ekranda proje açılışındaki sohbet/önizleme/tek mesaj kutusu düzeni korunur.
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/task-lifecycle.mjs`, `server/server.mjs`, `server/cap-lab.mjs` | Gerçek işlem olaylarına sabit kimlik ve artan sıra numarası verir. Kalıcı işte aynı olaylar yeniden okunur. Dosya ve betik kontrolünü tarayıcı testinden ayırır; denenmeyen tarayıcı akışı `not_run` kalır. | `server/task-lifecycle.test.mjs`, `server/generation-lifecycle.test.mjs` |
+| `server/code-agent.mjs`, `server/fleet.mjs` | İptal ve geç gelen sonuç sınırlarını, bekleyen/atlanmış CI durumlarını ve birleştirme ile yayın sonucunun ayrımını korur. | `server/code-agent-lifecycle.test.mjs`, mevcut geliştirme oturumu testleri |
+| `catalog/development-context.js`, `catalog/conversation-format.js`, `catalog/workspace-navigation.js` ve eşlik eden CSS | Başlangıç amacını güncel istekten ve kaydedilmiş yönergelerden ayırır; güvenli zengin metin, bağlama uygun gezinme ve aynı projede mod geçişleri sağlar. | `tools/acceptance/v6291-*.test.mjs`, `tools/acceptance/v6279-job-recovery.test.mjs` |
+
+Akışın bitmesi, çıktının tarayıcıda çalıştığını kanıtlamaz. Statik hata `needs_attention`, incelenebilir taslak `ready_for_review` taşır. Durdurma isteğinin kabulü `cancelling`, doğrulanmış bitişi `cancelled` olur. Yarım metinden sonra gelen sağlayıcı hatası başarıya dönüşmez. Gerçek sağlayıcı hesabı, fiziksel iPad/Safari ve canlı yayın kontrolleri yerel testlerden ayrı değerlendirilir.
+
+Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptance/*.test.mjs` ve `node tools/rules-check.mjs`. Tarayıcı kabulü: `GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs`; tüm sayfalar için mevcut `tools/ui-audit.mjs` kullanılır. Testler gerçek müşteri hesabı veya ücretli üretim gerektirmez.
+
 ## Ortak çalışma alanı ve bağlantı merkezi (v6.28.0)
 
 - **Nerede:** `catalog/unified-workspace.css`, ortak katalog bileşenleri `catalog/gallery.js`, hesap arayüzü `catalog/connector-center.js` / `.css`, mevcut OAuth ve anahtar akışlarını bağlayan `catalog/connector-host.js`; `index.html` içindeki gezinme, `MediaStudio` ve `GhTokenForm`.

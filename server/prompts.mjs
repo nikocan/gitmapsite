@@ -7,7 +7,7 @@ export const REPORT_RULE = `ÖZET yorumunun biçimi (kullanıcıya sohbette ayne
 (İlk cümle sonucu söyler: ne yaptın ve kullanıcı şimdi ne görüyor. Örn: "Emlak ilanlarına fiyat filtresi ve ilan detay penceresi ekledim.")
 - (yapılan somut değişiklik; kullanıcının diliyle, kod terimi kullanmadan)
 - (en fazla 4 madde; küçük işte madde yazmayabilirsin)
-Kontrol: (neyin çalıştığından emin olduğun ya da emin olamadığın tek cümle; örn. "Liste ilk açılışta örnek ilanlarla dolu geliyor." Varsayım yaptıysan burada söyle.)
+Kontrol: (yalnızca gerçekten yapılan kontrolü veya açık kalan doğrulamayı söyle; kod yazmak test çalıştırmak değildir. Tarayıcı, düğmeler, veritabanı, ödeme veya yayın denenmediyse başarılı olduğunu söyleme. Varsayım yaptıysan belirt.)
 Sıradaki: (kullanıcının bir sonraki adımı için tek, kısa, somut öneri; komut gibi yazılabilir olsun. Örn: "İlanlara harita görünümü ekleyelim mi?")
 -->
 AŞAMALI YAPIM (yalnızca büyük isteklerde): istek tek seferde eksiksiz ve kaliteli yapılamayacak kadar büyükse (çok sayıda ekran, rol, entegrasyon) her şeyi yarım yapma. Önce 1. aşamayı EKSİKSİZ yap: tasarım dili, ana ekranlar ve temel akış örnek verilerle çalışır olsun. Kalanları ÖZET'in sonunda şöyle listele:

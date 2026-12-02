@@ -248,15 +248,28 @@ export function registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoS
   async function context(user, rt, prompt) {
     if (!user || !isAdmin(user)) return null;
     const tools = mcpTools(user.id); if (!tools.length) return null;
+    const progress = (id, text, status, tool) => rt.activity?.emit(id, { kind: tool ? "tool" : "commentary", status, text, ...(tool ? { tool } : {}) });
+    rt.signal?.throwIfAborted();
+    progress("tool-selection", "İstek için uygun etkin araçları seçiyorum.", "running");
     const list = tools.map(({ name, t }) => `- ${name}: ${t.description.replace(/\s+/g, " ").slice(0, 300)}\n  girdi: ${JSON.stringify(t.input_schema).slice(0, 500)}`).join("\n");
     const plan = await chatWith({ ...rt, maxTokens: 700, autoContinue: false, responseFormat: undefined }, [
       { role: "system", content: `Sen Gitmapp ajanının araç seçicisisin. Kullanıcının isteğini karşılamak için aşağıdaki araçlardan gerçekten gerekenleri seç (en fazla 3). Hiçbiri gerekmiyorsa boş liste ver. YALNIZCA şu JSON'u yaz: {"calls":[{"tool":"ad","args":{}}]}\nARAÇLAR:\n${list}` },
-      { role: "user", content: String(prompt).slice(0, 3000) }], 700);
-    let calls = []; try { const s = String(plan.text || ""); calls = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)).calls || []; } catch { return null; }
+      { role: "user", content: String(prompt).slice(0, 3000) }], 700, rt.signal);
+    rt.signal?.throwIfAborted();
+    let calls = []; try { const s = String(plan.text || ""); calls = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)).calls; if (!Array.isArray(calls)) throw new Error("calls must be an array"); }
+    catch { progress("tool-selection", "Araç seçimi doğrulanamadı; mevcut bağlamla devam ediliyor.", "failed"); return null; }
+    progress("tool-selection", calls.length ? "İlgili araçlar seçildi; sonuçları konuşmaya bağlayacağım." : "Bu istek için ek araç gerekmiyor.", "completed");
     const used = []; const notes = [];
     for (const c of calls.slice(0, 3)) {
+      rt.signal?.throwIfAborted();
       const hit = tools.find((x) => x.name === c?.tool); if (!hit) continue;
-      const r = await exec(hit.cap, hit.t.name, c.args || {}, "ajan");
+      const eventId = "cap-" + used.length + "-" + hit.name;
+      progress(eventId, hit.t.title + " çalıştırılıyor.", "running", hit.name);
+      let r;
+      try { r = await exec(hit.cap, hit.t.name, c.args || {}, "ajan"); }
+      catch (error) { progress(eventId, hit.t.title + " tamamlanamadı.", "failed", hit.name); throw error; }
+      progress(eventId, r.ok ? hit.t.title + " sonucu alındı." : hit.t.title + " tamamlanamadı.", r.ok ? "completed" : "failed", hit.name);
+      rt.signal?.throwIfAborted();
       used.push({ tool: hit.name, title: hit.cap.name + " · " + hit.t.title, ok: r.ok, ms: r.ms });
       notes.push(`- ${hit.name}(${JSON.stringify(c.args || {}).slice(0, 300)}) → ${r.ok ? JSON.stringify(r.result).slice(0, 6000) : "HATA: " + r.error}`);
     }
