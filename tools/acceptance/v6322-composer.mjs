@@ -43,7 +43,7 @@ try {
     const mode = bar.getByRole("button", { name: /^Çalışma modu:/ });
     await mode.click();
     await page.getByRole("menuitemradio", {name: /^Ajan/}).click();
-    await mode.locator('img[src$="gitmapp-agent.svg"]').waitFor();
+    await mode.locator('img[src^="brand/app-icon.svg"]').waitFor();
     assert.equal(await mode.getAttribute("aria-label"), "Çalışma modu: Ajan");
     const model = bar.getByRole("button",{name:/^Dil modeli seç/});
     await model.click();

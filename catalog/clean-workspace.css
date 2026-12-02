@@ -449,3 +449,16 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 @media(pointer:coarse){
  .work-shell .studio-focus:not(.studio-editing) form.canvas-composer>.gbar :is(.gsend,.composer-mic){min-width:44px;min-height:44px}
 }
+.cp-m .reply-author{flex-wrap:wrap;min-width:0;line-height:1.4}
+.reply-model{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.reply-phase,.reply-tools{color:var(--label2);font-weight:400}
+.reply-phase{min-width:0;overflow-wrap:anywhere}
+.reply-tools{max-width:100%;font-size:.75rem}
+.reply-tools summary{cursor:pointer;min-height:36px;align-content:center;padding-inline:var(--space-4);border-radius:var(--r-s)}
+.reply-tools summary:focus-visible{outline:2px solid var(--ink)}
+.reply-tools ul{padding-inline-start:var(--space-20);margin:var(--space-4) 0;overflow-wrap:anywhere}
+.reply-elapsed{font-size:.75rem;font-variant-numeric:tabular-nums;color:var(--label2)}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+ .reply-phase-active{display:inline-block;animation:reply-phase-in .15s ease-out,activity-text 2.5s linear infinite}
+ @keyframes reply-phase-in{from{opacity:.55;transform:translateY(1px)}to{opacity:1;transform:none}}
+}
