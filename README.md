@@ -518,3 +518,26 @@ Dosya okuma kontrolleri için `node --test tools/acceptance/v6295-drive.test.mjs
 ### Proje asistanı
 
 Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu seçicisinden açılır. Açık projedeki son istek, son yanıt, hata, kuyruk ve onay durumunu gösterir. Önizleme denetimi çalıştığında güncel çıktının bulgularını getirir. Planla, Tasarım öner ve Geliştir seçili sohbetin taslağına düzenlenebilir bir istek ekler. Gönderilen istek mevcut asistanın araç ve onay akışını kullanır. Çıktı varsa önizleme ve tasarım tuvali aynı projede açılır. Tarayıcı doğrulaması için `tools/acceptance/v6301-project-assistant.mjs` çalıştırılır.
+
+## Kaynaklı uzmanlık ve araştırma
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/expertise.mjs` ve `server/expertise/catalog.json` | Teknik bulguyu kaynağına bağlar, araştırmadan katman adayları çıkarır ve onaylı önerileri bağımlılık sırasıyla projeye ekler. | `node --test server/expertise.test.mjs server/skills.test.mjs` |
+
+`GET /api/expertise` paketleri, sekiz katmanı, kaynak adreslerini ve belgelerde gözlenen bulguları döndürür. Çözümlemede her becerinin `guidance` değeri Gitmapp'e özgü bir tasarım önerisidir. `POST /api/expertise/resolve` model kullanmadan tam becerileri, kaynakları, onaylı araştırma sürümlerini ve aktarılacak metni verir. Örneğin:
+
+```json
+{"prompt":"Satıcı stoklarını sevkiyat API'siyle bağla","selection":["marketplace/database","distribution/api"],"budget":4800}
+```
+
+`selection` bir paket kimliğiyle sekiz katmanı, `paket/katman` ile ilgili katmanı ve önkoşullarını getirir. Varsayılan `auto` proje amacı ve istek metnini Türkçe/İngilizce terimlerle eşleştirir. Her kök ve önkoşulları bütçeye birlikte sığmalıdır. Sığmayan kökler `omitted` alanında bildirilir. Normal Stüdyo plan ve üretim çağrıları kendi çıktı biçimleriyle çalışır. `settings.expertise` aynı seçim biçimini veya kapatmak için `false` kabul eder. Açık bir eski beceri/modül seçimi, kullanıcı ayrıca uzmanlık istemedikçe önceliklidir. Örneğin `{"skills":["plan-crm"],"expertise":["distribution/api"]}` iki sistemi birlikte kullanır.
+
+**Yeni araştırma.** Yönetici oturumuyla aşağıdaki çağrıları sırayla kullan:
+
+1. `POST /api/admin/expertise/research` için `{"package":"short-video","source":"pt-arch"}` gönder. Sunucu katalogdaki sabit HTTPS adresini okur. Başka bir herkese açık belge için aynı uçta `package, url, title, text` gönderilebilir. Bu durumda adres atıf olarak saklanır; kaynağın getiriliş biçimi `provided` olarak görünür.
+2. Yanıttaki `findings` alanını incele. Başlık, adres, alınma zamanı, normalize metnin SHA-256 özeti, eşleşen kısa alıntı ve metindeki konumu SQLite'ta saklanır. Aynı paket, adres ve içerik tekrar geldiğinde aynı kayıt döner. Belge değişirse yeni kayıt açılır. Uygun cümle bulunmazsa kayıt boş bulgu listesiyle döner. `GET /api/admin/expertise/research` son 100 kaydı, `GET /api/admin/expertise/research/:id` ayrıntıları verir.
+3. `POST /api/admin/expertise/research/:id/review` ile örneğin `{"layer":"scaling","guidance":"Dönüştürme işçilerinin sayısını bekleyen video işlerinin yaşına göre ayarla."}` gönder. Öneriyi destekleyen alıntıyı ve belgeyi önce karşılaştır. Motor tanıdığı kavram ve katman için bir Türkçe öneri taslağı da oluşturur. İncelediğin taslağı aynen seçmek için `guidance` yerine `"useDraft":true` gönder. Onaylayan kişi kaydedilir. Kaynak metni çalıştırılmaz; proje bağlamına yalnız incelenmiş öneri girer. Katman başına her adresin son onaylı sürümü dikkate alınır. En yeni 32 adres arasından isteğe sözcük eşleşmesiyle en yakın iki öneri aktarılır.
+4. Yeni sektör (örneğin oyun) için kataloğa bir paket, anahtar ifadeleri, sekiz katmanın önerileri ve dayanaklarını ekle. Bir katmana başka bir paketin becerisini önkoşul yapmak için paket düzeyinde örneğin `"requires":{"operations":["distribution/api"]}` tanımla. Eksik kimlik ve bağımlılık döngüsü başlatmada yakalanır.
+
+Araştırma ve çözümleme yerel kurallar ve SQLite ile çalışır. Bir Stüdyo planı ya da üretimi başlatmak mevcut sağlayıcı ve kredi akışını kullanır.
