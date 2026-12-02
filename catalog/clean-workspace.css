@@ -415,3 +415,37 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
  .discovery-copy{margin-left:26%;padding:var(--space-12) var(--space-24) var(--space-12) var(--space-12)}
  .chat-discovery-grid button>svg{top:var(--space-12);right:var(--space-8)}
 }
+
+/* Use the available composer width, including when a side panel is open. */
+.gm-agent-icon{display:inline-block;flex:none;vertical-align:middle}
+.agent-heading,.reply-author{display:flex;align-items:center;gap:var(--space-8)}
+.reply-author{margin-bottom:var(--space-6);color:var(--txt);font-size:.8125rem;font-weight:600}
+.mp-hi.agent-picker-mark{background:transparent;box-shadow:none}
+.work-shell form.prompt-shell{container-type:inline-size}
+.work-shell form.prompt-shell>.gbar{gap:var(--space-4);overflow:visible}
+.work-shell form.prompt-shell .gbar .cmp{flex:none;overflow:visible;gap:var(--space-4)}
+.work-shell form.prompt-shell .gbar :is(.cmp-b,.gatt,.gsend,.composer-repo){
+ min-width:var(--space-40);min-height:var(--space-40);align-items:center;justify-content:center
+}
+.work-shell form.prompt-shell .gbar :is(.composer-repo,.cmp-b){border-radius:var(--r-s);color:var(--txt)}
+.work-shell form.prompt-shell .gbar :is(.composer-repo,.cmp-b,.gatt):is(:hover,[aria-expanded=true]){background:var(--clean-hover)}
+.work-shell form.prompt-shell .gbar button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.work-shell form.prompt-shell .gbar .composer-mic{margin-inline-start:0}
+@container (min-width:520px){
+ .work-shell form.prompt-shell .gbar .cmp-l{display:inline;max-width:9em}
+}
+@container (max-width:420px){
+ .work-shell form.prompt-shell .composer-repo span{display:none}
+ .work-shell form.prompt-shell .composer-repo{padding:0}
+}
+@media(pointer:coarse){
+ .work-shell form.prompt-shell .gbar :is(.cmp-b,.gatt,.gsend,.composer-repo),
+ .work-shell .cp-bar :is(.ib,.cp-send,summary){min-width:44px;min-height:44px}
+}
+.work-shell .studio-focus:not(.studio-editing) form.canvas-composer>.gbar{
+ width:100%;align-self:stretch;min-width:0;grid-column:1/-1;gap:var(--space-4)
+}
+.work-shell .studio-focus:not(.studio-editing) form.canvas-composer>.gbar :is(.gsend,.composer-mic){min-width:var(--space-40);min-height:var(--space-40)}
+@media(pointer:coarse){
+ .work-shell .studio-focus:not(.studio-editing) form.canvas-composer>.gbar :is(.gsend,.composer-mic){min-width:44px;min-height:44px}
+}
