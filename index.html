@@ -4091,7 +4091,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.27.8">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.28.0">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.5">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.7">
 </head>
 <body>
 <div id="root"></div>
@@ -4129,8 +4129,9 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.28.6";
+const VERSION="6.28.7";
 const CHANGELOG=[
+ {v:"6.28.7",date:"2026-12-02",items:["GitHub Radar arama uyarısı koyu ve açık görünümde okunabilir tema rengini kullanır."]},
  {v:"6.28.6",date:"2026-12-02",items:["Geliştirme ekranında ChatGPT / GPT kısayolu, OpenAI anahtarın bağlıysa bu anahtarın modellerini açar. GPT seçiminde hangi hesabın kullanıldığını alt çubukta görebilirsin. Bakiye hatasında Model değiştir ile bağlı anahtarının modellerine geçebilirsin."]},
  {v:"6.28.5",date:"2026-12-02",items:["Çalışan görev menüde tek satırda kalır. Mesaj kutusu çalışma sırasında nötr rengini korur. Beceri seçimi projeye özeldir.","Tasarımda seçili öğenin özellikleri önce açılır. İşlem imleci seçili öğeyi izler ve değişiklik doğrulandığında sonucu gösterir.","Ajan planındaki başlık ve açıklamalar ayrı okunur. Geçersiz plan göreve dönüştürülmez."]},
  {v:"6.28.4",date:"2026-12-01",items:["Sohbet ve Projeler nötr renklerde açılır. Geniş ekranda menü içeriğe yer bırakır. Çıktısı olan projeyi açınca sohbet solda, önizleme sağda ve mesaj kutusu altta görünür."]},
