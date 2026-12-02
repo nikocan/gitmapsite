@@ -5492,7 +5492,7 @@ function Discover({results,setResults,open,saved,toggleSave,secs,go}){
    setResults(append?[...new Map([...results,...j.items].map(r=>[r.id,r])).values()]:j.items);
    LS.set("q",nextQuery);
    if(!append&&request.q)track("radar_search",{query:request.q});
-  }catch(e){if(!controller.signal.aborted)setError(e.message)}
+  }catch(e){if(!controller.signal.aborted)setError(e.message==="Failed to fetch"?"GitHub aramasına bağlanılamadı. Yeniden deneyebilirsin.":e.message)}
   finally{if(active.current===controller){active.current=null;setLoading(false)}}
  }
  useEffect(()=>{if(!results.length)run()},[]);
@@ -5928,7 +5928,7 @@ function Packages({goWizard}){
  const rows=[["site","Tek sayfa / kurumsal site, portfolyo, blog",["Hazır tasarım + markanıza uyarlama","Alan adı bağlama + SSL","Mobil uyumlu","İletişim formu, harita, WhatsApp butonu"]],["is","Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları",["Hızlı Site paketindeki her şey","Kullanıcı girişi ve yönetim paneli","Türkçeleştirme ve logo/renk","Veritabanı kurulumu ve yedekleme","Güvenlik testi + bağımlılık güncellemesi"]],["platform","E-ticaret, eğitim platformu, SaaS, çok kullanıcılı sistemler",["İş Uygulaması paketindeki her şey","Ödeme altyapısı (PayTR / iyzico)","Özel geliştirmeler (2 hafta dahil)","Performans ve ölçeklendirme ayarları"]]];
  return html`<div><h1>Paketler ve Fiyatlar</h1><p class="sub">Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir.</p>
   <div class="grid">${rows.map(([k,d,f],i)=>html`<div class="box" style=${{display:"flex",flexDirection:"column",gap:8,margin:0,borderColor:i===1?"var(--acc)":"var(--line)"}}>
-   ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"#fff",border:0}}>En çok tercih edilen</span>`:""}
+   ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"var(--on-acc)",border:0}}>En çok tercih edilen</span>`:""}
    <div style=${{fontSize:28}}>${symbolIcon(TIERS[k].ic,26)}</div><b style=${{fontSize:18}}>${TIERS[k].name}</b><span style=${{color:"var(--mut)"}}>${d}</span>
    <div><span style=${{fontSize:28,fontWeight:800}}>${tl(P[k])}</span><span style=${{color:"var(--mut)"}}> tek sefer</span></div><span style=${{color:"var(--mut)",fontSize:12}}>Teslim: ${TIERS[k].gun}</span>
    <ul style=${{paddingLeft:18,lineHeight:1.8,margin:"6px 0",flex:1}}>${f.map(x=>html`<li>${x}</li>`)}</ul>

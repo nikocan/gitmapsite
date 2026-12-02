@@ -297,3 +297,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .prompt-skill-dialog .prompt-skills{min-height:0;overscroll-behavior:contain}
 .prompt-skill-dialog .ccpop-i{width:100%;text-align:start;padding:var(--space-10);border-radius:var(--r-s)}
 .prompt-skill-dialog .ccpop-i[aria-pressed=true]{background:var(--clean-hover)}
+
+.work-shell .view-in :is(.bc-empty,.kok-mute){color:var(--clean-muted)}
+.work-shell .view-in .radar-alert{color:var(--clean-text);background:var(--clean-soft)}
+.work-shell .side-foot .cc-me{padding-inline-end:var(--space-8)!important}
