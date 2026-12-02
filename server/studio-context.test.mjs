@@ -46,7 +46,9 @@ test("Copilot forwards each browser project and branch to the model", async t =>
     });
     assert.equal(response.status, 200);
     assert.equal((await response.json()).reply, "Test yanıtı");
-    const [system, question] = received.at(-1);
+    const [system, guide, question] = received.at(-1);
+    assert.equal(guide.role, "user");
+    assert.match(guide.content, /ChatGPT tarzı çalışma/);
     assert.ok(system.content.includes(JSON.stringify(proje)));
     assert.deepEqual(question, messages[0]);
   }
