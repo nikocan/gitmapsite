@@ -114,10 +114,11 @@ export async function planCompletion(base, init, request = fetch) {
         const data = line.slice(5).trim();
         if (data === "[DONE]") continue;
         const evt = JSON.parse(data);
+        if (evt.type === "response.created" && evt.response?.model) yield { model: evt.response.model, choices: [] };
         if (evt.type === "response.output_text.delta") yield { choices: [{ delta: { content: evt.delta } }] };
         if (evt.type === "response.completed" || evt.type === "response.incomplete" && evt.response?.incomplete_details?.reason === "max_output_tokens") {
           const u = evt.response?.usage || {};
-          yield { choices: [{ delta: {}, finish_reason: evt.type === "response.completed" ? "stop" : "length" }], usage: { prompt_tokens: u.input_tokens, completion_tokens: u.output_tokens, total_tokens: u.total_tokens } };
+          yield { model: evt.response?.model, choices: [{ delta: {}, finish_reason: evt.type === "response.completed" ? "stop" : "length" }], usage: { prompt_tokens: u.input_tokens, completion_tokens: u.output_tokens, total_tokens: u.total_tokens } };
           done = true;
         }
         if (["error","response.failed","response.incomplete"].includes(evt.type) && !done) throw new Error("ChatGPT yanıtı tamamlayamadı. Plan kullanımını kontrol et.");
@@ -129,7 +130,7 @@ export async function planCompletion(base, init, request = fetch) {
     async function* events() { for await (const chunk of chunks()) yield "data: " + JSON.stringify(chunk) + "\n\n"; }
     return new Response(events(), { headers: { "Content-Type": "text/event-stream" } });
   }
-  let content = "", last;
-  for await (const chunk of chunks()) { content += chunk.choices[0].delta.content || ""; last = chunk; }
-  return Response.json({ choices: [{ message: { content }, finish_reason: last.choices[0].finish_reason }], usage: last.usage });
+  let content = "", last, model;
+  for await (const chunk of chunks()) { content += chunk.choices[0]?.delta?.content || ""; model = chunk.model || model; last = chunk; }
+  return Response.json({ model, choices: [{ message: { content }, finish_reason: last.choices[0].finish_reason }], usage: last.usage });
 }
