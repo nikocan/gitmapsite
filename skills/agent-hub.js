@@ -40,7 +40,7 @@ function HubRun({id, close, toast, onChange}) {
     ${r && html`<ol class="hub-steps">${r.steps.map((s, i) => html`<li key=${i} class=${"st-" + (HUB_STEP[s.status]?.[1] || "wait")}><span>${HUB_STEP[s.status]?.[0] || s.status}</span><b>${s.name}</b><small>${s.summary || ""}</small></li>`)}
         ${r.status === "calisiyor" && html`<li class="st-wait"><span>…</span><b>Devam ediyor</b><small>Sunucu görevleri bağlayıcıdan bekleniyor</small></li>`}</ol>
       ${r.meta && html`<details class="erp-src" open><summary>Teknik bilgiler ve çalışma biçimi</summary><div class="hub-tech">
-        <div><span>Dil modeli</span><b>${r.meta.model ? r.meta.model.model : "Kullanılmadı (kural tabanlı)"}</b></div>
+        <div><span>Dil modeli</span><b>${r.meta.model ? r.meta.model.model || "Sağlayıcı model kimliği bildirmedi" : "Kullanılmadı (kural tabanlı)"}</b></div>
         ${r.meta.model && html`<div><span>Sağlayıcı · mod</span><b>${r.meta.model.provider || "—"} · ${r.meta.agent.kind === "build" ? "tam analiz" : "ekonomik"}</b></div>
           <div><span>Token (girdi / çıktı / toplam)</span><b>${repNum(r.meta.model.tokens?.prompt)} / ${repNum(r.meta.model.tokens?.completion)} / ${repNum(r.meta.model.tokens?.total)}</b></div>
           <div><span>Model süresi · kredi</span><b>${repMs(r.meta.model.ms)} · ${repNum(r.meta.model.credits)}</b></div>
@@ -78,7 +78,7 @@ function HubTrain({d, meta, reload, toast}) {
       ${d.lintIssues.length > 0 && html`<ul class="hub-issues">${d.lintIssues.map((x, i) => html`<li key=${i}><b>−${x.pts}</b> ${x.msg}</li>`)}</ul>`}
       <div class="adapter-actions"><button type="button" class="btn s" disabled=${!!busy || dirty} title=${dirty ? "Önce kaydet" : ""} onClick=${() => run("ex", () => api("POST", "/api/hub/agents/" + a.id + "/eval").then(j => (setExam(j), j)), j => "Sınav puanı " + j.score + (j.ai ? "" : " (yalnız yapılandırma; senaryo sınavı için yapay zekâ gerekli)"))}>${busy === "ex" ? "Sınav yapılıyor…" : "Sınavı çalıştır"}</button>
         <button type="button" class="btn g s" disabled=${!!busy || dirty || !meta.ai} title=${meta.ai ? "" : "Platform yapay zekâsı gerekli"} onClick=${() => run("im", () => api("POST", "/api/hub/agents/" + a.id + "/improve"), j => j.kept ? "Yeni talimat sınavı geçti: " + j.before + " → " + j.after : "Yeni talimat geride kaldı (" + j.after + " < " + j.before + "), önceki sürüm geri yüklendi")}>${busy === "im" ? "Talimat iyileştiriliyor…" : "Geri bildirimden iyileştir"}</button></div>
-      ${last?.cases?.length > 0 && html`<ul class="hub-cases">${last.cases.map((c, i) => html`<li key=${i}><${HubMeter} value=${c.score} label=${c.name}/><b>${c.name}</b><small>${c.miss.length ? "Eksik: " + c.miss.join(", ") : "Tüm beklenen kavramlar var"}${c.bad.length ? " · Yasaklı: " + c.bad.join(", ") : ""}</small></li>`)}</ul>`}</section>
+      ${last?.cases?.length > 0 && html`<ul class="hub-cases">${last.cases.map((c, i) => html`<li key=${i}><${HubMeter} value=${c.score} label=${c.name}/><b>${c.name}</b>${c.actual&&html`<small>${c.actual.provider} · ${c.actual.model}</small>`}<small>${c.miss.length ? "Eksik: " + c.miss.join(", ") : "Tüm beklenen kavramlar var"}${c.bad.length ? " · Yasaklı: " + c.bad.join(", ") : ""}</small></li>`)}</ul>`}</section>
 
     <section class="box cs-card hub-policy"><h3><${Icon} n="cpu" s=${17}/> Model ve çalışma sınırları</h3>
       <label class="hub-lbl">Ajan modeli<select class="in" aria-label="Ajan modeli" value=${cfg.model} onChange=${e => setCfg({...cfg, model:e.target.value})}>
