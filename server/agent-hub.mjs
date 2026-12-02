@@ -98,8 +98,8 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
     return { version: v, lint };
   }
 
-  route("GET", "/api/hub/meta", () => ({ tools: T.tools, services: T.services,
-    templates: T.templates.map((t) => ({ id: t.id, service: t.service, name: t.name, tagline: t.tagline, tools: t.tools, allowWrite: t.allowWrite, tier: t.tier, evals: t.evals.length })), ai: aiReady() }));
+  route("GET", "/api/hub/meta", ({ user } = {}) => ({ tools: T.tools, services: T.services,
+    templates: T.templates.map((t) => ({ id: t.id, service: t.service, name: t.name, tagline: t.tagline, tools: t.tools, allowWrite: t.allowWrite, tier: t.tier, evals: t.evals.length })), ai: aiReady(user) }));
 
   route("GET", "/api/hub/agents", ({ user }) => {
     need(user, 401, "Giriş yapın");
@@ -175,12 +175,12 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
     }
   }
   async function examine(user, a, req) {
-    const cfg = cfgOf(a); const lint = T.lint(cfg, { skills: SKILL_IDS }); const rep = { lint, cases: [], ai: aiReady() && !!cfg.evals.length, spent: 0 };
+    const cfg = cfgOf(a); const lint = T.lint(cfg, { skills: SKILL_IDS }); const rep = { lint, cases: [], ai: aiReady(user) && !!cfg.evals.length, spent: 0 };
     if (rep.ai) {
       for (const e of cfg.evals) {
-        const { out, spent } = await modelCall(user, a, cfg, req, kindOf(cfg), "eval", [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: "SINAV SENARYOSU (kanıt):\n" + e.scenario }], 1500);
+        const { out, rt, spent } = await modelCall(user, a, cfg, req, kindOf(cfg), "eval", [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: "SINAV SENARYOSU (kanıt):\n" + e.scenario }], 1500);
         rep.spent += spent;
-        rep.cases.push({ name: e.name, ...T.grade(out.text, e), answer: clip(out.text, 1500) });
+        rep.cases.push({ name: e.name, actual: rt.actual || null, ...T.grade(out.text, e), answer: clip(out.text, 1500) });
       }
     }
     const evalScore = rep.cases.length ? Math.round(rep.cases.reduce((s, c) => s + c.score, 0) / rep.cases.length) : null;
@@ -193,7 +193,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
 
   // ---------- Yetiştirme: geri bildirimden ve sınav hatalarından iyileştir ----------
   route("POST", "/api/hub/agents/:id/improve", async ({ user, params, req }) => {
-    need(aiReady(), 503, "İyileştirme için platform yapay zekâsı gerekli");
+    need(aiReady(user), 503, "İyileştirme için kullanılabilir bir yapay zekâ hesabı gerekli");
     const a = active(own(user, params.id)); const cfg = cfgOf(a);
     const before = a.eval ?? (await examine(user, a, req)).score;
     const notes = q("SELECT note FROM hub_runs WHERE agent_id=? AND feedback=-1 AND note IS NOT NULL ORDER BY created DESC LIMIT 12").all(a.id).map((r) => r.note);
@@ -277,17 +277,17 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
         save();
       }
       let report = null, credits = 0;
-      if (aiReady()) {
+      if (aiReady(user)) {
         try {
           const ev = clip(JSON.stringify(evidence), 24000); const tAi = Date.now();
           meta.evidenceKb = Math.round(Buffer.byteLength(ev) / 102.4) / 10; meta.sent = ["site bilgisi", ...Object.keys(evidence.scans).map((k) => T.tools[k].name + " bulguları"), ...evidence.tasks.map((t) => (T.tools[t.type]?.name || t.type) + " çıktısı (sırlar maskeli)")];
           const { out, rt, spent, maxTokens } = await modelCall(user, a, cfg, null, kindOf(cfg), "run", [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: (question ? "Kullanıcının isteği: " + question + "\n\n" : "") + "KANIT:\n" + ev }], cfg.maxTokens, runId);
-          credits = spent; report = out.text; steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "tamam", summary: out.model });
+          credits = spent; report = out.text; steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "tamam", summary: rt.actual ? rt.actual.provider + " · " + rt.actual.model : "Sağlayıcı model kimliği bildirmedi" });
           const u = out.usage || {};
-          meta.model = { provider: rt.provider || null, model: out.model || rt.model || null, kind: rt.kind, tier: cfg.tier, maxTokens, credits, ms: Date.now() - tAi,
+          meta.model = { provider: rt.actual?.provider || null, model: rt.actual?.model || null, kind: rt.kind, tier: cfg.tier, maxTokens, credits, ms: Date.now() - tAi,
             tokens: { prompt: u.prompt_tokens ?? u.input_tokens ?? null, completion: u.completion_tokens ?? u.output_tokens ?? null, total: u.total_tokens ?? ((u.input_tokens || 0) + (u.output_tokens || 0) || null) } };
         } catch (e) { steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "hata", summary: e.message }); }
-      } else steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "atlandi", summary: "Platform yapay zekâsı yapılandırılmadı" });
+      } else steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "atlandi", summary: "Kullanılabilir yapay zekâ hesabı bulunamadı" });
       if (!report) report = summarize(evidence);
       meta.mode.trigger = q("SELECT trigger FROM hub_runs WHERE id=?").get(runId)?.trigger; meta.durationMs = Date.now() - t0run; meta.finishedAt = new Date().toISOString();
       save({ status: "bitti", report, score, credits, meta: JSON.stringify(meta), done: meta.finishedAt });

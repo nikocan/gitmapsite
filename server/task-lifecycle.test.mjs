@@ -36,6 +36,18 @@ test("iptal yalnız sürmekte olan işlemleri kapatır; tamamlanan araç başar�
   assert.ok(!events.some(e => e.status === "running"));
 });
 
+test("başarısız etkinlik geçmiş zamanlıdır ve hata açıklamasını ikinci kez taşımaz", () => {
+  const feed = createActivityFeed({ runId: "failed" });
+  feed.emit("context", { status: "completed", text: "Bağlam hazırlandı." });
+  feed.emit("model-connection", { status: "running", text: "Seçilen modele bağlanıyorum.", tool: "model" });
+  feed.finish("failed", "Üretim tamamlanamadı.");
+  const events = feed.snapshot();
+  assert.equal(events.find(event => event.id.endsWith(":context")).status, "completed");
+  assert.equal(events.find(event => event.id.endsWith(":model-connection")).text, "Model bağlantısı kurulamadı.");
+  assert.equal(events.at(-1).text, "Üretim tamamlanamadı.");
+  assert.ok(!events.some(event => event.status === "running" || /bağlanıyorum/.test(event.text)));
+});
+
 test("statik sözdizimi başarısı tarayıcı veya etkileşim testine dönüşmez", () => {
   const result = artifactVerification({ html: PAGE });
   assert.equal(result.outcome, "ready_for_review");

@@ -140,7 +140,8 @@ test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, an
   const f=saved.fields.find(x=>x.name==="OPENROUTER_API_KEY");
   assert.equal(f.source,"panel"); assert.equal(f.value,null); assert.equal(f.last4,key.slice(-4));
   assert.doesNotMatch(JSON.stringify(saved),new RegExp(key));
-  assert.deepEqual(saved.fallbacks,["openrouter"]);
+  assert.deepEqual(saved.fallbacks,[]);
+  await request("PUT","admin/ai",{name:"AI_FALLBACKS",value:"openrouter"},admin);
   const health=await request("GET","health");
   assert.deepEqual(health.aiFallbacks,["openrouter"]);
   assert.equal((await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:"bozuk anahtar"},admin)).status,400);
@@ -185,6 +186,8 @@ test("Hostinger kaldırıldı: sunucu dosyasındaki eski Hostinger anahtarı art
   await request("PUT","admin/ai",{name:"AI_KEY",value:"sk-or-v1-0123456789abcdef"},admin);
   assert.deepEqual((await request("GET","health")).aiFallbacks,[]);
   await request("PUT","admin/ai",{name:"HOSTINGER_AI_KEY",value:"hostinger-key-9876543210"},admin);
+  assert.deepEqual((await request("GET","health")).aiFallbacks,[]);
+  await request("PUT","admin/ai",{name:"AI_FALLBACKS",value:"hostinger"},admin);
   assert.deepEqual((await request("GET","health")).aiFallbacks,["hostinger"]);
   const opt=await fixture(t,{...env,HOSTINGER_FALLBACK:"1"});
   await opt.request("PUT","admin/ai",{name:"AI_BASE",value:"https://openrouter.ai/api/v1"},opt.admin);
@@ -289,4 +292,34 @@ test("OpenRouter bağlantı testi hesap bakiyesini sorar: kredi yoksa 'anahtar l
   assert.equal(r.ok,false);assert.equal(r.status,402);
   assert.equal(r.credits.balance,0);assert.equal(r.credits.keyLimit,100);
   assert.match(r.message,/kredi yok/);assert.match(r.message,/bakiye değil/);
+});
+
+test("OpenAI geçişi yetki ve güncel platform kataloğu ister, kişisel anahtar kullanmaz", async t => {
+  let ids = ["gpt-6.2-sol", "gpt-6-luna"];
+  const seen = [];
+  const provider = http.createServer((req, res) => {
+    seen.push([req.url, req.headers.authorization]);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ data: ids.map(id => ({ id })) }));
+  });
+  provider.listen(0, "127.0.0.1"); await once(provider, "listening"); t.after(() => provider.close());
+  const original = "http://127.0.0.1:1";
+  const { request, admin, member } = await fixture(t, { AI_BASE: original, AI_KEY: "local-old-platform",
+    AI_FALLBACKS: "gemini", TEST_PROVIDER_BASE: "http://127.0.0.1:" + provider.address().port, OPENAI_API_KEY: "" });
+  const activate = token => request("POST", "admin/ai/openai-primary", {}, token);
+  assert.equal((await activate(member.token)).status, 403);
+  assert.equal((await activate(admin)).status, 412);
+  const key = "test-only-openai-platform-000";
+  await request("PUT", "admin/ai", { name: "OPENAI_API_KEY", value: key }, admin);
+  ids = ["tts-1"];
+  assert.equal((await activate(admin)).status, 422);
+  assert.equal((await request("GET", "admin/ai", null, admin)).base, original);
+  ids = ["gpt-6.2-astra", "gpt-6.2-sol"];
+  const state = await activate(admin);
+  assert.equal(state.status, 200);
+  assert.equal(state.base, "https://api.openai.com/v1");
+  assert.equal(state.model, "gpt-6.2-sol");
+  assert.equal(state.fields.find(f => f.name === "AI_FALLBACKS").value, "gemini");
+  assert.ok(!JSON.stringify(state).includes(key));
+  assert.ok(seen.every(([url, auth]) => url.endsWith("/models") && auth === "Bearer " + key));
 });

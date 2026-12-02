@@ -555,7 +555,12 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       let result;
       try {
         // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
-        const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 80), Math.round(+u.tokens || 0), +u.credits || 0, id) };
+        const meter = { ref: id, add(u) {
+          const model = typeof u.model === "string" ? u.model.trim().slice(0, 160) || null : null;
+          const provider = typeof u.provider === "string" ? u.provider.trim().slice(0, 60) : "";
+          q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(model, Math.round(+u.tokens || 0), +u.credits || 0, id);
+          emit({ t: "step", kind: "model", text: model ? [provider, model].filter(Boolean).join(" · ") : "Sağlayıcı model kimliği bildirmedi" });
+        } };
         const llm = await llmFor(ownerId, meter, controller.signal);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,

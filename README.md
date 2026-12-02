@@ -9,6 +9,18 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Model hesabı ve yoğunluk hatası kurtarma (v6.29.7)
+
+Yeni veya otomatik hesap seçiminde bağlı kişisel OpenAI hesabı önceliklidir; desteklenen model sunucunun o hesaba ait kataloğundan seçilir. Eski genel Gemini tercihi bu varsayılanı engellemez. Projede önceden kaydedilmiş hesap seçimi korunur; eski kayıtlarda elle ve otomatik seçimi ayıran bilgi olmadığı için tüm kayıtlar topluca değiştirilmez. Yeni seçimler `selection: user/automatic` bilgisi taşır; manuel seçim ayrıca `explicit: true` olarak işaretlenir ve hesaba göre hatırlanır. Kayıtlı proje seçimi hatırlanan varsayılandan önce gelir. Yalnız boş projede açıkça otomatik işaretli Anthropic tercihi yenilenebilir; etiketsiz eski seçimler korunur. Hata sonrası **Model değiştir**, bağlı OpenAI hesabı varsa onun modellerini açar; kullanıcı yeni modeli seçip başarısız adımdan devam edebilir.
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/server.mjs`, `server/task-lifecycle.mjs` | Sağlayıcının nesne veya dizi hata gövdesini okunabilir Türkçe sonuca dönüştürür; hesap, model, gerçek durum kodu ve yeniden denenebilirlik bilgisini canlı akış ile kalıcı işte korur. Bağlantı kurulamadığında adım başarısız biter. | `server/provider-errors.test.mjs`, `server/generation-lifecycle.test.mjs`, `server/task-lifecycle.test.mjs` |
+| `index.html` hesap seçimi, konuşma ve yapılacaklar akışı | Hata açıklamasını tekrar etmez; sınırlı yeniden deneme beklemesini gösterir. Beklenmeyen hata ve durdurmada çalışma durumu kapanır; mevcut çıktı ve kalan adımlar korunur. Kısmi yanıt sonrasında otomatik yeni üretim başlatılmaz. | `tools/acceptance/v6293-*.test.mjs`, `tools/acceptance/v6297-model-choice.test.mjs`, mevcut çalışma alanı kabul testleri |
+| Kod Ajanı, Ajan Merkezi ve Core | Kişisel hesap yönlendirmesini kullanır, sağlayıcının gerçekten bildirdiği model kimliğini sonuçta gösterir. Bildirilmeyen model tahmin edilmez. | `server/code-agent*.test.mjs`, `server/agent-hub.test.mjs`, `server/core-sites.test.mjs` |
+
+Kişisel hesap hatası başka hesaba veya Gitmapp kredisine sessiz geçiş başlatmaz. Otomatik tek yeniden deneme, çıktısı başlamamış geçici hata için aynı hesap ve modelle yapılır; manuel devam yeni seçimi kullanır. Testler yerel sahte sağlayıcılarla çalışır ve gerçek ücretli üretim yapmaz.
+
 ## Geliştirme akışı ve doğrulama (v6.29.1)
 
 Sohbet, Kodlama ve Tasarım aynı proje, taslak ve başlangıç amacıyla devam eder. Menü sütunu içerikle birlikte yer açar; dar çalışma alanında yardımcı paneller tuvalin altına yerleşir. 6.28.4'ün nötr renkleri ve geniş ekranda proje açılışındaki sohbet/önizleme/tek mesaj kutusu düzeni korunur.
@@ -402,19 +414,21 @@ Görev kitapları `skills/core-playbooks.js` içindedir (İlk keşif, Güvenlik 
 
 ## Yapay zekâ sağlayıcıları ve maliyet
 
-**Önerilen yapılandırma (v5.72):** ana sağlayıcı Claude (Anthropic, doğrudan). `ANTHROPIC_API_KEY` tanımlıysa sunucu bir kez kendiliğinden bu yapılandırmaya geçer (önce anahtarı doğrular, önceki ayarları saklar; `AI_PROFILE_AUTO=0` ile kapatılır). Roller: Sonnet uygulama üretimi, Opus güçlü mod, Haiku plan/yapılacaklar/Asistan/Rehber; yedek sırası OpenRouter → OpenAI → Gemini. Anthropic isteklerinde sunucu yerel Messages API'yi kullanır (`server/anthropic.mjs`), çünkü OpenAI uyumlu katman istem önbelleğini desteklemez. Yönetim › Yapay zekâ sağlayıcıları sayfasındaki "Önerilen yapılandırma" kartından uygulanır, yenilenir ya da önceki ayarlara dönülür.
+Sohbet, Stüdyo ve kullanıcıya ait ajan çağrılarında açık hesap seçimi korunur. Seçim yoksa kullanıcının bağlı OpenAI API anahtarı öne alınır. Model bu anahtarla alınan katalogdan seçilir. Kişisel hesap hata verirse işlem durur. Sonuçta sağlayıcının bildirdiği model kimliği gösterilir.
+
+Platformda açık bir adres tanımlanmamışsa `OPENAI_API_KEY` doğrudan OpenAI için kullanılır. Önceden tanımlanmış adres ve ona ait anahtar birlikte korunur. Tek başına eski `AI_KEY` eski yönlendiricide kalır. Ana sağlayıcının kataloğunda açık bir model tercihi yoksa GPT seçilir. Mevcut sunucuyu geçirmek için Yönetim › Yapay zekâ sağlayıcıları › Ana sağlayıcı altında OpenAI seçilir. Sunucu platform anahtarının güncel kataloğunu kontrol eder ve adres, anahtar ve model ayarlarını tek işlemde kaydeder. Claude profili yönetici tarafından elle uygulanabilir.
 
 **Maliyet:** API giderleri dolar olarak kaydedilir (giriş, önbellekten okunan, önbelleğe yazılan ve çıkış token'ları ayrı). Model fiyatları OpenRouter'ın herkese açık listesinden günde bir otomatik güncellenir (`AUTO_RATES=0` kapatır; panelden girilen tarife önceliklidir). Dolar/TL kuru günde iki kez otomatik alınır, panelden elle de girilebilir. Kokpit'te "Canlı · modeller ve harcama" bölümü anlık durumu gösterir.
 
 Eski düzende platform çağrıları `AI_BASE` / `AI_KEY` (Hostinger AI Router) üzerinden yapılırdı. `AI_BASE` OpenAI uyumlu herhangi bir uç nokta olabilir; örneğin doğrudan OpenRouter için `AI_BASE=https://openrouter.ai/api/v1`, `AI_KEY=sk-or-…` ve `AI_MODELS` içinde OpenRouter model adları (`anthropic/claude-sonnet-4.5,openai/gpt-5.2`).
 
-**Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 403, 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
+**Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
 
 | Değişken | Açıklama |
 | --- | --- |
 | `OPENROUTER_API_KEY` | OpenRouter anahtarı (tek anahtarla Claude, GPT, Gemini, DeepSeek, Qwen) |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` | Doğrudan sağlayıcı anahtarları |
-| `AI_FALLBACKS` | Deneme sırası (varsayılan `hostinger,openrouter,anthropic,openai,gemini,deepseek`; ana sağlayıcı kendi yedeği olmaz) |
+| `AI_FALLBACKS` | Platform için izin verilen yedeklerin sırası. Boşsa yedek kapalıdır. Eski `HOSTINGER_FALLBACK=1` açıkça Hostinger yedeğini seçer. |
 | `HOSTINGER_AI_KEY` | Hostinger AI Router yedeği; tanımlı değilse sunucu dosyasındaki Hostinger `AI_KEY` kullanılır |
 | `PROMPT_CACHE` | `0` yapılırsa Claude istem önbelleği kapanır (varsayılan açık). Sistem istemi ve 12.000 karakterden büyük "Mevcut dosya" mesajı önbelleğe alınır |
 | `HELPER_MODEL` | Plan, yapılacaklar, Asistan ve Rehber gibi yardımcı çağrıların modeli. Boşsa platform listesindeki ilk hızlı model (ör. `gpt-5.4-mini`); `off` yazılırsa kullanıcının seçtiği model kullanılır. Asıl sayfa üretimi her zaman seçilen modelle yapılır |

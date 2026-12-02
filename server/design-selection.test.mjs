@@ -90,7 +90,11 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   }
   status = 503;
   const unavailable = await call("ai/design", task);
-  assert.equal(unavailable.status, 502);
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.upstreamStatus, 503);
+  assert.equal(unavailable.retryable, true);
+  assert.equal(unavailable.provider, "gitmapp");
+  assert.equal(unavailable.model, "demo-mini");
   assert.equal(unavailable.values, undefined);
   assert.equal((await call("auth/me")).user.credits, credits, "sağlayıcı hatası hesap kredisini değiştirmez");
 });

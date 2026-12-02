@@ -1,6 +1,15 @@
 import crypto from "node:crypto";
 import { inspectScripts } from "./quality.mjs";
 
+// Terminal labels describe what happened; a running sentence must not survive failure.
+export function terminalActivityText(event, status) {
+  const cancelled = status === "cancelled";
+  if (event.id?.endsWith(":model-connection")) return cancelled ? "Model bağlantısı durduruldu." : "Model bağlantısı kurulamadı.";
+  if (event.id?.endsWith(":generation")) return cancelled ? "Yanıt üretimi durduruldu." : "Yanıt üretimi tamamlanamadı.";
+  if (event.id?.endsWith(":saving")) return cancelled ? "Kaydetme işlemi durduruldu." : "Kaydetme işlemi tamamlanamadı.";
+  return cancelled ? "İşlem durduruldu." : "İşlem tamamlanamadı.";
+}
+
 // A stable key updates the same operation. Sequence numbers make replay safe.
 export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now, limit = 80 } = {}) {
   const items = new Map(); let seq = 0, sink = null;
@@ -22,7 +31,7 @@ export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now
     finish(status, text) {
       for (const item of [...items.values()]) if (item.status === "running") {
         emit(item.id.slice(runId.length + 1), { ...item, status,
-          text: status === "cancelled" ? "Durduruldu: " + item.text : status === "failed" ? "Tamamlanamadı: " + item.text : item.text });
+          text: status === "cancelled" || status === "failed" ? terminalActivityText(item, status) : item.text });
       }
       if (text) emit("outcome", { kind: "commentary", status, text });
     },

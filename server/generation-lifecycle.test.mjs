@@ -114,6 +114,8 @@ test("kısmi akıştan sonra gelen sağlayıcı hatası, son satırda yeni satı
   assert.ok(!s.events.some(e => e.t === "done"));
   const error = s.events.find(e => e.t === "error");
   assert.equal(error.status, 502);
+  assert.equal(error.upstreamStatus, 0, "sağlayıcının bildirmediği bir hata kodu uydurulmaz");
+  assert.equal(error.retryable, false);
   assert.match(error.error, /provider stream failed/);
   assert.equal(await f.credits(), before);
   assert.ok(s.events.some(e => e.t === "activity" && e.event.status === "failed"));
