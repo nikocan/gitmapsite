@@ -42,3 +42,95 @@
 @media(prefers-reduced-motion:reduce) {
  .app.work-shell:has(.tb-panel),.tb-panel {transition:none!important}
 }
+
+/* In the design editor, reserve one column for shortcuts at every pin count. */
+.work-shell:has(.tb-dock) {--design-dock-width:48px}
+.app.work-shell>.main:has(>.tb-dock) {
+ padding-inline-end:calc(var(--design-dock-width) + env(safe-area-inset-right,0px))!important;
+ padding-top:var(--safe-t)!important;
+}
+.tb-dock {
+ position:absolute;inset:var(--safe-t) env(safe-area-inset-right,0px) var(--safe-b) auto;
+ width:var(--design-dock-width);display:flex;flex-direction:column;gap:var(--space-4);
+ padding:var(--space-4) 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ background:var(--clean-panel);border-inline-start:1px solid var(--clean-line);
+}
+.tb-dock button {
+ position:static;display:grid;place-items:center;flex:0 0 44px;width:44px;margin:0;padding:0;
+ color:var(--txt);background:transparent;border:0;border-radius:var(--r-s);cursor:pointer;
+}
+.tb-dock button:hover,.tb-dock .tb-toggle[aria-expanded=true] {background:var(--clean-hover)}
+.tb-dock button:disabled {opacity:.5;cursor:default}
+.tb-dock button:focus-visible {outline-offset:-3px}
+.tb-design-panel {
+ top:var(--safe-t);right:calc(var(--design-dock-width) + env(safe-area-inset-right,0px));
+ height:calc(var(--app-h) - var(--safe-t));max-width:calc(100% - var(--design-dock-width) - env(safe-area-inset-right,0px));
+ border-radius:0;z-index:40;
+}
+.tb-design-panel .tb-item select {max-width:none}
+.tb-design-panel .tb-item {min-height:44px}
+.tb-design-panel .tb-body {min-height:0}
+.work-shell:has(.tb-dock)>.tb-drag-shield {z-index:41}
+@media(min-width:1050px) {
+ .tb-design-panel[data-pinned=true] {right:0}
+}
+.work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar {
+ background:var(--clean-panel);color:var(--txt);backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar :is(.ds-tool,.ds-return,.ds-chat-toggle) {color:var(--txt)}
+.work-shell[data-workspace-mode=design] .ds-toolbar svg {width:19px;height:19px}
+.work-shell[data-workspace-mode=design] .desktop-nav-rail :is(.cc-tg,.cc-tg2) {
+ width:44px;height:44px;color:var(--txt);border-radius:var(--r-s);
+}
+.work-shell[data-workspace-mode=design] .desktop-nav-rail button svg {width:21px;height:21px}
+.work-shell[data-workspace-mode=design] .desktop-nav-rail button:is(:hover,[aria-pressed=true]) {background:var(--clean-hover)}
+.work-shell[data-workspace-mode=design] .studio-focus form.canvas-composer {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ column-gap:var(--space-4);row-gap:0;
+}
+.work-shell[data-workspace-mode=design] .studio-focus form.canvas-composer>.canvas-request-mode {grid-column:1;align-self:center}
+.work-shell[data-workspace-mode=design] .studio-focus form.canvas-composer>.gin {grid-column:2}
+.work-shell[data-workspace-mode=design] .studio-focus form.canvas-composer>.gbar {grid-column:3;align-self:center;flex-wrap:nowrap;margin:0}
+.work-shell[data-workspace-mode=design] .studio-focus form.canvas-composer>:not(.canvas-request-mode,.gin,.gbar) {grid-column:1/-1;order:-1}
+.work-shell[data-workspace-mode=design] .studio-focus .ws-msgs {overscroll-behavior:contain}
+.work-shell[data-workspace-mode=design] .focus-chat-head {flex-shrink:0}
+@container workspace (max-width:820px) {
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar :is(.ds-tool>span,.ds-selected) {display:none}
+}
+
+/* When columns no longer fit, open one panel over the canvas without moving the input. */
+@container studio-layout (max-width:800px) {
+ .work-shell[data-workspace-mode=design] .ws.studio-focus.focus-chat-open .ws-grid.studio-inline {
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto;
+ }
+ .work-shell[data-workspace-mode=design] .ws.studio-focus.focus-chat-open .ws-chat {display:contents!important}
+ .work-shell[data-workspace-mode=design] .ws.studio-focus.focus-chat-open .ws-chat>.ws-msgs {
+  grid-area:1/1;justify-self:start;width:min(320px,calc(100% - 44px));height:100%;
+  background:var(--clean-panel);border-inline-end:1px solid var(--clean-line);box-shadow:var(--clean-shadow);
+ }
+ .work-shell[data-workspace-mode=design] .ws.studio-focus.focus-chat-open .ws-chat>.ws-in {grid-area:2/1;width:100%}
+}
+@container workspace (max-width:767px) {
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-work.inspector-on {position:relative;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-work.inspector-on>.ds-panel {
+  position:absolute;inset:var(--space-4) var(--space-4) var(--space-4) auto;
+  width:min(300px,calc(100% - 40px));grid-area:auto;margin:0;box-shadow:var(--clean-shadow);
+ }
+}
+.work-shell .studio-scene .ds-page-menu>div>label.ds-device-menu {display:none}
+@container workspace (max-width:420px) {
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar .ds-device {display:none}
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-page-menu>div>label.ds-device-menu {display:grid}
+}
+.work-shell[data-workspace-mode=design] .studio-scene .ds-page-menu[open]>div {
+ max-height:calc(var(--app-h) - var(--safe-t) - 112px);overflow:auto;overscroll-behavior:contain;
+}
+@container workspace (min-width:421px) and (max-width:650px) {
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar .workspace-mode-picker {width:86px}
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar .ds-save>span {display:none}
+}
+.tb-shortcut {touch-action:pan-y}
+@container workspace (max-width:315px) {
+ .work-shell[data-workspace-mode=design] .studio-scene .ds-toolbar .ds-menu {display:none}
+}
+.work-shell[data-workspace-mode=design] .ws-msgs .cc-rbtn time {color:var(--clean-muted)}

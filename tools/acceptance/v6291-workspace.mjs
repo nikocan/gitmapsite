@@ -1,6 +1,6 @@
 // Actual application with local fixture accounts and no provider calls. Set GIT8_BROWSER=webkit to repeat in WebKit.
 // GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs
-import { checkPlacement, checkModeTools, checkRestoreAndLaunch } from "./v6302-toolbox.mjs";
+import { checkPlacement, checkModeTools, checkDesignDock, checkRestoreAndLaunch } from "./v6302-toolbox.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -75,10 +75,12 @@ try {
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     await preview.getByRole("button", { name: "Sepete ekle: 1", exact:true }).waitFor();
     assert.equal(await page.locator('#studio-output iframe[title="Önizleme"]').getAttribute("data-test-identity"), "same-document");
+    await page.evaluate(() => localStorage.setItem("gms_toolbox:qa-workspace:design", JSON.stringify({ pins:{ media:"top", connections:"bottom" } })));
     await mode.selectOption("design");
     await page.getByRole("region", { name:"Tasarım sahnesi" }).waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in design mode");
     await checkModeTools(page, "design");
+    await checkDesignDock(page, device);
     const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
     const toolbarLayout = await designToolbar.evaluate(toolbar => {
       const area = toolbar.getBoundingClientRect();

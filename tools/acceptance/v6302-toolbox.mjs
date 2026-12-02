@@ -11,6 +11,7 @@ const open = async page => {
 const close = page => panelOf(page).getByLabel("Araç kutusunu kapat").click();
 
 async function drag(page, device, source, destination) {
+  await source.click({trial:true});
   const from = await source.boundingBox();
   const point = {x:from.x + from.width / 2, y:from.y + from.height / 2};
   const touch = device === "ipad" && page.context().browser().browserType().name() === "chromium" ? await page.context().newCDPSession(page) : null;
@@ -76,6 +77,41 @@ export async function checkModeTools(page, mode) {
   assert.equal(await tool(panel,"canva").locator("select").inputValue(),"box");
   assert.equal(await panel.getByLabel("Paneli sabitle").getAttribute("aria-pressed"),"false");
   await close(page);
+}
+
+export async function checkDesignDock(page, device) {
+  const dock = page.getByRole("group",{name:"Tasarım hızlı erişimi"});
+  const panel = panelOf(page), canvas = page.locator(".ds-viewport");
+  const bounds = await canvas.boundingBox();
+  await dock.getByRole("button",{name:"Bağlantılar"}).waitFor();
+  await open(page);
+  assert.equal(await tool(panel,"connections").locator("select").inputValue(),"dock");
+  await tool(panel,"canva").locator("select").selectOption("dock");
+  const shortcut = dock.getByRole("button",{name:"Canva",exact:true});
+  await shortcut.waitFor();
+  if (device === "ipad" || device === "desktop") {
+    await drag(page,device,shortcut,panel.locator("header"));
+    assert.equal(await shortcut.count(),0);
+    await drag(page,device,tool(panel,"canva").locator(".tb-grip"),dock);
+    await shortcut.waitFor();
+  }
+  await close(page);
+  assert.deepEqual(await canvas.boundingBox(),bounds,"Adding shortcuts must preserve the canvas bounds");
+  await shortcut.click();
+  const media = page.getByRole("dialog",{name:"Medya stüdyosu"});
+  await media.waitFor();
+  await media.getByRole("button",{name:"Kapat",exact:true}).click();
+  const history = page.locator("#studio-chat-history");
+  if (!(await history.isVisible())) await page.getByRole("button",{name:"Sohbeti göster",exact:true}).click();
+  const composer = page.locator(".canvas-composer");
+  const inputBox = await composer.locator(".gin").boundingBox();
+  const form = await composer.boundingBox();
+  assert.ok(form.height <= inputBox.height + 1,"Mode, input and send must share one row even when text wraps");
+  assert.ok((await history.boundingBox()).height > 150,"The conversation should have space to scroll");
+  await history.getByLabel("Sohbet geçmişini kapat").click();
+  await page.getByLabel("Tasarım özellikleri",{exact:true}).click();
+  await page.getByLabel("Tasarım araçları ve özellikler",{exact:true}).waitFor();
+  await page.getByLabel("Araçları kapat",{exact:true}).click();
 }
 
 export async function checkRestoreAndLaunch(page) {
