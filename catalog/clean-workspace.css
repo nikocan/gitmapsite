@@ -140,7 +140,6 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-code-view>pre{background:transparent}
 .work-shell .studio-resizer>span{background:transparent}
 .work-shell .studio-resizer:hover>span,.work-shell .studio-resizer:focus-visible>span{background:var(--clean-line)}
-.work-shell .studio-focus.studio-editing .studio-workspace-bar{display:none}
 .work-shell .studio-scene .ds-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:var(--space-8);height:48px;min-height:48px;max-height:48px;padding:var(--space-4) var(--space-12);border:0;background:transparent}
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions){display:flex;align-items:center;flex-wrap:nowrap;gap:var(--space-4);min-width:0}
 .work-shell .studio-scene .ds-toolbar .ds-tool-group{flex:1}

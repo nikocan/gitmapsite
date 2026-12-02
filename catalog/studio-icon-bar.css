@@ -1,0 +1,220 @@
+/* Shared destinations keep their slots when only the canvas tools change. */
+.work-shell .studio-pane > .studio-icon-bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  height: auto;
+  min-height: 52px;
+  padding: var(--space-4) var(--space-8);
+  gap: var(--space-4);
+  background: var(--clean-bg);
+  border-bottom: 1px solid var(--clean-line);
+}
+.studio-icon-bar > .studio-workspace-title { grid-area: 1 / 1 }
+.work-shell .studio-icon-bar > .studio-output-tabs { grid-area: 1 / 2; justify-content: center; gap: var(--space-4); overflow: visible }
+.studio-icon-bar > .studio-workspace-actions { grid-area: 1 / 3 }
+.work-shell .studio-icon-bar :is(.studio-workspace-title,.studio-workspace-actions) { gap: var(--space-4) }
+.work-shell .studio-pane .studio-icon-bar :is(button,.studio-icon-select),
+.work-shell .studio-pane > .studio-context-bar button,
+.work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary,.studio-icon-select) {
+  box-sizing: border-box;
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px; min-width: 44px; max-width: 44px;
+  height: 44px; min-height: 44px;
+  align-items: center; justify-content: center;
+  margin: 0; padding: 0; border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--clean-muted);
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.work-shell .studio-icon-bar button > svg,
+.work-shell .studio-pane :is(.studio-context-bar,.ds-toolbar) :is(button,summary) > svg {
+  display: block; width: 24px; height: 24px; stroke-width: 1.9;
+}
+.work-shell .studio-icon-bar button,
+.work-shell .studio-pane > .studio-context-bar button,
+.work-shell .studio-icon-select { display: inline-flex }
+.work-shell .studio-icon-select { position: relative }
+.work-shell .studio-pane .studio-icon-select select,
+.work-shell .studio-scene .ds-toolbar .studio-icon-select select.ds-device {
+  opacity: 0; position: absolute; inset: 0;
+  width: 100%; min-width: 100%; max-width: none; height: 100%; cursor: pointer;
+}
+.work-shell .studio-icon-select:focus-within { outline: 2px solid var(--clean-action); outline-offset: -2px }
+.work-shell .studio-pane .studio-icon-bar button[aria-selected=true] {
+  color: var(--clean-text); background: var(--clean-soft);
+}
+.studio-icon-bar button[aria-selected=true]::after {
+  content: ""; position: absolute; bottom: 2px; left: 36%; right: 36%;
+  height: 3px; background: var(--selected-marker,var(--clean-action)); border-radius: var(--r-s);
+}
+.work-shell .studio-pane > .studio-context-bar {
+  display: flex; align-items: center; justify-content: flex-start;
+  flex: none; gap: var(--space-4);
+  min-height: 48px; height: auto; margin: 0; padding: 0 var(--space-8);
+  background: var(--clean-bg); border: 0; border-bottom: 1px solid var(--clean-line);
+}
+.work-shell .studio-pane > .studio-context-bar .pv-dev {
+  display: flex; align-items: center; gap: var(--space-4); padding: 0; background: transparent; border: 0;
+}
+.studio-context-bar :is(.pv-l,.st-sp),
+.work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save)>span,
+.work-shell .studio-scene .ds-toolbar .ds-selected { display: none }
+:root[data-appearance="dark"] .studio-icon-bar { --selected-marker:var(--acc) }
+.work-shell .studio-pane > .studio-context-bar button[aria-pressed=true],
+.work-shell .studio-pane > .studio-context-bar button[aria-expanded=true] { color:var(--clean-text); background:var(--clean-soft); box-shadow:inset 0 -2px var(--clean-text) }
+.work-shell .studio-pane > .studio-context-bar button .pv-error-badge { position:absolute; top:0; right:0; font-size:10px }
+.work-shell .studio-scene .ds-toolbar { border-bottom: 1px solid var(--clean-line); padding: 0 var(--space-8); height: 48px }
+.work-shell .studio-pane .pv-extra .pv-device-menu { display:none }
+@media (hover:hover) {
+  .work-shell .studio-pane .studio-icon-bar :is(button:not(:disabled),.studio-icon-select):hover,
+  .work-shell .studio-pane > .studio-context-bar button:not(:disabled):hover { background:var(--clean-hover); color:var(--clean-text) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .studio-context-bar,.studio-scene .ds-toolbar { animation: studio-tools-appear 150ms ease-out }
+  .studio-icon-bar button:active:not(:disabled) svg { transform:scale(.92) }
+  .studio-icon-bar button svg { transition: transform 150ms ease }
+  @keyframes studio-tools-appear { from { opacity:0 } to { opacity:1 } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .work-shell .studio-pane :is(.studio-icon-bar,.studio-context-bar,.ds-toolbar) * { transition:none; animation:none }
+}
+@container workspace (max-width: 568px) {
+  .work-shell .studio-pane > .studio-icon-bar { grid-template-columns: 1fr auto }
+  .studio-icon-bar > .studio-workspace-actions { grid-area: 1 / 2 }
+  .work-shell .studio-icon-bar > .studio-output-tabs { grid-area: 2 / 1 / 3 / -1; justify-content:space-evenly }
+}
+@container workspace (max-width: 365px) {
+  .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary,.studio-icon-select) {
+    flex-basis:36px; width:36px; min-width:36px;
+  }
+}
+
+/* The split follows available space after navigation and pinned tools. */
+.work-shell .ws.studio-split:not(.studio-focus) {
+  container: studio-layout / inline-size;
+}
+.work-shell .studio-split:not(.studio-focus) .studio-pane-mode {
+  display: none;
+}
+.work-shell .ws-chat {
+  container: studio-chat / inline-size;
+}
+.work-shell .workspace-open:not(.studio-focus) .ws-in {
+  padding-block: var(--space-8) calc(var(--space-8) + var(--safe-b));
+}
+.work-shell .workspace-open:not(.studio-focus) .ws-chat > .ws-msgs {
+  padding-block: var(--space-12) !important;
+  gap: var(--space-16) !important;
+}
+.work-shell .studio-pane .studio-icon-bar .studio-pane-menu {
+  display: none;
+}
+.work-shell .studio-focus .studio-pane .studio-icon-bar .studio-pane-menu {
+  display: inline-flex;
+}
+.work-shell .studio-icon-bar .studio-output-tabs {
+  overflow: visible;
+}
+.work-shell .studio-pane .studio-stage {
+  position: relative;
+}
+.work-shell .studio-pane .studio-stage > .pv-extra,
+.work-shell .ws.studio-focus #studio-output > .pv-extra {
+  inset: var(--space-8) var(--space-8) auto auto;
+  max-height: calc(100% - var(--space-16));
+  max-width: calc(100% - var(--space-16));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.work-shell .studio-pane .studio-stage > .pv-extra .pv-device-menu {
+  display: none;
+}
+@media (min-width: 821px) {
+  .work-shell .studio-split:not(.studio-focus) .studio-pane > .studio-icon-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .work-shell .studio-split:not(.studio-focus) .studio-icon-bar > .studio-workspace-title {
+    display: none;
+  }
+  .work-shell .studio-split:not(.studio-focus) .studio-icon-bar > .studio-output-tabs {
+    grid-area: 1 / 1;
+    justify-content: flex-start;
+  }
+  .work-shell .studio-split:not(.studio-focus) .studio-icon-bar > .studio-workspace-actions {
+    grid-area: 1 / 2;
+  }
+  .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
+    grid-template-columns: minmax(300px, 1fr) var(--space-8) clamp(380px, var(--studio-pane-width, 55%), calc(100% - 308px)) !important;
+  }
+  @container studio-layout (max-width: 719px) {
+    .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(0, 1fr) minmax(0, min(44%, 340px));
+    }
+    .work-shell .studio-split:not(.studio-focus) .with-output > .studio-pane {
+      grid-area: 1 / 1;
+    }
+    .work-shell .studio-split:not(.studio-focus) .with-output > .ws-chat {
+      grid-area: 2 / 1;
+      border-top: 1px solid var(--clean-line);
+    }
+    .work-shell .studio-split:not(.studio-focus) .with-output > .studio-resizer {
+      display: none;
+    }
+  }
+}
+@media (max-width: 820px) {
+  .work-shell .studio-pane .studio-icon-bar .studio-pane-menu {
+    display: inline-flex;
+  }
+}
+@container studio-chat (max-width: 415px) {
+  .work-shell .workspace-open:not(.studio-focus) .ws-in {
+    width: calc(100% - var(--space-24));
+  }
+  .work-shell .workspace-open:not(.studio-focus) .prompt-shell :is(.composer-repo > span, .gnote:not(:has(button))) {
+    display: none;
+  }
+  .work-shell .workspace-open:not(.studio-focus) .prompt-shell .gbar {
+    gap: var(--space-4);
+    overflow: visible;
+  }
+  .work-shell .workspace-open:not(.studio-focus) .prompt-shell .gbar .cmp {
+    flex: none;
+    overflow: visible;
+  }
+  .work-shell .workspace-open:not(.studio-focus) .prompt-shell .prompt-actions .seg > button {
+    padding-inline: var(--space-8);
+  }
+}
+
+
+.work-shell .side-foot .side-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.work-shell .side-foot .side-more > .cc-me {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+}
+.work-shell .side-foot .side-more > .studio-guide {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.work-shell .studio-split .ws-in .gx {
+  color: var(--clean-muted);
+}
+.work-shell .studio-split .ws-in .gx :is(.gx-t > b, .gx-sc) {
+  color: inherit;
+}
