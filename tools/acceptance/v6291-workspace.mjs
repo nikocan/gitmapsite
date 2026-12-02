@@ -1,20 +1,22 @@
-// Actual application in Chromium with local fixture accounts and no provider calls.
+// Actual application with local fixture accounts and no provider calls. Set GIT8_BROWSER=webkit to repeat in WebKit.
 // GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs
+import { checkPlacement, checkModeTools, checkRestoreAndLaunch } from "./v6302-toolbox.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, webkit } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://127.0.0.1:8791";
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
+const version = fs.readFileSync(path.join(root,"index.html"),"utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
-  .replace('const version="6.28.0"', 'const version="6.29.1"');
+  .replace('const version="6.28.0"', 'const version='+JSON.stringify(version));
 const output = process.env.GIT8_FOCUS_SCREEN_DIR;
 if (output) fs.mkdirSync(output, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
+const browser = process.env.GIT8_BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
 const results = [];
 try {
   for (const [device, width, height] of [["desktop",1440,900],["ipad",1194,702],["narrow-tablet",834,1194],["phone",390,844]]) {
@@ -43,6 +45,7 @@ try {
     await preview.getByLabel("Adın").fill("Korunan form " + device);
     await preview.getByRole("button", { name: "Sepete ekle: 0", exact: true }).click();
     await page.locator('#studio-output iframe[title="Önizleme"]').evaluate(node => { node.dataset.testIdentity = "same-document"; });
+    await checkPlacement(page, device, width);
     const history = page.locator("#studio-chat-history"), pane = page.locator("#studio-workspace-pane");
     if (width > 820) {
       const layout = await page.evaluate(() => {
@@ -64,6 +67,7 @@ try {
     const mode = page.locator("select.workspace-mode-picker:visible").first();
     await mode.selectOption("chat");
     await page.locator(".cp-box textarea:visible").waitFor();
+    await checkModeTools(page, "chat");
     await mode.selectOption("code");
     await page.locator(".studio-code-view:visible").waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in code mode");
@@ -74,6 +78,7 @@ try {
     await mode.selectOption("design");
     await page.getByRole("region", { name:"Tasarım sahnesi" }).waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in design mode");
+    await checkModeTools(page, "design");
     const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
     const toolbarLayout = await designToolbar.evaluate(toolbar => {
       const area = toolbar.getBoundingClientRect();
@@ -111,8 +116,16 @@ try {
     assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(33, 33, 33)");
     await page.evaluate(() => GitmappAppearance.setPreference("light"));
     assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 255, 255)");
+    await checkRestoreAndLaunch(page);
+    // Switch the verified fixture identity in the same browser storage partition.
+    await context.route("**/config.js", route => route.fulfill({ contentType: "application/javascript", body: fixture.replaceAll("qa-workspace","qa-second-user") }));
+    await page.reload();
+    await page.getByRole("button",{name:"Araç kutusu",exact:true}).click();
+    const secondPanel = page.getByRole("complementary",{name:"Araç kutusu"});
+    assert.equal(await secondPanel.getByLabel("Canva konumu").inputValue(),"box");
+    assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "design-toolbar-targets", "design-pan-available", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "design-toolbar-targets", "design-pan-available", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }

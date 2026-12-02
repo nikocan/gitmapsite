@@ -54,6 +54,6 @@
         )
       );
     }
-    return { ContextNavigation, WorkspaceModePicker };
+    return { ContextNavigation, WorkspaceModePicker, toolsByMode: TOOLS, relevantConnectors };
   };
 })(typeof window === "undefined" ? globalThis : window);
