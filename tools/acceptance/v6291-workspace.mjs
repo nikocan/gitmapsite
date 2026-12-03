@@ -79,7 +79,7 @@ try {
     await page.locator(".cp-box textarea:visible").waitFor();
     await checkModeTools(page, "chat");
     assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
-    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
+    await mode.getByRole("button", { name:"Çalışma", exact:true }).click();
     await page.locator(".studio-code-view:visible").waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in code mode");
     await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
@@ -165,7 +165,7 @@ try {
     assert.equal(await select.getAttribute("aria-pressed"), "true");
     if (output) await page.screenshot({ path: path.join(output, device + "-design.png") });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal document overflow");
-    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
+    await mode.getByRole("button", { name:"Çalışma", exact:true }).click();
     await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     assert.equal(await page.locator("textarea.gta").inputValue(), "Bu istek taslakta kalsın");
@@ -232,7 +232,7 @@ try {
     assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
     await secondPanel.getByRole("button", {name:"Canva", exact:true}).click();
     assert.equal(await secondPanel.getByRole("button", {name:"Canva’da aç", exact:true}).count(), 0);
-    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
+    await mode.getByRole("button", { name:"Çalışma", exact:true }).click();
     await page.getByRole("button", { name:"Yeni çalışma", exact:true }).first().click();
     await page.locator(".studio-start").waitFor();
     const emptyDraft = page.getByRole("textbox", { name:"Proje fikri", exact:true });

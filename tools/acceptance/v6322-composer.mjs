@@ -204,10 +204,11 @@ try {
     await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
     assert.equal(await model.innerText(),"GPT 6.2 sol");
     assert.match(await model.getAttribute("aria-label"),/gpt-6.2-sol-health/);
-    const plusBox = await attachments.boundingBox();
-    const sendBox = await bar.getByRole("button",{name:"Gönder",exact:true}).boundingBox();
-    const modelBox = await model.boundingBox();
-    const editorBox = await shell.locator(".prompt-editor").boundingBox();
+    // Read one layout frame: closing the model popup may restore/scroll focus.
+    const {plusBox,sendBox,modelBox,editorBox}=await bar.evaluate(el=>{
+      const box=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
+      return {plusBox:box('.attachment-menu > summary'),sendBox:box('button[aria-label="Gönder"]'),modelBox:box('.compact-model-choice'),editorBox:box('.prompt-editor')};
+    });
     assert.ok(plusBox.x<sendBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox}));
     assert.ok(modelBox.y>=editorBox.y+editorBox.height,device+" model kutunun dışında");
     assert.equal(await shell.locator(".prompt-editor .compact-model-choice").count(),0);

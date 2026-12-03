@@ -3,7 +3,7 @@
   "use strict";
   const MODES = Object.freeze([
     { id: "chat", label: "Sohbet", icon: "msgSpark" },
-    { id: "code", label: "Kodlama", icon: "codeXml" },
+    { id: "code", label: "Çalışma", icon: "codeXml" },
     { id: "design", label: "Tasarım", icon: "palette" }
   ]);
   const ASSISTANT = { id: "assistant", label: "Proje asistanı", icon: "gitmappAgent" };
@@ -32,12 +32,26 @@
     const icon = (name, size = 17) => Icon ? h(Icon, { n: name, s: size }) : null;
     function WorkspaceModePicker({ mode, onMode, disabled = false }) {
       const active = mode === ASSISTANT.id ? mode : modeOf(mode);
+      const moveFocus = event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        const buttons = [...event.currentTarget.querySelectorAll("button:not(:disabled)")];
+        const index = buttons.indexOf(event.target.closest("button"));
+        if (index < 0 || !buttons.length) return;
+        event.preventDefault();
+        const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[next].focus();
+      };
       return h("div", { className: "workspace-sections", role: "group", "aria-label": "Çalışma modu" },
-        PICKER_ITEMS.map(item => h("button", {
+        h("div", { className: "workspace-mode-segments", onKeyDown: moveFocus }, MODES.map(item => h("button", {
           key: item.id, type: "button", disabled, title: item.label, "aria-label": item.label,
-          "aria-pressed": active === item.id, className: "workspace-mode-button", onClick: () => { if (!disabled) onMode?.(item.id); }
-        }, icon(item.icon, 20))),
-        h("span", { className: "workspace-mode-label", "aria-hidden": true }, PICKER_ITEMS.find(item => item.id === active).label));
+          "data-workspace-mode": item.id, "aria-pressed": (active === ASSISTANT.id ? "chat" : active) === item.id,
+          className: "workspace-mode-button", onClick: () => { if (!disabled) onMode?.(item.id); }
+        }, h("span", null, item.label)))),
+        h("button", { type: "button", disabled, title: ASSISTANT.label, "aria-label": ASSISTANT.label,
+          "aria-pressed": active === ASSISTANT.id, className: "workspace-assistant-button",
+          onClick: () => { if (!disabled) onMode?.(ASSISTANT.id); }
+        }, icon(ASSISTANT.icon, 22)));
     }
     function ContextNavigation({ mode, project = {}, current = {}, tasks, connectors, connectorsLoading = false, connectorsError, onMode, onAction, onConnector, onTasks }) {
       const selectedMode = mode === ASSISTANT.id ? "chat" : modeOf(mode), services = relevantConnectors(connectors, selectedMode);

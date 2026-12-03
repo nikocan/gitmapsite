@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.33.8" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.33.18" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=576" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
@@ -4164,7 +4164,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
-<script src="catalog/workspace-navigation.js?v=6.33.8"></script>
+<script src="catalog/workspace-navigation.js?v=6.33.18"></script>
 <script src="catalog/workspace-toolbox.js?v=6.33.3"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
@@ -4173,6 +4173,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.33.14">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.33.17">
+<link rel="stylesheet" href="catalog/reference-controls.css?v=6.33.18">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4185,8 +4186,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.17";
+const VERSION="6.33.18";
 const CHANGELOG=[
+ {v:"6.33.18",date:"2026-12-04",items:["Sohbet, Çalışma ve Tasarım arasında üstteki kapsül menüden geç. Koyu tuval, antrasit yan menü, yuvarlak arama ve araç düğmeleri aynı görsel dili kullanır; açık tema tercihin korunur.","Artı menüsü kamera, fotoğraf, dosya ve bağlantılarını kutunun yanında açar. Klavye ile seçenekler arasında gez, Escape ile yazmaya dön. Ortak yazı alanı, dışarıdaki model seçimi ve ince limon gönder oku telefon ve tablette aynı düzeni korur."]},
  {v:"6.33.17",date:"2026-12-04",items:["Prompt kutusunda yazı, ekleme, mikrofon ve ince limon sarısı gönder oku bir arada. Model, ajan ve çalışma bilgileri kutunun dışında kalır.","Sohbet, Stüdyo, yeni çalışma ve Kod Ajanı aynı yazı ölçüsünü kullanır. Metin alanı yazdıkça büyür, dar panel ve mobil klavye açıldığında kullanılabilir yüksekliğe uyum sağlar."]},
  {v:"6.33.14",date:"2026-12-03",items:["Stüdyo sohbetinde akan HTML taslağını ve tamamlanan uygulamayı yerinde incele. Tasarım atölyesinde katmanlar ve özellikler arasında geç, cihaz boyutunu değiştir ve mevcut düzenleme akışını koru."]},
  {v:"6.33.13",date:"2026-12-03",items:["Sohbet ve Stüdyo mesaj kutularında artı ve gönder düğmeleri solda. Modelin kısa adı çubukta, tam adı seçim ekranında görünüyor.","Model seçici düğmesine hizalanıyor. Stüdyo ajanı çizgi simgesiyle gösteriliyor ve beceri araması daha rahat kaydırılıyor."]},
@@ -9789,7 +9791,12 @@ function studioMediaFits(project,media=project.media||[]){
 function ComposerActions({label,actions,sections,disabled=false,top=false,icon="more",value,group}){
  const [section,setSection]=useState(null);
  const menu=useRef(null),popup=useRef(null);
+ const popupId=React.useId();
  const [open,setOpen]=useState(false);
+ const focusItem=(last=false)=>requestAnimationFrame(()=>{
+  const items=[...(popup.current?.querySelectorAll("button:not(:disabled)")||[])];
+  (last?items.at(-1):items[0])?.focus({preventScroll:true});
+ });
  const canFloat=typeof HTMLElement.prototype.showPopover==="function";
  useEffect(()=>{
   if(!open||disabled)return;
@@ -9838,15 +9845,30 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   menu.current.open=false;trigger.focus({preventScroll:true});action(trigger);
  }}><${Icon} n=${symbol} s=${18}/><span>${name}</span>${subsection&&html`<${Icon} n="chevRight" s=${14}/>`}</button>`;
  return html`<details class=${"chat-tool-menu composer-more"+(top?" header-more":"")+(sections?" attachment-menu":"")+(group==="Üretim modu"?" composer-mode":"")} ref=${menu} onToggle=${()=>{
-  const next=menu.current?.open===true;setOpen(next);if(!next)setSection(null);
+ const next=menu.current?.open===true;setOpen(next);if(!next)setSection(null);
  }} onKeyDown=${event=>{
-  if(event.key!=="Escape"||!menu.current.open)return;
+  if(event.key==="Escape"&&menu.current.open){
+   event.preventDefault();event.stopPropagation();
+   if(section){setSection(null);menu.current.querySelector("summary").focus({preventScroll:true});return}
+   menu.current.open=false;menu.current.querySelector("summary").focus({preventScroll:true});return;
+  }
+  if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+  if(!menu.current.open){
+   if(!["ArrowDown","ArrowUp"].includes(event.key))return;
+   event.preventDefault();menu.current.open=true;focusItem(event.key==="ArrowUp");return;
+  }
+  const items=[...popup.current.querySelectorAll("button:not(:disabled)")];
+  if(!items.length)return;
   event.preventDefault();event.stopPropagation();
-  if(section){setSection(null);menu.current.querySelector("summary").focus();return}
-  menu.current.open=false;menu.current.querySelector("summary").focus();
+  const current=items.indexOf(document.activeElement);
+  const next=event.key==="Home"?0:event.key==="End"?items.length-1:
+   current<0?(event.key==="ArrowUp"?items.length-1:0):(current+(event.key==="ArrowUp"?-1:1)+items.length)%items.length;
+  items[next].focus({preventScroll:true});
+ }} onBlur=${event=>{
+  if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget)&&menu.current?.open)menu.current.open=false;
  }}>
-  <summary aria-label=${label} title=${label}><${Icon} n=${icon==="gitmappAgent"?"agentOutline":icon} s=${18}/>${value&&html`<span>${value}</span>`}</summary>
-  <div ref=${popup} popover=${canFloat?"manual":undefined} role=${group||sections?"group":undefined} aria-label=${section||group||undefined}>
+  <summary aria-label=${label} title=${label} aria-expanded=${open} aria-controls=${popupId}><${Icon} n=${icon==="gitmappAgent"?"agentOutline":icon} s=${22}/>${value&&html`<span>${value}</span>`}</summary>
+  <div id=${popupId} ref=${popup} popover=${canFloat?"manual":undefined} role=${group||sections?"group":undefined} aria-label=${section||group||label}>
    ${sections?(section?html`<header><button class="composer-section-back" type="button" aria-label="Araç menüsüne dön" onClick=${()=>{setSection(null);menu.current.querySelector("summary").focus()}}><${Icon} n="arrowLeft" s=${18}/></button><strong>${section}</strong></header><section>${sections.pages[section].map(row)}</section>`:sections.groups.map(([name,items])=>html`<section key=${name} aria-label=${name}><h3>${name}</h3>${items.map(row)}</section>`)):actions.map(row)}
   </div>
  </details>`;
@@ -16865,10 +16887,9 @@ function App(){
    <button class="cc-tg" title="Sohbet" aria-label="Sohbet" aria-pressed=${cp} onClick=${()=>setCp(!cp)}><${Icon} n="chat" s=${18}/></button>
    <button class="cc-tg" title="Araç takımı" aria-label="Araç takımı" onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${18}/></button>`}</div>`}
   <aside id="workspace-navigation" class="side cc-side glass noprint"><div class="side-top" ...${desktopSwipe}><div class="logo">${workspaceMark(false)}<${Wordmark} s=${19}/></div>
-    <span class="st-acts">${!compact&&sidebarToggle}</span></div>
+    <span class="st-acts"><button type="button" class="cc-tg reference-search" aria-label="Ara" title="Ara (⌘/Ctrl+K)" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${22}/></button>${!compact&&sidebarToggle}</span></div>
    <button type="button" class="cc-newchat" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread} title=${cp?"Yeni sohbet":"Yeni çalışma (⌘/Ctrl+Shift+O)"}><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>${cp?"Yeni sohbet":"Yeni çalışma"}</span><kbd>⇧⌘O</kbd></button>
    <nav class="navs" aria-label="Ana menü">
-    <button type="button" class="nav workspace-search" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${17}/><span>Ara</span></button>
     ${navList()}</nav>
    <div class="side-foot">
     <div class="side-more">
