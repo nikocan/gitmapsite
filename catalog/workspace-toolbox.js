@@ -35,17 +35,24 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       onPointerCancel=${() => { pointer.current = null; }}><span></span></div>`;
   }
 
-  function WorkspaceToolbox({ preference, tools, onAction }) {
+  function WorkspaceToolbox({ preference, tools, onAction, embedded, workspaceOpen, onToggleWorkspace, detail }) {
     const [saved] = useState(() => LS.get(preference, {}) || {});
     const [pins, setPins] = useState(() => Object.fromEntries(Object.entries(saved.pins ?? saved).filter(([,zone]) => zone === "top" || zone === "bottom")));
     const [pinned, setPinned] = useState(saved.pinned === true);
     const [open, setOpen] = useState(saved.pinned === true && saved.open === true);
     const [width, setWidth] = useState(Number.isFinite(saved.width) ? clamp(saved.width,244,520) : 320);
     const [dragging, setDragging] = useState(false);
+    const [arrange, setArrange] = useState(false);
+    const [hosts, setHosts] = useState({});
     const top = useRef(null), bottom = useRef(null), panel = useRef(null), trigger = useRef(null);
     const gesture = useRef(null), focusAfterMove = useRef(null);
     const [shell, setShell] = useState(null);
     useLayoutEffect(() => { setShell(top.current.closest(".work-shell")); }, []);
+    useLayoutEffect(() => {
+      const toolbar = document.getElementById("workspace-panel-trigger");
+      const contents = embedded ? document.getElementById("studio-toolbox-host") : null;
+      if (hosts.toolbar !== toolbar || hosts.contents !== contents) setHosts({ toolbar, contents });
+    });
     useLayoutEffect(() => {
       if (!shell) return;
       shell.style.setProperty("--toolbox-width", width + "px");
@@ -64,15 +71,28 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       return () => { window.removeEventListener("pagehide", flush); flush(); };
     }, [preference]);
     const close = () => { setOpen(false); trigger.current?.focus({ preventScroll: true }); };
-    const toggle = () => open ? close() : setOpen(true);
     useLayoutEffect(() => {
-      if (!open || !shell) return;
+      if (!embedded && detail) {
+        setOpen(true);
+        panel.current?.querySelector(".studio-canva button")?.focus({ preventScroll: true });
+      }
+    }, [embedded, !!detail]);
+    const toggle = () => {
+      if (embedded) onToggleWorkspace();
+      else if (open) close();
+      else setOpen(true);
+    };
+    useLayoutEffect(() => {
+      if (embedded || !open || !shell || !panel.current) return;
       const shelf = top.current;
-      const updateInset = () => panel.current?.style.setProperty("--shelf-bottom", Math.ceil(shelf.getBoundingClientRect().bottom) + "px");
+      const header = shell.querySelector(".work-bar");
+      const updateInset = () => {
+        const edge = Math.max(shelf.getBoundingClientRect().bottom, header?.getBoundingClientRect().bottom || 0);
+        panel.current?.style.setProperty("--shelf-bottom", Math.ceil(edge) + "px");
+      };
       updateInset();
       const observer = new ResizeObserver(updateInset);
       observer.observe(shelf);
-      const header = shell.querySelector(".work-bar");
       if (header) observer.observe(header);
       window.addEventListener("resize", updateInset);
       panel.current.querySelector(".tb-close").focus({ preventScroll: true });
@@ -80,19 +100,19 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
         observer.disconnect();
         window.removeEventListener("resize", updateInset);
       };
-    }, [open, shell]);
+    }, [open, shell, embedded]);
     useEffect(() => {
       function key(event) {
         if (event.defaultPrevented || event.repeat || event.isComposing || document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])')) return;
         if (event.altKey && event.shiftKey && event.code === "KeyB") {
           event.preventDefault(); toggle();
-        } else if (event.key === "Escape" && open && panel.current?.contains(event.target)) {
-          event.preventDefault(); close();
+        } else if (event.key === "Escape" && (embedded ? workspaceOpen : open) && panel.current?.contains(event.target)) {
+          event.preventDefault(); toggle(); trigger.current?.focus({ preventScroll: true });
         }
       }
       window.addEventListener("keydown", key);
       return () => window.removeEventListener("keydown", key);
-    }, [open]);
+    }, [open, embedded, workspaceOpen, onToggleWorkspace]);
 
     function place(id, zone, restoreFocus = false) {
       if (!Object.hasOwn(labels, zone)) return;
@@ -132,45 +152,64 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
           const rect = ref.current?.getBoundingClientRect();
           return rect && event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
         };
-        if ((open && hit(panel)) || hit(trigger)) place(drag.id, "box");
+        if (((open || workspaceOpen) && hit(panel)) || hit(trigger)) place(drag.id, "box");
         else if (hit(top)) place(drag.id, "top");
         else if (hit(bottom)) place(drag.id, "bottom");
       }
       setDragging(false);
     }
 
-    function shelf(zone) {
-      return tools.filter(([id]) => (pins[id] || "box") === zone).map(([id, name, symbol, disabled]) => html`
+    function shelf(zone, items = tools) {
+      return items.filter(([id]) => (pins[id] || "box") === zone).map(([id, name, symbol, disabled]) => html`
         <div key=${id} class="tb-item" data-tool=${id}>
-          <span class="tb-grip" title=${name + " aracını taşı"} aria-hidden="true"
+          ${arrange && html`<span class="tb-grip" title=${name + " aracını taşı"} aria-hidden="true"
             onPointerDown=${e => start(e,id)} onPointerMove=${move}
             onPointerUp=${e => finish(e,false)} onPointerCancel=${e => finish(e,true)}
-            onLostPointerCapture=${e => finish(e,true)}>⠿</span>
+            onLostPointerCapture=${e => finish(e,true)}>⠿</span>`}
           <button type="button" class="tb-action" disabled=${disabled} onClick=${() => {
-            if (open && !pinned) close();
+            if (!embedded && open && !pinned && id !== "canva") close();
             onAction(id);
           }}><${Icon} n=${symbol} s=${16}/><span>${name}</span></button>
-          <div class="tb-placements" role="group" aria-label=${name + " konumu"}>
+          ${arrange && html`<div class="tb-placements" role="group" aria-label=${name + " konumu"}>
             ${Object.entries(labels).map(([key,label]) => html`<button key=${key} type="button" title=${label}
               aria-label=${label} aria-pressed=${zone===key} onClick=${()=>{if(zone!==key)place(id,key,true)}}>
               <${Icon} n=${placementIcons[key]} s=${16}/></button>`)}
-          </div></div>`);
+          </div>`}</div>`);
     }
+    const creative = new Set(["canva", "higgsfield", "media", "templates", "properties", "design"]);
+    const connection = id => id === "connections" || id === "drive" || id.startsWith("connector:");
+    const categories = [
+      ["Tasarım ve medya", ([id]) => creative.has(id)],
+      ["Proje araçları", ([id]) => !creative.has(id) && !connection(id)],
+      ["Bağlantılar", ([id]) => connection(id)]
+    ];
+    const contents = html`<div class="tb-body" ref=${embedded ? panel : null}>
+      <div class="tb-organize"><button type="button" aria-pressed=${arrange} onClick=${() => setArrange(value => !value)}>
+        <${Icon} n="sliders" s=${16}/>${arrange ? "Düzenlemeyi bitir" : "Kısayolları düzenle"}</button></div>
+      ${categories.map(([label, includes]) => {
+        const items = shelf("box", tools.filter(includes));
+        return items.length ? html`<section key=${label} aria-label=${label}><h3>${label}</h3>${items}</section>` : null;
+      })}
+    </div>`;
+    const control = html`<button type="button" class="tb-toggle ib" ref=${trigger}
+      aria-expanded=${embedded ? workspaceOpen : open} aria-controls=${embedded ? "studio-workspace-pane" : "workspace-toolbox"}
+      aria-label="Çanta" title="Çanta (Alt+Shift+B)" onClick=${toggle}><${Icon} n="panelR" s=${20}/></button>`;
     return html`<${React.Fragment}>
+      ${hosts.toolbar && ReactDOM.createPortal(control, hosts.toolbar)}
       <div role="group" aria-label="Üst araç satırı" class=${"tb-shelf tb-top" + (dragging ? " tb-target" : "")} ref=${top}>
         ${shelf("top")}${dragging && html`<small>Üste bırak</small>`}
-        <button type="button" class="tb-toggle" ref=${trigger} aria-expanded=${open} aria-controls="workspace-toolbox"
-          title="Araç kutusu (Alt+Shift+B)" onClick=${toggle}><${Icon} n="panelR" s=${17}/>Araç kutusu</button>
       </div>
       <div role="group" aria-label="Alt araç satırı" class=${"tb-shelf tb-bottom" + (dragging ? " tb-target" : "")} ref=${bottom}>${shelf("bottom")}${dragging && html`<small>Alta bırak</small>`}</div>
-      ${shell && ReactDOM.createPortal(html`<aside id="workspace-toolbox" ref=${panel} class="tb-panel"
-        inert=${open ? undefined : ""} aria-hidden=${!open} data-open=${open} data-pinned=${pinned} aria-label="Araç kutusu">
-        <header><strong>Araç kutusu</strong>
+      ${embedded && hosts.contents && ReactDOM.createPortal(contents, hosts.contents)}
+      ${!embedded && shell && ReactDOM.createPortal(html`<aside id="workspace-toolbox" ref=${panel} class="tb-panel"
+        inert=${open ? undefined : ""} aria-hidden=${!open} data-open=${open} data-pinned=${pinned} aria-label="Çanta">
+        <header><strong>Çanta</strong>
           <button type="button" title="Paneli sabitle" aria-label="Paneli sabitle" aria-pressed=${pinned} onClick=${() => setPinned(!pinned)}><${Icon} n="pin" s=${17}/></button>
           <button type="button" title="Panel genişliğini değiştir" aria-label="Panel genişliğini değiştir" onClick=${() => setWidth(width >= 400 ? 280 : 440)}><${Icon} n="expand" s=${16}/></button>
-          <button type="button" class="tb-close" aria-label="Araç kutusunu kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
-        <div class="tb-body">${shelf("box")}${tools.every(([id]) => pins[id]) && html`<p>Araçları geri almak için buraya bırak.</p>`}</div>
-        <${StudioResizer} className="tb-resize" label="Araç kutusu genişliği" controls="workspace-toolbox"
+          <button type="button" class="tb-close" aria-label="Çantayı kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
+        <div class="tb-scroll" hidden=${!!detail}>${contents}</div>
+        ${detail && html`<div class="tb-scroll">${detail}</div>`}
+        <${StudioResizer} className="tb-resize" label="Çanta genişliği" controls="workspace-toolbox"
           min=${244} max=${520} step=${16} value=${width} onChange=${setWidth}
           atPointer=${x => panel.current.getBoundingClientRect().right - x}/>
       </aside>`, shell)}

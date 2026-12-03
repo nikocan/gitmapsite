@@ -85,10 +85,12 @@ try {
     await textarea.press("Tab");
     assert.ok((await textarea.inputValue()).startsWith("Renkleri"));
     await textarea.fill("Korunacak taslak");
+    const modePicker = bar.locator('summary[aria-label^="Üretim modu"]');
+    await modePicker.click();
     const mode = bar.getByRole("group",{name:"Üretim modu"}).getByRole("button",{name:"Ajan",exact:true});
     await mode.click();
-    await mode.locator('img[src^="brand/app-icon.svg"]').waitFor();
-    assert.equal(await mode.getAttribute("aria-pressed"),"true");
+    await modePicker.locator('img[src^="brand/app-icon.svg"]').waitFor();
+    assert.equal(await modePicker.getAttribute("aria-label"),"Üretim modu · Ajan");
     const model = bar.getByRole("button",{name:/^Dil modeli seç/});
     await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
@@ -107,12 +109,16 @@ try {
       assert.ok(b.x>=0 && b.right<=width+1 && b.width>=36 && b.height>=36, device+" "+JSON.stringify(b));
     }
     if(output) await bar.screenshot({path:path.join(output,device+".png")});
+    await bar.locator('summary[aria-label="Proje ve dosya araçları"]').click();
     await bar.getByRole("button",{name:"Drive’dan dosya ekle"}).click();
     const drive = page.getByRole("dialog",{name:"Drive’dan dosya ekle"});
     await drive.getByRole("button",{name:"Kapat"}).click();
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
     if(device==="desktop"){
-      await page.getByRole("button",{name:/Google Drive.*Dosya seç/}).first().click();
+      const bag = page.getByRole("complementary",{name:"Çanta",exact:true});
+      if (!(await bag.isVisible())) await page.getByRole("button",{name:"Çanta",exact:true}).click();
+      await bag.getByRole("tab",{name:"Araçlar",exact:true}).click();
+      await bag.getByRole("button",{name:/Google Drive.*Dosya seç/}).click();
       await drive.getByRole("button",{name:"Kapat"}).click();
       assert.equal(new URL(page.url()).hash,"#studio");
       const picker=page.getByRole("group",{name:"Çalışma modu",exact:true});
@@ -120,7 +126,8 @@ try {
       await page.getByRole("region",{name:"Proje asistanı"}).locator(".gm-agent-icon").waitFor();
       const chat=page.getByRole("textbox",{name:"Asistana mesaj"});
       await chat.fill("Sohbet taslağı");
-      await page.getByRole("button",{name:/Google Drive.*Dosya seç/}).first().click();
+      if (!(await bag.isVisible())) await page.getByRole("button",{name:"Çanta",exact:true}).click();
+      await bag.getByRole("button",{name:/Google Drive.*Dosya seç/}).click();
       await drive.getByRole("button",{name:"Kapat"}).click();
       assert.equal(await chat.inputValue(),"Sohbet taslağı");
       await page.locator(".cp-bar:visible").getByRole("button",{name:/Dil modeli seç/}).click();
