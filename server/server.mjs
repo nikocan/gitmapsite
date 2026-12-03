@@ -196,6 +196,7 @@ const PROVIDERS = {
   openai: { label: "OpenAI (GPT)", base: () => "https://api.openai.com/v1", keyUrl: "https://platform.openai.com/api-keys", hint: "sk-…" },
   gemini: { label: "Google Gemini", base: () => "https://generativelanguage.googleapis.com/v1beta/openai", keyUrl: "https://aistudio.google.com/apikey", hint: "AIza…" },
   deepseek: { label: "DeepSeek", base: () => "https://api.deepseek.com", keyUrl: "https://platform.deepseek.com/api_keys", hint: "sk-…" },
+  lmstudio: { label: "LM Studio Cloud", base: () => "https://api.lmstudio.ai/v1", keyUrl: "https://lmstudio.ai/login", hint: "lms-sk-…" },
   openrouter: { label: "OpenRouter (yüzlerce model)", base: () => "https://openrouter.ai/api/v1", keyUrl: "https://openrouter.ai/settings/keys", hint: "sk-or-…" },
 };
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
@@ -231,7 +232,7 @@ async function listModels(provider, key) {
   if (provider === "anthropic") Object.assign(headers, { "x-api-key": key, "anthropic-version": "2023-06-01" });
   let r;
   const routerLike = provider === "gitmapp" || provider === "hostinger";
-  try { r = await aiFetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000) }); } catch (e) { if (!routerLike) throw e; r = { ok: false, status: 0 }; }
+  try { r = await aiFetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000), ...(provider === "lmstudio" ? { redirect: "error" } : {}) }); } catch (e) { if (!routerLike) throw e; r = { ok: false, status: 0 }; }
   // Hostinger AI Router /models uç noktasını sunmayabilir: yapılandırılmış/varsayılan listeye düş
   if (!r.ok && routerLike) {
     let ids = provider === "hostinger" ? [...new Set((E.HOSTINGER_AI_MODELS || AI_ENV0.AI_MODELS || "claude-sonnet-4.5,gpt-5.2").split(",").map((x) => x.trim()).filter(Boolean))]
@@ -289,6 +290,10 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
   need(typeof body.model === "string" && body.model.length > 1 && body.model.length < 120, 400, "Model seçin");
   useAi("k:" + user.id, 500, false);
   const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc);
+  if (provider === "lmstudio" && !opts.exact) {
+    const ids = await listModels(provider, key);
+    need(ids.includes(body.model), 404, "Bu model LM Studio Cloud kataloğunda bulunamadı. Model seçiciyi yeniden aç.");
+  }
   return { kind, provider, base: pbase(provider), key, model: body.model, credits: 0, uid: user.id, requested: body.model };
 }
 // ---------- Yedek sağlayıcı zinciri ----------
@@ -334,7 +339,7 @@ const shortWhy = (t) => { let j = null; try { j = JSON.parse(t); } catch { } ret
 const PROVIDER_BREAK = new Map(); // yedek sağlayıcı → bu zamana kadar atla (bakiye/anahtar hatası)
 const PROVIDER_FAIL = new Map(); // v6.16.1 — sağlayıcı ("gitmapp" = ana) → son 401/402 { status, at, why }; başarılı yanıtta silinir
 const PROVIDER_BALANCE = new Map(); // v6.16.1 — sağlayıcı → { balance, note, at } (OpenRouter, 30 dakikada bir)
-const FALLBACK_NAMES = { chatgpt: "ChatGPT", hostinger: "Hostinger AI Router", openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", deepseek: "DeepSeek" };
+const FALLBACK_NAMES = { lmstudio: "LM Studio Cloud", chatgpt: "ChatGPT", hostinger: "Hostinger AI Router", openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", deepseek: "DeepSeek" };
 const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /openrouter\.ai/.test(CFG.aiBase) ? "OpenRouter" : /router\.hostinger\.com/.test(CFG.aiBase) ? "Hostinger AI Router" : /anthropic\.com/.test(CFG.aiBase) ? "Anthropic" : /openai\.com/.test(CFG.aiBase) ? "OpenAI" : CFG.aiBase.replace(/^https?:\/\//, "").split("/")[0];
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
 function observeStudio(rt, requested, mode) {
@@ -413,7 +418,7 @@ async function postChat(rt, payload, signal) {
       observation.publish?.(studioExecution(rt));
     };
     try {
-      const response = candidate === "chatgpt" ? await planCompletion(base, init) : await aiFetch(base + "/chat/completions", init);
+      const response = candidate === "chatgpt" ? await planCompletion(base, init) : await aiFetch(base + "/chat/completions", candidate === "lmstudio" ? { ...init, redirect: "error" } : init);
       record(response.status);
       // v6.16.1 — Gitmapp'in kendi anahtarlarında bakiye/anahtar hatası Core agent'a bildirilir (kullanıcı anahtarları hariç)
       if (rt.provider === "gitmapp") {
@@ -488,6 +493,14 @@ async function postChat(rt, payload, signal) {
 }
 function aiErr(rt, status, t) {
   const why = providerReason(t); const tail = why ? ": " + why : "";
+  if (rt.provider === "lmstudio") {
+    if (status === 401 || status === 403) return "LM Studio Cloud erişimi reddetti. Hesabım bölümünde anahtarı ve LM Studio panelinde erişimi kontrol et.";
+    if (status === 402) return "LM Studio Cloud bakiyesi yetersiz. LM Studio panelinde bakiyeyi kontrol et.";
+    if (status === 404) return "Seçili model LM Studio Cloud’da bulunamadı. Model seçiciden başka bir model seç.";
+    if (status === 429) return "LM Studio Cloud istek sınırına ulaştı. Biraz sonra tekrar dene.";
+    if (status === 400 && /context|too long|token limit/i.test(why)) return "İstek bu LM Studio modeli için çok uzun. Daha kısa bir istek gönder veya daha geniş bağlamlı bir model seç.";
+    return `LM Studio Cloud isteği tamamlayamadı (${status}). Modelin bu isteği desteklediğini kontrol et.`;
+  }
   if (rt.provider === "anthropic" || rt.provider === "chatgpt") {
     if (status === 429 || status === 402 || /insufficient_quota|credit balance/i.test(why)) return PROVIDERS[rt.provider].label + " kullanım sınırına ulaştı. Limitini kontrol et veya başka bir hesap seç.";
     if (status === 401 || status === 403) return "Seçili hesap erişimi reddetti. Hesabım sayfasından bağlantını yenile.";
@@ -545,7 +558,7 @@ async function chatWith(rt, messages, maxTokens = 12000, signal) {
 function partText(c) { return Array.isArray(c) ? c.map((p) => (typeof p === "string" ? p : p && (p.text || ""))).join("") : (c || ""); }
 // Canlı akış (SSE): model yanıtını parça parça iletir
 async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000) {
-  const r = await postChat(rt, { messages, max_tokens: rt.maxTokens || maxTokens, stream: true, ...(rt.provider === "gitmapp" ? {stream_options:{include_usage:true}} : {}) }, AbortSignal.any([AbortSignal.timeout(300000), signal]));
+  const r = await postChat(rt, { messages, max_tokens: rt.maxTokens || maxTokens, stream: true, ...(["gitmapp", "lmstudio"].includes(rt.provider) ? {stream_options:{include_usage:true}} : {}) }, AbortSignal.any([AbortSignal.timeout(300000), signal]));
   if (!r.ok) { const t = await r.text(); visionErr(r, t, messages); need(false, r.status === 429 ? 429 : r.status >= 400 && r.status < 500 ? 400 : 502, aiErr(rt, r.status, t)); }
   return async () => {
     if (!(r.headers.get("content-type") || "").includes("event-stream")) { const j = await r.json(); observeReportedModel(rt,j.model); recordModelCost(rt,j.usage); observeUsage(rt,j.usage); need(!j.error, 502, "Yapay zekâ sağlayıcısı hata döndürdü (" + rt.model + "): " + String(j.error?.message || j.error).slice(0, 200)); const c = partText(j.choices?.[0]?.message?.content); observeOutput(rt,c); onDelta(c); return { text: c, model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null }; }
@@ -1051,7 +1064,8 @@ async function copilotRoute(user, body, hasImages) {
     const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
     need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
     need(requested, 400, "Model seçin");
-    const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const model = listedModel(await listModels(provider, key), requested);
+    const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const ids = await listModels(provider, key);
+    const model = provider === "lmstudio" ? ids.find(id => id === requested) : listedModel(ids, requested);
     need(model, 404, "Seçili sohbet modeli artık bu sağlayıcıda bulunmuyor. Model listesinden başka bir model seç.");
     return { ...rt, base: pbase(provider), key, model };
   }
@@ -1550,7 +1564,7 @@ route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   rt.noFallback = rt.noFailover = true;
   const viaOpenRouter = rt.upstream === "openrouter" || provider === "openrouter" || /openrouter\.ai/.test(rt.base);
   const lowReasoning = viaOpenRouter && /^openai\/gpt-6(?:[.-]|$)/i.test(model);
-  const response = await postChat(rt, { messages: [{ role: "user", content: "Reply with only OK." }], max_tokens: lowReasoning ? 512 : 128,
+  const response = await postChat(rt, { messages: [{ role: "user", content: "Reply with only OK." }], max_tokens: provider === "lmstudio" ? 1024 : lowReasoning ? 512 : 128,
     ...(lowReasoning && { reasoning: { effort: "low" } }) }, AbortSignal.timeout(25000));
   const raw = await response.text();
   if (!response.ok) return { ok: false, message: aiErr(rt, response.status, raw) };
@@ -1569,7 +1583,9 @@ route("PUT", "/api/keys/:prov", async ({ user, params, body }) => {
   need(user, 401, "Giriş yapın"); need(Object.hasOwn(PROVIDERS, params.prov) && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
   need(params.prov !== "chatgpt", 400, "ChatGPT hesabını yetkilendirme ekranından bağla.");
   const key = (str(body.key, 400, "Anahtar", true) || "").trim(); need(key.length >= 16 && !/\s/.test(key), 400, "Anahtar biçimi geçersiz");
+  if (params.prov === "lmstudio") need(key.startsWith("lms-sk-"), 400, "LM Studio Developer Platform’dan aldığın lms-sk- ile başlayan bulut anahtarını gir.");
   const ids = await listModels(params.prov, key);
+  if (params.prov === "lmstudio") need(ids.length > 0, 400, "Bu LM Studio hesabında kullanılabilir sohbet modeli bulunamadı.");
   q("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?) ON CONFLICT(user_id,provider) DO UPDATE SET enc=excluded.enc,last4=excluded.last4,created=datetime('now')").run(user.id, params.prov, encKey(key), key.slice(-4));
   return { ok: true, models: ids.length };
 });

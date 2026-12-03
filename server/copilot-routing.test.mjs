@@ -13,20 +13,22 @@ const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 const SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
 const question = { messages: [{ role: "user", content: "Gitmapp nedir?" }] };
 
-async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
+async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, expectedAuth, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
   const seen = [];
   const http = createServer(async (req, res) => {
     const json = (status, body) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
+    if (expectedAuth && req.headers.authorization !== expectedAuth) return json(401, { error: { message: "Invalid API key" } });
     if (new URL(req.url, "http://test").pathname.endsWith("/models")) return json(modelsStatus, { data: models.map(id => ({ id })) });
     let raw = ""; for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw); seen.push({ body, auth: req.headers.authorization, key: req.headers["x-api-key"] });
+    const output = typeof reply === "function" ? reply(body) : reply;
     if (rejectImagesFor.includes(body.model) && body.messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === "image_url"))) return json(400, { error: { message: "This model does not support image input" } });
-    if (native) return json(200, { model: body.model, content: [{ type: "text", text: reply }], stop_reason: "end_turn", usage: { input_tokens: 5, output_tokens: 5 } });
+    if (native) return json(200, { model: body.model, content: [{ type: "text", text: output }], stop_reason: "end_turn", usage: { input_tokens: 5, output_tokens: 5 } });
     if (body.stream) {
       res.writeHead(200, { "Content-Type": "text/event-stream" });
-      for (const ch of reply) res.write("data: " + JSON.stringify({ choices: [{ delta: { content: ch } }] }) + "\n\n");
+      for (const ch of output) res.write("data: " + JSON.stringify({ choices: [{ delta: { content: ch } }] }) + "\n\n");
       res.end("data: " + JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
-    } else json(200, { choices: [{ message: { content: reply }, finish_reason: "stop" }], usage: { total_tokens: 10 } });
+    } else json(200, { choices: [{ message: { content: output }, finish_reason: "stop" }], usage: { total_tokens: 10 } });
   });
   http.listen(0, "127.0.0.1"); await once(http, "listening"); t.after(() => http.close());
   return { base: "http://127.0.0.1:" + http.address().port + "/v1", seen };
@@ -127,6 +129,47 @@ test("Copilot BYOK follows the selected provider, verifies access and needs no p
   assert.equal(ai.seen.at(-1).auth, "Bearer local-user-key-123456789");
   assert.equal((await req("POST", "ai/copilot", { ...body, model: "unknown-model" }, member.token)).status, 404);
   assert.equal((await req("POST", "ai/copilot", { ...body, provider: "constructor" }, member.token)).status, 400);
+});
+
+test("LM Studio Cloud connects a personal key and routes the selected catalog model to chat and Studio", async t => {
+  const model = "zai/glm-5.3-flash";
+  const key = "lms-sk-local-test-123456789";
+  const html = "<!doctype html><html><head><title>Pilot</title></head><body><h1>Randevu</h1></body></html>";
+  const ai = await provider(t, { models: [model], expectedAuth: "Bearer " + key, reply: body => body.max_tokens > 1400 ? html : "Hazır" });
+  const { req } = await start(t, { AI_KEY: "", TEST_PROVIDER_BASE: ai.base });
+  const member = await req("POST", "auth/register", { email: "pilot@example.test", password: "uzun-bir-sifre-1" });
+  const body = { provider: "lmstudio", model };
+  assert.equal((await req("PUT", "keys/lmstudio", { key })).status, 401);
+  assert.equal((await req("PUT", "keys/lmstudio", { key: "sk-wrong-format-123456789" }, member.token)).status, 400);
+  assert.equal((await req("PUT", "keys/lmstudio", { key: "lms-sk-invalid-key-12345" }, member.token)).status, 400);
+  assert.equal((await req("POST", "ai/copilot", { ...question, ...body }, member.token)).status, 412);
+  assert.deepEqual(await req("PUT", "keys/lmstudio", { key }, member.token), { status: 200, ok: true, models: 1 });
+  const catalog = await req("GET", "ai/models", null, member.token);
+  const card = catalog.byok.find(item => item.provider === "lmstudio");
+  assert.equal(card.label, "LM Studio Cloud");
+  assert.equal(card.connected, true);
+  assert.equal(card.last4, key.slice(-4));
+  assert.ok(!JSON.stringify(catalog).includes(key));
+  assert.deepEqual((await req("GET", "keys/lmstudio/models", null, member.token)).models.map(item => item.id), [model]);
+  assert.equal((await req("POST", "ai/models/test", body, member.token)).ok, true);
+
+  const stream = await req("POST", "ai/copilot", { ...question, ...body, mode: "sohbet", stream: true }, member.token, true);
+  assert.equal(stream.status, 200);
+  const events = (await stream.text()).split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6)));
+  assert.equal(events.at(-1).reply, "Hazır");
+  assert.equal(events.at(-1).provider, "lmstudio");
+  assert.equal(events.at(-1).execution.actual.provider, "LM Studio Cloud");
+
+  const generated = await req("POST", "ai/generate", { ...body, prompt: "Basit bir randevu ekranı üret" }, member.token);
+  assert.equal(generated.status, 200, generated.error);
+  assert.match(generated.html, /<h1>Randevu<\/h1>/);
+  assert.equal(generated.model, model);
+  assert.equal(generated.spent, 0);
+  assert.equal((await req("POST", "ai/generate", { ...body, model: "başka-bir-model", prompt: "Deneme" }, member.token)).status, 404);
+  assert.equal(ai.seen.length, 3);
+  assert.ok(ai.seen.every(call => call.auth === "Bearer " + key && call.body.model === model));
+  assert.equal((await req("DELETE", "keys/lmstudio", null, member.token)).status, 200);
+  assert.equal((await req("POST", "ai/copilot", { ...question, ...body }, member.token)).status, 412);
 });
 
 test("sohbet mode keeps project context, removes action history and filters split action output from every SSE delta", async t => {
