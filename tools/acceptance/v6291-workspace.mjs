@@ -142,11 +142,7 @@ try {
     });
     assert.deepEqual(toolbarLayout, { overlaps:[], undersized:[], outside:[] }, "Design toolbar targets must fit without overlapping");
     const pan = designToolbar.locator('.ds-tool-group>button[aria-label="Gezin"]');
-    if (await pan.isVisible()) await pan.click();
-    else {
-      await designToolbar.locator(".ds-page-menu>summary").click();
-      await designToolbar.getByRole("button", { name:"Sayfada gezin", exact:true }).click();
-    }
+    await pan.click();
     const select = designToolbar.getByRole("button", { name:"Öğe seç", exact:true });
     assert.equal(await select.getAttribute("aria-pressed"), "false", "Pan remains available through the toolbar or its page menu");
     await select.click();
@@ -157,17 +153,15 @@ try {
     await page.locator('.studio-output-tabs [aria-label="Önizleme"]').click();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     assert.equal(await page.locator("textarea.gta").inputValue(), "Bu istek taslakta kalsın");
-    const previewTools = pane.getByRole("button", { name:"Araçlar", exact:true });
-    await previewTools.click();
-    const previewMenu = pane.locator("#preview-extra-tools");
-    await previewMenu.waitFor();
-    await previewMenu.getByRole("button", { name:"Önizlemeyi yenile", exact:true }).press("Escape");
-    assert.equal(await previewTools.getAttribute("aria-expanded"), "false");
-    assert.ok(await previewTools.evaluate(button => button === document.activeElement));
-    await previewTools.click();
+    const previewTools=pane.getByRole("toolbar",{name:"Önizleme araçları"});
+    const diagnostics=previewTools.getByRole("button",{name:/Hata ve kayıtlar/});
+    await diagnostics.click();
+    await pane.getByRole("log",{name:"Hata ve kayıtlar"}).waitFor();
     await header.getByRole("tab", { name:"Kod", exact:true }).click();
     await header.getByRole("tab", { name:"Önizleme", exact:true }).click();
-    assert.equal(await previewTools.getAttribute("aria-expanded"), "false");
+    assert.equal(await diagnostics.getAttribute("aria-expanded"),"false");
+    await previewTools.getByRole("button",{name:"Yakınlaştır",exact:true}).click();
+    await previewTools.getByRole("button",{name:/Sığdır/}).click();
     if (width > 820) {
       const studio = page.locator(".studio-split");
       const grow = pane.locator(".studio-pane-grow");
@@ -217,10 +211,10 @@ try {
     await page.reload();
     await page.getByRole("button",{name:"Araç kutusu",exact:true}).click();
     const secondPanel = page.getByRole("complementary",{name:"Araç kutusu"});
-    assert.equal(await secondPanel.getByLabel("Canva konumu").inputValue(),"box");
+    assert.equal(await secondPanel.getByLabel("Canva konumu").getByRole("button",{name:"Kutuda"}).getAttribute("aria-pressed"),"true");
     assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-menu-dismissal","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "fixed-mode-controls", "device-switch-and-sizing"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "fixed-mode-controls", "device-switch-and-sizing"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }
