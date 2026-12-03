@@ -179,8 +179,8 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
     const creative = new Set(["canva", "higgsfield", "media", "templates", "properties", "design"]);
     const connection = id => id === "connections" || id === "drive" || id.startsWith("connector:");
     const categories = [
-      ["Tasarım ve medya", ([id]) => creative.has(id)],
-      ["Proje araçları", ([id]) => !creative.has(id) && !connection(id)],
+      ["Üretim araçları", ([id]) => creative.has(id)],
+      ["Çalışma araçları", ([id]) => !creative.has(id) && !connection(id)],
       ["Bağlantılar", ([id]) => connection(id)]
     ];
     const contents = html`<div class="tb-body" ref=${embedded ? panel : null}>
@@ -193,7 +193,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
     </div>`;
     const control = html`<button type="button" class="tb-toggle ib" ref=${trigger}
       aria-expanded=${embedded ? workspaceOpen : open} aria-controls=${embedded ? "studio-workspace-pane" : "workspace-toolbox"}
-      aria-label="Çanta" title="Çanta (Alt+Shift+B)" onClick=${toggle}><${Icon} n="panelR" s=${20}/></button>`;
+      aria-label="Araçlar" title="Araçlar (Alt+Shift+B)" onClick=${toggle}><${Icon} n="panelR" s=${20}/></button>`;
     return html`<${React.Fragment}>
       ${hosts.toolbar && ReactDOM.createPortal(control, hosts.toolbar)}
       <div role="group" aria-label="Üst araç satırı" class=${"tb-shelf tb-top" + (dragging ? " tb-target" : "")} ref=${top}>
@@ -202,14 +202,14 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       <div role="group" aria-label="Alt araç satırı" class=${"tb-shelf tb-bottom" + (dragging ? " tb-target" : "")} ref=${bottom}>${shelf("bottom")}${dragging && html`<small>Alta bırak</small>`}</div>
       ${embedded && hosts.contents && ReactDOM.createPortal(contents, hosts.contents)}
       ${!embedded && shell && ReactDOM.createPortal(html`<aside id="workspace-toolbox" ref=${panel} class="tb-panel"
-        inert=${open ? undefined : ""} aria-hidden=${!open} data-open=${open} data-pinned=${pinned} aria-label="Çanta">
-        <header><strong>Çanta</strong>
+        inert=${open ? undefined : ""} aria-hidden=${!open} data-open=${open} data-pinned=${pinned} aria-label="Araçlar">
+        <header><div class="tb-heading"><strong>Araçlar</strong><small>Bu çalışma için</small></div>
           <button type="button" title="Paneli sabitle" aria-label="Paneli sabitle" aria-pressed=${pinned} onClick=${() => setPinned(!pinned)}><${Icon} n="pin" s=${17}/></button>
           <button type="button" title="Panel genişliğini değiştir" aria-label="Panel genişliğini değiştir" onClick=${() => setWidth(width >= 400 ? 280 : 440)}><${Icon} n="expand" s=${16}/></button>
-          <button type="button" class="tb-close" aria-label="Çantayı kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
+          <button type="button" class="tb-close" aria-label="Araçları kapat" title="Araçları kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
         <div class="tb-scroll" hidden=${!!detail}>${contents}</div>
         ${detail && html`<div class="tb-scroll">${detail}</div>`}
-        <${StudioResizer} className="tb-resize" label="Çanta genişliği" controls="workspace-toolbox"
+        <${StudioResizer} className="tb-resize" label="Araçlar genişliği" controls="workspace-toolbox"
           min=${244} max=${520} step=${16} value=${width} onChange=${setWidth}
           atPointer=${x => panel.current.getBoundingClientRect().right - x}/>
       </aside>`, shell)}
