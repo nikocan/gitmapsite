@@ -591,3 +591,9 @@ Araştırma ve çözümleme yerel kurallar ve SQLite ile çalışır. Bir Stüdy
 Sohbet, Kodlama ve Tasarım ekranlarında **Araç kutusu** düğmesi sağ paneli açar. Bir aracı tutamacından üst veya alt satıra sürükle. Geri almak için açık panele veya araç kutusu düğmesine bırak. Dokunmatik ekranda ve klavyeyle aynı işlem aracın konum listesinden yapılır. Panel genişliğini kenarından, ok tuşlarıyla veya genişlik düğmesiyle ayarlayabilirsin. Sabitlenen panel geniş ekranda kendi sütununu kullanır. Yerleşimler aynı cihazda her hesap ve mod için ayrı saklanır.
 
 Regresyon testi mevcut yerel CDN dosyalarıyla `node tools/acceptance/v6291-workspace.mjs` üzerinden çalışır. Bu senaryo `v6302-toolbox.mjs` kontrollerini de yürütür.
+
+
+### Studio canlı çıktı ve tasarım atölyesi (v6.33.14)
+Nerede: Stüdyo geliştirici sohbetinde üretilen uygulama sonucu ve Tasarım paneli.
+Ne yapar: Gelen biçimlendirilmiş HTML parçasını betiksiz, ağsız iframe'de gösterir; tamamlanan taslağı yerel etkileşimle sunar. Atölye katman, özellik ve içerik panellerini ayırır. Gerçek API bağlantıları için normal önizleme kullanılır.
+Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
