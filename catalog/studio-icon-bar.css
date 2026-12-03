@@ -225,9 +225,6 @@
     flex: none;
     overflow: visible;
   }
-  .work-shell .workspace-open:not(.studio-focus) .prompt-shell .prompt-actions .seg > button {
-    padding-inline: var(--space-8);
-  }
 }
 
 
