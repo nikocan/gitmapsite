@@ -13,7 +13,8 @@ if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm
 const version = fs.readFileSync(path.join(root,"index.html"),"utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
   .replace('const version="6.28.0"', `const version="${version}"`)
-  .replace(',"studio:qa-workspace":project', '');
+  .replace(',"studio:qa-workspace":project', '')
+  .replace('id:"Önizleme",name:"Önizleme"', 'id:"gpt-6.2-sol-health",name:"GPT 6.2 Sol"');
 const output = process.env.GIT8_FOCUS_SCREEN_DIR;
 if (output) fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
@@ -117,7 +118,7 @@ try {
     };
     const skills = page.getByRole("dialog",{name:"Proje becerileri"});
     await selectSkill();
-    const search = skills.getByRole("textbox",{name:"Beceri ara"});
+    const search = skills.getByRole("searchbox",{name:"Beceri ara"});
     await search.fill("Superpowers");
     const choose = skills.locator("button[aria-pressed]").first();
     await choose.click();
@@ -186,14 +187,27 @@ try {
     await modePicker.click();
     const mode = bar.getByRole("group",{name:"Üretim modu"}).getByRole("button",{name:"Ajan",exact:true});
     await mode.click();
-    await modePicker.locator('img[src^="brand/app-icon.svg"]').waitFor();
+    await modePicker.locator("svg").waitFor();
+    assert.equal(await modePicker.textContent(),"");
+    assert.equal(await modePicker.locator("img").count(),0);
     assert.equal(await modePicker.getAttribute("aria-label"),"Üretim modu · Ajan");
     const model = bar.getByRole("button",{name:/^Dil modeli seç/});
     await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
     await dialog.waitFor();
-    await dialog.locator(".gm-agent-icon").waitFor();
-    await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
+    const anchor = await model.boundingBox(), panel = await dialog.boundingBox();
+    assert.ok(panel.y+panel.height<=anchor.y-6 || panel.y>=anchor.y+anchor.height+6, device+" model seçici");
+    assert.ok(panel.x>=0 && panel.y>=0 && panel.x+panel.width<=width+1 && panel.y+panel.height<=height+1);
+    await page.keyboard.press("Escape");
+    await model.evaluate(el=> { if(document.activeElement!==el)throw new Error("Odak model düğmesine dönmedi"); });
+    await model.click();
+    await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
+    assert.equal(await model.innerText(),"GPT 6.2 sol");
+    assert.match(await model.getAttribute("aria-label"),/gpt-6.2-sol-health/);
+    const plusBox = await attachments.boundingBox();
+    const sendBox = await bar.getByRole("button",{name:"Gönder",exact:true}).boundingBox();
+    const modelBox = await model.boundingBox();
+    assert.ok(plusBox.x<sendBox.x && sendBox.x<modelBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox,modelBox}));
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
     const controls = bar.locator("button:visible");
     const bounds = await controls.evaluateAll(buttons => buttons.map(button => {

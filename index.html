@@ -4137,7 +4137,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.33.12">
+<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.33.13">
 </head>
 <body>
 <div id="root"></div>
@@ -4182,8 +4182,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.12";
+const VERSION="6.33.13";
 const CHANGELOG=[
+ {v:"6.33.13",date:"2026-12-03",items:["Sohbet ve Stüdyo mesaj kutularında artı ve gönder düğmeleri solda. Modelin kısa adı çubukta, tam adı seçim ekranında görünüyor.","Model seçici düğmesine hizalanıyor. Stüdyo ajanı çizgi simgesiyle gösteriliyor ve beceri araması daha rahat kaydırılıyor."]},
  {v:"6.33.12",date:"2026-12-03",items:["Stüdyo sohbeti, önizleme ve tasarım geniş ekranda yan yana açılır. Ekran daraldığında çalışmayı tek panelde açıp sohbetine dönebilirsin.","Artı menüsünden kamera, fotoğraf, dosya, beceri ve bağlantılara ulaş. Önizleme, tasarım ve proje çıktıları aynı çalışma panelinde."]},
  {v:"6.33.11",date:"2026-12-03",items:["Stüdyo’da doğrudan yazmaya başla. Beceri seçimine Proje ve dosya araçları menüsünden, sohbet ve geliştirme geçişine üst bölümden ulaş."]},
  {v:"6.33.9",date:"2026-12-03",items:["LM Studio Cloud anahtarını Hesabım’dan bağla. Sohbet ve Stüdyo’da hesabındaki modelleri seçip kısa bir yanıtla test edebilirsin. Kullanım LM Studio hesabına yazılır."]},
@@ -7061,6 +7062,7 @@ Object.assign(ICON_SVG,{
  studioSplit:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 4v16"/><path d="M5 8h2m-2 4h2"/>',
  studioBack:'<path d="m10 5-7 7 7 7M4 12h12a4 4 0 0 0 4-4V5"/>'
 });
+ICON_SVG.agentOutline='<path d="M7 9C4 5 3 7 4 10c.4 1.4 1.3 2.3 3 2.7M17 9c3-4 4-2 3 1-.4 1.4-1.3 2.3-3 2.7M9 6 7 3m8 3 2-3"/><path d="M17 12a5 5 0 0 0-10 0v2a5 5 0 0 0 10 0zM7.5 14h9M9 17h6M12 19v2"/>';
 const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=agent" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;
 const ImageWorkspace=window.GM_IMAGE_WORKSPACE({React,Icon});
 ICON_SVG.drive='<path d="M8.5 3.5h7L22 15l-3.5 6h-13L2 15zM8.5 3.5 15 15h7M5.5 21l6.5-11.5"/>';
@@ -7705,14 +7707,51 @@ function DriveImport({config,close,onFile}){
   <button type="button" class="btn g" onClick=${close}>Kapat</button></div><//>`;
 }
 
-function UiDialog({label,width,close,children,className=""}){
+function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=false}={}){
+ const box=anchor.getBoundingClientRect(),viewport=window.visualViewport;
+ const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
+ const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
+ const edge=12,gap=8;
+ const above=box.top-y-edge-gap,below=y+height-box.bottom-edge-gap;
+ const down=preferBelow?below>=180||below>=above:above<140&&below>above;
+ const space=down?below:above;
+ const centered=modal&&space<180;
+ popup.style.setProperty("--composer-popup-height",Math.min(limit,Math.max(0,centered?height-2*edge:space))+"px");
+ popup.style.setProperty("--composer-popup-width",Math.max(0,width-2*edge)+"px");
+ const left=modal?box.right-popup.offsetWidth:box.left;
+ popup.style.left=(centered?x+(width-popup.offsetWidth)/2:Math.max(x+edge,Math.min(left,x+width-popup.offsetWidth-edge)))+"px";
+ popup.style.top=(centered?y+(height-popup.offsetHeight)/2:down?box.bottom+gap:box.top-popup.offsetHeight-gap)+"px";
+}
+function watchComposerPopup(popup,anchor,options){
+ const place=()=>positionComposerPopup(popup,anchor,options);
+ const viewport=window.visualViewport;
+ const observer=new ResizeObserver(place);
+ observer.observe(popup);observer.observe(anchor);place();
+ window.addEventListener("scroll",place,true);
+ window.addEventListener("resize",place);
+ viewport?.addEventListener("scroll",place);
+ viewport?.addEventListener("resize",place);
+ return()=>{
+  observer.disconnect();
+  window.removeEventListener("scroll",place,true);
+  window.removeEventListener("resize",place);
+  viewport?.removeEventListener("scroll",place);
+  viewport?.removeEventListener("resize",place);
+ };
+}
+function UiDialog({label,width,close,children,className="",anchor}){
  const ref=useRef(null);
- useEffect(()=>{
-  const dialog=ref.current,trigger=document.activeElement;
+ React.useLayoutEffect(()=>{
+  const dialog=ref.current,trigger=anchor||document.activeElement;
   dialog.showModal();
-  return ()=>{dialog.close();if(trigger?.isConnected)trigger.focus({preventScroll:true})};
- },[]);
- return ReactDOM.createPortal(html`<dialog class=${"ui-dialog"+(className?" "+className:"")} ref=${ref} aria-label=${label} style=${{"--dialog-width":width}} onCancel=${e=>{e.preventDefault();close()}} onClick=${e=>{if(e.target===e.currentTarget)close()}}>${children}</dialog>`,document.body);
+  const unwatch=anchor&&watchComposerPopup(dialog,anchor,{preferBelow:className==="model-dialog",modal:true});
+  return ()=>{
+   if(unwatch)unwatch();
+   dialog.close();
+   if(trigger?.isConnected)trigger.focus({preventScroll:true});
+  };
+ },[anchor,className]);
+ return ReactDOM.createPortal(html`<dialog class=${"ui-dialog"+(className?" "+className:"")+(anchor?" composer-dialog":"")} ref=${ref} aria-label=${label} style=${{"--dialog-width":width}} onCancel=${e=>{e.preventDefault();close()}} onClick=${e=>{if(e.target===e.currentTarget)close()}}>${children}</dialog>`,document.body);
 }
 
 // Tasarım galerisi
@@ -9733,13 +9772,18 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
  React.useLayoutEffect(()=>{
   if(!open||disabled||!canFloat)return;
   const list=popup.current,trigger=menu.current.querySelector("summary");
+  if(sections){
+   list.showPopover();
+   const unwatch=watchComposerPopup(list,trigger);
+   return()=>{unwatch();if(list.matches(":popover-open"))list.hidePopover()};
+  }
   const position=()=>{
    const anchor=trigger.getBoundingClientRect(), gap=8, edge=12;
    const visibleTop=window.visualViewport?.offsetTop||0;
    const visibleBottom=visibleTop+(window.visualViewport?.height||innerHeight);
    const above=anchor.top-visibleTop-gap,below=visibleBottom-anchor.bottom-gap;
    const down=top?below>=140||below>=above:above<140&&below>above;
-   list.style.maxHeight=Math.max(0,Math.min(sections?540:300,(down?below:above)-edge))+"px";
+   list.style.maxHeight=Math.max(0,Math.min(300,(down?below:above)-edge))+"px";
    const x=top||value?anchor.right-list.offsetWidth:anchor.left;
    list.style.left=Math.max(edge,Math.min(x,innerWidth-list.offsetWidth-edge))+"px";
    list.style.top=(down?anchor.bottom+gap:anchor.top-list.offsetHeight-gap)+"px";
@@ -9762,9 +9806,10 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
  if(disabled)return null;
  const row=([symbol,name,action,unavailable,selected,subsection])=>html`<button type="button" key=${name} disabled=${unavailable} aria-pressed=${selected} onClick=${()=>{
   if(subsection){setSection(subsection);return}
-  menu.current.open=false;menu.current.querySelector("summary").focus({preventScroll:true});action();
+  const trigger=menu.current.querySelector("summary");
+  menu.current.open=false;trigger.focus({preventScroll:true});action(trigger);
  }}><${Icon} n=${symbol} s=${18}/><span>${name}</span>${subsection&&html`<${Icon} n="chevRight" s=${14}/>`}</button>`;
- return html`<details class=${"chat-tool-menu composer-more"+(top?" header-more":"")+(sections?" attachment-menu":"")} ref=${menu} onToggle=${()=>{
+ return html`<details class=${"chat-tool-menu composer-more"+(top?" header-more":"")+(sections?" attachment-menu":"")+(group==="Üretim modu"?" composer-mode":"")} ref=${menu} onToggle=${()=>{
   const next=menu.current?.open===true;setOpen(next);if(!next)setSection(null);
  }} onKeyDown=${event=>{
   if(event.key!=="Escape"||!menu.current.open)return;
@@ -9772,7 +9817,7 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   if(section){setSection(null);menu.current.querySelector("summary").focus();return}
   menu.current.open=false;menu.current.querySelector("summary").focus();
  }}>
-  <summary aria-label=${label} title=${label}><${Icon} n=${icon} s=${18}/>${value&&html`<span>${value}</span>`}</summary>
+  <summary aria-label=${label} title=${label}><${Icon} n=${icon==="gitmappAgent"?"agentOutline":icon} s=${18}/>${value&&html`<span>${value}</span>`}</summary>
   <div ref=${popup} popover=${canFloat?"manual":undefined} role=${group||sections?"group":undefined} aria-label=${section||group||undefined}>
    ${sections?(section?html`<header><button class="composer-section-back" type="button" aria-label="Araç menüsüne dön" onClick=${()=>{setSection(null);menu.current.querySelector("summary").focus()}}><${Icon} n="arrowLeft" s=${18}/></button><strong>${section}</strong></header><section>${sections.pages[section].map(row)}</section>`:sections.groups.map(([name,items])=>html`<section key=${name} aria-label=${name}><h3>${name}</h3>${items.map(row)}</section>`)):actions.map(row)}
   </div>
@@ -10577,7 +10622,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>`)}</div></section>`};
  const runEl=()=>runOpen&&html`<${RunSettings} v=${runSet} set=${setRunSet} close=${()=>setRunOpen(false)} onImprove=${st.html&&!busy?()=>setTimeout(()=>gen("Sayfayı geliştir ve eksikleri tamamla: çalışmayan düğme ve bağlantıları düzelt, boş kalan bölümleri örnek içerikle doldur, mobil uyumu ve tasarım tutarlılığını iyileştir; mevcut içerik ve özellikler korunsun."),80):null}/>`;
  const galEl=()=>gallery&&html`<${DesignGallery} kind=${prefs.kind} sel=${prefs.theme==="auto"?effTheme.id:prefs.theme} sector=${sector} onPick=${pickTheme} onStart=${startPanel} onTpl=${onTpl} go=${go} close=${()=>setGallery(false)}/>`;
- const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:picker&&html`<${ModelPicker} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${()=>setPicker("perf")} auth=${auth} go=${go}/>`;
+ const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:picker&&html`<${ModelPicker} anchor=${picker?.anchor} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${()=>setPicker("perf")} auth=${auth} go=${go}/>`;
  const modeEff=prefs.autoMode?"oto":prefs.mode;
  const modeOptions={oto:["sparkles","Otomatik"],hizli:["zap","Hızlı"],planli:["compass","Planlı"],ajan:["gitmappAgent","Ajan"]};
  const [modeIcon,modeLabel]=modeOptions[modeEff]||modeOptions.hizli;
@@ -10587,8 +10632,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const cmpBar=()=>{
   const adv=(runSet.temperature!=null||runSet.instructions||runSet.detail&&runSet.detail!=="dengeli");
   return html`<span class="cmp" role="group" aria-label="Model ve çalışma modu">
-   <${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} open=${()=>setPicker(true)} disabled=${busy||!!todo?.running||sceneWorking}/>
-   <${ComposerActions} label=${"Üretim modu · "+modeLabel} group="Üretim modu" icon=${modeIcon} value=${modeLabel} actions=${[
+   <${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} compact=${true} expanded=${!!picker?.anchor} open=${event=>setPicker({anchor:event.currentTarget})} disabled=${busy||!!todo?.running||sceneWorking}/>
+   <${ComposerActions} label=${"Üretim modu · "+modeLabel} group="Üretim modu" icon=${modeIcon} actions=${[
     ...modeActions,
     ["sliders",adv?"Çalıştırma ayarları · özelleştirildi":"Çalıştırma ayarları",()=>setRunOpen(true)]
    ]}/>
@@ -10616,7 +10661,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  const prompt=(big)=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}>
    ${(!chatMode||focused||editing)&&projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}
-   ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
+   ${skillDialog&&html`<${PromptSkillPicker} anchor=${skillDialog?.anchor} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
     if(!projectSkills.includes(recipe.id)){
      if(projectSkills.length>=6){toast("Önce bir beceriyi kaldır.");return}
      changeSkill(recipe.id);
@@ -10652,7 +10697,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
        ["Çalışma",[
         ["sliders","Çalışma biçimi",null,false,undefined,"Çalışma biçimi"],
         ["plug","Bağdaştırıcılar",null,false,undefined,"Bağdaştırıcılar"],
-        ["layers","Beceri seç",()=>setSkillDialog(true)],
+        ["layers","Beceri seç",trigger=>setSkillDialog({anchor:trigger})],
         ["wrench","Gitmapp araçları",null,false,undefined,"Gitmapp araçları"]
        ]]
       ],
@@ -10676,8 +10721,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       }
      }}/>
     </div>
-    <span class="gnote">${busy?html`<button type="button" class="pe-chip run" aria-label="İşlem adımlarını göster veya gizle" aria-expanded=${!!latestWork&&(flowOpen[flowId(latestWork)]??flowDef(true))} onClick=${()=>toggleFlow(latestWork,true)}><${ActivityIcon} size=${13}/> ${clTime(secs)}</button>`:input.trim()&&GS.engine?html`<${PromptEngine} open=${requestInfo} toggle=${()=>setRequestInfo(v=>!v)} text=${input} ctx=${{last:lastAsk(),html:!!st.html,plan:!!plan,todo:!!(todo&&todo.awaiting),kind:prefs.kind,mode:prefs.mode,picked:!!picked,credits:curInfo?(prefs.mode==="planli"&&!st.html?Math.max(1,Math.round(curInfo.credits*.34)):curInfo.credits):0}}/>`:prefs.provider!=="gitmapp"?null:auth.user?html`<${Icon} n="gem" s=${12}/> ${auth.user.credits??0} kredi${curInfo?" · Bu işlem "+(prefs.mode==="planli"&&!st.html?Math.max(1,Math.round(curInfo.credits*.34)):curInfo.credits):""}`:"Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi"}</span><span style=${{flex:1}}></span>${cmpBar()}<button type="button" class=${"gatt composer-mic"+(listening?" rec":"")} disabled=${busy} title=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} onClick=${mic}><${Icon} n="mic" s=${16}/></button>${listening&&!focused&&html`<span class="work-state" role="status" data-state="listening"><i class="work-pulse" aria-hidden="true"></i>Dinliyorum…</span>`}
-    ${busy&&input.trim()?html`<button type="button" class="btn s nx-qbtn" title="Sıraya ekle (Enter)" onClick=${()=>gen()}><${Icon} n="plus" s=${13}/><span class="nx-qtx"> Sıraya ekle</span></button>`:""}${busy?html`<button type="button" class="gsend stop" title="Durdur (Esc)" aria-label="Durdur" onClick=${stopGen}><span class="gstop-ring"></span><${Icon} n="stop" s=${12} c="currentColor"/></button>`:html`<button class="gsend" disabled=${!input.trim()&&!atts.length} aria-label="Gönder" title=${GS.sendKey==="mod"?"Gönder (Ctrl/⌘+Enter)":"Gönder (Enter)"}><${Icon} n="arrowUp" s=${17} w=${2.4}/></button>`}</div></form>`;
+    ${busy?html`<button type="button" class="gsend stop" title="Durdur (Esc)" aria-label="Durdur" onClick=${stopGen}><span class="gstop-ring"></span><${Icon} n="stop" s=${12} c="currentColor"/></button>`:html`<button class="gsend" disabled=${!input.trim()&&!atts.length} aria-label="Gönder" title=${GS.sendKey==="mod"?"Gönder (Ctrl/⌘+Enter)":"Gönder (Enter)"}><${Icon} n="arrowUp" s=${17} w=${2.4}/></button>`}
+    ${busy&&input.trim()?html`<button type="button" class="btn s nx-qbtn" title="Sıraya ekle (Enter)" onClick=${()=>gen()}><${Icon} n="plus" s=${13}/><span class="nx-qtx"> Sıraya ekle</span></button>`:""}
+    <span class="gnote">${busy?html`<button type="button" class="pe-chip run" aria-label="İşlem adımlarını göster veya gizle" aria-expanded=${!!latestWork&&(flowOpen[flowId(latestWork)]??flowDef(true))} onClick=${()=>toggleFlow(latestWork,true)}><${ActivityIcon} size=${13}/> ${clTime(secs)}</button>`:input.trim()&&GS.engine?html`<${PromptEngine} open=${requestInfo} toggle=${()=>setRequestInfo(v=>!v)} text=${input} ctx=${{last:lastAsk(),html:!!st.html,plan:!!plan,todo:!!(todo&&todo.awaiting),kind:prefs.kind,mode:prefs.mode,picked:!!picked,credits:curInfo?(prefs.mode==="planli"&&!st.html?Math.max(1,Math.round(curInfo.credits*.34)):curInfo.credits):0}}/>`:prefs.provider!=="gitmapp"?null:auth.user?html`<${Icon} n="gem" s=${12}/> ${auth.user.credits??0} kredi${curInfo?" · Bu işlem "+(prefs.mode==="planli"&&!st.html?Math.max(1,Math.round(curInfo.credits*.34)):curInfo.credits):""}`:"Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi"}</span>${cmpBar()}<button type="button" class=${"gatt composer-mic"+(listening?" rec":"")} disabled=${busy} title=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} onClick=${mic}><${Icon} n="mic" s=${16}/></button>${listening&&!focused&&html`<span class="work-state" role="status" data-state="listening"><i class="work-pulse" aria-hidden="true"></i>Dinliyorum…</span>`}
+</div></form>`;
  const escCard=()=>esc&&!busy&&html`<div class="esc" role="alertdialog" aria-label="Model önerisi"><div class="esc-h"><${Icon} n="zap" s=${15}/><b>Bu iş için daha güçlü bir model önerilir</b></div>
   <p><b>${prettyModel(curModel)}</b> hızlı ama küçük bir model; ${st.html?"büyük değişikliklerde":"sıfırdan uygulama yazarken"} kod hatası ve yarıda kesilme riski yüksek. <b>${shortModel(esc.best)}</b> ile yapmanı öneririm (${esc.credits} kredi).</p>
   <div class="esc-a"><button type="button" class="btn s" onClick=${()=>{const t=esc.text;chooseRoute({provider:"gitmapp",model:esc.best,autoModel:false});escOk.current=true;setEsc(null);setTimeout(()=>genRef.current&&genRef.current(t),60)}}>${shortModel(esc.best)} ile yap</button><button type="button" class="btn g s" onClick=${()=>{const t=esc.text;escOk.current=true;setEsc(null);genRef.current&&genRef.current(t)}}>Seçili modelle devam et</button><button type="button" class="btn g s" title="Her işte en uygun modeli Gitmapp seçsin: yeni uygulamada güçlü, küçük düzenlemede dengeli" onClick=${()=>{const t=esc.text;chooseRoute({provider:"gitmapp",model:"",autoModel:true});escOk.current=true;setEsc(null);setTimeout(()=>genRef.current&&genRef.current(t),60)}}>Hep otomatik seç</button><button type="button" class="ib sm" aria-label="Kapat" onClick=${()=>setEsc(null)}><${Icon} n="x" s=${13}/></button></div></div>`;
@@ -13804,16 +13851,15 @@ function appendSkillExample(draft,example){
  if(draft.split("\n\n").some(part=>part.trim()===example.trim()))return draft;
  return draft?draft+(draft.endsWith("\n\n")?"":draft.endsWith("\n")?"\n":"\n\n")+example:example;
 }
-function PromptSkillPicker({index,selected,toggle,useExample,close}){
+function PromptSkillPicker({index,selected,toggle,useExample,close,anchor}){
  const [query,setQuery]=useState("");
  const docs=useMemo(()=>[...skillFinderDocs(Object.values(index)).filter(item=>item.type!=="akis"),...GitmappSkills.skills.map(item=>({...item,cat:GitmappSkills.workflowById.get(item.workflow)?.name}))],[index]);
  const [limit,setLimit]=useState(40);
  const finder=useMemo(()=>GitmappFinder.createIndex(docs,{...FINDER_FIELDS,id:2}),[docs]);
  const results=useMemo(()=>query.trim()?finder.search(query,{limit:docs.length}):null,[query,finder,docs]);
  const list=results?results.map(result=>result.doc):[...docs.filter(item=>item.ref?.example),...docs.filter(item=>!item.ref?.example)];
- return html`<${UiDialog} label="Proje becerileri" width="620px" className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><small role="status">${selected.length}/6 seçili</small><button type="button" class="btn s" onClick=${close}>Yazı alanına dön</button></header>
-  <p class="sub">Beceriler projeye uygulanır. Taslağına bir örnek eklemek için “Örnek isteği kullan”a dokun.</p>
-  <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri veya yapmak istediğin işi ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
+ return html`<${UiDialog} label="Proje becerileri" width="480px" anchor=${anchor} className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><small role="status">${selected.length}/6 seçili</small><button type="button" class="ib" aria-label="Yazı alanına dön" title="Yazı alanına dön" onClick=${close}><${Icon} n="x" s=${18}/></button></header>
+  <div class="composer-skill-search"><${Icon} n="search" s=${17}/><input class="in" type="search" autoFocus=${!anchor} aria-label="Beceri ara" placeholder="Beceri ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/></div>
   <div class="prompt-skills">${list.slice(0,limit).map((item,i)=>html`<div key=${item.id}>
    <button type="button" class="ccpop-i two" aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small>${results&&html`<small>${GitmappFinder.explain(results[i])}</small>`}</span></button>
    ${item.ref?.example&&html`<button type="button" class="btn g s" aria-label=${item.n+" örnek isteğini kullan"} onClick=${()=>useExample(item.ref)}>Örnek isteği kullan</button>`}
@@ -14578,12 +14624,20 @@ function useModels(apiOn,userId){
  useEffect(()=>{load();addEventListener("gm:models",load);return()=>{generation.current++;removeEventListener("gm:models",load)}},[apiOn,userId]);
  return {data:entry?.userId===userId?entry?.data:null,reload:load};
 }
-function ModelChoiceButton({choice,catalog,open,disabled=false}){
+function compactModelName(id){
+ const name=shortModel(id);
+ const gpt=name.match(/^gpt[- ](\d+(?:\.\d+)?)(?:[- ](sol|astra|terra|luna|mini|nano|codex|pro|turbo))?(?:[-.]|$)/i);
+ if(gpt)return "GPT "+gpt[1]+(gpt[2]?" "+gpt[2]:"");
+ const claude=name.match(/^claude-(opus|sonnet|haiku)-(\d+)(?:[.-](\d+))?(?:[-.]|$)/i);
+ if(claude)return claude[1][0].toUpperCase()+claude[1].slice(1)+" "+claude[2]+(claude[3]?"."+claude[3]:"");
+ return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
+}
+function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded}){
  const account=modelAccountName(choice.provider,catalog);
- const model=choice.autoModel?"Otomatik":choice.model?shortModel(choice.model):account;
- const name=choice.model||choice.autoModel?account+" · "+model:model;
- return html`<button type="button" class="model-choice-button" title="Dil modeli seç" aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" onClick=${open} disabled=${disabled}>
-  <${Icon} n="cpu" s=${16}/><span><strong>${model}</strong>${model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12}/>
+ const model=choice.autoModel?"Otomatik":choice.model?(compact?compactModelName(choice.model):shortModel(choice.model)):account;
+ const name=choice.model&&!choice.autoModel?account+" · "+choice.model:choice.autoModel?account+" · "+model:model;
+ return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${expanded} onClick=${open} disabled=${disabled}>
+  ${!compact&&html`<${Icon} n="cpu" s=${16}/>`}<span><strong>${model}</strong>${!compact&&model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12}/>
  </button>`;
 }
 function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
@@ -14640,9 +14694,9 @@ function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
  </div>`;
 }
 
-function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance}){
- return html`<${UiDialog} label="Dil modeli seç" width="650px" className="model-dialog" close=${close}><div class="model-dialog-inner">
-  <header><${Icon} n="gitmappAgent" s=${24}/><h2>Dil modeli seç</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
+function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor}){
+ return html`<${UiDialog} label="Dil modeli seç" width=${anchor?"448px":"650px"} anchor=${anchor} className="model-dialog" close=${close}><div class="model-dialog-inner">
+  <header><h2>Dil modeli seç</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{close();go(dest)})} platformOnly=${platformOnly}/>
   ${onPerformance&&html`<button type="button" class="btn g s model-performance-link" onClick=${onPerformance}>Model performansı</button>`}
  </div><//>`;
@@ -15156,7 +15210,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   ${hasNewReply&&html`<button type="button" class="btn g s conversation-latest" onClick=${latestReply}><${Icon} n="chevDown" s=${14}/> Son yanıta git</button>`}
   <div class="cp-in">
 
-   ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
+   ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 
    ${driveOpen&&visible&&html`<${DriveImport} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>20000)throw new Error("Sohbet için 20.000 karakter veya daha kısa bir dosya seç.");return addCpFiles([new File([file.content],file.name,{type:file.type})])}}/> `}
    ${(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
@@ -15166,6 +15220,7 @@ ${quote&&html`<div class="selection-quote"><blockquote aria-label="Seçilen meti
 ${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}<input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}>
     <input type="file" hidden accept="image/*" multiple aria-label="Sohbete fotoğraf ekle" ref=${cpPhoto} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
     <input type="file" hidden accept="image/*" capture="environment" aria-label="Sohbete kameradan görsel ekle" ref=${cpCamera} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
+    <textarea ref=${taRef} aria-label="Asistana mesaj" rows="1" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${ComposerActions} icon="plus" label="Ekler ve sohbet araçları" sections=${{
      groups:[
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
@@ -15173,10 +15228,10 @@ ${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span c
      ],
      pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantıları yönet",()=>openTools("baglantilar")]]}
     }}/>
-    <textarea ref=${taRef} aria-label="Asistana mesaj" rows="1" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
-    <${ModelChoiceButton} choice=${billing} catalog=${models.data} open=${()=>setModelPicker(true)} disabled=${busy||!!studio.calisiyor}/>
-    <button type="button" class=${"ib cp-mic"+(listen?" rec":"")} aria-pressed=${listen} aria-label=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} title=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} onClick=${()=>{if(listen){stopListen();return}startListen()}}><${Icon} n="mic" s=${18}/></button>
     <button type="button" class="cp-send" disabled=${!busy&&!t.trim()&&!cpAtt.length&&!quote} onClick=${()=>busy?stopReply():send()} title=${busy?"Yanıtı durdur":"Gönder"} aria-label=${busy?"Yanıtı durdur":"Gönder"}><${Icon} n=${busy?"stop":"arrowUp"} s=${17} w=${2.3}/></button>
+    <${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker({anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>
+    <button type="button" class=${"ib cp-mic"+(listen?" rec":"")} aria-pressed=${listen} aria-label=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} title=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} onClick=${()=>{if(listen){stopListen();return}startListen()}}><${Icon} n="mic" s=${18}/></button>
+
    </div></div>
  ${!assistantOpen&&!msgs.length&&html`<section class="chat-discovery" aria-label="Keşfet">
   <h2>Keşfet</h2><div class="chat-discovery-grid">${CHAT_DISCOVERY.map(card=>html`<button type="button" key=${card.action} onClick=${()=>{track("navigation_menu",{query:"chat-discovery:"+card.action});workspaceAction(card.action)}}>
