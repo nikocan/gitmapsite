@@ -24,6 +24,8 @@ jobs:
           node-version: "22"
       - name: node --test server/*.test.mjs
         run: node --no-warnings --test server/*.test.mjs
+      - name: Yayın güvenliği testleri
+        run: node --test tools/release-check.test.mjs
       - name: Gitmapp kural kapısı (CLAUDE.md)
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

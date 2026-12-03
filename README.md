@@ -15,6 +15,17 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - **Ne yapar.** Stüdyo’nun sağ panelinde önizleme, sayfa tasarımı, Görsel Atölyesi, kod, değişiklikler ve araçlar açılır. Sağ panelin ayırıcısı klavye veya sürüklemeyle çalışır. Panel büyütülüp geri küçültülebilir. Çanta kısayolları ihtiyaca göre üst ve alt satıra taşınabilir. Canva oluşturma ve PNG alma Çanta’dan yürütülür. Düzenleme Canva penceresinde açılır. PNG, açıldığı çalışma bağlamına göre projeye veya sohbet taslağına eklenir.
 - **Testler.** `node tools/acceptance/v6291-workspace.mjs` dört ekran boyutunda düzeni, paneli ve taslak sürekliliğini yerel Canva yanıtlarıyla doğrular. Canlı Canva hesabına istek göndermez.
 
+## Yayın güvenliği
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `tools/release-check.mjs`, `.github/workflows/release-preflight.yml`, `release.yml`, `sync-develop.yml` | Doğrudan main PR'ının develop'a geri birleşimini dener, çakışan dosyaları gösterir, normal yayını test edilen commit'e sabitler ve dal ile etiketi atomik gönderir. | `node --test tools/release-check.test.mjs` |
+
+- Normal yayın `develop` üzerinden **Canlıya Yayınla** ile başlatılır. Testler sırasında bir dal ilerlerse yeni commit'lerle tekrar başlat. Son kontrol ile gönderim arasındaki dar aralıkta develop'a eklenen commit'ler develop'ta kalır.
+- Yönetici onaylı doğrudan `main` PR'larında **Yayın adayı → develop uyumu** sonucunu ve özetindeki develop commit'ini kontrol et. Develop bu kontrolden sonra ilerlediyse merge öncesi **Re-run jobs** ile yeniden kontrol et. Kontrolü kapsayan GitHub yöntemleri **Merge** ve **Squash and merge**.
+- Çakışma varsa ilgili dosyaları güncel dalları içeren bir PR'da çöz. Eşitleme ağ hatası veya eşzamanlı gönderim yüzünden durursa **main → develop senkron** işini GitHub Actions'ta yeniden çalıştır. İş yeni dal uçlarını alır, iki geçmişi koruyan normal bir gönderim yapar ve tekrar çalıştırılabilir.
+- Dal ve etiket gönderildikten sonra yalnız GitHub Release kaydı başarısız olursa mevcut etiketten GitHub Release oluştur. Yayınlanan commit'i ve etiketi yeniden gönderme.
+
 ## Geliştirme akışı ve doğrulama (v6.29.1)
 
 Sohbet, Kodlama ve Tasarım aynı proje, taslak ve başlangıç amacıyla devam eder. Menü sütunu içerikle birlikte yer açar; dar çalışma alanında yardımcı paneller tuvalin altına yerleşir. 6.28.4'ün nötr renkleri ve geniş ekranda proje açılışındaki sohbet/önizleme/tek mesaj kutusu düzeni korunur.
