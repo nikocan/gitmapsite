@@ -41,7 +41,17 @@ try {
     const bar = page.locator("form.prompt-shell:visible .gbar").first();
     const textarea = page.locator("textarea.gta:visible").first();
     const draft = "Randevuları düzenle.\n".repeat(16);
+    await textarea.fill("Taslak");
+    const shortHeight=(await textarea.boundingBox()).height;
     await textarea.fill(draft);
+    assert.ok((await textarea.boundingBox()).height>shortHeight);
+    const shell=page.locator("form.prompt-shell:visible").first();
+    await textarea.focus();
+    const glow=()=>shell.evaluate(el=>getComputedStyle(el,"::after").animationName);
+    assert.equal(await glow(),"none");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    assert.equal(await glow(),"workspace-prompt-trace");
+    await page.emulateMedia({reducedMotion:"reduce"});
     const selectSkill = page.getByRole("button",{name:"Beceri seç",exact:true});
     const skills = page.getByRole("dialog",{name:"Proje becerileri"});
     await selectSkill.click();

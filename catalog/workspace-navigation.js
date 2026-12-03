@@ -35,8 +35,9 @@
       return h("div", { className: "workspace-sections", role: "group", "aria-label": "Çalışma modu" },
         PICKER_ITEMS.map(item => h("button", {
           key: item.id, type: "button", disabled, title: item.label, "aria-label": item.label,
-          "aria-pressed": active === item.id, onClick: () => { if (!disabled) onMode?.(item.id); }
-        }, icon(item.icon, 23))));
+          "aria-pressed": active === item.id, className: "workspace-mode-button", onClick: () => { if (!disabled) onMode?.(item.id); }
+        }, icon(item.icon, 20))),
+        h("span", { className: "workspace-mode-label", "aria-hidden": true }, PICKER_ITEMS.find(item => item.id === active).label));
     }
     function ContextNavigation({ mode, project = {}, current = {}, tasks, connectors, connectorsLoading = false, connectorsError, onMode, onAction, onConnector, onTasks }) {
       const selectedMode = mode === ASSISTANT.id ? "chat" : modeOf(mode), services = relevantConnectors(connectors, selectedMode);

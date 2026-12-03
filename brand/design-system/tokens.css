@@ -70,6 +70,9 @@
   --workspace-light-warning:#8a5800;
   --workspace-light-danger:#bd3030;
   --workspace-light-overlay:rgba(20,25,35,.24);
+  --workspace-work-glow:#ed777e;
+  --workspace-result-glow:#58bf98;
+  --workspace-prompt-glow:#91a4ff;
   --chat-night-canvas:#101114;
   --chat-night-navigation:#1a1d24;
   --chat-night-input:#22252d;

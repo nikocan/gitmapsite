@@ -156,18 +156,29 @@ try {
     assert.equal(await page.locator(".cp-box:visible").count(),1);
     assert.equal(await top.evaluate(el=>getComputedStyle(el).flexWrap),"nowrap");
     const composer = await page.locator(".cp-box:visible").boundingBox();
-    assert.ok(composer.height<75 && composer.x>=0 && composer.x+composer.width<=width+1);
+    assert.ok(composer.height<75 && composer.x>=0 && composer.x+composer.width<=width+1,
+      device+" "+JSON.stringify(await page.locator(".cp-box:visible").evaluate(el=>({
+        height:el.offsetHeight,cols:getComputedStyle(el).gridTemplateColumns,rows:getComputedStyle(el).gridTemplateRows,
+        controls:[...el.children].map(x=>[x.className,x.offsetHeight,x.offsetTop])
+      }))));
     if (mobile) await top.getByRole("button",{name:"Ana menüyü aç"}).click();
     const historyRow=navigation.locator(".hrow").filter({hasText:"Sohbet ekranının yerleşimini düzenle"});
     await historyRow.getByRole("img",{name:"Sürüyor"}).waitFor();
+    const shell=page.locator(".work-shell[data-workspace-state='running']");
+    await shell.waitFor();
+    const mainGlow=()=>page.locator(".work-shell > main").evaluate(el=>getComputedStyle(el,"::after").animationName);
+    assert.equal(await mainGlow(),"none");
     await page.evaluate(()=>window.emitReply({t:"delta",d:"Sohbet yerleşimi hazır."}));
     await page.locator(".cp-reply-live .cp-t").getByText("Sohbet yerleşimi hazır.").waitFor();
     assert.equal(await page.locator(".reply-phase-active").evaluate(el=>getComputedStyle(el).animationName),"none");
     await page.emulateMedia({reducedMotion:"no-preference"});
     assert.match(await page.locator(".reply-phase-active").evaluate(el=>getComputedStyle(el).animationName),/chat-phase-slide/);
+    assert.equal(await mainGlow(),"workspace-work-light");
     if (output) await page.screenshot({path:path.join(output,device+"-running.png")});
     await page.evaluate(()=>window.finishReply());
     await historyRow.getByRole("img",{name:"Bitti",exact:true}).waitFor();
+    await page.locator(".work-shell[data-workspace-state='done']").waitFor();
+    assert.equal(await mainGlow(),"workspace-result-light");
     const dot=historyRow.locator(".sess-dot");
     assert.equal(await dot.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(121, 183, 250)");
     if (output) await page.screenshot({path:path.join(output,device+"-done.png")});
