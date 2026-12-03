@@ -51,12 +51,12 @@ try {
     if (width > 820) {
       const layout = await page.evaluate(() => {
         const box = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height }; };
-        return { main:box("main.main"), nav:box("#workspace-navigation"), history:box("#studio-chat-history"), pane:box("#studio-workspace-pane"), composer:box(".canvas-composer"), available:document.querySelector(".ws").clientWidth };
+        return { main:box("main.main"), nav:box("#workspace-navigation"), history:box("#studio-chat-history"), pane:box("#studio-workspace-pane"), composer:box(".ws-chat .prompt-shell"), available:document.querySelector(".ws").clientWidth };
       });
       if (layout.nav.width) assert.ok(layout.main.x >= layout.nav.x + layout.nav.width - 1, "Navigation overlaps the workspace");
       if (layout.available > 800) {
         assert.ok(layout.history.x + layout.history.width <= layout.pane.x + 1, "Project history must be left of the preview");
-        assert.ok(layout.composer.y >= layout.pane.y + layout.pane.height - 1, "The single composer must be below the project columns");
+        assert.ok(layout.history.width >= 398 && layout.composer.x + layout.composer.width <= layout.pane.x, "The composer stays inside the readable chat column");
       } else assert.ok(layout.history.y >= layout.pane.y + layout.pane.height - 1, "Narrow tablet history needs room below the canvas");
     } else {
       assert.equal(await history.isVisible(), false);
@@ -101,7 +101,7 @@ try {
       });
     }
     const slots = await navigationGeometry();
-    for (const tabName of ["Tasarımı düzenle", "Görsel Atölyesi", "Kod", "Değişiklikler", "Önizleme"]) {
+    for (const tabName of ["Tasarımı düzenle", "Etkinlik", "Görsel Atölyesi", "Kod", "Değişiklikler", "Önizleme"]) {
       const tab = header.getByRole("tab", { name:tabName, exact:true });
       await tab.click();
       assert.equal(await tab.getAttribute("aria-selected"), "true");
@@ -117,19 +117,22 @@ try {
     await checkModeTools(page, "design");
     assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
     const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
-    const devices = designToolbar.getByRole("group", {name:"Tuval ekran boyutu"});
+    const devices = designToolbar.locator('details:has(summary[aria-label="Tuval ayarları"])');
     for (const [name, width] of [["Telefon",390],["Tablet",768],["Masaüstü",1280],["Sığdır","100%"]]) {
-      const button = devices.getByRole("button", {name, exact:true});
-      await button.click();
-      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      const trigger=devices.locator("summary");
+      await trigger.click();
+      await devices.getByRole("button", {name, exact:true}).click();
+      await trigger.click();
+      assert.equal(await devices.getByRole("button", {name, exact:true}).getAttribute("aria-pressed"), "true");
       assert.equal(await devices.locator('[aria-pressed="true"]').count(), 1);
+      await trigger.press("Escape");
       assert.equal(await page.locator('iframe[title="Tasarım tuvali"]').evaluate(frame => frame.style.width), typeof width === "number" ? width+"px" : width);
     }
     const toolbarLayout = await designToolbar.evaluate(toolbar => {
       const area = toolbar.getBoundingClientRect();
       const controls = [...toolbar.querySelectorAll("button,select,summary")].flatMap(node => {
         const rect=node.getBoundingClientRect();
-        if(!rect.width||!rect.height||getComputedStyle(node).visibility==="hidden") return [];
+        if(!rect.width||!rect.height||getComputedStyle(node).visibility==="hidden"||(node.tagName!=="SUMMARY"&&node.closest("details:not([open])"))) return [];
         const clip=node.closest(".ds-toolbar-tools")?.getBoundingClientRect();
         const left=Math.max(rect.left,clip?.left??rect.left);
         const right=Math.min(rect.right,clip?.right??rect.right);
@@ -167,18 +170,24 @@ try {
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     assert.equal(await page.locator("textarea.gta").inputValue(), "Bu istek taslakta kalsın");
     const previewTools=pane.getByRole("toolbar",{name:"Önizleme araçları"});
+    const previewMenu=previewTools.locator('summary[aria-label^="Önizleme işlemleri"]');
     const diagnostics=previewTools.getByRole("button",{name:/Hata ve kayıtlar/});
+    await previewMenu.click();
     await diagnostics.click();
     await pane.getByRole("log",{name:"Hata ve kayıtlar"}).waitFor();
     await header.getByRole("tab", { name:"Kod", exact:true }).click();
     await header.getByRole("tab", { name:"Önizleme", exact:true }).click();
-    assert.equal(await diagnostics.getAttribute("aria-expanded"),"false");
+    await previewMenu.click();
+    assert.equal(await diagnostics.getAttribute("aria-pressed"),"false");
+    await previewMenu.press("Escape");
+    const zoom=previewTools.locator('summary[aria-label^="Yakınlaştırma"]');
+    await zoom.click();
     await previewTools.getByRole("button",{name:"Yakınlaştır",exact:true}).click();
-    await previewTools.getByRole("button",{name:/Sığdır/}).click();
-    if (width > 820) {
+    await zoom.click();
+    await previewTools.getByRole("button",{name:"Sığdır",exact:true}).click();
+    if (width >= 1194) {
       const studio = page.locator(".studio-split");
       const grow = pane.locator(".studio-pane-grow");
-      await grow.click();
       assert.equal(await studio.getAttribute("data-workspace"), "split");
       assert.equal(await page.locator(".wh-output-links:visible").count(), 0);
       assert.equal(await page.locator(".workspace-sections:visible").count(), 1);
@@ -189,7 +198,7 @@ try {
         const chat = document.querySelector(".ws-chat").getBoundingClientRect();
         const pane = document.querySelector("#studio-workspace-pane").getBoundingClientRect();
         const send = document.querySelector(".ws-chat .gsend").getBoundingClientRect();
-        const columns = chat.right <= pane.left + 1 && chat.width >= 299 && pane.width >= 379;
+        const columns = chat.right <= pane.left + 1 && chat.width >= 398 && pane.width >= 359;
         const stacked = pane.bottom <= chat.top + 1;
         return (columns || stacked) && send.width >= 36 && send.right <= chat.right + 1 && send.bottom <= chat.bottom + 1;
       });
@@ -236,7 +245,7 @@ try {
     await emptyBag.waitFor({state:"hidden"});
     assert.equal(await emptyDraft.inputValue(), "Yeni projenin taslağı");
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","inline-canva","canva-project-import","canva-chat-attachment","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "blank-studio-bag", "fixed-mode-controls", "device-switch-and-sizing"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","inline-canva","canva-project-import","canva-chat-attachment","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "blank-studio-bag", "fixed-mode-controls", "device-switch-and-sizing"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }
