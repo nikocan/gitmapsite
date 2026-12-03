@@ -4162,8 +4162,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.5";
+const VERSION="6.33.6";
 const CHANGELOG=[
+ {v:"6.33.6",date:"2026-12-03",items:["LM Studio Cloud anahtarını Hesabım’dan bağla. Sohbet ve Stüdyo’da hesabındaki modelleri seçip kısa bir yanıtla test edebilirsin. Kullanım LM Studio hesabına yazılır."]},
  {v:"6.33.5",date:"2026-12-03",items:["Sohbet tek üst çubukta toplandı. Koyu zeminde istemler gece mavisi, yanıtlar düz metin. Son çalışmalar üstte kalır, aktif adım değiştikçe durum satırı kayar ve başarıyla tamamlanan iş mavi noktayla görünür."]},
  {v:"6.33.4",date:"2026-12-03",items:["Yeni bir projeye başlamadan da Stüdyo’da Çanta’yı açabilir, medya araçlarına ve Canva’ya erişebilirsin. Paneli kapatınca yazdığın proje fikri korunur."]},
  {v:"6.33.3",date:"2026-12-03",items:["Solda projeleri ve son çalışmaları, ortada sohbeti gör. Sağdaki Çanta’da çıktıyı önizle, sayfayı ve görselleri düzenle ya da Canva tasarımını projeye aktar. Çalışma alanını sürükleyerek genişlet veya tek dokunuşla büyüt."]},
@@ -6452,7 +6453,7 @@ function AdminMail({toast,auth}){
 /* ---------- v5.72 Canlı yapay zekâ: şu an hangi iş hangi modelle, son istekler, harcama ---------- */
 const AI_KIND={build:"Üretim",update:"Düzenleme",plan:"Plan / yapılacaklar",review:"Kontrol",copilot:"Asistan",rehber:"Rehber",prototype:"Prototip",github:"GitHub dönüştürme","radar-design":"Radar tasarımı",chat:"Diğer"};
 const modelKey=id=>String(id||"").toLowerCase().replace(/^.*\//,"").replace(/[^a-z0-9]/g,"");
-const PROVIDER_NAMES={openai:"OpenAI",openrouter:"OpenRouter",anthropic:"Anthropic",gemini:"Gemini",deepseek:"DeepSeek",hostinger:"Hostinger"};
+const PROVIDER_NAMES={lmstudio:"LM Studio Cloud",openai:"OpenAI",openrouter:"OpenRouter",anthropic:"Anthropic",gemini:"Gemini",deepseek:"DeepSeek",hostinger:"Hostinger"};
 const SERVED={ana:"ana",openrouter:"yedek · OpenRouter",anthropic:"yedek · Anthropic",openai:"yedek · OpenAI",gemini:"yedek · Gemini",deepseek:"yedek · DeepSeek",hostinger:"yedek · Hostinger"};
 const usdF=n=>n==null?"—":"$"+(+n).toLocaleString("tr-TR",{minimumFractionDigits:n&&Math.abs(n)<0.1?4:2,maximumFractionDigits:n&&Math.abs(n)<0.1?4:2});
 const tryF=(n,fx)=>n==null||!fx?"":"≈ "+(n*fx).toLocaleString("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2});
@@ -14411,7 +14412,7 @@ const prettyModel=id=>{const s=shortModel(id).replace(/:.*$/,"");if(!s)return ""
 const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
 
 function modelAccountName(provider){
- return ({chatgpt:"ChatGPT planım",anthropic:"Anthropic API hesabım",gitmapp:"Gitmapp",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||provider+" API hesabım";
+ return ({chatgpt:"ChatGPT planım",anthropic:"Anthropic API hesabım",lmstudio:"LM Studio Cloud",gitmapp:"Gitmapp",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||provider+" API hesabım";
 }
 function usePersonalModel(models,auth,scope,saved,onAuto,toast,previous={}){
  const catalog=models?.data;
@@ -14498,7 +14499,7 @@ function ModelsPage({models,go}){
   <h2>Nasıl ücretlendirilir?</h2>
   <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))"}}>
    <div class="box" style=${{margin:0,lineHeight:1.6}}><b style=${{display:"flex",alignItems:"center",gap:6}}><${Icon} n="gem" s=${16}/> Gitmapp kredisi</b><p style=${{color:"var(--mut)",fontSize:13,margin:"6px 0"}}>Hiçbir hesap açmadan tüm hazır modelleri kullanın. Her üretimde modelin seviyesine göre kredi düşer:</p>${Object.entries(TIER_INFO).map(([k,t])=>html`<div style=${{fontSize:13}}>${t.l}: <b>${(d.tiers||{})[k]||"?"} kredi</b> / üretim</div>`)}<div style=${{fontSize:12.5,color:"var(--mut)",marginTop:6}}>Plan, yapılacaklar listesi ve Asistan hızlı modelle çalışır (1 kredi); uygulamayı yazan üretim seçtiğin modelle. Önizleme ve şablon açmak ücretsiz. Yeni hesaplara hoş geldin kredisi verilir.</div></div>
-   <div class="box" style=${{margin:0,lineHeight:1.6}}><b style=${{display:"flex",alignItems:"center",gap:6}}><${Icon} n="key" s=${16}/> Kendi API anahtarın</b><p style=${{color:"var(--mut)",fontSize:13,margin:"6px 0"}}>Anthropic, OpenAI, Google Gemini, DeepSeek veya OpenRouter anahtarınızı bağlayın; ücreti doğrudan sağlayıcıya ödersiniz, <b>Gitmapp kredisi düşmez</b>. Anahtarınız şifreli saklanır, size bile geri gösterilmez.</p><button class="btn s" onClick=${()=>go("hesabim")}>Anahtarımı bağla</button></div>
+   <div class="box" style=${{margin:0,lineHeight:1.6}}><b style=${{display:"flex",alignItems:"center",gap:6}}><${Icon} n="key" s=${16}/> Kendi API anahtarın</b><p style=${{color:"var(--mut)",fontSize:13,margin:"6px 0"}}>Anthropic, OpenAI, Google Gemini, DeepSeek, OpenRouter veya LM Studio Cloud anahtarınızı bağlayın; ücreti doğrudan sağlayıcıya ödersiniz, <b>Gitmapp kredisi düşmez</b>. Anahtarınız şifreli saklanır, size bile geri gösterilmez.</p><button class="btn s" onClick=${()=>go("hesabim")}>Anahtarımı bağla</button></div>
    <div class="box" style=${{margin:0,lineHeight:1.6}}><b style=${{display:"flex",alignItems:"center",gap:6}}><${Icon} n="file" s=${16}/> Abonelikler hakkında</b><p style=${{color:"var(--mut)",fontSize:13,margin:"6px 0"}}><b>Claude Pro/Max</b> aboneliği Anthropic kuralları gereği başka uygulamalarda kullanılamaz; Claude için API anahtarı gerekir. <b>ChatGPT Plus/Pro</b> için OpenAI'ın "Sign in with ChatGPT" programı var; plan bağlantısının kullanılabilirliğini Hesabım sayfasında görebilirsin.</p></div></div>
   <h2>Model aileleri</h2>
   <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(330px,1fr))"}}>${order.map(f=>{const F=fam(f);const ms=fams[f]||[];return html`<div class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}>
@@ -14549,7 +14550,7 @@ function Account({auth,health,toast,models,go}){
     <a href=${b.keyUrl} target="_blank" style=${{fontSize:12}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
   ${u&&u.summary?.truth?.picked>0&&html`<p class="use-truth" role="status"><${Icon} n=${u.summary.truth.same===u.summary.truth.picked?"check":"alert"} s=${15}/> Son 30 günde model seçtiğin ${u.summary.truth.picked} isteğin ${u.summary.truth.same} tanesini seçtiğin model yanıtladı.${u.summary.truth.same<u.summary.truth.picked?" Diğerlerinde seçtiğin model o an yanıt vermedi; işin durmasın diye başka model devreye girdi. Hangi modelin çalıştığı aşağıda yazıyor. Çalışan model daha ucuzsa kredi onun fiyatıyla düşer.":""}</p>`}
-  ${!u?html`<div class="empty">Yükleniyor…</div>`:!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):"🔑 "+x.provider)}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
+  ${!u?html`<div class="empty">Yükleniyor…</div>`:!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):"🔑 "+(PROVIDER_NAMES[x.provider]||x.provider))}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
  </div>`;
 }
 
