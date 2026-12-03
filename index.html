@@ -692,11 +692,11 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .gbox.hg .home-box:focus-within{box-shadow:none}
 .gin{background:#0e0e10}
 /* hayalet öneri */
-.ghw{position:relative}
-.ghx{position:absolute;inset:0;pointer-events:none;white-space:pre-wrap;word-wrap:break-word;overflow:hidden;color:transparent!important;border-color:transparent!important;background:none!important}
-.ghx .gh-s{color:#7c7c86;transition:opacity .2s}
-.gh-k{display:inline-block;margin-left:8px;font:600 10px "JetBrains Mono",monospace;color:var(--acc);border:1px solid rgba(228,255,61,.4);border-radius:6px;padding:1px 6px;vertical-align:2px;animation:popin .3s}
-.ghw textarea{position:relative;background:transparent}
+.ghw{min-width:0}
+.ghw textarea{display:block}
+.gh-completion{display:flex;align-items:center;gap:var(--space-8);max-width:100%;min-height:36px;border:0;border-radius:var(--r-s);padding:var(--space-4) var(--space-8);background:var(--fill1);color:var(--txt);font:inherit;text-align:start;cursor:pointer}
+.gh-completion .gh-s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh-completion kbd{color:var(--label2);margin-inline-start:auto}
 .hta{display:block;width:100%;border:0;outline:0;background:none;resize:none;font-size:17px;line-height:1.5;color:var(--txt);min-height:56px;padding:0;font-family:inherit}.hta::placeholder{color:#8a8a84}
 .hbe{display:flex;align-items:center;gap:6px;border:1px solid #2c2c30;background:linear-gradient(135deg,rgba(167,139,250,.14),rgba(91,140,255,.10));color:#e3dcff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}.hbe:hover:not(:disabled){border-color:#a78bfa;color:#fff}.hbe:disabled{opacity:.35;cursor:default}
 .qadd{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:14px;max-width:780px}
@@ -2604,7 +2604,7 @@ button.adp-mini{color:inherit;text-align:left}
 @container (max-width:520px){.gbox .gnote{display:none}}
 @container (max-width:340px){.cmp-l{display:none}.cmp-b{padding:0 6px}}
 @media(max-width:380px){.cmp-l{display:none}.cmp-b{padding:0 6px}}
-.ghx{z-index:2}.gh-k{pointer-events:auto;cursor:pointer;color:#8fb4ff!important;border-color:rgba(143,180,255,.4)!important}
+
 .nx-sugg{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .nx-sugg::-webkit-scrollbar{display:none}
 .nx-chip{flex:none;scroll-snap-align:start;max-width:260px}
@@ -4093,7 +4093,7 @@ body:has(.chat-workspace) .gmdock{display:none}
  .studio-workspace-title>strong{flex:1;min-width:56px}
  .studio-output-tabs{justify-content:flex-start}
 }
-.prompt-actions{display:flex;align-items:center;gap:var(--space-6);flex-wrap:wrap}.prompt-skills{max-height:calc(var(--app-h) * .55);overflow:auto}
+.prompt-actions{display:flex;align-items:center;gap:var(--space-6);flex-wrap:wrap}.prompt-selected{display:flex;align-items:center;gap:var(--space-4);min-width:0;max-width:100%;flex:1 1 10rem;overflow-x:auto;overscroll-behavior-x:contain}.prompt-actions .prompt-selected .chip{flex:none;min-height:36px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prompt-skills{max-height:calc(var(--app-h) * .55);overflow:auto}
 .selection-ask{position:fixed;z-index:75;display:flex;align-items:center;justify-content:center;gap:var(--space-8);height:40px;background:var(--ink);color:var(--on-ink);border:0;border-radius:var(--radius-pill);font:600 14px var(--font-ui);cursor:pointer}
 .selection-ask svg{flex:none}.selection-ask:focus-visible,.selection-quote button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .selection-quote{display:flex;gap:var(--space-8);align-items:center;border-inline-start:2px solid var(--acc);padding:var(--space-6) var(--space-8);background:var(--fill1);color:var(--txt);border-radius:var(--radius-card);margin-bottom:var(--space-6)}
@@ -4161,8 +4161,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.0";
+const VERSION="6.33.1";
 const CHANGELOG=[
+ {v:"6.33.1",date:"2026-12-03",items:["Becerileri taslağını değiştirmeden ekle ve kaldır. Örnek isteği istersen ekle. Yazarken tamamlama önerisi metnin altında ayrı görünür."]},
  {v:"6.33.0",date:"2026-12-03",items:["Katalog bölümlerine, sohbet eklerine, üretim modlarına ve tasarım araçlarına kendi simgelerinden doğrudan ulaş."]},
  {v:"6.32.5",date:"2026-12-03",items:["Sohbet yanıtlarında Gitmapp uygulama ikonunu, yanıtı üreten modeli ve işlem durumunu gör. Çalıştırılan araçları ve sonuçlarını incele. Esc ile üretimi durdurup aynı konuşmada devam et."]},
  {v:"6.32.2",date:"2026-12-03",items:["Gitmapp Ajanı artık model seçiminde, proje asistanında ve Ajan modunda aynı sincap simgesiyle görünür. Model ve hesap seçimi tek düğmede toplandı. Yan menüden Google Drive dosyalarını açık sohbet veya proje taslağına ekleyebilirsin."]},
@@ -9952,11 +9953,6 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
  const changeSkill=id=>{
   const next=projectSkills.includes(id)?projectSkills.filter(x=>x!==id):[...projectSkills,id];
   if(next.length>projectSkills.length&&next.length>6){toast("Bir proje için en fazla 6 beceri seçebilirsin.");return}
-  const skill=SKILLS.find(item=>item.id===id)||GitmappSkills.bySkill.get(id)||skillIndex[id];
-  const instruction=skill?.p||skill?.d||skill?.who||"";
-  const snippet=skill?.example||[skillLabel(id)+" becerisini uygula.",instruction].filter(Boolean).join(" ");
-  if(next.includes(id))setInput(draft=>[draft,snippet].filter(Boolean).join("\n\n"));
-  else setInput(draft=>draft.split("\n\n").filter(line=>line!==snippet).join("\n\n"));
   setSt(s=>({...s,promptSkills:next,composerMode:"build"}));track("skill_find",{query:id,category:"studio"});
  };
  const closeSkills=()=>{setSkillDialog(false);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
@@ -10256,9 +10252,10 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
  useEffect(()=>{let tm;const h=()=>{if(!API_ON||!window.__gmPendingGen)return;clearTimeout(tm);tm=setTimeout(()=>{const t=window.__gmPendingGen;if(!t||!API_ON)return;window.__gmPendingGen=null;toast("Bağlantı geri geldi · isteğin başlatılıyor");seedActions.current.gen(t)},700)};h();addEventListener("gm:api-on",h);return()=>{clearTimeout(tm);removeEventListener("gm:api-on",h)}},[]);
  useEffect(()=>{if(!seed)return;const sd=seed;clearSeed&&clearSeed();
   if(sd.skillRequest){
-   setSt(s=>({...s,composerMode:"build",...(sd.skillId?{promptSkills:[...new Set([sd.skillId,...projectSkills])].slice(0,6)}:{})}));
+   if(sd.skillId&&!projectSkills.includes(sd.skillId)&&projectSkills.length>=6){toast("Önce bir proje becerisini kaldır.");return}
+   setSt(s=>({...s,composerMode:"build",...(sd.skillId?{promptSkills:[...new Set([...projectSkills,sd.skillId])]}:{})}));
    if(sd.skillKind&&!st.html&&!inputRef.current.trim())setPrefs(p=>({...p,kind:sd.skillKind}));
-   setInput(previous=>[previous,sd.skillRequest].filter(Boolean).join("\n\n"));
+   setInput(previous=>appendSkillExample(previous,sd.skillRequest));
    requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
    return;
   }
@@ -10460,18 +10457,17 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
  const slashOpts=input.startsWith("/")&&!input.includes(" ")?SLASH.filter(([k])=>k.startsWith(input.toLowerCase())):[];
  const repoLabel=st.gitContext?.repo||st.githubRepo||(st.appId?st.title:"")||"Depo seç";
  const prompt=(big)=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}>
-   ${!focused&&!editing&&html`<div class="prompt-actions">
-    ${seg([["chat","chat","Sohbet"],["build","code","Geliştir"]],chatMode?"chat":"build",mode=>setSt(s=>({...s,composerMode:mode})),"İstek türü")}
-    ${!chatMode&&html`<button type="button" class="btn g s" aria-haspopup="dialog" onClick=${()=>setSkillDialog(true)}><${Icon} n="layers" s=${15}/> Beceri seç</button>`}
-    ${!chatMode&&projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}
-   </div>`}
+   <div class="prompt-actions">
+    ${!focused&&!editing&&seg([["chat","chat","Sohbet"],["build","code","Geliştir"]],chatMode?"chat":"build",mode=>setSt(s=>({...s,composerMode:mode})),"İstek türü")}
+    ${(!chatMode||focused||editing)&&html`<button type="button" class="btn g s" aria-haspopup="dialog" onClick=${()=>setSkillDialog(true)}><${Icon} n="layers" s=${15}/> Beceri seç</button>
+    ${projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}`}
+   </div>
    ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
     if(!projectSkills.includes(recipe.id)){
      if(projectSkills.length>=6){toast("Önce bir beceriyi kaldır.");return}
      changeSkill(recipe.id);
-    }else{
-     setInput(previous=>previous.split("\n\n").includes(recipe.example)?previous:[previous.trimEnd(),recipe.example].filter(Boolean).join("\n\n"));
     }
+    setInput(previous=>appendSkillExample(previous,recipe.example));
     setSt(s=>({...s,composerMode:"build"}));closeSkills();
    }} close=${closeSkills}/>`}
    ${ghFind(input)&&!input.startsWith("/")&&html`<div class="gh-detect"><${Icon} n="github" s=${15}/><span style=${{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>GitHub deposu: <b>${ghShort(ghFind(input))}</b></span><button type="button" class="btn g s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:false}}))}}><${Icon} n="eye" s=${13}/> Önizle</button><button type="button" class="btn s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:true}}))}}><${Icon} n="rocket" s=${13}/> Devral</button></div>`}
@@ -10499,7 +10495,7 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
      <${ToolButton} icon="wrench" label="Araçlar ve beceriler" action=${()=>go("araclar")}/>
      <${ToolButton} icon="headphones" label=${"Teknik destek"+(gtAlerts?" · "+gtAlerts+" uyarı":"")} action=${()=>setGtRequest(n=>n+1)}/>
      <${ToolButton} icon="palette" label="Tasarım teması" action=${()=>setGallery(true)}/>
-     <${ToolButton} icon="brain" label="Beceriler" action=${()=>setSkillDialog(true)}/>
+     ${chatMode&&!focused&&!editing&&html`<${ToolButton} icon="brain" label="Beceriler" action=${()=>setSkillDialog(true)}/>`}
      <${ToolButton} icon="cpu" label="GPT modeli seç" action=${()=>setPicker("gpt")}/>
      <${ToolButton} icon="layers" label="Dil modeli ve hesap" action=${()=>setPicker(true)}/>
      <${ToolButton} icon="automation" label="Git8" action=${()=>go("otomasyon")}/>
@@ -13107,13 +13103,14 @@ function GhostTA({value,set,onKeyDown,className,kind,edit,autoGrow=false,...rest
  const raw=off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};
- return html`<div class="ghw"><div class=${"ghx "+(className||"")} aria-hidden="true"><span class="gh-v">${value}</span><span class="gh-s">${sug}</span>${sug&&html`<kbd class="gh-k" title="Öneriyi kabul et" onMouseDown=${e=>{e.preventDefault();take()}}>Tab</kbd>`}</div>
+ return html`<div class="ghw">
   <textarea ...${rest} aria-label=${rest["aria-label"]||(edit?"Değişiklik isteği":"Mesaj")} ref=${field} class=${className} value=${value} onInput=${e=>{set(e.target.value);setAtEnd(e.target.selectionStart===e.target.value.length)}} onSelect=${e=>setAtEnd(e.target.selectionStart===e.target.value.length&&e.target.selectionEnd===e.target.value.length)} onKeyDown=${e=>{
    if(sug&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();take();return}
    if(sug&&e.key==="ArrowRight"&&(e.altKey||e.ctrlKey||e.metaKey)&&e.target.selectionStart===value.length){e.preventDefault();take(word());return}
    if(sug&&e.key==="ArrowRight"&&e.target.selectionStart===value.length){e.preventDefault();take();return}
    if(sug&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setOff(value);return}
-   onKeyDown&&onKeyDown(e)}}></textarea></div>`;
+   onKeyDown&&onKeyDown(e)}}></textarea>
+  ${sug&&!rest.disabled&&html`<button type="button" class="gh-completion" aria-label=${"Öneriyi tamamla: "+sug} title=${sug} onClick=${()=>{take();field.current?.focus()}}><${Icon} n="sparkles" s=${14}/><span class="gh-s">${sug}</span><kbd aria-hidden="true">Tab</kbd></button>`}</div>`;
 }
 // Hızlı ekler (Lovable / Emergent tarzı tek dokunuşla istem zenginleştirme)
 const QUICK_ADD={app:[["user","Giriş sistemi","kullanıcı girişi ve kayıt ekranı"],["grid","Yönetici paneli","yönetici için ayrı bir panel"],["chart","Grafikler","özet istatistik kartları ve grafikler"],["bell","Hatırlatmalar","hatırlatma ve bildirimler"],["chat","WhatsApp","WhatsApp ile iletişim düğmesi"],["moon","Koyu tema","açık/koyu tema geçişi"],["globe","Çok dilli","Türkçe ve İngilizce dil seçeneği"]],
@@ -13593,6 +13590,10 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  <button class="chip" aria-expanded=${!!how} onClick=${()=>setHow(how?"":selected.id)}>Nasıl kullanılır</button>${how&&html`<${SkillHowTo} s=${selected} sector=${selected.sector} onTpl=${onTpl} go=${go} toast=${toast}/>`}</div></${UiDialog}>`}
  </section>`;
 }
+function appendSkillExample(draft,example){
+ if(draft.split("\n\n").some(part=>part.trim()===example.trim()))return draft;
+ return draft?draft+(draft.endsWith("\n\n")?"":draft.endsWith("\n")?"\n":"\n\n")+example:example;
+}
 function PromptSkillPicker({index,selected,toggle,useExample,close}){
  const [query,setQuery]=useState("");
  const docs=useMemo(()=>[...skillFinderDocs(Object.values(index)).filter(item=>item.type!=="akis"),...GitmappSkills.skills.map(item=>({...item,cat:GitmappSkills.workflowById.get(item.workflow)?.name}))],[index]);
@@ -13601,7 +13602,7 @@ function PromptSkillPicker({index,selected,toggle,useExample,close}){
  const results=useMemo(()=>query.trim()?finder.search(query,{limit:docs.length}):null,[query,finder,docs]);
  const list=results?results.map(result=>result.doc):[...docs.filter(item=>item.ref?.example),...docs.filter(item=>!item.ref?.example)];
  return html`<${UiDialog} label="Proje becerileri" width="620px" className="prompt-skill-dialog" close=${close}><header class="eng-head"><h2>Proje becerileri</h2><small role="status">${selected.length}/6 seçili</small><button type="button" class="btn s" onClick=${close}>Yazı alanına dön</button></header>
-  <p class="sub">Bir beceri seçtiğinde örnek isteği taslağına eklenir. Göndermeden önce düzenleyebilirsin.</p>
+  <p class="sub">Beceriler projeye uygulanır. Taslağına bir örnek eklemek için “Örnek isteği kullan”a dokun.</p>
   <input class="in" autoFocus aria-label="Beceri ara" placeholder="Beceri veya yapmak istediğin işi ara" value=${query} onInput=${e=>{setQuery(e.target.value);setLimit(40)}}/>
   <div class="prompt-skills">${list.slice(0,limit).map((item,i)=>html`<div key=${item.id}>
    <button type="button" class="ccpop-i two" aria-pressed=${selected.includes(item.id)} onClick=${()=>toggle(item.id)}><${Icon} n=${selected.includes(item.id)?"check":"plus"} s=${16}/><span><b>${item.n}</b><small>${[item.cat,item.d].filter(Boolean).join(" · ")}</small>${results&&html`<small>${GitmappFinder.explain(results[i])}</small>`}</span></button>
