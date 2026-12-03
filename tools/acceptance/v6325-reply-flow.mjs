@@ -11,7 +11,7 @@ const origin = "http://127.0.0.1:8791";
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
-  .replace('const version="6.28.0"', 'const version="6.32.5"');
+  .replace('const version="6.28.0"', 'const version="6.33.2"');
 const output = process.env.GIT8_FOCUS_SCREEN_DIR;
 if (output) fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
@@ -54,6 +54,9 @@ try {
         return Promise.resolve(new Response(new ReadableStream({start(controller){
           const write=event=>controller.enqueue(new TextEncoder().encode("data: "+JSON.stringify(event)+"\n\n"));
           window.emitReply=write;
+          window.lastRequest=JSON.parse(options.body);
+          window.sentTurns=(window.sentTurns||0)+1;
+          window.closeReply=()=>controller.close();
           window.finishReply=()=>{
             write({t:"done", reply:"Tamam", model:"route-alias", execution:{reportedModel:"served-model"},
               capTools:[{tool:"inspect",title:"Proje inceleme",ok:true}]});
@@ -93,6 +96,49 @@ try {
     assert.equal(await input.inputValue(),"Sonraki isteğim");
     assert.equal(await head.locator(".reply-model").count(),0);
     assert.equal(await page.locator(".cp-m .reply-author img").last().getAttribute("src"),"brand/app-icon.svg?v=agent");
+    await start();
+    await page.evaluate(()=>{
+      window.emitReply({t:"delta",d:"Kaydedilen ilk satır."});
+      window.emitReply({t:"activity",event:{id:"test:check",runId:"test",seq:3,kind:"tool",tool:"check",status:"running",text:"Dosya doğrulanıyor"}});
+    });
+    await head.getByText("Dosya doğrulanıyor").waitFor();
+    await page.evaluate(()=>window.closeReply());
+    await head.getByText("Yanıt yarıda kaldı").waitFor();
+    await page.locator(".cp-m").last().getByText("Kaydedilen ilk satır.",{exact:true}).waitFor();
+    await input.fill("Taslağım");
+    assert.equal(await page.getByRole("button",{name:"Mesajı yeniden düzenle"}).count(),0);
+    await start();
+    const messages=await page.evaluate(()=>window.lastRequest.messages);
+    assert.ok(messages.some(m=>m.role==="assistant"&&m.content.includes("Kaydedilen ilk satır.")));
+    await page.evaluate(()=>{
+      window.emitReply({t:"phase",phase:"processing"});
+    });
+    await head.getByText("Yanıt tamamlanıyor").waitFor();
+    await page.evaluate(()=>{
+      window.emitReply({t:"done",model:"ikinci-model",reply:"Dosya okunamadı.",capTools:[{title:"Dosya kontrolü",ok:false}],
+        activities:[{id:"test:check",runId:"test",seq:4,kind:"tool",tool:"check",status:"failed",text:"Dosya bulunamadı"}]});
+      window.closeReply();
+    });
+    await head.getByText("Araç başarısız").waitFor();
+    await page.locator(".cp-m").last().getByText("Dosya bulunamadı").waitFor();
+    assert.equal(await head.locator(".reply-model").getAttribute("title"),"ikinci-model");
+    assert.equal(await page.locator(".cp-m .reply-model").first().getAttribute("title"),"served-model");
+    if (device==="desktop") {
+      await input.fill("Dosyayı incele");
+      await page.getByLabel("Sohbet eki",{exact:true}).setInputFiles({name:"taslak.txt",mimeType:"text/plain",buffer:Buffer.from("örnek")});
+      await page.locator(".cp-att").getByText("taslak.txt").waitFor();
+      const sent=await page.evaluate(()=>window.sentTurns);
+      await context.setOffline(true);
+      await input.press("Enter");
+      assert.equal(await input.inputValue(),"Dosyayı incele");
+      assert.equal(await page.locator(".cp-att").getByText("taslak.txt").count(),1);
+      await context.setOffline(false);
+      assert.equal(await page.evaluate(()=>window.sentTurns),sent);
+      await input.press("Enter");
+      await page.waitForFunction(count=>window.sentTurns===count+1,sent);
+      assert.deepEqual(await page.evaluate(()=>window.lastRequest.files),[{name:"taslak.txt",text:"örnek"}]);
+      await page.evaluate(()=>window.finishReply());
+    }
     assert.deepEqual(errors,[]);
     results.push(device);
     await context.close();

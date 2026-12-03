@@ -19,6 +19,7 @@ const functions = [
   section(source, "function UiDialog(", "\n// Tasarım galerisi"),
   section(source, "function ProjectsPage(", "\n// Eylem merkezi"),
   section(source, "function CommandPalette(", "\n// Görsel düzenleme:"),
+  section(source, "function ToolButton(", "\nfunction RequestMode("),
   section(source, "function HomePage(", "\nfunction AuthScreen("),
   section(source, "function SkillsModal(", "\n// Açılış ekranı: seçilen kategoriye göre şablon paneli"),
   section(erp, "function rankSkillList(", "\nfunction useSkillToggle(")
