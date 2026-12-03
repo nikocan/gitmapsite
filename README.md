@@ -17,6 +17,24 @@ Sohbet, Proje Asistanı ve Stüdyo’da **Dil modeli seç** düğmesini kullan. 
 
 Doğrulama: `node --test server/copilot-routing.test.mjs server/code-agent-lifecycle.test.mjs`. Tarayıcıda bağlı hesaplar ve geçişler için `tools/acceptance/v6288.mjs`, model düğmesi ve taslak için `tools/acceptance/v6322-composer.mjs`.
 
+## LM Studio Cloud denemesi
+
+- **Nerede?** Hesabım › Kendi API anahtarlarım › LM Studio Cloud. [LM Studio hesabında](https://lmstudio.ai/login) **API Keys** bölümünden aldığın bulut anahtarını bağla. Sohbet veya Stüdyo’da model seçicide **Hesap** listesinden **LM Studio Cloud**’u seç, hesabındaki bir modeli seç ve **Test et** düğmesini kullan.
+- **Ne yapar?** Anahtar bağlantıda `https://api.lmstudio.ai/v1/models` üzerinden doğrulanır ve Gitmapp sunucusunda şifreli saklanır. Seçilen model sohbet ve Stüdyo isteklerini işler. Kullanım LM Studio hesabına yazılır. Hesaba bağlı bu seçim Gitmapp’in platform sağlayıcısını, bağımsız Kod Ajanı ayarını veya yayımlanan uygulamaların `GitmappAI` bağlantısını değiştirmez.
+- **Testler.** `node --test server/copilot-routing.test.mjs` yerel sahte sağlayıcıyla hesap bağlantısını, model kataloğunu, sohbet akışını ve Stüdyo çıktısını sınar. Canlı pilot için anahtarını kendi terminalinde `LMSTUDIO_API_KEY` olarak yalnızca bu oturuma yükle. Bash örneği:
+
+```bash
+read -rsp 'LM Studio Cloud anahtarı: ' LMSTUDIO_API_KEY
+export LMSTUDIO_API_KEY
+node tools/lmstudio-pilot.mjs models
+node tools/lmstudio-pilot.mjs sohbet '<listelenen-model-kimliği>'
+node tools/lmstudio-pilot.mjs kod '<listelenen-model-kimliği>'
+node tools/lmstudio-pilot.mjs arac '<listelenen-model-kimliği>'
+node tools/lmstudio-pilot.mjs gorsel '<listelenen-model-kimliği>' test.png
+unset LMSTUDIO_API_KEY
+```
+
+`models` hesabın model kimliklerini gösterir. Her görev, cevap süresini, varsa token kullanımını ve modelin döndürdüğü kimliği yazdıran sınırlı bir bulut isteğidir. `arac` bir örnek araç çağrısı üretimini ölçer ve hiçbir aracı çalıştırmaz. `gorsel` için kişisel veri içermeyen küçük bir test görüntüsü kullan. Ücretleri [model kataloğundaki](https://lmstudio.ai/models) girdi, önbellek ve çıktı fiyatlarından hesaplayıp LM Studio **Usage** ile karşılaştır.
 
 ## Çanta ve Canva (v6.33.3)
 
