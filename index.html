@@ -1490,11 +1490,22 @@ button,a,[role=button],.chip,summary,label{-webkit-tap-highlight-color:transpare
 /* v5.63 Claude Code tarzı akış */
 .studio-activity.cc{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
 .conversation-activity{display:flex;flex-direction:column;gap:var(--space-8);margin-block:var(--space-8);min-width:0}
-.conversation-activity-note{margin:var(--space-4) 0;color:var(--txt);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.conversation-activity-note{margin:var(--space-8) 0;color:var(--txt);font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.conversation-activity-note>a{display:inline-flex;min-height:36px;align-items:center;margin-inline-start:var(--space-8);color:inherit;text-decoration:underline}
 .conversation-activity-step{display:flex;align-items:flex-start;gap:var(--space-8);color:var(--label2);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .conversation-activity-step>svg,.conversation-activity-step>.activity-icon{flex:none;margin-top:var(--space-4)}
 .conversation-activity-step[data-state="failed"]{color:var(--bad)}
 .conversation-activity details>summary,.conversation-verification>summary{min-height:36px;display:flex;align-items:center;gap:var(--space-6);cursor:pointer;color:var(--label2);font-size:13px}
+.conversation-activity>details[open]>.conversation-activity-step{margin-block-end:var(--space-8)}
+.conversation-work-status{display:flex;align-items:center;gap:var(--space-8);min-width:0;margin-block:var(--space-8);color:var(--label2);font-size:13px;overflow-wrap:anywhere}
+.conversation-work-status>svg,.conversation-work-status>.activity-icon{flex:none}
+.kodajan .ka-run{padding-block:var(--space-12);min-width:0}
+.kodajan .ka-runh>button{min-height:36px}
+.kodajan .ka-debug>summary{min-height:36px;display:list-item;align-content:center;cursor:pointer;color:var(--label2)}
+@media(prefers-reduced-motion:no-preference){
+ .conversation-activity[data-running="true"]>:is(.conversation-activity-note,.conversation-activity-step){animation:activity-line-in 150ms var(--ease) var(--activity-delay,0ms) both}
+ @keyframes activity-line-in{from{opacity:0}to{opacity:1}}
+}
 .conversation-verification{margin-block:var(--space-8);font-size:13px;color:var(--label2);line-height:1.5}
 .ka-result>.conversation-verification{flex-basis:100%;min-width:0}
 .conversation-verification p{margin-block:var(--space-6);overflow-wrap:anywhere}.conversation-verification ul{margin:var(--space-6) 0;padding-inline-start:var(--space-20)}
@@ -4162,8 +4173,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.5";
+const VERSION="6.33.6";
 const CHANGELOG=[
+ {v:"6.33.6",date:"2026-12-03",items:["Çalışma sırasında dosya adımlarını ve ara bulguları sohbet içinde takip et. Kod Ajanı taslağı kaydettiğinde sonucu gösterir, ardından aynı işte testleri ve gerekirse düzeltmeyi sürdürür. Ayrıntılı günlük gerektiğinde açılır."]},
  {v:"6.33.5",date:"2026-12-03",items:["Sohbet tek üst çubukta toplandı. Koyu zeminde istemler gece mavisi, yanıtlar düz metin. Son çalışmalar üstte kalır, aktif adım değiştikçe durum satırı kayar ve başarıyla tamamlanan iş mavi noktayla görünür."]},
  {v:"6.33.4",date:"2026-12-03",items:["Yeni bir projeye başlamadan da Stüdyo’da Çanta’yı açabilir, medya araçlarına ve Canva’ya erişebilirsin. Paneli kapatınca yazdığın proje fikri korunur."]},
  {v:"6.33.3",date:"2026-12-03",items:["Solda projeleri ve son çalışmaları, ortada sohbeti gör. Sağdaki Çanta’da çıktıyı önizle, sayfayı ve görselleri düzenle ya da Canva tasarımını projeye aktar. Çalışma alanını sürükleyerek genişlet veya tek dokunuşla büyüt."]},
@@ -7106,7 +7118,8 @@ function upsertActivity(events,event){
  if(list.length&&list[0].runId!==event.runId)return list;
  const at=list.findIndex(item=>item.id===event.id&&item.runId===event.runId);
  if(at>=0&&list[at].seq>=event.seq)return list;
- const item={id:event.id,runId:event.runId,seq:event.seq,kind:event.kind,status:event.status,text:event.text.slice(0,1200),tool:typeof event.tool==="string"?event.tool.slice(0,80):undefined,at:event.at};
+ const href=typeof event.href==="string"&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(event.href)?event.href:undefined;
+ const item={id:event.id,runId:event.runId,seq:event.seq,kind:event.kind,status:event.status,text:event.text.slice(0,1200),tool:typeof event.tool==="string"?event.tool.slice(0,80):undefined,href,at:event.at};
  if(at<0)return [...list,item].slice(-40);
  return list.map((value,index)=>index===at?item:value);
 }
@@ -7166,19 +7179,30 @@ function CcRow({label,detail,icon,run,err,time,children,open0=false}){
 function showActivity(event){
  if(["failed","waiting","cancelled"].includes(event.status))return true;
  const key=String(event.id||"").split(":").at(-1);
+ if(/^model-\d+$/.test(key))return false;
+ if(event.tool==="repository")return true;
+ if(key==="tool-selection"&&event.status==="completed")return false;
  return !["context","model-connection","generation","outcome"].includes(key);
 }
-function ConversationActivity({events=[],running=false,pending=false,stopped=false}){
- const items=(Array.isArray(events)?events:[]).filter(showActivity);
+const activityIcon=tool=>({model:"cpu",generation:"code",repository:"gitmappAgent",list:"folder",read:"file",grep:"search",edit:"edit",write:"file",run_script:"code",run_workflow:"play",checks:"shield",code:"code",check:"shield",validation:"shield",save:"branch",git:"branch",github:"github",connector:"plug",design:"palette",search:"search"}[tool]||"plug");
+function currentActivity(events=[]){
+ return (Array.isArray(events)?events:[]).reduce((last,event)=>event.status==="running"&&showActivity(event)&&(!last||event.seq>last.seq)?event:last,null);
+}
+function ConversationActivity({events=[],running=false,pending=false,stopped=false,omit}){
+ const items=(Array.isArray(events)?events:[]).filter(event=>event!==omit&&showActivity(event));
  if(!items.length)return null;
- const row=event=>{
-  if(event.kind==="commentary")return html`<p key=${event.runId+event.id} class="conversation-activity-note">${event.text}</p>`;
+ const row=(event,index)=>{
+  const style={"--activity-delay":Math.min(index,4)*65+"ms"};
+  if(event.kind==="commentary"&&event.status==="completed")return html`<p key=${event.id} style=${style} class="conversation-activity-note">${event.text}${event.href&&html`<a href=${event.href} target="_blank" rel="noopener">PR #${event.href.split("/").at(-1)} aç</a>`}</p>`;
   const interrupted=event.status==="running"&&!running;
   const state=interrupted?(stopped?"cancelled":"waiting"):event.status;
-  const icon=state==="failed"?"alert":state==="cancelled"?"stop":state==="waiting"?"clock":({model:"cpu",generation:"code",code:"code",check:"shield",validation:"shield",save:"branch",github:"github",connector:"plug",design:"palette",search:"search"}[event.tool]||"code");
-  return html`<div key=${event.runId+event.id} class="conversation-activity-step" data-state=${state}>${state==="running"?html`<${ActivityIcon} name=${icon} size=${14}/>`:html`<${Icon} n=${icon} s=${14}/>`}<span class=${state==="running"?"shimmer":""}>${event.text}${interrupted?stopped?" · durduruldu":pending?" · durum bekleniyor":" · son durum alınamadı":""}</span></div>`;
+  const icon=state==="failed"?"alert":state==="cancelled"?"stop":state==="waiting"?"clock":activityIcon(event.tool);
+  return html`<div key=${event.id} style=${style} class="conversation-activity-step" data-state=${state}>${state==="running"?html`<${ActivityIcon} name=${icon} size=${14}/>`:html`<${Icon} n=${icon} s=${14}/>`}<span class=${state==="running"?"shimmer":""}>${event.text}${interrupted?stopped?" · durduruldu":pending?" · durum bekleniyor":" · son durum alınamadı":""}</span></div>`;
  };
- return html`<div class="conversation-activity" aria-label="Çalışma adımları">${items.length>8&&html`<details><summary>Önceki ${items.length-8} adım</summary>${items.slice(0,-8).map(row)}</details>`}${items.slice(-8).map(row)}</div>`;
+ return html`<div class="conversation-activity" data-running=${running} aria-label="Çalışma adımları">${items.length>8&&html`<details><summary>Önceki ${items.length-8} adım</summary>${items.slice(0,-8).map(row)}</details>`}${items.slice(-8).map(row)}</div>`;
+}
+function ConversationWorkStatus({label,icon="dot",running=true}){
+ return html`<div class="conversation-work-status" role="status">${running?html`<${ActivityIcon} name=${icon} size=${14}/>`:html`<${Icon} n=${icon} s=${14}/>`}<span>${label}</span></div>`;
 }
 function ConversationVerification({verification}){
  const value=activityVerification(verification);if(!value)return null;
@@ -7251,9 +7275,11 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel}){
  const hasOutput=events.includes("receiving")||!!text;
  const preview=events.includes("preview")&&!failed;
  const activeTime=stage==="wait"?elapsed:Math.max(0,elapsed-(log.at?.[stage==="output"?"receiving":stage]||0));
+ const activeStep=log.running&&!log.cancelling&&log.phase!=="reconnecting"?currentActivity(log.activities):null;
  return html`<section class="studio-activity cc">
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <${ConversationActivity} events=${log.activities} running=${!!log.running} pending=${!!log.pending} stopped=${!!log.stopped}/>
+  <${ConversationActivity} events=${log.activities} omit=${isOpen?null:activeStep} running=${!!log.running} pending=${!!log.pending} stopped=${!!log.stopped}/>
+  ${log.running&&!isOpen&&html`<${ConversationWorkStatus} label=${activeStep?.text||label} icon=${activeStep?activityIcon(activeStep.tool):"dot"}/>`}
   ${!log.running&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>
    <${Icon} n=${log.stopped?"stop":failed||log.outcome==="needs_attention"?"alert":log.asked?"help":"check"} s=${14}/><span>${studioStatus(log)}</span><time>${clTime(elapsed)}</time><${Icon} n=${isOpen?"chevDown":"chevRight"} s=${15}/></button>`}
   ${!log.running&&html`<${ConversationVerification} verification=${log.verification}/>`}
@@ -13958,7 +13984,7 @@ const KA_KIND={read:["eye","okudu"],write:["edit","değiştirdi"],cmd:["play","k
 const KA_ST={running:["Çalışıyor","run"],waiting:["Yanıt bekliyor","wait"],waiting_ci:["Kontrol bekliyor","wait"],done:["Bitti","ok"],failed:["Hata","bad"],cancelled:["Durduruldu","off"],interrupted:["Yarım kaldı","off"]};
 function kaGroups(events){const out=[];let g=null;for(const e of events){if(e.t==="step"&&["read","write","cmd","error"].includes(e.kind)){if(!g){g={t:"group",items:[]};out.push(g)}g.items.push(e)}else{g=null;out.push(e)}}return out}
 function kaSum(items){const c={};for(const e of items)c[e.kind]=(c[e.kind]||0)+1;return[c.read&&c.read+" okuma",c.write&&c.write+" dosya değişikliği",c.cmd&&c.cmd+" komut",c.error&&c.error+" hata"].filter(Boolean).join(", ")}
-function KaGroup({g,last}){const[open,setOpen]=useState(false);const shown=open||last;return html`<div class="ka-group"><button class="ka-gh" aria-expanded=${shown} onClick=${()=>setOpen(!open)}><${Icon} n=${shown?"chevDown":"chevRight"} s=${14}/> ${kaSum(g.items)}</button>${shown&&html`<ul>${g.items.map((e,i)=>html`<li key=${i} class=${"ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${13}/><span>${e.text}</span>${e.detail&&html`<details><summary>ayrıntı</summary><pre>${e.detail}</pre></details>`}</li>`)}</ul>`}</div>`}
+function KaGroup({g}){const[open,setOpen]=useState(false);return html`<div class="ka-group"><button class="ka-gh" aria-expanded=${open} onClick=${()=>setOpen(!open)}><${Icon} n=${open?"chevDown":"chevRight"} s=${14}/> ${kaSum(g.items)}</button>${open&&html`<ul>${g.items.map((e,i)=>html`<li key=${i} class=${"ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${13}/><span>${e.text}</span>${e.detail&&html`<details><summary>ayrıntı</summary><pre>${e.detail}</pre></details>`}</li>`)}</ul>`}</div>`}
 function KaQuestions({qs,onSend,busy}){const[ans,setAns]=useState({});const[other,setOther]=useState({});const ready=qs.every(q=>ans[q.question]);
  return html`<div class="ka-q box" role="group" aria-label="Ajanın soruları"><b>Sorular</b>${qs.map(q=>html`<div key=${q.question} class="ka-qi"><span class="ka-qh">${q.header}</span><p>${q.question}</p><div class="ka-opts">${q.options.map(o=>html`<button key=${o.label} class=${"chip"+(ans[q.question]===o.label?" on":"")} onClick=${()=>setAns(a=>({...a,[q.question]:o.label}))} title=${o.description||""}>${o.label}</button>`)}<input class="in s" aria-label=${q.question+" · diğer yanıt"} placeholder="Diğer…" value=${other[q.question]||""} onInput=${e=>{const v=e.target.value;setOther(x=>({...x,[q.question]:v}));setAns(a=>({...a,[q.question]:v}))}}/></div></div>`)}
  <button class="btn" disabled=${!ready||busy} onClick=${()=>onSend(ans)}><${Icon} n="send" s=${14}/> Yanıtla</button></div>`}
@@ -13976,7 +14002,7 @@ function CodeAgent({toast,auth}){
  const start=()=>act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim()});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running"});setTask("")});
  const answer=a=>act("ans",()=>api("POST","/api/agent/runs/"+run.id+"/answer",{answers:a}));
  const cancel=()=>{if(!run||run.cancelRequested)return;const id=run.id;return act("cancel",async()=>{const result=await api("POST","/api/agent/runs/"+id+"/cancel");setRun(current=>current?.id===id?{...current,cancelRequested:["running","waiting"].includes(current.status)&&(result.cancelRequested===true||result.status==="cancelling")}:current);if(result.cancelRequested===true||result.status==="cancelling")toast("Durdurma isteği gönderildi. Son durum bekleniyor.");else toast("Çalıştırmanın son durumu alınıyor.")})};
- const openRun=r=>setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status});
+ const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status})};
  const recheck=()=>{const id=run?.id,sha=events.findLast(e=>e.t==="result")?.pr?.sha;if(!id||!sha)return;return act("recheck",async()=>{const j=await api("POST","/api/agent/runs/"+id+"/recheck",{expectedSha:sha});if(currentRun.current?.id!==id)return;setRun(current=>current?.id===id?{...current,status:j.status,questions:j.questions,cancelRequested:false}:current);setEvents(j.events||[]);toast(j.status==="waiting_ci"?"Kontroller hâlâ bekleniyor":"Kontroller yenilendi")})};
  const saveProject=()=>act("save",async()=>{const b={...form,workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();toast("Proje kaydedildi")});
  const mkKey=()=>act("key",async()=>{if(p.has_key&&!confirm("Yeni anahtar oluşturulursa eskisi çalışmaz. Devam?"))return;const j=await api("POST","/api/agent/projects/"+pid+"/key");setNewKey(j.key);load()});
@@ -13987,9 +14013,14 @@ function CodeAgent({toast,auth}){
   outputs:[...o.files.map(([f,k])=>({label:f,sub:k,icon:"file"})),o.pr&&{label:"PR #"+o.pr.number,sub:o.pr.branch,icon:"branch",href:o.pr.url},o.deploy&&{label:"Yayın kaydı",icon:"rocket",href:o.deploy}].filter(Boolean),
   menu:[["running","waiting"].includes(run.status)&&{label:run.cancelRequested?"Durdurma bekleniyor":"Durdur",icon:"x",danger:true,disabled:!!run.cancelRequested||busy==="cancel",onClick:cancel},o.pr&&{label:"PR #"+o.pr.number+" aç",icon:"branch",href:o.pr.url},o.deploy&&{label:"Yayın kaydını aç",icon:"rocket",href:o.deploy},{label:"Çalıştırmayı kapat",icon:"x",onClick:()=>setRun(null)}]})},[run?.id,run?.status,run?.cancelRequested,busy,events.length]);
  useEffect(()=>()=>dockSet({}),[]);
+ const result=events.findLast(e=>e.t==="result");
+ const activities=useMemo(()=>[...events.filter(e=>e.t==="activity").map(e=>e.event),...(result?.activities||[])]
+  .filter(e=>e?.runId===run?.id&&!e.id?.endsWith(":outcome")).reduce(upsertActivity,[]),[events,result,run?.id]);
  if(!auth.user?.admin)return html`<section><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Bu sayfa yalnızca yönetici içindir.</p></section>`;
  if(!d)return html`<section><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p role="status">Yükleniyor…</p></section>`;
- const grouped=kaGroups(events);const lastGroup=grouped.map(x=>x.t).lastIndexOf("group");const st=run?.cancelRequested?["Durdurma bekleniyor","wait"]:KA_ST[run?.status]||null;const result=[...events].reverse().find(e=>e.t==="result");
+ const grouped=kaGroups(events.filter(e=>e.t!=="activity"));
+ const running=run?.status==="running",waiting=run?.status==="waiting",activeStep=running&&!run.cancelRequested?currentActivity(activities):null;
+ const statusLabel=run?.cancelRequested?"Durdurma isteği gönderildi":waiting?"Yanıtın bekleniyor":running?activeStep?.text||"Sıradaki adım hazırlanıyor":null;
  return html`<section class="depo kodajan">
   <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
    <button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div>
@@ -14009,12 +14040,15 @@ function CodeAgent({toast,auth}){
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} onClick=${()=>{setPid(x.id);setRun(null)}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
     <div class="box ka-prompt"><textarea class="in" rows="3" aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} onInput=${e=>setTask(e.target.value)} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}></textarea>
      <div class="ka-row"><span class="sub">${p?.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p?.repo}</span><button class="btn" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onClick=${start}><${Icon} n="play" s=${14}/> Başlat</button></div></div>
-    ${run&&html`<div class="box ka-run"><div class="ka-runh"><b>${run.task}</b>${st&&html`<em class=${"ka-st "+st[1]}>${st[0]}</em>`}
-</div>
-     ${html`<div class="ka-flow" aria-live="polite">${grouped.map((e,i)=>e.t==="group"?html`<${KaGroup} key=${i} g=${e} last=${i===lastGroup&&run.status==="running"}/>`:e.t==="say"?html`<p key=${i} class="ka-say">${e.text}</p>`:e.t==="step"?html`<div key=${i} class=${"ka-line ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${14}/><span>${e.text}</span>${e.detail&&/^https?:/.test(e.detail)?html`<a href=${e.detail} target="_blank" rel="noopener">aç</a>`:e.detail?html`<details><summary>günlük</summary><pre>${e.detail}</pre></details>`:""}</div>`:e.t==="answers"?html`<div key=${i} class="ka-line"><${Icon} n="check" s=${14}/><span>Yanıtların: ${Object.values(e.answers).join(" · ")}</span></div>`:null)}
-      ${run.status==="running"&&html`<div class="ka-line ka-live"><span class="ka-dot"></span><span>${run.cancelRequested?"Durdurma isteği gönderildi; son durum bekleniyor.":"Çalışıyor…"}</span></div>`}</div>`}
+    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>
+     ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
+    </div>
+     <${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/>
+     ${statusLabel&&html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`}
+     ${!result&&!statusLabel&&html`<${ConversationWorkStatus} label=${KA_ST[run.status]?.[0]||"Çalışma kaydı açılıyor"} icon="clock" running=${false}/>`}
      ${run.status==="waiting"&&run.questions&&html`<${KaQuestions} qs=${run.questions} busy=${busy==="ans"||!!run.cancelRequested} onSend=${answer}/>`}
-     ${result&&html`<div class=${"ka-result "+(KA_ST[run.status]?.[1]||"")}><b>${{deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${result.error&&html`<span>${result.error}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}<${ConversationVerification} verification=${result.verification}/>${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
+     ${result&&html`<div class=${"ka-result "+(KA_ST[run.status]?.[1]||"")}><b>${{deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${(result.error||result.reason)&&html`<span>${result.error||result.reason}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}<${ConversationVerification} verification=${result.verification}/>${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
+     ${grouped.some(e=>["group","say","step","answers"].includes(e.t))&&html`<details class="ka-debug"><summary>İşlem günlüğü</summary><div class="ka-flow">${grouped.map((e,i)=>e.t==="group"?html`<${KaGroup} key=${i} g=${e}/>`:e.t==="say"?html`<p key=${i} class="ka-say">${e.text}</p>`:e.t==="step"?html`<div key=${i} class=${"ka-line ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${14}/><span>${e.text}</span>${e.detail&&/^https?:/.test(e.detail)?html`<a href=${e.detail} target="_blank" rel="noopener">Aç</a>`:e.detail?html`<details><summary>Günlük</summary><pre>${e.detail}</pre></details>`:""}</div>`:e.t==="answers"?html`<div key=${i} class="ka-line"><${Icon} n="check" s=${14}/><span>Yanıtların · ${Object.values(e.answers).join(" · ")}</span></div>`:null)}</div></details>`}
     </div>`}
     ${runs.length>0&&html`<details class="ka-hist"><summary>Son çalıştırmalar</summary>${runs.slice(0,8).map(r=>html`<button key=${r.id} class="ka-h" onClick=${()=>openRun(r)}><em class=${"ka-st "+(KA_ST[r.status]?.[1]||"")}>${KA_ST[r.status]?.[0]||r.status}</em><span>${r.task}</span><small>${r.source==="oti"?"Oti · ":""}${r.created}</small></button>`)}</details>`}
    </div>
@@ -14657,7 +14691,7 @@ function StreamingReply({text}){
   let frame;
   const advance=()=>{
    const remaining=text.length-shown.current;
-   shown.current=remaining<=0?text.length:shown.current+Math.ceil(remaining/4);
+   shown.current=remaining<=0?text.length:shown.current+Math.ceil(remaining/16);
    setLength(shown.current);
    if(shown.current<text.length)frame=requestAnimationFrame(advance);
   };
@@ -14959,7 +14993,7 @@ function CopilotThread({health,scope,scopeOverride,assistantOpen,assistantProjec
  const key=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){e.preventDefault();send()}};
  const lastA=msgs.findLast(m=>m.role==="assistant"&&!m.err&&!m.stopped);
  const canDevelop=!!lastA&&!lastA.acts&&!busy&&!window.__gmStudio?.calisiyor;
- const activeTool=liveActivities.reduce((latest,event)=>event.kind==="tool"&&event.status==="running"&&showActivity(event)&&(!latest||event.seq>latest.seq)?event:latest,null);
+ const activeTool=currentActivity(liveActivities.filter(event=>event.kind==="tool"));
  const currentStep=activeTool||(!live&&liveActivities.findLast(event=>event.status==="running"));
  const livePhase=run0?.processing?"Yanıt tamamlanıyor":currentStep?.text||(live?"Yanıt yazılıyor":"Yanıt bekleniyor");
  const lastActIdx=msgs.reduce((k,x,i)=>x.acts?i:k,-1);
@@ -15000,7 +15034,7 @@ function CopilotThread({health,scope,scopeOverride,assistantOpen,assistantProjec
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
-    <${ConversationActivity} events=${liveActivities.filter(event=>event!==currentStep||run0?.processing)} running=${true}/>
+    <${ConversationActivity} events=${liveActivities} omit=${run0?.processing?null:currentStep} running=${true}/>
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
     <${ReplyHeader} model=${run0?.model} label=${livePhase} working=${true} elapsed=${run0?Math.floor((Date.now()-run0.t0)/1000):undefined}/>
    </div>`}

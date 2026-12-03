@@ -866,7 +866,8 @@ async function repairScripts(rt, out) {
     activity(rt, "script-check", audit.checked ? "Sözdizimi kontrolünde hata bulunmadı. Tarayıcı çalıştırması yapılmadı." : "Kontrol edilebilen satır içi JavaScript yok; tarayıcı testi yapılmadı.", audit.checked ? "completed" : "waiting", "check");
     return verifiedArtifact(out);
   }
-  activity(rt, "script-check", `${audit.errorCount} sözdizimi hatası bulundu; düzeltme deneniyor.`, "failed", "check");
+  activity(rt, "script-check", `${audit.errorCount} sözdizimi hatası bulundu.`, "failed", "check");
+  activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan sözdizimi hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed");
   try {
     const r2 = { ...rt, maxTokens: 6000, autoContinue: false };
     const ask = "Bu dosyadaki <script> içinde JavaScript SÖZDİZİMİ hatası var, sayfa hiç çalışmıyor:\n" + errs.map((e) => "- " + e.message + " (dosyanın yaklaşık " + e.line + ". satırı)\n  Çevresi:\n" + e.snippet).join("\n") + "\nYalnızca bu hata(lar)ı düzelt (ör. kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Başka hiçbir şeyi değiştirme.";
@@ -880,7 +881,6 @@ async function repairScripts(rt, out) {
       const remaining = inspectScripts(html);
       if (remaining.errorCount < audit.errorCount) {
         activity(rt, "script-repair", remaining.errorCount ? "Bazı sözdizimi hataları düzeltildi; kalan hatalar sonuçta gösteriliyor." : "Sözdizimi hataları düzeltildi; yeni dosya tekrar kontrol edildi.", remaining.errorCount ? "failed" : "completed", "check");
-        activity(rt, "script-check", remaining.errorCount ? `${remaining.errorCount} sözdizimi hatası hâlâ var.` : "Düzeltilen dosyanın sözdizimi kontrolünde hata bulunmadı. Tarayıcı testi yapılmadı.", remaining.errorCount ? "failed" : "completed", "check");
         return verifiedArtifact({ ...out, html, autoFixed: audit.errorCount - remaining.errorCount,
           ...(missed ? { unappliedPatches: (out.unappliedPatches || 0) + missed } : {}),
           ...(remaining.errorCount ? { scriptErrors: remaining.errors.map(e => e.message) } : {}) });
