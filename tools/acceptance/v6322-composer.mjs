@@ -130,7 +130,8 @@ try {
       await bag.getByRole("button",{name:/Google Drive.*Dosya seç/}).click();
       await drive.getByRole("button",{name:"Kapat"}).click();
       assert.equal(await chat.inputValue(),"Sohbet taslağı");
-      await page.locator(".cp-bar:visible").getByRole("button",{name:/Dil modeli seç/}).click();
+      await page.locator('#chat-utilities summary[aria-label="Sohbet seçenekleri"]').click();
+      await page.locator("#chat-utilities").getByRole("button",{name:/^Dil modeli ·/}).click();
       await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
     }
     await page.goto(origin+"/?catalog-test=1#ui-kitler");
