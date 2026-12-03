@@ -4170,6 +4170,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/image-workspace.js?v=6.33.12"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
+<script src="catalog/studio-live.js?v=6.33.14"></script>
+<link rel="stylesheet" href="catalog/studio-live.css?v=6.33.14">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4182,8 +4184,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.13";
+const VERSION="6.33.14";
 const CHANGELOG=[
+ {v:"6.33.14",date:"2026-12-03",items:["Stüdyo sohbetinde akan HTML taslağını ve tamamlanan uygulamayı yerinde incele. Tasarım atölyesinde katmanlar ve özellikler arasında geç, cihaz boyutunu değiştir ve mevcut düzenleme akışını koru."]},
  {v:"6.33.13",date:"2026-12-03",items:["Sohbet ve Stüdyo mesaj kutularında artı ve gönder düğmeleri solda. Modelin kısa adı çubukta, tam adı seçim ekranında görünüyor.","Model seçici düğmesine hizalanıyor. Stüdyo ajanı çizgi simgesiyle gösteriliyor ve beceri araması daha rahat kaydırılıyor."]},
  {v:"6.33.12",date:"2026-12-03",items:["Stüdyo sohbeti, önizleme ve tasarım geniş ekranda yan yana açılır. Ekran daraldığında çalışmayı tek panelde açıp sohbetine dönebilirsin.","Artı menüsünden kamera, fotoğraf, dosya, beceri ve bağlantılara ulaş. Önizleme, tasarım ve proje çıktıları aynı çalışma panelinde."]},
  {v:"6.33.11",date:"2026-12-03",items:["Stüdyo’da doğrudan yazmaya başla. Beceri seçimine Proje ve dosya araçları menüsünden, sohbet ve geliştirme geçişine üst bölümden ulaş."]},
@@ -8674,7 +8677,7 @@ function validTarget(path){
 }
 function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAuth,account,autoModel,focusControls,commandRef,stateRef,report,onActivity}) {
  const [openedHtml]=useState(()=>project.html);
- const [inspector,setInspector]=useState(false);const toolsToggle=useRef(null);
+ const [inspector,setInspector]=useState(false);const [atelierTab,setAtelierTab]=useState("layers");const toolsToggle=useRef(null);
  const [initial]=useState(()=>readDesign(project.html));
  const [rules,setRules]=useState(initial.rules), [history,setHistory]=useState([]);
  const [base,setBase]=useState(initial.base);
@@ -8893,7 +8896,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      const action=/^(?:yeni\s+)?(bölüm|görsel|resim|beceri|skill)\s+ekle\b\s*[:,-]?\s*(.*)$/isu.exec(text);
      if(action){
        const kind=action[1].toLocaleLowerCase("tr"),[name,...body]=action[2].split("|"),details=body.join("|").trim();
-       const personal=["beceri","skill"].includes(kind),panel=personal?personalPanel:contentPanel;setInspector(true);
+       const personal=["beceri","skill"].includes(kind),panel=personal?personalPanel:contentPanel;setInspector(true);setAtelierTab("assets");
        if(personal)setCustomSkill({name:name.trim().slice(0,80),instruction:details.slice(0,600)});
        else if(kind==="bölüm"){setSectionName(name.trim().slice(0,100));setSectionText(details.slice(0,1500))}
        else setImageAlt(action[2].trim().slice(0,200));
@@ -8914,7 +8917,8 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
   <header class="ds-bar ds-toolbar" role="toolbar" aria-label="Tasarım araçları">
-   <div class="ds-toolbar-tools">
+   <div class="ds-toolbar-tools gm-atelier-tools">
+   <div class="gm-atelier-name"><b>Tasarım atölyesi</b><small>Canlı tuval</small></div>
    <div class="ds-tool-group">
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
@@ -8938,16 +8942,18 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
    <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"})}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div></div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler"><div class="ds-panel-head"><h3>Özellikler</h3><button type="button" class="ib" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
-   ${sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path})}}><${Icon} n="layers" s=${16}/>${row.label}</button>`)}</div>`}
-   ${!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
+   <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
+   ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/>${row.label}</button>`)}</div>`}
+   ${atelierTab==="layers"&&!sections.length&&html`<p>Tuval bölümleri hazır olduğunda burada görünür.</p>`}
+   ${atelierTab==="properties"&&(!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
    <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
    <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
    <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
    <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
    ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
    </details>
-   <button class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`}
-   <details ref=${contentPanel}><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
+   <button class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`)}
+   <div hidden=${atelierTab!=="assets"}><details ref=${contentPanel}><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
     <label>Bölüm başlığı<input maxlength="100" value=${sectionName} onInput=${e=>setSectionName(e.target.value)}/></label>
     <label>Bölüm metni<textarea aria-label="Bölüm metni" rows="2" maxlength="1500" value=${sectionText} onInput=${e=>setSectionText(e.target.value)}></textarea></label>
     <button type="button" disabled=${asking||!sectionName.trim()} onClick=${()=>insertContent("section")}>Bölüm ekle</button>
@@ -8960,7 +8966,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     <label>Beceri talimatı<textarea aria-label="Beceri talimatı" maxlength="600" disabled=${!account||saving} value=${customSkill.instruction} onInput=${e=>setCustomSkill({...customSkill,instruction:e.target.value})}></textarea></label>
     <button type="button" disabled=${!account||saving||!customSkill.name.trim()||!customSkill.instruction.trim()} onClick=${createSkill}>Beceriyi kaydet</button>
    </details>
-   <p role="status">${feedback}</p>
+   </div><p role="status">${feedback}</p>
    <details open=${figma} onToggle=${e=>setFigma(e.currentTarget.open)}><summary>Figma’ya aktar</summary><p>Tasarımı indirip MCP istemcinizde açın. Figma izinlerini kendi hesabınızla verin.</p>
    <button disabled=${pending} title="Görünen metinleri ve renk yüzeylerini düzenlenebilir vektörler olarak indir" onClick=${()=>{exportRequested.current=true;post({gm:"design-export"})}}>Ekranı SVG indir</button><p>SVG, görünen metin ve renk yüzeylerini içerir. Dosyayı Figma tuvaline sürükleyin. Tam sayfa için HTML aktarımını kullanın.</p>
    <button onClick=${download}>Tasarımı indir (.html)</button><a href=${"vscode:mcp/install?"+encodeURIComponent(JSON.stringify(mcp))}>VS Code’a Figma MCP ekle ↗</a>
@@ -9360,6 +9366,26 @@ function PreviewZoom({device,z,children}){
  React.useLayoutEffect(()=>{const el=root.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});const o=new ResizeObserver(m);o.observe(el);m();return()=>o.disconnect()},[]);
  const fit=z===1;const w=device==="desktop"?Math.max(320,(size?.w||1000)/z):TPL_WIDTHS[device]||390;
  return html`<div class=${"pz"+(fit?" fit":"")} ref=${root}><div class="pz-in" style=${fit?{}:{width:w,height:size?.h?size.h/z:"100%",zoom:z}}>${children}</div></div>`;
+}
+function InlineStudioPreview({source,streaming=false,stage="phone",onDesign,onPreview,onCode}){
+ const [snapshot,setSnapshot]=useState(null);
+ const [device,setDevice]=useState(stage),[enabled,setEnabled]=useState(true);
+ const newest=useRef(source),last=useRef(null);
+ newest.current=source;
+ useEffect(()=>{
+  if(!streaming)return;
+  function sample(){const value=window.GM_STUDIO_LIVE.partial(newest.current);if(value&&value!==last.current){last.current=value;setSnapshot(value)}}
+  sample();const timer=setInterval(sample,600);return()=>clearInterval(timer);
+ },[streaming]);
+ const documentText=useMemo(()=>window.GM_STUDIO_LIVE.isolate(streaming?snapshot:source,streaming),[streaming,snapshot,source&& !streaming?source:null]);
+ if(streaming&&!snapshot)return null;
+ if(!streaming&&!source)return null;
+ return html`<section class="gm-live-artifact" aria-label="Sohbet içi uygulama">
+ <header class="gm-live-head"><span><${Icon} n="layout" s=${16}/> <b>${streaming?"Canlı taslak":"Uygulama önizlemesi"}</b></span><span role="status" class="gm-live-state">${streaming?"Kod geldikçe güncelleniyor":"Etkileşimli yerel önizleme"}</span></header>
+ ${!streaming&&html`<div class="gm-live-devices" role="group" aria-label="Cihaz boyutu">${[["phone","Telefon"],["tablet","Tablet"],["desktop","Web"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${label}</button>`)}<button type="button" aria-expanded=${enabled} onClick=${()=>setEnabled(x=>!x)}>${enabled?"Daralt":"Göster"}</button></div>`}
+ <div class="gm-live-board" hidden=${!enabled}><iframe title=${streaming?"Akan kod taslağı":"Sohbet içi uygulama"} class=${"gm-live-frame "+device+(streaming?" streaming":"")} sandbox=${streaming?"":"allow-scripts"} srcdoc=${documentText} tabIndex=${streaming?-1:0}></iframe></div>
+ ${!streaming&&html`<footer class="gm-live-actions"><small>Örnek/yerel etkileşimler; ağ ve dış servisler kapalı.</small><button type="button" onClick=${onPreview}>Önizleme</button><button type="button" onClick=${onDesign}>Atölyede düzenle</button><button type="button" onClick=${onCode}>Kod</button></footer>`}
+ </section>`;
 }
 function LiveBuild({code,stage,phase,resolve,base,baseDoc,look}){
  const [doc,setDoc]=useState(null);const last=useRef(0);
@@ -10967,7 +10993,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   });
  }
  const outCard=(o,m,i)=>{const last=i===st.msgs.findLastIndex(x=>x.role==="assistant"&&x.log&&x.log.out);
-  return html`<div class="studio-result" aria-label="Çalışma sonucu"><${Icon} n="check" s=${14}/><span>${o.first?"Uygulama hazır":"Çalışma güncellendi"}</span>${last&&st.html&&html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}><${Icon} n="monitor" s=${16}/>Önizleme</button><button type="button" onClick=${openDesign}><${Icon} n="palette" s=${16}/>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}><${Icon} n="codeXml" s=${16}/>Kod</button></div>`}</div>`};
+  return html`${last&&st.html&&html`<${InlineStudioPreview} key=${m.id||i} source=${preview(st.html)} stage=${stage} onPreview=${()=>revealOutput("preview")} onDesign=${openDesign} onCode=${()=>revealOutput("code")}/>`}<div class="studio-result" aria-label="Çalışma sonucu"><${Icon} n="check" s=${14}/><span>${o.first?"Uygulama hazır":"Çalışma güncellendi"}</span>${last&&st.html&&html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}><${Icon} n="monitor" s=${16}/>Önizleme</button><button type="button" onClick=${openDesign}><${Icon} n="palette" s=${16}/>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}><${Icon} n="codeXml" s=${16}/>Kod</button></div>`}</div>`};
  // v5.64 — telefonda: üretim sürerken ekran açık kalır; bitince titreşim, arka plandaysa bildirim ve rozet
  const busySeen=useRef(false);
  useEffect(()=>{if(busy){busySeen.current=true;GMD.keepAwake(true);return}GMD.keepAwake(false);if(!busySeen.current)return;busySeen.current=false;
@@ -11008,6 +11034,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
       dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
     }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
+  ${m.log?.kind!=="chat"&&m.log?.running&&streamClock.current?.id===m.id&&live&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
   ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
  </article>`;
 
