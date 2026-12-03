@@ -9,6 +9,15 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Dil modeli seçimi
+
+Sohbet, Proje Asistanı ve Stüdyo’da **Dil modeli seç** düğmesini kullan. Aynı arama ve test alanı **Dil modelleri** kataloğunda da bulunur. Yeni sohbetler ve çalışmalar hesabındaki son tercihle başlar. Bir konuşmada kullanıma giren seçim o konuşmayla saklanır. Kullanılamayan model veya hesap için yeni seçim gerekir. Otomatik platform seçimi ayrı bir seçenek olarak görünür.
+
+**Ajan Merkezi** ajanın kayıtlı ayarına, **Kod Ajanı** ise seçili depo için başlatılan panel çalıştırmasına platform modeli atar. Mevcut zamanlanmış görevler ve harici geliştirme oturumları kendi ajan yapılandırmalarıyla çalışır. Çalıştırmada kullanılan model sonuçta görünür.
+
+Doğrulama: `node --test server/copilot-routing.test.mjs server/code-agent-lifecycle.test.mjs`. Tarayıcıda bağlı hesaplar ve geçişler için `tools/acceptance/v6288.mjs`, model düğmesi ve taslak için `tools/acceptance/v6322-composer.mjs`.
+
+
 ## Çanta ve Canva (v6.33.3)
 
 - **Nerede.** Sohbet ve Stüdyo’da üst çubuğun sağındaki Çanta.

@@ -122,16 +122,21 @@ test("Node çalıştırıcısı durdurma sinyalini alır ve terminal sonucu ipta
 
 test("Durdurma ACK'si terminal başarı değildir; geç model yanıtı işlem başlatamaz", async () => {
   const db = new DatabaseSync(":memory:"), routes = new Map(), seen = [];
-  let release, modelSignal;
+  let release, modelSignal, selectedModel;
   const waiting = new Promise(resolve => { release = resolve; });
   const api = registerCodeAgent({ db, route: (method, route, fn) => routes.set(method + " " + route, fn),
     need: (ok, status, message) => { if (!ok) throw Object.assign(new Error(message), { status }); }, isAdmin: u => !!u?.admin,
     rid: () => crypto.randomUUID(), encKey: x => x, decKey: x => x, userById: () => ({ github_token: "test" }),
-    llmFor: async (_owner, _meter, signal) => { modelSignal = signal; return async () => waiting; },
+    checkPanelModel: async model => { if (model !== "test-selected") throw Object.assign(new Error("Model bulunamadı"), { status: 404 }); },
+    llmFor: async (_owner, _meter, signal, model) => { modelSignal = signal; selectedModel = model; return async () => waiting; },
     fetchImpl: async (url, options) => { seen.push(options.method + " " + url); return json({ tree: [] }); }, pollMs: 0 });
   const user = { id: "owner", admin: true }, request = (method, path, args = {}) => routes.get(method + " " + path)({ user, req: { headers: {} }, params: {}, body: {}, url: new URL("http://test/"), ...args });
   const made = request("POST", "/api/agent/projects", { body: { repo: "owner/app" } });
-  const run = request("POST", "/api/agent/runs", { body: { project_id: made.project.id, task: "Başlığı yeniden düzenle" } });
+  const task = { project_id: made.project.id, task: "Başlığı yeniden düzenle" };
+  await assert.rejects(() => request("POST", "/api/agent/runs", { body: { ...task, model: "missing" } }), { status: 404 });
+  assert.equal(seen.length, 0);
+  const run = await request("POST", "/api/agent/runs", { body: { ...task, model: "test-selected" } });
+  assert.equal(selectedModel, "test-selected");
   for (let i = 0; i < 10 && seen.length === 0; i++) await new Promise(resolve => setImmediate(resolve));
   const ack = request("POST", "/api/agent/runs/:id/cancel", { params: { id: run.id } });
   assert.equal(ack.status, "cancelling"); assert.equal(ack.cancelRequested, true); assert.equal(modelSignal.aborted, true);

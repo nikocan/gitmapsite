@@ -13,13 +13,14 @@ const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 const SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
 const question = { messages: [{ role: "user", content: "Gitmapp nedir?" }] };
 
-async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
+async function provider(t, { native = false, models = [SONNET, HAIKU], modelsStatus = 200, unavailableModel, reply = "Gitmapp ile uygulama geliştirebilirsin.", rejectImagesFor = [] } = {}) {
   const seen = [];
   const http = createServer(async (req, res) => {
     const json = (status, body) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
     if (new URL(req.url, "http://test").pathname.endsWith("/models")) return json(modelsStatus, { data: models.map(id => ({ id })) });
     let raw = ""; for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw); seen.push({ body, auth: req.headers.authorization, key: req.headers["x-api-key"] });
+    if (body.model === unavailableModel) return json(503, { error: { message: "Model temporarily unavailable" } });
     if (rejectImagesFor.includes(body.model) && body.messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === "image_url"))) return json(400, { error: { message: "This model does not support image input" } });
     if (native) return json(200, { model: body.model, content: [{ type: "text", text: reply }], stop_reason: "end_turn", usage: { input_tokens: 5, output_tokens: 5 } });
     if (body.stream) {
@@ -236,4 +237,30 @@ test("copilot preserves long questions and recent replies within the conversatio
   }
   const tooLong = await req("POST", "ai/copilot", { messages: [{ role: "user", content: "a".repeat(64001) }] });
   assert.equal(tooLong.status, 400);
+});
+
+
+test("explicit model selection applies to planning and conversation and prevents silent fallback", async t => {
+  const main = await provider(t, { models: ["alias/" + SONNET, SONNET, HAIKU], unavailableModel: SONNET });
+  const backup = await provider(t);
+  const { req } = await start(t, { AI_BASE: main.base, AI_FALLBACKS: "openrouter", OPENROUTER_API_KEY: "fake-openrouter", TEST_PROVIDER_BASE: backup.base, HELPER_MODEL: HAIKU });
+
+  const fixed = { provider: "gitmapp", model: SONNET, modelLocked: true };
+  const plan = await req("POST", "ai/plan", { ...fixed, prompt: "Randevu uygulamasının ana ekranını planla" });
+  assert.equal(plan.status, 502);
+  assert.deepEqual(main.seen.map(call => call.body.model), [SONNET]);
+  assert.equal(backup.seen.length, 0);
+
+  const chat = await req("POST", "ai/copilot", { ...question, ...fixed });
+  assert.equal(chat.status, 502);
+  assert.deepEqual(main.seen.map(call => call.body.model), [SONNET, SONNET]);
+  assert.equal(backup.seen.length, 0);
+
+  const removed = await req("POST", "ai/copilot", { ...question, ...fixed, model: "removed-model" });
+  assert.equal(removed.status, 404);
+  assert.equal(main.seen.length, 2);
+
+  const automatic = await req("POST", "ai/plan", { prompt: "Randevu uygulamasının ana ekranını planla" });
+  assert.equal(automatic.status, 200, automatic.error);
+  assert.equal(automatic.model, HAIKU);
 });

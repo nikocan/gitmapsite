@@ -465,7 +465,7 @@ async function waitRun(gh, { file, sha, since }, { sleep, pollMs, timeoutMs, can
 }
 
 // ---------- Sunucu kaydı: tablolar, uç noktalar, çalıştırmalar ----------
-export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, llmFor, userById, fetchImpl, runScript = runScriptLocal, pollMs = 15000, costOf = () => ({ usd: 0, tokens: 0 }) }) {
+export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, llmFor, userById, fetchImpl, runScript = runScriptLocal, pollMs = 15000, checkPanelModel, costOf = () => ({ usd: 0, tokens: 0 }) }) {
   db.exec(`CREATE TABLE IF NOT EXISTS agent_projects(id TEXT PRIMARY KEY, owner_id TEXT, repo TEXT NOT NULL, branch TEXT DEFAULT 'main', title TEXT, test_check TEXT DEFAULT '', deploy_workflow TEXT DEFAULT '', workflows TEXT DEFAULT '[]', auto_deploy INTEGER DEFAULT 0, token_enc TEXT, key_hash TEXT, created TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(id TEXT PRIMARY KEY, project_id TEXT, owner_id TEXT, task TEXT, source TEXT DEFAULT 'panel', status TEXT, result TEXT, events TEXT DEFAULT '[]', created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_lessons(id TEXT PRIMARY KEY, project_id TEXT, text TEXT, source TEXT, created TEXT DEFAULT (datetime('now')))`);
@@ -538,7 +538,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     return { items };
   });
 
-  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
+  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, model: r.model || null, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
   const start = (p, task, ownerId, source, sess = null, opts = {}) => {
     need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
     need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
@@ -570,7 +570,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       try {
         // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
         const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 80), Math.round(+u.tokens || 0), +u.credits || 0, id) };
-        const llm = await llmFor(ownerId, meter, controller.signal);
+        const llm = await llmFor(ownerId, meter, controller.signal, opts.model);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
           signal: controller.signal, runId: id, activity,
@@ -604,6 +604,12 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       return { id: start(p, String(body?.task || ""), p.owner_id, String(body?.source || "oti").slice(0, 20)) };
     }
     admin(user); const p = project(body?.project_id);
+    const model = body?.model;
+    need(model == null || (typeof model === "string" && model.length < 120), 400, "Model adı geçersiz");
+    if (model) {
+      need(checkPanelModel, 503, "Model kataloğu kullanılamıyor");
+      return Promise.resolve(checkPanelModel(model)).then(() => ({ id: start(project(p.id), String(body?.task || ""), user.id, "panel", null, { model }) }));
+    }
     return { id: start(p, String(body?.task || ""), user.id, "panel") };
   });
   const runFor = (user, req, id) => {
@@ -613,7 +619,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     else admin(user);
     return r;
   };
-  route("GET", "/api/agent/runs", ({ user, url }) => { admin(user); const pid = url.searchParams.get("project"); return { runs: (pid ? q("SELECT * FROM agent_runs WHERE project_id=? ORDER BY created DESC LIMIT 30").all(pid) : q("SELECT * FROM agent_runs ORDER BY created DESC LIMIT 30").all()).map((r) => { const x = runPub(r); return { id: x.id, project_id: x.project_id, task: x.task, source: x.source, status: x.status, created: x.created, result: x.result }; }) }; });
+  route("GET", "/api/agent/runs", ({ user, url }) => { admin(user); const pid = url.searchParams.get("project"); return { runs: (pid ? q("SELECT * FROM agent_runs WHERE project_id=? ORDER BY created DESC LIMIT 30").all(pid) : q("SELECT * FROM agent_runs ORDER BY created DESC LIMIT 30").all()).map((r) => { const x = runPub(r); return { id: x.id, project_id: x.project_id, task: x.task, source: x.source, model: x.model, status: x.status, created: x.created, result: x.result }; }) }; });
   route("GET", "/api/agent/runs/:id", ({ user, params, url, req }) => runPub(runFor(user, req, params.id), Math.max(0, +url.searchParams.get("after") || 0)));
   route("POST", "/api/agent/runs/:id/recheck", ({ user, params, body, req }) => recheckRun(runFor(user, req, params.id), { expectedSha: body?.expectedSha, authorize: () => runFor(user, req, params.id) }));
   route("POST", "/api/agent/runs/:id/answer", ({ user, params, body, req }) => {

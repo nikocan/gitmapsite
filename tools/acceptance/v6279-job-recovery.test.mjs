@@ -75,6 +75,7 @@ function harness(reply, { automaticTimers = true, initialMessage, guard } = {}) 
     jobRef: { current: null }, streamClock: { current: null }, liveRef: { current: "" },
     lastRetry: { current: null }, followChat: { current: false }, stopRef: { current: false },
     account: "owner-1", scope: WORKSPACE, auth: { user: { id: "owner-1" } },
+    ensureModel: () => true, routeChoice: { provider: "gitmapp", model: "test-model", autoModel: false },
     prefs: { kind: "app", mode: "hizli" }, curModel: "test-model", SKILL_NAMES: {}, SKILL_FOCUS: null,
     selectedModel: () => "test-model", projectSkills: [], skillLabel: id => id,
     promptScope: () => ({ kind: "region", target: "selected-title", label: "Change title only" }),
