@@ -132,18 +132,12 @@
  }
 }
 
-/* Model choice joins the action row while the prompt keeps the flexible column. */
 .work-shell.chat-workspace .cp-box{
- grid-template-columns:auto minmax(0,1fr) auto auto auto
+ grid-template-columns:auto auto minmax(0,1fr) auto auto
 }
-.work-shell.chat-workspace .cp-box .model-choice-button{
- align-self:end;max-width:150px;height:44px;color:var(--clean-text)
-}
-@media(max-width:560px){
- .work-shell.chat-workspace .cp-box .model-choice-button{max-width:85px;gap:var(--space-4);padding-inline:var(--space-4)}
- .work-shell.chat-workspace .cp-box .model-choice-button > svg:last-child{display:none}
- .work-shell.chat-workspace .cp-box .model-choice-button small{display:none}
-}
+.work-shell.chat-workspace .cp-box textarea{grid-column:1/-1;padding-inline:var(--space-8)}
+.work-shell.chat-workspace .cp-box .compact-model-choice{grid-column:4}
+.work-shell.chat-workspace .cp-box .cp-mic{grid-column:5}
 @media(max-width:820px){
  .work-shell .studio-pane > .studio-icon-bar{
   grid-template-columns:minmax(0,1fr) max-content
@@ -211,33 +205,62 @@
 .work-shell form.prompt-shell textarea.gta {
  display:block;line-height:1.4!important;min-height:36px!important;
 }
+.work-shell .studio-focus.studio-editing form.canvas-composer > .gbar {
+ width:100%;grid-column:1/-1;
+}
 .work-shell form.prompt-shell > .gbar {
- display:flex;align-items:center;gap:var(--space-4);min-height:44px;
+ display:flex;align-items:center;gap:var(--space-4);min-height:44px;flex-wrap:nowrap;
 }
-.work-shell form.prompt-shell .gbar > .gnote:empty { display:none }
-.work-shell form.prompt-shell .gbar .cmp { min-width:0;flex:0 1 auto }
-.work-shell form.prompt-shell .model-choice-button {
- max-width:min(190px,100%);min-height:44px;
- box-shadow:none;color:var(--clean-text);
+.work-shell form.prompt-shell .gbar > .gnote { flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap }
+.work-shell form.prompt-shell .gbar > .gnote:empty { visibility:hidden }
+.work-shell form.prompt-shell .gbar .cmp { flex:0 1 auto;min-width:0;margin-inline-start:auto }
+.work-shell form.prompt-shell .gbar .studio-composer-tools { flex:none;margin:0 }
+
+.work-shell :is(.cp-box,.prompt-shell) .compact-model-choice {
+ align-self:end;max-width:100%;height:44px;min-height:44px;
+ gap:var(--space-4);padding-inline:var(--space-8);
+ border-radius:var(--radius-pill);background:var(--clean-soft);color:var(--clean-text);
+ box-shadow:none;
 }
-.work-shell form.prompt-shell .gbar .composer-mic,
-.work-shell form.prompt-shell .gbar .gsend { min-width:44px;min-height:44px }
-.work-shell form.prompt-shell .gbar .studio-composer-tools { margin:0 }
+.work-shell .compact-model-choice > span { max-width:12ch }
+.work-shell .compact-model-choice > svg { flex:none }
+.work-shell :is(.cp-box,.prompt-shell) .compact-model-choice:is(:hover,[aria-expanded=true]) {
+ background:var(--clean-hover)
+}
+.work-shell form.prompt-shell .gbar :is(.composer-mic,.gsend,.composer-mode > summary),
+.work-shell.chat-workspace .cp-box :is(.cp-mic,.cp-send),
 .work-shell .attachment-menu > summary {
- display:inline-grid;place-items:center;min-width:44px;min-height:44px;
- padding:0;border-radius:var(--r-s);color:var(--clean-text);background:var(--clean-soft);
+ display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
+ padding:0;border-radius:var(--radius-pill)!important;margin:0;
 }
-.work-shell .attachment-menu[open] > summary { color:var(--on-acc);background:var(--acc) }
-.work-shell .attachment-menu[open] > div {
- width:min(326px,calc(100vw - var(--space-24)));max-height:min(540px,calc(var(--app-h) * .7));
- display:grid;gap:var(--space-8);padding:var(--space-8);margin:0;
+.work-shell .prompt-shell .gbar .gsend {
+ width:44px!important;height:44px!important;min-height:44px!important;margin:0;
+}
+.work-shell form.prompt-shell .gbar .gsend:disabled {
+ background:var(--clean-soft)!important;color:var(--clean-muted)!important;box-shadow:none!important;
+}
+.work-shell form.prompt-shell .gbar .composer-mode > summary {
+ color:var(--clean-text);background:transparent;
+}
+.work-shell.chat-workspace .cp-box :is(.cp-send,.cp-mic) { border-radius:var(--radius-pill) }
+.work-shell .attachment-menu > summary { color:var(--clean-text);background:var(--clean-soft) }
+.work-shell :is(.attachment-menu,.composer-mode)[open] > summary {
+ color:var(--clean-text);background:var(--clean-hover);
+}
+.work-shell :is(.prompt-shell,.cp-box) :is(button,summary):focus-visible {
+ outline:2px solid var(--acc);outline-offset:-2px;
+}
+.work-shell .composer-more.attachment-menu[open] > div {
+ width:min(326px,var(--composer-popup-width,calc(100vw - var(--space-24))));
+ max-height:var(--composer-popup-height,min(540px,calc(var(--app-h) * .7)));
+ box-sizing:border-box;display:grid;gap:var(--space-8);padding:var(--space-8);margin:0;
  color:var(--clean-text);background:var(--clean-panel);border:1px solid var(--clean-line);
- border-radius:var(--r-m);box-shadow:var(--clean-shadow);
- overscroll-behavior:contain;text-align:start;
+ border-radius:var(--r-l);box-shadow:var(--clean-shadow);
+ overflow:auto;overscroll-behavior:contain;text-align:start;
 }
 .work-shell .attachment-menu[open] > div[popover] { position:fixed;inset:auto }
 .work-shell .attachment-menu section {
- min-width:0;padding:var(--space-4);border-radius:var(--r-s);background:var(--clean-soft);
+ min-width:0;padding:var(--space-4);border-radius:var(--r-m);background:var(--clean-soft);
 }
 .work-shell .attachment-menu h3 {
  margin:0;padding:var(--space-4) var(--space-8);color:var(--clean-muted);
@@ -252,17 +275,42 @@
 }
 .work-shell .attachment-menu section button { width:100% }
 .work-shell .attachment-menu button span { flex:1;min-width:0;overflow-wrap:anywhere }
+.work-shell .attachment-menu button svg { flex:none }
 .work-shell .attachment-menu button:is(:hover,[aria-pressed=true]) { background:var(--clean-hover) }
 .work-shell .attachment-menu button[aria-pressed=true] { box-shadow:inset 2px 0 var(--acc) }
 .work-shell .attachment-menu :is(button,summary):focus-visible { outline:2px solid var(--acc);outline-offset:-2px }
 @container (max-width:440px) {
- .work-shell form.prompt-shell .gbar .model-choice-button small {display:none}
- .work-shell form.prompt-shell .gbar :is(.cmp-l,.gnote:not(:has(button))) { display:none }
+ .work-shell form.prompt-shell .gbar .gnote:not(:has(button)) { display:none }
 }
-@container (max-width:365px) {
- .work-shell form.prompt-shell .gbar .model-choice-button {max-width:112px}
- .work-shell form.prompt-shell .gbar .model-choice-button > svg:last-child {display:none}
+@container (max-width:320px) {
+ .work-shell form.prompt-shell .gbar :is(.gsend,.composer-mic,.composer-mode > summary,.attachment-menu > summary) {
+  width:var(--space-40)!important;min-width:var(--space-40)!important;
+ }
+ .work-shell form.prompt-shell .gbar .compact-model-choice > svg { display:none }
+ .work-shell form.prompt-shell .gbar .work-state { display:none }
 }
+dialog.ui-dialog.composer-dialog {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;
+ width:min(var(--dialog-width),var(--composer-popup-width,calc(100% - var(--space-24))));
+ max-height:var(--composer-popup-height,calc(var(--app-h) - var(--space-24)));
+ background:var(--clean-float);border-color:var(--clean-line);
+}
+dialog.composer-dialog.model-dialog .model-dialog-inner {
+ box-sizing:border-box;max-height:inherit;overflow:auto;
+}
+.model-dialog .model-browser-controls .in,
+.prompt-skill-dialog .composer-skill-search .in { border-radius:var(--radius-pill) }
+.prompt-skill-dialog .eng-head h2 { flex:1;font-size:1.05rem }
+.prompt-skill-dialog .eng-head .ib { width:44px;min-height:44px;border-radius:var(--radius-pill) }
+.prompt-skill-dialog .composer-skill-search { position:relative;flex:none }
+.prompt-skill-dialog .composer-skill-search > svg {
+ position:absolute;inset-inline-start:var(--space-12);inset-block-start:50%;
+ transform:translateY(-50%);color:var(--label2);pointer-events:none;
+}
+.prompt-skill-dialog .composer-skill-search .in { width:100%;min-height:44px;padding-inline-start:var(--space-32) }
+.prompt-skill-dialog .prompt-skills { flex:1 1 auto }
+.prompt-skill-dialog .prompt-skills > div { padding-block:var(--space-4) }
+.prompt-skill-dialog .prompt-skills > div + div { border-top:1px solid var(--clean-line) }
 .work-shell .studio-pane .studio-icon-bar :is(button,summary) > svg,
 .work-shell .prompt-shell .gbar :is(.gsend,.composer-mic,summary) > svg {
  width:18px;height:18px;
