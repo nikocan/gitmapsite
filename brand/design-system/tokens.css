@@ -70,6 +70,13 @@
   --workspace-light-warning:#8a5800;
   --workspace-light-danger:#bd3030;
   --workspace-light-overlay:rgba(20,25,35,.24);
+  --chat-night-canvas:#101114;
+  --chat-night-navigation:#1a1d24;
+  --chat-night-input:#22252d;
+  --chat-night-message:#252e56;
+  --chat-night-complete:#79b7fa;
+  --chat-day-complete:#2563ba;
+  --chat-send:#3c5ac7;
   --clean-night-bg:#212121;
   --clean-night-panel:#191919;
   --clean-night-float:#292929;
