@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createActivityFeed } from "./task-lifecycle.mjs";
+import { resolveExpertModules } from "./expert-modules.mjs";
 
 export const AGENT_VERSION = "1";
 const MAX_STEPS = 36, MAX_REPAIRS = 2, OUT_CAP = 9000;
@@ -39,7 +40,7 @@ export const ACTIONS = {
   finish: "{title, summary, lessons?:[...], suggestions?:[...]} : değişiklikleri dala yaz ve PR aç; lessons bu depoda öğrendiğin kısa kalıcı dersler; suggestions kullanıcıya en çok 3 kısa, sade Türkçe sonraki adım önerisi (ör. “Arama sonuçlarına filtre ekleyebiliriz”)",
   give_up: "{reason}: iş yapılamıyorsa dur",
 };
-export function agentSystem({ project, lessons = [], guides = "", workflows = [] }) {
+export function agentSystem({ project, lessons = [], guides = "", workflows = [], expertise = "" }) {
   return [
     `Sen Gitmapp Kod Ajanısın: ${project.repo} deposunda (${project.branch} dalı) çalışan, Claude Code gibi titiz bir yazılım mühendisisin. Türkçe konuş.`,
     `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/read), sonra en küçük doğru değişikliği yap (edit/write), sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md kuralları kesindir.`,
@@ -49,6 +50,7 @@ export function agentSystem({ project, lessons = [], guides = "", workflows = []
     `Belirsizlikte makul varsayımı yap ve summary'de belirt; yalnız sonucu tamamen değiştiren kararlarda ask kullan. Para, ödeme, sipariş ve veritabanı geçişlerinde ekstra dikkatli ol; geçiş dosyalarında deponun mevcut enum/şema değerlerini grep ile doğrula.`,
     workflows.length ? `İzinli iş akışları (run_workflow): ${workflows.join(", ")}.` : `Bu projede run_workflow için izinli iş akışı yok.`,
     lessons.length ? `BU DEPODA ÖĞRENİLEN DERSLER (önceki çalıştırmalardan, kesin uy):\n- ${lessons.join("\n- ")}` : "",
+    expertise ? clip(expertise, 6000) : "",
     guides ? `DEPO KURALLARI (özet):\n${clip(guides, 14000)}` : "",
   ].filter(Boolean).join("\n\n");
 }
@@ -218,7 +220,7 @@ export function runScriptLocal({ language, code }, { timeoutMs = 20000, signal }
  * Tek bir çalıştırma. Tüm G/Ç enjekte edilir (test edilebilir): gh (githubPort), llm(messages)->text,
  * emit(event), ask(questions)->Promise<answers>, lessons(), learn(text, source), runScript, sleep, cancelled().
  */
-export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null }) {
+export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null, expertIds = [] }) {
   // session: { branch?, pr? } → geliştirme oturumu: değişiklik oturumun tek dalında/PR'ında birikir, ajan asla kendisi birleştirmez
   const staged = new Map();
   const workflows = (project.workflows || []).filter(Boolean);
@@ -227,6 +229,7 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   const stopped = () => !!signal?.aborted || cancelled();
   const guard = () => { if (stopped()) throw new DOMException("Çalıştırma durduruldu.", "AbortError"); };
   let repairs = 0, invalid = 0, pr = null, mergedSha = null, mutationStarted = false;
+  let expertSelection = [];
   let ciEvidence = { id: "ci", label: "Depo testleri", status: "not_run", detail: "Test sonucu henüz alınmadı." }, deployEvidence = null;
   const finish = (result) => {
     const failed = ["failed", "gave_up", "deploy_failed"].includes(result.status), pending = result.status === "waiting_ci";
@@ -235,7 +238,7 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
     if (phase === "cancelled") for (const item of feed.snapshot()) if (item.status === "waiting") feed.emit(item.id.slice(feed.runId.length + 1), { ...item, status: "cancelled", text: "Durduruldu: " + item.text });
     feed.finish(phase, text);
     const checks = [{ ...ciEvidence }, ...(deployEvidence ? [{ ...deployEvidence }] : [])];
-    return { ...result, verification: { status: checks.some(c => c.status === "failed") ? "failed" : checks.every(c => c.status === "passed") ? "passed" : "not_run", checks, note: text }, activities: feed.snapshot() };
+    return { ...result, experts: expertSelection, verification: { status: checks.some(c => c.status === "failed") ? "failed" : checks.every(c => c.status === "passed") ? "passed" : "not_run", checks, note: text }, activities: feed.snapshot() };
   };
   const cancelledResult = () => finish({ status: "cancelled", ...(pr ? { pr } : {}), ...(mergedSha ? { sha: mergedSha } : {}),
     ...(mutationStarted ? { note: "Durdurma isteğinden önce başlatılan depo işlemleri geri alınmadı; son durum depo kaydından görülebilir." } : {}) });
@@ -245,13 +248,16 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   const tree = await gh.tree();
   guard();
   step("read", `${project.repo} deposu tarandı: ${tree.length} dosya`);
+  const expertise = resolveExpertModules({ task, paths: tree.map((file) => file.path), selected: expertIds });
+  expertSelection = expertise.modules;
+  if (expertSelection.length) feed.emit("experts", { kind: "tool", tool: "skills", status: "completed", text: `Göreve uygun uzmanlıklar yüklendi: ${expertSelection.map((module) => module.name).join(", ")}.` });
   const guideFiles = tree.filter((f) => /(^|\/)(AGENTS|CLAUDE)\.md$/i.test(f.path) && f.path.split("/").length <= 3).slice(0, 6);
   let guides = "", guideCount = 0;
   for (const g of guideFiles) { guard(); try { guides += `\n# ${g.path}\n${clip(await gh.read(g.path), 5000)}`; guideCount++; } catch { guard(); } guard(); }
   feed.emit("context", { kind: "tool", tool: "repository", status: "completed", text: `${tree.length} dosya listelendi; ${guideCount} kural dosyası okundu.` });
   const current = async (p) => { guard(); const value = staged.has(p) ? staged.get(p) : await gh.read(p); guard(); return value; };
   const messages = [
-    { role: "system", content: agentSystem({ project, lessons: lessons(), guides, workflows }) },
+    { role: "system", content: agentSystem({ project, lessons: lessons(), guides, workflows, expertise: expertise.text }) },
     { role: "user", content: `GÖREV: ${task}\n\nDepo kökü: ${[...new Set(tree.map((f) => f.path.split("/")[0]))].slice(0, 60).join(", ")}` },
   ];
   for (let i = 0; i < MAX_STEPS; i++) {
@@ -573,6 +579,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         const llm = await llmFor(ownerId, meter, controller.signal, opts.model);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
+          expertIds: Array.isArray(opts.experts) ? opts.experts : [],
           signal: controller.signal, runId: id, activity,
           session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
         if (sess && result?.pr?.number) {
