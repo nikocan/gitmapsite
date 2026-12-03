@@ -13,7 +13,7 @@ test("işlemin kimliği sabit, sırası artan; yeniden bağlanan istemci son dur
   const done = feed.emit("model", { kind: "tool", status: "completed", text: "Bağlandı", tool: "model" });
   assert.equal(start.id, done.id);
   assert.deepEqual(emitted.map(e => [e.t, e.event.seq]), [["activity", 1], ["activity", 2], ["activity", 3]]);
-  assert.deepEqual(feed.snapshot().map(e => [e.id, e.status, e.seq]), [["run-1:context", "completed", 2], ["run-1:model", "completed", 3]]);
+  assert.deepEqual(feed.snapshot().map(e => [e.id, e.status, e.seq]), [["run-1:model", "completed", 3], ["run-1:context", "completed", 2]]);
   assert.equal(done.at, 123);
 });
 

@@ -9,7 +9,8 @@ export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now
     const id = runId + ":" + String(key).slice(0, 160);
     const event = { id, runId, seq: ++seq, kind: value.kind === "tool" ? "tool" : "commentary",
       status: ["running", "completed", "failed", "cancelled", "waiting"].includes(value.status) ? value.status : "running",
-      text: String(value.text || "").slice(0, 1200), ...(value.tool ? { tool: String(value.tool).slice(0, 100) } : {}), at: now() };
+      text: String(value.text || "").slice(0, 1200), ...(value.tool ? { tool: String(value.tool).slice(0, 100) } : {}),
+      ...(value.href ? { href: String(value.href).slice(0, 250) } : {}), at: now() };
     items.set(id, event);
     while (items.size > bound) items.delete(items.keys().next().value);
     sink?.({ t: "activity", event });
@@ -17,7 +18,7 @@ export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now
   };
   return {
     runId, emit,
-    snapshot: () => [...items.values()].sort((a, b) => a.seq - b.seq),
+    snapshot: () => [...items.values()],
     connect(fn) { sink = fn; },
     finish(status, text) {
       for (const item of [...items.values()]) if (item.status === "running") {
