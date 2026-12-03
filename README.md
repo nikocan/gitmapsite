@@ -9,6 +9,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Çanta ve Canva (v6.33.3)
+
+- **Nerede.** Sohbet ve Stüdyo’da üst çubuğun sağındaki Çanta.
+- **Ne yapar.** Stüdyo’nun sağ panelinde önizleme, sayfa tasarımı, Görsel Atölyesi, kod, değişiklikler ve araçlar açılır. Sağ panelin ayırıcısı klavye veya sürüklemeyle çalışır. Panel büyütülüp geri küçültülebilir. Çanta kısayolları ihtiyaca göre üst ve alt satıra taşınabilir. Canva oluşturma ve PNG alma Çanta’dan yürütülür. Düzenleme Canva penceresinde açılır. PNG, açıldığı çalışma bağlamına göre projeye veya sohbet taslağına eklenir.
+- **Testler.** `node tools/acceptance/v6291-workspace.mjs` dört ekran boyutunda düzeni, paneli ve taslak sürekliliğini yerel Canva yanıtlarıyla doğrular. Canlı Canva hesabına istek göndermez.
+
 ## Geliştirme akışı ve doğrulama (v6.29.1)
 
 Sohbet, Kodlama ve Tasarım aynı proje, taslak ve başlangıç amacıyla devam eder. Menü sütunu içerikle birlikte yer açar; dar çalışma alanında yardımcı paneller tuvalin altına yerleşir. 6.28.4'ün nötr renkleri ve geniş ekranda proje açılışındaki sohbet/önizleme/tek mesaj kutusu düzeni korunur.

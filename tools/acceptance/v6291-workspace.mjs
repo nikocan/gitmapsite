@@ -1,6 +1,6 @@
 // Actual application with local fixture accounts and no provider calls. Set GIT8_BROWSER=webkit to repeat in WebKit.
 // GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs
-import { checkPlacement, checkModeTools, checkRestoreAndLaunch } from "./v6302-toolbox.mjs";
+import { checkPlacement, checkModeTools, checkCanva, checkRestoreAndLaunch, openToolbox } from "./v6302-toolbox.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -35,6 +35,7 @@ try {
     page.on("pageerror", error => { errors.push(error.message); console.error(device + " pageerror: " + error.message); });
     page.setDefaultTimeout(12000);
     await page.goto(origin + "/#studio");
+    await page.addStyleTag({content:"#qa-controls{display:none}"});
     try { await page.locator(".work-bar").waitFor(); }
     catch (error) { console.error((await page.locator("body").innerText()).slice(0,1200)); if (output) await page.screenshot({path:path.join(output,device+"-startup-error.png")}); throw error; }
     await page.evaluate(() => {
@@ -181,15 +182,6 @@ try {
         return (columns || stacked) && send.width >= 36 && send.right <= chat.right + 1 && send.bottom <= chat.bottom + 1;
       });
       await checkSplit();
-      if (width >= 1050) {
-        const toolboxButton = page.getByRole("button", { name:"Araç kutusu", exact:true });
-        await toolboxButton.click();
-        const toolbox = page.getByRole("complementary", { name:"Araç kutusu" });
-        assert.equal(await toolbox.getByLabel("Paneli sabitle").getAttribute("aria-pressed"), "true");
-        await checkSplit();
-        await toolbox.getByLabel("Araç kutusunu kapat").click();
-        await checkSplit();
-      }
       await grow.click();
       assert.equal(await studio.getAttribute("data-workspace"), "expanded");
       await grow.click();
@@ -199,22 +191,28 @@ try {
     await pane.getByRole("button", { name:"Sohbete dön", exact:true }).click();
     assert.equal(await pane.isVisible(), false);
     assert.equal(await page.locator("textarea.gta:visible").inputValue(), "Bu istek taslakta kalsın");
-    await page.getByRole("button", { name:"Önizlemeyi aç", exact:true }).click();
+    await openToolbox(page);
+    await pane.getByRole("tab", { name:"Önizleme", exact:true }).click();
     await preview.getByLabel("Adın").waitFor();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
     assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(33, 33, 33)");
     await page.evaluate(() => GitmappAppearance.setPreference("light"));
     assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 255, 255)");
-    await checkRestoreAndLaunch(page);
+    await checkCanva(page, false);
+    await mode.getByRole("button", { name:"Sohbet", exact:true }).click();
+    await checkCanva(page, true);
+    if (output) await page.screenshot({path:path.join(output, device+"-chat.png")});
+    await checkRestoreAndLaunch(page, width);
     // Switch the verified fixture identity in the same browser storage partition.
     await context.route("**/config.js", route => route.fulfill({ contentType: "application/javascript", body: fixture.replaceAll("qa-workspace","qa-second-user") }));
     await page.reload();
-    await page.getByRole("button",{name:"Araç kutusu",exact:true}).click();
-    const secondPanel = page.getByRole("complementary",{name:"Araç kutusu"});
-    assert.equal(await secondPanel.getByLabel("Canva konumu").getByRole("button",{name:"Kutuda"}).getAttribute("aria-pressed"),"true");
+    await mode.getByRole("button", { name:"Sohbet", exact:true }).click();
+    const secondPanel = await openToolbox(page);
     assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
+    await secondPanel.getByRole("button", {name:"Canva", exact:true}).click();
+    assert.equal(await secondPanel.getByRole("button", {name:"Canva’da aç", exact:true}).count(), 0);
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","tool-launch","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "fixed-mode-controls", "device-switch-and-sizing"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","inline-canva","canva-project-import","canva-chat-attachment","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "fixed-mode-controls", "device-switch-and-sizing"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }
