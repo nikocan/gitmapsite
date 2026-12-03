@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createActivityFeed } from "./task-lifecycle.mjs";
-import { resolveExpertModules } from "./expert-modules.mjs";
+import { EXPERT_MODULES, resolveExpertModules } from "./expert-modules.mjs";
 
 export const AGENT_VERSION = "1";
 const MAX_STEPS = 36, MAX_REPAIRS = 2, OUT_CAP = 9000;
@@ -500,6 +500,15 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     auto_deploy: b.auto_deploy ? 1 : 0,
   });
 
+  route("GET", "/api/agent/experts", ({ user }) => {
+    admin(user);
+    return { modules: EXPERT_MODULES.map(({ signals, autoTeach, ...module }) => ({ ...module, autoTeach: !!autoTeach })) };
+  });
+  route("POST", "/api/agent/experts/resolve", ({ user, body }) => {
+    admin(user);
+    return resolveExpertModules({ task: String(body?.task || ""), paths: Array.isArray(body?.paths) ? body.paths : [], selected: Array.isArray(body?.experts) ? body.experts : [] });
+  });
+
   route("GET", "/api/agent/projects", ({ user }) => { admin(user); return { projects: q("SELECT * FROM agent_projects ORDER BY created DESC").all().map((p) => ({ ...pub(p), lessons: q("SELECT COUNT(*) n FROM agent_lessons WHERE project_id=?").get(p.id).n })) }; });
   route("POST", "/api/agent/projects", ({ user, body }) => {
     admin(user); need(validRepo(body?.repo), 400, "Depo sahip/ad biçiminde olmalı (ör. nikocan/eczab2b)");
@@ -608,16 +617,16 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     if (auth) {
       const h = crypto.createHash("sha256").update(auth).digest("hex");
       const p = q("SELECT * FROM agent_projects WHERE key_hash=?").get(h); need(p, 401, "Geçersiz proje anahtarı");
-      return { id: start(p, String(body?.task || ""), p.owner_id, String(body?.source || "oti").slice(0, 20)) };
+      return { id: start(p, String(body?.task || ""), p.owner_id, String(body?.source || "oti").slice(0, 20), null, { experts: body?.experts }) };
     }
     admin(user); const p = project(body?.project_id);
-    const model = body?.model;
+    const model = body?.model, experts = Array.isArray(body?.experts) ? body.experts : [];
     need(model == null || (typeof model === "string" && model.length < 120), 400, "Model adı geçersiz");
     if (model) {
       need(checkPanelModel, 503, "Model kataloğu kullanılamıyor");
-      return Promise.resolve(checkPanelModel(model)).then(() => ({ id: start(project(p.id), String(body?.task || ""), user.id, "panel", null, { model }) }));
+      return Promise.resolve(checkPanelModel(model)).then(() => ({ id: start(project(p.id), String(body?.task || ""), user.id, "panel", null, { model, experts }) }));
     }
-    return { id: start(p, String(body?.task || ""), user.id, "panel") };
+    return { id: start(p, String(body?.task || ""), user.id, "panel", null, { experts }) };
   });
   const runFor = (user, req, id) => {
     const r = q("SELECT * FROM agent_runs WHERE id=?").get(id); need(r, 404, "Çalıştırma bulunamadı");
@@ -755,20 +764,20 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       suggestions: (() => { const ev = last ? runPub(last, 0).events : []; for (let i = ev.length - 1; i >= 0; i--) if (ev[i].t === "pr" && Array.isArray(ev[i].suggestions)) return ev[i].suggestions; return []; })(), messages: runs.map((r) => ({ id: r.id, text: r.task, created: r.created, status: r.status, result: r.result ? JSON.parse(r.result) : null })), current: cur };
   }
   const sessions = {
-    create(p, text, { page = "", source = "oti", title = "", workflows = true } = {}) {
+    create(p, text, { page = "", source = "oti", title = "", workflows = true, experts = [] } = {}) {
       need(typeof text === "string" && text.trim().length >= 8, 400, "Ne istediğini biraz daha ayrıntılı yaz");
       const id = rid(16);
       q("INSERT INTO agent_sessions(id,project_id,source,title,page) VALUES(?,?,?,?,?)").run(id, p.id, String(source).slice(0, 40), clip(title || text, 90).replace(/\n/g, " "), String(page || "").slice(0, 200));
-      try { start(p, text.trim(), p.owner_id, String(source).slice(0, 20), sessionRow(id), { workflows }); }
+      try { start(p, text.trim(), p.owner_id, String(source).slice(0, 20), sessionRow(id), { workflows, experts }); }
       catch (e) { q("UPDATE agent_sessions SET status='kapali' WHERE id=?").run(id); throw e; }
       return sessionView(id);
     },
-    message(p, sid, text, { workflows = true } = {}) {
+    message(p, sid, text, { workflows = true, experts = [] } = {}) {
       const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı");
       need(!publishing.has(x.id) && !checkingSession(x.id), 409, "Kontrol sürüyor; tamamlanmasını bekle");
       need(!["yayinlaniyor", "birlestirildi", "yayinda", "kapali"].includes(x.status), 409, "Bu oturum kapandı; yeni bir geliştirme başlat");
       need(!liveOf(x.id), 409, "Ajan hâlâ çalışıyor; bitince yaz ya da durdur");
-      start(p, String(text || "").trim(), p.owner_id, x.source, x, { workflows }); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
+      start(p, String(text || "").trim(), p.owner_id, x.source, x, { workflows, experts }); q("UPDATE agent_sessions SET updated=datetime('now') WHERE id=?").run(x.id);
       return sessionView(x.id);
     },
     note(p, sid, { text, author = "uygulama", by = "" }) {
@@ -841,9 +850,9 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   };
   const pidOf = (sid) => q("SELECT project_id FROM agent_sessions WHERE id=?").get(String(sid))?.project_id;
   route("GET", "/api/agent/sessions", ({ user, req, url }) => ({ sessions: sessions.list(projectFrom(user, req, url.searchParams.get("project"))) }));
-  route("POST", "/api/agent/sessions", ({ user, req, body }) => sessions.create(projectFrom(user, req, body?.project_id), body?.text, { page: body?.page, source: req?.headers?.["x-gitmapp-agent-key"] ? "oti" : "panel" }));
+  route("POST", "/api/agent/sessions", ({ user, req, body }) => sessions.create(projectFrom(user, req, body?.project_id), body?.text, { page: body?.page, source: req?.headers?.["x-gitmapp-agent-key"] ? "oti" : "panel", experts: body?.experts }));
   route("GET", "/api/agent/sessions/:id", ({ user, req, params, url }) => sessions.view(projectFrom(user, req, pidOf(params.id)), params.id, Math.max(0, +url.searchParams.get("after") || 0)));
-  route("POST", "/api/agent/sessions/:id/message", ({ user, req, params, body }) => sessions.message(projectFrom(user, req, pidOf(params.id)), params.id, body?.text));
+  route("POST", "/api/agent/sessions/:id/message", ({ user, req, params, body }) => sessions.message(projectFrom(user, req, pidOf(params.id)), params.id, body?.text, { experts: body?.experts }));
   route("POST", "/api/agent/sessions/:id/answer", ({ user, req, params, body }) => sessions.answer(projectFrom(user, req, pidOf(params.id)), params.id, body?.answers));
   route("POST", "/api/agent/sessions/:id/stop", ({ user, req, params }) => sessions.stop(projectFrom(user, req, pidOf(params.id)), params.id));
   route("POST", "/api/agent/sessions/:id/recheck", ({ user, req, params, body }) => {
