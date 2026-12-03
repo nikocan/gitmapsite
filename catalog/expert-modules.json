@@ -17,7 +17,40 @@
         "Hero bölümünü daha dengeli yap, mobil taşmayı düzelt ve önce/öneri karşılaştırması hazırla.",
         "Bu formdaki boşluk, kontrast ve odak durumlarını denetle."
       ],
-      "runtime": "Gitmapp'in önizleme tarayıcısı ve tasarım becerisi"
+      "runtime": "Gitmapp'in önizleme tarayıcısı ve tasarım becerisi",
+      "category": "design-quality",
+      "targets": [
+        "web",
+        "web-app",
+        "mobile-app"
+      ],
+      "capabilities": [
+        "design-review",
+        "visual-refinement",
+        "responsive-audit"
+      ],
+      "signals": [
+        "tasarım",
+        "arayüz",
+        "ui",
+        "ux",
+        "hero",
+        "form",
+        "panel",
+        "responsive",
+        "mobil",
+        "cila",
+        "modernleştir",
+        "iyileştir"
+      ],
+      "verification": [
+        "responsive",
+        "contrast",
+        "keyboard-focus",
+        "overflow"
+      ],
+      "priority": 90,
+      "autoTeach": true
     },
     {
       "id": "taste-skill",
@@ -33,7 +66,36 @@
         "Mevcut Eczab2b tasarım dilini koruyarak tedarikçi sipariş ekranı ekle.",
         "Bu projeden DESIGN.md için kısa marka kuralları çıkar."
       ],
-      "runtime": "Gitmapp projesinin HTML/CSS önizlemesi"
+      "runtime": "Gitmapp projesinin HTML/CSS önizlemesi",
+      "category": "design-system",
+      "targets": [
+        "web",
+        "web-app",
+        "mobile-app"
+      ],
+      "capabilities": [
+        "art-direction",
+        "brand-continuity",
+        "design-language"
+      ],
+      "signals": [
+        "marka",
+        "stil",
+        "tasarım dili",
+        "mevcut tasarım",
+        "tutarlı",
+        "design.md",
+        "uygulama",
+        "web sitesi"
+      ],
+      "verification": [
+        "brand-consistency",
+        "typography",
+        "spacing",
+        "responsive"
+      ],
+      "priority": 80,
+      "autoTeach": true
     },
     {
       "id": "hallmark",
@@ -49,7 +111,35 @@
         "Eczane B2B sipariş portalı için üç farklı tasarım yönü öner.",
         "Bu açılış sayfasında tekrar eden AI tasarım kalıplarını bul ve düzelt."
       ],
-      "runtime": "Tema seçimi için katalog, denetim için tarayıcı önizlemesi"
+      "runtime": "Tema seçimi için katalog, denetim için tarayıcı önizlemesi",
+      "category": "theme-generation",
+      "targets": [
+        "web",
+        "web-app"
+      ],
+      "capabilities": [
+        "theme-direction",
+        "page-composition",
+        "anti-ai-slop"
+      ],
+      "signals": [
+        "yeni site",
+        "landing",
+        "açılış sayfası",
+        "tema",
+        "özgün",
+        "ai slop",
+        "web sitesi oluştur",
+        "site yap"
+      ],
+      "verification": [
+        "purpose-fit",
+        "mobile-layout",
+        "contrast",
+        "reduced-motion"
+      ],
+      "priority": 85,
+      "autoTeach": true
     },
     {
       "id": "site-clone",
@@ -64,7 +154,35 @@
       "promptExamples": [
         "Bu referans sitenin navigasyon, hero ve mobil davranışını incele, markama özgü bir tasarım planı çıkar."
       ],
-      "runtime": "URL erişimi, tarayıcı önizlemesi ve Playwright doğrulaması"
+      "runtime": "URL erişimi, tarayıcı önizlemesi ve Playwright doğrulaması",
+      "category": "reference-analysis",
+      "targets": [
+        "web",
+        "web-app"
+      ],
+      "capabilities": [
+        "reference-teardown",
+        "layout-analysis",
+        "visual-diff"
+      ],
+      "signals": [
+        "referans",
+        "benzer site",
+        "url",
+        "siteyi incele",
+        "analiz et",
+        "clone",
+        "kopyala",
+        "örnek site"
+      ],
+      "verification": [
+        "evidence",
+        "responsive",
+        "pixel-diff",
+        "originality"
+      ],
+      "priority": 100,
+      "autoTeach": true
     },
     {
       "id": "awesome-design-md",
@@ -79,7 +197,35 @@
       "promptExamples": [
         "Bu projeye renk, tipografi, boşluk ve bileşen kurallarından oluşan DESIGN.md oluştur."
       ],
-      "runtime": "Yalnızca metinsel tasarım kuralı"
+      "runtime": "Yalnızca metinsel tasarım kuralı",
+      "category": "design-documentation",
+      "targets": [
+        "web",
+        "web-app",
+        "mobile-app",
+        "game"
+      ],
+      "capabilities": [
+        "design-tokens",
+        "design-documentation",
+        "brand-rules"
+      ],
+      "signals": [
+        "design.md",
+        "tasarım sistemi",
+        "design system",
+        "tasarım kuralı",
+        "token",
+        "renk sistemi",
+        "tipografi"
+      ],
+      "verification": [
+        "token-consistency",
+        "component-rules",
+        "brand-consistency"
+      ],
+      "priority": 95,
+      "autoTeach": true
     },
     {
       "id": "react-bits",
@@ -94,7 +240,37 @@
       "promptExamples": [
         "Bu React projesine erişilebilir, hafif ve markaya uygun bir animasyonlu kart bileşeni ekle."
       ],
-      "runtime": "React/Next.js projesi, lisans kontrolü ve bağımlılık kurulumu"
+      "runtime": "React/Next.js projesi, lisans kontrolü ve bağımlılık kurulumu",
+      "category": "component-library",
+      "targets": [
+        "web",
+        "web-app",
+        "game"
+      ],
+      "capabilities": [
+        "react-components",
+        "interactive-ui",
+        "game-ui"
+      ],
+      "signals": [
+        "react",
+        "next.js",
+        "nextjs",
+        "bileşen",
+        "component",
+        "kart",
+        "menü",
+        "hud",
+        "oyun arayüzü"
+      ],
+      "verification": [
+        "accessibility",
+        "bundle-impact",
+        "responsive",
+        "reduced-motion"
+      ],
+      "priority": 75,
+      "autoTeach": true
     },
     {
       "id": "oil-motion",
@@ -109,7 +285,37 @@
       "promptExamples": [
         "Ürün görsellerine kaydırma ile çalışan hafif bir hareket ekle, reduced-motion desteğini koru."
       ],
-      "runtime": "Web önizlemesi ve performans kontrolü"
+      "runtime": "Web önizlemesi ve performans kontrolü",
+      "category": "motion-design",
+      "targets": [
+        "web",
+        "web-app",
+        "game"
+      ],
+      "capabilities": [
+        "scroll-motion",
+        "pointer-motion",
+        "drag-interaction"
+      ],
+      "signals": [
+        "scroll",
+        "kaydırma",
+        "animasyon",
+        "motion",
+        "imleç",
+        "cursor",
+        "sürükle",
+        "parallax",
+        "oyun animasyonu"
+      ],
+      "verification": [
+        "reduced-motion",
+        "performance",
+        "touch",
+        "frame-rate"
+      ],
+      "priority": 90,
+      "autoTeach": true
     },
     {
       "id": "animate",
@@ -124,7 +330,35 @@
       "promptExamples": [
         "Eczab2b sipariş akışını 20 saniyelik tanıtım videosu storyboard'una dönüştür."
       ],
-      "runtime": "Video üretim ortamı ve medya depolama"
+      "runtime": "Video üretim ortamı ve medya depolama",
+      "category": "media-generation",
+      "targets": [
+        "media",
+        "web",
+        "mobile-app"
+      ],
+      "capabilities": [
+        "storyboard",
+        "procedural-video",
+        "product-demo"
+      ],
+      "signals": [
+        "video",
+        "tanıtım",
+        "mp4",
+        "storyboard",
+        "sosyal medya",
+        "reklam filmi",
+        "ürün videosu"
+      ],
+      "verification": [
+        "storyboard-review",
+        "duration",
+        "aspect-ratio",
+        "export"
+      ],
+      "priority": 100,
+      "autoTeach": true
     },
     {
       "id": "anymachine",
@@ -139,7 +373,36 @@
       "promptExamples": [
         "Bu teknik ürün için etkileşimli 3B parça ve hareket kontrolü gereken bir web deneyimi planla."
       ],
-      "runtime": "Blender, Python ve 3B dışa aktarma"
+      "runtime": "Blender, Python ve 3B dışa aktarma",
+      "category": "3d-mechanical",
+      "targets": [
+        "3d",
+        "web",
+        "game"
+      ],
+      "capabilities": [
+        "mechanical-rig",
+        "parametric-controls",
+        "blender-model"
+      ],
+      "signals": [
+        "mekanik",
+        "menteşe",
+        "rig",
+        "hareketli parça",
+        "teknik ürün",
+        "blender",
+        "3b",
+        "3d"
+      ],
+      "verification": [
+        "part-hierarchy",
+        "control-range",
+        "geometry",
+        "export"
+      ],
+      "priority": 80,
+      "autoTeach": true
     },
     {
       "id": "blender-to-web",
@@ -154,7 +417,37 @@
       "promptExamples": [
         "Bu Blender ürün modelini döndürülebilen, mobilde hafif çalışan Three.js ürün görüntüleyicisine dönüştür."
       ],
-      "runtime": "Blender, GLTF, Three.js ve web önizlemesi"
+      "runtime": "Blender, GLTF, Three.js ve web önizlemesi",
+      "category": "3d-web",
+      "targets": [
+        "3d",
+        "web",
+        "game"
+      ],
+      "capabilities": [
+        "blender-pipeline",
+        "gltf-export",
+        "threejs-viewer"
+      ],
+      "signals": [
+        "three.js",
+        "threejs",
+        "webgl",
+        "gltf",
+        "blender",
+        "3b",
+        "3d",
+        "ürün görüntüleyici",
+        "3d oyun"
+      ],
+      "verification": [
+        "mobile-performance",
+        "asset-size",
+        "frame-rate",
+        "fallback"
+      ],
+      "priority": 95,
+      "autoTeach": true
     },
     {
       "id": "blueprint",
@@ -169,7 +462,36 @@
       "promptExamples": [
         "Bu kat planından web üzerinde gezilebilen 3B ev sunumu için gerekli üretim adımlarını çıkar."
       ],
-      "runtime": "Blender, Python, görsel yükleme ve 3B önizleme"
+      "runtime": "Blender, Python, görsel yükleme ve 3B önizleme",
+      "category": "3d-architecture",
+      "targets": [
+        "3d",
+        "web"
+      ],
+      "capabilities": [
+        "floorplan-analysis",
+        "procedural-architecture",
+        "blender-scene"
+      ],
+      "signals": [
+        "kat planı",
+        "mimari",
+        "ev",
+        "bina",
+        "blueprint",
+        "iç mekan",
+        "dış mekan",
+        "3b ev",
+        "3d house"
+      ],
+      "verification": [
+        "scale",
+        "reference-match",
+        "geometry",
+        "web-export"
+      ],
+      "priority": 100,
+      "autoTeach": true
     },
     {
       "id": "awwwards-jury",
@@ -184,7 +506,37 @@
       "promptExamples": [
         "Bu projeyi yayın öncesi jury denetiminden geçir ve skoru en hızlı artıracak üç düzeltmeyi sırala."
       ],
-      "runtime": "Gerçek tarayıcı ekran görüntüsü, Playwright ve erişilebilirlik denetimi"
+      "runtime": "Gerçek tarayıcı ekran görüntüsü, Playwright ve erişilebilirlik denetimi",
+      "category": "quality-audit",
+      "targets": [
+        "web",
+        "web-app"
+      ],
+      "capabilities": [
+        "design-score",
+        "usability-audit",
+        "content-audit"
+      ],
+      "signals": [
+        "yayın öncesi",
+        "denetle",
+        "kalite",
+        "puan",
+        "jury",
+        "awwwards",
+        "seo",
+        "erişilebilirlik",
+        "site değerlendirme"
+      ],
+      "verification": [
+        "design",
+        "usability",
+        "creativity",
+        "content",
+        "accessibility"
+      ],
+      "priority": 100,
+      "autoTeach": true
     }
   ]
 }
