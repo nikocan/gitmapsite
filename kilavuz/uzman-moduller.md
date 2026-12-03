@@ -47,6 +47,25 @@ Kullanıcı akışı şu olmalı:
 - **Eczab2b:** `Sipariş ekranına kargo durumu filtresi ekle. Mevcut tablo düzenini koru, iPad görünümünü kontrol et.`
 - **3B ürün:** `Ürünün GLTF modelini döndürülebilen ve mobilde hafif çalışan bir ürün görüntüleyicisine dönüştür.`
 
+## Otomatik kategorileme ve Kod Ajanına öğretme
+
+Her depo dört ayrı alanda etiketlenir:
+
+1. **Hedef:** web, web uygulaması, mobil uygulama, oyun, 3B veya medya.
+2. **Uzmanlık:** tasarım kalitesi, tasarım sistemi, tema üretimi, referans analizi, bileşen, hareket, video, 3B ya da kalite denetimi.
+3. **Çalışma ortamı:** doğrudan istem bağlamı, paket bağımlılığı veya ayrı Blender/video çalışma ortamı.
+4. **Doğrulama:** erişilebilirlik, duyarlı görünüm, görsel regresyon, performans bütçesi ya da yayın öncesi denetim.
+
+Kod Ajanı her görevde istek metnini ve deponun dosya yollarını `signals`, `targets` ve `capabilities` alanlarıyla karşılaştırır. En yüksek puanlı en fazla üç `autoTeach` modülü çalışma sistem istemine eklenir. Böylece ajan depodaki kaynak kodu ezberlemez; modülün yaklaşımını, sınırlarını ve doğrulama ölçütlerini o görev için kullanır.
+
+`POST /api/agent/runs` ve geliştirme oturumu uç noktaları isteğe bağlı `experts: ["impeccable", "oil-motion"]` alanını kabul eder. Açık seçimler otomatik öneriden önce gelir. `GET /api/agent/experts` katalog görünümünü, `POST /api/agent/experts/resolve` ise bir görev için seçilecek modüllerin önizlemesini verir.
+
+Akış:
+
+`Görev + depo ağacı → hedef/uzmanlık eşleştirmesi → en fazla 3 modül → Kod Ajanı bağlamı → uygulama ve doğrulama → kullanılan modüllerin sonuçta kaydı`
+
+Oyun projelerinde mevcut paket arayüz, hareket ve Three.js tarafını destekler. Oyun mekaniği, fizik, kayıt sistemi, seviye tasarımı ve Godot/Unity iş akışları için ayrıca bir oyun geliştirme uzmanlık paketi eklenmelidir.
+
 ## Modül sınıfları
 
 - **Doğrudan içe aktarılabilir beceriler:** Impeccable, Taste Skill, Hallmark, Site Clone, Oil Motion, Animate, Blender to Web, Blueprint ve Awwwards/Jury.
