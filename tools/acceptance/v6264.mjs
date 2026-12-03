@@ -63,16 +63,18 @@ try{
    for(const[key,value]of Object.entries({tok:"local-opacity-fixture",seenVer:version,nrSeen:true,tourDone:true,installSnooze:9e15,studioPrefs:{mode:"hizli",autoMode:false},"studio:qa-opacity":project}))localStorage.setItem("gms_"+key,JSON.stringify(value));
   },{version,project});
   const open=locator=>hasTouch?locator.tap():locator.click();
-  await page.goto(origin+"/#studio");
-  const modelSelect=page.locator('.ws-in button[title="Dil modeli seç"]');await modelSelect.waitFor();
+  await page.goto(origin+"/#studio?fixture=studio");
+  await page.locator("form.gbox:visible").first().waitFor();
+  await page.evaluate(project=>dispatchEvent(new CustomEvent("gm:studio",{detail:{...project,openWorkspace:true}})),project);
+  const modelSelect=page.locator("form.gbox:visible .model-choice-button").first();await modelSelect.waitFor();
   await open(modelSelect);
-  const menu=page.locator('.ccpop[role="menu"]');await menu.waitFor();await settle(menu);
-  const menuStyle=await menu.evaluate(el=>{const s=getComputedStyle(el),label=el.querySelector(".ccpop-i b")||el.querySelector(".ccpop-i"),r=el.getBoundingClientRect();return{bg:s.backgroundColor,fg:getComputedStyle(label).color,opacity:s.opacity,x:r.x,right:r.right,width:r.width};});
+  const menu=page.getByRole("dialog",{name:"Dil modeli seç",exact:true});await menu.waitFor();await settle(menu);
+  const menuStyle=await menu.evaluate(el=>{const s=getComputedStyle(el),label=el.querySelector("h2"),r=el.getBoundingClientRect();return{bg:s.backgroundColor,fg:getComputedStyle(label).color,opacity:s.opacity,x:r.x,right:r.right,width:r.width};});
   assert.equal(alpha(menuStyle.bg),1,device+" model menüsü opak");
   assert.equal(Number(menuStyle.opacity),1,device+" menü içeriği saydam değil");
   assert.ok(contrast(menuStyle.fg,menuStyle.bg)>=4.5,device+" model menüsü metni okunur");
   assert.ok(menuStyle.x>=-1&&menuStyle.right<=viewport.width+1,device+" model menüsü ekran genişliğine sığar");
-  await open(menu.getByRole("menuitem",{name:/Model performansı/}));
+  await open(menu.getByRole("button",{name:"Model performansı",exact:true}));
   const dialog=page.getByRole("dialog",{name:"Model performansı",exact:true});await dialog.waitFor();await settle(dialog);
   const surface=await dialog.evaluate(el=>{
    const s=getComputedStyle(el),heading=el.querySelector("h2"),h=getComputedStyle(heading),r=heading.getBoundingClientRect(),d=el.getBoundingClientRect();
@@ -92,7 +94,7 @@ try{
   assert.equal(await modelSelect.isEnabled(),true,device+" pencere kapandıktan sonra model seçici kullanılabilir");
   // Reopen with the keyboard and verify the explicit close control too.
   await modelSelect.focus();await page.keyboard.press("Enter");await menu.waitFor();
-  await open(menu.getByRole("menuitem",{name:/Model performansı/}));await dialog.waitFor();
+  await open(menu.getByRole("button",{name:"Model performansı",exact:true}));await dialog.waitFor();
   await open(dialog.getByRole("button",{name:"Kapat",exact:true}));await dialog.waitFor({state:"hidden"});
   assert.equal(aiRequests,0,device+" okunabilirlik kontrolü üretim başlatmadı");
   assert.deepEqual(errors,[],device+" uygulama sayfa hatası yok");

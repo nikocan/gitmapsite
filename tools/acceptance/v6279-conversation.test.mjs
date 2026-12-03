@@ -10,7 +10,7 @@ const intent=source.match(/^const ACK_W=.*$/m)[0]+"\n"+section("const GO_W=","fu
 const gen=section("async function gen(text)"," genRef.current=gen;");
 function harness({html="",mode="hizli",picked=null,pending=false}={}){
  const calls=[],st={html,title:"Test projesi",msgs:pending?[{log:{pending:true,job:"same-job"}}]:[]};
- const context={String,Set,Date,Math,st,stRef:{current:st},picked,mode,
+ const context={String,Set,Date,Math,st,stRef:{current:st},picked,mode,ensureModel:()=>true,
   prefs:{kind:"app",mode,autoMode:false,autoModel:false,provider:"gitmapp"},prefsRef:{current:{kind:"app"}},
   detachRef:{current:false},renderEpoch:1,epoch:{current:1},designOpen:false,editing:false,busy:false,todo:null,plan:null,input:"",atts:[],
   GMD:{buzz(){}},ONB:{mark(){}},TASTE:{note(){}},ghFind:()=>null,ghWantsTakeover:()=>false,

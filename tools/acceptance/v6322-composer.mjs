@@ -94,7 +94,7 @@ try {
     const model = bar.getByRole("button",{name:/^Dil modeli seç/});
     await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
-    if (!await dialog.isVisible()) await page.getByRole("menuitemradio",{name:/Model ve hesap seç/}).click();
+    await dialog.waitFor();
     await dialog.locator(".gm-agent-icon").waitFor();
     await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
@@ -130,8 +130,7 @@ try {
       await bag.getByRole("button",{name:/Google Drive.*Dosya seç/}).click();
       await drive.getByRole("button",{name:"Kapat"}).click();
       assert.equal(await chat.inputValue(),"Sohbet taslağı");
-      await page.locator('#chat-utilities summary[aria-label="Sohbet seçenekleri"]').click();
-      await page.locator("#chat-utilities").getByRole("button",{name:/^Dil modeli ·/}).click();
+      await page.locator(".cp-box").getByRole("button",{name:/^Dil modeli seç/}).click();
       await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
     }
     await page.goto(origin+"/?catalog-test=1#ui-kitler");
