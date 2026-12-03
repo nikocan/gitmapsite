@@ -57,11 +57,11 @@ function HubRun({id, close, toast, onChange}) {
   </div></${UiDialog}>`;
 }
 
-function HubTrain({d, meta, reload, toast}) {
+function HubTrain({d, meta, reload, toast, models, auth}) {
   const a = d.agent; const [cfg, setCfg] = useState(() => hubConfig(a.config)), [note, setNote] = useState(""), [busy, setBusy] = useState(""), [exam, setExam] = useState(null), [sq, setSq] = useState("");
-  const [models, setModels] = useState(null), [modelError, setModelError] = useState("");
+  const [modelPicker, setModelPicker] = useState(false);
+  const choice = modelChoice(models, auth, {provider:"gitmapp",model:cfg.model,autoModel:!cfg.model});
   useEffect(() => setCfg(hubConfig(a.config)), [a.version]);
-  useEffect(() => { let active = true; api("GET", "/api/ai/models").then(j => { if (active) { setModels(j.platform || []); setModelError(j.error || ""); } }).catch(e => { if (active) { setModels([]); setModelError(e.message); } }); return () => { active = false; }; }, []);
   const dirty = JSON.stringify(cfg) !== JSON.stringify(hubConfig(a.config));
   const validLimits = [[cfg.maxTokens,512,8000], [cfg.dailyRuns,1,100], [cfg.dailyCredits,1,1000]].every(([v,min,max]) => Number.isInteger(v) && v >= min && v <= max);
   const numeric = (key, value) => setCfg({...cfg, [key]:value === "" ? "" : Number(value)});
@@ -81,17 +81,13 @@ function HubTrain({d, meta, reload, toast}) {
       ${last?.cases?.length > 0 && html`<ul class="hub-cases">${last.cases.map((c, i) => html`<li key=${i}><${HubMeter} value=${c.score} label=${c.name}/><b>${c.name}</b><small>${c.miss.length ? "Eksik: " + c.miss.join(", ") : "Tüm beklenen kavramlar var"}${c.bad.length ? " · Yasaklı: " + c.bad.join(", ") : ""}</small></li>`)}</ul>`}</section>
 
     <section class="box cs-card hub-policy"><h3><${Icon} n="cpu" s=${17}/> Model ve çalışma sınırları</h3>
-      <label class="hub-lbl">Ajan modeli<select class="in" aria-label="Ajan modeli" value=${cfg.model} onChange=${e => setCfg({...cfg, model:e.target.value})}>
-        <option value="">Platform varsayılanı</option>
-        ${cfg.model && !(models || []).some(m => m.id === cfg.model) && html`<option value=${cfg.model}>${cfg.model}${models ? " · katalogda bulunamadı" : " · kayıtlı model"}</option>`}
-        ${(models || []).map(m => html`<option key=${m.id} value=${m.id}>${m.id}${m.credits != null ? " · " + m.credits + " kredi" : ""}</option>`)}</select></label>
-      ${models === null && html`<p class="sub" role="status">Model kataloğu yükleniyor…</p>`}
-      ${modelError && html`<p class="cs-err" role="alert">Model kataloğu alınamadı: ${modelError}</p>`}
-      ${models && cfg.model && !models.some(m => m.id === cfg.model) && html`<p class="cs-note">Kayıtlı model katalogda bulunamadı. Çalıştırmadan önce kullanılabilir bir model veya platform varsayılanını seç.</p>`}
+      <div class="hub-lbl"><span>Ajan modeli</span><${ModelChoiceButton} choice=${choice} catalog=${models.data} open=${() => setModelPicker(true)} disabled=${!!busy}/></div>
+      ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${choice=>setCfg(current=>({...current,model:choice.model}))} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
       <div class="hub-two"><label>Çalışma düzeyi<select class="in" aria-label="Çalışma düzeyi" value=${cfg.tier} onChange=${e => setCfg({...cfg, tier:e.target.value})}>${Object.entries(HUB_TIER).map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></label>
         <label>Yanıt sınırı (token)<input class="in" aria-label="Yanıt token sınırı" type="number" min="512" max="8000" step="1" value=${cfg.maxTokens} onInput=${e => numeric("maxTokens", e.target.value)}/></label></div>
       <div class="hub-two"><label>Günlük çalıştırma sınırı<input class="in" aria-label="Günlük çalıştırma sınırı" type="number" min="1" max="100" step="1" value=${cfg.dailyRuns} onInput=${e => numeric("dailyRuns", e.target.value)}/></label>
         <label>Günlük kredi sınırı<input class="in" aria-label="Günlük kredi sınırı" type="number" min="1" max="1000" step="1" value=${cfg.dailyCredits} onInput=${e => numeric("dailyCredits", e.target.value)}/></label></div>
+      ${choice.reason&&html`<p class="cs-note" role="status">${choice.reason}</p>`}
       <p class="sub">Bu ayarlar bu ajanın çalıştırmaları içindir. Model seçilmezse platform varsayılanı kullanılır. Gerçekte kullanılan model, sağlayıcı ve harcama çalıştırma raporunda görünür.</p>
       ${!validLimits && html`<p class="cs-err" role="alert">Yanıt sınırı 512–8000 token, günlük çalıştırma 1–100, günlük kredi 1–1000 arasında tam sayı olmalı.</p>`}</section>
 
@@ -127,7 +123,7 @@ function HubTrain({d, meta, reload, toast}) {
   </div>`;
 }
 
-function HubAgent({id, meta, back, toast, go}) {
+function HubAgent({id, meta, back, toast, go, models, auth}) {
   const [d, setD] = useState(null), [tab, setTab] = useState("genel"), [sites, setSites] = useState([]), [site, setSite] = useState(""), [qn, setQn] = useState(""), [open, setOpen] = useState(""), [asg, setAsg] = useState(() => hubAssignmentDraft(null)), [busy, setBusy] = useState("");
   const load = () => api("GET", "/api/hub/agents/" + id).then(setD).catch(e => toast(e.message));
   useEffect(() => { load(); api("GET", "/api/core/sites").then(j => { setSites(j.sites); if (j.sites[0]) setSite(j.sites[0].id); }).catch(e => toast(e.message)); }, [id]);
@@ -175,7 +171,7 @@ function HubAgent({id, meta, back, toast, go}) {
         ${a.down > 0 && html`<p class="sub">${a.down} olumsuz geri bildirim var. Yetiştir › Geri bildirimden iyileştir ile bu notlardan yeni talimat hazırlanır ve sınanır.</p>`}</section>
       <section class="box cs-card hub-wide"><h3>Son çalıştırmalar</h3>${d.runs.length ? html`<ul class="cs-hist">${d.runs.slice(0, 5).map(r => html`<li key=${r.id}><button type="button" class="cs-find-t" onClick=${() => setOpen(r.id)}><span class=${"cs-st st-" + (r.status === "calisiyor" ? "wait" : r.status === "hata" ? "bad" : "ok")}>${r.status === "calisiyor" ? "Çalışıyor" : r.status === "hata" ? "Hata" : "Bitti"}</span><b>${r.site}</b><small>${r.score != null ? "puan " + r.score + " · " : ""}${r.feedback === 1 ? "👍 · " : r.feedback === -1 ? "👎 · " : ""}${hubTime(r.created)}</small></button></li>`)}</ul>` : html`<p class="sub">Henüz çalıştırılmadı.</p>`}</section>
     </div>`}
-    ${tab === "yetistir" && html`<${HubTrain} d=${d} meta=${meta} reload=${load} toast=${toast}/>`}
+    ${tab === "yetistir" && html`<${HubTrain} d=${d} meta=${meta} reload=${load} toast=${toast} models=${models} auth=${auth}/>`}
     ${tab === "gorev" && html`<div class="cs-grid"><section class="box cs-card hub-wide"><h3><${Icon} n="calendar" s=${17}/> Uygulama ve sunucu görevleri</h3>
       ${d.assignments.length ? html`<ul class="hub-vers hub-assignments">${d.assignments.map(x => html`<li key=${x.id}><b>${x.site}</b><span>${hubSchedule(x)}${x.nextRun ? " · sıradaki " + hubNextRun(x) : ""}${!x.at && x.schedule !== "manuel" ? " · kayıtlı aralık" : ""}</span><small>Son: ${hubTime(x.lastRun)}</small>
         ${x.task && html`<span>${x.task}</span>`}${x.lastError && html`<span class="cs-err" role="status">Son görev: ${x.lastError}</span>`}
@@ -197,7 +193,7 @@ function HubAgent({id, meta, back, toast, go}) {
   </div>`;
 }
 
-function AgentHubPage({go, toast, auth}) {
+function AgentHubPage({go, toast, auth, models}) {
   const [meta, setMeta] = useState(null), [list, setList] = useState(null), [err, setErr] = useState(""), [add, setAdd] = useState(false), [svc, setSvc] = useState(""), [runs, setRuns] = useState(null), [view, setView] = useState("ajanlar"), [open, setOpen] = useState("");
   const [sel, setSel] = useState(() => (location.hash.match(/[?&]ajan=(\w+)/) || [])[1] || "");
   const pick = id => { setSel(id); history.replaceState(null, "", "#ajanlar" + (id ? "?ajan=" + id : "")); window.scrollTo(0, 0); };
@@ -207,7 +203,7 @@ function AgentHubPage({go, toast, auth}) {
   if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1><p>Uzman ajanları, modellerini, çalışma sınırlarını ve uygulama/sunucu görevlerini tek yerden yönet. Kullanmak için giriş yap.</p></div></div></section>`;
   if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
   if (!meta || !list) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
-  if (sel) return html`<section class="explore"><${HubAgent} key=${sel} id=${sel} meta=${meta} toast=${toast} go=${go} back=${() => { pick(""); load(); }}/></section>`;
+  if (sel) return html`<section class="explore"><${HubAgent} key=${sel} id=${sel} meta=${meta} models=${models} auth=${auth} toast=${toast} go=${go} back=${() => { pick(""); load(); }}/></section>`;
   const agents = list.agents.filter(a => !svc || a.service === svc);
   return html`<section class="explore csite hub">
     <div class="cs-hero"><div><span class="erp-kicker">Ajan Merkezi</span><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1>

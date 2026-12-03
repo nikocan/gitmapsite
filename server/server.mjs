@@ -264,14 +264,15 @@ const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
+  const locked = body.modelLocked === true || opts.exact === true;
   need(Object.hasOwn(PROVIDERS, provider), 400, "Kullanılacak hesabı ve modeli seç.");
   if (provider === "gitmapp") {
     need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
     const ids = await listModels("gitmapp", CFG.aiKey);
     const target = routerGpt(body.model || "") && !ids.includes(body.model) && (await platformGpt()).find(({ id }) => id === body.model);
-    if (opts.exact) need(ids.includes(body.model) || target, 404, "Bu model artık katalogda bulunmuyor");
-    if (opts.helper && !target) { const h = await helperModel(); if (h && ids.includes(h)) body = { ...body, model: h }; }
-    // Eski ya da kapanmış model adı (ör. tarayıcıda kalmış "claude-sonnet-4.5") işi durdurmaz: en yakın açık modele, yoksa varsayılana geçilir
+    if (locked) need(ids.includes(body.model) || target, 404, "Bu model artık katalogda bulunmuyor");
+    if (opts.helper && !target && !locked) { const h = await helperModel(); if (h && ids.includes(h)) body = { ...body, model: h }; }
+    // Eski istemciler veya otomatik seçim, katalogdaki en yakın modele ya da varsayılana geçebilir.
     let model = target?.id || (body.model && ids.includes(body.model) ? body.model : null), swapped = null;
     if (body.model && !model) { model = await mapModel("gitmapp", CFG.aiKey, body.model).catch(() => null) || await defaultModel(); swapped = { from: String(body.model).slice(0, 80), to: model }; }
     if (!model) model = await defaultModel(); const picked = !!body.model && !swapped;
@@ -281,7 +282,7 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     const upstream = target?.provider;
     // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
     return { kind, provider, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
-      upstream, servedBy: upstream, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
+      upstream, servedBy: upstream, noFailover: locked, noFallback: locked, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
@@ -289,6 +290,7 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
   need(typeof body.model === "string" && body.model.length > 1 && body.model.length < 120, 400, "Model seçin");
   useAi("k:" + user.id, 500, false);
   const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc);
+  if (body.modelLocked === true) need((await listModels(provider, key)).includes(body.model), 404, "Bu model artık bağlı hesabın kataloğunda bulunmuyor");
   return { kind, provider, base: pbase(provider), key, model: body.model, credits: 0, uid: user.id, requested: body.model };
 }
 // ---------- Yedek sağlayıcı zinciri ----------
@@ -494,7 +496,7 @@ function aiErr(rt, status, t) {
     if (status === 400) return "Seçili hesap isteği reddetti (400). Modeli ve istek boyutunu kontrol et.";
   }
   if (status === 400 && /context|too long|prompt is too long|maximum.*tokens|token limit|input length/i.test(why)) return "Proje bu model için fazla büyük (bağlam sınırı aşıldı). Değişikliği daha küçük bir bölüm için iste ya da daha geniş bağlamlı bir model seç. Kredin düşmedi.";
-  if (status === 400) return "Yapay zekâ isteği reddetti (400" + (rt.model ? ", " + rt.model : "") + ")" + tail + ". Kredin düşmedi; tekrar denediğinde başka bir sağlayıcı denenir.";
+  if (status === 400) return "Yapay zekâ isteği reddetti (400" + (rt.model ? ", " + rt.model : "") + ")" + tail + (rt.noFailover ? ". Başka bir model seçebilir ya da bu modelle tekrar deneyebilirsin." : ". Kredin düşmedi; tekrar denediğinde başka bir sağlayıcı denenir.");
   if (rt.provider === "gitmapp") {
     if (rt.upstream) {
       const name = FALLBACK_NAMES[rt.upstream] || rt.upstream; const tried = (rt.tried || []).slice(1).map((x) => x.p + (x.status ? " (" + x.status + ")" : " (atlandı)")).join(" → ");
@@ -1045,19 +1047,22 @@ async function copilotRoute(user, body, hasImages) {
   const provider = body.provider || "gitmapp";
   need(Object.hasOwn(PROVIDERS, provider), 400, "Sağlayıcı seçimi geçersiz");
   const requested = typeof body.model === "string" ? body.model.trim().slice(0, 119) : "";
-  const rt = { provider, uid: user?.id || null, kind: "copilot", maxTokens: 1400, temperature: 0.6, credits: 0, requested: requested || null };
+  const locked = body.modelLocked === true;
+  const rt = { provider, noFailover: locked, noFallback: locked, uid: user?.id || null, kind: "copilot", maxTokens: 1400, temperature: 0.6, credits: 0, requested: requested || null };
   if (provider !== "gitmapp") {
     need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
     const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
     need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
     need(requested, 400, "Model seçin");
-    const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const model = listedModel(await listModels(provider, key), requested);
+    const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const ids = await listModels(provider, key);
+    const model = locked ? ids.find(id => id === requested) : listedModel(ids, requested);
     need(model, 404, "Seçili sohbet modeli artık bu sağlayıcıda bulunmuyor. Model listesinden başka bir model seç.");
     return { ...rt, base: pbase(provider), key, model };
   }
   need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
   const ids = await listModels("gitmapp", CFG.aiKey);
   let target = routerGpt(requested) && !ids.includes(requested) && (await platformGpt()).find(({ id }) => id === requested);
+  if (locked) need(target || ids.includes(requested), 404, "Bu model artık katalogda bulunmuyor. Yeni bir model seç.");
   // Ana katalog tamamen uyumsuzsa yanlış modeli göndermek yerine mevcut yedek zincirindeki açık bir modeli kullan.
   if (!ids.length && !target) for (const fallback of fallbackChain()) {
     const key = FALLBACK_KEYS[fallback]; const all = await listModels(fallback, key).catch(() => []);
@@ -1067,7 +1072,7 @@ async function copilotRoute(user, body, hasImages) {
     if (model) { target = { id: model, provider: fallback }; break; }
   }
   need(ids.length || target, 503, "Sohbet için kullanılabilir bir model bulunamadı. Yönetici, Yönetim › Yapay zekâ sayfasındaki asistan ve yardımcı model ayarlarını bağlı sağlayıcıya göre güncellemeli.");
-  const selected = listedModel(ids, requested);
+  const selected = locked ? ids.find(id => id === requested) : listedModel(ids, requested);
   const model = target?.id || selected || (requested ? await mapModel("gitmapp", CFG.aiKey, requested) : null) || (hasImages ? await visionModel() : await copilotModel());
   if (!user) need(tierOf(model) !== "guclu", 403, "Güçlü modelleri kullanmak için ücretsiz hesap oluşturun.");
   const swapped = requested && normId(requested) !== normId(model) ? { from: requested, to: model } : null;
@@ -2551,10 +2556,10 @@ CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, re
 // v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
 const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
   // v6.19: meter → maliyet çalıştırmaya bağlanır (cost_events.ref) ve çalıştırma model/token/kredi toplar
-  llmFor: async (ownerId, meter, signal) => {
+  llmFor: async (ownerId, meter, signal, model) => {
     const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
     return async (messages) => {
-      const rt = await resolveRoute(user, E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
+      const rt = await resolveRoute(user, model ? { model, modelLocked: true } : E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
       rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false; rt.ref = meter?.ref || null;
       const out = await chatWith(rt, messages, 12000, signal);
       signal?.throwIfAborted();
@@ -2562,6 +2567,11 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
       meter?.add?.({ model: rt.model, provider: rt.provider, tokens: out.usage?.total_tokens || 0, credits: rt.credits || 0 });
       return out.text;
     };
+  },
+  checkPanelModel: async model => {
+    need(CFG.aiKey, 503, "Gitmapp yapay zekâ sağlayıcısı hazır değil");
+    const ids = await listModels("gitmapp", CFG.aiKey);
+    need(ids.includes(model) || routerGpt(model) && (await platformGpt()).some(item => item.id === model), 404, "Ajan modeli katalogda bulunamadı. Yeni bir model seç.");
   },
   costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
