@@ -2563,10 +2563,11 @@ CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, re
 // v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
 const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
   // v6.19: meter → maliyet çalıştırmaya bağlanır (cost_events.ref) ve çalıştırma model/token/kredi toplar
-  llmFor: async (ownerId, meter, signal, model) => {
+  llmFor: async (ownerId, meter, signal, selection = {}) => {
     const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");
     return async (messages) => {
-      const rt = await resolveRoute(user, model ? { model, modelLocked: true } : E.AGENT_MODEL ? { model: E.AGENT_MODEL } : {}, null, "build");
+      const chosen = selection.model ? { provider: selection.provider || "gitmapp", model: selection.model, modelLocked: true } : E.AGENT_MODEL ? { provider: "gitmapp", model: E.AGENT_MODEL } : {};
+      const rt = await resolveRoute(user, chosen, null, "build");
       rt.kind = "agent"; rt.maxTokens = 12000; rt.autoContinue = false; rt.ref = meter?.ref || null;
       const out = await chatWith(rt, messages, 12000, signal);
       signal?.throwIfAborted();
@@ -2575,10 +2576,19 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
       return out.text;
     };
   },
-  checkPanelModel: async model => {
-    need(CFG.aiKey, 503, "Gitmapp yapay zekâ sağlayıcısı hazır değil");
-    const ids = await listModels("gitmapp", CFG.aiKey);
-    need(ids.includes(model) || routerGpt(model) && (await platformGpt()).some(item => item.id === model), 404, "Ajan modeli katalogda bulunamadı. Yeni bir model seç.");
+  checkPanelModel: async (ownerId, selection) => {
+    const provider = selection?.provider || "gitmapp", model = selection?.model;
+    need(Object.hasOwn(PROVIDERS, provider), 400, "Ajanın model hesabı bulunamadı.");
+    if (provider === "gitmapp") {
+      need(CFG.aiKey, 503, "Gitmapp yapay zekâ sağlayıcısı hazır değil");
+      const ids = await listModels("gitmapp", CFG.aiKey);
+      need(ids.includes(model) || routerGpt(model) && (await platformGpt()).some(item => item.id === model), 404, "Ajan modeli katalogda bulunamadı. Yeni bir model seç.");
+      return;
+    }
+    const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(ownerId, provider);
+    need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
+    const key = provider === "chatgpt" ? await chatgpt.access(ownerId) : decKey(row.enc);
+    need((await listModels(provider, key)).includes(model), 404, "Ajan modeli bağlı hesabın kataloğunda bulunamadı. Yeni bir model seç.");
   },
   costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
@@ -2615,7 +2625,11 @@ const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, ch
 let GOV = null;
 const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) => mailTo(...a), mailReady: () => mailReady(), siteUrl: CFG.site, apiBase: CFG.api, gov: () => GOV });
 GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });
-registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
+registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge,
+  aiReady: (user, config = {}) => config.provider && config.provider !== "gitmapp"
+    ? !!user && !!q("SELECT 1 FROM user_keys WHERE user_id=? AND provider=?").get(user.id, config.provider)
+    : !!CFG.aiKey || !!user && !!q("SELECT 1 FROM user_keys WHERE user_id=? LIMIT 1").get(user.id),
+  userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,

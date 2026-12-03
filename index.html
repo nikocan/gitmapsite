@@ -4157,7 +4157,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/core-panel.js?v=6279"></script>
 <script src="skills/agent-templates.js?v=6279"></script>
 <script src="skills/reports-panel.js?v=650"></script>
-<script src="skills/agent-hub.js?v=6.33.7"></script>
+<script src="skills/agent-hub.js?v=6.33.15"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=6.28.0"></script>
@@ -4184,8 +4184,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.14";
+const VERSION="6.33.15";
 const CHANGELOG=[
+ {v:"6.33.15",date:"2026-12-03",items:["Ajan Merkezi ve Kod Ajanı'nda bağlı Gemini hesabını ve modelini seçerek çalıştır.","Ajan rolü ve dil modeli seçimini ayrı ayrı yap. Bağlantısı kopan modelin yerine çalıştırmadan önce yeni bir seçim yap.","Çalıştırma kaydında kullanılan sağlayıcıyı ve modeli gör."]},
  {v:"6.33.14",date:"2026-12-03",items:["Stüdyo sohbetinde akan HTML taslağını ve tamamlanan uygulamayı yerinde incele. Tasarım atölyesinde katmanlar ve özellikler arasında geç, cihaz boyutunu değiştir ve mevcut düzenleme akışını koru."]},
  {v:"6.33.13",date:"2026-12-03",items:["Sohbet ve Stüdyo mesaj kutularında artı ve gönder düğmeleri solda. Modelin kısa adı çubukta, tam adı seçim ekranında görünüyor.","Model seçici düğmesine hizalanıyor. Stüdyo ajanı çizgi simgesiyle gösteriliyor ve beceri araması daha rahat kaydırılıyor."]},
  {v:"6.33.12",date:"2026-12-03",items:["Stüdyo sohbeti, önizleme ve tasarım geniş ekranda yan yana açılır. Ekran daraldığında çalışmayı tek panelde açıp sohbetine dönebilirsin.","Artı menüsünden kamera, fotoğraf, dosya, beceri ve bağlantılara ulaş. Önizleme, tasarım ve proje çıktıları aynı çalışma panelinde."]},
@@ -14153,10 +14154,10 @@ function KaQuestions({qs,onSend,busy}){const[ans,setAns]=useState({});const[othe
 function CodeAgent({toast,auth,models}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[task,setTask]=useState(""),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
  const [modelPicker,setModelPicker]=useState(false),[modelOverrides,setModelOverrides]=useState({});
- const modelKey="codeAgentModel:"+auth.user?.id+":"+pid;
- const requestedModel=modelOverrides[modelKey]??LS.get(modelKey,"");
- const modelChoice0=modelChoice(models,auth,{provider:"gitmapp",model:requestedModel,autoModel:!requestedModel});
- function chooseAgentModel(choice){LS.set(modelKey,choice.model);setModelOverrides(previous=>({...previous,[modelKey]:choice.model}))}
+ const modelKey="codeAgentModelChoice:"+auth.user?.id+":"+pid,legacyModelKey="codeAgentModel:"+auth.user?.id+":"+pid;
+ const savedAgentChoice=modelOverrides[modelKey]??LS.get(modelKey,null)??((legacy=>legacy?{provider:"gitmapp",model:legacy,autoModel:false}:AUTO_MODEL_CHOICE)(LS.get(legacyModelKey,"")));
+ const modelChoice0=modelChoice(models,auth,savedAgentChoice);
+ function chooseAgentModel(choice){const selected={provider:choice.provider,model:choice.model||"",autoModel:!!choice.autoModel};LS.set(modelKey,selected);setModelOverrides(previous=>({...previous,[modelKey]:selected}))}
  const currentRun=useRef(run);currentRun.current=run;
  useEffect(()=>()=>{currentRun.current=null},[]);
  const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);if(!pid&&j.projects[0])setPid(j.projects[0].id)}).catch(e=>{toast(e.message);setD({projects:[]})}),[pid]);
@@ -14164,15 +14165,16 @@ function CodeAgent({toast,auth,models}){
  const p=d?.projects.find(x=>x.id===pid);
  useEffect(()=>{if(!pid)return;setConn(null);api("GET","/api/agent/projects/"+pid+"/connect").then(setConn).catch(()=>{});api("GET","/api/agent/projects/"+pid+"/lessons").then(j=>setLessons(j.lessons)).catch(()=>{});api("GET","/api/agent/runs?project="+pid).then(j=>setRuns(j.runs)).catch(()=>{})},[pid]);
  // Canlı izleme: yalnız yeni olaylar istenir
- useEffect(()=>{if(!run)return;let stop=false,after=0;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,model:j.model,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>setLessons(x.lessons)).catch(()=>{});return}}catch(e){}setTimeout(tick,1800)};tick();return()=>{stop=true}},[run?.id]);
+ useEffect(()=>{if(!run)return;let stop=false,after=0;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,provider:j.provider,model:j.model,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>setLessons(x.lessons)).catch(()=>{});return}}catch(e){}setTimeout(tick,1800)};tick();return()=>{stop=true}},[run?.id]);
  const act=async(k,fn)=>{if(busy)return;setBusy(k);try{return await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
  const start=()=>{if(run?.status==="running"||run?.status==="waiting")return;
-  if(requestedModel&&!modelChoice0.model){setModelPicker(true);return}
-  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),model:requestedModel||undefined});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running"});setTask("")});
+  if(["pending","choose"].includes(modelChoice0.provider)||(modelChoice0.provider!=="gitmapp"&&!modelChoice0.model)){setModelPicker(true);return}
+  const selection=modelChoice0.model&&!modelChoice0.autoModel?{provider:modelChoice0.provider,model:modelChoice0.model}:{};
+  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),...selection});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running",provider:selection.provider||"gitmapp",model:selection.model||null});setTask("")});
  };
  const answer=a=>act("ans",()=>api("POST","/api/agent/runs/"+run.id+"/answer",{answers:a}));
  const cancel=()=>{if(!run||run.cancelRequested)return;const id=run.id;return act("cancel",async()=>{const result=await api("POST","/api/agent/runs/"+id+"/cancel");setRun(current=>current?.id===id?{...current,cancelRequested:["running","waiting"].includes(current.status)&&(result.cancelRequested===true||result.status==="cancelling")}:current);if(result.cancelRequested===true||result.status==="cancelling")toast("Durdurma isteği gönderildi. Son durum bekleniyor.");else toast("Çalıştırmanın son durumu alınıyor.")})};
- const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status,model:r.model})};
+ const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status,provider:r.provider,model:r.model})};
  const recheck=()=>{const id=run?.id,sha=events.findLast(e=>e.t==="result")?.pr?.sha;if(!id||!sha)return;return act("recheck",async()=>{const j=await api("POST","/api/agent/runs/"+id+"/recheck",{expectedSha:sha});if(currentRun.current?.id!==id)return;setRun(current=>current?.id===id?{...current,status:j.status,questions:j.questions,cancelRequested:false}:current);setEvents(j.events||[]);toast(j.status==="waiting_ci"?"Kontroller hâlâ bekleniyor":"Kontroller yenilendi")})};
  const saveProject=()=>act("save",async()=>{const b={...form,workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();toast("Proje kaydedildi")});
  const mkKey=()=>act("key",async()=>{if(p.has_key&&!confirm("Yeni anahtar oluşturulursa eskisi çalışmaz. Devam?"))return;const j=await api("POST","/api/agent/projects/"+pid+"/key");setNewKey(j.key);load()});
@@ -14208,10 +14210,10 @@ function CodeAgent({toast,auth,models}){
   <div class="ka-grid">
    <div class="ka-main">
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} onClick=${()=>{setPid(x.id);setRun(null)}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
-    ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
+    ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)}/>`}
     <div class="box ka-prompt workspace-prompt"><${GhostTA} className="in" autoGrow=${true} complete=${false} rows=${2} aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}/>
      <div class="ka-row"><span class="sub">${p?.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p?.repo}</span><${ModelChoiceButton} choice=${modelChoice0} catalog=${models.data} open=${()=>setModelPicker(true)} disabled=${!!busy||running||waiting}/><button class="btn" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onClick=${start}><${Icon} n="play" s=${14}/> Başlat</button></div></div>
-    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.model&&html`<span class="sub">Kullanılan model · ${shortModel(run.model)}</span>`}
+    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.model&&html`<span class="sub">Kullanılan model · ${shortModel(run.model)} · ${modelAccountName(run.provider||"gitmapp",models.data)}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
      <${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/>

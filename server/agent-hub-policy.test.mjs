@@ -50,10 +50,19 @@ function fixture(t, opts = {}) {
   return { db, hub, call, create, read, run, calls, routed, sites, scans, setTime: (value) => { time = Date.parse(value); } };
 }
 
-test("eski yapılandırmalar güvenli varsayılan alır; model ve limitler sınırlandırılır", () => {
-  for (const value of [{}, null, "eski"]) assert.deepEqual(Object.fromEntries(Object.entries(cleanConfig(value)).filter(([k]) => ["model", "maxTokens", "dailyRuns", "dailyCredits"].includes(k))), { model: "", maxTokens: 3000, dailyRuns: 10, dailyCredits: 30 });
-  const c = cleanConfig({ model: " vendor/model ", maxTokens: 20, dailyRuns: 400, dailyCredits: NaN });
-  assert.equal(c.model, "vendor/model"); assert.equal(c.maxTokens, 512); assert.equal(c.dailyRuns, 100); assert.equal(c.dailyCredits, 30);
+test("eski yapılandırmalar güvenli varsayılan alır; sağlayıcı, model ve limitler sınırlandırılır", () => {
+  for (const value of [{}, null, "eski"]) assert.deepEqual(Object.fromEntries(Object.entries(cleanConfig(value)).filter(([k]) => ["provider", "model", "maxTokens", "dailyRuns", "dailyCredits"].includes(k))), { provider: "gitmapp", model: "", maxTokens: 3000, dailyRuns: 10, dailyCredits: 30 });
+  const c = cleanConfig({ provider: "gemini", model: " vendor/model ", maxTokens: 20, dailyRuns: 400, dailyCredits: NaN });
+  assert.equal(c.provider, "gemini"); assert.equal(c.model, "vendor/model"); assert.equal(c.maxTokens, 512); assert.equal(c.dailyRuns, 100); assert.equal(c.dailyCredits, 30);
+  assert.equal(cleanConfig({ provider: "../bad" }).provider, "gitmapp");
+});
+
+test("Ajan Merkezi bağlı Gemini hesabını model çağrısına taşır", async (t) => {
+  const f = fixture(t);
+  const agent = f.create({ provider: "gemini", model: "gemini-2.5-pro" });
+  await f.call("POST", "/api/hub/agents/:id/eval", { params: { id: agent.id } });
+  assert.equal(f.read(agent.id).agent.provider, "gemini");
+  assert.deepEqual(f.routed[0], { body: { provider: "gemini", model: "gemini-2.5-pro" }, kind: "plan", exact: { exact: true } });
 });
 
 test("eşzamanlı sınavlar aynı kalıcı kredi rezervasyonunu paylaşır", async (t) => {
@@ -65,7 +74,7 @@ test("eşzamanlı sınavlar aynı kalıcı kredi rezervasyonunu paylaşır", asy
   assert.equal(f.read(a.id).agent.today.reserved, 2);
   await assert.rejects(f.call("POST", "/api/hub/agents/:id/eval", { params: { id: a.id } }), (e) => e.status === 429);
   assert.equal(f.calls.length, 1, "bütçe dışı çağrı sağlayıcıya gitmedi");
-  assert.deepEqual(f.routed[0], { body: { model: "vendor/chosen" }, kind: "plan", exact: { exact: true } });
+  assert.deepEqual(f.routed[0], { body: { provider: "gitmapp", model: "vendor/chosen" }, kind: "plan", exact: { exact: true } });
   assert.equal(f.calls[0].maxTokens, 700);
   assert.equal(f.calls[0].rt.noFallback, true);
   assert.equal(f.calls[0].rt.noFailover, true, "sağlayıcı hatası seçilmiş modeli sessizce değiştiremez");
