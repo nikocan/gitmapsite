@@ -11,7 +11,7 @@ const origin = "http://127.0.0.1:8791";
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
-  .replace('const version="6.28.0"', 'const version="6.33.2"');
+  .replace('const version="6.28.0"', 'const version="6.33.6"');
 const output = process.env.GIT8_FOCUS_SCREEN_DIR;
 if (output) fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
@@ -81,6 +81,12 @@ try {
     await head.getByText("Dosyalar aranıyor").waitFor();
     await page.evaluate(()=>{
       window.emitReply({t:"activity",event:{id:"test:cap-1",runId:"test",seq:2,kind:"tool",tool:"search",status:"completed",text:"Dosya bulundu"}});
+      window.emitReply({t:"activity",event:{id:"test:findings",runId:"test",seq:3,kind:"commentary",status:"completed",text:"Dosyadan bir bulgu aldım. Yanıtı hazırlıyorum."}});
+    });
+    const note=page.locator(".cp-reply-live .conversation-activity-note");
+    await note.getByText("Dosyadan bir bulgu aldım. Yanıtı hazırlıyorum.").waitFor();
+    assert.equal(await note.evaluate(el=>getComputedStyle(el).animationName),"none");
+    await page.evaluate(()=>{
       window.emitReply({t:"delta",d:"Tamam"});
     });
     await head.getByText("Yanıt yazılıyor").waitFor();
@@ -174,6 +180,49 @@ try {
     if (mobile) await top.getByRole("button",{name:"Ana menüyü aç"}).click();
     await historyRow.and(navigation.locator('[data-status="idle"]')).waitFor();
     assert.equal(await historyRow.locator(".sess-dot").count(),0);
+    if (device==="desktop") {
+      const agent=await context.newPage();
+      agent.on("pageerror",error=>errors.push(error.message));
+      await agent.goto(origin+"/#kod-ajani");
+      await agent.getByRole("textbox",{name:"Görev",exact:true}).waitFor();
+      await agent.evaluate(()=>{
+        const base=window.fetch;
+        const activity=(key,seq,kind,status,text,extra={})=>({t:"activity",event:{id:"ka-test:"+key,runId:"ka-test",seq,kind,status,text,...extra}});
+        const events=[
+          activity("read",1,"tool","completed","src/schedule.js okundu.",{tool:"read"}),
+          activity("note",2,"commentary","completed","1 dosya incelemeye hazır.",{href:"https://github.com/ornek/forma/pull/4"}),
+          activity("ci",3,"tool","running","Depo kontrolleri bekleniyor.",{tool:"checks"}),
+          {t:"step",kind:"ci",text:"Ham test günlüğü"},
+          activity("ci",4,"tool","completed","Depo kontrolleri geçti.",{tool:"checks"}),
+          {t:"result",status:"pr_ready",pr:{number:4,url:"https://github.com/ornek/forma/pull/4"}},
+        ];
+        window.finishAgent=()=>window.agentTestDone=true;
+        window.fetch=(input,options)=>{
+          const {pathname,searchParams}=new URL(input,location.href);
+          const json=body=>Promise.resolve(new Response(JSON.stringify(body),{headers:{"content-type":"application/json"}}));
+          if(pathname==="/api/agent/runs"&&options?.method==="POST")return json({id:"ka-test"});
+          if(pathname!=="/api/agent/runs/ka-test")return base(input,options);
+          const total=window.agentTestDone?events.length:4;
+          return json({id:"ka-test",status:window.agentTestDone?"done":"running",total,events:events.slice(Number(searchParams.get("after")),total)});
+        };
+      });
+      await agent.getByRole("textbox",{name:"Görev",exact:true}).fill("Randevu dosyasını düzenle ve test et");
+      await agent.getByRole("button",{name:"Başlat",exact:true}).click();
+      const work=agent.locator(".ka-run");
+      await work.getByText("src/schedule.js okundu.",{exact:true}).waitFor();
+      await work.getByRole("link",{name:"PR #4 aç"}).waitFor();
+      await work.getByRole("status").getByText("Depo kontrolleri bekleniyor.",{exact:true}).waitFor();
+      assert.equal(await work.getByText("Depo kontrolleri bekleniyor.",{exact:true}).count(),1);
+      assert.equal(await work.getByText("Ham test günlüğü").isVisible(),false);
+      await agent.evaluate(()=>window.finishAgent());
+      await work.getByText("PR hazır, testler geçti",{exact:true}).waitFor();
+      assert.equal(await work.getByText("Depo kontrolleri geçti.",{exact:true}).count(),1);
+      const ordered=await work.locator(".conversation-activity").innerText();
+      assert.match(ordered,/src\/schedule\.js okundu\.[\s\S]*1 dosya incelemeye hazır\.[\s\S]*Depo kontrolleri geçti\./);
+      await work.getByText("İşlem günlüğü",{exact:true}).click();
+      await work.getByText("Ham test günlüğü").waitFor();
+      await agent.close();
+    }
     assert.deepEqual(errors,[]);
     results.push(device);
     await context.close();

@@ -61,6 +61,17 @@ test("uçtan uca: oku → düzenle → PR → test hatası → ders → onarım 
   assert.ok(lessons.some((l) => /release_kind/.test(l)), "CI dersi kaydedildi");
   assert.ok(lessons.some((l) => /Sürüm notu/.test(l)), "ajanın dersi kaydedildi");
   assert.ok(events.some((e) => e.t === "pr") && events.some((e) => e.kind === "deploy"));
+  const updates = events.filter(e => e.t === "activity").map(e => e.event);
+  const read = updates.findIndex(e => e.text === "src/a.ts okundu.");
+  const edit = updates.findIndex(e => e.text === "src/a.ts için değişiklik taslağa eklendi.");
+  const checkpoint = updates.findIndex(e => e.id.includes(":checkpoint-"));
+  const testFailure = updates.findIndex(e => e.tool === "checks" && e.status === "failed");
+  const repair = updates.findIndex(e => e.id.includes(":repair-"));
+  const passed = updates.findIndex(e => e.tool === "checks" && e.status === "completed");
+  assert.ok(read >= 0 && read < edit && edit < checkpoint && checkpoint < testFailure && testFailure < repair && repair < passed);
+  assert.equal(updates[checkpoint].href, "https://github.com/x/y/pull/1");
+  assert.notEqual(updates[testFailure].id, updates[passed].id);
+  assert.ok(updates.some(e => e.kind === "commentary" && e.text === "Değiştiriyorum"));
 });
 
 test("otomatik yayın kapalıysa testler geçince PR hazır bırakılır; korumalı dosyaya yazılamaz", async () => {
