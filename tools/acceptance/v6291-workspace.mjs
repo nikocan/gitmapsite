@@ -96,7 +96,7 @@ try {
         await Promise.allSettled(transitions.map(animation => animation.finished));
         return [...bar.querySelectorAll("button")].map(el => {
           const { x, y, width, height } = el.getBoundingClientRect();
-          return [x, y, width, height];
+          return [x + (el.closest(".studio-output-tabs")?.scrollLeft || 0), y, width, height];
         });
       });
     }
@@ -127,14 +127,21 @@ try {
     }
     const toolbarLayout = await designToolbar.evaluate(toolbar => {
       const area = toolbar.getBoundingClientRect();
-      const controls = [...toolbar.querySelectorAll("button,select,summary")].map(node => ({ node, rect:node.getBoundingClientRect(), label:node.getAttribute("aria-label") || node.title || node.textContent.trim() })).filter(({node,rect}) => rect.width && rect.height && getComputedStyle(node).visibility !== "hidden");
+      const controls = [...toolbar.querySelectorAll("button,select,summary")].flatMap(node => {
+        const rect=node.getBoundingClientRect();
+        if(!rect.width||!rect.height||getComputedStyle(node).visibility==="hidden") return [];
+        const clip=node.closest(".ds-toolbar-tools")?.getBoundingClientRect();
+        const left=Math.max(rect.left,clip?.left??rect.left);
+        const right=Math.min(rect.right,clip?.right??rect.right);
+        return [{rect, left, right, label:node.getAttribute("aria-label")||node.title||node.textContent.trim()}];
+      });
       const overlaps = [], undersized = [], outside = [];
       for (const [index, control] of controls.entries()) {
         const r = control.rect;
-        if (r.width < 35.5 || r.height < 35.5) undersized.push(control.label);
-        if (r.left < area.left - .5 || r.right > area.right + .5 || r.top < area.top - .5 || r.bottom > area.bottom + .5) outside.push(control.label);
+        if (r.width < 43.5 || r.height < 43.5) undersized.push(control.label);
+        if ((control.right>control.left&&(control.left<area.left-.5||control.right>area.right+.5)) || r.top<area.top-.5 || r.bottom>area.bottom+.5) outside.push(control.label);
         for (const other of controls.slice(index + 1)) {
-          const width = Math.min(r.right, other.rect.right) - Math.max(r.left, other.rect.left);
+          const width = Math.min(control.right, other.right) - Math.max(control.left, other.left);
           const height = Math.min(r.bottom, other.rect.bottom) - Math.max(r.top, other.rect.top);
           if (width > 1 && height > 1) overlaps.push([control.label, other.label]);
         }
@@ -142,6 +149,11 @@ try {
       return { overlaps, undersized, outside };
     });
     assert.deepEqual(toolbarLayout, { overlaps:[], undersized:[], outside:[] }, "Design toolbar targets must fit without overlapping");
+    assert.ok((await designToolbar.boundingBox()).height<=60, "Canvas tools must stay in one row");
+    const save = designToolbar.getByRole("button",{name:"Taslağa kaydet"});
+    const beforeScroll=await save.boundingBox();
+    await designToolbar.locator(".ds-toolbar-tools").evaluate(node=>{node.scrollLeft=0});
+    assert.deepEqual(await save.boundingBox(),beforeScroll,"Saving stays in view while the canvas tools scroll");
     const pan = designToolbar.locator('.ds-tool-group>button[aria-label="Gezin"]');
     await pan.click();
     const select = designToolbar.getByRole("button", { name:"Öğe seç", exact:true });

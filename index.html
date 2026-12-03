@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.33.5" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.33.8" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=576" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
@@ -4132,8 +4132,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/clean-workspace.css?v=6.33.5">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.0">
+<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.8">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
+<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.33.8">
 </head>
 <body>
 <div id="root"></div>
@@ -4160,7 +4161,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
-<script src="catalog/workspace-navigation.js?v=6.32.2"></script>
+<script src="catalog/workspace-navigation.js?v=6.33.8"></script>
 <script src="catalog/workspace-toolbox.js?v=6.33.3"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
@@ -4178,8 +4179,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.7";
+const VERSION="6.33.8";
 const CHANGELOG=[
+ {v:"6.33.8",date:"2026-12-03",items:["Sohbet, Kodlama ve Tasarım araçlarını simgelerinden ayırt et. Dar ekranda tuval araçlarını tek sıra kaydır, kaydetme ve kapatma düğmelerini sağda bul. Çalışma durumlarını daha rahat oku, yazdıkça açılan istem kutusunu ve iş durumuna göre değişen yumuşak ışığı kullan."]},
  {v:"6.33.7",date:"2026-12-03",items:["Sohbet, Stüdyo ve ajan ekranlarında aynı dil modeli seçiciyi aç. Hesabı seç, modeli ara ve kısa bir yanıtla dene. Yeni sohbet ve Stüdyo çalışmaları hesabındaki son tercihle başlar."]},
  {v:"6.33.6",date:"2026-12-03",items:["Çalışma sırasında dosya adımlarını ve ara bulguları sohbet içinde takip et. Kod Ajanı taslağı kaydettiğinde sonucu gösterir, ardından aynı işte testleri ve gerekirse düzeltmeyi sürdürür. Ayrıntılı günlük gerektiğinde açılır."]},
  {v:"6.33.5",date:"2026-12-03",items:["Sohbet tek üst çubukta toplandı. Koyu zeminde istemler gece mavisi, yanıtlar düz metin. Son çalışmalar üstte kalır, aktif adım değiştikçe durum satırı kayar ve başarıyla tamamlanan iş mavi noktayla görünür."]},
@@ -8867,19 +8869,20 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
   <header class="ds-bar ds-toolbar" role="toolbar" aria-label="Tasarım araçları">
+   <div class="ds-toolbar-tools">
    <div class="ds-tool-group">
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
     <${ToolButton} icon="layout" label="Tüm sayfayı seç" action=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}/>
     <${ToolButton} icon="menu" label="Gitmapp menüsü" action=${e=>focusControls.toggleMenu?.(e)}/>
-    <span class="ds-toolbar-divider" aria-hidden="true"></span>
 
     <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?target.label:"Bir öğe seç"}</span>
    </div>
    <div class="ds-device-icons" role="group" aria-label="Tuval ekran boyutu">
     ${[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["auto","expand","Sığdır"]].map(([value,icon,label])=>html`<button key=${value} type="button" class="ds-tool" aria-label=${label} title=${label} aria-pressed=${device===value} onClick=${()=>setDevice(value)}><${Icon} n=${icon} s=${22}/></button>`)}
    </div>
-   <div class="ds-tool-actions">
+   </div>
+   <div class="ds-tool-actions" role="group" aria-label="Taslağı kaydet ve kapat">
     ${target?.image&&focusControls.openImage&&html`<button type="button" class="ds-tool ds-image-action" title="Seçili görseli düzenle" onClick=${()=>focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})}><${Icon} n="image" s=${16}/><span>Görsel</span></button>`}
     <button type="button" class="ds-tool ds-undo" aria-label="Son tasarım değişikliğini geri al" title="Geri al" disabled=${!history.length} onClick=${undoDesign}><${Icon} n="undo" s=${16}/></button>
     <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve araçlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${17}/></button>
@@ -10570,7 +10573,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
    ${focused&&editing&&html`<div class="canvas-request-mode"><${RequestMode} mode=${focusMode} choose=${setFocusMode}/></div>`}
    <div class="gin" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
-   <${GhostTA} className="gta" aria-label=${chatMode&&!focused&&!editing?"Sohbet mesajı":st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${focused} rows=${focused?1:big?3:2} style=${{minHeight:focused?36:big?96:52}} disabled=${!!todo?.running} placeholder=${chatMode&&!focused&&!editing?"Bir soru sor, hesaplama iste veya fikrini tartış…":focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?(st.title||"Bu proje")+" için bir değişiklik iste…":prefs.kind==="game"?"Bir oyun anlat: uzay gemisiyle meteorlardan kaçılan, güçlendirmeler toplanan…":prefs.kind==="site"?"Bir site anlat: mimarlık ofisim için projeler, ekip ve iletişim formu…":"Bir uygulama anlat: pilates stüdyom için ders programı ve rezervasyon…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/></div>
+   <${GhostTA} className="gta" aria-label=${chatMode&&!focused&&!editing?"Sohbet mesajı":st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${true} rows=${focused?1:big?3:2} style=${{minHeight:focused?36:big?96:52}} disabled=${!!todo?.running} placeholder=${chatMode&&!focused&&!editing?"Bir soru sor, hesaplama iste veya fikrini tartış…":focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?(st.title||"Bu proje")+" için bir değişiklik iste…":prefs.kind==="game"?"Bir oyun anlat: uzay gemisiyle meteorlardan kaçılan, güçlendirmeler toplanan…":prefs.kind==="site"?"Bir site anlat: mimarlık ofisim için projeler, ekip ve iletişim formu…":"Bir uygulama anlat: pilates stüdyom için ders programı ve rezervasyon…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/></div>
    ${scopeLive&&st.html&&!busy&&!todo?.running&&(()=>{const sc=scopeLive,TUR={app:"uygulama",site:"site",game:"oyun"}[prefs.kind]||"uygulama";
     const what=!st.html?"Yeni "+TUR+" sıfırdan yazılacak":picked?"Seçtiğin öğe değişecek":sc.how==="genel"?"Bütün uygulamaya uygulanacak":"Yalnızca bu kısım değişecek, gerisi korunur";
     const how=prefs.autoMode?"Oto: büyük işte önce plan, küçük işte doğrudan":{hizli:"Hızlı: doğrudan yazar",planli:"Planlı: önce plan çıkarır, onaylayınca yazar",ajan:"Ajan: işi adımlara böler, sırayla yapar"}[prefs.mode]||"Hızlı: doğrudan yazar";
@@ -11184,7 +11187,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <button type="button" role="tab" id="studio-tab-code" aria-label="Kod" title="Kod" aria-selected=${outputTab==="code"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${24}/></button>
       <button type="button" role="tab" id="studio-tab-changes" aria-label="Değişiklikler" title="Değişiklikler" aria-selected=${outputTab==="diff"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("diff")}><${Icon} n="studioDiff" s=${24}/></button>
      </nav>
-     <div class="studio-workspace-actions">
+     <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
       ${focused&&html`<button type="button" id="focus-history-toggle" class="focus-history-toggle" aria-label=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} title=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} aria-expanded=${focusChatOpen} aria-controls="studio-chat-history" onClick=${()=>{setFocusChatOpen(v=>!v);setFocusUnread(false);track("preview_tool",{query:"design-chat"})}}><${Icon} n="studioChat" s=${24}/>${focusUnread&&!focusChatOpen&&html`<i class="canvas-unread" aria-label="Yeni yanıt"></i>`}</button>`}
       <button type="button" class="btn g s studio-pane-grow" aria-label=${focused?"Yan yana":"Çalışma alanını büyüt"} title=${focused?"Sohbet ve çalışmayı yan yana göster":"Çalışma alanını büyüt"} onClick=${()=>{setFocusChatOpen(false);setFullScreen(v=>!v);requestAnimationFrame(()=>splitGrid.current?.querySelector(".studio-pane-grow")?.focus({preventScroll:true}));track("preview_tool",{query:focused?"workspace-split":"workspace-expand"})}}><${Icon} n=${focused?"studioSplit":"expand"} s=${24}/></button>
       <button type="button" class="ib studio-pane-back" aria-label="Sohbete dön" title="Sohbete dön" onClick=${returnToChat}><${Icon} n="studioBack" s=${24}/></button>
@@ -11196,7 +11199,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <${ToolButton} icon="cursor" label="Öğe seç" pressed=${veMode==="select"} disabled=${busy} action=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}/>
     <${ToolButton} icon="type" label="Metni düzenle" pressed=${veMode==="text"} disabled=${busy} action=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}/>
     <${ToolButton} icon="minus" label="Uzaklaştır" disabled=${pz<=PZ_STEPS[0]} action=${()=>zoomStep(-1)}/>
-    <${ToolButton} icon="expand" label=${"Sığdır · %"+Math.round(pz*100)} action=${pvTool("fit",()=>setPz(1))}/>
+    <${ToolButton} icon="scan" label=${"Sığdır · %"+Math.round(pz*100)} action=${pvTool("fit",()=>setPz(1))}/>
     <${ToolButton} icon="plus" label="Yakınlaştır" disabled=${pz>=PZ_STEPS.at(-1)} action=${()=>zoomStep(1)}/>
     <${ToolButton} icon="refresh" label="Önizlemeyi yenile" disabled=${busy} action=${pvTool("reload",()=>setPvKey(k=>k+1))}/>
     <button type="button" class="direct-tool" title="Hata ve kayıtlar" aria-label=${"Hata ve kayıtlar · "+con.length+" kayıt"} aria-expanded=${conOpen} aria-controls="preview-diagnostics" onClick=${pvTool("console",()=>setConOpen(o=>!o))}><${Icon} n="terminal" s=${20}/>${con.some(c=>c.level==="error")&&html`<span class="pv-error-badge">${con.filter(c=>c.level==="error").length}</span>`}</button>
@@ -13205,13 +13208,13 @@ function ghostSmart(v,kind,edit){if(!v||v.length<2||v.startsWith("/")||v.length>
  if(v.length>=3)for(const p of LS.get("ghHist",[])||[])if(p.length>v.length&&trl(p).startsWith(lv))return p.slice(v.length);
  if(edit&&v.length>=2&&!/\s{2}$/.test(v))for(const p of GH_EDIT)if(p.length>v.length&&trl(p).startsWith(lv))return p.slice(v.length);
  const g=ghostFor(v,kind);return g&&!/\s/.test(g)&&g.length<3?"":g}
-function GhostTA({value,set,onKeyDown,className,kind,edit,autoGrow=false,...rest}){
+function GhostTA({value,set,onKeyDown,className,kind,edit,autoGrow=false,complete=true,...rest}){
  const field=useRef(null);
  const fit=()=>{const el=field.current;if(!el)return;if(!autoGrow){el.style.height="";el.style.overflowY="";return}el.style.height="0px";const cap=Math.max(72,Math.min(120,innerHeight*.2));const needed=el.value?el.scrollHeight:36;el.style.height=Math.max(36,Math.min(cap,needed))+"px";el.style.overflowY=needed>cap?"auto":"hidden"};
  React.useLayoutEffect(fit,[value,autoGrow]);
  React.useLayoutEffect(()=>{if(!autoGrow||!field.current||typeof ResizeObserver==="undefined")return;let width=-1;const observer=new ResizeObserver(([entry])=>{if(entry.contentRect.width!==width){width=entry.contentRect.width;fit()}});observer.observe(field.current.parentElement);return()=>observer.disconnect()},[autoGrow]);
  const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);
- const raw=off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
+ const raw=!complete||off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};
  return html`<div class="ghw">
@@ -14017,7 +14020,7 @@ function CodeAgent({toast,auth,models}){
  const grouped=kaGroups(events.filter(e=>e.t!=="activity"));
  const running=run?.status==="running",waiting=run?.status==="waiting",activeStep=running&&!run.cancelRequested?currentActivity(activities):null;
  const statusLabel=run?.cancelRequested?"Durdurma isteği gönderildi":waiting?"Yanıtın bekleniyor":running?activeStep?.text||"Sıradaki adım hazırlanıyor":null;
- return html`<section class="depo kodajan">
+ return html`<section class="depo kodajan" data-agent-state=${running&&!run.cancelRequested?"running":run?.status==="done"?"done":undefined}>
   <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
    <button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div>
   ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
@@ -14035,7 +14038,7 @@ function CodeAgent({toast,auth,models}){
    <div class="ka-main">
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} onClick=${()=>{setPid(x.id);setRun(null)}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
     ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
-    <div class="box ka-prompt"><textarea class="in" rows="3" aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} onInput=${e=>setTask(e.target.value)} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}></textarea>
+    <div class="box ka-prompt workspace-prompt"><${GhostTA} className="in" autoGrow=${true} complete=${false} rows=${2} aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}/>
      <div class="ka-row"><span class="sub">${p?.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p?.repo}</span><${ModelChoiceButton} choice=${modelChoice0} catalog=${models.data} open=${()=>setModelPicker(true)} disabled=${!!busy||running||waiting}/><button class="btn" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onClick=${start}><${Icon} n="play" s=${14}/> Başlat</button></div></div>
     ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.model&&html`<span class="sub">Kullanılan model · ${shortModel(run.model)}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
@@ -14856,7 +14859,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const endRef=useRef(null);const recRef=useRef(null);const waitRef=useRef(null);const emptyRef=useRef(0);const taRef=useRef(null);
  React.useLayoutEffect(()=>{
   const field=taRef.current;if(!visible||!field)return;
-  const resize=()=>{field.style.height="auto";field.style.height=Math.min(140,field.scrollHeight)+"px"};
+  const resize=()=>{field.style.height="auto";if(field.value)field.style.height=Math.min(140,field.scrollHeight)+"px"};
   resize();
   let width=field.clientWidth;
   const observer=new ResizeObserver(()=>{
@@ -16630,8 +16633,11 @@ function App(){
   if(ctxItems.length)return [ask,...ctxItems,{id:"g:git",label:"Git",icon:"compass",hint:"Uygulamanın diğer bölümleri",kids:()=>[dev,kes,kat,arc,ara]}];
   return [ask,dev,kes,kat,arc,{id:"dallar",label:"Dallar",icon:"branch",hint:"Dal haritası: aktif dallar, farklar ve canlıya çıkış",run:()=>cpStudio({t:"panel",ad:"dallar"})},ara];
  };
+ const taskState=useTasks();
  const lastResult=sessions.filter(r=>r.unread).sort((x,y)=>(y.at||0)-(x.at||0))[0];
- const workspaceState=bg?.status==="running"||sessions.some(r=>r.status==="running")?"running":bg?.status==="error"||lastResult?.status==="error"?"error":bg?.status==="done"||lastResult?"done":"";
+ const workspaceState=taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running")?"running":bg?.status==="error"||lastResult?.status==="error"?"error":bg?.status==="done"||lastResult?"done":"";
+ const recentSuccess=sessions.some(r=>r.status==="done"&&(r.u||r.at)>=Date.now()-3000);
+ const workspaceLight=workspaceState==="running"?"running":recentSuccess?"done":undefined;
  const stateName={running:"Çalışma sürüyor",done:"Yeni sonuç hazır",error:"Çalışma tamamlanamadı"}[workspaceState];
  const workspaceMark=small=>html`<span class="workspace-mark">${small?html`<span role="img" aria-label="Gitmapp"><${CompactBrandMark}/></span>`:html`<${BrandMark} s=${28}/>`}
   ${stateName&&html`<span class=${"workspace-state "+workspaceState} role="img" aria-label=${stateName} title=${stateName}><${Icon} n=${{running:"clock",done:"check",error:"alert"}[workspaceState]} s=${11}/></span>`}</span>`;
@@ -16644,7 +16650,7 @@ function App(){
   const measure=()=>{const height=bar.getBoundingClientRect().height;if(height>0)bar.closest("main")?.style.setProperty("--work-bar-h",Math.ceil(height)+"px")};
   measure();const observer=new ResizeObserver(measure);observer.observe(bar);return()=>observer.disconnect();
  },[mode]);
- return html`<div class=${"app work-shell"+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-workspace-mode=${activeWorkspaceMode}>
+ return html`<div class=${"app work-shell"+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight}>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint">${workspaceMark(true)}${sidebarToggle}${searchTrigger}
    ${mode==="musteri"&&html`<button class="cc-tg" title="Yeni çalışma" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
@@ -16702,7 +16708,7 @@ function App(){
   ${html`<header class="work-bar" ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <button type="button" class="ib work-mobile" aria-label=${matchMedia("(max-width:820px)").matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${matchMedia("(max-width:820px)").matches?more:!compact} aria-controls=${matchMedia("(max-width:820px)").matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>matchMedia("(max-width:820px)").matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
    <${WorkspaceModePicker} mode=${activeWorkspaceMode} onMode=${chooseWorkspaceMode}/>
-   ${cp&&html`<span class="work-context">${(view==="studio"&&chats?.project?.title)||(assistantOpen?"Proje asistanı":"Sohbet")}</span>`}
+   ${cp&&view==="studio"&&chats?.project?.title&&html`<span class="work-context">${chats.project.title}</span>`}
    <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
    ${!cp&&html`<button class="ib work-shortcuts" type="button" aria-pressed=${showOrb} aria-label="Sihirli imleç" title="Sihirli imleç" onClick=${()=>{LS.set("workspaceOrb",!showOrb);setShowOrb(!showOrb)}}><${Icon} n="cursor" s=${17}/></button>`}
   ${!cp&&!auth.user&&apiOn&&view==="ana"&&html`<div class="guest-auth noprint"><button type="button" class="btn g s" onClick=${()=>openAuth("")}>Giriş yap</button><button type="button" class="btn s ga-start" onClick=${()=>openAuth("__kayit")}>Ücretsiz başla</button></div>`}
