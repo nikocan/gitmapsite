@@ -4109,7 +4109,10 @@ body:has(.chat-workspace) .gmdock{display:none}
  .studio-workspace-title>strong{flex:1;min-width:56px}
  .studio-output-tabs{justify-content:flex-start}
 }
-.prompt-actions{display:flex;align-items:center;gap:var(--space-6);flex-wrap:wrap}.prompt-selected{display:flex;align-items:center;gap:var(--space-4);min-width:0;max-width:100%;flex:1 1 10rem;overflow-x:auto;overscroll-behavior-x:contain}.prompt-actions .prompt-selected .chip{flex:none;min-height:36px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prompt-skills{max-height:calc(var(--app-h) * .55);overflow:auto}
+.prompt-selected{display:flex;align-items:center;gap:var(--space-4);min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.prompt-selected .chip{flex:none;min-height:36px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prompt-skills{max-height:calc(var(--app-h) * .55);overflow:auto}
+.studio-start .start-type{align-items:center;gap:var(--space-8);flex-wrap:wrap}
 .selection-ask{position:fixed;z-index:75;display:flex;align-items:center;justify-content:center;gap:var(--space-8);height:40px;background:var(--ink);color:var(--on-ink);border:0;border-radius:var(--radius-pill);font:600 14px var(--font-ui);cursor:pointer}
 .selection-ask svg{flex:none}.selection-ask:focus-visible,.selection-quote button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .selection-quote{display:flex;gap:var(--space-8);align-items:center;border-inline-start:2px solid var(--acc);padding:var(--space-6) var(--space-8);background:var(--fill1);color:var(--txt);border-radius:var(--radius-card);margin-bottom:var(--space-6)}
@@ -4129,10 +4132,10 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.33.5">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.33.11">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.8">
+<link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=6.33.8">
 </head>
@@ -4179,8 +4182,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.9";
+const VERSION="6.33.11";
 const CHANGELOG=[
+ {v:"6.33.11",date:"2026-12-03",items:["Stüdyo’da doğrudan yazmaya başla. Beceri seçimine Proje ve dosya araçları menüsünden, sohbet ve geliştirme geçişine üst bölümden ulaş."]},
  {v:"6.33.9",date:"2026-12-03",items:["LM Studio Cloud anahtarını Hesabım’dan bağla. Sohbet ve Stüdyo’da hesabındaki modelleri seçip kısa bir yanıtla test edebilirsin. Kullanım LM Studio hesabına yazılır."]},
  {v:"6.33.8",date:"2026-12-03",items:["Sohbet, Kodlama ve Tasarım araçlarını simgelerinden ayırt et. Dar ekranda tuval araçlarını tek sıra kaydır, kaydetme ve kapatma düğmelerini sağda bul. Çalışma durumlarını daha rahat oku, yazdıkça açılan istem kutusunu ve iş durumuna göre değişen yumuşak ışığı kullan."]},
  {v:"6.33.7",date:"2026-12-03",items:["Sohbet, Stüdyo ve ajan ekranlarında aynı dil modeli seçiciyi aç. Hesabı seç, modeli ara ve kısa bir yanıtla dene. Yeni sohbet ve Stüdyo çalışmaları hesabındaki son tercihle başlar."]},
@@ -10062,6 +10066,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  };
  const closeSkills=()=>{setSkillDialog(false);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
  const chatMode=st.composerMode==="chat";
+ const requestModes=[
+  ["chat","Sohbet",()=>setSt(s=>({...s,composerMode:"chat"})),busy,chatMode],
+  ["code","Geliştir",()=>setSt(s=>({...s,composerMode:"build"})),busy,!chatMode]
+ ];
  const selectedModel=()=>{
   const current=prefsRef.current;
   if(current.provider!=="gitmapp")return current.model||undefined;
@@ -10556,11 +10564,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setSt(state=>({...state,composerMode:"build"}));setInput(text=>kind+" oluştur. "+text);document.querySelector(".gta")?.focus();
  }
  const prompt=(big)=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}>
-   <div class="prompt-actions">
-    ${!focused&&!editing&&seg([["chat","chat","Sohbet"],["build","code","Geliştir"]],chatMode?"chat":"build",mode=>setSt(s=>({...s,composerMode:mode})),"İstek türü")}
-    ${(!chatMode||focused||editing)&&html`<button type="button" class="btn g s" aria-haspopup="dialog" onClick=${()=>setSkillDialog(true)}><${Icon} n="layers" s=${15}/> Beceri seç</button>
-    ${projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}`}
-   </div>
+   ${(!chatMode||focused||editing)&&projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}
    ${skillDialog&&html`<${PromptSkillPicker} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
     if(!projectSkills.includes(recipe.id)){
      if(projectSkills.length>=6){toast("Önce bir beceriyi kaldır.");return}
@@ -11037,7 +11041,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
    <h1 class="sx-hello">${modeRequest?.mode==="design"?"Ne tasarlayalım?":(()=>{const n=auth.user&&(auth.user.nickname||String(auth.user.name||"").split(" ")[0]);return n?"Merhaba "+n+", ne yapıyoruz?":"Ne yapıyoruz?"})()}</h1>
-   ${!chatMode&&html`<div class="start-type">${typeSwitch()}</div>`}
+   <div class="start-type">
+    ${!chatMode&&typeSwitch()}
+    <${ComposerActions} label=${"İstek türü · "+(chatMode?"Sohbet":"Geliştir")} group="İstek türü" icon=${chatMode?"chat":"code"} top=${true} actions=${requestModes}/>
+   </div>
    ${escCard()}${prompt(true)}${ccFoot()}
    <div class="sx-chips" hidden=${chatMode} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
    ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
@@ -11135,7 +11142,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
      ["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
      ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])
-    ].map(([icon,label,action,disabled])=>[icon,label,()=>{setCcMenu(null);action()},disabled])}/>
+    ].map(([icon,label,action,disabled])=>[icon,label,()=>{setCcMenu(null);action()},disabled]).concat(!focused&&!editing?requestModes:[])}/>
    <span class="pm-w wh-pmw">${pmOpen&&html`<div class="pm-pop" role="dialog" aria-label="Proje ayarları">${setupBar(true)}</div>`}</span>
    <button type="button" class="ib" title="Araç takımı" aria-label="Araç takımı" onClick=${()=>go("araclar")}><${Icon} n="wrench" s=${17}/></button>
    <button class="btn s wh-pub" disabled=${saving||busy||!st.html||!!st.gitContext} title=${st.gitContext?"Yayınlamak için çalışmayı önce proje taslağına aktar":"Yayınla"} onClick=${publish} aria-label="Yayınla"><${EcosystemIcon} name="publish" s=${15}/><span>Yayınla</span></button>

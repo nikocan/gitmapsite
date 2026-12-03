@@ -12,7 +12,8 @@ const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("Pinned local React 18.3.1, ReactDOM 18.3.1 and htm 3.1.1 assets are required.");
 const version = fs.readFileSync(path.join(root,"index.html"),"utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
-  .replace('const version="6.28.0"', `const version="${version}"`);
+  .replace('const version="6.28.0"', `const version="${version}"`)
+  .replace(',"studio:qa-workspace":project', '');
 const output = process.env.GIT8_FOCUS_SCREEN_DIR;
 if (output) fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
@@ -33,28 +34,72 @@ try {
     const page = await context.newPage(), errors = [];
     page.on("pageerror", error => { errors.push(error.message); console.error(device + " pageerror: " + error.message); });
     page.setDefaultTimeout(12000);
-    await page.goto(origin + "/#studio");
+    await page.goto(origin + "/#studio?composer-test=1");
     await page.addStyleTag({content:"#qa-controls{display:none}"});
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator(".work-bar").waitFor();
-    await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio",{detail:{...GM_WORKSPACE_QA.project,openWorkspace:true}})));
+    const start = page.locator(".studio-start:visible");
+    const startMode = start.locator('summary[aria-label^="İstek türü"]');
+    const startDraft = start.locator("textarea.gta");
+    await startDraft.fill("Başlangıç taslağı");
+    const chooseStartMode = async name => {
+      await startMode.click();
+      await start.getByRole("group",{name:"İstek türü",exact:true}).getByRole("button",{name,exact:true}).click();
+    };
+    await chooseStartMode("Sohbet");
+    await start.getByRole("textbox",{name:"Sohbet mesajı"}).waitFor();
+    await chooseStartMode("Geliştir");
+    await start.getByRole("textbox",{name:"Proje fikri"}).waitFor();
+    assert.equal(await startDraft.inputValue(),"Başlangıç taslağı");
+    const openProject = openWorkspace => page.evaluate(openWorkspace => {
+      dispatchEvent(new CustomEvent("gm:studio",{detail:{...GM_WORKSPACE_QA.project,openWorkspace}}));
+    },openWorkspace);
+    await openProject(false);
     const bar = page.locator("form.prompt-shell:visible .gbar").first();
     const textarea = page.locator("textarea.gta:visible").first();
+    const shell=page.locator("form.prompt-shell:visible").first();
+    await page.locator(".ws-head").waitFor({state:"attached"});
+    await textarea.fill("Proje taslağı");
+    assert.equal(await shell.locator(".prompt-actions").count(),0);
+    assert.equal(await shell.getByRole("group",{name:"Seçili beceriler",exact:true}).count(),0);
+    assert.equal(await shell.getByRole("button",{name:"Beceri seç",exact:true}).count(),0);
+    const chooseProjectMode = async name => {
+      const menu = page.locator('.ws-head details:has(summary[aria-label="Proje işlemleri"])');
+      await menu.locator("summary").click();
+      await menu.getByRole("button",{name,exact:true}).click();
+    };
+    await chooseProjectMode("Sohbet");
+    await shell.getByRole("textbox",{name:"Sohbet mesajı"}).waitFor();
+    assert.equal(await textarea.inputValue(),"Proje taslağı");
+    if(device==="desktop"){
+      await textarea.fill("Bu proje hangi ürünleri gösteriyor?");
+      await bar.getByRole("button",{name:"Gönder",exact:true}).click();
+      await page.waitForFunction(() => GM_WORKSPACE_QA.requests.some(r=>r.path==="/api/ai/copilot"&&r.method==="POST"&&r.mode==="sohbet"));
+      await bar.getByRole("button",{name:"Gönder",exact:true}).waitFor();
+      await textarea.fill("Proje taslağı");
+    }
+    await chooseProjectMode("Geliştir");
+    await shell.getByRole("textbox",{name:"Değişiklik isteği"}).waitFor();
+    assert.equal(await textarea.inputValue(),"Proje taslağı");
+    await openProject(true);
+    await page.locator(".studio-focus").waitFor();
     const draft = "Randevuları düzenle.\n".repeat(16);
     await textarea.fill("Taslak");
     const shortHeight=(await textarea.boundingBox()).height;
     await textarea.fill(draft);
     assert.ok((await textarea.boundingBox()).height>shortHeight);
-    const shell=page.locator("form.prompt-shell:visible").first();
     await textarea.focus();
     const glow=()=>shell.evaluate(el=>getComputedStyle(el,"::after").animationName);
     assert.equal(await glow(),"none");
     await page.emulateMedia({reducedMotion:"no-preference"});
     assert.equal(await glow(),"workspace-prompt-trace");
     await page.emulateMedia({reducedMotion:"reduce"});
-    const selectSkill = page.getByRole("button",{name:"Beceri seç",exact:true});
+    const selectSkill = async () => {
+      await bar.locator('summary[aria-label="Proje ve dosya araçları"]').click();
+      await bar.getByRole("button",{name:"Beceri seç",exact:true}).click();
+    };
     const skills = page.getByRole("dialog",{name:"Proje becerileri"});
-    await selectSkill.click();
+    await selectSkill();
     const search = skills.getByRole("textbox",{name:"Beceri ara"});
     await search.fill("Superpowers");
     const choose = skills.locator("button[aria-pressed]").first();
@@ -65,11 +110,11 @@ try {
     await example.click();
     const withExample = await textarea.inputValue();
     assert.ok(withExample.startsWith(draft) && withExample.includes("Aynı saatin iki kez"));
-    await selectSkill.click();
+    await selectSkill();
     await search.fill("Superpowers");
     await example.click();
     assert.equal(await textarea.inputValue(),withExample);
-    await selectSkill.click();
+    await selectSkill();
     const toggles = skills.locator("button[aria-pressed=false]");
     for(let i=0;i<5;i++)await toggles.first().click();
     await toggles.first().click();
