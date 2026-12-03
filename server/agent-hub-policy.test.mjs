@@ -65,6 +65,33 @@ test("Ajan Merkezi bağlı Gemini hesabını model çağrısına taşır", async
   assert.deepEqual(f.routed[0], { body: { provider: "gemini", model: "gemini-2.5-pro" }, kind: "plan", exact: { exact: true } });
 });
 
+test("bağlantısı kaldırılmış Gemini hesabı sınav ve çalıştırmaya başlamaz", async (t) => {
+  const f = fixture(t, { ai: false });
+  const agent = f.create({ provider: "gemini", model: "gemini-2.5-pro", tools: ["scan"] });
+  const args = { params: { id: agent.id } };
+  assert.throws(() => f.run(agent.id), { status: 412 });
+  await assert.rejects(f.call("POST", "/api/hub/agents/:id/eval", args), { status: 412 });
+  await assert.rejects(f.call("POST", "/api/hub/agents/:id/improve", args), { status: 412 });
+  f.call("POST", "/api/hub/agents/:id/assign", { ...args, body: { siteId: "s1", schedule: "gunluk", startNow: true } });
+  f.hub.tick();
+  assert.match(f.read(agent.id).assignments[0].lastError, /model hesabı bağlı değil/);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM hub_runs").get().n, 0);
+  assert.equal(f.scans.length, 0);
+  assert.equal(f.calls.length, 0);
+});
+
+test("seçilen model katalogdan kaldırılırsa ajan çalışması hata olarak kaydedilir", async (t) => {
+  const f = fixture(t, { missingModel: true });
+  const agent = f.create({ provider: "gemini", model: "gemini-2.5-pro" });
+  const run = f.run(agent.id);
+  const read = () => f.call("GET", "/api/hub/runs/:id", { params: { id: run } }).run;
+  await waitFor(() => read().status !== "calisiyor");
+  assert.equal(read().status, "hata");
+  assert.match(read().report, /model artık katalogda bulunmuyor/);
+  assert.equal(f.routed.length, 1);
+  assert.equal(f.calls.length, 0);
+});
+
 test("eşzamanlı sınavlar aynı kalıcı kredi rezervasyonunu paylaşır", async (t) => {
   const pending = [];
   const f = fixture(t, { chat: (rt) => new Promise((resolve) => pending.push(() => resolve({ text: "Öneri", model: rt.model, usage: {} }))) });

@@ -141,6 +141,11 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
 
   // ---------- Yetiştirme: sınav ----------
   const kindOf = (cfg) => (cfg.tier === "guclu" ? "build" : "plan");
+  function requireSelectedAccount(user, cfg) {
+    if (cfg.provider === "gitmapp") return;
+    need(cfg.model, 400, "Ajan için bağlı hesabın kataloğundan bir dil modeli seç.");
+    need(aiReady(user, cfg), 412, "Ajanın model hesabı bağlı değil. Hesabım’dan yeniden bağla veya ajan ayarlarından başka bir hesap seç.");
+  }
   // Her AI yolu aynı kalıcı bütçeyi kullanır. Eşzamanlı çağrılar önce SQLite'ta yer ayırır.
   async function modelCall(user, a, cfg, req, kind, operation, messages, tokenLimit, runId = null) {
     const rt = await resolveRoute(user, { provider: cfg.provider || "gitmapp", model: cfg.model }, req, kind, { exact: !!cfg.model });
@@ -176,7 +181,8 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
     }
   }
   async function examine(user, a, req) {
-    const cfg = cfgOf(a); const lint = T.lint(cfg, { skills: SKILL_IDS }); const rep = { lint, cases: [], ai: aiReady(user, cfg) && !!cfg.evals.length, spent: 0 };
+    const cfg = cfgOf(a); requireSelectedAccount(user, cfg);
+    const lint = T.lint(cfg, { skills: SKILL_IDS }); const rep = { lint, cases: [], ai: aiReady(user, cfg) && !!cfg.evals.length, spent: 0 };
     if (rep.ai) {
       for (const e of cfg.evals) {
         const { out, spent } = await modelCall(user, a, cfg, req, kindOf(cfg), "eval", [{ role: "system", content: systemPrompt(a, cfg) }, { role: "user", content: "SINAV SENARYOSU (kanıt):\n" + e.scenario }], 1500);
@@ -195,6 +201,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
   // ---------- Yetiştirme: geri bildirimden ve sınav hatalarından iyileştir ----------
   route("POST", "/api/hub/agents/:id/improve", async ({ user, params, req }) => {
     const a = active(own(user, params.id)); const cfg = cfgOf(a);
+    requireSelectedAccount(user, cfg);
     need(aiReady(user, cfg), 503, "İyileştirme için kullanılabilir bir dil modeli hesabı gerekli");
     const before = a.eval ?? (await examine(user, a, req)).score;
     const notes = q("SELECT note FROM hub_runs WHERE agent_id=? AND feedback=-1 AND note IS NOT NULL ORDER BY created DESC LIMIT 12").all(a.id).map((r) => r.note);
@@ -254,6 +261,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
       mode: { readOnly: true, trigger: null, question: !!question }, connector: info ? { host: info.host || null, os: info.os || null, version: info.agent || null, root: info.root || null, policy: info.policy || null, lastSeen: ag0.last_seen } : null,
       model: null, findings: {}, evidenceKb: 0, sent: [], startedAt: new Date(t0run).toISOString() };
     try {
+      requireSelectedAccount(user, cfg);
       for (const tool of cfg.tools.filter((t) => ["scan", "deep", "seo"].includes(t))) {
         const step = { tool, name: T.tools[tool].name };
         if (!site.url) Object.assign(step, { status: "atlandi", summary: "Web adresi yok" });
@@ -278,6 +286,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
         save();
       }
       let report = null, credits = 0;
+      requireSelectedAccount(user, cfg);
       if (aiReady(user, cfg)) {
         try {
           const ev = clip(JSON.stringify(evidence), 24000); const tAi = Date.now();
@@ -287,7 +296,10 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
           const u = out.usage || {};
           meta.model = { provider: rt.provider || null, model: out.model || rt.model || null, kind: rt.kind, tier: cfg.tier, maxTokens, credits, ms: Date.now() - tAi,
             tokens: { prompt: u.prompt_tokens ?? u.input_tokens ?? null, completion: u.completion_tokens ?? u.output_tokens ?? null, total: u.total_tokens ?? ((u.input_tokens || 0) + (u.output_tokens || 0) || null) } };
-        } catch (e) { steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "hata", summary: e.message }); }
+        } catch (e) {
+          steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "hata", summary: e.message });
+          if (cfg.provider !== "gitmapp") throw e;
+        }
       } else steps.push({ tool: "ai", name: "Yapay zekâ analizi", status: "atlandi", summary: "Platform yapay zekâsı yapılandırılmadı" });
       if (!report) report = summarize(evidence);
       meta.mode.trigger = q("SELECT trigger FROM hub_runs WHERE id=?").get(runId)?.trigger; meta.durationMs = Date.now() - t0run; meta.finishedAt = new Date().toISOString();
@@ -305,6 +317,7 @@ export function registerAgentHub({ db, route, need, HttpErr, rid, core, resolveR
   // Çağıran aynı SQLite işlemi içinde kimliği, sahipliği ve günlük kotayı doğrular.
   function insertRun(user, agentId, siteId, trigger, question) {
     const a = active(own(user, agentId)); const site = core.own(user, siteId); const cfg = cfgOf(a);
+    requireSelectedAccount(user, cfg);
     need(!q("SELECT 1 FROM hub_runs WHERE agent_id=? AND site_id=? AND status='calisiyor'").get(a.id, site.id), 409, "Bu ajan bu sitede zaten çalışıyor");
     need(today(a.id).runs < cfg.dailyRuns, 429, "Ajanın günlük çalıştırma sınırı doldu; sınırı düzenleyebilir ya da yarın devam edebilirsin.");
     const id = rid(); q("INSERT INTO hub_runs(id,agent_id,version,site_id,user_id,trigger,steps,created) VALUES(?,?,?,?,?,?,?,?)").run(id, a.id, a.version, site.id, user.id, trigger, "[]", new Date(now()).toISOString());
