@@ -4170,6 +4170,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/image-workspace.js?v=6.33.12"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
+<script src="catalog/live-design-preview.js"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -9823,6 +9824,17 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   </div>
  </details>`;
 }
+
+function StudioLiveDesign({raw}){
+ const [open,setOpen]=useState(true);
+ const snapshot=useMemo(()=>window.GM_LIVE_DESIGN?.snapshot(raw,document)||null,[raw]);
+ if(!snapshot)return null;
+ return html`<section class="studio-live-design" aria-label="Canlı tasarım taslağı" style=${{margin:"12px 0",border:"1px solid var(--line, #555)",borderRadius:14,overflow:"hidden"}}>
+ <button type="button" aria-expanded=${open} onClick=${()=>setOpen(v=>!v)} style=${{display:"flex",width:"100%",gap:10,alignItems:"center",padding:"12px",textAlign:"left",background:"transparent",color:"inherit",border:0,cursor:"pointer"}}><span aria-hidden="true" style=${{width:8,height:8,background:"#d5e34e",borderRadius:"50%",flexShrink:0}}></span><strong>Canlı tasarım</strong><span style=${{opacity:.7,fontSize:12,marginLeft:"auto"}}>${snapshot.count} öğe · ${snapshot.styled?"Stil işleniyor":"İskelet"} · ${open?"Gizle":"Göster"}</span></button>
+ ${open&&html`<div style=${{padding:"0 10px 10px"}}><iframe title="Yalıtılmış canlı tasarım taslağı" sandbox="" referrerPolicy="no-referrer" tabIndex="-1" srcDoc=${snapshot.src} style=${{display:"block",width:"100%",height:"clamp(200px, 34vh, 340px)",border:0,borderRadius:8,background:"#fff",pointerEvents:"none"}}></iframe><p style=${{fontSize:12,opacity:.7,margin:"8px 0 0"}}>Modelden gelen gerçek HTML · geçici, etkileşimsiz taslak. Çalışan sürüm korunuyor.</p></div>`}
+ </section>`;
+}
+
 function StudioHeader({children,focused=false,kind="studio",hidden=false}){
  const [host,setHost]=useState(null);
  React.useLayoutEffect(()=>{const next=focused?null:document.getElementById(kind==="chat"?"chat-utilities":"studio-utilities");if(next!==host)setHost(next)});
@@ -11008,6 +11020,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
       dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
     }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
+  ${m.log?.running&&["build","update","review"].includes(m.log.kind)&&streamClock.current?.id===m.id&&live&&html`<${StudioLiveDesign} key=${m.id} raw=${live}/>`}
   ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
  </article>`;
 
