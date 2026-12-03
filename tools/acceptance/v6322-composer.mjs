@@ -56,7 +56,7 @@ try {
       dispatchEvent(new CustomEvent("gm:studio",{detail:{...GM_WORKSPACE_QA.project,openWorkspace}}));
     },openWorkspace);
     await openProject(false);
-    const bar = page.locator("form.prompt-shell:visible .gbar").first();
+    const bar = page.locator("form.prompt-shell:visible").first();
     const textarea = page.locator("textarea.gta:visible").first();
     const shell=page.locator("form.prompt-shell:visible").first();
     await page.locator(".ws-head").waitFor({state:"attached"});
@@ -110,7 +110,7 @@ try {
     const glow=()=>shell.evaluate(el=>getComputedStyle(el,"::after").animationName);
     assert.equal(await glow(),"none");
     await page.emulateMedia({reducedMotion:"no-preference"});
-    assert.equal(await glow(),"workspace-prompt-trace");
+    assert.equal(await glow(),"none");
     await page.emulateMedia({reducedMotion:"reduce"});
     const selectSkill = async () => {
       await bar.locator('summary[aria-label="Proje ve dosya araçları"]').click();
@@ -207,7 +207,10 @@ try {
     const plusBox = await attachments.boundingBox();
     const sendBox = await bar.getByRole("button",{name:"Gönder",exact:true}).boundingBox();
     const modelBox = await model.boundingBox();
-    assert.ok(plusBox.x<sendBox.x && sendBox.x<modelBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox,modelBox}));
+    const editorBox = await shell.locator(".prompt-editor").boundingBox();
+    assert.ok(plusBox.x<sendBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox}));
+    assert.ok(modelBox.y>=editorBox.y+editorBox.height,device+" model kutunun dışında");
+    assert.equal(await shell.locator(".prompt-editor .compact-model-choice").count(),0);
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
     const controls = bar.locator("button:visible");
     const bounds = await controls.evaluateAll(buttons => buttons.map(button => {
@@ -242,7 +245,7 @@ try {
       await bag.getByRole("button",{name:/Google Drive.*Dosya seç/}).click();
       await drive.getByRole("button",{name:"Kapat"}).click();
       assert.equal(await chat.inputValue(),"Sohbet taslağı");
-      await page.locator(".cp-box").getByRole("button",{name:/^Dil modeli seç/}).click();
+      await page.locator(".cp-composer-controls").getByRole("button",{name:/^Dil modeli seç/}).click();
       await dialog.getByRole("button",{name:"Model seçiciyi kapat"}).click();
     }
     await page.goto(origin+"/?catalog-test=1#ui-kitler");

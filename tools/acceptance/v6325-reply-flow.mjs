@@ -156,7 +156,7 @@ try {
     assert.equal(await page.locator(".cp-box:visible").count(),1);
     assert.equal(await top.evaluate(el=>getComputedStyle(el).flexWrap),"nowrap");
     const composer = await page.locator(".cp-box:visible").boundingBox();
-    assert.ok(composer.height<75 && composer.x>=0 && composer.x+composer.width<=width+1,
+    assert.ok(composer.height<=110 && composer.x>=0 && composer.x+composer.width<=width+1,
       device+" "+JSON.stringify(await page.locator(".cp-box:visible").evaluate(el=>({
         height:el.offsetHeight,cols:getComputedStyle(el).gridTemplateColumns,rows:getComputedStyle(el).gridTemplateRows,
         controls:[...el.children].map(x=>[x.className,x.offsetHeight,x.offsetTop])
@@ -218,7 +218,7 @@ try {
         };
       });
       await agent.getByRole("textbox",{name:"Görev",exact:true}).fill("Randevu dosyasını düzenle ve test et");
-      await agent.getByRole("button",{name:"Başlat",exact:true}).click();
+      await agent.getByRole("button",{name:"Görevi başlat",exact:true}).click();
       const work=agent.locator(".ka-run");
       await work.getByText("src/schedule.js okundu.",{exact:true}).waitFor();
       await work.getByRole("link",{name:"PR #4 aç"}).waitFor();

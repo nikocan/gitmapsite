@@ -1,0 +1,208 @@
+/* Shared writing surface. Model, mode and context controls remain outside it. */
+.work-shell form.gbox.prompt-shell,
+.work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within),
+.work-shell .kodajan .ka-prompt.workspace-prompt {
+ display:flex;flex-direction:column;gap:var(--space-8);min-width:0;max-width:100%;
+ padding:0!important;background:transparent!important;border:0!important;
+ box-shadow:none!important;outline:0!important;animation:none!important;
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.work-shell form.gbox.prompt-shell::before,
+.work-shell form.gbox.prompt-shell::after,
+.work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within)::before,
+.work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within)::after,
+.work-shell .kodajan .ka-prompt.workspace-prompt::before,
+.work-shell .kodajan .ka-prompt.workspace-prompt::after {
+ content:none!important;display:none!important;animation:none!important;
+}
+
+.work-shell form.gbox.prompt-shell > .gin.prompt-editor,
+.cp .cp-box.prompt-editor,
+.kodajan .ka-prompt .prompt-editor,
+.ns .ns-compose.prompt-editor {
+ position:relative;display:flex!important;flex-direction:column;align-items:stretch;
+ gap:var(--space-4);width:100%;min-width:0;max-width:100%;min-height:0!important;
+ padding:var(--space-12) var(--space-12) var(--space-6)!important;
+ border:1px solid color-mix(in srgb,var(--clean-line) 72%,transparent)!important;
+ border-radius:var(--r-l)!important;background:var(--clean-composer)!important;
+ color:var(--clean-text);box-shadow:none!important;outline:0!important;
+ backdrop-filter:none;-webkit-backdrop-filter:none;animation:none!important;
+ transition:border-color 150ms var(--ease);
+}
+.work-shell form.gbox.prompt-shell > .gin.prompt-editor:focus-within,
+.cp .cp-box.prompt-editor:focus-within,
+.kodajan .ka-prompt .prompt-editor:focus-within,
+.ns .ns-compose.prompt-editor:focus-within {
+ border-color:color-mix(in srgb,var(--clean-muted) 65%,var(--clean-line))!important;
+ outline:0!important;box-shadow:none!important;
+}
+.work-shell form.gbox.prompt-shell.drag > .gin.prompt-editor,
+.cp .cp-box.prompt-editor.drag {
+ outline:1px dashed var(--clean-muted)!important;outline-offset:2px;
+}
+.prompt-editor > .ghw {
+ display:block;flex:0 1 auto;width:100%;min-width:0;max-width:100%;
+ align-self:stretch;grid-column:1/-1;
+}
+.work-shell form.gbox.prompt-shell > .gin.prompt-editor textarea,
+.cp .cp-box.prompt-editor textarea,
+.kodajan .ka-prompt .prompt-editor textarea,
+.ns .ns-compose.prompt-editor textarea {
+ display:block;width:100%;min-width:0;max-width:100%;min-height:var(--space-24)!important;
+ max-height:none;margin:0;
+ padding:0 var(--space-4)!important;resize:none;box-sizing:border-box;
+ border:0!important;border-radius:0;background:transparent!important;
+ outline:0!important;box-shadow:none!important;color:var(--clean-text)!important;
+ font:400 16px/1.5 var(--font-ui)!important;letter-spacing:normal;
+ text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;
+ caret-color:var(--clean-text);overscroll-behavior-y:contain;
+}
+.prompt-editor textarea::placeholder {
+ color:var(--clean-muted)!important;opacity:1;font:inherit;letter-spacing:inherit;
+}
+.prompt-editor .gh-completion {
+ max-width:100%;min-width:0;color:var(--clean-muted);
+}
+
+/* A fixed action row keeps focus and typing from moving the controls. */
+.prompt-editor .prompt-editor-actions {
+ display:flex!important;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
+ gap:var(--space-4);width:100%;min-width:0;max-width:100%;min-height:44px;
+ margin:0;padding:0;grid-column:1/-1;
+}
+.prompt-editor .prompt-editor-actions > .studio-composer-tools {
+ display:inline-flex;align-items:center;flex:none;min-width:0;margin:0;padding:0;
+}
+.prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic),
+.prompt-editor .prompt-editor-actions .attachment-menu > summary {
+ position:relative;display:grid;place-items:center;flex:0 0 44px;
+ width:44px!important;min-width:44px!important;max-width:44px;height:44px!important;
+ min-height:44px!important;margin:0;padding:0!important;border:0;
+ border-radius:var(--radius-pill)!important;background:transparent;
+ color:var(--clean-text);box-shadow:none!important;cursor:pointer;
+ transition:background-color 150ms var(--ease),color 150ms var(--ease),opacity 150ms var(--ease);
+}
+.prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic) > svg,
+.prompt-editor .prompt-editor-actions .attachment-menu > summary > svg {
+ width:18px;height:18px;flex:none;
+}
+.prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {
+ margin-inline-start:auto!important;
+}
+.prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic):is(:hover,.rec),
+.prompt-editor .prompt-editor-actions .attachment-menu > summary:hover,
+.prompt-editor .prompt-editor-actions .attachment-menu[open] > summary {
+ background:var(--clean-hover);color:var(--clean-text);
+}
+
+/* The glyph alone carries Citrus, on a neutral dark surface in either theme. */
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend,
+.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send,
+.prompt-editor .prompt-editor-actions .prompt-submit {
+ background:var(--clean-night-panel)!important;color:var(--acc)!important;
+ box-shadow:none!important;filter:none;transform:none;
+}
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:not(:disabled):hover,
+.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:not(:disabled):hover,
+.prompt-editor .prompt-editor-actions .prompt-submit:not(:disabled):hover {
+ background:var(--clean-night-bg)!important;transform:none;filter:none;
+}
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend.stop,
+.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send[aria-label="Yanıtı durdur"] {
+ color:var(--clean-night-text)!important;
+}
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:disabled,
+.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:disabled,
+.prompt-editor .prompt-editor-actions .prompt-submit:disabled {
+ background:var(--clean-night-soft)!important;color:var(--clean-night-muted)!important;
+ opacity:.55;box-shadow:none!important;cursor:default;
+}
+.prompt-editor .prompt-editor-actions :is(button,summary):focus-visible {
+ outline:2px solid var(--clean-muted)!important;outline-offset:2px;
+}
+
+.composer-controls,
+.work-shell form.prompt-shell > .gbar.composer-controls,
+.work-shell .kodajan .ka-prompt > .ka-row.composer-controls {
+ display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+ gap:var(--space-4) var(--space-8);width:100%;min-width:0;max-width:100%;
+ margin:0;padding:0 var(--space-4);min-height:0;grid-column:1/-1;
+ background:transparent;border:0;box-shadow:none;color:var(--clean-muted);
+ font:400 13px/1.5 var(--font-ui);overflow:visible;
+}
+.cp .cp-composer-controls.composer-controls,
+.ns .ns-foot.composer-controls { margin-block-start:var(--space-8) }
+.composer-controls > * { min-width:0;max-width:100% }
+.work-shell form.prompt-shell > .gbar.composer-controls .cmp {
+ display:flex;align-items:center;flex:0 1 auto;flex-wrap:wrap;min-width:0;
+ max-width:100%;gap:var(--space-4);margin-inline-start:auto;overflow:visible;
+}
+.composer-controls :is(.model-choice-button,.compact-model-choice),
+.work-shell .prompt-shell .composer-controls .compact-model-choice {
+ display:inline-flex;align-items:center;min-width:0;max-width:100%;min-height:40px;
+ height:auto;gap:var(--space-4);padding:var(--space-6) var(--space-8);
+ background:transparent;color:var(--clean-muted);border:0;
+ border-radius:var(--r-s);box-shadow:none;font:400 13px/1.5 var(--font-ui);
+}
+.composer-controls :is(.model-choice-button,.compact-model-choice) > span {
+ min-width:0;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.composer-controls :is(.model-choice-button,.compact-model-choice) > svg { flex:none }
+.composer-controls .composer-mode > summary {
+ display:grid;place-items:center;min-width:40px;min-height:40px;
+ padding:var(--space-6);border:0;border-radius:var(--r-s);
+ background:transparent;color:var(--clean-muted);
+}
+.composer-controls :is(.model-choice-button,.compact-model-choice):is(:hover,[aria-expanded=true]),
+.composer-controls .composer-mode:is(:hover,[open]) > summary {
+ background:var(--clean-hover);color:var(--clean-text);
+}
+.composer-controls :is(button,summary):focus-visible {
+ outline:2px solid var(--clean-muted);outline-offset:-2px;
+}
+.work-shell form.prompt-shell > .gbar.composer-controls .gnote {
+ display:flex;flex:1 1 120px;align-items:center;min-width:0;
+ color:var(--clean-muted);font:400 12px/1.5 var(--font-ui);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.work-shell form.prompt-shell > .gbar.composer-controls .gnote:empty { display:none }
+.work-shell .ws.studio-focus.studio-editing form.canvas-composer > .gbar.composer-controls > :is(.cmp,.gnote:not(:empty),.nx-qbtn,.work-state) {
+ display:flex!important;
+}
+.composer-controls :is(.sub,.work-state,.ns-envpill) {
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.composer-controls .sub { flex:1 1 160px;margin:0 }
+.composer-controls .ns-envpill { flex:0 1 auto }
+.composer-controls .ns-envpill > span {
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.composer-controls .ns-modepill { flex:none }
+
+@media(pointer:coarse) {
+ .composer-controls :is(button,summary),
+ .work-shell .prompt-shell .composer-controls .compact-model-choice {
+  min-height:44px;
+ }
+ .composer-controls .composer-mode > summary { min-width:44px }
+}
+@media(max-width:480px) {
+ .work-shell form.gbox.prompt-shell > .gin.prompt-editor,
+ .cp .cp-box.prompt-editor,
+ .kodajan .ka-prompt .prompt-editor,
+ .ns .ns-compose.prompt-editor {
+  padding-inline:var(--space-8)!important;
+ }
+ .composer-controls :is(.model-choice-button,.compact-model-choice) > span { max-width:13ch }
+}
+@media(prefers-reduced-motion:reduce) {
+ .prompt-editor,.prompt-editor .prompt-editor-actions :is(button,summary) {
+  transition:none!important;animation:none!important;
+ }
+}
+@media(forced-colors:active) {
+ .prompt-editor { border-color:ButtonText!important }
+ .prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit) {
+  forced-color-adjust:auto;border:1px solid ButtonText;
+ }
+}
