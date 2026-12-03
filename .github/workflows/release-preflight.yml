@@ -1,0 +1,34 @@
+name: Yayın öncesi dal uyumu
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-preflight-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  develop-uyumu:
+    name: Yayın adayı → develop uyumu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Kontrol kodu main'den gelir. PR yalnız Git nesnesi olarak okunur.
+          ref: refs/heads/main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: PR'ın yayın sonrası develop birleşimini dene
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch -q --no-tags origin "$GITHUB_SHA" refs/heads/main:refs/remotes/origin/main refs/heads/develop:refs/remotes/origin/develop
+          node tools/release-check.mjs pr refs/remotes/origin/main "$PR_HEAD" "$GITHUB_SHA" refs/remotes/origin/develop
