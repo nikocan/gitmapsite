@@ -9,6 +9,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Referans çalışma alanı (v6.33.18)
+
+- **Nerede?** Sohbet, Çalışma ve Tasarım üst menüsü; ortak yan menü, mesaj kutusu ve artı menüsü. Görünüm `catalog/reference-controls.css`, ölçü ve renkler `brand/design-system/tokens.json` içinde; `tokens.css` bu kaynaktan üretilir. Menü davranışı `catalog/workspace-navigation.js` ve `index.html` içindeki `ComposerActions` bileşenindedir.
+- **Ne yapar?** Koyu tuval, antrasit yan panel, yuvarlak 44 px kontroller ve görünür bölüm adları kullanır. Model ve bağlam seçimi yazma yüzeyinin dışında kalır. Önceki yerleşim tercihine göre artı ve gönder solda, mikrofon sağdadır. Artı menüsünde ok tuşları, Home/End ve Escape çalışır; menü düğmesi açık/kapalı durumunu ve ilişkili içeriği ekran okuyucuya bildirir. Sistem/Açık/Koyu tercihi, proje taslağı, model seçimi ve önizlemenin kendi teması korunur.
+- **Testler.** `node --test tools/acceptance/v6278-appearance.test.mjs tools/acceptance/v6291-navigation.test.mjs`; yerel React varlıkları ve Chromium ile `node tools/acceptance/v63318-reference-controls.mjs`. Tarayıcı kontrolü 320–1440 px genişlik, açık/koyu/sistem görünümü, menü sınırları, klavye odağı, taslak/model sürekliliği ve önizleme belgesinin korunmasını kapsar. `GIT8_CHROMIUM` ve `GIT8_CDN_DIR` değişkenleri test tarayıcısını ve sabit React/ReactDOM/htm dosyalarını belirtir; gerçek model veya yayın işlemi başlatılmaz.
+
 ## Dil modeli seçimi
 
 Sohbet, Proje Asistanı ve Stüdyo’da **Dil modeli seç** düğmesini kullan. Aynı arama ve test alanı **Dil modelleri** kataloğunda da bulunur. Yeni sohbetler ve çalışmalar hesabındaki son tercihle başlar. Bir konuşmada kullanıma giren seçim o konuşmayla saklanır. Kullanılamayan model veya hesap için yeni seçim gerekir. Otomatik platform seçimi ayrı bir seçenek olarak görünür.

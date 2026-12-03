@@ -100,7 +100,7 @@ try{
    await ctx.close();
    continue;
   }
-  await page.getByRole("group",{name:"Çalışma modu",exact:true}).getByRole("button",{name:"Kodlama",exact:true}).click();
+  await page.getByRole("group",{name:"Çalışma modu",exact:true}).getByRole("button",{name:"Çalışma",exact:true}).click();
   await page.locator(".studio-start").waitFor();
   assert.equal(await page.locator(".studio-stage").count(),0,"İlk açılışta boş önizleme olmamalı");
   if(process.argv.includes("--composer")){

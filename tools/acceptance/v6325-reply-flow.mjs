@@ -148,15 +148,19 @@ try {
     const top = page.locator(".work-bar");
     const mobile = width<=820;
     const navigation = page.locator(mobile?"#mobile-navigation":"#workspace-navigation");
-    await page.getByRole("button",{name:"Yeni sohbet",exact:true}).filter({visible:true}).click();
+    await page.getByRole("button",{name:"Yeni sohbet",exact:true}).filter({visible:true}).first().click();
     await input.waitFor();
     await input.fill("Sohbet ekranının yerleşimini düzenle");
     await input.press("Enter");
     await page.getByRole("button",{name:"Yanıtı durdur"}).waitFor();
     assert.equal(await page.locator(".cp-box:visible").count(),1);
-    assert.equal(await top.evaluate(el=>getComputedStyle(el).flexWrap),"nowrap");
+    const headerBounds=await top.boundingBox();
+    const headerControls=await top.locator("button:visible,summary:visible").evaluateAll(items=>items.map(el=>{
+      const b=el.getBoundingClientRect();return {label:el.getAttribute("aria-label")||el.title,x:b.x,y:b.y,right:b.right,bottom:b.bottom};
+    }));
+    for(const b of headerControls)assert.ok(b.x>=0&&b.right<=width+1&&b.y>=headerBounds.y-1&&b.bottom<=headerBounds.y+headerBounds.height+1,device+" reachable header control "+JSON.stringify(b));
     const composer = await page.locator(".cp-box:visible").boundingBox();
-    assert.ok(composer.height<75 && composer.x>=0 && composer.x+composer.width<=width+1,
+    assert.ok(composer.height<=110 && composer.x>=0 && composer.x+composer.width<=width+1,
       device+" "+JSON.stringify(await page.locator(".cp-box:visible").evaluate(el=>({
         height:el.offsetHeight,cols:getComputedStyle(el).gridTemplateColumns,rows:getComputedStyle(el).gridTemplateRows,
         controls:[...el.children].map(x=>[x.className,x.offsetHeight,x.offsetTop])
@@ -218,7 +222,7 @@ try {
         };
       });
       await agent.getByRole("textbox",{name:"Görev",exact:true}).fill("Randevu dosyasını düzenle ve test et");
-      await agent.getByRole("button",{name:"Başlat",exact:true}).click();
+      await agent.getByRole("button",{name:"Görevi başlat",exact:true}).click();
       const work=agent.locator(".ka-run");
       await work.getByText("src/schedule.js okundu.",{exact:true}).waitFor();
       await work.getByRole("link",{name:"PR #4 aç"}).waitFor();
