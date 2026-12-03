@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-03",
+  "purpose": "Gitmapp'in açık kaynak uzman modülleri için lisans ve kullanım kataloğu. Kaynak depoların kodu bu dosyaya kopyalanmaz.",
+  "modules": [
+    {
+      "id": "impeccable",
+      "name": "Impeccable · tasarım cilası ve anti-slop",
+      "repository": "pbakaus/impeccable",
+      "sourceUrl": "https://github.com/pbakaus/impeccable",
+      "license": "Apache-2.0",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Tasarım > Seçili bölüm > Yapay zekâ",
+      "use": "Seçili HTML/CSS bölümünü eleştirir, iyileştirme önerir, önce/sonra karşılaştırması için tasarım görevleri üretir.",
+      "promptExamples": [
+        "Hero bölümünü daha dengeli yap, mobil taşmayı düzelt ve önce/öneri karşılaştırması hazırla.",
+        "Bu formdaki boşluk, kontrast ve odak durumlarını denetle."
+      ],
+      "runtime": "Gitmapp'in önizleme tarayıcısı ve tasarım becerisi"
+    },
+    {
+      "id": "taste-skill",
+      "name": "Taste Skill · görsel yön ve tasarım tutarlılığı",
+      "repository": "Leonxlnx/taste-skill",
+      "sourceUrl": "https://github.com/Leonxlnx/taste-skill",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Marka ve tasarım yönergeleri",
+      "use": "Mevcut projenin yazı, renk, boşluk, görsel yön ve bileşen dilini okuyup yeni ekranların aynı kimlikle devam etmesini sağlar.",
+      "promptExamples": [
+        "Mevcut Eczab2b tasarım dilini koruyarak tedarikçi sipariş ekranı ekle.",
+        "Bu projeden DESIGN.md için kısa marka kuralları çıkar."
+      ],
+      "runtime": "Gitmapp projesinin HTML/CSS önizlemesi"
+    },
+    {
+      "id": "hallmark",
+      "name": "Hallmark · tema yönü ve AI-slop denetimi",
+      "repository": "Nutlope/hallmark",
+      "sourceUrl": "https://github.com/Nutlope/hallmark",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Yeni proje > Tasarım yönü",
+      "use": "İşin amacına uygun tema yönü seçer, sayfayı gerçek kullanım amacına göre kurar ve tekrarlanan yapay zekâ tasarım kalıplarını kontrol eder.",
+      "promptExamples": [
+        "Eczane B2B sipariş portalı için üç farklı tasarım yönü öner.",
+        "Bu açılış sayfasında tekrar eden AI tasarım kalıplarını bul ve düzelt."
+      ],
+      "runtime": "Tema seçimi için katalog, denetim için tarayıcı önizlemesi"
+    },
+    {
+      "id": "site-clone",
+      "name": "Site Clone · referans site teknik incelemesi",
+      "repository": "cth9191/site-clone",
+      "sourceUrl": "https://github.com/cth9191/site-clone",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Referans incelemesi",
+      "use": "Bir URL'nin yerleşim, bileşen, hareket ve responsive davranışlarını kanıta dayalı bir inceleme olarak çıkarır. Sonuç özgün proje için tasarım girdisi olur.",
+      "promptExamples": [
+        "Bu referans sitenin navigasyon, hero ve mobil davranışını incele, markama özgü bir tasarım planı çıkar."
+      ],
+      "runtime": "URL erişimi, tarayıcı önizlemesi ve Playwright doğrulaması"
+    },
+    {
+      "id": "awesome-design-md",
+      "name": "Awesome DESIGN.md · tasarım kuralı referansları",
+      "repository": "VoltAgent/awesome-design-md",
+      "sourceUrl": "https://github.com/VoltAgent/awesome-design-md",
+      "license": "MIT",
+      "type": "design-reference",
+      "mode": "reference-only",
+      "gitmappSurface": "Stüdyo > Marka > Tasarım yönergeleri",
+      "use": "Marka tasarım sistemlerinin nasıl belgelenebileceğini gösterir. Gitmapp bu depodan kod çalıştırmaz, seçilen ilkeleri kendi DESIGN.md dosyasına uyarlar.",
+      "promptExamples": [
+        "Bu projeye renk, tipografi, boşluk ve bileşen kurallarından oluşan DESIGN.md oluştur."
+      ],
+      "runtime": "Yalnızca metinsel tasarım kuralı"
+    },
+    {
+      "id": "react-bits",
+      "name": "React Bits · animasyonlu arayüz bileşenleri",
+      "repository": "DavidHDev/react-bits",
+      "sourceUrl": "https://github.com/DavidHDev/react-bits",
+      "license": "MIT + Commons Clause",
+      "type": "component-library",
+      "mode": "reference-only",
+      "gitmappSurface": "Stüdyo > Bileşenler > Hareketli bileşenler",
+      "use": "React/Next.js projeleri için seçilebilir bileşen fikri ve kod üretim girdisi sağlar. Tek dosyalık HTML projelerinde doğrudan paket kurulumu yapılmaz.",
+      "promptExamples": [
+        "Bu React projesine erişilebilir, hafif ve markaya uygun bir animasyonlu kart bileşeni ekle."
+      ],
+      "runtime": "React/Next.js projesi, lisans kontrolü ve bağımlılık kurulumu"
+    },
+    {
+      "id": "oil-motion",
+      "name": "Oil Motion · scroll ve pointer hareketleri",
+      "repository": "oil-oil/oil-motion",
+      "sourceUrl": "https://github.com/oil-oil/oil-motion",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Tasarım > Hareket",
+      "use": "Kaydırma, imleç ve sürükleme hareketlerine tepki veren kontrollü web animasyonları tasarlar.",
+      "promptExamples": [
+        "Ürün görsellerine kaydırma ile çalışan hafif bir hareket ekle, reduced-motion desteğini koru."
+      ],
+      "runtime": "Web önizlemesi ve performans kontrolü"
+    },
+    {
+      "id": "animate",
+      "name": "Animate · ürün tanıtım videosu",
+      "repository": "cth9191/animate",
+      "sourceUrl": "https://github.com/cth9191/animate",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Çanta > Görsel ve medya > Tanıtım videosu",
+      "use": "Ürün ekran görüntülerinden storyboard ve kısa tanıtım videosu planı üretir. MP4 dışa aktarma ayrı medya işi olarak çalışır.",
+      "promptExamples": [
+        "Eczab2b sipariş akışını 20 saniyelik tanıtım videosu storyboard'una dönüştür."
+      ],
+      "runtime": "Video üretim ortamı ve medya depolama"
+    },
+    {
+      "id": "anymachine",
+      "name": "AnyMachine · parametrik mekanik 3B",
+      "repository": "apekshik/anymachine",
+      "sourceUrl": "https://github.com/apekshik/anymachine",
+      "license": "MIT",
+      "type": "3d-tool",
+      "mode": "reference-only",
+      "gitmappSurface": "Çanta > 3B ve teknik ürün",
+      "use": "Hareketli mekanik parçaları ve parametrik kontrolleri olan Blender modelleri için görev tanımı sağlar.",
+      "promptExamples": [
+        "Bu teknik ürün için etkileşimli 3B parça ve hareket kontrolü gereken bir web deneyimi planla."
+      ],
+      "runtime": "Blender, Python ve 3B dışa aktarma"
+    },
+    {
+      "id": "blender-to-web",
+      "name": "Blender to Web · Three.js 3B aktarım",
+      "repository": "cth9191/blender-to-web",
+      "sourceUrl": "https://github.com/cth9191/blender-to-web",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Önizleme > 3B",
+      "use": "Blender modelini GLTF/Three.js tabanlı web önizlemesine taşıyacak üretim görevleri oluşturur.",
+      "promptExamples": [
+        "Bu Blender ürün modelini döndürülebilen, mobilde hafif çalışan Three.js ürün görüntüleyicisine dönüştür."
+      ],
+      "runtime": "Blender, GLTF, Three.js ve web önizlemesi"
+    },
+    {
+      "id": "blueprint",
+      "name": "Blueprint · eskizden 3B mimari",
+      "repository": "Nyxera0x/blueprint",
+      "sourceUrl": "https://github.com/Nyxera0x/blueprint",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Çanta > 3B ve mimari",
+      "use": "Eskiz, kat planı veya referans görsellerinden kodla Blender modeli üretmeye yönelik görev akışı sağlar.",
+      "promptExamples": [
+        "Bu kat planından web üzerinde gezilebilen 3B ev sunumu için gerekli üretim adımlarını çıkar."
+      ],
+      "runtime": "Blender, Python, görsel yükleme ve 3B önizleme"
+    },
+    {
+      "id": "awwwards-jury",
+      "name": "Awwwards + Jury · tasarım ve kalite değerlendirmesi",
+      "repository": "juliobsz/skills",
+      "sourceUrl": "https://github.com/juliobsz/skills",
+      "license": "MIT",
+      "type": "agent-skill",
+      "mode": "github-skill-scan",
+      "gitmappSurface": "Stüdyo > Denetim > Jury",
+      "use": "Web sitesini tasarım, kullanılabilirlik, yaratıcılık ve içerik başlıklarında değerlendirir, öncelikli düzeltme listesi üretir.",
+      "promptExamples": [
+        "Bu projeyi yayın öncesi jury denetiminden geçir ve skoru en hızlı artıracak üç düzeltmeyi sırala."
+      ],
+      "runtime": "Gerçek tarayıcı ekran görüntüsü, Playwright ve erişilebilirlik denetimi"
+    }
+  ]
+}
