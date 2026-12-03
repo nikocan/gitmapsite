@@ -7,7 +7,8 @@ const HUB_TIER = {hizli:"Hızlı (ekonomik)", dengeli:"Dengeli", guclu:"Güçlü
 const HUB_STEP = {tamam:["Tamam","ok"], hata:["Hata","bad"], atlandi:["Atlandı","skip"], bekliyor:["Bekliyor","wait"], "zaman-asimi":["Zaman aşımı","bad"]};
 const hubSvc = (meta, id) => meta.services.find(s => s.id === id) || {name:id, icon:"bot", color:"#999"};
 const hubTime = s => { if (!s) return "—"; const d = new Date(/Z$|T/.test(s) ? s : s.replace(" ", "T") + "Z"); const m = Math.round((Date.now() - d) / 60000); return m < 1 ? "az önce" : m < 60 ? m + " dk önce" : m < 1440 ? Math.round(m / 60) + " sa önce" : d.toLocaleDateString("tr-TR"); };
-const hubConfig = c => ({model:"", maxTokens:3000, dailyRuns:10, dailyCredits:30, ...c});
+const hubConfig = c => ({provider:"gitmapp", model:"", maxTokens:3000, dailyRuns:10, dailyCredits:30, ...c});
+const hubModelLabel = (provider, model, catalog) => model ? shortModel(model) + " · " + modelAccountName(provider || "gitmapp", catalog) : "Platform varsayılanı";
 const hubAssignmentDraft = (x, site = "") => ({site:x?.siteId || site, schedule:x?.schedule || "haftalik", task:x?.task || "", at:x ? x.at || "" : "09:00", timeZone:x?.timeZone || "Europe/Istanbul", weekday:x?.weekday ?? 1, startNow:false});
 const hubSchedule = x => [HUB_SCHED[x.schedule] || x.schedule, x.schedule === "haftalik" && x.at && HUB_DAYS[x.weekday ?? 1], x.at, x.at && x.timeZone].filter(Boolean).join(" · ");
 const hubNextRun = x => { if (!x.nextRun) return ""; try { return new Date(x.nextRun).toLocaleString("tr-TR", {dateStyle:"short", timeStyle:"short", timeZone:x.timeZone || "Europe/Istanbul"}); } catch { return new Date(x.nextRun).toLocaleString("tr-TR", {timeZone:"Europe/Istanbul"}); } };
@@ -60,7 +61,7 @@ function HubRun({id, close, toast, onChange}) {
 function HubTrain({d, meta, reload, toast, models, auth}) {
   const a = d.agent; const [cfg, setCfg] = useState(() => hubConfig(a.config)), [note, setNote] = useState(""), [busy, setBusy] = useState(""), [exam, setExam] = useState(null), [sq, setSq] = useState("");
   const [modelPicker, setModelPicker] = useState(false);
-  const choice = modelChoice(models, auth, {provider:"gitmapp",model:cfg.model,autoModel:!cfg.model});
+  const choice = modelChoice(models, auth, {provider:cfg.provider || "gitmapp",model:cfg.model,autoModel:!cfg.model});
   useEffect(() => setCfg(hubConfig(a.config)), [a.version]);
   const dirty = JSON.stringify(cfg) !== JSON.stringify(hubConfig(a.config));
   const validLimits = [[cfg.maxTokens,512,8000], [cfg.dailyRuns,1,100], [cfg.dailyCredits,1,1000]].every(([v,min,max]) => Number.isInteger(v) && v >= min && v <= max);
@@ -81,14 +82,14 @@ function HubTrain({d, meta, reload, toast, models, auth}) {
       ${last?.cases?.length > 0 && html`<ul class="hub-cases">${last.cases.map((c, i) => html`<li key=${i}><${HubMeter} value=${c.score} label=${c.name}/><b>${c.name}</b><small>${c.miss.length ? "Eksik: " + c.miss.join(", ") : "Tüm beklenen kavramlar var"}${c.bad.length ? " · Yasaklı: " + c.bad.join(", ") : ""}</small></li>`)}</ul>`}</section>
 
     <section class="box cs-card hub-policy"><h3><${Icon} n="cpu" s=${17}/> Model ve çalışma sınırları</h3>
-      <div class="hub-lbl"><span>Ajan modeli</span><${ModelChoiceButton} choice=${choice} catalog=${models.data} open=${() => setModelPicker(true)} disabled=${!!busy}/></div>
-      ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${choice=>setCfg(current=>({...current,model:choice.model}))} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
+      <div class="hub-lbl"><span>Dil modeli ve hesap</span><${ModelChoiceButton} choice=${choice} catalog=${models.data} open=${() => setModelPicker(true)} disabled=${!!busy}/></div>
+      ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${choice=>setCfg(current=>({...current,provider:choice.provider,model:choice.model||""}))} close=${()=>setModelPicker(false)}/>`}
       <div class="hub-two"><label>Çalışma düzeyi<select class="in" aria-label="Çalışma düzeyi" value=${cfg.tier} onChange=${e => setCfg({...cfg, tier:e.target.value})}>${Object.entries(HUB_TIER).map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></label>
         <label>Yanıt sınırı (token)<input class="in" aria-label="Yanıt token sınırı" type="number" min="512" max="8000" step="1" value=${cfg.maxTokens} onInput=${e => numeric("maxTokens", e.target.value)}/></label></div>
       <div class="hub-two"><label>Günlük çalıştırma sınırı<input class="in" aria-label="Günlük çalıştırma sınırı" type="number" min="1" max="100" step="1" value=${cfg.dailyRuns} onInput=${e => numeric("dailyRuns", e.target.value)}/></label>
         <label>Günlük kredi sınırı<input class="in" aria-label="Günlük kredi sınırı" type="number" min="1" max="1000" step="1" value=${cfg.dailyCredits} onInput=${e => numeric("dailyCredits", e.target.value)}/></label></div>
       ${choice.reason&&html`<p class="cs-note" role="status">${choice.reason}</p>`}
-      <p class="sub">Bu ayarlar bu ajanın çalıştırmaları içindir. Model seçilmezse platform varsayılanı kullanılır. Gerçekte kullanılan model, sağlayıcı ve harcama çalıştırma raporunda görünür.</p>
+      <p class="sub">Ajan rolü ne yapacağını, dil modeli ise hangi hesap ve zekâyla çalışacağını belirler. Model seçilmezse platform varsayılanı kullanılır. Gerçekte kullanılan model, sağlayıcı ve harcama çalıştırma raporunda görünür.</p>
       ${!validLimits && html`<p class="cs-err" role="alert">Yanıt sınırı 512–8000 token, günlük çalıştırma 1–100, günlük kredi 1–1000 arasında tam sayı olmalı.</p>`}</section>
 
     <section class="box cs-card"><h3><${Icon} n="bookOpen" s=${17}/> Talimat ve öneri yetkisi</h3>
@@ -161,7 +162,7 @@ function HubAgent({id, meta, back, toast, go, models, auth}) {
         <button type="button" class="btn s" disabled=${a.status !== "yayinda" || !!busy || !site} onClick=${startRun}>${busy === "run" ? "Başlatılıyor…" : a.name + " çalışsın"}</button>
         <p class="sub">Salt okunur çalışır: ${a.tools.map(t => meta.tools[t]?.name).join(", ")}${meta.ai ? " ve yapay zekâ analizi." : ". Yapay zekâ yapılandırılmadığı için kural tabanlı özet üretilir."}</p>`}</section>
       <section class="box cs-card hub-operation"><h3><${Icon} n="sliders" s=${17}/> Rol, model ve sınırlar</h3>
-        <dl class="fl-info"><div><dt>Uzmanlık</dt><dd>${svc.name}</dd></div><div><dt>Dil modeli</dt><dd style=${{overflowWrap:"anywhere"}}>${a.model || "Platform varsayılanı"}</dd></div>
+        <dl class="fl-info"><div><dt>Ajan rolü</dt><dd>${svc.name}</dd></div><div><dt>Dil modeli</dt><dd style=${{overflowWrap:"anywhere"}}>${hubModelLabel(a.provider,a.model,models.data)}</dd></div>
           <div><dt>Çalışma düzeyi</dt><dd>${HUB_TIER[a.tier] || a.tier}</dd></div><div><dt>Öneri yetkisi</dt><dd>Salt okunur${a.allowWrite ? " · raporda yama hazırlayabilir" : " · bulgu ve öneri"}</dd></div>
           <div><dt>Bugünkü çalıştırma</dt><dd>${a.today?.runs ?? "—"} / ${a.dailyRuns ?? 10}</dd></div><div><dt>Bugünkü kredi</dt><dd>${a.today?.credits ?? "—"} / ${a.dailyCredits ?? 30}${a.today?.reserved ? " · " + a.today.reserved + " ayrılmış" : ""}</dd></div>
           <div><dt>Yanıt sınırı</dt><dd>${a.maxTokens ?? 3000} token</dd></div></dl>
@@ -217,7 +218,7 @@ function AgentHubPage({go, toast, auth, models}) {
       <div class="hub-grid">${agents.map(a => { const s = hubSvc(meta, a.service); return html`<button type="button" key=${a.id} class="hub-card" style=${{"--c":s.color}} onClick=${() => pick(a.id)}>
         <span class="hub-card-top"><${HubAvatar} svc=${s} s=${42}/><span><b>${a.name}</b><small>${s.name} · v${a.version} · ${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}</small></span><i class=${"cs-dot" + (a.status === "yayinda" ? " on" : "")} title=${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}></i></span>
         <span class="hub-card-d">${a.tagline || "—"}</span>
-        <span class="hub-card-d" style=${{overflowWrap:"anywhere"}}>Model: ${a.model || "Platform varsayılanı"} · ${a.allowWrite ? "Yama önerisi" : "Salt okunur analiz"}</span>
+        <span class="hub-card-d" style=${{overflowWrap:"anywhere"}}>Model: ${hubModelLabel(a.provider,a.model,models.data)} · ${a.allowWrite ? "Yama önerisi" : "Salt okunur analiz"}</span>
         <span class="hub-card-m"><span>Değerlendirme <${HubMeter} value=${a.eval ?? a.lint} label="Değerlendirme"/></span></span>
         <span class="hub-card-d">Bugün ${a.today?.runs ?? "—"}/${a.dailyRuns ?? 10} çalıştırma · ${a.today?.credits ?? "—"}/${a.dailyCredits ?? 30} kredi${a.today?.reserved ? " · " + a.today.reserved + " ayrılmış" : ""}</span>
         <span class="hub-card-f"><span>${a.runs} çalıştırma</span><span>👍 ${a.up} · 👎 ${a.down}</span><span>${a.sites} site</span><span>${hubTime(a.lastRun)}</span></span></button>`; })}</div>`}`
