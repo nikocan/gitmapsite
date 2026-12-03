@@ -211,8 +211,20 @@ try {
     assert.equal(await secondPanel.getByRole("separator").getAttribute("aria-valuenow"),"320");
     await secondPanel.getByRole("button", {name:"Canva", exact:true}).click();
     assert.equal(await secondPanel.getByRole("button", {name:"Canva’da aç", exact:true}).count(), 0);
+    await mode.getByRole("button", { name:"Kodlama", exact:true }).click();
+    await page.getByRole("button", { name:"Yeni çalışma", exact:true }).first().click();
+    await page.locator(".studio-start").waitFor();
+    const emptyDraft = page.getByRole("textbox", { name:"Proje fikri", exact:true });
+    await emptyDraft.fill("Yeni projenin taslağı");
+    const emptyBag = await openToolbox(page);
+    assert.equal(await emptyBag.getByRole("tab", {name:"Önizleme", exact:true}).isDisabled(), true);
+    await emptyBag.getByRole("button", {name:"Canva", exact:true}).click();
+    await emptyBag.getByRole("region", {name:"Canva", exact:true}).waitFor();
+    await emptyBag.getByRole("button", {name:"Sohbete dön", exact:true}).click();
+    await emptyBag.waitFor({state:"hidden"});
+    assert.equal(await emptyDraft.inputValue(), "Yeni projenin taslağı");
     assert.deepEqual(errors, []);
-    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","inline-canva","canva-project-import","canva-chat-attachment","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "fixed-mode-controls", "device-switch-and-sizing"] });
+    results.push({ device, width, height, passed: true, checks: ["tool-placements","panel-resize","pin-and-restore","mode-isolation","inline-canva","canva-project-import","canva-chat-attachment","account-isolation","navigation-space", "project-layout", "one-composer", "mode-transition", "chat-hidden-in-code", "chat-hidden-in-design", "fixed-navigation-slots","icon-only-targets","contextual-tools","design-toolbar-targets", "design-pan-available","preview-direct-tools","draft-on-close","split-layout","resize-restore", "form-state", "document-identity", "draft", "no-overflow", "neutral-themes", "no-page-errors", "blank-studio-bag", "fixed-mode-controls", "device-switch-and-sizing"] });
     await context.close();
     console.log(device + ": " + results.at(-1).checks.length + " workspace checks passed");
   }

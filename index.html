@@ -4162,8 +4162,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.3";
+const VERSION="6.33.4";
 const CHANGELOG=[
+ {v:"6.33.4",date:"2026-12-03",items:["Yeni bir projeye başlamadan da Stüdyo’da Çanta’yı açabilir, medya araçlarına ve Canva’ya erişebilirsin. Paneli kapatınca yazdığın proje fikri korunur."]},
  {v:"6.33.3",date:"2026-12-03",items:["Solda projeleri ve son çalışmaları, ortada sohbeti gör. Sağdaki Çanta’da çıktıyı önizle, sayfayı ve görselleri düzenle ya da Canva tasarımını projeye aktar. Çalışma alanını sürükleyerek genişlet veya tek dokunuşla büyüt."]},
  {v:"6.33.2",date:"2026-12-03",items:["Sohbet bağlantısı kesilirse gelen metin korunur. Çalışan araç, başarısız sonuç ve tamamlanan yanıt ayrı görünür. Bağlantıyı beklerken mesajın ve eklerin taslakta kalır."]},
  {v:"6.33.1",date:"2026-12-03",items:["Becerileri taslağını değiştirmeden ekle ve kaldır. Örnek isteği istersen ekle. Yazarken tamamlama önerisi metnin altında ayrı görünür."]},
@@ -9889,6 +9890,7 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
  }
  function toggleBag(){
   if(paneOpen){returnToChat();return}
+  if(!st.html&&["preview","design","code","diff"].includes(outputTab))setOutputTab("tools");
   showWorkspace();
   track("preview_tool",{query:"workspace-bag"});
  }
@@ -11003,7 +11005,7 @@ function Studio({modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,si
   build("Kullanıcı önizlemede "+list.length+" öğeye not bıraktı. Her öğeyi yalnızca kendi notuna göre değiştir; listede olmayan hiçbir şeye dokunma, geri kalan her şeyi birebir koru.\n\n"+list.map((p,i)=>(i+1)+") CSS seçici: "+p.sel+"\nÖğenin HTML'i: "+String(p.html||"").slice(0,1500)+"\nNot: "+p.note).join("\n\n"),null,"◎ "+list.length+" not → "+list.map(p=>p.note).join(" · ").slice(0,90))};
  const [gtRequest,setGtRequest]=useState(0),[gtAlerts,setGtAlerts]=useState(0);
  const gtPanel=html`<${GitmappGT} openEngineering=${()=>go("muhendis")} key=${scope} request=${gtRequest} onAlerts=${setGtAlerts} appId=${st.appId} aiBody=${aiBody} source=${st.html?resolve(st.html):""} errors=${qa&&qa.source===st.html?qa.errors:[]} busy=${busy} buildGT=${brief=>build(brief,null,"GT geliştirmesi")}/>`;
- const hasWork=st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
+ const hasWork=paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){const kind=prefs.kind||"app";const starters=START_CHIPS[kind]||START_CHIPS.app;const ideas=TEMPLATES.map((t,i)=>[t,i]).sort((a,b)=>((a[0][3]||"app")===kind?0:1)-((b[0][3]||"app")===kind?0:1)).slice(0,6);
   const fill=(p,ic)=>{if(ic)setSt(s=>({...s,emoji:ic}));setInput(p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})};
   // v6.19.1 — Kredisiz başlangıç: sektör kataloğundaki hazır uygulama yapay zekâ çağrısı olmadan açılır
