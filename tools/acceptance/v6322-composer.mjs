@@ -82,7 +82,24 @@ try {
     await shell.getByRole("textbox",{name:"Değişiklik isteği"}).waitFor();
     assert.equal(await textarea.inputValue(),"Proje taslağı");
     await openProject(true);
-    await page.locator(".studio-focus").waitFor();
+    const pane=page.locator(".studio-pane");
+    await pane.getByRole("tab",{name:"Önizleme",exact:true}).waitFor();
+    const preview = page.frameLocator('iframe[title="Önizleme"]');
+    await preview.getByRole("textbox",{name:"Adın"}).fill("Korunan önizleme");
+    await pane.getByRole("tab",{name:"Etkinlik",exact:true}).click();
+    await pane.getByRole("button",{name:"Forma mağaza Önizleme"}).click();
+    assert.equal(await preview.getByRole("textbox",{name:"Adın"}).inputValue(), "Korunan önizleme");
+    const sideBySide=device==="desktop"||device==="ipad";
+    if(sideBySide){
+      const history=page.locator("#studio-chat-history");
+      const chat=await history.boundingBox(), work=await pane.boundingBox();
+      assert.ok(chat.width>=398 && work.width>=360 && chat.x+chat.width<work.x, device);
+      if(output) await page.screenshot({path:path.join(output,device+"-workspace.png")});
+      await pane.getByRole("button",{name:"Çalışma alanını büyüt"}).click();
+    }else{
+      await pane.getByRole("button",{name:"Sohbete dön"}).click();
+      await textarea.waitFor();
+    }
     const draft = "Randevuları düzenle.\n".repeat(16);
     await textarea.fill("Taslak");
     const shortHeight=(await textarea.boundingBox()).height;
@@ -140,6 +157,31 @@ try {
     await textarea.press("Tab");
     assert.ok((await textarea.inputValue()).startsWith("Renkleri"));
     await textarea.fill("Korunacak taslak");
+    const attachments=bar.locator('summary[aria-label="Proje ve dosya araçları"]');
+    await attachments.click();
+    await bar.getByRole("button",{name:"Çalışma biçimi",exact:true}).click();
+    await bar.getByRole("button",{name:"Planlı",exact:true}).click();
+    await bar.locator('summary[aria-label="Üretim modu · Planlı"]').waitFor();
+    await attachments.click();
+    const fileChooser=page.waitForEvent("filechooser");
+    await bar.getByRole("button",{name:"Dosya ekle",exact:true}).click();
+    await (await fileChooser).setFiles({name:"kisa-not.md",mimeType:"text/markdown",buffer:Buffer.from("Örnek not")});
+    await page.waitForFunction(() => document.querySelector('textarea.gta').value.includes("kisa-not.md\nÖrnek not"));
+    await textarea.fill("Korunacak taslak");
+    if(device==="phone"){
+      for(const [label,inputAttribute] of [["Kamera","capture"],["Fotoğraflar","multiple"]]){
+        await attachments.click();
+        const picking=page.waitForEvent("filechooser");
+        await bar.getByRole("button",{name:label,exact:true}).click();
+        const chooser=await picking;
+        assert.notEqual(await chooser.element().getAttribute(inputAttribute),null);
+        const photo=await page.evaluate(()=>GM_WORKSPACE_QA.project.media[0].url.split(",")[1]);
+        await chooser.setFiles({name:"ornek.png",mimeType:"image/png",buffer:Buffer.from(photo,"base64")});
+        await shell.getByRole("img",{name:"ornek.png",exact:true}).waitFor();
+        await shell.getByRole("button",{name:"Kaldır",exact:true}).click();
+      }
+      assert.equal(await textarea.inputValue(),"Korunacak taslak");
+    }
     const modePicker = bar.locator('summary[aria-label^="Üretim modu"]');
     await modePicker.click();
     const mode = bar.getByRole("group",{name:"Üretim modu"}).getByRole("button",{name:"Ajan",exact:true});
@@ -165,6 +207,7 @@ try {
     }
     if(output) await bar.screenshot({path:path.join(output,device+".png")});
     await bar.locator('summary[aria-label="Proje ve dosya araçları"]').click();
+    await bar.getByRole("button",{name:"Bağdaştırıcılar",exact:true}).click();
     await bar.getByRole("button",{name:"Drive’dan dosya ekle"}).click();
     const drive = page.getByRole("dialog",{name:"Drive’dan dosya ekle"});
     await drive.getByRole("button",{name:"Kapat"}).click();

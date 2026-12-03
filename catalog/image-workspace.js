@@ -211,8 +211,8 @@
       const filter = "brightness(" + light + "%) contrast(" + contrast + "%)";
       return h("section", { className: "gm-image-workspace", "aria-label": "Görsel Atölyesi" },
         h("input", { ref: input, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp,image/gif", "aria-label": "Görsel yükle", onChange: e => { const file = e.target.files[0]; e.target.value = ""; upload(file); } }),
-        h("header", { className: "iw-heading" }, h("div", null, h("strong", null, "Görsel Atölyesi"), h("span", null, current ? current.w + " × " + current.h + " · " + (dirty ? "Kaydedilmemiş düzenleme" : "Hazır") : "Görselini aç, düzenle, projene ekle")),
-          button("Yükle", () => input.current.click(), { icon: "upload", disabled: !!busy }), onGenerate && button("Yeni görsel", () => { if (canLeave()) onGenerate(); }, { icon: "sparkles", disabled: !!busy })),
+        h("header", { className: "iw-heading" }, h("div", null, h("strong", null, "Görsel Atölyesi"), current && h("span", null, current.w + " × " + current.h + " · " + (dirty ? "Kaydedilmemiş düzenleme" : "Hazır"))),
+          current && button("Yükle", () => input.current.click(), { icon: "upload", disabled: !!busy }), onGenerate && button("Yeni görsel", () => { if (canLeave()) onGenerate(); }, { icon: "sparkles", disabled: !!busy })),
         error && h("p", { className: "iw-error", role: "alert" }, error),
         imageList.length > 0 && h("div", { className: "iw-assets", "aria-label": "Proje görselleri" }, imageList.map((item, i) => h("button", { key: item.id || i, type: "button", onClick: () => openImage(item), disabled: !!busy, title: item.name || "Görsel", "aria-label": (item.name || "Görsel " + (i + 1)) + " düzenle" }, h("img", { src: item.thumb || item.url, alt: "", loading: "lazy" }), h("span", null, item.name || "Görsel")))),
         current && h("div", { className: "iw-toolbar", role: "toolbar", "aria-label": "Görsel araçları" },
@@ -222,7 +222,7 @@
           button("Döndür", rotate, { disabled: !!busy, icon: "refresh" }), button("Yansıt", flip, { disabled: !!busy }),
           button("Geri al", () => historyStep(position - 1), { disabled: !!busy || position < 1, icon: "undo" }), button("Yinele", () => historyStep(position + 1), { disabled: !!busy || position >= frames.length - 1 })),
         h("div", { className: "iw-stage" + (tool === "select" && !compare ? " selecting" : ""), ref: stage, onDragOver: e => e.preventDefault(), onDrop: e => { e.preventDefault(); upload(e.dataTransfer.files[0]); } },
-          !current ? h("div", { className: "iw-empty" }, icon("image"), h("h3", null, "Görselini buraya bırak"), h("p", null, "Ürün fotoğrafı, kapak veya kendi görselinle başla."), button("Görsel seç", () => input.current.click(), { className: "btn", disabled: !!busy }), h("small", null, "PNG, JPG, WebP · En fazla 12 MB")) :
+          !current ? h("div", { className: "iw-empty" }, icon("image"), h("h3", null, "Görselini buraya bırak"), button("Görsel seç", () => input.current.click(), { className: "btn", disabled: !!busy }), h("small", null, "PNG, JPG, WebP · En fazla 12 MB")) :
             h("div", { className: "iw-paper", ref: paper, style: { width: fitted.w, height: fitted.h }, onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp, onPointerCancel: e => { drag.current = null; if (paper.current?.hasPointerCapture?.(e.pointerId)) paper.current.releasePointerCapture(e.pointerId); }, role: "group", "aria-label": "Görsel düzenleme tuvali" },
               h("img", { src: current.url, alt: name + " — düzenlenen görsel", draggable: false, style: { filter } }),
               compare && original && h("div", { className: "iw-before", style: { clipPath: "inset(0 " + (100 - split) + "% 0 0)" } }, h("img", { src: original.url, alt: "Görselin ilk hâli", draggable: false })),
