@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ffffff" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
 <meta property="og:type" content="website" /><meta property="og:site_name" content="gitmapp" /><meta property="og:title" content="gitmapp — Fikrinden canlı uygulamaya, dakikalar içinde" />
 <meta property="og:description" content="Türkçe anlat, yapay zekâ yapsın: uygulama, site ve oyun. Hazır şablonlar ve tek tıkla yayın." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
-<link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
+<link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=ambient" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
 <link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.35.0" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
@@ -4176,6 +4176,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/reference-controls.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.35.0">
+<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.36.0">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4188,8 +4189,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.35.0";
+const VERSION="6.36.0";
 const CHANGELOG=[
+ {v:"6.36.0",date:"2026-12-04",items:["Yanıt gelmeden önce ChatGPT tarzı araştırma satırları ve iş bitince durum rozetinde mavi ışık patlaması gösterilir","Yeni Gitmapp ikonu: siyahtan antrasite biten zeminde ışık süzmeleri ve açık renkli sincap; uygulama, sekme ve ana ekran ikonları yenilendi","Açılış ve boş ekranlarda kırmızıdan maviye yavaşça kayan sunucu ışığı; çalışırken sıcak, bitince mavi-yeşil durum ışığı eklendi","Çalışan adımlarda yörüngeli minik etkinlik ikonu ve Claude Code tarzı dönen glif; yanıt başlığında çalışma işareti gösterilir"]},
  {v:"6.35.0",date:"2026-12-04",items:["Tüm uygulama düğmeleri, gönderim kontrolleri ve açılır pencereler OpenAI Codex / ChatGPT tasarım dilinde tekdüze ve monokrom yüksek kontrastlı yapıyla sıfırdan yenilendi","Sohbet ve Stüdyo istem kutusunun çevresindeki model tanıtımları kaldırıldı; Sohbet başlık hizası düzeltildi ve Dil modeli seç penceresi rozet, arama ve hizalama hataları giderilerek yeniden tasarlandı","Tasarım atölyesi (Tasarım sahnesi) üst araç çubuğu, noktalı mimari tuval sahnesi ve sağ özellikler denetçisiyle baştan düzenlendi"]},
  {v:"6.34.0",date:"2026-12-04",items:["Kurumsal tasarım sistemi yenilendi: açık ve koyu temada katmanlı yüzeyler, yüksek kontrastlı metin/bağlantı dengesi ve dokunsal düğme efektleri eklendi","Claude Code, GitHub ve Google Gemini ekosistem becerileri (18 uzman beceri ve kurumsal planlar) Beceri Kütüphanesi, Sohbet ve Stüdyo’ya entegre edildi","Sohbet ve Çalışma istem kutularında düğme dizilimi [+] · [Ses] · [Gönder] olarak birleştirildi; mobil üst çubuk ve Tasarım sahnesi düzenlendi"]},
  {v:"6.33.18",date:"2026-12-04",items:["Sohbet, Çalışma ve Tasarım arasında üstteki kapsül menüden geç. Koyu tuval, antrasit yan menü, yuvarlak arama ve araç düğmeleri aynı görsel dili kullanır; açık tema tercihin korunur.","Artı menüsü kamera, fotoğraf, dosya ve bağlantılarını kutunun yanında açar. Klavye ile seçenekler arasında gez, Escape ile yazmaya dön. Ortak yazı alanı, dışarıdaki model seçimi ve ince limon gönder oku telefon ve tablette aynı düzeni korur."]},
@@ -6868,7 +6870,7 @@ const GMD={
  notifySupported:()=>"Notification" in window&&"serviceWorker" in navigator&&(!GMD.ios||GMD.standalone()),
  notifyState:()=>!("Notification" in window)?"unsupported":Notification.permission,
  async askNotify(){if(!GMD.notifySupported())return "unsupported";try{const r=await Notification.requestPermission();gsSet({notify:r==="granted"});dispatchEvent(new Event("gm:device"));return r}catch(e){return "denied"}},
- async notify(title,body,tag){if(!GS.notify||GMD.notifyState()!=="granted")return false;try{const o={body,tag:tag||"gitmapp",icon:"pwa/icon-192.png?v=agent",badge:"pwa/icon-maskable-192.png",data:{url:location.href},renotify:true,silent:false};const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,o);else new Notification(title,o);return true}catch(e){return false}},
+ async notify(title,body,tag){if(!GS.notify||GMD.notifyState()!=="granted")return false;try{const o={body,tag:tag||"gitmapp",icon:"pwa/icon-192.png?v=ambient",badge:"pwa/icon-maskable-192.png",data:{url:location.href},renotify:true,silent:false};const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,o);else new Notification(title,o);return true}catch(e){return false}},
  buzz(p){if(GS.haptics===false)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}},
  badge(n){try{if(n)navigator.setAppBadge?.(n);else navigator.clearAppBadge?.()}catch(e){}},
  async keepAwake(on){GMD.wantAwake=on;try{if(on&&GS.wake!==false&&"wakeLock" in navigator&&!GMD.lock&&!document.hidden){GMD.lock=await navigator.wakeLock.request("screen");GMD.lock.addEventListener("release",()=>{GMD.lock=null})}else if(!on&&GMD.lock){const l=GMD.lock;GMD.lock=null;await l.release()}}catch(e){}},
@@ -6902,7 +6904,7 @@ function MobileHelper({view,toast}){
  const install=async()=>{const r=await GMD.install();if(r==="ios")setSheet(true);else if(r==="manual")toast("Tarayıcı menüsünden “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç");else if(r==="accepted"){toast("Gitmapp ana ekranına eklendi");GMD.buzz(20)}snooze("installSnooze")};
  const showInstall=GMD.touch()&&!GMD.standalone()&&!GMD.installed&&(GMD.canPrompt()||GMD.ios)&&!quiet("installSnooze")&&(LS.get("visits",0)||0)>=2&&!["studio"].includes(view);
  const showAsk=ask&&GMD.notifyState()==="default"&&GMD.notifySupported()&&!quiet("notifySnooze");
- return html`${showInstall&&!showAsk&&html`<div class="mh-card" role="dialog" aria-label="Gitmapp'i ana ekrana ekle"><img src="pwa/icon-192.png?v=agent" alt="" width="40" height="40"/><div><b>Gitmapp'i ana ekrana ekle</b><span>Tam ekran açılır, işin bitince bildirim alırsın.</span></div><button class="mh-go" onClick=${install}>Ekle</button><button class="ib sm" aria-label="Şimdi değil" onClick=${()=>{snooze("installSnooze");tick(x=>x+1)}}><${Icon} n="x" s=${14}/></button></div>`}
+ return html`${showInstall&&!showAsk&&html`<div class="mh-card" role="dialog" aria-label="Gitmapp'i ana ekrana ekle"><img src="pwa/icon-192.png?v=ambient" alt="" width="40" height="40"/><div><b>Gitmapp'i ana ekrana ekle</b><span>Tam ekran açılır, işin bitince bildirim alırsın.</span></div><button class="mh-go" onClick=${install}>Ekle</button><button class="ib sm" aria-label="Şimdi değil" onClick=${()=>{snooze("installSnooze");tick(x=>x+1)}}><${Icon} n="x" s=${14}/></button></div>`}
  ${showAsk&&html`<div class="mh-card" role="dialog" aria-label="Bildirim izni"><span class="mh-ic"><${Icon} n="bell" s=${18}/></span><div><b>İşin bitince haber verelim mi?</b><span>Uygulaman hazır olduğunda telefonuna bildirim gelir; ekranı kapatıp başka işe geçebilirsin.</span></div><button class="mh-go" onClick=${async()=>{const r=await GMD.askNotify();setAsk(false);snooze("notifySnooze");toast(r==="granted"?"Bildirimler açık":"Bildirim izni verilmedi · Ayarlar › Telefon'dan açabilirsin")}}>Aç</button><button class="ib sm" aria-label="Şimdi değil" onClick=${()=>{snooze("notifySnooze");setAsk(false)}}><${Icon} n="x" s=${14}/></button></div>`}
  ${sheet&&html`<div class="mh-bg" onClick=${()=>setSheet(false)}><div class="mh-sheet" role="dialog" aria-label="iPhone'da ana ekrana ekleme" onClick=${e=>e.stopPropagation()}><div class="sheet-grab"></div>
   <h3>iPhone'da ana ekrana ekle</h3><ol>
@@ -7074,7 +7076,7 @@ Object.assign(ICON_SVG,{
  studioBack:'<path d="m10 5-7 7 7 7M4 12h12a4 4 0 0 0 4-4V5"/>'
 });
 ICON_SVG.agentOutline='<path d="M7 9C4 5 3 7 4 10c.4 1.4 1.3 2.3 3 2.7M17 9c3-4 4-2 3 1-.4 1.4-1.3 2.3-3 2.7M9 6 7 3m8 3 2-3"/><path d="M17 12a5 5 0 0 0-10 0v2a5 5 0 0 0 10 0zM7.5 14h9M9 17h6M12 19v2"/>';
-const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=agent" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;
+const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=ambient" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;
 const ImageWorkspace=window.GM_IMAGE_WORKSPACE({React,Icon});
 ICON_SVG.drive='<path d="M8.5 3.5h7L22 15l-3.5 6h-13L2 15zM8.5 3.5 15 15h7M5.5 21l6.5-11.5"/>';
 const ConnectorsPage=window.GM_CONNECTOR_HOST({React,html,Icon,UiDialog,DriveImport,api,LS,API,GhTokenForm,AppIntegrationsPage});
@@ -11567,8 +11569,8 @@ const ecosystemRoutes={"$yeni":"newchat","$plan":"plan","$ortam":"environment","
 const EcosystemIcon=({name,s=20})=>html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><use href=${"./brand/ecosystem.svg#"+name}/></svg>`;
 const NavIcon=({k,n,s})=>ecosystemRoutes[k]?html`<${EcosystemIcon} name=${ecosystemRoutes[k]} s=${s}/>`:html`<${Icon} n=${(TILE[k]||[n||"dot"])[0]} s=${s} c="currentColor"/>`;
 const Tile=({k,n,s=28})=>html`<span class="tile" style=${{width:s,height:s}}><${NavIcon} k=${k} n=${n} s=${Math.round(s*.68)}/></span>`;
-const BrandMark=({s=34,label,cls=""})=>html`<svg class=${"brand gm-squirrel "+cls} width=${s} height=${s} viewBox="0 0 96 96" role=${label?"img":undefined} aria-label=${label} aria-hidden=${label?undefined:"true"} focusable="false"><circle cx="48" cy="48" r="48" fill="#e4ff3d"/><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="#101211"><use href="./brand/squirrel.svg?v=agent#agent"/></g></g></svg>`;
-const CompactBrandMark=()=>html`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><path fill="var(--on-ink)" d="M9 15c-2.7.8-5.4-.7-5.4-3.3 0-2 1.4-3.5 3.4-3.5 1.5 0 2.5.8 2.7 2.1-1-.5-2 .1-2 1.1 0 1 .8 1.4 1.6 1.2L10.5 9l.1-3.4c0-.4.5-.6.8-.3l2.1 2h1.8l2.1-2c.4-.3.8-.1.8.3l.1 3.5c.8 1 1.2 2.1 1.2 3.3 0 3.4-2.6 5.6-6.3 5.6-2.4 0-3.9-1-4.2-3Z"/><path stroke="var(--acc)" stroke-width="1.1" stroke-linecap="round" d="M11.8 11.4h5.8"/><path fill="var(--acc)" d="M12 11.4h2.2v.8c0 .6-.5 1.1-1.1 1.1s-1.1-.5-1.1-1.1zm3.5 0h2.2v.8c0 .6-.5 1.1-1.1 1.1s-1.1-.5-1.1-1.1z"/></svg>`;
+const BrandMark=({s=34,label,cls=""})=>html`<svg class=${"brand gm-squirrel "+cls} width=${s} height=${s} viewBox="0 0 96 96" role=${label?"img":undefined} aria-label=${label} aria-hidden=${label?undefined:"true"} focusable="false"><defs><radialGradient id="gm-bt" cx="50%" cy="-8%" r="115%"><stop offset="0" stop-color="#3a3d44"/><stop offset=".45" stop-color="#16171a"/><stop offset="1" stop-color="var(--ambient-base)"/></radialGradient><radialGradient id="gm-bw" cx="12%" cy="92%" r="70%"><stop offset="0" stop-color="var(--ambient-warm)" stop-opacity=".5"/><stop offset="1" stop-color="var(--ambient-warm)" stop-opacity="0"/></radialGradient><radialGradient id="gm-bc" cx="92%" cy="92%" r="70%"><stop offset="0" stop-color="var(--ambient-cool)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ambient-cool)" stop-opacity="0"/></radialGradient></defs><circle cx="48" cy="48" r="48" fill="url(#gm-bt)"/><circle cx="48" cy="48" r="48" fill="url(#gm-bw)"/><circle cx="48" cy="48" r="48" fill="url(#gm-bc)"/><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="var(--brand-paper)"><use href="./brand/squirrel.svg?v=ambient#agent"/></g></g></svg>`;
+const CompactBrandMark=()=>html`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="var(--ambient-base)"/><path fill="var(--brand-paper)" d="M9 15c-2.7.8-5.4-.7-5.4-3.3 0-2 1.4-3.5 3.4-3.5 1.5 0 2.5.8 2.7 2.1-1-.5-2 .1-2 1.1 0 1 .8 1.4 1.6 1.2L10.5 9l.1-3.4c0-.4.5-.6.8-.3l2.1 2h1.8l2.1-2c.4-.3.8-.1.8.3l.1 3.5c.8 1 1.2 2.1 1.2 3.3 0 3.4-2.6 5.6-6.3 5.6-2.4 0-3.9-1-4.2-3Z"/><path stroke="var(--ambient-base)" stroke-width="1.1" stroke-linecap="round" d="M11.8 11.4h5.8"/><path fill="var(--ambient-base)" d="M12 11.4h2.2v.8c0 .6-.5 1.1-1.1 1.1s-1.1-.5-1.1-1.1zm3.5 0h2.2v.8c0 .6-.5 1.1-1.1 1.1s-1.1-.5-1.1-1.1z"/></svg>`;
 const Wordmark=({s=19})=>html`<span class="wordmark" style=${{fontSize:s}}>gitmapp</span>`;
 const CAT_META={is:["briefcase","#3b82f6,#6366f1"],verimlilik:["check","#22c55e,#14b8a6"],egitim:["cap","#f59e0b,#f97316"],saglik:["heart","#f43f5e,#ec4899"],eticaret:["bag","#8b5cf6,#d946ef"],yemek:["utensils","#f97316,#ef4444"],oyun:["gamepad","#6366f1,#a855f7"],finans:["wallet","#10b981,#22c55e"],sosyal:["chat","#0ea5e9,#22d3ee"],araclar:["wrench","#64748b,#94a3b8"],diger:["sparkles","#ec4899,#f59e0b"]};
 const catName=id=>{const c=STORE_CATS2.find(x=>x[0]===id);return c?c[2]:"Diğer"};
@@ -15100,7 +15102,7 @@ function replyFlowLabel(message){
 function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
   ${model&&html`<b class="reply-model" title=${model}>${shortModel(model)}</b>`}
-  <span role=${working?"status":undefined} class="reply-phase"><span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
+  <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
  </div>`;
@@ -15321,6 +15323,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     <${ConversationActivity} events=${liveActivities} omit=${run0?.processing?null:currentStep} running=${true}/>
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
     <${ReplyHeader} model=${run0?.model} label=${livePhase} working=${true} elapsed=${run0?Math.floor((Date.now()-run0.t0)/1000):undefined}/>
+    ${!cpParse(live).body&&html`<div class="gm-think" aria-hidden="true"><i></i><i></i><i></i></div>`}
    </div>`}
    <div ref=${endRef}></div></div>
   ${hasNewReply&&html`<button type="button" class="btn g s conversation-latest" onClick=${latestReply}><${Icon} n="chevDown" s=${14}/> Son yanıta git</button>`}
@@ -15698,13 +15701,13 @@ const sincap=(reason,msg)=>{if(!GS.guide&&reason!=="manual"){const t=window.__gm
 // v5.18 — Fındık 3B: küre gölgelemesi, parlama, kenar ışığı, zemin gölgesi; imleçle eğilir, basınca esner
 let GM3_N=0;
 function Mark3D({s}){const [id]=useState(()=>"gm3"+(++GM3_N));return html`<svg class="brand gm-squirrel gm3d" width=${s} height=${s} viewBox="0 0 96 96" role="img" aria-label="Ajan sincap Fındık" focusable="false"><defs>
- <radialGradient id=${id+"b"} cx="34%" cy="28%" r="78%"><stop offset="0" stop-color="#f7ffb0"/><stop offset=".42" stop-color="#e4ff3d"/><stop offset=".82" stop-color="#b8d600"/><stop offset="1" stop-color="#8fa800"/></radialGradient>
+ <radialGradient id=${id+"b"} cx="34%" cy="28%" r="78%"><stop offset="0" stop-color="#4a4e57"/><stop offset=".42" stop-color="#1c1e22"/><stop offset=".82" stop-color="#0c0d0f"/><stop offset="1" stop-color="var(--ambient-base)"/></radialGradient>
  <radialGradient id=${id+"r"} cx="50%" cy="50%" r="50%"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
  <radialGradient id=${id+"h"} cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
- <filter id=${id+"f"} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#2c3300" flood-opacity=".45"/></filter>
+ <filter id=${id+"f"} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#000" flood-opacity=".6"/></filter>
  <clipPath id=${id+"c"}><circle cx="48" cy="48" r="47"/></clipPath></defs>
  <circle cx="48" cy="48" r="48" fill=${"url(#"+id+"b)"}/><circle cx="48" cy="48" r="48" fill=${"url(#"+id+"r)"}/>
- <g clip-path=${"url(#"+id+"c)"}><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="#101211" filter=${"url(#"+id+"f)"}><use href="./brand/squirrel.svg?v=agent#agent"/></g></g></g>
+ <g clip-path=${"url(#"+id+"c)"}><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="var(--brand-paper)" filter=${"url(#"+id+"f)"}><use href="./brand/squirrel.svg?v=ambient#agent"/></g></g></g>
  <ellipse cx="34" cy="20" rx="19" ry="9" fill=${"url(#"+id+"h)"} transform="rotate(-24 34 20)"/>
  <circle cx="48" cy="48" r="47.2" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/></svg>`}
 const GuideMark=({s=96,mode=""})=>{const ref=useRef(null);
