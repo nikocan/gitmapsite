@@ -94,6 +94,8 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const focused = await req("POST", "ai/generate", { prompt: "Teklifler modülünü ekle", kind: "app", settings: { skills: ["plan-crm"], skillFocus: { skill: "plan-crm", module: "Teklifler" } } }, user);
   assert.equal(focused.status, 200); assert.deepEqual(focused.skillFocus, { skill: "plan-crm", name: "CRM · müşteri ve satış takibi", module: "Teklifler" });
   assert.match(prompts.at(-1), /ODAK MODÜL: “CRM · müşteri ve satış takibi” becerisinin “Teklifler” modülü/);
+  assert.match(prompts.at(-1), /tasarımın son istekte değiştirilmesi istenmeyen kısımlarını koru/);
+  assert.match(prompts.at(-1), /Becerilerdeki renk, kart, ikon, düğme ve yerleşim tarifleri değiştirilebilir önerilerdir/);
 
   // Gerçek HTTP girişleri, yerel sahte sağlayıcı ve mevcut yönetici yetki kapısı.
   const evidence = {package:"distribution",title:"Teslim kaydı",url:"https://example.org/dispatch",
@@ -149,4 +151,13 @@ test("ekosistem becerileri: Claude Code, GitHub ve Google Gemini paketleri ve ku
   for (const id of ["plan-kurumsal-ai-merkezi", "plan-github-surum-merkezi", "kalite-claude-ajan-disiplini", "kalite-gemini-coklu-ortam"]) {
     assert.ok(ALL_SKILLS.some((s) => s.id === id), id + " sunucu kataloğunda olmalı");
   }
+});
+
+test("anayasa becerisi müşteri ürününü Gitmapp kabuğunun görsel kurallarıyla kilitlemez", async () => {
+  const { createRequire } = await import("node:module");
+  const { businessSkillInstructions } = createRequire(import.meta.url)("../skills/business.js");
+  const instructions = businessSkillInstructions(["claude-anayasa-baglam"]);
+  assert.match(instructions, /Son açık tasarım isteği kayıtlı görsel tercihlerden, tema ve şablondan önce gelir/);
+  assert.match(instructions, /güvenlik, yetki, veri ve yayın kurallarını koru/);
+  assert.doesNotMatch(instructions, /tek vurgu rengi kısıtı|Ham renk kodu|var\(--app-h\)/);
 });

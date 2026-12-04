@@ -59,7 +59,7 @@ test("uçtan uca: oku → düzenle → PR → test hatası → ders → onarım 
   assert.deepEqual(gh.merged, [2]);
   assert.equal(gh.prs[1].changed["drizzle/0001.sql"], "insert 'new'");
   assert.ok(lessons.some((l) => /release_kind/.test(l)), "CI dersi kaydedildi");
-  assert.ok(lessons.some((l) => /Sürüm notu/.test(l)), "ajanın dersi kaydedildi");
+  assert.ok(!lessons.some((l) => /Sürüm notu/.test(l)), "model notu açık kayıt olmadan kalıcı kurala dönüştürülmez");
   assert.ok(events.some((e) => e.t === "pr") && events.some((e) => e.kind === "deploy"));
   const updates = events.filter(e => e.t === "activity").map(e => e.event);
   const read = updates.findIndex(e => e.text === "src/a.ts okundu.");
@@ -108,6 +108,27 @@ test("soru kartı: ajan çoktan seçmeli sorar, yanıt modele döner; izinsiz i�
 test("sistem istemi dersleri ve depo kurallarını taşır", () => {
   const s = agentSystem({ project: base, lessons: ["enum değerlerini kontrol et"], guides: "# AGENTS.md\nkural", workflows: ["db-inspect.yml"] });
   assert.match(s, /enum değerlerini kontrol et/); assert.match(s, /db-inspect\.yml/); assert.match(s, /AGENTS\.md/);
+});
+
+test("eski görsel dersler son tasarım isteğini kilitlemez; model yeni tercihi kendiliğinden kaydedemez", async () => {
+  const learned = [], seen = [];
+  const gh = fakeGh({ "CLAUDE.md": "Kartlarda çerçeve kullan.", "style.css": ".card{border:1px solid}" });
+  const steps = [
+    { action: { type: "edit", path: "style.css", old: "border:1px solid", new: "border:0" } },
+    { action: { type: "finish", title: "Çerçeveyi kaldır", lessons: ["Tüm kartlar her zaman çerçevesiz olmalı"] } }
+  ];
+  let at = 0;
+  const result = await runAgent({ task: "Bu sayfanın kartları çerçevesiz olsun", project: { ...base, auto_deploy: false }, gh,
+    llm: async messages => { seen.push(messages[0].content); return JSON.stringify(steps[at++]); },
+    lessons: () => ["Kartlar her zaman çerçeveli olmalı"], learn: value => learned.push(value),
+    emit: () => {}, ask: async () => ({}), sleep: async () => {}, pollMs: 0 });
+  assert.equal(result.status, "pr_ready");
+  assert.deepEqual(learned, []);
+  assert.equal(gh.prs[0].changed["style.css"], ".card{border:0}");
+  assert.match(seen[0], /son açık isteği > projeye açıkça kaydedilmiş tasarım tercihi > seçili tema\/şablon/);
+  assert.match(seen[0], /Eski görsel tercih son açık tasarım isteğini geçersiz kılamaz/);
+  assert.match(seen[0], /Yasak yollar \(yazılamaz\): \.github\/workflows, \.env/);
+  assert.doesNotMatch(seen[0], /kuralları kesindir|önceki çalıştırmalardan, kesin uy/);
 });
 
 test("yerel Python yürütülmez; çalışma dizini dışındaki dosyayı değiştiremez", async () => {

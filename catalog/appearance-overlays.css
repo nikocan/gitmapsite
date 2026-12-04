@@ -12,20 +12,20 @@
 }
 
 /* Existing button rules use !important; portal controls need the same cascade priority. */
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn{
- background:var(--workspace-action)!important;color:var(--workspace-bg)!important;border:1px solid transparent!important;box-shadow:inset 0 1px 0 var(--btn-inset-light,rgba(255,255,255,.08))!important;min-height:36px
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]){
+ background:var(--workspace-action);color:var(--workspace-bg);border:1px solid transparent;box-shadow:inset 0 1px 0 var(--btn-inset-light,rgba(255,255,255,.08));min-height:36px
 }
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:hover:not(:disabled){
- background:var(--btn-primary-hover,var(--workspace-action))!important;color:var(--workspace-bg)!important;filter:none
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):hover:not(:disabled){
+ background:var(--btn-primary-hover,var(--workspace-action));color:var(--workspace-bg);filter:none
 }
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost){
- background:var(--workspace-soft)!important;color:var(--workspace-text)!important;border:1px solid var(--workspace-line)!important;box-shadow:none!important
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):is(.g,.ghost){
+ background:var(--workspace-soft);color:var(--workspace-text);border:1px solid var(--workspace-line);box-shadow:none
 }
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost):hover:not(:disabled){
- background:var(--workspace-hover)!important;border-color:var(--workspace-muted)!important
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):is(.g,.ghost):hover:not(:disabled){
+ background:var(--workspace-hover);border-color:var(--workspace-muted)
 }
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn.danger{
- color:var(--btn-danger-txt,var(--bad))!important;background:var(--btn-danger-bg,var(--workspace-soft))!important;border-color:var(--btn-danger-line,var(--workspace-line))!important
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]).danger{
+ color:var(--btn-danger-txt,var(--bad));background:var(--btn-danger-bg,var(--workspace-soft));border-color:var(--btn-danger-line,var(--workspace-line))
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .ib{
  background:transparent;color:var(--workspace-text);border-color:var(--workspace-line);box-shadow:none;min-width:36px;min-height:36px
@@ -118,13 +118,13 @@
 :root[data-appearance] .studio-scene .ds-panel :is(input,textarea,select):disabled{
  color:var(--workspace-muted);-webkit-text-fill-color:var(--workspace-muted);opacity:1
 }
-:root[data-appearance] .studio-scene .ds-panel button:not(.btn),
+:root[data-appearance] .studio-scene .ds-panel button:not(.btn):not([data-control-variant]),
 :root[data-appearance] .studio-scene .ds-panel a{
  background:var(--workspace-soft);color:var(--workspace-text);border-color:var(--workspace-line);min-height:36px
 }
 :root[data-appearance] .studio-scene .ds-panel a{color:var(--workspace-action)}
-:root[data-appearance] .studio-scene .ds-panel button:not(.btn):hover:not(:disabled){background:var(--workspace-hover)}
-:root[data-appearance] .studio-scene :is(.ds-tools,.ds-panel) button:disabled{
+:root[data-appearance] .studio-scene .ds-panel button:not(.btn):not([data-control-variant]):hover:not(:disabled){background:var(--workspace-hover)}
+:root[data-appearance] .studio-scene :is(.ds-tools,.ds-panel) button:not([data-control-variant]):disabled{
  background:var(--workspace-soft)!important;color:var(--workspace-muted)!important;border-color:var(--workspace-line)!important;opacity:1;cursor:not-allowed
 }
 :root[data-appearance] .studio-scene .ds-panel input[type="file"]::file-selector-button{

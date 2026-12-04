@@ -75,7 +75,40 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   assert.equal(payload.prompt, task.prompt);
   assert.equal(changed.credits, account.user.credits - changed.spent);
 
-  proposal = { text: "Alt öğeleri sil", gap: 8, fontSize: 1000, padding: "12", backgroundColor: "url(javascript:alert(1))", html: "<script>alert(1)</script>", onclick: "alert(1)" };
+  proposal = { borderWidth: 0, borderStyle: "none", boxShadow: "none", backgroundColor: "transparent", borderRadius: 0 };
+  const frameless = await call("ai/design", { ...task, prompt: "İkon dolgusuz, çerçevesiz ve gölgesiz olsun", tag: "button", leaf: false });
+  assert.equal(frameless.status, 200);
+  assert.deepEqual(frameless.values, proposal, "çerçeve/gölge kaldırma ve saydamlık modelden uygulama yanıtına kayıpsız taşınır");
+  assert.match(received.at(-1).messages[0].content, /son açık isteği > projeye açıkça kaydedilmiş tasarım tercihi/);
+  assert.match(received.at(-1).messages[0].content, /Klavye odağını kaldırma/);
+  assert.equal((await call("design-skills")).skills.filter(skill => skill.personal).length, 0, "tek seferlik düzenleme hesaba kalıcı tercih yazmaz");
+
+  proposal = { borderWidth: 2, borderStyle: "dashed", borderColor: "#123456", boxShadow: "0 0 24px rgba(255, 255, 255, 0.24)" };
+  const restyled = await call("ai/design", { ...task, prompt: "Bu kez kesik çizgili çerçeve ve parlak gölge ekle", tag: "figure", leaf: false });
+  assert.equal(restyled.status, 200);
+  assert.deepEqual(restyled.values, proposal, "çerçevesiz seçimi sonraki görünüm değişikliğini engellemez");
+
+  const redesign = {
+    prompt: "Çerçeveleri kaldır, köşeler sıfır olsun ve temayı mavi yap", model: "demo-mini", kind: "site",
+    html: "<!DOCTYPE html><html><body><h1>Vitrin</h1></body></html>", tokens: "--radius:16px;--accent:#cc0000",
+    design: { name: "Kırmızı kartlar", palette: { bg: "#ffffff", sf: "#eeeeee", pr: "#cc0000", tx: "#111111" }, radius: 16, blueprint: "Çerçeveli kart ızgarası" },
+    settings: { instructions: "Kırmızı çerçeveli kartları kullan" },
+    projectContext: { constraints: ["Kartlar çerçeveli olsun"] }
+  };
+  proposal = "<!DOCTYPE html><html><body><h1>Yeni vitrin</h1></body></html>";
+  assert.equal((await call("ai/generate", redesign)).status, 200);
+  let composed = received.at(-1).messages;
+  assert.match(composed[0].content, /tasarım kilidi değildir/);
+  assert.match(composed[0].content, /son açık tasarım isteği önceliklidir/);
+  assert.doesNotMatch(composed[0].content, /tutarlılık zorunlu|bu yerleşime sadık kal, bölümleri atlama|yeni renk ya da yazı tipi uydurma/);
+  assert.match(composed.at(-1).content, /İstenen değişiklik: Çerçeveleri kaldır/);
+  proposal = "1. Çerçeveleri kaldır ve istenen renkleri uygula.";
+  assert.equal((await call("ai/plan", redesign)).status, 200);
+  composed = received.at(-1).messages;
+  assert.match(composed[0].content, /son açık isteği > projeye açıkça kaydedilmiş tasarım tercihi/);
+  assert.doesNotMatch(composed[0].content, /bu yerleşime sadık kal, bölümleri atlama/);
+
+  proposal = { text: "Alt öğeleri sil", gap: 8, fontSize: 1000, padding: "12", backgroundColor: "url(javascript:alert(1))", borderWidth: 25, borderStyle: "solid;background:red", borderColor: "var(--unsafe)", boxShadow: "url(https://invalid.test/track)", outline: "none", html: "<script>alert(1)</script>", onclick: "alert(1)" };
   const container = await call("ai/design", { ...task, tag: "nav", leaf: false, current: { gap: 16 } });
   assert.equal(container.status, 200);
   assert.deepEqual(container.values, { gap: 8 }, "kapsayıcı metni ve çalıştırılabilir/kuralsız özellikler modele rağmen uygulanamaz");

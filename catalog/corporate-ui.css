@@ -29,79 +29,79 @@
 }
 
 /* 2. OpenAI Codex / ChatGPT monokrom düğme sistemi (uygulama geneli + portallar) */
-:root .work-shell .btn,
-:root .btn,
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn {
+:root .work-shell .btn:not([data-control-variant]),
+:root .btn:not([data-control-variant]),
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]) {
  display: inline-flex;
  align-items: center;
  justify-content: center;
  gap: var(--space-6);
  min-height: 36px;
  padding: 0 var(--space-16);
- border: 1px solid transparent !important;
- border-radius: var(--radius-pill) !important;
- background: var(--clean-text) !important;
- color: var(--clean-bg) !important;
+ border: 1px solid transparent;
+ border-radius: var(--radius-pill);
+ background: var(--clean-text);
+ color: var(--clean-bg);
  font: 500 13.5px/1.2 var(--font-ui);
  letter-spacing: -.01em;
- box-shadow: none !important;
+ box-shadow: none;
  cursor: pointer;
  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), opacity 140ms var(--ease), transform 80ms var(--ease);
 }
 
-:root .work-shell .btn.s,
-:root .btn.s,
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn.s {
+:root .work-shell .btn:not([data-control-variant]).s,
+:root .btn:not([data-control-variant]).s,
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]).s {
  min-height: 32px;
  padding: 0 var(--space-12);
  font-size: 12.5px;
 }
 
-:root .work-shell .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger),
-:root .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger),
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
- background: var(--btn-primary-hover, var(--clean-text)) !important;
- color: var(--clean-bg) !important;
+:root .work-shell .btn:not([data-control-variant]):hover:not(:disabled):not(.g):not(.ghost):not(.danger),
+:root .btn:not([data-control-variant]):hover:not(:disabled):not(.g):not(.ghost):not(.danger),
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]):hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
+ background: var(--btn-primary-hover, var(--clean-text));
+ color: var(--clean-bg);
  opacity: .9;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
-:root .work-shell .btn:is(.g, .ghost),
-:root .btn:is(.g, .ghost),
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:is(.g, .ghost) {
- background: transparent !important;
- color: var(--clean-text) !important;
- border: 1px solid var(--reference-edge) !important;
- box-shadow: none !important;
+:root .work-shell .btn:not([data-control-variant]):is(.g, .ghost),
+:root .btn:not([data-control-variant]):is(.g, .ghost),
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]):is(.g, .ghost) {
+ background: transparent;
+ color: var(--clean-text);
+ border: 1px solid var(--reference-edge);
+ box-shadow: none;
  opacity: 1;
 }
 
-:root .work-shell .btn:is(.g, .ghost):hover:not(:disabled),
-:root .btn:is(.g, .ghost):hover:not(:disabled),
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:is(.g, .ghost):hover:not(:disabled) {
- background: var(--clean-hover) !important;
- border-color: var(--clean-line) !important;
- color: var(--clean-text) !important;
+:root .work-shell .btn:not([data-control-variant]):is(.g, .ghost):hover:not(:disabled),
+:root .btn:not([data-control-variant]):is(.g, .ghost):hover:not(:disabled),
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]):is(.g, .ghost):hover:not(:disabled) {
+ background: var(--clean-hover);
+ border-color: var(--clean-line);
+ color: var(--clean-text);
  opacity: 1;
 }
 
-:root .work-shell .btn.danger,
-:root .btn.danger,
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn.danger {
- background: var(--btn-danger-bg, var(--clean-soft)) !important;
- color: var(--btn-danger-txt, var(--bad)) !important;
- border: 1px solid var(--btn-danger-line, var(--bad)) !important;
- box-shadow: none !important;
+:root .work-shell .btn:not([data-control-variant]).danger,
+:root .btn:not([data-control-variant]).danger,
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]).danger {
+ background: var(--btn-danger-bg, var(--clean-soft));
+ color: var(--btn-danger-txt, var(--bad));
+ border: 1px solid var(--btn-danger-line, var(--bad));
+ box-shadow: none;
 }
 
-:root .work-shell .btn:disabled,
-:root .btn:disabled,
-:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:disabled {
- background: var(--clean-soft) !important;
- color: var(--clean-muted) !important;
- border-color: transparent !important;
- opacity: .45 !important;
- box-shadow: none !important;
+:root .work-shell .btn:not([data-control-variant]):disabled,
+:root .btn:not([data-control-variant]):disabled,
+:root[data-appearance] :is(.ui-dialog, .vc-dialog, .connector-dialog, .studio-plan-edit) .btn:not([data-control-variant]):disabled {
+ background: var(--clean-soft);
+ color: var(--clean-muted);
+ border-color: transparent;
+ opacity: .45;
+ box-shadow: none;
  cursor: not-allowed;
 }
 
@@ -252,7 +252,7 @@
  color: var(--clean-text) !important;
 }
 
-.work-shell :is(.ib) {
+.work-shell :is(.ib):not([data-control-variant]) {
  background: transparent;
  border: 1px solid transparent;
  border-radius: var(--radius-pill);
@@ -260,9 +260,9 @@
  box-shadow: none;
 }
 
-.work-shell :is(.ib):hover:not(:disabled),
-.work-shell :is(.ib)[aria-expanded="true"],
-.work-shell :is(.ib)[aria-pressed="true"] {
+.work-shell :is(.ib):not([data-control-variant]):hover:not(:disabled),
+.work-shell :is(.ib):not([data-control-variant])[aria-expanded="true"],
+.work-shell :is(.ib):not([data-control-variant])[aria-pressed="true"] {
  background: var(--clean-hover);
  border-color: var(--reference-edge);
  color: var(--clean-text);
@@ -952,7 +952,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  justify-content: center;
 }
 
-.work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close),
+.work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close):not([data-control-variant]),
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary {
  background: transparent !important;
  border: 1px solid transparent !important;
@@ -960,7 +960,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  box-shadow: none !important;
 }
 
-.work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close):hover:not(:disabled),
+.work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close):not([data-control-variant]):hover:not(:disabled),
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary:hover {
  background: var(--clean-hover) !important;
  border-color: var(--reference-edge) !important;

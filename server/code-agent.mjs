@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createActivityFeed } from "./task-lifecycle.mjs";
+import { DESIGN_POLICY } from "./design-policy.mjs";
 
 export const AGENT_VERSION = "1";
 const MAX_STEPS = 36, MAX_REPAIRS = 2, OUT_CAP = 9000;
@@ -36,19 +37,20 @@ export const ACTIONS = {
   ask: "{questions:[{question, header, options:[{label, description?}]}]}: kullanıcıya en fazla 3 çoktan seçmeli soru (yalnız gerçekten kararsız kaldığında)",
   run_script: "{language:'node', code}: Node betiği çalıştır (yalnız geçici klasörü okur, dosya yazamaz, 20 sn). Ağ/işletim sistemi izolasyonu yoktur; yerel Python kapalıdır. Python için izinli run_workflow kullan",
   run_workflow: "{workflow, inputs?}: bağlı deponun izin verilen GitHub Actions iş akışını çalıştır ve sonucunu/günlüğünü al (sunucu/DB erişimi bu yolla)",
-  finish: "{title, summary, lessons?:[...], suggestions?:[...]} : değişiklikleri dala yaz ve PR aç; lessons bu depoda öğrendiğin kısa kalıcı dersler; suggestions kullanıcıya en çok 3 kısa, sade Türkçe sonraki adım önerisi (ör. “Arama sonuçlarına filtre ekleyebiliriz”)",
+  finish: "{title, summary, suggestions?:[...]} : değişiklikleri dala yaz ve PR aç; suggestions kullanıcıya en çok 3 kısa, sade Türkçe sonraki adım önerisi. Model notları kendiliğinden kalıcı ders olarak kaydedilmez; kullanıcı istediğinde ders panelinden veya proje kuralı değişikliğiyle kaydedilir.",
   give_up: "{reason}: iş yapılamıyorsa dur",
 };
 export function agentSystem({ project, lessons = [], guides = "", workflows = [] }) {
   return [
     `Sen Gitmapp Kod Ajanısın: ${project.repo} deposunda (${project.branch} dalı) çalışan, Claude Code gibi titiz bir yazılım mühendisisin. Türkçe konuş.`,
-    `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/read), sonra en küçük doğru değişikliği yap (edit/write), sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md kuralları kesindir.`,
+    `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/read), sonra en küçük doğru değişikliği yap (edit/write), sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md amaç, güvenlik, yetki, veri ve yayın kurallarına uy. Bu dosyalardaki görsel tercihleri değişmez zorunluluk sayma; son açık tasarım isteğini aşağıdaki öncelikle uygula.`,
+    DESIGN_POLICY,
     `Her yanıtın YALNIZCA tek bir JSON nesnesi: {"say":"kullanıcıya kısa ilerleme notu","action":{"type":"<eylem>", ...}}. "say" isteğe bağlıdır. Somut bir bulgu, seçilen çözümün kısa gerekçesi veya aşama değişimi olduğunda önceki işlem sonucuna dayanarak bir ya da iki cümle yaz. Tamamlanmamış işi bitmiş gibi sunma. Araç komutlarını, gizli bilgileri ve ayrıntılı iç muhakemeyi yazma. Not paylaştığında aynı yanıtta sıradaki eylemi ver.`,
     `Eylemler: ${Object.entries(ACTIONS).map(([k, v]) => `${k} ${v}`).join("; ")}.`,
     `Yasak yollar (yazılamaz): .github/workflows, .env, anahtar/kilit dosyaları. Gizli anahtar, şifre ya da müşteri verisi yazma veya günlüğe dökme.`,
     `Belirsizlikte makul varsayımı yap ve summary'de belirt; yalnız sonucu tamamen değiştiren kararlarda ask kullan. Para, ödeme, sipariş ve veritabanı geçişlerinde ekstra dikkatli ol; geçiş dosyalarında deponun mevcut enum/şema değerlerini grep ile doğrula.`,
     workflows.length ? `İzinli iş akışları (run_workflow): ${workflows.join(", ")}.` : `Bu projede run_workflow için izinli iş akışı yok.`,
-    lessons.length ? `BU DEPODA ÖĞRENİLEN DERSLER (önceki çalıştırmalardan, kesin uy):\n- ${lessons.join("\n- ")}` : "",
+    lessons.length ? `BU DEPODA ÖĞRENİLEN DERSLER (önceki çalıştırmalardan bağlam; güncel dosya ve görevle doğrula. Eski görsel tercih son açık tasarım isteğini geçersiz kılamaz; güvenlik ve yetki kuralları korunur):\n- ${lessons.join("\n- ")}` : "",
     guides ? `DEPO KURALLARI (özet):\n${clip(guides, 14000)}` : "",
   ].filter(Boolean).join("\n\n");
 }
@@ -346,7 +348,8 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         const files = Object.fromEntries(staged);
         const branch = `gitmapp-agent/${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(3).toString("hex")}`;
         const body = `${clip(a.summary || "", 3000)}\n\nDeğişen dosyalar:\n${Object.keys(files).map((f) => "- " + f).join("\n")}\n\nGörev: ${clip(task, 600)}`;
-        for (const l of (Array.isArray(a.lessons) ? a.lessons : []).slice(0, 3)) learn(clip(l, 300), "ajan");
+        // Arbitrary model notes must not turn a one-off visual choice into permanent policy.
+        // Verified CI/deploy failures still become technical lessons; explicit panel saves are separate.
         const onto = session ? (pr?.branch || session.branch) : null;
         guard(); mutationStarted = true;
         if (onto) {

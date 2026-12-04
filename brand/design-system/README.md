@@ -6,11 +6,15 @@ Uygulamanın `index.html` stillerinden (v5.0 "Apple dengesi" katmanı ve sonras�
 - `tokens.css` — aynı token'lar CSS değişkeni olarak (`--bg`, `--acc`, `--font-ui` …). Elle düzenleme; `tokens.json` değişince yeniden üret.
 - `components.css` — uygulamadaki sınıf adlarıyla bileşenler: `.btn`, `.btn.g`, `.getbtn`, `.ib`, `.chip`, `.pill`, `.seg`, `.in`, `.bar`, `.card`, `.tag`, `.grade`, `.side`/`.nav`, `.tab`, `.st`, `.toast`, `.status`, `.mu`/`.ma-t`, `.empty`.
 
-Ana kurallar: arayüz nötr yüzeylerden oluşur. Kullanıcının 1 Aralık 2026 talebiyle varsayılan **Sistem**, cihazın açık/koyu görünümünü izler; hesap menüsündeki **Sistem / Açık / Koyu** seçimi kullanıcıya aittir. Elle seçilen görünüm cihaz değişiminden etkilenmez. Citrus (`--acc` #e4ff3d) marka vurgusudur. Metin ve eylemler görünümün kontrast tokenlarını (`--txt`, `--workspace-action`) kullanır. Hareket üç tanedir (150 ms solma, 200 ms panel, çalışan adım nabzı) ve `prefers-reduced-motion`'a uyar.
+Bu dosyalar mevcut kabuğun değiştirilebilir varsayılanlarını sunar. Renk, düğme biçimi, köşe, çerçeve, kart, gölge veya ikon zemini anayasa kuralı değildir. Güncel açık kullanıcı tasarım isteği, kapsamlı proje tercihi, seçilen şablon ve varsayılan görünüm sırası uygulanır. Ortak değerler tokenlarda tutulur; tokenın ve bileşenin görünümü değiştirilebilir. İkon görsel simgedir; işlem yapıyorsa erişilebilir kontrol içinde bulunması görünür düğme kutusu gerektirmez. Güvenlik, yetki, erişilebilirlik ve yayın koşulları aynen korunur.
 
-## Çalışma alanı görünümü (v6.27.8)
+**Kapsam:** bu sistem Gitmapp kabuğuna aittir. Üretilen uygulama, web sitesi ve oyun kendi tasarımını kullanır. Şablon başlangıç yapısı, tema görünüm, element bileşen ve beceri ajanın yöntemidir. Kabuktaki `.btn`/`.card` sınıflarını üretilen projeye veya her yeni bileşene zorla ekleme.
 
-`catalog/workspace-appearance.js`, ilk boyamadan önce görünümü çözer ve Sistem seçiliyken `prefers-color-scheme` değişimlerini izler. `workspaceAppearanceVersion=2` geçişi, önceki sürümün kendiliğinden kaydettiği işaretsiz açık tercihi Sistem'e çevirir; koyu tercihi korur. Saklama anahtarları `gms_workspaceAppearance` ve `gms_workspaceAppearanceVersion` olur. Geçişten sonra yapılan elle seçimler korunur.
+**Kayıt:** bir görsel isteği uygulamak onu kalıcılaştırmaz. Yalnız açık kayıt isteğiyle, adı ve kapsamıyla düzenlenebilir tercih oluşturulur. [Tasarım rehberi](CLAUDE.md) ve [tercih geçmişi](../../docs/TASARIM-KARARLARI.md) bu ayrımı açıklar.
+
+## Çalışma alanı görünümü
+
+`catalog/workspace-appearance.js`, ilk boyamadan önce görünümü çözer. Şu anki varsayılan **Koyu**'dur; **Sistem / Açık / Koyu** seçimi kullanıcıya aittir. Sistem seçiliyken `prefers-color-scheme` değişimleri izlenir. `workspaceAppearanceVersion=3` geçişi v2/v3'te açıkça seçilmiş tercihi korur; eski işaretsiz başlangıç kaydı Koyu olur. Saklama anahtarları `gms_workspaceAppearance` ve `gms_workspaceAppearanceVersion` olur. Bu varsayılan bir uygulama tercihidir, değiştirilemez tasarım kuralı değildir.
 
 `catalog/appearance-overlays.css`, ortak kabuğun dışına portal olarak açılan pencere ve menülere aynı tema tokenlarını uygular. Renk değerleri burada tekrar tanımlanmaz; `tokens.json` kaynak olarak kalır. Önizleme iframe'i ve üretilen tasarımın kendi renkleri kabuk görünümüyle değiştirilmez.
 
