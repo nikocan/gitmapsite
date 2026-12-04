@@ -65,7 +65,7 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
   const corpCss = read("catalog/corporate-ui.css");
 
   assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.35.0"'));
-  assert.ok(html.includes('const VERSION="6.37.0";'));
+  assert.ok(html.includes('const VERSION="6.38.0";'));
   assert.ok(html.includes('{v:"6.35.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
@@ -111,7 +111,7 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
         status: "M",
         before: gitBefore("index.html", html),
         after: html,
-        added: ['const VERSION="6.37.0";']
+        added: ['const VERSION="6.38.0";']
       }
     ]
   });

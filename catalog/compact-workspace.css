@@ -1,0 +1,73 @@
+/* v6.38.0 — Kompakt çalışma düzeni. Son yüklenir; yalnız ölçü ve yerleşimi inceltir.
+   Renkler yalnız tasarım değişkenlerinden gelir. */
+
+/* 1) Üst çubuk: Sohbet | Çalışma kapsülü küçük, asistan sağ uçta */
+.work-shell .work-bar,
+.work-shell:is(.studio-shell,.chat-workspace) .main > .work-bar,
+.work-shell .work-bar:has(#studio-utilities > .ws-head){
+ min-height:44px;padding-block:var(--space-4);gap:var(--space-6);
+}
+.work-shell .workspace-mode-segments{padding:2px;gap:2px}
+.work-shell .workspace-mode-segments > .workspace-mode-button{
+ height:30px;min-height:30px;min-width:0;padding-inline:var(--space-12);font-size:13px;
+}
+.work-shell .work-bar :is(.work-mobile,.workspace-assistant-button,.tb-toggle),
+.work-shell .workspace-sections .workspace-assistant-button{
+ width:32px;min-width:32px;height:32px;min-height:32px;flex-basis:32px;
+}
+.work-shell .workspace-assistant-button > svg{width:18px;height:18px}
+@media(min-width:481px){
+ .work-shell .work-bar > .workspace-sections{
+  position:static!important;transform:none!important;flex:1 1 auto;margin:0!important;width:auto;
+ }
+ .work-shell .work-bar > .workspace-sections .workspace-assistant-button{margin-inline-start:auto}
+}
+@media(pointer:coarse){
+ /* dokunmatikte 36 px alt sınırı korunur */
+ .work-shell .workspace-mode-segments > .workspace-mode-button{height:36px;min-height:36px}
+ .work-shell .work-bar :is(.work-mobile,.workspace-assistant-button,.tb-toggle),
+ .work-shell .workspace-sections .workspace-assistant-button{width:36px;min-width:36px;height:36px;min-height:36px}
+}
+
+/* 2) Tasarım sahnesi: tek satır, gruplu, küçük ikonlar */
+.work-shell .studio-scene .ds-toolbar{
+ flex-wrap:nowrap!important;min-height:40px;height:40px;padding:0 var(--space-8)!important;gap:var(--space-4)!important;
+ overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
+}
+.work-shell .studio-scene .ds-toolbar::-webkit-scrollbar{display:none}
+.work-shell .studio-scene .ds-toolbar .ds-toolbar-tools{display:flex;align-items:center;flex:1 1 auto;min-width:0}
+.work-shell .studio-scene .ds-toolbar .ds-tool-group{gap:2px!important;flex:1 1 auto;min-width:0}
+.work-shell .studio-scene .ds-toolbar .ds-tool-actions{
+ gap:2px!important;flex:none;padding-inline-start:var(--space-8);margin-inline-start:var(--space-4);
+ border-inline-start:1px solid var(--line);
+}
+.work-shell .studio-scene .ds-toolbar :is(button,summary,select){
+ height:30px!important;min-height:30px!important;min-width:30px!important;font-size:12px;
+}
+.work-shell .studio-scene .ds-toolbar :is(button,summary) > svg{width:15px;height:15px}
+.work-shell .studio-scene .ds-toolbar .ds-tool{padding-inline:var(--space-6)}
+.work-shell .studio-scene .ds-toolbar .ds-tool > span{display:none}
+.work-shell .studio-scene .ds-toolbar .ds-selected{max-width:180px;font-size:12px}
+.work-shell .studio-scene .ds-toolbar .ds-save{padding-inline:var(--space-10)}
+.work-shell .studio-scene .ds-toolbar .ds-save > span{display:inline}
+@media(max-width:560px){
+ .work-shell .studio-scene .ds-toolbar{display:flex!important}
+ .work-shell .studio-scene .ds-toolbar .ds-selected,
+ .work-shell .studio-scene .ds-toolbar .ds-save > span{display:none}
+}
+@media(pointer:coarse){
+ .work-shell .studio-scene .ds-toolbar{height:44px;min-height:44px}
+ .work-shell .studio-scene .ds-toolbar :is(button,summary,select){height:36px!important;min-height:36px!important;min-width:36px!important}
+}
+
+/* 3) İstem kutusu: alçak, aşağıda, güvenli alan payıyla */
+.work-shell .studio-focus .canvas-composer{margin-bottom:0}
+.work-shell .studio-focus .canvas-composer > .gin{padding:2px var(--space-8)!important}
+.work-shell .studio-focus .canvas-composer .gta{min-height:32px!important;padding:var(--space-4) 0!important}
+.work-shell .studio-focus .canvas-composer :is(.composer-mic,.gsend){height:32px;width:32px;min-width:32px}
+.work-shell .studio-focus .ws-in{padding-bottom:calc(var(--space-4) + var(--safe-b))!important;padding-top:var(--space-4)!important}
+.work-shell .studio-focus .ws-in .gnote{margin-top:2px;font-size:11px}
+
+/* 4) Tasarımda yazılınca açılan sohbet: dar ekranda alta, geniş ekranda sola */
+.work-shell .ws.studio-focus.focus-chat-open .ws-msgs{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){.work-shell .ws.studio-focus.focus-chat-open .ws-msgs{scroll-behavior:auto}}
