@@ -63,7 +63,7 @@
  width:20px;height:20px
 }
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu,.studio-pane-grow,.studio-pane-back,.focus-history-toggle),
-.work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]){
+.work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]):not([data-control-variant]){
  background:var(--clean-soft)!important;color:var(--clean-text);
  box-shadow:inset 0 0 0 1px var(--clean-line)
 }

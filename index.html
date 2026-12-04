@@ -4128,8 +4128,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
-<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.29.9">
-<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.35.0">
+<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.39.3">
+<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
@@ -4138,7 +4138,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.33.13">
+<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.39.3">
 </head>
 <body>
 <div id="root"></div>
@@ -4148,7 +4148,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="config.js"></script>
 <script src="skills/finder.js?v=620"></script>
 <script src="skills/erp-modules.js?v=620"></script>
-<script src="skills/business.js?v=6.34.0"></script>
+<script src="skills/business.js?v=6.39.3"></script>
 <script src="skills/sectors.js?v=576"></script>
 <script src="skills/catalog.js?v=576"></script>
 <script src="skills/panel.js?v=576"></script>
@@ -4174,12 +4174,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.37.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.35.0">
-<link rel="stylesheet" href="catalog/reference-controls.css?v=6.35.0">
-<link rel="stylesheet" href="catalog/corporate-ui.css?v=6.35.0">
+<link rel="stylesheet" href="catalog/reference-controls.css?v=6.39.3">
+<link rel="stylesheet" href="catalog/corporate-ui.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/ambient-motion.css?v=6.36.0">
-<link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.39.1">
+<link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
-<link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.2">
+<link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4192,8 +4192,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.39.2";
+const VERSION="6.39.3";
 const CHANGELOG=[
+ {v:"6.39.3",date:"2026-12-04",items:["Görünüm dosyalarının sürüm adresleri yenilendi; tarayıcıdaki eski tema stilleri çerçevesiz seçimini ve yalın ikonları geri getirmez.","Tasarım sahnesi ve özellikler panelindeki kapatma ikonlarının zorunlu zemin, kenarlık ve gölgeleri kaldırıldı; görünüm tercihi korunur."]},
  {v:"6.39.2",date:"2026-12-04",items:["Şablon görsellerini çerçevesiz ve parlak görüntüle; çerçeve ile yüzey tercihlerini değiştir, istersen bu cihazda kaydet. İkon görünümü eylem düğmesinden bağımsızdır.","Tasarımda kenarlık, gölge ve saydam dolgu değiştirilebilir; Çerçevesiz seçimi kayıtta ve HTML aktarımında korunur.","Görsel tercihler değiştirilebilir tasarım kararlarıdır; son isteğin eski stilleri geçersiz kılar. Kendi tasarım talimatlarını açıkça kaydet, düzenle veya kaldır."]},
  {v:"6.39.1",date:"2026-12-04",items:["Katalog bölüm sekmeleri (Keşfet, Şablonlar, Beceriler…) ikonsuz ve sade; etkin sekme dolgulu, alt çizgisiz"]},
  {v:"6.39.0",date:"2026-12-04",items:["Üst çubuk Sohbet ve Çalışma olarak sadeleşti; Tasarım artık Çalışma içinde açılır, asistan düğmesi sağ uca taşındı.","Tasarım araçları tek satırda, gruplanmış ve daha küçük ikonlarla; sahne alanı genişledi. Tasarımda bir istek yazınca sohbet solda otomatik açılır, yazılanlar takip edilir."]},
