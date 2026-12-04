@@ -71,8 +71,8 @@
 .gm-think i:nth-child(2){width:78%}.gm-think i:nth-child(3){width:52%}
 
 /* ---------- 4. Tamamlanma ışığı (özel işlemler için) ---------- */
-.gm-celebrate{position:relative;isolation:isolate}
-.gm-celebrate::after{
+.gm-celebrate,.workspace-state.done{position:relative;isolation:isolate}
+.gm-celebrate::after,.workspace-state.done::after{
  content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;border-radius:50%;opacity:0;
  background:radial-gradient(circle,color-mix(in oklab,var(--gm-cool) 55%,transparent),transparent 62%)
 }
@@ -91,7 +91,7 @@
  .gm-glyph::before{animation:gm-glyph 1.2s steps(1,end) infinite}
  .gm-think i{animation:gm-think 1.4s ease-in-out infinite}
  .gm-think i:nth-child(2){animation-delay:.15s}.gm-think i:nth-child(3){animation-delay:.3s}
- .gm-celebrate.is-on::after{animation:gm-burst .9s var(--gm-ease) both}
+ .gm-celebrate.is-on::after,.workspace-state.done::after{animation:gm-burst .9s var(--gm-ease) both}
  .work-shell .studio-start,.work-shell.chat-workspace .cp-hello{animation:gm-open .2s var(--gm-ease) both}
 }
 @keyframes gm-drift{from{--gm-mix:0}to{--gm-mix:100}}
@@ -110,7 +110,7 @@
 }
 @media(forced-colors:active){
  .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before,
- .work-shell > .main::before,.activity-icon::after,.gm-celebrate::after{display:none!important}
+ .work-shell > .main::before,.activity-icon::after,.gm-celebrate::after,.workspace-state.done::after{display:none!important}
 }
 @media(max-width:560px){
  .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{inset-inline:0}

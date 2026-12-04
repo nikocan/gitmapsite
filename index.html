@@ -4190,7 +4190,7 @@ const html=htm.bind(React.createElement);
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
 const VERSION="6.35.0";
 const CHANGELOG=[
- {v:"6.35.0",date:"2026-12-04",items:["Yeni Gitmapp ikonu: siyahtan antrasite biten zeminde ışık süzmeleri ve açık renkli sincap; uygulama, sekme ve ana ekran ikonları yenilendi","Açılış ve boş ekranlarda kırmızıdan maviye yavaşça kayan sunucu ışığı; çalışırken sıcak, bitince mavi-yeşil durum ışığı eklendi","Çalışan adımlarda yörüngeli minik etkinlik ikonu ve Claude Code tarzı dönen glif; yanıt başlığında çalışma işareti gösterilir"]},
+ {v:"6.35.0",date:"2026-12-04",items:["Yanıt gelmeden önce ChatGPT tarzı araştırma satırları ve iş bitince durum rozetinde mavi ışık patlaması gösterilir","Yeni Gitmapp ikonu: siyahtan antrasite biten zeminde ışık süzmeleri ve açık renkli sincap; uygulama, sekme ve ana ekran ikonları yenilendi","Açılış ve boş ekranlarda kırmızıdan maviye yavaşça kayan sunucu ışığı; çalışırken sıcak, bitince mavi-yeşil durum ışığı eklendi","Çalışan adımlarda yörüngeli minik etkinlik ikonu ve Claude Code tarzı dönen glif; yanıt başlığında çalışma işareti gösterilir"]},
  {v:"6.34.0",date:"2026-12-04",items:["Kurumsal tasarım sistemi yenilendi: açık ve koyu temada katmanlı yüzeyler, yüksek kontrastlı metin/bağlantı dengesi ve dokunsal düğme efektleri eklendi","Claude Code, GitHub ve Google Gemini ekosistem becerileri (18 uzman beceri ve kurumsal planlar) Beceri Kütüphanesi, Sohbet ve Stüdyo’ya entegre edildi","Sohbet ve Çalışma istem kutularında düğme dizilimi [+] · [Ses] · [Gönder] olarak birleştirildi; mobil üst çubuk ve Tasarım sahnesi düzenlendi"]},
  {v:"6.33.18",date:"2026-12-04",items:["Sohbet, Çalışma ve Tasarım arasında üstteki kapsül menüden geç. Koyu tuval, antrasit yan menü, yuvarlak arama ve araç düğmeleri aynı görsel dili kullanır; açık tema tercihin korunur.","Artı menüsü kamera, fotoğraf, dosya ve bağlantılarını kutunun yanında açar. Klavye ile seçenekler arasında gez, Escape ile yazmaya dön. Ortak yazı alanı, dışarıdaki model seçimi ve ince limon gönder oku telefon ve tablette aynı düzeni korur."]},
  {v:"6.33.17",date:"2026-12-04",items:["Prompt kutusunda yazı, ekleme, mikrofon ve ince limon sarısı gönder oku bir arada. Model, ajan ve çalışma bilgileri kutunun dışında kalır.","Sohbet, Stüdyo, yeni çalışma ve Kod Ajanı aynı yazı ölçüsünü kullanır. Metin alanı yazdıkça büyür, dar panel ve mobil klavye açıldığında kullanılabilir yüksekliğe uyum sağlar."]},
@@ -15318,6 +15318,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     <${ConversationActivity} events=${liveActivities} omit=${run0?.processing?null:currentStep} running=${true}/>
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
     <${ReplyHeader} model=${run0?.model} label=${livePhase} working=${true} elapsed=${run0?Math.floor((Date.now()-run0.t0)/1000):undefined}/>
+    ${!cpParse(live).body&&html`<div class="gm-think" aria-hidden="true"><i></i><i></i><i></i></div>`}
    </div>`}
    <div ref=${endRef}></div></div>
   ${hasNewReply&&html`<button type="button" class="btn g s conversation-latest" onClick=${latestReply}><${Icon} n="chevDown" s=${14}/> Son yanıta git</button>`}
