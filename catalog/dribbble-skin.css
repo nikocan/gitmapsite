@@ -139,3 +139,20 @@
  .workspace-template-gallery.dg.cx-gallery{padding:var(--space-20) var(--space-12)}
  .workspace-template-gallery .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-16) var(--space-12)}
 }
+
+/* Katalog bölüm sekmeleri: ikonsuz, yalnız yazı. Etkin sekme dolgulu hap; alt çizgi/sarı ışık yok. */
+.catalog-tool-nav{
+ display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--space-4);padding:var(--space-4);margin-block:var(--space-16);
+ scrollbar-width:none;justify-content:flex-start
+}
+.catalog-tool-nav::-webkit-scrollbar{display:none}
+.catalog-tool-nav .direct-tool,.work-shell .catalog-tool-nav .direct-tool{
+ flex:none;flex-direction:row;min-width:0;min-height:40px;padding:var(--space-8) var(--space-16);
+ border-radius:var(--radius-pill);color:var(--clean-muted);font:600 14px/1.2 var(--font-ui);letter-spacing:-.01em;
+ white-space:nowrap;box-shadow:none
+}
+.catalog-tool-nav .direct-tool svg{display:none}
+.catalog-tool-nav .direct-tool:is(:hover,:focus-visible){background:var(--clean-soft);color:var(--clean-text)}
+.catalog-tool-nav .direct-tool:is([aria-current=page],[aria-pressed=true]){
+ background:var(--clean-action);color:var(--clean-bg);box-shadow:none
+}

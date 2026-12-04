@@ -22,3 +22,4 @@ Kök `CLAUDE.md` önce gelir; bu dosya arayüze özel ayrıntıdır. Canlı mark
 - Görünüm mantığı: `node --test tools/acceptance/v6278-appearance.test.mjs`. Hedefli tarayıcı kontrolü Sistem/Açık/Koyu, eski tercih geçişi, portal pencere kontrastı ve 1194 × 702 iPad tuval alanını kapsar; çalıştırma sonuçları ayrıca kaydedilir.
 - Arayüz değişikliğinden sonra `node tools/ui-audit.mjs` çalıştır: etiketsiz alan, adsız düğme, küçük hedef, taşma ve sayfa hatası raporlanır; bulgular Core agent'a gönderilebilir.
 - Görünümü değiştirmeyen düzenlemelerde (ör. değişkene taşıma) önce/sonra ekran görüntüsü piksel farkı 0 olmalı.
+- **Sekmeler ve gezinme (v6.38.1).** Bölüm/katalog sekmeleri yalnız yazıdır; ikon yok (ikon yalnız yazısız araç düğmesinde, adıyla). Etkin sekme dolgulu hap olur; alt çizgi veya sarı ışık yok.
