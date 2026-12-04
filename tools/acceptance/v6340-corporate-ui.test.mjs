@@ -26,7 +26,7 @@ test("kurumsal renk değişkenleri tokens.json ve tokens.css arasında uyumludur
   assert.equal(colorMap["chat-night-canvas"], "#0e1013");
   assert.equal(colorMap["clean-night-bg"], "#0e1013");
   assert.equal(colorMap["clean-day-bg"], "#fcfcfd");
-  for (const key of ["link-night", "link-day", "btn-primary-hover-night", "btn-primary-hover-day", "btn-danger-bg-night", "btn-danger-bg-day"]) {
+  for (const key of ["link-night", "link-day", "btn-primary-hover-night", "btn-primary-hover-day", "btn-danger-bg-night", "btn-danger-bg-day", "codex-stage-dot-night", "codex-stage-dot-day"]) {
     assert.ok(colorMap[key], `${key} tokens.json içinde tanımlı olmalı`);
     assert.ok(css.includes(`--${key}:`), `--${key} tokens.css içinde üretilmiş olmalı`);
   }
@@ -60,13 +60,13 @@ test("skills/business.js Claude Code, GitHub ve Gemini ekosistem paketlerini dı
   assert.match(instructions, /Google Gemini çok modlu akışı/);
 });
 
-test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bileşenlerini içerir", () => {
+test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antigravity Tasarım atölyesini içerir", () => {
   const html = read("index.html");
   const corpCss = read("catalog/corporate-ui.css");
 
-  assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.34.0"'));
-  assert.ok(html.includes('const VERSION="6.34.0";'));
-  assert.ok(html.includes('{v:"6.34.0",date:"2026-12-04"'));
+  assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.35.0"'));
+  assert.ok(html.includes('const VERSION="6.35.0";'));
+  assert.ok(html.includes('{v:"6.35.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
   // Çalışma composer action sırası: önce composer-mic, sonra gsend prompt-submit
@@ -79,17 +79,16 @@ test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bi
   const cpSend = html.indexOf('class=${"cp-send prompt-submit"');
   assert.ok(cpMic > 0 && cpSend > cpMic, "CopilotThread composer içinde mikrofon gönder düğmesinden önce gelmeli");
 
-  // Başlangıç ekosistem şeridi form.gbox.prompt-shell dışında kalmalı
-  const formStart = html.indexOf('class=${"gbox prompt-shell"');
-  const formEnd = html.indexOf("</form>", formStart);
-  const studioStartSection = html.indexOf('<div class="sx-chips"');
-  const ecoStrip = html.indexOf('<div class="sx-ecosystem"');
-  assert.ok(formStart > 0 && formEnd > formStart);
-  assert.ok(studioStartSection > formEnd && ecoStrip > studioStartSection, ".sx-ecosystem form.prompt-shell dışında yer almalı");
+  // İstem kutusu çevresindeki model reklamları kaldırılmış olmalı; Ekosistem Beceri Kütüphanesinde korunmalı
+  assert.ok(!html.includes('class="cp-starters"'), "Sohbet istem kutusu üstünde model tanıtım rozetleri olmamalı");
+  assert.ok(!html.includes('class="cp-hello-sub"'), "Sohbet karşılama başlığı altında model tanıtım metni olmamalı");
+  assert.ok(!html.includes('class="sx-ecosystem"'), "Çalışma başlangıç istem kutusu altında ekosistem şeridi olmamalı");
+  assert.ok(!html.includes('.mp-m>span{'), "FamLogo rozeti eski esnek seçiciyi kullanmamalı");
+  assert.ok(html.includes('.mp-m>span:not(.blogo):not(.model-auto-ic)'), "FamLogo rozeti ModelBrowser içinde esnememeli");
+  assert.ok(html.includes('class="ds-panel-body"'), "Tasarım denetçisi kaydırılabilir ds-panel-body içermeli");
 
   assert.ok(html.includes("function EcosystemSkillsView("));
   assert.ok(html.includes('"ekosistem","Claude · GitHub · Gemini"'));
-  assert.ok(html.includes('class="cp-starters"'));
   assert.ok(html.includes('class="ds-quick-skills"'));
   assert.ok(html.includes('"Kurumsal Ekosistem"'));
 
@@ -102,8 +101,8 @@ test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bi
     files: [
       {
         path: "catalog/corporate-ui.css",
-        status: "A",
-        before: "",
+        status: "M",
+        before: gitBefore("catalog/corporate-ui.css", corpCss),
         after: corpCss,
         added: corpCss.split("\n")
       },
@@ -112,7 +111,7 @@ test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bi
         status: "M",
         before: gitBefore("index.html", html),
         after: html,
-        added: ['const VERSION="6.34.0";']
+        added: ['const VERSION="6.35.0";']
       }
     ]
   });
