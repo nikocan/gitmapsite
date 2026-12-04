@@ -159,4 +159,9 @@
   --font-brand:Inter, system-ui, sans-serif;
   --font-serif:"Source Serif 4", "Tiempos Text", Georgia, serif;
   --font-mono:"JetBrains Mono", ui-monospace, monospace;
+  --ambient-base:#050506;
+  --ambient-warm:#ff5a5f;
+  --ambient-cool:#4f7cff;
+  --brand-paper:#f2f4f5;
+  --beam-light:rgba(255,255,255,.14);
 }

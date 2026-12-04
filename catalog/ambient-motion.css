@@ -1,0 +1,117 @@
+/* Gitmapp v6.35 — "arkada güçlü bir sunucu var" hissi.
+   Kapsam: açılış/boş ekranlar, çalışma durumu ışığı, minik etkinlik ikonları, tamamlanma ışığı.
+   Çalışma alanı panelleri opak kalır; efektler yalnız bu yüzeylerde ve durum ışığında yaşar.
+   Renkler tokens.css'ten gelir (ambient-*, brand-*, beam-light). */
+@property --gm-mix{syntax:"<number>";inherits:true;initial-value:0}
+@property --gm-sway{syntax:"<angle>";inherits:true;initial-value:0deg}
+@property --gm-orbit{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+:root{
+ --gm-warm:var(--ambient-warm,#ff5a5f);
+ --gm-cool:var(--ambient-cool,#4f7cff);
+ --gm-base:var(--ambient-base,#050506);
+ --gm-beam:var(--beam-light,rgba(255,255,255,.14));
+ --gm-ease:cubic-bezier(.2,.8,.2,1)
+}
+
+/* ---------- 1. Açılış / boş ekran ambient'i: siyahtan antrasite ışık süzmeleri ---------- */
+.work-shell .studio-start,
+.work-shell.chat-workspace .cp-hello,
+.gm-ambient{position:relative;isolation:isolate}
+.work-shell .studio-start::before,
+.work-shell.chat-workspace .cp-hello::before,
+.gm-ambient::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ inset:calc(var(--space-16,16px) * -3) calc(var(--space-16,16px) * -2) 0;
+ border-radius:var(--radius-xl,24px);
+ --gm-tint:color-mix(in oklab,var(--gm-warm),var(--gm-cool) calc(var(--gm-mix) * 1%));
+ background:
+  conic-gradient(from calc(180deg + var(--gm-sway)) at 50% -12%,
+   transparent 0 8%,var(--gm-beam) 10% 12%,transparent 14% 24%,
+   var(--gm-beam) 26% 27.5%,transparent 30% 40%,var(--gm-beam) 42% 44%,transparent 47% 100%),
+  radial-gradient(ellipse 60% 55% at 50% 0%,color-mix(in oklab,var(--gm-tint) 26%,transparent),transparent 70%),
+  radial-gradient(ellipse 90% 60% at 50% 115%,color-mix(in oklab,var(--gm-tint) 14%,transparent),transparent 70%),
+  linear-gradient(var(--gm-base),transparent 85%);
+ -webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);
+ opacity:.9
+}
+/* işleme göre renk: çalışırken sıcak kırmızı, bitince mavi/yeşil */
+.work-shell[data-workspace-state="running"] .gm-ambient,
+.work-shell[data-workspace-state="running"] .studio-start,
+.work-shell[data-workspace-state="running"] .cp-hello{--gm-mix:12}
+.work-shell[data-workspace-state="done"] .gm-ambient,
+.work-shell[data-workspace-state="done"] .studio-start,
+.work-shell[data-workspace-state="done"] .cp-hello{--gm-mix:100}
+
+/* ---------- 2. Durum ışığı: sayfanın üstünde süzülen sunucu darbesi ---------- */
+.work-shell > .main::before{
+ content:"";position:absolute;inset:0 0 auto 0;height:2px;z-index:2;pointer-events:none;opacity:0;
+ background:linear-gradient(90deg,transparent,var(--gm-warm),var(--gm-cool),transparent);
+ background-size:60% 100%;background-repeat:no-repeat;background-position:-60% 0
+}
+.work-shell[data-workspace-state="running"] > .main::before{opacity:.9}
+.work-shell[data-workspace-state="done"] > .main::before{
+ opacity:.9;background:linear-gradient(90deg,transparent,var(--workspace-result-glow,var(--gm-cool)),transparent);
+ background-size:100% 100%;background-position:0 0
+}
+
+/* ---------- 3. Minik etkinlik ikonları: yörünge halkası + Claude Code tarzı glif ---------- */
+.activity-icon{position:relative}
+.activity-icon::after{
+ content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
+ background:conic-gradient(from var(--gm-orbit),transparent 0 62%,var(--gm-warm),var(--gm-cool) 92%,transparent);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));opacity:.85
+}
+.gm-glyph{display:inline-grid;place-items:center;width:1.1em;height:1.1em;flex:none;color:var(--gm-warm);font-size:14px;line-height:1}
+.gm-glyph::before{content:"✻"}
+/* ChatGPT tarzı "araştırıyor" satırları */
+.gm-think{display:grid;gap:var(--space-4,4px);width:min(240px,100%);margin:var(--space-8,8px) 0}
+.gm-think i{display:block;height:6px;border-radius:var(--radius-sm,6px);background:var(--fill2,rgba(255,255,255,.1))}
+.gm-think i:nth-child(2){width:78%}.gm-think i:nth-child(3){width:52%}
+
+/* ---------- 4. Tamamlanma ışığı (özel işlemler için) ---------- */
+.gm-celebrate{position:relative;isolation:isolate}
+.gm-celebrate::after{
+ content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;border-radius:50%;opacity:0;
+ background:radial-gradient(circle,color-mix(in oklab,var(--gm-cool) 55%,transparent),transparent 62%)
+}
+
+/* ---------- 5. Sayfa açılışı: panel 200 ms, aşağıdan yükselir ---------- */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+ .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{
+  animation:gm-drift 22s ease-in-out infinite alternate,gm-sway 14s ease-in-out infinite alternate
+ }
+ .work-shell[data-workspace-state="running"] .gm-ambient::before,
+ .work-shell[data-workspace-state="running"] .studio-start::before,
+ .work-shell[data-workspace-state="running"] .cp-hello::before{animation-duration:7s,5s}
+ .work-shell[data-workspace-state="running"] > .main::before{animation:gm-pulse 2.4s var(--gm-ease) infinite}
+ .work-shell[data-workspace-state="done"] > .main::before{animation:gm-done 1.8s var(--gm-ease) both}
+ .activity-icon::after{animation:gm-orbit 1.6s linear infinite}
+ .gm-glyph::before{animation:gm-glyph 1.2s steps(1,end) infinite}
+ .gm-think i{animation:gm-think 1.4s ease-in-out infinite}
+ .gm-think i:nth-child(2){animation-delay:.15s}.gm-think i:nth-child(3){animation-delay:.3s}
+ .gm-celebrate.is-on::after{animation:gm-burst .9s var(--gm-ease) both}
+ .work-shell .studio-start,.work-shell.chat-workspace .cp-hello{animation:gm-open .2s var(--gm-ease) both}
+}
+@keyframes gm-drift{from{--gm-mix:0}to{--gm-mix:100}}
+@keyframes gm-sway{from{--gm-sway:-5deg}to{--gm-sway:5deg}}
+@keyframes gm-orbit{to{--gm-orbit:360deg}}
+@keyframes gm-pulse{from{background-position:-60% 0}to{background-position:160% 0}}
+@keyframes gm-done{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes gm-glyph{0%{content:"·"}20%{content:"✢"}40%{content:"✳"}60%{content:"✶"}80%{content:"✻"}}
+@keyframes gm-think{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes gm-burst{0%{opacity:0;transform:scale(.6)}30%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
+@keyframes gm-open{from{opacity:0;transform:translateY(var(--space-8,8px))}to{opacity:1;transform:none}}
+
+@media(prefers-reduced-motion:reduce){
+ .activity-icon::after{display:none}
+ .work-shell[data-workspace-state="done"] > .main::before{opacity:0}
+}
+@media(forced-colors:active){
+ .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before,
+ .work-shell > .main::before,.activity-icon::after,.gm-celebrate::after{display:none!important}
+}
+@media(max-width:560px){
+ .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{inset-inline:0}
+}

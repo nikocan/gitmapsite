@@ -60,12 +60,12 @@ test("skills/business.js Claude Code, GitHub ve Gemini ekosistem paketlerini dı
   assert.match(instructions, /Google Gemini çok modlu akışı/);
 });
 
-test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bileşenlerini içerir", () => {
+test("index.html v6.35.0 kurumsal katmanı, composer sırasını ve ekosistem bileşenlerini içerir", () => {
   const html = read("index.html");
   const corpCss = read("catalog/corporate-ui.css");
 
   assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.34.0"'));
-  assert.ok(html.includes('const VERSION="6.34.0";'));
+  assert.ok(html.includes('const VERSION="6.35.0";'));
   assert.ok(html.includes('{v:"6.34.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
@@ -112,7 +112,7 @@ test("index.html v6.34.0 kurumsal katmanı, composer sırasını ve ekosistem bi
         status: "M",
         before: gitBefore("index.html", html),
         after: html,
-        added: ['const VERSION="6.34.0";']
+        added: ['const VERSION="6.35.0";']
       }
     ]
   });
