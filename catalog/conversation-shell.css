@@ -225,7 +225,7 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell :is(.ccpop,.histm,.smenu,.h-menu,.cmp-pop) button:hover{background:var(--workspace-hover)}
 .work-shell :is(.in,input,textarea,select){color:var(--txt)}
 .work-shell .in{background:var(--workspace-soft);border-color:var(--line)}
-.work-shell .btn.g,.work-shell .btn.ghost,.work-shell .seg{background:var(--workspace-soft);color:var(--txt);border-color:var(--line);box-shadow:none}
+.work-shell .btn:not([data-control-variant]).g,.work-shell .btn:not([data-control-variant]).ghost,.work-shell .seg{background:var(--workspace-soft);color:var(--txt);border-color:var(--line);box-shadow:none}
 .work-shell .seg button.on{background:var(--workspace-float);color:var(--txt);box-shadow:none}
 .work-shell :is(.box,.bar,.st,.adp-card){background:transparent;border:0;border-radius:0;box-shadow:none}
 .work-shell .box .box,.work-shell .box .bar,.work-shell .box .st{padding-inline:0}
@@ -354,8 +354,8 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell .gx-t b{color:var(--label2);font-weight:400}
 .work-shell .gx-sc{color:var(--label2);background:transparent;padding:0}
 .work-shell .gx-ic{background:transparent;color:var(--label2)}
-.work-shell .btn:not(.g):not(.ghost),.work-shell .btn:not(.g):not(.ghost):hover{background:var(--workspace-action)!important;color:var(--workspace-bg)!important;border-color:transparent;box-shadow:none}
-.work-shell .btn.g,.work-shell .btn.ghost,.work-shell .btn.g:hover,.work-shell .btn.ghost:hover{background:var(--workspace-soft)!important;color:var(--txt)!important;border-color:var(--line);box-shadow:none}
+.work-shell .btn:not([data-control-variant]):not(.g):not(.ghost),.work-shell .btn:not([data-control-variant]):not(.g):not(.ghost):hover{background:var(--workspace-action);color:var(--workspace-bg);border-color:transparent;box-shadow:none}
+.work-shell .btn:not([data-control-variant]).g,.work-shell .btn:not([data-control-variant]).ghost,.work-shell .btn:not([data-control-variant]).g:hover,.work-shell .btn:not([data-control-variant]).ghost:hover{background:var(--workspace-soft);color:var(--txt);border-color:var(--line);box-shadow:none}
 .work-shell .chip{background:var(--workspace-soft)!important;color:var(--label2)!important;border-color:var(--line)}
 .work-shell .chip.on,.work-shell .seg button.on{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important;border-color:transparent;box-shadow:none}
 .work-shell .seg button:hover{background:var(--workspace-hover)!important;color:var(--txt)!important}
@@ -373,9 +373,9 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell .studio-scene .ds-bar label,.work-shell .studio-scene .ds-panel label,.work-shell .studio-scene .ds-panel p{color:var(--label2);font-size:13px}
 .work-shell .studio-scene .ds-bar select,.work-shell .studio-scene .ds-tools select,.work-shell .studio-scene .ds-panel :is(input,textarea,select){background:var(--workspace-soft);color:var(--txt);border:1px solid var(--line);min-height:36px}
 .work-shell .studio-scene .ds-tools{padding:var(--space-8) var(--space-12);border-radius:0;gap:var(--space-4);scrollbar-width:thin}
-.work-shell .studio-scene .ds-tools button{background:transparent;color:var(--txt);border-color:transparent;font-size:14px;min-height:36px}
-.work-shell .studio-scene .ds-tools button[aria-pressed=true]{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important;border-color:transparent!important}
-.work-shell .studio-scene .ds-tools button:hover{background:var(--workspace-hover)}
+.work-shell .studio-scene .ds-tools button:not([data-control-variant]){background:transparent;color:var(--txt);border-color:transparent;font-size:14px;min-height:36px}
+.work-shell .studio-scene .ds-tools button:not([data-control-variant])[aria-pressed=true]{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important;border-color:transparent!important}
+.work-shell .studio-scene .ds-tools button:not([data-control-variant]):hover{background:var(--workspace-hover)}
 .work-shell .studio-scene .ds-panel{background:var(--workspace-float);color:var(--txt);box-shadow:var(--shadow-float)}
 .work-shell .studio-scene .ds-panel details{border-color:var(--line)}
 .work-shell .ccpop.rdr :is(.rdr-go,.rdr-kok){background:var(--workspace-soft);color:var(--txt);border-color:var(--line);box-shadow:none;min-height:36px}

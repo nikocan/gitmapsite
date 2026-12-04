@@ -27,15 +27,15 @@
 .work-shell :is(h1,h2){font-family:var(--font-ui);font-weight:800;letter-spacing:-.035em;color:var(--clean-text)}
 
 /* Düğmeler: hap */
-.work-shell .btn,
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn{
- border-radius:var(--radius-pill)!important;font-weight:650;letter-spacing:-.01em;padding-inline:var(--space-16)
+.work-shell .btn:not([data-control-variant]),
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]){
+ border-radius:var(--radius-pill);font-weight:650;letter-spacing:-.01em;padding-inline:var(--space-16)
 }
-.work-shell .btn:is(.g,.ghost),
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost){
- background:transparent!important;border:1.5px solid var(--clean-line)!important;color:var(--clean-text)!important
+.work-shell .btn:not([data-control-variant]):is(.g,.ghost),
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):is(.g,.ghost){
+ background:transparent;border:1.5px solid var(--clean-line);color:var(--clean-text)
 }
-.work-shell .btn:is(.g,.ghost):hover:not(:disabled){border-color:var(--clean-text)!important;background:transparent!important}
+.work-shell .btn:not([data-control-variant]):is(.g,.ghost):hover:not(:disabled){border-color:var(--clean-text);background:transparent}
 .work-shell :is(.chip,.tag,.seg,.st-seg){border-radius:var(--radius-pill)}
 .work-shell :is(.seg,.st-seg)>button{border-radius:var(--radius-pill)}
 .work-shell :is(.in,.st-in,input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){

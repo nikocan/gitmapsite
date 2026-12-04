@@ -18,13 +18,18 @@ test("sürüm artmadan arayüz değişikliği geçmez; doğru sürüm ve not ge�
   assert.deepEqual(ids(check({ files: [{ path: "README.md", status: "M", before: "a", after: "b", added: ["b"] }] }), "hata"), []);
 });
 
-test("stile yeni ham marka rengi eklenemez, var olanlar sayılmaz; limon düğme uyarılır", () => {
+test("görsel tercihler kapıyı engellemez; ortak renk tokenı yalnız bakım önerisidir", () => {
   const b = page("6.5.0", undefined, ".x{color:#e4ff3d}"), a = page("6.6.0", undefined, ".x{color:#e4ff3d}.y{color:#E4FF3D}.btn{background:var(--acc)}");
   const r = check({ files: [idx(b, a)] });
-  assert.ok(r.some((x) => x.id === "ham-renk" && /1 yeni #e4ff3d/.test(x.text) && /var\(--acc\)/.test(x.text)));
-  assert.ok(ids(r, "uyarı").includes("limon-dugme"));
+  assert.ok(r.some((x) => x.id === "tasarim-token" && x.level === "bilgi" && /1 yeni #e4ff3d/.test(x.text) && /var\(--acc\)/.test(x.text)));
+  assert.deepEqual(ids(r, "hata"), []);
+  assert.ok(!ids(r).includes("limon-dugme"));
   assert.deepEqual(ids(check({ files: [idx(b, page("6.6.0", undefined, ".x{color:var(--acc)}"))] }), "hata"), []);
-  assert.ok(ids(check({ files: [{ path: "catalog/x.css", status: "M", before: "", after: "a{color:#a3e635}", added: ["a{color:#a3e635}"] }, idx(page("6.5.0"), page("6.6.0"))] }), "hata").includes("ham-renk"));
+  const projectStyle = "button{background:#a3e635;border:0;border-radius:0;box-shadow:none}.icon{background:transparent}.preview{border:none;box-shadow:none}";
+  const projectResult = check({ files: [{ path: "catalog/x.css", status: "M", before: "", after: projectStyle, added: [projectStyle] }, idx(page("6.5.0"), page("6.6.0"))] });
+  assert.deepEqual(ids(projectResult, "hata"), []);
+  assert.deepEqual(ids(projectResult, "uyarı"), []);
+  assert.ok(ids(projectResult, "bilgi").includes("tasarim-token"));
 });
 
 test("sır, dış paket, sabitlenmemiş CDN ve DROP TABLE hata verir", () => {

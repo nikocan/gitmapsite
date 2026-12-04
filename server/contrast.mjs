@@ -32,7 +32,8 @@ export function accessPairs(p) {
   const P = btn(p.pr), A = btn(ac);
   return { primaryButton: P.bg, onPrimary: P.ink, accentButton: A.bg, onAccent: A.ink, primaryText: readable(p.pr, p.sf), accentText: readable(ac, p.sf), primaryTextOnBg: readable(p.pr, bg), body: readable(p.tx, p.sf), mutedText: muted(readable(p.tx, p.sf), p.sf) };
 }
-export function accessRule(p) {
+export function accessRule(p, { conditional = false } = {}) {
   const a = accessPairs(p); if (!a) return "";
-  return `\n- OKUNURLUK (WCAG AA, zorunlu; renk tonunu bozmadan): ana renkli düğme, rozet ve şeritlerde zemin ${a.primaryButton}, yazı ${a.onPrimary}; vurgu renkli zeminlerde zemin ${a.accentButton}, yazı ${a.onAccent}. Kart/yüzey üzerinde ana rengi metin, bağlantı ya da ikon olarak kullanırken ${a.primaryText}, arka plan üzerinde ${a.primaryTextOnBg}; vurgu rengini metin olarak kullanırken ${a.accentText}. Gövde metni ${a.body}, ikincil/soluk metin en açık ${a.mutedText}. Yarı saydam beyaz ya da gri metin, rengin kendi açık tonu üzerine yazı ve 4.5:1'in altında kalan hiçbir metin kullanma; açık ve koyu görünümün ikisinde de geçerli.`;
+  const scope = conditional ? "SEÇİLİ PALET İÇİN OKUNURLUK ÖRNEĞİ (bu palet korunuyorsa; kullanıcı renkleri değiştirirse yeni palette en az 4.5:1 kontrast sağla, eski renkleri dayatma)" : "OKUNURLUK (WCAG AA, zorunlu; renk tonunu bozmadan)";
+  return `\n- ${scope}: ana renkli düğme, rozet ve şeritlerde zemin ${a.primaryButton}, yazı ${a.onPrimary}; vurgu renkli zeminlerde zemin ${a.accentButton}, yazı ${a.onAccent}. Kart/yüzey üzerinde ana rengi metin, bağlantı ya da ikon olarak kullanırken ${a.primaryText}, arka plan üzerinde ${a.primaryTextOnBg}; vurgu rengini metin olarak kullanırken ${a.accentText}. Gövde metni ${a.body}, ikincil/soluk metin en açık ${a.mutedText}. Yarı saydam beyaz ya da gri metin, rengin kendi açık tonu üzerine yazı ve 4.5:1'in altında kalan hiçbir metin kullanma; açık ve koyu görünümün ikisinde de geçerli.`;
 }

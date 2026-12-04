@@ -1,0 +1,100 @@
+/* Editable presentation defaults. They do not apply inside generated project iframes.
+   Cosmetic choices use variables/explicit variants, never a mandatory button/card skin. */
+:root {
+ --gallery-frame-width:0px;
+ --gallery-frame-color:transparent;
+ --gallery-surface:transparent;
+ --gallery-media-radius:var(--radius-card);
+ --gallery-gloss-opacity:.13;
+ --gallery-gloss-color:var(--txt);
+ --icon-control-fill:transparent;
+ --icon-control-hover:transparent;
+ --icon-control-active:transparent;
+ --icon-control-edge:transparent;
+ --control-radius:var(--radius-input);
+}
+:root[data-gallery-frame="line"], [data-gallery-frame="line"] {
+ --gallery-frame-width:1px;
+ --gallery-frame-color:var(--line);
+ --gallery-surface:var(--card);
+}
+:root[data-gallery-finish="flat"], [data-gallery-finish="flat"] { --gallery-gloss-opacity:0; }
+:root[data-icon-surface="soft"] { --icon-control-fill:var(--fill1);--icon-control-hover:var(--fill2);--icon-control-active:var(--fill2); }
+:root[data-icon-surface="outline"] { --icon-control-edge:var(--line);--icon-control-hover:var(--fill1);--icon-control-active:var(--fill1); }
+
+/* Actual collections, gallery modal and quick previews share the same presentation.
+   Keep focus-visible separate from decorative borders, including when frameless. */
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) :is(.gallery-tile,.gallery-tile.tpc,.gallery-tile.skl-tile,.cx-card),
+.work-shell :is(.gallery-page,.workspace-template-gallery) :is(.gallery-tile,.gallery-tile.tpc,.gallery-tile.skl-tile,.cx-card),
+:is(.gallery-page,.workspace-template-gallery) :is(.gallery-tile,.gallery-tile.tpc,.gallery-tile.skl-tile,.cx-card):is(:hover,[data-template-selected="true"]) {
+ border:var(--gallery-frame-width) solid var(--gallery-frame-color);
+ background:var(--gallery-surface);
+ box-shadow:none;
+ border-radius:var(--gallery-media-radius);
+ overflow:visible;
+}
+.work-shell :is(.gallery-page,.workspace-template-gallery) :is(.gallery-tile,.gallery-tile.tpc,.gallery-tile.skl-tile):hover {
+ border-color:var(--gallery-frame-color);background:var(--gallery-surface);box-shadow:none;
+}
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) :is(.gallery-art,.cx-cover) {
+ border:0;box-shadow:none;border-radius:var(--gallery-media-radius);isolation:isolate;overflow:hidden;
+}
+.workspace-template-gallery .cx-card:is(:hover,[data-template-selected="true"]) .cx-cover,
+.workspace-template-gallery .gallery-tile:hover .gallery-art { box-shadow:none; }
+:is(.gallery-page,.workspace-template-gallery) :is(.gallery-caption,.cx-card-meta) { padding-inline:0;background:transparent; }
+:is(.gallery-page,.workspace-template-gallery) :is(.gallery-tile,.cx-card):focus-visible {
+ outline:2px solid var(--acc);outline-offset:4px;
+}
+:is(.gallery-page,.workspace-template-gallery) .cx-card[data-template-selected="true"] .cx-count { font-weight:750; }
+
+/* Remove both the outer card line AND the inner screenshot/device frame. */
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) :is(.tpl-web-shot,.tpl-phone-shot,.cx-screen,.cx-curated-thumb,.cx-template-shot,.cx-template-shot img) {
+ border:var(--gallery-frame-width) solid var(--gallery-frame-color);
+ box-shadow:none;
+}
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) .tpl-device-art :is(img,.tpl-thumb-frame) { box-shadow:none; }
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) .tpl-device-art { border:0; }
+:is(.gallery-page,.workspace-template-gallery,.gallery-detail,.gallery-peek) .gallery-art::after,
+:is(.gallery-page,.workspace-template-gallery) .cx-cover::after {
+ content:"";display:block;position:absolute;inset:0;z-index:3;pointer-events:none;
+ opacity:var(--gallery-gloss-opacity);
+ background:linear-gradient(125deg,transparent 20%,var(--gallery-gloss-color) 44%,transparent 65%);
+}
+:is(.gallery-page,.workspace-template-gallery) .gallery-tile:hover .gallery-art::after { opacity:var(--gallery-gloss-opacity); }
+
+/* Icon is the glyph. Action is a semantic button/link with a separately chosen skin. */
+:root .gm-control[data-control-variant] {
+ display:inline-flex;align-items:center;justify-content:center;gap:var(--space-6);
+ min-height:36px;max-width:100%;padding:var(--space-8) var(--space-12);
+ border:var(--control-border-width,0px) solid var(--control-border-color,transparent);
+ border-radius:var(--control-radius);box-shadow:var(--control-shadow,none);
+ background:var(--control-fill,transparent);color:var(--control-text,var(--txt));
+ font:inherit;line-height:1.3;cursor:pointer;
+}
+:root .gm-control[data-control-variant="soft"] { --control-fill:var(--fill1); }
+:root .gm-control[data-control-variant="solid"] { --control-fill:var(--ink);--control-text:var(--on-ink); }
+:root .gm-control[data-control-variant="outline"] { --control-border-width:1px;--control-border-color:var(--line); }
+:root .gm-control[data-control-variant="plain"] { --control-fill:transparent;--control-border-width:0px; }
+:root .gm-control[data-control-variant]:hover:not(:disabled) { color:var(--control-text,var(--txt));filter:brightness(1.12); }
+:root .gm-control[data-control-variant]:focus-visible { outline:2px solid var(--acc);outline-offset:3px; }
+:root .gm-control[data-control-variant]:disabled { opacity:.45;cursor:not-allowed; }
+:root .gm-icon-control[data-control-variant] { width:40px;min-width:40px;min-height:40px;padding:0; }
+.product-heading .gm-icon-control { margin-left:auto;align-self:flex-start; }
+:root[data-icon-surface] :is(.work-shell,.ui-dialog,.tpl-dialog,.vc-dialog,.connector-dialog) .ib,
+:root[data-icon-surface] :is(.work-shell,.ui-dialog,.tpl-dialog,.vc-dialog,.connector-dialog) .ib:is(:hover,[aria-pressed="true"],[aria-expanded="true"],.on) {
+ background:var(--icon-control-fill);border:1px solid var(--icon-control-edge);box-shadow:none;color:var(--txt);
+}
+:root[data-icon-surface] :is(.work-shell,.ui-dialog,.tpl-dialog,.vc-dialog,.connector-dialog) .ib:hover:not(:disabled) { background:var(--icon-control-hover); }
+:root[data-icon-surface] :is(.work-shell,.ui-dialog,.tpl-dialog,.vc-dialog,.connector-dialog) .ib:is([aria-pressed="true"],[aria-expanded="true"],.on) { background:var(--icon-control-active);color:var(--acc); }
+
+.gallery-presentation { display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-12);margin-block:var(--space-12) var(--space-20); }
+.gallery-presentation label { display:grid;gap:var(--space-4);font-size:13px;color:var(--label2); }
+.gallery-presentation select { min-height:38px;max-width:100%;padding:var(--space-8) var(--space-12);border:0;border-radius:var(--radius-input);background:var(--fill1);color:var(--txt);font:inherit; }
+.gallery-presentation [role="status"] { font-size:12px;align-self:center;color:var(--label2); }
+.catalog-resource-note { max-width:72ch;color:var(--label2);font-size:14px;line-height:1.5;margin-block:var(--space-8) var(--space-16); }
+.ds-surface-actions { display:flex;flex-wrap:wrap;gap:var(--space-8); }
+.ds-saved-instruction { display:grid;gap:var(--space-4);padding-block:var(--space-8); }
+.ds-saved-instruction>p { margin:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere; }
+.ds-saved-instruction>div { display:flex;gap:var(--space-8); }
+@media(pointer:coarse){.gallery-presentation select,:root .gm-control[data-control-variant] { min-height:44px; }}
+@media(max-width:460px){.gallery-presentation{gap:var(--space-8)}.gallery-presentation label{flex:1 1 90px;min-width:0}.gallery-presentation [role="status"]{flex-basis:100%}}

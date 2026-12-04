@@ -1,13 +1,15 @@
 # Gitmapp Anayasası — kod ve uygulama hafızası
 
-Kalıcı hafızadır; Claude Code ve Kod Ajanı her görevde okur, uygular. Ayrıntı: `server/CLAUDE.md` (sunucu), `brand/design-system/CLAUDE.md` (tasarım).
+Amaç ve teslim kurallarıdır; stil kilidi değildir. Ayrıntı: `server/CLAUDE.md`, `brand/design-system/CLAUDE.md`.
+
+**Tasarımda öncelik:** güncel açık kullanıcı isteği → kapsamı belirtilmiş proje tercihi → şablon → varsayılan görünüm. Bu sıra yalnız görseldir; güvenlik, yetki, veri, yayın ve erişilebilirlik koşulları korunur. Eski tasarım kararları ve ajan dersleri yeni isteği engelleyemez; görünüm isteği kendiliğinden kalıcılaşmaz.
 
 ## 1. Amaç
-Gitmapp, işletme ve üreticinin Türkçe fikrini dakikalar içinde çalışan uygulama, site ve oyuna dönüştürür; lisans/güvenlik denetimli açık kaynak projeleri markaya uyarlar, alan adı, sunucu ve mağazaya teslim eder.
-Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya daha hızlı, güvenli ya da ucuz ulaşmasını sağlıyor mu?**
+Gitmapp Türkçe fikri çalışan uygulama, site ve oyuna dönüştürür; lisans/güvenlik denetimli projeleri markaya uyarlar ve yayına teslim eder.
+Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı** sağlamalıdır.
 
-## 2. Temel işlemler (bozulmaz)
-- Müşteri: Keşfet (şablon, tema, element, beceri) → Stüdyo'da anlat, üret, önizle → kaydet, dal, yayınla → kredi (kart/havale) → Taleplerim.
+## 2. Temel işlemler ve yetkiler
+- Müşteri: uygulama / web sitesi / oyun hedefini seç → Keşfet veya Stüdyo'da anlat, üret, önizle → kaydet, dal, yayınla → kredi → Taleplerim. Şablon başlangıç, tema görünüm, element bileşen, beceri ajanın yöntemidir; bunlar ayrı ürün türü değildir.
 - Yönetici: Yönetim merkezi ve Core agent, siparişler, kullanıcılar, ödemeler, maliyetler, yapay zekâ sağlayıcıları, Radar, Üretim ajanı, Kod Ajanı, Akış.
 - Ajanlar "onaylı yönetim" ile çalışır: güvenli iş otomatik (kapatılabilir); riskli iş yalnız "Uygula" ile; para, hesap, yayın, müşteri işinde yalnız ilgili sayfayı açar.
 - Geliştirme modu ve proje yetkileri: ajan yalnız kendi dalına yazar, kendisi birleştirmez; her iş merkezden alınmış yetki ister (varsayılan ret, süre, sınır, kayıt); yayın yalnız insan onayı + yeşil test; veritabanı/ödeme yayını her seferinde merkez onayı. Ayrıntı: `docs/GELISTIRME_MODU.md`, `docs/YETKI_CERCEVESI.md`.
@@ -15,27 +17,27 @@ Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya
 
 ## 3. Değerlendirme kapısı (her geliştirmeden önce)
 1. **Amaç:** 1'e yanıt "Hayır" ise yapma veya amaca uyarla.
-2. **Uyum:** 4–6'ya aykırı değişikliği kurala uyarla.
-3. **Eksik/yanlış kural:** sessizce çiğneme; aynı PR'da bu dosyayı (gerekirse `tools/rules-check.mjs`'i) gerekçesiyle güncelle, sürüm notuna yaz.
+2. **Uyum:** güvenlik, yetki, veri, erişilebilirlik ve teslim kurallarını koru; görsel tercihler için yukarıdaki önceliği uygula.
+3. **Eksik/yanlış kural:** ilgili kuralı aynı PR'da gerekçesiyle güncelle, sürüm notuna yaz. Sıradan bir stil değişikliği anayasa değişikliği gerektirmez.
 4. **Kayıt:** PR'da `## Kural değerlendirmesi` bölümüne amacı, ilgili kuralları, uyumu veya uyarlamayı yaz.
 5. **Kapı:** `node tools/rules-check.mjs` ve `node --test server/*.test.mjs` geçmeden birleştirme yok (CI'da çalışır).
 
 ## 4. Ürün ve içerik
-- Türkçe önce; "sen" dili, kısa ve sonuç odaklı ("Uygulaman yayında"). Düğmeler kısa fiil: Yayınla, Önizle, Kaydet.
+- Türkçe önce; "sen" dili, kısa ve sonuç odaklı. Eylem etiketleri anlaşılır olur.
 - Jargon yok. Hata, ne olduğunu ve sonraki adımı söyler.
 - Kişisel veri en az: tercihler cihazda, hesapta temizlenmiş hali; günlükte sır/kişisel veri yok.
 - Yeni özellik izlenebilir (olay/UX sinyali); Core agent sorunu görebilmeli.
 - Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım
-- Renk, boşluk, köşe yalnız tasarım değişkenleriyle (`var(--acc)`, `var(--txt)` …). Ana çalışma alanında ham renk kodu yok; yeni değer önce `brand/design-system/tokens.json`'a eklenir.
-- 1 Aralık 2026 son kullanıcı talebi: nötr kömür grisi zemin, opak paneller ve geniş ekranda içeriğe yer ayıran gezinme sütunu; çalışma alanında dekoratif tablo/kart çizgileri yok. Tek limon: Citrus yalnız marka, bağlantı, odak halkası ve gerçek vurgu. Düğmeler `--ink`/`--on-ink`, `--fill1` veya `--workspace-action` kullanır.
-- Aynı talebe göre varsayılan Koyu. Sistem/Açık/Koyu seçilebilir; v2'de açıkça seçilen tercihler v3'te korunur. Yeni/eski işaretsiz kayıt Koyu başlar. Sistem'de cihaz değişimi izlenir. Tema yalnız kabuğu etkiler; üretilen uygulama/tasarım kendi temasını korur. Hareket: 150 ms solma, 200 ms panel; `prefers-reduced-motion`'a uy.
-- v6.35 ikon/ışık ve ChatGPT/Codex yerleşim kararları: `docs/TASARIM-KARARLARI.md`.
-- v6.38 (kullanıcı talebi): Dribbble tarzı görünüm; çerçevesiz kartlar, hap düğmeler, pastel önizleme, **pembe vurgu** (`--dr-pink*`, metinde `--dr-pink-ink*`). Biçim `catalog/dribbble-skin.css`. "Tek limon" değişti: Citrus yalnız marka simgesinde; etkin/odak/seçim pembe; ana düğme `--workspace-action`. Varsayılan Koyu.
+- Renk, düğme, köşe, ikon zemini, kart, tablo çizgisi, çerçeve, gölge ve hareket değiştirilebilir. Belirli bir stil veya `.btn`/`.card` sınıfı zorunlu değildir.
+- İkon görsel simgedir; kendi başına düğme değildir. Dekoratif ikon etkileşimsizdir. İşlem yapan ikonun erişilebilir kontrolü görünür kutu, dolgu veya çerçeve gerektirmez.
+- Kabuk ve üretilen proje ayrı tasarım kapsamlarıdır. Kabuk rengi/sınıfları önizlemeye aktarılmaz. Paylaşılan kabuk değerlerini tokenlarda tut; tokenları ve bileşen stillerini kullanıcı isteğiyle değiştirebilirsin.
+- Kalıcı kayıt yalnız kullanıcının açık isteğiyle yapılır: adı, kapsamı (kabuk/proje/sayfa/bileşen), kaynak isteği ve tarihi yazılır. `docs/TASARIM-KARARLARI.md` veya projenin tasarım tercih dosyası kullanılır; kayıt düzenlenebilir/silinebilir. "Anayasaya ekle" de aynı kapsamı korur, tüm projelere yayılmaz.
+- Kullanıcının tema seçimini koru; Sistem'de cihaz değişimini izle. `prefers-reduced-motion` tercihine uy.
 - Yükseklik: `100vh`/`100dvh` yerine JS ile ölçülen `var(--app-h)`; iOS ana ekranının kısa alanını hesaba kat. Alta yapışan öğeye `var(--safe-b)` ekle.
 - Erişilebilirlik: metin kontrastı ≥ 4.5:1; her düğme ve alanın adı var (görünür etiket ya da `aria-label`); dokunmatikte ≥ 36 px; telefonda yatay taşma yok.
-- Tek gezinme: bölümün tek adı ve tek sekme satırı olur. Üst kapsül yalnız Sohbet/Çalışma; Tasarım Çalışma içinde açılır, tasarımda istek yazılınca sohbet solda açılır.
+- Gezinmede aynı işlevi tekrarlama; düzen değişirken sohbeti, taslağı ve önizlemenin durumunu koru.
 
 ## 6. Mühendislik
 - Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.
