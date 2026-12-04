@@ -12,9 +12,9 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.34.0" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.35.0" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
-<link rel="stylesheet" href="./skills/styles.css?v=6.34.0" />
+<link rel="stylesheet" href="./skills/styles.css?v=6.35.0" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
 <link rel="stylesheet" href="./skills/core.css?v=660" />
 <link rel="stylesheet" href="./skills/agent-hub.css?v=650" />
@@ -729,13 +729,13 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .gbox.typing{animation-duration:7s}.gbox.typing::before{opacity:.16!important;animation:none!important}
 .gbox.busy::before{opacity:.2!important}.gbox:focus-within::before{opacity:.14!important}
 .gbox.hg{padding:1px!important}.gbox.hg::before{border-radius:32px}
-.blogo{display:grid;place-items:center;flex-shrink:0;background:color-mix(in srgb,var(--bc,#fff) 9%,#141416);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bc,#fff) 22%,#26262a)}
-.blogo.txt{font-weight:800;letter-spacing:-.04em;color:var(--txt);background:#141416;box-shadow:inset 0 0 0 1px #2c2c30}
+.blogo{display:grid;place-items:center;flex-shrink:0;background:color-mix(in srgb,var(--bc,var(--txt)) 9%,var(--fill1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bc,var(--txt)) 22%,var(--line))}
+.blogo.txt{font-weight:800;letter-spacing:-.04em;color:var(--txt);background:var(--fill1);box-shadow:inset 0 0 0 1px var(--sep)}
 .tierb{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;color:var(--tc);background:color-mix(in srgb,var(--tc) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 30%,transparent)}
 /* Dil modeli seçimi ve katalog aynı satırları kullanır. */
 .model-dialog-inner{display:flex;flex-direction:column;max-height:calc(var(--app-h) - 32px);padding:var(--space-16);gap:var(--space-12)}
 .model-dialog-inner>header,.model-browser-footer{display:flex;align-items:center;gap:var(--space-8)}
-.model-dialog-inner>header h2{flex:1;margin:0;font-size:20px}
+.model-dialog-inner>header h2{flex:1;margin:0;font-size:16px;font-weight:600}
 .model-dialog-inner>header button,.model-browser button,.model-choice-button{min-height:36px}
 .model-dialog-inner>header button{min-width:36px}
 .model-dialog-inner .model-browser{overflow:hidden}
@@ -743,12 +743,13 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .model-browser-controls{display:flex;gap:var(--space-8);flex-wrap:wrap}
 .model-browser-controls label{flex:1 1 168px;display:grid;gap:var(--space-4);min-width:0;color:var(--label2);font-size:13px}
 .model-browser-controls .in{width:100%;min-width:0}
-.model-browser-list{display:grid;gap:var(--space-6);overflow:auto;overscroll-behavior:contain;min-height:0;padding:var(--space-4)}
+.model-browser-list{display:grid;gap:var(--space-4);overflow:auto;overscroll-behavior:contain;min-height:0;padding:var(--space-4)}
 .model-browser-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-6)}
-.mp-m{width:100%;min-width:0;display:flex;align-items:center;gap:var(--space-8);padding:var(--space-8);text-align:left;font:inherit;color:var(--ink);background:transparent;border:0;border-radius:var(--r-m);cursor:pointer}
-.mp-m>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mp-m{width:100%;min-width:0;display:flex;align-items:center;gap:var(--space-10);padding:var(--space-8) var(--space-10);text-align:left;font:inherit;color:var(--ink);background:transparent;border:0;border-radius:var(--r-m);cursor:pointer}
+.mp-m>.blogo,.mp-m>.model-auto-ic,.mp-m>svg{flex:none}
+.mp-m>span:not(.blogo):not(.model-auto-ic){flex:1;min-width:0;overflow-wrap:anywhere}
 .mp-m strong,.mp-m small{display:block}
-.mp-m strong{font-size:14px}.mp-m small,.model-browser-footer,.model-test-result{color:var(--label2);font-size:12px}
+.mp-m strong{font-size:14px;font-weight:500}.mp-m small,.model-browser-footer,.model-test-result{color:var(--label2);font-size:12px}
 .mp-m:hover,.mp-m[aria-pressed=true]{background:var(--fill1)}
 .model-test-result{grid-column:1/-1;padding-inline:var(--space-8)}
 .model-browser-footer{justify-content:space-between;flex-wrap:wrap}
@@ -4128,11 +4129,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/conversation-shell.css?v=6.29.9">
-<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.34.0">
+<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.34.0">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
@@ -4172,9 +4173,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.33.14">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.34.0">
-<link rel="stylesheet" href="catalog/reference-controls.css?v=6.34.0">
-<link rel="stylesheet" href="catalog/corporate-ui.css?v=6.34.0">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.35.0">
+<link rel="stylesheet" href="catalog/reference-controls.css?v=6.35.0">
+<link rel="stylesheet" href="catalog/corporate-ui.css?v=6.35.0">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4187,8 +4188,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.34.0";
+const VERSION="6.35.0";
 const CHANGELOG=[
+ {v:"6.35.0",date:"2026-12-04",items:["Tüm uygulama düğmeleri, gönderim kontrolleri ve açılır pencereler OpenAI Codex / ChatGPT tasarım dilinde tekdüze ve monokrom yüksek kontrastlı yapıyla sıfırdan yenilendi","Sohbet ve Stüdyo istem kutusunun çevresindeki model tanıtımları kaldırıldı; Sohbet başlık hizası düzeltildi ve Dil modeli seç penceresi rozet, arama ve hizalama hataları giderilerek yeniden tasarlandı","Tasarım atölyesi (Tasarım sahnesi) üst araç çubuğu, noktalı mimari tuval sahnesi ve sağ özellikler denetçisiyle baştan düzenlendi"]},
  {v:"6.34.0",date:"2026-12-04",items:["Kurumsal tasarım sistemi yenilendi: açık ve koyu temada katmanlı yüzeyler, yüksek kontrastlı metin/bağlantı dengesi ve dokunsal düğme efektleri eklendi","Claude Code, GitHub ve Google Gemini ekosistem becerileri (18 uzman beceri ve kurumsal planlar) Beceri Kütüphanesi, Sohbet ve Stüdyo’ya entegre edildi","Sohbet ve Çalışma istem kutularında düğme dizilimi [+] · [Ses] · [Gönder] olarak birleştirildi; mobil üst çubuk ve Tasarım sahnesi düzenlendi"]},
  {v:"6.33.18",date:"2026-12-04",items:["Sohbet, Çalışma ve Tasarım arasında üstteki kapsül menüden geç. Koyu tuval, antrasit yan menü, yuvarlak arama ve araç düğmeleri aynı görsel dili kullanır; açık tema tercihin korunur.","Artı menüsü kamera, fotoğraf, dosya ve bağlantılarını kutunun yanında açar. Klavye ile seçenekler arasında gez, Escape ile yazmaya dön. Ortak yazı alanı, dışarıdaki model seçimi ve ince limon gönder oku telefon ve tablette aynı düzeni korur."]},
  {v:"6.33.17",date:"2026-12-04",items:["Prompt kutusunda yazı, ekleme, mikrofon ve ince limon sarısı gönder oku bir arada. Model, ajan ve çalışma bilgileri kutunun dışında kalır.","Sohbet, Stüdyo, yeni çalışma ve Kod Ajanı aynı yazı ölçüsünü kullanır. Metin alanı yazdıkça büyür, dar panel ve mobil klavye açıldığında kullanılabilir yüksekliğe uyum sağlar."]},
@@ -7725,11 +7727,15 @@ function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=f
  const down=preferBelow?below>=180||below>=above:above<140&&below>above;
  const space=down?below:above;
  const centered=modal&&space<180;
+ const popupW=popup.offsetWidth||0;
+ const mainBox=innerWidth>=821?anchor.closest("main.main")?.getBoundingClientRect():null;
+ const minX=mainBox&&x+width-edge-(mainBox.left+edge)>=Math.min(popupW||320,width-2*edge)?Math.max(x+edge,Math.round(mainBox.left+edge)):x+edge;
+ const maxX=Math.max(minX,x+width-popupW-edge);
  popup.style.setProperty("--composer-popup-height",Math.min(limit,Math.max(0,centered?height-2*edge:space))+"px");
- popup.style.setProperty("--composer-popup-width",Math.max(0,width-2*edge)+"px");
- const left=modal?box.right-popup.offsetWidth:box.left;
- popup.style.left=(centered?x+(width-popup.offsetWidth)/2:Math.max(x+edge,Math.min(left,x+width-popup.offsetWidth-edge)))+"px";
- popup.style.top=(centered?y+(height-popup.offsetHeight)/2:down?box.bottom+gap:box.top-popup.offsetHeight-gap)+"px";
+ popup.style.setProperty("--composer-popup-width",Math.max(0,x+width-edge-minX)+"px");
+ const preferredLeft=box.left+popupW<=x+width-edge?box.left:box.right-popupW;
+ popup.style.left=(centered?minX+Math.max(0,(x+width-edge-minX-popupW)/2):Math.max(minX,Math.min(preferredLeft,maxX)))+"px";
+ popup.style.top=(centered?y+Math.max(edge,(height-popup.offsetHeight)/2):down?box.bottom+gap:Math.max(y+edge,box.top-popup.offsetHeight-gap))+"px";
 }
 function watchComposerPopup(popup,anchor,options){
  const place=()=>positionComposerPopup(popup,anchor,options);
@@ -7753,7 +7759,7 @@ function UiDialog({label,width,close,children,className="",anchor}){
  (typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{
   const dialog=ref.current,trigger=anchor||document.activeElement;
   dialog.showModal();
-  const unwatch=anchor&&watchComposerPopup(dialog,anchor,{preferBelow:className==="model-dialog",modal:true});
+  const unwatch=anchor&&watchComposerPopup(dialog,anchor,{preferBelow:false,modal:true});
   return ()=>{
    if(unwatch)unwatch();
    dialog.close();
@@ -8697,6 +8703,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const [target,setTarget]=useState(null),[delta,setDelta]=useState({}),[selecting,setSelecting]=useState(true);
  const [device,setDevice]=useState("auto"),[prompt,setPrompt]=useState(""),[asking,setAsking]=useState(false),[figma,setFigma]=useState(false);
  useEffect(()=>{onActivity?.(asking);return()=>onActivity?.(false)},[asking,onActivity]);
+ useEffect(()=>{if(!target)return;setAtelierTab("properties");if(typeof matchMedia==="function"&&matchMedia("(min-width: 821px)").matches)setInspector(true)},[target]);
  const [feedback,setFeedback]=useState(""),[skill,setSkill]=useState("");
  const [catalog,setCatalog]=useState([]),[recipe,setRecipe]=useState(null),[saving,setSaving]=useState(false);
  useEffect(()=>{
@@ -8930,7 +8937,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
     <${ToolButton} icon="layout" label="Tüm sayfayı seç" action=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}/>
 
-    <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?target.label:"Bir öğe seç"}</span>
+    <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?html`<code>${target.tag}</code><span>${target.label}</span>`:"Tuvalde bir öğe seçin"}</span>
    </div>
    </div>
    <div class="ds-tool-actions" role="group" aria-label="Tasarım görünümü ve taslak">
@@ -8947,39 +8954,41 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
   </header>
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
    <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"})}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div></div>
-  <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler"><div class="ds-panel-head"><h3>Özellikler</h3><button type="button" class="ib" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
+  <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
+   <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="ib" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
-   ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/>${row.label}</button>`)}</div>`}
-   ${atelierTab==="layers"&&!sections.length&&html`<p>Tuval bölümleri hazır olduğunda burada görünür.</p>`}
-   ${atelierTab==="properties"&&(!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button type="button" class="btn g s" disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
-   <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
-   <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
-   <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
+   <div class="ds-panel-body">
+   ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/><span>${row.label}</span></button>`)}</div>`}
+   ${atelierTab==="layers"&&!sections.length&&html`<p class="ds-empty-note">Tuval bölümleri hazır olduğunda burada görünür.</p>`}
+   ${atelierTab==="properties"&&(!target?html`<div class="ds-empty-box"><p>${selecting?"Düzenlemek istediğiniz öğeye dokunun veya sayfanın tamamını seçin.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p><button type="button" class="btn g s" onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}><${Icon} n="layout" s=${14}/>Tüm sayfayı seç</button></div>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button type="button" class="btn g s" disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
+   <label>Çalışma stili<select aria-label="Çalışma stili" value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
+   <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select aria-label=${name} value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input aria-label=${name} type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
+   <details open class="ds-section"><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
    ${catalog.length>0&&html`<div class="ds-quick-skills" role="group" aria-label="Hızlı tasarım becerileri">${catalog.slice(0,5).map(item=>html`<button type="button" key=${item.name} class=${"chip"+(skill===item.name?" on":"")} disabled=${asking} onClick=${()=>setSkill(skill===item.name?"":item.name)}>@${item.name}</button>`)}</div>`}
-   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button type="button" class="btn g s" disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
-   ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button type="button" class="btn g s" disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
-   </details>
-   <button type="button" class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`)}
-   <div hidden=${atelierTab!=="assets"}><details ref=${contentPanel}><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
-    <label>Bölüm başlığı<input maxlength="100" value=${sectionName} onInput=${e=>setSectionName(e.target.value)}/></label>
+   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><div class="ds-panel-actions"><button type="button" class="btn g s" disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button><button type="button" class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button></div>
+   ${account&&recipe?.applied&&html`<label>Beceri adı<input aria-label="Beceri adı" maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea aria-label="Tekrar kullanılacak talimat" maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button type="button" class="btn g s" disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
+   </details>`)}
+   <div hidden=${atelierTab!=="assets"}><details ref=${contentPanel} class="ds-section"><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
+    <label>Bölüm başlığı<input aria-label="Bölüm başlığı" maxlength="100" value=${sectionName} onInput=${e=>setSectionName(e.target.value)}/></label>
     <label>Bölüm metni<textarea aria-label="Bölüm metni" rows="2" maxlength="1500" value=${sectionText} onInput=${e=>setSectionText(e.target.value)}></textarea></label>
     <button type="button" class="btn s" disabled=${asking||!sectionName.trim()} onClick=${()=>insertContent("section")}>Bölüm ekle</button>
     <label>Görsel dosyası<input type="file" aria-label="Görsel dosyası" accept="image/png,image/jpeg,image/webp" onChange=${e=>{const file=e.target.files?.[0];e.target.value="";readImage(file)}}/></label>
-    <label>Görsel açıklaması<input maxlength="200" value=${imageAlt} onInput=${e=>setImageAlt(e.target.value)}/></label>
+    <label>Görsel açıklaması<input aria-label="Görsel açıklaması" maxlength="200" value=${imageAlt} onInput=${e=>setImageAlt(e.target.value)}/></label>
     <button type="button" class="btn g s" disabled=${asking||imageBusy||!image} onClick=${()=>insertContent("image")}>${imageBusy?"Görsel hazırlanıyor…":"Görsel ekle"}</button>
    </details>
-   <details ref=${personalPanel}><summary>Yeni beceri</summary><p>${account?"Bu talimat hesabına kaydedilir ve diğer tasarımlarında da kullanılabilir.":"Kendi becerini kaydetmek için giriş yap."}</p>
-    <label>Yeni beceri adı<input maxlength="80" disabled=${!account||saving} value=${customSkill.name} onInput=${e=>setCustomSkill({...customSkill,name:e.target.value})}/></label>
+   <details ref=${personalPanel} class="ds-section"><summary>Yeni beceri</summary><p>${account?"Bu talimat hesabına kaydedilir ve diğer tasarımlarında da kullanılabilir.":"Kendi becerini kaydetmek için giriş yap."}</p>
+    <label>Yeni beceri adı<input aria-label="Yeni beceri adı" maxlength="80" disabled=${!account||saving} value=${customSkill.name} onInput=${e=>setCustomSkill({...customSkill,name:e.target.value})}/></label>
     <label>Beceri talimatı<textarea aria-label="Beceri talimatı" maxlength="600" disabled=${!account||saving} value=${customSkill.instruction} onInput=${e=>setCustomSkill({...customSkill,instruction:e.target.value})}></textarea></label>
     <button type="button" class="btn g s" disabled=${!account||saving||!customSkill.name.trim()||!customSkill.instruction.trim()} onClick=${createSkill}>Beceriyi kaydet</button>
    </details>
-   </div><p role="status">${feedback}</p>
-   <details open=${figma} onToggle=${e=>setFigma(e.currentTarget.open)}><summary>Figma’ya aktar</summary><p>Tasarımı indirip MCP istemcinizde açın. Figma izinlerini kendi hesabınızla verin.</p>
+   </div><p role="status" class="ds-status">${feedback}</p>
+   <details open=${figma} class="ds-section" onToggle=${e=>setFigma(e.currentTarget.open)}><summary>Figma’ya aktar</summary><p>Tasarımı indirip MCP istemcinizde açın. Figma izinlerini kendi hesabınızla verin.</p>
    <button type="button" class="btn g s" disabled=${pending} title="Görünen metinleri ve renk yüzeylerini düzenlenebilir vektörler olarak indir" onClick=${()=>{exportRequested.current=true;post({gm:"design-export"})}}>Ekranı SVG indir</button><p>SVG, görünen metin ve renk yüzeylerini içerir. Dosyayı Figma tuvaline sürükleyin. Tam sayfa için HTML aktarımını kullanın.</p>
    <button type="button" class="btn g s" onClick=${download}>Tasarımı indir (.html)</button><a href=${"vscode:mcp/install?"+encodeURIComponent(JSON.stringify(mcp))}>VS Code’a Figma MCP ekle ↗</a>
-   <label>Diğer istemciler için sunucu<input readOnly value=${mcp.url}/></label>
-   <label>Aktarım talimatı<textarea readOnly rows="3" value=${brief}></textarea></label>
+   <label>Diğer istemciler için sunucu<input aria-label="Diğer istemciler için sunucu" readOnly value=${mcp.url}/></label>
+   <label>Aktarım talimatı<textarea aria-label="Aktarım talimatı" readOnly rows="3" value=${brief}></textarea></label>
    <a href="https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/" target="_blank" rel="noopener noreferrer">Figma bağlantı kılavuzu ↗</a></details>
+   </div>
   </aside></div></div>`;
 }
 function studioSource(htmlText){
@@ -11223,7 +11232,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>
    ${escCard()}${prompt(true)}${ccFoot()}
    <div class="sx-chips" hidden=${chatMode} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
-   ${!chatMode&&html`<div class="sx-ecosystem" role="group" aria-label="Kurumsal ekosistem başlangıçları">${[["claude","claude-plan-uygula","Claude Code","Planlı mimari ve atomik uygulama"],["github","github-pr-kabul","GitHub","Dal disiplini, PR ve sürüm kapısı"],["gemini","gemini-cok-modlu-ui","Google Gemini","Çok modlu arayüz ve şema tasarımı"]].map(([brand,sid,title,desc])=>{const sk=businessSkills.find(x=>x.id===sid);return html`<button type="button" class="sx-eco-card" key=${sid} onClick=${()=>{if(!projectSkills.includes(sid))changeSkill(sid);if(sk?.example)fill(sk.example)}}><${BrandLogo} b=${brand} s=${34} tile=${true}/><span><b>${title}</b><small>${desc}</small></span><${Icon} n="arrowRight" s=${15}/></button>`})}</div>`}
    ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
@@ -14694,6 +14702,8 @@ const FAMILY_INFO={
  llama:{n:"Llama",by:"Meta",ic:"🦙",good:["Açık modeller"],best:"Basit işler",note:""},
  diger:{n:"Diğer",by:"Çeşitli",ic:"✨",good:["Hostinger AI Router üzerinden sunulan diğer modeller"],best:"Deneme",note:""}};
 const fam=id=>FAMILY_INFO[id]||FAMILY_INFO.diger;
+const inferFamily=id=>{const s=String(id||"").toLowerCase();if(/claude|anthropic/.test(s))return "claude";if(/gpt|(?:^|\/)o\d|openai|chatgpt|codex/.test(s))return "gpt";if(/gemini|google/.test(s))return "gemini";if(/deepseek/.test(s))return "deepseek";if(/grok|x-ai|xai/.test(s))return "grok";if(/mistral|codestral/.test(s))return "mistral";if(/kimi|moonshot/.test(s))return "kimi";if(/qwen/.test(s))return "qwen";if(/llama|meta-llama/.test(s))return "llama";return "diger"};
+const modelFamily=m=>m?.family&&FAMILY_INFO[m.family]?m.family:inferFamily(m?.id);
 const shortModel=id=>String(id||"").replace(/^[a-z-]+\//,"");
 // v5.95 — model adı okunur: claude-opus-5-5 → Opus 5.5, gemini-3.5-flash → Gemini 3.5 Flash, gpt-5.5 → GPT-5.5
 const prettyModel=id=>{const s=shortModel(id).replace(/:.*$/,"");if(!s)return "";const cap=w=>w?w[0].toUpperCase()+w.slice(1):w;
@@ -14778,7 +14788,7 @@ function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
  const error=data?.catalogFailed?data.error:platform?data?.error:current?.error;
  const list=platform?data?.platform||[]:current?.list||[];
  const filter=searchSector(query.trim());
- const visible=filter?list.filter(model=>searchSector([model.id,shortModel(model.id),fam(model.family).n].join(" ")).includes(filter)):list;
+ const visible=filter?list.filter(model=>searchSector([model.id,shortModel(model.id),fam(modelFamily(model)).n].join(" ")).includes(filter)):list;
  function change(e){if(e.target.value===provider)return;setAccount(e.target.value);setQuery("");setResponse(null)}
  async function test(model){
   const key=provider+":"+model;
@@ -14789,18 +14799,19 @@ function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
  }
  return html`<div class="model-browser">
   <div class="model-browser-controls">
-   ${connected.length>0&&html`<label><span>Hesap</span><select class="in" value=${provider} onChange=${change}><option value="gitmapp">Gitmapp kredisi</option>${connected.map(item=>html`<option key=${item.provider} value=${item.provider}>${modelAccountName(item.provider,data)}</option>`)}</select></label>`}
-   <label><span>Model ara</span><input class="in" type="search" value=${query} onInput=${e=>setQuery(e.target.value)} placeholder="Model veya aile adı"/></label>
+   ${connected.length>0&&html`<label class="model-account-field"><span>Hesap</span><select class="in" aria-label="Hesap" value=${provider} onChange=${change}><option value="gitmapp">Gitmapp kredisi</option>${connected.map(item=>html`<option key=${item.provider} value=${item.provider}>${modelAccountName(item.provider,data)}</option>`)}</select></label>`}
+   <label class="model-search-field"><${Icon} n="search" s=${15}/><input class="in" type="search" aria-label="Model ara" value=${query} onInput=${e=>setQuery(e.target.value)} placeholder="Model veya aile ara…"/></label>
   </div>
   ${choice.reason&&html`<p class="sub" role="status">${choice.reason}</p>`}
   <div class="model-browser-list" aria-label="Kullanılabilir modeller">
-   ${platform&&!filter&&html`<button type="button" class="mp-m model-auto" aria-pressed=${choice.provider==="gitmapp"&&(!choice.model||choice.autoModel)} onClick=${()=>onChoose(AUTO_MODEL_CHOICE)}><${Icon} n="sparkles" s=${17}/><span><strong>Otomatik</strong><small>Gitmapp platform modeli</small></span>${choice.provider==="gitmapp"&&(!choice.model||choice.autoModel)&&html`<${Icon} n="check" s=${16}/>`}</button>`}
+   ${platform&&!filter&&html`<button type="button" class="mp-m model-auto" aria-pressed=${choice.provider==="gitmapp"&&(!choice.model||choice.autoModel)} onClick=${()=>onChoose(AUTO_MODEL_CHOICE)}><span class="model-auto-ic"><${Icon} n="sparkles" s=${15}/></span><span><strong>Otomatik</strong><small>Göreve göre en uygun model</small></span>${choice.provider==="gitmapp"&&(!choice.model||choice.autoModel)&&html`<${Icon} n="check" s=${16}/>`}</button>`}
    ${loading?html`<p role="status" class="sub">Modeller yükleniyor…</p>`:error?html`<div class="model-browser-error"><p role="alert">${error}</p><button type="button" class="btn g s" onClick=${()=>platform?models.reload():retry(n=>n+1)}>Tekrar dene</button></div>`:!visible.length?html`<p class="sub" role="status">${filter?"Aramana uyan model bulunamadı.":"Bu hesapta kullanılabilir model yok."}</p>`:visible.map(model=>{
     const selected=choice.provider===provider&&!choice.autoModel&&choice.model===model.id,key=provider+":"+model.id;
-    const detail=[fam(model.family).n,TIER_INFO[model.tier]?.l,platform&&Number.isFinite(model.credits)?model.credits+" kredi / üretim":null].filter(Boolean).join(" · ");
+    const label=prettyModel(model.id)||shortModel(model.id);
+    const detail=[fam(modelFamily(model)).n,TIER_INFO[model.tier]?.l,platform&&Number.isFinite(model.credits)?model.credits+" kredi / üretim":null].filter(Boolean).join(" · ");
     return html`<div class="model-browser-row" key=${key}>
-     <button type="button" class="mp-m" title=${model.id} aria-pressed=${selected} onClick=${()=>onChoose({provider,model:model.id,autoModel:false})}><${FamLogo} f=${model.family} s=${24}/><span><strong>${shortModel(model.id)}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${16}/>`}</button>
-     ${auth.user&&html`<button type="button" class="btn g s" aria-label=${shortModel(model.id)+" modelini test et"} disabled=${!!testing} onClick=${()=>test(model.id)}>Test et</button>`}
+     <button type="button" class="mp-m" title=${model.id} aria-pressed=${selected} onClick=${()=>onChoose({provider,model:model.id,autoModel:false})}><${FamLogo} f=${modelFamily(model)} s=${28}/><span><strong>${label}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${16}/>`}</button>
+     ${auth.user&&html`<button type="button" class="btn g s model-test-btn" aria-label=${shortModel(model.id)+" modelini test et"} disabled=${!!testing} onClick=${()=>test(model.id)}>Test et</button>`}
      ${(testing===key||result?.key===key)&&html`<small class="model-test-result" role="status">${testing===key?"Yanıt bekleniyor…":result.message}</small>`}
     </div>`;
    })}
@@ -14811,7 +14822,7 @@ function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
 }
 
 function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor}){
- return html`<${UiDialog} label="Dil modeli seç" width=${anchor?"448px":"650px"} anchor=${anchor} className="model-dialog" close=${close}><div class="model-dialog-inner">
+ return html`<${UiDialog} label="Dil modeli seç" width=${anchor?"420px":"620px"} anchor=${anchor} className="model-dialog" close=${close}><div class="model-dialog-inner">
   <header><h2>Dil modeli seç</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{close();go(dest)})} platformOnly=${platformOnly}/>
   ${onPerformance&&html`<button type="button" class="btn g s model-performance-link" onClick=${onPerformance}>Model performansı</button>`}
@@ -14826,7 +14837,7 @@ function ModelsPage({models,auth,preference,go}){
   <p class="sub">Seçili model · ${choice.autoModel?"Otomatik":choice.model?shortModel(choice.model):"Seçim bekleniyor"}${choice.model?" · "+modelAccountName(choice.provider,data):""}</p></header>
   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${preference.set} go=${go}/>
   <details class="model-guide"><summary>Model aileleri ve kullanım</summary>
-    ${[...new Set((data?.platform||[]).map(model=>model.family))].map(family=>{const info=fam(family);return html`<p key=${family}><strong>${info.n}</strong> · ${info.best}</p>`})}
+    ${[...new Set((data?.platform||[]).map(modelFamily))].map(family=>{const info=fam(family);return html`<p key=${family}><strong>${info.n}</strong> · ${info.best}</p>`})}
     <p>Üretim kredisi modelin yanında görünür. Bağlı hesapların kullanımı sağlayıcının kendi hesabına yazılır.</p>
   </details>
  </section>`;
@@ -14883,7 +14894,7 @@ function CreditAdmin({selected="",done,close,toast}){
 const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
- {action:"skills",category:"Beceriler",title:"Bir uzmanlık seç",detail:"Claude Code, GitHub ve Google Gemini dahil uzmanlık becerilerini keşfet.",image:"catalog/teknoloji.webp"},
+ {action:"skills",category:"Beceriler",title:"Bir uzmanlık seç",detail:"Kod inceleme, planlama ve tasarım becerilerini keşfet.",image:"catalog/teknoloji.webp"},
  {action:"media",category:"Görsel ve medya",title:"Görsel üret",detail:"Bir ürün çekimi veya afiş için fikrini tarif et.",image:"templates/art/forma-sneaker.webp"},
  {action:"templates",category:"Şablonlar",title:"Bir şablonla başla",detail:"Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",image:"templates/art/kavurma.webp"}
 ];
@@ -15303,13 +15314,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   ${assistantOpen&&visible&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
   <div class="cp-msgs" onScroll=${replyScrolled}>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello">
-    <h1>Nasıl yardımcı olabilirim?</h1>
-    <p class="cp-hello-sub">Claude Code mimari disiplini, GitHub sürüm akışı ve Google Gemini çok modlu üretim becerileriyle çalışmaya başla.</p>
-    <div class="cp-starters" role="group" aria-label="Hızlı sohbet başlangıçları">
-     ${[["claude","Claude Code · Mimari plan","Mevcut projem için önce adım adım teknik plan, etkilenecek bileşenler ve kabul ölçütleri çıkar."],["github","GitHub · Kod ve PR incele","Son değişiklikler için veri güvenliği incelemesi ve Kural Değerlendirmesi içeren bir PR özeti hazırla."],["gemini","Gemini · Görsel ve şema","Paylaşacağım ekran veya tablodan tip güvenli JSON şeması ve duyarlı arayüz bileşenleri tasarla."],[null,"Kurumsal · Uygulama taslağı","Açık ve koyu temalı, rol bazlı yetkilendirmesi ve özet panosu olan kurumsal bir iç araç planla."]].map(([b,lbl,pr])=>html`<button type="button" class="cp-starter" key=${lbl} onClick=${()=>{setT(pr);requestAnimationFrame(()=>taRef.current?.focus())}}>${b?html`<${BrandLogo} b=${b} s=${22} tile=${true}/>`:html`<${Icon} n="sparkles" s=${15}/>`}<span>${lbl}</span></button>`)}
-    </div>
-   </div>`}
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Nasıl yardımcı olabilirim?</h1></div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
@@ -17084,7 +17089,7 @@ function App(){
   ${addPage&&html`<${AddToProject} page=${addPage} myApps=${myApps} auth=${auth} close=${()=>setAddPage(null)} onPick=${addPageTo} openAuth=${openAuth}/>`}
   ${cmdk&&html`<${CommandPalette} close=${()=>setCmdk(false)} go=${navGo} openInStudio=${openInStudio} onTpl=${useTemplate} auth=${auth} sessions=${sessions} openSession=${openSession} sessName=${sessName}/>`}
   <${SquirrelGuide} run=${cpRun} toast=${toast}/>
-  <${MagicOrb} hidden=${!showOrb} items=${orbItems} ctxLabel=${TITLES[view]||"Ana sayfa"} run=${cpRun} ctx=${cpCtx} toast=${toast} openCopilot=${()=>setCp(true)}/>
+  <${MagicOrb} hidden=${!showOrb||cp} items=${orbItems} ctxLabel=${TITLES[view]||"Ana sayfa"} run=${cpRun} ctx=${cpCtx} toast=${toast} openCopilot=${()=>setCp(true)}/>
 
 
   ${gh&&html`<${GhImport} key=${gh.n} url=${gh.url} auto=${gh.auto} review=${gh.review} close=${()=>setGh(null)} auth=${auth} openAuth=${openAuth} toast=${toast} models=${models} go=${navGo} onStudio=${o=>{if(gh.projectIntent!=null&&!projectActive(gh.projectIntent))return;if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming(o);setView("studio")}}/>`}

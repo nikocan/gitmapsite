@@ -117,6 +117,8 @@
   --btn-danger-bg-day:#fef2f2;
   --btn-danger-txt-day:#b91c1c;
   --btn-danger-line-day:#fecaca;
+  --codex-stage-dot-night:rgba(255,255,255,.075);
+  --codex-stage-dot-day:rgba(18,22,30,.085);
   --space-4:4px;
   --space-6:6px;
   --space-8:8px;
