@@ -1,0 +1,141 @@
+/* v6.38 Dribbble tarzı yüzey katmanı.
+   Renk, köşe ve gölge değerleri brand/design-system/tokens.* içindedir (clean-*, radius-*, dr-*).
+   Burada yalnız biçim vardır: hap düğmeler, çerçevesiz kartlar, ince alt çizgili sekmeler, pastel önizleme zeminleri.
+   Yalnız kabuğu etkiler; iframe içindeki üretilen uygulama kendi temasını korur. */
+:root{
+ --dr-accent:var(--dr-pink);
+ --dr-accent-ink:var(--dr-pink-ink);
+ --dr-accent-soft:var(--dr-pink-soft);
+ --dr-card:var(--clean-panel);
+ --dr-card-hover:var(--clean-soft);
+ --dr-shadow-lift:0 14px 34px rgba(13,12,34,.12)
+}
+:root:not([data-appearance="light"]){
+ --dr-accent-ink:var(--dr-pink-ink-night);
+ --dr-accent-soft:var(--dr-pink-soft-night);
+ --dr-shadow-lift:0 14px 34px rgba(0,0,0,.45)
+}
+:root{--link-day:var(--dr-pink-ink);--link-night:var(--dr-pink-ink-night)}
+
+/* Odak: tek pembe halka */
+.work-shell :is(button,a,input,select,textarea,summary):focus-visible,
+.workspace-template-gallery :is(button,a,input,select):focus-visible{
+ outline:2px solid var(--dr-accent);outline-offset:2px
+}
+
+/* Başlık yazısı: koyu, sıkı, kalın (Dribbble başlıkları) */
+.work-shell :is(h1,h2){font-family:var(--font-ui);font-weight:800;letter-spacing:-.035em;color:var(--clean-text)}
+
+/* Düğmeler: hap */
+.work-shell .btn,
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn{
+ border-radius:var(--radius-pill)!important;font-weight:650;letter-spacing:-.01em;padding-inline:var(--space-16)
+}
+.work-shell .btn:is(.g,.ghost),
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost){
+ background:transparent!important;border:1.5px solid var(--clean-line)!important;color:var(--clean-text)!important
+}
+.work-shell .btn:is(.g,.ghost):hover:not(:disabled){border-color:var(--clean-text)!important;background:transparent!important}
+.work-shell :is(.chip,.tag,.seg,.st-seg){border-radius:var(--radius-pill)}
+.work-shell :is(.seg,.st-seg)>button{border-radius:var(--radius-pill)}
+.work-shell :is(.in,.st-in,input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){
+ border-radius:var(--radius-input)
+}
+.work-shell :is(.ib){border-radius:var(--radius-pill)}
+
+/* Üst mod seçici: hap gruplama, etkin olan pembe */
+.work-shell .workspace-mode-picker{border-radius:var(--radius-pill);background:var(--clean-soft);padding-inline:var(--space-12);font-weight:650}
+.workspace-mode-tabs>button{border-radius:var(--radius-pill)}
+.workspace-mode-tabs>button[aria-pressed=true]{background:var(--dr-accent-soft);color:var(--clean-text)}
+.workspace-mode-tabs>button[aria-pressed=true]>svg{color:var(--dr-accent)}
+
+/* Sekmeler: çerçevesiz, etkin olanın altında pembe çizgi */
+.work-shell .workspace-sections button[aria-pressed=true],
+.work-shell .studio-scene .ds-toolbar .ds-device-icons button[aria-pressed=true],
+.work-shell .studio-pane .studio-icon-bar button[aria-selected=true]{
+ background:var(--dr-accent-soft);color:var(--clean-text);box-shadow:none;border-radius:var(--radius-pill)
+}
+.studio-icon-bar button[aria-selected=true]::after{--selected-marker:var(--dr-accent)}
+.work-shell .workspace-sections button{border-radius:var(--radius-pill)}
+
+/* ───── Şablonlar / Keşfet galerileri ───── */
+.workspace-template-gallery.dg.cx-gallery{
+ background:var(--clean-bg)!important;padding:var(--space-32) var(--space-24);border-radius:0
+}
+.workspace-template-gallery .cx-gallery-head h2{font-weight:800;font-size:clamp(28px,4.2vw,48px);letter-spacing:-.045em;line-height:1.05}
+.workspace-template-gallery .wt-kicker{color:var(--dr-accent-ink);font-weight:700}
+.workspace-template-gallery .wt-intro{font-size:15px;max-width:60ch}
+
+/* Bölüm sekmeleri (Araçlar, Keşfet, Şablonlar…): kutu yok, alt çizgi */
+.workspace-template-gallery .dg-modes{
+ border:0;background:transparent;padding:0;border-bottom:1px solid var(--clean-line);border-radius:0;gap:var(--space-4)
+}
+.workspace-template-gallery .dg-sec{
+ background:transparent!important;border-radius:var(--radius-pill);color:var(--clean-muted);font-weight:600;font-size:13px;position:relative
+}
+.workspace-template-gallery .dg-sec:hover{background:var(--clean-soft)!important;color:var(--clean-text)}
+.workspace-template-gallery .dg-sec.on{background:var(--dr-accent-soft)!important;color:var(--clean-text)!important}
+.workspace-template-gallery .dg-sec.on::after{
+ content:"";position:absolute;left:var(--space-12);right:var(--space-12);bottom:-1px;height:2px;border-radius:2px;background:var(--dr-accent)
+}
+
+/* Filtre çubuğu: hap arama, hap seçici, hap açılır liste */
+.workspace-template-gallery .wt-filter-row{gap:var(--space-12);margin-block:var(--space-24)}
+.workspace-template-gallery :is(input[type=search],input[type=text],input:not([type])),
+.workspace-template-gallery select{
+ border:1px solid var(--clean-line);border-radius:var(--radius-pill);background:var(--clean-bg);color:var(--clean-text);padding-inline:var(--space-16)
+}
+.workspace-template-gallery :is(input,select):hover{border-color:var(--clean-muted)}
+.workspace-template-gallery :is(input,select):focus{border-color:var(--dr-accent)}
+.workspace-template-gallery :is(.cx-kind,.cx-mode,.cx-pages) button{
+ border:1px solid var(--clean-line);border-radius:var(--radius-pill);background:transparent;color:var(--clean-text);font-weight:600
+}
+.workspace-template-gallery :is(.cx-kind,.cx-mode,.cx-pages) button:hover{border-color:var(--clean-text)}
+.workspace-template-gallery :is(.cx-kind,.cx-mode) button[aria-pressed="true"]{
+ background:var(--clean-action);color:var(--clean-bg);border-color:var(--clean-action)
+}
+.workspace-template-gallery .cx-count{border:0;background:var(--clean-soft);border-radius:var(--radius-pill)}
+.workspace-template-gallery .cx-pages{border-top:0}
+
+/* Kartlar: çerçevesiz, büyük köşe, pastel önizleme, üzerine gelince yükselme */
+.workspace-template-gallery .cx-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--space-24) var(--space-20)}
+.workspace-template-gallery .cx-card{
+ border:0;background:transparent;border-radius:var(--radius-card);overflow:visible;
+ transition:transform 200ms var(--ease)
+}
+.workspace-template-gallery .cx-card:hover{transform:translateY(-3px)}
+.workspace-template-gallery .cx-card:hover .cx-cover{box-shadow:var(--dr-shadow-lift)}
+.workspace-template-gallery .cx-card[data-template-selected="true"] .cx-cover{box-shadow:0 0 0 3px var(--dr-accent)}
+.workspace-template-gallery .cx-cover{
+ border-radius:var(--radius-card);overflow:hidden;aspect-ratio:4/3;background:var(--dr-peach);
+ transition:box-shadow 200ms var(--ease)
+}
+.workspace-template-gallery .cx-card:nth-child(4n+2) .cx-cover{background:var(--dr-sand)}
+.workspace-template-gallery .cx-card:nth-child(4n+3) .cx-cover{background:var(--dr-lilac)}
+.workspace-template-gallery .cx-card:nth-child(4n+4) .cx-cover{background:var(--dr-mint)}
+.workspace-template-gallery .cx-cover::before{background:transparent}
+.workspace-template-gallery .cx-card-meta{padding:var(--space-12) 0 0;gap:var(--space-4)}
+.workspace-template-gallery .cx-card-meta b{font-size:15px;font-weight:700;letter-spacing:-.015em}
+.workspace-template-gallery .cx-card-meta :is(small,span){color:var(--clean-muted)}
+.workspace-template-gallery .cx-card-meta svg{display:none}
+
+/* Eski galeri ve başlangıç kartları (Temalar, UI Kitler, Elementler…) aynı dil */
+.workspace-template-gallery .gallery-tile{border:0;background:transparent;border-radius:var(--radius-card);overflow:visible;transition:transform 200ms var(--ease)}
+.workspace-template-gallery .gallery-tile:hover{transform:translateY(-3px)}
+.workspace-template-gallery .gallery-art{border-radius:var(--radius-card);overflow:hidden;background:var(--dr-lilac)}
+.workspace-template-gallery .gallery-tile:hover .gallery-art{box-shadow:var(--dr-shadow-lift)}
+.workspace-template-gallery .gallery-caption{padding:var(--space-12) 0 0}
+.workspace-template-gallery .gallery-caption b{font-weight:700;letter-spacing:-.015em}
+
+/* Sohbet keşif ızgarası */
+.chat-discovery-grid button{border-radius:var(--radius-card);background:var(--clean-soft)}
+.chat-discovery-grid button:hover{background:var(--dr-accent-soft)}
+
+@media (prefers-reduced-motion:reduce){
+ .workspace-template-gallery :is(.cx-card,.gallery-tile){transition:none}
+ .workspace-template-gallery :is(.cx-card,.gallery-tile):hover{transform:none}
+}
+@media (max-width:560px){
+ .workspace-template-gallery.dg.cx-gallery{padding:var(--space-20) var(--space-12)}
+ .workspace-template-gallery .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-16) var(--space-12)}
+}
