@@ -21,3 +21,7 @@ Use the standalone mark in Ink (#171C21) on light surfaces and Paper (#F2F4F5) o
 ## Tasarım sistemi
 
 Renk, yazı, boşluk, köşe token'ları ve bileşen stilleri `design-system/` klasöründedir (`tokens.json`, `tokens.css`, `components.css`). Ayrıntılar: `design-system/README.md`.
+
+## v6.35 icon
+
+The app icon, favicon and `mark.svg` are now a black-to-anthracite tile with soft light beams (warm red and cool blue corners) and a Paper silhouette. `tools/build_brand.py` regenerates the SVGs and the PNG installs (it renders through headless Chrome). Citrus remains for links, focus and emphasis in the interface.
