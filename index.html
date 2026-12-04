@@ -15695,13 +15695,13 @@ const sincap=(reason,msg)=>{if(!GS.guide&&reason!=="manual"){const t=window.__gm
 // v5.18 — Fındık 3B: küre gölgelemesi, parlama, kenar ışığı, zemin gölgesi; imleçle eğilir, basınca esner
 let GM3_N=0;
 function Mark3D({s}){const [id]=useState(()=>"gm3"+(++GM3_N));return html`<svg class="brand gm-squirrel gm3d" width=${s} height=${s} viewBox="0 0 96 96" role="img" aria-label="Ajan sincap Fındık" focusable="false"><defs>
- <radialGradient id=${id+"b"} cx="34%" cy="28%" r="78%"><stop offset="0" stop-color="#f7ffb0"/><stop offset=".42" stop-color="#e4ff3d"/><stop offset=".82" stop-color="#b8d600"/><stop offset="1" stop-color="#8fa800"/></radialGradient>
+ <radialGradient id=${id+"b"} cx="34%" cy="28%" r="78%"><stop offset="0" stop-color="#4a4e57"/><stop offset=".42" stop-color="#1c1e22"/><stop offset=".82" stop-color="#0c0d0f"/><stop offset="1" stop-color="var(--ambient-base)"/></radialGradient>
  <radialGradient id=${id+"r"} cx="50%" cy="50%" r="50%"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
  <radialGradient id=${id+"h"} cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
- <filter id=${id+"f"} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#2c3300" flood-opacity=".45"/></filter>
+ <filter id=${id+"f"} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#000" flood-opacity=".6"/></filter>
  <clipPath id=${id+"c"}><circle cx="48" cy="48" r="47"/></clipPath></defs>
  <circle cx="48" cy="48" r="48" fill=${"url(#"+id+"b)"}/><circle cx="48" cy="48" r="48" fill=${"url(#"+id+"r)"}/>
- <g clip-path=${"url(#"+id+"c)"}><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="#101211" filter=${"url(#"+id+"f)"}><use href="./brand/squirrel.svg?v=ambient#agent"/></g></g></g>
+ <g clip-path=${"url(#"+id+"c)"}><g transform="translate(16.6 17.5) scale(.64)"><g class="gm-agent" fill="var(--brand-paper)" filter=${"url(#"+id+"f)"}><use href="./brand/squirrel.svg?v=ambient#agent"/></g></g></g>
  <ellipse cx="34" cy="20" rx="19" ry="9" fill=${"url(#"+id+"h)"} transform="rotate(-24 34 20)"/>
  <circle cx="48" cy="48" r="47.2" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/></svg>`}
 const GuideMark=({s=96,mode=""})=>{const ref=useRef(null);
