@@ -43,9 +43,9 @@
         buttons[next].focus();
       };
       return h("div", { className: "workspace-sections", role: "group", "aria-label": "Çalışma modu" },
-        h("div", { className: "workspace-mode-segments", onKeyDown: moveFocus }, MODES.map(item => h("button", {
+        h("div", { className: "workspace-mode-segments", onKeyDown: moveFocus }, MODES.filter(item => item.id !== "design").map(item => h("button", {
           key: item.id, type: "button", disabled, title: item.label, "aria-label": item.label,
-          "data-workspace-mode": item.id, "aria-pressed": (active === ASSISTANT.id ? "chat" : active) === item.id,
+          "data-workspace-mode": item.id, "aria-pressed": (active === ASSISTANT.id ? "chat" : active === "design" ? "code" : active) === item.id,
           className: "workspace-mode-button", onClick: () => { if (!disabled) onMode?.(item.id); }
         }, h("span", null, item.label)))),
         h("button", { type: "button", disabled, title: ASSISTANT.label, "aria-label": ASSISTANT.label,

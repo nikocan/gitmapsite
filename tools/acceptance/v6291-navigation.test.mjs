@@ -14,14 +14,14 @@ test("The mode picker forwards only a supported explicit user choice", () => {
   const selected = [], picker = WorkspaceModePicker({ mode: "unknown", onMode: mode => selected.push(mode) });
   const buttons = [...nodes(picker)].filter(node => node.type === "button");
   assert.equal(picker.props["aria-label"], "Çalışma modu");
-  assert.deepEqual(buttons.map(node => node.props["aria-label"]), ["Sohbet", "Çalışma", "Tasarım", "Proje asistanı"]);
+  assert.deepEqual(buttons.map(node => node.props["aria-label"]), ["Sohbet", "Çalışma", "Proje asistanı"]);
   assert.equal(buttons[1].props["aria-pressed"], true);
-  buttons[2].props.onClick();
+  buttons[1].props.onClick();
   const disabled = WorkspaceModePicker({ mode: "chat", disabled: true, onMode: mode => selected.push(mode) });
   const code = find(disabled, node => node.props["aria-label"] === "Çalışma");
   assert.equal(code.props.disabled, true);
   code.props.onClick();
-  assert.deepEqual(selected, ["design"]);
+  assert.deepEqual(selected, ["code"]);
 });
 test("Changing navigation renders no document, resets no state, and triggers only the selected callback", () => {
   const calls = [], project = Object.freeze({ title: "Proje", branch: "feature/current", hasDocument: true });

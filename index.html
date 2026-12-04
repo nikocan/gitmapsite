@@ -4178,6 +4178,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/ambient-motion.css?v=6.36.0">
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.38.0">
+<link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4190,8 +4191,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.38.0";
+const VERSION="6.39.0";
 const CHANGELOG=[
+ {v:"6.39.0",date:"2026-12-04",items:["Üst çubuk Sohbet ve Çalışma olarak sadeleşti; Tasarım artık Çalışma içinde açılır, asistan düğmesi sağ uca taşındı.","Tasarım araçları tek satırda, gruplanmış ve daha küçük ikonlarla; sahne alanı genişledi. Tasarımda bir istek yazınca sohbet solda otomatik açılır, yazılanlar takip edilir."]},
  {v:"6.38.0",date:"2026-12-04",items:["Yeni görünüm: sade, çerçevesiz kartlar, hap düğmeler, pembe vurgu ve pastel şablon önizlemeleri; Şablonlar, Keşfet ve galeriler aynı dilde","Koyu ve Açık tema yeni renklerle güncellendi"]},
  {v:"6.37.0",date:"2026-12-04",items:["Sohbet içi önizleme ve sonuç satırı çerçevesiz, arkası hafif cam ve hazırlanırken yumuşak parıltılı; \"Tek sayfada aç\" bağlantısı ve \"Tasarımda düzenle\" eklendi","Düzenleme alanı araç çubuklarında ikonlar küçültüldü; sonuç satırındaki yinelenen ikonlar yazıya çevrildi"]},
  {v:"6.36.0",date:"2026-12-04",items:["Yanıt gelmeden önce ChatGPT tarzı araştırma satırları ve iş bitince durum rozetinde mavi ışık patlaması gösterilir","Yeni Gitmapp ikonu: siyahtan antrasite biten zeminde ışık süzmeleri ve açık renkli sincap; uygulama, sekme ve ana ekran ikonları yenilendi","Açılış ve boş ekranlarda kırmızıdan maviye yavaşça kayan sunucu ışığı; çalışırken sıcak, bitince mavi-yeşil durum ışığı eklendi","Çalışan adımlarda yörüngeli minik etkinlik ikonu ve Claude Code tarzı dönen glif; yanıt başlığında çalışma işareti gösterilir"]},
@@ -8936,7 +8938,6 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
   <header class="ds-bar ds-toolbar" role="toolbar" aria-label="Tasarım araçları">
    <div class="ds-toolbar-tools gm-atelier-tools">
-   <div class="gm-atelier-name"><b>Tasarım atölyesi</b><small>Canlı tuval</small></div>
    <div class="ds-tool-group">
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
@@ -10646,7 +10647,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}
   setInput("");return askStudio(text,takeImages());
  };
- const send=e=>{e.preventDefault();fire();submitInput()};
+ const send=e=>{e.preventDefault();fire();if(focused&&(input.trim()||atts.length)){setFocusChatOpen(true);setFocusUnread(false)}submitInput()};
  const key=e=>{if(e.key==="Tab"&&input.startsWith("/")&&!input.includes(" ")){const o=SLASH.find(([k])=>k.startsWith(input.toLowerCase()));if(o){e.preventDefault();setInput(o[0]+" ")}return}if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){if(GS.sendKey==="mod"&&!(e.metaKey||e.ctrlKey))return;e.preventDefault();fire();submitInput()}};
  const seg=(items,val,set,label)=>html`<div class="seg" role="group" aria-label=${label}>${items.map(([k,ic,l,tip])=>html`<button type="button" data-k=${k} aria-label=${l||tip} aria-pressed=${val===k} title=${tip||""} class=${val===k?"on":""} onClick=${()=>set(k)}><${Icon} n=${ic} s=${15}/>${l&&html`<span>${l}</span>`}</button>`)}</div>`;
  const typeSwitch=()=>seg(KINDS.map(([k,,l])=>[k,KIND_ICON[k],l]),prefs.kind,k=>setPrefs(p=>({...p,kind:k})),"Proje türü");

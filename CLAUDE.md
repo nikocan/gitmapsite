@@ -9,7 +9,7 @@ Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya
 ## 2. Temel işlemler (bozulmaz)
 - Müşteri: Keşfet (şablon, tema, element, beceri) → Stüdyo'da anlat, üret, önizle → kaydet, dal, yayınla → kredi (kart/havale) → Taleplerim.
 - Yönetici: Yönetim merkezi ve Core agent, siparişler, kullanıcılar, ödemeler, maliyetler, yapay zekâ sağlayıcıları, Radar, Üretim ajanı, Kod Ajanı, Akış.
-- Ajanlar "onaylı yönetim" ile çalışır: güvenli iş otomatik (kapatılabilir); riskli iş yalnız "Uygula" ile; para, hesap, yayın ve müşteri işinde ajan yalnız ilgili sayfayı açar.
+- Ajanlar "onaylı yönetim" ile çalışır: güvenli iş otomatik (kapatılabilir); riskli iş yalnız "Uygula" ile; para, hesap, yayın, müşteri işinde yalnız ilgili sayfayı açar.
 - Geliştirme modu ve proje yetkileri: ajan yalnız kendi dalına yazar, kendisi birleştirmez; her iş merkezden alınmış yetki ister (varsayılan ret, süre, sınır, kayıt); yayın yalnız insan onayı + yeşil test; veritabanı/ödeme yayını her seferinde merkez onayı. Ayrıntı: `docs/GELISTIRME_MODU.md`, `docs/YETKI_CERCEVESI.md`.
 - Yayın: `develop` → test (dev.gitmapp.com) → Actions › Canlıya Yayınla → `main` → canlı. Sunucu 5 dakikada bir çeker. `main`'e doğrudan birleştirme yalnız yöneticinin açık onayıyla.
 
@@ -22,9 +22,9 @@ Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya
 
 ## 4. Ürün ve içerik
 - Türkçe önce; "sen" dili, kısa ve sonuç odaklı ("Uygulaman yayında"). Düğmeler kısa fiil: Yayınla, Önizle, Kaydet.
-- Teknik bilgi gerekmez; jargon yok. Hata, ne olduğunu ve sonraki adımı söyler.
-- Kişisel veri en az: tercihler cihazda, hesapta yalnız temizlenmiş hali; günlükte sır/kişisel veri yok.
-- Yeni özellik izlenebilir (olay veya UX sinyali); Core agent sorununu görebilmeli.
+- Jargon yok. Hata, ne olduğunu ve sonraki adımı söyler.
+- Kişisel veri en az: tercihler cihazda, hesapta temizlenmiş hali; günlükte sır/kişisel veri yok.
+- Yeni özellik izlenebilir (olay/UX sinyali); Core agent sorunu görebilmeli.
 - Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım
@@ -35,12 +35,11 @@ Her değişiklikte "evet" aranır: **İşletmenin fikirden yayındaki uygulamaya
 - v6.38 (kullanıcı talebi): Dribbble tarzı görünüm; çerçevesiz kartlar, hap düğmeler, pastel önizleme, **pembe vurgu** (`--dr-pink*`, metinde `--dr-pink-ink*`). Biçim `catalog/dribbble-skin.css`. "Tek limon" değişti: Citrus yalnız marka simgesinde; etkin/odak/seçim pembe; ana düğme `--workspace-action`. Varsayılan Koyu.
 - Yükseklik: `100vh`/`100dvh` yerine JS ile ölçülen `var(--app-h)`; iOS ana ekranının kısa alanını hesaba kat. Alta yapışan öğeye `var(--safe-b)` ekle.
 - Erişilebilirlik: metin kontrastı ≥ 4.5:1; her düğme ve alanın adı var (görünür etiket ya da `aria-label`); dokunmatikte ≥ 36 px; telefonda yatay taşma yok.
-- Tek gezinme: bölümün tek adı ve tek sekme satırı olur.
+- Tek gezinme: bölümün tek adı ve tek sekme satırı olur. Üst kapsül yalnız Sohbet/Çalışma; Tasarım Çalışma içinde açılır, tasarımda istek yazılınca sohbet solda açılır.
 
 ## 6. Mühendislik
 - Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.
-- Kullanıcı/sunucu değişikliğinde `index.html` `VERSION` artar; CHANGELOG başına aynı sürümle Türkçe not eklenir. Sunucu sürümü buradan okur.
-- Test: sunucu için `server/*.test.mjs`, arayüz için `tools/acceptance/vXYZ.mjs` (ekranlar `validation/screens/vXYZ`). Testler hep yeşil.
+- Kullanıcı/sunucu değişikliğinde `index.html` `VERSION` artar; CHANGELOG başına aynı sürümle Türkçe not eklenir.
+- Test: sunucu `server/*.test.mjs`, arayüz `tools/acceptance/vXYZ.mjs` (ekranlar `validation/screens/vXYZ`). Hep yeşil.
 - Güvenlik: sır, anahtar, parola koda/günlüğe yazılmaz; `.github/workflows` yalnız insan onayıyla değişir; yönetici uçları `/api/admin/` altında.
-- Yeni modül README'de: "Nerede / Ne yapar / Testler".
-- Küçük, geri alınabilir değişiklik; var olan desen/adlandırmayı izle.
+- Yeni modül README'de: "Nerede / Ne yapar / Testler". Küçük, geri alınabilir değişiklik.
