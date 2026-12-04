@@ -105,9 +105,15 @@ test("soru kartı: ajan çoktan seçmeli sorar, yanıt modele döner; izinsiz i�
   assert.ok(seen.some((m) => /izinli değil/.test(m)));
 });
 
-test("sistem istemi dersleri ve depo kurallarını taşır", () => {
-  const s = agentSystem({ project: base, lessons: ["enum değerlerini kontrol et"], guides: "# AGENTS.md\nkural", workflows: ["db-inspect.yml"] });
-  assert.match(s, /enum değerlerini kontrol et/); assert.match(s, /db-inspect\.yml/); assert.match(s, /AGENTS\.md/);
+test("sistem istemi uzmanlığı, dersleri ve depo kurallarını taşır", () => {
+  const s = agentSystem({
+    project: base,
+    expertise: "OTOMATİK SEÇİLEN UZMAN MODÜLLER\nImpeccable",
+    lessons: ["enum değerlerini kontrol et"],
+    guides: "# AGENTS.md\nkural",
+    workflows: ["db-inspect.yml"],
+  });
+  assert.match(s, /Impeccable/); assert.match(s, /enum değerlerini kontrol et/); assert.match(s, /db-inspect\.yml/); assert.match(s, /AGENTS\.md/);
 });
 
 test("yerel Python yürütülmez; çalışma dizini dışındaki dosyayı değiştiremez", async () => {
