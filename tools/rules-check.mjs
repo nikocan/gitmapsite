@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Tasarım sisteminde karşılığı olan ham renkler → değişken
+// Ortak kabuk değerleri için bakım önerisi; renk/biçim seçimini engellemez.
 export const RAW_COLORS = { "#e4ff3d": "var(--acc)", "#a3e635": "var(--acc2)", "#f4f4ef": "var(--txt)", "#767671": "var(--label3)", "#858580": "var(--label3)" };
 const SECRET = /(sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{20,})/;
 const VERSIONED = (p) => p === "index.html" || /^server\/(?!.*\.test\.mjs$).*\.mjs$/.test(p) || /^(catalog|skills|brand\/design-system)\/.*\.(js|css|json)$/.test(p);
@@ -38,15 +38,14 @@ export function check({ files, prBody = null }) {
       else if (!/^\d{4}-\d{2}-\d{2}$/.test(top.date) || top.first.trim().length < 20) add("surum-notu", "hata", `v${va} notunun tarihi YYYY-AA-GG olmalı ve en az bir açıklayıcı Türkçe madde içermeli.`);
     }
   }
-  // K2 Ham renk yerine tasarım sistemi değişkeni (yalnız yeni eklenenler sayılır)
+  // K2 Token önerisi (yalnız yeni eklenenler). Görsel tercihler kapı değildir:
+  // kullanıcının yeni renk/düğme/çerçeve isteğini eski stil kuralları engelleyemez.
   for (const f of files) {
     if (f.status === "D") continue;
     const isIndex = f.path === "index.html"; if (!isIndex && !STYLE_FILE(f.path)) continue;
     if (f.path.startsWith("brand/design-system/")) continue; // tokens.css değerleri tanımlar
     const b = isIndex ? styleOf(f.before) : f.before || "", a = isIndex ? styleOf(f.after) : f.after || "";
-    for (const [hex, v] of Object.entries(RAW_COLORS)) { const n = count(a, hex) - count(b, hex); if (n > 0) add("ham-renk", "hata", `${f.path}: stile ${n} yeni ${hex} eklenmiş; tasarım sistemi değişkenini kullan: ${v}.`); }
-    const btnAcc = (s) => (s.match(/[^{}]*(?:\.btn|button)[^{}]*\{[^}]*background:\s*(?:var\(--acc\)|#e4ff3d)/gi) || []).length;
-    if (btnAcc(a) > btnAcc(b)) add("limon-dugme", "uyarı", `${f.path}: düğmeye limon zemin verilmiş. Kural: düğmeler beyaz (.btn) ya da gri (.btn.g); limon yalnız marka ve gerçek vurgu için.`);
+    for (const [hex, v] of Object.entries(RAW_COLORS)) { const n = count(a, hex) - count(b, hex); if (n > 0) add("tasarim-token", "bilgi", `${f.path}: ${n} yeni ${hex} kullanımı var. Bu değer Gitmapp kabuğunda paylaşılacaksa ${v} veya yeni bir token değerlendir. Üretilen proje kendi renklerini kullanabilir; bu öneri tasarımı kısıtlamaz.`); }
   }
   // K3 Sır
   // Testlerdeki sahte anahtar örnekleri sayılmaz (*.test.*); gerçek anahtar test dosyasına da yazılmaz.

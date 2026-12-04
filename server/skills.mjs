@@ -49,7 +49,7 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   function conversationSkills(ids) {
     const guide = published.get(CHAT_GUIDE_ID);
     const selected = selectedSkills(ids).filter(skill => skill.id !== CHAT_GUIDE_ID);
-    const context = (guide ? [guide, ...selected] : selected).map(skill => skill.body).join("\n\n");
+    const context = (guide ? [guide, ...selected] : selected).map(skill => (skill.kind === "tasarim" ? "Değiştirilebilir tasarım önerisi; son açık görsel istek bu önerinin önüne geçer:\n" : "") + skill.body).join("\n\n");
     return context.slice(0, MAX_INJECT);
   }
 
@@ -62,8 +62,8 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     q(`UPDATE skills SET uses=uses+1 WHERE id IN (${used.map(() => "?").join(",")})`).run(...used.map((s) => s.id));
     const f = focus && typeof focus === "object" ? { skill: clip(focus.skill, 80), module: clip(focus.module, 80) } : null;
     const fs = f && f.module && used.find((s) => s.id === f.skill);
-    const focusText = fs ? `\n- ODAK MODÜL: “${fs.name}” becerisinin “${f.module}” modülü. Bu istekte YALNIZCA bu modülü uygulamaya eksiksiz ekle ya da tamamla: becerideki bu modülle ilgili VERİ alanlarını, EKRANLARI ve İŞ KURALLARINI uygula, menüye/gezinmeye ekle, örnek verilerle doldur, diğer modüllerle (ör. aynı müşteri/hasta kaydı) bağla. Mevcut modülleri, tasarımı ve verileri bozma; diğer eksik modülleri bu istekte ekleme.` : "";
-    return { run, used: used.map((s) => ({ id: s.id, name: s.name, version: s.version, kind: s.kind })), focus: fs ? { skill: fs.id, name: fs.name, module: f.module } : null, text: "\n- YÜKLÜ BECERİLER (Gitmapp tarafından test edilmiş uzmanlık; isteğe uygun olduğu ölçüde uygula, kullanıcının açık isteği önceliklidir; kapsamı küçük bir istekte tüm modülleri zorla ekleme):" + text + focusText };
+    const focusText = fs ? `\n- ODAK MODÜL: “${fs.name}” becerisinin “${f.module}” modülü. Bu istekte YALNIZCA bu modülü uygulamaya eksiksiz ekle ya da tamamla: becerideki bu modülle ilgili VERİ alanlarını, EKRANLARI ve İŞ KURALLARINI uygula, menüye/gezinmeye ekle, örnek verilerle doldur, diğer modüllerle (ör. aynı müşteri/hasta kaydı) bağla. Mevcut modülleri ve verileri bozma; tasarımın son istekte değiştirilmesi istenmeyen kısımlarını koru. Diğer eksik modülleri bu istekte ekleme.` : "";
+    return { run, used: used.map((s) => ({ id: s.id, name: s.name, version: s.version, kind: s.kind })), focus: fs ? { skill: fs.id, name: fs.name, module: f.module } : null, text: "\n- YÜKLÜ BECERİLER (Gitmapp tarafından test edilmiş uzmanlık; isteğe uygun olduğu ölçüde uygula, kullanıcının açık isteği önceliklidir. Becerilerdeki renk, kart, ikon, düğme ve yerleşim tarifleri değiştirilebilir önerilerdir; son açık görsel isteği sınırlamaz. Kapsamı küçük bir istekte tüm modülleri zorla ekleme):" + text + focusText };
   }
   const bump = (ids, col, n = 1) => ids.length && q(`UPDATE skills SET ${col}=MAX(0,${col}+?) WHERE id IN (${ids.map(() => "?").join(",")})`).run(n, ...ids);
   // Üretim bitince otomatik sonuç: temiz = başarı, otomatik onarıldı = başarı (not düşülür), sözdizimi hatası kaldıysa = başarısız
