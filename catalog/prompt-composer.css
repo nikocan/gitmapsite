@@ -89,6 +89,9 @@
 .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {
  margin-inline-start:auto!important;
 }
+.prompt-editor .prompt-editor-actions:not(:has(.composer-mic,.cp-mic)) .prompt-submit {
+ margin-inline-start:auto!important;
+}
 .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic):is(:hover,.rec),
 .prompt-editor .prompt-editor-actions .attachment-menu > summary:hover,
 .prompt-editor .prompt-editor-actions .attachment-menu[open] > summary {

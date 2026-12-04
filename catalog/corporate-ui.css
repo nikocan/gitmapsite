@@ -1,0 +1,572 @@
+/* Gitmapp v6.34.0 — Kurumsal tasarım katmanı, dokunsal buton efektleri ve Claude Code · GitHub · Gemini düzeni. */
+/* Kabuk kontrollerine uygulanır; üretilen uygulama ve tasarım tuvali iframe içeriklerine dokunmaz. */
+
+/* 1. Katmanlı kurumsal yüzeyler ve net ayırıcılar */
+@media (min-width: 821px) {
+ .app.work-shell:not(.nav-compact) > .side.cc-side,
+ .app.work-shell.nav-compact > .desktop-nav-rail {
+  border-inline-end: 1px solid var(--reference-edge) !important;
+ }
+}
+
+.work-shell .work-bar {
+ border-bottom: 1px solid color-mix(in srgb, var(--reference-edge) 70%, transparent);
+}
+
+.work-shell .studio-pane {
+ border-inline-start: 1px solid var(--reference-edge) !important;
+}
+
+.work-shell :is(.box, .card, .cl-card, .cl-cap, .adp-card, .skl-more, .tool-list > button, .chat-discovery-grid > button, .sx-free-c, .sx-idea) {
+ border: 1px solid var(--reference-edge) !important;
+ box-shadow: var(--reference-surface-shadow);
+ transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease), transform 120ms var(--ease);
+}
+
+.work-shell :is(.card, .tool-list > button, .chat-discovery-grid > button, .sx-free-c, .sx-idea):hover {
+ border-color: var(--clean-line) !important;
+}
+
+/* 2. Kurumsal ve dokunsal buton sistemi */
+:root .work-shell .btn,
+:root .btn {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ gap: var(--space-6);
+ background: var(--ink) !important;
+ color: var(--on-ink) !important;
+ border: 1px solid transparent !important;
+ border-radius: var(--radius-card);
+ font-weight: 600;
+ letter-spacing: -.01em;
+ box-shadow: inset 0 1px 0 var(--btn-inset-light, rgba(255,255,255,.12)), 0 1px 3px rgba(0,0,0,.14);
+ transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease), transform 75ms var(--ease);
+}
+
+:root .work-shell .btn:hover:not(:disabled):not(.g):not(.ghost),
+:root .btn:hover:not(:disabled):not(.g):not(.ghost) {
+ background: var(--btn-primary-hover, var(--ink)) !important;
+ color: var(--on-ink) !important;
+ box-shadow: inset 0 1px 0 var(--btn-inset-light, rgba(255,255,255,.16)), 0 3px 10px rgba(0,0,0,.18);
+}
+
+:root .work-shell .btn:is(.g, .ghost),
+:root .btn:is(.g, .ghost) {
+ background: var(--clean-soft, var(--fill1)) !important;
+ color: var(--clean-text, var(--txt)) !important;
+ border: 1px solid var(--reference-edge, var(--sep)) !important;
+ box-shadow: var(--reference-control-shadow, none);
+}
+
+:root .work-shell .btn:is(.g, .ghost):hover:not(:disabled),
+:root .btn:is(.g, .ghost):hover:not(:disabled) {
+ background: var(--clean-hover, var(--fill2)) !important;
+ border-color: var(--clean-line, var(--line)) !important;
+ color: var(--clean-text, var(--txt)) !important;
+}
+
+:root .work-shell .btn.danger,
+:root .btn.danger {
+ background: var(--btn-danger-bg, var(--clean-soft)) !important;
+ color: var(--btn-danger-txt, var(--bad)) !important;
+ border: 1px solid var(--btn-danger-line, var(--bad)) !important;
+ box-shadow: none;
+}
+
+:root .work-shell .btn:disabled,
+:root .btn:disabled {
+ opacity: .45;
+ box-shadow: none !important;
+ cursor: not-allowed;
+}
+
+/* Hızlı dokunsal basılma geri bildirimi */
+.work-shell :is(.btn, .ib, .chip, .pill, .getbtn, .cp-all, .cp-ok, .cp-skip, .br-btn, .sx-chip, .sx-eco-card, .cp-starter, .workspace-mode-button, .workspace-assistant-button, .direct-tool, .cc-newchat, .gm-atelier-tabs > button, .skl-views > button, .work-switch > button, .seg > button):not(:disabled):active {
+ transform: translateY(.5px) scale(.985);
+}
+
+/* Kart ve büyük CTA aksiyonları için ölçülü odak yükselmesi */
+@media (hover: hover) {
+ .work-shell :is(.chat-discovery-grid > button, .sx-free-c, .sx-idea, .eco-card, .tool-list > button):hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--clean-hover);
+ }
+}
+
+/* Sekme ve filtre kapsülleri — Açık ve Koyu tema uyumlu */
+.work-shell :is(.chip, .pill) {
+ background: var(--clean-soft);
+ color: var(--clean-muted);
+ border: 1px solid var(--reference-edge);
+ transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 75ms var(--ease);
+}
+.work-shell :is(.chip, .pill):hover:not(:disabled) {
+ background: var(--clean-hover);
+ color: var(--clean-text);
+ border-color: var(--clean-line);
+}
+.work-shell :is(.chip.on, .pill.on, .ds-opt.on, .dg-sec.on, .skb.on, .att-roles button.on) {
+ background: var(--clean-hover) !important;
+ color: var(--clean-text) !important;
+ border-color: var(--clean-muted) !important;
+ font-weight: 600;
+}
+
+.work-shell :is(.seg, .work-switch, .skl-views, .gm-atelier-tabs) {
+ background: var(--clean-composer);
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--radius-card);
+ padding: var(--space-4);
+ gap: var(--space-4);
+}
+.work-shell :is(.seg > button, .work-switch > button, .skl-views > button, .gm-atelier-tabs > button) {
+ border-radius: var(--r-s);
+ color: var(--clean-muted);
+ min-height: 36px;
+ transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 75ms var(--ease);
+}
+.work-shell :is(.seg > button, .work-switch > button, .skl-views > button, .gm-atelier-tabs > button):is(.on, [aria-pressed="true"], [aria-selected="true"]) {
+ background: var(--clean-hover) !important;
+ color: var(--clean-text) !important;
+ border-color: transparent !important;
+ box-shadow: var(--reference-control-shadow) !important;
+ font-weight: 600;
+}
+
+/* Yan menü aktif ve hover durumu */
+.work-shell .cc-side .nav {
+ color: var(--clean-muted);
+ transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.work-shell .cc-side .nav:hover {
+ background: var(--clean-soft) !important;
+ color: var(--clean-text) !important;
+}
+.work-shell .cc-side .nav.on {
+ background: var(--clean-hover) !important;
+ color: var(--clean-text) !important;
+ font-weight: 600;
+ box-shadow: inset 2px 0 0 var(--clean-text);
+}
+.work-shell .cc-side .cc-newchat {
+ color: var(--clean-text);
+ transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 75ms var(--ease);
+}
+.work-shell .cc-side .cc-newchat:hover {
+ background: var(--clean-hover) !important;
+ border-color: var(--clean-line);
+}
+
+/* Yüksek kontrastlı erişilebilir odak halkaları */
+.work-shell :is(button, a, summary, input, select, textarea):focus-visible {
+ outline: 2px solid var(--clean-text) !important;
+ outline-offset: 2px;
+}
+
+/* Bağlantılar (WCAG AA) */
+.work-shell a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-tool),
+a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-tool),
+.work-shell .lnk:not(.nw-new),
+.lnk:not(.nw-new),
+.work-shell .nw-acts .lnk:not(.nw-new) {
+ color: var(--link-color, var(--link-night));
+}
+
+:root[data-appearance="light"] .blogo {
+ background: var(--clean-soft) !important;
+ box-shadow: inset 0 0 0 1px var(--reference-edge) !important;
+}
+:root[data-appearance="light"] .blogo[title="GitHub"] svg,
+:root[data-appearance="light"] .blogo[title="X"] svg,
+:root[data-appearance="light"] .blogo[title="Apple"] svg {
+ fill: var(--clean-text) !important;
+}
+
+/* 3. Ortak İstem Kutusu (Composer): Sol [+] — Sağ [🎤] [↑] sırası */
+.prompt-editor .prompt-editor-actions:not(:has(.composer-mic, .cp-mic)) .prompt-submit {
+ margin-inline-start: auto !important;
+}
+
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend,
+.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-send,
+.prompt-editor .prompt-editor-actions .prompt-submit {
+ transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 75ms var(--ease), opacity 140ms var(--ease);
+}
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:not(:disabled):active,
+.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:not(:disabled):active,
+.prompt-editor .prompt-editor-actions .prompt-submit:not(:disabled):active {
+ transform: scale(.94);
+}
+.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-mic.rec,
+.work-shell form.gbox.prompt-shell .prompt-editor-actions .composer-mic.rec {
+ background: var(--btn-danger-bg) !important;
+ color: var(--btn-danger-txt) !important;
+ box-shadow: inset 0 0 0 1px var(--btn-danger-line) !important;
+}
+
+/* Model ve mod kontrol çubuğu */
+.work-shell .composer-controls :is(.model-choice-button, .compact-model-choice) {
+ border: 1px solid transparent;
+ color: var(--clean-muted);
+}
+.work-shell .composer-controls :is(.model-choice-button, .compact-model-choice):hover {
+ border-color: var(--reference-edge);
+ background: var(--clean-soft);
+ color: var(--clean-text);
+}
+
+/* 4. Sohbet Karşılama ve Hızlı Başlangıç Kapsülleri */
+.chat-workspace .cp-hello {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: var(--space-10);
+ text-align: center;
+ padding-inline: var(--space-12);
+}
+.chat-workspace .cp-hello h1 {
+ margin: 0;
+}
+.cp-hello-sub {
+ margin: 0;
+ max-width: 540px;
+ font-size: 14px;
+ line-height: 1.55;
+ color: var(--clean-muted);
+}
+.cp-starters {
+ display: flex;
+ flex-wrap: wrap;
+ justify-content: center;
+ gap: var(--space-8);
+ margin-top: var(--space-6);
+ max-width: 720px;
+}
+.cp-starter {
+ display: inline-flex;
+ align-items: center;
+ gap: var(--space-8);
+ min-height: 40px;
+ padding: var(--space-6) var(--space-14);
+ border-radius: var(--radius-pill);
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-soft);
+ color: var(--clean-text);
+ font: 500 13px/1.3 var(--font-ui);
+ cursor: pointer;
+ box-shadow: var(--reference-control-shadow);
+ transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 75ms var(--ease);
+}
+.cp-starter:hover {
+ background: var(--clean-hover);
+ border-color: var(--clean-line);
+}
+.cp-starter .blogo {
+ flex: none;
+ border-radius: var(--r-s) !important;
+}
+
+/* 5. Çalışma / Stüdyo Başlangıç: Claude Code · GitHub · Gemini Ekosistem Şeridi */
+.sx-ecosystem {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+ gap: var(--space-8);
+ width: 100%;
+ margin-top: var(--space-12);
+}
+.sx-eco-card {
+ display: flex;
+ align-items: center;
+ gap: var(--space-10);
+ width: 100%;
+ min-width: 0;
+ min-height: 54px;
+ padding: var(--space-10) var(--space-12);
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--r-m);
+ background: var(--clean-panel);
+ color: var(--clean-text);
+ text-align: start;
+ font: inherit;
+ cursor: pointer;
+ box-shadow: var(--reference-surface-shadow);
+ transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+}
+.sx-eco-card:hover {
+ background: var(--clean-hover);
+ border-color: var(--clean-line);
+}
+.sx-eco-card > .blogo {
+ flex: none;
+}
+.sx-eco-card > span:not(.blogo) {
+ display: flex;
+ flex-direction: column;
+ flex: 1;
+ min-width: 0;
+}
+.sx-eco-card b {
+ font-size: 13.5px;
+ font-weight: 600;
+ color: var(--clean-text);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+.sx-eco-card small {
+ font-size: 12px;
+ color: var(--clean-muted);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+.sx-eco-card > svg:last-child {
+ flex: none;
+ color: var(--clean-muted);
+}
+
+/* Dal/PR çubuğu ve önizleme/tasarım araç çubuğu kurumsal cilası */
+.work-shell .br-bar {
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-panel);
+ border-radius: var(--r-m);
+ padding: var(--space-8) var(--space-12);
+}
+.work-shell .br-btn {
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--r-s);
+ min-height: 36px;
+ transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 75ms var(--ease);
+}
+.work-shell .studio-scene .ds-panel {
+ border: 1px solid var(--reference-edge) !important;
+}
+.work-shell .studio-scene .ds-panel :is(button:not(.ib), summary) {
+ border-radius: var(--r-s);
+}
+.ds-quick-skills {
+ display: flex;
+ flex-wrap: wrap;
+ gap: var(--space-6);
+ margin-block: var(--space-8);
+}
+.ds-quick-skills .chip {
+ min-height: 36px;
+ font-size: 12px;
+}
+
+/* 6. Beceri Kütüphanesi: Claude Code · GitHub · Gemini Ekosistem Sekmesi */
+.eco-hub {
+ display: grid;
+ gap: var(--space-20);
+}
+.eco-banner {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ justify-content: space-between;
+ gap: var(--space-14);
+ padding: var(--space-16) var(--space-20);
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--r-l);
+ background: var(--clean-panel);
+ box-shadow: var(--reference-surface-shadow);
+}
+.eco-banner-copy h2 {
+ margin: 0 0 var(--space-4);
+ font-size: 18px;
+ color: var(--clean-text);
+}
+.eco-banner-copy p {
+ margin: 0;
+ font-size: 13.5px;
+ color: var(--clean-muted);
+ max-width: 620px;
+}
+.eco-filters {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: var(--space-8);
+}
+.eco-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: var(--space-8);
+ min-height: 40px;
+ padding: var(--space-6) var(--space-14);
+ border-radius: var(--radius-pill);
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-soft);
+ color: var(--clean-muted);
+ font: 600 13px/1.2 var(--font-ui);
+ cursor: pointer;
+ transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.eco-pill:hover {
+ background: var(--clean-hover);
+ color: var(--clean-text);
+}
+.eco-pill[aria-pressed="true"] {
+ background: var(--ink);
+ color: var(--on-ink);
+ border-color: var(--ink);
+}
+.eco-pill em {
+ font-style: normal;
+ font-size: 11px;
+ opacity: .8;
+}
+.eco-grid {
+ display: grid;
+ grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+ gap: var(--space-14);
+}
+.eco-card {
+ display: flex;
+ flex-direction: column;
+ gap: var(--space-10);
+ min-width: 0;
+ padding: var(--space-16);
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--r-m);
+ background: var(--clean-composer);
+ box-shadow: var(--reference-surface-shadow);
+ transition: border-color 150ms var(--ease), background-color 150ms var(--ease), transform 120ms var(--ease);
+}
+.eco-card-head {
+ display: flex;
+ align-items: flex-start;
+ gap: var(--space-10);
+ min-width: 0;
+}
+.eco-card-head > div {
+ flex: 1;
+ min-width: 0;
+}
+.eco-card-badge {
+ display: inline-block;
+ font-size: 11px;
+ font-weight: 600;
+ color: var(--link-color, var(--link-night));
+ margin-bottom: var(--space-4);
+}
+.eco-card h3 {
+ margin: 0;
+ font-size: 15px;
+ line-height: 1.35;
+ color: var(--clean-text);
+}
+.eco-card p {
+ margin: 0;
+ font-size: 13px;
+ line-height: 1.5;
+ color: var(--clean-muted);
+}
+.eco-check {
+ margin: 0;
+ padding: var(--space-8) var(--space-10);
+ border-radius: var(--r-s);
+ border-inline-start: 2px solid var(--clean-line);
+ background: var(--clean-panel);
+ font-size: 12px;
+ line-height: 1.45;
+ color: var(--clean-muted);
+}
+.eco-check strong {
+ display: block;
+ margin-bottom: 2px;
+ font-size: 11px;
+ color: var(--clean-text);
+ text-transform: uppercase;
+ letter-spacing: .04em;
+}
+.eco-card-actions {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: var(--space-8);
+ margin-top: auto;
+ padding-top: var(--space-4);
+}
+
+/* 7. Mobil ve Tablet Üst Çubuk (.work-bar) Simetrisi */
+@media (max-width: 820px) {
+ .work-shell .work-bar,
+ .work-shell:is(.studio-shell, .chat-workspace) .main > .work-bar {
+  min-height: 54px;
+  padding: var(--space-6) var(--space-10);
+  gap: var(--space-6);
+ }
+ .work-shell .studio-start .sx-ecosystem {
+  grid-template-columns: 1fr;
+ }
+}
+
+@media (max-width: 480px) {
+ .work-shell:is(.chat-workspace, .studio-shell) .main > .work-bar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+   "menu new utilities bag"
+   "modes modes modes modes";
+  align-items: center;
+  row-gap: var(--space-6);
+  column-gap: var(--space-4);
+  padding: var(--space-6) var(--space-8);
+  height: auto !important;
+  max-height: none !important;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .work-mobile:not(.work-new) {
+  grid-area: menu;
+  justify-self: start;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .work-new {
+  grid-area: new;
+  justify-self: end;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .work-account {
+  grid-area: utilities;
+  justify-self: end;
+  margin: 0 !important;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .work-bar > #workspace-panel-trigger {
+  grid-area: bag;
+  justify-self: end;
+  margin: 0 !important;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .workspace-sections {
+  grid-area: modes;
+  justify-self: center;
+  width: 100%;
+  justify-content: center;
+  margin-inline-end: 0 !important;
+ }
+ .work-shell:is(.chat-workspace, .studio-shell) .workspace-mode-segments {
+  flex: 1 1 auto;
+  max-width: 100%;
+ }
+ .cp-starters {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: var(--space-4);
+  scrollbar-width: none;
+ }
+ .cp-starters::-webkit-scrollbar {
+  display: none;
+ }
+ .cp-starter {
+  flex: none;
+ }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .work-shell :is(.btn, .ib, .chip, .pill, .getbtn, .box, .card, .eco-card, .sx-eco-card, .cp-starter, .workspace-mode-button, .nav) {
+  transition: none !important;
+  transform: none !important;
+  animation: none !important;
+ }
+}

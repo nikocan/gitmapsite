@@ -120,6 +120,18 @@ MODÜLLER: Ürün ve varyant, Kategori, Sipariş, Kargo, İade, Kupon, Müşteri
 VERİ: urun{ad,slug,varyantlar[{beden,renk,stok,fiyat}],gorseller,kategori}, siparis{no,musteri,adres,kalemler,kargoFirmasi,takipNo,durum}, kupon{kod,oran,bitis}.
 EKRANLAR: vitrin (filtre, sepet, ödeme adımı), yönetim: sipariş listesi ve durum değiştirme, stok uyarıları, iade talepleri.
 KURALLAR: sepette stok tekrar kontrol edilir; Mesafeli Sözleşmeler Yönetmeliği: ön bilgilendirme ve 14 gün cayma hakkı metni; kargo ücreti eşiği; kupon tek kullanımlık olabilir.`, ["sepet", "sipariş|siparis", "kargo", "ürün|urun"], "tasarim-b2b-katalog"),
+
+  dev("kurumsal-ai-merkezi", "Kurumsal yapay zekâ ve ajan çalışma merkezi", "Kurumsal ürün ve mühendislik ekipleri", `
+MODÜLLER: Model yönlendirme, Ajan görev kuyruğu, Beceri kataloğu (Claude Code / Gemini / GitHub), Onay kapıları, Maliyet ve denetim izi.
+VERİ: ajan{ad,saglayici(claude|gemini|openai),model,rol}, gorev{baslik,mod(planli|hizli|ajan),durum(bekliyor|onay|tamamlandi|hata),adimlar[],maliyetKredi}, beceri{id,grup,aktif}.
+EKRANLAR: ajan çalışma panosu, model/beceri seçici, insan onay bekleyen adımlar listesi, günlük kredi ve kullanım raporu.
+KURALLAR: yazma ve yayın eylemleri kullanıcı onayı olmadan çalıştırılmaz; başarısız görev nedeni ve yeniden deneme adımıyla saklanır; kredi tüketimi oturum bazlı özetlenir.`, ["model|ajan", "beceri|görev|gorev", "onay", "maliyet|kredi|kullanım"], "tasarim-kurumsal-panel"),
+
+  dev("github-surum-merkezi", "GitHub sürüm, PR ve yayın takip paneli", "Yazılım ekipleri, ürün yöneticileri, DevOps sorumluları", `
+MODÜLLER: Depolar, Aktif dallar, Pull Request inceleme kuyruğu, CI kontrol kapısı, Sürüm etiketleri ve CHANGELOG.
+VERİ: depo{ad,varsayilanDal,acikPrSayisi}, pr{no,baslik,dal,hedefDal,durum(acik|onayli|birlestirildi),testSonucu(gecti|bekliyor|hata)}, surum{etiket,tarih,notlar[]}.
+EKRANLAR: dal/PR durum panosu, PR detay ve kural kontrol listesi, sürüm geçmişi zaman çizelgesi, değişiklik notu önizlemesi.
+KURALLAR: test veya kural kapısı geçmeyen PR birleştirilemez; her yayın etiketi önceki sürümden büyük olmalı ve Türkçe sürüm notuyla eşleşmelidir; çakışan dosyalar birleştirme öncesi uyarılır.`, ["dal|branch", "pr|çekme", "yayın|sürüm|surum", "kontrol|test"], "tasarim-kurumsal-panel"),
 ];
 
 // Tasarım becerileri (arayüz kalıpları)
@@ -166,10 +178,16 @@ KÜÇÜK FONKSİYONLAR: her fonksiyon tek iş; tekrar eden HTML parçaları bile
   { id: "kalite-rol-yetki", kind: "kalite", cat: "kalite", name: "Rol ve yetki", who: "Çok kullanıcılı kurumsal uygulamalar", checks: ["rol|yetki|admin|yönetici"], body: `Roller: Yönetici, Yetkili, Personel, Salt okunur (örnek kullanıcılarla). Her eylem bir yetki anahtarına bağlı (ör. fatura.sil); yetkisiz düğme gizlenir ve işlev de reddeder. Üstte "rol değiştir" demo seçicisi. Onay gerektiren işlemler kimin onayladığını kaydeder.` },
   { id: "kalite-denetim-izi", kind: "kalite", cat: "kalite", name: "Denetim izi (audit log)", who: "Muhasebe, kamu, sağlık", checks: ["kayıt|log|geçmiş|gecmis"], body: `Her ekleme/değiştirme/silme işlemi {kim, ne zaman, hangi kayıt, eski değer, yeni değer} olarak değiştirilemez bir günlüğe yazılır; kayıt detayında "Geçmiş" sekmesi; silme yerine arşivleme (yumuşak silme).` },
   { id: "kalite-test-senaryo", kind: "kalite", cat: "kalite", name: "Kendi kendini sınayan uygulama", who: "Kritik hesap yapan uygulamalar", checks: ["test|kontrol"], body: `Hesap yapan saf fonksiyonları (KDV, toplam, izin günü, stok) ayrı tut ve sayfa açılışında küçük bir self-test çalıştır: bilinen girdilerle beklenen çıktıyı karşılaştır, hata varsa konsola ve geliştirici bandına yaz. Formlarda sınır değerleri (0, negatif, çok büyük) reddet.` },
+  { id: "kalite-claude-ajan-disiplini", kind: "kalite", cat: "kalite", name: "Claude Code ajan doğrulama disiplini", who: "Çok adımlı ajan ve kod üretimleri", checks: ["plan|adım|adim", "kontrol|doğrula|dogrula"], body: `KEŞİF VE PLAN: Değişiklikten önce mevcut yapıyı ve bağımlılıkları incele; işi küçük, geri alınabilir adımlara böl ve her adıma net kabul ölçütü yaz.
+YAMA: İlgisiz kodu ve yorumları bozma; yalnızca kapsam dahilindeki davranışı güncelle.
+DOĞRULAMA: Üretilen kodu veya akışı örnek veri ve hata senaryolarıyla kontrol et; doğrulanmamış testi tamamlandı gösterme.` },
+  { id: "kalite-gemini-coklu-ortam", kind: "kalite", cat: "kalite", name: "Gemini çoklu ortam ve şema doğrulama kalitesi", who: "Görsel, doküman ve yapılandırılmış veri akışları", checks: ["şema|sema|json|veri", "boş|hata"], body: `ÇOKLU ORTAM: Görsel, eskiz veya belge girdilerinde başlık, aksiyon, tablo ve medya oranlarını net hiyerarşiyle eşle; her görsele açıklayıcı alt metin ver.
+ŞEMA: Yapılandırılmış JSON/CSV çıkarımlarında alan türlerini, boş/null korumalarını ve tarih/tutar biçimlerini doğrula; belirsiz veriyi uydurmadan uyar.
+DAYANIKLILIK: Boş sonuç, yükleniyor ve ayrıştırma hatası ekranlarını görünür ve yeniden denenebilir yap.` },
 ];
 
 CATALOG.push(...SECTOR_SKILLS);
 export const ALL_SKILLS = [...CATALOG, ...DESIGN, ...QUALITY];
 
 // Beceri avcısının GitHub'da açık kaynak muadilleri arayacağı terimler
-export const HUNT_TERMS = { crm: "crm", "on-muhasebe": "invoicing accounting", stok: "inventory management", "erp-uretim": "erp manufacturing", "b2b-bayi": "b2b ordering portal", "pos-adisyon": "restaurant pos", ik: "hrms leave management", randevu: "appointment booking", proje: "project management kanban", destek: "helpdesk ticketing", ebys: "document management workflow", "beyaz-masa": "civic issue reporting", "saha-servis": "field service management", filo: "fleet management", okul: "school management system", "satin-alma": "procurement purchase requisition", klinik: "clinic management", "e-ticaret": "ecommerce admin" , ...SECTOR_HUNT};
+export const HUNT_TERMS = { crm: "crm", "on-muhasebe": "invoicing accounting", stok: "inventory management", "erp-uretim": "erp manufacturing", "b2b-bayi": "b2b ordering portal", "pos-adisyon": "restaurant pos", ik: "hrms leave management", randevu: "appointment booking", proje: "project management kanban", destek: "helpdesk ticketing", ebys: "document management workflow", "beyaz-masa": "civic issue reporting", "saha-servis": "field service management", filo: "fleet management", okul: "school management system", "satin-alma": "procurement purchase requisition", klinik: "clinic management", "e-ticaret": "ecommerce admin", "kurumsal-ai-merkezi": "ai agent workflow dashboard", "github-surum-merkezi": "github pull request release dashboard", ...SECTOR_HUNT};

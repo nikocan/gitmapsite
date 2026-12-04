@@ -5,6 +5,9 @@
  --clean-line:var(--clean-night-line);--clean-text:var(--clean-night-text);--clean-muted:var(--clean-night-muted);
  --clean-action:var(--clean-night-action);--clean-user:var(--clean-night-user);
  --clean-shadow:var(--clean-night-shadow);--clean-composer-shadow:var(--clean-night-composer-shadow);
+ --link-color:var(--link-night);--btn-primary-hover:var(--btn-primary-hover-night);
+ --btn-danger-bg:var(--btn-danger-bg-night);--btn-danger-txt:var(--btn-danger-txt-night);--btn-danger-line:var(--btn-danger-line-night);
+ --btn-inset-light:rgba(255,255,255,.08);
  color-scheme:dark
 }
 :root[data-appearance="light"]{
@@ -13,6 +16,9 @@
  --clean-line:var(--clean-day-line);--clean-text:var(--clean-day-text);--clean-muted:var(--clean-day-muted);
  --clean-action:var(--clean-day-action);--clean-user:var(--clean-day-user);
  --clean-shadow:var(--clean-day-shadow);--clean-composer-shadow:var(--clean-day-composer-shadow);
+ --link-color:var(--link-day);--btn-primary-hover:var(--btn-primary-hover-day);
+ --btn-danger-bg:var(--btn-danger-bg-day);--btn-danger-txt:var(--btn-danger-txt-day);--btn-danger-line:var(--btn-danger-line-day);
+ --btn-inset-light:rgba(255,255,255,.85);
  color-scheme:light
 }
 :root[data-appearance],:root:not([data-appearance]){
