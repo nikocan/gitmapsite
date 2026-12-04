@@ -129,3 +129,24 @@ test("sektör kütüphanesi: her plan bir sektörde, her sektörün becerisi var
   for (const g of SECTORS) { assert.ok(g.cats.length >= 2, g.id); for (const c of g.cats) assert.ok(cats.has(c), "olmayan plan: " + c); }
   assert.equal(new Set(SECTORS.flatMap((g) => g.cats)).size, SECTORS.flatMap((g) => g.cats).length);
 });
+
+test("ekosistem becerileri: Claude Code, GitHub ve Google Gemini paketleri ve kurumsal talimatlar", async () => {
+  const { createRequire } = await import("node:module");
+  const { businessSkills, businessSkillInstructions } = createRequire(import.meta.url)("../skills/business.js");
+  for (const [group, brand] of [["ClaudeCode", "claude"], ["GitHub", "github"], ["Gemini", "gemini"]]) {
+    const groupSkills = businessSkills.filter((s) => s.group === group);
+    assert.ok(groupSkills.length >= 5, group + " en az 5 beceri içermeli");
+    for (const s of groupSkills) {
+      assert.equal(s.brand, brand);
+      assert.ok(s.n && s.d && s.p && s.check && s.example, s.id);
+      assert.ok(s.source?.startsWith("https://"), s.id);
+    }
+  }
+  const instructions = businessSkillInstructions(["claude-plan-uygula", "github-pr-kabul", "gemini-cok-modlu-ui"]);
+  assert.match(instructions, /Claude Code disiplini/);
+  assert.match(instructions, /GitHub iş akışı/);
+  assert.match(instructions, /Google Gemini çok modlu akışı/);
+  for (const id of ["plan-kurumsal-ai-merkezi", "plan-github-surum-merkezi", "kalite-claude-ajan-disiplini", "kalite-gemini-coklu-ortam"]) {
+    assert.ok(ALL_SKILLS.some((s) => s.id === id), id + " sunucu kataloğunda olmalı");
+  }
+});

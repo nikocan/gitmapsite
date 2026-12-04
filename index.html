@@ -12,9 +12,9 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=agent">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=agent" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.33.18" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.34.0" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
-<link rel="stylesheet" href="./skills/styles.css?v=576" />
+<link rel="stylesheet" href="./skills/styles.css?v=6.34.0" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
 <link rel="stylesheet" href="./skills/core.css?v=660" />
 <link rel="stylesheet" href="./skills/agent-hub.css?v=650" />
@@ -26,42 +26,42 @@
 /* renk, boşluk, köşe token'ları: brand/design-system/tokens.css */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:14px}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+a{color:var(--link-color,var(--link-night));text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{display:flex;min-height:var(--app-h)}
 .side{width:230px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:var(--app-h);display:flex;flex-direction:column;gap:4px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;padding:4px 8px 18px}
 .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;color:var(--mut);border:0;background:none;text-align:left;width:100%}
-.nav:hover{background:#222221;color:var(--txt)}.nav.on{background:#292928;color:#fff}
-.nav b{margin-left:auto;background:var(--acc);color:#fff;border-radius:20px;padding:0 7px;font-size:11px}
+.nav:hover{background:var(--fill1);color:var(--txt)}.nav.on{background:var(--fill2);color:var(--txt)}
+.nav b{margin-left:auto;background:var(--fill2);color:var(--txt);border-radius:20px;padding:0 7px;font-size:11px}
 .main{flex:1;min-width:0;padding:24px 28px 60px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 10px}.sub{color:var(--mut);margin:0 0 18px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
-.in{background:#131312;border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
-.in:focus{outline:none;border-color:var(--acc)}
-.btn{background:var(--acc);border:0;border-radius:8px;padding:9px 14px;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
-.btn:hover{filter:brightness(1.1)}.btn.g{background:#272725;border:1px solid var(--line)}.btn.s{padding:6px 10px;font-size:12px}
+.in{background:var(--fill1);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+.in:focus{outline:none;border-color:var(--ink)}
+.btn{background:var(--ink);border:0;border-radius:8px;padding:9px 14px;color:var(--on-ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:none}.btn.g{background:var(--fill1);color:var(--txt);border:1px solid var(--line)}.btn.s{padding:6px 10px;font-size:12px}
 .btn:disabled{opacity:.5;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.chip{border:1px solid var(--line);background:#191918;border-radius:20px;padding:5px 11px;cursor:pointer;font-size:12px;color:var(--mut)}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip{border:1px solid var(--line);background:var(--fill1);border-radius:20px;padding:5px 11px;cursor:pointer;font-size:12px;color:var(--mut)}
+.chip.on{background:var(--fill2);border-color:var(--fill3);color:var(--txt)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:.15s}
-.card:hover{border-color:var(--acc);transform:translateY(-2px)}
-.card img{width:100%;aspect-ratio:2/1;object-fit:cover;background:#131312;display:block}
+.card:hover{border-color:var(--line);transform:translateY(-2px)}
+.card img{width:100%;aspect-ratio:2/1;object-fit:cover;background:var(--fill1);display:block}
 .cb{padding:12px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
 .ct{font-weight:700;font-size:15px;word-break:break-word}.cd{color:var(--mut);font-size:12.5px;line-height:1.45;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;flex-wrap:wrap;gap:10px;color:var(--mut);font-size:12px;align-items:center}
-.tag{display:inline-block;background:#252523;border:1px solid #393937;color:#b9c8ec;border-radius:6px;padding:2px 7px;font-size:11px}
+.tag{display:inline-block;background:var(--fill1);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:2px 7px;font-size:11px}
 .grade{font-weight:800;border-radius:6px;padding:2px 8px;font-size:12px}
-.gA{background:#14532d;color:#86efac}.gB{background:#1e3a2a;color:#bef264}.gC{background:#422006;color:#fcd34d}.gD{background:#450a0a;color:#fca5a5}.gN{background:#282826;color:#a2a29c}
+.gA{background:#14532d;color:#86efac}.gB{background:#1e3a2a;color:#bef264}.gC{background:#422006;color:#fcd34d}.gD{background:#450a0a;color:#fca5a5}.gN{background:var(--fill1);color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:60px 20px;border:1px dashed var(--line);border-radius:12px}
 .stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
 .st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.st b{display:block;font-size:22px}.st span{color:var(--mut);font-size:12px}
 .drawer{position:fixed;inset:0;background:rgba(3,6,12,.7);display:flex;justify-content:flex-end;z-index:50}
 .dw{width:min(900px,100%);background:var(--bg2);height:100%;overflow:auto;border-left:1px solid var(--line)}
 .dh{position:sticky;top:0;background:var(--bg2);border-bottom:1px solid var(--line);padding:16px 20px;z-index:2}
-.tabs{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}.tab{padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--mut);background:none;border:0}.tab.on{background:#292928;color:#fff}
+.tabs{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}.tab{padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--mut);background:none;border:0}.tab.on{background:var(--fill2);color:var(--txt)}
 .db{padding:20px}
 .row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #242423}
 .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex-shrink:0;font-weight:700}
@@ -1026,45 +1026,45 @@ body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#10
 /* v5.0 — Apple dengesi: nötr arayüz, limon yalnızca marka ve gerçekten gereken vurgu */
 
 body,button,input,textarea,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,sans-serif}
-/* butonlar: birincil beyaz, ikincil gri */
-.btn{background:var(--ink)!important;color:#0a0a0b!important;border:0!important;border-radius:12px;font-weight:600;letter-spacing:-.005em}
-.btn:hover:not(:disabled){background:#fff!important;filter:none}
+/* butonlar: tema uyumlu birincil ve ikincil dolgu */
+.btn{background:var(--ink)!important;color:var(--on-ink)!important;border:0!important;border-radius:12px;font-weight:600;letter-spacing:-.005em}
+.btn:hover:not(:disabled){background:var(--btn-primary-hover,var(--btn-primary-hover-night))!important;filter:none}
 .btn.g{background:var(--fill1)!important;color:var(--ink)!important;border:1px solid var(--sep)!important}
 .btn.g:hover:not(:disabled){background:var(--fill2)!important}
 .btn:disabled{opacity:.38;cursor:default}
 .getbtn{background:var(--fill2)!important;color:var(--ink)!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important;border-radius:999px}
 .getbtn:hover:not(:disabled){background:var(--fill3)!important}
-.getbtn.solid{background:var(--ink)!important;color:#000!important}
-/* seçim durumları: gri dolgu, sarı yok */
-.chip.on{background:var(--fill2)!important;border-color:var(--fill3)!important;color:#fff!important}
+.getbtn.solid{background:var(--ink)!important;color:var(--on-ink)!important}
+/* seçim durumları: tema uyumlu nötr dolgu */
+.chip.on{background:var(--fill2)!important;border-color:var(--fill3)!important;color:var(--txt)!important}
 .pill.on{border-color:var(--fill3)!important;background:var(--fill2)!important}
-.seg button.on{background:var(--fill2)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+.seg button.on{background:var(--fill2)!important;color:var(--txt)!important;box-shadow:inset 0 0 0 1px var(--sep)!important}
 .forme{border-color:var(--sep)!important;background:var(--fill1)!important;color:var(--ink)!important}
 .forme-chip,.theme-chip{border-color:var(--sep)!important;color:var(--ink)!important;background:var(--fill1)!important}
 .gh-detect{border-color:var(--sep)!important;background:var(--fill1)!important}
 /* istem kutusu */
-.gsend{background:var(--ink)!important;color:#0a0a0b!important;opacity:1!important}
-.gsend:disabled{background:var(--fill2)!important;color:var(--sys3)!important}
-.gatt{background:transparent!important;color:#aeaeb2!important}.gatt:hover:not(:disabled),.gatt.on{background:var(--fill2)!important;color:#fff!important}
+.gsend{background:var(--ink)!important;color:var(--on-ink)!important;opacity:1!important}
+.gsend:disabled{background:var(--fill2)!important;color:var(--label2)!important}
+.gatt{background:transparent!important;color:var(--label2)!important}.gatt:hover:not(:disabled),.gatt.on{background:var(--fill2)!important;color:var(--txt)!important}
 .gatt.rec{background:#ff453a!important;color:#fff!important}
 /* kenar menüsü: kutucuksuz tek renk ikonlar */
-.nav{color:#d1d1d6}
-.nav .tile{background:none!important;box-shadow:none!important;border-radius:0!important;color:#a1a1a6!important;width:22px!important;height:22px!important}
+.nav{color:var(--label2)}
+.nav .tile{background:none!important;box-shadow:none!important;border-radius:0!important;color:var(--label2)!important;width:22px!important;height:22px!important}
 .nav .tile svg{width:19px!important;height:19px!important}
-.nav:hover .tile{color:#e5e5ea!important}
-.nav.on{background:var(--fill2)!important;color:#fff!important}
-.nav.on .tile{color:#fff!important;background:none!important;box-shadow:none!important}
+.nav:hover .tile{color:var(--txt)!important}
+.nav.on{background:var(--fill2)!important;color:var(--txt)!important}
+.nav.on .tile{color:var(--txt)!important;background:none!important;box-shadow:none!important}
 .nav.on::before{display:none!important}
 .nav b{background:var(--fill3)!important;color:var(--ink)!important;font-weight:600}
-.bnav button.on{color:#fff}.bnav button.on .bn-ic{background:var(--fill2)!important;color:#fff!important}
+.bnav button.on{color:var(--txt)}.bnav button.on .bn-ic{background:var(--fill2)!important;color:var(--txt)!important}
 /* Apple menüleri */
-.amenu,.wsw-m,.pj-menu,.histm,.slashm{background:var(--fill1)!important;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--sep)!important;border-radius:var(--r-m)!important;box-shadow:var(--shadow-float)!important;padding:var(--space-6)!important}
+.amenu,.wsw-m,.pj-menu,.histm,.slashm{background:var(--bg2,var(--fill1))!important;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--sep)!important;border-radius:var(--r-m)!important;box-shadow:var(--shadow-float)!important;padding:var(--space-6)!important}
 .amenu button,.wsw-m>button,.pj-menu button,.histm button,.slashm button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font-size:14.5px;line-height:1.2;padding:9px 12px;border-radius:10px;text-align:left;cursor:pointer}
-.amenu button:hover:not(:disabled),.wsw-m>button:hover,.pj-menu button:hover,.histm button:hover,.slashm button:hover{background:rgba(255,255,255,.08)}
+.amenu button:hover:not(:disabled),.wsw-m>button:hover,.pj-menu button:hover,.histm button:hover,.slashm button:hover{background:var(--fill2)}
 .amenu button:disabled{opacity:.4}.amenu button>span{flex:1}
-.amenu kbd{font-family:inherit;font-size:13px;color:var(--sys2);background:none;border:0;padding:0}
-.amenu-sep{height:1px;background:rgba(255,255,255,.1);margin:5px 10px}
-.amenu-h{font-size:12px;color:var(--sys2);padding:6px 12px 4px;font-weight:600}
+.amenu kbd{font-family:inherit;font-size:13px;color:var(--label2);background:none;border:0;padding:0}
+.amenu-sep{height:1px;background:var(--sep);margin:5px 10px}
+.amenu-h{font-size:12px;color:var(--label2);padding:6px 12px 4px;font-weight:600}
 .plusw{position:relative;display:inline-flex}.plusm{position:absolute;left:-4px;bottom:calc(100% + 12px);width:300px;z-index:60;animation:dgin .16s}
 .hero .plusm{bottom:auto;top:calc(100% + 12px)}
 /* ikon seçici */
@@ -1074,54 +1074,54 @@ body,button,input,textarea,select{font-family:-apple-system,BlinkMacSystemFont,"
 .icp-m{position:absolute;top:calc(100% + 8px);left:0;width:318px;z-index:60;animation:dgin .16s}
 .icp-g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:2px 6px}
 .amenu .icp-g button{padding:4px!important;justify-content:center;border-radius:12px}
-.amenu .icp-g button.on{background:rgba(255,255,255,.14)}
+.amenu .icp-g button.on{background:var(--fill2)}
 .icp-c{display:flex;flex-wrap:wrap;gap:9px;padding:6px 12px 8px;align-items:center}
-.amenu .icp-c button{width:22px!important;height:22px;flex:none;border-radius:50%!important;padding:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.amenu .icp-c button.on{box-shadow:0 0 0 2px #1c1c1e,0 0 0 4px #f5f5f7}
-.icp-cc{width:22px;height:22px;border-radius:50%;border:1px dashed var(--sys3);display:grid;place-items:center;color:var(--sys2);position:relative;cursor:pointer}.icp-cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.amenu .icp-c button{width:22px!important;height:22px;flex:none;border-radius:50%!important;padding:0!important;box-shadow:inset 0 0 0 1px var(--sep)}
+.amenu .icp-c button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.icp-cc{width:22px;height:22px;border-radius:50%;border:1px dashed var(--sys3);display:grid;place-items:center;color:var(--label2);position:relative;cursor:pointer}.icp-cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 /* uygulama ikonları (App Store) */
 .appic{font-size:0!important}
 /* asistan ve yardımcılar */
-.cp-voicebtn{background:var(--ink)!important;color:#0a0a0b!important}
-.cp-seg button.on{background:var(--fill3)!important;color:#fff!important}
-.cp-ok{background:var(--ink)}
-.crchip svg,.me-cr svg{color:var(--sys2)!important}
+.cp-voicebtn{background:var(--ink)!important;color:var(--on-ink)!important}
+.cp-seg button.on{background:var(--fill3)!important;color:var(--txt)!important}
+.cp-ok{background:var(--ink);color:var(--on-ink)}
+.crchip svg,.me-cr svg{color:var(--label2)!important}
 .gm-icon{overflow:visible}
 /* v5.0 — kalan sarı dolguların dengelenmesi */
 .hb-ic{background:none!important;box-shadow:none!important;font-size:0!important}.hb-ic .appic{width:100%!important;height:100%!important}
-.hb-btn{background:var(--ink)!important;color:#0a0a0b!important}
-.hbs{background:var(--ink)!important;color:#0a0a0b!important}.hbs:disabled{background:var(--fill2)!important;color:var(--sys3)!important;opacity:1}
+.hb-btn{background:var(--ink)!important;color:var(--on-ink)!important}
+.hbs{background:var(--ink)!important;color:var(--on-ink)!important}.hbs:disabled{background:var(--fill2)!important;color:var(--label2)!important;opacity:1}
 .pj-new span{background:var(--fill2)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--sep)}
-.pj-new:hover{border-color:var(--fill3)!important;background:rgba(255,255,255,.02)!important}
+.pj-new:hover{border-color:var(--fill3)!important;background:var(--fill1)!important}
 .pj-b.lemon{background:var(--fill2)!important;color:var(--ink)!important}
-.rec-l{color:#d1d1d6!important;background:var(--fill2)!important;border-color:transparent!important}
-.toast{background:rgba(44,44,46,.96)!important;color:var(--ink)!important;border:1px solid var(--sep)!important;backdrop-filter:blur(20px);box-shadow:0 18px 40px -12px rgba(0,0,0,.7)}
+.rec-l{color:var(--txt)!important;background:var(--fill2)!important;border-color:transparent!important}
+.toast{background:var(--bg2,var(--fill2))!important;color:var(--ink)!important;border:1px solid var(--sep)!important;backdrop-filter:blur(20px);box-shadow:var(--shadow-float)}
 .gm-tag{background:var(--fill2)!important;color:var(--ink)!important}
-.dopt.on{border-color:rgba(255,255,255,.5)!important;background:var(--fill2)!important;box-shadow:none!important}
-.ds-opt.on,.dg-sec.on,.skb.on,.att-roles button.on{background:var(--fill2)!important;color:#fff!important}
-.slashm button:hover,.slashm button:first-child{background:rgba(255,255,255,.08)!important}
-.forme:hover:not(:disabled){background:var(--fill2)!important;color:#fff!important}
+.dopt.on{border-color:var(--line)!important;background:var(--fill2)!important;box-shadow:none!important}
+.ds-opt.on,.dg-sec.on,.skb.on,.att-roles button.on{background:var(--fill2)!important;color:var(--txt)!important}
+.slashm button:hover,.slashm button:first-child{background:var(--fill2)!important}
+.forme:hover:not(:disabled){background:var(--fill2)!important;color:var(--txt)!important}
 .bnav button.on .bn-ic{background:var(--fill2)!important}
-.sk-btn,.ap-b{background:var(--ink)!important;color:#0a0a0b!important}
-.ap-h{background:linear-gradient(135deg,#2c2c2e,#1c1c1e)!important;color:var(--ink)!important}
-.dg-card.on{border-color:rgba(255,255,255,.55)!important}
-.skm-tabs button.on,.skm-f button.on{border-color:rgba(255,255,255,.5)!important;color:#fff!important}
-.sbox:focus-within,.home-pill:hover,.hc:hover,.qadd button:hover{border-color:var(--fill3)!important;color:#fff!important}
-.seeall,.seeall-b,.pj-all:hover,.adp-link,.adp-back{color:#64a8ff!important}
-a{color:#64a8ff}.btn,a.btn{text-decoration:none}
-.picker-menu button[aria-pressed=true],.ds-tools button[aria-pressed=true]{color:#fff!important}
-.cicon{color:#e5e5ea!important;background:var(--fill1)!important;box-shadow:inset 0 0 0 1px var(--sep)!important}
-.pk.on,.pkg.on,.tier.on,.wz-pk.on{border-color:rgba(255,255,255,.5)!important;background:var(--fill2)!important}
+.sk-btn,.ap-b{background:var(--ink)!important;color:var(--on-ink)!important}
+.ap-h{background:var(--fill1)!important;color:var(--ink)!important}
+.dg-card.on{border-color:var(--ink)!important}
+.skm-tabs button.on,.skm-f button.on{border-color:var(--line)!important;color:var(--txt)!important}
+.sbox:focus-within,.home-pill:hover,.hc:hover,.qadd button:hover{border-color:var(--fill3)!important;color:var(--txt)!important}
+.seeall,.seeall-b,.pj-all:hover,.adp-link,.adp-back{color:var(--link-color,var(--link-night))!important}
+a{color:var(--link-color,var(--link-night))}.btn,a.btn{text-decoration:none}
+.picker-menu button[aria-pressed=true],.ds-tools button[aria-pressed=true]{color:var(--txt)!important}
+.cicon{color:var(--txt)!important;background:var(--fill1)!important;box-shadow:inset 0 0 0 1px var(--sep)!important}
+.pk.on,.pkg.on,.tier.on,.wz-pk.on{border-color:var(--line)!important;background:var(--fill2)!important}
 .tpl-ic{background:none!important;box-shadow:none!important;padding:0!important;width:auto!important;height:auto!important;font-size:0!important}
 .skpromo{background:var(--fill1)!important;border:1px solid var(--sep)!important}
 .product-mark.pm2{background:none!important;box-shadow:none!important;width:auto!important;height:auto!important}.product-heading .pm2 .appic{width:56px!important;height:56px!important;border-radius:13px!important}
 /* v5.1 — Hazır Kodlar: App Store kartları */
 .hkp{max-width:1280px}
-.hk-back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:#64a8ff;font-size:15px;cursor:pointer;padding:4px 0;margin-bottom:10px}
+.hk-back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--link-color,var(--link-night));font-size:15px;cursor:pointer;padding:4px 0;margin-bottom:10px}
 .hk-head{display:flex;gap:16px;align-items:center;margin-bottom:18px}.hk-head h1{margin:0;font-size:30px;letter-spacing:-.5px}.hk-head p{margin:4px 0 6px;color:var(--label2);font-size:14.5px}
-.hk-tier{font-size:12px;color:var(--sys2);background:var(--fill1);border:1px solid var(--sep);border-radius:99px;padding:3px 10px}
-.hk-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--sep);border-radius:18px;background:rgba(28,28,30,.7);backdrop-filter:blur(16px);position:sticky;top:8px;z-index:5}
-.hk-q{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--fill2);border-radius:12px;padding:8px 12px;color:var(--sys2)}.hk-q input{flex:1;border:0;background:none;outline:0;color:var(--ink);font-size:14.5px}.hk-q button{border:0;background:var(--fill3);color:var(--ink);border-radius:50%;width:18px;height:18px;display:grid;place-items:center;cursor:pointer;padding:0}
+.hk-tier{font-size:12px;color:var(--label2);background:var(--fill1);border:1px solid var(--sep);border-radius:99px;padding:3px 10px}
+.hk-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--sep);border-radius:18px;background:var(--fill1);backdrop-filter:blur(16px);position:sticky;top:8px;z-index:5}
+.hk-q{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--fill2);border-radius:12px;padding:8px 12px;color:var(--label2)}.hk-q input{flex:1;border:0;background:none;outline:0;color:var(--ink);font-size:14.5px}.hk-q button{border:0;background:var(--fill3);color:var(--ink);border-radius:50%;width:18px;height:18px;display:grid;place-items:center;cursor:pointer;padding:0}
 .hk-tg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--sep);background:var(--fill1);color:var(--label2);border-radius:12px;padding:7px 12px;font-size:13.5px;cursor:pointer}
 .hk-tg.on{color:var(--ink);background:var(--fill2)}
 .hk-sw{width:30px;height:18px;border-radius:99px;background:var(--fill3);position:relative;transition:background .2s;flex:none}.hk-sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}.hk-tg.on .hk-sw{background:#30d158}.hk-tg.on .hk-sw i{transform:translateX(12px)}
@@ -4128,11 +4128,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/conversation-shell.css?v=6.29.9">
-<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.27.9">
+<link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.34.0">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.33.11">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.34.0">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
@@ -4147,7 +4147,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="config.js"></script>
 <script src="skills/finder.js?v=620"></script>
 <script src="skills/erp-modules.js?v=620"></script>
-<script src="skills/business.js?v=620"></script>
+<script src="skills/business.js?v=6.34.0"></script>
 <script src="skills/sectors.js?v=576"></script>
 <script src="skills/catalog.js?v=576"></script>
 <script src="skills/panel.js?v=576"></script>
@@ -4172,8 +4172,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.33.14">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.33.17">
-<link rel="stylesheet" href="catalog/reference-controls.css?v=6.33.18">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.34.0">
+<link rel="stylesheet" href="catalog/reference-controls.css?v=6.34.0">
+<link rel="stylesheet" href="catalog/corporate-ui.css?v=6.34.0">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4186,8 +4187,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.33.18";
+const VERSION="6.34.0";
 const CHANGELOG=[
+ {v:"6.34.0",date:"2026-12-04",items:["Kurumsal tasarım sistemi yenilendi: açık ve koyu temada katmanlı yüzeyler, yüksek kontrastlı metin/bağlantı dengesi ve dokunsal düğme efektleri eklendi","Claude Code, GitHub ve Google Gemini ekosistem becerileri (18 uzman beceri ve kurumsal planlar) Beceri Kütüphanesi, Sohbet ve Stüdyo’ya entegre edildi","Sohbet ve Çalışma istem kutularında düğme dizilimi [+] · [Ses] · [Gönder] olarak birleştirildi; mobil üst çubuk ve Tasarım sahnesi düzenlendi"]},
  {v:"6.33.18",date:"2026-12-04",items:["Sohbet, Çalışma ve Tasarım arasında üstteki kapsül menüden geç. Koyu tuval, antrasit yan menü, yuvarlak arama ve araç düğmeleri aynı görsel dili kullanır; açık tema tercihin korunur.","Artı menüsü kamera, fotoğraf, dosya ve bağlantılarını kutunun yanında açar. Klavye ile seçenekler arasında gez, Escape ile yazmaya dön. Ortak yazı alanı, dışarıdaki model seçimi ve ince limon gönder oku telefon ve tablette aynı düzeni korur."]},
  {v:"6.33.17",date:"2026-12-04",items:["Prompt kutusunda yazı, ekleme, mikrofon ve ince limon sarısı gönder oku bir arada. Model, ajan ve çalışma bilgileri kutunun dışında kalır.","Sohbet, Stüdyo, yeni çalışma ve Kod Ajanı aynı yazı ölçüsünü kullanır. Metin alanı yazdıkça büyür, dar panel ve mobil klavye açıldığında kullanılabilir yüksekliğe uyum sağlar."]},
  {v:"6.33.14",date:"2026-12-03",items:["Stüdyo sohbetinde akan HTML taslağını ve tamamlanan uygulamayı yerinde incele. Tasarım atölyesinde katmanlar ve özellikler arasında geç, cihaz boyutunu değiştir ve mevcut düzenleme akışını koru."]},
@@ -7748,7 +7750,7 @@ function watchComposerPopup(popup,anchor,options){
 }
 function UiDialog({label,width,close,children,className="",anchor}){
  const ref=useRef(null);
- React.useLayoutEffect(()=>{
+ (typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{
   const dialog=ref.current,trigger=anchor||document.activeElement;
   dialog.showModal();
   const unwatch=anchor&&watchComposerPopup(dialog,anchor,{preferBelow:className==="model-dialog",modal:true});
@@ -8949,31 +8951,32 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
    ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/>${row.label}</button>`)}</div>`}
    ${atelierTab==="layers"&&!sections.length&&html`<p>Tuval bölümleri hazır olduğunda burada görünür.</p>`}
-   ${atelierTab==="properties"&&(!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
+   ${atelierTab==="properties"&&(!target?html`<p>${selecting?"Düzenlemek istediğiniz öğeye dokunun.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button type="button" class="btn g s" disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
    <label>Çalışma stili<select value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
    <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${values[k]??(type==="color"?"#ffffff":"")} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
    <details open><summary>Yapay zekâ ile düzenle</summary><label>Beceri<select aria-label="Beceri" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Beceri kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
-   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
-   ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
+   ${catalog.length>0&&html`<div class="ds-quick-skills" role="group" aria-label="Hızlı tasarım becerileri">${catalog.slice(0,5).map(item=>html`<button type="button" key=${item.name} class=${"chip"+(skill===item.name?" on":"")} disabled=${asking} onClick=${()=>setSkill(skill===item.name?"":item.name)}>@${item.name}</button>`)}</div>`}
+   <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><button type="button" class="btn g s" disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button>
+   ${account&&recipe?.applied&&html`<label>Beceri adı<input maxlength="80" value=${recipe.name} onInput=${e=>setRecipe({...recipe,name:e.target.value})}/></label><label>Tekrar kullanılacak talimat<textarea maxlength="600" value=${recipe.instruction} onInput=${e=>setRecipe({...recipe,instruction:e.target.value})}></textarea></label><button type="button" class="btn g s" disabled=${saving||!recipe.name.trim()||!recipe.instruction.trim()} onClick=${saveRecipe}>Beceri olarak kaydet</button>`}
    </details>
-   <button class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`)}
+   <button type="button" class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button>`)}
    <div hidden=${atelierTab!=="assets"}><details ref=${contentPanel}><summary>İçerik ekle</summary><p>Yeni içeriği sayfanın sonuna ekle. İstersen alttaki kutuya “Bölüm ekle: Hakkımızda | Metin” yaz veya sesle söyle.</p>
     <label>Bölüm başlığı<input maxlength="100" value=${sectionName} onInput=${e=>setSectionName(e.target.value)}/></label>
     <label>Bölüm metni<textarea aria-label="Bölüm metni" rows="2" maxlength="1500" value=${sectionText} onInput=${e=>setSectionText(e.target.value)}></textarea></label>
-    <button type="button" disabled=${asking||!sectionName.trim()} onClick=${()=>insertContent("section")}>Bölüm ekle</button>
+    <button type="button" class="btn s" disabled=${asking||!sectionName.trim()} onClick=${()=>insertContent("section")}>Bölüm ekle</button>
     <label>Görsel dosyası<input type="file" aria-label="Görsel dosyası" accept="image/png,image/jpeg,image/webp" onChange=${e=>{const file=e.target.files?.[0];e.target.value="";readImage(file)}}/></label>
     <label>Görsel açıklaması<input maxlength="200" value=${imageAlt} onInput=${e=>setImageAlt(e.target.value)}/></label>
-    <button type="button" disabled=${asking||imageBusy||!image} onClick=${()=>insertContent("image")}>${imageBusy?"Görsel hazırlanıyor…":"Görsel ekle"}</button>
+    <button type="button" class="btn g s" disabled=${asking||imageBusy||!image} onClick=${()=>insertContent("image")}>${imageBusy?"Görsel hazırlanıyor…":"Görsel ekle"}</button>
    </details>
    <details ref=${personalPanel}><summary>Yeni beceri</summary><p>${account?"Bu talimat hesabına kaydedilir ve diğer tasarımlarında da kullanılabilir.":"Kendi becerini kaydetmek için giriş yap."}</p>
     <label>Yeni beceri adı<input maxlength="80" disabled=${!account||saving} value=${customSkill.name} onInput=${e=>setCustomSkill({...customSkill,name:e.target.value})}/></label>
     <label>Beceri talimatı<textarea aria-label="Beceri talimatı" maxlength="600" disabled=${!account||saving} value=${customSkill.instruction} onInput=${e=>setCustomSkill({...customSkill,instruction:e.target.value})}></textarea></label>
-    <button type="button" disabled=${!account||saving||!customSkill.name.trim()||!customSkill.instruction.trim()} onClick=${createSkill}>Beceriyi kaydet</button>
+    <button type="button" class="btn g s" disabled=${!account||saving||!customSkill.name.trim()||!customSkill.instruction.trim()} onClick=${createSkill}>Beceriyi kaydet</button>
    </details>
    </div><p role="status">${feedback}</p>
    <details open=${figma} onToggle=${e=>setFigma(e.currentTarget.open)}><summary>Figma’ya aktar</summary><p>Tasarımı indirip MCP istemcinizde açın. Figma izinlerini kendi hesabınızla verin.</p>
-   <button disabled=${pending} title="Görünen metinleri ve renk yüzeylerini düzenlenebilir vektörler olarak indir" onClick=${()=>{exportRequested.current=true;post({gm:"design-export"})}}>Ekranı SVG indir</button><p>SVG, görünen metin ve renk yüzeylerini içerir. Dosyayı Figma tuvaline sürükleyin. Tam sayfa için HTML aktarımını kullanın.</p>
-   <button onClick=${download}>Tasarımı indir (.html)</button><a href=${"vscode:mcp/install?"+encodeURIComponent(JSON.stringify(mcp))}>VS Code’a Figma MCP ekle ↗</a>
+   <button type="button" class="btn g s" disabled=${pending} title="Görünen metinleri ve renk yüzeylerini düzenlenebilir vektörler olarak indir" onClick=${()=>{exportRequested.current=true;post({gm:"design-export"})}}>Ekranı SVG indir</button><p>SVG, görünen metin ve renk yüzeylerini içerir. Dosyayı Figma tuvaline sürükleyin. Tam sayfa için HTML aktarımını kullanın.</p>
+   <button type="button" class="btn g s" onClick=${download}>Tasarımı indir (.html)</button><a href=${"vscode:mcp/install?"+encodeURIComponent(JSON.stringify(mcp))}>VS Code’a Figma MCP ekle ↗</a>
    <label>Diğer istemciler için sunucu<input readOnly value=${mcp.url}/></label>
    <label>Aktarım talimatı<textarea readOnly rows="3" value=${brief}></textarea></label>
    <a href="https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/" target="_blank" rel="noopener noreferrer">Figma bağlantı kılavuzu ↗</a></details>
@@ -10762,8 +10765,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       }
      }}/>
     </div>
-     ${busy?html`<button type="button" class="gsend prompt-submit stop" title="Durdur (Esc)" aria-label="Durdur" onClick=${stopGen}><span class="gstop-ring"></span><${Icon} n="stop" s=${12} c="currentColor"/></button>`:html`<button class="gsend prompt-submit" disabled=${!input.trim()&&!atts.length} aria-label="Gönder" title=${GS.sendKey==="mod"?"Gönder (Ctrl/⌘+Enter)":"Gönder (Enter)"}><${Icon} n="arrowUp" s=${18} w=${1.7}/></button>`}
      <button type="button" class=${"gatt composer-mic"+(listening?" rec":"")} disabled=${busy} title=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} onClick=${mic}><${Icon} n="mic" s=${16}/></button>
+     ${busy?html`<button type="button" class="gsend prompt-submit stop" title="Durdur (Esc)" aria-label="Durdur" onClick=${stopGen}><span class="gstop-ring"></span><${Icon} n="stop" s=${12} c="currentColor"/></button>`:html`<button class="gsend prompt-submit" disabled=${!input.trim()&&!atts.length} aria-label="Gönder" title=${GS.sendKey==="mod"?"Gönder (Ctrl/⌘+Enter)":"Gönder (Enter)"}><${Icon} n="arrowUp" s=${18} w=${1.7}/></button>`}
     </div>
    </div>
    ${scopeLive&&st.html&&!busy&&!todo?.running&&(()=>{const sc=scopeLive,TUR={app:"uygulama",site:"site",game:"oyun"}[prefs.kind]||"uygulama";
@@ -11220,6 +11223,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>
    ${escCard()}${prompt(true)}${ccFoot()}
    <div class="sx-chips" hidden=${chatMode} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
+   ${!chatMode&&html`<div class="sx-ecosystem" role="group" aria-label="Kurumsal ekosistem başlangıçları">${[["claude","claude-plan-uygula","Claude Code","Planlı mimari ve atomik uygulama"],["github","github-pr-kabul","GitHub","Dal disiplini, PR ve sürüm kapısı"],["gemini","gemini-cok-modlu-ui","Google Gemini","Çok modlu arayüz ve şema tasarımı"]].map(([brand,sid,title,desc])=>{const sk=businessSkills.find(x=>x.id===sid);return html`<button type="button" class="sx-eco-card" key=${sid} onClick=${()=>{if(!projectSkills.includes(sid))changeSkill(sid);if(sk?.example)fill(sk.example)}}><${BrandLogo} b=${brand} s=${34} tile=${true}/><span><b>${title}</b><small>${desc}</small></span><${Icon} n="arrowRight" s=${15}/></button>`})}</div>`}
    ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
@@ -11448,7 +11452,7 @@ function Assistant({context}){
  async function send(e){e.preventDefault();const text=t.trim();if(!text||busy)return;const m=[...msgs,{role:"user",content:text}];setMsgs(m);setT("");setBusy(true);
   try{const j=await api("POST","/api/ai/assist",{messages:m.slice(1),context});setMsgs([...m,{role:"assistant",content:j.reply}])}catch(er){setMsgs([...m,{role:"assistant",content:"⚠️ "+er.message}])}setBusy(false)}
  return html`<div style=${{display:"flex",flexDirection:"column",height:"100%",minHeight:300}}><b style=${{marginBottom:8}}><${Icon} n="bot" s=${16}/> Yayın Asistanı</b>
-  <div style=${{flex:1,overflow:"auto",display:"flex",flexDirection:"column",gap:7}}>${msgs.map(m=>html`<div style=${{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:"92%",background:m.role==="user"?"var(--acc)":"#252523",padding:"7px 10px",borderRadius:10,fontSize:13,lineHeight:1.5,whiteSpace:"pre-wrap"}}>${m.content}</div>`)}${busy&&html`<div style=${{color:"var(--mut)",fontSize:12}}>yazıyor…</div>`}<div ref=${end}></div></div>
+  <div style=${{flex:1,overflow:"auto",display:"flex",flexDirection:"column",gap:7}}>${msgs.map(m=>html`<div style=${{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:"92%",background:m.role==="user"?"var(--clean-user,var(--fill2))":"var(--fill1)",color:"var(--txt)",padding:"7px 10px",borderRadius:10,fontSize:13,lineHeight:1.5,whiteSpace:"pre-wrap"}}>${m.content}</div>`)}${busy&&html`<div style=${{color:"var(--mut)",fontSize:12}}>yazıyor…</div>`}<div ref=${end}></div></div>
   <div style=${{display:"flex",gap:5,flexWrap:"wrap",margin:"8px 0"}}>${["Alan adı nedir?","GitHub'a neden kaydetmeliyim?","Telefona nasıl yüklerim?"].map(x=>html`<span class="chip" style=${{fontSize:11}} onClick=${()=>setT(x)}>${x}</span>`)}</div>
   <form onSubmit=${send} style=${{display:"flex",gap:6}}><input class="in" style=${{flex:1}} placeholder="Sorunu yaz…" value=${t} onInput=${e=>setT(e.target.value)}/><button class="btn" disabled=${busy}>➤</button></form></div>`;
 }
@@ -13508,7 +13512,11 @@ const WORK_TOOLS=[
   ["ajanlar","Ajan Merkezi","gitmappAgent","Çalışan ajanları yönet"],
   ["otomasyon","Git8","automation","Otomasyon akışlarını aç"],
   ["kreator","Kreatör Stüdyosu","video","Görsel ve video çalış"],
-  ["eylem","Eylem merkezi","list","Bekleyen işleri incele"]]]
+  ["eylem","Eylem merkezi","list","Bekleyen işleri incele"]]],
+ ["Kurumsal Ekosistem",[
+  ["beceriler?gorunum=ekosistem","Claude · GitHub · Gemini","sparkles","18 uzman ekosistem becerisini incele ve uygula"],
+  ["ajanlar","Ajan Merkezi","gitmappAgent","Otonom ve planlı ajan akışlarını yönet"],
+  ["modeller","Dil Modelleri","brain","Claude, Gemini ve bağlı modelleri yapılandır"]]]
 ];
 function ToolButton({icon,label,action,pressed,disabled=false,caption=false,current}){
  return html`<button type="button" class="direct-tool" aria-label=${label} title=${label}
@@ -13882,11 +13890,40 @@ function CommunitySkills({admin,toast,on,tog,go}){
    <div class="sk-acts"><button class="btn s" onClick=${()=>tog(s)}>${on.includes(s.id)?"Beceriyi kaldır":"Beceriyi yükle"}</button><button class="btn g s" aria-expanded=${open===s.id} onClick=${()=>setOpen(open===s.id?"":s.id)}>${open===s.id?"Gizle":"Kurallar"}</button>${admin&&html`<button class="btn g s" aria-label=${s.name+" becerisini sil"} onClick=${()=>del(s)}><${Icon} n="trash" s=${13}/></button>`}</div></article>`)}</div>`}
  </div>`;
 }
-const SKL_VIEWS=[["planlar","Sektör planları","layers"],["erp","Logo · Mikro modülleri","package"],["bul","Beceri bul","search"]];
+function EcosystemSkillsView({go,on,tog}){
+ const [group,setGroup]=useState("");
+ const [q,setQ]=useState("");
+ const ecoList=typeof ecosystemSkills!=="undefined"?ecosystemSkills:businessSkills.filter(s=>["ClaudeCode","GitHub","Gemini"].includes(s.group));
+ const qq=q.trim().toLocaleLowerCase("tr");
+ const counts={"":ecoList.length,ClaudeCode:ecoList.filter(s=>s.group==="ClaudeCode").length,GitHub:ecoList.filter(s=>s.group==="GitHub").length,Gemini:ecoList.filter(s=>s.group==="Gemini").length};
+ const items=ecoList.filter(s=>(!group||s.group===group)&&(!qq||(s.n+" "+s.d+" "+(s.check||"")+" "+s.group).toLocaleLowerCase("tr").includes(qq)));
+ const brandLabel=s=>s.group==="ClaudeCode"?"Claude Code":s.group==="Gemini"?"Google Gemini":s.group;
+ return html`<div class="eco-hub">
+  <div class="eco-banner">
+   <div class="eco-banner-copy"><h2>Claude Code · GitHub · Google Gemini Kurumsal Becerileri</h2><p>Mühendislik disiplini, dal/PR kabul kapıları ve çok modlu Gemini üretim akışlarını projene doğrudan ekle.</p></div>
+   <div class="eco-filters" role="group" aria-label="Ekosistem sağlayıcısı">
+    ${[["","Tümü",null],["ClaudeCode","Claude Code","claude"],["GitHub","GitHub","github"],["Gemini","Google Gemini","gemini"]].map(([id,lbl,brand])=>html`<button type="button" key=${id||"all"} class="eco-pill" aria-pressed=${group===id} onClick=${()=>setGroup(id)}>${brand&&html`<${BrandLogo} b=${brand} s=${22} tile=${true}/>`}<span>${lbl}</span><em>${counts[id]}</em></button>`)}
+   </div>
+  </div>
+  <div class="gallery-search skl-hero"><small>${items.length} ekosistem becerisi</small>
+   <label class="skm-q skl-q"><${Icon} n="search" s=${16}/><input type="search" aria-label="Ekosistem becerisi ara" placeholder="Planla, PR, CI/CD, şema, WCAG…" value=${q} onInput=${e=>setQ(e.target.value)}/></label></div>
+  ${items.length?html`<div class="eco-grid">${items.map(s=>html`<article class="eco-card" key=${s.id}>
+   <div class="eco-card-head"><${BrandLogo} b=${s.brand} s=${38} tile=${true}/><div><span class="eco-card-badge">${brandLabel(s)}</span><h3>${s.n}</h3></div></div>
+   <p>${s.d}</p>
+   ${s.check&&html`<p class="eco-check"><strong>Doğrulama ölçütü</strong>${s.check}</p>`}
+   <div class="eco-card-actions">
+    <button type="button" class="btn s" onClick=${()=>go("studio",{skillId:s.id,skillRequest:s.example||s.n+" kurallarıyla örnek uygulama hazırla."})}>Stüdyo’da uygula</button>
+    <button type="button" class="btn g s" onClick=${()=>tog(s)}>${on.includes(s.id)?"Yüklü · Kaldır":"Beceriyi yükle"}</button>
+   </div>
+  </article>`)}</div>`:html`<div class="box skl-empty" role="status">Aramayla eşleşen ekosistem becerisi bulunamadı. <button type="button" class="btn g s" onClick=${()=>{setGroup("");setQ("")}}>Tümünü göster</button></div>`}
+ </div>`;
+}
+const SKL_VIEWS=[["planlar","Sektör planları","layers"],["ekosistem","Claude · GitHub · Gemini","sparkles"],["erp","Logo · Mikro modülleri","package"],["bul","Beceri bul","search"]];
 function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admin}){
  const [view,setView]=useState(()=>{const m=location.hash.match(/[?&]gorunum=(\w+)/);return m&&SKL_VIEWS.some(v=>v[0]===m[1])?m[1]:"planlar"});
  const pickView=v=>{setView(v);history.replaceState(null,"","#beceriler"+(v!=="planlar"?"?gorunum="+v:""))};
  const [how,setHow]=useState(""),[data,setData]=useState(null),[err,setErr]=useState(""),[on,setOn]=useState(skillsOn),[q,setQ]=useState(""),[open,setOpen]=useState(""),[sec,setSec]=useState(()=>{const m=location.hash.match(/[?&]sektor=([\w-]+)/);return m?m[1]:""});
+ useEffect(()=>{const sync=()=>{const m=location.hash.match(/[?&]gorunum=(\w+)/);if(m&&SKL_VIEWS.some(v=>v[0]===m[1]))setView(m[1]);else if(location.hash.startsWith("#beceriler")&&!m)setView("planlar")};addEventListener("hashchange",sync);return()=>removeEventListener("hashchange",sync)},[]);
  useEffect(()=>{if(!apiOn)return;setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))},[apiOn]);
  useEffect(()=>{const h=()=>setOn(skillsOn());addEventListener("gm:skills",h);return()=>removeEventListener("gm:skills",h)},[]);
  const pick=id=>{setSec(id);setOpen("");history.replaceState(null,"","#beceriler"+(id?"?sektor="+id:""));window.scrollTo(0,0)};
@@ -13894,8 +13931,9 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
  const tog=s=>{const has=on.includes(s.id);save(has?on.filter(x=>x!==s.id):[...on,s.id]);toast(has?"Beceri kaldırıldı":"Beceri yüklendi · yeni üretimlerde kullanılacak")};
  const start=s=>go("studio",{skillId:s.id,skillRequest:s.test||s.name+" uygulaması yap; örnek verilerle dolu olsun."});
  const heading=html`<${CollectionNav} page="beceriler" go=${go}/><${CollectionHero} title="Beceriler" copy="Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle." image="skills" caption="Sektörel beceri kütüphanesi"/>
- <div class="skl-views" role="tablist" aria-label="Beceri görünümü">${SKL_VIEWS.map(([id,l,ic])=>html`<button type="button" role="tab" key=${id} id=${"sklv-"+id} aria-selected=${view===id} onClick=${()=>pickView(id)}><${Icon} n=${ic} s=${16}/>${l}${id==="erp"&&html`<em>${GitmappErp.skills.length}</em>`}</button>`)}</div>
+ <div class="skl-views" role="tablist" aria-label="Beceri görünümü">${SKL_VIEWS.map(([id,l,ic])=>html`<button type="button" role="tab" key=${id} id=${"sklv-"+id} aria-selected=${view===id} onClick=${()=>pickView(id)}><${Icon} n=${ic} s=${16}/>${l}${id==="erp"&&html`<em>${GitmappErp.skills.length}</em>`}${id==="ekosistem"&&html`<em>${typeof ecosystemSkills!=="undefined"?ecosystemSkills.length:18}</em>`}</button>`)}</div>
  ${view==="planlar"&&html`<div class="box skl-more sector-plan-link"><${Icon} n="layers" s=${20}/><div><b>Sektör kurulum planları</b><span>24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği.</span></div><${GuideLink} topic="planlar" label="Kurulum planı kılavuzu"/><button class="btn s" onClick=${onSectorPlans}>Kurulum planlarını keşfet</button></div>`}`;
+ if(view==="ekosistem")return html`<section class="explore gallery-page skl">${heading}<div role="tabpanel" aria-labelledby="sklv-ekosistem"><${EcosystemSkillsView} go=${go} on=${on} tog=${tog}/></div></section>`;
  if(view==="erp")return html`<section class="explore gallery-page skl">${heading}<div role="tabpanel" aria-labelledby="sklv-erp"><${ErpModulesView} go=${go} toast=${toast}/></div></section>`;
  if(view==="bul")return html`<section class="explore gallery-page skl">${heading}<div role="tabpanel" aria-labelledby="sklv-bul"><${SkillFinderView} go=${go} toast=${toast} serverSkills=${data?data.skills:[]}/></div></section>`;
  if(err||healthError||!data)return html`<section class="explore gallery-page">${heading}<p role="status">${err||(healthError?"Beceriler yüklenemedi.":"Beceriler yükleniyor…")}</p>${(err||healthError)&&html`<button type="button" class="btn g" onClick=${()=>{if(healthError)retry();else {setErr("");api("GET","/api/skills").then(setData).catch(e=>setErr(e.message))}}}>Tekrar dene</button>`}</section>`;
@@ -13914,7 +13952,7 @@ function SkillLibrary({go,toast,apiOn,onTpl,healthError,retry,onSectorPlans,admi
   ${qq?html`<div><p class="sub">${list.length} beceri bulundu</p><div class="skl-grid">${list.map(card)}</div>${!list.length&&html`<div class="box skl-empty">Bu aramayla beceri yok. Aradığın sektörü <b>Yeni</b> ekranında anlatman yeterli; yapay zekâ genel becerilerle yine de üretir.</div>`}</div>`:
   cur?html`<div><div class="skl-top"><button class="btn g s" onClick=${()=>pick("")}><${Icon} n="arrowLeft" s=${15}/> Tüm sektörler</button><${Tile} n=${cur.icon} s=${40}/><div><h2>${cur.name}</h2><p class="sub">${cur.desc}</p></div></div><div class="skl-grid">${list.map(card)}</div></div>`:
   html`<div><div class="gallery-grid skl-secs">${sectors.map(s=>{const n=plans.filter(p=>p.sector===s.id).length;const t=catalogTemplate(sectorExample[s.id]||"crm");return html`<${GalleryTile} key=${s.id} cls="skl-tile" title=${s.name} meta=${n+" beceri"} description=${s.desc} art=${html`<${TplThumb} t=${t}/>`} preview=${html`<${TplThumb} t=${t}/>`} action=${()=>pick(s.id)}/>`})}</div>
-   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve daha fazlası. Stüdyo’da kullanacağın tasarım ve kalite becerilerini istem alanından seç.</span></div><button class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div>
+   <div class="box skl-more"><${Icon} n="brain" s=${20}/><div><b>Tasarım, kalite ve iş süreci becerileri</b><span>Kurumsal panel, kamu portalı, temiz mimari, KVKK, erişilebilirlik ve Claude Code · GitHub · Gemini becerileri.</span></div><button type="button" class="btn g s" onClick=${()=>pickView("ekosistem")}>Claude · GitHub · Gemini</button><button type="button" class="btn g s" onClick=${()=>dispatchEvent(new CustomEvent("gm:beceri",{detail:"manage"}))}>Tümünü yönet</button></div>
    <${CommunitySkills} admin=${admin} toast=${toast} on=${on} tog=${tog} go=${go}/></div>`}
  ${selected&&html`<${UiDialog} label=${selected.name} width="660px" close=${()=>setOpen("")}><div class="skill-detail"><div class="eng-head"><h2>${selected.name}</h2><button class="ib" aria-label="Kapat" onClick=${()=>setOpen("")}><${Icon} n="x"/></button></div><p>${selected.who}</p>
  <div class="skl-m"><span>v${selected.version}</span><span>${selected.uses} kullanım</span>${selected.score!=null&&html`<span>Test ${selected.score}/100</span>`}${selected.success!=null&&html`<span>Başarı %${selected.success}</span>`}</div>
@@ -13964,7 +14002,7 @@ function SkillsModal({close,toast,account,auth}){
   <label class="skm-q"><${Icon} n="search" s=${16}/><input type="search" aria-label="Beceri ara" placeholder="Beceri ara: crm, fatura, izin, belediye…" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
   ${tab==="sahne"?html`<p>Tasarım sahnesinde bir öğe seçip @beceri adı yazabilirsiniz.</p>
   ${designError&&html`<p role="alert">Tasarım becerileri yüklenemedi. <button type="button" class="btn g s" onClick=${()=>reloadSrv(n=>n+1)}>Tekrar dene</button></p>`}<div class="skm-g">${design.filter(x=>(x.name+" "+x.instruction).toLocaleLowerCase("tr").includes(qq)).map(x=>html`<div class="skc" key=${x.name}><b>@${x.name}</b><p>${x.instruction}</p><small>${x.personal?"Kişisel":"Gitmapp"}</small></div>`)}</div>`:html`
-  ${tab==="is"&&html`<label style=${{display:"block",marginTop:10}}>İş alanı <select aria-label="İş alanı" value=${group} onChange=${e=>setGroup(e.target.value)}><option value="">Tüm alanlar</option>${[["Sektör"],["SaaS"],["ERP","ERP · Logo ve Mikro modülleri"],["Otomasyon"],["GitSap"],["Oracle"],["GitmappGT"]].map(([g,l])=>html`<option key=${g} value=${g}>${l||g}</option>`)}</select></label>`}
+  ${tab==="is"&&html`<label style=${{display:"block",marginTop:10}}>İş alanı <select aria-label="İş alanı" value=${group} onChange=${e=>setGroup(e.target.value)}><option value="">Tüm alanlar</option>${[["ClaudeCode","Claude Code"],["GitHub","GitHub"],["Gemini","Google Gemini"],["Sektör"],["SaaS"],["ERP","ERP · Logo ve Mikro modülleri"],["Otomasyon"],["GitSap"],["Oracle"],["GitmappGT"]].map(([g,l])=>html`<option key=${g} value=${g}>${l||g}</option>`)}</select></label>`}
   ${srvError&&html`<p role="alert">${srvError} <button type="button" class="btn g s" onClick=${()=>reloadSrv(n=>n+1)}>Tekrar dene</button></p>`}
   ${srv===null&&!["hizli","is"].includes(tab)?html`<div class="empty">Beceriler yükleniyor…</div>`:!srvError&&!list.length?html`<div class="empty" role="status">${tab==="yuklu"?"Henüz beceri yüklemedin.":"Bu aramayla beceri bulunamadı."}</div>`:""}
   <div class="skill-manager-grid">${list.map(x=>html`<${GalleryTile} key=${x.id} title=${x.n} meta=${x.d} description=${x.d} tag=${on.includes(x.id)?"Yüklü":""} art=${html`<${SkillCover} skill=${x}/>`} action=${()=>setOpen(x.id)}/>`)}</div>`}
@@ -14845,7 +14883,7 @@ function CreditAdmin({selected="",done,close,toast}){
 const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
- {action:"skills",category:"Beceriler",title:"Bir uzmanlık seç",detail:"Kod inceleme, planlama ve tasarım becerilerini keşfet.",image:"catalog/teknoloji.webp"},
+ {action:"skills",category:"Beceriler",title:"Bir uzmanlık seç",detail:"Claude Code, GitHub ve Google Gemini dahil uzmanlık becerilerini keşfet.",image:"catalog/teknoloji.webp"},
  {action:"media",category:"Görsel ve medya",title:"Görsel üret",detail:"Bir ürün çekimi veya afiş için fikrini tarif et.",image:"templates/art/forma-sneaker.webp"},
  {action:"templates",category:"Şablonlar",title:"Bir şablonla başla",detail:"Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",image:"templates/art/kavurma.webp"}
 ];
@@ -15265,7 +15303,13 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   ${assistantOpen&&visible&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
   <div class="cp-msgs" onScroll=${replyScrolled}>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Nasıl yardımcı olabilirim?</h1></div>`}
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello">
+    <h1>Nasıl yardımcı olabilirim?</h1>
+    <p class="cp-hello-sub">Claude Code mimari disiplini, GitHub sürüm akışı ve Google Gemini çok modlu üretim becerileriyle çalışmaya başla.</p>
+    <div class="cp-starters" role="group" aria-label="Hızlı sohbet başlangıçları">
+     ${[["claude","Claude Code · Mimari plan","Mevcut projem için önce adım adım teknik plan, etkilenecek bileşenler ve kabul ölçütleri çıkar."],["github","GitHub · Kod ve PR incele","Son değişiklikler için veri güvenliği incelemesi ve Kural Değerlendirmesi içeren bir PR özeti hazırla."],["gemini","Gemini · Görsel ve şema","Paylaşacağım ekran veya tablodan tip güvenli JSON şeması ve duyarlı arayüz bileşenleri tasarla."],[null,"Kurumsal · Uygulama taslağı","Açık ve koyu temalı, rol bazlı yetkilendirmesi ve özet panosu olan kurumsal bir iç araç planla."]].map(([b,lbl,pr])=>html`<button type="button" class="cp-starter" key=${lbl} onClick=${()=>{setT(pr);requestAnimationFrame(()=>taRef.current?.focus())}}>${b?html`<${BrandLogo} b=${b} s=${22} tile=${true}/>`:html`<${Icon} n="sparkles" s=${15}/>`}<span>${lbl}</span></button>`)}
+    </div>
+   </div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
@@ -15296,10 +15340,8 @@ ${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span c
      ],
      pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantıları yönet",()=>openTools("baglantilar")]]}
     }}/>
-    <button type="button" class=${"cp-send prompt-submit"+(busy?" stop":"")} disabled=${!busy&&!t.trim()&&!cpAtt.length&&!quote} onClick=${()=>busy?stopReply():send()} title=${busy?"Yanıtı durdur":"Gönder"} aria-label=${busy?"Yanıtı durdur":"Gönder"}><${Icon} n=${busy?"stop":"arrowUp"} s=${18} w=${1.7}/></button>
-
     <button type="button" class=${"ib cp-mic"+(listen?" rec":"")} aria-pressed=${listen} aria-label=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} title=${listen?"Dinlemeyi durdur":"Bir kez sesle söyle"} onClick=${()=>{if(listen){stopListen();return}startListen()}}><${Icon} n="mic" s=${18}/></button>
-
+    <button type="button" class=${"cp-send prompt-submit"+(busy?" stop":"")} disabled=${!busy&&!t.trim()&&!cpAtt.length&&!quote} onClick=${()=>busy?stopReply():send()} title=${busy?"Yanıtı durdur":"Gönder"} aria-label=${busy?"Yanıtı durdur":"Gönder"}><${Icon} n=${busy?"stop":"arrowUp"} s=${18} w=${1.7}/></button>
     </div>
    </div>
    <div class="cp-composer-controls composer-controls" role="group" aria-label="Sohbet modeli"><${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker({anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/></div>
@@ -16331,7 +16373,7 @@ function App(){
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
- const setView=v=>{if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);try{history.replaceState(null,"","#"+v)}catch(e){location.hash=v}if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
+ const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
  const [,setSettingsVersion]=useState(0);
  // bağlantı koparsa: ağ geri gelince, pencereye dönünce ya da bir iş bağlantı beklerken hemen yeniden dene
