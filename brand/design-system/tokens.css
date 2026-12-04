@@ -166,4 +166,6 @@
   --ambient-cool:#4f7cff;
   --brand-paper:#f2f4f5;
   --beam-light:rgba(255,255,255,.14);
+  --control-icon-compact:16px;
+  --control-target-compact:38px;
 }

@@ -4172,7 +4172,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/image-workspace.js?v=6.33.12"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
-<link rel="stylesheet" href="catalog/studio-live.css?v=6.33.14">
+<link rel="stylesheet" href="catalog/studio-live.css?v=6.37.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/reference-controls.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.35.0">
@@ -4189,8 +4189,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.36.0";
+const VERSION="6.37.0";
 const CHANGELOG=[
+ {v:"6.37.0",date:"2026-12-04",items:["Sohbet içi önizleme ve sonuç satırı çerçevesiz, arkası hafif cam ve hazırlanırken yumuşak parıltılı; \"Tek sayfada aç\" bağlantısı ve \"Tasarımda düzenle\" eklendi","Düzenleme alanı araç çubuklarında ikonlar küçültüldü; sonuç satırındaki yinelenen ikonlar yazıya çevrildi"]},
  {v:"6.36.0",date:"2026-12-04",items:["Yanıt gelmeden önce ChatGPT tarzı araştırma satırları ve iş bitince durum rozetinde mavi ışık patlaması gösterilir","Yeni Gitmapp ikonu: siyahtan antrasite biten zeminde ışık süzmeleri ve açık renkli sincap; uygulama, sekme ve ana ekran ikonları yenilendi","Açılış ve boş ekranlarda kırmızıdan maviye yavaşça kayan sunucu ışığı; çalışırken sıcak, bitince mavi-yeşil durum ışığı eklendi","Çalışan adımlarda yörüngeli minik etkinlik ikonu ve Claude Code tarzı dönen glif; yanıt başlığında çalışma işareti gösterilir"]},
  {v:"6.35.0",date:"2026-12-04",items:["Tüm uygulama düğmeleri, gönderim kontrolleri ve açılır pencereler OpenAI Codex / ChatGPT tasarım dilinde tekdüze ve monokrom yüksek kontrastlı yapıyla sıfırdan yenilendi","Sohbet ve Stüdyo istem kutusunun çevresindeki model tanıtımları kaldırıldı; Sohbet başlık hizası düzeltildi ve Dil modeli seç penceresi rozet, arama ve hizalama hataları giderilerek yeniden tasarlandı","Tasarım atölyesi (Tasarım sahnesi) üst araç çubuğu, noktalı mimari tuval sahnesi ve sağ özellikler denetçisiyle baştan düzenlendi"]},
  {v:"6.34.0",date:"2026-12-04",items:["Kurumsal tasarım sistemi yenilendi: açık ve koyu temada katmanlı yüzeyler, yüksek kontrastlı metin/bağlantı dengesi ve dokunsal düğme efektleri eklendi","Claude Code, GitHub ve Google Gemini ekosistem becerileri (18 uzman beceri ve kurumsal planlar) Beceri Kütüphanesi, Sohbet ve Stüdyo’ya entegre edildi","Sohbet ve Çalışma istem kutularında düğme dizilimi [+] · [Ses] · [Gönder] olarak birleştirildi; mobil üst çubuk ve Tasarım sahnesi düzenlendi"]},
@@ -9396,13 +9397,22 @@ function InlineStudioPreview({source,streaming=false,stage="phone",onDesign,onPr
   sample();const timer=setInterval(sample,600);return()=>clearInterval(timer);
  },[streaming]);
  const documentText=useMemo(()=>window.GM_STUDIO_LIVE.isolate(streaming?snapshot:source,streaming),[streaming,snapshot,source&& !streaming?source:null]);
- if(streaming&&!snapshot)return null;
+ const [tabUrl,setTabUrl]=useState("");
+ useEffect(()=>{
+  if(streaming||!source){setTabUrl("");return}
+  // Üretilen uygulama site kökeniyle çalışmasın: blob sayfası yalnız kum havuzlu (sandbox) bir çerçeve taşır
+  const inner=window.GM_STUDIO_LIVE.isolate(source,false).replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+  const shell='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><title>Gitmapp önizleme</title><style>html,body{margin:0;height:100%;background:#fff}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc="'+inner+'"></iframe>';
+  const url=URL.createObjectURL(new Blob([shell],{type:"text/html"}));
+  setTabUrl(url);return()=>URL.revokeObjectURL(url);
+ },[streaming,source]);
  if(!streaming&&!source)return null;
- return html`<section class="gm-live-artifact" aria-label="Sohbet içi uygulama">
- <header class="gm-live-head"><span><${Icon} n="layout" s=${16}/> <b>${streaming?"Canlı taslak":"Uygulama önizlemesi"}</b></span><span role="status" class="gm-live-state">${streaming?"Kod geldikçe güncelleniyor":"Etkileşimli yerel önizleme"}</span></header>
+ if(streaming&&!snapshot)return html`<section class="gm-live-artifact building" aria-label="Arayüz hazırlanıyor"><div class="gm-live-board gm-live-wait" role="status"><span class="shimmer">Arayüz hazırlanıyor</span></div></section>`;
+ return html`<section class=${"gm-live-artifact"+(streaming?" building":"")} aria-label="Sohbet içi uygulama">
+ <header class="gm-live-head"><b>${streaming?"Canlı taslak":"Uygulama önizlemesi"}</b><span role="status" class="gm-live-state">${streaming?"Kod geldikçe güncelleniyor":"Etkileşimli yerel önizleme"}</span></header>
  ${!streaming&&html`<div class="gm-live-devices" role="group" aria-label="Cihaz boyutu">${[["phone","Telefon"],["tablet","Tablet"],["desktop","Web"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${label}</button>`)}<button type="button" aria-expanded=${enabled} onClick=${()=>setEnabled(x=>!x)}>${enabled?"Daralt":"Göster"}</button></div>`}
  <div class="gm-live-board" hidden=${!enabled}><iframe title=${streaming?"Akan kod taslağı":"Sohbet içi uygulama"} class=${"gm-live-frame "+device+(streaming?" streaming":"")} sandbox=${streaming?"":"allow-scripts"} srcdoc=${documentText} tabIndex=${streaming?-1:0}></iframe></div>
- ${!streaming&&html`<footer class="gm-live-actions"><small>Örnek/yerel etkileşimler; ağ ve dış servisler kapalı.</small><button type="button" onClick=${onPreview}>Önizleme</button><button type="button" onClick=${onDesign}>Atölyede düzenle</button><button type="button" onClick=${onCode}>Kod</button></footer>`}
+ ${!streaming&&html`<footer class="gm-live-actions"><small>Örnek etkileşimler; ağ ve dış servisler kapalı.</small>${tabUrl&&html`<a class="gm-live-open" href=${tabUrl} target="_blank" rel="noopener">Tek sayfada aç</a>`}<button type="button" onClick=${onDesign}>Tasarımda düzenle</button></footer>`}
  </section>`;
 }
 function LiveBuild({code,stage,phase,resolve,base,baseDoc,look}){
@@ -11035,7 +11045,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   });
  }
  const outCard=(o,m,i)=>{const last=i===st.msgs.findLastIndex(x=>x.role==="assistant"&&x.log&&x.log.out);
-  return html`${last&&st.html&&html`<${InlineStudioPreview} key=${m.id||i} source=${preview(st.html)} stage=${stage} onPreview=${()=>revealOutput("preview")} onDesign=${openDesign} onCode=${()=>revealOutput("code")}/>`}<div class="studio-result" aria-label="Çalışma sonucu"><${Icon} n="check" s=${14}/><span>${o.first?"Uygulama hazır":"Çalışma güncellendi"}</span>${last&&st.html&&html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}><${Icon} n="monitor" s=${16}/>Önizleme</button><button type="button" onClick=${openDesign}><${Icon} n="palette" s=${16}/>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}><${Icon} n="codeXml" s=${16}/>Kod</button></div>`}</div>`};
+  return html`${last&&st.html&&html`<${InlineStudioPreview} key=${m.id||i} source=${preview(st.html)} stage=${stage} onPreview=${()=>revealOutput("preview")} onDesign=${openDesign} onCode=${()=>revealOutput("code")}/>`}<div class="studio-result" aria-label="Çalışma sonucu"><${Icon} n="check" s=${14}/><span>${o.first?"Uygulama hazır":"Çalışma güncellendi"}</span>${last&&st.html&&html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}>Önizleme</button><button type="button" onClick=${openDesign}>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}>Kod</button></div>`}</div>`};
  // v5.64 — telefonda: üretim sürerken ekran açık kalır; bitince titreşim, arka plandaysa bildirim ve rozet
  const busySeen=useRef(false);
  useEffect(()=>{if(busy){busySeen.current=true;GMD.keepAwake(true);return}GMD.keepAwake(false);if(!busySeen.current)return;busySeen.current=false;
