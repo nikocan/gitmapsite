@@ -236,6 +236,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Kural kapısı:** `node tools/rules-check.mjs [taban] [hedef]` — sürüm/sürüm notu, sır, dış paket, sabitlenmemiş CDN, DROP TABLE, testsiz yeni modül ve adsız simgeli düğme hatadır; adsız alan, iş akışı değişikliği ve eksik değerlendirme uyarıdır. Ortak renk tokenı önerisi yalnız bilgidir; renk, düğme biçimi veya çerçeve seçimini engellemez. CI'da (`Testler`) her PR ve push'ta çalışır. Testler: `node --test server/rules-check.test.mjs`.
 - **Uygulamada:** Yönetim merkezi › Core agent › **İlkeler** (`GET /api/admin/core/ilkeler`).
 
+## Tasarım dosyalarının önbelleği (v6.39.3)
+
+- **Nerede:** `index.html` içindeki CSS ve `skills/business.js` adresleri; `catalog/reference-controls.css`, `catalog/workspace-focus.css`.
+- **Ne yapar:** Değişen tasarım dosyalarının `?v=` adresini yeniler; eski tarayıcı önbelleğinin yeni görünümü ezmesini önler. Tasarım araçlarındaki eski zemin ve gölge kuralları açık bileşen varyantlarını dışlar. Sonraki stil değişikliklerinde ilgili dosyanın adres sürümü de güncellenmelidir.
+- **Testler:** `tools/acceptance/v6392-design-flexibility.py`, açık/koyu görünümde panel ve sahne kapatma kontrollerini sınar; canlı tarayıcıda çerçeve geçişi ve tercih kalıcılığı ayrıca doğrulanır.
+
 ## Kişisel tasarım talimatları ve görünüm tercihi (v6.39.2)
 
 - **Nerede:** Stüdyo tasarım alanında **Tasarım talimatlarım**; sunucu modülü `server/design-skills.mjs`, `GET/POST /api/design-skills` ve `PUT/DELETE /api/design-skills/:name`.

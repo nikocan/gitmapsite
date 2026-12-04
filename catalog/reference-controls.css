@@ -177,7 +177,7 @@
  width:var(--control-icon);height:var(--control-icon);stroke-width:2;
 }
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu,.studio-pane-grow,.studio-pane-back,.focus-history-toggle),
-.work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]){
+.work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]):not([data-control-variant]){
  background:var(--reference-control)!important;box-shadow:var(--reference-control-shadow);
  border:1px solid var(--reference-edge);border-radius:var(--radius-pill);
 }

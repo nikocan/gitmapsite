@@ -133,13 +133,23 @@ with sync_playwright() as play:
         page.get_by_role("button",name="Kaldır",exact=True).click()
         expect(page.locator(".ds-saved-instruction")).to_have_count(0)
         close=page.get_by_role("button",name="Araçları kapat",exact=True)
-        # An explicit plain variant must stay bare inside the inspector, even when
-        # a component also carries the legacy btn class or receives pointer hover.
-        for legacy_class in [False,True]:
-            close.evaluate("(el, legacy)=>el.classList.toggle('btn',legacy)",legacy_class)
-            close.hover()
-            assert border(close)["border"]=="0px" and border(close)["background"]=="rgba(0, 0, 0, 0)",border(close)
-        close.evaluate("el=>el.classList.remove('btn')")
+        # Appearance skins are active in production. Exercise both actual root
+        # appearances and both close controls, including legacy btn + plain usage.
+        for appearance in ["light","dark"]:
+            page.evaluate("value=>GitmappAppearance.setPreference(value)",appearance)
+            expect(page.locator("html")).to_have_attribute("data-appearance",appearance)
+            for control in [close,page.get_by_role("button",name="Sahneyi kapat",exact=True)]:
+                for legacy_class in [False,True]:
+                    control.evaluate("(el, legacy)=>el.classList.toggle('btn',legacy)",legacy_class)
+                    page.mouse.move(0,0)
+                    expect(control).to_have_css("border-top-width","0px")
+                    expect(control).to_have_css("background-color","rgba(0, 0, 0, 0)")
+                    expect(control).to_have_css("box-shadow","none")
+                    control.hover()
+                    expect(control).to_have_css("border-top-width","0px")
+                    expect(control).to_have_css("background-color","rgba(0, 0, 0, 0)")
+                    expect(control).to_have_css("box-shadow","none")
+                control.evaluate("el=>el.classList.remove('btn')")
         assert close.evaluate("el=>el.tagName")=="BUTTON"
         close.focus();page.keyboard.press("Tab");page.keyboard.press("Shift+Tab")
         assert close.evaluate("el=>getComputedStyle(el).outlineStyle")!="none"
