@@ -45,9 +45,15 @@ function GalleryTile({title,meta,description,art,preview,action,tag,cls="",featu
   ${features.length>0&&html`<small>${features.slice(0,3).join(" · ")}</small>`}</div>
  </aside>`,document.body)}`;
 }
+function TemplateCover({t,eager=false}){
+ const mobile=t.kind==="app"&&t.type!=="panel";
+ return html`<span class="showcase-cover" data-layout=${mobile?"mobile":"wide"} style=${{"--showcase-art":t.ac}} aria-hidden="true">
+  <img src=${"templates/previews/"+t.id+(mobile?"-mobile":"")+".webp"} alt="" loading=${eager?"eager":"lazy"} decoding="async"/>
+ </span>`;
+}
 function TemplateTile({t,onDemo,reason}){
  return html`<${GalleryTile} title=${t.name} meta=${reason||t.sector+" · "+TPL_TYPES[t.type]} description=${t.desc} features=${t.feat}
-  cls="tpc" art=${html`<${TplThumb} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
+  cls="tpc" art=${t.appearance?html`<${TplThumb} t=${t}/>`:html`<${TemplateCover} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
 }
 function CollectionNav({page,go}){
  // Keşfet sekmeleri (kat-tabs) ortak kabukta; koleksiyonlarda ikinci gezinme satırı yok.

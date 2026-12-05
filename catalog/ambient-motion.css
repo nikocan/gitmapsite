@@ -15,10 +15,8 @@
 }
 
 /* ---------- 1. Açılış / boş ekran ambient'i: siyahtan antrasite ışık süzmeleri ---------- */
-.work-shell .studio-start,
 .work-shell.chat-workspace .cp-hello,
 .gm-ambient{position:relative;isolation:isolate}
-.work-shell .studio-start::before,
 .work-shell.chat-workspace .cp-hello::before,
 .gm-ambient::before{
  content:"";position:absolute;z-index:-1;pointer-events:none;
@@ -35,12 +33,14 @@
  -webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);
  opacity:.9
 }
+:root[data-appearance="light"] .gm-ambient::before{
+ --gm-base:var(--studio-day-violet);
+ --gm-beam:transparent
+}
 /* işleme göre renk: çalışırken sıcak kırmızı, bitince mavi/yeşil */
 .work-shell[data-workspace-state="running"] .gm-ambient,
-.work-shell[data-workspace-state="running"] .studio-start,
 .work-shell[data-workspace-state="running"] .cp-hello{--gm-mix:12}
 .work-shell[data-workspace-state="done"] .gm-ambient,
-.work-shell[data-workspace-state="done"] .studio-start,
 .work-shell[data-workspace-state="done"] .cp-hello{--gm-mix:100}
 
 /* ---------- 2. Durum ışığı: sayfanın üstünde süzülen sunucu darbesi ---------- */
@@ -79,11 +79,10 @@
 
 /* ---------- 5. Sayfa açılışı: panel 200 ms, aşağıdan yükselir ---------- */
 @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
- .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{
+ .work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{
   animation:gm-drift 22s ease-in-out infinite alternate,gm-sway 14s ease-in-out infinite alternate
  }
  .work-shell[data-workspace-state="running"] .gm-ambient::before,
- .work-shell[data-workspace-state="running"] .studio-start::before,
  .work-shell[data-workspace-state="running"] .cp-hello::before{animation-duration:7s,5s}
  .work-shell[data-workspace-state="running"] > .main::before{animation:gm-pulse 2.4s var(--gm-ease) infinite}
  .work-shell[data-workspace-state="done"] > .main::before{animation:gm-done 1.8s var(--gm-ease) both}
@@ -109,9 +108,9 @@
  .work-shell[data-workspace-state="done"] > .main::before{opacity:0}
 }
 @media(forced-colors:active){
- .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before,
+ .work-shell.chat-workspace .cp-hello::before,.gm-ambient::before,
  .work-shell > .main::before,.activity-icon::after,.gm-celebrate::after,.workspace-state.done::after{display:none!important}
 }
 @media(max-width:560px){
- .work-shell .studio-start::before,.work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{inset-inline:0}
+ .work-shell.chat-workspace .cp-hello::before,.gm-ambient::before{inset-inline:0}
 }

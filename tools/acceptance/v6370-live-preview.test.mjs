@@ -10,8 +10,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 test("sohbet içi önizleme: tek sayfada aç bağlantısı kum havuzlu, düzenle tasarıma gider", () => {
   const html = read("index.html");
   assert.ok(html.includes('{v:"6.37.0",date:"2026-12-04"'));
-  assert.ok(html.includes('{v:"6.37.0",date:"2026-12-04"'));
-  assert.ok(html.includes('href="catalog/studio-live.css?v=6.37.0"') || html.includes('studio-live.css?v=6.37.0'));
+  assert.match(html, /href="catalog\/studio-live\.css\?v=\d+\.\d+\.\d+"/);
   assert.match(html, /class="gm-live-open" href=\$\{tabUrl\} target="_blank" rel="noopener"/);
   assert.match(html, /<iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc=/);
   assert.match(html, /onClick=\$\{onDesign\}>Tasarımda düzenle/);

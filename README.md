@@ -9,6 +9,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - Sürüm notları: uygulama içinde **Güncellemeler** sekmesi
 - Açık konular ve uyarılar: [ACIK-KONULAR.md](ACIK-KONULAR.md) (canlıda doğrulanacaklar, karar bekleyenler)
 
+## Stüdyo başlangıcı ve şablon vitrini (v6.42.0)
+
+- **Nerede?** Ana sayfa ve Stüdyo’daki görünüm `catalog/studio-showcase.css` dosyasında. `CatalogStarter` kartları, proje türü ve konuya göre `templates/previews/` altındaki gerçek şablon ekranlarını gösterir.
+- **Ne yapar?** Kartı açınca ekranları inceleyebilir, canlı demoyu deneyebilir ve şablondan yeni bir çalışma açabilirsin. Dış arayüzün Açık, Koyu ve Sistem ayarı önizlemenin temasından bağımsızdır.
+- **Testler.** `GIT8_CDN_DIR=<sabit React/ReactDOM/htm klasörü> GIT8_CHROMIUM=<Chromium yolu> node tools/acceptance/v6420-studio-showcase.mjs` masaüstü ve telefonda tema, kontrast, katalog, demo ve şablondan yeni çalışma akışını sınar.
+
 ## Referans çalışma alanı (v6.33.18)
 
 - **Nerede?** Sohbet, Çalışma ve Tasarım üst menüsü; ortak yan menü, mesaj kutusu ve artı menüsü. Görünüm `catalog/reference-controls.css`, ölçü ve renkler `brand/design-system/tokens.json` içinde; `tokens.css` bu kaynaktan üretilir. Menü davranışı `catalog/workspace-navigation.js` ve `index.html` içindeki `ComposerActions` bileşenindedir.
