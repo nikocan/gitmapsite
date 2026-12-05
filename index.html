@@ -958,6 +958,9 @@ body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#10
 .ds-layer-eye{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:transparent;color:var(--mut);cursor:pointer;opacity:0}
 .ds-layer:hover .ds-layer-eye,.ds-layer-eye:focus-visible,.ds-layer-eye[aria-pressed="true"]{opacity:1}.ds-layer-eye[aria-pressed="true"]{color:var(--label3);text-decoration:line-through}
 .ds-layer button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ds-layer{position:relative}.ds-layer.dragging{opacity:.5}
+.ds-layer.drop-before::before,.ds-layer.drop-after::after{content:"";position:absolute;left:calc(var(--depth) * 12px + 18px);right:4px;height:2px;border-radius:2px;background:var(--acc);pointer-events:none}
+.ds-layer.drop-before::before{top:-1px}.ds-layer.drop-after::after{bottom:-1px}
 .ds-dims{display:flex;align-items:center;gap:var(--space-8);margin:2px 0 6px;font-size:12px;color:var(--txt);font-variant-numeric:tabular-nums}
 .ds-dims>span{display:flex;align-items:center;gap:6px;min-width:72px;padding:5px 8px;border-radius:var(--r-s);background:var(--fill1)}.ds-dims i{font-style:normal;color:var(--mut)}.ds-dims .gm-control{margin-left:auto}
 .ds-grp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.ds-grp h4{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
@@ -4219,8 +4222,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.42.0";
+const VERSION="6.43.0";
 const CHANGELOG=[
+ {v:"6.43.0",date:"2026-12-05",items:[
+  "Tasarımda Tüm cihazlar görünümü: Masaüstü, Tablet ve Telefon aynı tuvalde yan yana. Birinde yaptığın değişiklik ve seçim üçüne birden yansır",
+  "Katmanları sürükleyip bırakarak yeniden sırala; aynı grup içinde mavi çizgi bırakılacağı yeri gösterir. Klavyede seçili katmanı ⌥↑ / ⌥↓ ile yukarı ya da aşağı taşı. Stil değişikliklerin taşınan öğeyle birlikte gelir, ⌘Z ile geri alınır",
+  "Sayfa çalışırken oluşturulan bir öğe taşınamıyorsa yanlış yere taşınmaz; nedenini ve ne yapabileceğini söyleriz"]},
  {v:"6.42.0",date:"2026-12-05",items:[
   "Tasarım tuvali Figma gibi çalışır: Masaüstü, Tablet ya da Telefon seçince ekran gerçek ölçüsünde, adı ve boyutuyla bir çalışma yüzeyi olarak açılır. ⌘/Ctrl + tekerlekle ya da − % + düğmeleriyle %10–400 arası yakınlaştır, Boşluk tuşunu basılı tutup sürükleyerek tuvalde gezin",
   "Bir öğenin üzerine gelince sınırı, adı ve ölçüsü görünür; seçtiğin öğenin altında genişlik × yükseklik yazar",
@@ -8514,8 +8521,11 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    if(labelNode(el)&&!el.children.length)return "text";return "frame"}
  function layerName(el){
    const own=labelNode(el)?.data.trim();
-   return (el.getAttribute("aria-label")||own||el.getAttribute("alt")||el.id||(typeof el.className==="string"&&el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms"))?"."+el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms")):"")||el.localName).trim().slice(0,48);
+   const heading=el.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > header > h1, :scope > header > h2")?.textContent.trim();
+   return (el.getAttribute("aria-label")||own||el.getAttribute("alt")||el.id||(heading?el.localName+" · "+heading:"")||(typeof el.className==="string"&&el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms"))?"."+el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms")):"")||el.localName).trim().slice(0,48);
  }
+ // Kaynakta taşıma için öğenin yapısal imzası: canlı DOM ile kaynak HTML aynı öğeyi gösteriyor mu?
+ function sig(el){let n=1;for(let p=el.previousElementSibling;p;p=p.previousElementSibling)if(p.localName===el.localName)n++;return [el.localName,el.id,typeof el.className==="string"?el.className.trim():"",el.childElementCount,n].join("|")}
  function tree(){
    const rows=[];
    (function walk(el,depth){
@@ -8524,7 +8534,7 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
        if(skip(child))continue;
        const hidden=hiddenByRule(child);
        if(!hidden&&!child.getClientRects().length)continue;
-       rows.push({path:nodePath(child),tag:child.localName,label:layerName(child),depth,kind:kind(child),hidden,kids:child.localName==="svg"?0:child.children.length});
+       rows.push({path:nodePath(child),tag:child.localName,label:layerName(child),depth,kind:kind(child),hidden,kids:child.localName==="svg"?0:child.children.length,sig:sig(child)});
        if(depth<14&&child.localName!=="svg"&&!hidden)walk(child,depth+1);
      }
    })(document.body,0);
@@ -8535,10 +8545,10 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
  function forward(e){
    const meta=e.metaKey||e.ctrlKey,k=e.key;
    if(typing(e.target)&&!(meta&&/^[zZyY]$/.test(k)))return;
-   const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||(selecting&&/^(Delete|Backspace)$/.test(k))||(e.shiftKey&&k==="!"));
+   const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||(selecting&&/^(Delete|Backspace)$/.test(k))||(e.shiftKey&&k==="!")||(e.altKey&&selecting&&/^Arrow(Up|Down)$/.test(k)&&e.type==="keydown"));
    if(!ours)return;
    if(e.type==="keydown")e.preventDefault();
-   parent.postMessage({gm:"design-key",type:e.type,key:k,code:e.code,meta,shift:e.shiftKey},"*");
+   parent.postMessage({gm:"design-key",type:e.type,key:k,code:e.code,meta,shift:e.shiftKey,alt:e.altKey},"*");
  }
  addEventListener("keydown",forward,true);addEventListener("keyup",forward,true);
  addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();parent.postMessage({gm:"design-wheel",dy:e.deltaY},"*")},{passive:false,capture:true});
@@ -8565,7 +8575,7 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
     if(e.data.gm==="design-clear"){activity?.invalidate();if(active){active.removeAttribute("data-gms-target");active=null}placeBadge()}
     if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting){activity?.invalidate();if(active)active.removeAttribute("data-gms-target");hoverBox.style.display="none"}placeBadge()}
    if(e.data.gm==="design-export")parent.postMessage({gm:"design-vectors",snapshot:vectors()},"*");
-   if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","")}
+   if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","");placeBadge()}
    if(e.data.gm==="design-page")pick(document.body);
    if(e.data.gm==="design-sections"){
      const nodes=[...document.querySelectorAll("main, header, nav, section, article, aside, footer, [role=tabpanel], [data-scene]")]
@@ -8830,6 +8840,31 @@ const designPresets={
 // v6.40 Figma benzeri özellik paneli: alanlar bölümlere ayrılır; tuval çerçeveleri gerçek cihaz ölçüleriyle.
 const designGroups=[["Yerleşim",["flexDirection","justifyContent","alignItems","gap","padding"]],["Dolgu",["backgroundColor"]],["Kenarlık",["borderWidth","borderStyle","borderColor","borderRadius"]],["Efektler",["boxShadow","opacity"]],["Yazı",["fontFamily","fontSize","fontWeight","textAlign","color"]],["İçerik",["text","icon"]],["Marka",["primary","accent"]]];
 const designFrames={"1280":[1280,800,"Masaüstü"],"768":[768,1024,"Tablet"],"390":[390,844,"Telefon"]};
+// v6.41 Katman sıralama: kaynak HTML'de taşı, tasarım kurallarını taşınan öğelerin yeni yollarına eşle.
+function designSelector(path){return path.map(({tag,id,index,classes,attr})=>{if(id)return tag+"#"+CSS.escape(id);const names=(classes||[]).map(c=>"."+CSS.escape(c)).join("");const attribute=attr?"["+CSS.escape(attr.name)+"="+CSS.escape(attr.value)+"]":"";return tag+names+attribute+(index?":nth-of-type("+index+")":"")}).join(" > ")}
+function designSig(el){let n=1;for(let p=el.previousElementSibling;p;p=p.previousElementSibling)if(p.localName===el.localName)n++;return [el.localName,el.id,typeof el.className==="string"?el.className.trim():"",el.childElementCount,n].join("|")}
+function designDocPath(node){
+ const doc=node.ownerDocument,parts=[];
+ while(node&&node!==doc.documentElement){
+  const tag=node.localName;
+  if(node.id&&doc.querySelectorAll("#"+CSS.escape(node.id)).length===1){parts.unshift({tag,id:node.id});break}
+  let index=1;for(let prev=node.previousElementSibling;prev;prev=prev.previousElementSibling)if(prev.localName===tag)index++;
+  const classes=Array.from(node.classList).filter(c=>!["active","on","open","selected","in","show","visible","focus","hover"].includes(c)).slice(0,2);
+  const key=Array.from(node.attributes).find(a=>/^(href|name|data-(id|view|nav|tab|key|action))$/.test(a.name)&&a.value&&a.value.length<=180);
+  parts.unshift({tag,classes,attr:key?{name:key.name,value:key.value}:undefined,index});node=node.parentElement;
+ }
+ return parts;
+}
+function moveInSource(base,rules,from,to,after){
+ let doc;try{doc=new DOMParser().parseFromString(base,"text/html")}catch{return null}
+ const find=row=>{try{const el=doc.querySelector(designSelector(row.path));return el&&(!row.sig||designSig(el)===row.sig)?el:null}catch{return null}};
+ const a=find(from),b=find(to);
+ if(!a||!b||a===b||a.parentElement!==b.parentElement)return null;
+ const owners=rules.map(r=>{try{return doc.querySelector(designSelector(r.path))}catch{return null}});
+ b.parentElement.insertBefore(a,after?b.nextSibling:b);
+ const head=/^\s*<!doctype[^>]*>/i.exec(base);
+ return {base:(head?head[0].trim()+"\n":"")+doc.documentElement.outerHTML,rules:rules.map((r,i)=>owners[i]?{...r,path:designDocPath(owners[i])}:r),path:designDocPath(a)};
+}
 const designZoomSteps=[10,25,33,50,67,75,100,125,150,200,300,400];
 const layerIcon={frame:"scan",text:"type",image:"image",button:"pointer",input:"edit",vector:"pen"};
 function validTarget(path){
@@ -8878,12 +8913,14 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    const observer=new ResizeObserver(([entry])=>setBounds({width:entry.contentRect.width,height:entry.contentRect.height}));
    observer.observe(viewport.current);return ()=>observer.disconnect();
  },[]);
- const frameSpec=designFrames[device],PAD=48;
- const fitZoom=frameSpec&&bounds.width?Math.max(.05,Math.min(1,(bounds.width-2*PAD)/frameSpec[0],(bounds.height-2*PAD-24)/frameSpec[1])):1;
+ const PAD=48,GAP=64,frameList=device==="all"?["1280","768","390"].map(k=>designFrames[k]):designFrames[device]?[designFrames[device]]:null,frameSpec=frameList?.[0];
+ const spanW=frameList?frameList.reduce((sum,f)=>sum+f[0],0)+GAP*(frameList.length-1):0,spanH=frameList?Math.max(...frameList.map(f=>f[1])):0;
+ const fitZoom=frameSpec&&bounds.width?Math.max(.05,Math.min(1,(bounds.width-2*PAD)/spanW,(bounds.height-2*PAD-24)/spanH)):1;
  const zoom=frameSpec?(zoomPct?zoomPct/100:fitZoom):1;
  const setZoom=pct=>setZoomPct(pct==null?null:Math.round(Math.max(10,Math.min(400,pct))));
  const zoomStep=dir=>{const cur=Math.round(zoom*100);setZoom(dir>0?designZoomSteps.find(v=>v>cur)??400:[...designZoomSteps].reverse().find(v=>v<cur)??10)};
- const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
+ const extra=useRef([]),pendingSelect=useRef(null),keepNote=useRef(0);
+ const post=msg=>[frame.current,...extra.current].forEach(f=>f?.contentWindow?.postMessage(msg,"*"));
   // A completion belongs to one request, selection and signed-in session.
   const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
   const sessionToken=TOK.get();identity.current={account,token:sessionToken};
@@ -8951,24 +8988,25 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  useEffect(()=>{
    function receive(e){
      const d=e.data;
-     if(e.source!==frame.current?.contentWindow)return;
+     const primary=e.source===frame.current?.contentWindow;
+     if(!primary&&!extra.current.some(f=>f&&e.source===f.contentWindow))return;
       if(d?.gm==="design-activity-result"){cursorResult(d);return}
-     if(d?.gm==="design-vectors"&&exportRequested.current){
+     if(d?.gm==="design-vectors"&&exportRequested.current&&primary){
        exportRequested.current=false;
        if(Array.isArray(d.snapshot?.layers)&&Number.isFinite(d.snapshot.width)&&Number.isFinite(d.snapshot.height))downloadVectors(d.snapshot,project.title||"gitmapp");
        return;
      }
      if(d?.gm==="design-key"){keyRef.current?.(d);return}
      if(d?.gm==="design-wheel"&&Number.isFinite(d.dy)){if(frameSpec)setZoom(zoom*100*(d.dy<0?1.1:1/1.1));return}
-     if(d?.gm==="design-tree"&&Array.isArray(d.rows)){setLayers(d.rows.slice(0,400).filter(row=>validTarget(row?.path)&&typeof row.label==="string"&&Number.isInteger(row.depth)).map(row=>({path:row.path,tag:String(row.tag).slice(0,20),label:row.label.slice(0,48),depth:Math.min(row.depth,14),kind:layerIcon[row.kind]?row.kind:"frame",hidden:row.hidden===true,kids:Number(row.kids)||0})));return}
-     if(d?.gm==="design-sections"&&Array.isArray(d.sections)){
+     if(d?.gm==="design-tree"&&Array.isArray(d.rows)){if(primary)setLayers(d.rows.slice(0,400).filter(row=>validTarget(row?.path)&&typeof row.label==="string"&&Number.isInteger(row.depth)).map(row=>({path:row.path,tag:String(row.tag).slice(0,20),label:row.label.slice(0,48),depth:Math.min(row.depth,14),kind:layerIcon[row.kind]?row.kind:"frame",hidden:row.hidden===true,kids:Number(row.kids)||0,sig:typeof row.sig==="string"?row.sig.slice(0,300):""})));return}
+     if(d?.gm==="design-sections"&&Array.isArray(d.sections)){if(!primary)return;
        setSections(d.sections.slice(0,40).filter(row=>validTarget(row?.path)&&typeof row.label==="string").map(row=>({...row,label:row.label.slice(0,70)})));
        return;
      }
      if(!selecting||d?.gm!=="design-pick"||!validTarget(d.path)||typeof d.label!=="string"||d.tag!==d.path.at(-1).tag||typeof d.original!=="string"||!d.current||Object.values(d.current).some(v=>v!==null&&typeof v!=="string"&&typeof v!=="number")) return;
      if(pending&&JSON.stringify(d.path)===id)return;
      if(pending&&JSON.stringify(d.path)!==id&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?")){post({gm:"design-restore",path:target.path});return}
-      request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
+      request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});if(Date.now()-keepNote.current>1500)setFeedback("");setPrompt("");post({gm:"design-restore",path:d.path});
    }
    window.addEventListener("message",receive);return ()=>window.removeEventListener("message",receive);
  },[selecting,pending,id,target]);
@@ -9102,8 +9140,28 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     checkpoint();showRules(next);if(hide&&key===id){setTarget(null);post({gm:"design-clear"})}
     setFeedback(hide?"Katman gizlendi · göz simgesi ya da ⌘Z ile geri getir":"Katman yeniden görünür");track("design_layer",{query:hide?"hide":"show"});
   }
+  // Katmanı aynı üst öğe içinde taşı. Kaynakta bulunamayan (sayfa çalışırken oluşan) öğe sessizce yanlış yere taşınmaz.
+  function moveLayer(from,to,after){
+    if(asking||!from||!to)return false;if(pending){setFeedback("Önce bekleyen değişikliği uygula ya da vazgeç.");return false}
+    const res=moveInSource(base,nextRules(),from,to,after);
+    if(!res){setFeedback("Bu katman sayfa çalışırken oluşturuluyor. Sırasını değiştirmek için seçip yapay zekâdan iste.");return false}
+    if(res.base.length>2000000){setFeedback("Çıktı çok büyük; katman taşınamadı.");return false}
+    checkpoint();pendingSelect.current=res.path;showRules(res.rules);setBase(res.base);setTarget(null);
+    setFeedback("Katman taşındı · ⌘Z ile geri al");track("design_layer",{query:"move"});return true;
+  }
+  // Kardeşler ağaç sırasından bulunur: id ile başlayan kısa yollar üst öğeyi taşımaz.
+  const parentIndex=useMemo(()=>{const stack=[],out=[];layers.forEach((r,i)=>{while(stack.length&&layers[stack.at(-1)].depth>=r.depth)stack.pop();out[i]=stack.length?stack.at(-1):-1;stack.push(i)});return out},[layers]);
+  const parentOf=row=>parentIndex[layers.indexOf(row)];
+  const siblingsOf=row=>{const p=parentOf(row);return layers.filter(r=>r.depth===row.depth&&parentOf(r)===p)};
+  function nudgeLayer(dir){
+    const row=layers.find(r=>JSON.stringify(r.path)===id);if(!row){setFeedback("Önce taşımak istediğin katmanı seç.");return}
+    const sib=siblingsOf(row),i=sib.indexOf(row),other=sib[i+dir];
+    if(!other){setFeedback(dir<0?"Katman zaten en üstte.":"Katman zaten en altta.");return}
+    moveLayer(row,other,dir>0);
+  }
+  const [drag,setDrag]=useState(null),[dropAt,setDropAt]=useState(null);
   const setMode=on=>{if(!on&&pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;if(!on){request.current++;clearCursor();setAsking(false);setTarget(null);setDelta({});setFeedback("")}setSelecting(on);post({gm:"design-mode",selecting:on})};
-  keyRef.current=({type,key,meta,shift})=>{
+  keyRef.current=({type,key,meta,shift,alt})=>{
     if(key===" "){if(frameSpec)setPanning(type==="keydown");return}
     if(type!=="keydown")return;
     const k=String(key).toLowerCase();
@@ -9114,6 +9172,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     if(meta&&k==="0"){setZoom(100);return}
     if(shift&&key==="!"){setZoom(null);return}
     if(meta)return;
+    if(alt&&(key==="ArrowUp"||key==="ArrowDown")){nudgeLayer(key==="ArrowUp"?-1:1);return}
     if(k==="v"){setMode(true);return}
     if(k==="h"){setMode(false);return}
     if((key==="Delete"||key==="Backspace")&&target&&target.tag!=="body")toggleHidden(target.path,true);
@@ -9122,15 +9181,15 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     const typing=t=>t&&(t.isContentEditable||/^(input|textarea|select)$/i.test(t.localName));
     const on=e=>{if(!dialog.current?.contains(document.activeElement)&&document.activeElement!==document.body)return;if(typing(e.target))return;if(e.key===" "&&e.repeat){e.preventDefault();return}
       const meta=e.metaKey||e.ctrlKey,k=e.key;
-      const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||/^(Delete|Backspace)$/.test(k)||(e.shiftKey&&k==="!"));
-      if(!ours)return;if(e.type==="keydown")e.preventDefault();keyRef.current?.({type:e.type,key:k,meta,shift:e.shiftKey})};
+      const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||/^(Delete|Backspace)$/.test(k)||(e.shiftKey&&k==="!")||(e.altKey&&/^Arrow(Up|Down)$/.test(k)&&e.type==="keydown"));
+      if(!ours)return;if(e.type==="keydown")e.preventDefault();keyRef.current?.({type:e.type,key:k,meta,shift:e.shiftKey,alt:e.altKey})};
     addEventListener("keydown",on);addEventListener("keyup",on);
     const v=viewport.current,wheel=e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();keyRef.current&&wheelRef.current?.(e.deltaY)};
     v?.addEventListener("wheel",wheel,{passive:false});
     return()=>{removeEventListener("keydown",on);removeEventListener("keyup",on);v?.removeEventListener("wheel",wheel)};
   },[]);
   const wheelRef=useRef(null);wheelRef.current=dy=>{if(frameSpec)setZoom(zoom*100*(dy<0?1.1:1/1.1))};
-  useEffect(()=>{if(inspector&&atelierTab==="layers")post({gm:"design-tree"})},[inspector,atelierTab,rules,id,base]);
+  useEffect(()=>{post({gm:"design-tree"})},[inspector,atelierTab,rules,id,base]);
   const visibleLayers=(()=>{const out=[];let hideBelow=Infinity;for(const row of layers){if(row.depth>hideBelow)continue;hideBelow=Infinity;out.push(row);if(collapsed.has(JSON.stringify(row.path)))hideBelow=row.depth}return out})();
   const field=k=>{const [name,type,opts]=designFields[k];return html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select aria-label=${name} value=${values[k]==null?"":String(values[k])} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input aria-label=${name} type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${type==="color"&&(!values[k]||values[k]==="transparent")?"#ffffff":values[k]??""} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`};
   const fieldOk=k=>(k!=="text"||target?.leaf)&&(!["primary","accent"].includes(k)||target?.tag==="body");
@@ -9150,8 +9209,8 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    <div class="ds-tool-actions" role="group" aria-label="Tasarım görünümü ve taslak">
     <div class="ds-hist" role="group" aria-label="Geçmiş"><button type="button" class="ds-tool" aria-label="Geri al" title="Geri al (⌘Z)" disabled=${!history.length} onClick=${undoDesign}><${Icon} n="undo" s=${16}/></button><button type="button" class="ds-tool ds-redo" aria-label="Yinele" title="Yinele (⇧⌘Z)" disabled=${!future.length} onClick=${redoDesign}><${Icon} n="undo" s=${16}/></button></div>
     ${frameSpec&&html`<div class="ds-zoom" role="group" aria-label="Yakınlaştırma"><button type="button" class="ds-tool" aria-label="Uzaklaştır" title="Uzaklaştır (⌘−)" onClick=${()=>zoomStep(-1)}><${Icon} n="minus" s=${15}/></button><button type="button" class="ds-zoom-val" data-control-variant="plain" aria-label=${"Yakınlaştırma %"+Math.round(zoom*100)+", sığdırmak için dokun"} title="Sığdır (⇧1) · %100 (⌘0)" onClick=${()=>setZoom(zoomPct?null:100)}>${Math.round(zoom*100)}%</button><button type="button" class="ds-tool" aria-label="Yakınlaştır" title="Yakınlaştır (⌘+)" onClick=${()=>zoomStep(1)}><${Icon} n="plus" s=${15}/></button></div>`}
-    <${ComposerActions} icon=${({"1280":"monitor","768":"tablet","390":"phone",auto:"scan"})[device]||"scan"} label="Tuval ayarları" value="Tuval" actions=${[
-     ...[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["auto","scan","Sığdır"]]
+    <${ComposerActions} icon=${({"1280":"monitor","768":"tablet","390":"phone",all:"grid",auto:"scan"})[device]||"scan"} label="Tuval ayarları" value="Tuval" actions=${[
+     ...[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["all","grid","Tüm cihazlar"],["auto","scan","Sığdır"]]
       .map(([value,icon,label])=>[icon,label,()=>setDevice(value),false,device===value]),
      ["undo","Son tasarım değişikliğini geri al",undoDesign,!history.length],
      ...(target?.image&&focusControls.openImage?[["image","Seçili görseli düzenle",()=>focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})]]:[])
@@ -9162,16 +9221,24 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    </div>
   </header>
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
-   <div class=${"ds-viewport"+(frameSpec?" ds-canvas":"")} ref=${viewport}>${(()=>{const iframe=html`<iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"});post({gm:"design-tree"})}} srcDoc=${src} style=${frameSpec?{width:frameSpec[0],height:frameSpec[1],transform:"scale("+zoom+")"}:{width:"100%",height:"100%",transform:"none"}}></iframe>`;
-     // Aynı iframe her düzende yerinde kalır: cihaz değişince tuval yeniden yüklenmez, sayfanın durumu korunur.
-     return html`<div class="ds-stage" style=${frameSpec?{width:Math.round(frameSpec[0]*zoom)+2*PAD,height:Math.round(frameSpec[1]*zoom)+2*PAD+24}:{width:"100%",height:"100%"}}><div class="ds-frame" style=${frameSpec?{left:PAD,top:PAD+24,width:Math.round(frameSpec[0]*zoom),height:Math.round(frameSpec[1]*zoom)}:{left:0,top:0,width:"100%",height:"100%"}}>${frameSpec&&html`<span class="ds-frame-label">${frameSpec[2]} · ${frameSpec[0]} × ${frameSpec[1]}</span>`}${iframe}</div></div>`})()}</div>
+   <div class=${"ds-viewport"+(frameSpec?" ds-canvas":"")} ref=${viewport}>${(()=>{const iframe=html`<iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{const go=pendingSelect.current;pendingSelect.current=null;post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"});post({gm:"design-tree"});if(go){fromTree.current=true;keepNote.current=Date.now();post({gm:"design-select",path:go})}}} srcDoc=${src} style=${frameSpec?{width:frameSpec[0],height:frameSpec[1],transform:"scale("+zoom+")"}:{width:"100%",height:"100%",transform:"none"}}></iframe>`;
+     // Aynı birincil iframe her düzende yerinde kalır: cihaz değişince tuval yeniden yüklenmez, sayfanın durumu korunur.
+     // Tüm cihazlar: diğer yüzeyler aynı taslağı ve kuralları alır; seçim ve kurallar hepsine yansır.
+     const at=i=>PAD+Math.round((frameList.slice(0,i).reduce((sum,f)=>sum+f[0],0)+GAP*i)*zoom);
+     const label=f=>html`<span class="ds-frame-label">${f[2]} · ${f[0]} × ${f[1]}</span>`;
+     return html`<div class="ds-stage" style=${frameSpec?{width:Math.round(spanW*zoom)+2*PAD,height:Math.round(spanH*zoom)+2*PAD+24}:{width:"100%",height:"100%"}}><div class="ds-frame" key="f0" style=${frameSpec?{left:PAD,top:PAD+24,width:Math.round(frameSpec[0]*zoom),height:Math.round(frameSpec[1]*zoom)}:{left:0,top:0,width:"100%",height:"100%"}}>${frameSpec&&label(frameSpec)}${iframe}</div>
+      ${(frameList||[]).slice(1).map((f,j)=>html`<div class="ds-frame" key=${"f"+(j+1)} style=${{left:at(j+1),top:PAD+24,width:Math.round(f[0]*zoom),height:Math.round(f[1]*zoom)}}>${label(f)}<iframe title=${"Tasarım tuvali · "+f[2]} sandbox="allow-scripts" ref=${el=>{extra.current[j]=el}} srcDoc=${src} style=${{width:f[0],height:f[1],transform:"scale("+zoom+")"}} onLoad=${e=>{const w=e.currentTarget.contentWindow;w?.postMessage({gm:"design-rules",rules:nextRules()},"*");w?.postMessage({gm:"design-mode",selecting},"*");if(target)w?.postMessage({gm:"design-restore",path:target.path},"*")}}></iframe></div>`)}</div>`})()}</div>
    ${panning&&html`<div class="ds-pan-shield" aria-hidden="true" onPointerDown=${e=>{e.currentTarget.setPointerCapture(e.pointerId);panRef.current={x:e.clientX,y:e.clientY}}} onPointerMove=${e=>{const p=panRef.current;if(!p||!viewport.current)return;viewport.current.scrollLeft-=e.clientX-p.x;viewport.current.scrollTop-=e.clientY-p.y;panRef.current={x:e.clientX,y:e.clientY}}} onPointerUp=${()=>{panRef.current=null}}></div>`}</div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
    <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
    <div class="ds-panel-body">
    ${atelierTab==="layers"&&layers.length>0&&html`<ul class="ds-layers" role="tree" aria-label="Katmanlar" onMouseLeave=${()=>post({gm:"design-hover",path:null})}>${visibleLayers.map(row=>{const key=JSON.stringify(row.path),open=!collapsed.has(key),on=key===id;
-     return html`<li key=${key} role="treeitem" aria-level=${row.depth+1} aria-selected=${on} aria-expanded=${row.kids&&!row.hidden?open:undefined} class=${"ds-layer"+(on?" on":"")+(row.hidden?" off":"")} style=${{"--depth":row.depth}} onMouseEnter=${()=>post({gm:"design-hover",path:row.path})}>
+     const dragRow=drag&&layers.find(r=>JSON.stringify(r.path)===JSON.stringify(drag.path)),same=dragRow&&dragRow!==row&&dragRow.depth===row.depth&&parentOf(dragRow)===parentOf(row);
+     return html`<li key=${key} role="treeitem" aria-level=${row.depth+1} aria-selected=${on} aria-expanded=${row.kids&&!row.hidden?open:undefined} class=${"ds-layer"+(on?" on":"")+(row.hidden?" off":"")+(dropAt?.key===key?" drop-"+(dropAt.after?"after":"before"):"")+(drag===row?" dragging":"")} style=${{"--depth":row.depth}} onMouseEnter=${()=>post({gm:"design-hover",path:row.path})}
+      draggable=${row.tag!=="body"&&!asking} onDragStart=${e=>{setDrag(row);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",row.label)}} onDragEnd=${()=>{setDrag(null);setDropAt(null)}}
+      onDragOver=${e=>{if(!same)return;e.preventDefault();const r=e.currentTarget.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;if(dropAt?.key!==key||dropAt.after!==after)setDropAt({key,after})}}
+      onDrop=${e=>{if(!same)return;e.preventDefault();const after=dropAt?.key===key?dropAt.after:false;setDrag(null);setDropAt(null);moveLayer(drag,row,after)}}>
       ${row.kids>0&&!row.hidden?html`<button type="button" class="ds-layer-caret" data-control-variant="layer" aria-label=${(open?"Daralt: ":"Genişlet: ")+row.label} onClick=${()=>setCollapsed(c=>{const n=new Set(c);n.has(key)?n.delete(key):n.add(key);return n})}><${Icon} n=${open?"chevDown":"chevRight"} s=${12}/></button>`:html`<span class="ds-layer-caret"></span>`}
       <button type="button" class="ds-layer-name" data-control-variant="layer" title=${row.tag+" · "+row.label} disabled=${row.hidden} onClick=${()=>{fromTree.current=true;setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-select",path:row.path})}}><${Icon} n=${layerIcon[row.kind]} s=${13}/><span>${row.label}</span></button>
       ${row.tag!=="body"&&html`<button type="button" class="ds-layer-eye" data-control-variant="layer" aria-label=${(row.hidden?"Göster: ":"Gizle: ")+row.label} aria-pressed=${row.hidden} title=${row.hidden?"Göster":"Gizle (Delete)"} onClick=${()=>toggleHidden(row.path,!row.hidden)}><${Icon} n="eye" s=${13}/></button>`}</li>`})}</ul>`}
@@ -9180,7 +9247,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    ${Number.isFinite(target.current?.width)&&html`<div class="ds-dims" aria-label="Boyut"><span><i>G</i>${target.current.width}</span><span><i>Y</i>${target.current.height}</span>${target.tag!=="body"&&html`<button type="button" class="gm-control" data-control-variant="plain" onClick=${()=>toggleHidden(target.path,true)}>Gizle</button>`}</div>`}
    <label>Çalışma stili<select aria-label="Çalışma stili" value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
    <div class="ds-surface-actions"><button type="button" class="gm-control" data-control-variant="soft" onClick=${()=>setFields(designPresets["Çerçevesiz"])}>Çerçevesiz</button><button type="button" class="gm-control" data-control-variant="plain" aria-pressed=${values.backgroundColor==="transparent"} onClick=${()=>setField("backgroundColor",values.backgroundColor==="transparent"?"#ffffff":"transparent")}>Saydam dolgu</button></div>
-   ${designGroups.map(([title,keys])=>{const ks=keys.filter(fieldOk);return ks.length>0&&html`<section class="ds-grp" key=${title} aria-label=${title}><h4>${title}</h4><div class="ds-fields">${ks.map(field)}</div></section>`})}
+   ${designGroups.map(([title,keys])=>{const ks=keys.filter(fieldOk);return ks.length>0&&html`<section class="ds-grp" key=${title} aria-label=${title+" ayarları"}><h4>${title}</h4><div class="ds-fields">${ks.map(field)}</div></section>`})}
    <details open class="ds-section"><summary>Yapay zekâ ile düzenle</summary><p>Talimat seçmek isteğe bağlı. Seçili talimat bir başlangıçtır; güncel isteğin önceliklidir.</p><label>Tasarım talimatı<select aria-label="Tasarım talimatı" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Talimat kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
    ${catalog.length>0&&html`<div class="ds-quick-skills" role="group" aria-label="Hızlı tasarım becerileri">${catalog.slice(0,5).map(item=>html`<button type="button" key=${item.name} class=${"chip"+(skill===item.name?" on":"")} disabled=${asking} onClick=${()=>setSkill(skill===item.name?"":item.name)}>@${item.name}</button>`)}</div>`}
    <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><div class="ds-panel-actions"><button type="button" class="btn g s" disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button><button type="button" class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button></div>
