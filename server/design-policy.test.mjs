@@ -36,3 +36,10 @@ test("çerçeve, gölge ve saydamlık güvenli değerlerle değişir; odak ve et
   assert.deepEqual(designValues({ borderWidth: -1, boxShadow: "none;display:none", backgroundColor: "expression(alert(1))", padding: Infinity }), {});
   assert.deepEqual(designValues({ text: "Başlık" }, { leaf: true }), { text: "Başlık" });
 });
+
+test("v6.40 tasarım alanı: hizalama, yazı kalınlığı ve saydamlık yalnız izinli değerlerle", () => {
+  assert.deepEqual(designValues({ alignItems: "center", fontWeight: "700", opacity: 60 }), { alignItems: "center", fontWeight: "700", opacity: 60 });
+  assert.deepEqual(designValues({ alignItems: "baseline;color:red", fontWeight: 700, opacity: 150 }), {});
+  assert.deepEqual(designValues({ opacity: -1 }), {});
+  assert.deepEqual(designValues({ opacity: 0.5 }), {});
+});
