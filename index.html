@@ -936,7 +936,32 @@ body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#10
 }
 
 .ds-modal{position:fixed;inset:0;z-index:1800;background:#19191a;color:#e7e7e4;display:flex;flex-direction:column;text-align:left;color-scheme:dark}
-.ds-bar,.ds-tools,.ds-target{display:flex;align-items:center;gap:10px}.ds-bar{padding:10px 16px;border-bottom:1px solid #38383c}.ds-bar div{margin-right:auto;min-width:0}.ds-bar small,.ds-bar strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-bar small{font:10px monospace;letter-spacing:.12em;color:#bcbdb7}.ds-work{display:grid;grid-template-columns:minmax(0,1fr) 282px;flex:1;min-height:0}.ds-board{background-color:#242426;background-image:radial-gradient(#46464a 1px,transparent 1px);background-size:16px 16px;display:flex;align-items:center;flex-direction:column;padding:12px;min-height:0;gap:10px}.ds-viewport{position:relative;width:100%;min-height:0;flex:1;overflow:hidden}.ds-board iframe{position:absolute;top:0;left:50%;transform-origin:top center;border:0;border-radius:5px;max-width:none;background:white;box-shadow:0 5px 16px #0004}.ds-tools,.ds-target{padding:4px;border-radius:8px;background:#18181a}.ds-modal button:not(.btn):not(.ib):not([data-control-variant]),.ds-panel a{border:1px solid #414146;border-radius:6px;background:#262629;color:inherit;padding:5px 9px;font:inherit;cursor:pointer}.ds-tools button[aria-pressed=true]:not([data-control-variant]){color:var(--acc)!important;border-color:#a0af4d!important}.ds-modal button:disabled{opacity:.45}.ds-panel{overflow:auto;padding:14px;border-left:1px solid #39393d;font-size:13px}.ds-panel h3{margin:0 0 12px}.ds-panel p,.ds-panel label,.ds-bar label{color:#bdbdb8;font-size:12px}.ds-panel label{display:grid;gap:4px;margin-bottom:6px}.ds-panel select,.ds-panel input,.ds-panel textarea,.ds-bar select{width:100%;min-width:0;border:1px solid #414146;border-radius:5px;background:#262629;color:#eee;padding:5px}.ds-bar select{width:auto}.ds-panel input[type=color]{height:30px;padding:2px}.ds-target{margin-bottom:10px}.ds-target code{color:var(--acc)}.ds-target b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ds-target button{white-space:nowrap}.ds-fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.ds-fields .wide{grid-column:1/-1}.ds-panel details{border-top:1px solid #404045;padding:9px 0}.ds-panel summary{cursor:pointer;font-weight:bold;margin-bottom:6px}.ds-panel a{display:block;text-decoration:none;margin:6px 0}.ds-panel textarea{resize:vertical}.ds-panel p:empty{display:none}
+.ds-bar,.ds-tools,.ds-target{display:flex;align-items:center;gap:10px}.ds-bar{padding:10px 16px;border-bottom:1px solid #38383c}.ds-bar div{margin-right:auto;min-width:0}.ds-bar small,.ds-bar strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-bar small{font:10px monospace;letter-spacing:.12em;color:#bcbdb7}.ds-work{display:grid;grid-template-columns:minmax(0,1fr) 282px;flex:1;min-height:0}.ds-board{background-color:#242426;background-image:radial-gradient(#46464a 1px,transparent 1px);background-size:16px 16px;display:flex;align-items:center;flex-direction:column;padding:12px;min-height:0;gap:10px}.ds-viewport{position:relative;width:100%;min-height:0;flex:1;overflow:hidden}.ds-board iframe{position:absolute;top:0;left:50%;transform-origin:top center;border:0;border-radius:5px;max-width:none;background:white;box-shadow:0 5px 16px #0004}
+/* v6.40 Figma benzeri tasarım tuvali */
+.ds-board{position:relative}
+.ds-viewport.ds-canvas{display:flex;overflow:auto;overscroll-behavior:contain}
+.ds-stage{position:relative;flex:none;margin:auto}
+.ds-frame{position:absolute}
+.ds-frame iframe{position:absolute;left:0;top:0;transform-origin:0 0}.ds-canvas .ds-frame iframe{border-radius:0}
+.ds-frame-label{position:absolute;left:0;bottom:calc(100% + 6px);font-size:11px;color:var(--mut);white-space:nowrap;letter-spacing:.01em}
+.ds-pan-shield{position:absolute;inset:0;z-index:3;cursor:grab;touch-action:none}.ds-pan-shield:active{cursor:grabbing}
+.ds-hist,.ds-zoom{display:flex;align-items:center;gap:2px}
+.ds-redo svg{transform:scaleX(-1)}
+.ds-zoom-val{min-width:52px;min-height:36px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--txt);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
+.ds-zoom-val:hover{background:var(--fill1)}.ds-zoom-val:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ds-layers{list-style:none;margin:0;padding:2px 0;display:flex;flex-direction:column}
+.ds-layer{display:flex;align-items:center;gap:2px;min-height:30px;padding-left:calc(var(--depth) * 12px);border-radius:var(--r-s)}
+.ds-layer:hover{background:var(--fill1)}.ds-layer.on{background:var(--fill3)}.ds-layer.off .ds-layer-name{opacity:.45}
+.ds-layer-caret{flex:none;width:18px;height:24px;display:grid;place-items:center;border:0;background:transparent;color:var(--mut);cursor:pointer;padding:0}
+.ds-layer-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:30px;border:0;background:transparent;color:var(--txt);font:inherit;font-size:12.5px;text-align:left;cursor:pointer;padding:0 4px}
+.ds-layer-name svg{flex:none;color:var(--mut)}.ds-layer-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-layer-eye{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:transparent;color:var(--mut);cursor:pointer;opacity:0}
+.ds-layer:hover .ds-layer-eye,.ds-layer-eye:focus-visible,.ds-layer-eye[aria-pressed="true"]{opacity:1}.ds-layer-eye[aria-pressed="true"]{color:var(--label3);text-decoration:line-through}
+.ds-layer button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ds-dims{display:flex;align-items:center;gap:var(--space-8);margin:2px 0 6px;font-size:12px;color:var(--txt);font-variant-numeric:tabular-nums}
+.ds-dims>span{display:flex;align-items:center;gap:6px;min-width:72px;padding:5px 8px;border-radius:var(--r-s);background:var(--fill1)}.ds-dims i{font-style:normal;color:var(--mut)}.ds-dims .gm-control{margin-left:auto}
+.ds-grp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.ds-grp h4{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+@media (pointer:coarse){.ds-layer-eye{opacity:1}}.ds-tools,.ds-target{padding:4px;border-radius:8px;background:#18181a}.ds-modal button:not(.btn):not(.ib):not([data-control-variant]),.ds-panel a{border:1px solid #414146;border-radius:6px;background:#262629;color:inherit;padding:5px 9px;font:inherit;cursor:pointer}.ds-tools button[aria-pressed=true]:not([data-control-variant]){color:var(--acc)!important;border-color:#a0af4d!important}.ds-modal button:disabled{opacity:.45}.ds-panel{overflow:auto;padding:14px;border-left:1px solid #39393d;font-size:13px}.ds-panel h3{margin:0 0 12px}.ds-panel p,.ds-panel label,.ds-bar label{color:#bdbdb8;font-size:12px}.ds-panel label{display:grid;gap:4px;margin-bottom:6px}.ds-panel select,.ds-panel input,.ds-panel textarea,.ds-bar select{width:100%;min-width:0;border:1px solid #414146;border-radius:5px;background:#262629;color:#eee;padding:5px}.ds-bar select{width:auto}.ds-panel input[type=color]{height:30px;padding:2px}.ds-target{margin-bottom:10px}.ds-target code{color:var(--acc)}.ds-target b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ds-target button{white-space:nowrap}.ds-fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.ds-fields .wide{grid-column:1/-1}.ds-panel details{border-top:1px solid #404045;padding:9px 0}.ds-panel summary{cursor:pointer;font-weight:bold;margin-bottom:6px}.ds-panel a{display:block;text-decoration:none;margin:6px 0}.ds-panel textarea{resize:vertical}.ds-panel p:empty{display:none}
 @media(max-width:720px){.ds-work{grid-template-columns:1fr;grid-template-rows:minmax(180px,1fr) minmax(120px,38%)}.ds-board{padding:5px}.ds-panel{border-top:1px solid #39393d}.ds-bar{padding:6px;gap:4px}.ds-bar small,.ds-bar label{font-size:10px}.ds-bar .btn:not([data-control-variant]){font-size:11px}}
 .studio-stage{display:flex;flex-direction:column;min-height:0;min-width:0}.studio-stage .ws-prev{flex:1;min-width:0}.stage-tabs,.stage-progress{display:flex;gap:4px;align-items:center;padding:4px 0 8px}.stage-tabs button{padding:6px 12px;border-radius:9px;background:transparent;border:1px solid transparent;color:#c4c4bc;cursor:pointer}.stage-tabs button[aria-pressed=true]{color:#eff3dd;background:#272925;border-color:#45483e}.stage-tabs button:disabled{opacity:.55;cursor:default}.stage-progress{justify-content:space-between;color:#e4e4d9;font-size:13px}.studio-save,.stage-progress small{font-size:12px;color:#b8b8ae}.ws-msgs .todo{flex-shrink:0;max-height:none;overflow:visible}.todo-b summary{cursor:pointer;color:#c7c7c0}.todo-r.run span{color:#c7c7c0}.sugg[hidden],.studio-shell .refc{display:none}
 @media(max-width:820px){.studio-stage{min-height:480px}.studio-stage .ws-prev{min-height:400px}}
@@ -4194,8 +4219,14 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.41.0";
+const VERSION="6.42.0";
 const CHANGELOG=[
+ {v:"6.42.0",date:"2026-12-05",items:[
+  "Tasarım tuvali Figma gibi çalışır: Masaüstü, Tablet ya da Telefon seçince ekran gerçek ölçüsünde, adı ve boyutuyla bir çalışma yüzeyi olarak açılır. ⌘/Ctrl + tekerlekle ya da − % + düğmeleriyle %10–400 arası yakınlaştır, Boşluk tuşunu basılı tutup sürükleyerek tuvalde gezin",
+  "Bir öğenin üzerine gelince sınırı, adı ve ölçüsü görünür; seçtiğin öğenin altında genişlik × yükseklik yazar",
+  "Katmanlar artık sayfanın tam ağacı: aç-kapat, üzerine gelince tuvalde vurgula, dokununca seç. Göz simgesiyle bir katmanı gizle ya da geri getir; silmeden saklanır",
+  "Özellikler Figma düzeninde: Yerleşim, Dolgu, Kenarlık, Efektler, Yazı ve İçerik bölümleri. Yeni alanlar: hizalama, yazı kalınlığı ve saydamlık",
+  "Kısayollar: V seç, H gezin, ⌘Z geri al, ⇧⌘Z yinele, ⌘+ / ⌘− yakınlaştır, ⌘0 %100, ⇧1 sığdır, Delete seçili katmanı gizler. Geri al ve yinele düğmeleri araç çubuğunda"]},
  {v:"6.41.0",date:"2026-12-05",items:["Proje güncellemeleri: Çanta › Etkinlik’te bu projede yapılan her üretim ve düzenleme tarihiyle listelenir. Her satırda ne istendiği, ne yapıldığı, kaç satır değiştiği, hangi model, ne kadar sürdüğü, kaç kredi harcandığı ve varsa commit görünür; en yeni üstte. Sohbet yanıtları günlüğe girmez.","Oturum paneli tek dokunuşla: Etkinlik’teki “Oturum paneli” düğmesi Claude Code’daki gibi sağ paneli açar; Ortam, Bağlam doluluğu, Bağdaştırıcılar, Çıktılar ve Değişiklikler bir arada. Panelin altına son üç güncelleme ve “Tümü” bağlantısı eklendi.","Telefonda da çalışır: panel ekrana sığar, yana kayma olmaz."]},
  {v:"6.40.1",date:"2026-12-05",items:["🛠️ Düzeltme: Tasarım sekmesindeyken Araçlar’a geçince Çanta artık kod araçlarına dönmüyor; Özellikler ve tasarım araçları yerinde kalıyor.","Çalışma sekmeleri (“Kod” gibi kısa adlar dahil) ve tasarım araç çubuğu düğmeleri yine 44 px; parmakla rahat dokunulur, telefonda araçlar üst üste binmez.","Telefonda Sohbet ↔ Çalışma geçişinde üst çubuktaki düğmeler artık aşağı kaymıyor."]},
  {v:"6.40.0",date:"2026-12-05",items:["Claude Code tarzı görünüm: koyu temada sıcak antrasit, açık temada krem zemin; menü, panel ve yazı renkleri parlamadan okunur. Vurgu rengi kil tonu, karşılama başlıkları sade ve ışık hüzmesiz.","İstem kutusunun altında Claude Code gibi tek çubuk: Ortam (Bulut / GitHub) · Proje (aramalı liste) · Dal ······ Model ve Efor (Düşük / Orta / Yüksek) · Çalışma modu (Otomatik, Hızlı, Planlama, Ajan; 1–4 tuşlarıyla seç). Model ve mod artık kutunun içinde tekrar etmez.","Çalışma ve tasarım alanındaki ikonlar adlarıyla görünür: Önizleme, Tasarım, Etkinlik, Araçlar, Görsel, Kod, Değişiklikler; Telefon, Tablet, Masaüstü, Öğe seç, Metni düzenle; Seç, Gezin, Tüm sayfa, Tuval, Özellikler ve Kaydet. Dar ekranda ad ikonun altına geçer.","Katalog sayfalarında Claude Code’un Özelleştir ekranı gibi solda gruplu menü: Özelleştir (Beceriler, Bağlantılar, Bağdaştırıcılar) · Tasarım (Şablonlar, Temalar, UI Kitler, Elementler, Figma) · Kaynaklar (Keşfet, Depo, Araçlar, Sektör kataloğu). Telefonda kaydırılabilir sekmeler; arama kutuları tek, sade yüzey."]},
@@ -8406,7 +8437,7 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    for(const rule of rules) {
      const sel=selector(rule.path), v=rule.values;
      const style=sheet.sheet.cssRules[sheet.sheet.insertRule(sel+" {}",sheet.sheet.cssRules.length)].style;
-     for(const k of ["color","backgroundColor","fontSize","borderRadius","borderWidth","borderStyle","borderColor","boxShadow","padding","textAlign","fontFamily","flexDirection","gap","justifyContent"]) {
+     for(const k of ["color","backgroundColor","fontSize","borderRadius","borderWidth","borderStyle","borderColor","boxShadow","padding","textAlign","fontFamily","flexDirection","gap","justifyContent","alignItems","fontWeight"]) {
        if(v[k]===undefined) continue;
        const prop=k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
        style.setProperty(prop,["padding","fontSize","borderRadius","borderWidth","gap"].includes(k)?v[k]+"px":v[k],"important");
@@ -8417,6 +8448,8 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
        }
      }
      if(v.flexDirection) style.setProperty("display","flex","important");
+     if(Number.isFinite(v.opacity)) style.setProperty("opacity",String(Math.max(0,Math.min(100,v.opacity))/100),"important");
+     if(v.hidden==="1") style.setProperty("display","none","important");
      if(v.icon) {
        const r=sheet.sheet.cssRules[sheet.sheet.insertRule(sel+"::before {}",sheet.sheet.cssRules.length)].style;
        r.setProperty("content",JSON.stringify(v.icon+" "),"important");
@@ -8435,8 +8468,11 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
     return Object.entries(values).every(([name,value])=>{
       if(name==="text")return labelNode(el)?.data===value;
       if(name==="icon")return getComputedStyle(el,"::before").content===JSON.stringify(value+" ");
+      if(name==="opacity")return Math.abs(Number.parseFloat(css.opacity)-Number(value)/100)<0.011;
+      if(name==="hidden")return value==="1"?css.display==="none":true;
+      if(name==="fontWeight")return String(Number.parseInt(css.fontWeight))===String(value);
       if(name==="primary"||name==="accent")return el.localName==="body"&&clean(css.getPropertyValue(name==="primary"?"--pr":"--ac"))===clean(value);
-      if(!["color","backgroundColor","fontSize","borderRadius","borderWidth","borderStyle","borderColor","boxShadow","padding","textAlign","fontFamily","flexDirection","gap","justifyContent"].includes(name))return false;
+      if(!["color","backgroundColor","fontSize","borderRadius","borderWidth","borderStyle","borderColor","boxShadow","padding","textAlign","fontFamily","flexDirection","gap","justifyContent","alignItems","fontWeight"].includes(name))return false;
       const actual=css[name];
       if(["padding","fontSize","borderRadius","borderWidth","gap"].includes(name))return String(actual).split(/\s+/).every(part=>Number.parseFloat(part)===Number(value));
       if(name==="backgroundColor"&&value==="transparent")return clean(actual)==="rgba(0,0,0,0)"||clean(actual)==="transparent";
@@ -8446,8 +8482,66 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
     });
   }
  const overlay=document.createElement("style");
- overlay.textContent="[data-gms-target]{outline:2px solid #775bf5!important;outline-offset:-2px!important}";
+ overlay.textContent="[data-gms-target]{outline:2px solid #0d99ff!important;outline-offset:-2px!important}"+
+  "#gms-hover,#gms-badge{position:fixed;z-index:2147483646;pointer-events:none;display:none;font:600 11px/1 system-ui,sans-serif}"+
+  "#gms-hover{border:1px solid #0d99ff;background:rgba(13,153,255,.06)}#gms-hover span,#gms-badge{position:absolute;padding:3px 5px;border-radius:3px;background:#0d99ff;color:#fff;white-space:nowrap}"+
+  "#gms-hover span{left:-1px;top:-19px}#gms-badge{position:fixed}";
  document.head.append(overlay);
+ // v6.40 Figma benzeri tuval: üzerine gelince sınır ve ad, seçimde genişlik × yükseklik rozeti.
+ const hoverBox=document.createElement("div"),hoverTag=document.createElement("span"),badge=document.createElement("div");
+ hoverBox.id="gms-hover";badge.id="gms-badge";hoverBox.append(hoverTag);
+ const ui=el=>el===hoverBox||el===badge||hoverBox.contains(el);
+ function mount(){if(!hoverBox.isConnected)document.documentElement.append(hoverBox);if(!badge.isConnected)document.documentElement.append(badge)}
+ function showHover(el){
+   if(!el||!el.getBoundingClientRect||el===document.documentElement){hoverBox.style.display="none";return}
+   mount();const r=el.getBoundingClientRect();
+   Object.assign(hoverBox.style,{display:"block",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+   hoverTag.textContent=(el.getAttribute("aria-label")||el.id||el.localName).slice(0,40)+" · "+Math.round(r.width)+" × "+Math.round(r.height);
+   hoverTag.style.top=r.top<20?"auto":"-19px";hoverTag.style.bottom=r.top<20?"-19px":"auto";
+ }
+ function placeBadge(){
+   if(!active?.isConnected||!selecting){badge.style.display="none";return}
+   mount();const r=active.getBoundingClientRect();badge.textContent=Math.round(r.width)+" × "+Math.round(r.height);
+   const below=r.bottom+22<innerHeight;
+   Object.assign(badge.style,{display:"block",left:Math.max(2,r.left+r.width/2-badge.offsetWidth/2)+"px",top:(below?r.bottom+4:Math.max(2,r.top-22))+"px"});
+ }
+ addEventListener("scroll",()=>{placeBadge();hoverBox.style.display="none"},true);addEventListener("resize",placeBadge);
+ document.addEventListener("mousemove",e=>{if(!selecting||ui(e.target))return;const el=e.target.closest?.("svg")||e.target;showHover(el===active?null:el)},true);
+ document.addEventListener("mouseleave",()=>{hoverBox.style.display="none"});
+ const skip=el=>el.matches("script,style,template,noscript,link,meta,head,title,#gms-hover,#gms-badge,[data-gm-shim]");
+ function hiddenByRule(el){return rules.some(r=>r.values?.hidden==="1"&&document.querySelector(selector(r.path))===el)}
+ function kind(el){const t=el.localName;if(t==="img"||t==="picture"||t==="video"||t==="canvas")return "image";if(t==="svg")return "vector";if(t==="button"||t==="a")return "button";if(["input","textarea","select"].includes(t))return "input";
+   if(labelNode(el)&&!el.children.length)return "text";return "frame"}
+ function layerName(el){
+   const own=labelNode(el)?.data.trim();
+   return (el.getAttribute("aria-label")||own||el.getAttribute("alt")||el.id||(typeof el.className==="string"&&el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms"))?"."+el.className.split(/\s+/).find(c=>c&&!c.startsWith("gms")):"")||el.localName).trim().slice(0,48);
+ }
+ function tree(){
+   const rows=[];
+   (function walk(el,depth){
+     for(const child of el.children){
+       if(rows.length>=400)return;
+       if(skip(child))continue;
+       const hidden=hiddenByRule(child);
+       if(!hidden&&!child.getClientRects().length)continue;
+       rows.push({path:nodePath(child),tag:child.localName,label:layerName(child),depth,kind:kind(child),hidden,kids:child.localName==="svg"?0:child.children.length});
+       if(depth<14&&child.localName!=="svg"&&!hidden)walk(child,depth+1);
+     }
+   })(document.body,0);
+   return rows;
+ }
+ // Kısayollar tuvalin içindeyken de çalışsın: yazı alanları dışındaki tuşları ve ⌘/Ctrl + tekerlek yakınlaştırmasını üst pencereye ilet.
+ const typing=t=>t&&(t.isContentEditable||/^(input|textarea|select)$/i.test(t.localName));
+ function forward(e){
+   const meta=e.metaKey||e.ctrlKey,k=e.key;
+   if(typing(e.target)&&!(meta&&/^[zZyY]$/.test(k)))return;
+   const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||(selecting&&/^(Delete|Backspace)$/.test(k))||(e.shiftKey&&k==="!"));
+   if(!ours)return;
+   if(e.type==="keydown")e.preventDefault();
+   parent.postMessage({gm:"design-key",type:e.type,key:k,code:e.code,meta,shift:e.shiftKey},"*");
+ }
+ addEventListener("keydown",forward,true);addEventListener("keyup",forward,true);
+ addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();parent.postMessage({gm:"design-wheel",dy:e.deltaY},"*")},{passive:false,capture:true});
  function pick(el) {
    if(!el || !(el instanceof HTMLElement || typeof SVGElement!=="undefined"&&el instanceof SVGElement) || el===document.documentElement) return;
    // Selection is provisional until the parent accepts discarding pending edits.
@@ -8458,7 +8552,8 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    const rgb=v=>{const m=String(v||"").match(/^rgb\((\d+), (\d+), (\d+)\)$/);return m?"#"+m.slice(1).map(c=>Number(c).toString(16).padStart(2,"0")).join(""):null};
    parent.postMessage({gm:"design-pick",path:nodePath(el),tag:el.localName,label:(el.getAttribute("aria-label")||el.innerText||el.id||el.localName).trim().slice(0,70),
      original:original.get(label)?.before??label?.data??"",leaf:!!label,image:el.localName==="img"?(el.currentSrc||el.src):(/^url\([\"\']?(.*?)[\"\']?\)$/.exec(s.backgroundImage)||[])[1]||null,
-     current:{primary:s.getPropertyValue("--pr").trim()||null,accent:s.getPropertyValue("--ac").trim()||null,color:rgb(s.color),backgroundColor:s.backgroundColor==="rgba(0, 0, 0, 0)"?"transparent":rgb(s.backgroundColor),padding:parseInt(s.paddingTop),borderRadius:parseInt(s.borderTopLeftRadius),borderWidth:parseInt(s.borderTopWidth)||0,borderStyle:s.borderTopStyle||"none",borderColor:rgb(s.borderTopColor),boxShadow:s.boxShadow||"none",fontSize:parseInt(s.fontSize),text:label?.data??""}},"*");
+     current:{primary:s.getPropertyValue("--pr").trim()||null,accent:s.getPropertyValue("--ac").trim()||null,color:rgb(s.color),backgroundColor:s.backgroundColor==="rgba(0, 0, 0, 0)"?"transparent":rgb(s.backgroundColor),padding:parseInt(s.paddingTop),borderRadius:parseInt(s.borderTopLeftRadius),borderWidth:parseInt(s.borderTopWidth)||0,borderStyle:s.borderTopStyle||"none",borderColor:rgb(s.borderTopColor),boxShadow:s.boxShadow||"none",fontSize:parseInt(s.fontSize),alignItems:s.alignItems==="normal"?"stretch":s.alignItems,fontWeight:String(parseInt(s.fontWeight)||400),opacity:Math.round(Number.parseFloat(s.opacity)*100),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height),text:label?.data??""}},"*");
+   placeBadge();
  }
  window.addEventListener("click",e=>{
    if(!selecting) return;
@@ -8467,8 +8562,8 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
  window.addEventListener("message",e=>{
    if(e.source!==parent || !e.data) return;
     if(e.data.gm==="design-activity"){activity?.update(e.data);return}
-    if(e.data.gm==="design-clear"){activity?.invalidate();if(active){active.removeAttribute("data-gms-target");active=null}}
-    if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting){activity?.invalidate();if(active)active.removeAttribute("data-gms-target")}}
+    if(e.data.gm==="design-clear"){activity?.invalidate();if(active){active.removeAttribute("data-gms-target");active=null}placeBadge()}
+    if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting){activity?.invalidate();if(active)active.removeAttribute("data-gms-target");hoverBox.style.display="none"}placeBadge()}
    if(e.data.gm==="design-export")parent.postMessage({gm:"design-vectors",snapshot:vectors()},"*");
    if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","")}
    if(e.data.gm==="design-page")pick(document.body);
@@ -8483,11 +8578,14 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
      if(el)pick(el);
    }
    if(e.data.gm==="design-parent" && active?.isConnected) pick(active.parentElement);
+   if(e.data.gm==="design-tree")parent.postMessage({gm:"design-tree",rows:tree(),selected:active?.isConnected?nodePath(active):null},"*");
+   if(e.data.gm==="design-hover")showHover(e.data.path?document.querySelector(selector(e.data.path)):null);
+   if(e.data.gm==="design-select"){const el=document.querySelector(selector(e.data.path));if(el){el.scrollIntoView({block:"nearest"});pick(el)}}
     if(e.data.gm==="design-rules"){
       const operation=e.data.activity;
       if(operation&&!activity?.canApply(operation)){activity?.complete({...operation,ok:false,error:"Seçili öğe değişti. Yeniden seç ve dene."});return}
       rules=e.data.rules;
-      try{render();if(operation)activity?.verify({...operation,error:"Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene."},()=>applied(operation.path,operation.values))}
+      try{render();placeBadge();hoverBox.style.display="none";if(operation)activity?.verify({...operation,error:"Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene."},()=>applied(operation.path,operation.values))}
       catch(error){if(operation)activity?.complete({...operation,ok:false,error:"Değişiklik uygulanamadı. Öğeyi yeniden seç ve dene."});else throw error}
     }
  });
@@ -8719,7 +8817,8 @@ const designFields={
  borderWidth:["Çizgi kalınlığı","number",24],borderStyle:["Çizgi biçimi",["none","solid","dashed","dotted","double"],["Yok","Düz","Kesik","Noktalı","Çift"]],borderColor:["Çizgi rengi","color"],
  boxShadow:["Gölge",["none","0 8px 24px rgba(0, 0, 0, 0.16)","0 0 24px rgba(255, 255, 255, 0.24)"],["Yok","Yumuşak","Parlak"]],
  textAlign:["Metin hizası",["left","center","right"],["Sol","Orta","Sağ"]],fontFamily:["Yazı ailesi",["system-ui","Georgia","monospace"],["Sistem","Serif","Kod"]],
- flexDirection:["Yerleşim",["row","column"],["Yatay","Dikey"]],justifyContent:["Dağılım",["flex-start","center","space-between","flex-end"],["Başta","Ortada","İki uca","Sonda"]],
+ flexDirection:["Yön",["row","column"],["Yatay","Dikey"]],justifyContent:["Dağılım",["flex-start","center","space-between","flex-end"],["Başta","Ortada","İki uca","Sonda"]],
+ alignItems:["Hizalama",["stretch","flex-start","center","flex-end"],["Uzat","Başta","Ortada","Sonda"]],fontWeight:["Kalınlık",["300","400","500","600","700","800"],["İnce","Normal","Orta","Yarı kalın","Kalın","Çok kalın"]],opacity:["Saydamlık %","number",100],
  icon:["Başlangıç ikonu",["★","→","✓","◆","✦","●"]],text:["Metin","text"]
 };
 const designPresets={
@@ -8728,6 +8827,11 @@ const designPresets={
  "Kompakt":{fontFamily:"system-ui",color:"#17253b",backgroundColor:"#eef3fa",padding:8,borderRadius:6,gap:6},
  "Vitrin":{fontFamily:"system-ui",color:"#ffffff",backgroundColor:"#413486",padding:20,borderRadius:16,gap:12}
 };
+// v6.40 Figma benzeri özellik paneli: alanlar bölümlere ayrılır; tuval çerçeveleri gerçek cihaz ölçüleriyle.
+const designGroups=[["Yerleşim",["flexDirection","justifyContent","alignItems","gap","padding"]],["Dolgu",["backgroundColor"]],["Kenarlık",["borderWidth","borderStyle","borderColor","borderRadius"]],["Efektler",["boxShadow","opacity"]],["Yazı",["fontFamily","fontSize","fontWeight","textAlign","color"]],["İçerik",["text","icon"]],["Marka",["primary","accent"]]];
+const designFrames={"1280":[1280,800,"Masaüstü"],"768":[768,1024,"Tablet"],"390":[390,844,"Telefon"]};
+const designZoomSteps=[10,25,33,50,67,75,100,125,150,200,300,400];
+const layerIcon={frame:"scan",text:"type",image:"image",button:"pointer",input:"edit",vector:"pen"};
 function validTarget(path){
  return Array.isArray(path)&&path.length>0&&path.length<=100&&path.every(p=>p&&typeof p.tag==="string"&&/^[a-z][a-z0-9-]*$/.test(p.tag)&&(typeof p.id==="string"&&p.id.length>0&&p.id.length<=255||Number.isSafeInteger(p.index)&&p.index>0));
 }
@@ -8735,7 +8839,9 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const [openedHtml]=useState(()=>project.html);
  const [inspector,setInspector]=useState(false);const [atelierTab,setAtelierTab]=useState("layers");const toolsToggle=useRef(null);
  const [initial]=useState(()=>readDesign(project.html));
- const [rules,setRules]=useState(initial.rules), [history,setHistory]=useState([]);
+ const [rules,setRules]=useState(initial.rules), [history,setHistory]=useState([]), [future,setFuture]=useState([]);
+ const [zoomPct,setZoomPct]=useState(null),[panning,setPanning]=useState(false),[layers,setLayers]=useState([]),[collapsed,setCollapsed]=useState(()=>new Set());
+ const fromTree=useRef(false),keyRef=useRef(null),panRef=useRef(null);
  const [base,setBase]=useState(initial.base);
  // Reload the application only for structural edits; style and text remain live on its existing DOM.
  const src=useMemo(()=>withStoreShim(taskPreview(designDocument(resolve(base),[],true))),[base]);
@@ -8746,9 +8852,9 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const [customSkill,setCustomSkill]=useState({name:"",instruction:""});
  const [editingSkill,setEditingSkill]=useState("");
  const [target,setTarget]=useState(null),[delta,setDelta]=useState({}),[selecting,setSelecting]=useState(true);
- const [device,setDevice]=useState("auto"),[prompt,setPrompt]=useState(""),[asking,setAsking]=useState(false),[figma,setFigma]=useState(false);
+ const [device,setDevice]=useState(()=>typeof matchMedia==="function"&&matchMedia("(min-width: 1100px)").matches?"1280":"auto"),[prompt,setPrompt]=useState(""),[asking,setAsking]=useState(false),[figma,setFigma]=useState(false);
  useEffect(()=>{onActivity?.(asking);return()=>onActivity?.(false)},[asking,onActivity]);
- useEffect(()=>{if(!target)return;setAtelierTab("properties");if(typeof matchMedia==="function"&&matchMedia("(min-width: 821px)").matches)setInspector(true)},[target]);
+ useEffect(()=>{if(!target)return;if(fromTree.current){fromTree.current=false;return}setAtelierTab("properties");if(typeof matchMedia==="function"&&matchMedia("(min-width: 821px)").matches)setInspector(true)},[target]);
  const [feedback,setFeedback]=useState(""),[skill,setSkill]=useState("");
  const [catalog,setCatalog]=useState([]),[recipe,setRecipe]=useState(null),[saving,setSaving]=useState(false);
  useEffect(()=>{
@@ -8772,7 +8878,11 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    const observer=new ResizeObserver(([entry])=>setBounds({width:entry.contentRect.width,height:entry.contentRect.height}));
    observer.observe(viewport.current);return ()=>observer.disconnect();
  },[]);
- const zoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
+ const frameSpec=designFrames[device],PAD=48;
+ const fitZoom=frameSpec&&bounds.width?Math.max(.05,Math.min(1,(bounds.width-2*PAD)/frameSpec[0],(bounds.height-2*PAD-24)/frameSpec[1])):1;
+ const zoom=frameSpec?(zoomPct?zoomPct/100:fitZoom):1;
+ const setZoom=pct=>setZoomPct(pct==null?null:Math.round(Math.max(10,Math.min(400,pct))));
+ const zoomStep=dir=>{const cur=Math.round(zoom*100);setZoom(dir>0?designZoomSteps.find(v=>v>cur)??400:[...designZoomSteps].reverse().find(v=>v<cur)??10)};
  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
   // A completion belongs to one request, selection and signed-in session.
   const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
@@ -8848,6 +8958,9 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
        if(Array.isArray(d.snapshot?.layers)&&Number.isFinite(d.snapshot.width)&&Number.isFinite(d.snapshot.height))downloadVectors(d.snapshot,project.title||"gitmapp");
        return;
      }
+     if(d?.gm==="design-key"){keyRef.current?.(d);return}
+     if(d?.gm==="design-wheel"&&Number.isFinite(d.dy)){if(frameSpec)setZoom(zoom*100*(d.dy<0?1.1:1/1.1));return}
+     if(d?.gm==="design-tree"&&Array.isArray(d.rows)){setLayers(d.rows.slice(0,400).filter(row=>validTarget(row?.path)&&typeof row.label==="string"&&Number.isInteger(row.depth)).map(row=>({path:row.path,tag:String(row.tag).slice(0,20),label:row.label.slice(0,48),depth:Math.min(row.depth,14),kind:layerIcon[row.kind]?row.kind:"frame",hidden:row.hidden===true,kids:Number(row.kids)||0})));return}
      if(d?.gm==="design-sections"&&Array.isArray(d.sections)){
        setSections(d.sections.slice(0,40).filter(row=>validTarget(row?.path)&&typeof row.label==="string").map(row=>({...row,label:row.label.slice(0,70)})));
        return;
@@ -8866,7 +8979,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  }
   useEffect(()=>{sendRules(pending?nextRules():rules)},[rules,delta]);
   function showRules(next){setRules(next);sendRules(next);setDelta({})}
- function checkpoint(){setHistory(h=>[...h.slice(-19),{base,rules}])}
+ function checkpoint(){setHistory(h=>[...h.slice(-19),{base,rules}]);setFuture([])}
   function apply(){
     if(!target||!pending||asking)return;const next=nextRules(),ticket=++request.current;
     beginCursor(ticket,target.path,"applying");setAsking(true);queueCursor(ticket,next.find(r=>JSON.stringify(r.path)===id).values,{label:"Seçime uygulandı · kaydedilmedi",commitRecipe:true});
@@ -8978,21 +9091,65 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  function download(){
    downloadDesign(resolve(designDocument(base,nextRules())),"text/html;charset=utf-8","gitmapp-tasarim.html");
  }
-  function undoDesign(){if(!history.length)return;request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
+  function undoDesign(){if(!history.length)return;request.current++;clearCursor();setAsking(false);setFuture(f=>[...f.slice(-19),{base,rules}]);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
+  function redoDesign(){if(!future.length)return;const next=future.at(-1);request.current++;clearCursor();setAsking(false);setHistory(h=>[...h.slice(-19),{base,rules}]);setFuture(future.slice(0,-1));setBase(next.base);showRules(next.rules);setTarget(null);post({gm:"design-clear"});setFeedback("Değişiklik yinelendi")}
+  // Katman gizleme kalıcı bir tasarım kuralıdır: öğe silinmez, göz simgesi ya da ⌘Z ile geri gelir.
+  function toggleHidden(path,hide){
+    if(asking)return;if(pending){setFeedback("Önce bekleyen değişikliği uygula ya da vazgeç.");return}
+    const key=JSON.stringify(path),ex=rules.find(r=>JSON.stringify(r.path)===key),vals={...ex?.values};
+    if(hide)vals.hidden="1";else delete vals.hidden;
+    const next=rules.filter(r=>JSON.stringify(r.path)!==key);if(Object.keys(vals).length)next.push({path,original:ex?.original??"",values:vals});
+    checkpoint();showRules(next);if(hide&&key===id){setTarget(null);post({gm:"design-clear"})}
+    setFeedback(hide?"Katman gizlendi · göz simgesi ya da ⌘Z ile geri getir":"Katman yeniden görünür");track("design_layer",{query:hide?"hide":"show"});
+  }
+  const setMode=on=>{if(!on&&pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;if(!on){request.current++;clearCursor();setAsking(false);setTarget(null);setDelta({});setFeedback("")}setSelecting(on);post({gm:"design-mode",selecting:on})};
+  keyRef.current=({type,key,meta,shift})=>{
+    if(key===" "){if(frameSpec)setPanning(type==="keydown");return}
+    if(type!=="keydown")return;
+    const k=String(key).toLowerCase();
+    if(meta&&k==="z"){shift?redoDesign():undoDesign();return}
+    if(meta&&k==="y"){redoDesign();return}
+    if(meta&&(k==="="||k==="+")){zoomStep(1);return}
+    if(meta&&k==="-"){zoomStep(-1);return}
+    if(meta&&k==="0"){setZoom(100);return}
+    if(shift&&key==="!"){setZoom(null);return}
+    if(meta)return;
+    if(k==="v"){setMode(true);return}
+    if(k==="h"){setMode(false);return}
+    if((key==="Delete"||key==="Backspace")&&target&&target.tag!=="body")toggleHidden(target.path,true);
+  };
+  useEffect(()=>{
+    const typing=t=>t&&(t.isContentEditable||/^(input|textarea|select)$/i.test(t.localName));
+    const on=e=>{if(!dialog.current?.contains(document.activeElement)&&document.activeElement!==document.body)return;if(typing(e.target))return;if(e.key===" "&&e.repeat){e.preventDefault();return}
+      const meta=e.metaKey||e.ctrlKey,k=e.key;
+      const ours=meta?/^([zZyY=+\-0])$/.test(k):(k===" "||(/^[vVhH]$/.test(k)&&e.type==="keydown")||/^(Delete|Backspace)$/.test(k)||(e.shiftKey&&k==="!"));
+      if(!ours)return;if(e.type==="keydown")e.preventDefault();keyRef.current?.({type:e.type,key:k,meta,shift:e.shiftKey})};
+    addEventListener("keydown",on);addEventListener("keyup",on);
+    const v=viewport.current,wheel=e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();keyRef.current&&wheelRef.current?.(e.deltaY)};
+    v?.addEventListener("wheel",wheel,{passive:false});
+    return()=>{removeEventListener("keydown",on);removeEventListener("keyup",on);v?.removeEventListener("wheel",wheel)};
+  },[]);
+  const wheelRef=useRef(null);wheelRef.current=dy=>{if(frameSpec)setZoom(zoom*100*(dy<0?1.1:1/1.1))};
+  useEffect(()=>{if(inspector&&atelierTab==="layers")post({gm:"design-tree"})},[inspector,atelierTab,rules,id,base]);
+  const visibleLayers=(()=>{const out=[];let hideBelow=Infinity;for(const row of layers){if(row.depth>hideBelow)continue;hideBelow=Infinity;out.push(row);if(collapsed.has(JSON.stringify(row.path)))hideBelow=row.depth}return out})();
+  const field=k=>{const [name,type,opts]=designFields[k];return html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select aria-label=${name} value=${values[k]==null?"":String(values[k])} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input aria-label=${name} type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${type==="color"&&(!values[k]||values[k]==="transparent")?"#ffffff":values[k]??""} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`};
+  const fieldOk=k=>(k!=="text"||target?.leaf)&&(!["primary","accent"].includes(k)||target?.tag==="body");
  const mcp={name:"figma",type:"http",url:"https://mcp.figma.com/mcp"};
  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
   <header class="ds-bar ds-toolbar" role="toolbar" aria-label="Tasarım araçları">
    <div class="ds-toolbar-tools gm-atelier-tools">
    <div class="ds-tool-group">
-    <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
-     <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
+    <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç (V)" aria-pressed=${selecting} onClick=${()=>setMode(true)}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
+     <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin (H) · tuvali kaydırmak için Boşluk + sürükle" aria-pressed=${!selecting} onClick=${()=>setMode(false)}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
     <${ToolButton} icon="layout" label="Tüm sayfa" caption=${true} action=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}/>
 
     <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?html`<code>${target.tag}</code><span>${target.label}</span>`:"Tuvalde bir öğe seçin"}</span>
    </div>
    </div>
    <div class="ds-tool-actions" role="group" aria-label="Tasarım görünümü ve taslak">
+    <div class="ds-hist" role="group" aria-label="Geçmiş"><button type="button" class="ds-tool" aria-label="Geri al" title="Geri al (⌘Z)" disabled=${!history.length} onClick=${undoDesign}><${Icon} n="undo" s=${16}/></button><button type="button" class="ds-tool ds-redo" aria-label="Yinele" title="Yinele (⇧⌘Z)" disabled=${!future.length} onClick=${redoDesign}><${Icon} n="undo" s=${16}/></button></div>
+    ${frameSpec&&html`<div class="ds-zoom" role="group" aria-label="Yakınlaştırma"><button type="button" class="ds-tool" aria-label="Uzaklaştır" title="Uzaklaştır (⌘−)" onClick=${()=>zoomStep(-1)}><${Icon} n="minus" s=${15}/></button><button type="button" class="ds-zoom-val" data-control-variant="plain" aria-label=${"Yakınlaştırma %"+Math.round(zoom*100)+", sığdırmak için dokun"} title="Sığdır (⇧1) · %100 (⌘0)" onClick=${()=>setZoom(zoomPct?null:100)}>${Math.round(zoom*100)}%</button><button type="button" class="ds-tool" aria-label="Yakınlaştır" title="Yakınlaştır (⌘+)" onClick=${()=>zoomStep(1)}><${Icon} n="plus" s=${15}/></button></div>`}
     <${ComposerActions} icon=${({"1280":"monitor","768":"tablet","390":"phone",auto:"scan"})[device]||"scan"} label="Tuval ayarları" value="Tuval" actions=${[
      ...[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["auto","scan","Sığdır"]]
       .map(([value,icon,label])=>[icon,label,()=>setDevice(value),false,device===value]),
@@ -9005,17 +9162,25 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    </div>
   </header>
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
-   <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"})}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div></div>
+   <div class=${"ds-viewport"+(frameSpec?" ds-canvas":"")} ref=${viewport}>${(()=>{const iframe=html`<iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"});post({gm:"design-tree"})}} srcDoc=${src} style=${frameSpec?{width:frameSpec[0],height:frameSpec[1],transform:"scale("+zoom+")"}:{width:"100%",height:"100%",transform:"none"}}></iframe>`;
+     // Aynı iframe her düzende yerinde kalır: cihaz değişince tuval yeniden yüklenmez, sayfanın durumu korunur.
+     return html`<div class="ds-stage" style=${frameSpec?{width:Math.round(frameSpec[0]*zoom)+2*PAD,height:Math.round(frameSpec[1]*zoom)+2*PAD+24}:{width:"100%",height:"100%"}}><div class="ds-frame" style=${frameSpec?{left:PAD,top:PAD+24,width:Math.round(frameSpec[0]*zoom),height:Math.round(frameSpec[1]*zoom)}:{left:0,top:0,width:"100%",height:"100%"}}>${frameSpec&&html`<span class="ds-frame-label">${frameSpec[2]} · ${frameSpec[0]} × ${frameSpec[1]}</span>`}${iframe}</div></div>`})()}</div>
+   ${panning&&html`<div class="ds-pan-shield" aria-hidden="true" onPointerDown=${e=>{e.currentTarget.setPointerCapture(e.pointerId);panRef.current={x:e.clientX,y:e.clientY}}} onPointerMove=${e=>{const p=panRef.current;if(!p||!viewport.current)return;viewport.current.scrollLeft-=e.clientX-p.x;viewport.current.scrollTop-=e.clientY-p.y;panRef.current={x:e.clientX,y:e.clientY}}} onPointerUp=${()=>{panRef.current=null}}></div>`}</div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
    <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
    <div class="ds-panel-body">
-   ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Tasarım bölümü">${sections.map(row=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/><span>${row.label}</span></button>`)}</div>`}
-   ${atelierTab==="layers"&&!sections.length&&html`<p class="ds-empty-note">Tuval bölümleri hazır olduğunda burada görünür.</p>`}
+   ${atelierTab==="layers"&&layers.length>0&&html`<ul class="ds-layers" role="tree" aria-label="Katmanlar" onMouseLeave=${()=>post({gm:"design-hover",path:null})}>${visibleLayers.map(row=>{const key=JSON.stringify(row.path),open=!collapsed.has(key),on=key===id;
+     return html`<li key=${key} role="treeitem" aria-level=${row.depth+1} aria-selected=${on} aria-expanded=${row.kids&&!row.hidden?open:undefined} class=${"ds-layer"+(on?" on":"")+(row.hidden?" off":"")} style=${{"--depth":row.depth}} onMouseEnter=${()=>post({gm:"design-hover",path:row.path})}>
+      ${row.kids>0&&!row.hidden?html`<button type="button" class="ds-layer-caret" data-control-variant="layer" aria-label=${(open?"Daralt: ":"Genişlet: ")+row.label} onClick=${()=>setCollapsed(c=>{const n=new Set(c);n.has(key)?n.delete(key):n.add(key);return n})}><${Icon} n=${open?"chevDown":"chevRight"} s=${12}/></button>`:html`<span class="ds-layer-caret"></span>`}
+      <button type="button" class="ds-layer-name" data-control-variant="layer" title=${row.tag+" · "+row.label} disabled=${row.hidden} onClick=${()=>{fromTree.current=true;setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-select",path:row.path})}}><${Icon} n=${layerIcon[row.kind]} s=${13}/><span>${row.label}</span></button>
+      ${row.tag!=="body"&&html`<button type="button" class="ds-layer-eye" data-control-variant="layer" aria-label=${(row.hidden?"Göster: ":"Gizle: ")+row.label} aria-pressed=${row.hidden} title=${row.hidden?"Göster":"Gizle (Delete)"} onClick=${()=>toggleHidden(row.path,!row.hidden)}><${Icon} n="eye" s=${13}/></button>`}</li>`})}</ul>`}
+   ${atelierTab==="layers"&&!layers.length&&html`<p class="ds-empty-note">Tuval yüklendiğinde katmanlar burada görünür.</p>`}
    ${atelierTab==="properties"&&(!target?html`<div class="ds-empty-box"><p>${selecting?"Düzenlemek istediğiniz öğeye dokunun veya sayfanın tamamını seçin.":"Şablonda başka bir ekrana geçin, ardından Öğe seç’e dokunun."}</p><button type="button" class="btn g s" onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}><${Icon} n="layout" s=${14}/>Tüm sayfayı seç</button></div>`:html`<div class="ds-target"><code>${target.tag}</code><b>${target.label}</b><button type="button" class="btn g s" disabled=${target.tag==="body"} onClick=${()=>post({gm:"design-parent"})}>Üst öğe</button></div>
+   ${Number.isFinite(target.current?.width)&&html`<div class="ds-dims" aria-label="Boyut"><span><i>G</i>${target.current.width}</span><span><i>Y</i>${target.current.height}</span>${target.tag!=="body"&&html`<button type="button" class="gm-control" data-control-variant="plain" onClick=${()=>toggleHidden(target.path,true)}>Gizle</button>`}</div>`}
    <label>Çalışma stili<select aria-label="Çalışma stili" value="" onChange=${e=>{if(e.target.value)setFields(designPresets[e.target.value])}}><option value="">Stil seçin</option>${Object.keys(designPresets).map(n=>html`<option key=${n}>${n}</option>`)}</select></label>
    <div class="ds-surface-actions"><button type="button" class="gm-control" data-control-variant="soft" onClick=${()=>setFields(designPresets["Çerçevesiz"])}>Çerçevesiz</button><button type="button" class="gm-control" data-control-variant="plain" aria-pressed=${values.backgroundColor==="transparent"} onClick=${()=>setField("backgroundColor",values.backgroundColor==="transparent"?"#ffffff":"transparent")}>Saydam dolgu</button></div>
-   <div class="ds-fields">${Object.entries(designFields).filter(([k])=>(k!=="text"||target.leaf)&&(!["primary","accent"].includes(k)||target.tag==="body")).map(([k,[name,type,opts]])=>html`<label key=${k} class=${k==="text"?"wide":""}>${name}${Array.isArray(type)?html`<select aria-label=${name} value=${values[k]||""} onChange=${e=>setField(k,e.target.value)}><option value="" disabled=${k!=="icon"}>${k==="icon"?"Simge yok":"Seçin"}</option>${type.map((v,i)=>html`<option key=${v} value=${v}>${opts?.[i]||v}</option>`)}</select>`:html`<input aria-label=${name} type=${type} min=${k==="fontSize"?1:0} max=${type==="number"?opts:undefined} maxLength=${500} value=${type==="color"&&(!values[k]||values[k]==="transparent")?"#ffffff":values[k]??""} onInput=${e=>{if(type!=="number"||e.target.value!==""&&e.target.validity.valid)setField(k,type==="number"?Number(e.target.value):e.target.value)}}/>`}</label>`)}</div>
+   ${designGroups.map(([title,keys])=>{const ks=keys.filter(fieldOk);return ks.length>0&&html`<section class="ds-grp" key=${title} aria-label=${title}><h4>${title}</h4><div class="ds-fields">${ks.map(field)}</div></section>`})}
    <details open class="ds-section"><summary>Yapay zekâ ile düzenle</summary><p>Talimat seçmek isteğe bağlı. Seçili talimat bir başlangıçtır; güncel isteğin önceliklidir.</p><label>Tasarım talimatı<select aria-label="Tasarım talimatı" value=${skill} disabled=${asking} onChange=${e=>setSkill(e.target.value)}><option value="">Talimat kullanma</option>${catalog.map(item=>html`<option key=${item.name} value=${item.name}>${item.personal?"Benim · ":""}${item.name}</option>`)}</select></label>
    ${catalog.length>0&&html`<div class="ds-quick-skills" role="group" aria-label="Hızlı tasarım becerileri">${catalog.slice(0,5).map(item=>html`<button type="button" key=${item.name} class=${"chip"+(skill===item.name?" on":"")} disabled=${asking} onClick=${()=>setSkill(skill===item.name?"":item.name)}>@${item.name}</button>`)}</div>`}
    <textarea rows="2" aria-label="Seçim için istek" placeholder="İstek yazın veya @beceri adı kullanın" value=${prompt} onInput=${e=>setPrompt(e.target.value)}></textarea><div class="ds-panel-actions"><button type="button" class="btn g s" disabled=${asking||(!prompt.trim()&&!skill)} onClick=${()=>suggest()}>${asking?"Öneri hazırlanıyor…":"Seçim için öner"}</button><button type="button" class="btn s" disabled=${!pending||asking} onClick=${apply}>Seçime uygula</button></div>

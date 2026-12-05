@@ -36,6 +36,7 @@ export function existingDesignRule(tokens) {
 export const DESIGN_CHOICES = {
   textAlign: ["left", "center", "right"], fontFamily: ["system-ui", "Georgia", "monospace"],
   flexDirection: ["row", "column"], justifyContent: ["flex-start", "center", "space-between", "flex-end"],
+  alignItems: ["stretch", "flex-start", "center", "flex-end"], fontWeight: ["300", "400", "500", "600", "700", "800"],
   borderStyle: ["none", "solid", "dashed", "dotted", "double"],
   boxShadow: ["none", "0 8px 24px rgba(0, 0, 0, 0.16)", "0 0 24px rgba(255, 255, 255, 0.24)"],
   icon: ["★", "→", "✓", "◆", "✦", "●"]
@@ -50,6 +51,7 @@ export function designValues(raw, { leaf = false } = {}) {
     if (key === "backgroundColor" && value === "transparent") values[key] = value;
     if (["padding", "gap", "fontSize", "borderRadius", "borderWidth"].includes(key) && Number.isInteger(value) && value >= (key === "fontSize" ? 1 : 0) && value <= (key === "borderWidth" ? 24 : 96)) values[key] = value;
     if (Object.hasOwn(DESIGN_CHOICES, key) && DESIGN_CHOICES[key].includes(value)) values[key] = value;
+    if (key === "opacity" && Number.isInteger(value) && value >= 0 && value <= 100) values.opacity = value;
     if (key === "text" && leaf && typeof value === "string" && value.length <= 500) values.text = value;
   }
   return values;
