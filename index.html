@@ -945,7 +945,7 @@ body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#10
 .ds-frame iframe{position:absolute;left:0;top:0;transform-origin:0 0}.ds-canvas .ds-frame iframe{border-radius:0}
 .ds-frame-label{position:absolute;left:0;bottom:calc(100% + 6px);font-size:11px;color:var(--mut);white-space:nowrap;letter-spacing:.01em}
 .ds-pan-shield{position:absolute;inset:0;z-index:3;cursor:grab;touch-action:none}.ds-pan-shield:active{cursor:grabbing}
-.ds-hist,.ds-zoom{display:flex;align-items:center;gap:2px}
+.ds-hist,.ds-zoom{display:flex;align-items:center;gap:2px}.ds-zoom{margin-right:var(--space-8)}
 .ds-redo svg{transform:scaleX(-1)}
 .ds-zoom-val{min-width:52px;min-height:36px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--txt);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
 .ds-zoom-val:hover{background:var(--fill1)}.ds-zoom-val:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -4222,8 +4222,11 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.43.0";
+const VERSION="6.44.0";
 const CHANGELOG=[
+ {v:"6.44.0",date:"2026-12-05",items:[
+  "Tasarım tuvalinde bir öğeyi basılı tutup sürükleyerek yerini değiştir: mavi çizgi bırakacağın yeri gösterir; yan yana dizilmiş öğelerde dikey, alt alta dizilenlerde yatay çizgi çıkar. Seçili değilse sürüklemeye başlayınca seçilir",
+  "Öğe aynı grubun içinde yer değiştirir, stil değişikliklerin onunla gelir; Esc sürüklemeyi iptal eder, ⌘Z taşımayı geri alır. Tüm cihazlar görünümünde hangi yüzeyde sürüklersen sürükle üçü birlikte güncellenir"]},
  {v:"6.43.0",date:"2026-12-05",items:[
   "Tasarımda Tüm cihazlar görünümü: Masaüstü, Tablet ve Telefon aynı tuvalde yan yana. Birinde yaptığın değişiklik ve seçim üçüne birden yansır",
   "Katmanları sürükleyip bırakarak yeniden sırala; aynı grup içinde mavi çizgi bırakılacağı yeri gösterir. Klavyede seçili katmanı ⌥↑ / ⌥↓ ile yukarı ya da aşağı taşı. Stil değişikliklerin taşınan öğeyle birlikte gelir, ⌘Z ile geri alınır",
@@ -8492,12 +8495,13 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
  overlay.textContent="[data-gms-target]{outline:2px solid #0d99ff!important;outline-offset:-2px!important}"+
   "#gms-hover,#gms-badge{position:fixed;z-index:2147483646;pointer-events:none;display:none;font:600 11px/1 system-ui,sans-serif}"+
   "#gms-hover{border:1px solid #0d99ff;background:rgba(13,153,255,.06)}#gms-hover span,#gms-badge{position:absolute;padding:3px 5px;border-radius:3px;background:#0d99ff;color:#fff;white-space:nowrap}"+
-  "#gms-hover span{left:-1px;top:-19px}#gms-badge{position:fixed}";
+  "#gms-hover span{left:-1px;top:-19px}#gms-badge{position:fixed}"+
+  "#gms-drop{position:fixed;z-index:2147483647;pointer-events:none;display:none;background:#0d99ff;border-radius:2px;box-shadow:0 0 0 1px #fff}[data-gms-dragging]{opacity:.45!important;cursor:grabbing!important}";
  document.head.append(overlay);
  // v6.40 Figma benzeri tuval: üzerine gelince sınır ve ad, seçimde genişlik × yükseklik rozeti.
  const hoverBox=document.createElement("div"),hoverTag=document.createElement("span"),badge=document.createElement("div");
  hoverBox.id="gms-hover";badge.id="gms-badge";hoverBox.append(hoverTag);
- const ui=el=>el===hoverBox||el===badge||hoverBox.contains(el);
+ const ui=el=>el===hoverBox||el===badge||el?.id==="gms-drop"||hoverBox.contains(el);
  function mount(){if(!hoverBox.isConnected)document.documentElement.append(hoverBox);if(!badge.isConnected)document.documentElement.append(badge)}
  function showHover(el){
    if(!el||!el.getBoundingClientRect||el===document.documentElement){hoverBox.style.display="none";return}
@@ -8513,9 +8517,9 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    Object.assign(badge.style,{display:"block",left:Math.max(2,r.left+r.width/2-badge.offsetWidth/2)+"px",top:(below?r.bottom+4:Math.max(2,r.top-22))+"px"});
  }
  addEventListener("scroll",()=>{placeBadge();hoverBox.style.display="none"},true);addEventListener("resize",placeBadge);
- document.addEventListener("mousemove",e=>{if(!selecting||ui(e.target))return;const el=e.target.closest?.("svg")||e.target;showHover(el===active?null:el)},true);
+ document.addEventListener("mousemove",e=>{if(!selecting||ui(e.target)||drag?.on)return;const el=e.target.closest?.("svg")||e.target;showHover(el===active?null:el)},true);
  document.addEventListener("mouseleave",()=>{hoverBox.style.display="none"});
- const skip=el=>el.matches("script,style,template,noscript,link,meta,head,title,#gms-hover,#gms-badge,[data-gm-shim]");
+ const skip=el=>el.matches("script,style,template,noscript,link,meta,head,title,#gms-hover,#gms-badge,#gms-drop,[data-gm-shim]");
  function hiddenByRule(el){return rules.some(r=>r.values?.hidden==="1"&&document.querySelector(selector(r.path))===el)}
  function kind(el){const t=el.localName;if(t==="img"||t==="picture"||t==="video"||t==="canvas")return "image";if(t==="svg")return "vector";if(t==="button"||t==="a")return "button";if(["input","textarea","select"].includes(t))return "input";
    if(labelNode(el)&&!el.children.length)return "text";return "frame"}
@@ -8567,8 +8571,50 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
  }
  window.addEventListener("click",e=>{
    if(!selecting) return;
-   e.preventDefault(); e.stopImmediatePropagation(); pick(e.target.closest("svg")||e.target);
+   e.preventDefault(); e.stopImmediatePropagation();
+   if(justDragged){justDragged=false;return}
+   pick(e.target.closest("svg")||e.target);
  },true);
+ // v6.44 Tuvalde sürükleyerek taşı: basılan (ya da seçili) öğe aynı üst öğe içinde yeniden sıralanır.
+ // Mavi çizgi bırakılacak yeri gösterir; yatay dizilimde dikey, dikey dizilimde yatay çizgi. Esc iptal eder.
+ const dropLine=document.createElement("div");dropLine.id="gms-drop";
+ let drag=null,justDragged=false;
+ function flowAxis(el){const st=getComputedStyle(el);return /flex/.test(st.display)&&st.flexDirection.startsWith("row")?"x":/grid/.test(st.display)&&st.gridAutoFlow.startsWith("column")?"x":"y"}
+ function dropTarget(x,y){
+   const holder=drag.el.parentElement;if(!holder)return null;
+   const kids=Array.from(holder.children).filter(c=>c!==drag.el&&!skip(c)&&c.getClientRects().length);
+   if(!kids.length)return null;
+   const ax=flowAxis(holder);let best=null,bd=Infinity;
+   for(const k of kids){const r=k.getBoundingClientRect(),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=Math.hypot(dx,dy);if(d<bd){bd=d;best={el:k,r}}}
+   const r=best.r;
+   return {el:best.el,r,after:ax==="x"?x>r.left+r.width/2:y>r.top+r.height/2,ax};
+ }
+ function showDrop(t){
+   if(!t){dropLine.style.display="none";return}
+   if(!dropLine.isConnected)document.documentElement.append(dropLine);
+   const r=t.r;Object.assign(dropLine.style,t.ax==="x"?{display:"block",left:(t.after?r.right+1:r.left-3)+"px",top:r.top+"px",width:"2px",height:r.height+"px"}:{display:"block",left:r.left+"px",top:(t.after?r.bottom+1:r.top-3)+"px",width:r.width+"px",height:"2px"});
+ }
+ function endDrag(commit){
+   if(!drag)return;const d=drag;drag=null;dropLine.style.display="none";d.el.removeAttribute("data-gms-dragging");document.documentElement.style.userSelect="";
+   if(!d.on)return;justDragged=true;setTimeout(()=>{justDragged=false},400);placeBadge();
+   if(commit&&d.target&&d.target.el.isConnected&&d.target.el.parentElement===d.el.parentElement)
+     parent.postMessage({gm:"design-drop",from:{path:nodePath(d.el),sig:sig(d.el)},to:{path:nodePath(d.target.el),sig:sig(d.target.el)},after:d.target.after},"*");
+ }
+ document.addEventListener("pointerdown",e=>{
+   if(!selecting||e.button!==0||ui(e.target))return;
+   const hit=e.target.closest?.("svg")||e.target,el=active?.isConnected&&active.contains(hit)?active:hit;
+   if(!el||el===document.body||el===document.documentElement||!el.parentElement||el.parentElement===document.documentElement)return;
+   drag={el,x:e.clientX,y:e.clientY,on:false,target:null};
+ },true);
+ document.addEventListener("pointermove",e=>{
+   if(!drag)return;
+   if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;drag.on=true;if(drag.el!==active)pick(drag.el);drag.el.setAttribute("data-gms-dragging","");document.documentElement.style.userSelect="none";hoverBox.style.display="none";badge.style.display="none"}
+   e.preventDefault();drag.target=dropTarget(e.clientX,e.clientY);showDrop(drag.target);
+ },true);
+ document.addEventListener("pointerup",()=>endDrag(true),true);
+ document.addEventListener("pointercancel",()=>endDrag(false),true);
+ addEventListener("keydown",e=>{if(drag&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();endDrag(false)}},true);
+ addEventListener("dragstart",e=>{if(drag)e.preventDefault()},true);
  window.addEventListener("message",e=>{
    if(e.source!==parent || !e.data) return;
     if(e.data.gm==="design-activity"){activity?.update(e.data);return}
@@ -8919,7 +8965,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const zoom=frameSpec?(zoomPct?zoomPct/100:fitZoom):1;
  const setZoom=pct=>setZoomPct(pct==null?null:Math.round(Math.max(10,Math.min(400,pct))));
  const zoomStep=dir=>{const cur=Math.round(zoom*100);setZoom(dir>0?designZoomSteps.find(v=>v>cur)??400:[...designZoomSteps].reverse().find(v=>v<cur)??10)};
- const extra=useRef([]),pendingSelect=useRef(null),keepNote=useRef(0);
+ const extra=useRef([]),pendingSelect=useRef(null),keepNote=useRef(0),moveRef=useRef(null);
  const post=msg=>[frame.current,...extra.current].forEach(f=>f?.contentWindow?.postMessage(msg,"*"));
   // A completion belongs to one request, selection and signed-in session.
   const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
@@ -8997,6 +9043,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
        return;
      }
      if(d?.gm==="design-key"){keyRef.current?.(d);return}
+     if(d?.gm==="design-drop"){if(validTarget(d.from?.path)&&validTarget(d.to?.path))moveRef.current?.({path:d.from.path,sig:String(d.from.sig||"").slice(0,300)},{path:d.to.path,sig:String(d.to.sig||"").slice(0,300)},d.after===true);return}
      if(d?.gm==="design-wheel"&&Number.isFinite(d.dy)){if(frameSpec)setZoom(zoom*100*(d.dy<0?1.1:1/1.1));return}
      if(d?.gm==="design-tree"&&Array.isArray(d.rows)){if(primary)setLayers(d.rows.slice(0,400).filter(row=>validTarget(row?.path)&&typeof row.label==="string"&&Number.isInteger(row.depth)).map(row=>({path:row.path,tag:String(row.tag).slice(0,20),label:row.label.slice(0,48),depth:Math.min(row.depth,14),kind:layerIcon[row.kind]?row.kind:"frame",hidden:row.hidden===true,kids:Number(row.kids)||0,sig:typeof row.sig==="string"?row.sig.slice(0,300):""})));return}
      if(d?.gm==="design-sections"&&Array.isArray(d.sections)){if(!primary)return;
@@ -9152,6 +9199,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
   // Kardeşler ağaç sırasından bulunur: id ile başlayan kısa yollar üst öğeyi taşımaz.
   const parentIndex=useMemo(()=>{const stack=[],out=[];layers.forEach((r,i)=>{while(stack.length&&layers[stack.at(-1)].depth>=r.depth)stack.pop();out[i]=stack.length?stack.at(-1):-1;stack.push(i)});return out},[layers]);
   const parentOf=row=>parentIndex[layers.indexOf(row)];
+  moveRef.current=moveLayer;
   const siblingsOf=row=>{const p=parentOf(row);return layers.filter(r=>r.depth===row.depth&&parentOf(r)===p)};
   function nudgeLayer(dir){
     const row=layers.find(r=>JSON.stringify(r.path)===id);if(!row){setFeedback("Önce taşımak istediğin katmanı seç.");return}

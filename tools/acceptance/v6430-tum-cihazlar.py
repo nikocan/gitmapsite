@@ -1,5 +1,5 @@
-"""v6.41 kabul testi: Tüm cihazlar görünümü ve katman sıralama. Canlı hesap ya da model çağrısı yok.
-BROWSER_LIB=/sabit/react-18.3.1-umd-klasoru CHROMIUM=/usr/bin/chromium python tools/acceptance/v6410-tum-cihazlar.py
+"""v6.43 kabul testi: Tüm cihazlar görünümü ve katman sıralama. Canlı hesap ya da model çağrısı yok.
+BROWSER_LIB=/sabit/react-18.3.1-umd-klasoru CHROMIUM=/usr/bin/chromium python tools/acceptance/v6430-tum-cihazlar.py
 Denetlenen: gerçek ölçülü çalışma yüzeyi ve etiketi, yakınlaştırma (düğme ve kısayol), Boşluk + sürükle ile kaydırma,
 üzerine gelince ölçü, seçimde boyut rozeti, Figma düzeninde özellik bölümleri, saydamlık, tam katman ağacı,
 katman gizle / geri al / yinele, V ve H kısayolları, kayıtta kuralların korunması, telefonda yatay taşma olmaması.
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = Path(os.environ["BROWSER_LIB"])
 ORIGIN = "http://127.0.0.1:8795"
-SHOTS = ROOT / "validation/screens/v6410"
+SHOTS = ROOT / "validation/screens/v6430"
 SHOTS.mkdir(parents=True, exist_ok=True)
 SOURCE = (ROOT / "index.html").read_text()
 PROJECT = '''<!doctype html><html lang="tr"><head><style>body{margin:0;background:#f6f4ef;color:#1d1b18;font:16px system-ui}main{padding:32px;display:grid;gap:24px}#card{width:260px;height:120px;padding:20px;border:2px solid #d9d4ca;background:#fff;border-radius:16px}section{padding:24px;background:#ece7dc;border-radius:12px}</style></head><body><main><button id="card" aria-label="Örnek kart">Örnek kart</button><section><h2>Hizmetler</h2><p>Kesim ve boya.</p></section><section><h2>Hakkımızda</h2><p>Mahallenin kuaförü.</p></section></main><script>var p=document.createElement('p');p.className='canli';p.textContent='Canlı rozet';document.querySelector('main').append(p)</script></body></html>'''

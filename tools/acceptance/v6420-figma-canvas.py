@@ -1,5 +1,5 @@
-"""v6.40 kabul testi: Figma benzeri tasarım tuvali. Canlı hesap ya da model çağrısı yok.
-BROWSER_LIB=/sabit/react-18.3.1-umd-klasoru CHROMIUM=/usr/bin/chromium python tools/acceptance/v6400-figma-canvas.py
+"""v6.42 kabul testi: Figma benzeri tasarım tuvali. Canlı hesap ya da model çağrısı yok.
+BROWSER_LIB=/sabit/react-18.3.1-umd-klasoru CHROMIUM=/usr/bin/chromium python tools/acceptance/v6420-figma-canvas.py
 Denetlenen: gerçek ölçülü çalışma yüzeyi ve etiketi, yakınlaştırma (düğme ve kısayol), Boşluk + sürükle ile kaydırma,
 üzerine gelince ölçü, seçimde boyut rozeti, Figma düzeninde özellik bölümleri, saydamlık, tam katman ağacı,
 katman gizle / geri al / yinele, V ve H kısayolları, kayıtta kuralların korunması, telefonda yatay taşma olmaması.
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = Path(os.environ["BROWSER_LIB"])
 ORIGIN = "http://127.0.0.1:8794"
-SHOTS = ROOT / "validation/screens/v6400"
+SHOTS = ROOT / "validation/screens/v6420"
 SHOTS.mkdir(parents=True, exist_ok=True)
 SOURCE = (ROOT / "index.html").read_text()
 PROJECT = '''<!doctype html><html lang="tr"><head><style>body{margin:0;background:#f6f4ef;color:#1d1b18;font:16px system-ui}header{display:flex;justify-content:space-between;align-items:center;padding:20px 32px;background:#fff}main{padding:32px;display:grid;gap:24px}#card{display:flex;align-items:center;gap:16px;width:260px;height:120px;padding:20px;border:2px solid #d9d4ca;background:#fff;border-radius:16px}section{padding:24px;background:#ece7dc;border-radius:12px}button{font:inherit}</style></head><body><header><strong>Makas Kuaför</strong><nav><a href="#r">Randevu</a></nav></header><main><button id="card" aria-label="Örnek kart"><span>Örnek kart</span></button><section id="hakkinda"><h2>Hakkımızda</h2><p>Mahallenin kuaförü.</p><button id="outside">Diğer eylem</button></section></main></body></html>'''
