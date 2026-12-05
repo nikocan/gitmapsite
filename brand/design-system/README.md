@@ -18,6 +18,8 @@ Bu dosyalar mevcut kabuğun değiştirilebilir varsayılanlarını sunar. Renk, 
 
 `catalog/appearance-overlays.css`, ortak kabuğun dışına portal olarak açılan pencere ve menülere aynı tema tokenlarını uygular. Renk değerleri burada tekrar tanımlanmaz; `tokens.json` kaynak olarak kalır. Önizleme iframe'i ve üretilen tasarımın kendi renkleri kabuk görünümüyle değiştirilmez.
 
+`catalog/claude-code-shell.css` (v6.40.0), Claude Code tarzı kabuk katmanıdır ve en son yüklenir: sıcak antrasit/krem palet (`clean-*` tokenları), kil vurgusu (`--clay`), istem kutusunun altındaki Ortam · Proje · Dal · Model/Efor · Çalışma modu çubuğu (`.ccf`) ve çalışma/tasarım araçlarında ikonla birlikte görünen adlar. Dar alanda ad ikonun altına geçer; çok dar alanda yalnız ikon ve erişilebilir ad kalır. Doğrulama: `tools/acceptance/v6400-claude-shell.mjs`.
+
 `catalog/canvas-workspace.css`, düzenlemede tuvali önceliklendirir: kısa çalışma/araç başlıkları, kompakt tek mesaj kutusu ve gerektiğinde açılan sohbet/özellik alanı. Bu geçişler mevcut iframe'i, form değerlerini, kaydırmayı ve taslağı korumalıdır.
 
 Mantık kontrolü: `node --test tools/acceptance/v6278-appearance.test.mjs`. Sistem/Açık/Koyu menüleri, portal pencere kontrastı, 1194 × 702 iPad alanı ve 390 × 700 telefon düzeni tarayıcıda incelendi; eski kayıt ve cihaz tema olayı mantık testinde doğrulandı. [6.27.8 doğrulama raporu](../../validation/ui-6.27.8/README.md) ölçümleri ve fiziksel iOS klavye testi sınırını kaydeder.

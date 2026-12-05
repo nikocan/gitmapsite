@@ -24,15 +24,15 @@ test("kurumsal renk değişkenleri tokens.json ve tokens.css arasında uyumludur
   const css = read("brand/design-system/tokens.css");
 
   assert.equal(colorMap["chat-night-canvas"], "#0e1013");
-  assert.equal(colorMap["clean-night-bg"], "#0d0c14");
-  assert.equal(colorMap["clean-day-bg"], "#ffffff");
+  assert.equal(colorMap["clean-night-bg"], "#262624");
+  assert.equal(colorMap["clean-day-bg"], "#faf9f5");
   for (const key of ["link-night", "link-day", "btn-primary-hover-night", "btn-primary-hover-day", "btn-danger-bg-night", "btn-danger-bg-day", "codex-stage-dot-night", "codex-stage-dot-day"]) {
     assert.ok(colorMap[key], `${key} tokens.json içinde tanımlı olmalı`);
     assert.ok(css.includes(`--${key}:`), `--${key} tokens.css içinde üretilmiş olmalı`);
   }
   assert.match(css, /--chat-night-canvas:\s*#0e1013;/);
-  assert.match(css, /--clean-night-bg:\s*#0d0c14;/);
-  assert.match(css, /--clean-day-bg:\s*#ffffff;/);
+  assert.match(css, /--clean-night-bg:\s*#262624;/);
+  assert.match(css, /--clean-day-bg:\s*#faf9f5;/);
 });
 
 test("skills/business.js Claude Code, GitHub ve Gemini ekosistem paketlerini dışa aktarır", () => {
@@ -64,8 +64,11 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
   const html = read("index.html");
   const corpCss = read("catalog/corporate-ui.css");
 
-  assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.35.0"'));
-  assert.ok(html.includes('const VERSION="6.39.0";'));
+  // Sürüm sabitlenmez: corporate-ui bağlı kalır, VERSION ile Güncellemeler'in ilk kaydı aynıdır.
+  assert.match(html, /href="catalog\/corporate-ui\.css\?v=\d+\.\d+\.\d+"/);
+  const version = html.match(/const VERSION="(\d+\.\d+\.\d+)";/)?.[1];
+  assert.ok(version, "index.html VERSION içermeli");
+  assert.ok(html.includes('{v:"' + version + '",date:"'), "Güncellemeler VERSION kaydını içermeli");
   assert.ok(html.includes('{v:"6.35.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
@@ -111,7 +114,7 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
         status: "M",
         before: gitBefore("index.html", html),
         after: html,
-        added: ['const VERSION="6.39.0";']
+        added: ['const VERSION="' + version + '";']
       }
     ]
   });
