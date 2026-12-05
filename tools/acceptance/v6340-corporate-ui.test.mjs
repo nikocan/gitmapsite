@@ -64,8 +64,11 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
   const html = read("index.html");
   const corpCss = read("catalog/corporate-ui.css");
 
-  assert.ok(html.includes('href="catalog/corporate-ui.css?v=6.35.0"'));
-  assert.ok(html.includes('const VERSION="6.39.0";'));
+  // Sürüm sabitlenmez: corporate-ui bağlı kalır, VERSION ile Güncellemeler'in ilk kaydı aynıdır.
+  assert.match(html, /href="catalog\/corporate-ui\.css\?v=\d+\.\d+\.\d+"/);
+  const version = html.match(/const VERSION="(\d+\.\d+\.\d+)";/)?.[1];
+  assert.ok(version, "index.html VERSION içermeli");
+  assert.ok(html.includes('{v:"' + version + '",date:"'), "Güncellemeler VERSION kaydını içermeli");
   assert.ok(html.includes('{v:"6.35.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
@@ -111,7 +114,7 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
         status: "M",
         before: gitBefore("index.html", html),
         after: html,
-        added: ['const VERSION="6.39.0";']
+        added: ['const VERSION="' + version + '";']
       }
     ]
   });

@@ -4180,7 +4180,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
-<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.40.0">
+<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.40.1">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4193,8 +4193,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.40.0";
+const VERSION="6.40.1";
 const CHANGELOG=[
+ {v:"6.40.1",date:"2026-12-05",items:["🛠️ Düzeltme: Tasarım sekmesindeyken Araçlar’a geçince Çanta artık kod araçlarına dönmüyor; Özellikler ve tasarım araçları yerinde kalıyor.","Çalışma sekmeleri (“Kod” gibi kısa adlar dahil) ve tasarım araç çubuğu düğmeleri yine 44 px; parmakla rahat dokunulur, telefonda araçlar üst üste binmez.","Telefonda Sohbet ↔ Çalışma geçişinde üst çubuktaki düğmeler artık aşağı kaymıyor."]},
  {v:"6.40.0",date:"2026-12-05",items:["Claude Code tarzı görünüm: koyu temada sıcak antrasit, açık temada krem zemin; menü, panel ve yazı renkleri parlamadan okunur. Vurgu rengi kil tonu, karşılama başlıkları sade ve ışık hüzmesiz.","İstem kutusunun altında Claude Code gibi tek çubuk: Ortam (Bulut / GitHub) · Proje (aramalı liste) · Dal ······ Model ve Efor (Düşük / Orta / Yüksek) · Çalışma modu (Otomatik, Hızlı, Planlama, Ajan; 1–4 tuşlarıyla seç). Model ve mod artık kutunun içinde tekrar etmez.","Çalışma ve tasarım alanındaki ikonlar adlarıyla görünür: Önizleme, Tasarım, Etkinlik, Araçlar, Görsel, Kod, Değişiklikler; Telefon, Tablet, Masaüstü, Öğe seç, Metni düzenle; Seç, Gezin, Tüm sayfa, Tuval, Özellikler ve Kaydet. Dar ekranda ad ikonun altına geçer.","Katalog sayfalarında Claude Code’un Özelleştir ekranı gibi solda gruplu menü: Özelleştir (Beceriler, Bağlantılar, Bağdaştırıcılar) · Tasarım (Şablonlar, Temalar, UI Kitler, Elementler, Figma) · Kaynaklar (Keşfet, Depo, Araçlar, Sektör kataloğu). Telefonda kaydırılabilir sekmeler; arama kutuları tek, sade yüzey."]},
  {v:"6.39.3",date:"2026-12-04",items:["Görünüm dosyalarının sürüm adresleri yenilendi; tarayıcıdaki eski tema stilleri çerçevesiz seçimini ve yalın ikonları geri getirmez.","Tasarım sahnesi ve özellikler panelindeki kapatma ikonlarının zorunlu zemin, kenarlık ve gölgeleri kaldırıldı; görünüm tercihi korunur."]},
  {v:"6.39.2",date:"2026-12-04",items:["Şablon görsellerini çerçevesiz ve parlak görüntüle; çerçeve ile yüzey tercihlerini değiştir, istersen bu cihazda kaydet. İkon görünümü eylem düğmesinden bağımsızdır.","Tasarımda kenarlık, gölge ve saydam dolgu değiştirilebilir; Çerçevesiz seçimi kayıtta ve HTML aktarımında korunur.","Görsel tercihler değiştirilebilir tasarım kararlarıdır; son isteğin eski stilleri geçersiz kılar. Kendi tasarım talimatlarını açıkça kaydet, düzenle veya kaldır."]},
@@ -16816,7 +16817,9 @@ function App(){
   setCp(false);setWorkMode(next);LS.set("workMode",next);setModeRequest({mode:next,id:crypto.randomUUID()});setView("studio");
   track("navigation_menu",{query:"mode:"+next});
  }
- const activeWorkspaceMode=cp?(assistantOpen?"assistant":"chat"):view==="studio"&&workspaceContext?.paneOpen&&workspaceContext.mode?workspaceContext.mode:workMode;
+ // Araçlar sekmesi kendi modunu taşımaz: çanta son açık görünümün (Tasarım/Kod) araçlarını göstermeye devam eder.
+ const lastPaneMode=useRef(null);if(workspaceContext?.paneOpen&&workspaceContext.mode)lastPaneMode.current=workspaceContext.mode;else if(!workspaceContext?.paneOpen)lastPaneMode.current=null;
+ const activeWorkspaceMode=cp?(assistantOpen?"assistant":"chat"):view==="studio"&&workspaceContext?.paneOpen&&(workspaceContext.mode||lastPaneMode.current)?(workspaceContext.mode||lastPaneMode.current):workMode;
  function workspaceAction(action){
   setMore(false);setSMenu(false);
   if(action==="approval"){setCp(false);return}

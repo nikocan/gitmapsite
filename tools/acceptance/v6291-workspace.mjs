@@ -72,13 +72,22 @@ try {
         return [Math.round(left), Math.round(top), width, height];
       }));
     }
+    // Sohbet/Çalışma düğmeleri geçişte yerinde kalır (yazı kalınlığı için ±2 px). Proje asistanı
+    // v6.39'dan beri çubuğun sonuna yaslanır; yeri çubuk içeriğine göre değişebilir, ekranda kalmalı.
+    function assertSectionsKept(now, before) {
+      assert.equal(now.length, before.length);
+      for (const [i, box] of now.slice(0, 2).entries()) assert.ok(box.every((v, k) => Math.abs(v - before[i][k]) <= 2), "Bölüm ikonlarının konumu korunmalı: " + JSON.stringify([now, before]));
+      const [left, top, w, h] = now[2];
+      assert.ok(left >= 0 && top >= 0 && left + w <= width && w >= 32 && h >= 32, "Proje asistanı görünür kalmalı: " + JSON.stringify(now[2]));
+    }
     const sections = await sectionPositions();
-    assert.equal(sections.length, 4);
+    // v6.39: Sohbet · Çalışma ikili seçimi ve yanında Proje asistanı (Tasarım/Kod sekmelere taşındı).
+    assert.deepEqual(await mode.getByRole("button").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label"))), ["Sohbet", "Çalışma", "Proje asistanı"]);
     assert.ok(sections.every(([left, top, w, h]) => left >= 0 && top >= 0 && left+w <= width && w >= 36 && h >= 36));
     await mode.getByRole("button", { name:"Sohbet", exact:true }).click();
     await page.locator(".cp-box textarea:visible").waitFor();
     await checkModeTools(page, "chat");
-    assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
+    assertSectionsKept(await sectionPositions(), sections);
     await mode.getByRole("button", { name:"Çalışma", exact:true }).click();
     await page.locator(".studio-code-view:visible").waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in code mode");
@@ -107,15 +116,15 @@ try {
       assert.equal(await tab.getAttribute("aria-selected"), "true");
       assert.deepEqual(await navigationGeometry(), slots, tabName + ": ana düğmeler yer değiştirdi");
       const box = await tab.boundingBox();
-      assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1);
+      assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, device + " " + tabName + " " + JSON.stringify(box));
       assert.ok((await tab.innerText()).trim().length > 0, tabName + ": sekmenin adı görünür olmalı");
       assert.equal(await pane.getByRole("toolbar", {name:"Tasarım araçları", exact:true}).isVisible(), tabName === "Tasarımı düzenle");
     }
-    await mode.getByRole("button", { name:"Tasarım", exact:true }).click();
+    await header.getByRole("tab", { name:"Tasarımı düzenle", exact:true }).click();
     await page.getByRole("region", { name:"Tasarım sahnesi" }).waitFor();
     assert.equal(await page.locator(".cp-box").isVisible(), false, "The retained chat must be hidden in design mode");
     await checkModeTools(page, "design");
-    assert.deepEqual(await sectionPositions(), sections, "Bölüm ikonlarının konumu korunmalı");
+    assertSectionsKept(await sectionPositions(), sections);
     const designToolbar = page.getByRole("toolbar", { name:"Tasarım araçları", exact:true });
     const devices = designToolbar.locator('details:has(summary[aria-label="Tuval ayarları"])');
     for (const [name, width] of [["Telefon",390],["Tablet",768],["Masaüstü",1280],["Sığdır","100%"]]) {
@@ -216,9 +225,9 @@ try {
     await pane.getByRole("tab", { name:"Önizleme", exact:true }).click();
     await preview.getByLabel("Adın").waitFor();
     assert.equal(await preview.getByLabel("Adın").inputValue(), "Korunan form " + device);
-    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(33, 33, 33)");
+    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(38, 38, 36)", "v6.40 koyu zemin #262624");
     await page.evaluate(() => GitmappAppearance.setPreference("light"));
-    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(255, 255, 255)");
+    assert.equal(await page.locator(".app.work-shell").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(250, 249, 245)", "v6.40 açık zemin #faf9f5");
     await checkCanva(page, false);
     await mode.getByRole("button", { name:"Sohbet", exact:true }).click();
     await checkCanva(page, true);
