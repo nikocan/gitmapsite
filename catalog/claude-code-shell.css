@@ -209,3 +209,34 @@ html,body{background:var(--clean-bg)}
 @media(prefers-reduced-motion:reduce){
  .app.work-shell :is(.ccf-b,.ccpop-i,.studio-output-tabs>button){transition:none}
 }
+
+/* ---------- 7. Katalog: Claude Code "Özelleştir" düzeni ----------
+   Geniş ekranda solda gruplu alt menü (Özelleştir · Tasarım · Kaynaklar), içerik sağda.
+   Dar ekranda tek satır, kaydırılabilir sekmeler; grup başlıkları gizlenir. */
+.app.work-shell .catalog-tool-nav{flex-wrap:nowrap;overflow-x:auto;gap:2px;margin-block:var(--space-12)}
+.app.work-shell .catalog-tool-nav .ctn-group{display:contents}
+.app.work-shell .catalog-tool-nav .ctn-h{display:none}
+.app.work-shell .catalog-tool-nav .direct-tool{
+ flex:none;flex-direction:row;justify-content:flex-start;gap:var(--space-10);min-height:36px;padding:0 var(--space-12);
+ border-radius:var(--r-s);color:var(--clean-muted);font:500 14px/1.2 var(--font-ui);letter-spacing:0;white-space:nowrap
+}
+.app.work-shell .catalog-tool-nav .direct-tool:is([aria-current=page],[aria-pressed=true]){background:var(--clean-hover);color:var(--clean-text);box-shadow:none}
+.app.work-shell .catalog-tool-nav .direct-tool:is(:hover,:focus-visible):not([aria-current=page]){background:var(--clean-soft);color:var(--clean-text)}
+@media(min-width:1000px){
+ .app.work-shell .view-in:has(>.catalog-tool-nav){
+  display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:var(--space-32);align-items:start
+ }
+ .app.work-shell .view-in:has(>.catalog-tool-nav)>:not(.catalog-tool-nav){grid-column:2;min-width:0}
+ .app.work-shell .view-in>.catalog-tool-nav{
+  grid-column:1;grid-row:1/span 20;position:sticky;top:var(--space-16);
+  flex-direction:column;align-items:stretch;overflow:visible;gap:var(--space-16);margin:var(--space-24) 0;padding:0
+ }
+ .app.work-shell .catalog-tool-nav .ctn-group{display:flex;flex-direction:column;gap:2px}
+ .app.work-shell .catalog-tool-nav .ctn-h{display:block;margin:0 0 var(--space-4);padding:0 var(--space-12);font:500 12px/1.4 var(--font-ui);color:var(--clean-muted);opacity:.85}
+ .app.work-shell .catalog-tool-nav .direct-tool svg{display:block;width:16px;height:16px;flex:none;opacity:.9}
+}
+
+/* Arama alanları: tek yüzey, iç içe koyu kutu yok (Claude Code arama kutusu gibi). */
+.app.work-shell :is(.gcc-search,.skm-q,.skl-q){background:var(--clean-composer)!important;border:1px solid var(--clean-line)!important;border-radius:var(--r-m)!important;box-shadow:none!important}
+.app.work-shell :is(.gcc-search,.skm-q,.skl-q):focus-within{border-color:var(--clay)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 18%,transparent)!important}
+.app.work-shell :is(.gcc-search,.skm-q,.skl-q) input{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;color:var(--clean-text)}

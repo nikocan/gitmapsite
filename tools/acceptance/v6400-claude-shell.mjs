@@ -100,6 +100,17 @@ try {
     for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i][0] >= boxes[i - 1][1] - 1, device + " tasarım araçları üst üste: " + JSON.stringify(boxes));
     if (output) await page.screenshot({ path: path.join(output, device + "-design.png") });
 
+    // 5. Katalog: Özelleştir · Tasarım · Kaynaklar grupları; geniş ekranda solda dikey menü.
+    await page.goto(origin + "/#baglantilar");
+    const nav = page.getByRole("navigation", { name: "Katalog bölümü" });
+    await nav.waitFor();
+    for (const group of ["Özelleştir", "Tasarım", "Kaynaklar"]) await nav.getByRole("group", { name: group }).waitFor({ state: "attached" });
+    assert.equal(await nav.getByRole("button", { name: "Bağlantılar", exact: true }).getAttribute("aria-current"), "page");
+    const navBox = await nav.boundingBox(), content = await page.locator(".connector-workspace").boundingBox();
+    if (width >= 1000) assert.ok(navBox.x + navBox.width <= content.x && navBox.height > navBox.width, device + " sol menü");
+    else assert.ok(navBox.y + navBox.height <= content.y + 1 && navBox.x + navBox.width <= width + 1, device + " üst sekmeler");
+    if (output) await page.screenshot({ path: path.join(output, device + "-catalog.png") });
+
     assert.deepEqual(errors, []);
     console.log(device + " passed");
     await context.close();
