@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=ambient" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
-<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.40.0" />
+<link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.42.0" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=6.35.0" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
@@ -701,7 +701,7 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .hbe{display:flex;align-items:center;gap:6px;border:1px solid #2c2c30;background:linear-gradient(135deg,rgba(167,139,250,.14),rgba(91,140,255,.10));color:#e3dcff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}.hbe:hover:not(:disabled){border-color:#a78bfa;color:#fff}.hbe:disabled{opacity:.35;cursor:default}
 .qadd{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:14px;max-width:780px}
 .qadd button{display:inline-flex;align-items:center;gap:6px;border:1px dashed rgba(255,255,255,.22);background:rgba(14,14,16,.6);backdrop-filter:blur(8px);color:#e8e8ee;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;animation:slidein .35s both}.qadd button:hover{border-style:solid;border-color:var(--acc);color:var(--acc)}
-.home-chips{transition:opacity .3s}.home-chips.dim{opacity:.45}
+.home-chips{transition:opacity .3s}
 .hc{background:rgba(14,14,16,.55);border-color:rgba(255,255,255,.12)}
 .home-pill{background:rgba(14,14,16,.55)}
 .hp-ic i{background:#5b8cff}.hp-ic i:nth-child(2){background:#f472b6}.hp-ic i:nth-child(3){background:var(--acc)}
@@ -796,15 +796,15 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .skm-tabs{overflow-x:auto;scrollbar-width:none;flex-shrink:0}.skm-tabs button{white-space:nowrap}.skm-q,.skv{flex-shrink:0}.skm-g{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.skc{min-width:0}.skc-b{overflow-wrap:anywhere}
 @media(max-width:720px){.skm-g{grid-template-columns:1fr}.ctp-row{grid-auto-columns:260px}}
 /* Template previews share one viewport-level dialog across every entry point. */
-.tpl-dialog{width:100%;height:var(--app-h);max-width:none;max-height:none;margin:0;box-sizing:border-box;border:0;padding:clamp(8px,2vw,24px);color:var(--txt);background:#101114}
+.tpl-dialog{width:100%;height:var(--app-h);max-width:none;max-height:none;margin:0;box-sizing:border-box;border:0;padding:clamp(8px,2vw,24px);color:var(--txt);background:var(--bg)}
 .tpl-dialog[open]{display:flex;flex-direction:column;align-items:center;gap:10px}
-body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:#101114}
-.product-intro,.product-caption{width:min(100%,1400px)}.product-intro{flex:none;padding:clamp(12px,2vw,24px);border:1px solid #35373d;border-radius:18px;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--brand) 20%,transparent),transparent 58%),#191a1e}
-.product-heading,.product-features,.product-controls,.product-caption,.product-features span{display:flex;align-items:center}.product-heading{gap:14px}.product-heading .ib{margin-left:auto;align-self:flex-start}.product-heading h1{font-size:clamp(22px,2.5vw,36px);line-height:1.12;letter-spacing:-.035em;margin:3px 0 0}.product-heading small,.product-caption{color:#bebfc5;font-size:12px}.product-intro>p{margin:12px 0;line-height:1.45;max-width:80ch;color:#dfdfe1}.product-features{gap:6px 16px;flex-wrap:wrap}.product-features span{gap:5px;font-size:12px}.product-features svg{color:var(--accent)}.product-controls{flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff1a}.product-controls>.getbtn:first-of-type{margin-left:auto}.product-controls .getbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:40px}
-.product-intro :is(a,button):focus-visible{outline:2px solid var(--acc);outline-offset:3px}.product-caption{gap:10px}.product-caption span{font-weight:650;color:#f4f4f1}.tpl-dialog .fp-stage{overflow:hidden}.tpl-dialog iframe{max-width:100%}
+body:has(.tpl-dialog:modal){overflow:hidden}.tpl-dialog::backdrop{background:var(--bg)}
+.product-intro,.product-caption{width:min(100%,1400px)}.product-intro{flex:none;padding:clamp(12px,2vw,24px);border:1px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--brand) 12%,transparent),transparent 58%),var(--bg2)}
+.product-heading,.product-features,.product-controls,.product-caption,.product-features span{display:flex;align-items:center}.product-heading{gap:14px}.product-heading .ib{margin-left:auto;align-self:flex-start}.product-heading h1{font-size:clamp(22px,2.5vw,36px);line-height:1.12;letter-spacing:-.035em;margin:3px 0 0}.product-heading small,.product-caption{color:var(--label2);font-size:12px}.product-intro>p{margin:12px 0;line-height:1.45;max-width:80ch;color:var(--txt)}.product-features{gap:6px 16px;flex-wrap:wrap}.product-features span{gap:5px;font-size:12px}.product-features svg{color:var(--accent)}.product-controls{flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff1a}.product-controls .getbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:40px}
+.product-intro :is(a,button):focus-visible{outline:2px solid var(--acc);outline-offset:3px}.product-caption{gap:10px}.product-caption span{font-weight:650;color:var(--txt)}.tpl-dialog .fp-stage{overflow:hidden}.tpl-dialog iframe{max-width:100%}
 .product-mark{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:13px;flex:none;color:white;background:linear-gradient(140deg,color-mix(in srgb,var(--brand) 80%,black),color-mix(in srgb,var(--accent) 50%,var(--brand)));box-shadow:inset 0 1px 1px #fff6,0 4px 12px #0002}.product-stage{border-radius:14px;background:radial-gradient(ellipse at top,#252932,#141417 75%)}.product-stage iframe{box-shadow:0 10px 30px #0004}.appic .gm-icon{max-width:65%;max-height:65%}.product-heading .product-mark{width:56px;height:56px}.tpc:hover .product-mark,.nav:hover .gm-icon{transform:translateY(-1px)}.product-mark,.nav .gm-icon,.product-controls button{transition:transform .16s ease,background-color .16s ease}.product-controls button:active{transform:scale(.97)}
 @media(max-width:620px){.product-controls .seg button span{display:none}.product-heading{gap:10px}.product-heading .product-mark{width:40px;height:40px}.product-controls{gap:5px}.product-controls .getbtn{padding:6px 10px}.product-features{gap:4px 8px}.tpl-dialog{overflow:auto}.tpl-dialog .fp-stage{min-height:220px}}
-@media(max-width:460px){.product-controls{display:grid;grid-template-columns:1fr auto}.product-controls>.getbtn:first-of-type{margin:0}.product-controls .seg{justify-self:start}.product-controls .ib{justify-self:end}.product-intro>p{font-size:13px;margin:8px 0}.product-controls .getbtn{font-size:12px}}
+@media(max-width:460px){.product-controls{display:grid;grid-template-columns:1fr auto}.product-controls .seg{justify-self:start}.product-controls .ib{justify-self:end}.product-intro>p{font-size:13px;margin:8px 0}.product-controls .getbtn{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.product-mark,.nav .gm-icon,.product-controls button{transition:none;transform:none!important}}
 .tpc{min-width:0;gap:11px;padding:9px;border:1px solid var(--sep);border-radius:23px;background:var(--card,#161616)}
 .tpc-img{border-radius:15px;box-shadow:none}
@@ -1555,13 +1555,13 @@ button,a,[role=button],.chip,summary,label{-webkit-tap-highlight-color:transpare
 .cc-note{margin:0;color:#8f8d88;font-size:13px}
 .cc-rbtn{display:inline-flex;align-items:center;gap:9px;width:fit-content;max-width:100%;padding:2px 0;border:0;background:none;color:#8f8d88;font:inherit;font-size:15px;font-weight:400;text-align:left;cursor:pointer}
 .cc-rbtn:disabled{cursor:default}
-.cc-rbtn:not(:disabled):hover{color:#c9c7c1}
+.cc-rbtn:not(:disabled):hover{color:var(--txt)}
 .cc-rbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cc-rbtn time{color:#8f8d88;font-variant-numeric:tabular-nums}
-.cc-rbtn>svg{flex:none;color:#76746f}
-.cc-row.run .cc-rbtn{color:#c9c7c1}
-.cc-row.err .cc-rbtn,.cc-sum>svg:first-child{color:#e3b341}
-.cc-body{margin:8px 0 2px 2px;padding:10px 12px;border-radius:12px;background:#1d1d1b;border:1px solid #2c2c29;font-size:12.5px}
+.cc-rbtn time{color:var(--label2);font-variant-numeric:tabular-nums}
+.cc-rbtn>svg{flex:none;color:var(--label2)}
+.cc-row.run .cc-rbtn{color:var(--txt)}
+.cc-row.err .cc-rbtn,.cc-sum>svg:first-child{color:var(--label2)}
+.cc-body{margin:8px 0 2px 2px;padding:10px 12px;border-radius:12px;background:var(--bg2);color:var(--txt);border:1px solid var(--line);font-size:12.5px}
 .cc-dots{display:inline-grid;grid-template-columns:repeat(2,5px);gap:4px;flex:none;margin-right:2px}
 .cc-dots i{width:5px;height:5px;border-radius:50%;background:#e8743b}
 .cc-dots i:nth-child(2),.cc-dots i:nth-child(3){background:#f5b83d}
@@ -2553,8 +2553,6 @@ button.adp-mini{color:inherit;text-align:left}
 @media(max-width:560px){#ghbar b{display:none}.ghb-t{max-width:160px}}
 /* v5.52 — sade Stüdyo açılışı */
 .hero.studio-start.sx{position:relative;max-width:780px;margin:0 auto;padding:0 0 64px;text-align:center}
-.sx-glow{position:fixed;left:50%;bottom:-38vh;width:min(1100px,120vw);height:70vh;transform:translateX(-50%);pointer-events:none;z-index:-1;opacity:.5;filter:blur(70px);
- background:radial-gradient(40% 55% at 30% 60%,rgba(79,140,255,.35),transparent 70%),radial-gradient(38% 50% at 70% 55%,rgba(244,114,182,.28),transparent 70%),radial-gradient(30% 40% at 50% 40%,rgba(167,139,250,.25),transparent 70%)}
 .sx-main{min-height:calc(var(--app-h) - 40px);display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,22vh,240px) 0 40px;box-sizing:border-box}
 .studio-start.sx .start-type{margin:0 0 14px}
 .studio-start.sx .seg{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07);border-radius:999px;padding:3px}
@@ -2843,7 +2841,7 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 .home-pill{margin-top:22px;padding:6px 14px 6px 7px;font-size:13.5px;font-weight:500;color:#cfcfca;background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.08)!important;backdrop-filter:none!important}
 .home-pill:hover{color:#fff;border-color:rgba(255,255,255,.18)!important}
 .home-pill .hp-ic i{width:22px;height:22px;border-width:2px;border-color:#0a0a0a}
-.home-h{font-size:clamp(32px,4.4vw,54px)!important;font-weight:700!important;letter-spacing:-.035em!important;line-height:1.06!important;margin:92px 0 30px!important;color:#f5f5f2;text-wrap:balance}
+
 .home-h .hl{background:linear-gradient(100deg,#ffffff 0%,#f4ffb3 45%,var(--acc) 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
 /* istem kutusu: düz yüzey + çevresinde dönen tek ince beyaz ışık */
 .gbox.hg{width:min(760px,100%);border-radius:28px!important;padding:1px!important;animation:gspin 7s linear infinite!important;
@@ -2852,13 +2850,13 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 .gbox.hg::after{content:"";position:absolute;inset:-28px;border-radius:56px;z-index:-1;pointer-events:none;background:radial-gradient(60% 70% at 50% 60%,rgba(255,255,255,.05),transparent 70%)}
 .gbox.hg:focus-within{animation-duration:5s!important}.gbox.hg:focus-within::before{opacity:.45!important}
 .gbox.hg.typing{animation-duration:3.2s!important}.gbox.hg.typing::before{opacity:.55!important}
-.gbox.hg .home-box{width:100%;border-radius:27px!important;background:#111111!important;border:0!important;backdrop-filter:none!important;box-shadow:0 40px 90px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04)!important;padding:18px 16px 12px 22px}
-.gbox.hg .home-box textarea{font-size:17px;line-height:1.55;color:#f5f5f2}
-.gbox.hg .home-box textarea::placeholder{color:#7d7d78}
-.gbox.hg .seg.mini{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07)}
-.gbox.hg .hbi{border-color:rgba(255,255,255,.09)}
+.gbox.hg .home-box{width:100%;border-radius:27px!important;background:var(--clean-composer);border:0;backdrop-filter:none;box-shadow:none;padding:18px 16px 12px 22px}
+.gbox.hg .home-box textarea{font-size:17px;line-height:1.55;color:var(--txt)}
+.gbox.hg .home-box textarea::placeholder{color:var(--label2)}
+.gbox.hg .seg.mini{background:var(--fill1);border-color:var(--line)}
+.gbox.hg .hbi{border-color:var(--line)}
 .gbox.hg .hbs{background:#f5f5f2;color:#0a0a0a;box-shadow:0 6px 18px -6px rgba(255,255,255,.35)}
-.gbox.hg .hbs:disabled{background:rgba(255,255,255,.08);color:#6b6b66;box-shadow:none;opacity:1}
+.gbox.hg .hbs:disabled{background:var(--fill1);color:var(--mut);box-shadow:none;opacity:1}
 /* ilk girişte: başlık ve kutu yumuşakça belirir, ışık bir kez parlayıp sakinleşir */
 @media(prefers-reduced-motion:no-preference){
  .home-hero .home-pill{animation:homeIn .6s cubic-bezier(.2,.8,.2,1) both}
@@ -2872,15 +2870,14 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 @keyframes homeIgnite{0%{opacity:0}35%{opacity:.85}100%{opacity:.32}}
 @media(prefers-reduced-motion:reduce){.gbox.hg{animation:none!important;background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14))!important}.gbox.hg::before{display:none}}
 .home-chips{gap:8px!important;margin-top:20px!important}
-.hc{background:transparent!important;backdrop-filter:none!important;border:1px solid rgba(255,255,255,.08)!important;color:#bdbdb7!important;font-size:13.5px!important;padding:8px 14px!important;transition:color .2s,border-color .2s,background .2s!important}
-.hc:hover{color:#fff!important;border-color:rgba(255,255,255,.22)!important;background:rgba(255,255,255,.03)!important;transform:none!important}
-.hc.on{background:#f5f5f2!important;color:#0a0a0a!important;border-color:#f5f5f2!important}
-.home-sheet .pj-shell{box-shadow:0 -30px 60px -40px rgba(0,0,0,.8)!important;border-color:rgba(255,255,255,.06)!important;background:#0e0e0e!important}
+.hc{min-height:36px;background:var(--bg2);border:1px solid var(--line);color:var(--txt);font-size:13.5px;padding:8px 14px}
+.hc:hover,.hc.on{background:var(--fill2);color:var(--txt);border-color:var(--label2)}
+.home-sheet .pj-shell{border-color:var(--line);background:var(--bg2)}
 .home-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:18px 0 0;padding:0;list-style:none;color:#7d7d78;font-size:12.5px}
 .home-trust li{display:inline-flex;align-items:center;gap:6px}.home-trust svg{color:#a3a39d}
 @media(max-width:820px){
  .home-hero{padding:22px 16px 96px!important}
- .home-h{margin:44px 0 22px!important;font-size:clamp(30px,8.4vw,40px)!important}
+
  .gbox.hg{border-radius:24px!important}.gbox.hg .home-box{border-radius:23px!important;padding:14px 12px 10px 16px}
  .home-hero::before{background-size:22px 22px}
  .home-trust{font-size:12px;gap:4px 14px}
@@ -2904,7 +2901,6 @@ html:has(.gt-dialog[open]),body:has(.gt-dialog[open]){overflow:hidden;max-width:
 .ws-in .gbox.busy,.studio-start .gbox.busy{animation-duration:2.8s!important}
 .ws-in .gbox.busy::before,.studio-start .gbox.busy::before{opacity:.4!important}
 @media(prefers-reduced-motion:reduce){.ws-in .gbox,.studio-start .gbox{animation:none!important;background:rgba(255,255,255,.14)!important}}
-.studio-start .sx-glow{display:none!important}
 body{background:radial-gradient(1100px 560px at 50% -12%,rgba(255,255,255,.045),transparent 62%),#0a0a0a!important}
 /* dokunmatik: kalan küçük hedefler */
 @media(pointer:coarse){
@@ -4124,7 +4120,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 @media(prefers-reduced-motion:no-preference){.selection-ask,.selection-quote{animation:selection-in 150ms cubic-bezier(.2,.8,.2,1)}.selection-ask:active{transform:scale(.97)}}
 @keyframes selection-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 </style>
-<link rel="stylesheet" href="catalog/gallery.css?v=620">
+<link rel="stylesheet" href="catalog/gallery.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
@@ -4161,7 +4157,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/agent-hub.js?v=6.33.7"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
-<script src="catalog/gallery.js?v=6.28.0"></script>
+<script src="catalog/gallery.js?v=6.42.0"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
@@ -4173,15 +4169,16 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/image-workspace.js?v=6.33.12"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
-<link rel="stylesheet" href="catalog/studio-live.css?v=6.37.0">
+<link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.35.0">
 <link rel="stylesheet" href="catalog/reference-controls.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.39.3">
-<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.36.0">
+<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
-<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.40.1">
+<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.42.0">
+<link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4194,9 +4191,10 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.42.0";
+const VERSION="6.42.1";
 const CHANGELOG=[
- {v:"6.42.0",date:"2026-12-05",items:["Tasarım yol haritası: sohbetin yanında açılan çıktı paneli (önizleme, tasarım, kod, bağlantı), öğeyi seçip renk/düğme/görsel/video düzeltme, seçtiğin boş alana blok, şablon bölümü, palet ve eklenti ekleme için araştırma tamamlandı. Altı aşamalık plan İş Planı › Yol haritası’nda; her aşama yayınlandıkça burada anlatılacak."]},
+ {v:"6.42.1",date:"2026-12-05",items:["Tasarım yol haritası: sohbetin yanında açılan çıktı paneli (önizleme, tasarım, kod, bağlantı), öğeyi seçip renk/düğme/görsel/video düzeltme, seçtiğin boş alana blok, şablon bölümü, palet ve eklenti ekleme için araştırma tamamlandı. Altı aşamalık plan İş Planı › Yol haritası’nda; her aşama yayınlandıkça burada anlatılacak."]},
+ {v:"6.42.0",date:"2026-12-05",items:["Açık görünümde Stüdyo ve ana sayfa daha canlı. Model ve kullanım ayrıntıları açık ve koyu temada okunur.","İstem kutusunun altında çalışan şablonları kendi ekranlarından keşfet. Ayrıntıları ve canlı demoyu inceleyip şablonu yeni bir çalışma olarak aç.","Tasarım önerilerinde otomatik seçim, tema kartlarından ayrı bir denetim. Keşfet ve Şablonlar’da kapaklar daha geniş."]},
  {v:"6.41.0",date:"2026-12-05",items:["Proje güncellemeleri: Çanta › Etkinlik’te bu projede yapılan her üretim ve düzenleme tarihiyle listelenir. Her satırda ne istendiği, ne yapıldığı, kaç satır değiştiği, hangi model, ne kadar sürdüğü, kaç kredi harcandığı ve varsa commit görünür; en yeni üstte. Sohbet yanıtları günlüğe girmez.","Oturum paneli tek dokunuşla: Etkinlik’teki “Oturum paneli” düğmesi Claude Code’daki gibi sağ paneli açar; Ortam, Bağlam doluluğu, Bağdaştırıcılar, Çıktılar ve Değişiklikler bir arada. Panelin altına son üç güncelleme ve “Tümü” bağlantısı eklendi.","Telefonda da çalışır: panel ekrana sığar, yana kayma olmaz."]},
  {v:"6.40.1",date:"2026-12-05",items:["🛠️ Düzeltme: Tasarım sekmesindeyken Araçlar’a geçince Çanta artık kod araçlarına dönmüyor; Özellikler ve tasarım araçları yerinde kalıyor.","Çalışma sekmeleri (“Kod” gibi kısa adlar dahil) ve tasarım araç çubuğu düğmeleri yine 44 px; parmakla rahat dokunulur, telefonda araçlar üst üste binmez.","Telefonda Sohbet ↔ Çalışma geçişinde üst çubuktaki düğmeler artık aşağı kaymıyor."]},
  {v:"6.40.0",date:"2026-12-05",items:["Claude Code tarzı görünüm: koyu temada sıcak antrasit, açık temada krem zemin; menü, panel ve yazı renkleri parlamadan okunur. Vurgu rengi kil tonu, karşılama başlıkları sade ve ışık hüzmesiz.","İstem kutusunun altında Claude Code gibi tek çubuk: Ortam (Bulut / GitHub) · Proje (aramalı liste) · Dal ······ Model ve Efor (Düşük / Orta / Yüksek) · Çalışma modu (Otomatik, Hızlı, Planlama, Ajan; 1–4 tuşlarıyla seç). Model ve mod artık kutunun içinde tekrar etmez.","Çalışma ve tasarım alanındaki ikonlar adlarıyla görünür: Önizleme, Tasarım, Etkinlik, Araçlar, Görsel, Kod, Değişiklikler; Telefon, Tablet, Masaüstü, Öğe seç, Metni düzenle; Seç, Gezin, Tüm sayfa, Tuval, Özellikler ve Kaydet. Dar ekranda ad ikonun altına geçer.","Katalog sayfalarında Claude Code’un Özelleştir ekranı gibi solda gruplu menü: Özelleştir (Beceriler, Bağlantılar, Bağdaştırıcılar) · Tasarım (Şablonlar, Temalar, UI Kitler, Elementler, Figma) · Kaynaklar (Keşfet, Depo, Araçlar, Sektör kataloğu). Telefonda kaydırılabilir sekmeler; arama kutuları tek, sade yüzey."]},
@@ -8172,18 +8170,17 @@ function DesignGallery({kind,sel,sector,onPick,onStart,onTpl,go,close}){
 }
 
 // Stüdyo içi tasarım şeridi (otomatik öneri + seçim)
-function DesignStrip({kind,sector,autoSector,theme,setTheme,openGallery,compact,custom}){
+function DesignStrip({kind,sector,theme,setTheme,openGallery,compact,custom}){
  const sec=sectorById(sector);const sug=suggestThemes(sector);const eff=theme==="gorsel"&&custom?custom:theme==="auto"||theme==="gorsel"?sug[0]:themeById(theme);
  const choice=(id,t,title,subtitle)=>html`<button type="button" key=${id} class=${"dopt"+(theme===id?" on":"")} aria-pressed=${theme===id} onClick=${()=>setTheme(id)}>
   <span class="wt-strip-preview" aria-hidden="true"><${ThemeMock} t=${t} kind=${kind} w=${compact?58:68}/>${theme===id&&html`<span class="wt-strip-check"><${Icon} n="check" s=${13}/></span>`}</span>
   <span class="dopt-t"><b>${title}</b><span>${subtitle||t.tag||"Tasarım tercihi"}</span><${Swatches} t=${t} s=${8}/></span>
  </button>`;
  return html`<section class=${"dstrip workspace-template-strip"+(compact?" compact":"")} aria-label="Tasarım önerileri">
-  <div class="dstrip-h"><span class="wt-strip-icon"><${Icon} n="palette" s=${16}/></span><div class="wt-strip-title"><b>Tasarım</b><small>${eff?.name||"Projenin görünümünü seç"}</small></div>
-   ${sec&&html`<span class="sec-chip" key=${sec.id}>${sec.l}${autoSector?html`<em>önerilen</em>`:""}</span>`}
+  <div class="dstrip-h"><span class="wt-strip-icon"><${Icon} n="palette" s=${16}/></span><div class="wt-strip-title"><b>Tasarım önerileri</b><small>${sec?.l||eff?.name||"Projenin görünümünü seç"}</small></div>
+   <button type="button" class="theme-auto" aria-pressed=${theme==="auto"} onClick=${()=>setTheme("auto")}><${Icon} n=${theme==="auto"?"check":"sparkles"} s=${14}/> Otomatik</button>
    <button type="button" class="seeall-b" onClick=${openGallery}>Tüm tasarımlar <${Icon} n="chevRight" s=${14}/></button></div>
   <div class="dstrip-row" key=${sector||"none"}>
-   ${choice("auto",sug[0],"Otomatik",sug[0].name)}
    ${custom&&choice("gorsel",custom,"Görselden","Eklediğin görselin renkleri")}
    ${sug.map(t=>choice(t.id,t,t.name,t.tag))}
    ${theme!=="auto"&&theme!=="gorsel"&&!sug.find(t=>t.id===theme)&&html`<button type="button" class="dopt on" aria-pressed="true" onClick=${openGallery}>
@@ -9467,7 +9464,7 @@ function InlineStudioPreview({source,streaming=false,stage="phone",onDesign,onPr
   setTabUrl(url);return()=>URL.revokeObjectURL(url);
  },[streaming,source]);
  if(!streaming&&!source)return null;
- if(streaming&&!snapshot)return html`<section class="gm-live-artifact building" aria-label="Arayüz hazırlanıyor"><div class="gm-live-board gm-live-wait" role="status"><span class="shimmer">Arayüz hazırlanıyor</span></div></section>`;
+ if(streaming&&!snapshot)return html`<section class="gm-live-artifact building" aria-label="Arayüz hazırlanıyor"><div class="gm-live-board gm-live-wait" role="status"><span class="gm-live-label">Arayüz hazırlanıyor</span></div></section>`;
  return html`<section class=${"gm-live-artifact"+(streaming?" building":"")} aria-label="Sohbet içi uygulama">
  <header class="gm-live-head"><b>${streaming?"Canlı taslak":"Uygulama önizlemesi"}</b><span role="status" class="gm-live-state">${streaming?"Kod geldikçe güncelleniyor":"Etkileşimli yerel önizleme"}</span></header>
  ${!streaming&&html`<div class="gm-live-devices" role="group" aria-label="Cihaz boyutu">${[["phone","Telefon"],["tablet","Tablet"],["desktop","Web"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${label}</button>`)}<button type="button" aria-expanded=${enabled} onClick=${()=>setEnabled(x=>!x)}>${enabled?"Daralt":"Göster"}</button></div>`}
@@ -10809,7 +10806,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
    ${focused&&editing&&html`<div class="canvas-request-mode"><${RequestMode} mode=${focusMode} choose=${setFocusMode}/></div>`}
    <div class="gin prompt-editor" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
-   <${GhostTA} className="gta" aria-label=${chatMode&&!focused&&!editing?"Sohbet mesajı":st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${true} rows=${big?2:1} disabled=${!!todo?.running} placeholder=${chatMode&&!focused&&!editing?"Bir soru sor, hesaplama iste veya fikrini tartış…":focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Bir oyun anlat: uzay gemisiyle meteorlardan kaçılan, güçlendirmeler toplanan…":prefs.kind==="site"?"Bir site anlat: mimarlık ofisim için projeler, ekip ve iletişim formu…":"Bir uygulama anlat: pilates stüdyom için ders programı ve rezervasyon…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
+   <${GhostTA} className="gta" aria-label=${chatMode&&!focused&&!editing?"Sohbet mesajı":st.html?"Değişiklik isteği":"Proje fikri"} autoGrow=${true} rows=${big?2:1} disabled=${!!todo?.running} placeholder=${chatMode&&!focused&&!editing?"Bir soru sor, hesaplama iste veya fikrini tartış…":focused?(editing&&focusMode==="chat"?"Bir soru sor…":"Değişiklik iste…"):editing?(focusMode==="design"?"Seçtiğin öğe nasıl değişsin?":"Proje hakkında sor…"):busy?"Yazmaya devam et · Enter ile sıraya eklenir":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Örn. Uzayda geçen bir yarış oyunu":prefs.kind==="site"?"Örn. Mimarlık ofisi için portföy sitesi":"Örn. Pilates için randevu uygulaması"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
     <div class="prompt-editor-actions">
      <div class="studio-composer-tools">
      <${ComposerActions} icon="plus" label="Proje ve dosya araçları" disabled=${busy||!!todo?.running} sections=${{
@@ -11301,7 +11298,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const addNote=()=>{if(!picked)return;const n=input.trim();if(!n){toast("Önce bu öğe için ne istediğini yaz, sonra Not ekle'ye bas");return}setNotes(x=>[...x,{...picked,note:n.slice(0,600)}].slice(-12));setPicked(null);setInput("");toast("Not eklendi · başka bir öğeye dokunup devam edebilir ya da hepsini gönderebilirsin")};
  const sendNotes=()=>{if(!notes.length||busy)return;const list=notes;setNotes([]);setVeMode(null);setPicked(null);
   build("Kullanıcı önizlemede "+list.length+" öğeye not bıraktı. Her öğeyi yalnızca kendi notuna göre değiştir; listede olmayan hiçbir şeye dokunma, geri kalan her şeyi birebir koru.\n\n"+list.map((p,i)=>(i+1)+") CSS seçici: "+p.sel+"\nÖğenin HTML'i: "+String(p.html||"").slice(0,1500)+"\nNot: "+p.note).join("\n\n"),null,"◎ "+list.length+" not → "+list.map(p=>p.note).join(" · ").slice(0,90))};
- const [gtRequest,setGtRequest]=useState(0),[gtAlerts,setGtAlerts]=useState(0);
+ const [gtRequest,setGtRequest]=useState(0),[gtAlerts,setGtAlerts]=useState(0),[startDemo,setStartDemo]=useState(null);
  const gtPanel=html`<${GitmappGT} openEngineering=${()=>go("muhendis")} key=${scope} request=${gtRequest} onAlerts=${setGtAlerts} appId=${st.appId} aiBody=${aiBody} source=${st.html?resolve(st.html):""} errors=${qa&&qa.source===st.html?qa.errors:[]} busy=${busy} buildGT=${brief=>build(brief,null,"GT geliştirmesi")}/>`;
  const hasWork=paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){const kind=prefs.kind||"app";const starters=START_CHIPS[kind]||START_CHIPS.app;const ideas=TEMPLATES.map((t,i)=>[t,i]).sort((a,b)=>((a[0][3]||"app")===kind?0:1)-((b[0][3]||"app")===kind?0:1)).slice(0,6);
@@ -11312,19 +11309,22 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const design=await catalog.findDesign(s.id+"-"+(kind==="site"?"web":"mobile"));if(!design)throw new Error("Bu hazır uygulama şu an açılamadı. Başka bir sektör seç ya da fikrini yaz.");
    if(!active())return;track("starter_free",{category:"studio",repo:"sector:"+design.id,meta:{kind}});await onTpl(project.toStudio(design),()=>ticket===epoch.current&&!detachRef.current)}catch(e){if(active())toast(e.message)}};
   return html`<div class="hero studio-start sx">${gtPanel}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
-  <div class="sx-glow" aria-hidden="true"></div>
   <section class="sx-main" aria-label="Yeni proje">
-   <h1 class="sx-hello">${modeRequest?.mode==="design"?"Ne tasarlayalım?":(()=>{const n=auth.user&&(auth.user.nickname||String(auth.user.name||"").split(" ")[0]);return n?"Merhaba "+n+", ne yapıyoruz?":"Ne yapıyoruz?"})()}</h1>
+   <h1 class="sx-hello">${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne yapıyoruz?"}</h1>
+   ${!chatMode&&html`<p class="sx-lead">Fikrini yaz veya çalışan bir şablonla başla.</p>`}
    <div class="start-type">
     ${!chatMode&&typeSwitch()}
     <${ComposerActions} label=${"İstek türü · "+(chatMode?"Sohbet":"Geliştir")} group="İstek türü" icon=${chatMode?"chat":"code"} top=${true} value=${chatMode?"Sohbet":"Geliştir"} actions=${requestModes}/>
    </div>
    ${escCard()}${prompt(true)}${ccFoot()}
    <div class="sx-chips" hidden=${chatMode} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
-   ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} autoSector=${prefs.sector==="auto"} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
+   ${!chatMode&&input.trim().length>8&&html`<${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
-  <details hidden=${chatMode} class="start-examples"><summary>Şablonlar ve başlangıç fikirleri</summary>
+  ${!chatMode&&kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${input}
+    onDemo=${t=>setStartDemo({...t,projectPrompt:input.trim()})} go=${go}/>`}
+  ${startDemo&&html`<${TplDemo} t=${startDemo} close=${()=>setStartDemo(null)} onUse=${t=>{setStartDemo(null);onTpl(t)}}/>`}
+  <details hidden=${chatMode} open=${kind==="game"?true:undefined} class="start-examples"><summary>${kind==="game"?"Oyun fikirleri":"Diğer başlangıç fikirleri"}</summary>
   ${prefs.kind!=="game"&&html`<section class="sx-free" aria-labelledby="sx-free-h">
    <div class="sx-ideas-h"><h2 id="sx-free-h">Kredi harcamadan başla</h2><span>Hazır uygulama 0 kredi</span></div>
    <div class="sx-free-grid">${FREE_STARTS.map(s=>html`<button type="button" class="sx-free-c" key=${s.id} disabled=${busy} onClick=${()=>openFree(s)}><span class="sx-free-e" aria-hidden="true">${s.e}</span><span><b>${s.n}</b><small>${s.d}</small></span><em>0 kredi</em></button>`)}</div>
@@ -12511,7 +12511,7 @@ function TplDemo({t,close,onUse,canAdapt=false}){
     <${CatalogMode} mode=${mode} setMode=${setMode}/>
     <label class="tpl-theme-label">Tema <select aria-label="Önizleme teması" class="in" value=${appearance} onChange=${e=>setAppearance(e.target.value)}>${templateThemeOptions()}</select></label>
     <button class="getbtn" onClick=${()=>useCurrent({openDesign:true})}>Tasarımı düzenle</button>
-    <button class="getbtn solid" onClick=${()=>useCurrent()}>Bu şablonla başla <${Icon} n="arrowRight" s=${16}/></button>
+    <button class="template-start" onClick=${()=>useCurrent()}>Bu şablonla başla <${Icon} n="arrowRight" s=${16}/></button>
    </div>
   </header>
   <div class="product-caption tpl-preview-tools" hidden=${!liveVisible}>
@@ -12694,19 +12694,31 @@ const CATALOG_CONTEXT=[
 function CatalogNav({page,go}){
  return html`<nav class="catalog-nav" aria-label="Tasarım kataloğu">${[["sablonlar","Şablonlar"],["temalar","Temalar"],["ui-kitler","UI Kitler"]].map(([id,label])=>html`<button key=${id} class="chip" aria-current=${page===id?"page":undefined} onClick=${()=>go(id)}>${label}</button>`)}</nav>`;
 }
-function CatalogStarter({kind,text="",onDemo,go}){
- const suggested=CATALOG_CONTEXT.find(([,pattern])=>pattern.test(text));
+function CatalogStarter({kind,text="",onDemo,go,showcase=false}){
  const [topic,setTopic]=useState(null);
- const selected=topic===null?suggested:CATALOG_CONTEXT.find(([name])=>name===topic);
+ const topics=CATALOG_CONTEXT.filter(([, ,ids])=>ids.some(id=>catalogTemplate(id)?.kind===kind));
+ const selected=topic===null?topics.find(([,pattern])=>pattern.test(text)):topics.find(([name])=>name===topic);
  if(kind==="game")return null;
- const defaults=kind==="site"?["mimari","forma","sofra"]:["forma","akisoperasyon","molaseans"];
- const choices=[...new Set([...(selected?.[2]||[]),...defaults])].map(catalogTemplate)
-  .filter(t=>t&&(kind!=="site"||t.type==="site")).slice(0,3);
- return html`<section class="catalog-starter">
-  <div class="catalog-starter-head"><div><h2>${kind==="site"?"Web sitesi örnekleri":"Uygulama örnekleri"}</h2><p>${selected?selected[0]:"Çalışan bir örnek açarak başlayın."}</p></div>
-  <label>Konu <select aria-label="Örnek konusu" class="in" value=${selected?.[0]||""} onChange=${e=>setTopic(e.target.value)}><option value="">Genel</option>${CATALOG_CONTEXT.map(([name])=>html`<option key=${name}>${name}</option>`)}</select></label></div>
-  <div class="catalog-starter-grid">${choices.map(t=>html`<${GalleryTile} cls="catalog-example" key=${t.id} title=${t.name} meta=${t.sector} description=${t.desc} art=${html`<${TplThumb} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true,previewDevice:kind==="site"?"desktop":"phone",projectKind:kind})}/>`)}</div>
-  <${CatalogNav} go=${go}/>
+ const defaults=kind==="site"?["mimari","forma","sofra"]:["akisoperasyon","molaseans","crm"];
+ const choices=(selected?.[2]||defaults).map(catalogTemplate)
+  .filter(t=>t?.kind===kind).slice(0,3);
+ return html`<section class=${"catalog-starter"+(showcase?" starter-showcase":"")} aria-label="Çalışan şablonlar">
+  <div class="catalog-starter-head"><div><h2>${showcase?"Şablonları keşfet":kind==="site"?"Web sitesi örnekleri":"Uygulama örnekleri"}</h2>
+   <p>${showcase?"Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç.":"Canlı demoyu inceleyip Stüdyo’da aç."}</p></div>
+   <div class="showcase-controls">
+    <select aria-label="Örnek konusu" class="in" value=${selected?.[0]||""} onChange=${e=>setTopic(e.target.value)}><option value="">Tüm konular</option>${topics.map(([name])=>html`<option key=${name}>${name}</option>`)}</select>
+    ${showcase&&html`<button type="button" class="showcase-all" onClick=${()=>go("sablonlar")}>Tüm şablonlar <${Icon} n="arrowRight" s=${17}/></button>`}
+   </div>
+  </div>
+  <div class="catalog-starter-grid">${choices.map(t=>{
+   const mobile=t.kind==="app"&&t.type!=="panel";
+   return html`<button type="button" key=${t.id} class="showcase-card"
+    aria-label=${t.name+" şablonunu önizle"} onClick=${()=>onDemo({...t,showDetails:true,previewDevice:mobile?"phone":"desktop"})}>
+    <${TemplateCover} t=${t} eager=${showcase}/>
+    <span class="showcase-caption"><span><strong>${t.name}</strong><small>${t.sector}</small></span><span class="showcase-arrow"><${Icon} n="arrowRight" s=${17}/></span></span>
+   </button>`;
+  })}</div>
+  ${!showcase&&html`<${CatalogNav} go=${go}/>`}
  </section>`;
 }
 function DesignCatalog({page,go,onUse,canAdapt}){
@@ -13645,7 +13657,7 @@ function StartActions({go}){
  </div>`;
 }
 function HomePage(props){const {auth,startTemplate,go}=props;
- const [starter,setStarter]=useState(false),[designDemo,setDesignDemo]=useState(null);
+ const [designDemo,setDesignDemo]=useState(null);
  const [v,setV]=useState("");const [chip,setChip]=useState(null);const [kind,setKind]=useState("app");const [listening,setListening]=useState(false);
  const prefs=LS.get("studioPrefs",{})||{};const [mode,setMode]=useState(prefs.mode||"hizli");const conns=activeIntegrations(auth.user).length;
 
@@ -13654,13 +13666,14 @@ function HomePage(props){const {auth,startTemplate,go}=props;
  const mic=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;const r=new SR();r.lang="tr-TR";r.interimResults=true;const base=v.trim()?v.replace(/\s+$/,"")+" ":"";r.onresult=e=>setV(base+speechText(e.results));r.onend=()=>setListening(false);setListening(true);r.start()};
  return html`<div class="home">
   <section class="home-hero">
-   <h1 class="home-h">Ne geliştirmek istersin?</h1>
+   <h1 class="home-h">Bugün ne yapıyoruz?</h1>
+   <p class="sx-lead">Fikrini yaz veya çalışan bir şablonla başla.</p>
    <div class=${"gbox hg"+(v.trim()?" typing":"")}><form class="home-box" onSubmit=${submit}>
     <${GhostTA} className="hta" aria-label="Yeni proje fikri" rows="2" value=${v} set=${setV} kind=${kind} onKeyDown=${e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){if(GS.sendKey==="mod"&&!(e.metaKey||e.ctrlKey))return;e.preventDefault();submit()}}} placeholder=${chip?CHIP_PH[chip]:"Uygulamanı, siteni veya oyununu anlat…"}/>
     <div class="hb-row"><div class="hb-group">
-     <button type="button" class="hbi" title="Çizim ya da görsel ekle" onClick=${()=>startTemplate({sketch:"layout",kind})}><${Icon} n="plus" s=${18}/></button>
+     <button type="button" class="hbi" aria-label="Çizim ya da görsel ekle" title="Çizim ya da görsel ekle" onClick=${()=>startTemplate({sketch:"layout",kind})}><${Icon} n="plus" s=${18}/></button>
      <button type="button" class="hbw" onClick=${()=>go("baglantilar")}><${Icon} n="plug" s=${15}/> Eklentiler${conns?html`<em>${conns}</em>`:""}</button>
-     <div class="seg mini">${[["app","phone","Uygulama"],["site","globe","Web sitesi"],["game","gamepad","Oyun"]].map(([k,ic,l])=>html`<button type="button" key=${k} class=${kind===k?"on":""} aria-pressed=${kind===k} onClick=${()=>{setKind(k);setStarter(k!=="game");setChip(null)}}><${Icon} n=${ic} s=${13}/>${l}</button>`)}</div>
+     <div class="seg mini">${[["app","phone","Uygulama"],["site","globe","Web sitesi"],["game","gamepad","Oyun"]].map(([k,ic,l])=>html`<button type="button" key=${k} class=${kind===k?"on":""} aria-pressed=${kind===k} onClick=${()=>{setKind(k);setChip(null)}}><${Icon} n=${ic} s=${13}/>${l}</button>`)}</div>
      </div><div class="hb-group hb-actions">
      <div class="direct-tools" role="group" aria-label="Üretim modu">
       ${[["hizli","zap","Yap"],["planli","compass","Planla"],["ajan","gitmappAgent","Ajan"]].map(([id,icon,label])=>html`<${ToolButton} key=${id} icon=${icon} label=${label} pressed=${mode===id} action=${()=>setM(id)}/>`)}
@@ -13672,9 +13685,9 @@ function HomePage(props){const {auth,startTemplate,go}=props;
    <${StartActions} go=${go}/>
    ${!auth.user&&html`<p class="home-guest">Hesapsız 3 deneme hakkın var · ücretsiz kaydolunca 25 kredi</p>`}
    ${v.trim().length>4&&html`<div class="qadd" key="qa">${QUICK_ADD[kind].map(([ic,l,t],i)=>html`<button key=${l} style=${{animationDelay:i*40+"ms"}} onClick=${()=>setV(addTo(v,t))}><${Icon} n=${ic} s=${14}/>+ ${l}</button>`)}</div>`}
-   ${!starter&&html`<div class=${"home-chips"+(v.trim().length>4?" dim":"")}>${HOME_CHIPS.map(([ic,l,k,p])=>html`<button key=${l} class=${"hc"+(chip===l?" on":"")} onClick=${()=>{if(chip===l){setChip(null);return}setChip(l);setKind(k);setStarter(false);const t=document.querySelector("textarea.hta");t&&t.focus()}}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>`}
-   ${starter&&html`<${CatalogStarter} key=${kind} kind=${kind} text=${v} onDemo=${t=>setDesignDemo({...t,projectPrompt:v.trim()})} go=${go}/>`}
-   ${!starter&&chip&&!v.trim()&&html`<${ChipTemplates} chip=${chip} onTpl=${props.onTpl} go=${go}/>`}
+   <div class="home-chips">${HOME_CHIPS.map(([ic,l,k])=>html`<button key=${l} class=${"hc"+(chip===l?" on":"")} onClick=${()=>{if(chip===l){setChip(null);return}setChip(l);setKind(k);const t=document.querySelector("textarea.hta");t&&t.focus()}}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>
+   ${kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${v} onDemo=${t=>setDesignDemo({...t,projectPrompt:v.trim()})} go=${go}/>`}
+   ${chip&&!v.trim()&&html`<${ChipTemplates} chip=${chip} onTpl=${props.onTpl} go=${go}/>`}
    ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${t=>{setDesignDemo(null);props.onTpl(t)}}/>`}
   </section>
   <div class="home-sheet"><${ProjectsPage} ...${props}/></div>

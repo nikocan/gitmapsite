@@ -1,6 +1,6 @@
 # Araştırma: Yan panel, etkileşimli tasarım ve blok ekleme
 
-**Tarih:** 2026-12-05 · **Sürüm:** 6.42.0 (yalnız araştırma ve yol haritası; özellik henüz uygulanmadı)
+**Tarih:** 2026-12-05 · **Sürüm:** 6.42.1 (yalnız araştırma ve yol haritası; özellik henüz uygulanmadı)
 **Kaynak istek:** "ChatGPT ve Claude gibi yan tarafta bağlantı açma ve çıktı verme; projede yaptığımız web sayfası/uygulamayı tasarla dediğimizde renk, düğme, resim, görsel, video gibi şeyleri yan pencereden komutla veya Tasarla bölümünden düzeltebilelim. Düzenlediğimiz sayfaya eklenti, yeni şablon, palet veya seçtiğimiz boş alana istediğimizi ekleyebileceğimiz araç ekleyelim."
 
 ## 1. Hedef (anayasa §1 ile uyum)

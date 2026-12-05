@@ -28,13 +28,9 @@
 html,body{background:var(--clean-bg)}
 .app.work-shell .cc-side,.app.work-shell>.side{background:var(--clean-panel)!important}
 
-/* Başlıklar: ağır siyah yerine dengeli ağırlık; karşılama başlığı serif (Claude karşılaması gibi). */
 .app.work-shell :is(h1,h2){font-weight:600;letter-spacing:-.02em}
-.app.work-shell :is(.sx-hello,.home-h,.cp-hello h1){font-family:"Source Serif 4",Georgia,serif!important;font-weight:400;letter-spacing:-.02em;color:var(--clean-text)}
-.app.work-shell .studio-start .sx-glow{display:none}
-/* Karşılama ekranında ışık hüzmesi yok: düz, sakin tuval (Claude Code gibi). İş durumu çizgisi korunur. */
-.app.work-shell :is(.studio-start,.cp-hello)::before{content:none!important;display:none!important}
-.app.work-shell .studio-start.sx{background:transparent}
+.app.work-shell .cp-hello h1{font-family:"Source Serif 4",Georgia,serif!important;font-weight:400;letter-spacing:-.02em;color:var(--clean-text)}
+.app.work-shell .cp-hello::before{content:none!important;display:none!important}
 
 /* Okunur ikincil metin: ince gri yerine token kontrastı. */
 .app.work-shell :is(.ws-msgs,.studio-message-text,.ma-t){color:var(--clean-text)}

@@ -90,7 +90,7 @@ function harness(component, overrides = {}, initialProps = {}) {
     hasLocalDraft:() => false, skillsOn:() => [], activeIntegrations:() => [],
     ghFind:() => null, fmt:String, agoTR:() => "az önce", nsAgo:() => "az önce",
     api:(method, path) => {calls.api.push({method, path}); return Promise.resolve({apps:[], skills:[]});},
-    ...Object.fromEntries(["Icon", "TplCard", "TplDemo", "ProjThumb", "BrandMark", "GalleryTile", "SkillCover", "GhostTA", "StartActions"].map(name => [name, function Placeholder() {}])),
+    ...Object.fromEntries(["Icon", "TplCard", "TplDemo", "ProjThumb", "BrandMark", "GalleryTile", "SkillCover", "GhostTA", "StartActions", "CatalogStarter"].map(name => [name, function Placeholder() {}])),
     document:{body:{}, activeElement:{isConnected:true, focus:opts => calls.modal.push({event:"restore", ...opts})}},
     ReactDOM:{createPortal:child => child},
     html:(strings, ...values) => ({strings:[...strings], values}),

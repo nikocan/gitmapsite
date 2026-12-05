@@ -168,6 +168,15 @@
   --beam-light:rgba(255,255,255,.14);
   --control-icon-compact:16px;
   --control-target-compact:38px;
+  --studio-day-sky:#bac9ff;
+  --studio-day-violet:#dfc6ff;
+  --studio-day-rose:#ffcadd;
+  --studio-day-cream:#fff3de;
+  --studio-night-sky:#252341;
+  --studio-night-violet:#34253f;
+  --studio-night-ink:#161620;
+  --studio-day-accent:#5533bd;
+  --studio-night-accent:#c8b6ff;
   --dr-pink:#ea4c89;
   --dr-pink-ink:#c2255f;
   --dr-pink-ink-night:#ff8db6;

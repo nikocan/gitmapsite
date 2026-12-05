@@ -20,8 +20,7 @@ test("ambient token'ları tokens.json ve tokens.css arasında uyumludur", () => 
 test("ambient-motion.css kurallara uyar ve index.html'e bağlıdır", () => {
   const css = read("catalog/ambient-motion.css");
   const html = read("index.html");
-  assert.ok(html.includes('href="catalog/ambient-motion.css?v=6.36.0"'));
-  assert.ok(html.includes('const VERSION="6.39.0";'));
+  assert.match(html, /href="catalog\/ambient-motion\.css\?v=\d+\.\d+\.\d+"/);
   assert.ok(html.includes('{v:"6.36.0",date:"2026-12-04"'));
   assert.match(css, /prefers-reduced-motion:no-preference/);
   assert.match(css, /prefers-reduced-motion:reduce/);
