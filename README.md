@@ -15,6 +15,12 @@ GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş 
 - **Ne yapar?** Koyu tuval, antrasit yan panel, yuvarlak 44 px kontroller ve görünür bölüm adları kullanır. Model ve bağlam seçimi yazma yüzeyinin dışında kalır. Önceki yerleşim tercihine göre artı ve gönder solda, mikrofon sağdadır. Artı menüsünde ok tuşları, Home/End ve Escape çalışır; menü düğmesi açık/kapalı durumunu ve ilişkili içeriği ekran okuyucuya bildirir. Sistem/Açık/Koyu tercihi, proje taslağı, model seçimi ve önizlemenin kendi teması korunur.
 - **Testler.** `node --test tools/acceptance/v6278-appearance.test.mjs tools/acceptance/v6291-navigation.test.mjs`; yerel React varlıkları ve Chromium ile `node tools/acceptance/v63318-reference-controls.mjs`. Tarayıcı kontrolü 320–1440 px genişlik, açık/koyu/sistem görünümü, menü sınırları, klavye odağı, taslak/model sürekliliği ve önizleme belgesinin korunmasını kapsar. `GIT8_CHROMIUM` ve `GIT8_CDN_DIR` değişkenleri test tarayıcısını ve sabit React/ReactDOM/htm dosyalarını belirtir; gerçek model veya yayın işlemi başlatılmaz.
 
+## Proje güncellemeleri ve Oturum paneli (v6.41.0)
+
+- **Nerede?** Stüdyo › Çanta › **Etkinlik** sekmesindeki “Proje güncellemeleri” listesi; aynı yerdeki **Oturum paneli** düğmesi sağ paneli (Ortam, Bağlam, Bağdaştırıcılar, Çıktılar, Değişiklikler, Güncellemeler) açar. Kayıtları `catalog/project-updates.js` üretir; görünüm `index.html` içindeki `ProjectUpdates` bileşeni ve `catalog/workspace-focus.css`.
+- **Ne yapar?** Projede iz bırakan her işi (üretim, düzenleme, plan, denetim) en yeni üstte listeler: istek, yapılan iş özeti, eklenen/silinen satır, model, süre, kredi ve commit. Sohbet yanıtları listeye girmez. Veri projeyle zaten saklanan çalışma kaydından okunur; yeni veri toplanmaz.
+- **Testler.** `node --test tools/acceptance/v6410-project-updates.test.mjs` günlük kurallarını sınar. `GIT8_CDN_DIR=<sabit React/ReactDOM/htm klasörü> node tools/acceptance/v6410-session-updates.mjs` masaüstü ve telefonda Etkinlik listesini, Oturum panelini ve yatay taşma olmadığını doğrular; ekranlar `validation/screens/v6410`.
+
 ## Dil modeli seçimi
 
 Sohbet, Proje Asistanı ve Stüdyo’da **Dil modeli seç** düğmesini kullan. Aynı arama ve test alanı **Dil modelleri** kataloğunda da bulunur. Yeni sohbetler ve çalışmalar hesabındaki son tercihle başlar. Bir konuşmada kullanıma giren seçim o konuşmayla saklanır. Kullanılamayan model veya hesap için yeni seçim gerekir. Otomatik platform seçimi ayrı bir seçenek olarak görünür.

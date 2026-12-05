@@ -386,3 +386,22 @@ dialog.composer-dialog.model-dialog .model-dialog-inner {
 .work-shell .studio-scene .ds-toolbar .composer-more button {
  width:100%;max-width:none;gap:var(--space-8);justify-content:flex-start;padding-inline:var(--space-8);
 }
+/* v6.41.0 Proje güncellemeleri: Etkinlik sekmesinde ve Oturum panelinde projenin değişiklik günlüğü */
+.studio-activity-pane .pu-head { display:flex;align-items:center;gap:var(--space-8);margin:var(--space-20) 0 var(--space-8) }
+.studio-activity-pane .pu-head h3 { flex:1;margin:0 }
+.studio-activity-pane .pu-head .pu-open { min-height:36px;padding:var(--space-4) var(--space-12);background:transparent;color:var(--clean-muted);gap:var(--space-8) }
+.studio-activity-pane .pu-head .pu-open:hover { color:var(--clean-text) }
+.pu-list { display:grid;gap:var(--space-4);margin:0;padding:0;list-style:none }
+.pu-list .pu-item { align-items:flex-start }
+.pu-list .pu-item > svg { flex:none;margin-top:2px;color:var(--clean-muted) }
+.pu-list .pu-done > svg { color:#3fb27f }
+.pu-list .pu-failed > svg { color:#e5675b }
+.pu-list .pu-running > svg { color:#d97757 }
+.pu-list strong { display:block;font-weight:600;line-height:1.35 }
+.pu-list .pu-sum { display:block;margin-top:var(--space-4);color:var(--clean-text);opacity:.86;line-height:1.45 }
+.pu-list.compact { gap:2px }
+.pu-list.compact .pu-item { display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:12.5px;list-style:none }
+.pu-list.compact strong { font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.pu-list.compact small { display:block;color:#a3a19a;margin-top:2px }
+.pu-list.compact .pu-item > span { min-width:0;flex:1 }
+.studio-activity-pane .pu-empty { margin:0;color:var(--clean-muted);line-height:1.5 }

@@ -4138,7 +4138,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.33.11">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.39.3">
+<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.41.0">
 </head>
 <body>
 <div id="root"></div>
@@ -4169,6 +4169,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/workspace-toolbox.js?v=6.33.3"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
+<script src="catalog/project-updates.js?v=6.41.0"></script>
 <script src="catalog/image-workspace.js?v=6.33.12"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
@@ -4193,8 +4194,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.40.1";
+const VERSION="6.41.0";
 const CHANGELOG=[
+ {v:"6.41.0",date:"2026-12-05",items:["Proje güncellemeleri: Çanta › Etkinlik’te bu projede yapılan her üretim ve düzenleme tarihiyle listelenir. Her satırda ne istendiği, ne yapıldığı, kaç satır değiştiği, hangi model, ne kadar sürdüğü, kaç kredi harcandığı ve varsa commit görünür; en yeni üstte. Sohbet yanıtları günlüğe girmez.","Oturum paneli tek dokunuşla: Etkinlik’teki “Oturum paneli” düğmesi Claude Code’daki gibi sağ paneli açar; Ortam, Bağlam doluluğu, Bağdaştırıcılar, Çıktılar ve Değişiklikler bir arada. Panelin altına son üç güncelleme ve “Tümü” bağlantısı eklendi.","Telefonda da çalışır: panel ekrana sığar, yana kayma olmaz."]},
  {v:"6.40.1",date:"2026-12-05",items:["🛠️ Düzeltme: Tasarım sekmesindeyken Araçlar’a geçince Çanta artık kod araçlarına dönmüyor; Özellikler ve tasarım araçları yerinde kalıyor.","Çalışma sekmeleri (“Kod” gibi kısa adlar dahil) ve tasarım araç çubuğu düğmeleri yine 44 px; parmakla rahat dokunulur, telefonda araçlar üst üste binmez.","Telefonda Sohbet ↔ Çalışma geçişinde üst çubuktaki düğmeler artık aşağı kaymıyor."]},
  {v:"6.40.0",date:"2026-12-05",items:["Claude Code tarzı görünüm: koyu temada sıcak antrasit, açık temada krem zemin; menü, panel ve yazı renkleri parlamadan okunur. Vurgu rengi kil tonu, karşılama başlıkları sade ve ışık hüzmesiz.","İstem kutusunun altında Claude Code gibi tek çubuk: Ortam (Bulut / GitHub) · Proje (aramalı liste) · Dal ······ Model ve Efor (Düşük / Orta / Yüksek) · Çalışma modu (Otomatik, Hızlı, Planlama, Ajan; 1–4 tuşlarıyla seç). Model ve mod artık kutunun içinde tekrar etmez.","Çalışma ve tasarım alanındaki ikonlar adlarıyla görünür: Önizleme, Tasarım, Etkinlik, Araçlar, Görsel, Kod, Değişiklikler; Telefon, Tablet, Masaüstü, Öğe seç, Metni düzenle; Seç, Gezin, Tüm sayfa, Tuval, Özellikler ve Kaydet. Dar ekranda ad ikonun altına geçer.","Katalog sayfalarında Claude Code’un Özelleştir ekranı gibi solda gruplu menü: Özelleştir (Beceriler, Bağlantılar, Bağdaştırıcılar) · Tasarım (Şablonlar, Temalar, UI Kitler, Elementler, Figma) · Kaynaklar (Keşfet, Depo, Araçlar, Sektör kataloğu). Telefonda kaydırılabilir sekmeler; arama kutuları tek, sade yüzey."]},
  {v:"6.39.3",date:"2026-12-04",items:["Görünüm dosyalarının sürüm adresleri yenilendi; tarayıcıdaki eski tema stilleri çerçevesiz seçimini ve yalın ikonları geri getirmez.","Tasarım sahnesi ve özellikler panelindeki kapatma ikonlarının zorunlu zemin, kenarlık ve gölgeleri kaldırıldı; görünüm tercihi korunur."]},
@@ -9203,6 +9205,14 @@ function VersionPanel({appId,content,active,initialSource,auth,health,close,save
  ${error&&html`<p class="vc-error" role="alert">${error}</p>`}${notice&&html`<p role="status">${notice}</p>`}</div></dialog>`,document.body);
 }
 
+// v6.41.0 Proje güncellemeleri: bu projede yapılan üretim ve düzenlemeler, en yeni üstte (catalog/project-updates.js).
+function ProjectUpdates({msgs,limit=50,compact=false}){
+ const lib=window.GM_PROJECT_UPDATES,items=lib?lib.entries(msgs,limit):[];
+ if(!items.length)return html`<p class=${compact?"sp-empty":"pu-empty"}>${compact?"Üretim ve düzenlemeler burada sırayla görünür.":"Bu projede henüz bir üretim ya da düzenleme yok. Yaptığın her değişiklik burada tarihiyle görünür."}</p>`;
+ const when=t=>t?new Date(t).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+ const icon={running:"clock",failed:"alert",stopped:"stop",done:"check"};
+ return html`<ol class=${"pu-list"+(compact?" compact":"")} aria-label="Proje güncellemeleri">${items.map(item=>html`<li key=${item.id} class=${"pu-item pu-"+item.status}><${Icon} n=${icon[item.status]} s=${16}/><span><strong>${item.title}</strong>${!compact&&item.summary&&html`<span class="pu-sum">${item.summary}</span>`}<small>${[item.kindLabel,when(item.at),lib.details(item)].filter(Boolean).join(" · ")}</small></span></li>`)}</ol>`;
+}
 function StudioChanges({before,after}){
  const change=useMemo(()=>changedBlock(before,after),[before,after]);
  if(!change.old.length&&!change.next.length)return html`<p>Önceki sürümle aynı.</p>`;
@@ -11085,6 +11095,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </span></span></div>
    <label class="sp-tg"><input type="checkbox" checked=${autoFix} onChange=${e=>setAutoFix(e.target.checked)}/><span><b>Hataları otomatik düzelt</b><small>Tasarım ajanı JavaScript hatası, kontrast, taşma ya da boş ekran bulursa istek başına bir kez kendiliğinden düzeltir (kredi kullanır)</small></span></label>
   </section>
+  <section><div class="sp-mh"><h3>Güncellemeler</h3><button type="button" class="sp-link" onClick=${openActivity}>Tümü</button></div><${ProjectUpdates} msgs=${st.msgs} limit=${3} compact=${true}/></section>
  </aside>`};
  const planCard=()=>plan&&html`<section class="studio-plan" aria-label="Becerilerim · Yapım planı">
   <header><h2>Becerilerim · Yapım planı</h2></header>
@@ -11506,11 +11517,7 @@ ${designOpen&&st.html&&html`<div class="studio-canvas-slot" id="studio-design-ou
      ${[["studioPreview",st.title||"Uygulama önizlemesi","Önizleme",()=>revealOutput("preview")],["studioDesign","Tasarım","Düzenlenebilir tuval",openDesign],["studioCode","Kaynak kod","HTML",()=>revealOutput("code")]].map(([icon,title,detail,action])=>html`<button type="button" key=${detail} onClick=${action}><${Icon} n=${icon} s=${20}/><span><strong>${title}</strong><small>${detail}</small></span><${Icon} n="chevRight" s=${16}/></button>`)}
     </div>`}
     ${tray.length>0&&html`<div class="studio-activity-files">${tray.filter(item=>item.url&&(!item.type||item.type==="image")).map(item=>html`<button type="button" key=${item.id||item.url} onClick=${()=>openImageWorkspace(item)}><${Icon} n="image" s=${20}/><span><strong>${item.name||"Proje görseli"}</strong><small>Görsel Atölyesi</small></span><${Icon} n="chevRight" s=${16}/></button>`)}</div>`}
-    ${st.msgs.some(m=>m.log)&&html`<h3>Son işlemler</h3><ul>${st.msgs.filter(m=>m.log).slice(-8).reverse().map((m,i)=>{
-     const {log}=m;
-     const [icon,label]=log.error||log.rejected?["alert","Dikkat gerekiyor"]:log.stopped?["stop","Durduruldu"]:log.running||log.pending?["clock","Sürüyor"]:["check","Tamamlandı"];
-     return html`<li key=${m.id||i}><${Icon} n=${icon} s=${18}/><span><strong>${log.req?.text||({build:"Üretim",chat:"Sohbet",plan:"Plan",review:"Denetim"}[log.kind]||"Çalışma")}</strong><small>${label}</small></span></li>`;
-    })}</ul>`}
+    ${(st.html||st.msgs.some(m=>m.log))&&html`<div class="pu-head"><h3>Proje güncellemeleri</h3><button type="button" class="pu-open" onClick=${()=>setSessOpen(true)}><${Icon} n="panelRight" s=${16}/><span>Oturum paneli</span></button></div><${ProjectUpdates} msgs=${st.msgs}/>`}
     ${!st.html&&!tray.length&&!st.msgs.some(m=>m.log)&&html`<p>Bu çalışmada henüz bir çıktı yok.</p>`}
    </section>
    <div class="studio-bag-slot" id="studio-tools-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-tools" hidden=${!paneOpen||!["tools","canva"].includes(outputTab)}>
