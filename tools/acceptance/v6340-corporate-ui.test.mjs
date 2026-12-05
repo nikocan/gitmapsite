@@ -24,15 +24,15 @@ test("kurumsal renk değişkenleri tokens.json ve tokens.css arasında uyumludur
   const css = read("brand/design-system/tokens.css");
 
   assert.equal(colorMap["chat-night-canvas"], "#0e1013");
-  assert.equal(colorMap["clean-night-bg"], "#0d0c14");
-  assert.equal(colorMap["clean-day-bg"], "#ffffff");
+  assert.equal(colorMap["clean-night-bg"], "#262624");
+  assert.equal(colorMap["clean-day-bg"], "#faf9f5");
   for (const key of ["link-night", "link-day", "btn-primary-hover-night", "btn-primary-hover-day", "btn-danger-bg-night", "btn-danger-bg-day", "codex-stage-dot-night", "codex-stage-dot-day"]) {
     assert.ok(colorMap[key], `${key} tokens.json içinde tanımlı olmalı`);
     assert.ok(css.includes(`--${key}:`), `--${key} tokens.css içinde üretilmiş olmalı`);
   }
   assert.match(css, /--chat-night-canvas:\s*#0e1013;/);
-  assert.match(css, /--clean-night-bg:\s*#0d0c14;/);
-  assert.match(css, /--clean-day-bg:\s*#ffffff;/);
+  assert.match(css, /--clean-night-bg:\s*#262624;/);
+  assert.match(css, /--clean-day-bg:\s*#faf9f5;/);
 });
 
 test("skills/business.js Claude Code, GitHub ve Gemini ekosistem paketlerini dışa aktarır", () => {

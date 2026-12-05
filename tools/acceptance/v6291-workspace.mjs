@@ -108,7 +108,7 @@ try {
       assert.deepEqual(await navigationGeometry(), slots, tabName + ": ana düğmeler yer değiştirdi");
       const box = await tab.boundingBox();
       assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1);
-      assert.equal(await tab.innerText(), "");
+      assert.ok((await tab.innerText()).trim().length > 0, tabName + ": sekmenin adı görünür olmalı");
       assert.equal(await pane.getByRole("toolbar", {name:"Tasarım araçları", exact:true}).isVisible(), tabName === "Tasarımı düzenle");
     }
     await mode.getByRole("button", { name:"Tasarım", exact:true }).click();

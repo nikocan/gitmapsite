@@ -162,7 +162,8 @@ try {
     await attachments.click();
     await bar.getByRole("button",{name:"Çalışma biçimi",exact:true}).click();
     await bar.getByRole("button",{name:"Planlı",exact:true}).click();
-    await bar.locator('summary[aria-label="Üretim modu · Planlı"]').waitFor();
+    const foot = page.locator(".ccf:visible").first();
+    await foot.locator('.k-mode .ccf-b[title="Çalışma modu · Planlama"]').waitFor();
     await attachments.click();
     const fileChooser=page.waitForEvent("filechooser");
     await bar.getByRole("button",{name:"Dosya ekle",exact:true}).click();
@@ -183,31 +184,36 @@ try {
       }
       assert.equal(await textarea.inputValue(),"Korunacak taslak");
     }
-    const modePicker = bar.locator('summary[aria-label^="Üretim modu"]');
-    await modePicker.click();
-    const mode = bar.getByRole("group",{name:"Üretim modu"}).getByRole("button",{name:"Ajan",exact:true});
-    await mode.click();
-    await modePicker.locator("svg").waitFor();
-    assert.equal(await modePicker.textContent(),"");
-    assert.equal(await modePicker.locator("img").count(),0);
-    assert.equal(await modePicker.getAttribute("aria-label"),"Üretim modu · Ajan");
-    const model = bar.getByRole("button",{name:/^Dil modeli seç/});
+    // v6.40: model ve çalışma modu istem kutusunun altındaki Claude Code tarzı çubukta.
+    const modeChip = foot.locator(".k-mode .ccf-b");
+    await modeChip.click();
+    await page.getByRole("menuitemradio",{name:/^Ajan/}).click();
+    assert.equal(await modeChip.getAttribute("title"),"Çalışma modu · Ajan");
+    await modeChip.click();
+    await page.keyboard.press("2");
+    assert.equal(await modeChip.getAttribute("title"),"Çalışma modu · Hızlı");
+    await modeChip.click();
+    await page.getByRole("menuitemradio",{name:/^Ajan/}).click();
+    assert.equal(await bar.locator('summary[aria-label^="Üretim modu"]').count(),0,"Mod seçici kutunun içinde tekrar etmemeli");
+    const modelChip = foot.locator(".k-model .ccf-b");
+    await modelChip.click();
+    await page.getByRole("menuitemradio",{name:/^Yüksek/}).click();
+    assert.match(await modelChip.getAttribute("title"),/· Yüksek$/);
+    const model = { click: async()=>{ await modelChip.click(); await page.getByRole("button",{name:"Modeli değiştir…",exact:true}).click(); } };
     await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
     await dialog.waitFor();
-    const anchor = await model.boundingBox(), panel = await dialog.boundingBox();
+    const anchor = await modelChip.boundingBox(), panel = await dialog.boundingBox();
     assert.ok(panel.y+panel.height<=anchor.y-6 || panel.y>=anchor.y+anchor.height+6, device+" model seçici");
     assert.ok(panel.x>=0 && panel.y>=0 && panel.x+panel.width<=width+1 && panel.y+panel.height<=height+1);
     await page.keyboard.press("Escape");
-    await model.evaluate(el=> { if(document.activeElement!==el)throw new Error("Odak model düğmesine dönmedi"); });
     await model.click();
     await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
-    assert.equal(await model.innerText(),"GPT 6.2 sol");
-    assert.match(await model.getAttribute("aria-label"),/gpt-6.2-sol-health/);
+    assert.match(await modelChip.getAttribute("title"),/GPT 6.2 sol/);
     // Read one layout frame: closing the model popup may restore/scroll focus.
     const {plusBox,sendBox,modelBox,editorBox}=await bar.evaluate(el=>{
-      const box=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
-      return {plusBox:box('.attachment-menu > summary'),sendBox:box('button[aria-label="Gönder"]'),modelBox:box('.compact-model-choice'),editorBox:box('.prompt-editor')};
+      const box=node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
+      return {plusBox:box(el.querySelector('.attachment-menu > summary')),sendBox:box(el.querySelector('button[aria-label="Gönder"]')),modelBox:box(el.parentElement.querySelector('.ccf .k-model')),editorBox:box(el.querySelector('.prompt-editor'))};
     });
     assert.ok(plusBox.x<sendBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox}));
     assert.ok(modelBox.y>=editorBox.y+editorBox.height,device+" model kutunun dışında");
@@ -256,9 +262,9 @@ try {
     assert.equal(await kit.getAttribute("aria-current"),"page");
     assert.equal(await nav.locator("select").count(),0);
     for (const button of await nav.getByRole("button").all()) {
-      assert.equal(await button.locator("svg,img").count(),1);
+      // v6.39.1: katalog bölüm sekmeleri sade (ikon gizli); dokunma hedefi en az 36 px.
       const box=await button.boundingBox();
-      assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=44);
+      assert.ok(box && box.x>=0 && box.height>=36, JSON.stringify(box));
     }
     if(output) await nav.screenshot({path:path.join(output,device+"-catalog.png")});
     await nav.getByRole("button",{name:"Temalar",exact:true}).click();

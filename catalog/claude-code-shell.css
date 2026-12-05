@@ -1,0 +1,211 @@
+/* v6.40.0 — Claude Code tarzı kabuk.
+   Kullanıcı isteği (2026-12-05): Claude Code panel/yazı renkleri, istem kutusunun altında
+   Ortam · Proje · Dal · Model/Efor · Çalışma modu çubuğu, ne işe yaradığı yazan ikonlar.
+   Yalnız Gitmapp kabuğunu etkiler; iframe içindeki üretilen proje kendi temasını korur.
+   Renk değerleri brand/design-system/tokens.* içindedir (clean-*, clay, link-*). */
+
+/* ---------- 1. Vurgu ve yazı: kil tonu, parlamasız metin ---------- */
+.app.work-shell{
+ --acc:var(--clay);--on-acc:var(--brand-ink);
+ --dr-accent:var(--clay);--dr-accent-soft:color-mix(in srgb,var(--clay) 16%,transparent);
+ --selected-marker:var(--clay);
+ -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+ text-rendering:optimizeLegibility
+}
+:root:not([data-appearance="light"]) .app.work-shell{--dr-accent-ink:var(--link-night)}
+:root[data-appearance="light"] .app.work-shell{--dr-accent-ink:var(--link-day)}
+:root:not([data-appearance="light"]) .studio-icon-bar{--selected-marker:var(--clay)}
+
+/* Sohbet sayfası da aynı sıcak paleti kullanır (eski gece mavisi yerine). */
+:root:not([data-appearance="light"]){
+ --chat-canvas:var(--clean-bg);--chat-navigation:var(--clean-panel);--chat-input:var(--clean-composer);
+ --chat-message:var(--clean-user);--chat-complete:var(--link-night);--chat-send:var(--clay)
+}
+:root[data-appearance="light"]{
+ --chat-canvas:var(--clean-bg);--chat-navigation:var(--clean-panel);--chat-input:var(--clean-composer);
+ --chat-message:var(--clean-user);--chat-complete:var(--link-day);--chat-send:var(--clay)
+}
+html,body{background:var(--clean-bg)}
+.app.work-shell .cc-side,.app.work-shell>.side{background:var(--clean-panel)!important}
+
+/* Başlıklar: ağır siyah yerine dengeli ağırlık; karşılama başlığı serif (Claude karşılaması gibi). */
+.app.work-shell :is(h1,h2){font-weight:600;letter-spacing:-.02em}
+.app.work-shell :is(.sx-hello,.home-h,.cp-hello h1){font-family:"Source Serif 4",Georgia,serif!important;font-weight:400;letter-spacing:-.02em;color:var(--clean-text)}
+.app.work-shell .studio-start .sx-glow{display:none}
+/* Karşılama ekranında ışık hüzmesi yok: düz, sakin tuval (Claude Code gibi). İş durumu çizgisi korunur. */
+.app.work-shell :is(.studio-start,.cp-hello)::before{content:none!important;display:none!important}
+.app.work-shell .studio-start.sx{background:transparent}
+
+/* Okunur ikincil metin: ince gri yerine token kontrastı. */
+.app.work-shell :is(.ws-msgs,.studio-message-text,.ma-t){color:var(--clean-text)}
+
+/* ---------- 2. İstem kutusu ---------- */
+.app.work-shell .gbox,.app.work-shell .gbox:is(.busy,.typing,.sent,:focus-within){
+ background:var(--clean-composer)!important;
+ border:1px solid var(--clean-line)!important;
+ box-shadow:0 1px 2px rgba(0,0,0,.08)!important
+}
+.app.work-shell .gbox:focus-within{border-color:color-mix(in srgb,var(--clean-text) 28%,var(--clean-line))!important}
+.app.work-shell .gbox .gsend:not(:disabled){background:var(--clay)!important;color:#fff!important}
+
+/* ---------- 3. Alt çubuk: Ortam · Proje · Dal ······ Model Efor · Mod ---------- */
+.app.work-shell .ccf{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:2px;
+ margin:0;padding:var(--space-8) var(--space-4) 0;min-width:0;
+ font-size:14px;color:var(--clean-muted)
+}
+.app.work-shell .ccf .ccf-b{
+ height:32px;min-height:32px;padding:0 var(--space-10);gap:var(--space-6);
+ border:0;border-radius:var(--r-s);background:transparent;
+ color:var(--clean-muted);font-size:14px;font-weight:450;letter-spacing:0
+}
+.app.work-shell .ccf .ccf-b:hover:not(:disabled),.app.work-shell .ccf .ccf-b.on{background:var(--clean-hover);color:var(--clean-text)}
+.app.work-shell .ccf .ccf-b>svg{color:currentColor;opacity:.85}
+.app.work-shell .ccf .ccf-b>svg:last-child{opacity:.6}
+.app.work-shell .ccf .ccf-b>span{max-width:180px}
+.app.work-shell .ccf .ccf-b>.dim{color:var(--clean-muted);opacity:.8;font-weight:400}
+.app.work-shell .ccf .k-model .ccf-b>span:first-of-type{color:var(--clean-text)}
+.app.work-shell .ccf .k-mode .ccf-b{color:var(--clean-text)}
+.app.work-shell .ccf .ccf-sp{flex:1;min-width:var(--space-8)}
+.app.work-shell .ccf-dot{background:var(--clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 18%,transparent)}
+.app.work-shell .ccw.k-brp{display:none}
+.app.work-shell .ccf .ccw:is(.k-model,.k-mode){flex:none;min-width:0}
+.app.work-shell .ccf .ccw.k-proj{flex:0 1 auto;min-width:40px}
+.app.work-shell .ccf .ccw.k-br{flex:0 1 auto;min-width:40px}
+/* İstek türü (Geliştir / Sohbet, Tasarım / Sohbet) adıyla görünür. */
+.app.work-shell .start-type summary{flex-direction:row!important;width:auto!important;max-width:none!important;gap:var(--space-6);padding:0 var(--space-10)!important;font-size:13px}
+.app.work-shell .canvas-request-mode .direct-tool{width:auto;max-width:none;min-width:36px;padding:0 var(--space-10);gap:var(--space-6);font-size:12.5px;font-weight:500}
+.app.work-shell .canvas-request-mode .direct-tool>span{display:inline;white-space:nowrap}
+.app.work-shell .ccf .k-model .ccf-b>.dim{display:inline!important}
+@container (max-width:560px){
+ .app.work-shell .ccf .ccf-b{padding:0 var(--space-6)}
+}
+@container (max-width:440px){
+ .app.work-shell .ccf .k-br .ccf-b>span{display:none!important}
+ .app.work-shell .ccf .k-proj .ccf-b>span{max-width:96px}
+}
+@container (max-width:520px){
+ .app.work-shell .ccf .k-model .ccf-b>.dim{display:none!important}
+ .app.work-shell .ccf .k-env .ccf-b>span{display:none!important}
+}
+@media(max-width:560px){
+ .app.work-shell .ccf{flex-wrap:nowrap}
+ .app.work-shell .ccf .ccf-b>span{max-width:120px}
+}
+
+/* Açılır paneller: Claude Code menüsü gibi opak, yumuşak gölgeli, başlıklı. */
+.ccpop{background:var(--clean-float)!important;color:var(--clean-text);border:1px solid var(--clean-line)!important;border-radius:14px;padding:var(--space-6);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.ccpop .ccpop-h{color:var(--clean-muted);font-size:12.5px;font-weight:500}
+.ccpop .ccpop-i{color:var(--clean-text);border-radius:10px;min-height:38px}
+.ccpop .ccpop-i:hover:not(:disabled),.ccpop .ccpop-i:focus-visible{background:var(--clean-hover)}
+.ccpop .ccpop-i>svg{color:var(--clean-muted)}
+.ccpop .ccpop-i small{color:var(--clean-muted);font-size:12.5px}
+.ccpop .ccpop-i b{font-weight:500;font-size:14.5px}
+.ccpop .ccpop-sep{background:var(--clean-line)}
+.ccpop .ccpop-q{background:transparent;border:1px solid var(--clean-line);color:var(--clean-muted);height:38px;margin:2px 2px 6px}
+.ccpop .ccpop-q:focus-within{border-color:var(--clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 20%,transparent)}
+.ccpop .ccpop-q input{color:var(--clean-text);font-size:14px}
+.ccpop .ccpop-q input:focus,.ccpop .ccpop-q input:focus-visible{outline:none!important;box-shadow:none}
+.ccpop .ccpop-q input::placeholder{color:var(--clean-muted)}
+.ccpop p{color:var(--clean-muted)}
+.ccpop kbd{flex:none;min-width:18px;font:500 12.5px var(--font-ui);color:var(--clean-muted);text-align:center}
+.ccpop.ccpop-mode{min-width:300px}
+.ccpop.ccpop-mode .ccpop-i.two{padding:9px 12px}
+
+/* ---------- 4–6. Adı yazan araçlar: çalışma sekmeleri, önizleme ve tasarım araç çubukları ----------
+   Geniş alanda ikon + ad yan yana; dar alanda ad ikonun altında (her ikonun ne yaptığı yazılı kalır);
+   çok dar alanda yalnız ikon ve erişilebilir ad/ipucu. */
+.app.work-shell .studio-pane>.studio-icon-bar{container:studio-tabs/inline-size}
+.app.work-shell .studio-pane>.studio-context-bar{container:studio-context/inline-size}
+.app.work-shell .studio-scene .ds-toolbar{container:design-tools/inline-size}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs{gap:2px;justify-content:flex-start;overflow-y:hidden}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button,
+.app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){
+ flex:0 0 auto;width:auto;min-width:36px;max-width:none;height:36px;min-height:36px;
+ padding:0 var(--space-10);gap:var(--space-6);border-radius:var(--r-s);
+ color:var(--clean-muted);font-size:13px;font-weight:500;line-height:1.1;white-space:nowrap
+}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button>svg,
+.app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)>svg,
+.app.work-shell .studio-scene .ds-toolbar :is(.ds-tool,.direct-tool)>svg{width:17px;height:17px;flex:none}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button>.tab-l,
+.app.work-shell .studio-pane>.studio-context-bar .pv-dev .pv-l,
+.app.work-shell .studio-pane>.studio-context-bar .direct-tool>span,
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-group :is(.ds-tool,.direct-tool)>span{display:inline}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button[aria-selected=true],
+.app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)[aria-pressed=true],
+.app.work-shell .studio-scene .ds-toolbar .ds-tool[aria-pressed=true]{background:var(--clean-hover);color:var(--clean-text)}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button[aria-selected=true]::after{display:none}
+.app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button:hover:not(:disabled):not([aria-selected=true]){color:var(--clean-text);background:var(--clean-soft)}
+
+@container studio-tabs (max-width:820px){
+ .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button{flex-direction:column;justify-content:center;gap:3px;height:46px;min-height:46px;padding:2px 7px;font-size:10.5px;font-weight:500}
+ .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button>svg{width:16px;height:16px}
+}
+@container studio-tabs (max-width:300px){
+ .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button>.tab-l{display:none}
+ .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button{height:40px;min-height:40px;width:38px;padding:0}
+}
+@container studio-context (max-width:760px){
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){flex-direction:column;justify-content:center;gap:3px;height:44px;min-height:44px;padding:2px 7px;font-size:10.5px}
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)>svg{width:16px;height:16px}
+}
+@container studio-context (max-width:380px){
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev .pv-l,.direct-tool>span){display:none}
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){width:36px;padding:0}
+}
+
+/* Tasarım araç çubuğu: Seç / Gezin / Tüm sayfa adları, seçili öğe ve Kaydet okunur.
+   Eski katmanlar burada genişliği !important ile 44 px'e kilitlediği için aynı öncelikle açılır. */
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool){
+ flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:36px!important;
+ height:36px!important;min-height:36px!important;max-height:none!important;padding:0 var(--space-10)!important;gap:var(--space-6)!important;
+ border-radius:var(--r-s)!important;font:500 13px/1.1 var(--font-ui)
+}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool)>span{display:inline!important;white-space:nowrap}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool)>svg{width:17px!important;height:17px!important}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save{
+ flex:0 0 auto!important;width:auto!important;max-width:none!important;height:34px!important;min-height:34px!important;
+ padding:0 var(--space-14)!important;gap:var(--space-6)!important;border-radius:999px!important;font:600 13px/1 var(--font-ui)
+}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save>span{display:inline!important}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save>svg{width:15px!important;height:15px!important}
+.app.work-shell .studio-scene .ds-toolbar .ds-selected{
+ display:inline-flex!important;align-items:center;gap:var(--space-6);height:30px;max-width:200px;padding:0 var(--space-10);
+ border-radius:999px;background:var(--clean-soft);border:0;color:var(--clean-muted);font-size:12.5px;overflow:hidden;white-space:nowrap
+}
+.app.work-shell .studio-scene .ds-toolbar .ds-selected code{color:var(--link-color);font:600 11.5px var(--font-mono,ui-monospace,monospace);flex:none}
+.app.work-shell .studio-scene .ds-toolbar .ds-selected span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary){
+ flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+ padding:0 var(--space-10)!important;gap:var(--space-6)!important;border-radius:var(--r-s)!important;font:500 13px/1 var(--font-ui)
+}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary)>span{display:inline!important}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary)>svg{width:17px!important;height:17px!important}
+@container design-tools (max-width:720px){
+ .app.work-shell .studio-scene .ds-toolbar .ds-selected{display:none!important}
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool),
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary){
+  flex-direction:column;justify-content:center;gap:2px!important;height:42px!important;min-height:42px!important;padding:2px 7px!important;font-size:10.5px!important
+ }
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool)>svg,
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary)>svg{width:15px!important;height:15px!important}
+}
+@container design-tools (max-width:420px){
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool),
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary){padding:2px 4px!important}
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save{padding:0 var(--space-10)!important}
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save>svg{display:none}
+ .app.work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions){gap:0!important}
+}
+@container design-tools (max-width:320px){
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions :is(button[aria-controls="scene-inspector"],details>summary)>span,
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool)>span,
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save>span{display:none!important}
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-group>:is(.ds-tool,.direct-tool){width:36px!important;padding:0!important}
+ .app.work-shell .studio-scene .ds-toolbar .ds-tool-actions>button.ds-save{width:36px!important;padding:0!important}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .app.work-shell :is(.ccf-b,.ccpop-i,.studio-output-tabs>button){transition:none}
+}
