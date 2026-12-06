@@ -21,7 +21,7 @@ const functions = [
   section(source, "function CommandPalette(", "\n// Görsel düzenleme:"),
   section(source, "function ToolButton(", "\nfunction RequestMode("),
   section(source, "function HomePage(", "\nfunction AuthScreen("),
-  section(source, "function SkillsModal(", "\n// Açılış ekranı: seçilen kategoriye göre şablon paneli"),
+  section(source, "function SkillsModal(", "\nfunction MyApps("),
   section(erp, "function rankSkillList(", "\nfunction useSkillToggle(")
 ];
 assert.ok(functions.every(Boolean));
@@ -85,12 +85,13 @@ function harness(component, overrides = {}, initialProps = {}) {
   const context = vm.createContext({
     console, setTimeout,
     API_ON:false, TEMPLATE_LIB:[], SKILLS:[], CONN:[{id:"akis", n:"Git8", how:"Otomasyon"}],
-    HOME_CHIPS:[], GS:{sendKey:"enter"},
+    GS:{sendKey:"enter"}, window:{}, CC_MODES:[],
+    modelChoice:() => ({autoModel:true}), modelAccountName:() => "",
     LS:{get:(_key, fallback) => fallback, set:() => true},
     hasLocalDraft:() => false, skillsOn:() => [], activeIntegrations:() => [],
     ghFind:() => null, fmt:String, agoTR:() => "az önce", nsAgo:() => "az önce",
     api:(method, path) => {calls.api.push({method, path}); return Promise.resolve({apps:[], skills:[]});},
-    ...Object.fromEntries(["Icon", "TplCard", "TplDemo", "ProjThumb", "BrandMark", "GalleryTile", "SkillCover", "GhostTA", "StartActions", "CatalogStarter"].map(name => [name, function Placeholder() {}])),
+    ...Object.fromEntries(["Icon", "TplCard", "TplDemo", "ProjThumb", "BrandMark", "GalleryTile", "SkillCover", "GhostTA", "ComposerActions", "CatalogStarter"].map(name => [name, function Placeholder() {}])),
     document:{body:{}, activeElement:{isConnected:true, focus:opts => calls.modal.push({event:"restore", ...opts})}},
     ReactDOM:{createPortal:child => child},
     html:(strings, ...values) => ({strings:[...strings], values}),
@@ -274,10 +275,9 @@ test("Skills API failure is visible and retry preserves the query before renderi
   assert.equal(h.calls.close, 1);
 });
 
-test("Home composer labels the integrations destination Eklentiler", () => {
+test("Home composer opens Bağlantılar", () => {
   const h = harness("HomePage"), tree = h.render();
-  const integrations = button(tree, "Eklentiler");
-  assert.equal(integrations.text, "Eklentiler");
+  const integrations = button(tree, "Bağlantılar");
   integrations.attrs.onClick();
   assert.deepEqual(h.calls.navigations, [{view:"baglantilar"}]);
 });

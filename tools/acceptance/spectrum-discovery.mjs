@@ -7,8 +7,8 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("GIT8_CDN_DIR is required");
-const output = path.join(root, "validation/screens/spectrum-discovery");
-fs.mkdirSync(output, { recursive: true });
+const output = process.env.GIT8_SCREEN_DIR;
+if (output) fs.mkdirSync(output, { recursive: true });
 const version = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
   .replace('const version="6.28.0"', `const version="${version}"`)
@@ -37,15 +37,49 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${device}: document overflow`);
       assert.ok(await page.locator(".main>.view-in").evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${device}: content overflow`);
     };
+    await page.getByRole("heading", { name: "Hayalindeki ürünü oluştur." }).waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-appearance-explicit"), "false");
+    assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await page.getByRole("button", { name: "Başlat", exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), "rgb(206, 252, 40)");
+    if (device === "desktop") {
+      const navigation = page.locator("#workspace-navigation");
+      assert.equal(await navigation.getByRole("button", { name: "Yeni çalışma", exact: true }).count(), 0);
+      await navigation.getByRole("button", { name: "Tüm menüyü göster" }).click();
+      await navigation.getByRole("searchbox", { name: "Yan menüde ara" }).waitFor();
+      await navigation.getByRole("button", { name: "Ana kısayolları göster" }).click();
+    }
+    const cards = page.getByRole("group", { name: "Yeni başlangıçlar" });
+    assert.equal(await cards.getByRole("button").count(), 6);
+    await page.waitForFunction(() => [...document.querySelectorAll(".home-reference-cards img")].every(img => img.complete && img.naturalWidth > 0));
+    const background = () => page.locator(".home-reference-shell").evaluate(app => getComputedStyle(app).backgroundColor);
+    const lightBackground = await background();
     for (const appearance of ["light", "dark"]) {
       await page.evaluate(value => GitmappSpectrum.setTheme(value), appearance);
       await fit();
-      await page.screenshot({ path: path.join(output, `${device}-home-${appearance}.png`) });
+      if (appearance === "light") assert.equal(await background(), lightBackground);
+      else assert.notEqual(await background(), lightBackground);
+      if (output) await page.screenshot({ path: path.join(output, `${device}-home-${appearance}.png`) });
     }
     await page.getByRole("textbox", { name: "Yeni proje fikri" }).fill("Bir kitap okuma uygulaması");
     await page.getByRole("button", { name: "Web sitesi", exact: true }).click();
     assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).inputValue(), "Bir kitap okuma uygulaması");
-    await page.locator(".spectrum-kind").getByRole("button", { name: "Oyun", exact: true }).click();
+    await cards.getByRole("button", { name: "Oyun", exact: true }).click();
+    assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).inputValue(), "Bir kitap okuma uygulaması");
+    await page.getByRole("button", { name: /^Dil modeli seç/ }).click();
+    await page.getByRole("dialog", { name: "Dil modeli seç" }).waitFor();
+    await page.keyboard.press("Escape");
+    const environment = page.getByRole("group", { name: "Çalışma ortamı" });
+    for (const [action, tab] of [["GitHub", "GitHub"], ["Çalışma dalı", "Gitmapp"]]) {
+      await environment.getByRole("button", { name: action, exact: true }).click();
+      const session = page.getByRole("dialog", { name: "Yeni çalışma" });
+      assert.equal(await session.getByRole("tab", { name: tab, exact: true }).getAttribute("aria-selected"), "true");
+      assert.equal(await session.locator("textarea").inputValue(), "Bir kitap okuma uygulaması");
+      await session.getByRole("button", { name: "Vazgeç", exact: true }).click();
+    }
+    await environment.getByRole("button", { name: "Bağlantılar", exact: true }).click();
+    await page.waitForURL(/#baglantilar$/);
+    await page.evaluate(() => {location.hash="ana"});
+    await page.getByRole("heading", { name: "Hayalindeki ürünü oluştur." }).waitFor();
     assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).inputValue(), "Bir kitap okuma uygulaması");
     for (const route of ["magaza", "sablonlar", "temalar", "beceriler", "efektler"]) {
       await page.evaluate(hash => { location.hash = hash; }, route);
@@ -63,7 +97,7 @@ try {
         await dialog.getByRole("button",{name:"Önizlemeyi kapat",exact:true}).click();
         await search.fill("");
       }
-      await page.screenshot({ path: path.join(output, `${device}-${route}.png`) });
+      if (output) await page.screenshot({ path: path.join(output, `${device}-${route}.png`) });
     }
     const search = page.getByRole("searchbox", { name: "Efekt ara" });
     await search.fill("Odak"); assert.equal(await page.locator(".spectrum-effect").count(), 1);
