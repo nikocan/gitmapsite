@@ -46,8 +46,8 @@ function prepareCatalogTemplate(source,preview=false,mode){
  if(source.includes("data-catalog-theme"))return source;
  const attributes=(preview?' data-gm-preview':'')+(["light","dark"].includes(mode)?' data-gm-initial-mode="'+mode+'"':'');
  const html=attributes?source.replace(/<html\b/i,"<html"+attributes):source;
- const end=html.toLowerCase().lastIndexOf("</body>");
- return end<0?html+catalogTemplateTheme:html.slice(0,end)+catalogTemplateTheme+html.slice(end);
+ const closing=/<\/body>(?![\s\S]*<\/body>)/i.exec(html);
+ return closing?html.slice(0,closing.index)+catalogTemplateTheme+html.slice(closing.index):html+catalogTemplateTheme;
 }
 
 function templatePreviewStorage(key, scope, initial) {

@@ -130,9 +130,9 @@
   // The Forma adapter also recognizes existing drafts from the catalog.
   const projectHead = /^(\s*(?:<!doctype html\s*>\s*)?<html\b[^<>]*>\s*<head\b[^<>]*>(\s*<!-- gitmapp-project-theme:v1 -->)?)(\n<style data-gm-next-project-theme>[^<]*<\/style>)?/i;
   const formaSignature = /^\s*<meta charset="utf-8">\s*<meta name="viewport" content="width=device-width,initial-scale=1">\s*<title>Forma Mağaza<\/title>\s*<!-- Gitmapp hazır şablonu · Özgün e-ticaret UI kiti -->/;
-  const formaRoot = "html:root:has(> head > style[data-gm-next-project-theme])";
+  const projectRoot = "html:root:has(> head > style[data-gm-next-project-theme])";
   const formaStyles = `
-${formaRoot} {
+${projectRoot} {
   --pr: var(--next-project-accent); --ac: var(--next-project-accent);
   --bg: var(--next-project-background); --sf: var(--next-project-surface);
   --sf2: color-mix(in srgb, var(--sf) 92%, var(--pr));
@@ -142,15 +142,15 @@ ${formaRoot} {
   color-scheme: var(--next-project-scheme);
   color: var(--tx); background: var(--bg); font-family: var(--next-project-font);
 }
-${formaRoot} :is(body, header, footer, form) { color: var(--tx); background-color: transparent; }
-${formaRoot} :is(button, input, select, textarea) { background-color: var(--sf); color: var(--tx); border-color: var(--ln); }
-${formaRoot} :is(.lead, .lede, .low) { color: var(--tx2); }
-${formaRoot} :is(header h1, h2, h3) { font-family: var(--next-project-font); font-weight: var(--next-project-heading-weight); }
-${formaRoot} :is(.box, .product) { border-radius: var(--r); box-shadow: var(--next-project-shadow); }
-${formaRoot} .grid { gap: var(--next-project-space); }
-${formaRoot} :is(button[aria-current="true"], .primary) { background: var(--pr); color: var(--next-project-on-accent); }
-${formaRoot} :is(button, .product img) { transition-duration: var(--next-project-duration); }
-${formaRoot} #gm-template-mode { display: none; }
+${projectRoot} :is(body, header, footer, form) { color: var(--tx); background-color: transparent; }
+${projectRoot} :is(button, input, select, textarea) { background-color: var(--sf); color: var(--tx); border-color: var(--ln); }
+${projectRoot} :is(.lead, .lede, .low) { color: var(--tx2); }
+${projectRoot} :is(header h1, h2, h3) { font-family: var(--next-project-font); font-weight: var(--next-project-heading-weight); }
+${projectRoot} :is(.box, .product) { border-radius: var(--r); box-shadow: var(--next-project-shadow); }
+${projectRoot} .grid { gap: var(--next-project-space); }
+${projectRoot} :is(button[aria-current="true"], .primary) { background: var(--pr); color: var(--next-project-on-accent); }
+${projectRoot} :is(button, .product img) { transition-duration: var(--next-project-duration); }
+${projectRoot} #gm-template-mode { display: none; }
 `;
   function projectTheme(source) {
     const match = typeof source === "string" ? projectHead.exec(source) : null;
@@ -164,7 +164,7 @@ ${formaRoot} #gm-template-mode { display: none; }
     const project = projectTheme(source);
     if (!project) return null;
     const adapter = project.kind === "forma" ? formaStyles : "";
-    const sheet = value === null ? "" : "\n<style data-gm-next-project-theme>\n" + themeSheet(normalize(value), "html:root") + adapter + "\n</style>";
+    const sheet = value === null ? "" : "\n<style data-gm-next-project-theme>\n" + themeSheet(normalize(value), projectRoot) + adapter + "\n</style>";
     return source.replace(projectHead, (_, head) => head + sheet);
   }
 
@@ -176,6 +176,7 @@ ${formaRoot} #gm-template-mode { display: none; }
         : "Projem için şu tasarım yönünü kullan: " + name + ". Önce projenin amacı ve ekranları konusunda benimle netleş.",
       "Yüzey: " + tokens.finish + ". Yerleşim: " + tokens.layout + ". Birincil düğme karakteri: " + button + ".",
       "Bu değişkenleri projenin bileşenlerine bağla. Türkçe arayüzü, klavye odağını, kontrastı ve azaltılmış hareket tercihini koru.",
+      "Bileşenler bu değişkenleri kullandığında HTML köküne next-project-theme sınıfı ver ve <head> açılışından hemen sonra <!-- gitmapp-project-theme:v1 --> işaretini koy. Böylece Stüdyo gelecekte temayı doğrudan uygulayabilir.",
       css(theme),
     ].join("\n");
   }

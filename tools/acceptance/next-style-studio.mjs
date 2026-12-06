@@ -137,27 +137,48 @@ try {
       const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem("gms_studio:qa-workspace")));
       await page.waitForFunction(() => JSON.parse(localStorage.getItem("gms_studio:qa-workspace"))?.html.includes("Özgün e-ticaret UI kiti"));
       const original = await draft();
+      assert.match(original.html, /<\/script><\/body><\/html>\s*$/);
       await page.evaluate(() => { location.hash = "temalar"; });
       const target = studio.locator(".next-style-target");
       await target.getByText("Forma Mağaza", { exact: true }).waitFor();
       await target.getByRole("button", { name: "Temayı taslağa uygula" }).click();
       await page.waitForURL(/#studio$/);
       await page.getByRole("button", { name: mobile ? "Telefon görünümü" : "Masaüstü görünümü" }).click();
-      const app = page.frameLocator('iframe[title="Önizleme"]');
+      const iframe = page.locator('iframe[title="Önizleme"]');
+      const app = iframe.contentFrame();
+      const clickPreview = async button => {
+        if (mobile) return button.click();
+        // Playwright reports unscaled child bounds for the CSS-zoomed desktop iframe.
+        await button.waitFor();
+        const point = await button.evaluate(element => {
+          element.scrollIntoView({ block: "nearest", inline: "nearest" });
+          const bounds = element.getBoundingClientRect();
+          const x = bounds.x + bounds.width / 2;
+          const y = bounds.y + bounds.height / 2;
+          return { x: x / innerWidth, y: y / innerHeight, reachable: element.contains(document.elementFromPoint(x, y)) };
+        });
+        assert.ok(point.reachable);
+        const bounds = await iframe.boundingBox();
+        await page.mouse.click(bounds.x + bounds.width * point.x, bounds.y + bounds.height * point.y);
+      };
       await app.getByRole("heading", { name: "Forma", exact: true }).waitFor();
       assert.equal(await app.locator("html").evaluate(element => getComputedStyle(element).backgroundColor), "rgb(48, 18, 68)");
+      assert.doesNotMatch(await app.locator("body").innerText(), /<\s*\/body>/i);
       const styled = await draft();
       assert.equal(styled.draftId, original.draftId);
       assert.deepEqual(styled.msgs, original.msgs);
       assert.match(styled.html, /<style data-gm-next-project-theme>/);
       if (output) await page.screenshot({ path: path.join(output, "forma-tema-" + width + ".jpg"), type: "jpeg", quality: 86, animations: "disabled" });
-      await app.getByRole("article").filter({ has: app.getByRole("heading", { name: "Vera Deri Çanta" }) })
-        .getByRole("button", { name: "İncele", exact: true }).click();
-      await app.getByRole("button", { name: "Sepete ekle" }).click();
-      await app.locator("header").getByRole("button", { name: /^Sepet/ }).click();
-      await app.getByRole("button", { name: "Teslimata geç" }).click();
-      await app.getByRole("button", { name: "Deneme siparişini tamamla" }).click();
+      await clickPreview(app.getByRole("article").filter({ has: app.getByRole("heading", { name: "Vera Deri Çanta" }) })
+        .getByRole("button", { name: "İncele", exact: true }));
+      await clickPreview(app.getByRole("button", { name: "Sepete ekle" }));
+      await clickPreview(app.locator("header").getByRole("button", { name: /^Sepet/ }));
+      await clickPreview(app.getByRole("button", { name: "Teslimata geç" }));
+      await clickPreview(app.getByRole("button", { name: "Deneme siparişini tamamla" }));
       await app.getByRole("heading", { name: "Deneme siparişi alındı." }).waitFor();
+      const templateStorage = "gitmapp-" + original.draftId;
+      const storedOrder = () => app.locator("html").evaluate((_, key) => JSON.parse(localStorage.getItem(key))?.order, templateStorage);
+      assert.equal(await storedOrder(), 1);
       await page.evaluate(() => { location.hash = "temalar"; });
       await target.getByRole("button", { name: "Uygulanan temayı kaldır" }).waitFor();
       await page.reload();
@@ -165,6 +186,8 @@ try {
       await target.getByRole("button", { name: "Uygulanan temayı kaldır" }).click();
       await page.waitForURL(/#studio$/);
       await page.waitForFunction(source => JSON.parse(localStorage.getItem("gms_studio:qa-workspace"))?.html === source, original.html);
+      await app.getByRole("heading", { name: "Gündelik tasarım." }).waitFor();
+      assert.equal(await storedOrder(), 1);
       assert.equal((await draft()).draftId, original.draftId);
       assert.equal(await page.evaluate(() => GM_WORKSPACE_QA.requests.filter(request =>
         request.method === "POST" && request.path.startsWith("/api/ai/")).length), 0);
