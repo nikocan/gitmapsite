@@ -143,7 +143,12 @@ try {
       await target.getByText("Forma Mağaza", { exact: true }).waitFor();
       await target.getByRole("button", { name: "Temayı taslağa uygula" }).click();
       await page.waitForURL(/#studio$/);
-      await page.getByRole("button", { name: mobile ? "Telefon görünümü" : "Masaüstü görünümü" }).click();
+      if (width <= 820) {
+        await page.locator('summary[aria-label="Önizleme cihazı"]').click();
+        await page.getByRole("button", { name: mobile ? "Telefon" : "Masaüstü", exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: "Masaüstü görünümü", exact: true }).click();
+      }
       const iframe = page.locator('iframe[title="Önizleme"]');
       const app = iframe.contentFrame();
       const clickPreview = async button => {
