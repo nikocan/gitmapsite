@@ -7,5 +7,5 @@
 .spectrum-atmosphere {position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at var(--spectrum-pointer-x,18%) var(--spectrum-pointer-y,15%),color-mix(in srgb,var(--spectrum-violet) 28%,transparent),transparent 65%),radial-gradient(ellipse at 95% 25%,color-mix(in srgb,var(--spectrum-blue) 20%,transparent),transparent 65%),var(--spectrum-panel)}
 .spectrum-enter {animation:spectrum-enter var(--spectrum-enter) var(--spectrum-ease) both}
 @keyframes spectrum-enter {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce) {.spectrum-enter{animation:none}.spectrum-atmosphere{background:var(--spectrum-panel)}}
+@media (prefers-reduced-motion:reduce) {.spectrum-enter{animation:none}}
 @media (forced-colors:active) {.spectrum-action{border:1px solid ButtonText}.spectrum-atmosphere{background:Canvas}}
