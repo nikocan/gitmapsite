@@ -67,7 +67,7 @@ function DesignExampleDialog({example,bundle,close,onUse}){
   return()=>{active=false};
  },[example,bundle,attempt]);
  const [downloadState,setDownloadState]=useState("");
- const prepared=useMemo(()=>source?withStoreShim(source):"",[source]);
+ const prepared=useMemo(()=>source?frameDoc(withStoreShim(source),CLIPBOARD_FEEDBACK_SCRIPT):"",[source]);
  async function download(){
   setDownloadState("loading");
   try{

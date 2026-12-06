@@ -94,8 +94,8 @@ try {
       await chat.fill("Korunacak sohbet taslağı");
       assert.deepEqual(await send.evaluate(button => {
         const style = getComputedStyle(button);
-        return [style.backgroundColor, style.borderRadius];
-      }), ["rgb(52, 90, 203)", "11px"]);
+        return [getComputedStyle(button, "::before").backgroundColor, style.borderRadius];
+      }), ["rgb(181, 209, 255)", "50%"]);
       await shot("sohbet");
       const templateShortcut = page.getByRole("button", { name: /Bir şablonla başla/ });
       await templateShortcut.click();
@@ -170,10 +170,12 @@ try {
       await shot("kod");
       await tabs.getByRole("tab", { name: "Tasarımı düzenle" }).click();
       const editor = page.locator(".gin.prompt-editor:visible .prompt-editor-actions");
-      const request = editor.getByRole("group", { name: "İstek türü" });
+      const request = page.locator(".prompt-context:visible").getByRole("group", { name: "İstek türü" });
       await request.waitFor();
-      await editor.getByRole("group", { name: "Stüdyo modeli" }).getByRole("button", { name: /^Dil modeli seç/ }).waitFor();
-      assert.ok((await request.getByRole("button", { name: "Sohbet", exact: true }).boundingBox()).width >= 36);
+      await editor.getByRole("group", { name: "Dil modeli" }).getByRole("button", { name: /^Dil modeli seç/ }).waitFor();
+      const compactRequest = request.getByRole("combobox", { name: "İstek türü", exact: true });
+      const requestControl = await compactRequest.isVisible() ? compactRequest : request.getByRole("button", { name: "Sohbet", exact: true });
+      assert.ok((await requestControl.boundingBox()).width >= 36);
       await fit(editor);
       await shot("tasarim");
       await tabs.getByRole("tab", { name: "Önizleme", exact: true }).click();

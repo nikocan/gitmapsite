@@ -1,12 +1,10 @@
-/* New Studio presentation consumes Spectrum values; document state remains in Studio. */
-.app.work-shell.studio-shell {
- --clean-bg:var(--spectrum-bg);--clean-panel:var(--spectrum-panel);--clean-composer:var(--spectrum-panel);
+/* Workspace surfaces share the same theme across conversation, code and design. */
+.app.work-shell:not(.home-reference-shell){
+ --clean-bg:var(--spectrum-bg);--clean-panel:var(--spectrum-panel);--clean-composer:var(--spectrum-raised);
  --clean-text:var(--spectrum-text);--clean-muted:var(--spectrum-muted);--clean-line:var(--spectrum-line);
  --clean-soft:var(--spectrum-raised);--clean-hover:var(--spectrum-raised);--clean-action:var(--spectrum-action);
- --clay:var(--spectrum-action)
+ --clay:var(--spectrum-action);--prompt-width:840px
 }
-.spectrum-studio-start .sx-main {position:relative;isolation:isolate}
-.spectrum-studio-start .sx-main::before {content:"";position:absolute;inset:-80px -100px 40%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,color-mix(in srgb,var(--spectrum-violet) 14%,transparent),transparent 70%)}
 .spectrum-studio-start .sx-lead {max-width:540px;margin-inline:auto}
 .spectrum-studio-start .sx-chips {gap:10px}
 .spectrum-workspace-tabs {display:flex;gap:4px;align-items:center;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
@@ -36,41 +34,8 @@
 @media(min-width:821px) {.app.work-shell .studio-split:not(.studio-focus) .studio-icon-bar>.spectrum-workspace-tabs{grid-area:1 / 1}}
 @media(max-width:820px) {.app.work-shell .studio-icon-bar>.spectrum-workspace-tabs{grid-area:1 / 1}}
 
-/* Writing controls share one action line across chat and Studio. */
-.app.work-shell :is(form.gbox.prompt-shell>.gin.prompt-editor,.cp .cp-box.prompt-editor,.kodajan .ka-prompt .prompt-editor) {
- --editor-surface:color-mix(in srgb,var(--spectrum-panel) 96%,#7798de);
- gap:2px;padding:8px 8px 4px!important;
- border-color:var(--spectrum-line)!important;border-radius:16px!important;
- background:var(--editor-surface)!important;
-}
-.app.work-shell :is(form.gbox.prompt-shell>.gin.prompt-editor,.cp .cp-box.prompt-editor,.kodajan .ka-prompt .prompt-editor):focus-within {
- border-color:var(--spectrum-accent)!important;
-}
-.app.work-shell :is(.spectrum-studio,.spectrum-studio-start,.cp,.kodajan) .prompt-editor .prompt-editor-actions {min-height:40px}
-.app.work-shell .prompt-editor .prompt-editor-actions :is(.cp-composer-controls,.studio-composer-model) {
- flex:0 1 auto;width:auto;min-width:0;margin:0 0 0 auto;padding:0;flex-wrap:nowrap;
-}
-.app.work-shell .prompt-editor .prompt-editor-actions :is(.cp-composer-controls,.studio-composer-model) button {
- min-height:36px;max-width:100%;padding-inline:7px;border:0;border-radius:var(--spectrum-control-radius);
- background:transparent;color:var(--spectrum-text);box-shadow:none;
-}
-.app.work-shell .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {margin-inline-start:0}
-.app.work-shell .prompt-editor .prompt-editor-actions :is(.studio-request-modes,.studio-request-modes button) {
- min-width:0;flex:0 0 auto;gap:3px;
-}
-.app.work-shell .prompt-editor .prompt-editor-actions .studio-request-modes button {
- min-height:36px;min-width:36px;justify-content:center;padding-inline:6px;border-radius:9px;
-}
-.app.work-shell .prompt-editor .prompt-editor-actions .studio-request-modes button[aria-pressed="true"] {
- background:var(--spectrum-raised);color:var(--spectrum-accent);
-}
-@container (max-width:410px) {
- .app.work-shell .prompt-editor .studio-request-modes button>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-}
-
-.app.work-shell.chat-workspace .main>.cp {
- background:linear-gradient(160deg,color-mix(in srgb,var(--spectrum-bg) 91%,#7e95d4),var(--spectrum-bg) 48%);
-}
+.app.work-shell.chat-workspace .main>.cp,
+.app.work-shell.studio-shell :is(.studio-start,.ws,.ws-chat,.ws-msgs) {background:var(--spectrum-bg)}
 .app.work-shell.chat-workspace .cp-hello h1 {
  margin-block:6px 12px;
  font:700 clamp(24px,3.4vw,40px)/1.12 var(--font-ui)!important;letter-spacing:-.05em;
@@ -103,7 +68,18 @@
 .app.work-shell .main > .view-in:has(.spectrum-studio-start) {
  background:radial-gradient(ellipse at 75% 0,color-mix(in srgb,var(--spectrum-bg) 83%,#749ecf),transparent 56%),var(--spectrum-bg);
 }
-.app.work-shell .studio-start.sx .sx-main {padding-block:clamp(18px,4vh,42px) 8px}
+.app.work-shell .studio-start.sx .sx-main {
+ width:min(100%,var(--prompt-width));padding-block:clamp(18px,4vh,42px) 8px;
+}
+.app.work-shell:is(.chat-workspace,.studio-shell) > .main::after,
+.app.work-shell:is(.chat-workspace,.studio-shell) > .main::before {content:none}
+.spectrum-studio-start .sx-chips[hidden] {display:none}
+.studio-draft-designs>summary {
+ width:max-content;max-width:100%;min-height:36px;padding:8px 6px;
+ color:var(--spectrum-muted);cursor:pointer;font-size:13px;
+}
+.studio-draft-designs>summary:hover {color:var(--spectrum-text)}
+.studio-draft-designs>summary:focus-visible {outline:2px solid var(--spectrum-focus);outline-offset:1px}
 .app.work-shell .studio-start.sx .sx-hello {font-size:clamp(32px,5vw,60px)}
 .app.work-shell .studio-start.sx .sx-lead {margin-block:8px 14px}
 .app.work-shell .studio-start.sx .start-type {margin-bottom:7px}
@@ -134,9 +110,6 @@
 .app.work-shell:has(.view-in>.catalog-tool-nav) .work-bar {background:var(--spectrum-panel);border-color:var(--spectrum-line)}
 .app.work-shell:is(.chat-workspace,.studio-shell):not(.home-reference-shell) .side.cc-side,
 .app.work-shell:has(.view-in>.catalog-tool-nav) .side.cc-side {background:var(--spectrum-panel)!important}
-.app.work-shell .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic,.attachment-menu>summary) {
- border:0!important;border-radius:var(--spectrum-control-radius)!important;box-shadow:none!important;color:var(--spectrum-text);
-}
 .app.work-shell :is(.studio-message-text,.cp-t) {color:var(--spectrum-text);font:400 15px/1.65 var(--font-ui);overflow-wrap:anywhere}
 .app.work-shell :is(.studio-message-text,.cp-t) strong {font-weight:680}
 .app.work-shell :is(.studio-plan h3,.studio-activity-pane h2,.studio-activity-pane h3) {color:var(--spectrum-text);font-weight:670}

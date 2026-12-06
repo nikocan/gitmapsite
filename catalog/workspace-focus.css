@@ -228,7 +228,6 @@
  background:var(--clean-hover)
 }
 .work-shell form.prompt-shell .gbar :is(.composer-mic,.gsend,.composer-mode > summary),
-.work-shell.chat-workspace .cp-box :is(.cp-mic,.cp-send),
 .work-shell .attachment-menu > summary {
  display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
  padding:0;border-radius:var(--spectrum-control-radius)!important;margin:0;
