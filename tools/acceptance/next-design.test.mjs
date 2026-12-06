@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import design from "../../next-design/tokens.js";
 
 test("15 characters provide two readable palettes and independent project tokens", () => {
@@ -50,4 +51,43 @@ test("project CSS respects system modes and reduced motion without affecting the
   }
   assert.equal(design.ratio("#000000", "#ffffff"), 21);
   assert.ok(design.brief(theme, "Gün batımı", "Outline").includes(output));
+});
+
+test("mixing colors, form and motion copies only the selected values", () => {
+  const base = design.normalize({ preset: "aurora", mode: "dark", dark: { accent: "#121212" }, tokens: { radius: 17 } });
+  const source = design.normalize({ preset: "editorial-luxury" });
+  const palette = design.combine(base, source.preset, "palette");
+  assert.deepEqual([palette.light, palette.dark], [source.light, source.dark]);
+  assert.deepEqual(palette.tokens, base.tokens);
+  const form = design.combine(palette, source.preset, "form");
+  assert.equal(form.tokens.font, "serif");
+  assert.equal(form.tokens.radius, 2);
+  assert.equal(form.tokens.motion, base.tokens.motion);
+  const motion = design.combine(form, "neo-brutalism", "motion");
+  assert.equal(motion.tokens.motion, "off");
+  assert.equal(motion.tokens.radius, 2);
+  assert.deepEqual(motion.dark, source.dark);
+  assert.equal(motion.mode, "dark");
+  assert.equal(base.dark.accent, "#121212");
+  assert.deepEqual(design.combine(base, "missing", "palette"), base);
+});
+
+test("editing the project theme is reversible and restricted to compatible HTML", () => {
+  const forma = readFileSync(new URL("../../templates/forma.html", import.meta.url), "utf8");
+  const optedIn = '<!doctype html><html lang="tr"><head><!-- gitmapp-project-theme:v1 --></head><body><script>const marker="</head>"; window.loaded=true;</script></body></html>';
+  const appearance = { preset: "aurora", mode: "dark", dark: { text: "</style><script>unexpected()</script>" } };
+  for (const [source, kind] of [[forma, "forma"], [optedIn, "tokens"]]) {
+    assert.deepEqual(design.projectTheme(source), { kind, applied: false });
+    const styled = design.writeProjectTheme(source, appearance);
+    assert.match(styled, /<style data-gm-next-project-theme>\nhtml:root/);
+    assert.doesNotMatch(styled, /unexpected\(\)/);
+    assert.deepEqual(design.projectTheme(styled), { kind, applied: true });
+    assert.equal(design.writeProjectTheme(styled, appearance), styled);
+    const replaced = design.writeProjectTheme(styled, { preset: "organic" });
+    assert.notEqual(styled, replaced);
+    assert.equal(replaced.match(/<style data-gm-next-project-theme>/g).length, 1);
+    assert.equal(design.writeProjectTheme(replaced, null), source);
+  }
+  const unsupported = '<html><head></head><body><!-- gitmapp-project-theme:v1 --></body></html>';
+  assert.equal(design.writeProjectTheme(unsupported, appearance), null);
 });

@@ -67,6 +67,22 @@
     return theme;
   }
 
+  function combine(value, source, group) {
+    const theme = normalize(value);
+    const preset = presets.find(item => item.id === source);
+    if (!preset) return theme;
+    if (group === "palette") return { ...theme, light: { ...preset.light }, dark: { ...preset.dark } };
+    if (group === "form") {
+      const { font, shadow, finish, layout, radius, spacing, weight } = preset.tokens;
+      return { ...theme, tokens: { ...theme.tokens, font, shadow, finish, layout, radius, spacing, weight } };
+    }
+    if (group === "motion") {
+      const { motion, duration } = preset.tokens;
+      return { ...theme, tokens: { ...theme.tokens, motion, duration } };
+    }
+    return theme;
+  }
+
   function ratio(first, second) {
     function luminance(color) {
       return [0.2126, 0.7152, 0.0722].reduce((total, weight, index) => {
@@ -92,33 +108,79 @@
       "--next-project-space": tokens.spacing + "px", "--next-project-heading-weight": tokens.weight,
       "--next-project-font": fonts[tokens.font], "--next-project-shadow": shadows[tokens.shadow],
       "--next-project-finish": tokens.finish, "--next-project-layout": tokens.layout,
+      "--next-project-scheme": mode,
       "--next-project-duration": (tokens.motion === "off" ? 0 : tokens.duration) + "ms",
       "--next-project-lift": tokens.motion === "lift" ? "-4px" : "0px",
     };
   }
 
-  function css(theme) {
+  function themeSheet(theme, selector) {
     function block(mode) {
       const cssVariables = Object.entries(variables(theme, mode)).map(([key, value]) => "  " + key + ": " + value + ";");
-      return ".next-project-theme {\n  color-scheme: " + mode + ";\n" + cssVariables.join("\n") + "\n}";
+      return selector + " {\n  color-scheme: " + mode + ";\n" + cssVariables.join("\n") + "\n}";
     }
-    const reduced = "@media (prefers-reduced-motion: reduce) {\n  .next-project-theme { --next-project-duration: 0ms; --next-project-lift: 0px; }\n}";
+    const reduced = "@media (prefers-reduced-motion: reduce) {\n  " + selector + " { --next-project-duration: 0ms; --next-project-lift: 0px; }\n}";
     if (theme.mode !== "system") return block(theme.mode) + "\n" + reduced;
     return block("light") + "\n@media (prefers-color-scheme: dark) {\n" +
       block("dark").split("\n").map(line => "  " + line).join("\n") + "\n}\n" + reduced;
   }
 
-  function brief(theme, name, button) {
+  const css = value => themeSheet(normalize(value), ".next-project-theme");
+
+  // The Forma adapter also recognizes existing drafts from the catalog.
+  const projectHead = /^(\s*(?:<!doctype html\s*>\s*)?<html\b[^<>]*>\s*<head\b[^<>]*>(\s*<!-- gitmapp-project-theme:v1 -->)?)(\n<style data-gm-next-project-theme>[^<]*<\/style>)?/i;
+  const formaSignature = /^\s*<meta charset="utf-8">\s*<meta name="viewport" content="width=device-width,initial-scale=1">\s*<title>Forma Mağaza<\/title>\s*<!-- Gitmapp hazır şablonu · Özgün e-ticaret UI kiti -->/;
+  const formaRoot = "html:root:has(> head > style[data-gm-next-project-theme])";
+  const formaStyles = `
+${formaRoot} {
+  --pr: var(--next-project-accent); --ac: var(--next-project-accent);
+  --bg: var(--next-project-background); --sf: var(--next-project-surface);
+  --sf2: color-mix(in srgb, var(--sf) 92%, var(--pr));
+  --tx: var(--next-project-text); --tx2: var(--next-project-muted);
+  --ln: var(--next-project-border); --r: var(--next-project-radius);
+  --gm-pr: var(--pr); --gm-ac: var(--ac);
+  color-scheme: var(--next-project-scheme);
+  color: var(--tx); background: var(--bg); font-family: var(--next-project-font);
+}
+${formaRoot} :is(body, header, footer, form) { color: var(--tx); background-color: transparent; }
+${formaRoot} :is(button, input, select, textarea) { background-color: var(--sf); color: var(--tx); border-color: var(--ln); }
+${formaRoot} :is(.lead, .lede, .low) { color: var(--tx2); }
+${formaRoot} :is(header h1, h2, h3) { font-family: var(--next-project-font); font-weight: var(--next-project-heading-weight); }
+${formaRoot} :is(.box, .product) { border-radius: var(--r); box-shadow: var(--next-project-shadow); }
+${formaRoot} .grid { gap: var(--next-project-space); }
+${formaRoot} :is(button[aria-current="true"], .primary) { background: var(--pr); color: var(--next-project-on-accent); }
+${formaRoot} :is(button, .product img) { transition-duration: var(--next-project-duration); }
+${formaRoot} #gm-template-mode { display: none; }
+`;
+  function projectTheme(source) {
+    const match = typeof source === "string" ? projectHead.exec(source) : null;
+    if (!match) return null;
+    if (match[2]) return { kind: "tokens", applied: !!match[3] };
+    if (formaSignature.test(source.slice(match[0].length))) return { kind: "forma", applied: !!match[3] };
+    return null;
+  }
+
+  function writeProjectTheme(source, value) {
+    const project = projectTheme(source);
+    if (!project) return null;
+    const adapter = project.kind === "forma" ? formaStyles : "";
+    const sheet = value === null ? "" : "\n<style data-gm-next-project-theme>\n" + themeSheet(normalize(value), "html:root") + adapter + "\n</style>";
+    return source.replace(projectHead, (_, head) => head + sheet);
+  }
+
+  function brief(theme, name, button, existing = false) {
     const { tokens } = theme;
     return [
-      "Projem için şu tasarım yönünü kullan: " + name + ". Önce projenin amacı ve ekranları konusunda benimle netleş.",
+      existing
+        ? "Açık projemin görünümünü şu tasarım yönüne uyarla: " + name + ". Mevcut kullanıcı akışlarını, verileri ve içerikleri koru."
+        : "Projem için şu tasarım yönünü kullan: " + name + ". Önce projenin amacı ve ekranları konusunda benimle netleş.",
       "Yüzey: " + tokens.finish + ". Yerleşim: " + tokens.layout + ". Birincil düğme karakteri: " + button + ".",
       "Bu değişkenleri projenin bileşenlerine bağla. Türkçe arayüzü, klavye odağını, kontrastı ve azaltılmış hareket tercihini koru.",
       css(theme),
     ].join("\n");
   }
 
-  const engine = Object.freeze({ presets, colors: Object.freeze(colors.map(Object.freeze)), normalize, ratio, variables, css, brief });
+  const engine = Object.freeze({ presets, colors: Object.freeze(colors.map(Object.freeze)), normalize, combine, ratio, variables, css, brief, projectTheme, writeProjectTheme });
   if (typeof module === "object" && module.exports) module.exports = engine;
   else root.GitmappNextDesign = engine;
 })(globalThis);

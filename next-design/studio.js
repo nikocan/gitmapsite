@@ -55,7 +55,7 @@
       </div>`;
     }
 
-    return function NextStyleStudio({ account, go }) {
+    return function NextStyleStudio({ account, go, project, onProjectTheme }) {
       const storageKey = "next-style-v1:" + account;
       const [saved, setSaved] = useState(() => {
         const entry = store.get(storageKey, null);
@@ -67,6 +67,7 @@
       const [button, setButton] = useState(() => saved?.button || "solid");
       const [name, setName] = useState(() => saved?.name || "");
       const [selected, setSelected] = useState(() => saved ? "custom" : "aurora");
+      const [mixPreset, setMixPreset] = useState("editorial-luxury");
       const [feedback, setFeedback] = useState("");
       const [systemDark, setSystemDark] = useState(() => root.matchMedia("(prefers-color-scheme: dark)").matches);
       useEffect(() => {
@@ -118,6 +119,7 @@
           : design.ratio(palette.onAccent, palette.accent)],
       ];
       const contrastNeedsWork = ratios.some(([, ratio]) => ratio < 4.5);
+      const compatibleProject = design.projectTheme(project?.html);
 
       return html`<section class="next-style" aria-labelledby="next-style-title">
         <header class="next-style-head">
@@ -125,11 +127,17 @@
           <div class="next-style-actions">
             <button type="button" class="next-style-button" onClick=${() => download(design.css(theme), "text/css", "gitmapp-proje-temasi.css")}>CSS indir</button>
             <button type="button" class="next-style-button next-style-primary"
-              onClick=${() => go("studio", { skillRequest: design.brief(theme, name.trim() || preset.name, buttonLabels[button]) })}>
+              onClick=${() => go("studio", { skillRequest: design.brief(theme, name.trim() || preset.name, buttonLabels[button], !!project?.html) })}>
               Stüdyo’da istek hazırla <${Icon} n="arrowRight" s=${17}/>
             </button>
           </div>
         </header>
+        ${compatibleProject && html`<div class="next-style-target">
+          <p><strong>${project.title || "Açık proje"}</strong>${project.gitContext?.name ? " · " + project.gitContext.name : ""}<span> · Proje taslağı</span></p>
+          <button type="button" class="next-style-button" onClick=${() => onProjectTheme(project, theme)}>Temayı taslağa uygula</button>
+          ${compatibleProject.applied && html`<button type="button" class="next-style-reset"
+            onClick=${() => onProjectTheme(project, null)}>Uygulanan temayı kaldır</button>`}
+        </div>`}
         <div class="next-style-grid">
           <div class="next-style-stage">
             <div class="next-style-stage-bar">
@@ -155,6 +163,21 @@
               </select>
             </label>
             <p>${preset.description}</p>
+            <details class="next-style-details">
+              <summary>Karakterleri birleştir</summary>
+              <div class="next-style-mix">
+                <label class="next-style-field">Kaynak karakter
+                  <select aria-label="Kaynak karakter" value=${mixPreset} onChange=${event => setMixPreset(event.target.value)}>
+                    ${design.presets.map(item => html`<option key=${item.id} value=${item.id}>${item.name}</option>`)}
+                  </select>
+                </label>
+                <div>
+                  ${[["palette", "Paleti al"], ["form", "Biçimi al"], ["motion", "Hareketi al"]].map(([group, label]) => html`
+                    <button key=${group} type="button" class="next-style-button"
+                      onClick=${() => changeTheme(design.combine(theme, mixPreset, group))}>${label}</button>`)}
+                </div>
+              </div>
+            </details>
             <div class="next-style-swatches" aria-label=${modeLabels[mode] + " renk paleti"}>
               ${design.colors.map(([id, label]) => html`<label key=${id} title=${label + " " + palette[id]}>
                 <input type="color" value=${palette[id]} aria-label=${label + " rengi"} onInput=${event => {

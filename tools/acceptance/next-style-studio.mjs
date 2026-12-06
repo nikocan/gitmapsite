@@ -47,6 +47,7 @@ try {
       assert.ok(await studio.evaluate(element => element.scrollWidth <= element.clientWidth + 1), width + " studio overflow");
     };
     await fit();
+    assert.equal(await studio.getByRole("button", { name: "Temayı taslağa uygula" }).count(), 0);
     const character = studio.getByLabel("Tasarım karakteri");
     assert.equal(await character.locator("option").count(), 15);
     const preview = studio.locator(".next-style-preview");
@@ -83,6 +84,17 @@ try {
     }
 
     if (width === 390 || width === 1440) {
+      await studio.getByText("Karakterleri birleştir", { exact: true }).click();
+      await studio.getByLabel("Kaynak karakter").selectOption("editorial-luxury");
+      await studio.getByRole("button", { name: "Biçimi al" }).click();
+      assert.equal(await preview.getAttribute("data-layout"), "stack");
+      assert.match(await preview.evaluate(element => getComputedStyle(element).fontFamily), /Georgia/);
+      await studio.getByRole("button", { name: "Paleti al" }).click();
+      assert.equal(await color(), "rgb(36, 25, 28)");
+      await studio.getByLabel("Kaynak karakter").selectOption("neo-brutalism");
+      await studio.getByRole("button", { name: "Hareketi al" }).click();
+      assert.equal(await preview.evaluate(element => element.style.getPropertyValue("--next-project-duration")), "0ms");
+      assert.match(await preview.evaluate(element => getComputedStyle(element).fontFamily), /Georgia/);
       await studio.getByLabel("Arka plan rengi", { exact: true }).fill("#301244");
       await studio.getByLabel("Metin rengi", { exact: true }).fill("#301244");
       await studio.getByRole("status").filter({ hasText: "4.5:1 metin kontrastı" }).waitFor();
@@ -116,6 +128,44 @@ try {
       await studio.getByRole("button", { name: "Stüdyo’da istek hazırla" }).click();
       await page.waitForURL(/#studio$/);
       await page.waitForFunction(() => document.querySelector("textarea.gta")?.value.includes("--next-project-background: #301244"));
+      assert.equal(await page.evaluate(() => GM_WORKSPACE_QA.requests.filter(request =>
+        request.method === "POST" && request.path.startsWith("/api/ai/")).length), 0);
+
+      await page.evaluate(() => { location.hash = "ui-kitler"; });
+      const forma = page.locator("article.kit-catalog-card").filter({ has: page.getByRole("heading", { name: "Forma Mağaza" }) });
+      await forma.getByRole("button", { name: "Stüdyo’da aç" }).click();
+      const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem("gms_studio:qa-workspace")));
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("gms_studio:qa-workspace"))?.html.includes("Özgün e-ticaret UI kiti"));
+      const original = await draft();
+      await page.evaluate(() => { location.hash = "temalar"; });
+      const target = studio.locator(".next-style-target");
+      await target.getByText("Forma Mağaza", { exact: true }).waitFor();
+      await target.getByRole("button", { name: "Temayı taslağa uygula" }).click();
+      await page.waitForURL(/#studio$/);
+      await page.getByRole("button", { name: mobile ? "Telefon görünümü" : "Masaüstü görünümü" }).click();
+      const app = page.frameLocator('iframe[title="Önizleme"]');
+      await app.getByRole("heading", { name: "Forma", exact: true }).waitFor();
+      assert.equal(await app.locator("html").evaluate(element => getComputedStyle(element).backgroundColor), "rgb(48, 18, 68)");
+      const styled = await draft();
+      assert.equal(styled.draftId, original.draftId);
+      assert.deepEqual(styled.msgs, original.msgs);
+      assert.match(styled.html, /<style data-gm-next-project-theme>/);
+      if (output) await page.screenshot({ path: path.join(output, "forma-tema-" + width + ".jpg"), type: "jpeg", quality: 86, animations: "disabled" });
+      await app.getByRole("article").filter({ has: app.getByRole("heading", { name: "Vera Deri Çanta" }) })
+        .getByRole("button", { name: "İncele", exact: true }).click();
+      await app.getByRole("button", { name: "Sepete ekle" }).click();
+      await app.locator("header").getByRole("button", { name: /^Sepet/ }).click();
+      await app.getByRole("button", { name: "Teslimata geç" }).click();
+      await app.getByRole("button", { name: "Deneme siparişini tamamla" }).click();
+      await app.getByRole("heading", { name: "Deneme siparişi alındı." }).waitFor();
+      await page.evaluate(() => { location.hash = "temalar"; });
+      await target.getByRole("button", { name: "Uygulanan temayı kaldır" }).waitFor();
+      await page.reload();
+      await page.addStyleTag({ content: "#qa-controls{display:none}" });
+      await target.getByRole("button", { name: "Uygulanan temayı kaldır" }).click();
+      await page.waitForURL(/#studio$/);
+      await page.waitForFunction(source => JSON.parse(localStorage.getItem("gms_studio:qa-workspace"))?.html === source, original.html);
+      assert.equal((await draft()).draftId, original.draftId);
       assert.equal(await page.evaluate(() => GM_WORKSPACE_QA.requests.filter(request =>
         request.method === "POST" && request.path.startsWith("/api/ai/")).length), 0);
     }
