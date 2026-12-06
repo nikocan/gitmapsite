@@ -206,3 +206,17 @@ test('embedded speech lifecycle matches standalone module',async()=>{
  const source=await readFile(new URL('../client/sample-speech.mjs',import.meta.url),'utf8');
  expect(html).toContain(source.replace(/export \{createSampleSpeech\};\s*$/,''));
 });
+
+test('live call preflight is visible but disabled without provider',async({page})=>{
+ const errors=[];let micCalls=0;page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await page.addInitScript(()=>{localStorage.setItem('vita-intro-seen-v1','1');window.__micCalls=0;if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>{window.__micCalls++;throw Error('unexpected mic')}})});
+ await page.goto(base);await page.evaluate(()=>window.go('call'));
+ await expect(page.locator('#vcall-live-title')).toBeVisible();
+ await expect(page.locator('#vcall-live-start')).toBeDisabled();
+ await expect(page.locator('#vcall-live-consent')).toBeDisabled();
+ await page.locator('#vcall-live-duration').selectOption('5');
+ await expect(page.locator('#vcall-live-price')).toContainText('Sağlayıcı etkin değil');
+ await expect(page.locator('#vcall-live-start')).toBeDisabled();
+ micCalls=await page.evaluate(()=>window.__micCalls);expect(micCalls).toBe(0);expect(errors).toEqual([]);
+});
