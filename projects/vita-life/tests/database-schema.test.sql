@@ -48,7 +48,7 @@ do $$ begin
  exception when unique_violation then null; end;
 end $$;
 insert into vita_private.personal_memories(owner_id,tenant_id,character_id,body) values ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Personal memory');
-insert into vita_private.fictional_stories(owner_id,tenant_id,character_id,title,body) values ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Fiction','Fictional story');
+insert into vita_private.fictional_stories(owner_id,tenant_id,character_id,title,body) values ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','Fiction','Fictional story');
 delete from auth.users where id='00000000-0000-0000-0000-000000000001';
 do $$ begin
  if exists(select 1 from vita_private.profiles where user_id='00000000-0000-0000-0000-000000000001') or exists(select 1 from vita_private.characters) or exists(select 1 from vita_private.consents) or exists(select 1 from vita_private.personal_memories) or exists(select 1 from vita_private.fictional_stories) then raise exception 'Cascade cleanup failed'; end if;
