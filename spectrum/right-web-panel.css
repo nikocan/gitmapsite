@@ -20,22 +20,60 @@
 @media(max-width:640px) {.ag-right-trigger span {display:none}.ag-right-trigger {padding:0;width:36px}}
 
 .ag-right-panel {
- position:fixed;top:10px;right:10px;bottom:10px;z-index:65;
- width:min(var(--ag-panel-w,460px),calc(100vw - 20px));
+ position:fixed;top:10px;right:10px;bottom:10px;z-index:55;
+ width:min(var(--ag-panel-w,440px),calc(100vw - 20px));
  display:flex;flex-direction:column;min-width:0;overflow:hidden;
  background:var(--spectrum-panel);color:var(--spectrum-text);
  border:1px solid var(--spectrum-line);border-radius:16px;
- box-shadow:0 24px 64px rgba(0,0,0,.52),0 0 0 1px rgba(255,255,255,.04);
+ box-shadow:0 12px 36px rgba(0,0,0,.34);
  transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;
- transition:transform 280ms var(--spectrum-ease),opacity 220ms var(--spectrum-ease),width 180ms var(--spectrum-ease);
+ transition:transform 260ms var(--spectrum-ease),opacity 200ms var(--spectrum-ease),width 180ms var(--spectrum-ease);
 }
+.ag-right-panel * {box-sizing:border-box;min-width:0}
 .ag-right-panel.open {
  transform:translateX(0);opacity:1;pointer-events:auto;
 }
 .ag-right-panel.wide {
- width:min(780px,calc(100vw - 20px));
+ width:min(680px,calc(100vw - 20px));
 }
 .ag-right-panel.resizing {transition:none}
+
+/* Claude Code style docked split: keeps main workspace, preview & Branches 100% live and clickable */
+@media(min-width:960px) {
+ .app.work-shell > .main {
+  transition:padding-inline-end 260ms var(--spectrum-ease);
+ }
+ .app.work-shell.ag-right-open > .main {
+  padding-inline-end:calc(var(--ag-panel-w,440px) + 18px)!important;
+ }
+ .app.work-shell.ag-right-open.ag-right-wide > .main {
+  padding-inline-end:calc(min(680px,48vw) + 18px)!important;
+ }
+ .app.work-shell.ag-right-open .ag-right-panel.wide {
+  width:min(680px,48vw);
+ }
+}
+
+/* Live semantic activity states & legend (Claude Code style) */
+.ag-state-pill {
+ display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;
+ font:600 11px/1.1 var(--font-ui,system-ui);border:1px solid transparent;white-space:nowrap;
+}
+.ag-state-dot {width:7px;height:7px;border-radius:50%;flex:none;background:currentColor}
+.ag-state-pill[data-state="running"] {color:var(--spectrum-state-running);background:color-mix(in srgb,var(--spectrum-state-running) 14%,transparent);border-color:color-mix(in srgb,var(--spectrum-state-running) 30%,transparent)}
+.ag-state-pill[data-state="running"] .ag-state-dot {animation:ag-live-pulse 1.4s ease-in-out infinite}
+.ag-state-pill[data-state="active"] {color:var(--spectrum-accent);background:color-mix(in srgb,var(--spectrum-accent) 14%,transparent);border-color:color-mix(in srgb,var(--spectrum-accent) 30%,transparent)}
+.ag-state-pill[data-state="done"] {color:var(--spectrum-state-done);background:color-mix(in srgb,var(--spectrum-state-done) 14%,transparent);border-color:color-mix(in srgb,var(--spectrum-state-done) 30%,transparent)}
+.ag-state-pill[data-state="waiting"] {color:var(--spectrum-state-waiting);background:color-mix(in srgb,var(--spectrum-state-waiting) 14%,transparent);border-color:color-mix(in srgb,var(--spectrum-state-waiting) 30%,transparent)}
+.ag-state-pill[data-state="failed"] {color:var(--spectrum-state-failed);background:color-mix(in srgb,var(--spectrum-state-failed) 14%,transparent);border-color:color-mix(in srgb,var(--spectrum-state-failed) 30%,transparent)}
+.ag-state-pill[data-state="idle"] {color:var(--spectrum-muted);background:var(--spectrum-raised);border-color:var(--spectrum-line)}
+@keyframes ag-live-pulse {0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+.ag-legend-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ag-legend-item {display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--spectrum-line);border-radius:10px;background:var(--spectrum-bg);font-size:11.5px;color:var(--spectrum-muted)}
+.ag-rp-table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--spectrum-line);border-radius:11px;overflow:hidden;background:var(--spectrum-bg)}
+.ag-rp-table :is(th,td) {padding:8px 10px;font-size:12px;border-bottom:1px solid var(--spectrum-line-soft,var(--spectrum-line));overflow-wrap:anywhere;vertical-align:middle}
+.ag-rp-table tr:last-child td {border-bottom:0}
+.ag-rp-table th {width:38%;color:var(--spectrum-muted);font-weight:550;background:var(--spectrum-raised)}
 
 .ag-resize-handle {
  position:absolute;left:0;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:5;

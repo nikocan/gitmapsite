@@ -55,6 +55,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
     });
 
     useEffect(() => {
+      const shell = document.querySelector(".app.work-shell");
+      if (!shell) return;
+      shell.classList.toggle("ag-right-open", !!open);
+      shell.classList.toggle("ag-right-wide", !!(open && wide));
+      shell.style.setProperty("--ag-panel-w", width + "px");
+      return () => { shell.classList.remove("ag-right-open", "ag-right-wide"); };
+    }, [open, wide, width]);
+
+    useEffect(() => {
       if (!open) return;
       const onKey = (e) => { if (e.key === "Escape") onClose(); };
       addEventListener("keydown", onKey);
@@ -323,26 +332,39 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
           ${tab === "workspace" && html`
             <div class="ag-rp-scroll">
               <div class="ag-reader-card">
-                <h3>Çalışma Bağlamı</h3>
-                <p>Aktif proje, bağlı hesaplar ve hızlı geçişler tek panelde.</p>
+                <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <h3>Canlı Çalışma & Dallar</h3>
+                  <span class="ag-state-pill" data-state=${context?.busy ? "running" : context?.title ? "active" : "idle"}>
+                    <i class="ag-state-dot" aria-hidden="true"></i>
+                    ${context?.busy ? "Çalışıyor" : context?.title ? "Aktif" : "Pasif"}
+                  </span>
+                </div>
+                <p>Sağ panel açıkken sol ve orta çalışma alanı aktif kalır; dalları, önizlemeyi ve üretimi eşzamanlı yönetebilirsiniz.</p>
               </div>
-              <div class="ag-stat-row">
-                <span>Aktif Görünüm</span>
-                <small>${context?.view || "Çalışma Alanı"}</small>
-              </div>
-              <div class="ag-stat-row">
-                <span>Aktif Proje</span>
-                <small>${context?.title || "Yeni Taslak"}</small>
-              </div>
-              <div class="ag-stat-row">
-                <span>GitHub Hesabı</span>
-                <small>${auth?.user?.github ? "@" + auth.user.github : "Bağlı değil"}</small>
-              </div>
+              <table class="ag-rp-table" aria-label="Çalışma ve dal özeti">
+                <tbody>
+                  <tr><th>Görünüm</th><td>${context?.view || "Çalışma Alanı"}</td></tr>
+                  <tr><th>Proje</th><td>${context?.title || "Yeni Taslak"}</td></tr>
+                  <tr><th>Aktif Dal</th><td>${context?.branch || "main (varsayılan)"}</td></tr>
+                  <tr><th>GitHub</th><td>${auth?.user?.github ? "@" + auth.user.github : "Bağlı değil"}</td></tr>
+                </tbody>
+              </table>
               <div class="ag-reader-actions">
-                <button type="button" class="btn s" onClick=${() => { go?.("studio"); }}>Stüdyo’ya geç</button>
+                <button type="button" class="btn s" onClick=${() => { go?.("studio"); setTimeout(() => document.querySelector(".wh-branch")?.click(), 120); }}>Dalları Aç</button>
+                <button type="button" class="btn g s" onClick=${() => { go?.("studio"); }}>Stüdyo</button>
                 <button type="button" class="btn g s" onClick=${() => { go?.("baglantilar"); }}>Bağlantılar</button>
-                <button type="button" class="btn g s" onClick=${() => { go?.("sablonlar"); }}>Şablonlar</button>
                 <button type="button" class="btn g s" onClick=${() => { go?.("modeller"); }}>Modeller</button>
+              </div>
+              <div class="ag-reader-card">
+                <h3>Durum ve İkon Anlamları</h3>
+                <div class="ag-legend-grid">
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="running"><i class="ag-state-dot"></i>Çalışıyor</span><span>Canlı üretim</span></div>
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="active"><i class="ag-state-dot"></i>Aktif</span><span>Açık oturum</span></div>
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="done"><i class="ag-state-dot"></i>Bitti</span><span>Hazır çıktı</span></div>
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="waiting"><i class="ag-state-dot"></i>Bekliyor</span><span>Onay gerek</span></div>
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="failed"><i class="ag-state-dot"></i>Hata</span><span>Müdahale</span></div>
+                  <div class="ag-legend-item"><span class="ag-state-pill" data-state="idle"><i class="ag-state-dot"></i>Pasif</span><span>Beklemede</span></div>
+                </div>
               </div>
             </div>
           `}

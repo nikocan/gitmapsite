@@ -127,6 +127,56 @@
  box-shadow:none!important;
  font-weight:550;
 }
+/* Fix sidebar history row text overflow & overlapping status icons (IMG_1267) */
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow {
+ max-width:100%;
+ overflow:hidden;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow .rec-open {
+ display:grid!important;
+ grid-template-columns:18px minmax(0,1fr) auto!important;
+ align-items:center!important;
+ gap:8px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ padding:7px 32px 7px 10px!important;
+ overflow:hidden!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .sess-t {
+ min-width:0!important;
+ max-width:100%!important;
+ overflow:hidden!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .sess-t :is(b,small) {
+ display:block!important;
+ min-width:0!important;
+ max-width:100%!important;
+ overflow:hidden!important;
+ text-overflow:ellipsis!important;
+ white-space:nowrap!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow .h-st {
+ position:static!important;
+ margin:0!important;
+ flex:none!important;
+ width:auto!important;
+ min-width:16px!important;
+ justify-self:end!important;
+}
+.app.work-shell .sess-dot {
+ width:7px!important;height:7px!important;
+ background:var(--spectrum-state-done)!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-state-done) 20%,transparent)!important;
+}
+.app.work-shell .sess-cnt.done {
+ background:color-mix(in srgb,var(--spectrum-state-done) 16%,transparent)!important;
+ color:var(--spectrum-state-done)!important;
+}
+.app.work-shell .sess-cnt.run {
+ background:color-mix(in srgb,var(--spectrum-state-running) 18%,transparent)!important;
+ color:var(--spectrum-state-running)!important;
+}
 .app.work-shell .work-bar {
  background:var(--spectrum-shell,var(--spectrum-panel));
  border-bottom:0;
