@@ -4206,7 +4206,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
 const VERSION="6.51.0";
 const CHANGELOG=[
- {v:"6.51.0",date:"2026-12-06",items:["Spectrum geliştirme paketleri aynı sürümde: ana sayfa ve koleksiyonlar, akıllı yan menü, Magic Workspace, GPT-6.2 Sol düşünme ayarı ve kaynaklı ajan uzmanlıkları. Projeler, açık model tercihi ve onaylı yayın akışı korunur."]},
+ {v:"6.51.0",date:"2026-12-06",items:["Spectrum geliştirme paketleri aynı sürümde: ana sayfa ve koleksiyonlar, akıllı yan menü, Magic Workspace, GPT-6.2 Sol düşünme ayarı ve kaynaklı ajan uzmanlıkları. İlk ziyaret ana sayfadan başlar; kayıtlı sohbet tercihi, projeler, açık model tercihi ve onaylı yayın akışı korunur."]},
  {v:"6.50.0",date:"2026-12-06",items:["Kod Ajanı, mevcut kaynaklı uzmanlık motorunu görev için kullanabilir. Kullanılan beceri ve incelenmiş kaynaklar sonuçta kaydedilir; otomatik kullanım kapatılabilir. Açık seçim geliştirme oturumunun devam adımlarında korunur; uzmanlık hiçbir araç veya yayın yetkisi vermez."]},
  {v:"6.49.0",date:"2026-12-06",items:["Magic Workspace: Stüdyo’nun başlangıç ve çıktı yüzeyleri Spectrum ile yenilendi. Sohbet, canlı önizleme, tasarım, kod ve yeni Formlar görünümü aynı projede. Form yapısını değerleri okumadan incele; canlıda dene veya düzenlenebilir istek hazırla. Önizleme panel geçişlerinde korunur."]},
  {v:"6.48.0",date:"2026-12-06",items:["Akıllı yan menü: projelerini, çalışma geçmişini ve erişebildiğin sayfaları aynı alanda ara. Türkçe arama, ok tuşları ve Escape desteği; mobil menüyle ortak, hesap kapsamlı sonuçlar. Mevcut sabitleme, durum işaretleri ve kısayollar korunur."]},
@@ -15995,9 +15995,10 @@ function workspacePrepareEntry(account,{reload=false,forceFresh=false,hash="",se
  if(!persisted)workspaceTransient.set(account,project);else workspaceTransient.delete(account);
  const chat=resume?(tab?.chat||LS.get("activeChat:"+account,null)||crypto.randomUUID()):crypto.randomUUID();
  workspaceSetChat(account,chat);
- workspaceWriteTab(account,{scope,chat,cp:resume&&tab?!!tab.cp:!claim});
+ const cp=resume&&tab?!!tab.cp:!claim&&LS.get("cpOpen",false)===true;
+ workspaceWriteTab(account,{scope,chat,cp});
  if(account!=="guest")LS.del("claimDraft");
- return {fresh:!resume&&!claim,claim,resume,keepRoute:explicitRoute||linkReturn||claim,cp:resume&&tab?!!tab.cp:!claim,project,persisted};
+ return {fresh:!resume&&!claim,claim,resume,keepRoute:explicitRoute||linkReturn||claim,cp,project,persisted};
 }
 const sessBranchName=t=>"gitmapp/"+slugify2(t||"oturum").slice(0,28)+"-"+Math.random().toString(16).slice(2,6);
 const NS_MODES=[["hizli","Hızlı","Doğrudan yazar; küçük ve orta işler","codeXml"],["planli","Plan","Önce plan çıkarır, onayından sonra yazar","plan"],["ajan","Ajan","Adım adım kendisi ilerler, kontrol eder","bot"]];
@@ -16689,7 +16690,7 @@ function App(){
  const [workspaceContext,setWorkspaceContext]=useState(null),[modeRequest,setModeRequest]=useState(null),[pinnedChatScope,setPinnedChatScope]=useState(null),[connectorDialog,setConnectorDialog]=useState(null);
  const [navConnectors,setNavConnectors]=useState({account:null,items:[],loading:false,error:null});
  useEffect(()=>{const update=e=>setWorkspaceContext(e.detail||null);addEventListener("gm:workspace-context",update);return()=>removeEventListener("gm:workspace-context",update)},[]);
- const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",!location.hash)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
+ const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",false)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
  const entryHandled=useRef(null),entryKey=sessAcct+":"+auth.entry;
  const [readyEntry,setReadyEntry]=useState("");
  const workspaceReady=readyEntry===entryKey;
@@ -16705,7 +16706,7 @@ function App(){
   if(previous&&previous.account!==sessAcct&&!prepared.claim){setIncoming(null);setSeed(null)}
   if(prepared.claim){setCp(false);setViewS("studio");history.replaceState(null,"","#studio")}
   else if(prepared.fresh&&!prepared.keepRoute&&!incoming&&!seed){
-   setCp(true);setViewS("ana");setMode("musteri");setMore(false);setChatEpoch(n=>n+1);history.replaceState(null,"","#ana");
+   setCp(prepared.cp);setViewS("ana");setMode("musteri");setMore(false);setChatEpoch(n=>n+1);history.replaceState(null,"","#ana");
   }else if(prepared.resume&&["","#ana","#studio"].includes(location.hash))setCp(prepared.cp);
   if(!prepared.persisted)toast("Önceki çalışma korundu; yeni başlangıç bu tarayıcıya kaydedilemedi.");
   setReadyEntry(entryKey);

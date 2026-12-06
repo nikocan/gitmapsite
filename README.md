@@ -638,6 +638,8 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 
 ## Spectrum motoru (6.45.0)
 
+Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.md), [kabul, performans ve sınır raporu](validation/spectrum/README.md). İlk ziyarette Spectrum ana sayfası açılır; açık sohbet tercihi ve yenilenen sekmenin çalışma devamı korunur. Paket PR'ları #205–#210, birleşik inceleme #211; canlı yayın yapılmadı.
+
 - **Nerede:** `spectrum/theme.js`, `motion.js`, `tokens.css`, `components.css`.
 - **Ne yapar:** mevcut GitmappAppearance seçimini izler; yeni kabuk bileşenleri için bağımsız token ve sınıflar sunar. `[data-spectrum-light]` yüzeylerinde tek rAF ile fare ışığını günceller; azaltılmış hareket, görünmeyen sekme, dokunmatik ve cleanup desteklenir. Iframe içine erişmez. Eski CSS modülleri kaldırılmadı.
 - **Testler:** `node --test tools/acceptance/spectrum-engine.test.mjs`; sunucu ve kural kapısı. Görsel ekran yenilemesi ayrı pakettir.

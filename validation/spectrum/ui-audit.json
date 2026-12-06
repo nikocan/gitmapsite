@@ -1,0 +1,4770 @@
+[
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 51,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma Giriş yap Ücretsiz başla GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. g. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Hesapsız 3 deneme hakkın var · ücretsiz kaydolunca 25 kredi Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon A",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "ana-anon-d.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 36,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "studio-anon-d.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 52,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. g. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet ",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "ana-user-d.png"
+ },
+ {
+  "view": "araclar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 38,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Araçlar ve beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Araçlar ve beceriler Tümü Tasarım Bağlantı Üretim Kurumsal Ekosistem Tasarım Şablonlar Hazır bir projeden başla Temalar Renk ve yazı stillerini seç UI kitleri Birbiriyle uyumlu bileşenleri bul Elementler Tek bir arayüz öğesi seç Figma Tasarım kütüphanesini aç Bağlantı Bağlantılar Uygulama ve servis bağlantılarını yönet Bağdaştırıcılar Projede kullanılacak bağlantı türünü seç Depo Proje kaynaklarını incele Üretim Beceriler İşe uygun beceriler",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "araclar-user-d.png"
+ },
+ {
+  "view": "ajanlar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 20,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan operasyon merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder AJAN MERKEZİ Ajan operasyon merkezi Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle. 0 oluşturulan ajan 0 göreve hazır 0 bu hafta çalıştırma — ort. site puanı Yeni ajan Ajanlar Tüm çalıştırmalar Henüz ajan yok 7 hazır şablondan biriyle başla: güvenlik, performans, geliştirme, bakım, olay müdahale, SEO, ERP. Şablonları gör Ajan",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "ajanlar-user-d.png"
+ },
+ {
+  "view": "raporlar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 21,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajanların yaptığı her iş kayıt altında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder RAPORLAR VE ÇIKTILAR Ajanların yaptığı her iş kayıt altında Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını, kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder. 0 rapor 0 onaylı yetkili 0 onay bekleyen E-posta gönderimi yapılandırılmadı. Raporlar oluşturulur ve bağlantıyla paylaşılabilir; e-postayla göndermek için yöneticinin Yönetim › E-posta ayarını yapması gerekir.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "raporlar-user-d.png"
+ },
+ {
+  "view": "core",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 22,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Canlı uygulamanı bağla, tara, geliştir"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder CORE AGENT · SİTELER Canlı uygulamanı bağla, tara, geliştir Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap. Yeni bağlantı Gitmapp uygulaması Kurulum yok Canlı adres taraması, Stüdyo'da dal ve sürüm yönetimi, yapay zekâ analizi. Yalnız web adresi Erişim gerekmez Güvenlik başlıkları, TLS, çerezler, eski kütüphaneler, karı",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "core-user-d.png"
+ },
+ {
+  "view": "bagdastiricilar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 37,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağdaştırıcılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Bağdaştırıcılar Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet. Hesap bağlantıları Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir. GitHub Depolar, dallar ve sürüm geçmişi Google Hesapla ",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "bagdastiricilar-user-d.png"
+ },
+ {
+  "view": "muhendis",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 28,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Geliştirici atölyesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Geliştirici atölyesi Oracle ve SAP kodunu düzenle, hata günlüklerini incele ve önerilen değişikliği karşılaştır. Oracle · PL/SQL SAP · ABAP Kod düzenleyici Örnek yükle fatura_kontrol.sql Dosya aç İndir Taslağı bu cihazda kaydet Hata günlüğü Yerel kontrolü çalıştır Kod asistanı Geliştirme isteği Öneri istediğinde kod, günlük ve istek Gitmapp’in yapay zekâ sağlayıcısına gönderilir. Hesabının model tarifesi uygulanır. Kod önerisi al Oracle teşh",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "muhendis-user-d.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 55,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini 18 Logo · Mikro modülleri 104 Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulu",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "beceriler-user-d.png"
+ },
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 52,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "akademi-user-d.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 64,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örne",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "magaza-user-d.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 38,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir 50 kredi · Bu işlem 1 Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM ",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "studio-user-d.png"
+ },
+ {
+  "view": "kreator",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 35,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kreatör Stüdyosu"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Yapay zekâ destekli içerik stüdyosu Kreatör Stüdyosu Sahneni seç, fikrini yaz. Metin, etiket, senaryo, görsel ve video saniyeler içinde hazır olur; planla, otomatik paylaş, yorumları yanıtla. 0 planlı 0 gönderildi 0 hata 50 kredi Sahneler İçerik Kurgu Takvim Etkileşim Otomasyon Marka profili Odak modu Kısayollar 9:16 ● REC Reels / TikTok Dikey kısa video, ilk 2 saniyede kanca 9:16 ● REC UGC reklam Kullanıcı ağzından ürün deneyimi 9:16 ● REC ",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "kreator-user-d.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 82,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Şablonlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Şablonlar Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir. Mobil şablon seçkisini incele Proje türü uygulama, web sitesi veya oyundur. Şablon başlangıç yapısını, tema görünümü, beceri ise üretimde kullanılacak yöntemi belirler. Çerçeve Çe",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "sablonlar-user-d.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 38,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, ",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "temalar-user-d.png"
+ },
+ {
+  "view": "efektler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 37,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Efektler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu HAREKET KOLEKSİYONU Efektler Biraz hareket, daha canlı bir deneyim. Önce dene, sonra projen için düzenlenebilir bir istekle başla. Efekt ara Hareketi dene Hareket azaltma tercihin her zaman öncelikli. Burada seçim yapmak mevcut projeni değiştirmez. Odak ışığı Far",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "efektler-user-d.png"
+ },
+ {
+  "view": "ui-kitler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 44,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "UI Kitler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu UI Kitler Birbiriyle uyumlu ekranları, bileşenleri ve çalışan kullanıcı akışlarını birlikte inceleyin. Mağaza UI kiti Forma Mağaza Filtrelenebilir katalog, ürün detayı, favoriler, sepet ve teslimat akışı içeren mağaza örneği. Katalog ve filtreler Ürün detayı Favo",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "ui-kitler-user-d.png"
+ },
+ {
+  "view": "elementler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 170,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Elementler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Elementler Butonlar, kartlar, formlar, tablolar, uyarılar, gezinme ve daha fazlası: canlı önizle, kodunu kopyala ya da Stüdyo'da projene ekle. Tabler 440 Koyu tema TEMEL Colors 2 Prose 1 Typography 15 BİLEŞENLER Accordion 6 Alert 8 Avatar 2 Button 30 Card gradien",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "elementler-user-d.png"
+ },
+ {
+  "view": "depo",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 33,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Depo"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Depo Site adresini ver: sayfaları tarar, görselleri indirip logo, banner, ürün, galeri, ikon, arka plan diye ayrıştırır; menü kategorilerini, renk ve yazı tipi temasını, ekranın kopyasını ve bölüm bileşenlerini çıkarır. Hepsini şablonlarında ve projelerinde kulla",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "depo-user-d.png"
+ },
+ {
+  "view": "figma",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 40,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Figma Kütüphanesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Figma Kütüphanesi Figma'daki modern uygulama tasarımlarının ekranlarını çek, sektörlere ayır, indir ya da projelerinde referans olarak kullan. Otomatik kategorile Tümünü indir (ZIP) Figma dosyasından içe aktar Önerilen yol: tasarımın her ekranı yüksek çözünürlükt",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "figma-user-d.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Durumu yenile 0 doğrulanmış bağlantı Son kontrol · 6 Ara 06:05 Bağlantılarda ara Tümü Bağlı 0 Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "baglantilar-user-d.png"
+ },
+ {
+  "view": "eylem",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 18,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Eylem merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Eylem merkezi Dikkat etmen gereken her şey tek yerde. Uygulamalarına servis bağla WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin. Bağlantılar Yeni sürüm: v6.51.0 geliştirme paketleri aynı sürümde: ana sayfa ve koleksiyonlar, akıllı yan menü, Magic Workspace, GPT-6.2 Sol düşünme ayarı ve kaynaklı ajan uzmanlıkları. Projeler, açık model tercihi ve onaylı yayın akışı korunur. Güncellemeler",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "eylem-user-d.png"
+ },
+ {
+  "view": "otomasyon",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 22,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Git8"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Git8 Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder. Yeni otomasyon Otomasyonlar Çalışma geçmişi Otomatik proje bağlantısı Mevcut ve yeni projelerin yayına geçtiğinde bildirim al. Yayındaki projelerde Bulut Kayıt kurallarını kullan. Kapalı İlk otomasyonunu oluştur Hazır bir örnek seçerek başlayabilir ve kaydetmeden önce düzenleyebilirsin. Yayın sonrası kontrol Canlıya çıkan projeler için son ko",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "otomasyon-user-d.png"
+ },
+ {
+  "view": "uygulamalarim",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 26,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Projeler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Projeler Yaptığın uygulamalar, siteler ve oyunlar. Devam etmek için birine dokun. Yeni proje Projelerim Yerel taslaklar Son görüntülenenler Bugün popüler Gitmapp şablonları Tümüne göz at İlk projeni oluştur Bir fikir yaz ya da hazır bir şablonla başla. Yeni proje Şablonlara bak",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "uygulamalarim-user-d.png"
+ },
+ {
+  "view": "modeller",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 21,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Dil modelleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Dil modelleri Yeni sohbet ve Stüdyo çalışmaları için hesabı ve modeli seç. Seçili model · Otomatik Otomatik Göreve göre en uygun model Haiku 5.5 Claude · Hızlı · 1 kredi / üretim Test et Gitmapp kredisi · Test kullanımı bu hesaba yazılır. Hesapları yönet Model aileleri ve kullanım",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "modeller-user-d.png"
+ },
+ {
+  "view": "hesabim",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 38,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Hesabım"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Hesabım kafe@gitmapp.test Gitmapp krediniz 50 Kredi yükle Kullanım Kart ile anında ya da Havale/EFT ile. Krediler süresizdir. Bağlantılar GitHub Yakında Higgsfield (video/görsel) Yakında — 50+ video ve görsel modeli ile uygulamanıza görsel üretimi Canva Yakında — tasarımları Canva'da düzenleme (Canva onayı gerekiyor) ChatGPT aboneliği Plan bağlantısı henüz açık değil. Kredi geçmişi Ödemelerim Kredi hareketleri Henüz ödeme yok. Kendi API anah",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "hesabim-user-d.png"
+ },
+ {
+  "view": "dunya",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 18,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşletmenize uygulama, günler içinde yayında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder UYGULAMA DÜNYASI İşletmenize uygulama, günler içinde yayında Binlerce hazır açık kaynak uygulamadan birini seçin. Lisansını ve güvenliğini biz kontrol ederiz, markanıza göre özelleştiririz, alan adı ve sunucuyla yayına alırız. İsterseniz App Store ve Google Play'e kadar götürürüz. Teknik bilgi gerekmez. Uygulamamı oluştur Paketler ve fiyatlar 1. Seç Hazır uygulamalardan birini seçin ya da fikrinizi anlatın 2. Özelleştir İsim, logo, renk, öze",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "dunya-user-d.png"
+ },
+ {
+  "view": "olustur",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 19,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Uygulamamı Oluştur"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Uygulamamı Oluştur Birkaç adımda ihtiyacınızı anlatın; teklifinizi ve yol haritanızı hazırlayalım. 1. Uygulama 2. Marka 3. Özellikler & AI 4. Yayın 5. Mobil 6. Özet Hazır bir uygulama seçmediniz. Fikrinizi anlatın, size en uygun hazır kodu biz bulalım ya da sıfırdan yapalım. Uygulama Dünyası'ndan seç Ne yapmak istiyorsunuz? Paket Hızlı Site · 2.490 ₺ Teslim 1–3 gün İş Uygulaması · 7.490 ₺ Teslim 5–10 gün Gelişmiş Platform · 19.900 ₺ Teslim 2",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "olustur-user-d.png"
+ },
+ {
+  "view": "paketler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 19,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Paketler ve Fiyatlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Paketler ve Fiyatlar Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir. Hızlı Site Tek sayfa / kurumsal site, portfolyo, blog 2.490 ₺ tek sefer Teslim: 1–3 gün Hazır tasarım + markanıza uyarlama Alan adı bağlama + SSL Mobil uyumlu İletişim formu, harita, WhatsApp butonu Bu paketle başla En çok tercih edilen İş Uygulaması Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları 7.490 ₺ tek sefer Teslim:",
+  "loading": false,
+  "fontSizes": 13,
+  "shot": "paketler-user-d.png"
+ },
+ {
+  "view": "ai-destek",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay Zekâ Destekleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Yapay Zekâ Destekleri Uygulamanıza eklenebilecek yapay zekâ özellikleri ve hangi işte hangi modelin kullanılacağı. Müşteri asistanı Sitenizde 7/24 soru yanıtlayan, işletmenizi tanıyan sohbet botu 390 ₺ / ay'dan İçerik üretici Ürün açıklaması, blog, sosyal medya metni tek tıkla 390 ₺ / ay'dan Akıllı arama & öneri Müşteriye doğal dille arama ve kişisel ürün önerisi 390 ₺ / ay'dan Belge & fatura okuma Fatura/form fotoğrafından bilgileri otomati",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "ai-destek-user-d.png"
+ },
+ {
+  "view": "siparislerim",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 20,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Taleplerim"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Taleplerim Gönderdiğiniz uygulama taleplerinin durumu. Sipariş sorgula Sipariş numarası ve telefon/e-posta ile talebinizin durumunu her cihazdan görebilirsiniz. Sorgula Henüz talep yok. Uygulamanızı oluşturun →",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "siparislerim-user-d.png"
+ },
+ {
+  "view": "yonetim",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 57,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yönetim merkezi"
+  ],
+  "text": "Sohbet Çalışma Yönetim merkezi Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta. 0 Bekleyen siparişler 2 Kullanıcılar 0 Projeler 0 Yayındaki projeler Core agent Son tarama 1 dk önce · 15 dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar. 16 alanı izliyorum · 15 sorunsuz · 1 alan dikkat istiyor Güvenli işleri kendim yapayım Şimdi tara 1 Açık bulgu 1 Yüksek öncelik 0 7 günde otomatik iş 0 7 günde senin kararın Yapılacaklar 1 Neye bakıyor Öğrendiklerim Karar kaydı Kapananlar İlkeler E-posta gönderimi ayarlı değil, 1 e-posta be",
+  "loading": false,
+  "fontSizes": 13,
+  "shot": "yonetim-admin-d.png"
+ },
+ {
+  "view": "filo",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 45,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan filosu"
+  ],
+  "text": "Sohbet Çalışma Ajan filosu Core agent'ın kurulu olduğu her sunucuyu buradan izle ve yönet: ne zamandır çalıştığını, bulduğu sorunları, yaptığı düzeltmeleri ve ekran görüntülerini gör. Komutların ajanın bir sonraki sinyalinde (2 dk içinde) uygulanır. Para, sipariş, hesap ve yayın işleri merkezden yapılmaz. 1 Ajan 1 Çevrimiçi 0 Açık bulgu 0 Yüksek öncelik 0 7 günde düzeltme 0 Karar bekleyen istek Bu sunucu Bu kurulum Çevrimiçi · son sinyal 2 dk önce 4ac80a82104b v6.51.0 Açık: 5 sn 0 açık bulgu 0 yüksek 0 düzeltme (7 gün) 0 ekran görüntüsü Güvenli işler otomatik Yeni ajan ekle Başka bir Gitmapp s",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "filo-admin-d.png"
+ },
+ {
+  "view": "portfoy",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 44,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri portföyü"
+  ],
+  "text": "Sohbet Çalışma Müşteri portföyü Her müşterinin şirketi, uygulamaları, sözleşmeleri ve yıllık ücreti, tahsilatları, Gitmapp bakiyesi ve yapay zekâ harcaması tek yerde. Uygulamanın içindeki asistanın (ör. EczaB2B'de Oti) model bazında harcaması uygulamanın sinyaliyle gelir. 0 Müşteri 0 Aktif sözleşme ₺0 Yıllık tekrarlayan gelir 0 30 günde yenilenecek ₺0 Açık alacak ₺0 Bu ay tahsilat — Bu ay yapay zekâ Yeni müşteri Ekle Bir müşteri seç ya da yeni müşteri ekle.",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "portfoy-admin-d.png"
+ },
+ {
+  "view": "ux",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanım ve UX"
+  ],
+  "text": "Sohbet Çalışma Kullanım ve UX Sayfa geçişleri, kalma süreleri, tur ve anlatıcı kullanımı, kullanıcı tarayıcısındaki hatalar ve geri bildirimler. Öneriler bu verilerden otomatik çıkarılır. Son 1 gün Son 7 gün Son 30 gün Yenile Oturum 2 Sayfa görüntüleme 24 Tur başlatma 0 Hata 0 Geri bildirim 0 Öneriler Henüz öneri çıkaracak kadar veri yok. Sayfalar Sayfa Ziyaret Ort. kalma 5 sn altı çıkış Yönetim merkezi 1 2 sn %100 Projeler 1 2 sn %100 Kullanım ve UX 1 – – UI Kitler 1 3 sn %100 Temalar 1 3 sn %100 Taleplerim 1 – – Paketler 1 2 sn %100 Git8 1 2 sn %100 Bize Yaptır 1 2 sn %100 Geliştirici atölye",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "ux-admin-d.png"
+ },
+ {
+  "view": "yapay-zeka",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 80,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay zekâ sağlayıcıları"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ sağlayıcıları Anahtarları buradan yönet; kaydettiğin an geçerli olur, SSH ve yeniden başlatma gerekmez. Anahtarlar sunucuda şifreli saklanır ve bir daha gösterilmez. Panel değeri sunucu dosyasındaki (.env) değerin önüne geçer. Ana: http://127.0.0.1:43819/v1 Yedek: yok Yedek yokken ana sağlayıcının bakiyesi bitince üretim durur. En az bir yedek ekle. Önerilen yapılandırma Ana sağlayıcı Claude (Anthropic, doğrudan) ve istem önbelleği · Uygulama üretimi Sonnet, güçlü mod Opus, plan/yapılacaklar/Asistan/Rehber Haiku · Yedek sırası OpenRouter → OpenAI → Gemini. Fiyatlar ve",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "yapay-zeka-admin-d.png"
+ },
+ {
+  "view": "eposta",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 52,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Yapılandırılmadı Kaynak: yok 30 gün: 0 gönderildi · 1 kuyrukta · 0 hata E-posta gönderimi kapalı. Doğrulama, şifre sıfırlama, talep ve yayın bildirimleri kuyrukta bekliyor; ayarı kaydettiğin an son 2 günün bekleyenleri otomatik gönderilir. Gönderim ayarları Hostinger e-postanla (önerilen): hPanel › E-postalar › bir posta kutusu oluştur (ör. bildirim@gitmapp.com), adresini ve şifresini buraya gir. Şifreler şifreli saklanır, geri gösterilmez. Hostinger (465 SSL) Hostinger (587) Gmail (uygulama şifresi) Outlook / 365 SMTP sunucusu Port 465 (SSL) 587 (STARTTLS) 2525 25 Kullan",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "eposta-admin-d.png"
+ },
+ {
+  "view": "github-ayar",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Kapalı Kaynak: yok GitHub bağlı kullanıcı: 0 1 · GitHub'da OAuth uygulaması oluştur Kullanıcılar “GitHub ile giriş” ve “GitHub hesabımı bağla” ile tek tıkla bağlanır; dallar, commitler ve yayın kendi depolarına gider. GitHub'da aç Application name Gitmapp Kopyala Homepage URL http://127.0.0.1:36191 Kopyala Authorization callback URL http://127.0.0.1:38501/api/auth/oauth/github/callback Kopyala “Register application”a bas, açılan sayfada Client ID'yi kopyala ve Generate a new client secret ile secret oluştur. 2 · Anahtarları buraya yapıştır Kaydederken GitHub'a sorulup doğ",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "github-ayar-admin-d.png"
+ },
+ {
+  "view": "maliyetler",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 60,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "API ve entegrasyon maliyetleri"
+  ],
+  "text": "Sohbet Çalışma API ve entegrasyon maliyetleri Dönem Fiyat ve kuru güncelle Yapay zekâ API gideri $0,00 Toplam gider (TL) ₺0,00 Aylık bütçe — Dolar kuru — Kullanılan Gitmapp kredisi 0 Model ve işlem kullanımı Gider, çağrı anındaki tarifeyle dolar olarak hesaplanır (sağlayıcılar dolarla faturalar); TL karşılığı güncel kurla gösterilir. Önbellekten okunan token çok daha ucuzdur. Kullanıcı anahtarıyla yapılan çağrıların ücreti kullanıcıya aittir. Bu ay için model çağrısı kaydedilmedi. Entegrasyon giderleri Dönemin toplam miktarını ve TL birim ücretini girin. Aynı ay ve adla kaydetmek mevcut tutarı",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "maliyetler-admin-d.png"
+ },
+ {
+  "view": "odemeler",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 82,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kredi ve ödemeler"
+  ],
+  "text": "Sohbet Çalışma Kredi ve ödemeler Bu ay gelir ₺0 0 ödeme · 0 kredi Toplam gelir ₺0 0 ödeme Bekleyen 0 Bu ay harcanan kredi 0 kullanıcılarda 100 kredi Ödemeler Tümü Bekleyen Ödendi İade İptal Kayıt yok. Kredi paketleri Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez. Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Paket ekle Paketleri kaydet Kredi kuralları İşlem başına düşen kredi model sınıfına göre. Plan işlemleri bunun üçte biri. Hoş geldin kredisi Davet bonusu Hızlı model Dengeli model G",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "odemeler-admin-d.png"
+ },
+ {
+  "view": "kullanicilar",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 42,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanıcılar"
+  ],
+  "text": "Sohbet Çalışma Kullanıcılar Hesap Rol Kredi kafe@gitmapp.test kafe@gitmapp.test Kullanıcı 50 Kredi yükle Yönetici y@gitmapp.test Yönetici 50 Kredi yükle",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "kullanicilar-admin-d.png"
+ },
+ {
+  "view": "yonetim-projeler",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 41,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Projeler"
+  ],
+  "text": "Sohbet Çalışma Projeler Proje durumu Tümü Taslak Yayında Kayıt bulunamadı.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "yonetim-projeler-admin-d.png"
+ },
+ {
+  "view": "siparisler",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 40,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Siparişler"
+  ],
+  "text": "Sohbet Çalışma Siparişler Müşteri talepleri ve teslimat süreci. 0 Toplam talep 0 Yeni talep 0 ₺ Tahsil edilen kurulum 0 ₺ Aylık tekrarlayan gelir Sipariş bulunamadı.",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "siparisler-admin-d.png"
+ },
+ {
+  "view": "radar",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Talep Radarı"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ bağlantı testi Hostinger AI Router anahtarını, model listesini ve örnek bir üretimi dener. Testi çalıştır Talep Radarı Kullanıcıların Stüdyo'da ne yapmak istediği, neleri aradığı ve hangi uygulamalara ilgi gösterdiği. Üretim Ajanı hangi uygulamaları hazırlayacağını buradan seçecek. 2 Kullanıcı 0 Yapılan uygulama 0 Yayında 0 Mağazada Son 1 gün Son 7 gün Son 30 gün Son 90 gün Stüdyo'da istenen fikirler Henüz veri yok. En çok aranan kelimeler Henüz veri yok. En çok bakılan kategoriler Henüz veri yok. En çok ilgi gören uygulamalar Henüz veri yok. Kullanıcıya kredi yükle E",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "radar-admin-d.png"
+ },
+ {
+  "view": "plan",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 66,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Planı & Araştırma"
+  ],
+  "text": "Sohbet Çalışma İş Planı & Araştırma Sistemin nasıl kurulacağı, gelir kalemleri, riskler ve yol haritası. Kasım 2026 araştırması. 💰 Gelir hesaplayıcı (aylık) Satış adetleri Hızlı Site satışı İş Uygulaması satışı Gelişmiş Platform satışı Mobil paket satışı Aktif bakım abonesi Bizde barındırılan site Aktif AI eklentisi Hostinger referans satışı Ortalama referans komisyonu ₺ Maliyetler Ödeme komisyonu (PayTR) % AI eklentisi model maliyeti % Site başı hosting maliyeti ₺ Sabit gider (yazılımcı, reklam vb.) ₺ Kurulum gelirleri 90.600 ₺ Tekrarlayan gelir 20.655 ₺ Hostinger komisyonu 6.000 ₺ Brüt 117.",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "plan-admin-d.png"
+ },
+ {
+  "view": "musteri-avi",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 61,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri Avı"
+  ],
+  "text": "Sohbet Çalışma Müşteri Avı Google Haritalar'dan işletme bul, sitesini tarayıp analiz et, kişisel teklif dizisini gönder; gelen yanıta otomatik cevap ver, ödeme alınca iş Siparişler'e (yapım → yayın → App Store / Google Play) düşsün. Panel Sektör araştırması Adaylar · 0 Dizi ve şablonlar Ayarlar Aday 0 0 analiz bekliyor Dizide 0 bugün 0/40 e-posta Yanıt 0 taslak yok Kazanç ₺0 0 ödeme Satış hunisi 0 Bulundu 0 Analiz edildi 0 Dizide 0 Yanıt verdi 0 İlgileniyor 0 Ödeme bekleniyor 0 Ödendi · yapımda 0 Teslim edildi 0 Yanıt yok 0 İlgilenmiyor 0 Listeden çıktı Kurulum Google Places API anahtarı ayarl",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "musteri-avi-admin-d.png"
+ },
+ {
+  "view": "kesfet",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script.",
+   "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID"
+  ],
+  "hOverflow": 0,
+  "controls": 61,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Açık kaynak projeleri keşfet"
+  ],
+  "text": "Sohbet Çalışma GitHub Radar Açık kaynak projeleri keşfet Kullanım alanına göre ara, projeleri karşılaştır ve uygun olanı Stüdyo’da aç. Ara Üretim ajanı Web içe aktarımı Tarayıcı tabanlı projeler 0 Demo / proje sitesi Yayındaki örnekler 0 Yapay zekâ prototipi Etkileşimli akış üret 0 Tasarım ve kaynaklar Bileşenler ve rehberler 0 Projeler 0 gösteriliyor Gitmapp skoru GitHub yıldızı Son güncelleme Tümü CRM E-ticaret Eğitim Oyun Geliştirici araçları Son 30 gün İş kolu Tümü Sağlık Finans & Muhasebe E-Ticaret CRM & ERP Eğitim Tarım & Gıda Lojistik & Ulaşım Gayrimenkul & İnşaat Turizm & Rezervasyon İ",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "kesfet-admin-d.png"
+ },
+ {
+  "view": "uretim-ajani",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 50,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Üretim ajanı"
+  ],
+  "text": "Sohbet Çalışma Yönetim Üretim ajanı GitHub projelerini ve tasarım kaynaklarını toplayın. Özgün Stüdyo taslakları üretip inceleyin. GitHub Radar Zamanlanmış tarama Tarama aralığı 6 saatte bir 12 saatte bir 24 saatte bir 48 saatte bir Haftalık Yapay zekâ taslağı üret Aylık tasarım bütçesi 10 kredi 30 kredi 60 kredi 120 kredi Ayarları kaydet Şimdi çalıştır Son çalışma 06.12.2026 06:06:14 GitHub · 0 kaynak · 4 kaynak hatası MDN · 0 kaynak · 1 kaynak hatası Smashing Magazine · 0 kaynak · 1 kaynak hatası Tarama kaynakları GitHub, MDN ve Smashing Magazine. Tasarım üretimi günde en fazla bir taslak ol",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "uretim-ajani-admin-d.png"
+ },
+ {
+  "view": "beceri-avcisi",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 139,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceri Avcısı"
+  ],
+  "text": "Sohbet Çalışma Beceri Avcısı Kullanıcıların uygulama geliştirirken yüklediği beceriler: CRM, ön muhasebe ve e-Fatura, ERP, stok, B2B bayi, POS, İK, EBYS, beyaz masa gibi yazılımların baştan sona nasıl yapılacağını anlatan planlar, tasarım ve kalite kuralları. Avcı açık kaynak muadilleri bulur ve süzer, öğrendiği işlevlerle aday sürüm yazar. Aday aynı test istemiyle ölçülür, yayındakini geçerse yayına alınır. Kullanımda başarısı düşen beceri hata notlarından yeniden yazılır. Beceri 94 94 toplam Kullanım (30 gün) 0 0 otomatik onarıldı Başarı – 0 hatalı üretim Kullanıcı oyu 0 👍 / 0 👎 0 aday sür",
+  "loading": false,
+  "fontSizes": 13,
+  "shot": "beceri-avcisi-admin-d.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kod-ajani-admin-d.png"
+ },
+ {
+  "view": "yetenek",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 47,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yetenek Atölyesi"
+  ],
+  "text": "Sohbet Çalışma Yetenek Atölyesi Gitmapp kendini geliştirsin: bir GitHub deposu, indirdiğin dosyalar ya da bir ZIP ver; yapay zekâ kodu çalıştırmadan okur ve içinden Gitmapp'in kullanabileceği araçlar üretir. Etkinleştirdiğin araçları Stüdyo ve Asistan istekleri sırasında kullanır, Claude ve VS Code gibi uygulamalar da MCP üzerinden bağlanır. GitHub deposu Dosya yükle ZIP yükle Yeteneğe dönüştür Kod sunucuda çalıştırılmaz; node_modules ve .env gibi dosyalar okunmaz. Kredi kullanır. Henüz yetenek yok Bir MCP sunucusu, bir API istemcisi ya da bir kütüphane deposu dene: ör. modelcontextprotocol/se",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "yetenek-admin-d.png"
+ },
+ {
+  "view": "kategori",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 39,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Kolları"
+  ],
+  "text": "Sohbet Çalışma İş Kolları Yüklenen ve listenizdeki projelerin sektörel dağılımı. Önce Keşfet'ten arama yapın.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kategori-admin-d.png"
+ },
+ {
+  "view": "liste",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 39,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Listem"
+  ],
+  "text": "Sohbet Çalışma Listem Beğendiğiniz projeler. Toplu güvenlik testi ve toplu sunum buradan. Henüz proje eklemediniz. Kartlardaki ☆ ile ekleyin.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "liste-admin-d.png"
+ },
+ {
+  "view": "kuyruk",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 39,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapım Kuyruğu"
+  ],
+  "text": "Sohbet Çalışma Yapım Kuyruğu \"Bu projeyi yap\" dediğiniz projelerin geliştirme ve canlıya alma takibi. Kuyruk boş. Bir projenin \"Bu projeyi yap\" sekmesinden ekleyin.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kuyruk-admin-d.png"
+ },
+ {
+  "view": "ayar",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 54,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ayarlar"
+  ],
+  "text": "Sohbet Çalışma Ayarlar İşletme ayarları Talepleri alacağınız WhatsApp numarası Dolu olursa, müşteri talep gönderdiğinde özet WhatsApp'ta size hazır mesaj olarak açılır. Hostinger referans / partner bağlantınız Sihirbazdaki \"Hostinger'da sorgula\" butonu bu bağlantıyı kullanır; komisyon size yazılır. Kaydet Paket fiyatları (₺) ⚡ Hızlı Site 💼 İş Uygulaması 🏗️ Gelişmiş Platform 📱 Mobil paket 🛠️ Bakım (aylık) 🌐 Barındırma (aylık) 🤖 AI eklentisi (aylık) Fiyatları kaydet Varsayılana dön Şablon maliyetleri Model fiyatları henüz yok. Yönetim › API maliyetleri › “Fiyat ve kuru güncelle” ile otomat",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "ayar-admin-d.png"
+ },
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 45,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma Giriş yap Ücretsiz başla GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. g. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Hesapsız 3 deneme hakkın var · ücretsiz kaydolunca 25 kredi Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon A",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "ana-anon-ipadp.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 30,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "studio-anon-ipadp.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. g. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet ",
+  "loading": false,
+  "fontSizes": 12,
+  "shot": "ana-user-ipadp.png"
+ },
+ {
+  "view": "araclar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Araçlar ve beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Araçlar ve beceriler Tümü Tasarım Bağlantı Üretim Kurumsal Ekosistem Tasarım Şablonlar Hazır bir projeden başla Temalar Renk ve yazı stillerini seç UI kitleri Birbiriyle uyumlu bileşenleri bul Elementler Tek bir arayüz öğesi seç Figma Tasarım kütüphanesini aç Bağlantı Bağlantılar Uygulama ve servis bağlantılarını yönet Bağdaştırıcılar Projede kullanılacak bağlantı türünü seç Depo Proje kaynaklarını incele Üretim Beceriler İşe uygun beceriler",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "araclar-user-ipadp.png"
+ },
+ {
+  "view": "ajanlar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 14,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan operasyon merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder AJAN MERKEZİ Ajan operasyon merkezi Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle. 0 oluşturulan ajan 0 göreve hazır 0 bu hafta çalıştırma — ort. site puanı Yeni ajan Ajanlar Tüm çalıştırmalar Henüz ajan yok 7 hazır şablondan biriyle başla: güvenlik, performans, geliştirme, bakım, olay müdahale, SEO, ERP. Şablonları gör Ajan",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "ajanlar-user-ipadp.png"
+ },
+ {
+  "view": "raporlar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 15,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajanların yaptığı her iş kayıt altında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder RAPORLAR VE ÇIKTILAR Ajanların yaptığı her iş kayıt altında Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını, kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder. 0 rapor 0 onaylı yetkili 0 onay bekleyen E-posta gönderimi yapılandırılmadı. Raporlar oluşturulur ve bağlantıyla paylaşılabilir; e-postayla göndermek için yöneticinin Yönetim › E-posta ayarını yapması gerekir.",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "raporlar-user-ipadp.png"
+ },
+ {
+  "view": "core",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Canlı uygulamanı bağla, tara, geliştir"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder CORE AGENT · SİTELER Canlı uygulamanı bağla, tara, geliştir Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap. Yeni bağlantı Gitmapp uygulaması Kurulum yok Canlı adres taraması, Stüdyo'da dal ve sürüm yönetimi, yapay zekâ analizi. Yalnız web adresi Erişim gerekmez Güvenlik başlıkları, TLS, çerezler, eski kütüphaneler, karı",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "core-user-ipadp.png"
+ },
+ {
+  "view": "bagdastiricilar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 31,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağdaştırıcılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Bağdaştırıcılar Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet. Hesap bağlantıları Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir. GitHub Depolar, dallar ve sürüm geçmişi Google Hesapla giriş ve kimlik doğrulama Hos",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "bagdastiricilar-user-ipadp.png"
+ },
+ {
+  "view": "muhendis",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 22,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Geliştirici atölyesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Geliştirici atölyesi Oracle ve SAP kodunu düzenle, hata günlüklerini incele ve önerilen değişikliği karşılaştır. Oracle · PL/SQL SAP · ABAP Kod düzenleyici Örnek yükle fatura_kontrol.sql Dosya aç İndir Taslağı bu cihazda kaydet Hata günlüğü Yerel kontrolü çalıştır Kod asistanı Geliştirme isteği Öneri istediğinde kod, günlük ve istek Gitmapp’in yapay zekâ sağlayıcısına gönderilir. Hesabının model tarifesi uygulanır. Kod önerisi al Oracle teşh",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "muhendis-user-ipadp.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 49,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini 18 Logo · Mikro modülleri 104 Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulum planı kılavuzu Kurulum plan",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "beceriler-user-ipadp.png"
+ },
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "akademi-user-ipadp.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 58,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen ",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "magaza-user-ipadp.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir 50 kredi · Bu işlem 1 Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM ",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "studio-user-ipadp.png"
+ },
+ {
+  "view": "kreator",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kreatör Stüdyosu"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Yapay zekâ destekli içerik stüdyosu Kreatör Stüdyosu Sahneni seç, fikrini yaz. Metin, etiket, senaryo, görsel ve video saniyeler içinde hazır olur; planla, otomatik paylaş, yorumları yanıtla. 0 planlı 0 gönderildi 0 hata 50 kredi Sahneler İçerik Kurgu Takvim Etkileşim Otomasyon Marka profili Odak modu Kısayollar 9:16 ● REC Reels / TikTok Dikey kısa video, ilk 2 saniyede kanca 9:16 ● REC UGC reklam Kullanıcı ağzından ürün deneyimi 9:16 ● REC ",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kreator-user-ipadp.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 76,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Şablonlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Şablonlar Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir. Mobil şablon seçkisini incele Proje türü uygulama, web sitesi veya oyundur. Şablon başlangıç yapısını, tema görünümü, beceri ise üretimde kullanılacak yöntemi belirler. Çerçeve Çerçevesiz İnce çizgi Yüzey Par",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "sablonlar-user-ipadp.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, konaklama ve yemek sitelerine",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "temalar-user-ipadp.png"
+ },
+ {
+  "view": "efektler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 31,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Efektler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu HAREKET KOLEKSİYONU Efektler Biraz hareket, daha canlı bir deneyim. Önce dene, sonra projen için düzenlenebilir bir istekle başla. Efekt ara Hareketi dene Hareket azaltma tercihin her zaman öncelikli. Burada seçim yapmak mevcut projeni değiştirmez. Odak ışığı Fareyi izleyen yumuşak renkli ış",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "efektler-user-ipadp.png"
+ },
+ {
+  "view": "ui-kitler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 38,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "UI Kitler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu UI Kitler Birbiriyle uyumlu ekranları, bileşenleri ve çalışan kullanıcı akışlarını birlikte inceleyin. Mağaza UI kiti Forma Mağaza Filtrelenebilir katalog, ürün detayı, favoriler, sepet ve teslimat akışı içeren mağaza örneği. Katalog ve filtreler Ürün detayı Favoriler Sepet Teslimat Sipariş ",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "ui-kitler-user-ipadp.png"
+ },
+ {
+  "view": "elementler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 164,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Elementler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Elementler Butonlar, kartlar, formlar, tablolar, uyarılar, gezinme ve daha fazlası: canlı önizle, kodunu kopyala ya da Stüdyo'da projene ekle. Tabler 440 Koyu tema TEMEL Colors 2 Prose 1 Typography 15 BİLEŞENLER Accordion 6 Alert 8 Avatar 2 Button 30 Card gradient 4 Card 27 Carousel 6 Chat 4",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "elementler-user-ipadp.png"
+ },
+ {
+  "view": "depo",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 27,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Depo"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Depo Site adresini ver: sayfaları tarar, görselleri indirip logo, banner, ürün, galeri, ikon, arka plan diye ayrıştırır; menü kategorilerini, renk ve yazı tipi temasını, ekranın kopyasını ve bölüm bileşenlerini çıkarır. Hepsini şablonlarında ve projelerinde kullanabilirsin. Yalnız ana sayfa ",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "depo-user-ipadp.png"
+ },
+ {
+  "view": "figma",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 34,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Figma Kütüphanesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Figma Kütüphanesi Figma'daki modern uygulama tasarımlarının ekranlarını çek, sektörlere ayır, indir ya da projelerinde referans olarak kullan. Otomatik kategorile Tümünü indir (ZIP) Figma dosyasından içe aktar Önerilen yol: tasarımın her ekranı yüksek çözünürlükte (2x PNG) gelir ve sektörüne",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "figma-user-ipadp.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 37,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Durumu yenile 0 doğrulanmış bağlantı Son kontrol · 6 Ara 06:08 Bağlantılarda ara Tümü Bağlı 0 Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın Depolarını aç, değişiklikler",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "baglantilar-user-ipadp.png"
+ },
+ {
+  "view": "eylem",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Eylem merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Eylem merkezi Dikkat etmen gereken her şey tek yerde. Uygulamalarına servis bağla WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin. Bağlantılar Yeni sürüm: v6.51.0 geliştirme paketleri aynı sürümde: ana sayfa ve koleksiyonlar, akıllı yan menü, Magic Workspace, GPT-6.2 Sol düşünme ayarı ve kaynaklı ajan uzmanlıkları. Projeler, açık model tercihi ve onaylı yayın akışı korunur. Güncellemeler",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "eylem-user-ipadp.png"
+ },
+ {
+  "view": "otomasyon",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Git8"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Git8 Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder. Yeni otomasyon Otomasyonlar Çalışma geçmişi Otomatik proje bağlantısı Mevcut ve yeni projelerin yayına geçtiğinde bildirim al. Yayındaki projelerde Bulut Kayıt kurallarını kullan. Kapalı İlk otomasyonunu oluştur Hazır bir örnek seçerek başlayabilir ve kaydetmeden önce düzenleyebilirsin. Yayın sonrası kontrol Canlıya çıkan projeler için son ko",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "otomasyon-user-ipadp.png"
+ },
+ {
+  "view": "uygulamalarim",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 20,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Projeler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Projeler Yaptığın uygulamalar, siteler ve oyunlar. Devam etmek için birine dokun. Yeni proje Projelerim Yerel taslaklar Son görüntülenenler Bugün popüler Gitmapp şablonları Tümüne göz at İlk projeni oluştur Bir fikir yaz ya da hazır bir şablonla başla. Yeni proje Şablonlara bak",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "uygulamalarim-user-ipadp.png"
+ },
+ {
+  "view": "modeller",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 15,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Dil modelleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Dil modelleri Yeni sohbet ve Stüdyo çalışmaları için hesabı ve modeli seç. Seçili model · Otomatik Otomatik Göreve göre en uygun model Haiku 5.5 Claude · Hızlı · 1 kredi / üretim Test et Gitmapp kredisi · Test kullanımı bu hesaba yazılır. Hesapları yönet Model aileleri ve kullanım",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "modeller-user-ipadp.png"
+ },
+ {
+  "view": "hesabim",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Hesabım"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Hesabım kafe@gitmapp.test Gitmapp krediniz 50 Kredi yükle Kullanım Kart ile anında ya da Havale/EFT ile. Krediler süresizdir. Bağlantılar GitHub Yakında Higgsfield (video/görsel) Yakında — 50+ video ve görsel modeli ile uygulamanıza görsel üretimi Canva Yakında — tasarımları Canva'da düzenleme (Canva onayı gerekiyor) ChatGPT aboneliği Plan bağlantısı henüz açık değil. Kredi geçmişi Ödemelerim Kredi hareketleri Henüz ödeme yok. Kendi API anah",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "hesabim-user-ipadp.png"
+ },
+ {
+  "view": "dunya",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşletmenize uygulama, günler içinde yayında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder UYGULAMA DÜNYASI İşletmenize uygulama, günler içinde yayında Binlerce hazır açık kaynak uygulamadan birini seçin. Lisansını ve güvenliğini biz kontrol ederiz, markanıza göre özelleştiririz, alan adı ve sunucuyla yayına alırız. İsterseniz App Store ve Google Play'e kadar götürürüz. Teknik bilgi gerekmez. Uygulamamı oluştur Paketler ve fiyatlar 1. Seç Hazır uygulamalardan birini seçin ya da fikrinizi anlatın 2. Özelleştir İsim, logo, renk, öze",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "dunya-user-ipadp.png"
+ },
+ {
+  "view": "olustur",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Uygulamamı Oluştur"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Uygulamamı Oluştur Birkaç adımda ihtiyacınızı anlatın; teklifinizi ve yol haritanızı hazırlayalım. 1. Uygulama 2. Marka 3. Özellikler & AI 4. Yayın 5. Mobil 6. Özet Hazır bir uygulama seçmediniz. Fikrinizi anlatın, size en uygun hazır kodu biz bulalım ya da sıfırdan yapalım. Uygulama Dünyası'ndan seç Ne yapmak istiyorsunuz? Paket Hızlı Site · 2.490 ₺ Teslim 1–3 gün İş Uygulaması · 7.490 ₺ Teslim 5–10 gün Gelişmiş Platform · 19.900 ₺ Teslim 2",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "olustur-user-ipadp.png"
+ },
+ {
+  "view": "paketler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Paketler ve Fiyatlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Paketler ve Fiyatlar Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir. Hızlı Site Tek sayfa / kurumsal site, portfolyo, blog 2.490 ₺ tek sefer Teslim: 1–3 gün Hazır tasarım + markanıza uyarlama Alan adı bağlama + SSL Mobil uyumlu İletişim formu, harita, WhatsApp butonu Bu paketle başla En çok tercih edilen İş Uygulaması Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları 7.490 ₺ tek sefer Teslim:",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "paketler-user-ipadp.png"
+ },
+ {
+  "view": "ai-destek",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 10,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay Zekâ Destekleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Yapay Zekâ Destekleri Uygulamanıza eklenebilecek yapay zekâ özellikleri ve hangi işte hangi modelin kullanılacağı. Müşteri asistanı Sitenizde 7/24 soru yanıtlayan, işletmenizi tanıyan sohbet botu 390 ₺ / ay'dan İçerik üretici Ürün açıklaması, blog, sosyal medya metni tek tıkla 390 ₺ / ay'dan Akıllı arama & öneri Müşteriye doğal dille arama ve kişisel ürün önerisi 390 ₺ / ay'dan Belge & fatura okuma Fatura/form fotoğrafından bilgileri otomati",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ai-destek-user-ipadp.png"
+ },
+ {
+  "view": "siparislerim",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 14,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Taleplerim"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Taleplerim Gönderdiğiniz uygulama taleplerinin durumu. Sipariş sorgula Sipariş numarası ve telefon/e-posta ile talebinizin durumunu her cihazdan görebilirsiniz. Sorgula Henüz talep yok. Uygulamanızı oluşturun →",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "siparislerim-user-ipadp.png"
+ },
+ {
+  "view": "yonetim",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 23,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yönetim merkezi"
+  ],
+  "text": "Sohbet Çalışma Yönetim merkezi Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta. 0 Bekleyen siparişler 2 Kullanıcılar 0 Projeler 0 Yayındaki projeler Core agent Son tarama 4 dk önce · 15 dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar. 16 alanı izliyorum · 15 sorunsuz · 1 alan dikkat istiyor Güvenli işleri kendim yapayım Şimdi tara 1 Açık bulgu 1 Yüksek öncelik 0 7 günde otomatik iş 0 7 günde senin kararın Yapılacaklar 1 Neye bakıyor Öğrendiklerim Karar kaydı Kapananlar İlkeler E-posta gönderimi ayarlı değil, 1 e-posta be",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "yonetim-admin-ipadp.png"
+ },
+ {
+  "view": "filo",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 11,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan filosu"
+  ],
+  "text": "Sohbet Çalışma Ajan filosu Core agent'ın kurulu olduğu her sunucuyu buradan izle ve yönet: ne zamandır çalıştığını, bulduğu sorunları, yaptığı düzeltmeleri ve ekran görüntülerini gör. Komutların ajanın bir sonraki sinyalinde (2 dk içinde) uygulanır. Para, sipariş, hesap ve yayın işleri merkezden yapılmaz. 1 Ajan 1 Çevrimiçi 1 Açık bulgu 1 Yüksek öncelik 0 7 günde düzeltme 0 Karar bekleyen istek Bu sunucu Bu kurulum Çevrimiçi · son sinyal az önce 4ac80a82104b v6.51.0 Açık: 4 dk 1 açık bulgu 1 yüksek 0 düzeltme (7 gün) 0 ekran görüntüsü Güvenli işler otomatik Yeni ajan ekle Başka bir Gitmapp sun",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "filo-admin-ipadp.png"
+ },
+ {
+  "view": "portfoy",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 10,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri portföyü"
+  ],
+  "text": "Sohbet Çalışma Müşteri portföyü Her müşterinin şirketi, uygulamaları, sözleşmeleri ve yıllık ücreti, tahsilatları, Gitmapp bakiyesi ve yapay zekâ harcaması tek yerde. Uygulamanın içindeki asistanın (ör. EczaB2B'de Oti) model bazında harcaması uygulamanın sinyaliyle gelir. 0 Müşteri 0 Aktif sözleşme ₺0 Yıllık tekrarlayan gelir 0 30 günde yenilenecek ₺0 Açık alacak ₺0 Bu ay tahsilat — Bu ay yapay zekâ Yeni müşteri Ekle Bir müşteri seç ya da yeni müşteri ekle.",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "portfoy-admin-ipadp.png"
+ },
+ {
+  "view": "ux",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanım ve UX"
+  ],
+  "text": "Sohbet Çalışma Kullanım ve UX Sayfa geçişleri, kalma süreleri, tur ve anlatıcı kullanımı, kullanıcı tarayıcısındaki hatalar ve geri bildirimler. Öneriler bu verilerden otomatik çıkarılır. Son 1 gün Son 7 gün Son 30 gün Yenile Oturum 4 Sayfa görüntüleme 63 Tur başlatma 0 Hata 0 Geri bildirim 0 Öneriler Henüz öneri çıkaracak kadar veri yok. Sayfalar Sayfa Ziyaret Ort. kalma 5 sn altı çıkış Projeler 2 2 sn %100 UI Kitler 2 3 sn %100 Temalar 2 2 sn %100 Taleplerim 2 – – Paketler 2 2 sn %100 Git8 2 2 sn %100 Bize Yaptır 2 2 sn %100 Geliştirici atölyesi 2 2 sn %100 Hesabım 2 2 sn %100 Ajan filosu 2 ",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "ux-admin-ipadp.png"
+ },
+ {
+  "view": "yapay-zeka",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay zekâ sağlayıcıları"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ sağlayıcıları Anahtarları buradan yönet; kaydettiğin an geçerli olur, SSH ve yeniden başlatma gerekmez. Anahtarlar sunucuda şifreli saklanır ve bir daha gösterilmez. Panel değeri sunucu dosyasındaki (.env) değerin önüne geçer. Ana: http://127.0.0.1:43819/v1 Yedek: yok Yedek yokken ana sağlayıcının bakiyesi bitince üretim durur. En az bir yedek ekle. Önerilen yapılandırma Ana sağlayıcı Claude (Anthropic, doğrudan) ve istem önbelleği · Uygulama üretimi Sonnet, güçlü mod Opus, plan/yapılacaklar/Asistan/Rehber Haiku · Yedek sırası OpenRouter → OpenAI → Gemini. Fiyatlar ve",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "yapay-zeka-admin-ipadp.png"
+ },
+ {
+  "view": "eposta",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 18,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Yapılandırılmadı Kaynak: yok 30 gün: 0 gönderildi · 1 kuyrukta · 0 hata E-posta gönderimi kapalı. Doğrulama, şifre sıfırlama, talep ve yayın bildirimleri kuyrukta bekliyor; ayarı kaydettiğin an son 2 günün bekleyenleri otomatik gönderilir. Gönderim ayarları Hostinger e-postanla (önerilen): hPanel › E-postalar › bir posta kutusu oluştur (ör. bildirim@gitmapp.com), adresini ve şifresini buraya gir. Şifreler şifreli saklanır, geri gösterilmez. Hostinger (465 SSL) Hostinger (587) Gmail (uygulama şifresi) Outlook / 365 SMTP sunucusu Port 465 (SSL) 587 (STARTTLS) 2525 25 Kullan",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "eposta-admin-ipadp.png"
+ },
+ {
+  "view": "github-ayar",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Kapalı Kaynak: yok GitHub bağlı kullanıcı: 0 1 · GitHub'da OAuth uygulaması oluştur Kullanıcılar “GitHub ile giriş” ve “GitHub hesabımı bağla” ile tek tıkla bağlanır; dallar, commitler ve yayın kendi depolarına gider. GitHub'da aç Application name Gitmapp Kopyala Homepage URL http://127.0.0.1:36191 Kopyala Authorization callback URL http://127.0.0.1:38501/api/auth/oauth/github/callback Kopyala “Register application”a bas, açılan sayfada Client ID'yi kopyala ve Generate a new client secret ile secret oluştur. 2 · Anahtarları buraya yapıştır Kaydederken GitHub'a sorulup doğ",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "github-ayar-admin-ipadp.png"
+ },
+ {
+  "view": "maliyetler",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 26,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "API ve entegrasyon maliyetleri"
+  ],
+  "text": "Sohbet Çalışma API ve entegrasyon maliyetleri Dönem Fiyat ve kuru güncelle Yapay zekâ API gideri $0,00 Toplam gider (TL) ₺0,00 Aylık bütçe — Dolar kuru — Kullanılan Gitmapp kredisi 0 Model ve işlem kullanımı Gider, çağrı anındaki tarifeyle dolar olarak hesaplanır (sağlayıcılar dolarla faturalar); TL karşılığı güncel kurla gösterilir. Önbellekten okunan token çok daha ucuzdur. Kullanıcı anahtarıyla yapılan çağrıların ücreti kullanıcıya aittir. Bu ay için model çağrısı kaydedilmedi. Entegrasyon giderleri Dönemin toplam miktarını ve TL birim ücretini girin. Aynı ay ve adla kaydetmek mevcut tutarı",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "maliyetler-admin-ipadp.png"
+ },
+ {
+  "view": "odemeler",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 48,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kredi ve ödemeler"
+  ],
+  "text": "Sohbet Çalışma Kredi ve ödemeler Bu ay gelir ₺0 0 ödeme · 0 kredi Toplam gelir ₺0 0 ödeme Bekleyen 0 Bu ay harcanan kredi 0 kullanıcılarda 100 kredi Ödemeler Tümü Bekleyen Ödendi İade İptal Kayıt yok. Kredi paketleri Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez. Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Paket ekle Paketleri kaydet Kredi kuralları İşlem başına düşen kredi model sınıfına göre. Plan işlemleri bunun üçte biri. Hoş geldin kredisi Davet bonusu Hızlı model Dengeli model G",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "odemeler-admin-ipadp.png"
+ },
+ {
+  "view": "kullanicilar",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 8,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanıcılar"
+  ],
+  "text": "Sohbet Çalışma Kullanıcılar Hesap Rol Kredi kafe@gitmapp.test kafe@gitmapp.test Kullanıcı 50 Kredi yükle Yönetici y@gitmapp.test Yönetici 50 Kredi yükle",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "kullanicilar-admin-ipadp.png"
+ },
+ {
+  "view": "yonetim-projeler",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 7,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Projeler"
+  ],
+  "text": "Sohbet Çalışma Projeler Proje durumu Tümü Taslak Yayında Kayıt bulunamadı.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "yonetim-projeler-admin-ipadp.png"
+ },
+ {
+  "view": "siparisler",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 6,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Siparişler"
+  ],
+  "text": "Sohbet Çalışma Siparişler Müşteri talepleri ve teslimat süreci. 0 Toplam talep 0 Yeni talep 0 ₺ Tahsil edilen kurulum 0 ₺ Aylık tekrarlayan gelir Sipariş bulunamadı.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "siparisler-admin-ipadp.png"
+ },
+ {
+  "view": "radar",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Talep Radarı"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ bağlantı testi Hostinger AI Router anahtarını, model listesini ve örnek bir üretimi dener. Testi çalıştır Talep Radarı Kullanıcıların Stüdyo'da ne yapmak istediği, neleri aradığı ve hangi uygulamalara ilgi gösterdiği. Üretim Ajanı hangi uygulamaları hazırlayacağını buradan seçecek. 2 Kullanıcı 0 Yapılan uygulama 0 Yayında 0 Mağazada Son 1 gün Son 7 gün Son 30 gün Son 90 gün Stüdyo'da istenen fikirler Henüz veri yok. En çok aranan kelimeler Henüz veri yok. En çok bakılan kategoriler Henüz veri yok. En çok ilgi gören uygulamalar Henüz veri yok. Kullanıcıya kredi yükle E",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "radar-admin-ipadp.png"
+ },
+ {
+  "view": "plan",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Planı & Araştırma"
+  ],
+  "text": "Sohbet Çalışma İş Planı & Araştırma Sistemin nasıl kurulacağı, gelir kalemleri, riskler ve yol haritası. Kasım 2026 araştırması. 💰 Gelir hesaplayıcı (aylık) Satış adetleri Hızlı Site satışı İş Uygulaması satışı Gelişmiş Platform satışı Mobil paket satışı Aktif bakım abonesi Bizde barındırılan site Aktif AI eklentisi Hostinger referans satışı Ortalama referans komisyonu ₺ Maliyetler Ödeme komisyonu (PayTR) % AI eklentisi model maliyeti % Site başı hosting maliyeti ₺ Sabit gider (yazılımcı, reklam vb.) ₺ Kurulum gelirleri 90.600 ₺ Tekrarlayan gelir 20.655 ₺ Hostinger komisyonu 6.000 ₺ Brüt 117.",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "plan-admin-ipadp.png"
+ },
+ {
+  "view": "musteri-avi",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 27,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri Avı"
+  ],
+  "text": "Sohbet Çalışma Müşteri Avı Google Haritalar'dan işletme bul, sitesini tarayıp analiz et, kişisel teklif dizisini gönder; gelen yanıta otomatik cevap ver, ödeme alınca iş Siparişler'e (yapım → yayın → App Store / Google Play) düşsün. Panel Sektör araştırması Adaylar · 0 Dizi ve şablonlar Ayarlar Aday 0 0 analiz bekliyor Dizide 0 bugün 0/40 e-posta Yanıt 0 taslak yok Kazanç ₺0 0 ödeme Satış hunisi 0 Bulundu 0 Analiz edildi 0 Dizide 0 Yanıt verdi 0 İlgileniyor 0 Ödeme bekleniyor 0 Ödendi · yapımda 0 Teslim edildi 0 Yanıt yok 0 İlgilenmiyor 0 Listeden çıktı Kurulum Google Places API anahtarı ayarl",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "musteri-avi-admin-ipadp.png"
+ },
+ {
+  "view": "kesfet",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script.",
+   "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID"
+  ],
+  "hOverflow": 0,
+  "controls": 27,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Açık kaynak projeleri keşfet"
+  ],
+  "text": "Sohbet Çalışma GitHub Radar Açık kaynak projeleri keşfet Kullanım alanına göre ara, projeleri karşılaştır ve uygun olanı Stüdyo’da aç. Ara Üretim ajanı Web içe aktarımı Tarayıcı tabanlı projeler 0 Demo / proje sitesi Yayındaki örnekler 0 Yapay zekâ prototipi Etkileşimli akış üret 0 Tasarım ve kaynaklar Bileşenler ve rehberler 0 Projeler 0 gösteriliyor Gitmapp skoru GitHub yıldızı Son güncelleme Tümü CRM E-ticaret Eğitim Oyun Geliştirici araçları Son 30 gün İş kolu Tümü Sağlık Finans & Muhasebe E-Ticaret CRM & ERP Eğitim Tarım & Gıda Lojistik & Ulaşım Gayrimenkul & İnşaat Turizm & Rezervasyon İ",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "kesfet-admin-ipadp.png"
+ },
+ {
+  "view": "uretim-ajani",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Üretim ajanı"
+  ],
+  "text": "Sohbet Çalışma Yönetim Üretim ajanı GitHub projelerini ve tasarım kaynaklarını toplayın. Özgün Stüdyo taslakları üretip inceleyin. GitHub Radar Zamanlanmış tarama Tarama aralığı 6 saatte bir 12 saatte bir 24 saatte bir 48 saatte bir Haftalık Yapay zekâ taslağı üret Aylık tasarım bütçesi 10 kredi 30 kredi 60 kredi 120 kredi Ayarları kaydet Şimdi çalıştır Son çalışma 06.12.2026 06:06:14 GitHub · 0 kaynak · 4 kaynak hatası MDN · 0 kaynak · 1 kaynak hatası Smashing Magazine · 0 kaynak · 1 kaynak hatası Tarama kaynakları GitHub, MDN ve Smashing Magazine. Tasarım üretimi günde en fazla bir taslak ol",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "uretim-ajani-admin-ipadp.png"
+ },
+ {
+  "view": "beceri-avcisi",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 105,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceri Avcısı"
+  ],
+  "text": "Sohbet Çalışma Beceri Avcısı Kullanıcıların uygulama geliştirirken yüklediği beceriler: CRM, ön muhasebe ve e-Fatura, ERP, stok, B2B bayi, POS, İK, EBYS, beyaz masa gibi yazılımların baştan sona nasıl yapılacağını anlatan planlar, tasarım ve kalite kuralları. Avcı açık kaynak muadilleri bulur ve süzer, öğrendiği işlevlerle aday sürüm yazar. Aday aynı test istemiyle ölçülür, yayındakini geçerse yayına alınır. Kullanımda başarısı düşen beceri hata notlarından yeniden yazılır. Beceri 94 94 toplam Kullanım (30 gün) 0 0 otomatik onarıldı Başarı – 0 hatalı üretim Kullanıcı oyu 0 👍 / 0 👎 0 aday sür",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "beceri-avcisi-admin-ipadp.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 4,
+  "shot": "kod-ajani-admin-ipadp.png"
+ },
+ {
+  "view": "yetenek",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yetenek Atölyesi"
+  ],
+  "text": "Sohbet Çalışma Yetenek Atölyesi Gitmapp kendini geliştirsin: bir GitHub deposu, indirdiğin dosyalar ya da bir ZIP ver; yapay zekâ kodu çalıştırmadan okur ve içinden Gitmapp'in kullanabileceği araçlar üretir. Etkinleştirdiğin araçları Stüdyo ve Asistan istekleri sırasında kullanır, Claude ve VS Code gibi uygulamalar da MCP üzerinden bağlanır. GitHub deposu Dosya yükle ZIP yükle Yeteneğe dönüştür Kod sunucuda çalıştırılmaz; node_modules ve .env gibi dosyalar okunmaz. Kredi kullanır. Henüz yetenek yok Bir MCP sunucusu, bir API istemcisi ya da bir kütüphane deposu dene: ör. modelcontextprotocol/se",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "yetenek-admin-ipadp.png"
+ },
+ {
+  "view": "kategori",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Kolları"
+  ],
+  "text": "Sohbet Çalışma İş Kolları Yüklenen ve listenizdeki projelerin sektörel dağılımı. Önce Keşfet'ten arama yapın.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "kategori-admin-ipadp.png"
+ },
+ {
+  "view": "liste",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Listem"
+  ],
+  "text": "Sohbet Çalışma Listem Beğendiğiniz projeler. Toplu güvenlik testi ve toplu sunum buradan. Henüz proje eklemediniz. Kartlardaki ☆ ile ekleyin.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "liste-admin-ipadp.png"
+ },
+ {
+  "view": "kuyruk",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapım Kuyruğu"
+  ],
+  "text": "Sohbet Çalışma Yapım Kuyruğu \"Bu projeyi yap\" dediğiniz projelerin geliştirme ve canlıya alma takibi. Kuyruk boş. Bir projenin \"Bu projeyi yap\" sekmesinden ekleyin.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "kuyruk-admin-ipadp.png"
+ },
+ {
+  "view": "ayar",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 20,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ayarlar"
+  ],
+  "text": "Sohbet Çalışma Ayarlar İşletme ayarları Talepleri alacağınız WhatsApp numarası Dolu olursa, müşteri talep gönderdiğinde özet WhatsApp'ta size hazır mesaj olarak açılır. Hostinger referans / partner bağlantınız Sihirbazdaki \"Hostinger'da sorgula\" butonu bu bağlantıyı kullanır; komisyon size yazılır. Kaydet Paket fiyatları (₺) ⚡ Hızlı Site 💼 İş Uygulaması 🏗️ Gelişmiş Platform 📱 Mobil paket 🛠️ Bakım (aylık) 🌐 Barındırma (aylık) 🤖 AI eklentisi (aylık) Fiyatları kaydet Varsayılana dön Şablon maliyetleri Model fiyatları henüz yok. Yönetim › API maliyetleri › “Fiyat ve kuru güncelle” ile otomat",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ayar-admin-ipadp.png"
+ },
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 42,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma Giriş yap Ücretsiz başla GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Hesapsız 3 deneme hakkın var · ücretsiz kaydolunca 25 kredi Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajan",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "ana-anon-m.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 27,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 2,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi Yeni proje Otomatik Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "studio-anon-m.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bir fikir.\nSonsuz olasılık."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder GİTMAPP SPECTRUM Bir fikir. Sonsuz olasılık. Uygulamanı, web siteni veya oyununu anlat. Birlikte tasarlayalım, geliştirelim ve ilk sürümünü oluşturalım. Eklentiler Uygulama Web sitesi Oyun Yap Planla Ajan İyileştir Sohbet et Araçlar ve beceriler Projelerim Pano Portal Sunum İç araç Açılış sayfası Satış Oyun Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Sa",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "ana-user-m.png"
+ },
+ {
+  "view": "araclar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Araçlar ve beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Araçlar ve beceriler Tümü Tasarım Bağlantı Üretim Kurumsal Ekosistem Tasarım Şablonlar Hazır bir projeden başla Temalar Renk ve yazı stillerini seç UI kitleri Birbiriyle uyumlu bileşenleri bul Elementler Tek bir arayüz öğesi seç Figma Tasarım kütüphanesini aç Bağlantı Bağlantılar Uygulama ve servis bağlantılarını yönet Bağdaştırıcılar Projede kullanılacak bağlantı türünü seç Depo Proje kaynaklarını incele Üretim Beceriler İşe uygun becerileri bul Ajan Merkezi Çalışan ajanları yönet Git8 Otomasyon akışlarını aç Kreatör Stüdyosu Görsel ve video ça",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "araclar-user-m.png"
+ },
+ {
+  "view": "ajanlar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 11,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan operasyon merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder AJAN MERKEZİ Ajan operasyon merkezi Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle. 0 oluşturulan ajan 0 göreve hazır 0 bu hafta çalıştırma — ort. site puanı Yeni ajan Ajanlar Tüm çalıştırmalar Henüz ajan yok 7 hazır şablondan biriyle başla: güvenlik, performans, geliştirme, bakım, olay müdahale, SEO, ERP. Şablonları gör Ajanlar nasıl yetişir?",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "ajanlar-user-m.png"
+ },
+ {
+  "view": "raporlar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajanların yaptığı her iş kayıt altında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder RAPORLAR VE ÇIKTILAR Ajanların yaptığı her iş kayıt altında Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını, kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder. 0 rapor 0 onaylı yetkili 0 onay bekleyen E-posta gönderimi yapılandırılmadı. Raporlar oluşturulur ve bağlantıyla paylaşılabilir; e-postayla göndermek için yöneticinin Yönetim › E-posta ayarını yapması gerekir. Raporlar Yeni rapor Yetkililer Dil modelleri ve müdahaleler Henüz rapor yok Dönem raporu oluştur ya da Aj",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "raporlar-user-m.png"
+ },
+ {
+  "view": "core",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Canlı uygulamanı bağla, tara, geliştir"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder CORE AGENT · SİTELER Canlı uygulamanı bağla, tara, geliştir Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap. Yeni bağlantı Gitmapp uygulaması Kurulum yok Canlı adres taraması, Stüdyo'da dal ve sürüm yönetimi, yapay zekâ analizi. Yalnız web adresi Erişim gerekmez Güvenlik başlıkları, TLS, çerezler, eski kütüphaneler, karışık içerik; doğrulandıktan sonra açık dosya ve yanlış yapılandırma taraması. GitHub deposu OAuth ile 1 dak",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "core-user-m.png"
+ },
+ {
+  "view": "bagdastiricilar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 28,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağdaştırıcılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Bağdaştırıcılar Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet. Hesap bağlantıları Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir. GitHub Depolar, dallar ve sürüm geçmişi Google Hesapla giriş ve kimlik doğrulama Hostinger Alan adı ve barındırma hizmetleri Higgsfield Görsel ve video üretimi Canva Tasarımları açma ve düze",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "bagdastiricilar-user-m.png"
+ },
+ {
+  "view": "muhendis",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 19,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Geliştirici atölyesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Geliştirici atölyesi Oracle ve SAP kodunu düzenle, hata günlüklerini incele ve önerilen değişikliği karşılaştır. Oracle · PL/SQL SAP · ABAP Kod düzenleyici Örnek yükle fatura_kontrol.sql Dosya aç İndir Taslağı bu cihazda kaydet Hata günlüğü Yerel kontrolü çalıştır Kod asistanı Geliştirme isteği Öneri istediğinde kod, günlük ve istek Gitmapp’in yapay zekâ sağlayıcısına gönderilir. Hesabının model tarifesi uygulanır. Kod önerisi al Oracle teşhis senaryosunu Stüdyo’da aç",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "muhendis-user-m.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini Logo · Mikro modülleri Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulum planı kılavuzu Kurulum planlarını keşfet 17 sektör, 80 uygulama planı Yeme-içme 6 beceri Sağlık 8 beceri Güzellik ve bakım 3 beceri Spor 3 b",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "beceriler-user-m.png"
+ },
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi adresinde yayınla. 1 dk Şablon ve beceri eşleştirme Hangi şablonu hangi beceriyle kullanacağını gösterir.",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "akademi-user-m.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 54,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen olarak Stüdyo’da aç. Tüm sektörler Mobil uygulamalar Web siteleri Premium · Cam 10 mobil tasarım MOBİL ŞAB",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "magaza-user-m.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 2,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Haydi, birlikte üretelim."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder MAGİC WORKSPACE Haydi, birlikte üretelim. Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir 50 kredi · Bu işlem 1 Yeni proje Otomatik Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "studio-user-m.png"
+ },
+ {
+  "view": "kreator",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 25,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kreatör Stüdyosu"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Yapay zekâ destekli içerik stüdyosu Kreatör Stüdyosu Sahneni seç, fikrini yaz. Metin, etiket, senaryo, görsel ve video saniyeler içinde hazır olur; planla, otomatik paylaş, yorumları yanıtla. 0 planlı 0 gönderildi 0 hata 50 kredi Sahneler İçerik Kurgu Takvim Etkileşim Otomasyon Marka profili Odak modu 9:16 ● REC Reels / TikTok Dikey kısa video, ilk 2 saniyede kanca 9:16 ● REC UGC reklam Kullanıcı ağzından ürün deneyimi 9:16 ● REC Nasıl yapılır Adım adım eğitim videosu 1:1 Kare gönderi Akışta durduran tek görsel 3:4 Kaydırmalı gönderi 5-8 karelik",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kreator-user-m.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 67,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Şablonlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Şablonlar Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir. Mobil şablon seçkisini incele Proje türü uygulama, web sitesi veya oyundur. Şablon başlangıç yapısını, tema görünümü, beceri ise üretimde kullanılacak yöntemi belirler. Çerçeve Çerçevesiz İnce çizgi Yüzey Parlak Düz İkon zemini Yalın Yumuşak Çizgili Görünümü kaydet Filtreler Şablon koleksiyonu 41 şablon Forma Mağ",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "sablonlar-user-m.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, konaklama ve yemek sitelerine uygun. Georgia + sistem sans Temayı canlı dene Gece Koyu başlık alanları ve bronz vurgular. Fotoğraf, etk",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "temalar-user-m.png"
+ },
+ {
+  "view": "efektler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 28,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Efektler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu HAREKET KOLEKSİYONU Efektler Biraz hareket, daha canlı bir deneyim. Önce dene, sonra projen için düzenlenebilir bir istekle başla. Efekt ara Hareketi dene Hareket azaltma tercihin her zaman öncelikli. Burada seçim yapmak mevcut projeni değiştirmez. Odak ışığı Fareyi izleyen yumuşak renkli ışık. Stüdyo’da kullan Yumuşak giriş İçeriği kısa bir geçişle karşıla. Stüdyo’da kullan Hafif yükselme Etkil",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "efektler-user-m.png"
+ },
+ {
+  "view": "ui-kitler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 35,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "UI Kitler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu UI Kitler Birbiriyle uyumlu ekranları, bileşenleri ve çalışan kullanıcı akışlarını birlikte inceleyin. Mağaza UI kiti Forma Mağaza Filtrelenebilir katalog, ürün detayı, favoriler, sepet ve teslimat akışı içeren mağaza örneği. Katalog ve filtreler Ürün detayı Favoriler Sepet Teslimat Sipariş onayı Akışı canlı dene Stüdyo’da aç Randevu UI kiti Mola Seans Hizmet seçimi, seans takvimi, randevu onayı",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "ui-kitler-user-m.png"
+ },
+ {
+  "view": "elementler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 161,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 2,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Elementler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Elementler Butonlar, kartlar, formlar, tablolar, uyarılar, gezinme ve daha fazlası: canlı önizle, kodunu kopyala ya da Stüdyo'da projene ekle. Tabler 440 Koyu tema TEMEL Colors 2 Prose 1 Typography 15 BİLEŞENLER Accordion 6 Alert 8 Avatar 2 Button 30 Card gradient 4 Card 27 Carousel 6 Chat 4 Confetti 6 Data grid 12 Divider 3 Dropdown 13 Empty state 2 Hover gallery 4 Icon list 10 Icon 5 Image lab",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "elementler-user-m.png"
+ },
+ {
+  "view": "depo",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 24,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Depo"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Depo Site adresini ver: sayfaları tarar, görselleri indirip logo, banner, ürün, galeri, ikon, arka plan diye ayrıştırır; menü kategorilerini, renk ve yazı tipi temasını, ekranın kopyasını ve bölüm bileşenlerini çıkarır. Hepsini şablonlarında ve projelerinde kullanabilirsin. Yalnız ana sayfa 5 sayfaya kadar 8 sayfaya kadar 15 sayfaya kadar 25 sayfaya kadar Tara ve ayrıştır Bu sitenin içeriklerini",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "depo-user-m.png"
+ },
+ {
+  "view": "figma",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 31,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 1,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Figma Kütüphanesi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Figma Kütüphanesi Figma'daki modern uygulama tasarımlarının ekranlarını çek, sektörlere ayır, indir ya da projelerinde referans olarak kullan. Otomatik kategorile Tümünü indir (ZIP) Figma dosyasından içe aktar Önerilen yol: tasarımın her ekranı yüksek çözünürlükte (2x PNG) gelir ve sektörüne göre kategorilenir. 1 Figma'yı bir kez bağla Figma'da Settings › Security › Personal access tokens bölümü",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "figma-user-m.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 34,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar Efektler UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Durumu yenile 0 doğrulanmış bağlantı Son kontrol · 6 Ara 06:10 Bağlantılarda ara Tümü Bağlı 0 Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın Depolarını aç, değişiklikleri incele ve projeni bir dalda kaydet. Erişim ve kurulumu incele Bağlı değil G Google Hesap ve üretkenlik G",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "baglantilar-user-m.png"
+ },
+ {
+  "view": "eylem",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Eylem merkezi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Eylem merkezi Dikkat etmen gereken her şey tek yerde. Uygulamalarına servis bağla WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin. Bağlantılar Yeni sürüm: v6.51.0 geliştirme paketleri aynı sürümde: ana sayfa ve koleksiyonlar, akıllı yan menü, Magic Workspace, GPT-6.2 Sol düşünme ayarı ve kaynaklı ajan uzmanlıkları. Projeler, açık model tercihi ve onaylı yayın akışı korunur. Güncellemeler",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "eylem-user-m.png"
+ },
+ {
+  "view": "otomasyon",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Git8"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Git8 Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder. Yeni otomasyon Otomasyonlar Çalışma geçmişi Otomatik proje bağlantısı Mevcut ve yeni projelerin yayına geçtiğinde bildirim al. Yayındaki projelerde Bulut Kayıt kurallarını kullan. Kapalı İlk otomasyonunu oluştur Hazır bir örnek seçerek başlayabilir ve kaydetmeden önce düzenleyebilirsin. Yayın sonrası kontrol Canlıya çıkan projeler için son kontrolü hatırlatır. Yeni proje takibi Hesaba eklenen projeler için ilk incelemeyi hatırlatır. Gelecekte gör",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "otomasyon-user-m.png"
+ },
+ {
+  "view": "uygulamalarim",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 17,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Yaptığın uygulamalar, siteler ve oyunlar. Devam etmek için birine dokun. Yeni proje Projelerim Yerel taslaklar Son görüntülenenler Bugün popüler Gitmapp şablonları Tümüne göz at İlk projeni oluştur Bir fikir yaz ya da hazır bir şablonla başla. Yeni proje Şablonlara bak",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "uygulamalarim-user-m.png"
+ },
+ {
+  "view": "modeller",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 1,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Dil modelleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Dil modelleri Yeni sohbet ve Stüdyo çalışmaları için hesabı ve modeli seç. Seçili model · Otomatik Otomatik Göreve göre en uygun model Haiku 5.5 Claude · Hızlı · 1 kredi / üretim Test et Gitmapp kredisi · Test kullanımı bu hesaba yazılır. Hesapları yönet Model aileleri ve kullanım",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "modeller-user-m.png"
+ },
+ {
+  "view": "hesabim",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 6,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Hesabım"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Hesabım kafe@gitmapp.test Gitmapp krediniz 50 Kredi yükle Kullanım Kart ile anında ya da Havale/EFT ile. Krediler süresizdir. Bağlantılar GitHub Yakında Higgsfield (video/görsel) Yakında — 50+ video ve görsel modeli ile uygulamanıza görsel üretimi Canva Yakında — tasarımları Canva'da düzenleme (Canva onayı gerekiyor) ChatGPT aboneliği Plan bağlantısı henüz açık değil. Kredi geçmişi Ödemelerim Kredi hareketleri Henüz ödeme yok. Kendi API anahtarlarım Bağladığınız anahtarla yapılan üretimlerde Gitmapp kredisi düşmez; ücret doğrudan sağlayıcıya öde",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "hesabim-user-m.png"
+ },
+ {
+  "view": "dunya",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşletmenize uygulama, günler içinde yayında"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder UYGULAMA DÜNYASI İşletmenize uygulama, günler içinde yayında Binlerce hazır açık kaynak uygulamadan birini seçin. Lisansını ve güvenliğini biz kontrol ederiz, markanıza göre özelleştiririz, alan adı ve sunucuyla yayına alırız. İsterseniz App Store ve Google Play'e kadar götürürüz. Teknik bilgi gerekmez. Uygulamamı oluştur Paketler ve fiyatlar 1. Seç Hazır uygulamalardan birini seçin ya da fikrinizi anlatın 2. Özelleştir İsim, logo, renk, özellikler ve yapay zekâ eklentileri 3. Yayınla Alan adı + Hostinger sunucusu + SSL, biz kuruyoruz 4. Mağazay",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "dunya-user-m.png"
+ },
+ {
+  "view": "olustur",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 10,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Uygulamamı Oluştur"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Uygulamamı Oluştur Birkaç adımda ihtiyacınızı anlatın; teklifinizi ve yol haritanızı hazırlayalım. 1. Uygulama 2. Marka 3. Özellikler & AI 4. Yayın 5. Mobil 6. Özet Hazır bir uygulama seçmediniz. Fikrinizi anlatın, size en uygun hazır kodu biz bulalım ya da sıfırdan yapalım. Uygulama Dünyası'ndan seç Ne yapmak istiyorsunuz? Paket Hızlı Site · 2.490 ₺ Teslim 1–3 gün İş Uygulaması · 7.490 ₺ Teslim 5–10 gün Gelişmiş Platform · 19.900 ₺ Teslim 2–4 hafta Devam →",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "olustur-user-m.png"
+ },
+ {
+  "view": "paketler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 10,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Paketler ve Fiyatlar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Paketler ve Fiyatlar Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir. Hızlı Site Tek sayfa / kurumsal site, portfolyo, blog 2.490 ₺ tek sefer Teslim: 1–3 gün Hazır tasarım + markanıza uyarlama Alan adı bağlama + SSL Mobil uyumlu İletişim formu, harita, WhatsApp butonu Bu paketle başla En çok tercih edilen İş Uygulaması Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları 7.490 ₺ tek sefer Teslim: 5–10 gün Hızlı Site paketindeki her şey Kullanıcı girişi ve yönetim paneli Türkçeleştirme ve logo/renk Ve",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "paketler-user-m.png"
+ },
+ {
+  "view": "ai-destek",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 7,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay Zekâ Destekleri"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Yapay Zekâ Destekleri Uygulamanıza eklenebilecek yapay zekâ özellikleri ve hangi işte hangi modelin kullanılacağı. Müşteri asistanı Sitenizde 7/24 soru yanıtlayan, işletmenizi tanıyan sohbet botu 390 ₺ / ay'dan İçerik üretici Ürün açıklaması, blog, sosyal medya metni tek tıkla 390 ₺ / ay'dan Akıllı arama & öneri Müşteriye doğal dille arama ve kişisel ürün önerisi 390 ₺ / ay'dan Belge & fatura okuma Fatura/form fotoğrafından bilgileri otomatik çıkarır 585 ₺ / ay'dan Görsel üretimi Ürün/kampanya görselleri yapay zekâ ile 585 ₺ / ay'dan WhatsApp as",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ai-destek-user-m.png"
+ },
+ {
+  "view": "siparislerim",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 11,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 1,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Taleplerim"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Taleplerim Gönderdiğiniz uygulama taleplerinin durumu. Sipariş sorgula Sipariş numarası ve telefon/e-posta ile talebinizin durumunu her cihazdan görebilirsiniz. Sorgula Henüz talep yok. Uygulamanızı oluşturun →",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "siparislerim-user-m.png"
+ },
+ {
+  "view": "yonetim",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 23,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yönetim merkezi"
+  ],
+  "text": "Sohbet Çalışma Yönetim merkezi Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta. 0 Bekleyen siparişler 2 Kullanıcılar 0 Projeler 0 Yayındaki projeler Core agent Son tarama 6 dk önce · 15 dakikada bir tarar. Para, kullanıcı ve yayın işlerini yalnız senin onayınla yapar. 16 alanı izliyorum · 15 sorunsuz · 1 alan dikkat istiyor Güvenli işleri kendim yapayım Şimdi tara 1 Açık bulgu 1 Yüksek öncelik 0 7 günde otomatik iş 0 7 günde senin kararın Yapılacaklar 1 Neye bakıyor Öğrendiklerim Karar kaydı Kapananlar İlkeler E-posta gönderimi ayarlı değil, 1 e-posta be",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "yonetim-admin-m.png"
+ },
+ {
+  "view": "filo",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 11,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ajan filosu"
+  ],
+  "text": "Sohbet Çalışma Ajan filosu Core agent'ın kurulu olduğu her sunucuyu buradan izle ve yönet: ne zamandır çalıştığını, bulduğu sorunları, yaptığı düzeltmeleri ve ekran görüntülerini gör. Komutların ajanın bir sonraki sinyalinde (2 dk içinde) uygulanır. Para, sipariş, hesap ve yayın işleri merkezden yapılmaz. 1 Ajan 1 Çevrimiçi 1 Açık bulgu 1 Yüksek öncelik 0 7 günde düzeltme 0 Karar bekleyen istek Bu sunucu Bu kurulum Çevrimiçi · son sinyal az önce 4ac80a82104b v6.51.0 Açık: 6 dk 1 açık bulgu 1 yüksek 0 düzeltme (7 gün) 0 ekran görüntüsü Güvenli işler otomatik Yeni ajan ekle Başka bir Gitmapp sun",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "filo-admin-m.png"
+ },
+ {
+  "view": "portfoy",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 10,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri portföyü"
+  ],
+  "text": "Sohbet Çalışma Müşteri portföyü Her müşterinin şirketi, uygulamaları, sözleşmeleri ve yıllık ücreti, tahsilatları, Gitmapp bakiyesi ve yapay zekâ harcaması tek yerde. Uygulamanın içindeki asistanın (ör. EczaB2B'de Oti) model bazında harcaması uygulamanın sinyaliyle gelir. 0 Müşteri 0 Aktif sözleşme ₺0 Yıllık tekrarlayan gelir 0 30 günde yenilenecek ₺0 Açık alacak ₺0 Bu ay tahsilat — Bu ay yapay zekâ Yeni müşteri Ekle Bir müşteri seç ya da yeni müşteri ekle.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "portfoy-admin-m.png"
+ },
+ {
+  "view": "ux",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanım ve UX"
+  ],
+  "text": "Sohbet Çalışma Kullanım ve UX Sayfa geçişleri, kalma süreleri, tur ve anlatıcı kullanımı, kullanıcı tarayıcısındaki hatalar ve geri bildirimler. Öneriler bu verilerden otomatik çıkarılır. Son 1 gün Son 7 gün Son 30 gün Yenile Oturum 6 Sayfa görüntüleme 100 Tur başlatma 0 Hata 0 Geri bildirim 0 Öneriler Henüz öneri çıkaracak kadar veri yok. Sayfalar Sayfa Ziyaret Ort. kalma 5 sn altı çıkış Projeler 3 2 sn %100 UI Kitler 3 2 sn %100 Temalar 3 2 sn %100 Taleplerim 3 – – Git8 3 2 sn %100 Bize Yaptır 3 2 sn %100 Geliştirici atölyesi 3 2 sn %100 Hesabım 3 2 sn %100 Elementler 3 2 sn %100 Efektler 3 ",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ux-admin-m.png"
+ },
+ {
+  "view": "yapay-zeka",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 6,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapay zekâ sağlayıcıları"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ sağlayıcıları Anahtarları buradan yönet; kaydettiğin an geçerli olur, SSH ve yeniden başlatma gerekmez. Anahtarlar sunucuda şifreli saklanır ve bir daha gösterilmez. Panel değeri sunucu dosyasındaki (.env) değerin önüne geçer. Ana: http://127.0.0.1:43819/v1 Yedek: yok Yedek yokken ana sağlayıcının bakiyesi bitince üretim durur. En az bir yedek ekle. Önerilen yapılandırma Ana sağlayıcı Claude (Anthropic, doğrudan) ve istem önbelleği · Uygulama üretimi Sonnet, güçlü mod Opus, plan/yapılacaklar/Asistan/Rehber Haiku · Yedek sırası OpenRouter → OpenAI → Gemini. Fiyatlar ve",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "yapay-zeka-admin-m.png"
+ },
+ {
+  "view": "eposta",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 18,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Yapılandırılmadı Kaynak: yok 30 gün: 0 gönderildi · 1 kuyrukta · 0 hata E-posta gönderimi kapalı. Doğrulama, şifre sıfırlama, talep ve yayın bildirimleri kuyrukta bekliyor; ayarı kaydettiğin an son 2 günün bekleyenleri otomatik gönderilir. Gönderim ayarları Hostinger e-postanla (önerilen): hPanel › E-postalar › bir posta kutusu oluştur (ör. bildirim@gitmapp.com), adresini ve şifresini buraya gir. Şifreler şifreli saklanır, geri gösterilmez. Hostinger (465 SSL) Hostinger (587) Gmail (uygulama şifresi) Outlook / 365 SMTP sunucusu Port 465 (SSL) 587 (STARTTLS) 2525 25 Kullan",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "eposta-admin-m.png"
+ },
+ {
+  "view": "github-ayar",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 12,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [],
+  "text": "Sohbet Çalışma Durum: Kapalı Kaynak: yok GitHub bağlı kullanıcı: 0 1 · GitHub'da OAuth uygulaması oluştur Kullanıcılar “GitHub ile giriş” ve “GitHub hesabımı bağla” ile tek tıkla bağlanır; dallar, commitler ve yayın kendi depolarına gider. GitHub'da aç Application name Gitmapp Kopyala Homepage URL http://127.0.0.1:36191 Kopyala Authorization callback URL http://127.0.0.1:38501/api/auth/oauth/github/callback Kopyala “Register application”a bas, açılan sayfada Client ID'yi kopyala ve Generate a new client secret ile secret oluştur. 2 · Anahtarları buraya yapıştır Kaydederken GitHub'a sorulup doğ",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "github-ayar-admin-m.png"
+ },
+ {
+  "view": "maliyetler",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 26,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "API ve entegrasyon maliyetleri"
+  ],
+  "text": "Sohbet Çalışma API ve entegrasyon maliyetleri Dönem Fiyat ve kuru güncelle Yapay zekâ API gideri $0,00 Toplam gider (TL) ₺0,00 Aylık bütçe — Dolar kuru — Kullanılan Gitmapp kredisi 0 Model ve işlem kullanımı Gider, çağrı anındaki tarifeyle dolar olarak hesaplanır (sağlayıcılar dolarla faturalar); TL karşılığı güncel kurla gösterilir. Önbellekten okunan token çok daha ucuzdur. Kullanıcı anahtarıyla yapılan çağrıların ücreti kullanıcıya aittir. Bu ay için model çağrısı kaydedilmedi. Entegrasyon giderleri Dönemin toplam miktarını ve TL birim ücretini girin. Aynı ay ve adla kaydetmek mevcut tutarı",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "maliyetler-admin-m.png"
+ },
+ {
+  "view": "odemeler",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 48,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kredi ve ödemeler"
+  ],
+  "text": "Sohbet Çalışma Kredi ve ödemeler Bu ay gelir ₺0 0 ödeme · 0 kredi Toplam gelir ₺0 0 ödeme Bekleyen 0 Bu ay harcanan kredi 0 kullanıcılarda 100 kredi Ödemeler Tümü Bekleyen Ödendi İade İptal Kayıt yok. Kredi paketleri Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez. Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Ad Kredi Bonus Fiyat (₺) Öne çıkar Paket ekle Paketleri kaydet Kredi kuralları İşlem başına düşen kredi model sınıfına göre. Plan işlemleri bunun üçte biri. Hoş geldin kredisi Davet bonusu Hızlı model Dengeli model G",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "odemeler-admin-m.png"
+ },
+ {
+  "view": "kullanicilar",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 8,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kullanıcılar"
+  ],
+  "text": "Sohbet Çalışma Kullanıcılar Hesap Rol Kredi kafe@gitmapp.test kafe@gitmapp.test Kullanıcı 50 Kredi yükle Yönetici y@gitmapp.test Yönetici 50 Kredi yükle",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "kullanicilar-admin-m.png"
+ },
+ {
+  "view": "yonetim-projeler",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 7,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Projeler"
+  ],
+  "text": "Sohbet Çalışma Projeler Proje durumu Tümü Taslak Yayında Kayıt bulunamadı.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "yonetim-projeler-admin-m.png"
+ },
+ {
+  "view": "siparisler",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 6,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Siparişler"
+  ],
+  "text": "Sohbet Çalışma Siparişler Müşteri talepleri ve teslimat süreci. 0 Toplam talep 0 Yeni talep 0 ₺ Tahsil edilen kurulum 0 ₺ Aylık tekrarlayan gelir Sipariş bulunamadı.",
+  "loading": false,
+  "fontSizes": 4,
+  "shot": "siparisler-admin-m.png"
+ },
+ {
+  "view": "radar",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Talep Radarı"
+  ],
+  "text": "Sohbet Çalışma Yapay zekâ bağlantı testi Hostinger AI Router anahtarını, model listesini ve örnek bir üretimi dener. Testi çalıştır Talep Radarı Kullanıcıların Stüdyo'da ne yapmak istediği, neleri aradığı ve hangi uygulamalara ilgi gösterdiği. Üretim Ajanı hangi uygulamaları hazırlayacağını buradan seçecek. 2 Kullanıcı 0 Yapılan uygulama 0 Yayında 0 Mağazada Son 1 gün Son 7 gün Son 30 gün Son 90 gün Stüdyo'da istenen fikirler Henüz veri yok. En çok aranan kelimeler Henüz veri yok. En çok bakılan kategoriler Henüz veri yok. En çok ilgi gören uygulamalar Henüz veri yok. Kullanıcıya kredi yükle E",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "radar-admin-m.png"
+ },
+ {
+  "view": "plan",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 32,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Planı & Araştırma"
+  ],
+  "text": "Sohbet Çalışma İş Planı & Araştırma Sistemin nasıl kurulacağı, gelir kalemleri, riskler ve yol haritası. Kasım 2026 araştırması. 💰 Gelir hesaplayıcı (aylık) Satış adetleri Hızlı Site satışı İş Uygulaması satışı Gelişmiş Platform satışı Mobil paket satışı Aktif bakım abonesi Bizde barındırılan site Aktif AI eklentisi Hostinger referans satışı Ortalama referans komisyonu ₺ Maliyetler Ödeme komisyonu (PayTR) % AI eklentisi model maliyeti % Site başı hosting maliyeti ₺ Sabit gider (yazılımcı, reklam vb.) ₺ Kurulum gelirleri 90.600 ₺ Tekrarlayan gelir 20.655 ₺ Hostinger komisyonu 6.000 ₺ Brüt 117.",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "plan-admin-m.png"
+ },
+ {
+  "view": "musteri-avi",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 27,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 5,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Müşteri Avı"
+  ],
+  "text": "Sohbet Çalışma Müşteri Avı Google Haritalar'dan işletme bul, sitesini tarayıp analiz et, kişisel teklif dizisini gönder; gelen yanıta otomatik cevap ver, ödeme alınca iş Siparişler'e (yapım → yayın → App Store / Google Play) düşsün. Panel Sektör araştırması Adaylar · 0 Dizi ve şablonlar Ayarlar Aday 0 0 analiz bekliyor Dizide 0 bugün 0/40 e-posta Yanıt 0 taslak yok Kazanç ₺0 0 ödeme Satış hunisi 0 Bulundu 0 Analiz edildi 0 Dizide 0 Yanıt verdi 0 İlgileniyor 0 Ödeme bekleniyor 0 Ödendi · yapımda 0 Teslim edildi 0 Yanıt yok 0 İlgilenmiyor 0 Listeden çıktı Kurulum Google Places API anahtarı ayarl",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "musteri-avi-admin-m.png"
+ },
+ {
+  "view": "kesfet",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script.",
+   "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID"
+  ],
+  "hOverflow": 0,
+  "controls": 24,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 2,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Açık kaynak projeleri keşfet"
+  ],
+  "text": "Sohbet Çalışma GitHub Radar Açık kaynak projeleri keşfet Kullanım alanına göre ara, projeleri karşılaştır ve uygun olanı Stüdyo’da aç. Ara Üretim ajanı Web içe aktarımı 0 Demo / proje sitesi 0 Yapay zekâ prototipi 0 Tasarım ve kaynaklar 0 Projeler 0 gösteriliyor Gitmapp skoru GitHub yıldızı Son güncelleme Filtreler Tümü CRM E-ticaret Eğitim Oyun Geliştirici araçları Son 30 gün GitHub aramasına bağlanılamadı. Yeniden deneyebilirsin. Yeniden ara Arama tamamlanamadı",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "kesfet-admin-m.png"
+ },
+ {
+  "view": "uretim-ajani",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Üretim ajanı"
+  ],
+  "text": "Sohbet Çalışma Yönetim Üretim ajanı GitHub projelerini ve tasarım kaynaklarını toplayın. Özgün Stüdyo taslakları üretip inceleyin. GitHub Radar Zamanlanmış tarama Tarama aralığı 6 saatte bir 12 saatte bir 24 saatte bir 48 saatte bir Haftalık Yapay zekâ taslağı üret Aylık tasarım bütçesi 10 kredi 30 kredi 60 kredi 120 kredi Ayarları kaydet Şimdi çalıştır Son çalışma 06.12.2026 06:06:14 GitHub · 0 kaynak · 4 kaynak hatası MDN · 0 kaynak · 1 kaynak hatası Smashing Magazine · 0 kaynak · 1 kaynak hatası Tarama kaynakları GitHub, MDN ve Smashing Magazine. Tasarım üretimi günde en fazla bir taslak ol",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "uretim-ajani-admin-m.png"
+ },
+ {
+  "view": "beceri-avcisi",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 105,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceri Avcısı"
+  ],
+  "text": "Sohbet Çalışma Beceri Avcısı Kullanıcıların uygulama geliştirirken yüklediği beceriler: CRM, ön muhasebe ve e-Fatura, ERP, stok, B2B bayi, POS, İK, EBYS, beyaz masa gibi yazılımların baştan sona nasıl yapılacağını anlatan planlar, tasarım ve kalite kuralları. Avcı açık kaynak muadilleri bulur ve süzer, öğrendiği işlevlerle aday sürüm yazar. Aday aynı test istemiyle ölçülür, yayındakini geçerse yayına alınır. Kullanımda başarısı düşen beceri hata notlarından yeniden yazılır. Beceri 94 94 toplam Kullanım (30 gün) 0 0 otomatik onarıldı Başarı – 0 hatalı üretim Kullanıcı oyu 0 👍 / 0 👎 0 aday sür",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "beceri-avcisi-admin-m.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 4,
+  "shot": "kod-ajani-admin-m.png"
+ },
+ {
+  "view": "yetenek",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yetenek Atölyesi"
+  ],
+  "text": "Sohbet Çalışma Yetenek Atölyesi Gitmapp kendini geliştirsin: bir GitHub deposu, indirdiğin dosyalar ya da bir ZIP ver; yapay zekâ kodu çalıştırmadan okur ve içinden Gitmapp'in kullanabileceği araçlar üretir. Etkinleştirdiğin araçları Stüdyo ve Asistan istekleri sırasında kullanır, Claude ve VS Code gibi uygulamalar da MCP üzerinden bağlanır. GitHub deposu Dosya yükle ZIP yükle Yeteneğe dönüştür Kod sunucuda çalıştırılmaz; node_modules ve .env gibi dosyalar okunmaz. Kredi kullanır. Henüz yetenek yok Bir MCP sunucusu, bir API istemcisi ya da bir kütüphane deposu dene: ör. modelcontextprotocol/se",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "yetenek-admin-m.png"
+ },
+ {
+  "view": "kategori",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İş Kolları"
+  ],
+  "text": "Sohbet Çalışma İş Kolları Yüklenen ve listenizdeki projelerin sektörel dağılımı. Önce Keşfet'ten arama yapın.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "kategori-admin-m.png"
+ },
+ {
+  "view": "liste",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Listem"
+  ],
+  "text": "Sohbet Çalışma Listem Beğendiğiniz projeler. Toplu güvenlik testi ve toplu sunum buradan. Henüz proje eklemediniz. Kartlardaki ☆ ile ekleyin.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "liste-admin-m.png"
+ },
+ {
+  "view": "kuyruk",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 5,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Yapım Kuyruğu"
+  ],
+  "text": "Sohbet Çalışma Yapım Kuyruğu \"Bu projeyi yap\" dediğiniz projelerin geliştirme ve canlıya alma takibi. Kuyruk boş. Bir projenin \"Bu projeyi yap\" sekmesinden ekleyin.",
+  "loading": false,
+  "fontSizes": 3,
+  "shot": "kuyruk-admin-m.png"
+ },
+ {
+  "view": "ayar",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 20,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Ayarlar"
+  ],
+  "text": "Sohbet Çalışma Ayarlar İşletme ayarları Talepleri alacağınız WhatsApp numarası Dolu olursa, müşteri talep gönderdiğinde özet WhatsApp'ta size hazır mesaj olarak açılır. Hostinger referans / partner bağlantınız Sihirbazdaki \"Hostinger'da sorgula\" butonu bu bağlantıyı kullanır; komisyon size yazılır. Kaydet Paket fiyatları (₺) ⚡ Hızlı Site 💼 İş Uygulaması 🏗️ Gelişmiş Platform 📱 Mobil paket 🛠️ Bakım (aylık) 🌐 Barındırma (aylık) 🤖 AI eklentisi (aylık) Fiyatları kaydet Varsayılana dön Şablon maliyetleri Model fiyatları henüz yok. Yönetim › API maliyetleri › “Fiyat ve kuru güncelle” ile otomat",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ayar-admin-m.png"
+ }
+]

@@ -30,11 +30,8 @@ try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(12000);
-    await page.goto("http://127.0.0.1:8791/#ana");
+    await page.goto("http://127.0.0.1:8791/");
     await page.addStyleTag({ content: "#qa-controls{display:none}" });
-    await page.getByRole("button", { name: "Çalışma", exact: true }).click();
-    await page.locator(".studio-start").waitFor();
-    await page.evaluate(() => { location.hash = "ana"; });
     try { await page.locator(".spectrum-home").waitFor(); } catch(e) { console.log(await page.evaluate(()=>({hash:location.hash,text:document.body.innerText.slice(-4000)})), errors); await page.screenshot({path:"/tmp/spectrum-home-failure.png"}); throw e; }
     const fit = async () => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${device}: document overflow`);
