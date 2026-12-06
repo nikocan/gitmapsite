@@ -1,0 +1,81 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VITA Human · 3D Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101c24;color:#e9f4f3;font:16px system-ui,sans-serif}main{max-width:740px;margin:auto;padding:24px 18px 40px}a{color:#98e5d4}h1{font-size:clamp(28px,6vw,46px);letter-spacing:-.05em;margin:16px 0 6px}p{line-height:1.5;color:#b0c6c9}.stage{background:radial-gradient(ellipse at 50% 38%,#31585a,#132930 60%,#111e26);border-radius:28px;overflow:hidden;position:relative;margin:24px 0 16px}canvas{display:block;width:100%;height:auto;aspect-ratio:1.1;max-height:440px;object-fit:contain}.tag{position:absolute;top:15px;left:18px;color:#b2e8de;font-size:11px;letter-spacing:.15em}.controls{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;color:inherit;background:#273e48;border:0;border-radius:24px;padding:12px 16px;cursor:pointer}button[aria-pressed=true]{background:#94e4cc;color:#153d37}button:focus-visible,input:focus-visible{outline:3px solid #9de5ce;outline-offset:4px}label{display:block;margin-top:18px}input[type=range]{width:100%;accent-color:#94e4cc}small{color:#9db8bd}footer{margin-top:20px}
+</style></head><body><main><a href="./index.html">‹ VITA LIFE</a><h1>Human · 3D Lab</h1><p>Yerel üç boyutlu karakter, perspektif ve ifade deneyi.</p><div class="stage"><span class="tag">SENTETİK 3D · CİHAZDA</span><canvas id="avatar" width="440" height="400" aria-label="Üç boyutlu stilize karakter önizlemesi"></canvas></div><div class="controls" role="group" aria-label="Karakter"><button data-person="elif" aria-pressed="true">Elif</button><button data-person="arda" aria-pressed="false">Arda</button></div><label for="yaw">Yüz açısı</label><input id="yaw" type="range" min="-48" max="48" value="0"><label for="jaw">Ağız açıklığı</label><input id="jaw" type="range" min="0" max="100" value="0"><label for="smile">Gülümseme</label><input id="smile" type="range" min="0" max="100" value="15"><div class="controls" style="margin-top:20px"><button id="demo">Sessiz hareket örneği</button><button id="stop" disabled>Durdur</button></div><p id="status" role="status">Hazır · fotoğraf, mikrofon ve kamera kullanılmaz.</p><footer><small>Stilize geometri; gerçek insan videosu, duygu tespiti veya ses senkronizasyonu değildir.</small></footer></main><script>
+(()=>{'use strict';
+// Dependency-free 3D geometry and perspective projection for a stylized local avatar.
+// Coordinates are object-local; positive z faces the camera. No face data or network.
+// This is a low-poly synthetic renderer, not a photorealistic human.
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const finite=(v,d=0)=>Number.isFinite(v)?v:d;
+function mesh({center=[0,0,0],radii=[1,1,1],color='#d6a78b',rings=10,slices=16,upper=false}={}){
+ const vertices=[],faces=[];
+ const n=clamp(Math.round(finite(rings,10)),4,24),m=clamp(Math.round(finite(slices,16)),8,40);
+ for(let i=0;i<=n;i++){const t=i/n*Math.PI*(upper?.5:1);
+  for(let j=0;j<m;j++){const p=j/m*2*Math.PI;vertices.push([center[0]+radii[0]*Math.sin(t)*Math.sin(p),center[1]+radii[1]*Math.cos(t),center[2]+radii[2]*Math.sin(t)*Math.cos(p)])}
+ }
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m;faces.push([a,b,b+m,a+m])}
+ return {vertices,faces,color};
+}
+function rotate(v,yaw,pitch,roll){
+ const [x,y,z]=v,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
+ const a=x*cy+z*sy,b=-x*sy+z*cy,c=y*cp-b*sp,d=y*sp+b*cp;
+ return [a*cr-c*sr,a*sr+c*cr,d];
+}
+function project(v,w,h){
+ const scale=Math.min(w,h)*.95/(5-v[2]);
+ return [w/2+v[0]*scale,h*.46-v[1]*scale,v[2]];
+}
+function scene({yaw=0,pitch=0,roll=0,jaw=0,smile=.1,eyes=1,gaze=0,appearance='elif'}={}){
+ yaw=clamp(finite(yaw),-.85,.85);pitch=clamp(finite(pitch),-.3,.3);roll=clamp(finite(roll),-.2,.2);
+ jaw=clamp(finite(jaw),0,1);smile=clamp(finite(smile),0,1);eyes=clamp(finite(eyes,1),.08,1.3);gaze=clamp(finite(gaze),-1,1);
+ const skin='#d9aa8c',hair=appearance==='arda'?'#302c2a':'#473039';
+ const head=[
+  mesh({center:[0,.28,0],radii:[.86,1.12,.75],color:skin,rings:18,slices:28}),
+  mesh({center:[0,.47,-.035],radii:[.91,1.06,.79],color:hair,upper:true,rings:8,slices:28}),
+  ...[-1,1].map(k=>mesh({center:[k*.85,.16,0],radii:[.12,.23,.14],color:skin,rings:6,slices:10})),
+  mesh({center:[0,.02,.77],radii:[.11,.22,.16],color:'#e3b294',rings:8,slices:12}),
+  ...[-1,1].flatMap(k=>[
+   mesh({center:[k*.32,.28,.68],radii:[.20,.085*eyes,.065],color:'#fff5ea',rings:8,slices:14}),
+   mesh({center:[k*.32+gaze*.035,.28,.735],radii:[.075,.075*eyes,.025],color:'#42342f',rings:6,slices:12}),
+   mesh({center:[k*.32,.46,.655],radii:[.22,.032,.055],color:hair,rings:5,slices:12})
+  ]),
+  mesh({center:[0,-.39-jaw*.04,.674],radii:[.22+smile*.07,.018+jaw*.115,.045],color:'#743d48',rings:8,slices:16}),
+ ];
+ const body=[mesh({center:[0,-1.07,0],radii:[.34,.49,.33],color:skin,rings:8,slices:16}),mesh({center:[0,-1.85,0],radii:[1.25,.78,.48],color:'#43877f',rings:12,slices:24})];
+ return {head,body,yaw,pitch,roll};
+}
+function polygons(model,w,h){
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return [];
+ const out=[];
+ for(const [group,move] of [[model.body,false],[model.head,true]])for(const part of group){
+  const transformed=part.vertices.map(v=>move?rotate(v,model.yaw,model.pitch,model.roll):rotate(v,model.yaw*.25,0,0));
+  const points=transformed.map(v=>project(v,w,h));
+  for(const face of part.faces){
+   const q=face.map(i=>points[i]);const a=transformed[face[0]],b=transformed[face[1]],c=transformed[face[2]];
+   const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+   const len=Math.hypot(...cross);if(len<1e-9)continue;
+   // Two-sided painter rendering with a simple diffuse light. Depth-sort faces.
+   const light=clamp(.65+.35*Math.abs((cross[0]*-.3+cross[1]*.4+cross[2]*.86)/len),.55,1);
+   out.push({points:q,depth:q.reduce((s,p)=>s+p[2],0)/q.length,color:part.color,light});
+  }
+ }
+ return out.sort((a,b)=>a.depth-b.depth);
+}
+function paintAvatar(ctx,options,w,h){
+ ctx.clearRect(0,0,w,h);
+ for(const p of polygons(scene(options),w,h)){
+  const color=p.color;const rgb=[1,3,5].map(i=>Math.round(parseInt(color.slice(i,i+2),16)*p.light));
+  ctx.fillStyle='rgb('+rgb.join(',')+')';ctx.beginPath();p.points.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill();
+ }
+}
+
+const el=id=>document.getElementById(id),canvas=el('avatar'),ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let appearance='elif',raf=0,turn=0;
+function render(extra={}){if(!ctx){el('status').textContent='Canvas desteği yok.';return}paintAvatar(ctx,{appearance,yaw:Number(el('yaw').value)*Math.PI/180,jaw:Number(el('jaw').value)/100,smile:Number(el('smile').value)/100,...extra},canvas.width,canvas.height)}
+function stop(message='Hazır · sessiz önizleme'){turn++;if(raf)cancelAnimationFrame(raf);raf=0;el('stop').disabled=true;el('status').textContent=message;render()}
+for(const b of document.querySelectorAll('[data-person]'))b.onclick=()=>{appearance=b.dataset.person;for(const x of document.querySelectorAll('[data-person]'))x.setAttribute('aria-pressed',String(x===b));stop()};
+for(const id of ['yaw','jaw','smile'])el(id).oninput=()=>stop();
+el('demo').onclick=()=>{stop();if(reduce.matches){el('status').textContent='Hareket azaltma açık · durağan önizleme';return}const n=++turn,start=performance.now();el('stop').disabled=false;el('status').textContent='Sessiz sentetik hareket';let last=-Infinity;const frame=t=>{if(n!==turn)return;const ms=t-start;if(ms>=3000){stop('Hareket tamamlandı');return}if(t-last>=40){last=t;render({yaw:Math.sin(ms/700)*.35,jaw:Math.abs(Math.sin(ms/95))*.7,eyes:ms>1200&&ms<1300?.1:1,roll:Math.sin(ms/900)*.07})}raf=requestAnimationFrame(frame)};raf=requestAnimationFrame(frame)};
+el('stop').onclick=()=>stop('Hareket durduruldu');document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});window.addEventListener('pagehide',()=>stop());reduce.addEventListener?.('change',()=>stop());render();
+})();
+</script></body></html>
