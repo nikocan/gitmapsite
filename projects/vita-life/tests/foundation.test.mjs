@@ -1,3 +1,4 @@
+import './budget-core.test.mjs';
 import './auth-gateway.test.mjs';
 import './access-policy.test.mjs';
 import test from 'node:test';
