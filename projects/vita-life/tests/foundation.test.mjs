@@ -32,3 +32,9 @@ import './provider-worker.test.mjs';
 import './quote-catalog.test.mjs';
 import './memory-core.test.mjs';
 import './human-expression.test.mjs';
+
+test('embedded expression engine matches standalone module',async()=>{
+ const source=await readFile(new URL('../client/human-expression.mjs',import.meta.url),'utf8');
+ const inline=source.replace(/export \{createExpression,updateExpression,normalizeCues\};\s*$/,'return {createExpression,updateExpression,normalizeCues};');
+ assert.ok(html.includes(inline));
+});
