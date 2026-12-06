@@ -44,3 +44,4 @@ import './openai-realtime.test.mjs';
 import './realtime-supervisor.test.mjs';
 import './realtime-watchdog.test.mjs';
 import './runtime-gateway.test.mjs';
+import './postgres-closure-store.test.mjs';
