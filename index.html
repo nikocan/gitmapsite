@@ -4161,6 +4161,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=6.46.0"></script>
 <script src="spectrum/discovery.js?v=1"></script>
+<script src="spectrum/sidebar.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
@@ -4185,6 +4186,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/tokens.css?v=1">
 <link rel="stylesheet" href="spectrum/components.css?v=1">
 <link rel="stylesheet" href="spectrum/discovery.css?v=1">
+<link rel="stylesheet" href="spectrum/sidebar.css?v=1">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4195,11 +4197,13 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
+const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.46.0";
+const VERSION="6.48.0";
 const CHANGELOG=[
+ {v:"6.48.0",date:"2026-12-06",items:["Akıllı yan menü: projelerini, çalışma geçmişini ve erişebildiğin sayfaları aynı alanda ara. Türkçe arama, ok tuşları ve Escape desteği; mobil menüyle ortak, hesap kapsamlı sonuçlar. Mevcut sabitleme, durum işaretleri ve kısayollar korunur."]},
  {v:"6.46.0",date:"2026-12-06",items:["Spectrum ana sayfası: renkli yaratım alanı, uygulama/site/oyun seçimi, mevcut üretim araçları ve çalışan şablonlarla yeni başlangıç. Keşfet, şablon, tema ve beceri koleksiyonları yenilendi. Efektleri dene ve düzenlenebilir bir istekle Stüdyo’ya aktar. Kayıtlı projeler, tema ve model tercihleri korunur."]},
  {v:"6.45.0",date:"2026-12-06",items:["Spectrum altyapısı: mevcut tema tercihini koruyan bağımsız kabuk tokenları, bileşen stilleri ve azaltılmış hareketi izleyen tek hareket motoru. Yeni ekranlar sonraki paketlerde bu altyapıyı kullanacak."]},
  {v:"6.42.1",date:"2026-12-05",items:["Tasarım yol haritası: sohbetin yanında açılan çıktı paneli (önizleme, tasarım, kod, bağlantı), öğeyi seçip renk/düğme/görsel/video düzeltme, seçtiğin boş alana blok, şablon bölümü, palet ve eklenti ekleme için araştırma tamamlandı. Altı aşamalık plan İş Planı › Yol haritası’nda; her aşama yayınlandıkça burada anlatılacak."]},
@@ -16836,6 +16840,9 @@ function App(){
   if(origin?.startsWith("#magaza")&&history.state?.storeSteps)history.go(-history.state.storeSteps);
   else goStore({},true);
  };
+ const [navSearch,setNavSearch]=useState({account:sessAcct,query:""});
+ const navQuery=navSearch.account===sessAcct?navSearch.query:"";
+ const setNavQuery=query=>setNavSearch({account:sessAcct,query});
  const NAVC=[["uygulamalarim","Projeler"],["raporlar","Çıktılar"],["baglantilar","Bağlantılar"],["katalog","Keşfet"],"$more","$recent","$hist"];
  const MORE_NAV=[["ajanlar","Ajanlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["modeller","Dil Modelleri"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
@@ -16941,6 +16948,18 @@ function App(){
       <button type="button" role="menuitem" class="danger" onClick=${()=>{setHMenu(null);sessDel(sessAcct,r.key)}}><${Icon} n="trash" s=${14}/>Geçmişten kaldır</button></div>`}</div>`})}
    ${list.length>10&&html`<button type="button" class="sess-more" onClick=${()=>setSessAll(!sessAll)}>${sessAll?"Daha az göster":"Tümünü görüntüle ("+list.length+")"}<${Icon} n=${sessAll?"chevUp":"chevRight"} s=${13}/></button>`}
   </div></div>`};
+ const sidebarSearch=()=>{
+  const pages=mode==="admin"&&isAdm?NAVA.filter(Array.isArray):[["ana","Ana sayfa"],...NAVC.filter(Array.isArray).filter(([id])=>id!=="katalog"),...MORE_NAV,...KAT_VIEWS.map(([id,label])=>[id,label])];
+  const items=window.GitmappSmartSidebar.search({query:navQuery,pages,projects:myApps,sessions,pins:gs.pins||[]});
+  const choose=async item=>{
+   setNavQuery("");setMore(false);
+   if(item.kind==="page")return navGo(item.id);
+   if(item.kind==="session")return openSession(item.session);
+   const ticket=beginProjectChange();if(ticket===null)return;
+   try{const result=await api("GET","/api/apps/"+encodeURIComponent(item.id));if(projectActive(ticket))openInStudio(result.app,false,ticket)}catch(error){if(projectActive(ticket))toast(error.message)}
+  };
+  return html`<${SidebarSearch} query=${navQuery} setQuery=${setNavQuery} items=${items} choose=${choose}/>`;
+ };
  const navList=(mobile=false,items=NAV)=>{
   const render=(it,i)=>it===null?null:it==="$hist"?histEl(mobile):it==="$recent"?(myApps.length>0&&(()=>{const pins=gs.pins||[];const pinned=pins.map(id=>myApps.find(a=>a.id===id)).filter(Boolean);const rest=myApps.filter(a=>!pins.includes(a.id)).slice(0,5);
    const appSt=a=>{const ss=sessions.filter(r=>r.ws?.id==="app:"+a.id||r.appId===a.id);return {ss,st:ss.some(r=>r.status==="running")?"run":ss.some(r=>r.unread&&r.status==="error")?"err":ss.some(r=>r.unread)?"done":""}};
@@ -17054,7 +17073,7 @@ function App(){
     <span class="st-acts"><button type="button" class="cc-tg reference-search" aria-label="Ara" title="Ara (⌘/Ctrl+K)" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${22}/></button>${!compact&&sidebarToggle}</span></div>
    <button type="button" class="cc-newchat" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread} title=${cp?"Yeni sohbet":"Yeni çalışma (⌘/Ctrl+Shift+O)"}><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>${cp?"Yeni sohbet":"Yeni çalışma"}</span><kbd>⇧⌘O</kbd></button>
    <nav class="navs" aria-label="Ana menü">
-    ${navList()}</nav>
+    ${sidebarSearch()}${!navQuery.trim()&&navList()}</nav>
    <div class="side-foot">
     <div class="side-more">
      <${GuideLink} topic=${view} iconOnly=${true}/>
@@ -17085,7 +17104,7 @@ function App(){
     <div class="sheet-close" ...${mobileCloseSwipe}><span class="mobile-nav-title">${workspaceMark(true)}<span>Menü<small id="mobile-menu-swipe-hint">Sola kaydırarak kapat</small></span></span><button class="ib sm" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${15}/></button></div>
     <div class="sheet-grid">
      <button type="button" class="nav workspace-search" onClick=${()=>{closeMobileMenu();setCmdk(true)}}><${Icon} n="search" s=${17}/><span>Ara</span></button>
-     ${navList(true)}
+     ${sidebarSearch()}${!navQuery.trim()&&navList(true)}
      ${installButton()}
      <a class="env-menu-link" target="_blank" rel="noopener noreferrer" href=${ENV_DESTINATION}><${Icon} n="external" s=${16}/> ${ENV_LINK_LABEL}</a>
      <${GuideLink} topic=${view}/>
