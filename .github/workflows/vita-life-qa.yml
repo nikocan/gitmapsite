@@ -26,3 +26,30 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Desktop and mobile viewport smoke tests
         run: npx playwright test projects/vita-life/tests/browser.spec.mjs --workers=1 --reporter=line
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_DB: vita_test
+          POSTGRES_PASSWORD: disposable-ci-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vita_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test private schema in disposable PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          for f in projects/vita-life/tests/database-bootstrap.sql projects/vita-life/database/schema-proposal.sql projects/vita-life/tests/database-schema.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d vita_test < "$f"
+          done
