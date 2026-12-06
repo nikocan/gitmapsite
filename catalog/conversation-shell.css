@@ -389,8 +389,8 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell .gmdock-usage small,.work-shell .gmdock-usage .sub{color:var(--label2)}
 .work-shell .gmdock-sheet{background:var(--workspace-float);color:var(--txt);border-color:var(--line)}
 .work-shell .work-bar .gmdock.anchored .gmdock-pop{position:fixed;right:var(--space-24);left:auto;top:var(--space-64);bottom:auto;max-height:calc(var(--app-h) - 80px);overflow:auto}
-.work-shell .pz{background:var(--workspace-soft)!important}
-.work-shell .pz iframe{border:0!important;border-radius:0!important;box-shadow:none!important}
+.work-shell .template-viewport[data-project]{background:var(--workspace-soft)!important}
+.work-shell .template-viewport[data-project] iframe{border:0!important;border-radius:0!important;box-shadow:none!important}
 .work-shell.chat-workspace .cp .cp-t,.work-shell.chat-workspace .cp .cp-t :is(p,li){font-size:17px;line-height:1.65}
 .work-shell .cp-sug button{background:transparent;color:var(--label2);border-color:var(--line);min-height:36px;font-size:14px}
 .work-shell .cp-sug svg{color:var(--label2)}
