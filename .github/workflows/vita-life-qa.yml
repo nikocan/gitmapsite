@@ -50,7 +50,7 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -eu
-          for f in projects/vita-life/tests/database-bootstrap.sql projects/vita-life/database/schema-proposal.sql projects/vita-life/tests/database-schema.test.sql projects/vita-life/database/budget-proposal.sql projects/vita-life/tests/database-budget.test.sql projects/vita-life/database/voice-outbox-proposal.sql projects/vita-life/tests/database-outbox.test.sql projects/vita-life/database/realtime-closure-proposal.sql projects/vita-life/tests/database-closure.test.sql; do
+          for f in projects/vita-life/tests/database-bootstrap.sql projects/vita-life/database/schema-proposal.sql projects/vita-life/tests/database-schema.test.sql projects/vita-life/database/budget-proposal.sql projects/vita-life/tests/database-budget.test.sql projects/vita-life/database/voice-outbox-proposal.sql projects/vita-life/tests/database-outbox.test.sql projects/vita-life/database/realtime-closure-proposal.sql projects/vita-life/tests/database-closure.test.sql projects/vita-life/database/voice-quotes-proposal.sql projects/vita-life/tests/database-quotes.test.sql; do
             docker exec -i "$PG_CONTAINER" psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d vita_test < "$f"
           done
       - name: Verify concurrent reservations
