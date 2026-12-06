@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Kapak'ın Ev Macerası",
+  "short_name": "Kapak",
+  "description": "Masa üstünde geçen küçük bir platform oyunu: yıldızları topla, dinozordan sakın, motosiklete bin.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./?kaynak=ana-ekran",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "landscape",
+  "background_color": "#0b1430",
+  "theme_color": "#2b6fff",
+  "categories": ["games"],
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
