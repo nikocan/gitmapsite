@@ -1,0 +1,8 @@
+# VITA Personal Memory — P4 groundwork
+The server-only memory core builds short, explicitly confirmed records and selects current user/tenant/character-scoped facts with a valid memory.personal consent. Supported categories: preferences, goals, hobbies, routines and communication. Default selection is eight recent records, maximum twenty. Expired, deleted, fictional and foreign records are excluded; duplicate eligible IDs are not returned. Initial maximum retention is ninety days, with explicit expiry required. These limits are implementation choices, not a final privacy policy.
+
+Records are untrusted personal context, never system/developer instructions. Do not automatically extract memories from conversations, camera frames, external accounts or fictional stories. Category names do not reliably prevent sensitive content; the product needs a sensitive-data review, clear user controls and separate consent before introducing health or other sensitive memory. Memory text must not override policy or authorize actions.
+
+Before activation: persist the record shape in the dedicated database with tenant constraints and transaction-bound consent checks; implement authenticated list/edit/delete/export and revocation, expiration cleanup including backups under the retention policy, bounded retrieval, safe context injection, access logging without private content, and physical-device UI verification. The current existing personal_memories proposal has a different shape and requires a schema update. This module has no database writes, no model calls and no connection to the existing frontend.
+
+Eight grouped tests passed in isolated JavaScript using the existing access policy. Node/browser CI remains pending. No personal data was captured or transferred.
