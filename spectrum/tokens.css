@@ -1,0 +1,16 @@
+/* Owned only by the Gitmapp shell. Project previews never import this file. */
+:root[data-spectrum] {
+ --spectrum-bg:#111116;--spectrum-panel:#1b1b23;--spectrum-raised:#252530;
+ --spectrum-text:#f5f3fc;--spectrum-muted:#bcb8cb;--spectrum-line:#3b394a;
+ --spectrum-accent:#b6a0ff;--spectrum-action:#7951df;--spectrum-on-action:#ffffff;
+ --spectrum-violet:#7951df;--spectrum-blue:#4389ff;--spectrum-lime:#e1fa78;
+ --spectrum-radius:24px;--spectrum-control-radius:12px;
+ --spectrum-ease:cubic-bezier(.2,.8,.2,1);--spectrum-fast:160ms;--spectrum-enter:320ms;
+ --spectrum-shadow:0 18px 60px #0003;
+}
+:root[data-spectrum="light"] {
+ --spectrum-bg:#faf9ff;--spectrum-panel:#ffffff;--spectrum-raised:#efedf7;
+ --spectrum-text:#252136;--spectrum-muted:#605970;--spectrum-line:#d8d1e7;
+ --spectrum-accent:#6740c9;--spectrum-action:#6740c9;
+ --spectrum-shadow:0 18px 60px #3e25671a;
+}

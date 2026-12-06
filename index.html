@@ -12,6 +12,8 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=ambient" />
 <script src="./catalog/workspace-appearance.js?v=6281"></script>
+<script src="./spectrum/theme.js?v=1"></script>
+<script src="./spectrum/motion.js?v=1" defer></script>
 <link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.42.0" />
 <link rel="stylesheet" href="./brand/motion.css?v=agent" />
 <link rel="stylesheet" href="./skills/styles.css?v=6.35.0" />
@@ -4179,6 +4181,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
+<link rel="stylesheet" href="spectrum/tokens.css?v=1">
+<link rel="stylesheet" href="spectrum/components.css?v=1">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4191,8 +4195,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.42.1";
+const VERSION="6.45.0";
 const CHANGELOG=[
+ {v:"6.45.0",date:"2026-12-06",items:["Spectrum altyapısı: mevcut tema tercihini koruyan bağımsız kabuk tokenları, bileşen stilleri ve azaltılmış hareketi izleyen tek hareket motoru. Yeni ekranlar sonraki paketlerde bu altyapıyı kullanacak."]},
  {v:"6.42.1",date:"2026-12-05",items:["Tasarım yol haritası: sohbetin yanında açılan çıktı paneli (önizleme, tasarım, kod, bağlantı), öğeyi seçip renk/düğme/görsel/video düzeltme, seçtiğin boş alana blok, şablon bölümü, palet ve eklenti ekleme için araştırma tamamlandı. Altı aşamalık plan İş Planı › Yol haritası’nda; her aşama yayınlandıkça burada anlatılacak."]},
  {v:"6.42.0",date:"2026-12-05",items:["Açık görünümde Stüdyo ve ana sayfa daha canlı. Model ve kullanım ayrıntıları açık ve koyu temada okunur.","İstem kutusunun altında çalışan şablonları kendi ekranlarından keşfet. Ayrıntıları ve canlı demoyu inceleyip şablonu yeni bir çalışma olarak aç.","Tasarım önerilerinde otomatik seçim, tema kartlarından ayrı bir denetim. Keşfet ve Şablonlar’da kapaklar daha geniş."]},
  {v:"6.41.0",date:"2026-12-05",items:["Proje güncellemeleri: Çanta › Etkinlik’te bu projede yapılan her üretim ve düzenleme tarihiyle listelenir. Her satırda ne istendiği, ne yapıldığı, kaç satır değiştiği, hangi model, ne kadar sürdüğü, kaç kredi harcandığı ve varsa commit görünür; en yeni üstte. Sohbet yanıtları günlüğe girmez.","Oturum paneli tek dokunuşla: Etkinlik’teki “Oturum paneli” düğmesi Claude Code’daki gibi sağ paneli açar; Ortam, Bağlam doluluğu, Bağdaştırıcılar, Çıktılar ve Değişiklikler bir arada. Panelin altına son üç güncelleme ve “Tümü” bağlantısı eklendi.","Telefonda da çalışır: panel ekrana sığar, yana kayma olmaz."]},
