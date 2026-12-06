@@ -50,6 +50,27 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -eu
-          for f in projects/vita-life/tests/database-bootstrap.sql projects/vita-life/database/schema-proposal.sql projects/vita-life/tests/database-schema.test.sql; do
+          for f in projects/vita-life/tests/database-bootstrap.sql projects/vita-life/database/schema-proposal.sql projects/vita-life/tests/database-schema.test.sql projects/vita-life/database/budget-proposal.sql projects/vita-life/tests/database-budget.test.sql; do
             docker exec -i "$PG_CONTAINER" psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d vita_test < "$f"
           done
+      - name: Verify concurrent reservations
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          reserve() {
+            docker exec "$PG_CONTAINER" psql --no-psqlrc -Atq -v ON_ERROR_STOP=1 -U postgres -d vita_test -c "select vita_private.reserve_budget('00000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000003','2026-12-01','$1','quote','voice','eco',600);"
+          }
+          reserve concurrent1 > "$tmp/one" &
+          p1=$!
+          reserve concurrent2 > "$tmp/two" &
+          p2=$!
+          wait "$p1"
+          wait "$p2"
+          printf 'BUDGET_EXCEEDED\nRESERVED\n' > "$tmp/expected"
+          sort "$tmp/one" "$tmp/two" > "$tmp/actual"
+          diff -u "$tmp/expected" "$tmp/actual"
+          balance="$(docker exec "$PG_CONTAINER" psql --no-psqlrc -Atq -v ON_ERROR_STOP=1 -U postgres -d vita_test -c "select reserved_micro from vita_private.budget_periods where user_id='00000000-0000-0000-0000-000000000003';")"
+          test "$balance" = 600
