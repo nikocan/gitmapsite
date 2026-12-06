@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {mesh,rotate,project,scene,polygons,paintAvatar} from '../client/avatar-3d.mjs';
+test('avatar: geometry indices valid',()=>{const m=mesh();assert.ok(m.faces.every(f=>f.every(i=>i>=0&&i<m.vertices.length)))});
+test('avatar: rotation preserves length',()=>{const v=[1,2,3];assert.ok(Math.abs(Math.hypot(...rotate(v,.5,.2,.1))-Math.hypot(...v))<1e-9)});
+test('avatar: perspective and depth ordering',()=>{const p=polygons(scene({yaw:.5,jaw:.8}),440,400);assert.ok(p.length>1000);assert.ok(p.every(x=>x.points.every(q=>q.every(Number.isFinite))));assert.ok(p.every((x,i)=>i===0||p[i-1].depth<=x.depth));assert.ok(project([1,0,1],440,400)[0]>project([1,0,0],440,400)[0])});
+test('avatar: bounded invalid numeric controls',()=>{const p=polygons(scene({yaw:NaN,jaw:Infinity,eyes:-1}),440,400);assert.ok(p.every(x=>x.points.every(q=>q.every(Number.isFinite))));assert.deepEqual(polygons(scene(),0,400),[])});
+test('avatar: renders finite colored faces',()=>{let count=0;const ctx={clearRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){count++}};paintAvatar(ctx,{appearance:'arda'},440,400);assert.ok(count>1000)});
+test('avatar: standalone page embeds exact renderer',async()=>{const source=await readFile(new URL('../client/avatar-3d.mjs',import.meta.url),'utf8');const page=await readFile(new URL('../avatar-3d.html',import.meta.url),'utf8');assert.ok(page.includes(source.replace(/export \{mesh,rotate,project,scene,polygons,paintAvatar\};\s*$/,'')))});
