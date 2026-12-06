@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPostgresAdmissionStore} from '../server/postgres-admission-store.mjs';
+const now=1700000000000,userId='00000000-0000-0000-0000-000000000001',tenantId='10000000-0000-0000-0000-000000000001',authSessionId='20000000-0000-0000-0000-000000000001';
+const scope={userId,tenantId,authSessionId};
+const quote={userId,tenantId,quoteId:'q1',provider:'openai',model:'model',catalogVersion:'v1',amount:30000,maxMs:30000,period:'2023-11',issuedAt:now,expiresAt:now+60000,enabled:true};
+const identity={ok:true,sessionId:authSessionId,session:{userId,tenantId,revoked:false,expiresAt:now+300000},profile:{adultEligible:true}};
+const request={requestId:'r1',quoteId:'q1',provider:'openai',model:'model',approvedAmount:30000,maxMs:30000};
+function fixture(rows=[]){
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});return {rows}}};
+ return {calls,store:createPostgresAdmissionStore({pool,clock:()=>now})};
+}
+test('admission: stores exact server quote and scoped session',async()=>{const f=fixture([{quote_id:'q1'}]);assert.equal(await f.store.saveQuote({...scope,quote}),true);assert.deepEqual(f.calls[0].params.slice(0,10),[userId,tenantId,'q1',authSessionId,'openai','model','v1',30000,30000,'2023-11-01']);assert.equal(f.calls[0].params[10].getTime(),now)});
+test('admission: wrong owner, expired quote, duplicate insert fail closed',async()=>{const f=fixture();assert.equal(await f.store.saveQuote({...scope,quote:{...quote,userId:'other'}}),false);assert.equal(await f.store.saveQuote({...scope,quote:{...quote,expiresAt:now}}),false);assert.equal(f.calls.length,0);assert.equal(await f.store.saveQuote({...scope,quote}),false)});
+test('admission: exact price and model passed to atomic SQL function',async()=>{const f=fixture([{result:'QUEUED',deadline:new Date(now+30000)}]);assert.deepEqual(await f.store.admitVoice({identity,request}),{ok:true,state:'pending',sessionId:'r1',deadline:now+30000});assert.deepEqual(f.calls[0].params.slice(4),['r1','q1','openai','model',30000,30000]);assert.equal(f.calls[0].sql.includes('consume_voice_quote'),true)});
+test('admission: expired session, adult eligibility and invalid amount prevent SQL',async()=>{const f=fixture();assert.equal((await f.store.admitVoice({identity:{...identity,session:{...identity.session,revoked:true}},request})).code,'UNAUTHENTICATED');assert.equal((await f.store.admitVoice({identity:{...identity,profile:{adultEligible:false}},request})).code,'UNAUTHENTICATED');assert.equal((await f.store.admitVoice({identity,request:{...request,approvedAmount:-1}})).code,'INVALID_REQUEST');assert.equal(f.calls.length,0)});
+test('admission: denied SQL results do not open a session',async()=>{for(const code of ['QUOTE_UNAVAILABLE','BUDGET_EXCEEDED','DENIED','REPLAY']){const f=fixture([{result:code,deadline:null}]);assert.deepEqual(await f.store.admitVoice({identity,request}),{ok:false,code})}});
+test('admission: capture verifies scope, consent, reservation and exact deadline',async()=>{const f=fixture([{allowed:true}]);assert.equal(await f.store.authorizeCapture({...scope,requestId:'r1',deadline:now+30000}),true);assert.deepEqual(f.calls[0].params.slice(0,4),[userId,tenantId,authSessionId,'r1']);assert.equal(f.calls[0].params[4].getTime(),now+30000);for(const guard of ["j.state='pending'","b.state='reserved'","g.status='granted'","q.auth_session_id=j.auth_session_id","date_trunc('milliseconds',j.deadline)"])assert.ok(f.calls[0].sql.includes(guard))});
+test('admission: expired capture and false database authorization deny',async()=>{const f=fixture([{allowed:false}]);assert.equal(await f.store.authorizeCapture({...scope,requestId:'r1',deadline:now}),false);assert.equal(f.calls.length,0);assert.equal(await f.store.authorizeCapture({...scope,requestId:'r1',deadline:now+30000}),false)});

@@ -52,7 +52,7 @@ function createVitaRuntime({origin,enabled=false,auth,issuer,readContext,store,c
     }
    }else if(route==='start'){
     if(data.provider!=='openai'||!Array.isArray(config.models)||!config.models.includes(data.model)){json(res,400,error('MODEL_UNAVAILABLE'));return}
-    result=await prepareVoiceStart({request:data,identity,store,clock});
+    result=typeof store?.admitVoice==='function'?await store.admitVoice({identity,request:data}):await prepareVoiceStart({request:data,identity,store,clock});
     }else if(route==='capture'){
     const now=clock();
     if(!id(data.requestId)||!Number.isSafeInteger(data.deadline)||data.deadline<=now||data.deadline>Math.min(now+3600000,identity.session.expiresAt)){json(res,400,error('INVALID_REQUEST'));return}
