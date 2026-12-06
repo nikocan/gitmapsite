@@ -133,3 +133,33 @@ test('synthetic expression playback, interruption and page cleanup',async({page}
  await expect(page.locator('#vmo-jaw')).toHaveAttribute('ry','0');
  expect(errors).toEqual([]);
 });
+
+test('call screen 3D mode and cleanup',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await page.addInitScript(()=>localStorage.setItem('vita-intro-seen-v1','1'));
+ await page.goto(base);
+ await page.evaluate(()=>window.go('call'));
+ await expect(page.locator('#vcall-canvas')).toBeHidden();
+ await page.locator('#vcall-3d').click();
+ await expect(page.locator('#vcall-canvas')).toBeVisible();
+ await expect(page.locator('#vcall-3d')).toHaveAttribute('aria-pressed','true');
+ expect(await page.locator('#vcall-canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
+ await page.locator('#vcall-demo').click();
+ await expect(page.locator('#vcall-stop')).toBeEnabled();
+ await page.locator('#vcall-stop').click();
+ await expect(page.locator('#vcall-stop')).toBeDisabled();
+ await page.locator('#vcall-demo').click();
+ await page.evaluate(()=>window.go('home'));
+ await expect(page.locator('#vcall-stop')).toBeDisabled();
+ await page.evaluate(()=>window.go('call'));
+ await expect(page.locator('#vcall-portrait')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#vcall-canvas')).toBeHidden();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('#vcall-3d').click();
+ await page.locator('#vcall-demo').click();
+ await expect(page.locator('#vcall-state')).toContainText('hareket azaltma açık');
+ await expect(page.locator('#vcall-stop')).toBeDisabled();
+ expect(errors).toEqual([]);
+});
