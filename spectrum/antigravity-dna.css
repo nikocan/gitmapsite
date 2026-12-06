@@ -133,28 +133,66 @@
  min-height:46px;
 }
 
-/* 4. Antigravity Double-Framed Prompt Composer (Studio, Chat & Home) */
+/* 4. Antigravity Double-Framed Prompt Composer — Spacious & Flexible in Design & Studio */
 .app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor) {
  background:var(--spectrum-panel)!important;
  border:1px solid var(--spectrum-line)!important;
  border-radius:16px!important;
- box-shadow:0 2px 12px rgba(0,0,0,.22);
+ box-shadow:none;
  transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
 }
 .app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor):focus-within {
  border-color:color-mix(in srgb,var(--spectrum-focus) 70%,var(--spectrum-line))!important;
- box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 16%,transparent),0 8px 24px rgba(0,0,0,.28);
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 16%,transparent);
+}
+/* Always spacious, multi-line and flexible when in Design view or Desktop Studio */
+.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor {
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ gap:8px!important;
+ padding:12px 14px 10px!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .ghw {
+ order:1;
+ width:100%!important;
+ flex:1 1 auto!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell textarea.gta,
+.app.work-shell .design-composer form.gbox.prompt-shell textarea.prompt-one-line,
+.app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
+.app.work-shell .ws-in form.gbox.prompt-shell textarea.prompt-one-line {
+ min-height:76px!important;
+ height:auto!important;
+ max-height:220px!important;
+ line-height:1.5!important;
+ padding:4px 2px!important;
+ white-space:pre-wrap!important;
+ overflow-wrap:break-word!important;
+ word-break:break-word!important;
+ resize:vertical!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell .prompt-editor-actions,
+.app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions {
+ order:2;
+ width:100%!important;
+ justify-content:space-between;
+}
+.app.work-shell .design-composer .prompt-editor .prompt-model button > span {
+ max-width:22ch!important;
 }
 .app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit) {
  background:var(--prompt-send-fill)!important;
  color:var(--prompt-send-ink)!important;
  border-radius:999px!important;
  border:0!important;
- transition:background-color var(--spectrum-fast) var(--spectrum-ease),transform 90ms var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
+ box-shadow:none!important;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),transform 90ms var(--spectrum-ease);
 }
 .app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):hover:not(:disabled) {
  background:var(--prompt-send-hover)!important;
- box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-blue) 22%,transparent);
 }
 .app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):disabled {
  background:var(--prompt-send-idle)!important;

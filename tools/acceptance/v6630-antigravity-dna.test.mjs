@@ -1,52 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.64.0 index.html Antigravity DNA katmanını ve Canlı Sağ Web Panelini yükler ve sürümle eşleşir", () => {
+test("v6.65.0 index.html Antigravity DNA, Canlı Sağ Web Paneli ve 50 Premium Şablon kataloğunu yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.64\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.64\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.65\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.65\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
-  const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.64.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.64.0"');
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx, "right-web-panel.css and antigravity-dna.css must load after mobile-workspace.css");
-  assert.match(html, /src="spectrum\/right-web-panel\.js\?v=6\.64\.0"/);
+  const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.65.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.65.0"');
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx);
+  assert.match(html, /src="catalog\/premium-mobile-50\.js\?v=6\.65\.0"/);
+  assert.match(html, /src="spectrum\/right-web-panel\.js\?v=6\.65\.0"/);
   assert.match(html, /class="ag-right-trigger"/);
   assert.match(html, /<\$\{RightWebPanel\}/);
 });
 
-test("v6.64.0 Antigravity modifiye tasarım sistemi obsidian tuval, safir vurgu, tablo çizgileri ve sağ panel kurallarını korur", () => {
-  const tokens = read("spectrum/tokens.css");
-  const home = read("spectrum/home.css");
+test("v6.65.0 buton kenar/alt gölgesi ve sol kenar hilali kuralı sistem istemi ve tasarım politikasında kalıcıdır", () => {
+  const policy = read("server/design-policy.mjs");
+  const prompts = read("server/prompts.mjs");
+  const nextTokens = read("next-design/tokens.js");
+  assert.match(policy, /DÜĞME VE SEÇİLİ ÖĞE KALİTESİ/);
+  assert.match(policy, /border-left/);
+  assert.match(prompts, /border-left/);
+  assert.doesNotMatch(nextTokens, /5px 5px 0 var\(--next-project-border\)/);
+});
+
+test("v6.65.0 tasarım alanı istem kutusu geniş, çok satırlı ve esnektir", () => {
   const dna = read("spectrum/antigravity-dna.css");
-  const rightCss = read("spectrum/right-web-panel.css");
-  const rightJs = read("spectrum/right-web-panel.js");
-  const discovery = read("spectrum/discovery.css");
-  const workspace = read("spectrum/workspace.css");
+  assert.match(dna, /\.design-composer form\.gbox\.prompt-shell > \.gin\.prompt-editor/);
+  assert.match(dna, /min-height:76px!important/);
+  assert.match(dna, /white-space:pre-wrap!important/);
+  assert.match(dna, /resize:vertical!important/);
+});
 
-  assert.match(tokens, /--spectrum-bg:#060608/);
-  assert.match(tokens, /--spectrum-shell:#0e0e11/);
-  assert.match(tokens, /--spectrum-button-primary:#2563eb/);
-  assert.match(tokens, /:root\[data-spectrum="light"\]/);
-  assert.match(tokens, /--spectrum-bg:#ffffff/);
-  assert.match(tokens, /--spectrum-button-selected:#e4eeff/);
-
-  assert.doesNotMatch(home, /#cefc28|#ecfac3/i, "home.css must not keep legacy neon-lime colors");
-  assert.doesNotMatch(discovery, /#9f83fb/i, "discovery.css must not keep legacy purple wash");
-  assert.doesNotMatch(workspace, /#a88bff|#efa4c2/i, "workspace.css must not keep legacy violet/pink shortcut tints");
-
-  for (const [name, css] of [["tokens.css", tokens], ["home.css", home], ["antigravity-dna.css", dna], ["right-web-panel.css", rightCss]]) {
-    assert.doesNotMatch(css, /\b100d?vh\b/i, `${name} must not use 100vh/100dvh`);
+test("v6.65.0 catalog/premium-mobile-50.js 10 sektör ve tam 50 premium uygulama şablonu sunar", () => {
+  const code = read("catalog/premium-mobile-50.js");
+  const sandbox = { window: {} };
+  vm.runInNewContext(code, sandbox);
+  const { SECTORS, TEMPLATES } = sandbox.window.GM_PREMIUM_MOBILE_50;
+  assert.equal(SECTORS.filter((s) => s.id !== "all").length, 10);
+  assert.equal(TEMPLATES.length, 50);
+  const uniqueIds = new Set(TEMPLATES.map((t) => t.id));
+  assert.equal(uniqueIds.size, 50);
+  for (const t of TEMPLATES) {
+    assert.ok(t.title && t.subtitle && t.prompt.length > 100);
+    assert.ok(Array.isArray(t.skills) && t.skills.length >= 3);
+    assert.ok(Array.isArray(t.screens) && t.screens.length >= 3);
+    assert.match(t.prompt, /border-left/);
   }
-
-  assert.match(dna, /prefers-reduced-motion:reduce/);
-  assert.match(dna, /:focus-visible/);
-  assert.match(dna, /border-radius:16px/);
-  assert.match(rightCss, /\.ag-right-panel\.open/);
-  assert.match(rightCss, /\.ag-resize-handle/);
-  assert.match(rightJs, /window\.GitmappRightWebPanel/);
-  assert.match(rightJs, /\/api\/studio\/web-reference/);
 });

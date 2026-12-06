@@ -42,7 +42,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
     const [error, setError] = useState("");
     const [pageData, setPageData] = useState(null);
     const [selectedIdx, setSelectedIdx] = useState([]);
+    const [tplSector, setTplSector] = useState("all");
+    const [tplQuery, setTplQuery] = useState("");
     const abortRef = useRef(null);
+
+    const catalog50 = window.GM_PREMIUM_MOBILE_50 || { SECTORS: [], TEMPLATES: [] };
+    const filteredTemplates = catalog50.TEMPLATES.filter((t) => {
+      if (tplSector !== "all" && t.sector !== tplSector) return false;
+      const q = tplQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (t.title + " " + t.subtitle + " " + t.sectorLabel + " " + t.skills.join(" ")).toLowerCase().includes(q);
+    });
 
     useEffect(() => {
       if (!open) return;
@@ -140,6 +150,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
           <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">
             <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
               <${Icon} n="globe" s=${14}/> Canlı Web
+            </button>
+            <button type="button" role="tab" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
+              <${Icon} n="layers" s=${14}/> 50 Şablon
             </button>
             <button type="button" role="tab" aria-selected=${tab === "workspace"} onClick=${() => setTab("workspace")}>
               <${Icon} n="sparkles" s=${14}/> Çalışma
@@ -253,6 +266,57 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
                   `}
                 </div>
               `}
+            </div>
+          `}
+
+          ${tab === "templates" && html`
+            <div class="ag-tpl-filters">
+              <input
+                type="search"
+                class="ag-tpl-search"
+                aria-label="50 şablon içinde ara"
+                placeholder="Sektör, uygulama adı veya beceri ara…"
+                value=${tplQuery}
+                onInput=${(e) => setTplQuery(e.target.value)}
+              />
+              <div class="ag-web-bookmarks" role="group" aria-label="Sektör filtresi">
+                ${catalog50.SECTORS.map((s) => html`
+                  <button key=${s.id} type="button" class="ag-web-chip" aria-pressed=${tplSector === s.id} onClick=${() => setTplSector(s.id)}>${s.label}</button>
+                `)}
+              </div>
+            </div>
+            <div class="ag-web-stage">
+              <div class="ag-tpl-grid">
+                ${filteredTemplates.map((t) => html`
+                  <article key=${t.id} class="ag-tpl-card">
+                    <div class="ag-tpl-shot" style=${{ background: `linear-gradient(135deg, ${t.palette.bg}, ${t.palette.surface})` }}>
+                      <div class="ag-tpl-phone" style=${{ background: t.palette.surface, color: t.palette.ink }}>
+                        <div class="ag-tpl-top">
+                          <span>${t.title.split(" ")[0]}</span>
+                          <span style=${{ color: t.palette.primary }}>●</span>
+                        </div>
+                        <div class="ag-tpl-metric">${t.metric}</div>
+                        <div class="ag-tpl-pills">
+                          ${t.screens.map((sc, idx) => html`
+                            <span key=${sc} style=${idx === 0 ? { background: t.palette.primary, color: "#ffffff" } : { background: t.palette.bg, color: t.palette.ink }}>${sc}</span>
+                          `)}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ag-tpl-meta">
+                      <div class="ag-tpl-head">
+                        <b>${t.title}</b>
+                        <small>${t.sectorLabel}</small>
+                      </div>
+                      <p class="ag-tpl-sub">${t.subtitle}</p>
+                      <div class="ag-tpl-skills">
+                        ${t.skills.map((sk) => html`<span key=${sk}>${sk}</span>`)}
+                      </div>
+                      <button type="button" class="ag-tpl-btn" onClick=${() => { onSendPrompt?.(t.prompt); onClose(); }}>Şablonu Hazırla</button>
+                    </div>
+                  </article>
+                `)}
+              </div>
             </div>
           `}
 
