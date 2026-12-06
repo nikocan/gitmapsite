@@ -41,7 +41,7 @@ async function openRealtime({scope,requestId,offer,store,config,exchange=exchang
  // Fresh delivery check is separate from the claim. A durable deadline sweep is mandatory.
  let allowed=false;
  try{allowed=clock()<j.deadline&&await store.authorizeDelivery({...key,providerSessionId,now:clock()})===true}catch{}
- if(!allowed){await closeKnown('delivery_denied');return fail('DELIVERY_DENIED')}
+ if(!allowed||clock()>=j.deadline){await closeKnown('delivery_denied');return fail('DELIVERY_DENIED')}
  return {ok:true,sessionId:requestId,deadline:j.deadline,answer:outcome.answer};
 }
 export {hangupRealtime,openRealtime};
