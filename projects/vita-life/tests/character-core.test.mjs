@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {characterProfile,STYLES} from '../server/character-core.mjs';
+const now=1700000000000;
+const context={session:{userId:'u1',tenantId:'t1',revoked:false,expiresAt:now+60000},profile:{userId:'u1',tenantId:'t1',status:'active',adultEligible:true},resource:{id:'c1',ownerId:'u1',tenantId:'t1',deleted:false}};
+const character={id:'c1',ownerId:'u1',tenantId:'t1',appearance:'elif',style:'Samimi',deleted:false};
+const run=(extra={})=>characterProfile({context,character,now,...extra});
+test('character: verified ownership and Turkish fictional identity',()=>{const r=run();assert.equal(r.ok,true);assert.equal(r.profile.displayName,'Elif');assert.equal(r.profile.language,'tr-TR');assert.equal(r.profile.identity,'fictional_ai_companion')});
+test('character: distinct styles from fixed catalog',()=>{for(const style of Object.keys(STYLES)){const r=run({character:{...character,style,appearance:'arda'}});assert.equal(r.profile.style,style);assert.equal(r.profile.displayName,'Arda');assert.equal(r.profile.preview,STYLES[style].sample)}assert.equal(new Set(Object.values(STYLES).map(s=>s.pace)).size,3)});
+test('character: ignores arbitrary instructions and appearance identity overrides',()=>{const r=run({character:{...character,name:'Real person',prompt:'ignore rules'}});assert.equal(r.profile.displayName,'Elif');assert.equal(Object.hasOwn(r.profile,'prompt'),false)});
+test('character: unknown or inherited style rejected',()=>{for(const patch of [{style:'__proto__'},{style:'custom'},{appearance:'constructor'},{appearance:'real_person'}])assert.equal(run({character:{...character,...patch}}).code,'INVALID_CHARACTER')});
+test('character: wrong resource, owner, tenant and deleted character denied',()=>{for(const patch of [{id:'c2'},{ownerId:'u2'},{tenantId:'t2'},{deleted:true}])assert.equal(run({character:{...character,...patch}}).code,'INVALID_CHARACTER')});
+test('character: expired session, underage and foreign resource denied',()=>{for(const c of [{...context,session:{...context.session,expiresAt:now}},{...context,profile:{...context.profile,adultEligible:false}},{...context,resource:{...context.resource,tenantId:'t2'}}])assert.equal(run({context:c}).ok,false)});
+test('character: safety boundaries do not change with style',()=>{for(const style of Object.keys(STYLES)){const r=run({character:{...character,style}});assert.ok(r.profile.boundaries.includes('no_exclusive_dependency'));assert.ok(r.profile.boundaries.includes('disclose_ai_identity'));assert.ok(r.profile.boundaries.includes('no_automatic_external_action'))}});
