@@ -45,3 +45,4 @@ import './realtime-supervisor.test.mjs';
 import './realtime-watchdog.test.mjs';
 import './runtime-gateway.test.mjs';
 import './postgres-closure-store.test.mjs';
+import './call-controls.test.mjs';
