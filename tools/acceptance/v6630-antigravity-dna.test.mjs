@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const read = (p) => fs.readFileSync(p, "utf8");
+
+test("v6.63.0 index.html Google / Gemini / Antigravity DNA katmanını en son CSS olarak yükler ve sürümle eşleşir", () => {
+  const html = read("index.html");
+  assert.match(html, /const VERSION="6\.63\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.63\.0",date:"2026-12-06"/);
+
+  const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.63.0"');
+  assert.ok(mobileIdx > 0 && dnaIdx > mobileIdx, "antigravity-dna.css must load after mobile-workspace.css");
+});
+
+test("v6.63.0 spectrum tasarım sistemi neon-lime kalıntılarını kaldırır ve safir-camgöbeği DNA'sını kullanır", () => {
+  const tokens = read("spectrum/tokens.css");
+  const home = read("spectrum/home.css");
+  const dna = read("spectrum/antigravity-dna.css");
+  const discovery = read("spectrum/discovery.css");
+  const workspace = read("spectrum/workspace.css");
+
+  assert.match(tokens, /--spectrum-bg:#0b0d12/);
+  assert.match(tokens, /--spectrum-button-primary:#1a73e8/);
+  assert.match(tokens, /:root\[data-spectrum="light"\]/);
+  assert.match(tokens, /--spectrum-bg:#f8fafd/);
+  assert.match(tokens, /--spectrum-button-selected:#d3e3fd/);
+
+  assert.doesNotMatch(home, /#cefc28|#ecfac3/i, "home.css must not keep legacy neon-lime colors");
+  assert.doesNotMatch(discovery, /#9f83fb/i, "discovery.css must not keep legacy purple wash");
+  assert.doesNotMatch(workspace, /#a88bff|#efa4c2/i, "workspace.css must not keep legacy violet/pink shortcut tints");
+
+  for (const [name, css] of [["tokens.css", tokens], ["home.css", home], ["antigravity-dna.css", dna]]) {
+    assert.doesNotMatch(css, /\b100d?vh\b/i, `${name} must not use 100vh/100dvh`);
+  }
+
+  assert.match(dna, /prefers-reduced-motion:reduce/);
+  assert.match(dna, /:focus-visible/);
+});

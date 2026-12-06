@@ -1,0 +1,258 @@
+/* Gitmapp v6.63.0 — Unified Google Engineering × Gemini × Antigravity DNA Shell Layer.
+ * Loaded last in index.html to unify buttons, surfaces, navigation, composer, chat,
+ * studio, design stage, templates, and categories into one crisp design language.
+ * Never affects generated user project iframes.
+ */
+
+/* 1. Shell-wide typography & crisp surface mapping */
+:root[data-spectrum] body {
+ background:var(--spectrum-bg);
+ color:var(--spectrum-text);
+ font-feature-settings:"cv02","cv03","cv04","cv11";
+ text-rendering:optimizeLegibility;
+ -webkit-font-smoothing:antialiased;
+}
+
+.app.work-shell {
+ --bg:var(--spectrum-bg);
+ --bg2:var(--spectrum-panel);
+ --card:var(--spectrum-panel);
+ --fill1:var(--spectrum-raised);
+ --fill2:var(--spectrum-hover,var(--spectrum-raised));
+ --line:var(--spectrum-line);
+ --sep:var(--spectrum-line);
+ --txt:var(--spectrum-text);
+ --mut:var(--spectrum-muted);
+ --label2:var(--spectrum-muted);
+ --ink:var(--spectrum-button-primary);
+ --on-ink:var(--spectrum-on-action);
+ --link-color:var(--spectrum-accent);
+ --clean-bg:var(--spectrum-bg);
+ --clean-panel:var(--spectrum-panel);
+ --clean-float:var(--spectrum-panel);
+ --clean-composer:var(--spectrum-panel);
+ --clean-soft:var(--spectrum-raised);
+ --clean-hover:var(--spectrum-hover,var(--spectrum-raised));
+ --clean-line:var(--spectrum-line);
+ --clean-text:var(--spectrum-text);
+ --clean-muted:var(--spectrum-muted);
+ --clean-action:var(--spectrum-button-primary);
+ --reference-edge:var(--spectrum-line);
+ --reference-surface-shadow:var(--spectrum-surface-shadow);
+ --reference-control-shadow:none;
+ background:var(--spectrum-bg);
+ color:var(--spectrum-text);
+}
+
+/* 2. Material 3 / Gemini Pill & Tonal Button System */
+:root[data-spectrum] .work-shell .btn,
+:root[data-spectrum] .btn {
+ background:var(--spectrum-button-primary)!important;
+ color:var(--spectrum-on-action)!important;
+ border:1px solid transparent!important;
+ border-radius:var(--spectrum-pill-radius,999px);
+ font-weight:600;
+ letter-spacing:-.01em;
+ box-shadow:0 1px 2px rgba(0,0,0,.16);
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease),transform 80ms var(--spectrum-ease);
+}
+
+:root[data-spectrum] .work-shell .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger),
+:root[data-spectrum] .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
+ background:var(--spectrum-button-primary-hover)!important;
+ color:var(--spectrum-on-action)!important;
+ box-shadow:0 4px 14px color-mix(in srgb,var(--spectrum-blue) 30%,transparent);
+}
+
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost),
+:root[data-spectrum] .btn:is(.g,.ghost) {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+ border:1px solid var(--spectrum-line)!important;
+ box-shadow:none!important;
+}
+
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
+:root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled) {
+ background:var(--spectrum-hover,var(--spectrum-raised))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line))!important;
+ color:var(--spectrum-text)!important;
+}
+
+/* 3. Navigation Sidebar & Top Bar — Google Workspace Precision */
+.app.work-shell > .side.cc-side {
+ background:var(--spectrum-panel)!important;
+ border-inline-end:1px solid var(--spectrum-line)!important;
+}
+.app.work-shell .cc-side .nav {
+ border-radius:var(--spectrum-pill-radius,999px);
+ color:var(--spectrum-muted);
+}
+.app.work-shell .cc-side .nav:hover {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+}
+.app.work-shell .cc-side .nav.on {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ box-shadow:none!important;
+ font-weight:600;
+}
+.app.work-shell .cc-side .cc-newchat {
+ border-radius:var(--spectrum-pill-radius,999px);
+ border:1px solid var(--spectrum-line);
+ background:var(--spectrum-raised);
+ color:var(--spectrum-text);
+ font-weight:600;
+}
+.app.work-shell .cc-side .cc-newchat:hover {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:transparent;
+}
+.app.work-shell .work-bar {
+ background:color-mix(in srgb,var(--spectrum-panel) 92%,transparent);
+ backdrop-filter:blur(12px);
+ border-bottom:1px solid var(--spectrum-line);
+}
+
+/* 4. Prompt Composers (Studio & Chat) — Gemini Floating Capsule */
+.app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor) {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:24px!important;
+ box-shadow:var(--spectrum-surface-shadow);
+ transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
+}
+.app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor):focus-within {
+ border-color:var(--spectrum-focus)!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 16%,transparent),var(--spectrum-surface-shadow);
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit) {
+ background:var(--prompt-send-fill)!important;
+ color:var(--prompt-send-ink)!important;
+ border-radius:999px!important;
+ border:0!important;
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):hover:not(:disabled) {
+ background:var(--prompt-send-hover)!important;
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):disabled {
+ background:var(--prompt-send-idle)!important;
+ opacity:.65;
+}
+
+/* 5. Chat Bubbles & Editorial Readability */
+.app.work-shell .cp-msg.u .cp-b,
+.app.work-shell .msg.u .bub {
+ background:var(--conversation-user)!important;
+ color:var(--conversation-user-ink)!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 20%,transparent);
+ border-radius:20px 20px 6px 20px;
+}
+.app.work-shell .cp-msg.a .cp-b,
+.app.work-shell .msg.a .bub {
+ color:var(--spectrum-text);
+}
+
+/* 6. Chips, Pills, Segmented Controls & Studio Tabs */
+.app.work-shell :is(.chip,.pill) {
+ border-radius:var(--spectrum-pill-radius,999px);
+ background:var(--spectrum-raised);
+ color:var(--spectrum-muted);
+ border:1px solid var(--spectrum-line);
+}
+.app.work-shell :is(.chip,.pill):hover:not(:disabled) {
+ background:var(--spectrum-hover,var(--spectrum-raised));
+ color:var(--spectrum-text);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 40%,var(--spectrum-line));
+}
+.app.work-shell :is(.chip.on,.pill.on,.ds-opt.on,.dg-sec.on,.skb.on,.att-roles button.on) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:transparent!important;
+ font-weight:600;
+}
+.app.work-shell :is(.seg,.work-switch,.skl-views,.gm-atelier-tabs,.showcase-kinds) {
+ background:var(--spectrum-raised);
+ border:1px solid var(--spectrum-line);
+ border-radius:var(--spectrum-pill-radius,999px);
+ padding:3px;
+}
+.app.work-shell :is(.seg > button,.work-switch > button,.skl-views > button,.gm-atelier-tabs > button,.showcase-kinds > button) {
+ border-radius:var(--spectrum-pill-radius,999px);
+ color:var(--spectrum-muted);
+}
+.app.work-shell :is(.seg > button,.work-switch > button,.skl-views > button,.gm-atelier-tabs > button,.showcase-kinds > button):is(.on,[aria-pressed="true"],[aria-selected="true"]) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:transparent!important;
+ box-shadow:none!important;
+ font-weight:600;
+}
+
+/* 7. Cards, Galleries, Templates, Themes & Connectors */
+.app.work-shell :is(.box,.card,.cl-card,.cl-cap,.adp-card,.skl-more,.theme-catalog-card,.spectrum-effect,.gcc-card) {
+ background:var(--spectrum-panel);
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:18px;
+ box-shadow:var(--spectrum-surface-shadow);
+}
+.app.work-shell :is(.card,.theme-catalog-card,.gcc-card,.spectrum-gallery-tile):hover {
+ border-color:color-mix(in srgb,var(--spectrum-accent) 48%,var(--spectrum-line))!important;
+}
+.app.work-shell .view-in > .catalog-tool-nav {
+ border:1px solid var(--spectrum-line);
+ border-radius:var(--spectrum-pill-radius,999px);
+ padding:5px 8px;
+ background:var(--spectrum-panel);
+ box-shadow:var(--spectrum-surface-shadow);
+}
+.app.work-shell .catalog-tool-nav :is(.direct-tool,.catalog-more>summary) {
+ border-radius:var(--spectrum-pill-radius,999px);
+}
+.app.work-shell .catalog-tool-nav .direct-tool[aria-current="page"] {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+}
+
+/* 8. Design Stage & Point-and-Build Inspector */
+.app.work-shell .studio-pane {
+ background:var(--spectrum-bg);
+ border-inline-start:1px solid var(--spectrum-line)!important;
+}
+.app.work-shell .studio-icon-bar,
+.app.work-shell .studio-context-bar,
+.app.work-shell .ds-toolbar {
+ background:var(--spectrum-panel);
+ border-bottom:1px solid var(--spectrum-line);
+}
+.app.work-shell .et-panel {
+ background:var(--spectrum-panel);
+ border:1px solid var(--spectrum-line);
+ border-radius:20px;
+ box-shadow:var(--spectrum-shadow);
+}
+.app.work-shell .et-head {
+ background:var(--gemini-glow),var(--spectrum-panel);
+ border-bottom:1px solid var(--spectrum-line);
+}
+.app.work-shell .et-primary {
+ background:var(--spectrum-button-primary);
+ color:var(--spectrum-on-action);
+ border-color:transparent;
+ border-radius:999px;
+}
+
+/* 9. Accessible high-contrast keyboard focus across entire shell */
+.app.work-shell :is(button,a,summary,input,select,textarea):focus-visible {
+ outline:2px solid var(--spectrum-focus)!important;
+ outline-offset:2px;
+}
+
+@media (prefers-reduced-motion:reduce) {
+ .app.work-shell *, .app.work-shell *::before, .app.work-shell *::after {
+  transition-duration:.01ms!important;
+  animation-duration:.01ms!important;
+ }
+}
