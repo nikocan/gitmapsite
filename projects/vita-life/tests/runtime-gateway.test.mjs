@@ -16,6 +16,7 @@ function fixture(){
  transaction:async fn=>fn({loadContext:async()=>({sessionId,session,profile,grants}),loadQuote:async()=>consumed?null:quote,findStart:async()=>job,loadLedger:async()=>ledger,saveStart:async x=>{ledger=x.ledger;job={...x.job,authSessionId:x.authSessionId};consumed=true;return true}}),
  claimOffer:async x=>{if(!job||job.requestId!==x.requestId||job.status!=='pending'||x.authSessionId!==sessionId||grants[0].status!=='granted')return {ok:false};job.status='dispatching';return {ok:true,claimId:'c1',job}},
  recordExchange:async x=>{assert.equal(x.providerSessionId,'rtc_test');accepted=x.state==='accepted';return true},
+ authorizeCapture:async x=>Boolean(job&&job.requestId===x.requestId&&job.authSessionId===x.authSessionId&&job.deadline===x.deadline&&job.status==='pending'&&grants[0].status==='granted'&&!stopped),
  authorizeDelivery:async()=>accepted,
  requestClosure:async()=>true,recordClosure:async()=>true,
  requestStop:async x=>{if(!job||x.requestId!==job.requestId||x.userId!==userId)return false;stopped=true;return true}};
@@ -73,3 +74,18 @@ test('runtime: revoked consent prevents reservation',async()=>{
  });
 });
 test('runtime: non-loopback origin rejected',()=>{assert.throws(()=>createVitaRuntime({origin:'https://example.com'}),/LOCAL_ORIGIN_REQUIRED/)});
+
+test('runtime: capture requires exact pending reservation and fresh consent',async()=>{
+ const f=fixture();await runServer(f.deps,async send=>{
+  const pre={requestId:'r1',deadline:now+30000};
+  assert.equal((await send('capture',pre)).body.code,'CAPTURE_DENIED');
+  await send('quote',{provider:'openai',model:'model',maxMs:30000});
+  const pending=await send('start',{requestId:'r1',quoteId:'q1',provider:'openai',model:'model',approvedAmount:30000,maxMs:30000});
+  assert.equal(pending.status,200);
+  assert.equal((await send('capture',{...pre,deadline:pre.deadline+1})).status,403);
+  assert.deepEqual((await send('capture',pre)).body,{ok:true,sessionId:'r1',deadline:pre.deadline,iceServers:[]});
+  f.grants[0].status='revoked';
+  assert.equal((await send('capture',pre)).body.code,'CAPTURE_DENIED');
+  assert.equal(f.calls(),0);
+ });
+});

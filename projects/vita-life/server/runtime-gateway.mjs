@@ -7,7 +7,7 @@ import {makeQuote} from './quote-catalog.mjs';
 import {prepareVoiceStart} from './voice-gateway.mjs';
 import {openRealtime} from './realtime-supervisor.mjs';
 const PREFIX='/api/vita/voice/';
-const fields={quote:['provider','model','maxMs'],start:['requestId','quoteId','provider','model','approvedAmount','maxMs'],offer:['requestId','offer'],stop:['requestId']};
+const fields={quote:['provider','model','maxMs'],start:['requestId','quoteId','provider','model','approvedAmount','maxMs'],capture:['requestId','deadline'],offer:['requestId','offer'],stop:['requestId']};
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const error=(code)=>({ok:false,code});
 function json(res,status,data){
@@ -53,6 +53,14 @@ function createVitaRuntime({origin,enabled=false,auth,issuer,readContext,store,c
    }else if(route==='start'){
     if(data.provider!=='openai'||!Array.isArray(config.models)||!config.models.includes(data.model)){json(res,400,error('MODEL_UNAVAILABLE'));return}
     result=await prepareVoiceStart({request:data,identity,store,clock});
+    }else if(route==='capture'){
+    const now=clock();
+    if(!id(data.requestId)||!Number.isSafeInteger(data.deadline)||data.deadline<=now||data.deadline>Math.min(now+3600000,identity.session.expiresAt)){json(res,400,error('INVALID_REQUEST'));return}
+    // Fresh, trusted store authorization; pending job, exact deadline, reservation,
+    // current consent/session/profile must be checked together by the store.
+    const grant=await store?.authorizeCapture?.({...scope,requestId:data.requestId,deadline:data.deadline,now});
+    if(grant!==true||clock()>=data.deadline){json(res,403,error('CAPTURE_DENIED'));return}
+    result={ok:true,sessionId:data.requestId,deadline:data.deadline,iceServers:[]};
    }else if(route==='offer'){
     if(!id(data.requestId)||typeof data.offer!=='string'||data.offer.length>262144){json(res,400,error('INVALID_REQUEST'));return}
     result=await openRealtime({scope,requestId:data.requestId,offer:data.offer,store,config,clock,exchange,hangup});
