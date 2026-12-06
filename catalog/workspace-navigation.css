@@ -33,3 +33,20 @@
 @container workspace (max-width:430px){
  .work-shell .studio-scene .ds-toolbar .workspace-mode-picker{width:78px;min-width:0;padding-inline:var(--space-4)}
 }
+
+/* Touch tablets keep the navigation rail and open the same drawer as phones. */
+@media (min-width:821px) and (max-width:1366px) and (pointer:coarse){
+ .work-shell>.sheet-bg{display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45)}
+ .work-shell #mobile-navigation{overflow:auto}
+}
+
+/* The shell scrolls its view independently of the document. Keep its offset
+   while a modal is mounted, including when dialogs are stacked. */
+html:has(:modal,.drawer,[aria-modal="true"]:not([hidden])),
+body:has(:modal,.drawer,[aria-modal="true"]:not([hidden])),
+body:has(:modal,.drawer,[aria-modal="true"]:not([hidden])) .work-shell .main>.view-in{
+ overflow:hidden;
+}
+:is(.sheet-bg,.drawer,dialog:modal,[aria-modal="true"]){
+ overscroll-behavior:contain;
+}

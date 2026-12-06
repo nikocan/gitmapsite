@@ -4148,7 +4148,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
 <link rel="stylesheet" href="catalog/clean-workspace.css?v=6.60.0">
-<link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.30.1">
+<link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.61.2">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
@@ -4231,6 +4231,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 const VERSION="6.62.0";
 const CHANGELOG=[
  {v:"6.62.0",date:"2026-12-06",items:["Temalar’daki Stil Stüdyosu’nda 15 tasarım karakterini dene. Farklı karakterlerin paletini, biçimini ve hareketini birleştir. Temayı cihazına kaydet, CSS indir veya uyumlu açık proje taslağına uygulayıp önizle."]},
+ {v:"6.61.2",date:"2026-12-06",items:["Telefon ve tabletlerde sol menüyü kaydırırken arkadaki sayfa yerinde kalır. Açılır pencereleri kapattığında aynı konumdan devam edebilirsin."]},
  {v:"6.61.1",date:"2026-12-07",items:["Önizleme ilk açılışta telefon, tablet ve masaüstü çerçevesine sığar. Panelin boyutu değiştiğinde görünüm yeniden ayarlanır."]},
  {v:"6.61.0",date:"2026-12-07",items:["Ana sayfa, yeni çalışma ve boş sohbette ince ışık noktaları fareye tepki veriyor ve istem kutusunun çevresinde toplanıyor. Açık ve koyu temalara uyumlu alan, hareketi azaltma tercihinde sabit kalıyor."]},
  {v:"6.60.0",date:"2026-12-07",items:["Sohbet ve Stüdyo aynı kompakt istem kontrollerini kullanıyor. Yeni çalışma kaynağı, depo ve dal istemin üzerinde; gönderme ve durdurma küçük yuvarlak düğmede.","Sohbet ve çalışma zeminleri eşitlendi, kullanıcı mesajları maviye döndü. Tuval seçimi, pano işlemleri ve taslak kaydı kısa görsel geri bildirim veriyor."]},
@@ -11834,7 +11835,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      onFinish=${()=>track("preview_tool",{query:"workspace-resize"})}/>
    <aside class="studio-pane" id="studio-workspace-pane" aria-label="Çanta" hidden=${!paneOpen}>
     <header class="studio-workspace-bar studio-icon-bar" aria-label=${st.title||"Çalışman"}>
-     <div class="studio-workspace-title"><button type="button" class="ib studio-pane-menu" aria-label="Çalışma alanı menüsü" title="Çalışma alanı menüsü" aria-controls=${matchMedia("(max-width:820px)").matches?"mobile-navigation":"workspace-navigation"} aria-expanded=${matchMedia("(max-width:820px)").matches?mobileMenuOpen:!sidebarClosed} ...${mobileOpenSwipe} onClick=${()=>matchMedia("(max-width:820px)").matches?openMobileMenu():setSidebarClosed(!sidebarClosed)}><${Icon} n="studioMenu" s=${24}/></button></div>
+     <div class="studio-workspace-title"><button type="button" class="ib studio-pane-menu" aria-label="Çalışma alanı menüsü" title="Çalışma alanı menüsü" aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} aria-expanded=${drawerNavigation.matches?mobileMenuOpen:!sidebarClosed} ...${mobileOpenSwipe} onClick=${()=>drawerNavigation.matches?openMobileMenu():setSidebarClosed(!sidebarClosed)}><${Icon} n="studioMenu" s=${24}/></button></div>
      <nav class="spectrum-workspace-tabs" role="tablist" aria-label="Çalışma görünümleri" onKeyDown=${event=>{
       if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
       const tabs=[...event.currentTarget.querySelectorAll('button:not(:disabled)')],index=tabs.indexOf(event.target);
@@ -16907,6 +16908,11 @@ function useDismissSwipe(axis,onDismiss){
 }
 
 // v6.27.3 — yalnız menü tutamacındaki kasıtlı yatay dokunuşu kabul et.
+const drawerNavigation=matchMedia("(max-width:820px), (pointer:coarse) and (max-width:1366px)");
+function subscribeDrawerNavigation(notify){
+ drawerNavigation.addEventListener("change",notify);
+ return ()=>drawerNavigation.removeEventListener("change",notify);
+}
 function useNavigationSwipe(direction,onSwipe,{button=false,allScreens=false}={}){
  const start=useRef(null),suppressClick=useRef(0);
  useEffect(()=>{
@@ -16918,7 +16924,7 @@ function useNavigationSwipe(direction,onSwipe,{button=false,allScreens=false}={}
  return {
   onPointerDown:e=>{
    start.current=null;suppressClick.current=0;
-   if(e.pointerType!=="touch"||!e.isPrimary||(!allScreens&&!matchMedia("(max-width:820px)").matches)||e.clientX<24||window.getSelection()?.isCollapsed===false)return;
+   if(e.pointerType!=="touch"||!e.isPrimary||(!allScreens&&!drawerNavigation.matches)||e.clientX<24||window.getSelection()?.isCollapsed===false)return;
    const interactive=e.target.closest("a,button,input,select,textarea,[contenteditable=true],[role=slider]");
    if(interactive&&(!button||interactive!==e.currentTarget))return;
    start.current={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now(),horizontal:false};
@@ -16969,8 +16975,10 @@ function App(){
 
  const CUST=["ana","araclar","ajanlar","raporlar","core","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","tasarim-kutuphanesi","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kod-ajani","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
  const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1);return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
- const [compact,setCompact]=useState(()=>LS.get("sidebarClosed",!matchMedia("(min-width:1100px)").matches));
+ const usesDrawer=React.useSyncExternalStore(subscribeDrawerNavigation,()=>drawerNavigation.matches);
+ const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",!matchMedia("(min-width:1100px)").matches));
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
+ const compact=usesDrawer||savedCompact;
  const toggleSidebar=closed=>{
   LS.set("sidebarClosed",closed);setCompact(closed);
   requestAnimationFrame(()=>document.querySelector(".sidebar-toggle")?.focus({preventScroll:true}));
@@ -16979,10 +16987,11 @@ function App(){
  const desktopToggleSwipe=useNavigationSwipe(compact?"right":"left",()=>toggleSidebar(!compact),{button:true,allScreens:true});
  useEffect(()=>{
   const toggle=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="b"&&matchMedia("(min-width:821px)").matches&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){
-   e.preventDefault();toggleSidebar(!compact);
+   e.preventDefault();
+   if(usesDrawer)openMobileMenu();else toggleSidebar(!compact);
   }};
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
- },[compact]);
+ },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
  const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
@@ -17201,7 +17210,6 @@ function App(){
  useEffect(()=>{
   if(!more)return;
   const sheet=document.querySelector("#mobile-navigation");
-  const overflow=document.body.style.overflow;document.body.style.overflow="hidden";
   const siblings=[...(sheet?.closest(".app")?.children||[])].filter(el=>!el.contains(sheet));
   const previousInert=siblings.map(el=>[el,el.inert]);siblings.forEach(el=>{el.inert=true});
   sheet?.querySelector(".sheet-close button")?.focus({preventScroll:true});
@@ -17213,11 +17221,10 @@ function App(){
     e.preventDefault();(e.shiftKey?last:first)?.focus();
    }
   };
-  const desktop=matchMedia("(min-width:821px)");
-  const resize=()=>{if(desktop.matches)setMore(false)};
+  const resize=()=>{if(!drawerNavigation.matches)setMore(false)};
   document.addEventListener("keydown",loopFocus);
-  desktop.addEventListener("change",resize);
-  return ()=>{document.removeEventListener("keydown",loopFocus);desktop.removeEventListener("change",resize);document.body.style.overflow=overflow;previousInert.forEach(([el,value])=>{el.inert=value})};
+  drawerNavigation.addEventListener("change",resize);
+  return ()=>{document.removeEventListener("keydown",loopFocus);drawerNavigation.removeEventListener("change",resize);previousInert.forEach(([el,value])=>{el.inert=value})};
  },[more]);
  const openMobileMenu=(event,source="button")=>{
   const trigger=event?.currentTarget||document.activeElement;
@@ -17232,7 +17239,7 @@ function App(){
    (trigger?.isConnected&&trigger.getClientRects().length?trigger:fallback)?.focus({preventScroll:true});
   });
  };
- const mobileOpenSwipe=useNavigationSwipe("right",e=>matchMedia("(max-width:820px)").matches?openMobileMenu(e,"swipe"):toggleSidebar(false),{button:true,allScreens:true});
+ const mobileOpenSwipe=useNavigationSwipe("right",e=>drawerNavigation.matches?openMobileMenu(e,"swipe"):toggleSidebar(false),{button:true,allScreens:true});
  const mobileCloseSwipe=useNavigationSwipe("left",e=>closeMobileMenu(e,"swipe"));
  useEffect(()=>{
   const owner=auth.user?.id,token=TOK.get();let alive=true,request=0,last=0,controller=null;
@@ -17544,7 +17551,7 @@ function App(){
  const stateName={running:"Çalışma sürüyor",done:"Yeni sonuç hazır",error:"Çalışma tamamlanamadı"}[workspaceState];
  const workspaceMark=small=>html`<span class="workspace-mark">${small?html`<span role="img" aria-label="Gitmapp"><${CompactBrandMark}/></span>`:html`<${BrandMark} s=${28}/>`}
   ${stateName&&html`<span class=${"workspace-state "+workspaceState} role="img" aria-label=${stateName} title=${stateName}><${Icon} n=${{running:"clock",done:"check",error:"alert"}[workspaceState]} s=${11}/></span>`}</span>`;
- const sidebarToggle=html`<button type="button" class="cc-tg sidebar-toggle" aria-controls="workspace-navigation" aria-expanded=${!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç · sağa kaydır":"Sol menüyü kapat · sola kaydır")+" (⌘/Ctrl+B)"} ...${desktopToggleSwipe} onClick=${()=>toggleSidebar(!compact)}><${Icon} n="panelR" s=${18}/></button>`;
+ const sidebarToggle=html`<button type="button" class="cc-tg sidebar-toggle" aria-controls=${usesDrawer?"mobile-navigation":"workspace-navigation"} aria-expanded=${usesDrawer?more:!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç · sağa kaydır":"Sol menüyü kapat · sola kaydır")+" (⌘/Ctrl+B)"} ...${usesDrawer?mobileOpenSwipe:desktopToggleSwipe} onClick=${e=>usesDrawer?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="panelR" s=${18}/></button>`;
  const searchTrigger=html`<button type="button" class="cc-tg2" title="Çalışma, proje ve sayfa ara (⌘/Ctrl+K)" aria-label="Ara" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${17}/></button>`;
  const appearancePicker=()=>html`<div class="appearance-picker" role="group" aria-label="Görünüm"><span>Görünüm</span><div>${[["system","monitor","Sistem"],["light","sun","Açık"],["dark","moon","Koyu"]].map(([mode,icon,label])=>html`<button key=${mode} type="button" aria-pressed=${appearance===mode} title=${mode==="system"?"Cihazın açık veya koyu görünümünü otomatik izle":label+" görünümü kullan"} onClick=${()=>{window.GitmappAppearance.setPreference(mode);track("navigation_menu",{query:"appearance:"+mode})}}><${Icon} n=${icon} s=${15}/>${label}</button>`)}</div></div>`;
  const workBarRef=useRef(null);
@@ -17616,7 +17623,7 @@ function App(){
   <${TasksSheet} go=${navGo} toast=${toast}/>
   <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>
   ${html`<header class="work-bar" ref=${workBarRef} aria-label="Çalışma alanı seçimi">
-   <button type="button" class="ib work-mobile" aria-label=${matchMedia("(max-width:820px)").matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${matchMedia("(max-width:820px)").matches?more:!compact} aria-controls=${matchMedia("(max-width:820px)").matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>matchMedia("(max-width:820px)").matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
+   <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
    ${referenceHome?html`<div class="home-reference-account">
     <button type="button" class="home-reference-notifications" aria-label="Bildirimler" title="Bildirimler" onClick=${()=>navGo("eylem")}><${Icon} n="bell" s=${22}/>${lastResult&&html`<i aria-hidden="true"></i>`}</button>
     ${accountMenu}

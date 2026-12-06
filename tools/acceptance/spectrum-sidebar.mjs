@@ -15,8 +15,9 @@ const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.
   .replace('"studio:qa-workspace":project', '"studio:qa-workspace":null');
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
 try {
-  for (const [device, width, height] of [["desktop", 1440, 1000], ["tablet", 768, 1024], ["phone", 390, 844]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+  for (const [device, width, height] of [["desktop", 1440, 1000], ["landscape-tablet", 1280, 894], ["tablet", 768, 1024], ["phone", 390, 844]]) {
+    const touch = device !== "desktop";
+    const context = await browser.newContext({ hasTouch: touch, viewport: { width, height }, reducedMotion: "reduce" });
     await context.route("**/*", async route => {
       const url = new URL(route.request().url());
       if (url.hostname === "unpkg.com") return route.fulfill({ path: path.join(vendor, path.basename(url.pathname)) });
@@ -34,11 +35,23 @@ try {
     await page.addStyleTag({content:"#qa-controls{display:none}"});
     await page.getByRole("heading",{name:"Şablonlar",exact:true}).waitFor();
     async function menu(){
-      if(width<=820){await page.getByRole("button",{name:"Ana menüyü aç",exact:true}).click();return page.locator("#mobile-navigation")}
+      if(touch){await page.locator('[aria-controls="mobile-navigation"]:visible').first().click();return page.locator("#mobile-navigation")}
       return page.locator("#workspace-navigation");
     }
     let nav=await menu();
     let search=nav.getByRole("searchbox",{name:"Yan menüde ara"});
+    if(touch){
+      const view=page.locator("main>.view-in");
+      const offset=await view.evaluate(el=>el.scrollTop);
+      assert.equal(await view.evaluate(el=>getComputedStyle(el).overflowY),"hidden");
+      await page.mouse.move(width-10,height/2);
+      await page.mouse.wheel(0,400);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await nav.getByRole("button",{name:"Menüyü kapat"}).click();
+      assert.equal(await view.evaluate(el=>el.scrollTop),offset);
+      assert.equal(await view.evaluate(el=>getComputedStyle(el).overflowY),"auto");
+      nav=await menu();
+    }
     await search.fill("Forma");
     await nav.locator(".spectrum-side-results").getByRole("button").first().waitFor();
     assert.match(await nav.locator(".spectrum-side-results").innerText(),/Forma/);
@@ -54,7 +67,7 @@ try {
     await nav.getByRole("status").filter({hasText:"Eşleşen çalışma veya sayfa yok"}).waitFor();
     await page.screenshot({path:path.join(output,device+"-sidebar.png")});
     await search.press("Escape");
-    if(width>820){await page.getByRole("button",{name:"Sol menüyü kapat",exact:true}).click();await page.getByRole("button",{name:"Sol menüyü aç",exact:true}).click();}
+    if(!touch){await page.getByRole("button",{name:"Sol menüyü kapat",exact:true}).click();await page.getByRole("button",{name:"Sol menüyü aç",exact:true}).click();}
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     assert.deepEqual(errors,[]);
     console.log(device+": scoped project/page search, keyboard, Escape, empty results and navigation passed");
