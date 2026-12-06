@@ -84,3 +84,23 @@
 /* Explicit collection presentation choices remain editable and persist through the existing API. */
 .spectrum-gallery-tile {border:var(--gallery-frame-width,0px) solid var(--gallery-frame-color,transparent);background:var(--gallery-surface,transparent)}
 .spectrum-gallery-art::after {content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--gallery-gloss-opacity,0);background:linear-gradient(125deg,transparent 20%,var(--gallery-gloss-color,transparent) 44%,transparent 65%)}
+
+/* Creative Collection: independent motion preview artwork. */
+.spectrum-effect-demo.effect-aurora{background:radial-gradient(ellipse at 18% 12%,#49bda8 0,transparent 52%),radial-gradient(ellipse at 88% 80%,#925cf4 0,transparent 58%),#12182e}
+.spectrum-effect-demo.effect-liquid{background:linear-gradient(135deg,#153a60,#7553ac 55%,#eba5cc)}
+.spectrum-effect-demo.effect-liquid>span{background:#ffffff38;color:white;border:1px solid #ffffff8c;box-shadow:0 16px 40px #11182738;backdrop-filter:blur(12px)}
+.spectrum-effect-demo.effect-editorial{background:#eee9dd}
+.spectrum-effect-demo.effect-editorial>span{background:#171717;color:#fff;border-radius:2px;transform:rotate(-8deg)}
+.spectrum-effect-demo.effect-jelly{background:linear-gradient(145deg,#ffe3ec,#c9b9ff)}
+.spectrum-effect-demo.effect-jelly>span{background:linear-gradient(145deg,#ff5da9,#8b52ef);color:white;border-radius:40% 60% 55% 45%;box-shadow:inset 0 8px 12px #ffffff38,0 12px 24px #6829a43b}
+@media(prefers-reduced-motion:no-preference){
+.effect-aurora.playing{background-size:160% 160%;animation:spectrum-color 5s ease-in-out infinite alternate}
+.effect-liquid.playing>span{animation:creative-float 2s ease-in-out infinite alternate}
+.effect-editorial.playing>span{animation:creative-editorial 1.8s ease-in-out infinite alternate}
+.effect-jelly.playing>span{animation:creative-jelly 1.3s ease-in-out infinite alternate}
+}
+@keyframes creative-float{to{transform:translateY(-8px)}}
+@keyframes creative-editorial{to{transform:rotate(0) translateX(12px)}}
+@keyframes creative-jelly{to{transform:scale(1.12,.9);border-radius:55% 45% 35% 65%}}
+@media(max-width:600px){.spectrum-effect-copy .spectrum-action{min-height:44px}.spectrum-effect-tools .spectrum-action{min-height:44px}}
+@media(forced-colors:active){.spectrum-effect-demo>span{border:1px solid CanvasText}}
