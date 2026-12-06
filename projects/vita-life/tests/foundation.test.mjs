@@ -1,3 +1,4 @@
+import './character-core.test.mjs';
 import './voice-gateway.test.mjs';
 import './budget-core.test.mjs';
 import './auth-gateway.test.mjs';
