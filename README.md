@@ -647,3 +647,9 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 - **Nerede:** `spectrum/discovery.css`, `discovery.js`, HomePage ve katalog bileşenleri.
 - **Ne yapar:** Firefly referanslı yeni yaratım girişi; bağımsız başlık ve galeri kartları; Keşfet/şablon/tema/beceri ve yeni Efektler koleksiyonu. Efekt seçimi mevcut düzenlenebilir beceri isteğine aktarılır, otomatik üretim başlatmaz. Eski genel başlık/form kuralları yalnız yeni `data-spectrum-owned` alanlarından dışlandı; kullanılmayan modül silinmedi. Giriş yapılmış hesaplarda `#ana` otomatik Stüdyo yönlendirmesi kaldırıldı.
 - **Testler:** `GIT8_CDN_DIR=<sabit React varlıkları> GIT8_CHROMIUM=<Chromium> node tools/acceptance/spectrum-discovery.mjs`; ekranlar `validation/screens/spectrum-discovery`.
+
+## Akıllı yan menü (6.48.0)
+
+- **Nerede:** `spectrum/sidebar.js`, `sidebar.css`, App gezinme alanı.
+- **Ne yapar:** mevcut hesabın projeleri, geçmişi ve rolüne açık sayfaları Türkçe normalize aramayla birleştirir. Arama kalıcı saklanmaz; hesap değişiminde eski sorgu gösterilmez. Ok tuşları ve Escape desteklenir. Proje açma hesabın mevcut yetki ve geç kalan yanıt korumasını kullanır. Varsayılan gezinme, sabitleme ve mobil menü korunur.
+- **Testler:** `node --test tools/acceptance/spectrum-sidebar.test.mjs`; `spectrum-sidebar.mjs` tarayıcı kabulü.
