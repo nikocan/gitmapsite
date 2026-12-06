@@ -25,3 +25,4 @@ test('vision response parsing',()=>{assert.equal(extractAnswer({output:[{type:'m
 test('vision provider adapter with mock transport',async()=>{const result=await requestVision(validateVision(valid),{key:'mock-key',model:'mock-model'},async(url,opts)=>{assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(opts.headers.Authorization,'Bearer mock-key');return {ok:true,json:async()=>({output:[{type:'message',content:[{type:'output_text',text:'Test'}]}]})}});assert.equal(result,'Test');await assert.rejects(requestVision(validateVision(valid),{key:'mock-key',model:'mock-model'},async()=>({ok:false})),/provider_error/)});
 
 import './voice-session.test.mjs';
+import './rtc-transport.test.mjs';
