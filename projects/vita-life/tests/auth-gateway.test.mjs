@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {authenticate,bearer} from '../server/auth-gateway.mjs';
+const now=1700000000000,userId='00000000-0000-0000-0000-000000000001',sessionId='00000000-0000-0000-0000-000000000002',tenantId='00000000-0000-0000-0000-000000000003',issuer='https://vita.example.com/auth/v1',token='abc.def.ghi';
+const claims={sub:userId,session_id:sessionId,iss:issuer,aud:'authenticated',role:'authenticated',is_anonymous:false,exp:now/1000+60,user_metadata:{adultEligible:true}};
+const context={session:{id:sessionId,userId,revoked:false,expiresAt:now+30000},profile:{userId,tenantId,status:'active',adultEligible:false}};
+const auth={getClaims:async t=>({data:{claims},error:null}),getUser:async t=>({data:{user:{id:userId,is_anonymous:false}},error:null})};
+const input=(over={})=>({authorization:'Bearer '+token,auth,issuer,readContext:async()=>context,clock:()=>now,...over});
+const withClaims=patch=>({...auth,getClaims:async()=>({data:{claims:{...claims,...patch}},error:null})});
+test('auth: strict bearer parser',()=>{assert.equal(bearer('Bearer '+token),token);for(const v of [null,'abc','Bearer a.b','Bearer '+token+' extra','Bearer '+token+'\n','Bearer '+'a'.repeat(8192)])assert.equal(bearer(v),null)});
+test('auth: verified identity and trusted profile only',async()=>{const r=await authenticate(input());assert.equal(r.ok,true);assert.equal(r.profile.adultEligible,false);assert.equal(r.session.expiresAt,now+30000);assert.equal(r.session.tenantId,tenantId);assert.equal(JSON.stringify(r).includes(token),false)});
+test('auth: reject foreign issuer, audience, role, anonymous and invalid expiry',async()=>{for(const patch of [{iss:'https://other.example.com/auth/v1'},{aud:'other'},{role:'service_role'},{is_anonymous:true},{is_anonymous:undefined},{exp:now/1000},{exp:'1700001000'},{session_id:'bad'},{sub:'bad'}])assert.equal((await authenticate(input({auth:withClaims(patch)}))).code,'UNAUTHENTICATED')});
+test('auth: reject failed verification and mismatched user',async()=>{for(const a of [{...auth,getClaims:async()=>({error:'bad'})},{...auth,getUser:async()=>({data:{user:{id:tenantId,is_anonymous:false}}})},{...auth,getUser:async()=>({error:'bad'})}])assert.equal((await authenticate(input({auth:a}))).code,'UNAUTHENTICATED')});
+test('auth: deny missing, revoked, mismatched and expired DB sessions',async()=>{for(const s of [null,{...context.session,revoked:true},{...context.session,id:tenantId},{...context.session,userId:tenantId},{...context.session,expiresAt:now}])assert.equal((await authenticate(input({readContext:async()=>({...context,session:s})}))).code,'UNAUTHENTICATED')});
+test('auth: deny missing and disabled profiles',async()=>{for(const p of [null,{...context.profile,status:'disabled'},{...context.profile,userId:tenantId},{...context.profile,tenantId:'bad'}])assert.equal((await authenticate(input({readContext:async()=>({...context,profile:p})}))).code,'PROFILE_UNAVAILABLE')});
+test('auth: missing dependencies and exceptions fail closed',async()=>{assert.equal((await authenticate(input({auth:null}))).code,'AUTH_UNAVAILABLE');assert.equal((await authenticate(input({readContext:async()=>{throw Error('database failure')}}))).code,'AUTH_UNAVAILABLE')});
+test('auth: token expiring during lookup is rejected',async()=>{let n=0;assert.equal((await authenticate(input({clock:()=>n++===0?now:now+60000}))).code,'UNAUTHENTICATED')});

@@ -1,3 +1,4 @@
+import './auth-gateway.test.mjs';
 import './access-policy.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
