@@ -7,8 +7,8 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("GIT8_CDN_DIR is required");
-const output = path.join(root, "validation/screens/spectrum-workspace");
-fs.mkdirSync(output, { recursive: true });
+const output = process.env.GIT8_SCREEN_DIR;
+if (output) fs.mkdirSync(output, { recursive: true });
 const version = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
   .replace('const version="6.28.0"', `const version="${version}"`)
@@ -32,7 +32,7 @@ try {
     context.on("request",request=>{if(request.url().includes("forms-test.invalid"))blockedFormRequests.push(request.url())});
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(12000);
-    await page.goto("http://127.0.0.1:8791/#studio");
+    await page.goto("http://127.0.0.1:8791/#magaza");
     await page.addStyleTag({content:"#qa-controls{display:none}"});
     await page.getByRole("button",{name:"Çalışma",exact:true}).click();
     await page.locator(".studio-start").waitFor();
@@ -64,7 +64,7 @@ try {
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     });
     assert.deepEqual(blockedFormRequests,[]);
-    await page.screenshot({path:path.join(output,device+"-forms.png")});
+    if (output) await page.screenshot({path:path.join(output,device+"-forms.png")});
     await page.getByRole("button",{name:"Canlıda dene",exact:true}).click();
     await page.getByRole("tab",{name:"Kod",exact:true}).click();
     await page.locator(".studio-code-view").waitFor();
@@ -77,7 +77,7 @@ try {
     assert.equal(await page.evaluate(()=>window.testPreviewNode===document.querySelector('iframe[title="Önizleme"]')),true);
     assert.equal(await frame.getByLabel("E-posta").inputValue(),"test@example.test");
     assert.equal(await preview.getAttribute("sandbox"),originalSandbox);
-    await page.screenshot({path:path.join(output,device+"-workspace.png")});
+    if (output) await page.screenshot({path:path.join(output,device+"-workspace.png")});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     assert.deepEqual(errors,[]);
     assert.equal(await page.evaluate(()=>GM_WORKSPACE_QA.requests.filter(r=>r.method==="POST"&&r.path.startsWith("/api/ai/")).length),0);

@@ -302,7 +302,7 @@
       }
       function card(item) {
         const preview = item.capabilities.filter(capability => capability.available).slice(0, 2);
-        return h("li", { key: item.id }, h("button", { type: "button", className: "gcc-card", onClick: event => openDetails(item, event), "aria-label": item.name + " bağlantısını incele", "aria-describedby": uid + "-" + item.id + "-status" },
+        return h("li", { key: item.id }, h("button", { type: "button", className: "gcc-card", "data-category": item.category, onClick: event => openDetails(item, event), "aria-label": item.name + " bağlantısını incele", "aria-describedby": uid + "-" + item.id + "-status" },
           h("span", { className: "gcc-card-top" }, brand(item), h("span", { className: "gcc-card-title" }, h("strong", null, item.name), h("span", null, ({ development: "Kod ve yayın", creative: "Tasarım ve medya", productivity: "Hesap ve üretkenlik" })[item.category] || "Bağlantı")), icon("chevRight", 18)),
           h("span", { className: "gcc-card-description" }, item.description),
           h("span", { className: "gcc-card-capabilities" }, preview.length ? preview.map(capability => h("span", { key: capability.id }, icon(EFFECTS[capability.kind].icon, 13), capability.label)) : h("span", null, hasData ? item.status === "linked" ? "Yalnız hesap girişi" : "Erişim ve kurulumu incele" : "Bağlantı ayrıntıları")),
@@ -316,7 +316,7 @@
       const orderedActions = primaryAction ? [primaryAction, ...selectedActions.filter(action => action !== primaryAction)] : selectedActions;
       return h("section", { className: "gm-connector-center", "aria-labelledby": uid + "-title" },
         h("header", { className: "gcc-heading" },
-          h("div", null, h("p", { className: "gcc-eyebrow" }, "ÇALIŞMA ALANIN"), h("h1", { id: uid + "-title" }, "Bağlantılar"), h("p", { className: "gcc-intro" }, "Kullandığın araçları aynı çalışma alanında buluştur.")),
+          h("div", null, h("h1", { id: uid + "-title" }, "Bağlantılar"), h("p", { className: "gcc-intro" }, "Hesaplarını bağla ve hangi araçları kullanabildiğini gör.")),
           scope && button(state.loading ? "Kontrol ediliyor" : "Durumu yenile", () => refresh(), { symbol: "refresh", disabled: state.loading || !!currentAction?.busy })
         ),
         h("div", { className: "gcc-summary", "aria-live": "polite" },

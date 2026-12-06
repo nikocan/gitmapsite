@@ -63,6 +63,18 @@ Her paket güncel develop tabanlı ayrı dal/PR, Türkçe sürüm notu ve gerçe
 7. **Güvenli uzmanlık:** mevcut skills/expertise ve #180/#87 karşılaştırması; açık seçim ve kapatma önceliği, bütçe, lisans, kaynak, güvenilmeyen araştırma metni, onay revizyonları, yetki reddi ve kayıt.
 8. **Entegrasyon kabulü:** telefon/tablet/masaüstü, API, performans ve güvenlik sonuçları. Başarılı kontroller sürüm notuna yazılır; kalanlar açıkça listelenir.
 
+## 6.58 uygulama paketi
+
+| Ekran | Yapılan düzenleme | Kabul ölçütü |
+| --- | --- | --- |
+| Genel kabuk ve Stüdyo araçları | Eski alt çizgi, gölge ve kapsül kuralları kaynakta değiştirildi. Ortak mavi eylem rengi, dolgulu seçim ve tek klavye odak halkası. | “Metni düzenle”, cihaz seçimi, çalışma sekmeleri ve menülerde seçili durum okunur. Klavye odağı görünür. |
+| Tasarım galerisi, Şablonlar ve Temalar | Yeni arka planlar, daha geniş gerçek ekranlar, görünüm ayarları açılır bölümde. Telefonda tek sütun. | Örnek türü, filtreler, tema karşılaştırması, canlı önizleme ve Stüdyo’da açma işlevleri kullanılabilir. |
+| Bağlantılar ve katalog menüsü | İçerik üstünde kompakt gezinme. İkincil bölümler menüde. Arama ve durum filtreleri yakın konumda. | Küçük ekranda içerik taşmaz. Hesap, bağlantı ve yetki durumları açıkça okunur. |
+| Sohbet, Stüdyo, Tasarım ve Kod | Model, ekler, ses ve gönderme ortak istem satırında. Stüdyo istek türü aynı satırda. Tuval başlığındaki tekrar kaldırıldı. | Mod, model, taslak ve önizleme durumu görünüm geçişlerinde korunur. Azaltılmış harekette kontrollere animasyon uygulanmaz. |
+| Akış ve sağ panel | Plan, yürütme, kontrol bekleme, tamamlanma, hata ve durdurma renk, simge ve metinle gösteriliyor. | Durumlar gerçek çalışma kayıtlarından gelir. Bağlantısı kesilen iş yürütülüyor görünmez. |
+
+Fiziksel iPhone/Safari, gerçek sağlayıcı bağlantıları ve çoklu cihaz tuvali ana planın açık doğrulama ve geliştirme konularıdır.
+
 ## Kabul ve yayın kapısı
 
 - Her kaynak PR'ı: node tools/rules-check.mjs origin/develop HEAD ve node --test server/*.test.mjs.

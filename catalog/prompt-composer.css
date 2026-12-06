@@ -75,10 +75,10 @@
 }
 .prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic),
 .prompt-editor .prompt-editor-actions .attachment-menu > summary {
- position:relative;display:grid;place-items:center;flex:0 0 44px;
- width:44px!important;min-width:44px!important;max-width:44px;height:44px!important;
- min-height:44px!important;margin:0;padding:0!important;border:0;
- border-radius:var(--radius-pill)!important;background:transparent;
+ position:relative;display:grid;place-items:center;flex:0 0 40px;
+ width:40px!important;min-width:40px!important;max-width:40px;height:40px!important;
+ min-height:40px!important;margin:0;padding:0!important;border:0;
+ border-radius:var(--spectrum-control-radius)!important;background:transparent;
  color:var(--clean-text);box-shadow:none!important;cursor:pointer;
  transition:background-color 150ms var(--ease),color 150ms var(--ease),opacity 150ms var(--ease);
 }
@@ -86,8 +86,8 @@
 .prompt-editor .prompt-editor-actions .attachment-menu > summary > svg {
  width:18px;height:18px;flex:none;
 }
-.prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {
- margin-inline-start:auto!important;
+.prompt-editor .prompt-editor-actions:not(:has(.cp-composer-controls,.studio-composer-model)) :is(.composer-mic,.cp-mic) {
+ margin-inline-start:auto;
 }
 .prompt-editor .prompt-editor-actions:not(:has(.composer-mic,.cp-mic)) .prompt-submit {
  margin-inline-start:auto!important;
@@ -98,30 +98,22 @@
  background:var(--clean-hover);color:var(--clean-text);
 }
 
-/* The glyph alone carries Citrus, on a neutral dark surface in either theme. */
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send,
+/* Primary send and cancel use separate colour roles in every composer. */
 .prompt-editor .prompt-editor-actions .prompt-submit {
- background:var(--clean-night-panel)!important;color:var(--acc)!important;
- box-shadow:none!important;filter:none;transform:none;
+ background:var(--spectrum-button-primary)!important;color:var(--spectrum-on-action)!important;
 }
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:not(:disabled):hover,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:not(:disabled):hover,
-.prompt-editor .prompt-editor-actions .prompt-submit:not(:disabled):hover {
- background:var(--clean-night-bg)!important;transform:none;filter:none;
+.prompt-editor .prompt-editor-actions .prompt-submit:hover:not(:disabled) {
+ background:var(--spectrum-button-primary-hover)!important;
 }
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend.stop,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send[aria-label="Yanıtı durdur"] {
- color:var(--clean-night-text)!important;
-}
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:disabled,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:disabled,
 .prompt-editor .prompt-editor-actions .prompt-submit:disabled {
- background:var(--clean-night-soft)!important;color:var(--clean-night-muted)!important;
- opacity:.55;box-shadow:none!important;cursor:default;
+ background:var(--spectrum-raised)!important;color:var(--spectrum-muted)!important;cursor:default;
+}
+.prompt-editor .prompt-editor-actions .prompt-submit.stop {
+ background:color-mix(in srgb,var(--spectrum-panel) 83%,var(--spectrum-state-failed))!important;
+ color:var(--spectrum-state-failed)!important;
 }
 .prompt-editor .prompt-editor-actions :is(button,summary):focus-visible {
- outline:2px solid var(--clean-muted)!important;outline-offset:2px;
+ outline:2px solid var(--spectrum-focus)!important;outline-offset:1px;
 }
 
 .composer-controls,

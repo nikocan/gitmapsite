@@ -3,9 +3,8 @@
  --clean-bg:var(--spectrum-bg);--clean-panel:var(--spectrum-panel);--clean-composer:var(--spectrum-panel);
  --clean-text:var(--spectrum-text);--clean-muted:var(--spectrum-muted);--clean-line:var(--spectrum-line);
  --clean-soft:var(--spectrum-raised);--clean-hover:var(--spectrum-raised);--clean-action:var(--spectrum-action);
- --clay:var(--spectrum-action);--selected-marker:var(--spectrum-accent)
+ --clay:var(--spectrum-action)
 }
-.spectrum-studio-start .spectrum-studio-kicker {margin:0 0 16px;color:var(--spectrum-accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:750}
 .spectrum-studio-start .sx-main {position:relative;isolation:isolate}
 .spectrum-studio-start .sx-main::before {content:"";position:absolute;inset:-80px -100px 40%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,color-mix(in srgb,var(--spectrum-violet) 14%,transparent),transparent 70%)}
 .spectrum-studio-start .sx-lead {max-width:540px;margin-inline:auto}
@@ -15,9 +14,6 @@
 .app.work-shell .studio-pane .spectrum-workspace-tabs>button[aria-selected="true"] {background:var(--spectrum-raised);color:var(--spectrum-accent)}
 .app.work-shell .studio-pane .spectrum-workspace-tabs>button:not(:disabled):hover {background:var(--spectrum-raised);color:var(--spectrum-text)}
 .app.work-shell .spectrum-workspace-tabs>button:focus-visible {outline:2px solid var(--spectrum-accent);outline-offset:-2px}
-.spectrum-canvas-caption {display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--spectrum-line);color:var(--spectrum-muted);font-size:12px;min-width:0}
-.spectrum-canvas-caption strong {font-weight:550;color:var(--spectrum-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spectrum-canvas-caption span {margin-inline-start:auto;white-space:nowrap}
 .spectrum-form-slot {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .spectrum-form-output {padding:clamp(16px,3vw,32px);color:var(--spectrum-text);width:100%;max-width:1000px;margin:auto}
 .spectrum-form-output>header {display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
@@ -34,8 +30,156 @@
 .spectrum-form-output li em {font-size:11px;font-style:normal;color:var(--spectrum-accent)}
 .spectrum-form-empty {display:grid;justify-items:start;gap:16px;padding:28px}
 @media(max-width:1100px) {.app.work-shell .studio-pane .spectrum-workspace-tabs>button {flex-direction:column;gap:3px;padding-inline:8px;font-size:10px}}
-@media(max-width:600px) {.spectrum-canvas-caption{padding:8px 12px}.spectrum-canvas-caption span{display:none}.spectrum-form-output>header{gap:16px}.spectrum-form-output article{padding:16px}}
+@media(max-width:600px) {.spectrum-form-output>header{gap:16px}.spectrum-form-output article{padding:16px}}
 .app.work-shell .studio-pane .spectrum-workspace-tabs>button {max-width:none}
 .app.work-shell .studio-icon-bar>.spectrum-workspace-tabs {grid-area:1 / 2}
 @media(min-width:821px) {.app.work-shell .studio-split:not(.studio-focus) .studio-icon-bar>.spectrum-workspace-tabs{grid-area:1 / 1}}
 @media(max-width:820px) {.app.work-shell .studio-icon-bar>.spectrum-workspace-tabs{grid-area:1 / 1}}
+
+/* Writing controls share one action line across chat and Studio. */
+.app.work-shell :is(form.gbox.prompt-shell>.gin.prompt-editor,.cp .cp-box.prompt-editor,.kodajan .ka-prompt .prompt-editor) {
+ --editor-surface:color-mix(in srgb,var(--spectrum-panel) 96%,#7798de);
+ gap:2px;padding:8px 8px 4px!important;
+ border-color:var(--spectrum-line)!important;border-radius:16px!important;
+ background:var(--editor-surface)!important;
+}
+.app.work-shell :is(form.gbox.prompt-shell>.gin.prompt-editor,.cp .cp-box.prompt-editor,.kodajan .ka-prompt .prompt-editor):focus-within {
+ border-color:var(--spectrum-accent)!important;
+}
+.app.work-shell :is(.spectrum-studio,.spectrum-studio-start,.cp,.kodajan) .prompt-editor .prompt-editor-actions {min-height:40px}
+.app.work-shell .prompt-editor .prompt-editor-actions :is(.cp-composer-controls,.studio-composer-model) {
+ flex:0 1 auto;width:auto;min-width:0;margin:0 0 0 auto;padding:0;flex-wrap:nowrap;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions :is(.cp-composer-controls,.studio-composer-model) button {
+ min-height:36px;max-width:100%;padding-inline:7px;border:0;border-radius:var(--spectrum-control-radius);
+ background:transparent;color:var(--spectrum-text);box-shadow:none;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {margin-inline-start:0}
+.app.work-shell .prompt-editor .prompt-editor-actions :is(.studio-request-modes,.studio-request-modes button) {
+ min-width:0;flex:0 0 auto;gap:3px;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions .studio-request-modes button {
+ min-height:36px;min-width:36px;justify-content:center;padding-inline:6px;border-radius:9px;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions .studio-request-modes button[aria-pressed="true"] {
+ background:var(--spectrum-raised);color:var(--spectrum-accent);
+}
+@container (max-width:410px) {
+ .app.work-shell .prompt-editor .studio-request-modes button>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+.app.work-shell.chat-workspace .main>.cp {
+ background:linear-gradient(160deg,color-mix(in srgb,var(--spectrum-bg) 91%,#7e95d4),var(--spectrum-bg) 48%);
+}
+.app.work-shell.chat-workspace .cp-hello h1 {
+ margin-block:6px 12px;
+ font:700 clamp(24px,3.4vw,40px)/1.12 var(--font-ui)!important;letter-spacing:-.05em;
+ color:var(--spectrum-text);
+}
+.app.work-shell.chat-workspace .cp:has(.chat-discovery) .cp-msgs {
+ margin-top:clamp(24px,7vh,100px);padding-block:12px 4px;
+}
+.app.work-shell.chat-workspace .cp-in {padding-block:6px calc(10px + var(--safe-b,0px))}
+.app.work-shell .chat-discovery {padding-bottom:calc(16px + var(--safe-b,0px));margin-top:5px}
+.app.work-shell .chat-discovery h2 {font-size:16px;margin-bottom:8px;color:var(--spectrum-text)}
+.app.work-shell .chat-discovery-grid {gap:8px}
+.app.work-shell .chat-discovery-grid button {
+ --shortcut-tint:#a88bff;
+ position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) 14px;
+ align-items:center;gap:8px;width:100%;padding:10px;border-radius:14px;
+ background:color-mix(in srgb,var(--spectrum-panel) 87%,var(--shortcut-tint));color:var(--spectrum-text);
+}
+.app.work-shell .chat-discovery-grid button[data-shortcut="media"] {--shortcut-tint:#efa4c2}
+.app.work-shell .chat-discovery-grid button[data-shortcut="templates"] {--shortcut-tint:#86b0fa}
+.app.work-shell .chat-discovery-grid button:is(:hover,:focus-visible) {
+ background:color-mix(in srgb,var(--spectrum-panel) 76%,var(--shortcut-tint));
+}
+.app.work-shell .chat-discovery-grid img {position:static;display:block;width:46px;height:46px;object-fit:contain}
+.app.work-shell .chat-discovery-grid .discovery-copy {padding:0;margin:0;gap:2px}
+.app.work-shell .chat-discovery-grid .discovery-copy strong {font-size:14px;letter-spacing:-.01em}
+.app.work-shell .chat-discovery-grid .discovery-copy>span {font-size:12px;color:var(--spectrum-muted)}
+.app.work-shell .chat-discovery-grid button>svg {position:static;width:14px;color:var(--spectrum-accent)}
+
+.app.work-shell .main > .view-in:has(.spectrum-studio-start) {
+ background:radial-gradient(ellipse at 75% 0,color-mix(in srgb,var(--spectrum-bg) 83%,#749ecf),transparent 56%),var(--spectrum-bg);
+}
+.app.work-shell .studio-start.sx .sx-main {padding-block:clamp(18px,4vh,42px) 8px}
+.app.work-shell .studio-start.sx .sx-hello {font-size:clamp(32px,5vw,60px)}
+.app.work-shell .studio-start.sx .sx-lead {margin-block:8px 14px}
+.app.work-shell .studio-start.sx .start-type {margin-bottom:7px}
+.app.work-shell .studio-start.sx .sx-chips {margin-top:10px}
+.spectrum-studio-start .sx-main::before {content:none}
+.app.work-shell .spectrum-studio .ws-in {padding-block-start:4px}
+.spectrum-studio .studio-flow {padding-block:0}
+.app.work-shell .spectrum-studio .studio-pane .spectrum-workspace-tabs>button {height:40px;min-height:40px}
+.app.work-shell .spectrum-studio .studio-pane>.studio-context-bar {min-height:40px;padding-block:0}
+
+@media(max-width:700px) {
+ .app.work-shell.chat-workspace .cp:has(.chat-discovery) .cp-msgs {margin-top:26px}
+ .app.work-shell .chat-discovery-grid {grid-template-columns:minmax(0,1fr)}
+ .app.work-shell .chat-discovery-grid button {padding:5px 9px}
+ .app.work-shell .chat-discovery-grid img {width:40px;height:40px}
+}
+
+/* Chat, tools and the studio use the same low-contrast chrome. */
+.app.work-shell:is(.chat-workspace,.studio-shell):not(.home-reference-shell),
+.app.work-shell:has(.view-in>.catalog-tool-nav) {
+ --clean-composer:var(--spectrum-panel);
+ --clean-panel:var(--spectrum-panel);
+ --clean-hover:var(--spectrum-raised);
+ --clean-text:var(--spectrum-text);
+ --clean-muted:var(--spectrum-muted);
+}
+.app.work-shell:is(.chat-workspace,.studio-shell):not(.home-reference-shell) .work-bar,
+.app.work-shell:has(.view-in>.catalog-tool-nav) .work-bar {background:var(--spectrum-panel);border-color:var(--spectrum-line)}
+.app.work-shell:is(.chat-workspace,.studio-shell):not(.home-reference-shell) .side.cc-side,
+.app.work-shell:has(.view-in>.catalog-tool-nav) .side.cc-side {background:var(--spectrum-panel)!important}
+.app.work-shell .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic,.attachment-menu>summary) {
+ border:0!important;border-radius:var(--spectrum-control-radius)!important;box-shadow:none!important;color:var(--spectrum-text);
+}
+.app.work-shell :is(.studio-message-text,.cp-t) {color:var(--spectrum-text);font:400 15px/1.65 var(--font-ui);overflow-wrap:anywhere}
+.app.work-shell :is(.studio-message-text,.cp-t) strong {font-weight:680}
+.app.work-shell :is(.studio-plan h3,.studio-activity-pane h2,.studio-activity-pane h3) {color:var(--spectrum-text);font-weight:670}
+
+[data-work-state="plan"] {--work-state-ink:var(--spectrum-state-plan)}
+:is([data-work-state="running"],.conversation-activity-step[data-state="running"],.bg-pill.running,.h-st.run) {--work-state-ink:var(--spectrum-state-running)}
+:is([data-work-state="waiting"],.conversation-activity-step[data-state="waiting"]) {--work-state-ink:var(--spectrum-state-waiting)}
+:is([data-work-state="done"],.conversation-activity-step[data-state="completed"],.bg-pill.done,.h-st.done) {--work-state-ink:var(--spectrum-state-done)}
+:is([data-work-state="failed"],.conversation-activity-step[data-state="failed"],.bg-pill.error,.h-st.err) {--work-state-ink:var(--spectrum-state-failed)}
+:is([data-work-state="stopped"],.conversation-activity-step[data-state="cancelled"],.bg-pill.canceled) {--work-state-ink:var(--spectrum-state-stopped)}
+.app.work-shell :is(.studio-flow-state[data-work-state],.conversation-work-status[data-work-state],.studio-activity[data-work-state] .cc-sum) {
+ color:var(--work-state-ink);background:color-mix(in srgb,var(--spectrum-panel) 89%,var(--work-state-ink));
+ border:0;border-radius:10px;padding:5px 8px;font-weight:620;
+}
+.app.work-shell .studio-activity[data-work-state] .cc-sum:hover {background:color-mix(in srgb,var(--spectrum-panel) 82%,var(--work-state-ink))}
+.app.work-shell .conversation-activity-step[data-state]>:is(svg,.activity-icon),
+.app.work-shell .pu-list .pu-item[data-work-state]>svg,
+.app.work-shell :is(.bg-pill,.h-st)>svg {color:var(--work-state-ink,var(--spectrum-muted))}
+.app.work-shell .conversation-activity-step[data-state="running"] .shimmer {
+ color:var(--work-state-ink);background:none;-webkit-text-fill-color:currentColor;animation:none;
+}
+.app.work-shell .pu-list .pu-item[data-work-state] {
+ display:grid;grid-template-columns:16px minmax(0,1fr) max-content;align-items:start;gap:8px;
+ padding:9px 10px;border:0;border-radius:11px;color:var(--spectrum-text);
+ background:color-mix(in srgb,var(--spectrum-panel) 94%,var(--work-state-ink));
+}
+.app.work-shell .pu-list .pu-item .pu-copy strong {font-weight:650}
+.app.work-shell .pu-list .pu-item .pu-state {
+ color:var(--work-state-ink);background:color-mix(in srgb,var(--spectrum-panel) 83%,var(--work-state-ink));
+ font-size:11px;font-weight:650;line-height:1.25;padding:4px 6px;border-radius:7px;
+}
+.app.work-shell .bg-pill {
+ color:var(--spectrum-text);background:var(--spectrum-panel);border:1px solid color-mix(in srgb,var(--work-state-ink,var(--spectrum-line)) 50%,transparent);
+}
+@media(max-width:530px) {
+ .app.work-shell .pu-list .pu-item[data-work-state] {grid-template-columns:16px minmax(0,1fr)}
+ .app.work-shell .pu-list .pu-item .pu-state {grid-column:2;justify-self:start}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .app.work-shell :is(.studio-flow-state,.conversation-work-status,.studio-activity .cc-sum,.pu-item,.pu-state) {
+  transition:background-color 150ms ease,color 150ms ease;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ .app.work-shell :is(.studio-activity,.studio-flow,.pu-list,.prompt-editor) * {animation:none!important;transition:none!important}
+}

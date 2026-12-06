@@ -34,27 +34,28 @@ try {
     const page = await context.newPage(), errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(12000);
-    await page.goto(origin + "/#studio");
+    await page.goto(origin + "/#magaza");
     await page.addStyleTag({ content: "#qa-controls{display:none}" });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator(".work-bar").waitFor();
+    await page.getByRole("button", { name: "Çalışma", exact: true }).click();
 
     // 1. Sıcak koyu palet: tuval ve istem kutusu Claude Code tonlarında, metin okunur.
     const palette = await page.evaluate(() => {
       const app = getComputedStyle(document.querySelector(".app.work-shell"));
-      return { bg: app.backgroundColor, text: app.getPropertyValue("--txt").trim(), acc: app.getPropertyValue("--acc").trim() };
+      return { bg: app.getPropertyValue("--spectrum-bg").trim(), text: app.getPropertyValue("--spectrum-text").trim(), acc: app.getPropertyValue("--spectrum-button-primary").trim() };
     });
-    assert.equal(palette.bg, "rgb(38, 38, 36)", device + " tuval");
-    assert.equal(palette.text, "#faf9f5");
-    assert.equal(palette.acc, "#d97757");
+    assert.equal(palette.bg, "#111116", device + " tuval");
+    assert.equal(palette.text, "#f5f3fc");
+    assert.equal(palette.acc, "#345acb");
 
     await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } })));
     const foot = page.getByRole("toolbar", { name: /^Çalışma ortamı/ });
     await foot.waitFor();
 
     // 2. İstem altı çubuk: kaynak, proje, dal, model ve mod; model/mod kutunun içinde tekrar etmez.
-    for (const k of ["k-env", "k-proj", "k-br", "k-model", "k-mode"]) assert.ok(await foot.locator(`.${k} .ccf-b`).isVisible(), device + " " + k);
-    assert.equal(await page.locator("form.prompt-shell .compact-model-choice").count(), 0);
+    for (const k of ["k-env", "k-proj", "k-br", "k-mode"]) assert.ok(await foot.locator(`.${k} .ccf-b`).isVisible(), device + " " + k);
+    assert.equal(await foot.locator(".compact-model-choice").count(), 0);
     const bar = await foot.boundingBox();
     assert.ok(bar.x >= 0 && bar.x + bar.width <= width + 1, device + " çubuk taşmamalı");
     const mode = foot.locator(".k-mode .ccf-b");
@@ -67,7 +68,7 @@ try {
     await mode.click();
     await page.keyboard.press("1");
     assert.equal(await mode.getAttribute("title"), "Çalışma modu · Otomatik");
-    const model = foot.locator(".k-model .ccf-b");
+    const model = page.locator(".studio-composer-model button:visible");
     await model.click();
     const picker = page.getByRole("dialog", { name: "Dil modeli seç" });
     await picker.getByLabel("Yanıt uzunluğu").selectOption("kisa");
@@ -102,15 +103,13 @@ try {
     for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i][0] >= boxes[i - 1][1] - 1, device + " tasarım araçları üst üste: " + JSON.stringify(boxes));
     if (output) await page.screenshot({ path: path.join(output, device + "-design.png") });
 
-    // 5. Katalog: Özelleştir · Tasarım · Kaynaklar grupları; geniş ekranda solda dikey menü.
+    // 5. Katalog gezinmesi içerik alanından genişlik almaz.
     await page.goto(origin + "/#baglantilar");
     const nav = page.getByRole("navigation", { name: "Katalog bölümü" });
     await nav.waitFor();
-    for (const group of ["Özelleştir", "Tasarım", "Kaynaklar"]) await nav.getByRole("group", { name: group }).waitFor({ state: "attached" });
     assert.equal(await nav.getByRole("button", { name: "Bağlantılar", exact: true }).getAttribute("aria-current"), "page");
     const navBox = await nav.boundingBox(), content = await page.locator(".connector-workspace").boundingBox();
-    if (width >= 1000) assert.ok(navBox.x + navBox.width <= content.x && navBox.height > navBox.width, device + " sol menü");
-    else assert.ok(navBox.y + navBox.height <= content.y + 1 && navBox.x + navBox.width <= width + 1, device + " üst sekmeler");
+    assert.ok(navBox.y + navBox.height <= content.y + 1 && navBox.x + navBox.width <= width + 1, device + " üst sekmeler");
     if (output) await page.screenshot({ path: path.join(output, device + "-catalog.png") });
 
     assert.deepEqual(errors, []);
