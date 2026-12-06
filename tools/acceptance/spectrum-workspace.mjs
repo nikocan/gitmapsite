@@ -28,6 +28,8 @@ try {
         ? route.fulfill({ path: file }) : route.fulfill({ status: 404, body: "" });
     });
     const page = await context.newPage();
+    const blockedFormRequests=[];
+    context.on("request",request=>{if(request.url().includes("forms-test.invalid"))blockedFormRequests.push(request.url())});
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(12000);
     await page.goto("http://127.0.0.1:8791/#studio");
@@ -55,6 +57,13 @@ try {
     await form.waitFor();
     assert.match(await form.innerText(),/Profil formu/);assert.match(await form.innerText(),/E-posta/);
     assert.ok(!(await form.innerText()).includes("private-value"));assert.ok(!(await form.innerText()).includes("private-token"));assert.ok(!(await form.innerText()).includes("test@example.test"));
+    await page.evaluate(async()=>{
+      const api=GitmappSpectrumWorkspace({React,html:htm.bind(React.createElement),Icon:()=>null});
+      const schema=api.readForms('<img src="https://forms-test.invalid/image"><iframe src="https://forms-test.invalid/frame"></iframe><script>window.formExecuted=true</script><form><label>Etiket<textarea>private-default</textarea></label></form>');
+      if(schema.forms[0].fields[0].label!=="Etiket"||window.formExecuted)throw new Error("Form kaynak izolasyonu bozuldu");
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+    assert.deepEqual(blockedFormRequests,[]);
     await page.screenshot({path:path.join(output,device+"-forms.png")});
     await page.getByRole("button",{name:"Canlıda dene",exact:true}).click();
     await page.getByRole("tab",{name:"Kod",exact:true}).click();

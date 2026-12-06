@@ -6,12 +6,15 @@ window.GitmappSpectrumWorkspace = function ({ React, html, Icon }) {
     return copy.textContent.replace(/\s+/g, " ").trim().slice(0, 160);
   };
   function readForms(source) {
-    const doc = new DOMParser().parseFromString(String(source || ""), "text/html");
+    const template = document.createElement("template");
+    template.innerHTML = String(source || "");
+    const doc = template.content;
+    const labels = new Map([...doc.querySelectorAll("label[for]")].map(label => [label.htmlFor, label]));
     const forms = [...doc.querySelectorAll("form")];
     return { total: forms.length, forms: forms.slice(0, 20).map((form, i) => {
       const all = [...form.querySelectorAll("input,textarea,select")].filter(field => !["hidden", "submit", "reset", "button", "image"].includes(field.type));
       return { title: form.getAttribute("aria-label")?.slice(0, 160) || text(form.querySelector("legend")) || `Form ${i + 1}`, total: all.length,
-        fields: all.slice(0, 100).map((field, j) => ({ label: field.getAttribute("aria-label")?.slice(0, 160) || text([...doc.querySelectorAll("label")].find(label => field.id && label.htmlFor === field.id)) || text(field.closest("label")) || `Alan ${j + 1}`,
+        fields: all.slice(0, 100).map((field, j) => ({ label: field.getAttribute("aria-label")?.slice(0, 160) || text(field.id && labels.get(field.id)) || text(field.closest("label")) || `Alan ${j + 1}`,
           type: field.tagName === "TEXTAREA" ? "Uzun metin" : field.tagName === "SELECT" ? "Seçim" : ({ password: "Parola", email: "E-posta", number: "Sayı", date: "Tarih", checkbox: "Onay kutusu", radio: "Tek seçim", file: "Dosya" })[field.type] || "Metin", required: field.required })) };
     }) };
   }
