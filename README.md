@@ -659,3 +659,10 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 - **Nerede:** `spectrum/workspace.js`, `workspace.css`, Studio çıktı alanı.
 - **Ne yapar:** Spectrum başlangıç ve çıktı gezinmesi; aynı proje ve mesaj kutusunda canlı önizleme, tasarım, kod ve Formlar. Yeni Formlar statik kaynak belgeden alan etiketini/türünü/zorunluluğunu çıkarır; form değerlerini okumaz, kaynak betiklerini çalıştırmaz, veri göndermez. JavaScript ile açılan formlar canlı önizlemede denenir. Tasarım motoru ve önizleme sandbox izinleri korunur.
 - **Testler:** `tools/acceptance/spectrum-workspace.mjs`; mevcut workspace durum testleri. Gerçek dış site tarayıcısı veya ayrı kod çalışma ortamı eklenmedi.
+
+## GPT-6.2 Sol sağlayıcı sözleşmesi (6.47.0)
+
+- **Nerede:** `server/model-policy.mjs`, ortak `resolveRoute`/`postChat`, Stüdyo model menüsü.
+- **Ne yapar:** mevcut sağlayıcı kataloğunda sunulan `gpt-6.2-sol` veya `openai/gpt-6.2-sol` kimliğini tam seçer. `settings.reasoningEffort` için default/low/medium/high/xhigh/max; OpenAI Chat Completions ve ChatGPT Responses ile OpenRouter biçimleri ayrı eşlenir. Yanıt uzunluğu ayrı kalır. Eski model tercihi veya platform varsayılanı değiştirilmez. Model/hesap yoksa sessiz model değişimi yapılmaz.
+- **Testler:** `node --test server/model-policy.test.mjs server/copilot-routing.test.mjs server/chatgpt-plan.test.mjs`; tam sunucu ve kural kapısı. Canlı sağlayıcı testi ayrıca gerekir.
+- **Kaynak:** [OpenAI model belgesi](https://developers.openai.com/api/docs/models/gpt-6.2-sol) ve [reasoning rehberi](https://developers.openai.com/api/docs/guides/reasoning).
