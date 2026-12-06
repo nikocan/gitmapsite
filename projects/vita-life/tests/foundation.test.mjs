@@ -47,3 +47,4 @@ import './runtime-gateway.test.mjs';
 import './postgres-closure-store.test.mjs';
 import './call-controls.test.mjs';
 import './secure-rtc.test.mjs';
+import './voice-api.test.mjs';
