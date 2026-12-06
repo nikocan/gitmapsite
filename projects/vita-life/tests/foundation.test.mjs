@@ -23,3 +23,5 @@ test('vision input validation',()=>{assert.equal(validateVision(valid).question,
 test('vision request disables response storage and bounds output',()=>{const p=visionPayload(validateVision(valid),'mock-model');assert.equal(p.store,false);assert.equal(p.max_output_tokens,500);assert.equal(p.input[0].content[1].detail,'low')});
 test('vision response parsing',()=>{assert.equal(extractAnswer({output:[{type:'message',content:[{type:'output_text',text:'Test'}]}]}),'Test');assert.equal(extractAnswer({output:[]}),'')});
 test('vision provider adapter with mock transport',async()=>{const result=await requestVision(validateVision(valid),{key:'mock-key',model:'mock-model'},async(url,opts)=>{assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(opts.headers.Authorization,'Bearer mock-key');return {ok:true,json:async()=>({output:[{type:'message',content:[{type:'output_text',text:'Test'}]}]})}});assert.equal(result,'Test');await assert.rejects(requestVision(validateVision(valid),{key:'mock-key',model:'mock-model'},async()=>({ok:false})),/provider_error/)});
+
+import './voice-session.test.mjs';

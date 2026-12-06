@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createVoiceSession,advance} from '../server/voice-session.mjs';
+const create=()=>createVoiceSession({id:'v1',userId:'u1',tenantId:'t1',reservationId:'r1',now:1000,maxMs:60000});
+const ev=(s,type,extra={})=>advance(s,{sessionId:s.id,epoch:s.epoch,seq:s.lastSeq+1,now:s.lastAt+1,type,...extra});
+const ready=()=>ev(create(),'transport.ready').session;
+const thinking=()=>ev(ready(),'user.speech_end').session;
+test('voice: normal turn lifecycle',()=>{let s=thinking();assert.equal(s.phase,'thinking');s=ev(s,'assistant.audio',{turn:s.turn}).session;assert.equal(s.phase,'speaking');s=ev(s,'assistant.done',{turn:s.turn}).session;assert.equal(s.phase,'listening')});
+test('voice: interrupt cancels playback and invalidates old audio',()=>{const s=thinking(),r=ev(s,'user.interrupt');assert.equal(r.session.phase,'listening');assert.deepEqual(r.effects,['CANCEL_RESPONSE','STOP_PLAYBACK']);assert.equal(ev(r.session,'assistant.audio',{turn:s.turn}).code,'STALE_RESPONSE')});
+test('voice: reconnect rotates epoch and rejects stale transport',()=>{const s=thinking(),r=ev(s,'transport.lost');assert.equal(r.session.phase,'reconnecting');assert.equal(r.session.epoch,2);assert.equal(ev(r.session,'transport.ready',{epoch:1}).code,'STALE_TRANSPORT');assert.equal(ev(r.session,'transport.ready').session.phase,'listening')});
+test('voice: retry exhaustion closes and reconciles',()=>{let s=ready();for(let i=0;i<2;i++)s=ev(s,'transport.lost').session;const r=ev(s,'transport.lost');assert.equal(r.session.phase,'closing');assert.ok(r.effects.includes('RECONCILE_USAGE'))});
+test('voice: permission revocation, stop and budget stop close session',()=>{for(const type of ['consent.revoked','session.revoked','user.stop','budget.stop']){const r=ev(thinking(),type);assert.equal(r.session.phase,'closing');assert.ok(r.effects.includes('STOP_CAPTURE'));assert.equal(ev(r.session,'transport.closed').session.phase,'closed')}});
+test('voice: deadline closes before any new audio',()=>{const s=thinking();const r=ev(s,'assistant.audio',{now:s.deadline,turn:s.turn});assert.equal(r.session.phase,'closing');assert.equal(r.session.reason,'deadline')});
+test('voice: rejects duplicate, reversed and foreign events',()=>{const s=ready();for(const extra of [{seq:s.lastSeq},{now:s.lastAt-1},{sessionId:'foreign'},{epoch:99}])assert.equal(ev(s,'tick',extra).ok,false)});
+test('voice: unknown event and invalid lifecycle denied',()=>{assert.equal(ev(create(),'user.speech_end').code,'INVALID_STATE');assert.equal(ev(ready(),'bogus').code,'UNKNOWN_EVENT');const s=ev(ev(ready(),'user.stop').session,'transport.closed').session;assert.equal(ev(s,'transport.ready').code,'SESSION_CLOSED')});
+test('voice: valid reservation and bounded lifetime required',()=>{assert.throws(()=>createVoiceSession({id:'v',userId:'u',tenantId:'t',now:0,maxMs:1000}));assert.throws(()=>createVoiceSession({id:'v',userId:'u',tenantId:'t',reservationId:'r',now:0,maxMs:3600001}))});
