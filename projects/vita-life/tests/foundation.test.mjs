@@ -39,3 +39,4 @@ test('embedded expression engine matches standalone module',async()=>{
  const inline=source.replace(/export \{createExpression,updateExpression,normalizeCues\};\s*$/,'return {createExpression,updateExpression,normalizeCues};');
  assert.ok(html.includes(inline));
 });
+import './sample-speech.test.mjs';
