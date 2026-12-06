@@ -123,7 +123,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-workspace-title>strong{max-width:180px;font-size:12px;color:var(--clean-muted)}
 .work-shell .studio-output-tabs{flex:1;min-width:0;justify-content:safe center;padding:0;gap:var(--space-4);border:0;overflow-x:auto;scrollbar-width:none}
 .work-shell .studio-output-tabs>button{height:36px;min-height:36px;padding:var(--space-4) var(--space-8);font-size:12px;border:0;border-radius:var(--r-s);background:transparent;color:var(--clean-muted)}
-.work-shell .studio-output-tabs>button[aria-selected=true]{border:0;border-radius:0;box-shadow:inset 0 -2px var(--clean-text);color:var(--clean-text)}
+.work-shell .studio-output-tabs>button[aria-selected=true]{border:0;border-radius:var(--spectrum-control-radius);box-shadow:none;color:var(--clean-text)}
 .work-shell .studio-output-tabs>button>svg{display:none}
 .work-shell .studio-workspace-actions{display:flex;flex:none;gap:var(--space-4)}
 .work-shell .studio-pane .pv-bar,.work-shell .studio-code-view>header{border:0;background:transparent}
@@ -493,7 +493,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .chat-workspace .cp-msgs{padding-block:var(--space-24) var(--space-20);gap:var(--space-24);overflow-anchor:none}
 .work-shell.chat-workspace .cp .cp-u{
  max-width:82%;padding:var(--space-12) var(--space-16);overflow-wrap:anywhere;
- background:var(--chat-message)!important;border-radius:var(--r-l)!important;font-weight:400
+ background:var(--conversation-user)!important;color:var(--conversation-user-ink)!important;border-radius:var(--r-l)!important;font-weight:400
 }
 .work-shell.chat-workspace .cp .cp-t,.work-shell.chat-workspace .cp .cp-t :is(p,li){
  font-size:1rem;line-height:1.7
@@ -502,26 +502,6 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .chat-workspace .cp-reply-live .reply-phase{display:inline-block;overflow:hidden;vertical-align:bottom}
 .chat-workspace .cp-reply-live .reply-phase-active{vertical-align:bottom}
 .work-shell.chat-workspace .cp-in{padding-top:var(--space-8)}
-.work-shell.chat-workspace .cp-box{
- display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:end;
- gap:var(--space-4);min-height:0;padding:var(--space-6)!important;
- background:var(--chat-input)!important;border:1px solid var(--clean-line)!important;
- border-radius:var(--r-l)!important
-}
-.work-shell.chat-workspace .cp-box:focus-within{border-color:var(--chat-complete)!important}
-.work-shell.chat-workspace .cp-box textarea{
- display:block;min-width:0;min-height:40px;align-self:center;
- padding:var(--space-8) var(--space-4);box-sizing:border-box
-}
-.chat-workspace .cp-box textarea::placeholder{color:var(--clean-muted);opacity:1}
-.chat-workspace .cp-box :is(summary,.cp-mic,.cp-send){
- display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-s)
-}
-.chat-workspace .cp-box .cp-send{
- background:var(--chat-send);color:var(--workspace-light-bg);box-shadow:none
-}
-.chat-workspace .cp-box .cp-send:disabled{background:var(--clean-soft);color:var(--clean-muted)}
-.chat-workspace .cp-box .cp-mic.rec{color:var(--chat-complete);background:var(--clean-soft)}
 .chat-workspace .cp-box.drag{outline:2px dashed var(--chat-complete)}
 .work-shell :is(.side,#mobile-navigation) .sess-dot{background:var(--chat-complete)!important;box-shadow:none!important}
 .work-shell :is(.side,#mobile-navigation) .h-st.run{width:auto;flex:none;color:var(--clean-muted)}

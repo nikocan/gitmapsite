@@ -9,3 +9,23 @@
 @keyframes spectrum-enter {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {.spectrum-enter{animation:none}}
 @media (forced-colors:active) {.spectrum-action{border:1px solid ButtonText}.spectrum-atmosphere{background:Canvas}}
+
+/* Selection uses a filled surface. A separate ring is shown only on keyboard focus. */
+.app.work-shell :is(.direct-tool,.workspace-sections button,.studio-icon-bar button,.studio-context-bar button,.ds-toolbar button,.ds-toolbar summary) {
+ border-radius:var(--spectrum-control-radius);text-decoration:none;box-shadow:none;
+}
+.app.work-shell :is(.direct-tool,.workspace-sections button,.studio-icon-bar button,.studio-context-bar button,.ds-toolbar button,.ds-toolbar summary):is([aria-current="page"],[aria-pressed="true"],[aria-selected="true"],[aria-expanded="true"]) {
+ border-color:transparent!important;background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;box-shadow:none!important;
+}
+.app.work-shell :is(.direct-tool,.workspace-sections button,.studio-icon-bar button,.studio-context-bar button,.ds-toolbar button,.ds-toolbar summary):focus-visible {
+ outline:2px solid var(--spectrum-focus)!important;outline-offset:1px;box-shadow:none!important;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ .app.work-shell :is(.direct-tool,.studio-context-bar button,.ds-toolbar button,.ccf-b,.studio-flow button,.gcc-card):not(:disabled) {
+  transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease;
+ }
+ .app.work-shell :is(.direct-tool,.studio-context-bar button,.ds-toolbar button,.studio-flow button):hover:not(:disabled) {
+  box-shadow:0 3px 14px color-mix(in srgb,var(--spectrum-focus) 15%,transparent);
+ }
+}

@@ -65,7 +65,7 @@ try {
       await page.addStyleTag({ content: "#qa-controls{display:none}" });
       const input = page.locator("textarea.gta:visible").first();
       const picker = page.getByRole("dialog", { name: "Dil modeli seç" });
-      const modelButton = page.locator(".ccf .k-model button");
+      const modelButton = page.locator(".studio-composer-model button:visible");
       const branchButton = page.locator(".ccf .k-br button").first();
       const branchSearch = page.getByRole("textbox", { name: "Dal ara ya da yeni dal adı" });
       const modeButton = page.locator(".ccf .k-mode button").first();
