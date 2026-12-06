@@ -59,16 +59,29 @@ try {
       const input = page.locator("textarea.gta:visible").first();
       const composer = page.getByRole("group", { name: "İstek türü", exact: true });
       const mode = name => composer.getByRole("button", { name, exact: true });
+      const phone = width <= 820;
+      const modeTrigger = page.locator('.studio-phone-mode summary[aria-label^="İstek türü"]');
+      const modeSelect = composer.getByRole("combobox", { name: "İstek türü", exact: true });
+      const selectMode = async name => {
+        if (phone) await modeTrigger.click();
+        if (!phone && await modeSelect.isVisible()) await modeSelect.selectOption({ label: name });
+        else await mode(name).click();
+      };
+      const activeMode = async name => {
+        if (phone) assert.equal(await modeTrigger.getAttribute("aria-label"), "İstek türü · " + name);
+        else if (await modeSelect.isVisible()) assert.equal(await modeSelect.locator("option:checked").innerText(), name);
+        else assert.equal(await mode(name).getAttribute("aria-pressed"), "true");
+      };
       const pane = page.locator("#studio-workspace-pane");
       const history = page.getByRole("region", { name: "Stüdyo konuşması" });
       const wire = path => page.evaluate(path => JSON.parse(sessionStorage.getItem("qa-wire")||"[]").filter(call => call.path === path), path);
 
-      await mode("Sohbet").click();
+      await selectMode("Sohbet");
       await input.fill("Başlığı değiştir.");
       await page.getByRole("button", { name: "Çalışma alanı", exact: true }).click();
       await pane.getByRole("tab", { name: "Tasarımı düzenle" }).click();
       await page.frameLocator('iframe[title="Tasarım tuvali"]').getByRole("heading", { name: "Yeni sezon, yeni başlangıç." }).click();
-      assert.equal(await mode("Sohbet").getAttribute("aria-pressed"), "true");
+      await activeMode("Sohbet");
       assert.equal(await input.inputValue(), "Başlığı değiştir.");
       await input.press("Enter");
       await history.getByText("Başlık seçili. İçeriği birlikte inceleyebiliriz.", { exact: true }).waitFor();
@@ -79,12 +92,17 @@ try {
       assert.equal((await wire("/api/ai/design")).length, 0);
       assert.equal((await wire("/api/ai/generate")).length, 0);
 
-      await pane.getByRole("tab", { name: "Kod", exact: true }).click();
+      if (phone) {
+        await pane.locator('summary[aria-label="Diğer çalışma görünümleri"]').click();
+        await pane.getByRole("button", { name: "Kod", exact: true }).click();
+      } else {
+        await pane.getByRole("tab", { name: "Kod", exact: true }).click();
+      }
       await pane.getByRole("button", { name: "Sohbete dön" }).click();
       await page.getByRole("button", { name: "Çalışma alanı", exact: true }).click();
-      assert.equal(await pane.getByRole("tab", { name: "Kod", exact: true }).getAttribute("aria-selected"), "true");
+      await pane.locator(".studio-code-view").waitFor();
       await pane.getByRole("button", { name: "Sohbete dön" }).click();
-      await mode("Planla").click();
+      await selectMode("Planla");
       await input.fill("Ürünleri mobilde karşılaştırmak daha kolay olsun.");
       await input.press("Enter");
       const plan = page.getByRole("region", { name: "Yapım planı" });
@@ -117,10 +135,10 @@ try {
         await page.getByRole("button", { name: "Stüdyo’ya dön" }).click();
         assert.equal(await pane.getByRole("tab", { name: "Kod", exact: true }).getAttribute("aria-selected"), "true");
         assert.equal(await input.inputValue(), "Bağlantıdan önceki taslak");
-        assert.equal(await mode("Planla").getAttribute("aria-pressed"), "true");
+        await activeMode("Planla");
         await pane.getByRole("button", { name: "Sohbete dön" }).click();
 
-        await mode("Geliştir").click();
+        await selectMode("Geliştir");
         await page.locator(".ccf .k-mode button").first().click();
         await page.getByRole("menuitemradio", { name: /^Ajan/ }).click();
         await input.fill("Mobil mağazayı üç adımda iyileştir.");

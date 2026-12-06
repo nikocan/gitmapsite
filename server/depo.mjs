@@ -18,19 +18,19 @@ const UA = "Mozilla/5.0 (compatible; GitmappDepo/1.0; +https://gitmapp.com)";
 
 // ---------- Güvenli indirme: yalnız http(s), iç ağ adresleri ve DNS yeniden bağlama engellenir ----------
 export const privIp = (ip) => /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[3-5]\d\.)/.test(ip) || /^(::1?$|f[cd]|fe[89ab]|::ffff:(127|10|0|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.)/i.test(ip);
-export function makeFetcher({ allowLocal = false } = {}) {
+export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUrl } = {}) {
   const lookup = (host, opts, cb) => {
     if (typeof opts === "function") { cb = opts; opts = {}; }
     dns.lookup(host, { all: true }, (err, addrs) => {
       if (err) return cb(err);
-      if (!allowLocal && addrs.some((a) => privIp(a.address))) return cb(Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" }));
+      if (!allowLocal && addrs.some((a) => isPrivate(a.address))) return cb(Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" }));
       if (opts && opts.all) return cb(null, addrs);
       cb(null, addrs[0].address, addrs[0].family);
     });
   };
-  const once = (u, max, accept) => new Promise((ok, bad) => {
+  const once = (u, max, accept, signal) => new Promise((ok, bad) => {
     const mod = u.protocol === "https:" ? https : http;
-    const req = mod.get(u, { lookup, timeout: 15000, headers: { "User-Agent": UA, Accept: accept || "*/*", "Accept-Encoding": "gzip, deflate, br", "Accept-Language": "tr,en;q=0.8" } }, (res) => {
+    const req = mod.get(u, { lookup, timeout: 15000, signal, headers: { "User-Agent": UA, Accept: accept || "*/*", "Accept-Encoding": "gzip, deflate, br", "Accept-Language": "tr,en;q=0.8" } }, (res) => {
       const st = res.statusCode || 0;
       if (st >= 300 && st < 400 && res.headers.location) { res.resume(); return ok({ redirect: res.headers.location, status: st }); }
       const enc = String(res.headers["content-encoding"] || "").toLowerCase();
@@ -43,15 +43,16 @@ export function makeFetcher({ allowLocal = false } = {}) {
     req.on("timeout", () => req.destroy(new Error("Zaman aşımı")));
     req.on("error", bad);
   });
-  return async function get(url, { max = LIMITS.asset, accept } = {}) {
+  return async function get(url, { max = LIMITS.asset, accept, signal } = {}) {
     let u = typeof url === "string" ? new URL(url) : url;
     for (let hop = 0; hop < 6; hop++) {
       if (!/^https?:$/.test(u.protocol)) throw new Error("Yalnızca http/https adresleri");
       if (u.username || u.password) throw new Error("Adreste kullanıcı adı/şifre olamaz");
+      validateUrl?.(u);
       const host = u.hostname.replace(/^\[|\]$/g, "");
-      if (net.isIP(host) && !allowLocal && privIp(host)) throw Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" });
+      if (net.isIP(host) && !allowLocal && isPrivate(host)) throw Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" });
       if (!allowLocal && /^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" });
-      const r = await once(u, max, accept);
+      const r = await once(u, max, accept, signal);
       if (r.redirect) { u = new URL(r.redirect, u); continue; }
       return { ...r, url: u.href };
     }
@@ -61,7 +62,11 @@ export function makeFetcher({ allowLocal = false } = {}) {
 
 // ---------- HTML / CSS yardımcıları ----------
 const ENT = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
-export const decode = (s) => String(s || "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m);
+export const decode = (s) => String(s || "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] !== "#") return Object.hasOwn(ENT, e.toLowerCase()) ? ENT[e.toLowerCase()] : m;
+  const value = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+  return value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff) ? String.fromCodePoint(value) : "�";
+});
 export function attrs(tag) {
   const o = {}; const re = /([^\s=/<>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g; let m;
   const body = tag.replace(/^<\s*[\w:-]+/, "").replace(/\/?>$/, "");

@@ -140,3 +140,9 @@ test("API: site taranır, görseller ayrıştırılır, kopya/bileşen/şablon/Z
   assert.equal((await req("DELETE", "depo/sites/" + id, null, token)).ok, true);
   assert.equal((await fetch(base + logo.url.replace("http://api.test", ""))).status, 404);
 });
+
+test("Stüdyo Web API girişsiz ve iç ağ isteğini sunucuda reddeder", async (t) => {
+  const { req, token } = await fixture(t, { DEPO_ALLOW_LOCAL: "1" });
+  assert.equal((await req("POST", "studio/web-reference", { url: "https://example.org" })).status, 401);
+  assert.equal((await req("POST", "studio/web-reference", { url: "http://127.0.0.1" }, token)).status, 400);
+});

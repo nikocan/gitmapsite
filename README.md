@@ -702,3 +702,45 @@ Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.m
 - **Nerede** — Ana sayfa, ilk sohbet ve yeni çalışma `OpeningField` bileşenini kullanır. Görünüm `spectrum/opening-field.css`, çizim `spectrum/opening-field.js`, renkler `spectrum/tokens.css` içindedir.
 - **Ne yapar** — İnce noktalar istem çevresinde birikir. Fareyle aydınlanır ve fare ayrıldığında başlangıç tonuna döner. Durulduğunda çizim bekler. Azaltılmış harekette sabit görünür.
 - **Testler** — Sabit tarayıcı bağımlılıklarını `BROWSER_LIB` ile gösterip `python3 tools/acceptance/v6610.py` çalıştırın.
+
+## Point & Build (6.59.0)
+
+### Nerede
+
+Stüdyo › Önizleme › Öğe seç ve Tasarım tuvali. Panel ve efektler `spectrum/element-tools.js` dosyasında.
+
+### Ne yapar
+
+Tuvaldeki öğeyi tanır, ona uygun efekt ve yerleşim örneklerini gösterir. Örneği tuvalde dene, seçtiğinde taslağa uygula. Pencereyi sürükleyebilir veya ok tuşlarıyla taşıyabilirsin. Seçili öğe için bir istek hazırlayabilir, Tasarım’daki ayrıntılı özelliklere geçebilirsin.
+
+### Testler
+
+`GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6590-element-tools.mjs`.
+
+## Stüdyo Web Referansı (6.60.0)
+
+### Nerede
+
+Stüdyo › Çalışma alanı › Web. Panel `spectrum/web-reference.js` dosyasında, sayfa okuma ucu `server/web-reference.mjs` dosyasında.
+
+### Ne yapar
+
+Herkese açık bir sayfanın okunabilir bölümlerini, görünen kontrollerini ve bağlantılarını gösterir. Bölüm veya metin seçerek özet, işlev analizi, tasarım incelemesi ya da projeye uyarlama isteği hazırlayabilirsin. Web paneli sayfanın okunabilir HTML’ini kullanır. Etkileşimli sayfayı özgün sekmede açabilirsin.
+
+### Testler
+
+`node --test server/web-reference.test.mjs server/depo.test.mjs` ve `GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6600-web-reference.mjs`.
+
+## Mobil çalışma alanı (6.61.0)
+
+### Nerede
+
+Ana sayfa, Sohbet ve Stüdyo. Mobil yerleşim `spectrum/mobile-workspace.css` dosyasında.
+
+### Ne yapar
+
+İstem alanını tek satırda tutar. Telefonda Önizleme, Web ve Tasarım sekmeleri doğrudan açılır. Diğer görünümler, çalışma ayarları ve cihaz ölçüleri menülerde bulunur. Cihaz ölçüsü veya sekme değiştiğinde önizlemedeki form girdileri korunur. [Mobil kullanım ve kaynaklar](docs/MOBIL-KULLANIM.md).
+
+### Testler
+
+`GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6610-mobile-workspace.mjs`.

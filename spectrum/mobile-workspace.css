@@ -1,0 +1,153 @@
+/* Keep the editor a single visual line. The textarea still holds line breaks in drafts. */
+.app.work-shell :is(form.gbox.prompt-shell textarea.gta,.cp .cp-box textarea,.home-reference-composer .spectrum-home-input,.ka-prompt textarea).prompt-one-line,
+.ns .ns-compose textarea.prompt-one-line{
+  box-sizing:border-box;display:block;width:100%;min-width:0;height:44px!important;
+  min-height:44px!important;max-height:44px!important;padding:0!important;
+  font-size:16px!important;line-height:44px!important;overflow:auto;scrollbar-width:none;resize:none;
+  white-space:pre;overflow-wrap:normal;word-break:normal;
+}
+.prompt-one-line::-webkit-scrollbar{display:none}
+.app.work-shell form.gbox.prompt-shell > .gin.prompt-editor,
+.app.work-shell .cp .cp-box.prompt-editor{
+  display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:4px;min-height:0!important;
+}
+.app.work-shell :is(form.gbox.prompt-shell,.cp .cp-box) .prompt-editor-actions{
+  display:flex;align-items:center;gap:2px;align-self:center;margin:0;width:auto;grid-column:auto;
+}
+.app.work-shell :is(form.gbox.prompt-shell,.cp .cp-box) .prompt-editor-actions :is(.composer-mic,.gsend,.cp-send){
+  width:44px;min-width:44px;height:44px;min-height:44px;
+}
+.app.work-shell form.gbox.prompt-shell .studio-composer-tools{margin:0;min-width:0}
+.app.work-shell .prompt-editor :is(.ghw,textarea){min-width:0}
+.app.work-shell form.gbox.prompt-shell > .gin.prompt-editor > .ghw{position:relative;align-self:center;grid-column:auto}
+.ns .ns-compose.prompt-editor{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.ns .ns-compose .ns-compose-context{grid-column:1/-1}
+.ns .ns-compose .prompt-editor-actions{width:auto;flex:none}
+.ns .ns-compose.prompt-editor > .prompt-editor-actions{grid-column:auto}
+.app.work-shell :is(.studio-icon-bar,.studio-context-bar) :is(button,summary):focus-visible{
+  outline:2px solid var(--acc);outline-offset:-2px;
+}
+.app.work-shell .studio-pane .spectrum-workspace-tabs{scrollbar-width:none}
+.app.work-shell .studio-stage .template-viewport-frame iframe.frame-d{border-radius:0}
+
+@media(max-width:820px){
+  html.kb-open .app.work-shell{--app-h:var(--vvh);--safe-b:0px}
+  .app.work-shell .studio-pane > .studio-icon-bar{
+    grid-template-columns:minmax(0,1fr) auto;gap:4px;min-height:48px;padding:2px 6px;border-bottom:0;
+  }
+  .app.work-shell .studio-pane > .studio-icon-bar > .studio-workspace-title,
+  .app.work-shell .studio-pane > .studio-icon-bar .studio-pane-grow{display:none}
+  .app.work-shell .studio-pane > .studio-icon-bar > .spectrum-workspace-tabs{
+    grid-area:1 / 1;justify-content:flex-start;gap:2px;overflow:hidden;
+  }
+  .app.work-shell .studio-pane .spectrum-workspace-tabs>button{
+    flex:1 1 0;min-width:44px;padding-inline:2px;border-radius:10px;
+  }
+  .app.work-shell .studio-pane .spectrum-workspace-tabs>button.studio-secondary-tab{display:none}
+  .app.work-shell .studio-pane > .studio-icon-bar > .studio-workspace-actions{grid-area:1 / 2;gap:2px}
+  .app.work-shell .studio-pane > .studio-icon-bar .focus-history-toggle{display:none}
+  .app.work-shell .studio-pane > .studio-context-bar{
+    flex-wrap:nowrap;gap:2px;min-height:44px;padding-inline:6px;border-bottom:0;
+  }
+  .app.work-shell .studio-pane .studio-context-bar > .direct-tool > span{display:none}
+  .app.work-shell .studio-pane .studio-context-bar > .composer-more{margin-inline:0}
+  .app.work-shell .studio-pane .studio-context-bar > .studio-phone-device{flex:0 1 auto;min-width:44px;max-width:116px;margin-right:auto}
+  .app.work-shell .studio-pane .studio-context-bar .studio-phone-device summary{display:flex;align-items:center;gap:4px;padding-inline:8px;width:auto;max-width:116px}
+  .app.work-shell .studio-pane .studio-context-bar .studio-phone-device summary span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app.work-shell .studio-pane :is(.studio-phone-more,.studio-phone-device) summary{
+    min-height:44px;min-width:44px;border:0;border-radius:10px;background:var(--fill1);
+  }
+  .app.work-shell .studio-pane .studio-context-bar .studio-phone-device summary svg{width:18px;height:18px;flex:none}
+  .app.work-shell .studio-scene .ds-toolbar{
+    display:flex;justify-content:space-between;gap:2px;min-height:44px;height:auto;padding:0 4px;
+    border:0;
+  }
+  .app.work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions){gap:1px}
+  .app.work-shell .studio-scene .ds-toolbar :is(.ds-selected,.ds-tool span,.ds-save span){display:none}
+  .app.work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary){
+    width:42px;min-width:42px;min-height:44px;height:44px;flex-basis:42px;padding:0;
+  }
+  .app.work-shell .studio-focus .ws-in{
+    background:var(--bg);border-top:0;
+  }
+  .app.work-shell .studio-focus .canvas-composer .gin.prompt-editor,
+  .app.work-shell .cp .cp-box.prompt-editor{
+    gap:2px;padding:2px 4px!important;
+  }
+  .app.work-shell form.gbox.prompt-shell:not(.busy) .gbar.composer-controls:not(:has(.nx-qbtn,.work-state)),
+  .app.work-shell form.gbox.prompt-shell .gx{display:none}
+  .app.work-shell.studio-shell #studio-utilities .ws-head > :is(.wh-branch,.wh-pub,.wh-anchors,.wh-sp,button[aria-label="Araç takımı"]){display:none}
+  .app.work-shell.studio-shell #studio-utilities .ws-head{margin:0;padding:0;gap:0;min-height:44px}
+  .studio-phone-mode{
+    display:flex;align-items:center;flex:none;width:fit-content;margin:0 0 3px;color:var(--txt);
+  }
+  .studio-phone-mode > span,.studio-phone-mode .composer-more > summary,
+  .studio-phone-settings > summary{
+    display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;
+    border:0;border-radius:9px;background:transparent;box-shadow:none;color:var(--txt);font:600 12px var(--font-ui);
+    white-space:nowrap;list-style:none;cursor:pointer;
+  }
+  .studio-phone-mode .composer-more > summary::marker,.studio-phone-settings > summary::marker{content:""}
+  .studio-phone-mode .composer-more > summary::-webkit-details-marker,
+  .studio-phone-settings > summary::-webkit-details-marker{display:none}
+  .studio-phone-mode .composer-more > summary::after,.studio-phone-settings > summary::after{
+    content:"";width:6px;height:6px;margin:0 3px 3px 4px;transform:rotate(45deg);
+    border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  }
+  .studio-phone-settings > summary{color:var(--mut)}
+  .studio-phone-settings > summary:focus-visible,.studio-phone-mode summary:focus-visible{
+    outline:2px solid var(--acc);outline-offset:-2px;
+  }
+  .studio-phone-settings .ccf{flex-wrap:wrap;gap:2px;overflow:visible}
+  .app.work-shell .studio-phone-settings .prompt-context .ccf .k-mode{display:inline-flex!important}
+  .studio-phone-settings .ccf > .ccw{flex:0 1 auto;min-width:0}
+  .studio-phone-settings .ccf .ccf-b{min-height:40px}
+  .studio-phone-settings .ccf .ccpop{max-width:calc(100vw - 16px)}
+  html.kb-open .studio-phone-settings:not([open]){display:none}
+  .app.work-shell .view-in .home-reference-composer{
+    display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:2px;
+    padding:4px 6px;border-radius:18px;
+  }
+  .home-reference-composer > .home-reference-files{grid-column:1/-1}
+  .home-reference-composer > .home-reference-field{grid-column:2;grid-row:2;min-width:0}
+  .home-reference-composer :is(.home-reference-composer-bar,.home-reference-tools,.home-reference-submit){display:contents}
+  .home-reference-composer .home-reference-tools > .composer-more{grid-column:1;grid-row:2}
+  .home-reference-composer .home-reference-tools > button:not([aria-label="Görsel ekle"]){grid-column:3;grid-row:2}
+  .home-reference-composer .home-reference-submit > .home-reference-send{grid-column:4;grid-row:2}
+  .app.work-shell .view-in .home-reference-composer :is(.home-reference-icon,.home-reference-send,.composer-more>summary,.home-reference-model){
+    min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border:0;box-shadow:none;justify-content:center;
+  }
+  .app.work-shell .view-in .home-reference-composer .home-reference-model,
+  .app.work-shell .view-in .home-reference-composer .home-reference-tools > button[aria-label="Görsel ekle"]{display:none}
+  .app.work-shell.home-reference-shell .work-bar > .work-mobile{color:var(--home-ink)}
+  .app.work-shell.home-reference-shell .work-bar .guest-auth .btn.g{color:var(--home-muted)}
+  .home-reference .catalog-starter .catalog-starter-head h2{color:var(--home-ink)}
+  .home-reference .catalog-starter .catalog-starter-head p{color:var(--home-muted)}
+  .home-reference .showcase-controls :is(.in,.showcase-all){
+    color:var(--home-ink);background:var(--home-panel);border-color:var(--home-line);
+  }
+  .home-reference-ribbon{opacity:.22}
+}
+@media(max-width:480px){
+  .app.work-shell.studio-shell .main > .work-bar{
+    grid-template-columns:40px minmax(0,1fr) 40px auto 40px;
+    grid-template-areas:"menu modes new utilities bag";row-gap:0;column-gap:2px;padding-inline:6px;
+  }
+  .app.work-shell.studio-shell .main > .work-bar:has(> #studio-utilities:empty){
+    grid-template-columns:40px minmax(0,1fr) 40px 40px;grid-template-areas:"menu modes new bag";
+  }
+  .app.work-shell.studio-shell .main > .work-bar:has(> #studio-utilities:empty) > .work-account{display:none}
+  .app.work-shell.studio-shell .main > .work-bar > .work-mobile{width:40px;min-width:40px;height:44px}
+  .app.work-shell.studio-shell .main > .work-bar .workspace-sections{
+    min-width:0;gap:1px;
+  }
+  .app.work-shell.studio-shell .work-bar .workspace-mode-segments > .workspace-mode-button{
+    min-width:0;padding-inline:6px;
+  }
+}
+@media(max-width:340px){
+  .app.work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary){
+    width:38px;min-width:38px;flex-basis:38px;
+  }
+}
