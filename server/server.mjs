@@ -1,3 +1,4 @@
+import { isSpectrumSol, modelPayload, reasoningSetting } from "./model-policy.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
 import { registerChatGPT, planCompletion } from "./chatgpt-plan.mjs";
@@ -266,7 +267,9 @@ const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
-  const locked = body.modelLocked === true || opts.exact === true;
+  const locked = body.modelLocked === true || opts.exact === true || isSpectrumSol(body.model);
+  let reasoningEffort;
+  try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   need(Object.hasOwn(PROVIDERS, provider), 400, "Kullanılacak hesabı ve modeli seç.");
   if (provider === "gitmapp") {
     need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
@@ -283,7 +286,7 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     else { const u = q("SELECT credits FROM users WHERE id=?").get(user.id); need((u.credits ?? 0) >= credits, 402, `Krediniz yetersiz (gereken ${credits}, kalan ${u.credits ?? 0}). Hesabım sayfasından kredi yükleyebilir ya da kendi API anahtarınızı bağlayabilirsiniz.`); useAi("u:" + user.id, 300, false); }
     const upstream = target?.provider;
     // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
-    return { kind, provider, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
+    return { kind, provider, reasoningEffort, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
       upstream, servedBy: upstream, noFailover: locked, noFallback: locked, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
@@ -293,7 +296,7 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
   useAi("k:" + user.id, 500, false);
   const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc);
   if (locked || provider === "lmstudio") need((await listModels(provider, key)).includes(body.model), 404, "Bu model artık bağlı hesabın kataloğunda bulunmuyor");
-  return { kind, provider, base: pbase(provider), key, model: body.model, credits: 0, uid: user.id, requested: body.model };
+  return { kind, provider, reasoningEffort, base: pbase(provider), key, model: body.model, credits: 0, uid: user.id, requested: body.model };
 }
 // ---------- Yedek sağlayıcı zinciri ----------
 // Platform sağlayıcısı (varsayılan Hostinger AI Router) bakiye bitti (402), model yok (404), kota (429), yetki (403) ya da
@@ -343,7 +346,7 @@ const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /ope
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
 function observeStudio(rt, requested, mode) {
   rt.observation = { start: Date.now(), data: { requested: typeof requested === "string" ? requested.slice(0, 119) : null,
-    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, attempts: [] } };
+    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, reasoningEffort: isSpectrumSol(rt.model) ? rt.reasoningEffort : undefined, attempts: [] } };
 }
 function studioExecution(rt) {
   const observation = rt.observation;
@@ -399,13 +402,15 @@ function cleanMessages(list) {
 // Sağlayıcının JSON hata gövdesinden okunur neden çıkar
 function providerReason(t) { let j = null; try { j = JSON.parse(t); } catch { } const m = j && (j.error?.message || j.message || (typeof j.error === "string" ? j.error : "")) || String(t || ""); return String(m).replace(/\s+/g, " ").trim().slice(0, 220); }
 const FAILOVER_STATUS = (st) => st === 402 || st === 403 || st === 404 || st === 408 || st === 429 || st >= 500;
-const OPENAI_REASONING = /(^|\/)(gpt-[5-9]|o[1-9])(?![a-z])/i;
 async function postChat(rt, payload, signal) {
   const source = rt.upstream || rt.provider;
   const headers = providerHeaders(source, rt.key);
   const send = async (base, init, candidate = source, model = body.model) => {
     const observation = rt.observation;
     const provider = routeProvider(candidate);
+    const compatible = modelPayload(candidate, base, JSON.parse(init.body), rt.reasoningEffort);
+    init = { ...init, body: JSON.stringify(compatible) };
+    model = compatible.model;
     const record = (status) => {
       if (!observation) return;
       const attempt = { provider, model, status };
@@ -430,8 +435,7 @@ async function postChat(rt, payload, signal) {
   // Doğrudan OpenAI'ye giden katalog kimliğinden (openai/gpt-…) önek atılır
   const body = { model: source === "openai" && rt.provider === "gitmapp" ? String(rt.model).replace(/^openai\//, "") : rt.model, ...payload, ...(rt.temperature != null ? { temperature: rt.temperature } : {}) };
   if (Array.isArray(body.messages)) body.messages = cleanMessages(body.messages);
-  // v5.95 — OpenAI'nin akıl yürüten modelleri (GPT-5 ve sonrası, o-serisi) doğrudan API'de max_tokens ve sıcaklık kabul etmez
-  if (source === "openai" && OPENAI_REASONING.test(rt.model)) { if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; } delete body.temperature; }
+  // Her gönderim sağlayıcıya özgü model-policy dönüşümünden geçer.
   let r;
   try { r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache(source, rt.base, body) : body) }); }
   catch (e) { if (rt.provider !== "gitmapp" || signal?.aborted) throw e; r = new Response(JSON.stringify({ error: "ağ hatası: " + e.message }), { status: 503 }); }
@@ -1016,7 +1020,7 @@ function chatDeltaFilter() {
   };
 }
 // Görsel okuyabilen bir model: Claude, GPT-4o/4.1/5, Gemini, Pixtral, Llama 4, Qwen-VL…
-const visionCapable = (id) => /claude|sonnet|opus|haiku|gpt-4o|gpt-4\.1|gpt-5|gemini|pixtral|vision|-vl\b|vl-|llama-4|qwen.*vl|grok-.*vision/i.test(id);
+const visionCapable = (id) => /claude|sonnet|opus|haiku|gpt-4o|gpt-4\.1|gpt-[5-9]|gemini|pixtral|vision|-vl\b|vl-|llama-4|qwen.*vl|grok-.*vision/i.test(id);
 async function visionModel() {
   let ids = []; try { ids = await listModels("gitmapp", CFG.aiKey); } catch { }
   const configured = listedModel(ids, E.VISION_MODEL); if (configured) return configured;
@@ -1041,8 +1045,10 @@ async function copilotRoute(user, body, hasImages) {
   const provider = body.provider || "gitmapp";
   need(Object.hasOwn(PROVIDERS, provider), 400, "Sağlayıcı seçimi geçersiz");
   const requested = typeof body.model === "string" ? body.model.trim().slice(0, 119) : "";
-  const locked = body.modelLocked === true;
-  const rt = { provider, noFailover: locked, noFallback: locked, uid: user?.id || null, kind: "copilot", maxTokens: 1400, temperature: 0.6, credits: 0, requested: requested || null };
+  const locked = body.modelLocked === true || isSpectrumSol(requested);
+  let reasoningEffort;
+  try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
+  const rt = { provider, reasoningEffort, noFailover: locked, noFallback: locked, uid: user?.id || null, kind: "copilot", maxTokens: 1400, temperature: 0.6, credits: 0, requested: requested || null };
   if (provider !== "gitmapp") {
     need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
     const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
@@ -2519,7 +2525,7 @@ registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(p
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });
 // v6.2 — Kod Ajanı + Full Connect: bağlı depolarda (ör. Ecza B2B / Oti) geliştirir, test eder, izin varsa yayınlar ve öğrenir.
-const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
+const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKey, resolveExpertise:options=>EXPERTISE.resolve(options), pollMs: +E.AGENT_POLL_MS || 15000, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id),
   // v6.19: meter → maliyet çalıştırmaya bağlanır (cost_events.ref) ve çalıştırma model/token/kredi toplar
   llmFor: async (ownerId, meter, signal, model) => {
     const user = q("SELECT * FROM users WHERE id=?").get(ownerId); need(user, 404, "Proje sahibi bulunamadı");

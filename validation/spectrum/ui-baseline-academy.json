@@ -1,0 +1,103 @@
+[
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 51,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "akademi-user-d.png"
+ },
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 44,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi adresinde yayınla. 1 dk Şablon ve beceri eşleştirme Hangi şablonu hangi beceriyle kullanacağını gösterir. 45 sn Tümü Başlarken Yapay zekâ B",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "akademi-user-ipadp.png"
+ },
+ {
+  "view": "akademi",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 43,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 4,
+  "lowContrast": [
+   "4.24 11px \"2 dk\"",
+   "4.24 11px \"90 sn\"",
+   "4.24 11px \"1 dk\"",
+   "4.24 11px \"45 sn\""
+  ],
+  "h1": [
+   "Akademi"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Akademi Kullanım kılavuzu Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir. Gitmapp'i tanı Tüm ana ekranları gezip her birinin ne işe yaradığını anlatır. 2 dk İlk uygulamanı yap Fikir → beceri → şablon → Stüdyo → önizleme → yayın akışı. 90 sn Yayına al: GitHub, alan adı, hosting Kodunu sakla, kendi adresinde yayınla. 1 dk Şablon ve beceri eşleştirme Hangi şablonu hangi beceriyle kullanacağını gösterir.",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "akademi-user-m.png"
+ }
+]

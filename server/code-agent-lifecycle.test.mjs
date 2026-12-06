@@ -151,3 +151,26 @@ test("Durdurma ACK'si terminal başarı değildir; geç model yanıtı işlem ba
   assert.equal(again.status, "cancelled"); assert.equal(again.cancelRequested, false);
   db.close();
 });
+
+test("oturumun açık uzmanlık kapatma seçimi devamda korunur; yetkisiz istek bağlamı çözümleyemez", async () => {
+  const db=new DatabaseSync(":memory:"),routes=new Map(),selections=[];
+  const api=registerCodeAgent({db,route:(method,path,fn)=>routes.set(method+" "+path,fn),need:(ok,status,message)=>{if(!ok)throw Object.assign(new Error(message),{status})},isAdmin:u=>!!u?.admin,rid:()=>crypto.randomUUID(),encKey:x=>x,decKey:x=>x,userById:()=>({github_token:"test"}),pollMs:0,
+    resolveExpertise:({selection})=>{selections.push(selection);if(selection==="invalid")throw Object.assign(new Error("Geçersiz seçim"),{status:400});return {text:"",skills:[],omitted:[]}},
+    llmFor:async()=>async()=>JSON.stringify({action:{type:"give_up",reason:"Test tamamlandı"}}),fetchImpl:async()=>json({tree:[]})});
+  const user={id:"owner",admin:true};
+  const call=(method,path,args={})=>routes.get(method+" "+path)({user,req:{headers:{}},params:{},body:{},url:new URL("http://test/"),...args});
+  const made=call("POST","/api/agent/projects",{body:{repo:"owner/app"}});
+  for(const [other,status]of [[null,401],[{id:"member"},403]])assert.throws(()=>call("POST","/api/agent/sessions",{user:other,body:{project_id:made.project.id,text:"Uzmanlık planını incele"}}),{status});
+  assert.equal(selections.length,0);
+  assert.throws(()=>call("POST","/api/agent/sessions",{body:{project_id:made.project.id,text:"Uzmanlık planını incele",expertise:"invalid"}}),{status:400});
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_runs").get().n,0);
+  const session=call("POST","/api/agent/sessions",{body:{project_id:made.project.id,text:"Uzmanlık planını incele",expertise:false}});
+  const settle=async()=>{for(let i=0;i<50&&[...api.LIVE.values()].some(v=>v.status==="running");i++)await new Promise(resolve=>setImmediate(resolve))};
+  await settle();
+  call("POST","/api/agent/sessions/:id/message",{params:{id:session.id},body:{text:"Aynı planı tekrar incele"}});
+  await settle();
+  assert.equal(db.prepare("SELECT expertise_selection FROM agent_sessions WHERE id=?").get(session.id).expertise_selection,"false");
+  const receipts=db.prepare("SELECT result FROM agent_runs").all().map(row=>JSON.parse(row.result).expertise);
+  assert.equal(receipts.length,2);assert.ok(receipts.every(receipt=>receipt.selection===false&&receipt.skills.length===0));
+  db.close();
+});

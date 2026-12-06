@@ -1,3 +1,4 @@
+import { isSpectrumSol } from "./model-policy.mjs";
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 
 const issuer = "https://auth.openai.com";
@@ -101,7 +102,7 @@ export async function planCompletion(base, init, request = fetch) {
       { type: "input_image", image_url: p.image_url.url } : { type: "input_text", text: p.text }) : m.content
   }));
   const instructions = body.messages.filter(m => m.role === "system").map(m => m.content).join("\n");
-  const response = await request(base + "/responses", { ...init, redirect: "error", body: JSON.stringify({ model: body.model, input, instructions, stream: true, store: false }) });
+  const response = await request(base + "/responses", { ...init, redirect: "error", body: JSON.stringify({ model: body.model, input, instructions, stream: true, store: false, ...(isSpectrumSol(body.model) && body.reasoning_effort ? { reasoning: { effort: body.reasoning_effort } } : {}), ...(isSpectrumSol(body.model) && (body.max_completion_tokens ?? body.max_tokens) != null ? { max_output_tokens: body.max_completion_tokens ?? body.max_tokens } : {}) }) });
   if (!response.ok) return response;
   async function* chunks() {
     let buffer = "", done = false;

@@ -1,0 +1,856 @@
+[
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 21,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "ana-anon-d.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 21,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "studio-anon-d.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 23,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "ana-user-d.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 53,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini 18 Logo · Mikro modülleri 104 Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulum planı k",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "beceriler-user-d.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 62,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örnek akışı d",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "magaza-user-d.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 37,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bugün ne yapıyoruz?"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Bugün ne yapıyoruz? Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir 50 kredi · Bu işlem 1 Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Well",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "studio-user-d.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 87,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşin, müşterinin cebinde."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu GİTMAPP ŞABLONLARI İşin, müşterinin cebinde. Siparişten rezervasyona, müşterinin kullanacağı ekranları canlı dene. Beğendiğin şablonu Stüdyo’da düzenle. Telefonda dene Figma referansları Avlu Sofrası Menü ve masa rezervasyonu Ⅱ Proje türü uygulama, web sitesi veya oyundur",
+  "loading": false,
+  "fontSizes": 11,
+  "shot": "sablonlar-user-d.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 36,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, konaklama",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "temalar-user-d.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 41,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [
+   "K kafe@gitmapp.test 50 kredi"
+  ],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. kafe@gitmapp.test adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin. Yeniden gönder Özelleştir Beceriler Bağlantılar Bağdaştırıcılar Tasarım Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Kaynaklar Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Durumu yenile 0 doğrulanmış bağlantı Son kontrol · 6 Ara 06:06 Bağlantılarda ara Tümü Bağlı 0 Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın Depoları",
+  "loading": false,
+  "fontSizes": 14,
+  "shot": "baglantilar-user-d.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "d",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 42,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 9,
+  "shot": "kod-ajani-admin-d.png"
+ },
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "ana-anon-ipadp.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "studio-anon-ipadp.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 16,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "ana-user-ipadp.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 46,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini 18 Logo · Mikro modülleri 104 Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulum planı kılavuzu Kurulum planlarını keşfet 17 sektör, 80 uygulama planı Yeme-içme 6 beceri Sağlık 8 beceri Güzellik ve bakım 3 beceri Spor 3 beceri Eğitim 5 beceri Perakende ve t",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "beceriler-user-ipadp.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 55,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen olarak Stüdyo’da aç. Tüm sektörler Mobil uygulamalar Web siteleri Premium · Cam 10 mobil tasarım MOBİL ŞABLON SEÇKİSİ Uygulamanı telefonda dene. Sipa",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "magaza-user-ipadp.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 30,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bugün ne yapıyoruz?"
+  ],
+  "text": "Sohbet Çalışma Bugün ne yapıyoruz? Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir Hesapsız 3 deneme · ücretsiz hesapla hoş geldin kredisi Bulut Yeni proje main Otomatik Orta Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "studio-user-ipadp.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 80,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşin, müşterinin cebinde."
+  ],
+  "text": "Sohbet Çalışma Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu GİTMAPP ŞABLONLARI İşin, müşterinin cebinde. Siparişten rezervasyona, müşterinin kullanacağı ekranları canlı dene. Beğendiğin şablonu Stüdyo’da düzenle. Telefonda dene Figma referansları Avlu Sofrası Menü ve masa rezervasyonu Ⅱ Proje türü uygulama, web sitesi veya oyundur. Şablon başlangıç yapısını, tema görünümü, beceri ise üretimde kullanılacak yöntemi belirler. Çerçeve Çerçevesiz İnce çizgi Yüzey Parlak Düz İkon zemini Yalın Yumuşak Ç",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "sablonlar-user-ipadp.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, konaklama ve yemek sitelerine uygun. Georgia + sistem sans Temayı canlı dene Gece Koyu başlık alanları ve bronz vurgular. Fotoğraf, etkinlik ve premium hizmet sayfalarına uygun. ",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "temalar-user-ipadp.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 34,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Araçlarını keşfet, hesabından bağla. Bağlantıların hesabına ait Bağlantılarını görmek ve yönetmek için giriş yap. Giriş yap Bağlantılarda ara Tümü Bağlı Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın Depolarını projelerine getir; kod ve yayın akışını birlikte yönet. Bağlantı ayrıntıları Doğrulanmadı C Canva Tasarım v",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "baglantilar-user-ipadp.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "ipadp",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": null,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 4,
+  "shot": "kod-ajani-admin-ipadp.png"
+ },
+ {
+  "view": "ana",
+  "role": "anon",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "ana-anon-m.png"
+ },
+ {
+  "view": "studio",
+  "role": "anon",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 13,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 5,
+  "shot": "studio-anon-m.png"
+ },
+ {
+  "view": "ana",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 15,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Nasıl yardımcı olabilirim?"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Nasıl yardımcı olabilirim? Otomatik Keşfet Beceriler Bir uzmanlık seç Kod inceleme, planlama ve tasarım becerilerini keşfet. Görsel ve medya Görsel üret Bir ürün çekimi veya afiş için fikrini tarif et. Şablonlar Bir şablonla başla Mağaza, kafe ve daha fazlası için hazır tasarımlara göz at.",
+  "loading": false,
+  "fontSizes": 6,
+  "shot": "ana-user-m.png"
+ },
+ {
+  "view": "beceriler",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 45,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Beceriler"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Beceriler Sektörünü seç. Uygun iş kurallarını, ekranları ve veri modelini projene ekle. Sektör planları Claude · GitHub · Gemini Logo · Mikro modülleri Beceri bul Sektör kurulum planları 24 sektörde 240 uygulama akışı ve aşama aşama kurulum desteği. Kurulum planı kılavuzu Kurulum planlarını keşfet 17 sektör, 80 uygulama planı Yeme-içme 6 beceri Sağlık 8 beceri Güzellik ve bakım 3 beceri Spor 3 beceri Eği",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "beceriler-user-m.png"
+ },
+ {
+  "view": "magaza",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 53,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Keşfet"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Keşfet İşine uygun uygulamaları, mobil tasarımları ve geliştirme araçlarını keşfet. Forma Mağaza’yı incele Ara Tüm kategoriler İş & Ofis Verimlilik Eğitim Sağlık & Spor Alışveriş Yemek Oyun Finans Sosyal Araçlar Diğer Sektör kataloğu 100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen olarak Stüdyo’da aç. Tüm sektörler Mobil uygulamalar Web siteleri Premium · Cam 10 mobil tasarım MOBİL ŞABLON SEÇKİ",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "magaza-user-m.png"
+ },
+ {
+  "view": "studio",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 29,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 2,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bugün ne yapıyoruz?"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Bugün ne yapıyoruz? Fikrini yaz veya çalışan bir şablonla başla. Uygulama Web sitesi Oyun Geliştir 50 kredi · Bu işlem 1 Yeni proje Otomatik Hızlı Randevu Dashboard Müşteri portalı Dahili araç Stok & sipariş Şablonları keşfet Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç. Tüm konular Alışveriş & E-ticaret Randevu & Hizmet Satış & Operasyon Eğitim Tüm şablonlar Akış Operasyon Ajans & CRM Mola Seans Spor & Wellness Nova CRM İş & Satış Diğer başlangıç fikirleri",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "studio-user-m.png"
+ },
+ {
+  "view": "sablonlar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 73,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "İşin, müşterinin cebinde."
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu GİTMAPP ŞABLONLARI İşin, müşterinin cebinde. Siparişten rezervasyona, müşterinin kullanacağı ekranları canlı dene. Beğendiğin şablonu Stüdyo’da düzenle. Telefonda dene Figma referansları Avlu Sofrası Menü ve masa rezervasyonu Ⅱ Proje türü uygulama, web sitesi veya oyundur. Şablon başlangıç yapısını, tema görünümü, beceri ise üretimde kullanılacak yöntemi belirler. Çerçeve Çerçevesiz İnce çizgi Yüzey Parl",
+  "loading": false,
+  "fontSizes": 8,
+  "shot": "sablonlar-user-m.png"
+ },
+ {
+  "view": "temalar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 28,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Temalar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu Temalar Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın. Karşılaştırma örneği Temanın önerilen örneği Forma Mağaza Mihenk Mimarlık Nova CRM Forme Pilates Lento Fotoğraf Fildişi Sıcak nötrler, serif başlıklar ve kısa gölgeler. Portföy, konaklama ve yemek sitelerine uygun. Georgia + sistem sans Temayı canlı dene Gece Koyu başlık alanları ve bronz vurgular. Fotoğraf, etkinlik ve ",
+  "loading": false,
+  "fontSizes": 7,
+  "shot": "temalar-user-m.png"
+ },
+ {
+  "view": "baglantilar",
+  "role": "user",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 33,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Bağlantılar"
+  ],
+  "text": "Sohbet Çalışma E-postanı doğrula. Yeniden gönder Beceriler Bağlantılar Bağdaştırıcılar Şablonlar Temalar UI Kitler Elementler Figma Kütüphanesi Keşfet Depo Araçlar ve beceriler Sektör kataloğu ÇALIŞMA ALANIN Bağlantılar Kullandığın araçları aynı çalışma alanında buluştur. Durumu yenile 0 doğrulanmış bağlantı Son kontrol · 6 Ara 06:07 Bağlantılarda ara Tümü Bağlı 0 Kod ve yayın Tasarım ve medya Hesap ve üretkenlik Hesaplar ve araçlar GitHub Kod ve yayın Depolarını aç, değişiklikleri incele ve projeni bir dalda kaydet. Erişim ve kurulumu incele Bağlı değil G Google Hesap ve üretkenlik Gitmapp he",
+  "loading": false,
+  "fontSizes": 10,
+  "shot": "baglantilar-user-m.png"
+ },
+ {
+  "view": "kod-ajani",
+  "role": "admin",
+  "size": "m",
+  "errors": [
+   "Failed to load resource: net::ERR_FAILED",
+   "A bad HTTP response code (404) was received when fetching the script."
+  ],
+  "hOverflow": 0,
+  "controls": 9,
+  "unnamed": [],
+  "unnamedCount": 0,
+  "unlabeledInputs": [],
+  "clipped": [],
+  "covered": [],
+  "truncated": [],
+  "small": 0,
+  "imgNoAlt": 0,
+  "lowContrastCount": 0,
+  "lowContrast": [],
+  "h1": [
+   "Kod Ajanı"
+  ],
+  "text": "Sohbet Çalışma Kod Ajanı Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister. Proje bağla Henüz bağlı proje yok Örnek: nikocan/eczab2b · test: verify · yayın: deploy-vps.yml",
+  "loading": false,
+  "fontSizes": 4,
+  "shot": "kod-ajani-admin-m.png"
+ }
+]

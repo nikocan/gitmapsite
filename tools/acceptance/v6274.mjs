@@ -117,13 +117,14 @@ async function checkEntry(){
  const oldChat=JSON.stringify([cold.account,null,null,null,null,"old-chat"]);
  cold.store.set("cp:"+oldChat,[{role:"user",content:"Önceki sohbet"}]);
  const clean=cold.prepare(cold.account,{hash:"#studio"});
- assert.equal(clean.fresh,true);assert.equal(clean.cp,true);assert.equal(clean.keepRoute,false);
+ assert.equal(clean.fresh,true);assert.equal(clean.cp,false);assert.equal(clean.keepRoute,false);
  assert.equal(clean.project.html,"");assert.equal(clean.project.appId,null);assert.equal(clean.project.gitContext,null);
  assert.notEqual(clean.project.draftId,oldProject.draftId);assert.notEqual(cold.store.get("activeChat:"+cold.account),"old-chat");
  assert.equal(cold.store.get("sessSnap:"+oldScope).html,oldProject.html);
  assert.deepEqual(cold.store.get("studioMsgs:"+oldScope),oldProject.msgs);
  assert.ok(cold.store.get("sessions:"+cold.account).some(item=>item.key===oldScope));
  assert.equal(cold.store.get("cp:"+oldChat)[0].content,"Önceki sohbet","Yeni giriş önceki genel konuşmayı silmemeli");
+ const preferred=entryHarness();preferred.store.set("cpOpen",true);assert.equal(preferred.prepare(preferred.account,{}).cp,true,"Açık sohbet tercihi korunmalı");
  const reopen=appHarness();for(const [key,value]of cold.store)reopen.store.set(key,value);
  await reopen.openSession({key:oldScope,kind:"dev",appId:oldProject.appId});
  assert.equal(reopen.mutations.find(([name,value])=>name==="setIncoming"&&value?.html)?.[1].html,oldProject.html,"Korunan geçmiş açıkça seçilince aynı dosyayı açmalı");

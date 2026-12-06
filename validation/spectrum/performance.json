@@ -1,0 +1,133 @@
+{
+  "conditions": "1440x1000 Chromium, reduced motion, 5 interleaved fresh contexts per source, pinned libraries, intercepted local files, same API fixture and #sablonlar filter interaction. Raw bytes are uncompressed response file sizes, not production transfer sizes. Layout differs intentionally. Shared Cloud CPU; timings are observations, not an SLA or Lighthouse score.",
+  "summary": {
+    "baseline": {
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 758.7000000001863,
+      "domContentLoadedMs": 516.8999999999069,
+      "longTaskCount": 4,
+      "maxLongTaskMs": 82
+    },
+    "candidate": {
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 776.8999999999069,
+      "domContentLoadedMs": 541.5,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 82
+    }
+  },
+  "samples": [
+    {
+      "name": "baseline",
+      "version": "6.42.1",
+      "round": 0,
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 855.5,
+      "domContentLoadedMs": 609.1000000000931,
+      "longTaskCount": 4,
+      "maxLongTaskMs": 91
+    },
+    {
+      "name": "candidate",
+      "version": "6.51.0",
+      "round": 0,
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 776.8999999999069,
+      "domContentLoadedMs": 541.5,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 82
+    },
+    {
+      "name": "baseline",
+      "version": "6.42.1",
+      "round": 1,
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 718.7999999998137,
+      "domContentLoadedMs": 513.8999999999069,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 76
+    },
+    {
+      "name": "candidate",
+      "version": "6.51.0",
+      "round": 1,
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 779.8999999999069,
+      "domContentLoadedMs": 543.7999999998137,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 90
+    },
+    {
+      "name": "baseline",
+      "version": "6.42.1",
+      "round": 2,
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 758.7000000001863,
+      "domContentLoadedMs": 518.6000000000931,
+      "longTaskCount": 4,
+      "maxLongTaskMs": 84
+    },
+    {
+      "name": "candidate",
+      "version": "6.51.0",
+      "round": 2,
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 760,
+      "domContentLoadedMs": 508.29999999981374,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 78
+    },
+    {
+      "name": "baseline",
+      "version": "6.42.1",
+      "round": 3,
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 690.5,
+      "domContentLoadedMs": 488.89999999990687,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 81
+    },
+    {
+      "name": "candidate",
+      "version": "6.51.0",
+      "round": 3,
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 784.3999999999069,
+      "domContentLoadedMs": 544.3999999999069,
+      "longTaskCount": 2,
+      "maxLongTaskMs": 71
+    },
+    {
+      "name": "baseline",
+      "version": "6.42.1",
+      "round": 4,
+      "rawLocalBytes": 4107602,
+      "localRequests": 90,
+      "readyAndFilterMs": 778.7000000001863,
+      "domContentLoadedMs": 516.8999999999069,
+      "longTaskCount": 5,
+      "maxLongTaskMs": 82
+    },
+    {
+      "name": "candidate",
+      "version": "6.51.0",
+      "round": 4,
+      "rawLocalBytes": 4152102,
+      "localRequests": 100,
+      "readyAndFilterMs": 733.3999999999069,
+      "domContentLoadedMs": 480.6999999997206,
+      "longTaskCount": 3,
+      "maxLongTaskMs": 85
+    }
+  ]
+}

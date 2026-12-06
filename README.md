@@ -635,3 +635,43 @@ Regresyon testi mevcut yerel CDN dosyalarıyla `node tools/acceptance/v6291-work
 Nerede: Stüdyo geliştirici sohbetinde üretilen uygulama sonucu ve Tasarım paneli.
 Ne yapar: Gelen biçimlendirilmiş HTML parçasını betiksiz, ağsız iframe'de gösterir; tamamlanan taslağı yerel etkileşimle sunar. Atölye katman, özellik ve içerik panellerini ayırır. Gerçek API bağlantıları için normal önizleme kullanılır.
 Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Spectrum motoru (6.45.0)
+
+Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.md), [kabul, performans ve sınır raporu](validation/spectrum/README.md). İlk ziyarette Spectrum ana sayfası açılır; açık sohbet tercihi ve yenilenen sekmenin çalışma devamı korunur. Paket PR'ları #205–#210, birleşik inceleme #211; canlı yayın yapılmadı.
+
+- **Nerede:** `spectrum/theme.js`, `motion.js`, `tokens.css`, `components.css`.
+- **Ne yapar:** mevcut GitmappAppearance seçimini izler; yeni kabuk bileşenleri için bağımsız token ve sınıflar sunar. `[data-spectrum-light]` yüzeylerinde tek rAF ile fare ışığını günceller; azaltılmış hareket, görünmeyen sekme, dokunmatik ve cleanup desteklenir. Iframe içine erişmez. Eski CSS modülleri kaldırılmadı.
+- **Testler:** `node --test tools/acceptance/spectrum-engine.test.mjs`; sunucu ve kural kapısı. Görsel ekran yenilemesi ayrı pakettir.
+
+## Spectrum ana sayfa ve keşif (6.46.0)
+
+- **Nerede:** `spectrum/discovery.css`, `discovery.js`, HomePage ve katalog bileşenleri.
+- **Ne yapar:** Firefly referanslı yeni yaratım girişi; bağımsız başlık ve galeri kartları; Keşfet/şablon/tema/beceri ve yeni Efektler koleksiyonu. Efekt seçimi mevcut düzenlenebilir beceri isteğine aktarılır, otomatik üretim başlatmaz. Eski genel başlık/form kuralları yalnız yeni `data-spectrum-owned` alanlarından dışlandı; kullanılmayan modül silinmedi. Giriş yapılmış hesaplarda `#ana` otomatik Stüdyo yönlendirmesi kaldırıldı.
+- **Testler:** `GIT8_CDN_DIR=<sabit React varlıkları> GIT8_CHROMIUM=<Chromium> node tools/acceptance/spectrum-discovery.mjs`; ekranlar `validation/screens/spectrum-discovery`.
+
+## Akıllı yan menü (6.48.0)
+
+- **Nerede:** `spectrum/sidebar.js`, `sidebar.css`, App gezinme alanı.
+- **Ne yapar:** mevcut hesabın projeleri, geçmişi ve rolüne açık sayfaları Türkçe normalize aramayla birleştirir. Arama kalıcı saklanmaz; hesap değişiminde eski sorgu gösterilmez. Ok tuşları ve Escape desteklenir. Proje açma hesabın mevcut yetki ve geç kalan yanıt korumasını kullanır. Varsayılan gezinme, sabitleme ve mobil menü korunur.
+- **Testler:** `node --test tools/acceptance/spectrum-sidebar.test.mjs`; `spectrum-sidebar.mjs` tarayıcı kabulü.
+
+## Magic Workspace (6.49.0)
+
+- **Nerede:** `spectrum/workspace.js`, `workspace.css`, Studio çıktı alanı.
+- **Ne yapar:** Spectrum başlangıç ve çıktı gezinmesi; aynı proje ve mesaj kutusunda canlı önizleme, tasarım, kod ve Formlar. Yeni Formlar statik kaynak belgeden alan etiketini/türünü/zorunluluğunu çıkarır; form değerlerini okumaz, kaynak betiklerini çalıştırmaz, veri göndermez. JavaScript ile açılan formlar canlı önizlemede denenir. Tasarım motoru ve önizleme sandbox izinleri korunur.
+- **Testler:** `tools/acceptance/spectrum-workspace.mjs`; mevcut workspace durum testleri. Gerçek dış site tarayıcısı veya ayrı kod çalışma ortamı eklenmedi.
+
+## GPT-6.2 Sol sağlayıcı sözleşmesi (6.47.0)
+
+- **Nerede:** `server/model-policy.mjs`, ortak `resolveRoute`/`postChat`, Stüdyo model menüsü.
+- **Ne yapar:** mevcut sağlayıcı kataloğunda sunulan `gpt-6.2-sol` veya `openai/gpt-6.2-sol` kimliğini tam seçer. `settings.reasoningEffort` için default/low/medium/high/xhigh/max; OpenAI Chat Completions ve ChatGPT Responses ile OpenRouter biçimleri ayrı eşlenir. Yanıt uzunluğu ayrı kalır. Eski model tercihi veya platform varsayılanı değiştirilmez. Model/hesap yoksa sessiz model değişimi yapılmaz.
+- **Testler:** `node --test server/model-policy.test.mjs server/copilot-routing.test.mjs server/chatgpt-plan.test.mjs`; tam sunucu ve kural kapısı. Canlı sağlayıcı testi ayrıca gerekir.
+- **Kaynak:** [OpenAI model belgesi](https://developers.openai.com/api/docs/models/gpt-6.2-sol) ve [reasoning rehberi](https://developers.openai.com/api/docs/guides/reasoning).
+
+## Kod Ajanı uzmanlık bağlamı (6.50.0)
+
+- **Nerede:** `server/code-agent.mjs`, mevcut `server/expertise.mjs`; Kod Ajanı görev kutusu.
+- **Ne yapar:** kaynaklı uzmanlık motorunun en fazla 4800 karakterlik bütün beceri/prerequisite paketini kullanır. Yalnız incelemeden geçmiş araştırma ekleri aktarılır. Kaynaklar/digest ve sığmayan beceriler sonuca yazılır. Yeni kaynak indirip çalıştırmaz veya izin eklemez. `expertise:false` kapatır; açık paket/katman listesi otomatik seçimi geçersiz kılar. `POST /api/agent/runs` ve geliştirme oturumu oluşturma bu alanı kabul eder. Oturum seçimi eklemeli `agent_sessions.expertise_selection` alanında korunur; devam mesajları aynı seçimi kullanır. Yeni seçim için yeni oturum açılır.
+- **Testler:** `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/expertise.test.mjs`.
+- **PR ilişkisi:** #180 kataloğu ve #87 pilotu incelendi; ikinci bir beceri motoru eklemek yerine güncel develop içindeki onaylı kaynak motoru yeniden kullanıldı. Bu PR diğer açık PR işlevlerinin bütünüyle taşındığı iddiasında bulunmaz.

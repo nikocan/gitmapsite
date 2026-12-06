@@ -35,11 +35,11 @@ function GalleryTile({title,meta,description,art,preview,action,tag,cls="",featu
   return ()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",escape);window.removeEventListener("scroll",dismiss,true);window.removeEventListener("resize",dismiss)};
  },[position]);
  const open=()=>{dismiss();action()};
- return html`<button type="button" ref=${anchor} class=${"gallery-tile "+cls} onClick=${open}
+ return html`<button type="button" ref=${anchor} class="spectrum-gallery-tile" data-collection-kind=${cls} onClick=${open}
   aria-label=${label||title+" · Ayrıntılar"} onMouseEnter=${reveal} onMouseLeave=${leave}
   onFocus=${e=>{if(e.currentTarget.matches(":focus-visible"))reveal()}} onBlur=${dismiss}>
-  <span class="gallery-art">${art}${tag&&html`<span class="gallery-tag">${tag}</span>`}</span>
-  <span class="gallery-caption"><b>${title}</b><small>${meta}</small></span>
+  <span class="spectrum-gallery-art">${art}${tag&&html`<span class="gallery-tag">${tag}</span>`}</span>
+  <span class="spectrum-gallery-caption"><b>${title}</b><small>${meta}</small></span>
  </button>${position&&ReactDOM.createPortal(html`<aside ref=${popup} class="gallery-peek" style=${position} aria-label=${title+" hızlı bakış"} onMouseEnter=${cancel} onMouseLeave=${leave}>
   <div class="peek-art">${preview||art}</div><div class="peek-copy"><b>${title}</b><p>${description||meta}</p>
   ${features.length>0&&html`<small>${features.slice(0,3).join(" · ")}</small>`}</div>
@@ -60,7 +60,7 @@ function CollectionNav({page,go}){
  return null;
 }
 function CollectionHero({title,copy,image,caption,action,cta,template}){
- return html`<header class=${"collection-hero workspace-page-header"+(template&&action?" has-preview":"")}><div><h1>${title}</h1><p>${copy}</p>${action&&html`<button type="button" class="hero-action" onClick=${action}>${cta||"Önizle"}</button>`}</div>
+ return html`<header data-spectrum-owned data-spectrum-light class=${"spectrum-collection-hero spectrum-surface spectrum-atmosphere"+(template&&action?" has-preview":"")}><div><h1>${title}</h1><p>${copy}</p>${action&&html`<button type="button" class="spectrum-action" onClick=${action}>${cta||"Önizle"}</button>`}</div>
  ${template&&action&&html`<figure><button type="button" class="catalog-image-action" aria-label=${template.name+" · Önizlemeyi aç"} onClick=${action}><${TplThumb} t=${template} eager=${true}/></button></figure>`}</header>`;
 }
 function ConnectorArt({c,adapter}){

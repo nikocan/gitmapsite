@@ -276,7 +276,7 @@ test("Skills API failure is visible and retry preserves the query before renderi
 
 test("Home composer labels the integrations destination Eklentiler", () => {
   const h = harness("HomePage"), tree = h.render();
-  const integrations = element(tree, node => node.tag === "button" && node.attrs.class === "hbw");
+  const integrations = button(tree, "Eklentiler");
   assert.equal(integrations.text, "Eklentiler");
   integrations.attrs.onClick();
   assert.deepEqual(h.calls.navigations, [{view:"baglantilar"}]);
