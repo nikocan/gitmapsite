@@ -680,3 +680,17 @@ Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.m
 - **Ne yapar:** kaynaklı uzmanlık motorunun en fazla 4800 karakterlik bütün beceri/prerequisite paketini kullanır. Yalnız incelemeden geçmiş araştırma ekleri aktarılır. Kaynaklar/digest ve sığmayan beceriler sonuca yazılır. Yeni kaynak indirip çalıştırmaz veya izin eklemez. `expertise:false` kapatır; açık paket/katman listesi otomatik seçimi geçersiz kılar. `POST /api/agent/runs` ve geliştirme oturumu oluşturma bu alanı kabul eder. Oturum seçimi eklemeli `agent_sessions.expertise_selection` alanında korunur; devam mesajları aynı seçimi kullanır. Yeni seçim için yeni oturum açılır.
 - **Testler:** `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/expertise.test.mjs`.
 - **PR ilişkisi:** #180 kataloğu ve #87 pilotu incelendi; ikinci bir beceri motoru eklemek yerine güncel develop içindeki onaylı kaynak motoru yeniden kullanıldı. Bu PR diğer açık PR işlevlerinin bütünüyle taşındığı iddiasında bulunmaz.
+
+## Point & Build (6.59.0)
+
+### Nerede
+
+Stüdyo › Önizleme › Öğe seç ve Tasarım tuvali. Panel ve efektler `spectrum/element-tools.js` dosyasında.
+
+### Ne yapar
+
+Tuvaldeki öğeyi tanır, ona uygun efekt ve yerleşim örneklerini gösterir. Örneği tuvalde dene, seçtiğinde taslağa uygula. Pencereyi sürükleyebilir veya ok tuşlarıyla taşıyabilirsin. Seçili öğe için bir istek hazırlayabilir, Tasarım’daki ayrıntılı özelliklere geçebilirsin.
+
+### Testler
+
+`GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6590-element-tools.mjs`.

@@ -35,6 +35,7 @@ function runtimeHarness({reduced=false,serialized=false}={}){
   }
   setAttribute(name,value){this.attributes.set(name,String(value));if(name==="class")this.className=String(value);if(name.startsWith("data-"))this.dataset[name.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(value);}
   getAttribute(name){return this.attributes.get(name)??null;}
+  querySelector(){return null;}
   removeAttribute(name){this.attributes.delete(name);}
   toggleAttribute(name,force){const on=force??!this.attributes.has(name);on?this.setAttribute(name,""):this.removeAttribute(name);return on;}
   append(...nodes){for(let child of nodes){if(typeof child==="string")child={nodeType:3,textContent:child};child.parentElement=this;child.parentNode=this;this.children.push(child);}}
@@ -300,7 +301,7 @@ const suggestSource=section(" async function suggest(chosen=skill,text=prompt,fr
 const applySource=section("  function apply(){"," function finish()");
 const receiveSource=section(" useEffect(()=>{\n   function receive(e){"," function nextRules()");
 const unmountSource=section("  useEffect(()=>{\n    alive.current=true;"," useEffect(()=>{\n   function receive(e){");
-const validSource=section("function validTarget(path){","function DesignScene(",0);
+const validSource=section("function validTarget(path){","const { Panel:ElementToolsPanel",0);
 
 function sceneHarness({confirm=()=>true}={}){
  let delta={},feedback="",recipe=null,token="session-a",clock=0,serial=0,effectIndex=0;
@@ -308,6 +309,7 @@ function sceneHarness({confirm=()=>true}={}){
  const window=events(),frameWindow={};
  const context={
   window,frame:{current:{contentWindow:frameWindow}},exportRequested:{current:false},
+  elementIntent:{current:null},elementTools:{dismiss(){}},
   account:"account-a",TOK:{get:()=>token},skill:"",prompt:"",catalog:[],
   target:{label:"Original",tag:"h1",leaf:true,path:titlePath,original:"Original",current:{text:"Original",fontSize:28}},
   selecting:true,pending:false,id:JSON.stringify(titlePath),asking:false,request:{current:0},
@@ -430,6 +432,7 @@ test("Changing the selection through the real frame receiver cancels the old req
 // The scene owns confirmation; the iframe's temporary outline is not an accepted selection.
 function selectionBridge(scene,frame){
  const runtimeStart=source.indexOf("function designRuntime(");
+ const describeSource=section(" function describe(el){"," function tryOption(option){",runtimeStart);
  const pickSource=section(" function pick(el) {",' window.addEventListener("click",',runtimeStart);
  const messageSource=section("   if(e.source!==parent || !e.data) return;","\n });",runtimeStart);
  const picks=[],rendered=[];
@@ -440,10 +443,10 @@ function selectionBridge(scene,frame){
   selector:path=>JSON.stringify(path),nodePath:el=>el===frame.target?titlePath:otherPath,
   labelNode:()=>null,vectors:()=>({}),
   getComputedStyle:()=>({color:"rgb(0, 0, 0)",backgroundColor:"rgb(255, 255, 255)",backgroundImage:"none",
-    paddingTop:"0px",borderTopLeftRadius:"0px",fontSize:"28px",getPropertyValue:()=>""}),
+    paddingTop:"0px",borderTopLeftRadius:"0px",fontSize:"28px",display:"block",getPropertyValue:()=>""}),
   render:()=>rendered.push(plain(context.rules)),applied:()=>true,
  };
- vm.createContext(context);vm.runInContext(pickSource+"globalThis.pick=pick;globalThis.receive=e=>{"+messageSource+"};",context);
+ vm.createContext(context);vm.runInContext(describeSource+pickSource+"globalThis.pick=pick;globalThis.receive=e=>{"+messageSource+"};",context);
  let postedAt=0,resultAt=0;
  return {picks,rendered,context,
   pick:element=>context.pick(element),
@@ -574,7 +577,9 @@ test("The saved design excludes the preview cursor factory while editing include
  const api=require("../../catalog/design-activity.js");
  const context={window:{GM_DESIGN_ACTIVITY:api},document:{documentElement:{}},getComputedStyle:()=>({getPropertyValue:key=>({"--acc":"#ffaa00","--card":"#202020","--txt":"#f1f1f1"}[key]||"")}),
   designRuntime:function designRuntime(){},elementPath:function elementPath(){},sceneVectors:function sceneVectors(){}};
- vm.createContext(context);vm.runInContext(code+"globalThis.render=designDocument",context);
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(new URL("../../spectrum/element-tools.js",import.meta.url),"utf8"), context);
+ vm.runInContext(code+"globalThis.render=designDocument",context);
  const base="<!DOCTYPE html><html><head></head><body><h1>Title</h1></body></html>",rules=[{path:titlePath,values:{text:"Changed"},original:"Title"}];
  assert.equal(context.render(base,[],false),base);
  const saved=context.render(base,rules,false),preview=context.render(base,rules,true);
