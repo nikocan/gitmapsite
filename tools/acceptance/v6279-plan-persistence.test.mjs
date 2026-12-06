@@ -41,7 +41,7 @@ function harness(LS, account, initial) {
   const calls = {api:[], toast:[], incoming:0};
   const c = {
     LS, account, sessAcct:account, st:structuredClone(initial), auth:{user:{id:account}}, crypto:{randomUUID},
-    busy:false, todo:null, prefs:{mode:"planli"}, incoming:null, window:{},
+    busy:false, todo:null, prefs:{mode:"planli"}, modelPreference:{choice:null}, routeChoice:{provider:"gitmapp",autoModel:true}, incoming:null, window:{},
     epoch:{current:0}, renderEpoch:0, chatPending:{current:null}, autoFixed:{current:null}, abortRef:{current:null}, jobRef:{current:null},
     stopRef:{current:false}, recRef:{current:null}, lastRetry:{current:null}, proposedTitle:{current:""}, viewRef:{current:"beceriler"},
     TPL_DEVICES:[], lookupDesign:() => null,

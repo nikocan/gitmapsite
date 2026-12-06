@@ -114,7 +114,7 @@ test("Studio tests GPT-6 Sol and reports the selected model and timings through 
   const usage = async () => (await (await request("/api/me/usage")).json()).credits;
   const before = await usage();
   assert.equal((await check("openai/unknown")).status, 404);
-  assert.deepEqual(await (await check(model)).json(), { ok: true, message: "Yanıt verdi" });
+  assert.deepEqual(await (await check(model)).json(), { ok: true, message: "Yanıt verdi", model, provider: "OpenRouter", reportedModel: "gpt-6-sol-snapshot" });
   const failed = await (await check("openai/gpt-5.2")).json();
   assert.equal(failed.ok, false);
   assert.match(failed.message, /OpenRouter bakiyesi/);

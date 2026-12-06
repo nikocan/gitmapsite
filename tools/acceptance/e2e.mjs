@@ -172,7 +172,7 @@ async function main() {
         const after = await api.req("GET", "apps", null, reg.token);
         rec("Stüdyo", "Kaydet düğmesi projeyi hesaba kaydetti", (after.apps?.length || 0) > (list.apps?.length || 0), (after.apps?.length ?? "?") + " proje");
         // Model / mod menüleri
-        await up.click('.model-choice-button[title="Dil modeli seç"]'); const mm = await up.$("dialog.model-dialog[open]"); rec("Stüdyo", "Dil modeli seçici açılıyor", !!mm); await up.keyboard.press("Escape");
+        await up.click('.model-choice-button[title="Dil modeli seç"]'); const mm = await up.$(".model-popover:popover-open"); rec("Stüdyo", "Dil modeli seçici açılıyor", !!mm); await up.keyboard.press("Escape");
         await up.click(".cmp-mode"); await up.waitForTimeout(300); await up.screenshot({ path: join(SHOTS, "studio-mod-menusu.png") }); let modeErr = ""; await up.click(".cmp-pop >> text=Planlı", { timeout: 4000 }).catch((e) => { modeErr = e.message.split("\n").slice(0, 6).join(" "); }); await up.waitForTimeout(300); const ml = await up.$eval(".cmp-mode .cmp-l", (e) => e.textContent).catch(() => "");
         rec("Stüdyo", "Çalışma modu değiştirilebiliyor", ml === "Planlı", ml + (modeErr ? " · " + modeErr.slice(0, 300) : ""), "studio-mod-menusu.png");
         await up.fill("textarea.gta", "Ren"); const gs = await up.$eval(".gh-s", (e) => e.textContent).catch(() => ""); rec("Stüdyo", "Tab tamamlama önerisi", gs.length > 3, "“Ren” → “Ren" + gs + "”");

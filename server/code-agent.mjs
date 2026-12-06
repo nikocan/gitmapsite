@@ -557,7 +557,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     return { items };
   });
 
-  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, model: r.model || null, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
+  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, model: r.model || null, target: r.target ? JSON.parse(r.target) : null, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
   const start = (p, task, ownerId, source, sess = null, opts = {}) => {
     need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
     need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
@@ -565,7 +565,8 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok (Full Connect › GitHub)");
     const id = rid(16);
     const fullTask = sess ? sessionTask(sess, task.trim()) : task; // önceki istekler bu çalıştırma kaydından önce okunur
-    q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status,session_id) VALUES(?,?,?,?,?,'running',?)").run(id, p.id, ownerId, task.trim().slice(0, 4000), source, sess?.id || null);
+    const target = { repo: p.repo, branch: p.branch, requestedModel: opts.model || null };
+    q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status,session_id,target) VALUES(?,?,?,?,?,'running',?,?)").run(id, p.id, ownerId, task.trim().slice(0, 4000), source, sess?.id || null, JSON.stringify(target));
     const controller = new AbortController(), activity = createActivityFeed({ runId: id });
     const live = { project: p.id, status: "running", events: [], pending: null, waiter: null, cancel: false, controller };
     LIVE.set(id, live);
@@ -589,7 +590,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       let result;
       try {
         // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
-        const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 80), Math.round(+u.tokens || 0), +u.credits || 0, id) };
+        const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 160), Math.round(+u.tokens || 0), +u.credits || 0, id) };
         const llm = await llmFor(ownerId, meter, controller.signal, opts.model);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
@@ -639,7 +640,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     else admin(user);
     return r;
   };
-  route("GET", "/api/agent/runs", ({ user, url }) => { admin(user); const pid = url.searchParams.get("project"); return { runs: (pid ? q("SELECT * FROM agent_runs WHERE project_id=? ORDER BY created DESC LIMIT 30").all(pid) : q("SELECT * FROM agent_runs ORDER BY created DESC LIMIT 30").all()).map((r) => { const x = runPub(r); return { id: x.id, project_id: x.project_id, task: x.task, source: x.source, model: x.model, status: x.status, created: x.created, result: x.result }; }) }; });
+  route("GET", "/api/agent/runs", ({ user, url }) => { admin(user); const pid = url.searchParams.get("project"); return { runs: (pid ? q("SELECT * FROM agent_runs WHERE project_id=? ORDER BY created DESC LIMIT 30").all(pid) : q("SELECT * FROM agent_runs ORDER BY created DESC LIMIT 30").all()).map((r) => { const x = runPub(r); return { id: x.id, project_id: x.project_id, task: x.task, source: x.source, model: x.model, target: x.target, status: x.status, created: x.created, result: x.result }; }) }; });
   route("GET", "/api/agent/runs/:id", ({ user, params, url, req }) => runPub(runFor(user, req, params.id), Math.max(0, +url.searchParams.get("after") || 0)));
   route("POST", "/api/agent/runs/:id/recheck", ({ user, params, body, req }) => recheckRun(runFor(user, req, params.id), { expectedSha: body?.expectedSha, authorize: () => runFor(user, req, params.id) }));
   route("POST", "/api/agent/runs/:id/answer", ({ user, params, body, req }) => {
@@ -657,7 +658,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   // kendisi birleştirmez: testler geçince “hazır” olur; yayın yalnız kullanıcının açık “Yayına al” isteğiyle ve testler
   // yeşilken yapılır. Veritabanı ya da hassas (ödeme, fatura, yetki) dosyası değiştiyse yayın ek onay ister.
   db.exec(`CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, project_id TEXT, source TEXT, title TEXT, page TEXT, branch TEXT, pr_number INTEGER, pr_url TEXT, pr_sha TEXT, files TEXT DEFAULT '[]', flags TEXT DEFAULT '[]', status TEXT DEFAULT 'acik', deploy TEXT, published_by TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
-  for (const [c, t] of [["session_id", "TEXT"], ["model", "TEXT"], ["tokens", "INTEGER DEFAULT 0"], ["credits", "REAL DEFAULT 0"]]) if (!q("PRAGMA table_info(agent_runs)").all().some((x) => x.name === c)) db.exec(`ALTER TABLE agent_runs ADD COLUMN ${c} ${t}`);
+  for (const [c, t] of [["session_id", "TEXT"], ["model", "TEXT"], ["target", "TEXT"], ["tokens", "INTEGER DEFAULT 0"], ["credits", "REAL DEFAULT 0"]]) if (!q("PRAGMA table_info(agent_runs)").all().some((x) => x.name === c)) db.exec(`ALTER TABLE agent_runs ADD COLUMN ${c} ${t}`);
   if(!q("PRAGMA table_info(agent_sessions)").all().some(column=>column.name==="expertise_selection"))db.exec("ALTER TABLE agent_sessions ADD COLUMN expertise_selection TEXT");
   // v6.17: geliştirme notları — uygulamadaki kullanıcının ya da merkezin bıraktığı notlar; ajan sonraki adımda dikkate alır
   db.exec(`CREATE TABLE IF NOT EXISTS agent_session_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, author TEXT, by TEXT, text TEXT, created TEXT DEFAULT (datetime('now')))`);

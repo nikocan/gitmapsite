@@ -555,7 +555,9 @@ async function chatWith(rt, messages, maxTokens = 12000, signal) {
   observeOutput(rt, partText(j.choices?.[0]?.message?.content));
   recordModelCost(rt,j.usage);
   observeUsage(rt, j.usage);
-  return { text: partText(j.choices?.[0]?.message?.content), model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null };
+  return { text: partText(j.choices?.[0]?.message?.content), model: rt.model,
+    reportedModel: typeof j.model === "string" ? j.model.trim().slice(0, 160) : null,
+    usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null };
 }
 // İçerik bazı sağlayıcılarda dizi parçalar halinde gelir: [{type:"text",text:"..."}]
 function partText(c) { return Array.isArray(c) ? c.map((p) => (typeof p === "string" ? p : p && (p.text || ""))).join("") : (c || ""); }
@@ -1549,7 +1551,8 @@ route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   const result = JSON.parse(raw);
   recordModelCost(rt, result.usage);
   const replied = !!String(partText(result.choices?.[0]?.message?.content)).trim();
-  return { ok: replied, message: replied ? "Yanıt verdi" : "Model boş yanıt döndürdü" };
+  return { ok: replied, message: replied ? "Yanıt verdi" : "Model boş yanıt döndürdü", model: rt.model,
+    provider: routeProvider(rt.upstream || rt.provider), reportedModel: typeof result.model === "string" ? result.model.trim().slice(0, 160) : null };
 });
 route("GET", "/api/keys/:prov/models", async ({ user, params }) => {
   need(user, 401, "Giriş yapın"); need(Object.hasOwn(PROVIDERS, params.prov) && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");
@@ -2553,7 +2556,7 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
       const out = await chatWith(rt, messages, 12000, signal);
       signal?.throwIfAborted();
       charge(user, rt, "agent", out.usage);
-      meter?.add?.({ model: rt.model, provider: rt.provider, tokens: out.usage?.total_tokens || 0, credits: rt.credits || 0 });
+      meter?.add?.({ model: out.reportedModel || out.model, provider: rt.provider, tokens: out.usage?.total_tokens || 0, credits: rt.credits || 0 });
       return out.text;
     };
   },

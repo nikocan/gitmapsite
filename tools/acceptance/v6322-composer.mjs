@@ -197,19 +197,17 @@ try {
     assert.equal(await bar.locator('summary[aria-label^="Üretim modu"]').count(),0,"Mod seçici kutunun içinde tekrar etmemeli");
     const modelChip = foot.locator(".k-model .ccf-b");
     await modelChip.click();
-    await page.getByRole("menuitemradio",{name:/^Yüksek/}).click();
-    assert.match(await modelChip.getAttribute("title"),/· Yüksek$/);
-    const model = { click: async()=>{ await modelChip.click(); await page.getByRole("button",{name:"Modeli değiştir…",exact:true}).click(); } };
-    await model.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
+    await dialog.getByLabel("Yanıt uzunluğu").selectOption("ayrintili");
+    assert.equal(await dialog.getByLabel("Yanıt uzunluğu").inputValue(),"ayrintili");
     await dialog.waitFor();
     const anchor = await modelChip.boundingBox(), panel = await dialog.boundingBox();
     assert.ok(panel.y+panel.height<=anchor.y-6 || panel.y>=anchor.y+anchor.height+6, device+" model seçici");
     assert.ok(panel.x>=0 && panel.y>=0 && panel.x+panel.width<=width+1 && panel.y+panel.height<=height+1);
     await page.keyboard.press("Escape");
-    await model.click();
+    await modelChip.click();
     await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
-    assert.match(await modelChip.getAttribute("title"),/GPT 6.2 sol/);
+    assert.match(await modelChip.getAttribute("title"),/gpt-6\.2-sol-health/);
     // Read one layout frame: closing the model popup may restore/scroll focus.
     const {plusBox,sendBox,modelBox,editorBox}=await bar.evaluate(el=>{
       const box=node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};

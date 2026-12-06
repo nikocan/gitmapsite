@@ -131,7 +131,7 @@ test("Durdurma ACK'si terminal başarı değildir; geç model yanıtı işlem ba
     llmFor: async (_owner, _meter, signal, model) => { modelSignal = signal; selectedModel = model; return async () => waiting; },
     fetchImpl: async (url, options) => { seen.push(options.method + " " + url); return json({ tree: [] }); }, pollMs: 0 });
   const user = { id: "owner", admin: true }, request = (method, path, args = {}) => routes.get(method + " " + path)({ user, req: { headers: {} }, params: {}, body: {}, url: new URL("http://test/"), ...args });
-  const made = request("POST", "/api/agent/projects", { body: { repo: "owner/app" } });
+  const made = request("POST", "/api/agent/projects", { body: { repo: "owner/app", branch: "feature/mobile" } });
   const task = { project_id: made.project.id, task: "Başlığı yeniden düzenle" };
   await assert.rejects(() => request("POST", "/api/agent/runs", { body: { ...task, model: "missing" } }), { status: 404 });
   assert.equal(seen.length, 0);
@@ -141,10 +141,13 @@ test("Durdurma ACK'si terminal başarı değildir; geç model yanıtı işlem ba
   const ack = request("POST", "/api/agent/runs/:id/cancel", { params: { id: run.id } });
   assert.equal(ack.status, "cancelling"); assert.equal(ack.cancelRequested, true); assert.equal(modelSignal.aborted, true);
   const pending = request("GET", "/api/agent/runs/:id", { params: { id: run.id } });
+  assert.deepEqual(pending.target, { repo: "owner/app", branch: "feature/mobile", requestedModel: "test-selected" });
   assert.equal(pending.status, "running"); assert.equal(pending.cancelRequested, true); assert.equal(pending.result, null);
   release(JSON.stringify(write));
   for (let i = 0; i < 30 && api.LIVE.get(run.id)?.status === "running"; i++) await new Promise(resolve => setImmediate(resolve));
   const done = request("GET", "/api/agent/runs/:id", { params: { id: run.id } });
+  assert.deepEqual(done.target, pending.target);
+  assert.deepEqual(request("GET", "/api/agent/runs").runs[0].target, pending.target);
   assert.equal(done.status, "cancelled"); assert.equal(done.cancelRequested, false); assert.equal(done.result.status, "cancelled");
   assert.ok(!seen.some(s => /^(POST|PUT|PATCH) /.test(s)));
   const again = request("POST", "/api/agent/runs/:id/cancel", { params: { id: run.id } });

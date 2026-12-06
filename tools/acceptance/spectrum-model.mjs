@@ -7,8 +7,8 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vendor = process.env.GIT8_CDN_DIR;
 if (!vendor) throw new Error("GIT8_CDN_DIR is required");
-const output = path.join(root, "validation/screens/spectrum-model");
-fs.mkdirSync(output, { recursive: true });
+const output = process.env.GIT8_SCREEN_DIR;
+if (output) fs.mkdirSync(output, { recursive: true });
 const version = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
   .replace('const version="6.28.0"', `const version="${version}"`)
@@ -37,19 +37,20 @@ try {
     await page.evaluate(()=>window.__gmStudio.chooseRoute({provider:"gitmapp",model:"gpt-6.2-sol",autoModel:false}));
     const model=page.locator(".ccf .k-model>.ccf-b");
     await model.click();
-    await page.getByRole("menuitemradio",{name:"Çok yüksek",exact:true}).click();
+    const panel=page.getByRole("dialog",{name:"Dil modeli seç"});
+    await panel.getByLabel("Akıl yürütme").selectOption("xhigh");
     await page.waitForFunction(()=>window.__gmStudio.ayarlar.reasoningEffort==="xhigh");
+    await panel.press("Escape");
     const prompt=page.getByRole("textbox",{name:"Proje fikri"});
     await prompt.fill("Bir takvim uygulaması");
     await model.click();
-    await page.getByRole("menuitemradio",{name:"Yüksek Daha ayrıntılı ve kapsamlı",exact:true}).click();
+    await panel.getByLabel("Yanıt uzunluğu").selectOption("ayrintili");
     await page.waitForFunction(()=>window.__gmStudio.ayarlar.detail==="ayrintili");
     assert.equal(await page.evaluate(()=>window.__gmStudio.ayarlar.reasoningEffort),"xhigh");
     assert.equal(await prompt.inputValue(),"Bir takvim uygulaması");
     assert.equal(await page.evaluate(()=>window.__gmStudio.modelChoice.model),"gpt-6.2-sol");
-    await model.click();
-    assert.equal(await page.getByRole("menuitemradio",{name:"Çok yüksek",exact:true}).getAttribute("aria-checked"),"true");
-    await page.screenshot({path:path.join(output,device+"-model-xhigh.png")});
+    assert.equal(await panel.getByLabel("Akıl yürütme").inputValue(),"xhigh");
+    if (output) await page.screenshot({path:path.join(output,device+"-model-xhigh.png")});
     assert.deepEqual(errors,[]);
     assert.equal(await page.evaluate(()=>GM_WORKSPACE_QA.requests.filter(r=>r.method==="POST"&&r.path.startsWith("/api/ai/")).length),0);
     console.log(device+": exact Sol selection, xhigh, independent output length and draft preserved");
