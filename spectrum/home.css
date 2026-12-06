@@ -2,12 +2,12 @@
 .app.work-shell.home-reference-shell {
   --home-bg:#f3f6fc;
   --home-panel:#fff;
-  --home-side:#f9fbff;
+  --home-side:var(--nav-surface);
   --home-ink:#10162b;
   --home-muted:#585f70;
   --home-line:#e1e4ec;
   --home-lime:#cefc28;
-  --home-selected:#ecfac3;
+  --home-selected:var(--nav-active);
   --home-shadow:0 15px 35px #18213c12;
   --spectrum-bg:var(--home-bg);
   --spectrum-panel:var(--home-panel);
@@ -26,18 +26,14 @@
 :root[data-appearance="dark"]:not([data-appearance-explicit="false"]) .home-reference-shell {
   --home-bg:var(--opening-floor);
   --home-panel:#1b2232;
-  --home-side:#151b29;
   --home-ink:#f6f7fc;
   --home-muted:#bbc3d2;
   --home-line:#394155;
-  --home-selected:#35472a;
   --home-shadow:0 15px 35px #0003;
   color-scheme:dark;
 }
 .home-reference-shell > .ambient {display:none}
 .app.work-shell.home-reference-shell > .side.cc-side {
-  background:var(--home-side)!important;
-  border-inline-end:1px solid var(--home-line);
   color:var(--home-ink);
 }
 .home-reference-shell .main.is-home {
