@@ -51,3 +51,4 @@ import './voice-api.test.mjs';
 import './live-call-controller.test.mjs';
 import './postgres-admission-store.test.mjs';
 import './postgres-offer-store.test.mjs';
+import './postgres-runtime.test.mjs';
