@@ -4119,7 +4119,34 @@ body:has(.chat-workspace) .gmdock{display:none}
 .selection-quote button{min-width:36px;min-height:36px}.cp-u blockquote{max-height:8em;overflow:auto;border-inline-start:2px solid var(--acc);padding-inline-start:var(--space-8);margin-bottom:var(--space-8)}
 @media(prefers-reduced-motion:no-preference){.selection-ask,.selection-quote{animation:selection-in 150ms cubic-bezier(.2,.8,.2,1)}.selection-ask:active{transform:scale(.97)}}
 @keyframes selection-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+/* Spectrum Foundation: isolated discovery surfaces; project previews are untouched. */
+:is(.gallery-page,.design-catalog,.radar-discover){--sp-ink:#f5f3ff;--sp-muted:#c2bdd1;--sp-surface:#181820;--sp-violet:#805bee;--sp-blue:#4389ff;--sp-accent:#ddfb55;--sp-radius:20px}
+html[data-appearance="light"] :is(.gallery-page,.design-catalog,.radar-discover){--sp-ink:#242139;--sp-muted:#59556c;--sp-surface:#f7f6fc;--sp-violet:#7758dc;--sp-blue:#4285f4}
+:is(.gallery-page,.design-catalog,.radar-discover) :is(.collection-hero,.tpl-catalog-hero,.radar-mast){position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:var(--sp-radius);background:radial-gradient(ellipse at var(--sp-x,15%) var(--sp-y,20%),color-mix(in srgb,var(--sp-violet) 35%,transparent),transparent 66%),radial-gradient(ellipse at 95% 15%,color-mix(in srgb,var(--sp-blue) 32%,transparent),transparent 65%),var(--sp-surface);color:var(--sp-ink)}
+:is(.gallery-page,.design-catalog,.radar-discover) :is(.collection-hero,.tpl-catalog-hero,.radar-mast)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,currentColor .65px,transparent .8px);background-size:9px 9px;opacity:.08}
+:is(.gallery-page,.design-catalog,.radar-discover) :is(.collection-hero,.tpl-catalog-hero,.radar-mast) h1{color:var(--sp-ink);font-size:clamp(30px,4.5vw,62px);letter-spacing:-.045em;line-height:1.08}
+:is(.gallery-page,.design-catalog,.radar-discover) :is(.collection-hero,.tpl-catalog-hero,.radar-mast) p{color:var(--sp-muted)}
+.gallery-page .store-categories .chip{border:0;background:transparent;color:var(--mut);padding:10px 14px;border-radius:10px;min-height:36px}
+.gallery-page .store-categories .chip.on{background:var(--fill2);color:var(--txt)}
+.gallery-page .gallery-grid{gap:clamp(14px,2.2vw,28px)}
+.gallery-page .gallery-grid > :is(button,a,article){border:0;box-shadow:none;background:transparent;min-width:0}
+.gallery-page .gallery-grid > :is(button,a,article):focus-visible{outline:2px solid var(--sp-blue);outline-offset:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.gallery-page .gallery-grid > :is(button,a,article){transition:transform .22s var(--ease)}.gallery-page .gallery-grid > :is(button,a,article):hover{transform:translateY(-3px)}}
+@media(max-width:740px){:is(.gallery-page,.design-catalog,.radar-discover) :is(.collection-hero,.tpl-catalog-hero,.radar-mast){--sp-radius:16px;max-width:100%}}
+
 </style>
+<script>
+/* Pointer light is scoped to catalog heroes; never enters project iframes. */
+document.addEventListener("pointermove",function(e){
+ if(e.pointerType!=="mouse"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const hero=e.target instanceof Element&&e.target.closest(".gallery-page .collection-hero,.gallery-page .tpl-catalog-hero,.design-catalog .tpl-catalog-hero,.radar-discover .radar-mast");
+ if(!hero)return;
+ const rect=hero.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ hero.style.setProperty("--sp-x",((e.clientX-rect.left)/rect.width*100).toFixed(1)+"%");
+ hero.style.setProperty("--sp-y",((e.clientY-rect.top)/rect.height*100).toFixed(1)+"%");
+},{passive:true});
+</script>
 <link rel="stylesheet" href="catalog/gallery.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
@@ -4191,8 +4218,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.42.1";
+const VERSION="6.42.2";
 const CHANGELOG=[
+ {v:"6.42.2",date:"2026-12-06",items:["Spectrum başlangıcı: Keşfet, şablon ve Radar başlıklarında renkli atmosfer, çerçevesiz koleksiyon sunumu ve fare odak ışığı."]},
  {v:"6.42.1",date:"2026-12-05",items:["Tasarım yol haritası: sohbetin yanında açılan çıktı paneli (önizleme, tasarım, kod, bağlantı), öğeyi seçip renk/düğme/görsel/video düzeltme, seçtiğin boş alana blok, şablon bölümü, palet ve eklenti ekleme için araştırma tamamlandı. Altı aşamalık plan İş Planı › Yol haritası’nda; her aşama yayınlandıkça burada anlatılacak."]},
  {v:"6.42.0",date:"2026-12-05",items:["Açık görünümde Stüdyo ve ana sayfa daha canlı. Model ve kullanım ayrıntıları açık ve koyu temada okunur.","İstem kutusunun altında çalışan şablonları kendi ekranlarından keşfet. Ayrıntıları ve canlı demoyu inceleyip şablonu yeni bir çalışma olarak aç.","Tasarım önerilerinde otomatik seçim, tema kartlarından ayrı bir denetim. Keşfet ve Şablonlar’da kapaklar daha geniş."]},
  {v:"6.41.0",date:"2026-12-05",items:["Proje güncellemeleri: Çanta › Etkinlik’te bu projede yapılan her üretim ve düzenleme tarihiyle listelenir. Her satırda ne istendiği, ne yapıldığı, kaç satır değiştiği, hangi model, ne kadar sürdüğü, kaç kredi harcandığı ve varsa commit görünür; en yeni üstte. Sohbet yanıtları günlüğe girmez.","Oturum paneli tek dokunuşla: Etkinlik’teki “Oturum paneli” düğmesi Claude Code’daki gibi sağ paneli açar; Ortam, Bağlam doluluğu, Bağdaştırıcılar, Çıktılar ve Değişiklikler bir arada. Panelin altına son üç güncelleme ve “Tümü” bağlantısı eklendi.","Telefonda da çalışır: panel ekrana sığar, yana kayma olmaz."]},
