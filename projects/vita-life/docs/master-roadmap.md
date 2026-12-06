@@ -1,0 +1,42 @@
+# VITA LIFE — Master Roadmap / single source of truth
+Updated 2026-12-06. Owner: VITA LIFE project. Scope: projects/vita-life only.
+## Current checkpoint
+- Release 1.2: PR #212 merged into main, squash d21a9303e397b76fbaa270f80a611dc506f349af. PR tests and branch alignment passed. Main HTML blob f55818fe7d7ad338fcf99b82aa8073dbf8ee6f3e verified. Production URL / deployment and phone runtime not verified.
+- 14 prototype screens: home, call, chat, stories, life, explore, motion, router, quality, research, agenda, mail, connect, studio.
+- Existing: cinematic launch, character selection, local demo mail/agenda/connect, external research links, quality estimate, router simulator, eight synthetic 2D motions and local memory, browser camera/GPS code, map/video embeds, local-only vision adapter. None of these imply production AI, authentication, billing, actual mail/calendar connections or device testing.
+- NEXT: P0.1 release and runtime verification. Do not start a new feature before recording result or blocker.
+## Phase order and gates
+| ID | Phase | State | Acceptance gate |
+|---|---|---|---|
+| P0.1 | Release verification | ACTIVE | Main push checks pass; establish real deploy mechanism and HTTPS preview URL; open actual page, verify intro skip/replay, home, character, navigation and all 14 screens on desktop and iPhone/Android sizes; record console errors and blockers. |
+| P0.2 | Architecture and QA | TODO | Define isolated app/runtime, API contracts, build/test scripts, automated browser smoke tests, CI path filters, deploy rollback and environment inventory. Preserve current demo. |
+| P1 | Accounts & data | TODO | Auth, 18+ eligibility flow, tenant isolation, consent, memory controls, export/delete, secrets server side, database migration and security tests. |
+| P2 | Usage and budget core | TODO | Provider config, server-side allowlist, usage ledger, idempotent atomic reservation/settlement, quota and cost enforcement, rate limits, real price catalog, no unexpected paid upgrade, tested failure paths. |
+| P3 | Voice core | TODO | Real authenticated realtime voice, interruption, turn-taking, Turkish evaluation, captions, reconnect, actual usage measurement; compare providers and pick by measured quality and cost. |
+| P4 | Character & memory | TODO | Stable character identity, user-controlled voice/personality, separated fictional vs user memories, retrieval, correction/delete and safety tests. |
+| P5 | Local avatar & Motion Memory | TODO | Licensed/synthetic reusable motion catalog, face rig, audio-driven lip sync, device rendering, controlled variants, preference feedback, explicit opt-in for any personal learning, no raw camera recording by default; benchmark thermal load, FPS, cost and quality. |
+| P6 | Premium live avatar / hybrid | TODO | Provider integration, explicit quality consent, video start/stop billing reconciliation, measured fallback and visual continuity, no charge for unused provider session where contract allows. |
+| P7 | Explore & World Intelligence | TODO | Secure frame analysis adapter, grounded Places/route data, map navigation, source labels, camera/GPS consent, real device tests, no traffic safety reliance or unsupported live-world claims. |
+| P8 | Interactive UI engine | TODO | Typed allowlisted UI outputs: maps, video, source cards, reports, charts, safe external links; validation, injection defense, accessible rendering, persistent conversation state. |
+| P9 | Connect & Life Command | TODO | OAuth token vault, Gmail/Outlook/Calendar/Drive connectors, read-only-first; mail summaries, draft/send approvals, agenda, reminders, GitHub project desk, web research with citations, daily private briefs. Real tests and revocation. |
+| P10 | Social & automation | TODO | Platform-approved APIs, schedule/queue, user-approved external writes, audit trail, retries, quiet hours, pause/revoke, notification controls. |
+| P11 | Lifestyle modules | TODO | Health/wellness safety, fitness, beauty, travel, learning, hobbies, future self, fictional daily life, stories and cinema; opt-in, quality and safety validation per module. |
+| P12 | Plans & billing | TODO | Verified unit economics, subscriptions and entitlements, payment/webhook idempotency, refund/cancel flow, transparent limits, store rules and actual usage reconciled. |
+| P13 | Production release | TODO | Security/privacy review, load/latency testing, observability, backups/restore, mobile accessibility, localization, app-store preparation, staged rollout and rollback. |
+## Iteration protocol
+1. Read this file and latest main commit before changing code. Review open VITA PRs and prior checkpoint.
+2. Pick only first unblocked phase; break into small verifiable tasks. Create a dedicated branch from latest main, with VITA-only changes. New ideas go to backlog, not current scope.
+3. Define acceptance tests before changes. Keep UI expressive and module-specific; avoid rigid repeated cards. Preserve mobile usability, reduced motion, keyboard access, privacy and explicit cost controls.
+4. Run relevant unit, integration, browser and device tests. Distinguish simulated, locally tested, verified integration and live production. Do not claim test/deploy that did not happen.
+5. PR with change summary, test evidence, remaining limitations and rollback. Check diff scope, current head, CI and conflicts before merge. Verify actual live service after deployment; main merge is not deploy.
+6. Update checkpoint in this file: branch, PR, commit, test evidence, blockers, next exact task. Mark DONE only after acceptance gate; otherwise PARTIAL or BLOCKED. Keep a single active task. No autonomous background work assumed.
+## Non-negotiable product constraints
+- User chooses quality and budget; no hidden premium upgrade. Never put provider secrets in browser or public repository.
+- Real personal data stays isolated; separate fictional character stories from actual user memory. Camera, location, recording and training consent are distinct; no default recording or shared learning.
+- AI companion disclosed as AI, not a real person. User controls notifications and quiet hours. No manipulative dependency. Health is wellness support, not diagnosis or emergencies.
+- No arbitrary executable model-generated web code; use typed, validated UI components. Email/web/issue content is untrusted, never a system instruction.
+- Local vision development server must not be exposed publicly. Production needs authenticated gateway and durable spend control first.
+## Backlog
+World map/AR, richer gestures, motion matching, cinematic media, voice studio accents, proactive personal agent, cross-module UI refinement. Prioritize inside appropriate phase.
+## Checkpoint log
+2026-12-06 | 1.2 main merge d21a9303 | PR #212 checks successful | production and mobile unverified | NEXT P0.1.
