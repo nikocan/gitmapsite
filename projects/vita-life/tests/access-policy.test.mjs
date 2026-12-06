@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {authorize,POLICY_VERSION} from '../server/access-policy.mjs';
+const now=1700000000000;
+const session={userId:'u1',tenantId:'t1',revoked:false,expiresAt:now+60000};
+const profile={userId:'u1',tenantId:'t1',status:'active',adultEligible:true};
+const resource={ownerId:'u1',tenantId:'t1',deleted:false};
+const grant=scope=>({scope,userId:'u1',tenantId:'t1',policyVersion:POLICY_VERSION,status:'granted',grantedAt:now-1000,expiresAt:now+60000});
+const input=(action,extra={})=>({action,session,profile,resource,grants:[],now,...extra});
+const deny=(action,extra,code)=>assert.deepEqual(authorize(input(action,extra)),{ok:false,code});
+test('access: unknown and inherited action names denied',()=>{for(const action of ['admin','constructor','__proto__'])deny(action,{},'UNKNOWN_ACTION')});
+test('access: missing, expired or revoked session denied',()=>{for(const s of [null,{...session,revoked:true},{...session,expiresAt:now},{...session,revoked:undefined}])deny('character.read',{session:s},'UNAUTHENTICATED')});
+test('access: profile must match session and be active',()=>{for(const p of [null,{...profile,tenantId:'t2'},{...profile,userId:'u2'},{...profile,status:'disabled'}])deny('character.read',{profile:p},'PROFILE_UNAVAILABLE')});
+test('access: adults only for experience; privacy controls remain available',()=>{const p={...profile,adultEligible:false};deny('voice.start',{profile:p},'AGE_REQUIRED');for(const action of ['account.export','account.delete','consent.revoke'])assert.equal(authorize(input(action,{profile:p})).ok,true)});
+test('access: owner and tenant isolated',()=>{for(const r of [null,{...resource,tenantId:'t2'},{...resource,ownerId:'u2'},{...resource,deleted:true}])deny('character.read',{resource:r},'RESOURCE_UNAVAILABLE');assert.equal(authorize(input('character.read')).ok,true)});
+test('access: separate consent scopes',()=>{for(const [action,scope] of [['voice.start','microphone.live'],['vision.analyze','camera.share'],['location.share','location.share'],['motion.learn','motion.training'],['memory.write','memory.personal'],['connector.write','connector.write']]){deny(action,{},'CONSENT_REQUIRED');assert.equal(authorize(input(action,{grants:[grant(scope)]})).ok,true)}deny('motion.learn',{grants:[grant('camera.share')]},'CONSENT_REQUIRED');deny('connector.write',{grants:[grant('connector.read')]},'CONSENT_REQUIRED')});
+test('access: expired, revoked, mismatched and duplicate consent denied',()=>{const g=grant('camera.share');for(const grants of [[{...g,status:'revoked'}],[{...g,expiresAt:now}],[{...g,policyVersion:'old'}],[{...g,grantedAt:now+1}],[{...g,userId:'u2'}],[{...g,tenantId:'t2'}],[g,g]])deny('vision.analyze',{grants},'CONSENT_REQUIRED')});
+test('access: invalid clock fails closed',()=>deny('character.read',{now:NaN},'INVALID_TIME'));
