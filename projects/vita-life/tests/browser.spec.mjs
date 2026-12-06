@@ -59,6 +59,11 @@ for(const viewport of viewports){
    await page.locator('#vl-welcome-start').click();
    await expect(page.locator('#studio')).toBeVisible();
    await page.locator('#choices button').last().click();
+   await page.locator('#styles button').filter({hasText:'Enerjik'}).click();
+   await expect(page.locator('#vl-personality-title')).toHaveText('Enerjik');
+   await expect(page.locator('#vl-personality-copy')).toContainText('İlk adımı');
+   await page.locator('#styles button').filter({hasText:'Sakin'}).click();
+   await expect(page.locator('#vl-personality-copy')).toContainText('Acele etmeden');
    await page.locator('#saveCharacter').click();
    await expect(page.locator('#home')).toBeVisible();
    await expect(page.locator('#home .who').first()).toHaveText('Arda');
