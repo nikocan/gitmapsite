@@ -1,0 +1,74 @@
+// Run with a locally installed Playwright test runner.
+// npx playwright test projects/vita-life/tests/browser.spec.mjs
+// Static prototype only: external network is blocked; no provider costs or personal data.
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+let server,base;
+test.beforeAll(async()=>{
+ server=createServer((req,res)=>{
+  if(req.url==='/'||req.url==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html)}
+  else if(req.url==='/api/vita/vision/status'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ready:false,localOnly:true,remaining:0}))}
+  else{res.writeHead(404);res.end()}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+ base='http://127.0.0.1:'+server.address().port;
+});
+test.afterAll(async()=>{if(server)await new Promise(resolve=>server.close(resolve))});
+const pages=['home','call','chat','stories','life','explore','motion','router','quality','research','agenda','mail','connect','studio'];
+const viewports=[{name:'desktop',width:1440,height:900},{name:'iPhone',width:390,height:844},{name:'Android',width:360,height:800}];
+for(const viewport of viewports){
+ test.describe(viewport.name,()=>{
+  test.use({viewport:{width:viewport.width,height:viewport.height},reducedMotion:'reduce'});
+  test('intro, navigation and layout',async({page})=>{
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+   await page.goto(base);
+   await expect(page.locator('#vin')).toBeVisible();
+   await page.locator('#vin-next').click();
+   await expect(page.locator('#vin-title')).toContainText('Dünyaya');
+   await page.locator('#vin-skip').click();
+   await expect(page.locator('#vin')).not.toBeVisible();
+   await expect(page.locator('#home')).toBeVisible();
+   for(const id of pages){
+    // Navigate through the same dispatcher used by real menu buttons.
+    await page.evaluate(id=>window.go(id),id);
+    await expect(page.locator('#'+id)).toBeVisible();
+    await expect(page.locator('.page.active')).toHaveCount(1);
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
+    expect(overflow,id+' horizontal overflow').toBe(false);
+   }
+   await page.evaluate(()=>window.go('home'));
+   await page.locator('#vin-replay').click();
+   await expect(page.locator('#vin')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(page.locator('#vin')).not.toBeVisible();
+   await page.reload();
+   await expect(page.locator('#vin')).not.toBeVisible();
+   expect(errors).toEqual([]);
+  });
+  test('onboarding and privacy controls',async({page})=>{
+   await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+   await page.addInitScript(()=>localStorage.setItem('vita-intro-seen-v1','1'));
+   await page.goto(base);
+   await page.locator('#vl-profile').click();
+   await expect(page.locator('#vl-welcome')).toBeVisible();
+   await expect(page.locator('#vl-welcome-start')).toBeDisabled();
+   await page.locator('#vl-adult').check();
+   await page.locator('#vl-welcome-start').click();
+   await expect(page.locator('#studio')).toBeVisible();
+   await page.locator('#choices button').last().click();
+   await page.locator('#saveCharacter').click();
+   await expect(page.locator('#home')).toBeVisible();
+   await expect(page.locator('#home .who').first()).toHaveText('Arda');
+   await page.evaluate(()=>window.go('explore'));
+   await expect(page.locator('#vex-camera-state')).toHaveText('Kamera kapalı');
+   await expect(page.locator('#vex-gps-state')).toHaveText('Konum kapalı');
+   await expect(page.locator('#vwv-analyze')).toBeDisabled();
+   await page.locator('#vwv-check').click();
+   await expect(page.locator('#vwv-state')).toContainText('yapılandırılmadı');
+   await expect(page.locator('#vwv-analyze')).toBeDisabled();
+  });
+ });
+}
