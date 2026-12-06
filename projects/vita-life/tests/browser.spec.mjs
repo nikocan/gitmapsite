@@ -163,3 +163,8 @@ test('call screen 3D mode and cleanup',async({page})=>{
  await expect(page.locator('#vcall-stop')).toBeDisabled();
  expect(errors).toEqual([]);
 });
+
+test('call preview uses the same verified 3D renderer',async()=>{
+ const source=await readFile(new URL('../client/avatar-3d.mjs',import.meta.url),'utf8');
+ expect(html).toContain(source.replace(/export \{mesh,rotate,project,scene,polygons,paintAvatar\};\s*$/,''));
+});
