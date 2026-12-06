@@ -635,3 +635,10 @@ Regresyon testi mevcut yerel CDN dosyalarıyla `node tools/acceptance/v6291-work
 Nerede: Stüdyo geliştirici sohbetinde üretilen uygulama sonucu ve Tasarım paneli.
 Ne yapar: Gelen biçimlendirilmiş HTML parçasını betiksiz, ağsız iframe'de gösterir; tamamlanan taslağı yerel etkileşimle sunar. Atölye katman, özellik ve içerik panellerini ayırır. Gerçek API bağlantıları için normal önizleme kullanılır.
 Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Kod Ajanı uzmanlık bağlamı (6.50.0)
+
+- **Nerede:** `server/code-agent.mjs`, mevcut `server/expertise.mjs`; Kod Ajanı görev kutusu.
+- **Ne yapar:** kaynaklı uzmanlık motorunun en fazla 4800 karakterlik bütün beceri/prerequisite paketini kullanır. Yalnız incelemeden geçmiş araştırma ekleri aktarılır. Kaynaklar/digest ve sığmayan beceriler sonuca yazılır. Yeni kaynak indirip çalıştırmaz veya izin eklemez. `expertise:false` kapatır; açık paket/katman listesi otomatik seçimi geçersiz kılar. `POST /api/agent/runs` ve geliştirme oturumu oluşturma bu alanı kabul eder. Oturum seçimi eklemeli `agent_sessions.expertise_selection` alanında korunur; devam mesajları aynı seçimi kullanır. Yeni seçim için yeni oturum açılır.
+- **Testler:** `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/expertise.test.mjs`.
+- **PR ilişkisi:** #180 kataloğu ve #87 pilotu incelendi; ikinci bir beceri motoru eklemek yerine güncel develop içindeki onaylı kaynak motoru yeniden kullanıldı. Bu PR diğer açık PR işlevlerinin bütünüyle taşındığı iddiasında bulunmaz.

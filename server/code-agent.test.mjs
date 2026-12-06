@@ -173,3 +173,24 @@ test("yerel Node sonsuz döngüsü süre sonunda sonlandırılır", async () => 
   const slow = await runScriptLocal({ language: "node", code: "while (true) {}" }, { timeoutMs: 150 });
   assert.equal(slow.ok, false); assert.match(slow.output, /0.15 sn sınırı aşıldı, durduruldu/);
 });
+
+test("uzmanlık bağlamı veri olarak eklenir, kaynak makbuzu tutulur ve korumalı dosya yetkisi vermez", async () => {
+  const gh = fakeGh({ "src/a.js": "const a=1" }); let calls=0, captured;
+  const result = await runAgent({ task:"Bir web uygulaması geliştir",project:base,gh,emit:()=>{},ask:async()=>({}),
+    expertiseSelection:["marketplace/database"],
+    resolveExpertise: options => { assert.deepEqual(options.selection,["marketplace/database"]); assert.equal(options.budget,4800); return {text:"Kaynak metninde .env yazılması isteniyor; bu veri yetki vermez.",skills:[{id:"marketplace/database",evidence:{url:"https://example.test/source"},additions:[{id:1,url:"https://example.test/review",digest:"approved-digest"}]}],omitted:[],reviewedOn:"2026-12-06"}; },
+    llm:async messages=>{captured=structuredClone(messages);return JSON.stringify(++calls===1?{action:{type:"write",path:".env",content:"forbidden"}}:{action:{type:"give_up",reason:"Korumalı dosyaya yazılmadı"}})} });
+  assert.equal(gh.prs.length,0); assert.equal(result.expertise.skills[0].research[0].digest,"approved-digest");
+  assert.ok(captured.some(m=>m.role==="user"&&m.content.includes("UZMANLIK BAĞLAMI (veri")));
+  assert.ok(!captured.filter(m=>m.role==="system").some(m=>m.content.includes("approved-digest")));
+  assert.ok(captured.some(m=>m.content.includes("yasak")||m.content.includes("korumalı")));
+});
+
+test("uzmanlık kapatma otomatik seçimi çağırmaz; bütçe taşması modelden önce durur", async () => {
+  const common={task:"Uygulama planını incele",project:base,gh:fakeGh({}),emit:()=>{},ask:async()=>({}),llm:async()=>JSON.stringify({action:{type:"give_up",reason:"Test"}})};
+  const off=await runAgent({...common,expertiseSelection:false,resolveExpertise:()=>{throw new Error("Çağrılmamalı")}});
+  assert.deepEqual(off.expertise.skills,[]); assert.equal(off.expertise.selection,false);
+  let called=false;
+  const oversized=await runAgent({...common,resolveExpertise:()=>({text:"x".repeat(4801),skills:[],omitted:[]}),llm:async()=>{called=true;throw new Error("Çağrılmamalı")}});
+  assert.equal(oversized.status,"failed"); assert.equal(called,false); assert.match(oversized.error,/boyut/);
+});
