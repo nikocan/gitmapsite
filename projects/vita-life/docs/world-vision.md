@@ -1,0 +1,10 @@
+# VITA World Vision — local development
+
+- The static preview provides a camera snapshot, question, quality selector and explicit consent. No real analysis in the Gitmapp static preview.
+- Local Node.js 22+ server: `node projects/vita-life/server/world-vision.mjs`. Open `http://127.0.0.1:8787` on the same computer. An existing server-side OPENAI_API_KEY and a vision-capable VITA_VISION_MODEL must be configured privately in the process environment. Do not put credentials in source or browser storage. Optional VITA_VISION_PORT changes the port. No default model is assumed.
+- Click Birlikte keşfet, open camera, select one frame, inspect it, enter question, check local connection and explicitly consent. The image and question are sent only upon Analyze. No location or audio is sent. The app does not persist the frame; upstream provider retention policies still apply. Clearing the frame does not retract an already sent request.
+- Limits: 20 upstream attempts per process, one concurrent request, 3 seconds minimum interval, 30 second upstream timeout, maximum 900000-character JPEG data URI and 500-character question. These are development guardrails, not a durable billing quota.
+- Security: loopback only; never reverse proxy or expose this dev server publicly. Production requires authenticated tenant-scoped sessions, rate and budget reservation, secrets vault, audited consent, provider retention review, TLS, abuse prevention, and mobile/browser testing. Use current provider prices and supported models rather than treating the demo as a billing contract.
+- Verified in isolated JS: 12 validation, payload, output parsing and mocked provider checks; HTML JS syntax and IDs checked. Node HTTP listener, real upstream calls, camera permissions, and device behavior have not been exercised.
+- Official reference: https://developers.openai.com/api/docs/guides/images-vision?api-mode=responses
+- Next: structured guide result cards, grounded Places lookup, authenticated server integration, speech and adaptive frame sampling with explicit opt-in. Never rely on camera AI for traffic or emergency safety.
