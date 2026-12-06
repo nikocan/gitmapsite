@@ -168,3 +168,41 @@ test('call preview uses the same verified 3D renderer',async()=>{
  const source=await readFile(new URL('../client/avatar-3d.mjs',import.meta.url),'utf8');
  expect(html).toContain(source.replace(/export \{mesh,rotate,project,scene,polygons,paintAvatar\};\s*$/,''));
 });
+
+test('local speech events accompany 3D motion and cancel on leaving',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  localStorage.setItem('vita-intro-seen-v1','1');
+  window.__vitaSpeech={current:null,cancels:0,voices:[{localService:true,lang:'tr-TR'}]};
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class {constructor(text){this.text=text}}});
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>window.__vitaSpeech.voices,speak(u){window.__vitaSpeech.current=u;u.onstart()},cancel(){window.__vitaSpeech.cancels++}}});
+ });
+ await page.goto(base);
+ await page.evaluate(()=>window.go('call'));
+ await page.locator('#vcall-3d').click();
+ await page.locator('#speak').click();
+ await expect(page.locator('#callStatus')).toHaveText('Yerel örnek ses');
+ await expect(page.locator('#vcall-state')).toContainText('örnek sese eşlik');
+ await expect(page.locator('#vcall-stop')).toBeEnabled();
+ await page.evaluate(()=>window.__vitaSpeech.current.onboundary({charIndex:0}));
+ await page.locator('#mute').click();
+ await expect(page.locator('#vcall-stop')).toBeDisabled();
+ expect(await page.evaluate(()=>window.__vitaSpeech.cancels)).toBe(1);
+ await page.locator('#mute').click();
+ await page.locator('#speak').click();
+ await page.evaluate(()=>window.go('home'));
+ expect(await page.evaluate(()=>window.__vitaSpeech.cancels)).toBe(2);
+ await page.evaluate(()=>window.__vitaSpeech.current.onstart());
+ await page.evaluate(()=>window.go('call'));
+ await expect(page.locator('#callStatus')).toHaveText('Hazır');
+ await page.evaluate(()=>{window.__vitaSpeech.voices=[{localService:false,lang:'tr-TR'}]});
+ await page.locator('#speak').click();
+ await expect(page.locator('#toast')).toContainText('Yerel Türkçe ses bulunamadı');
+ expect(errors).toEqual([]);
+});
+test('embedded speech lifecycle matches standalone module',async()=>{
+ const source=await readFile(new URL('../client/sample-speech.mjs',import.meta.url),'utf8');
+ expect(html).toContain(source.replace(/export \{createSampleSpeech\};\s*$/,''));
+});
