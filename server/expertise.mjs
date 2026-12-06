@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { DESIGN_PACKAGE, hasDesignSector, normalize, recommendDesign, requestedDesignStyle } from "./design-intelligence.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("./expertise/catalog.json", import.meta.url), "utf8"));
 const packages = new Map(catalog.packages.map(p => [p.id, p]));
 const layers = Object.entries(catalog.layers);
 const documentLimit = 2 * 1024 * 1024;
-const normalize = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/[^a-z0-9]+/g, " ").trim();
 const matches = (text, terms) => terms.filter(term => (" " + text + " ").includes(" " + normalize(term))).length;
 
 function plainText(text, html) {
@@ -198,17 +198,25 @@ export function registerExpertise({ db, route, need, fetcher = fetch }) {
     const ranked = rows.map(row => ({ row, score: matches(normalize(row.guidance), terms) })).sort((a,b) => b.score-a.score);
     return { ...node, evidence: catalog.sources[node.source], additions: ranked.slice(0, 2).map(x => x.row) };
   }
-  function resolve({prompt = "", goal = "", selection, budget = 4800} = {}) {
+  function resolve({prompt = "", goal = "", selection, budget = 4800, kind} = {}, { output, manifest, existing } = {}) {
     need(Number.isInteger(budget) && budget >= 256 && budget <= 16000, 400, "Bağlam sınırı 256–16000 karakter olmalı.");
     const request = normalize(String(prompt).slice(0, 4000));
-    const domain = request + " " + normalize(String(goal).slice(0, 2400));
+    const projectGoal = normalize(String(goal).slice(0, 2400));
+    const domain = request + " " + projectGoal;
+    const explicitStyle = selection === false ? null : requestedDesignStyle(request);
     let roots;
     if (selection === false) roots = [];
     else if (selection == null || selection === "auto") {
-      const selected = [...packages.values()].filter(pack => matches(domain, pack.terms));
+      const designRequest = explicitStyle || (!existing && output === "standalone-html" &&
+        (kind === "site" || kind === "game" || hasDesignSector(domain)));
       let relevant = layers.filter(([,spec]) => matches(request, spec.terms)).map(([id]) => id);
       if (!relevant.length) relevant = ["architecture", "interface"];
-      roots = selected.flatMap(p => relevant.map(layer => p.id + "/" + layer));
+      roots = [...packages.values()].flatMap(pack => {
+        const design = pack.id === DESIGN_PACKAGE;
+        if (!matches(domain, pack.terms) && !(design && designRequest)) return [];
+        const packLayers = design && designRequest ? ["interface", ...relevant] : relevant;
+        return packLayers.map(layer => pack.id + "/" + layer);
+      });
     } else {
       need(Array.isArray(selection) && selection.length <= 32 && selection.every(id => typeof id === "string" && (nodes.has(id) || packages.has(id))), 400, "Geçerli paket veya paket/katman kimlikleri seç.");
       roots = selection.flatMap(id => packages.has(id) ? layers.map(([layer]) => id + "/" + layer) : [id]);
@@ -225,7 +233,12 @@ export function registerExpertise({ db, route, need, fetcher = fetch }) {
       text += block;
       for (const node of pending) used.set(node.id, node);
     }
-    return { text, skills: [...used.values()], omitted, reviewedOn: catalog.reviewedOn };
+    const recommendation = used.has(`${DESIGN_PACKAGE}/interface`) && recommendDesign({
+      prompt: request, goal: projectGoal, kind, output, manifest, existing, explicitStyle
+    });
+    const designPlan = recommendation && text.length + recommendation.text.length <= budget ? recommendation.plan : null;
+    if (designPlan) text += recommendation.text;
+    return { text, skills: [...used.values()], omitted, reviewedOn: catalog.reviewedOn, ...(designPlan ? { designPlan } : {}) };
   }
   route("GET", "/api/expertise", () => ({packages:catalog.packages, layers:catalog.layers, sources:catalog.sources, reviewedOn:catalog.reviewedOn}));
   route("POST", "/api/expertise/resolve", ({body}) => resolve(body));

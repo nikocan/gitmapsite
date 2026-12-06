@@ -606,6 +606,7 @@ Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu se
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
 | `server/expertise.mjs` ve `server/expertise/catalog.json` | Teknik bulguyu kaynağına bağlar, araştırmadan katman adayları çıkarır ve onaylı önerileri bağımlılık sırasıyla projeye ekler. | `node --test server/expertise.test.mjs server/skills.test.mjs` |
+| `server/design-intelligence.mjs` | Tasarım bağlamı seçildiğinde sektör örneğini, görsel yönü, bileşenleri ve çıktı biçimine uygun teknolojiyi önerir. | `node --test server/design-intelligence.test.mjs server/expertise.test.mjs server/skills.test.mjs server/code-agent.test.mjs` |
 
 `GET /api/expertise` paketleri, sekiz katmanı, kaynak adreslerini ve belgelerde gözlenen bulguları döndürür. Çözümlemede her becerinin `guidance` değeri Gitmapp'e özgü bir tasarım önerisidir. `POST /api/expertise/resolve` model kullanmadan tam becerileri, kaynakları, onaylı araştırma sürümlerini ve aktarılacak metni verir. Örneğin:
 
@@ -614,6 +615,8 @@ Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu se
 ```
 
 `selection` bir paket kimliğiyle sekiz katmanı, `paket/katman` ile ilgili katmanı ve önkoşullarını getirir. Varsayılan `auto` proje amacı ve istek metnini Türkçe/İngilizce terimlerle eşleştirir. Her kök ve önkoşulları bütçeye birlikte sığmalıdır. Sığmayan kökler `omitted` alanında bildirilir. Normal Stüdyo plan ve üretim çağrıları kendi çıktı biçimleriyle çalışır. `settings.expertise` aynı seçim biçimini veya kapatmak için `false` kabul eder. Açık bir eski beceri/modül seçimi, kullanıcı ayrıca uzmanlık istemedikçe önceliklidir. Örneğin `{"skills":["plan-crm"],"expertise":["distribution/api"]}` iki sistemi birlikte kullanır.
+
+`design-intelligence/interface` ve öneri karakter bütçesine sığdığında `designPlan` alanı çözümleme, Stüdyo plan/üretim ve Kod Ajanı sonuçlarında yer alır. `template` mevcut sektör kataloğundaki örneğin kimliğidir. Örneğin `{"prompt":"Liquid Glass otel web sitesi","kind":"site"}` isteği `94-web` önerir. Tasarım önceliği, teknoloji seçimi ve çıktı kapsamı [Design Intelligence Engine belgesinde](docs/DESIGN-INTELLIGENCE.md) açıklanır.
 
 **Yeni araştırma.** Yönetici oturumuyla aşağıdaki çağrıları sırayla kullan:
 

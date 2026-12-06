@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { runAgent, parseStep, lessonFromFailure, PROTECTED, agentSystem, runScriptLocal, safePath } from "./code-agent.mjs";
+import { registerExpertise } from "./expertise.mjs";
 
 function fakeGh(files, script = {}) {
   const prs = [];
@@ -193,4 +195,20 @@ test("uzmanlık kapatma otomatik seçimi çağırmaz; bütçe taşması modelden
   let called=false;
   const oversized=await runAgent({...common,resolveExpertise:()=>({text:"x".repeat(4801),skills:[],omitted:[]}),llm:async()=>{called=true;throw new Error("Çağrılmamalı")}});
   assert.equal(oversized.status,"failed"); assert.equal(called,false); assert.match(oversized.error,/boyut/);
+});
+
+test("Kod Ajanı tasarım önerisini depo bağımlılıklarına göre seçer ve sonuçta kaydeder", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const { resolve } = registerExpertise({ db, route: () => {}, need: (ok, code, reason) => assert.ok(ok, reason) });
+  const gh = fakeGh({ "package.json": JSON.stringify({ dependencies: { react: "^19", motion: "^12" } }) });
+  let messages;
+  const result = await runAgent({ task: "Restoran için Liquid Glass web sitesi", project: base, gh, emit: () => {},
+    ask: async () => ({}), resolveExpertise: resolve, llm: async input => {
+      messages = structuredClone(input);
+      return JSON.stringify({ action: { type: "give_up", reason: "Test" } });
+    } });
+  assert.equal(result.expertise.designPlan.technology.id, "motion");
+  assert.equal(result.expertise.designPlan.template, "96-web");
+  assert.match(messages.find(item => item.content.includes("Tasarım önerisi")).content, /Mevcut Motion API/);
 });

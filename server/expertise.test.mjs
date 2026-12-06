@@ -23,10 +23,10 @@ const document = {
 };
 const selectApi = {selection:["distribution/api"]};
 
-test("üç paketin 24 becerisi kaynaklı ve sekiz katmanı bağımlılık sırasıyla çözümlenir", t => {
+test("katalogdaki dört paketin tüm becerileri kaynaklı ve bağımlılık sırasıyla çözümlenir", t => {
   const {resolve,call} = fixture(t);
   const {packages} = call("GET", "/api/expertise");
-  assert.equal(packages.length, 3);
+  assert.deepEqual(packages.map(pack => pack.id), ["short-video", "marketplace", "distribution", "design-intelligence"]);
   for (const pack of packages) {
     const result = resolve({selection:[pack.id]});
     assert.equal(result.skills.length, 8);
@@ -37,6 +37,23 @@ test("üç paketin 24 becerisi kaynaklı ve sekiz katmanı bağımlılık sıras
       assert.ok(skill.evidence.finding.length && skill.evidence.url.startsWith("https://"));
     }
   }
+});
+
+test("tasarım planı yalnız arayüz becerisi seçildiğinde ve bütçeye sığdığında eklenir", t => {
+  const {resolve,call} = fixture(t);
+  const params = { prompt: "Otel için Liquid Glass web sitesi", kind: "site" };
+  const full = call("POST", "/api/expertise/resolve", params);
+  assert.equal(full.designPlan.template, "94-web");
+  assert.equal(full.designPlan.style.id, "liquid");
+  assert.ok(full.skills.some(skill => skill.id === "design-intelligence/interface"));
+  assert.match(full.text, /oda galerisi/);
+  assert.equal(resolve({...params, selection:false}).designPlan, undefined);
+  assert.equal(resolve({...params, selection:["design-intelligence/architecture"]}).designPlan, undefined);
+  const limited = resolve({...params,budget:full.text.length - 1});
+  assert.equal(limited.designPlan, undefined);
+  assert.deepEqual(limited.skills, full.skills);
+  assert.doesNotMatch(limited.text, /Tasarım önerisi/);
+  assert.deepEqual(resolve({...params,budget:full.text.length}), full);
 });
 
 test("amaçtan sektör, istekten katman bulunur; açık seçim birden fazla paketi birleştirir", t => {

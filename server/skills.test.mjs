@@ -31,7 +31,9 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
     res.writeHead(200, { "Content-Type": "application/json" });
     if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "claude-sonnet-4.5" }] }));
     const all = (j.messages || []).map((m) => typeof m.content === "string" ? m.content : JSON.stringify(m.content)).join("\n"); prompts.push(all);
-    const text = /README|kullanımlarda şu sorunlar|Kullanımlarda şu sorunlar/.test(all) ? "MODÜLLER: Kişiler, Firmalar, Fırsatlar, Teklifler, Aktiviteler, E-posta şablonları.\nVERİ: firma{ad,vkn}, firsat{baslik,tutar,asama}.\nEKRANLAR: Pano, Kanban huni, teklif oluşturucu, aktivite takvimi.\nKURALLAR: aşama değişince olasılık güncellenir; kaybedilen fırsatta neden zorunlu; gecikmiş aktiviteler kırmızı; teklif numarası yıl-sıra.\nNOT: kod alınmadı." : GOOD;
+    let text = GOOD;
+    if (all.includes("YAPIM PLANI yaz")) text = "- Ana bölümü, içeriği ve mobil gezinmeyi planla.";
+    if (/README|kullanımlarda şu sorunlar|Kullanımlarda şu sorunlar/.test(all)) text = "MODÜLLER: Kişiler, Firmalar, Fırsatlar, Teklifler, Aktiviteler, E-posta şablonları.\nVERİ: firma{ad,vkn}, firsat{baslik,tutar,asama}.\nEKRANLAR: Pano, Kanban huni, teklif oluşturucu, aktivite takvimi.\nKURALLAR: aşama değişince olasılık güncellenir; kaybedilen fırsatta neden zorunlu; gecikmiş aktiviteler kırmızı; teklif numarası yıl-sıra.\nNOT: kod alınmadı.";
     res.end(JSON.stringify({ choices: [{ message: { content: text }, finish_reason: "stop" }], usage: { total_tokens: 100 } }));
   });
   const gh = http.createServer((req, res) => {
@@ -121,6 +123,24 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const preview = await req("POST","expertise/resolve",{selection:["distribution/api"]});
   assert.equal(preview.skills.at(-1).additions[0].url,evidence.url);
 
+  const hotel = { kind: "site", prompt: "Butik otel için Liquid Glass web sitesi" };
+  const hotelPlan = await req("POST", "ai/plan", hotel, user);
+  assert.equal(hotelPlan.status, 200);
+  assert.equal(hotelPlan.expertise.designPlan.style.id, "liquid");
+  assert.equal(hotelPlan.expertise.designPlan.technology.id, "browser-css");
+  assert.match(prompts.at(-1), /oda galerisi/);
+  const hotelBuild = await req("POST", "ai/generate", {...hotel, plan:hotelPlan.plan}, user);
+  assert.equal(hotelBuild.status, 200);
+  assert.deepEqual(hotelBuild.expertise.designPlan, hotelPlan.expertise.designPlan);
+  assert.match(prompts.at(-1), /94-web/);
+  const edit = await req("POST", "ai/plan", { ...hotel, prompt: "Metin yazımını düzelt", html: hotelBuild.html,
+    projectContext: { goal: hotel.prompt } }, user);
+  assert.equal(edit.status, 200);
+  assert.equal(edit.expertise?.designPlan, undefined);
+  assert.doesNotMatch(prompts.at(-1), /Tasarım önerisi/);
+  const off = await req("POST", "ai/plan", { ...hotel, settings: { expertise:false } }, user);
+  assert.equal(off.status, 200);
+  assert.equal(off.expertise, undefined);
 });
 
 test("sektör kütüphanesi: her plan bir sektörde, her sektörün becerisi var", async () => {
