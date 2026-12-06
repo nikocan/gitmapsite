@@ -1,5 +1,13 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Gitmapp Next · Stil Stüdyosu
+
+- **Nerede?** Temalar (`#temalar`) · `next-design/`.
+- **Ne yapar?** Açık/koyu/sistem paletini, tipografiyi, yüzeyi ve hareketi etkileşimli bir örnekte değiştirir. Özel temayı bu cihazda kaydeder, proje CSS değişkenlerini indirir ve Stüdyo’ya düzenlenebilir tasarım isteği aktarır.
+- **Testler.** `node --test tools/acceptance/next-design.test.mjs` ve `node tools/acceptance/v6580.mjs`. Tarayıcı testi için Playwright, sabitlenmiş React/htm dosyalarının yolu (`GIT8_CDN_DIR`) ve gerekiyorsa Chromium yolu (`GIT8_CHROMIUM`) gerekir. `GIT8_SCREEN_DIR` ekran çıktısı için isteğe bağlıdır.
+
+[Geliştirme durumu](docs/GITMAPP-NEXT-MASTER-ROADMAP.md) · [Araç ve teknoloji incelemesi](docs/GITMAPP-NEXT-RESEARCH.md)
+
 GitHub'daki açık kaynak projelerden, lisansı ve güvenliği kontrol edilmiş hazır uygulamaları işletmelere sunan; markaya göre özelleştirip alan adı, Hostinger sunucusu ve istenirse App Store / Google Play'e kadar teslim eden platform.
 
 - Canlı: https://gitmapp.com (yedek: https://nikocan.github.io/gitmapsite/)

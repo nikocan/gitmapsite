@@ -4210,6 +4210,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/home.css?v=1">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=1">
 <link rel="stylesheet" href="spectrum/workspace.css?v=1">
+<link rel="stylesheet" href="next-design/studio.css?v=1">
+<script src="next-design/tokens.js?v=1"></script>
+<script src="next-design/studio.js?v=1"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4225,8 +4228,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.57.0";
+const VERSION="6.58.0";
 const CHANGELOG=[
+ {v:"6.58.0",date:"2026-12-06",items:["Temalar’daki Stil Stüdyosu’nda 15 tasarım karakterini çalışan bir örnekte dene. Renk, tipografi, yüzey ve hareketi düzenle, özel temanı cihazında kaydet, CSS dosyasını indir veya Stüdyo’da düzenlenebilir bir istek hazırla."]},
  {v:"6.57.0",date:"2026-12-06",items:["Ana sayfa açık zemin, lime vurgular ve altı renkli başlangıç kartıyla yenilendi. GitHub, çalışma dalı, bağlantılar ve model seçimi istem alanının yanında."]},
  {v:"6.56.0",date:"2026-12-06",items:["Stüdyo’da Sohbet, Planla ve Geliştir seçenekleri aynı istem kutusunda. Konuşma, önizleme ve tasarım arasında geçerken seçimin korunur. Ajan tamamlanan adımları kaydeder. Bağlantıları yönetirken aynı çalışmaya dönebilirsin."]},
  {v:"6.55.0",date:"2026-12-06",items:["Dil modeli ve hesap seçimi Stüdyo, Asistan ve Kod Ajanı’nda tek açılır panelde. Aktif depo ve dal görünür, dal aramasında Enter mevcut eşleşmeyi açar. İşlem ayrıntıları hedef dalı ve model bilgisini gösterir. Ajanın sonraki adımı, önceki adımın kaydedildiği commit üzerinden başlar."]},
@@ -12994,7 +12998,8 @@ function CatalogStarter({kind,text="",onDemo,go,showcase=false}){
   ${!showcase&&html`<${CatalogNav} go=${go}/>`}
  </section>`;
 }
-function DesignCatalog({page,go,onUse,canAdapt}){
+const NextStyleStudio=window.GitmappNextStyleStudio({React,html,Icon:props=>React.createElement(Icon,props),store:LS,download:downloadDesign});
+function DesignCatalog({page,go,onUse,canAdapt,account}){
  const [demo,setDemo]=useState(null);
  const [sample,setSample]=useState("");
  const themeSamples=["forma","mimari","crm","pilates","fotostudyo"].map(catalogTemplate);
@@ -13002,6 +13007,7 @@ function DesignCatalog({page,go,onUse,canAdapt}){
  ${page==="temalar"?html`
   <header class="spectrum-collection-hero spectrum-surface spectrum-atmosphere" data-spectrum-owned data-spectrum-light><div><h1>Temalar</h1><p>Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın.</p></div>
   <label>Karşılaştırma örneği <select class="in" aria-label="Karşılaştırma örneği" value=${sample} onChange=${e=>setSample(e.target.value)}><option value="">Temanın önerilen örneği</option>${themeSamples.map(t=>html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label></header>
+  <${NextStyleStudio} key=${account} account=${account} go=${go}/>
   <div class="theme-catalog-grid">${Object.entries(CATALOG_THEMES).map(([id,theme])=>{
    const t={...catalogTemplate(sample||theme.example),appearance:id};
    return html`<article class="theme-catalog-card" key=${id}>
@@ -17531,7 +17537,7 @@ function App(){
    ${view==="depo"&&html`<${DepoPage} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn}/>`}
    ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
    ${view==="sablonlar"&&html`<${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
-   ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
+   ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} account=${sessAcct} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
    ${view==="modeller"&&html`<${ModelsPage} models=${models} auth=${auth} preference=${modelPreference} go=${setView}/>`}
    ${view==="hesabim"&&html`<${Account} auth=${auth} health=${health} toast=${toast} models=${models} go=${setView}/>`}
