@@ -54,9 +54,10 @@
 .work-shell .studio-scene .ds-toolbar .ds-device-icons{
  padding-inline-start:var(--space-6);border-inline-start:1px solid var(--clean-line)
 }
-.work-shell .studio-pane .studio-icon-bar button,
-.work-shell .studio-pane > .studio-context-bar button,
-.work-shell .studio-scene .ds-toolbar button{
+.work-shell .studio-pane .studio-icon-bar :is(nav,.studio-workspace-title,.studio-workspace-actions)>button,
+.work-shell .studio-pane > .studio-context-bar > button,
+.work-shell .studio-pane > .studio-context-bar > .pv-dev > button,
+.work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions)>button{
  width:44px;min-width:44px;height:44px;min-height:44px;padding:0;flex:0 0 44px
 }
 .work-shell .studio-pane :is(.studio-icon-bar,.studio-context-bar,.ds-toolbar) button > svg{

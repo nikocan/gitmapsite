@@ -39,7 +39,10 @@ try {
       const pane = page.locator("#studio-workspace-pane");
 
       const compactMode = composer.getByRole("combobox", { name: "İstek türü" });
-      if(await compactMode.isVisible()) await compactMode.selectOption("chat");
+      if(width <= 820) {
+        await page.locator('.studio-phone-mode summary[aria-label^="İstek türü"]').click();
+        await mode("Sohbet").click();
+      } else if(await compactMode.isVisible()) await compactMode.selectOption("chat");
       else await mode("Sohbet").click();
       await input.fill("Başlığı değiştir.");
       await page.getByRole("button", { name: "Çalışma alanı", exact: true }).click();
@@ -47,7 +50,7 @@ try {
       const grow = pane.locator(".studio-pane-grow:visible");
       if(width>=821 && await grow.count()) await grow.click();
       const editor = page.locator(".design-composer .prompt-editor");
-      const row = page.locator(".design-prompt-row");
+      const row = page.locator(width <= 820 ? ".design-composer .studio-phone-mode" : ".design-prompt-row");
       await editor.waitFor();
       assert.equal(await page.locator(".spectrum-canvas-caption").count(), 0);
       assert.equal(await row.getByText("Sohbet ve çalışma").count(), 0);

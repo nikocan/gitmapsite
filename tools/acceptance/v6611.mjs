@@ -39,15 +39,21 @@ try {
     }, garage);
     await page.frameLocator('iframe[title="Önizleme"]').getByRole("heading", {name:"Aracınıza yakından bakarız."}).waitFor();
     for (const [name, nominal] of [["Telefon",390],["Tablet",768],["Masaüstü",1280]]) {
-      if (name !== "Telefon") await page.getByRole("button", {name:name+" görünümü",exact:true}).click();
+      if (name !== "Telefon") {
+        if (width <= 820) {
+          await page.locator('summary[aria-label="Önizleme cihazı"]').click();
+          await page.getByRole("button", {name,exact:true}).click();
+        } else {
+          await page.getByRole("button", {name:name+" görünümü",exact:true}).click();
+        }
+      }
       await page.waitForFunction(nominal => {
         const host = document.querySelector(".studio-preview-view .template-viewport");
         const iframe = host?.querySelector("iframe");
         if (!iframe) return false;
         const width = Math.min(nominal,host.clientWidth);
-        const logical = nominal === 390 ? width : nominal;
         const bounds = iframe.getBoundingClientRect();
-        return Math.abs(iframe.clientWidth-logical)<=1 && Math.abs(bounds.width-width)<=1 &&
+        return Math.abs(iframe.clientWidth-nominal)<=1 && Math.abs(bounds.width-width)<=1 &&
           Math.abs(bounds.height-host.clientHeight)<=1;
       }, nominal);
       const content = await (await preview.elementHandle()).contentFrame();

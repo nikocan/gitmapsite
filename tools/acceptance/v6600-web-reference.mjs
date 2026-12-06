@@ -87,7 +87,12 @@ try {
     await panel.getByRole("button",{name:"Aç",exact:true}).click();
     await panel.getByRole("alert").getByText("Sayfa yüklenemedi.").waitFor();
     await panel.getByText("3 referans seçili").waitFor();
-    await workspace.getByRole("tab",{name:"Formlar",exact:true}).click();
+    if (width <= 820) {
+      await workspace.locator('summary[aria-label="Diğer çalışma görünümleri"]').click();
+      await workspace.getByRole("button",{name:"Formlar",exact:true}).click();
+    } else {
+      await workspace.getByRole("tab",{name:"Formlar",exact:true}).click();
+    }
     await web.click();
     assert.equal(await panel.getByText("3 referans seçili").count(),1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
@@ -104,7 +109,12 @@ try {
     assert.match(draft,/Sipariş durumunu kontrol et/);
     assert.doesNotMatch(draft,/private_key/);
     assert.ok(draft.length<4000);
-    assert.equal(await page.getByRole("button",{name:"Planla",exact:true}).getAttribute("aria-pressed"),"true");
+    if (width <= 820) await page.locator('.studio-phone-mode summary[aria-label="İstek türü · Planla"]').waitFor();
+    else {
+      const modeSelect = page.getByRole("combobox",{name:"İstek türü",exact:true});
+      if (await modeSelect.isVisible()) assert.equal(await modeSelect.inputValue(),"plan");
+      else assert.equal(await page.getByRole("button",{name:"Planla",exact:true}).getAttribute("aria-pressed"),"true");
+    }
     assert.deepEqual(await page.evaluate(() => GM_WORKSPACE_QA.requests.filter(item => item.path.startsWith("/api/ai/")&&item.method==="POST")),[]);
     assert.deepEqual(external,[]);
     assert.deepEqual(errors,[]);

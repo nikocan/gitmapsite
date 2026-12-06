@@ -721,3 +721,17 @@ Herkese açık bir sayfanın okunabilir bölümlerini, görünen kontrollerini v
 ### Testler
 
 `node --test server/web-reference.test.mjs server/depo.test.mjs` ve `GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6600-web-reference.mjs`.
+
+## Mobil çalışma alanı (6.61.0)
+
+### Nerede
+
+Ana sayfa, Sohbet ve Stüdyo. Mobil yerleşim `spectrum/mobile-workspace.css` dosyasında.
+
+### Ne yapar
+
+İstem alanını tek satırda tutar. Telefonda Önizleme, Web ve Tasarım sekmeleri doğrudan açılır. Diğer görünümler, çalışma ayarları ve cihaz ölçüleri menülerde bulunur. Cihaz ölçüsü veya sekme değiştiğinde önizlemedeki form girdileri korunur. [Mobil kullanım ve kaynaklar](docs/MOBIL-KULLANIM.md).
+
+### Testler
+
+`GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6610-mobile-workspace.mjs`.

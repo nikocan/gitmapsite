@@ -132,7 +132,13 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal((await iframe.getAttribute("sandbox")).includes("allow-same-origin"), false);
 
-    await page.getByRole("tab", { name: "Kod", exact: true }).click();
+    if (width <= 820) {
+      const workspace = page.locator("#studio-workspace-pane");
+      await workspace.locator('summary[aria-label="Diğer çalışma görünümleri"]').click();
+      await workspace.getByRole("button", { name: "Kod", exact: true }).click();
+    } else {
+      await page.getByRole("tab", { name: "Kod", exact: true }).click();
+    }
     const code = await page.locator(".studio-code-view pre").innerText();
     assert.match(code, /gitmapp-design:v1.*grayscale\(1\)/s);
     assert.match(code, /"textAlign":"center"/);
@@ -176,7 +182,7 @@ try {
 
     if (label === "phone") {
       const templateSource = fs.readFileSync(path.join(root, "templates", "mimari.html"), "utf8")
-        .replace('./art/mimari.webp', '/templates/art/mimari.webp');
+        .replace('./art/mihenk-architecture.webp', '/templates/art/mihenk-architecture.webp');
       await page.evaluate(source => {
         const project = { ...GM_WORKSPACE_QA.project, draftId: "qa-mihenk-template", appId: null,
           title: "Mihenk Mimarlık", html: source, openWorkspace: true, previewDevice: "phone", msgs: [] };
@@ -185,14 +191,14 @@ try {
       await page.waitForFunction(() => window.__gmStudio?.baslik === "Mihenk Mimarlık");
       await page.evaluate(() => window.__gmStudio.openView("preview"));
       const actual = page.frameLocator('iframe[title="Önizleme"]');
-      const photo = actual.locator(".hero-art");
+      const photo = actual.locator(".hero figure img");
       await photo.waitFor();
       await tool.click();
       await photo.tap();
-      assert.match(await panel.locator(".et-title").innerText(), /Görsel.*İyi bir mekân/s);
+      assert.match(await panel.locator(".et-title").innerText(), /Görsel.*Avlu Evi · Traverten ve gün ışığı etüdü/s);
       await panel.getByRole("button", { name: "Görsel yerleşimi", exact: true }).click();
       await panel.getByRole("button", { name: /^Tamamını göster Görselin/ }).click();
-      assert.equal(await computed(photo, "backgroundSize"), "contain");
+      await waitStyle(await (await iframe.elementHandle()).contentFrame(), ".hero figure img", "objectFit", "contain");
       if (output) {
         await page.getByText("Tasarım son çıktıya kaydedildi", { exact: true }).waitFor({ state: "hidden" });
         await page.screenshot({ path: path.join(output, "mihenk-element-tools.png") });

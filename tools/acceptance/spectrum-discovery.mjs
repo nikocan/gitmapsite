@@ -66,18 +66,31 @@ try {
     assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).inputValue(), "Bir kitap okuma uygulaması");
     await cards.getByRole("button", { name: "Oyun", exact: true }).click();
     assert.equal(await page.getByRole("textbox", { name: "Yeni proje fikri" }).inputValue(), "Bir kitap okuma uygulaması");
-    await page.getByRole("button", { name: /^Dil modeli seç/ }).click();
+    if (width <= 820) {
+      await page.locator('summary[aria-label="Proje araçları"]').click();
+      await page.getByRole("button", { name: "Dil modeli seç", exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: /^Dil modeli seç/ }).click();
+    }
     await page.getByRole("dialog", { name: "Dil modeli seç" }).waitFor();
     await page.keyboard.press("Escape");
-    const environment = page.getByRole("group", { name: "Çalışma ortamı" });
+    const chooseEnvironment = async name => {
+      const environment = width <= 820
+        ? page.locator('details.composer-more').filter({ has: page.locator('summary[aria-label="Proje araçları"]') })
+        : page.getByRole("group", { name: "Çalışma ortamı" });
+      if (width <= 820) await environment.locator("summary").click();
+      await environment.getByRole("button", { name, exact: true }).click();
+    };
     for (const [action, tab] of [["GitHub", "GitHub"], ["Çalışma dalı", "Gitmapp"]]) {
-      await environment.getByRole("button", { name: action, exact: true }).click();
+      await chooseEnvironment(action);
       const session = page.getByRole("dialog", { name: "Yeni çalışma" });
       assert.equal(await session.getByRole("tab", { name: tab, exact: true }).getAttribute("aria-selected"), "true");
-      assert.equal(await session.locator("textarea").inputValue(), "Bir kitap okuma uygulaması");
+      const firstMessage = session.getByRole("textbox", { name: "İlk mesaj" });
+      assert.equal(await firstMessage.inputValue(), "Bir kitap okuma uygulaması");
+      assert.deepEqual(await firstMessage.evaluate(input => [input.rows, input.wrap, input.offsetHeight]), [1, "off", 44]);
       await session.getByRole("button", { name: "Vazgeç", exact: true }).click();
     }
-    await environment.getByRole("button", { name: "Bağlantılar", exact: true }).click();
+    await chooseEnvironment("Bağlantılar");
     await page.waitForURL(/#baglantilar$/);
     await page.evaluate(() => {location.hash="ana"});
     await page.getByRole("heading", { name: "Hayalindeki ürünü oluştur." }).waitFor();

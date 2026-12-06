@@ -14,8 +14,9 @@
 .work-shell .studio-icon-bar > .studio-output-tabs { grid-area: 1 / 2; justify-content: center; gap: var(--space-4); overflow: visible }
 .studio-icon-bar > .studio-workspace-actions { grid-area: 1 / 3 }
 .work-shell .studio-icon-bar :is(.studio-workspace-title,.studio-workspace-actions) { gap: var(--space-4) }
-.work-shell .studio-pane .studio-icon-bar :is(button),
-.work-shell .studio-pane > .studio-context-bar button,
+.work-shell .studio-pane .studio-icon-bar :is(nav,.studio-workspace-title,.studio-workspace-actions)>button,
+.work-shell .studio-pane > .studio-context-bar > button,
+.work-shell .studio-pane > .studio-context-bar > .pv-dev > button,
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary) {
   box-sizing: border-box;
   position: relative;
@@ -35,8 +36,9 @@
 .work-shell .studio-pane :is(.studio-context-bar,.ds-toolbar) :is(button,summary) > svg {
   display: block; width: 24px; height: 24px; stroke-width: 1.9;
 }
-.work-shell .studio-icon-bar button,
-.work-shell .studio-pane > .studio-context-bar button { display: inline-flex }
+.work-shell .studio-icon-bar :is(nav,.studio-workspace-title,.studio-workspace-actions)>button,
+.work-shell .studio-pane > .studio-context-bar > button,
+.work-shell .studio-pane > .studio-context-bar > .pv-dev > button { display: inline-flex }
 .work-shell .studio-pane .studio-icon-bar button[aria-selected=true] {
   color: var(--clean-text); background: var(--clean-soft);
 }
