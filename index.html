@@ -4181,6 +4181,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/discovery.js?v=1"></script>
 <script src="spectrum/sidebar.js?v=1"></script>
 <script src="spectrum/workspace.js?v=1"></script>
+<script src="spectrum/element-tools.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.58.0"></script>
 <script src="catalog/connector-host.js?v=6.56.0"></script>
@@ -8526,11 +8527,12 @@ function watchClipboard(pulse,scope=""){
  };
 }
 const CLIPBOARD_FEEDBACK_SCRIPT='<script data-gm-clipboard>('+watchClipboard.toString()+')('+interactionPulse.toString()+');<\/script>';
-function designRuntime(rules, editing, nodePath, vectors, activityFactory, activityTheme, pulse) {
+function designRuntime(rules, editing, nodePath, makeVisualRules, elementToolsBridge, vectors, activityFactory, activityTheme, pulse) {
  const sheet = document.createElement("style");
  document.head.append(sheet);
  let active = null, selecting = editing;
  const original = new Map();
+ const visual = makeVisualRules();
  const selector = path => path.map(({tag,id,index,classes,attr})=>{
    if(id)return tag+"#"+CSS.escape(id);
    const names=(classes||[]).map(c=>"."+CSS.escape(c)).join("");
@@ -8556,20 +8558,14 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    for(const [el,value] of original) if(el.isConnected && el.textContent===value.after) el.textContent=value.before;
    original.clear();
    while(sheet.sheet.cssRules.length)sheet.sheet.deleteRule(sheet.sheet.cssRules.length-1);
-   for(const rule of rules) {
+   for(const [index, rule] of rules.entries()) {
      const sel=selector(rule.path), v=rule.values;
-     const style=sheet.sheet.cssRules[sheet.sheet.insertRule(sel+" {}",sheet.sheet.cssRules.length)].style;
-     for(const k of ["color","backgroundColor","fontSize","borderRadius","borderWidth","borderStyle","borderColor","boxShadow","padding","textAlign","fontFamily","flexDirection","gap","justifyContent"]) {
-       if(v[k]===undefined) continue;
-       const prop=k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
-       style.setProperty(prop,["padding","fontSize","borderRadius","borderWidth","gap"].includes(k)?v[k]+"px":v[k],"important");
-     }
+     const style=visual.register(sheet.sheet,sel,v,index);
      if(rule.path.at(-1)?.tag==="body"){
        for(const [key,token] of Object.entries({primary:"--pr",accent:"--ac",color:"--tx",backgroundColor:"--bg",fontFamily:"--font"})){
          if(v[key])style.setProperty(token,v[key],"important");
        }
      }
-     if(v.flexDirection) style.setProperty("display","flex","important");
      if(v.icon) {
        const r=sheet.sheet.cssRules[sheet.sheet.insertRule(sel+"::before {}",sheet.sheet.cssRules.length)].style;
        r.setProperty("content",JSON.stringify(v.icon+" "),"important");
@@ -8580,6 +8576,37 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
  render();
  new MutationObserver(()=>{if(rules.some(r=>typeof r.values.text==="string")) applyText()}).observe(document.body,{subtree:true,childList:true,characterData:true});
  if(!editing) return;
+ const testSheet=document.createElement("style");
+ document.head.append(testSheet);
+ let demonstration=null;
+ const resolve=path=>document.querySelector(selector(path));
+ function describe(el){
+   const s=getComputedStyle(el),label=labelNode(el);
+   const rgb=v=>{const m=String(v||"").match(/^rgb\((\d+), (\d+), (\d+)\)$/);return m?"#"+m.slice(1).map(c=>Number(c).toString(16).padStart(2,"0")).join(""):null};
+   const image=el.localName==="img"?(el.currentSrc||el.src):(/^url\(["']?(.*?)["']?\)$/.exec(s.backgroundImage)||[])[1]||null;
+   const heading=el.querySelector("legend,h1,h2,h3")||(image&&el.closest("section,article,figure")?.querySelector("h1,h2,h3,figcaption"));
+   return {tag:el.localName,label:(el.getAttribute("aria-label")||el.getAttribute("alt")||heading?.textContent||el.innerText||el.id||el.localName).trim().slice(0,70),
+     original:original.get(label)?.before??label?.data??"",leaf:!!label,image,
+     current:{primary:s.getPropertyValue("--pr").trim()||null,accent:s.getPropertyValue("--ac").trim()||null,color:rgb(s.color),backgroundColor:s.backgroundColor==="rgba(0, 0, 0, 0)"?"transparent":rgb(s.backgroundColor),padding:parseInt(s.paddingTop),borderRadius:parseInt(s.borderTopLeftRadius),borderWidth:parseInt(s.borderTopWidth)||0,borderStyle:s.borderTopStyle||"none",borderColor:rgb(s.borderTopColor),boxShadow:s.boxShadow||"none",fontSize:parseInt(s.fontSize),text:label?.data??"",filter:s.filter,objectFit:s.objectFit,backgroundSize:s.backgroundSize,opacity:Number(s.opacity),textAlign:s.textAlign,flexDirection:s.display.includes("flex")?s.flexDirection:null,gap:parseInt(s.gap)||0}};
+ }
+ function tryOption(option){
+   demonstration?.cancel();
+   demonstration=null;
+   if(testSheet.sheet.cssRules.length)testSheet.sheet.deleteRule(0);
+   if(!option)return;
+   const {path,key,value,timing}=option, el=resolve(path);
+   if(!el)return;
+   if(key==="motionIn"||key==="motionHover"){demonstration=visual.animate(el,key,value,timing||{});return}
+   testSheet.sheet.insertRule(selector(path)+" {}");
+   visual.surface(testSheet.sheet.cssRules[0].style,{[key]:value});
+ }
+ const elementSubject=elementToolsBridge(nodePath,describe,resolve,tryOption,editing===true);
+ if(editing==="preview"){
+   window.addEventListener("message",e=>{
+     if(e.source===parent&&e.data?.gm==="design-rules"){rules=e.data.rules;render()}
+   });
+   return;
+ }
   const activity=activityFactory?.({window,document,theme:activityTheme,resolveTarget:path=>document.querySelector(selector(path)),
     onResult:result=>parent.postMessage({gm:"design-activity-result",...result},"*")});
   function applied(path,values){
@@ -8607,15 +8634,11 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    // Its idle message cancels accepted changes; design-restore preserves a declined change.
    if(active) active.removeAttribute("data-gms-target");
    active=el; active.setAttribute("data-gms-target","");pulse?.(el,"select");
-   const s=getComputedStyle(el),label=labelNode(el);
-   const rgb=v=>{const m=String(v||"").match(/^rgb\((\d+), (\d+), (\d+)\)$/);return m?"#"+m.slice(1).map(c=>Number(c).toString(16).padStart(2,"0")).join(""):null};
-   parent.postMessage({gm:"design-pick",path:nodePath(el),tag:el.localName,label:(el.getAttribute("aria-label")||el.innerText||el.id||el.localName).trim().slice(0,70),
-     original:original.get(label)?.before??label?.data??"",leaf:!!label,image:el.localName==="img"?(el.currentSrc||el.src):(/^url\([\"\']?(.*?)[\"\']?\)$/.exec(s.backgroundImage)||[])[1]||null,
-     current:{primary:s.getPropertyValue("--pr").trim()||null,accent:s.getPropertyValue("--ac").trim()||null,color:rgb(s.color),backgroundColor:s.backgroundColor==="rgba(0, 0, 0, 0)"?"transparent":rgb(s.backgroundColor),padding:parseInt(s.paddingTop),borderRadius:parseInt(s.borderTopLeftRadius),borderWidth:parseInt(s.borderTopWidth)||0,borderStyle:s.borderTopStyle||"none",borderColor:rgb(s.borderTopColor),boxShadow:s.boxShadow||"none",fontSize:parseInt(s.fontSize),text:label?.data??""}},"*");
+   parent.postMessage({gm:"design-pick",path:nodePath(el),...describe(el)},"*");
  }
  window.addEventListener("click",e=>{
    if(!selecting) return;
-   e.preventDefault(); e.stopImmediatePropagation(); pick(e.target.closest("svg")||e.target);
+   e.preventDefault(); e.stopImmediatePropagation(); pick(elementSubject(e.target)||e.target);
  },true);
  window.addEventListener("message",e=>{
    if(e.source!==parent || !e.data) return;
@@ -8625,6 +8648,7 @@ function designRuntime(rules, editing, nodePath, vectors, activityFactory, activ
    if(e.data.gm==="design-export")parent.postMessage({gm:"design-vectors",snapshot:vectors()},"*");
    if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","")}
    if(e.data.gm==="design-page")pick(document.body);
+   if(e.data.gm==="design-tools-select")pick(resolve(e.data.path));
    if(e.data.gm==="design-sections"){
      const nodes=[...document.querySelectorAll("main, header, nav, section, article, aside, footer, [role=tabpanel], [data-scene]")]
        .filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==="visible").slice(0,40);
@@ -8684,6 +8708,7 @@ function inspectPreviewQuality(revision){
   return 0.2126*r+0.7152*g+0.0722*b;
  }
  function run(){
+  if(testingOption)return;
   const body=document.body,width=innerWidth,height=innerHeight;
   if(!width||!height)return;
   const issues=[];
@@ -8767,12 +8792,28 @@ function inspectPreviewQuality(revision){
   report.screens=Array.from(document.querySelectorAll("h1,h2,h3,nav a,nav button")).filter(el=>el.getClientRects().length).slice(0,12).map(el=>el.textContent.trim().slice(0,70));
   parent.postMessage(report,"*");
  }
- let timer;
+ let timer,testingOption=false;
  function schedule(){
   clearTimeout(timer);
   timer=setTimeout(run,160);
  }
- addEventListener("message",event=>{if(event.source===parent&&event.data?.gm==="qa-run")schedule()});
+ const documentId=revision;
+ addEventListener("message",event=>{
+  const data=event.data;
+  if(event.source!==parent||!data)return;
+  if(data.gm==="element-tools-option"||data.gm==="element-tools-dismiss"){
+   const wasTesting=testingOption;
+   testingOption=data.gm==="element-tools-option"&&!!data.value;
+   if(wasTesting&&!testingOption)schedule();
+   return;
+  }
+  if(data.gm!=="qa-run")return;
+  if(typeof data.revision==="string"){
+   if(data.documentId!==documentId)return;
+   revision=data.revision;
+  }
+  schedule();
+ });
  addEventListener("load",()=>{
   run();
   setTimeout(()=>{settled=true;run()},1400);
@@ -8869,10 +8910,11 @@ function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STO
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
- const factory=editing&&typeof window!=="undefined"&&window.GM_DESIGN_ACTIVITY?.createRuntime;
+ const factory=editing===true&&window.GM_DESIGN_ACTIVITY?.createRuntime;
+ const {visualRules,bridge}=window.GitmappElementTools;
  const tokens=factory?getComputedStyle(document.documentElement):null;
  const theme=tokens?Object.fromEntries(Object.entries({accent:"--acc",background:"--card",text:"--txt",error:"--warn",radius:"--r-m",gap:"--space-6",pad:"--space-8"}).map(([key,name])=>[key,tokens.getPropertyValue(name).trim()])):{};
- const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+editing+','+elementPath.toString()+(editing?','+sceneVectors.toString()+','+(factory?factory.toString():'null')+','+JSON.stringify(theme).replace(/</g,"\\u003c")+","+interactionPulse.toString():'')+');<\/script><!-- /gitmapp-design -->';
+ const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+JSON.stringify(editing)+','+elementPath.toString()+','+visualRules.toString()+','+(editing?bridge.toString():'null')+(editing===true?','+sceneVectors.toString()+','+(factory?factory.toString():'null')+','+JSON.stringify(theme).replace(/</g,"\\u003c")+","+interactionPulse.toString():'')+');<\/script><!-- /gitmapp-design -->';
  const closing=/<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.exec(base);
  return closing?base.slice(0,closing.index)+block+base.slice(closing.index):base+block;
 }
@@ -8891,9 +8933,24 @@ const designPresets={
  "Vitrin":{fontFamily:"system-ui",color:"#ffffff",backgroundColor:"#413486",padding:20,borderRadius:16,gap:12}
 };
 function validTarget(path){
- return Array.isArray(path)&&path.length>0&&path.length<=100&&path.every(p=>p&&typeof p.tag==="string"&&/^[a-z][a-z0-9-]*$/.test(p.tag)&&(typeof p.id==="string"&&p.id.length>0&&p.id.length<=255||Number.isSafeInteger(p.index)&&p.index>0));
+ return Array.isArray(path)&&path.length>0&&path.length<=100&&path.every(p=>p&&typeof p.tag==="string"&&/^[a-z][a-z0-9-]*$/.test(p.tag)&&
+   (typeof p.id==="string"&&p.id.length>0&&p.id.length<=255||Number.isSafeInteger(p.index)&&p.index>0)&&
+   (p.classes===undefined||Array.isArray(p.classes)&&p.classes.length<=2&&p.classes.every(c=>typeof c==="string"))&&
+   (p.attr===undefined||p.attr&&/^(href|name|data-(id|view|nav|tab|key|action))$/.test(p.attr.name)&&typeof p.attr.value==="string"));
 }
-function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAuth,account,autoModel,focusControls,commandRef,stateRef,report,onActivity}) {
+const { Panel:ElementToolsPanel,useTarget:useElementTools }=window.GitmappElementTools.createPanel({React,html,Icon,validTarget});
+function selectedDesignRule(rules,path){
+ const key=JSON.stringify(path);
+ return rules.find(rule=>JSON.stringify(rule.path)===key);
+}
+function updateDesignRule(rules, target, patch){
+ const previous=selectedDesignRule(rules,target.path);
+ return [...rules.filter(rule=>rule!==previous),{path:target.path,original:previous?.original??target.original,values:{...previous?.values,...patch}}];
+}
+function pickerContext(path){
+ return path.map(p=>p.id?p.tag+"#"+CSS.escape(p.id):p.tag+":nth-of-type("+p.index+")").join(" > ");
+}
+function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAuth,account,autoModel,focusControls,commandRef,stateRef,report,onActivity,active,initialElement}) {
  const [openedHtml]=useState(()=>project.html);
  const [inspector,setInspector]=useState(false);const [atelierTab,setAtelierTab]=useState("layers");const toolsToggle=useRef(null);
  const [initial]=useState(()=>readDesign(project.html));
@@ -8936,6 +8993,37 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  },[]);
  const zoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
+ const elementTools=useElementTools(frame,selecting&&active,src);
+ const elementIntent=useRef(null),readySource=useRef(null);
+ function selectInitialElement(){
+   if(!initialElement.current)return;
+   if(!selecting){setSelecting(true);post({gm:"design-mode",selecting:true});return}
+   setInspector(true);setAtelierTab("properties");
+   post({gm:"design-tools-select",path:initialElement.current});
+   initialElement.current=null;
+ }
+ useEffect(()=>{if(active&&readySource.current===src)selectInitialElement()},[active,selecting,src]);
+ function openElementDetails(element,text=""){
+   if(pending&&JSON.stringify(element.path)!==id&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?"))return false;
+   setInspector(true);setAtelierTab("properties");
+   if(JSON.stringify(element.path)===id){
+     if(text)setPrompt(text);
+   }else{
+     elementIntent.current={key:JSON.stringify(element.path),text};
+     post({gm:"design-tools-select",path:element.path});
+   }
+   if(text)requestAnimationFrame(()=>document.getElementById("scene-inspector")?.querySelector("textarea[aria-label='Seçim için istek']")?.focus());
+   return true;
+ }
+ function applyElementTools(element,patch){
+   if(asking)return false;
+   checkpoint();
+   const next=updateDesignRule(rules,element,patch);
+   setRules(next);
+   if(JSON.stringify(element.path)===id)setDelta(previous=>Object.fromEntries(Object.entries(previous).filter(([key])=>!Object.hasOwn(patch,key))));
+   track("preview_tool",{query:"element-style",type:element.kind});
+   return true;
+ }
   // A completion belongs to one request, selection and signed-in session.
   const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
   const sessionToken=TOK.get();identity.current={account,token:sessionToken};
@@ -9016,16 +9104,19 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
        return;
      }
      if(!selecting||d?.gm!=="design-pick"||!validTarget(d.path)||typeof d.label!=="string"||d.tag!==d.path.at(-1).tag||typeof d.original!=="string"||!d.current||Object.values(d.current).some(v=>v!==null&&typeof v!=="string"&&typeof v!=="number")) return;
-     if(pending&&JSON.stringify(d.path)===id)return;
-     if(pending&&JSON.stringify(d.path)!==id&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?")){post({gm:"design-restore",path:target.path});return}
-      request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
+     const selectedKey=JSON.stringify(d.path);
+     const intent=elementIntent.current?.key===selectedKey?elementIntent.current:null;
+     if(pending&&selectedKey===id)return;
+     if(pending&&!intent&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?")){post({gm:"design-restore",path:target.path});elementTools.dismiss();return}
+     elementIntent.current=null;
+     request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt(intent?.text||"");
+     if(intent?.text)requestAnimationFrame(()=>document.getElementById("scene-inspector")?.querySelector("textarea[aria-label='Seçim için istek']")?.focus());
    }
    window.addEventListener("message",receive);return ()=>window.removeEventListener("message",receive);
  },[selecting,pending,id,target]);
  function nextRules(){
    if(!target||!pending)return rules;
-   const merged={...existing?.values,...delta};
-   return [...rules.filter(r=>JSON.stringify(r.path)!==id),{path:target.path,original:existing?.original??target.original,values:merged}];
+   return updateDesignRule(rules,target,delta);
  }
   useEffect(()=>{sendRules(pending?nextRules():rules)},[rules,delta]);
   function showRules(next){setRules(next);sendRules(next);setDelta({})}
@@ -9141,7 +9232,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  function download(){
    downloadDesign(resolve(designDocument(base,nextRules())),"text/html;charset=utf-8","gitmapp-tasarim.html");
  }
-  function undoDesign(){if(!history.length)return;request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
+  function undoDesign(){if(!history.length)return;elementTools.dismiss();request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
  const mcp={name:"figma",type:"http",url:"https://mcp.figma.com/mcp"};
  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
@@ -9168,7 +9259,11 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    </div>
   </header>
   <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
-   <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"})}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div></div>
+   <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"});readySource.current=src;if(active)selectInitialElement()}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div>
+   ${elementTools.selection&&html`<${ElementToolsPanel} key=${JSON.stringify(elementTools.selection.target.path)} frame=${frame} tools=${elementTools}
+    saved=${selectedDesignRule(nextRules(),elementTools.selection.target.path)?.values}
+    onApply=${applyElementTools} onDetails=${openElementDetails} onRequest=${openElementDetails} onImage=${focusControls.openImage}/>`}
+  </div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
    <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
@@ -10186,7 +10281,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  const [focusChatOpen,setFocusChatOpen]=useState(false),[focusUnread,setFocusUnread]=useState(false),[sceneWorking,setSceneWorking]=useState(false);
  const focusHistoryOpen=useRef(false);focusHistoryOpen.current=focusChatOpen;
- const paneOpen=workspaceOpen&&!sceneSmall,focused=paneOpen&&fullScreen,editing=paneOpen&&outputTab==="design"&&designOpen,sceneCommand=useRef(null),sceneState=useRef(null),focusReturn=useRef(null);
+ const paneOpen=workspaceOpen&&!sceneSmall,focused=paneOpen&&fullScreen,editing=paneOpen&&outputTab==="design"&&designOpen,sceneCommand=useRef(null),sceneState=useRef(null),designEntry=useRef(null),focusReturn=useRef(null);
  useEffect(()=>{
    if(!focused)return;
    const y=window.scrollY;window.scrollTo(0,0);
@@ -10306,8 +10401,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  useEffect(()=>{if(!auth.user||!API_ON)return;const reconnect=()=>{if(abortRef.current)return;const m=stRef.current.msgs.findLast(x=>x.log&&(x.log.running||x.log.pending)&&x.log.job);if(m)resumeJob(m)};const t=setTimeout(reconnect,50);addEventListener("online",reconnect);return()=>{clearTimeout(t);removeEventListener("online",reconnect)}},[scope,auth.user?.id]);
  const [queue,setQueue]=useState(()=>LS.get("studioQueue:"+scope,[])||[]);useEffect(()=>{LS.set("studioQueue:"+scope,queue)},[queue]);const [ctrlOpen,setCtrlOpen]=useState(false);useEffect(()=>{if(busy)setCtrlOpen(false)},[busy]);const [qa,setQa]=useState(null);
  const resolve=h=>String(h||"").replace(/\{\{IMG_(\d+)\}\}/g,(m,n)=>(st.assets||{})["IMG_"+n]||m);
- const resolvedPreview=useMemo(()=>resolve(st.html),[st.html,st.assets]);
- const qaRevision=useMemo(()=>crypto.randomUUID(),[scope,st.html,resolvedPreview,pvKey]);
+ const previewDesign=useMemo(()=>readDesign(st.html||""),[st.html]);
+ const resolvedBase=useMemo(()=>resolve(previewDesign.base),[previewDesign.base,st.assets]);
+ const qaDocumentId=useMemo(()=>crypto.randomUUID(),[scope,resolvedBase,pvKey]);
+ const qaRevision=useMemo(()=>crypto.randomUUID(),[qaDocumentId,st.html]);
  const currentQa=qa?.revision===qaRevision?qa:null;
  const [repairAudit,setRepairAudit]=useState(null), activeRepair=useRef(null);
  useEffect(()=>{const h=e=>{const d=e.data;if(!d||d.gm!=="link"||typeof d.href!=="string")return;const nm=d.href.split(/[?#]/)[0].replace(/^\.?\//,"").replace(/\.html?$/i,"").replace(/[-_]/g," ").trim().slice(0,40);if(!nm)return;setInput(x=>x.trim()?x:"“"+nm+"” sayfasını ekle: menüdeki bağlantı bu ekrana gitsin, mevcut tasarımla uyumlu ve örnek içerikle dolu olsun.");toast("“"+nm+"” sayfası henüz yok · eklemek için istem kutusuna öneri yazdım")};addEventListener("message",h);return()=>removeEventListener("message",h)},[]);
@@ -10434,7 +10531,28 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const templateKey=st.html?.includes("data-catalog-theme")&&!st.html.includes("/* gitmapp-task-records */")
   ?st.html.match(/const key="(gitmapp-[a-f0-9-]{36})";/)?.[1]:null;
  const templateStateKey="templateState:"+scope;
- const initialTemplateState=useMemo(()=>LS.get(templateStateKey,null),[templateStateKey,st.html]);
+ const initialTemplateState=useMemo(()=>LS.get(templateStateKey,null),[templateStateKey,previewDesign.base]);
+ const previewElementTools=useElementTools(frameRef,paneOpen&&outputTab==="preview"&&veMode==="select"&&!busy&&!placeSel&&!stagePend,previewDesign.base);
+ function applyPreviewElement(target,patch){
+   const current=stRef.current;
+   if(renderEpoch!==epoch.current||current.html!==st.html||busy||todo?.running)return false;
+   const next=designDocument(previewDesign.base,updateDesignRule(previewDesign.rules,target,patch));
+   if(next===current.html)return true;
+   setVersions(history=>[...history.slice(-9),current.html]);
+   setSt(project=>project.html===current.html?{...project,html:next}:project);
+   track("preview_tool",{query:"element-style",type:target.kind});
+   return true;
+ }
+ function requestPreviewElement(target,text){
+   setPicked({sel:pickerContext(target.path),tag:target.tag,text:target.label.slice(0,70),html:""});
+   setInput(previous=>[previous.trim(),text].filter(Boolean).join("\n\n"));
+   if(focused)setFocusChatOpen(true);
+   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}));
+ }
+ useEffect(()=>{
+   toFrame({gm:"design-rules",rules:previewDesign.rules});
+   toFrame({gm:"qa-run",revision:qaRevision,documentId:qaDocumentId});
+ },[previewDesign.rules,paneOpen,outputTab,qaRevision,qaDocumentId]);
  useEffect(()=>{
   if(!templateKey)return;
   const receive=e=>{
@@ -10824,7 +10942,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(!st.appId||j.app.id!==st.appId){const nextKey=studioScope(account,{...st,appId:j.app.id});LS.set("cp:"+nextKey,LS.get("cp:"+scope,[]));LS.set("templateRows:"+nextKey,LS.get(recordKey,[]));if(templateKey)LS.set("templateState:"+nextKey,LS.get(templateStateKey,null))}
    const live=!!(j.app.url||j.app.status==="published");setSaved({...st,appId:j.app.id,live,prefs,userId:auth.user.id});setSaveFailed(false);setSt(s=>({...s,appId:j.app.id,live}));if(!silent){interactionPulse(splitGrid.current?.querySelector(".studio-pane:not([hidden])")||document.querySelector(".ws-in"),"save");toast("Kaydedildi")}setSaving(false);return j.app}catch(e){if(ticket!==epoch.current||detachRef.current)return null;setSaveFailed(true);if(!silent)toast(e.message);setSaving(false);return null}}
  async function publish(){const a=await save();if(!a)return false;openPublish(a);return true}
- function undo(){if(!versions.length)return;const v=versions[versions.length-1];setVersions(versions.slice(0,-1));setSt(s=>({...s,html:v,msgs:[...s.msgs,{role:"assistant",content:"Önceki sürüme dönüldü.",anim:true}]}))}
+ function undo(){if(!versions.length)return;previewElementTools.dismiss();const v=versions[versions.length-1];setVersions(versions.slice(0,-1));setSt(s=>({...s,html:v,msgs:[...s.msgs,{role:"assistant",content:"Önceki sürüme dönüldü.",anim:true}]}))}
  const typeInto=text=>{setInput(text);inputRef.current=text};
  async function doForMe(kind){if(busy){sincap("busy");return}let ran=0;try{ran=await doForMe0(kind)}catch(e){sincap("nostart",e.message?"Hmm, bir şey ters gitti: "+e.message+". Birlikte tekrar deneyelim mi? Ne yapmak istediğini bana anlat.":"");return}
   // hiçbir adım çalışmadıysa ya da üretim hiç başlamadıysa sincap devreye girer
@@ -10898,7 +11016,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const d=e.data;
    if(!veMode||busy||!frameRef.current||e.source!==frameRef.current.contentWindow||!d)return;
    if(veMode==="select"&&d.gm==="select"&&[d.sel,d.html,d.text,d.tag].every(v=>typeof v==="string")){
-     setPicked(d);document.querySelector("textarea.gta")?.focus({preventScroll:true});
+     setPicked(d);
    }else if(veMode==="text"&&d.gm==="picker-tip"){toast("Metin için doğrudan bir yazıya dokunun.")}
    else if(veMode==="text"&&d.gm==="text"&&validTarget(d.path)&&typeof d.now==="string"&&typeof d.old==="string"&&d.now.length<=500){
      const {base,rules}=readDesign(st.html),id=JSON.stringify(d.path),prev=rules.find(r=>JSON.stringify(r.path)===id);
@@ -11728,7 +11846,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     LS.set(indexKey,[{id:st.draftId,title:st.title||"Adsız proje"},...index.filter(entry=>entry.id!==st.draftId)]);
    }else toast("Önceki yerel taslak için cihazda yeterli alan yok.");
   }
-  epoch.current++;setFlowOpen({});setRequestInfo(false);autoFixed.current=null;setSaved(null);setCcMenu(null);abortRef.current?.abort();abortRef.current=null;jobRef.current=null;
+  epoch.current++;designEntry.current=null;setFlowOpen({});setRequestInfo(false);autoFixed.current=null;setSaved(null);setCcMenu(null);abortRef.current?.abort();abortRef.current=null;jobRef.current=null;
   stopRef.current=true;recRef.current?.abort?.();recRef.current=null;
   const next={...project,draftId:project.draftId||crypto.randomUUID()};
   const key=studioScope(account,next);
@@ -11758,7 +11876,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   toast("Dalın çalışma dosyası proje taslağına alındı.");
   return true;
  }
- const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>e.currentTarget.contentWindow.postMessage({gm:"picker-mode",mode:veMode},"*"):undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(st.html,true),qaRevision)):preview(st.html),CLIPBOARD_FEEDBACK_SCRIPT+(ve?VE_SCRIPT+DROP_SCRIPT:""))} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return html`<${TemplateViewport} device=${sg} z=${z} fluidDesktop=${!st.html?.includes("data-catalog-theme")}>${iframe}</${TemplateViewport}>`};
+ const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>{const target=e.currentTarget.contentWindow;target.postMessage({gm:"design-rules",rules:previewDesign.rules},"*");target.postMessage({gm:"picker-mode",mode:veMode},"*");target.postMessage({gm:"qa-run",revision:qaRevision,documentId:qaDocumentId},"*")}:undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(designDocument(previewDesign.base,[],"preview"),true),qaDocumentId)):preview(st.html),ve?VE_SCRIPT+DROP_SCRIPT:"")} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return html`<${TemplateViewport} device=${sg} z=${z} fluidDesktop=${!st.html?.includes("data-catalog-theme")}>${iframe}</${TemplateViewport}>`};
  return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
   <${StudioHeader} focused=${focused}>
    <${IconPick} emoji=${st.emoji} color=${st.color} title=${st.title} set=${x=>setSt(s=>({...s,...x}))}/>
@@ -11861,6 +11979,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <div class=${"ws-prev"+(dropOn?" drop-on":"")} onDragEnter=${e=>{if(st.html&&!code&&[...e.dataTransfer.types].some(t=>t==="Files"||t==="application/x-gm-media")){e.preventDefault();setDropOn(true)}}} onDragOver=${e=>{if(dropOn){e.preventDefault();e.dataTransfer.dropEffect="copy"}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropOn(false)}} onDrop=${onPrevDrop}>
     ${dropOn&&html`<div class="drop-zone" aria-hidden="true"><${Icon} n="image" s=${26}/><b>Görseli bırak</b><small>Sonra önizlemede gideceği öğeye dokun</small></div>`}
     <div class="studio-preview-view" hidden=${code}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
+    ${previewElementTools.selection&&html`<${ElementToolsPanel} key=${JSON.stringify(previewElementTools.selection.target.path)} frame=${frameRef} tools=${previewElementTools}
+     saved=${selectedDesignRule(previewDesign.rules,previewElementTools.selection.target.path)?.values} onApply=${applyPreviewElement}
+     onDetails=${target=>{designEntry.current=target.path;openDesign()}} onRequest=${requestPreviewElement} onImage=${openImageWorkspace}/>`}
     ${code&&compare&&html`<div class="studio-diff-view">${versions.length?html`<${StudioChanges} before=${versions.at(-1)} after=${st.html}/>`:html`<p class="studio-output-empty">Bu çalışma için henüz karşılaştırılacak bir önceki sürüm yok.</p>`}</div>`}
     ${code&&!compare&&st.html&&html`<div class="studio-code-view"><pre class="lc-b mono">${st.html}</pre></div>`}
     ${conOpen&&!code&&st.html&&html`<div class="pv-console" id="preview-diagnostics" role="log" aria-label="Hata ve kayıtlar"><div class="pvc-h"><b>Hata ve kayıtlar</b><small>${con.filter(c=>c.level==="error").length} hata · ${con.filter(c=>c.level==="warn").length} uyarı · ${con.length} kayıt</small><span class="st-sp"></span>${con.some(c=>c.level==="error")&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{const e=con.filter(c=>c.level==="error").slice(-5).map(c=>c.text).join("\n");setInput("Önizlemede şu hatalar var, düzelt:\n"+e);setConOpen(false)}}>Hataları düzelt</button>`}<button class="btn g s" onClick=${()=>setCon([])}>Temizle</button><button class="ib sm" aria-label="Hata ve kayıtları kapat" onClick=${()=>setConOpen(false)}><${Icon} n="x" s=${13}/></button></div>
@@ -11872,7 +11993,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
 ${designOpen&&st.html&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}><${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} aiBody=${()=>{
     if(!ensureModel())return null;
     setSt(project=>({...project,billingRoute:{...routeChoice,explicit:true}}));return aiBody();
-   }} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking}
+   }} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking} active=${editing} initialElement=${designEntry}
    focusControls=${{openImage:openImageWorkspace,closeHistory:()=>{if(!focusChatOpen)return false;setFocusChatOpen(false);return true}}}
    save=${value=>{if(busy||todo?.running){toast("Süren iş bitince taslağı kaydedebilirsin.");return false}if(studioSceneKey(account,stRef.current)!==sceneKey||stRef.current.html!==st.html){toast("Çıktı değişti. Güncel tasarımı yeniden aç.");return false}setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>studioSceneKey(account,s)===sceneKey&&s.html===st.html?{...s,html:value}:s);track("preview_tool",{query:"focus-save"});interactionPulse(splitGrid.current?.querySelector(".studio-pane"),"save");toast("Tasarım son çıktıya kaydedildi");return true}}/></div>`}
    ${imageOpen&&html`<div class="studio-image-slot" id="studio-image-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-image" hidden=${!paneOpen||outputTab!=="image"}><${ImageWorkspace} key=${sceneKey} projectKey=${sceneKey} images=${tray} initialImage=${initialImage} controllerRef=${imageState} onSave=${saveWorkspaceImage} onGenerate=${()=>setMediaOpen(true)} loadRemote=${async url=>(await api("POST","/api/media/fetch",{url})).data} toast=${toast}/>${savedImage&&st.html&&html`<div class="studio-image-place"><span>${savedImage.name||"Düzenlenmiş görsel"}</span><button type="button" class="btn g s" onClick=${placeWorkspaceImage}><${Icon} n="image" s=${15}/>Önizlemeye yerleştir</button></div>`}</div>`}
@@ -13797,7 +13918,7 @@ function PickerDock({mode,onMode}){
  </div>`;
 }
 
-function previewPicker(nodePath,pulse){
+function previewPicker(nodePath,pickerContext,pulse){
  let mode=null,hover=null,current=null,editing=null;
  const sheet=document.createElement("style");sheet.textContent="[data-gms-hover]{outline:2px solid #6552ee!important;outline-offset:-2px;cursor:crosshair!important}[data-gms-selected]{outline:3px solid #6552ee!important;outline-offset:-3px}";document.head.append(sheet);
  function clear(){hover?.removeAttribute("data-gms-hover");current?.removeAttribute("data-gms-selected");hover=null;current=null}
@@ -13811,7 +13932,7 @@ function previewPicker(nodePath,pulse){
    current?.removeAttribute("data-gms-selected");current=el;el.setAttribute("data-gms-selected","");pulse(el,"select");
    const path=nodePath(el);
    if(mode==="select"){
-     const sel=path.map(p=>p.id?p.tag+"#"+CSS.escape(p.id):p.tag+":nth-of-type("+p.index+")").join(" > ");
+     const sel=pickerContext(path);
      parent.postMessage({gm:"select",sel,component:el.closest("form,article,section,nav,header,footer")?.querySelector("h1,h2,h3,legend")?.textContent?.slice(0,80),tag:el.localName,text:el.innerText.slice(0,120),html:el.outerHTML.slice(0,600)},"*");return;
    }
    if(el.children.length||!el.textContent.trim()||el.textContent.length>500){parent.postMessage({gm:"picker-tip"},"*");return}
@@ -13820,11 +13941,11 @@ function previewPicker(nodePath,pulse){
    function key(event){if(event.key==="Escape"){el.textContent=old;el.blur()}else if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();el.blur()}}
    el.addEventListener("keydown",key);
    el.addEventListener("blur",()=>{editing=null;el.removeEventListener("keydown",key);if(attr===null)el.removeAttribute("contenteditable");else el.setAttribute("contenteditable",attr);
-     const now=el.innerText.slice(0,500);if(now!==old)parent.postMessage({gm:"text",path,old,now},"*");
+     const now=el.innerText.slice(0,500);if(now!==old){el.textContent=old;parent.postMessage({gm:"text",path,old,now},"*")}
    },{once:true});
  },true);
 }
-const VE_SCRIPT='<script>('+previewPicker.toString()+')('+elementPath.toString()+','+interactionPulse.toString()+');<\/script>';
+const VE_SCRIPT='<script>('+previewPicker.toString()+')('+elementPath.toString()+','+pickerContext.toString()+','+interactionPulse.toString()+');<\/script>';
 // Sahneye yerleştirme: görsel önizlemedeki bir öğenin üzerine sürüklenir ya da (dokunmatikte) dokunularak yerleştirilir.
 // Hedef vurgulanır, bırakınca görsel anında yerinde gösterilir; kalıcı değişiklik ebeveyn pencerede onayla yapılır.
 function stageDrop(){
