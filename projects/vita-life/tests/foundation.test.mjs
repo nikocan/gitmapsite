@@ -29,3 +29,4 @@ import './voice-session.test.mjs';
 import './rtc-transport.test.mjs';
 import './provider-worker.test.mjs';
 import './quote-catalog.test.mjs';
+import './memory-core.test.mjs';
