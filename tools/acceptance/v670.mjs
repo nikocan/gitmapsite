@@ -80,7 +80,7 @@ try {
   await frame.locator("#t").evaluate((el) => { el.dataset.zoomkeep = "1"; });
   await bar.getByRole("button", { name: "Uzaklaştır", exact: true }).click(); await bar.getByRole("button", { name: "Uzaklaştır", exact: true }).click(); await p.waitForTimeout(300);
   ok(/%75/.test(await bar.locator(".pv-pct").innerText()), "uzaklaştırma %75");
-  const zin = await p.locator(".pz-in").evaluate((el) => ({ z: el.style.zoom, w: el.getBoundingClientRect().width, cw: el.parentElement.clientWidth }));
+  const zin = await p.locator(".studio-preview-view .template-viewport-frame").evaluate(el => ({ z: el.getBoundingClientRect().width / el.offsetWidth, cw: el.closest(".template-viewport").clientWidth }));
   ok(Math.abs(+zin.z - 0.75) < 0.01, "önizleme %75 ölçekte");
   ok(await frame.locator("#t").getAttribute("data-zoomkeep") === "1", "yakınlaştırma uygulamayı yeniden yüklemedi (sayfa durumu korundu)");
   const fw = await frame.locator("body").evaluate(() => innerWidth);
@@ -89,7 +89,7 @@ try {
   for (let i = 0; i < 4; i++) await bar.getByRole("button", { name: "Yakınlaştır", exact: true }).click();
   ok(/%125/.test(await bar.locator(".pv-pct").innerText()), "yakınlaştırma %125");
   await bar.locator(".pv-pct").click(); await p.waitForTimeout(200);
-  ok(/Sığdır/.test(await bar.locator(".pv-pct").innerText()) && await p.locator(".pz.fit").count() === 1 && !(await p.locator(".pz-in").getAttribute("style") || "").includes("zoom"), "Sığdır eski görünüme döner");
+  ok(/Sığdır/.test(await bar.locator(".pv-pct").innerText()) && await p.locator(".studio-preview-view .template-viewport-frame").evaluate(el => Math.abs(el.getBoundingClientRect().width - el.offsetWidth) <= 1), "Sığdır eski görünüme döner");
   // 3) konsol
   await p.waitForTimeout(500);
   await bar.locator(".pv-con").click(); const cons = p.locator(".pv-console"); await cons.waitFor();

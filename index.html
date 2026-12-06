@@ -3589,8 +3589,6 @@ html.rm .ambient i{animation:none}
 .ib.sm{min-width:32px;height:32px}
 .pv-con{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--r-s);border:1px solid var(--sep);background:var(--fill1);color:var(--ink);font-size:12.5px;cursor:pointer;white-space:nowrap}
 .pv-con.on{background:var(--fill2);border-color:var(--fill3)}.pv-con b{background:var(--fill3);border-radius:var(--radius-pill);padding:0 6px;font-size:11px}.pv-con.err b{background:var(--bad);color:#fff}
-.pz{flex:1;min-width:0;min-height:0;display:flex;justify-content:center;align-items:flex-start;overflow:auto}.pz-in{flex:none;display:flex;justify-content:center;align-items:stretch}.pz:not(.fit) .pz-in>iframe{max-width:none}
-.pz.fit{align-items:stretch;overflow:visible}.pz.fit>.pz-in{flex:1;min-width:0}
 .pv-console{position:absolute;left:8px;right:8px;bottom:8px;z-index:15;max-height:46%;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow-float)}
 .pvc-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--sep)}.pvc-h small{color:var(--label3);font-size:12px}
 .pv-console ol{margin:0;padding:4px 0;list-style:none;overflow:auto;font-family:var(--font-mono);font-size:12px}
@@ -4140,11 +4138,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 @media(prefers-reduced-motion:no-preference){.selection-ask,.selection-quote{animation:selection-in 150ms cubic-bezier(.2,.8,.2,1)}.selection-ask:active{transform:scale(.97)}}
 @keyframes selection-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 </style>
-<link rel="stylesheet" href="catalog/gallery.css?v=6.42.0">
+<link rel="stylesheet" href="catalog/gallery.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
-<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.39.3">
+<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.29.1">
@@ -4233,6 +4231,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 const VERSION="6.62.0";
 const CHANGELOG=[
  {v:"6.62.0",date:"2026-12-06",items:["Temalar’daki Stil Stüdyosu’nda 15 tasarım karakterini dene. Farklı karakterlerin paletini, biçimini ve hareketini birleştir. Temayı cihazına kaydet, CSS indir veya uyumlu açık proje taslağına uygulayıp önizle."]},
+ {v:"6.61.1",date:"2026-12-07",items:["Önizleme ilk açılışta telefon, tablet ve masaüstü çerçevesine sığar. Panelin boyutu değiştiğinde görünüm yeniden ayarlanır."]},
  {v:"6.61.0",date:"2026-12-07",items:["Ana sayfa, yeni çalışma ve boş sohbette ince ışık noktaları fareye tepki veriyor ve istem kutusunun çevresinde toplanıyor. Açık ve koyu temalara uyumlu alan, hareketi azaltma tercihinde sabit kalıyor."]},
  {v:"6.60.0",date:"2026-12-07",items:["Sohbet ve Stüdyo aynı kompakt istem kontrollerini kullanıyor. Yeni çalışma kaynağı, depo ve dal istemin üzerinde; gönderme ve durdurma küçük yuvarlak düğmede.","Sohbet ve çalışma zeminleri eşitlendi, kullanıcı mesajları maviye döndü. Tuval seçimi, pano işlemleri ve taslak kaydı kısa görsel geri bildirim veriyor."]},
  {v:"6.59.0",date:"2026-12-06",items:["Tasarım kütüphanesine 100 gerçek ürün referansı ve 100 etkileşimli Gitmapp örneği eklendi. Örneklerde cihaz değiştir, akışı dene, HTML indir veya Stüdyo’da düzenle.","Mihenk, Forma ve Avlu farklı sayfa düzenleriyle yenilendi. Akış Operasyon, Mola Seans ve yedi sektör şablonu da çalışma akışına göre yeniden düzenlendi."]},
@@ -9608,14 +9607,6 @@ function StudioPreviewHost({visible,children}){
  },[visible,children]);
  return content;
 }
-// v6.7: önizleme yakınlaştırma. Sarmalayıcı hep yerinde kalır ki yakınlaştırma uygulamayı yeniden yüklemesin;
-// z=1 "Sığdır": önizleme kutusunun eski düzeninin aynısı.
-function PreviewZoom({device,z,children}){
- const root=useRef(null);const [size,setSize]=useState(null);
- React.useLayoutEffect(()=>{const el=root.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});const o=new ResizeObserver(m);o.observe(el);m();return()=>o.disconnect()},[]);
- const fit=z===1;const w=device==="desktop"?Math.max(320,(size?.w||1000)/z):TPL_WIDTHS[device]||390;
- return html`<div class=${"pz"+(fit?" fit":"")} ref=${root}><div class="pz-in" style=${fit?{}:{width:w,height:size?.h?size.h/z:"100%",zoom:z}}>${children}</div></div>`;
-}
 function InlineStudioPreview({source,streaming=false,stage="phone",onDesign,onPreview,onCode}){
  const [snapshot,setSnapshot]=useState(null);
  const [device,setDevice]=useState(stage),[enabled,setEnabled]=useState(true);
@@ -11786,7 +11777,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   toast("Dalın çalışma dosyası proje taslağına alındı.");
   return true;
  }
- const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>e.currentTarget.contentWindow.postMessage({gm:"picker-mode",mode:veMode},"*"):undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(st.html,true),qaRevision)):preview(st.html),CLIPBOARD_FEEDBACK_SCRIPT+(ve?VE_SCRIPT+DROP_SCRIPT:""))} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return st.html?.includes("data-catalog-theme")?html`<${TemplateViewport} device=${sg} z=${z}>${iframe}</${TemplateViewport}>`:html`<${PreviewZoom} device=${sg} z=${z}>${iframe}</${PreviewZoom}>`};
+ const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>e.currentTarget.contentWindow.postMessage({gm:"picker-mode",mode:veMode},"*"):undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(st.html,true),qaRevision)):preview(st.html),CLIPBOARD_FEEDBACK_SCRIPT+(ve?VE_SCRIPT+DROP_SCRIPT:""))} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return html`<${TemplateViewport} device=${sg} z=${z} fluidDesktop=${!st.html?.includes("data-catalog-theme")}>${iframe}</${TemplateViewport}>`};
  return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
   <${StudioHeader} focused=${focused}>
    <${IconPick} emoji=${st.emoji} color=${st.color} title=${st.title} set=${x=>setSt(s=>({...s,...x}))}/>
@@ -12845,21 +12836,28 @@ function TasksSheet({go,toast}){const T=useTasks();const [,tick]=useState(0);con
   <button type="button" class="tk-sec tk-tog" aria-expanded=${showDone} onClick=${()=>setShowDone(v=>!v)}>Geçmiş görevler <span>${done.length}</span><${Icon} n=${showDone?"chevDown":"chevRight"} s=${14}/></button>
   ${showDone&&(done.length?html`<ul class="tk-list">${done.map(row)}</ul>`:html`<p class="sub tk-empty">Son 24 saatte biten görev yok.</p>`)}`}
  </section></div>`}
-function TemplateViewport({device,children,z=1}){
+function TemplateViewport({device,children,z=1,fluidDesktop=false}){
  const root=useRef(null);
  const [size,setSize]=useState(null);
  React.useLayoutEffect(()=>{
   const element=root.current;
-  const measure=()=>setSize({w:element.clientWidth,h:element.clientHeight});
+  const measure=()=>{
+   const w=element.clientWidth,h=element.clientHeight;
+   if(w&&h)setSize(last=>last?.w===w&&last.h===h?last:{w,h});
+  };
   const observer=new ResizeObserver(measure);
   observer.observe(element);
   measure();
   return()=>observer.disconnect();
  },[]);
- const width=device==="phone"&&size?.w?Math.min(TPL_WIDTHS.phone,size.w):TPL_WIDTHS[device]||TPL_WIDTHS.desktop;
- const scale=size?.w?Math.min(1,size.w/width):1;
- return html`<div class="template-viewport" ref=${root}>
-  <div class="template-viewport-frame" style=${{width,height:size?.h?size.h/(scale*z):"100%",zoom:scale*z}}>${children}</div>
+ const width=size&&device==="phone"?Math.min(TPL_WIDTHS.phone,size.w):
+  size&&device==="desktop"&&fluidDesktop?size.w/z:TPL_WIDTHS[device];
+ const fit=size?Math.min(1,size.w/width):1;
+ const scale=device==="desktop"&&fluidDesktop?z:fit*z;
+ return html`<div class="template-viewport" data-project=${fluidDesktop?"":undefined} ref=${root}>
+  ${size&&html`<div class="template-viewport-area" style=${{width:width*scale,height:size.h}}>
+   <div class="template-viewport-frame" style=${{width,height:size.h/scale,transform:"scale("+scale+")"}}>${children}</div>
+  </div>`}
  </div>`;
 }
 function TplDemo({t,close,onUse,canAdapt=false}){

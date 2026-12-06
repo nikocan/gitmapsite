@@ -52,8 +52,9 @@ body:has(.gallery-detail:modal){overflow:hidden}.tpl-dialog.gallery-detail{posit
 .catalog-image-action:focus-visible{outline:2px solid var(--acc,#e4ff3d);outline-offset:-3px}
 .kit-screen-gallery .catalog-image-action img{aspect-ratio:1.6;object-fit:contain;background:#222}
 .cx-curated-cover{background:radial-gradient(ellipse at top,#5c6571,#282b32 75%)}
-.template-viewport{position:relative;display:flex;justify-content:center;align-items:start;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
-.template-viewport-frame{flex:none;transform-origin:top center}
+.template-viewport{position:relative;display:flex;align-items:start;width:100%;height:100%;min-width:0;min-height:0;overflow:auto}
+.template-viewport-area{position:relative;flex:none;margin-inline:auto;overflow:clip;overflow-clip-margin:10px}
+.template-viewport-frame{position:absolute;top:0;left:0;transform-origin:top left}
 .template-viewport-frame iframe{display:block;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#fff}
 
 .collection-hero .catalog-image-action,.collection-hero .tpl-device-art,.skill-art>.tpl-device-art{height:100%;min-height:inherit}
