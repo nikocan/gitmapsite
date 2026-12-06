@@ -4210,9 +4210,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.60.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.61.0">
 <script src="spectrum/opening-field.js?v=6.61.0"></script>
+<link rel="stylesheet" href="next-design/studio.css?v=6.62.0">
+<script src="next-design/tokens.js?v=6.62.0"></script>
+<script src="next-design/studio.js?v=6.62.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
-<script src="catalog/template-theme.js?v=5772"></script>
+<script src="catalog/template-theme.js?v=6.62.0"></script>
 <script src="catalog/template-screens.js?v=6.59.0"></script>
 <script src="skills/engineering.js?v=575"></script>
 <script>
@@ -4225,8 +4228,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.61.2";
+const VERSION="6.62.0";
 const CHANGELOG=[
+ {v:"6.62.0",date:"2026-12-06",items:["Temalar’daki Stil Stüdyosu’nda 15 tasarım karakterini dene. Farklı karakterlerin paletini, biçimini ve hareketini birleştir. Temayı cihazına kaydet, CSS indir veya uyumlu açık proje taslağına uygulayıp önizle."]},
  {v:"6.61.2",date:"2026-12-06",items:["Telefon ve tabletlerde sol menüyü kaydırırken arkadaki sayfa yerinde kalır. Açılır pencereleri kapattığında aynı konumdan devam edebilirsin."]},
  {v:"6.61.1",date:"2026-12-07",items:["Önizleme ilk açılışta telefon, tablet ve masaüstü çerçevesine sığar. Panelin boyutu değiştiğinde görünüm yeniden ayarlanır."]},
  {v:"6.61.0",date:"2026-12-07",items:["Ana sayfa, yeni çalışma ve boş sohbette ince ışık noktaları fareye tepki veriyor ve istem kutusunun çevresinde toplanıyor. Açık ve koyu temalara uyumlu alan, hareketi azaltma tercihinde sabit kalıyor."]},
@@ -10866,6 +10870,22 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return()=>{clearTimeout(timer);removeEventListener("gm:api-on",reconnect)};
  },[account]);
  useEffect(()=>{if(!seed)return;const sd=seed;clearSeed&&clearSeed();
+  if(sd.projectTheme){
+   const {scope:target,source,theme}=sd.projectTheme,project=stRef.current;
+   if(studioScope(account,project)!==target||project.html!==source){toast("Açık proje değişti. Temalar’dan tekrar seç.");return}
+   if(busy||todo?.running||abortRef.current||project.msgs.some(message=>message.log?.pending&&message.log.job)){
+    toast("Süren iş tamamlandığında temayı yeniden dene.");return;
+   }
+   const next=window.GitmappNextDesign.writeProjectTheme(source,theme);
+   if(next===null){toast("Bu taslağı temalandırmak için Stüdyo’da bir istek hazırla.");return}
+   if(next!==source){
+    setVersions(previous=>[...previous.slice(-9),source]);
+    setSt(current=>studioScope(account,current)===target&&current.html===source?{...current,html:next}:current);
+   }
+   revealOutput("preview");
+   toast(theme===null?"Tema taslaktan kaldırıldı.":"Tema proje taslağına uygulandı.");
+   return;
+  }
   if(sd.skillRequest){
    if(sd.skillId&&!projectSkills.includes(sd.skillId)&&projectSkills.length>=6){toast("Önce bir proje becerisini kaldır.");return}
    setSt(s=>({...s,composerMode:"build",...(sd.skillId?{promptSkills:[...new Set([...projectSkills,sd.skillId])]}:{})}));
@@ -13088,7 +13108,8 @@ function CatalogStarter({kind,text="",onDemo,go,showcase=false,onKind}){
   })}</div>
  </section>`;
 }
-function DesignCatalog({page,go,onUse,canAdapt}){
+const NextStyleStudio=window.GitmappNextStyleStudio({React,html,Icon:props=>React.createElement(Icon,props),store:LS,download:downloadDesign});
+function DesignCatalog({page,go,onUse,canAdapt,account,project,onProjectTheme}){
  const [demo,setDemo]=useState(null);
  const [sample,setSample]=useState("");
  const themeSamples=["forma","mimari","crm","pilates","fotostudyo"].map(catalogTemplate);
@@ -13096,6 +13117,7 @@ function DesignCatalog({page,go,onUse,canAdapt}){
  ${page==="temalar"?html`
   <header class="spectrum-collection-hero spectrum-surface spectrum-atmosphere" data-spectrum-owned data-spectrum-light><div><h1>Temalar</h1><p>Aynı çalışan örnekte renkleri, tipografiyi ve bileşen stilini karşılaştırın.</p></div>
   <label>Karşılaştırma örneği <select class="in" aria-label="Karşılaştırma örneği" value=${sample} onChange=${e=>setSample(e.target.value)}><option value="">Temanın önerilen örneği</option>${themeSamples.map(t=>html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label></header>
+  <${NextStyleStudio} key=${account} account=${account} go=${go} project=${project} onProjectTheme=${onProjectTheme}/>
   <div class="theme-catalog-grid">${Object.entries(CATALOG_THEMES).map(([id,theme])=>{
    const t={...catalogTemplate(sample||theme.example),appearance:id};
    return html`<article class="theme-catalog-card" key=${id}>
@@ -17294,6 +17316,8 @@ function App(){
  const openDraft=draft=>{if(beginProjectChange()===null)return false;setCp(false);setIncoming({...draft,openDesign:false,openWorkspace:true});setView("studio")};
  const newProject=()=>startTemplate({kind:"app"});
  const startTemplate=o=>{if(beginProjectChange()===null)return false;setCp(false);setSeed({...o,n:Date.now()});setView("studio");return true};
+ const styleProject=view==="temalar"&&workspaceReady?(workspaceTransient.get(sessAcct)||activeTemplateProject(auth.user?.id)):null;
+ const applyProjectTheme=(project,theme)=>startTemplate({projectTheme:{scope:studioScope(sessAcct,project),source:project.html,theme}});
  useEffect(()=>{tasteSync(auth.user?.id||null)},[auth.user?.id,apiOn]);
  const goStore=(o={},fromBack=false)=>{
   if(!canLeaveStudio("magaza"))return;
@@ -17661,7 +17685,7 @@ function App(){
    ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
    ${view==="tasarim-kutuphanesi"&&html`<${DesignLibrary} onUse=${useTemplate}/>`}
    ${view==="sablonlar"&&html`<${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
-   ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
+   ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} account=${sessAcct} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html} project=${styleProject} onProjectTheme=${applyProjectTheme}/>`}
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
    ${view==="modeller"&&html`<${ModelsPage} models=${models} auth=${auth} preference=${modelPreference} go=${setView}/>`}
    ${view==="hesabim"&&html`<${Account} auth=${auth} health=${health} toast=${toast} models=${models} go=${setView}/>`}
