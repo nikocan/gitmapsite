@@ -28,3 +28,4 @@ test('vision provider adapter with mock transport',async()=>{const result=await 
 import './voice-session.test.mjs';
 import './rtc-transport.test.mjs';
 import './provider-worker.test.mjs';
+import './quote-catalog.test.mjs';

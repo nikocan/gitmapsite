@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeQuote} from '../server/quote-catalog.mjs';
+const now=Date.UTC(2026,11,6,12);
+const identity={ok:true,session:{userId:'u1',tenantId:'t1',revoked:false,expiresAt:now+3600000}};
+const request={provider:'voice',model:'eco',maxMs:30500};
+const entry={provider:'voice',model:'eco',enabled:true,enforceableBound:true,version:'v1',verifiedAt:now-1000,validUntil:now+3600000,maxMs:60000,microPerSecond:1000,setupMicro:500};
+const run=(extra={})=>makeQuote({identity,request,catalog:[entry],now,quoteId:'q1',...extra});
+test('quote: round up seconds using integer micro-units',()=>{const r=run();assert.equal(r.ok,true);assert.equal(r.quote.amount,31500);assert.equal(r.quote.period,'2026-12');assert.equal(r.quote.catalogVersion,'v1');assert.equal(r.quote.expiresAt,now+120000)});
+test('quote: identity and request scope are authoritative',()=>{assert.equal(run({identity:null}).code,'UNAUTHENTICATED');assert.equal(run({identity:{...identity,session:{...identity.session,revoked:true}}}).code,'UNAUTHENTICATED');assert.equal(run({request:{...request,maxMs:500}}).code,'INVALID_REQUEST');assert.equal(run({request:{...request,model:'premium'}}).code,'MODEL_UNAVAILABLE')});
+test('quote: unknown or duplicate models are denied',()=>{assert.equal(run({catalog:[]}).code,'MODEL_UNAVAILABLE');assert.equal(run({catalog:[entry,entry]}).code,'MODEL_UNAVAILABLE')});
+test('quote: disabled, unverified, expired or unbounded rates denied',()=>{for(const patch of [{enabled:false},{enforceableBound:false},{verifiedAt:now+1},{validUntil:now},{microPerSecond:0},{setupMicro:-1},{maxMs:1000}])assert.equal(run({catalog:[{...entry,...patch}]}).code,'MODEL_UNAVAILABLE')});
+test('quote: safe arithmetic rejects excessive charges',()=>{assert.equal(run({catalog:[{...entry,microPerSecond:1000000000000}]}).code,'QUOTE_TOO_LARGE')});
+test('quote: expiry respects session and catalog deadline',()=>{const r=run({identity:{...identity,session:{...identity.session,expiresAt:now+40000}}});assert.equal(r.quote.expiresAt,now+9500);assert.equal(run({catalog:[{...entry,validUntil:now+20000}]}).code,'DURATION_UNAVAILABLE')});
+test('quote: prevents cross-period sessions',()=>{const n=Date.UTC(2026,11,31,23,59,50);assert.equal(run({now:n,identity:{...identity,session:{...identity.session,expiresAt:n+3600000}},catalog:[{...entry,verifiedAt:n-1000,validUntil:n+3600000}]}).code,'DURATION_UNAVAILABLE')});
+test('quote: ignores client supplied rate, amount, owner and period',()=>{const r=run({request:{...request,amount:1,microPerSecond:0,userId:'other',period:'2027-01'}});assert.equal(r.quote.amount,31500);assert.equal(r.quote.userId,'u1');assert.equal(r.quote.period,'2026-12')});
