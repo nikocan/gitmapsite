@@ -72,3 +72,33 @@ for(const viewport of viewports){
   });
  });
 }
+
+test('corrupt preferences and programmatic navigation cleanup',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  localStorage.setItem('vita-intro-seen-v1','1');
+  localStorage.setItem('vita-person','invalid');
+  localStorage.setItem('vita-style','invalid');
+  localStorage.setItem('vita-tasks','{bad json');
+  window.__vitaStops=0;
+  Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+   watchPosition(success){queueMicrotask(()=>success({coords:{latitude:41,longitude:29,accuracy:5},timestamp:Date.now()}));return 42},
+   clearWatch(id){if(id===42)window.__vitaStops++}
+  }});
+ });
+ await page.goto(base);
+ await expect(page.locator('#home')).toBeVisible();
+ await expect(page.locator('#home .who').first()).toHaveText('Elif');
+ await page.evaluate(()=>window.go('explore'));
+ await page.locator('#vex-gps-on').click();
+ await expect(page.locator('#vex-gps-state')).toContainText('GPS açık');
+ await page.locator('#vwv-question').fill('Test question');
+ await page.evaluate(()=>window.go('home'));
+ await expect(page.locator('#vex-gps-state')).toHaveText('Konum kapalı');
+ await expect(page.locator('#vwv-question')).toHaveValue('');
+ expect(await page.evaluate(()=>window.__vitaStops)).toBe(1);
+ await page.evaluate(()=>window.go('vin'));
+ await expect(page.locator('#home')).toBeVisible();
+ expect(errors).toEqual([]);
+});
