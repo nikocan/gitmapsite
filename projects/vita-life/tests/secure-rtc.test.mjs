@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSecureRtc} from '../client/secure-rtc.mjs';
+const now=1700000000000,deadline=now+30000,sessionId='r1';
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve}};
+function fixture(over={}){
+ const events=[],timers=new Map(),listeners=new Map();let n=0,time=now,closed=0;
+ const track={kind:'audio',enabled:true,readyState:'live',stop(){this.readyState='ended';events.push('track-stop')},addEventListener(name,fn){listeners.set(name,fn)}};
+ const stream={getTracks:()=>[track],getAudioTracks:()=>[track]};
+ const peer={iceGatheringState:'complete',connectionState:'connecting',localDescription:null,addTrack(t){assert.equal(t.enabled,false);events.push('add-track')},async createOffer(){return {type:'offer',sdp:'initial'}},async setLocalDescription(){this.localDescription={type:'offer',sdp:'complete-offer'}},async setRemoteDescription(){assert.equal(track.enabled,false);this.connectionState='connected';this.onconnectionstatechange();events.push('remote')},close(){events.push('peer-close')}};
+ const deps={authorizeCapture:async()=>({ok:true,sessionId,deadline,iceServers:[]}),getUserMedia:async()=>{events.push('mic');return stream},createPeer:()=>peer,exchangeOffer:async x=>{assert.equal(x.offer,'complete-offer');assert.equal(track.enabled,false);events.push('exchange');return {type:'answer',sdp:'answer'}},clock:()=>time,setTimer:fn=>{timers.set(++n,fn);return n},clearTimer:id=>timers.delete(id),onClosed:()=>{closed++},onRemoteAudio:s=>events.push(s?'audio':'audio-clear'),...over};
+ return {rtc:createSecureRtc(deps),track,stream,peer,events,timers,listeners,closed:()=>closed,advance:ms=>{time+=ms},start:null};
+}
+const start=f=>f.rtc.start({sessionId,deadline});
+test('secure rtc: authorization denied never requests microphone',async()=>{const f=fixture({authorizeCapture:async()=>({ok:false})});assert.equal((await start(f)).code,'CAPTURE_DENIED');assert.equal(f.events.includes('mic'),false)});
+test('secure rtc: mismatched authorization deadline denied',async()=>{const f=fixture({authorizeCapture:async()=>({ok:true,sessionId,deadline:deadline+1,iceServers:[]})});assert.equal((await start(f)).code,'CAPTURE_DENIED');assert.equal(f.events.includes('mic'),false)});
+test('secure rtc: enables track only after full signaling and connection',async()=>{const f=fixture();assert.deepEqual(await start(f),{ok:true,sessionId});assert.equal(f.track.enabled,true);assert.equal(f.rtc.isActive(),true);assert.deepEqual(f.events,['mic','add-track','exchange','remote']);f.rtc.stop();assert.equal(f.track.enabled,false);assert.equal(f.track.readyState,'ended');assert.equal(f.closed(),1);assert.equal(f.timers.size,0)});
+test('secure rtc: deadline closes local capture and playback',async()=>{const f=fixture();await start(f);f.advance(30000);[...f.timers.values()][0]();assert.equal(f.rtc.isActive(),false);assert.equal(f.track.enabled,false);assert.equal(f.events.includes('audio-clear'),true);assert.equal(f.closed(),1)});
+test('secure rtc: late microphone permission after stop releases tracks',async()=>{const d=deferred(),entered=deferred(),f=fixture({getUserMedia:()=>{entered.resolve();return d.promise}});const p=start(f);await entered.promise;f.rtc.stop();assert.equal((await p).code,'CANCELLED');d.resolve(f.stream);await new Promise(resolve=>setImmediate(resolve));assert.equal(f.track.readyState,'ended');assert.equal(f.track.enabled,false);assert.equal(f.events.includes('exchange'),false)});
+test('secure rtc: disconnected peer stops capture',async()=>{const f=fixture();await start(f);f.peer.connectionState='disconnected';f.peer.onconnectionstatechange();assert.equal(f.rtc.isActive(),false);assert.equal(f.track.enabled,false);assert.equal(f.closed(),1)});
+test('secure rtc: ended track stops connection',async()=>{const f=fixture();await start(f);f.listeners.get('ended')();assert.equal(f.rtc.isActive(),false);assert.equal(f.closed(),1)});
+test('secure rtc: waits for full ICE before sending offer',async()=>{const f=fixture();const entered=deferred(),listeners=new Map();f.peer.iceGatheringState='gathering';f.peer.addEventListener=(n,fn)=>{listeners.set(n,fn);entered.resolve()};f.peer.removeEventListener=n=>listeners.delete(n);const p=start(f);await entered.promise;assert.equal(f.events.includes('exchange'),false);assert.equal(f.track.enabled,false);f.peer.iceGatheringState='complete';listeners.get('icegatheringstatechange')();assert.equal((await p).ok,true);assert.equal(listeners.size,0);f.rtc.stop()});
+test('secure rtc: expired input denies capture',async()=>{const f=fixture();assert.equal((await f.rtc.start({sessionId,deadline:now})).code,'INVALID_SESSION');assert.equal(f.events.length,0)});
