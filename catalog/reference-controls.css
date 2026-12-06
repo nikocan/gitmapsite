@@ -125,22 +125,6 @@
 }
 .prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) > svg,
 .prompt-editor .prompt-editor-actions .attachment-menu > summary > svg{stroke-width:2}
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend,
-.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-send,
-.prompt-editor .prompt-editor-actions .prompt-submit{
- color:var(--reference-send-accent)!important;background:var(--reference-night-control)!important;
- border:1px solid var(--reference-night-edge);box-shadow:var(--reference-night-control-shadow)!important;
-}
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend.stop,
-.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-send[aria-label="Yanıtı durdur"]{
- color:var(--clean-night-text)!important;
-}
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:disabled,
-.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:disabled,
-.prompt-editor .prompt-editor-actions .prompt-submit:disabled{
- color:var(--clean-muted)!important;background:var(--clean-soft)!important;
- border-color:transparent;box-shadow:none!important;
-}
 .composer-controls :is(button,summary){min-height:var(--control-target)}
 .composer-controls .composer-mode > summary{min-width:var(--control-target)}
 
@@ -162,7 +146,7 @@
  color:var(--clean-text);background:var(--clean-hover);flex:none;
 }
 .work-shell .attachment-menu section button > svg:not(:first-child){width:var(--space-16);height:var(--space-16);flex:none}
-.work-shell .attachment-menu section button[aria-pressed="true"]{box-shadow:inset 2px 0 var(--reference-send-accent)}
+.work-shell .attachment-menu section button[aria-pressed="true"]{background:var(--spectrum-button-selected);color:var(--spectrum-button-ink);box-shadow:none}
 .work-shell .attachment-menu section button:disabled{opacity:.45;cursor:default}
 
 /* Canvas tools use the same round touch targets without changing the live canvas. */

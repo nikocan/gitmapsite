@@ -65,12 +65,12 @@
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu,.studio-pane-grow,.studio-pane-back,.focus-history-toggle),
 .work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]):not([data-control-variant]){
  background:var(--clean-soft)!important;color:var(--clean-text);
- box-shadow:inset 0 0 0 1px var(--clean-line)
+ box-shadow:none
 }
 .work-shell .studio-pane .studio-icon-bar .studio-pane-grow{border-radius:var(--r-m)}
 .work-shell .studio-pane :is(.studio-icon-bar,.studio-context-bar,.ds-toolbar) button:active:not(:disabled),
 .work-shell .work-bar button:active:not(:disabled){
- box-shadow:inset 0 -3px 6px color-mix(in srgb,var(--workspace-work-glow) 35%,transparent)
+ box-shadow:none
 }
 .work-shell .sess-running-label{font-size:.8125rem;line-height:1.25}
 .work-shell :is(.reply-author,.conversation-work-status,.focus-status){font-size:.875rem}
@@ -228,10 +228,9 @@
  background:var(--clean-hover)
 }
 .work-shell form.prompt-shell .gbar :is(.composer-mic,.gsend,.composer-mode > summary),
-.work-shell.chat-workspace .cp-box :is(.cp-mic,.cp-send),
 .work-shell .attachment-menu > summary {
  display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
- padding:0;border-radius:var(--radius-pill)!important;margin:0;
+ padding:0;border-radius:var(--spectrum-control-radius)!important;margin:0;
 }
 .work-shell .prompt-shell .gbar .gsend {
  width:44px!important;height:44px!important;min-height:44px!important;margin:0;
@@ -242,7 +241,6 @@
 .work-shell form.prompt-shell .gbar .composer-mode > summary {
  color:var(--clean-text);background:transparent;
 }
-.work-shell.chat-workspace .cp-box :is(.cp-send,.cp-mic) { border-radius:var(--radius-pill) }
 .work-shell .attachment-menu > summary { color:var(--clean-text);background:var(--clean-soft) }
 .work-shell :is(.attachment-menu,.composer-mode)[open] > summary {
  color:var(--clean-text);background:var(--clean-hover);

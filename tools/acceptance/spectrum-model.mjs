@@ -30,12 +30,12 @@ try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(12000);
-    await page.goto("http://127.0.0.1:8791/#studio");
+    await page.goto("http://127.0.0.1:8791/#magaza");
     await page.addStyleTag({content:"#qa-controls{display:none}"});
     await page.getByRole("button",{name:"Çalışma",exact:true}).click();
     await page.locator(".studio-start").waitFor();
     await page.evaluate(()=>window.__gmStudio.chooseRoute({provider:"gitmapp",model:"gpt-6.2-sol",autoModel:false}));
-    const model=page.locator(".ccf .k-model>.ccf-b");
+    const model=page.locator(".studio-composer-model button:visible");
     await model.click();
     const panel=page.getByRole("dialog",{name:"Dil modeli seç"});
     await panel.getByLabel("Akıl yürütme").selectOption("xhigh");

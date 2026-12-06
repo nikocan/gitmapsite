@@ -8,11 +8,46 @@
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #556bdd;outline-offset:3px}
 header,main,footer{width:min(calc(100% - 48px),1250px);margin-inline:auto}header{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 header strong{font:500 clamp(21px,3vw,27px) Georgia,serif;line-height:1.1}header nav{display:flex;gap:20px;align-items:center}header a{text-decoration:none;font-size:14px}
-.hero{display:grid;grid-template-columns:1fr 1.05fr;min-height:430px;background:var(--pr);color:white}
-.hero-copy{padding:clamp(30px,5vw,72px);align-self:center;min-width:0}.sector{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#fff;font-weight:650}
-.hero h1{font:500 clamp(39px,5.4vw,77px)/.98 Georgia,serif;letter-spacing:-.052em;margin:12px 0 18px;text-wrap:balance}.hero p{max-width:46ch;line-height:1.5;color:white;opacity:.91}
-.hero a{display:inline-flex;margin-top:24px;padding:12px 17px;background:var(--sf);color:var(--tx);font-weight:700;text-decoration:none}
-.hero-art{min-height:100%;background:var(--pr) url("./art/fotostudyo.webp") center/cover no-repeat}
+header{border-bottom:1px solid var(--ln)}
+.hero{padding-block:clamp(22px,5vw,62px);display:grid;gap:16px;color:var(--tx)}
+.hero-copy{min-width:0}.sector{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:720}
+.hero h1{font:500 clamp(38px,6.2vw,94px)/.94 Georgia,serif;letter-spacing:-.06em;margin:12px 0 14px;text-wrap:balance}
+.hero p{max-width:49ch;line-height:1.5;color:var(--tx2)}
+.hero a{display:inline-flex;margin-top:17px;padding:11px 15px;background:var(--pr);color:#fff;font-weight:660;text-decoration:none}
+.hero img{display:block;width:100%;min-width:0;object-fit:cover}
+.hero figure{margin:0;min-width:0}
+.hero figcaption{font-size:13px;color:var(--tx2);margin-top:7px}
+[data-layout=portfolio] .hero{grid-template-columns:minmax(0,1fr) minmax(0,.36fr);align-items:end}
+[data-layout=portfolio] .hero h1{max-width:15ch;line-height:1;overflow-wrap:anywhere}
+[data-layout=portfolio] .hero .hero-copy{display:contents}
+[data-layout=portfolio] .hero figure{grid-column:1/-1;grid-row:2}
+[data-layout=portfolio] .hero img{height:clamp(250px,42vw,540px)}
+[data-layout=portfolio] .hero aside{border-left:1px solid var(--ln);padding:0 0 3px 16px}
+[data-layout=portfolio] .hero a{border-radius:2px}
+[data-layout=contact-sheet]{background:var(--bg);color:var(--tx);--bg:#201c27;--sf:#2e2938;--sf2:#393244;--tx:#fff8fb;--tx2:#e5d8e9;--ln:#6f6274;--pr:#4a365e}
+[data-layout=contact-sheet] .hero{grid-template-columns:1.25fr 1fr;align-items:center}
+[data-layout=contact-sheet] .hero figure{grid-column:1;grid-row:1;background:#121018;padding:14px}
+[data-layout=contact-sheet] .hero img{aspect-ratio:1.15}
+[data-layout=contact-sheet] .hero h1{font-family:system-ui,sans-serif;font-weight:760;max-width:15ch}
+[data-layout=poster] .hero{position:relative;min-height:485px;align-items:center;text-align:center;isolation:isolate;color:#fff;justify-items:center;padding:38px 16px}
+[data-layout=poster] .hero figure{position:absolute;inset:0;z-index:-2}
+[data-layout=poster] .hero figure img{height:100%}
+[data-layout=poster] .hero::after{content:"";position:absolute;inset:0;background:#241817a6;z-index:-1}
+[data-layout=poster] .hero p{margin-inline:auto;color:#fff;max-width:43ch}
+[data-layout=poster] .hero h1{max-width:14ch}
+[data-layout=poster] .hero a{background:#fff0dc;color:#37231c}
+[data-layout=counter] .hero{grid-template-columns:minmax(0,1.2fr) minmax(180px,.55fr);align-items:center;border-bottom:2px solid var(--pr)}
+[data-layout=counter] .hero h1{font-family:system-ui,sans-serif;font-weight:800}
+[data-layout=counter] .hero img{aspect-ratio:1.9;border-radius:3px}
+[data-layout=counter] .workflow{grid-template-columns:1.4fr .8fr}
+[data-layout=counter] .offers{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-layout=counter] .offer{grid-template-columns:1fr;min-height:95px}
+[data-layout=appointment] .hero{grid-template-columns:minmax(0,1fr) minmax(140px,.32fr);align-items:center;padding-block:24px}
+[data-layout=appointment] .hero h1{font:760 clamp(32px,5vw,66px)/1 system-ui,sans-serif}
+[data-layout=appointment] .hero img{aspect-ratio:2.05;border-radius:32px 3px 32px 3px}
+[data-layout=appointment] .hero a{border-radius:8px}
+[data-layout=appointment] .workflow{padding-top:7px;grid-template-columns:1fr 1.1fr}
+[data-layout=appointment] form{border-top:5px solid var(--pr);border-radius:10px}
 .workflow{display:grid;grid-template-columns:1.15fr 1fr;align-items:start;gap:clamp(18px,4vw,50px);padding-block:clamp(32px,5vw,66px)}
 h2{font:500 clamp(25px,3.3vw,42px)/1.05 Georgia,serif;letter-spacing:-.03em;margin-bottom:14px}
 article h3{font-size:16px}.offers{display:grid;gap:7px}.offer{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:14px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);cursor:pointer}
@@ -23,11 +58,22 @@ input,select{width:100%;min-width:0;min-height:43px;border:1px solid var(--ln);p
 button[type=submit]{width:100%;min-height:45px;background:var(--pr);color:white;border:0;font-weight:700;cursor:pointer}
 .history ul{padding-left:21px}.history li{padding:6px 0;overflow-wrap:anywhere}.history p:last-child:not(:empty){margin-top:12px}
 footer{padding-block:19px;font-size:13px;color:var(--tx2)}
-@media(max-width:720px){header,main,footer{width:min(calc(100% - 28px),1250px)}header{min-height:58px}header nav{gap:9px}header nav a:first-child{display:none}.hero{display:flex;flex-direction:column;min-height:0}.hero-art{min-height:225px;order:-1}.hero-copy{align-self:stretch;padding:22px}.hero h1{font-size:clamp(36px,10vw,52px)}.workflow{grid-template-columns:1fr;padding-block:26px}.totals{margin:12px 0}}
+@media(max-width:720px){
+ header,main,footer{width:min(calc(100% - 28px),1250px)}
+ header{min-height:58px}header nav{gap:9px}header nav a:first-child{display:none}
+ .hero,[data-layout] .hero,[data-layout] .workflow{grid-template-columns:1fr}
+ [data-layout=portfolio] .hero figure,[data-layout=contact-sheet] .hero figure{grid-area:auto}
+ [data-layout=portfolio] .hero .hero-copy{display:block}
+ [data-layout=portfolio] .hero aside{border:0;padding:0}
+ [data-layout=counter] .offers{grid-template-columns:1fr}
+ [data-layout=poster] .hero{min-height:350px}
+ [data-layout=appointment] .hero img{max-height:150px}
+ .workflow{padding-block:24px}.totals{margin:12px 0}
+}
 @media(max-width:350px){.fields{grid-template-columns:1fr}.offer{grid-template-columns:1fr}}
 </style></head>
-<body><header><strong>Lento Fotoğraf</strong><nav aria-label="Sayfa menüsü"><a href="#services">Çekim paketleri</a><a href="#task">Çekim teklifi iste</a></nav></header>
-<main><section class="hero"><div class="hero-copy"><span class="sector">Fotoğraf &amp; Prodüksiyon</span><h1>Dönüp bakmak isteyeceğiniz kareler.</h1><p>Çekim türünü seçin, seans adedine göre bütçe görün ve stüdyo talebi bırakın.</p><a href="#task">Çekim teklifi iste</a></div><div class="hero-art" aria-hidden="true"></div></section>
+<body data-layout="contact-sheet"><header><strong>Lento Fotoğraf</strong><nav aria-label="Sayfa menüsü"><a href="#services">Çekim paketleri</a><a href="#task">Çekim teklifi iste</a></nav></header>
+<main><section class="hero"><div class="hero-copy"><div><span class="sector">Fotoğraf &amp; Prodüksiyon</span><h1>Dönüp bakmak isteyeceğiniz kareler.</h1></div><p>Çekim türünü seçin, seans adedine göre bütçe görün ve stüdyo talebi bırakın.</p><a href="#task">Çekim teklifi iste</a></div><figure><img src="./art/fotostudyo.webp" alt=""></figure></section>
 <section class="workflow"><article id="services"><h2>Çekim paketleri</h2><div class="offers"><button type="button" class="offer" aria-pressed="false"><span><strong>Stüdyo portresi</strong><small>Tek kişilik stüdyo çekimi</small></span><b>2.400 ₺</b></button><button type="button" class="offer" aria-pressed="false"><span><strong>Marka prodüksiyonu</strong><small>Ürün ve yaşam stili çekimi</small></span><b>6.250 ₺</b></button><button type="button" class="offer" aria-pressed="false"><span><strong>Aile portresi</strong><small>3–5 kişilik grup çekimi</small></span><b>3.900 ₺</b></button></div></article>
 <form id="task"><h2>Çekim teklifi iste</h2><div class="fields"><label class="full">Seçenek<select name="service" required><option value="0">Stüdyo portresi</option><option value="1">Marka prodüksiyonu</option><option value="2">Aile portresi</option></select></label><label>Seans adedi<input name="quantity" type="number" min="1" max="10" value="1" required></label><label>Hedef tarih<input name="day" type="date" required></label><label class="full">Ad<input name="customer" maxlength="80" required></label></div><div class="totals"><small>Örnek toplam</small><output id="total" aria-live="polite"></output></div><button type="submit">Çekim teklifi iste</button></form></section>
 <section class="history"><h2>Deneme kayıtları</h2><p class="muted" id="empty">Henüz kayıt yok.</p><ul id="records"></ul><p role="status" id="status"></p></section></main>

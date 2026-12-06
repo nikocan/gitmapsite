@@ -35,7 +35,8 @@ try {
     try { await page.locator(".spectrum-home").waitFor(); } catch(e) { console.log(await page.evaluate(()=>({hash:location.hash,text:document.body.innerText.slice(-4000)})), errors); await page.screenshot({path:"/tmp/spectrum-home-failure.png"}); throw e; }
     const fit = async () => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${device}: document overflow`);
-      assert.ok(await page.locator(".main>.view-in").evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${device}: content overflow`);
+      const dimensions = await page.locator(".main>.view-in").evaluate(el => [el.scrollWidth, el.clientWidth]);
+      assert.ok(dimensions[0] <= dimensions[1] + 1, `${device}: content overflow on ${new URL(page.url()).hash} [${dimensions}]`);
     };
     await page.getByRole("heading", { name: "Hayalindeki ürünü oluştur." }).waitFor();
     assert.equal(await page.locator("html").getAttribute("data-appearance-explicit"), "false");

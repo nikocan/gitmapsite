@@ -7,9 +7,11 @@
   const text = (value, limit) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, limit) : "";
   const count = value => Number.isFinite(+value) && +value > 0 ? Math.round(+value) : 0;
   function status(log) {
-    if (log.running || log.pending) return "running";
-    if (log.error || log.rejected) return "failed";
     if (log.stopped) return "stopped";
+    if (log.pending) return "waiting";
+    if (log.error || log.rejected || log.cut) return "failed";
+    if (log.running) return "running";
+    if (log.asked || log.outcome === "needs_attention") return "waiting";
     return "done";
   }
   function entry(message, index) {
@@ -48,11 +50,10 @@
     return out;
   }
   // Satırın ikinci çizgisi: ne değişti, hangi model, ne kadar sürdü, kaç kredi.
-  function details(item) {
+  function details(item, includeStatus = true) {
     const parts = [];
-    if (item.status === "running") parts.push("Sürüyor");
-    else if (item.status === "failed") parts.push("Dikkat gerekiyor");
-    else if (item.status === "stopped") parts.push("Durduruldu");
+    const statusLabel = { running: "Sürüyor", waiting: "Kontrol bekliyor", failed: "Dikkat gerekiyor", stopped: "Durduruldu" }[item.status];
+    if (includeStatus && statusLabel) parts.push(statusLabel);
     if (item.first) parts.push("İlk sürüm");
     else if (item.added || item.removed) parts.push("+" + item.added + " −" + item.removed + " satır");
     if (item.model) parts.push(item.model.replace(/^[\w-]+\//, ""));

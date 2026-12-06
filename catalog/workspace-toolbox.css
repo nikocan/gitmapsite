@@ -26,7 +26,7 @@
 .tb-action:disabled {opacity:.5;cursor:default}
 .tb-placements {display:flex;flex:none}
 .tb-placements button {display:grid;place-items:center;min-width:36px;color:var(--label2)}
-.tb-placements button[aria-pressed=true] {background:var(--fill2);color:var(--txt);box-shadow:inset 0 -2px var(--acc)}
+.tb-placements button[aria-pressed=true] {background:var(--fill2);color:var(--txt);box-shadow:none}
 .tb-placements button:focus-visible {outline:2px solid var(--acc);outline-offset:-2px}
 .tb-body .tb-item {flex-wrap:wrap}
 .tb-body .tb-action {min-width:80px}

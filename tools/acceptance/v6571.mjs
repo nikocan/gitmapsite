@@ -38,7 +38,9 @@ try {
       const mode = name => composer.getByRole("button", { name, exact: true });
       const pane = page.locator("#studio-workspace-pane");
 
-      await mode("Sohbet").click();
+      const compactMode = composer.getByRole("combobox", { name: "İstek türü" });
+      if(await compactMode.isVisible()) await compactMode.selectOption("chat");
+      else await mode("Sohbet").click();
       await input.fill("Başlığı değiştir.");
       await page.getByRole("button", { name: "Çalışma alanı", exact: true }).click();
       await pane.getByRole("tab", { name: "Tasarımı düzenle" }).click();

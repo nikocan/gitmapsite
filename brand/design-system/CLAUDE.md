@@ -4,15 +4,14 @@ Kök `CLAUDE.md` güvenlik, yetki, veri, yayın ve erişilebilirlik koşulların
 
 ## Kapsam ve kaynak
 - Gitmapp kabuğu ile üretilen uygulama, web sitesi ve oyun ayrı tasarım kapsamlarıdır. Kabuk CSS'i/tokenları önizleme iframe'ine, sektör örneğine veya müşteri projesine zorla uygulanmaz.
-- `tokens.json` ortak kabuk değerlerinin kaynağıdır; `tokens.css` ondan üretilir. Yeni/değişen paylaşılan değerleri buraya kaydetmek bakımı kolaylaştırır; mevcut renk, köşe veya gölgeyi koruma zorunluluğu değildir.
-- `.btn`, `.ib`, `.card`, `.pill`, `.chip` ve diğer sınıflar mevcut araçlardır. Her yeni bileşeni bu sınıflara sokmak zorunlu değildir. Bir sınıf kullanıcı isteğiyle çelişiyorsa kapsamlı bir bileşen stiliyle değiştir veya kaldır; üst üste genel `!important` katmanları ekleme.
+- Güncel Spectrum renk ve durum değerleri `spectrum/tokens.css` içindedir. `brand/design-system/tokens.json` eski ortak özellikleri kullanan yüzeylerin kaynağıdır.
+- Bir görünüm değiştiğinde onu üreten eski bileşen kuralını kaynağında değiştir veya kaldır. Yeni ve ortak renk rolleri için Spectrum değerlerini kullan. Bileşene uygun şekil, etiket, ikon ve ölçüyü ekranın işlevine göre seç.
 - Şablon başlangıç yapısıdır; tema görünüm değerleri, element yeniden kullanılabilir parça, beceri ajanın yöntemidir. Bunlar uygulama/web sitesi/oyun üretim hedefleriyle karıştırılmaz.
 
 ## Görsel davranış
 - Renk, yazı tipi, köşe, düğme biçimi, kart, çizgi, gölge ve hareket seçilebilir. Bir referansın geçmişte kullanılması bütün yeni projelerde aynı biçimi zorunlu kılmaz.
 - İkon yalnız görsel simgedir. Dekoratif ikon etkileşimsiz olur; işlem yapan ikon `<button>`/bağlantı gibi doğru semantik içinde olabilir. Semantik kontrol, görünür düğme kutusu anlamına gelmez: dolgu, çerçeve ve kalıcı gölge olmadan erişilebilir hit alanı korunabilir.
-- "Çerçevesiz" isteğini yalnız dış karta uygulama: görsel kapsayıcı, iç mockup/cihaz çerçevesi, `border`, iç halka, `box-shadow`, pseudo-element ve seçili/hover durumlarını da denetle. Klavye odak işareti yalnız odakta görünür; kalıcı dekoratif çerçeveye dönüşmez.
-- Parlaklık, yumuşak ışık veya geniş gölge çizgi/çerçeve ile eş anlamlı değildir. Kullanıcı çizgisiz istiyorsa ışık etkisini çizgi eklemeden uygula. Görselin kendi piksellerinde çerçeve varsa CSS kaldırmış gibi bildirme; varlığı ayrı açıklanır.
+- Düğmenin varsayılan, seçili, etkileşimli, odaklanmış ve devre dışı hallerini birlikte kontrol et. Klavye odağı görünür ve seçili durumdan ayırt edilebilir olsun.
 - Tema değişiminde kullanıcının açık seçimini koru. Sistem seçiliyse cihaz değişimini izle. Tuval veya panel geçişi iframe'i yeniden kurup formu, kaydırmayı, seçimi veya taslağı sıfırlamamalıdır.
 
 ## Kalıcı tercih

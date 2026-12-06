@@ -30,8 +30,8 @@ Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı
 - Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım
-- Renk, düğme, köşe, ikon zemini, kart, tablo çizgisi, çerçeve, gölge ve hareket değiştirilebilir. Belirli bir stil veya `.btn`/`.card` sınıfı zorunlu değildir.
-- İkon görsel simgedir; kendi başına düğme değildir. Dekoratif ikon etkileşimsizdir. İşlem yapan ikonun erişilebilir kontrolü görünür kutu, dolgu veya çerçeve gerektirmez.
+- Renkleri, yazıyı, kontrolleri ve hareketi ekranın amacı ve güncel tasarım isteği belirler. Yenilenen bir bileşenin eski görsel kurallarını kaynakta kaldır veya değiştir. Ortak etkileşimleri normal, seçili, klavye odaklı ve devre dışı durumlarıyla birlikte tasarla.
+- Dekoratif ikonlar etkileşimsizdir. Tıklanabilir ikonlar erişilebilir düğme veya bağlantı içinde yer alır.
 - Kabuk ve üretilen proje ayrı tasarım kapsamlarıdır. Kabuk rengi/sınıfları önizlemeye aktarılmaz. Paylaşılan kabuk değerlerini tokenlarda tut; tokenları ve bileşen stillerini kullanıcı isteğiyle değiştirebilirsin.
 - Kalıcı kayıt yalnız kullanıcının açık isteğiyle yapılır: adı, kapsamı (kabuk/proje/sayfa/bileşen), kaynak isteği ve tarihi yazılır. `docs/TASARIM-KARARLARI.md` veya projenin tasarım tercih dosyası kullanılır; kayıt düzenlenebilir/silinebilir. "Anayasaya ekle" de aynı kapsamı korur, tüm projelere yayılmaz.
 - Kullanıcının tema seçimini koru; Sistem'de cihaz değişimini izle. `prefers-reduced-motion` tercihine uy.

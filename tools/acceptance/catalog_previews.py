@@ -1,5 +1,5 @@
 """Capture the four real template views shown in the catalog in both appearance modes."""
-import sys
+from argparse import ArgumentParser
 from browser_support import BASE_URL, ROOT, setup, sync_playwright
 from io import BytesIO
 from datetime import date, timedelta
@@ -11,7 +11,12 @@ THEME = (ROOT / "catalog/template-theme.js").read_text().split("`")[1]
 CSS = THEME.split("<style data-catalog-theme>")[1].split("</style>")[0]
 MANIFEST = ROOT / "catalog/template-screens.js"
 LABELS = json.loads(MANIFEST.read_text().split(" = ", 1)[1].strip().removesuffix(";")) if MANIFEST.exists() else {}
-ONLY_MISSING = "--missing" in sys.argv
+parser = ArgumentParser(description=__doc__)
+parser.add_argument("--missing", action="store_true")
+parser.add_argument("--only", nargs="+", help="Capture the listed template IDs")
+parser.add_argument("--covers", action="store_true", help="Also refresh desktop, mobile and legacy theme covers")
+args = parser.parse_args()
+LEGACY_THEME = (ROOT / "index.html").read_text().split("const TPL_THEME_CSS=`", 1)[1].split("`;", 1)[0]
 PAGES = {
  "akisoperasyon": [("Operasyon özeti", None), ("İş listesi", "button[data-view=list]"), ("İş detayı", "#list button"), ("Yeni iş", "button[data-view=new]")],
  "forma": [("Mağaza", None), ("Ürün detayı", "[data-product]"), ("Favoriler", "header [data-view=favorites]"), ("Sepet", "header [data-view=cart]")],
@@ -31,6 +36,24 @@ def capture(page, element, id, mode, index):
     canvas = Image.new("RGB", (720, 450), background)
     canvas.paste(image, ((720 - image.width) // 2, (450 - image.height) // 2))
     canvas.save(OUT / f"{id}-{mode}-{index}.webp", quality=83, method=4)
+
+
+def capture_covers(page, id):
+    for width, height, suffix in [(1152, 720, ""), (390, 680, "-mobile")]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(f"{BASE_URL}/templates/{id}.html", wait_until="load")
+        page.add_style_tag(content=LEGACY_THEME)
+        for theme in ("", "ivory", "noir", "studio", "atelier"):
+            page.evaluate("""theme => {
+                if (theme) document.documentElement.dataset.gmTemplateTheme=theme;
+                else delete document.documentElement.dataset.gmTemplateTheme;
+                window.scrollTo(0, 0);
+            }""", theme)
+            shot = Image.open(BytesIO(page.screenshot(animations="disabled"))).convert("RGB")
+            shot.thumbnail((900, 680), Image.Resampling.LANCZOS)
+            label = f"-{theme}" if theme else ""
+            shot.save(OUT / f"{id}{label}{suffix}.webp", quality=83, method=4)
+    page.set_viewport_size({"width": 1152, "height": 720})
 
 
 def fill_example(page, id):
@@ -65,9 +88,11 @@ with sync_playwright() as p:
     page.set_default_timeout(4500)
     for path in sorted((ROOT / "templates").glob("*.html")):
         id = path.stem
-        if ONLY_MISSING and id in LABELS:
+        if args.only and id not in args.only or args.missing and id in LABELS:
             continue
         print("Capturing", id, flush=True)
+        if args.covers:
+            capture_covers(page, id)
         for mode in ("light", "dark"):
             page.goto(f"{BASE_URL}/templates/{path.name}", wait_until="domcontentloaded")
             page.evaluate("Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,350))])")

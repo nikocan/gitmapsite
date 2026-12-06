@@ -40,10 +40,6 @@
 .work-shell .studio-pane .studio-icon-bar button[aria-selected=true] {
   color: var(--clean-text); background: var(--clean-soft);
 }
-.studio-icon-bar button[aria-selected=true]::after {
-  content: ""; position: absolute; bottom: 2px; left: 36%; right: 36%;
-  height: 3px; background: var(--selected-marker,var(--clean-action)); border-radius: var(--r-s);
-}
 .work-shell .studio-pane > .studio-context-bar {
   display: flex; align-items: center; justify-content: flex-start;
   flex: none; gap: var(--space-4);
@@ -56,9 +52,8 @@
 .studio-context-bar :is(.pv-l,.st-sp),
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save)>span,
 .work-shell .studio-scene .ds-toolbar .ds-selected { display: none }
-:root[data-appearance="dark"] .studio-icon-bar { --selected-marker:var(--acc) }
 .work-shell .studio-pane > .studio-context-bar button[aria-pressed=true],
-.work-shell .studio-pane > .studio-context-bar button[aria-expanded=true] { color:var(--clean-text); background:var(--clean-soft); box-shadow:inset 0 -2px var(--clean-text) }
+.work-shell .studio-pane > .studio-context-bar button[aria-expanded=true] { color:var(--clean-text); background:var(--clean-soft); box-shadow:none }
 .work-shell .studio-pane > .studio-context-bar button .pv-error-badge { position:absolute; top:0; right:0; font-size:10px }
 .work-shell .studio-scene .ds-toolbar { border-bottom: 1px solid var(--clean-line); padding: 0 var(--space-8); height: 48px }
 .work-shell .studio-pane .pv-extra .pv-device-menu { display:none }
@@ -99,7 +94,7 @@
 }
 .work-shell .workspace-sections button[aria-pressed=true],
 .work-shell .studio-scene .ds-toolbar .ds-device-icons button[aria-pressed=true] {
-  color:var(--clean-text); background:var(--clean-soft); box-shadow:inset 0 -2px var(--clean-action);
+  color:var(--clean-text); background:var(--clean-soft); box-shadow:none;
 }
 .work-shell :is(.workspace-sections,.ds-device-icons) button:focus-visible {
   outline:2px solid var(--acc); outline-offset:-2px;
@@ -267,7 +262,7 @@
 }
 .direct-tool:is(:hover,:focus-visible){background:var(--fill1);color:var(--txt)}
 .direct-tool:focus-visible,.section-tools button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.direct-tool:is([aria-current=page],[aria-pressed=true]){background:var(--fill2);color:var(--txt);box-shadow:inset 0 -2px var(--acc)}
+.direct-tool:is([aria-current=page],[aria-pressed=true]){background:var(--fill2);color:var(--txt);box-shadow:none}
 .direct-tool:disabled{opacity:.45;cursor:default}
 .catalog-tool-nav .direct-tool{flex-direction:column;font-size:12px;min-width:64px}
 .work-shell .gbar .studio-attachments {margin:0;border:0;padding:0;flex:1 0 100%;width:0}

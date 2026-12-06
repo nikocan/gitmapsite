@@ -1,8 +1,8 @@
-/* Shared writing surface. Model, mode and context controls remain outside it. */
+/* Shared writing surface and action rail. Project context sits directly above the editor. */
 .work-shell form.gbox.prompt-shell,
 .work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within),
 .work-shell .kodajan .ka-prompt.workspace-prompt {
- display:flex;flex-direction:column;gap:var(--space-8);min-width:0;max-width:100%;
+ display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;
  padding:0!important;background:transparent!important;border:0!important;
  box-shadow:none!important;outline:0!important;animation:none!important;
  backdrop-filter:none;-webkit-backdrop-filter:none;
@@ -17,27 +17,27 @@
 }
 
 .work-shell form.gbox.prompt-shell > .gin.prompt-editor,
-.cp .cp-box.prompt-editor,
+.work-shell .cp .cp-box.prompt-editor,
 .kodajan .ka-prompt .prompt-editor,
 .ns .ns-compose.prompt-editor {
  position:relative;display:flex!important;flex-direction:column;align-items:stretch;
- gap:var(--space-4);width:100%;min-width:0;max-width:100%;min-height:0!important;
- padding:var(--space-12) var(--space-12) var(--space-6)!important;
+ gap:2px;width:100%;min-width:0;max-width:100%;min-height:0!important;
+ padding:8px 9px 4px!important;
  border:1px solid color-mix(in srgb,var(--clean-line) 72%,transparent)!important;
- border-radius:var(--r-l)!important;background:var(--clean-composer)!important;
+ border-radius:15px!important;background:var(--spectrum-panel,var(--clean-composer))!important;
  color:var(--clean-text);box-shadow:none!important;outline:0!important;
  backdrop-filter:none;-webkit-backdrop-filter:none;animation:none!important;
  transition:border-color 150ms var(--ease);
 }
 .work-shell form.gbox.prompt-shell > .gin.prompt-editor:focus-within,
-.cp .cp-box.prompt-editor:focus-within,
+.work-shell .cp .cp-box.prompt-editor:focus-within,
 .kodajan .ka-prompt .prompt-editor:focus-within,
 .ns .ns-compose.prompt-editor:focus-within {
- border-color:color-mix(in srgb,var(--clean-muted) 65%,var(--clean-line))!important;
+ border-color:var(--spectrum-focus,var(--clean-muted))!important;
  outline:0!important;box-shadow:none!important;
 }
 .work-shell form.gbox.prompt-shell.drag > .gin.prompt-editor,
-.cp .cp-box.prompt-editor.drag {
+.work-shell .cp .cp-box.prompt-editor.drag {
  outline:1px dashed var(--clean-muted)!important;outline-offset:2px;
 }
 .prompt-editor > .ghw {
@@ -45,7 +45,7 @@
  align-self:stretch;grid-column:1/-1;
 }
 .work-shell form.gbox.prompt-shell > .gin.prompt-editor textarea,
-.cp .cp-box.prompt-editor textarea,
+.work-shell .cp .cp-box.prompt-editor textarea,
 .kodajan .ka-prompt .prompt-editor textarea,
 .ns .ns-compose.prompt-editor textarea {
  display:block;width:100%;min-width:0;max-width:100%;min-height:var(--space-24)!important;
@@ -64,64 +64,111 @@
  max-width:100%;min-width:0;color:var(--clean-muted);
 }
 
-/* A fixed action row keeps focus and typing from moving the controls. */
+/* Keep the visible circle small inside a comfortable touch target. */
 .prompt-editor .prompt-editor-actions {
- display:flex!important;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
- gap:var(--space-4);width:100%;min-width:0;max-width:100%;min-height:44px;
+ display:flex!important;align-items:center;gap:3px;flex-wrap:nowrap;
+ width:100%;min-width:0;max-width:100%;min-height:38px;
  margin:0;padding:0;grid-column:1/-1;
 }
-.prompt-editor .prompt-editor-actions > .studio-composer-tools {
- display:inline-flex;align-items:center;flex:none;min-width:0;margin:0;padding:0;
+.prompt-editor .prompt-editor-actions .prompt-model {
+ flex:0 1 auto;width:auto;min-width:0;margin:0 auto 0 0;padding:0;flex-wrap:nowrap;
 }
-.prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic),
-.prompt-editor .prompt-editor-actions .attachment-menu > summary {
- position:relative;display:grid;place-items:center;flex:0 0 44px;
- width:44px!important;min-width:44px!important;max-width:44px;height:44px!important;
- min-height:44px!important;margin:0;padding:0!important;border:0;
- border-radius:var(--radius-pill)!important;background:transparent;
- color:var(--clean-text);box-shadow:none!important;cursor:pointer;
- transition:background-color 150ms var(--ease),color 150ms var(--ease),opacity 150ms var(--ease);
+.prompt-editor .prompt-editor-actions .prompt-model button,
+.work-shell .prompt-shell .prompt-editor .prompt-model .compact-model-choice {
+ min-height:36px;height:36px;max-width:100%;padding-inline:7px;border:0;border-radius:8px;
+ background:transparent;color:var(--spectrum-text,var(--clean-text));box-shadow:none;
 }
-.prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic) > svg,
-.prompt-editor .prompt-editor-actions .attachment-menu > summary > svg {
- width:18px;height:18px;flex:none;
+.prompt-editor .prompt-editor-actions :is(.composer-mic,.attachment-menu>summary) {
+ display:grid;place-items:center;flex:0 0 36px;
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ margin:0;padding:0!important;border:0!important;border-radius:8px!important;
+ background:transparent;color:var(--clean-text);box-shadow:none!important;cursor:pointer;
+ transition:background-color 150ms var(--ease),color 150ms var(--ease);
 }
-.prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic) {
- margin-inline-start:auto!important;
-}
-.prompt-editor .prompt-editor-actions:not(:has(.composer-mic,.cp-mic)) .prompt-submit {
- margin-inline-start:auto!important;
-}
-.prompt-editor .prompt-editor-actions :is(.composer-mic,.cp-mic):is(:hover,.rec),
-.prompt-editor .prompt-editor-actions .attachment-menu > summary:hover,
-.prompt-editor .prompt-editor-actions .attachment-menu[open] > summary {
+.prompt-editor .prompt-editor-actions :is(.composer-mic,.attachment-menu>summary) > svg {width:17px;height:17px}
+.prompt-editor .prompt-editor-actions .composer-mic:is(:hover,[aria-pressed=true]),
+.prompt-editor .prompt-editor-actions .attachment-menu>summary:hover,
+.prompt-editor .prompt-editor-actions .attachment-menu[open]>summary {
  background:var(--clean-hover);color:var(--clean-text);
 }
-
-/* The glyph alone carries Citrus, on a neutral dark surface in either theme. */
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send,
-.prompt-editor .prompt-editor-actions .prompt-submit {
- background:var(--clean-night-panel)!important;color:var(--acc)!important;
- box-shadow:none!important;filter:none;transform:none;
+.prompt-editor .prompt-editor-actions .composer-mic[aria-pressed=true] {color:var(--spectrum-state-failed)}
+.prompt-editor .prompt-editor-actions .composer-mic:disabled {opacity:.55;cursor:default}
+.prompt-editor .prompt-editor-actions .prompt-submit,
+.app.work-shell .gbox.prompt-shell .prompt-editor .prompt-editor-actions .prompt-submit {
+ position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 36px;
+ width:36px!important;min-width:36px!important;max-width:36px;height:36px!important;min-height:36px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;color:var(--prompt-send-ink,#172648)!important;
+ cursor:pointer;opacity:1!important;
 }
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:not(:disabled):hover,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:not(:disabled):hover,
-.prompt-editor .prompt-editor-actions .prompt-submit:not(:disabled):hover {
- background:var(--clean-night-bg)!important;transform:none;filter:none;
+.prompt-editor .prompt-editor-actions:not(:has(.prompt-model)) .prompt-submit {margin-inline-start:auto!important}
+.prompt-editor .prompt-editor-actions .prompt-submit>svg {width:16px;height:16px}
+.prompt-editor .prompt-editor-actions .prompt-submit.stop>svg {width:12px;height:12px}
+.prompt-submit::before {
+ content:"";position:absolute;inset:4px;border-radius:50%;z-index:-1;
+ background:var(--prompt-send-fill,#b1d0ff);transition:background-color 150ms var(--ease),transform 150ms var(--ease);
 }
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend.stop,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send[aria-label="Yanıtı durdur"] {
- color:var(--clean-night-text)!important;
-}
-.work-shell form.gbox.prompt-shell .prompt-editor-actions .gsend:disabled,
-.cp .cp-box.prompt-editor .prompt-editor-actions .cp-send:disabled,
-.prompt-editor .prompt-editor-actions .prompt-submit:disabled {
- background:var(--clean-night-soft)!important;color:var(--clean-night-muted)!important;
- opacity:.55;box-shadow:none!important;cursor:default;
+.prompt-submit:not(:disabled):hover::before {background:var(--prompt-send-hover,#d4e4ff)}
+.prompt-submit:not(:disabled):active::before {transform:scale(.9)}
+.prompt-editor .prompt-submit:disabled {opacity:.55!important;cursor:default}
+.prompt-submit:disabled::before {background:var(--prompt-send-idle,#b5c9ee)}
+.prompt-submit[data-send-state="busy"]::before {background:var(--prompt-send-busy,#d0def8)}
+.prompt-send-ring {
+ position:absolute;inset:1px;border:1px solid var(--spectrum-line);
+ border-top-color:var(--spectrum-focus);border-right-color:var(--spectrum-accent);border-radius:50%;
+ pointer-events:none;animation:spin 1.2s linear infinite;
 }
 .prompt-editor .prompt-editor-actions :is(button,summary):focus-visible {
- outline:2px solid var(--clean-muted)!important;outline-offset:2px;
+ outline:2px solid var(--spectrum-focus)!important;outline-offset:1px;
+}
+.app.work-shell :is(.mu,.cp-u,.studio-user-message>.studio-message-text) {
+ background:var(--conversation-user)!important;color:var(--conversation-user-ink)!important;
+}
+.work-shell :is(.cp-u,.studio-message-text,.cp-t,.gta,.cp-box textarea)::selection {
+ background:var(--spectrum-focus);color:var(--spectrum-bg);
+}
+.prompt-context {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 7px;
+ min-width:0;max-width:100%;padding-inline:2px;
+}
+.app.work-shell .prompt-context .ccf {display:flex;gap:1px;margin:0;padding:0;min-width:0;max-width:100%}
+.app.work-shell .prompt-context .ccf .ccf-b {min-height:36px;height:36px;min-width:36px;padding-inline:6px;font-size:12px}
+.app.work-shell .prompt-context .ccf .ccf-b>span {max-width:17ch}
+.app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) .ccf-b>span {display:inline!important;max-width:14ch}
+.prompt-context .studio-request-modes {flex:none;margin:0}
+.studio-request-modes .request-mode-select {display:none}
+.prompt-context .studio-request-modes button[aria-pressed=true] {
+ border-color:transparent;background:var(--spectrum-button-selected);color:var(--spectrum-button-ink);
+}
+.prompt-context .studio-request-modes button {min-width:36px;min-height:36px;border-radius:8px}
+.ns-compose-context {display:flex;align-items:center;gap:7px;min-width:0;color:var(--clean-muted);font-size:12px}
+.ns-compose-context :is(b,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-compose-context svg {flex:none;vertical-align:middle;margin-inline-end:2px}
+.ns .ns-foot {justify-content:flex-end}
+@container (max-width:520px) {
+ .prompt-context {flex-wrap:nowrap}
+ .app.work-shell .prompt-context .ccf {width:auto;flex:1 1 0}
+ .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) {min-width:36px}
+ .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) .ccf-b>span {max-width:9ch}
+ .app.work-shell .prompt-context .ccf .k-mode,
+ .app.work-shell .prompt-context .ccf .k-env .ccf-b>span,
+ .prompt-context .studio-request-modes button {display:none!important}
+ .prompt-context .studio-request-modes .request-mode-select {display:block}
+}
+@media(max-width:520px) {
+ .prompt-context {flex-wrap:nowrap}
+ .app.work-shell .prompt-context .ccf {width:auto;flex:1 1 0}
+ .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) {min-width:36px}
+ .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) .ccf-b>span {max-width:9ch}
+ .app.work-shell .prompt-context .ccf .k-mode,
+ .app.work-shell .prompt-context .ccf .k-env .ccf-b>span,
+ .prompt-context .studio-request-modes button,
+ .app.work-shell .prompt-context .ccf .ccf-b>svg:last-child:not(:first-child) {display:none!important}
+ .prompt-context .studio-request-modes .request-mode-select {display:block}
+}
+.request-mode-select {
+ color:var(--spectrum-text);background:var(--spectrum-panel);border:1px solid var(--spectrum-line);border-radius:8px;
+ max-width:104px;min-height:36px;padding:0 4px;font:500 12px var(--font-ui);cursor:pointer;
 }
 
 .composer-controls,
@@ -141,7 +188,7 @@
  max-width:100%;gap:var(--space-4);margin-inline-start:auto;overflow:visible;
 }
 .composer-controls :is(.model-choice-button,.compact-model-choice),
-.work-shell .prompt-shell .composer-controls .compact-model-choice {
+.work-shell .prompt-shell .composer-controls:not(.prompt-model) .compact-model-choice {
  display:inline-flex;align-items:center;min-width:0;max-width:100%;min-height:40px;
  height:auto;gap:var(--space-4);padding:var(--space-6) var(--space-8);
  background:transparent;color:var(--clean-muted);border:0;
@@ -169,6 +216,13 @@
  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .work-shell form.prompt-shell > .gbar.composer-controls .gnote:empty { display:none }
+.work-shell form.prompt-shell > .gbar.composer-controls .pe-chip {
+ min-height:36px;padding:0 8px;border:0;border-radius:8px;line-height:1.2;
+ background:transparent;color:var(--spectrum-muted);box-shadow:none;
+}
+.work-shell form.prompt-shell > .gbar.composer-controls .pe-chip:hover {
+ background:var(--spectrum-raised);color:var(--spectrum-text);
+}
 .work-shell .ws.studio-focus.studio-editing form.canvas-composer > .gbar.composer-controls > :is(.cmp,.gnote:not(:empty),.nx-qbtn,.work-state) {
  display:flex!important;
 }
@@ -183,15 +237,15 @@
 .composer-controls .ns-modepill { flex:none }
 
 @media(pointer:coarse) {
- .composer-controls :is(button,summary),
- .work-shell .prompt-shell .composer-controls .compact-model-choice {
+ .composer-controls:not(.prompt-model) :is(button,summary),
+ .work-shell .prompt-shell .composer-controls:not(.prompt-model) .compact-model-choice {
   min-height:44px;
  }
  .composer-controls .composer-mode > summary { min-width:44px }
 }
 @media(max-width:480px) {
  .work-shell form.gbox.prompt-shell > .gin.prompt-editor,
- .cp .cp-box.prompt-editor,
+ .work-shell .cp .cp-box.prompt-editor,
  .kodajan .ka-prompt .prompt-editor,
  .ns .ns-compose.prompt-editor {
   padding-inline:var(--space-8)!important;
@@ -199,13 +253,30 @@
  .composer-controls :is(.model-choice-button,.compact-model-choice) > span { max-width:13ch }
 }
 @media(prefers-reduced-motion:reduce) {
- .prompt-editor,.prompt-editor .prompt-editor-actions :is(button,summary) {
+ .prompt-editor,.prompt-editor .prompt-editor-actions :is(button,summary),.prompt-send-ring,.prompt-submit::before {
   transition:none!important;animation:none!important;
  }
 }
 @media(forced-colors:active) {
  .prompt-editor { border-color:ButtonText!important }
+ .prompt-submit::before {background:ButtonFace}
+ .prompt-send-ring {border-color:ButtonText}
  .prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit) {
-  forced-color-adjust:auto;border:1px solid ButtonText;
+  forced-color-adjust:auto;border:1px solid ButtonText!important;
  }
 }
+
+.selection-ask {
+ justify-content:stretch;gap:2px;padding:2px 4px;
+ border:1px solid var(--spectrum-line);border-radius:11px;
+ background:var(--spectrum-panel);color:var(--spectrum-text);
+ box-shadow:var(--spectrum-shadow);
+}
+.selection-ask button {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;
+ border:0;background:transparent;color:inherit;border-radius:7px;font:inherit;cursor:pointer;
+}
+.selection-ask button:first-child {flex:1}
+.selection-ask button:last-child {width:36px}
+.selection-ask button:hover {background:var(--spectrum-raised)}
+.selection-ask button:focus-visible {outline:2px solid var(--spectrum-focus);outline-offset:0}

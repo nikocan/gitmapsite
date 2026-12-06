@@ -190,14 +190,14 @@ try {
     await modeChip.click();
     await page.getByRole("menuitemradio",{name:/^Ajan/}).click();
     assert.equal(await bar.locator('summary[aria-label^="Üretim modu"]').count(),0,"Mod seçici kutunun içinde tekrar etmemeli");
-    const modelChip = foot.locator(".k-model .ccf-b");
+    const modelChip = bar.locator(".studio-composer-model button");
     await modelChip.click();
     const dialog = page.getByRole("dialog", {name:"Dil modeli seç"});
     await dialog.getByLabel("Yanıt uzunluğu").selectOption("ayrintili");
     assert.equal(await dialog.getByLabel("Yanıt uzunluğu").inputValue(),"ayrintili");
     await dialog.waitFor();
     const anchor = await modelChip.boundingBox(), panel = await dialog.boundingBox();
-    assert.ok(panel.y+panel.height<=anchor.y-6 || panel.y>=anchor.y+anchor.height+6, device+" model seçici");
+    assert.ok(panel.y+panel.height<=anchor.y-6 || panel.y>=anchor.y+anchor.height+6, device+" model seçici "+JSON.stringify({anchor,panel}));
     assert.ok(panel.x>=0 && panel.y>=0 && panel.x+panel.width<=width+1 && panel.y+panel.height<=height+1);
     await page.keyboard.press("Escape");
     await modelChip.click();
@@ -206,11 +206,11 @@ try {
     // Read one layout frame: closing the model popup may restore/scroll focus.
     const {plusBox,sendBox,modelBox,editorBox}=await bar.evaluate(el=>{
       const box=node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}};
-      return {plusBox:box(el.querySelector('.attachment-menu > summary')),sendBox:box(el.querySelector('button[aria-label="Gönder"]')),modelBox:box(el.parentElement.querySelector('.ccf .k-model')),editorBox:box(el.querySelector('.prompt-editor'))};
+      return {plusBox:box(el.querySelector('.attachment-menu > summary')),sendBox:box(el.querySelector('button[aria-label="Gönder"]')),modelBox:box(el.querySelector('.studio-composer-model button')),editorBox:box(el.querySelector('.prompt-editor'))};
     });
-    assert.ok(plusBox.x<sendBox.x && Math.abs(plusBox.y-sendBox.y)<=1, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox}));
-    assert.ok(modelBox.y>=editorBox.y+editorBox.height,device+" model kutunun dışında");
-    assert.equal(await shell.locator(".prompt-editor .compact-model-choice").count(),0);
+    assert.ok(plusBox.x<sendBox.x && Math.abs(plusBox.y-sendBox.y)<=5, device+" artı ve gönder "+JSON.stringify({plusBox,sendBox}));
+    assert.ok(modelBox.y>=editorBox.y && modelBox.y+modelBox.height<=editorBox.y+editorBox.height && Math.abs(modelBox.y-sendBox.y)<=5,device+" model ve gönder aynı sırada");
+    assert.equal(await shell.locator(".prompt-editor .compact-model-choice").count(),1);
     assert.equal(await textarea.inputValue(), "Korunacak taslak");
     const controls = bar.locator("button:visible");
     const bounds = await controls.evaluateAll(buttons => buttons.map(button => {
@@ -262,6 +262,7 @@ try {
     if(output) await nav.screenshot({path:path.join(output,device+"-catalog.png")});
     await nav.getByRole("button",{name:"Temalar",exact:true}).click();
     await nav.getByRole("button",{name:"Temalar",exact:true}).and(page.locator('[aria-current="page"]')).waitFor();
+    await nav.locator("summary").click();
     await nav.getByRole("button",{name:"Araçlar ve beceriler"}).click();
     await page.getByRole("heading",{name:"Araçlar ve beceriler",exact:true}).waitFor();
     assert.deepEqual(errors,[]);

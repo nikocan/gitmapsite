@@ -72,15 +72,13 @@ test("index.html v6.35.0 Codex düğme sistemini, temiz istem alanını ve Antig
   assert.ok(html.includes('{v:"6.35.0",date:"2026-12-04"'));
   assert.ok(html.includes('(typeof React!=="undefined"?React.useLayoutEffect:useEffect)(()=>{'));
 
-  // Çalışma composer action sırası: önce composer-mic, sonra gsend prompt-submit
-  const studioMic = html.indexOf('class=${"gatt composer-mic"');
-  const studioSend = html.indexOf('class="gsend prompt-submit"');
-  assert.ok(studioMic > 0 && studioSend > studioMic, "Studio composer içinde mikrofon gönder düğmesinden önce gelmeli");
-
-  // Sohbet composer action sırası: önce cp-mic, sonra cp-send
-  const cpMic = html.indexOf('class=${"ib cp-mic"');
-  const cpSend = html.indexOf('class=${"cp-send prompt-submit"');
-  assert.ok(cpMic > 0 && cpSend > cpMic, "CopilotThread composer içinde mikrofon gönder düğmesinden önce gelmeli");
+  // Sohbet ve Stüdyo ortak işlem sırasını kullanır.
+  const actions = html.slice(html.indexOf("function PromptControls("), html.indexOf("function ComposerActions("));
+  const mic = actions.indexOf('class="composer-mic"');
+  const send = actions.indexOf('data-send-state=');
+  assert.ok(mic > 0 && send > mic, "Mikrofon gönder düğmesinden önce gelmeli");
+  assert.match(html, /<\$\{PromptControls\}[^]*?buttonClass="gsend"/);
+  assert.match(html, /<\$\{PromptControls\}[^]*?buttonClass="cp-send"/);
 
   // İstem kutusu çevresindeki model reklamları kaldırılmış olmalı; Ekosistem Beceri Kütüphanesinde korunmalı
   assert.ok(!html.includes('class="cp-starters"'), "Sohbet istem kutusu üstünde model tanıtım rozetleri olmamalı");

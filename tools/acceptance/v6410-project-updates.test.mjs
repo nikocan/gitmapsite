@@ -36,6 +36,13 @@ test("ilk sürüm, süren ve hatalı işler ayrı gösterilir", () => {
   assert.equal(failed.status, "failed"); assert.match(details(failed), /^Dikkat gerekiyor/);
 });
 
+test("bağlantısı kesilen iş kontrol bekler ve durum rozeti ayrıntıda tekrarlanmaz", () => {
+  const [item] = entries([build("Kaydı kontrol et", { pending: true, error: "Geçici bağlantı sorunu", secs: 8 })]);
+  assert.equal(item.status, "waiting");
+  assert.equal(details(item), "Kontrol bekliyor · 8 sn");
+  assert.equal(details(item, false), "8 sn");
+});
+
 test("istek metni yoksa iş türü başlık olur; sınır ve bozuk kayıtlar güvenli", () => {
   const list = entries([null, { log: null }, { log: "x" }, { log: { kind: "plan" } }, ...Array.from({ length: 10 }, (_, i) => build("İş " + i))], 3);
   assert.equal(list.length, 3);
