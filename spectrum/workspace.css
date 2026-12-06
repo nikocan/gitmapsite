@@ -156,3 +156,19 @@
 @media(prefers-reduced-motion:reduce) {
  .app.work-shell :is(.studio-activity,.studio-flow,.pu-list,.prompt-editor) * {animation:none!important;transition:none!important}
 }
+
+
+/* Keep the focused design editor shallow while retaining the shared composer actions. */
+.app.work-shell .design-composer form.gbox.prompt-shell>.gin.prompt-editor {
+ flex-direction:row;align-items:center;gap:4px;padding:3px 6px 3px 10px!important;
+}
+.design-composer .prompt-editor>.ghw {flex:1 1 0;align-self:center}
+.design-composer .prompt-editor>.prompt-editor-actions {flex:0 1 auto;width:auto}
+.design-composer .prompt-editor .prompt-model button>span {max-width:11ch}
+.app.work-shell .design-composer form.gbox.prompt-shell>.gin.prompt-editor textarea {max-height:84px;overflow-y:auto!important}
+.design-prompt-row>.studio-flow {min-width:0;margin:0}
+.design-prompt-row .studio-flow-state span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:520px) {
+ .design-composer .prompt-editor .prompt-model button>span {max-width:8ch}
+ .design-composer .design-prompt-row:has(>.studio-flow) {flex-wrap:wrap}
+}
