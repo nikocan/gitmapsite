@@ -32,7 +32,7 @@ function createCallControls({api,transport,makeRequestId,clock=Date.now,onChange
    if(!connected?.ok||connected.sessionId!==rid){await stop();return fail('CONNECTION_FAILED')}
    if(clock()>=deadline){await stop();return fail('DEADLINE_EXPIRED')}
    change('active');return {ok:true,sessionId:rid,deadline};
-  }catch{if(g===generation){try{transport.stop()}catch{}change('reconciliation')}return fail('START_UNCONFIRMED')}
+  }catch{if(g===generation){try{transport.stop()}catch{}try{await api.stop({requestId:rid})}catch{}if(g===generation)change('reconciliation')}return fail('START_UNCONFIRMED')}
  }
  async function stop(){
   const rid=requestId,g=++generation;try{transport.stop()}catch{}
