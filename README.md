@@ -707,3 +707,17 @@ Tuvaldeki öğeyi tanır, ona uygun efekt ve yerleşim örneklerini gösterir. �
 ### Testler
 
 `GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6590-element-tools.mjs`.
+
+## Stüdyo Web Referansı (6.60.0)
+
+### Nerede
+
+Stüdyo › Çalışma alanı › Web. Panel `spectrum/web-reference.js` dosyasında, sayfa okuma ucu `server/web-reference.mjs` dosyasında.
+
+### Ne yapar
+
+Herkese açık bir sayfanın okunabilir bölümlerini, görünen kontrollerini ve bağlantılarını gösterir. Bölüm veya metin seçerek özet, işlev analizi, tasarım incelemesi ya da projeye uyarlama isteği hazırlayabilirsin. Web paneli sayfanın okunabilir HTML’ini kullanır. Etkileşimli sayfayı özgün sekmede açabilirsin.
+
+### Testler
+
+`node --test server/web-reference.test.mjs server/depo.test.mjs` ve `GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6600-web-reference.mjs`.

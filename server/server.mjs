@@ -20,6 +20,7 @@ import { registerExpertise } from "./expertise.mjs";
 import { registerSkills } from "./skills.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
+import { registerWebReference } from "./web-reference.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
@@ -2542,6 +2543,7 @@ route("POST", "/api/apps/:id/github", async ({ user, params }) => {
 const ownsSale = registerStoreSales({ db, route, need });
 const billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
+registerWebReference({ route, need });
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });

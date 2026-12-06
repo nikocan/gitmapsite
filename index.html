@@ -4182,6 +4182,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/sidebar.js?v=1"></script>
 <script src="spectrum/workspace.js?v=1"></script>
 <script src="spectrum/element-tools.js?v=1"></script>
+<script src="spectrum/web-reference.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.58.0"></script>
 <script src="catalog/connector-host.js?v=6.56.0"></script>
@@ -4211,6 +4212,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.60.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.61.0">
 <script src="spectrum/opening-field.js?v=6.61.0"></script>
+<link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4222,6 +4224,7 @@ document.addEventListener("pointerdown",()=>{document.documentElement.dataset.po
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
 const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React.createElement(Icon,props)});
+const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
@@ -10607,6 +10610,21 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const chatMode=st.composerMode==="chat";
  const requestMode=chatMode?"chat":st.composerMode==="plan"?"plan":"build";
  const chooseRequestMode=mode=>{setRequestInfo(false);setSt(s=>({...s,composerMode:mode}))};
+ function draftWebReference(text,mode){
+  const next=[text,input.trim()].filter(Boolean).join("\n\n");
+  if(mode==="plan"&&next.length>4000){toast("Plan isteği 4000 karakteri aşıyor. Mevcut taslağı kısalt veya daha az referans seç.");return false}
+  chooseRequestMode(mode);setInput(next);
+  if(focused)setFocusChatOpen(true);
+  if(window.matchMedia("(max-width:1000px)").matches&&!focused)returnToChat();
+  requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}));
+  return true;
+ }
+ function openWebReference(){
+  revealOutput("web");
+  track("preview_tool",{query:"web-reference"});
+  requestAnimationFrame(()=>document.querySelector('.studio-web-slot input[aria-label="Web adresi"]')?.focus({preventScroll:true}));
+ }
+
  const selectedModel=()=>{
   const current=prefsRef.current;
   if(current.provider!=="gitmapp")return current.model||undefined;
@@ -11943,6 +11961,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       tabs[next].focus();
      }}>
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme" aria-selected=${outputTab==="preview"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${18}/><span class="tab-l">Önizleme</span></button>
+      <button type="button" role="tab" id="studio-tab-web" aria-label="Web referansı" title="Web referansı" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="search" s=${18}/><span class="tab-l">Web</span></button>
       <button type="button" role="tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected=${outputTab==="form"} aria-controls="studio-form-output" disabled=${!st.html} onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>
       <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" disabled=${!st.html} onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Tasarım</span></button>
       <button type="button" role="tab" id="studio-tab-activity" aria-label="Etkinlik" title="Etkinlik" aria-selected=${outputTab==="activity"} aria-controls="studio-activity-output" onClick=${openActivity}><${Icon} n="copy" s=${18}/><span class="tab-l">Etkinlik</span></button>
@@ -11957,6 +11976,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <button type="button" class="ib studio-pane-back" aria-label="Sohbete dön" title="Sohbete dön" onClick=${returnToChat}><${Icon} n="x" s=${20}/></button>
      </div>
     </header>
+   ${paneOpen&&html`<div class="spectrum-canvas-caption"><${Icon} n="layers" s=${14}/><strong>${st.title||"Yeni çalışma"}</strong><span>${({preview:"Canlı önizleme",design:"Tasarım tuvali",form:"Form yapısı",web:"Web referansı",code:"Kaynak kod",diff:"Değişiklikler",activity:"Çalışma etkinliği",tools:"Araçlar",image:"Görsel çıktısı",canva:"Canva tasarımı"})[outputTab]||"Çalışma çıktısı"}</span></div>`}
    ${paneOpen&&outputTab==="preview"&&st.html&&html`<div class="pv-bar studio-context-bar" role="toolbar" aria-label="Önizleme araçları">
     <div class="seg pv-dev" role="group" aria-label="Cihaz">${[["phone","phone","Telefon"],["tablet","tablet","Tablet"],["desktop","monitor","Masaüstü"]].map(([d,ic,l])=>html`<button key=${d} class=${stage===d?"on":""} aria-pressed=${stage===d} aria-label=${l+" görünümü"} title=${l} onClick=${pvTool("device:"+d,()=>setStage(d))}><${Icon} n=${ic} s=${14}/><span class="pv-l">${l}</span></button>`)}</div>
     <span class="st-sp" aria-hidden="true"></span>
@@ -11989,6 +12009,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${stagePend&&!code&&html`<div class="stg-bar" role="dialog" aria-label="Görsel yerleştirme"><img src=${stagePend.item.thumb||stagePend.item.url} alt=""/><span><b>Görsel yerleştirildi</b><small>→ ${stagePend.target.alt||"<"+stagePend.target.tag+">"} · sahnede böyle görünecek</small></span><button type="button" class="btn s" onClick=${confirmStage}>Onayla</button><button type="button" class="btn g s" onClick=${undoStage}>Geri al</button></div>`}
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
    </div></section>
+<div class="studio-web-slot" id="studio-web-output" role="tabpanel" aria-labelledby="studio-tab-web" hidden=${!paneOpen||outputTab!=="web"}>
+  <${WebReference} key=${sceneKey} visible=${paneOpen&&outputTab==="web"}
+   load=${(url,signal)=>api("POST","/api/studio/web-reference",{url},signal)}
+   openAuth=${()=>openAuth("Web referansı açmak için giriş yap.")} draft=${draftWebReference}/>
+</div>
 <div class="spectrum-form-slot" id="studio-form-output" role="tabpanel" aria-labelledby="studio-tab-form" hidden=${!paneOpen||outputTab!=="form"}>${paneOpen&&outputTab==="form"&&html`<${FormOutput} source=${st.html} preview=${()=>revealOutput("preview")} draft=${value=>{setInput(previous=>[previous,value].filter(Boolean).join("\n\n"));returnToChat()}}/>`}</div>
 ${designOpen&&st.html&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}><${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} aiBody=${()=>{
     if(!ensureModel())return null;
