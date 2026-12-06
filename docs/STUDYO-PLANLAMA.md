@@ -20,7 +20,7 @@
 | A5 · Çıktı paneli ve bağlantılar | Önizleme, Tasarım, Kod ve Formlar çalışma alanında kullanılabiliyor. Dış siteler için ortak okuma görünümü ve bağlantıyı tasarım referansına dönüştürme açık. |
 | A6 · Komutla tasarım | Seçili öğeye doğal dille komut göndermek mümkün. Bu çalışma, seçimi planlama ve onaylanan üretim isteğine de taşıyor. Yol haritasındaki konumlu ekleme ve palet komutları açık. |
 | Next Workspace ve Creative Collection | Kaynak öğe seçimi, düzenleme isteği aktarımı ve hareket örnekleri ayrı geliştirme dallarında bulunuyor. [Next Workspace](https://github.com/nikocan/gitmapsite/tree/next-workspace-foundation), [Creative Collection](https://github.com/nikocan/gitmapsite/tree/spectrum-creative-collection-v1) |
-| Design Intelligence ve Auto Improve | Sektör, görsel yön, bileşen ve teknoloji önerileri alınabiliyor. Önizlemede JavaScript hatası, boş ekran, taşma ve kontrast sinyalleri var. Otomatik ekran görüntüsü incelemesi ve sonuçların aynı koşullarda yeniden ölçülmesi açık. [Design Intelligence](DESIGN-INTELLIGENCE.md), [Tasarım yol haritası](ARASTIRMA-TASARIM-YAN-PANEL.md) |
+| Design Intelligence ve Auto Improve | Sektör, görsel yön, bileşen ve teknoloji önerileri alınabiliyor. Önizlemede JavaScript hatası, boş ekran, taşma ve kontrast sinyalleri var. Düzeltmeler aynı boyut ve temada yeniden ölçülüyor. Otomatik ekran görüntüsü incelemesi açık. [Design Intelligence](DESIGN-INTELLIGENCE.md), [Üretim akışı denetimi](URETIM-AKISI-DENETIMI.md) |
 
 ## Bir tasarım kararı nasıl ilerler?
 
