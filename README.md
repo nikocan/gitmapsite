@@ -653,3 +653,9 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 - **Nerede:** `spectrum/sidebar.js`, `sidebar.css`, App gezinme alanı.
 - **Ne yapar:** mevcut hesabın projeleri, geçmişi ve rolüne açık sayfaları Türkçe normalize aramayla birleştirir. Arama kalıcı saklanmaz; hesap değişiminde eski sorgu gösterilmez. Ok tuşları ve Escape desteklenir. Proje açma hesabın mevcut yetki ve geç kalan yanıt korumasını kullanır. Varsayılan gezinme, sabitleme ve mobil menü korunur.
 - **Testler:** `node --test tools/acceptance/spectrum-sidebar.test.mjs`; `spectrum-sidebar.mjs` tarayıcı kabulü.
+
+## Magic Workspace (6.49.0)
+
+- **Nerede:** `spectrum/workspace.js`, `workspace.css`, Studio çıktı alanı.
+- **Ne yapar:** Spectrum başlangıç ve çıktı gezinmesi; aynı proje ve mesaj kutusunda canlı önizleme, tasarım, kod ve Formlar. Yeni Formlar statik kaynak belgeden alan etiketini/türünü/zorunluluğunu çıkarır; form değerlerini okumaz, kaynak betiklerini çalıştırmaz, veri göndermez. JavaScript ile açılan formlar canlı önizlemede denenir. Tasarım motoru ve önizleme sandbox izinleri korunur.
+- **Testler:** `tools/acceptance/spectrum-workspace.mjs`; mevcut workspace durum testleri. Gerçek dış site tarayıcısı veya ayrı kod çalışma ortamı eklenmedi.

@@ -4162,6 +4162,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/gallery.js?v=6.46.0"></script>
 <script src="spectrum/discovery.js?v=1"></script>
 <script src="spectrum/sidebar.js?v=1"></script>
+<script src="spectrum/workspace.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.29.8"></script>
 <script src="catalog/connector-host.js?v=6.29.8"></script>
@@ -4187,6 +4188,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/components.css?v=1">
 <link rel="stylesheet" href="spectrum/discovery.css?v=1">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=1">
+<link rel="stylesheet" href="spectrum/workspace.css?v=1">
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4197,12 +4199,14 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
+const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React.createElement(Icon,props)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.48.0";
+const VERSION="6.49.0";
 const CHANGELOG=[
+ {v:"6.49.0",date:"2026-12-06",items:["Magic Workspace: Stüdyo’nun başlangıç ve çıktı yüzeyleri Spectrum ile yenilendi. Sohbet, canlı önizleme, tasarım, kod ve yeni Formlar görünümü aynı projede. Form yapısını değerleri okumadan incele; canlıda dene veya düzenlenebilir istek hazırla. Önizleme panel geçişlerinde korunur."]},
  {v:"6.48.0",date:"2026-12-06",items:["Akıllı yan menü: projelerini, çalışma geçmişini ve erişebildiğin sayfaları aynı alanda ara. Türkçe arama, ok tuşları ve Escape desteği; mobil menüyle ortak, hesap kapsamlı sonuçlar. Mevcut sabitleme, durum işaretleri ve kısayollar korunur."]},
  {v:"6.46.0",date:"2026-12-06",items:["Spectrum ana sayfası: renkli yaratım alanı, uygulama/site/oyun seçimi, mevcut üretim araçları ve çalışan şablonlarla yeni başlangıç. Keşfet, şablon, tema ve beceri koleksiyonları yenilendi. Efektleri dene ve düzenlenebilir bir istekle Stüdyo’ya aktar. Kayıtlı projeler, tema ve model tercihleri korunur."]},
  {v:"6.45.0",date:"2026-12-06",items:["Spectrum altyapısı: mevcut tema tercihini koruyan bağımsız kabuk tokenları, bileşen stilleri ve azaltılmış hareketi izleyen tek hareket motoru. Yeni ekranlar sonraki paketlerde bu altyapıyı kullanacak."]},
@@ -10151,7 +10155,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  function toggleBag(){
   if(paneOpen){returnToChat();return}
-  if(!st.html&&["preview","design","code","diff"].includes(outputTab))setOutputTab("tools");
+  if(!st.html&&["preview","design","code","diff","form"].includes(outputTab))setOutputTab("tools");
   showWorkspace();
   track("preview_tool",{query:"workspace-bag"});
  }
@@ -11321,9 +11325,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const openFree=async s=>{if(busy)return;const ticket=epoch.current,projectTicket=window.__gmProjectIntent||0,active=()=>ticket===epoch.current&&projectTicket===(window.__gmProjectIntent||0)&&!detachRef.current;try{const [catalog,project]=await Promise.all([import("./catalog/sector-studio/catalog.js"),import("./catalog/sector-studio/project.js")]);
    const design=await catalog.findDesign(s.id+"-"+(kind==="site"?"web":"mobile"));if(!design)throw new Error("Bu hazır uygulama şu an açılamadı. Başka bir sektör seç ya da fikrini yaz.");
    if(!active())return;track("starter_free",{category:"studio",repo:"sector:"+design.id,meta:{kind}});await onTpl(project.toStudio(design),()=>ticket===epoch.current&&!detachRef.current)}catch(e){if(active())toast(e.message)}};
-  return html`<div class="hero studio-start sx">${gtPanel}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
-  <section class="sx-main" aria-label="Yeni proje">
-   <h1 class="sx-hello">${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne yapıyoruz?"}</h1>
+  return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
+  <section class="sx-main" aria-label="Yeni proje"><p class="spectrum-studio-kicker">Magic Workspace</p>
+   <h1 class="sx-hello">${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Haydi, birlikte üretelim."}</h1>
    ${!chatMode&&html`<p class="sx-lead">Fikrini yaz veya çalışan bir şablonla başla.</p>`}
    <div class="start-type">
     ${!chatMode&&typeSwitch()}
@@ -11402,7 +11406,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>e.currentTarget.contentWindow.postMessage({gm:"picker-mode",mode:veMode},"*"):undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(st.html,true))):preview(st.html),ve?VE_SCRIPT+DROP_SCRIPT:"")} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return st.html?.includes("data-catalog-theme")?html`<${TemplateViewport} device=${sg} z=${z}>${iframe}</${TemplateViewport}>`:html`<${PreviewZoom} device=${sg} z=${z}>${iframe}</${PreviewZoom}>`};
- return html`<div class=${"ws ws-inline studio-split"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
+ return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
   <${StudioHeader} focused=${focused}>
    <${IconPick} emoji=${st.emoji} color=${st.color} title=${st.title} set=${x=>setSt(s=>({...s,...x}))}/>
    <div class="wh-id">
@@ -11467,7 +11471,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <aside class="studio-pane" id="studio-workspace-pane" aria-label="Çanta" hidden=${!paneOpen}>
     <header class="studio-workspace-bar studio-icon-bar" aria-label=${st.title||"Çalışman"}>
      <div class="studio-workspace-title"><button type="button" class="ib studio-pane-menu" aria-label="Çalışma alanı menüsü" title="Çalışma alanı menüsü" aria-controls=${matchMedia("(max-width:820px)").matches?"mobile-navigation":"workspace-navigation"} aria-expanded=${matchMedia("(max-width:820px)").matches?mobileMenuOpen:!sidebarClosed} ...${mobileOpenSwipe} onClick=${()=>matchMedia("(max-width:820px)").matches?openMobileMenu():setSidebarClosed(!sidebarClosed)}><${Icon} n="studioMenu" s=${24}/></button></div>
-     <nav class="studio-output-tabs" role="tablist" aria-label="Çalışma görünümleri" onKeyDown=${event=>{
+     <nav class="spectrum-workspace-tabs" role="tablist" aria-label="Çalışma görünümleri" onKeyDown=${event=>{
       if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
       const tabs=[...event.currentTarget.querySelectorAll('button:not(:disabled)')],index=tabs.indexOf(event.target);
       if(index<0)return;
@@ -11476,6 +11480,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       tabs[next].focus();
      }}>
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme" aria-selected=${outputTab==="preview"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${18}/><span class="tab-l">Önizleme</span></button>
+      <button type="button" role="tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected=${outputTab==="form"} aria-controls="studio-form-output" disabled=${!st.html} onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>
       <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" disabled=${!st.html} onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Tasarım</span></button>
       <button type="button" role="tab" id="studio-tab-activity" aria-label="Etkinlik" title="Etkinlik" aria-selected=${outputTab==="activity"} aria-controls="studio-activity-output" onClick=${openActivity}><${Icon} n="copy" s=${18}/><span class="tab-l">Etkinlik</span></button>
       <button type="button" role="tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected=${outputTab==="tools"||outputTab==="canva"} aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>
@@ -11489,6 +11494,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <button type="button" class="ib studio-pane-back" aria-label="Sohbete dön" title="Sohbete dön" onClick=${returnToChat}><${Icon} n="x" s=${20}/></button>
      </div>
     </header>
+   ${paneOpen&&html`<div class="spectrum-canvas-caption"><${Icon} n="layers" s=${14}/><strong>${st.title||"Yeni çalışma"}</strong><span>${({preview:"Canlı önizleme",design:"Tasarım tuvali",form:"Form yapısı",code:"Kaynak kod",diff:"Değişiklikler",activity:"Çalışma etkinliği",tools:"Araçlar",image:"Görsel çıktısı",canva:"Canva tasarımı"})[outputTab]||"Çalışma çıktısı"}</span></div>`}
    ${paneOpen&&outputTab==="preview"&&st.html&&html`<div class="pv-bar studio-context-bar" role="toolbar" aria-label="Önizleme araçları">
     <div class="seg pv-dev" role="group" aria-label="Cihaz">${[["phone","phone","Telefon"],["tablet","tablet","Tablet"],["desktop","monitor","Masaüstü"]].map(([d,ic,l])=>html`<button key=${d} class=${stage===d?"on":""} aria-pressed=${stage===d} aria-label=${l+" görünümü"} title=${l} onClick=${pvTool("device:"+d,()=>setStage(d))}><${Icon} n=${ic} s=${14}/><span class="pv-l">${l}</span></button>`)}</div>
     <span class="st-sp" aria-hidden="true"></span>
@@ -11518,6 +11524,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${stagePend&&!code&&html`<div class="stg-bar" role="dialog" aria-label="Görsel yerleştirme"><img src=${stagePend.item.thumb||stagePend.item.url} alt=""/><span><b>Görsel yerleştirildi</b><small>→ ${stagePend.target.alt||"<"+stagePend.target.tag+">"} · sahnede böyle görünecek</small></span><button type="button" class="btn s" onClick=${confirmStage}>Onayla</button><button type="button" class="btn g s" onClick=${undoStage}>Geri al</button></div>`}
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
    </div></section>
+<div class="spectrum-form-slot" id="studio-form-output" role="tabpanel" aria-labelledby="studio-tab-form" hidden=${!paneOpen||outputTab!=="form"}>${paneOpen&&outputTab==="form"&&html`<${FormOutput} source=${st.html} preview=${()=>revealOutput("preview")} draft=${value=>{setInput(previous=>[previous,value].filter(Boolean).join("\n\n"));returnToChat()}}/>`}</div>
 ${designOpen&&st.html&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}><${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} aiBody=${()=>{
     if(!ensureModel())return null;
     setSt(project=>({...project,billingRoute:{...routeChoice,explicit:true}}));return aiBody();
