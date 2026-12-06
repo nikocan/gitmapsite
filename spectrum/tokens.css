@@ -14,6 +14,11 @@
  --prompt-send-fill:#b5d1ff;--prompt-send-hover:#d4e3ff;--prompt-send-idle:#8e9dc1;
  --prompt-send-busy:#c4d6ff;--prompt-send-ink:#152646;
  --conversation-user:#203e6e;--conversation-user-ink:#f1f6ff;
+ --opening-floor:#10141f;
+ --opening-night-dot:#91a8dc;--opening-night-accent:#9cdfff;--opening-night-heat:#edb6bf;
+ --opening-night-haze:#4b72c924;--opening-night-trace:#57bcbf13;
+ --opening-day-dot:#637eaa;--opening-day-accent:#3879ad;--opening-day-heat:#98628e;
+ --opening-day-haze:#9cb9ff37;--opening-day-trace:#5ec5c328;
 }
 :root[data-spectrum="light"] {
  --spectrum-bg:#faf9ff;--spectrum-panel:#ffffff;--spectrum-raised:#efedf7;
@@ -27,4 +32,5 @@
  --prompt-send-fill:#2552b0;--prompt-send-hover:#204591;--prompt-send-idle:#3f6097;
  --prompt-send-busy:#25467f;--prompt-send-ink:#ffffff;
  --conversation-user:#dce9ff;--conversation-user-ink:#16335e;
+ --opening-floor:#f5f7fc;
 }

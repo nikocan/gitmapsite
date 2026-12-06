@@ -1,26 +1,38 @@
 /* The reference landing page owns these colors; the rest of the shell keeps its theme. */
 .app.work-shell.home-reference-shell {
-  --home-bg:#f5f6fa;
+  --home-bg:#f3f6fc;
   --home-panel:#fff;
-  --home-side:#fbfcfd;
+  --home-side:#f9fbff;
   --home-ink:#10162b;
   --home-muted:#585f70;
   --home-line:#e1e4ec;
   --home-lime:#cefc28;
   --home-selected:#ecfac3;
   --home-shadow:0 15px 35px #18213c12;
+  --spectrum-bg:var(--home-bg);
+  --spectrum-panel:var(--home-panel);
+  --spectrum-raised:color-mix(in srgb,var(--home-panel) 85%,var(--home-line));
+  --spectrum-line:var(--home-line);
+  --spectrum-text:var(--home-ink);
+  --spectrum-muted:var(--home-muted);
+  --txt:var(--home-ink);
+  --bg2:var(--home-panel);
+  --line:var(--home-line);
+  color-scheme:light;
+  --label2:var(--home-muted);
   background:var(--home-bg);
   color:var(--home-ink);
 }
 :root[data-appearance="dark"]:not([data-appearance-explicit="false"]) .home-reference-shell {
-  --home-bg:#171b25;
-  --home-panel:#232938;
-  --home-side:#1b202c;
+  --home-bg:var(--opening-floor);
+  --home-panel:#1b2232;
+  --home-side:#151b29;
   --home-ink:#f6f7fc;
   --home-muted:#bbc3d2;
   --home-line:#394155;
   --home-selected:#35472a;
   --home-shadow:0 15px 35px #0003;
+  color-scheme:dark;
 }
 .home-reference-shell > .ambient {display:none}
 .app.work-shell.home-reference-shell > .side.cc-side {
@@ -40,6 +52,7 @@
   min-height:70px;
   height:auto;
 }
+.app.work-shell.home-reference-shell .work-bar :is(.work-mobile,.work-new) {color:var(--home-ink)}
 .home-reference-shell .home-reference-brand {
   display:flex;
   align-items:center;
@@ -68,6 +81,7 @@
   height:36px;
   cursor:pointer;
 }
+.app.work-shell.home-reference-shell .cc-side .side-top .wordmark {color:var(--home-ink)!important}
 .home-reference-shell .side .navs:has(.home-reference-nav) {flex:0 1 auto;margin-top:clamp(12px,3vw,52px)}
 .home-reference-nav {display:grid;gap:clamp(4px,.75vw,14px)}
 .home-reference-nav button {
@@ -119,7 +133,7 @@
   opacity:.6;
   transform:rotate(-23deg);
 }
-.home-reference-side-art i,.home-reference-intro h1 i {
+.home-reference-side-art i {
   position:absolute;
   background:var(--home-lime);
   clip-path:polygon(50% 0,62% 35%,100% 50%,64% 62%,50% 100%,37% 64%,0 50%,37% 37%);
@@ -175,14 +189,6 @@
   color:var(--home-ink);
 }
 .home-reference-hero {position:relative;isolation:isolate}
-.home-reference-ribbon {position:absolute;inset:0 calc(-1 * clamp(16px,2.1vw,42px)) auto;height:clamp(170px,19vw,350px);z-index:-1;overflow:hidden;pointer-events:none}
-.home-reference-ribbon::before,.home-reference-ribbon::after {
-  position:absolute;
-  content:"";
-  background:linear-gradient(165deg,color-mix(in srgb,var(--home-lime) 36%,transparent),transparent 75%);
-}
-.home-reference-ribbon::before {width:44%;height:87%;left:-12%;top:16%;border-radius:68% 49% 68% 8%;transform:rotate(-22deg)}
-.home-reference-ribbon::after {width:41%;height:55%;right:-15%;top:39%;border-radius:95% 16% 70% 6%;transform:rotate(-20deg)}
 .home-reference-intro {text-align:center;padding:clamp(28px,3.6vw,70px) 0 clamp(28px,3.45vw,66px)}
 .app.work-shell .home-reference-intro h1 {
   position:relative;
@@ -193,16 +199,10 @@
   letter-spacing:-.055em;
 }
 .home-reference-intro h1 span {position:relative;white-space:nowrap}
-.home-reference-intro h1 span::after {
-  content:"";position:absolute;
-  left:1%;right:36%;bottom:-.065em;height:.085em;
-  background:var(--home-lime);
-  border-radius:75% 30% 60% 45%;
-  transform:rotate(-3deg);
-}
-.home-reference-intro h1 i {top:-.32em;right:-.52em;width:.46em;aspect-ratio:1;transform:rotate(10deg)}
+.home-reference-intro h1 span {color:var(--field-accent)}
 .home-reference-intro p {margin:clamp(10px,1.25vw,26px) 0 0;color:var(--home-muted);font-size:clamp(15px,1.85vw,36px);line-height:1.45;letter-spacing:-.02em}
 .home-reference-composer {
+  position:relative;
   padding:clamp(13px,1.65vw,32px);
   margin-inline:clamp(0px,1.15vw,24px);
   border:1px solid var(--home-line);
@@ -220,7 +220,7 @@
 }
 .home-reference-composer .spectrum-home-input::placeholder {color:var(--home-muted)}
 .home-reference-composer .spectrum-home-input:focus-visible {outline:none}
-.home-reference-composer:focus-within {outline:2px solid color-mix(in srgb,var(--home-lime) 50%,var(--home-muted));outline-offset:2px}
+.home-reference-composer:focus-within {outline:2px solid var(--field-accent);outline-offset:2px}
 .home-reference-composer-bar,.home-reference-tools,.home-reference-submit {display:flex;align-items:center;gap:clamp(5px,.65vw,14px);min-width:0}
 .home-reference-composer-bar {justify-content:space-between;margin-top:clamp(9px,1vw,23px)}
 .app.work-shell .view-in .home-reference-composer :where(.home-reference-icon,.home-reference-model,.home-reference-send,.composer-more>summary) {

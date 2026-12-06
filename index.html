@@ -4197,19 +4197,21 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/reference-controls.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.58.0">
-<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.42.0">
+<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.61.0">
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
-<link rel="stylesheet" href="spectrum/tokens.css?v=6.60.0">
+<link rel="stylesheet" href="spectrum/tokens.css?v=6.61.0">
 <link rel="stylesheet" href="spectrum/components.css?v=6.58.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.58.0">
-<link rel="stylesheet" href="spectrum/home.css?v=1">
+<link rel="stylesheet" href="spectrum/home.css?v=6.61.0">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=1">
 <link rel="stylesheet" href="spectrum/workspace.css?v=6.60.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.60.0">
+<link rel="stylesheet" href="spectrum/opening-field.css?v=6.61.0">
+<script src="spectrum/opening-field.js?v=6.61.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
@@ -4225,8 +4227,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.60.0";
+const VERSION="6.61.0";
 const CHANGELOG=[
+ {v:"6.61.0",date:"2026-12-07",items:["Ana sayfa, yeni çalışma ve boş sohbette ince ışık noktaları fareye tepki veriyor ve istem kutusunun çevresinde toplanıyor. Açık ve koyu temalara uyumlu alan, hareketi azaltma tercihinde sabit kalıyor."]},
  {v:"6.60.0",date:"2026-12-07",items:["Sohbet ve Stüdyo aynı kompakt istem kontrollerini kullanıyor. Yeni çalışma kaynağı, depo ve dal istemin üzerinde; gönderme ve durdurma küçük yuvarlak düğmede.","Sohbet ve çalışma zeminleri eşitlendi, kullanıcı mesajları maviye döndü. Tuval seçimi, pano işlemleri ve taslak kaydı kısa görsel geri bildirim veriyor."]},
  {v:"6.59.0",date:"2026-12-06",items:["Tasarım kütüphanesine 100 gerçek ürün referansı ve 100 etkileşimli Gitmapp örneği eklendi. Örneklerde cihaz değiştir, akışı dene, HTML indir veya Stüdyo’da düzenle.","Mihenk, Forma ve Avlu farklı sayfa düzenleriyle yenilendi. Akış Operasyon, Mola Seans ve yedi sektör şablonu da çalışma akışına göre yeniden düzenlendi."]},
  {v:"6.58.0",date:"2026-12-06",items:["Görsel rehber ve ortak düğmeler yenilendi. Eski alt çizgi ve iç halkalar kaldırıldı; seçim renkli dolguyla, klavye odağı tek bir halkayla gösteriliyor. Sohbet ve Stüdyo istemlerinde model ve gönderme araçları aynı sırada. Stüdyo etkinliğinde plan, süren iş, kontrol bekleyen iş, tamamlanma ve hata birbirinden ayrılıyor.","Tasarım galerisi, şablonlar, temalar ve bağlantılarda önizlemeler büyüdü ve katalog menüsü üste taşındı. Kod ve tasarım çalışma alanında tuvale daha çok yer var."]},
@@ -11688,7 +11691,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const design=await catalog.findDesign(s.id+"-"+(kind==="site"?"web":"mobile"));if(!design)throw new Error("Bu hazır uygulama şu an açılamadı. Başka bir sektör seç ya da fikrini yaz.");
    if(!active())return;track("starter_free",{category:"studio",repo:"sector:"+design.id,meta:{kind}});await onTpl(project.toStudio(design),()=>ticket===epoch.current&&!detachRef.current)}catch(e){if(active())toast(e.message)}};
   return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
-  <section class="sx-main" aria-label="Yeni proje">
+  <section class="sx-main opening-scene" aria-label="Yeni proje">
+   <${OpeningField} target=".prompt-editor"/>
    <h1 class="sx-hello">${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Haydi, birlikte üretelim."}</h1>
    ${!chatMode&&html`<p class="sx-lead">Fikrini yaz veya çalışan bir şablonla başla.</p>`}
    <div class="start-type">
@@ -14011,6 +14015,14 @@ function WorkspaceTools({go}){
   ${!results.length&&html`<p role="status">Eşleşen araç bulunamadı. <button type="button" class="lnk" onClick=${()=>{setQuery("");setGroup("Tümü")}}>Tüm araçları göster</button></p>`}
  </section>`;
 }
+function OpeningField({target}){
+ const ref=useRef(null);
+ useEffect(()=>{
+  const canvas=ref.current;
+  return window.GitmappOpeningField?.mount(canvas,canvas.parentElement.querySelector(target));
+ },[target]);
+ return html`<canvas class="opening-field" ref=${ref} aria-hidden="true"></canvas>`;
+}
 function HomePage(props){
  const {auth,go,startTemplate,onEnvironment,onAssistant,models,modelPreference}=props;
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
@@ -14062,10 +14074,10 @@ function HomePage(props){
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
  return html`<div class="spectrum-home home-reference">
-  <section class="home-reference-hero" data-spectrum-owned aria-labelledby="home-reference-title">
-   <div class="home-reference-ribbon" aria-hidden="true"></div>
+  <section class="home-reference-hero opening-scene" data-spectrum-owned aria-labelledby="home-reference-title">
+   <${OpeningField} target=".home-reference-composer"/>
    <div class="home-reference-intro">
-    <h1 id="home-reference-title">Hayalindeki ürünü <span>oluştur.</span><i aria-hidden="true"></i></h1>
+    <h1 id="home-reference-title">Hayalindeki ürünü <span>oluştur.</span></h1>
     <p>Bir fikirle başla. Gerisini birlikte geliştirelim.</p>
    </div>
    <form class="home-reference-composer" onSubmit=${launch}>
@@ -15863,7 +15875,9 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   return html`<div class="cp-acts"><div class="cl-row cp-ah">${head}<span style=${{flex:1}}></span>${pend&&!asking&&ri<0&&held<0&&(sBusy?html`<span class="cp-busy">Stüdyo'da iş sürüyor · “Geliştir” adımı sıraya eklenir</span>`:html`<button class="cp-all" onClick=${()=>runActs(mi,true)}>Hepsini uygula</button>`)}</div>
   <div class="cl-card">${m.acts.map((a,ai)=>{const [ic,l,d]=cpLabel(a);const s=st[ai];const k=mi+"-"+ai;return html`<div key=${ai} class=${"cp-a "+s}><span class="cp-ai">${s==="done"?html`<${Icon} n="check" s=${14} w=${2.2}/>`:s==="run"?html`<${ActivityIcon} name=${ic} size=${14}/>`:s==="failed"?html`<${Icon} n="alert" s=${14}/>`:pendingLabels[s]?html`<${Icon} n="clock" s=${14}/>`:s==="skip"?html`<${Icon} n="x" s=${13}/>`:html`<${Icon} n=${ic} s=${14}/>`}</span><div class="cp-at"><b class=${s==="run"?"shimmer":""}>${l}</b>${d&&html`<small class=${a.t==="prompt"?"cp-pr":""}>${d}</small>`}${s==="failed"&&m.errors?.[ai]&&html`<small class="cp-action-error" role="status">${m.errors[ai]}</small>`}${pendingLabels[s]&&m.notes?.[ai]&&html`<small role="status">${m.notes[ai]}</small>`}</div>
    ${s==="wait"||s==="ask"||s==="failed"?html`<span class="cp-ab">${(s==="ask"||s==="failed")&&html`<button class="cp-skip" onClick=${()=>skipAct(mi,ai)}>Atla</button>`}<button class=${"cp-ok"+(s==="ask"?" pulse":"")} data-k=${k} disabled=${held>=0||ri>=0||sBusy&&["kontrol","kaydet","yayinla","sablon","yeni"].includes(a.t)} onClick=${()=>okAct(mi,ai)}>${s==="ask"?"Onayla":s==="failed"?"Yeniden dene":"Uygula"}</button></span>`:pendingLabels[s]?html`<span class="cp-st">${pendingLabels[s]}</span>`:s==="skip"?html`<span class="cp-st">atlandı</span>`:s==="done"&&typeof stepT.current[k]==="number"&&stepT.current[k]<1e9?html`<span class="cp-st">${clTime(stepT.current[k])}</span>`:""}</div>`})}</div></div>`};
- return html`<aside class="cp glass" hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
+ const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
+ return html`<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
+  ${opening&&html`<${OpeningField} target=".prompt-editor"/>`}
   <${StudioHeader} kind="chat" hidden=${!visible}>
    <${ComposerActions} top=${true} label="Sohbet seçenekleri" actions=${[
     ["chat","Sohbet",()=>setAuto(false),false,!auto],

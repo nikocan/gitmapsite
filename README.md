@@ -687,3 +687,9 @@ Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.m
 - **Nerede** — Keşfet veya Şablonlar üzerinden `#tasarim-kutuphanesi`. Ürün referansları, kaynaklar ve örnek veriler `catalog/design-library/data.js` içinde.
 - **Ne yapar** — 50 uygulama ve 50 web sitesi örneği on iş akışına dağılır. Canlı önizleme, cihaz seçimi ve Stüdyo aktarımı çalışma verilerini birbirinden ayırır. HTML indirme örnek görselleri dosyaya katılır.
 - **Testler** — Sabit React ve htm dosyalarını içeren bir `BROWSER_LIB` diziniyle `python3 tools/acceptance/v6590.py` çalıştırın. `--capture` gerçek örneklerden WebP kapakları yeniler. Eski şablonlar için `python3 tools/acceptance/catalog_previews.py --covers --only mimari forma sofra` komutu kullanılabilir.
+
+### Açılışta ışık ve istem odağı
+
+- **Nerede** — Ana sayfa, ilk sohbet ve yeni çalışma `OpeningField` bileşenini kullanır. Görünüm `spectrum/opening-field.css`, çizim `spectrum/opening-field.js`, renkler `spectrum/tokens.css` içindedir.
+- **Ne yapar** — İnce noktalar istem çevresinde birikir. Fareyle aydınlanır ve fare ayrıldığında başlangıç tonuna döner. Durulduğunda çizim bekler. Azaltılmış harekette sabit görünür.
+- **Testler** — Sabit tarayıcı bağımlılıklarını `BROWSER_LIB` ile gösterip `python3 tools/acceptance/v6610.py` çalıştırın.
