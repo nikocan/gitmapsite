@@ -31,3 +31,4 @@ import './rtc-transport.test.mjs';
 import './provider-worker.test.mjs';
 import './quote-catalog.test.mjs';
 import './memory-core.test.mjs';
+import './human-expression.test.mjs';
