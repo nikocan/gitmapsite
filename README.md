@@ -641,3 +641,9 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 - **Nerede:** `spectrum/theme.js`, `motion.js`, `tokens.css`, `components.css`.
 - **Ne yapar:** mevcut GitmappAppearance seçimini izler; yeni kabuk bileşenleri için bağımsız token ve sınıflar sunar. `[data-spectrum-light]` yüzeylerinde tek rAF ile fare ışığını günceller; azaltılmış hareket, görünmeyen sekme, dokunmatik ve cleanup desteklenir. Iframe içine erişmez. Eski CSS modülleri kaldırılmadı.
 - **Testler:** `node --test tools/acceptance/spectrum-engine.test.mjs`; sunucu ve kural kapısı. Görsel ekran yenilemesi ayrı pakettir.
+
+## Spectrum ana sayfa ve keşif (6.46.0)
+
+- **Nerede:** `spectrum/discovery.css`, `discovery.js`, HomePage ve katalog bileşenleri.
+- **Ne yapar:** Firefly referanslı yeni yaratım girişi; bağımsız başlık ve galeri kartları; Keşfet/şablon/tema/beceri ve yeni Efektler koleksiyonu. Efekt seçimi mevcut düzenlenebilir beceri isteğine aktarılır, otomatik üretim başlatmaz. Eski genel başlık/form kuralları yalnız yeni `data-spectrum-owned` alanlarından dışlandı; kullanılmayan modül silinmedi. Giriş yapılmış hesaplarda `#ana` otomatik Stüdyo yönlendirmesi kaldırıldı.
+- **Testler:** `GIT8_CDN_DIR=<sabit React varlıkları> GIT8_CHROMIUM=<Chromium> node tools/acceptance/spectrum-discovery.mjs`; ekranlar `validation/screens/spectrum-discovery`.

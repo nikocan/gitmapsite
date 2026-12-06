@@ -6,9 +6,9 @@
 .work-shell:not(.studio-shell) .view-in{padding-bottom:calc(var(--space-32) + var(--safe-b))}
 .work-shell:not(.studio-shell) .view-in>:is(section,.explore,.tool-library,.kodajan){width:100%;max-width:1240px;margin-inline:auto;min-width:0}
 .work-shell:not(.studio-shell) .view-in :is(.grid,.gallery-grid,.hub-grid,.erp-grid,.cs-grid,.fl-grid,.pj-grid)>*{min-width:0}
-.work-shell:not(.studio-shell) .view-in h1:not(.home-h){margin-block:0 var(--space-8);font:600 clamp(24px,2.5vw,32px)/1.2 var(--font-ui);letter-spacing:-.035em;color:var(--txt);overflow-wrap:anywhere}
-.work-shell:not(.studio-shell) .view-in h2{font-family:var(--font-ui);font-weight:600;letter-spacing:-.025em;color:var(--txt)}
-.work-shell:not(.studio-shell) .view-in h3{font-family:var(--font-ui);font-weight:600;color:var(--txt)}
+.work-shell:not(.studio-shell) .view-in h1:not(.home-h):not([data-spectrum-owned] *){margin-block:0 var(--space-8);font:600 clamp(24px,2.5vw,32px)/1.2 var(--font-ui);letter-spacing:-.035em;color:var(--txt);overflow-wrap:anywhere}
+.work-shell:not(.studio-shell) .view-in h2:not([data-spectrum-owned] *){font-family:var(--font-ui);font-weight:600;letter-spacing:-.025em;color:var(--txt)}
+.work-shell:not(.studio-shell) .view-in h3:not([data-spectrum-owned] *){font-family:var(--font-ui);font-weight:600;color:var(--txt)}
 .work-shell .view-in .sub{color:var(--label2);font-size:14px;line-height:1.6}
 
 /* Shared headings remain compact; useful template previews remain actionable. */
@@ -79,10 +79,10 @@
 /* Forms have readable, theme-aware surfaces and stable focus. */
 .work-shell:not(.studio-shell) .view-in :is(button,.btn,.chip,.ib){min-height:36px}
 .work-shell:not(.studio-shell) .view-in .ib{min-width:36px}
-.work-shell:not(.studio-shell) .view-in :is(input,textarea,select){max-width:100%;color:var(--txt);color-scheme:inherit;font-family:var(--font-ui)}
-.work-shell:not(.studio-shell) .view-in :is(.in,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea){min-height:40px;min-width:0;border-color:var(--line);border-radius:var(--radius-input);background:var(--workspace-soft)}
-.work-shell:not(.studio-shell) .view-in :is(input,textarea)::placeholder{color:var(--label2);opacity:1}
-.work-shell:not(.studio-shell) .view-in :is(input,textarea,select):disabled{color:var(--label2);-webkit-text-fill-color:var(--label2);opacity:1;cursor:not-allowed}
+.work-shell:not(.studio-shell) .view-in :is(input,textarea,select):not([data-spectrum-owned] *){max-width:100%;color:var(--txt);color-scheme:inherit;font-family:var(--font-ui)}
+.work-shell:not(.studio-shell) .view-in :is(.in,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *){min-height:40px;min-width:0;border-color:var(--line);border-radius:var(--radius-input);background:var(--workspace-soft)}
+.work-shell:not(.studio-shell) .view-in :is(input,textarea):not([data-spectrum-owned] *)::placeholder{color:var(--label2);opacity:1}
+.work-shell:not(.studio-shell) .view-in :is(input,textarea,select):disabled:not([data-spectrum-owned] *){color:var(--label2);-webkit-text-fill-color:var(--label2);opacity:1;cursor:not-allowed}
 .work-shell:not(.studio-shell) .view-in :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--workspace-action)}
 .work-shell .view-in .fl2>span{color:var(--txt);font-size:13px}
 .work-shell .view-in :is(.conn-q,.pj-q,.tool-search,.erp-q){min-width:0;background:var(--workspace-soft);border:1px solid var(--line);border-radius:var(--r-s);color:var(--label2)}
@@ -193,10 +193,10 @@
  .work-shell .workspace-page-actions{width:100%}
 }
 @media(max-width:600px){
- .work-shell:not(.studio-shell) .view-in h1:not(.home-h){font-size:26px}
+ .work-shell:not(.studio-shell) .view-in h1:not(.home-h):not([data-spectrum-owned] *){font-size:26px}
  .work-shell:not(.studio-shell) .view-in :is(button,.btn,.chip,.ib){min-height:44px}
  .work-shell:not(.studio-shell) .view-in .ib{min-width:44px}
- .work-shell:not(.studio-shell) .view-in :is(.in,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea){min-height:44px;font-size:16px}
+ .work-shell:not(.studio-shell) .view-in :is(.in,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *){min-height:44px;font-size:16px}
  .work-shell .collection-hero.has-preview{display:block}
  .work-shell .collection-hero figure{display:none}
  .work-shell .view-in :is(.collection-hero,.cs-hero,.pj-head,.git8-head,.ac-h) p{font-size:14px}
