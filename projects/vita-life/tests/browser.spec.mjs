@@ -107,3 +107,29 @@ test('corrupt preferences and programmatic navigation cleanup',async({page})=>{
  await expect(page.locator('#home')).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('synthetic expression playback, interruption and page cleanup',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await page.addInitScript(()=>localStorage.setItem('vita-intro-seen-v1','1'));
+ await page.goto(base);
+ await page.evaluate(()=>window.go('motion'));
+ await page.locator('[data-vmo-phase="speaking"]').click();
+ await expect(page.locator('#vmo-expression-state')).toContainText('sessiz simülasyon');
+ await expect.poll(async()=>Number(await page.locator('#vmo-jaw').getAttribute('ry')),{timeout:2000}).toBeGreaterThan(0);
+ await page.locator('#vmo-expression-stop').click();
+ await expect(page.locator('#vmo-expression-state')).toHaveText('İfade kesildi');
+ await expect(page.locator('#vmo-jaw')).toHaveAttribute('ry','0');
+ await page.locator('[data-vmo-phase="listening"]').click();
+ await page.evaluate(()=>window.go('home'));
+ await expect(page.locator('#vmo-expression-stop')).toBeDisabled();
+ await expect(page.locator('[data-vmo-phase="listening"]')).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('#vmo-jaw')).toHaveAttribute('ry','0');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>window.go('motion'));
+ await page.locator('[data-vmo-phase="speaking"]').click();
+ await expect(page.locator('#vmo-expression-state')).toContainText('hareket azaltma açık');
+ await expect(page.locator('#vmo-jaw')).toHaveAttribute('ry','0');
+ expect(errors).toEqual([]);
+});
