@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createExpression,updateExpression,normalizeCues} from '../client/human-expression.mjs';
+const cues=[{start:0,end:200,viseme:'A'},{start:200,end:400,viseme:'M'},{start:400,end:600,viseme:'E'}];
+const speaking=()=>updateExpression(createExpression(),{phase:'speaking',turn:1,cues,elapsedMs:0}).state;
+test('expression: valid timestamped cues are copied',()=>{assert.deepEqual(normalizeCues(cues),cues);assert.notEqual(normalizeCues(cues),cues)});
+test('expression: overlapping, unknown, reversed and unbounded cues denied',()=>{for(const bad of [[{start:0,end:0,viseme:'A'}],[{start:0,end:5,viseme:'other'}],[...cues,{start:500,end:700,viseme:'I'}],[{start:0,end:3600001,viseme:'A'}]])assert.equal(normalizeCues(bad),null)});
+test('expression: vowel opens jaw and closed mouth cue reduces it',()=>{const a=updateExpression(speaking(),{elapsedMs:100,deltaMs:100}).state;assert.ok(a.values[4]>.5);const b=updateExpression(a,{elapsedMs:300,deltaMs:100}).state;assert.ok(b.values[4]<a.values[4])});
+test('expression: interruption clears cues and jaw immediately',()=>{const a=updateExpression(speaking(),{elapsedMs:100,deltaMs:100}).state;const b=updateExpression(a,{phase:'listening',turn:2}).state;assert.equal(b.values[4],0);assert.equal(b.cues.length,0);assert.equal(updateExpression(b,{turn:1}).ok,false)});
+test('expression: new turn never reuses old mouth movement',()=>{const a=updateExpression(speaking(),{elapsedMs:100,deltaMs:100}).state;const b=updateExpression(a,{turn:2}).state;assert.equal(b.cues.length,0);assert.equal(b.values[4],0)});
+test('expression: playback clock rejects backward frames',()=>{const a=updateExpression(speaking(),{elapsedMs:100}).state;assert.equal(updateExpression(a,{elapsedMs:90}).code,'STALE_FRAME')});
+test('expression: reduced motion removes jaw head and gaze movement',()=>{const a=updateExpression(speaking(),{elapsedMs:100,reducedMotion:true}).state;for(const i of [0,1,4,5,6])assert.equal(a.values[i],0)});
+test('expression: style affects motion without changing identity',()=>{const a=updateExpression(createExpression({style:'Enerjik'}),{phase:'listening',deltaMs:100}).state;const b=updateExpression(createExpression({style:'Sakin'}),{phase:'listening',deltaMs:100}).state;assert.ok(Math.abs(a.values[0])>Math.abs(b.values[0]));assert.equal(updateExpression(a,{phase:'unknown'}).ok,false)});

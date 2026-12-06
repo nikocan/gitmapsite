@@ -1,0 +1,6 @@
+# VITA Human Expression — P5 groundwork
+The client-only expression controller blends seven existing motion studio channels (head tilt, nod, eyes, smile, jaw, gaze, breath) across idle, listening, thinking and speaking. It uses bounded synthetic mouth cues (A/E/I/O/U/M/F/S/sil) against a response-relative playback clock. Response turn changes and interruptions discard stale cues; reduced motion suppresses head, gaze and jaw animation. Style affects the strength of selected movements. These cues are illustrative mouth shapes, not a full Turkish phoneme-to-viseme model or emotional inference.
+
+The renderer and actual audio playback integration remain pending. Future adapters must supply real timestamped cues, normalize provider-specific visemes, validate response identity and use actual media playback time; interruption must stop audio and invalidate queued frames together. No real face tracking, camera, microphone, biometric analysis, motion training or personal data is used. No photorealistic avatar or actual lip synchronization is claimed.
+
+Eight grouped pure tests passed in isolated JavaScript; Node/browser CI pending. Next: wire a labeled synthetic preview into the motion studio, test cleanup and reduced-motion behavior across viewports, and only integrate live audio once provider and authorization gates pass.
