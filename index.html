@@ -4217,7 +4217,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.63.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.64.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.64.0">
+<script src="spectrum/right-web-panel.js?v=6.64.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -4230,12 +4232,14 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React.createElement(Icon,props)});
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
+const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.63.0";
+const VERSION="6.64.0";
 const CHANGELOG=[
+ {v:"6.64.0",date:"2026-12-06",items:["Antigravity modifiye tasarım DNA’sı: yuvarlatılmış koyu obsidyen iç çalışma tuvali, ince kenarlıklı sol menü, safir satır içi kod rozetleri, sade akıl yürütme satırları ve net tablo/çizgi yapısı eklendi","Sağdan pürüzsüz açılan ve genişliği ayarlanabilen Canlı Web ve Çalışma Yan Paneli eklendi: yerleşik URL adres çubuğu, Gömülü Web / İnceleyici modu, hızlı yer imleri, çalışma özeti ve / ile @ hızlı eylemleri doğrudan isteme aktarılabilir"]},
  {v:"6.63.0",date:"2026-12-06",items:["Gitmapp arayüzü Google Mühendisliği, Gemini ve Antigravity DNA’sı ile baştan sona yenilendi: koyu ve açık temada yüksek kontrastlı safir-camgöbeği renk sistemi, Material 3 hap butonlar ve tonal aktif durumlar eklendi","Ana sayfa istem kapsülü, sol kenar çubuğu, kategori kartları, sohbet baloncukları, Stüdyo çalışma alanı, Tasarım sahnesi ve şablon/tema/bağlantı galerileri tek bir mimari görsel dilde birleştirildi"]},
  {v:"6.62.2",date:"2026-12-06",items:["Dil modeli seçicisinin paneli, arama alanı ve seçili satırı açık ve koyu temanın renklerini kullanıyor. Arama simgesi ile metin arasındaki boşluk düzeltildi."]},
  {v:"6.62.1",date:"2026-12-07",items:["Telefonda Stüdyo artık Önizleme, Tasarım ve Web’i önde tutuyor. Diğer görünümler ve cihaz ölçüleri menüden açılıyor. İstem alanı tek satır kalıyor, seçili düğmeler dolgu ile gösteriliyor ve önizleme varsayılan olarak ekrana uyuyor.","Stüdyo’nun Web panelinde herkese açık bir sayfa aç. Başlıkları veya seçtiğin metni referans olarak ekle. İşlevleri ve tasarım kararlarını incelemek ya da fikirleri projene uyarlamak için bir Sohbet veya Planla isteği hazırla.","Önizleme ve Tasarım’da öğenin üzerine gel, dokun veya klavyeyle seç. Bağlama göre açılan hareketli panelde efekti ve geçişi canlı dene, seçince taslağa uygula. Pencereyi sürükle, görünümü ayarla veya seçili öğe için yapay zekâya bir istek yaz."]},
@@ -17339,7 +17343,7 @@ function App(){
  const [workspaceContext,setWorkspaceContext]=useState(null),[modeRequest,setModeRequest]=useState(null),[pinnedChatScope,setPinnedChatScope]=useState(null),[connectorDialog,setConnectorDialog]=useState(null);
  const [navConnectors,setNavConnectors]=useState({account:null,items:[],loading:false,error:null});
  useEffect(()=>{const update=e=>setWorkspaceContext(e.detail||null);addEventListener("gm:workspace-context",update);return()=>removeEventListener("gm:workspace-context",update)},[]);
- const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",false)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
+ const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));const [rightWebOpen,setRightWebOpen]=useState(false);useEffect(()=>{const h=e=>{if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==="b"){e.preventDefault();setRightWebOpen(v=>!v)}};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[]);;const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",false)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
  const entryHandled=useRef(null),entryKey=sessAcct+":"+auth.entry;
  const [readyEntry,setReadyEntry]=useState("");
  const workspaceReady=readyEntry===entryKey;
@@ -17803,7 +17807,9 @@ function App(){
    ${auth.user&&["studio","kod-ajani"].includes(view)&&!cp&&html`<span class="work-account" id="studio-utilities">${view==="kod-ajani"&&html`<div class="direct-tools" role="group" aria-label="Çalışma araçları">${[["kullanim","Kullanım","gem"],["etkinlik","Etkinlik","copy"],["more","Oturum işlemleri","history"]].map(([panel,label,icon])=>html`<${ToolButton} key=${panel} label=${label} icon=${icon} action=${()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:panel}))}/>`)}</div>`}</span>`}
    ${cp&&html`<span class="work-account" id="chat-utilities"></span>`}
    <span id="workspace-panel-trigger"></span>
+   <button type="button" class="ag-right-trigger" aria-expanded=${rightWebOpen} aria-label="Canlı Web ve Çalışma Yan Paneli" title="Canlı Web ve Çalışma Paneli (Ctrl/⌘+Shift+B)" onClick=${()=>setRightWebOpen(v=>!v)}><${Icon} n="globe" s=${15}/><span>Web Paneli</span></button>
   </header>`}
+  <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} go=${navGo} auth=${auth} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||""}} onSendPrompt=${text=>connectorWork(null,text,true)}/>
   ${workspaceReady&&(cp||view==="studio")&&html`<${WorkspaceToolbox} key=${JSON.stringify([sessAcct,toolboxPreference,cp])}
     preference=${"toolbox:"+sessAcct+":"+toolboxPreference} tools=${toolboxTools} onAction=${toolboxAction}
     embedded=${!cp&&view==="studio"} workspaceOpen=${!!workspaceContext?.paneOpen}
