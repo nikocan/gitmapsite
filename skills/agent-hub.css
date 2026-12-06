@@ -46,3 +46,5 @@
 .hub-fb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hub-fb .in{flex:1;min-width:200px;min-height:40px}
 @media(max-width:560px){.hub-hero-r{justify-items:start}.hub-steps li{grid-template-columns:80px 1fr}.hub-steps small{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.hub-card{transition:none}}
+
+.ka-expertise{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--txt);font-size:13px;cursor:pointer}.ka-expertise input{min-width:20px;min-height:20px}

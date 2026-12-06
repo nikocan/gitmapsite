@@ -666,3 +666,10 @@ Testler: `node --test server/studio-live.test.mjs`; tam kapı `node --test serve
 - **Ne yapar:** mevcut sağlayıcı kataloğunda sunulan `gpt-6.2-sol` veya `openai/gpt-6.2-sol` kimliğini tam seçer. `settings.reasoningEffort` için default/low/medium/high/xhigh/max; OpenAI Chat Completions ve ChatGPT Responses ile OpenRouter biçimleri ayrı eşlenir. Yanıt uzunluğu ayrı kalır. Eski model tercihi veya platform varsayılanı değiştirilmez. Model/hesap yoksa sessiz model değişimi yapılmaz.
 - **Testler:** `node --test server/model-policy.test.mjs server/copilot-routing.test.mjs server/chatgpt-plan.test.mjs`; tam sunucu ve kural kapısı. Canlı sağlayıcı testi ayrıca gerekir.
 - **Kaynak:** [OpenAI model belgesi](https://developers.openai.com/api/docs/models/gpt-6.2-sol) ve [reasoning rehberi](https://developers.openai.com/api/docs/guides/reasoning).
+
+## Kod Ajanı uzmanlık bağlamı (6.50.0)
+
+- **Nerede:** `server/code-agent.mjs`, mevcut `server/expertise.mjs`; Kod Ajanı görev kutusu.
+- **Ne yapar:** kaynaklı uzmanlık motorunun en fazla 4800 karakterlik bütün beceri/prerequisite paketini kullanır. Yalnız incelemeden geçmiş araştırma ekleri aktarılır. Kaynaklar/digest ve sığmayan beceriler sonuca yazılır. Yeni kaynak indirip çalıştırmaz veya izin eklemez. `expertise:false` kapatır; açık paket/katman listesi otomatik seçimi geçersiz kılar. `POST /api/agent/runs` ve geliştirme oturumu oluşturma bu alanı kabul eder. Oturum seçimi eklemeli `agent_sessions.expertise_selection` alanında korunur; devam mesajları aynı seçimi kullanır. Yeni seçim için yeni oturum açılır.
+- **Testler:** `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/expertise.test.mjs`.
+- **PR ilişkisi:** #180 kataloğu ve #87 pilotu incelendi; ikinci bir beceri motoru eklemek yerine güncel develop içindeki onaylı kaynak motoru yeniden kullanıldı. Bu PR diğer açık PR işlevlerinin bütünüyle taşındığı iddiasında bulunmaz.
