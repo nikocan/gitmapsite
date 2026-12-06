@@ -74,4 +74,3 @@ Her paket güncel develop tabanlı ayrı dal/PR, Türkçe sürüm notu ve gerçe
 - Ekranlar validation/screens/<paket> altında; sonuçlar başarısız/atlanmış kontrolleri de içerir.
 - Bu belge hazırlanırken Cloud ortamı starting durumundaydı; yerel test, ekran görüntüsü veya canlı doğrulama yapıldığı iddia edilmez.
 - Yayın develop → test → insan onaylı Actions → main. Test edilmemiş değişiklik canlıya alınmaz.
-
