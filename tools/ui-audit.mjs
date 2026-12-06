@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 
 import { tmpdir } from "node:os"; import { join, extname, normalize } from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 import { fileURLToPath } from "node:url";
-const ROOT = fileURLToPath(new URL("../", import.meta.url)); const OUT = process.argv[2] || join(tmpdir(), "gitmapp-ui-audit"); mkdirSync(OUT,{recursive:true});
+const ROOT = process.env.UI_AUDIT_ROOT || fileURLToPath(new URL("../", import.meta.url)); const OUT = process.argv[2] || join(tmpdir(), "gitmapp-ui-audit"); mkdirSync(OUT,{recursive:true});
 const MIME = { ".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".webp":"image/webp",".mp4":"video/mp4",".jpg":"image/jpeg",".vtt":"text/vtt",".webmanifest":"application/manifest+json" };
 const listen = async (s, port=0) => { s.listen(port,"127.0.0.1"); await once(s,"listening"); return s.address().port; };
 const freePort = async () => { const s=http.createServer(); const p=await listen(s); s.close(); await once(s,"close"); return p; };
@@ -26,8 +26,9 @@ const userTok=(await post("auth/register",{email:"kafe@gitmapp.test",password:"u
 const adminTok=(await post("auth/login",{email:"y@gitmapp.test",password:adminPw})).token;
 const src=readFileSync(join(ROOT,"index.html"),"utf8");
 const CUST=JSON.parse(src.match(/const CUST=(\[[^\]]*\])/)[1]); const ADMIN=JSON.parse(src.match(/ADMIN=(\[[^\]]*\])/)[1]);
-const routes=[["anon","ana"],["anon","studio"],...CUST.map(v=>["user",v]),...ADMIN.map(v=>["admin",v])];
-const browser=await chromium.launch(); const report=[];
+const wanted=process.env.UI_AUDIT_VIEWS?.split(",");
+const routes=[["anon","ana"],["anon","studio"],...CUST.map(v=>["user",v]),...ADMIN.map(v=>["admin",v])].filter(([,view])=>!wanted||wanted.includes(view));
+const browser=await chromium.launch({executablePath:process.env.UI_AUDIT_CHROMIUM}); const report=[];
 const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);const d=e.closest("details:not([open])");if(d&&!e.closest("summary"))return false;return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"};
  out.hOverflow=document.documentElement.scrollWidth-innerWidth;
  const name=e=>(e.getAttribute("aria-label")||e.getAttribute("title")||e.innerText||e.getAttribute("aria-labelledby")||"").trim();
@@ -66,6 +67,10 @@ const DEV=(process.env.UI_AUDIT_DEVICES||"d,ipad,ipadp,m,s").split(",").filter(k
 for(const tag of DEV){const [w,h,touch]=DEVICES[tag];
  for(const role of ["anon","user","admin"]){
   const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:touch&&w<500,hasTouch:touch});
+  if(process.env.UI_AUDIT_CDN_DIR)await ctx.route("https://unpkg.com/**",route=>{
+   const name=new URL(route.request().url()).pathname.split("/").pop();
+   return ["react.production.min.js","react-dom.production.min.js","htm.umd.js"].includes(name)?route.fulfill({path:join(process.env.UI_AUDIT_CDN_DIR,name)}):route.abort();
+  });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|api\.gitmapp\.com/,r=>r.abort());
   const p=await ctx.newPage(); const errs=[]; p.on("pageerror",e=>errs.push("pageerror: "+e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,200))});
   await p.goto(webBase+"/#ana"); const tok=role==="user"?userTok:role==="admin"?adminTok:null;
