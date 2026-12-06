@@ -76,3 +76,15 @@ test("quota and incomplete upstream streams do not produce a successful completi
   assert.equal(limited.status,429);assert.equal(calls,1);
   await assert.rejects(planCompletion("test",init(false),async()=>new Response('data: {"type":"response.output_text.delta","delta":"partial"}\n\n')),/kesildi/);
 });
+test("Sol maps the selected xhigh effort and output budget to Responses without persisting content", async () => {
+  const options = init(false);
+  options.body = JSON.stringify({ ...JSON.parse(options.body), model: "gpt-6.2-sol", max_completion_tokens: 24000, reasoning_effort: "xhigh" });
+  const response = await planCompletion("https://api.openai.com/v1", options, async (url, request) => {
+    const body = JSON.parse(request.body);
+    assert.equal(body.model, "gpt-6.2-sol");
+    assert.deepEqual(body.reasoning, { effort: "xhigh" });
+    assert.equal(body.max_output_tokens, 24000); assert.equal(body.store, false);
+    return new Response('data: {"type":"response.output_text.delta","delta":"OK"}\n\ndata: {"type":"response.completed","response":{"model":"gpt-6.2-sol","usage":{"input_tokens":10,"output_tokens":2,"total_tokens":12}}}\n\n');
+  });
+  assert.equal((await response.json()).model, "gpt-6.2-sol");
+});

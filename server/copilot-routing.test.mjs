@@ -307,3 +307,33 @@ test("explicit model selection applies to planning and conversation and prevents
   assert.equal(automatic.status, 200, automatic.error);
   assert.equal(automatic.model, HAIKU);
 });
+
+test("Sol uses the selected personal account, exact model, xhigh and vision parts; invalid effort stops before a model call", async t => {
+  const ai = await provider(t, { models: ["gpt-6.2-sol"] });
+  const { req } = await start(t, { AI_BASE: ai.base, AI_KEY: "", TEST_PROVIDER_BASE: ai.base });
+  const member = await req("POST", "auth/register", { email: "sol@example.test", password: "uzun-bir-sifre-1" });
+  assert.equal((await req("PUT", "keys/openai", { key: "local-sol-personal-key" }, member.token)).status, 200);
+  const body = { provider: "openai", model: "gpt-6.2-sol", prompt: "Bir rezervasyon uygulaması planla", settings: { reasoningEffort: "xhigh" }, images: [{ role: "ref", data: "data:image/png;base64,aGVsbG8=" }] };
+  const result = await req("POST", "ai/plan", body, member.token);
+  assert.equal(result.status, 200, result.error);
+  const call = ai.seen.at(-1);
+  assert.equal(call.auth, "Bearer local-sol-personal-key"); assert.equal(call.body.model, "gpt-6.2-sol");
+  assert.equal(call.body.reasoning_effort, "xhigh"); assert.equal(call.body.max_tokens, undefined);
+  assert.ok(call.body.max_completion_tokens > 0); assert.equal(call.body.temperature, undefined);
+  assert.ok(call.body.messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === "image_url")));
+  const chat = await req("POST", "ai/copilot", { ...question, ...body, mode: "sohbet" }, member.token);
+  assert.equal(chat.status, 200, chat.error);
+  assert.equal(ai.seen.at(-1).body.reasoning_effort, "xhigh");
+  const before = ai.seen.length;
+  const invalid = await req("POST", "ai/plan", { ...body, settings: { reasoningEffort: "ultra" } }, member.token);
+  assert.equal(invalid.status, 400); assert.equal(ai.seen.length, before);
+});
+
+test("explicit Sol is not silently mapped or sent to a different fallback model", async t => {
+  const ai = await provider(t, { models: ["gpt-6.2-sol"], unavailableModel: "gpt-6.2-sol" });
+  const backup = await provider(t);
+  const { req } = await start(t, { AI_BASE: ai.base, AI_MODEL: "gpt-6.2-sol", AI_FALLBACKS: "openrouter", OPENROUTER_API_KEY: "local-backup-key", TEST_PROVIDER_BASE: backup.base });
+  const result = await req("POST", "ai/plan", { provider: "gitmapp", model: "gpt-6.2-sol", prompt: "Bir takvim planla" });
+  assert.ok(result.status >= 400); assert.equal(backup.seen.length, 0);
+  assert.ok(ai.seen.every(call => call.body.model === "gpt-6.2-sol"));
+});
