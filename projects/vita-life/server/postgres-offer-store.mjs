@@ -37,7 +37,7 @@ function createPostgresOfferStore({pool,readSession,clock=Date.now}={}){
    join vita_private.profiles p using(user_id,tenant_id)
    join vita_private.voice_quotes q on q.user_id=j.user_id and q.tenant_id=j.tenant_id and q.consumed_request_id=j.request_id
    where j.user_id=$1 and j.tenant_id=$2 and j.request_id=$3 and j.auth_session_id=$4 and j.claim_id=$5 and c.provider_session_id=$6
-   and j.state='accepted' and c.state='open' and j.offer_digest is not null and j.deadline>clock_timestamp() and j.deadline<=$7
+   and j.stop_requested_at is null and j.state='accepted' and c.state='open' and j.offer_digest is not null and j.deadline>clock_timestamp() and j.deadline<=$7
    and b.state='reserved' and b.provider='openai' and q.auth_session_id=j.auth_session_id and q.quote_id=b.quote_id and q.provider=b.provider and q.model=b.model and q.amount_micro=b.amount_micro
    and p.status='active' and p.adult_eligible and exists(select 1 from vita_private.consents g where g.user_id=j.user_id and g.tenant_id=j.tenant_id and g.scope='microphone.live' and g.status='granted' and g.policy_version='vita-consent-v1' and g.granted_at<=clock_timestamp() and g.expires_at>=j.deadline)) as allowed`,[x.userId,x.tenantId,x.requestId,x.authSessionId,x.claimId,x.providerSessionId,new Date(s.expiresAt)]);
   return r?.rows?.length===1&&r.rows[0].allowed===true;

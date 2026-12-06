@@ -30,11 +30,17 @@ function createPostgresClosureStore({pool}={}){
  async function recordExchange(x){
   if(!dispatch(x)||!['accepted','uncertain','not_dispatched'].includes(x.state)||!(x.providerSessionId===null||call(x.providerSessionId))||(x.state==='accepted'&&!x.providerSessionId)||(x.state==='not_dispatched'&&x.providerSessionId))return false;
   return tx(async c=>{
-   const j=await c.query('select request_id from vita_private.voice_jobs where user_id=$1 and tenant_id=$2 and request_id=$3 and auth_session_id=$4 and claim_id=$5 and state in (\'dispatching\',\'accepted\',\'uncertain\',\'not_dispatched\') for update',[x.userId,x.tenantId,x.requestId,x.authSessionId,x.claimId]);
+   const j=await c.query('select request_id,stop_requested_at from vita_private.voice_jobs where user_id=$1 and tenant_id=$2 and request_id=$3 and auth_session_id=$4 and claim_id=$5 and state in (\'dispatching\',\'accepted\',\'uncertain\',\'not_dispatched\') for update',[x.userId,x.tenantId,x.requestId,x.authSessionId,x.claimId]);
    if(!requireOne(j))return false;
    if(x.providerSessionId){
     const bind=await c.query('select vita_private.bind_realtime_call($1,$2,$3,$4,$5,$6) as result',[x.userId,x.tenantId,x.requestId,x.claimId,x.providerSessionId,x.state==='uncertain']);
     if(!['BOUND','REPLAY'].includes(result(bind)))return false;
+   }
+   if(x.providerSessionId){
+    if(j.rows?.[0]?.stop_requested_at){
+     const queued=await c.query('select vita_private.request_realtime_closure($1,$2,$3,$4,$5) as result',[x.userId,x.tenantId,x.requestId,x.providerSessionId,'user_hangup']);
+     if(!['REQUESTED','REPLAY'].includes(result(queued)))return false;
+    }
    }
    const r=await c.query('select vita_private.record_voice_outcome($1,$2,$3,$4,$5,$6) as result',[x.userId,x.tenantId,x.requestId,x.claimId,x.state,x.providerSessionId||x.state]);
    return ['RECORDED','REPLAY'].includes(result(r));
@@ -58,10 +64,8 @@ function createPostgresClosureStore({pool}={}){
  }
  async function requestStop(x){
   if(!scope(x)||!uuid(x.authSessionId))return false;
-  const r=await pool.query(`select vita_private.request_realtime_closure(j.user_id,j.tenant_id,j.request_id,c.provider_session_id,'user_hangup') as result
-   from vita_private.voice_jobs j join vita_private.realtime_calls c using(user_id,tenant_id,request_id)
-   where j.user_id=$1 and j.tenant_id=$2 and j.request_id=$3 and j.auth_session_id=$4`,[x.userId,x.tenantId,x.requestId,x.authSessionId]);
-  return ['REQUESTED','REPLAY'].includes(result(r));
+  const r=await pool.query('select vita_private.stop_voice_request($1,$2,$3,$4) as result',[x.userId,x.tenantId,x.requestId,x.authSessionId]);
+  return ['CANCELLED_BEFORE_DISPATCH','CLOSURE_REQUESTED','STOP_RECORDED'].includes(result(r));
  }
  return {watchdog:{claimClosures,recordClosure:finishLease},supervisor:{recordExchange,requestClosure,recordClosure:finishEmergency},requestStop};
 }
