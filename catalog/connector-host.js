@@ -36,7 +36,7 @@
         </div>
       <//>`;
     }
-    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent, initialProvider, providerRequest, driveConfig}) {
+    return function ConnectorsPage({auth, toast, go, openAuth, onPrompt, onUseProvider, onEvent, initialProvider, providerRequest, driveConfig, returnToStudio}) {
       const [section, setSection] = useState("accounts"), [keyProvider, setKeyProvider] = useState(null);
       const [driveOpen, setDriveOpen] = useState(false);
       useEffect(() => {setDriveOpen(initialProvider === "drive");}, [initialProvider, providerRequest]);
@@ -97,6 +97,7 @@
         return onPrompt(text, context);
       }
       return html`<div class="connector-workspace">
+        ${returnToStudio && html`<div class="connector-back-row"><button type="button" class="btn g" onClick=${returnToStudio}><${Icon} n="arrowLeft" s=${16}/>Stüdyo’ya dön</button></div>`}
         ${section === "accounts" ? html`<${Center} key=${accountKey} accountKey=${accountKey} initialProvider=${initialProvider} providerRequest=${providerRequest} signedIn=${!!auth.user} loadConnectors=${loadConnectors} refreshKey=${refreshKey} onAction=${action} onEvent=${onEvent} onPrompt=${prompt} onSignIn=${() => openAuth("Bağlantılarını görmek için giriş yap.")} onOpenIntegrations=${() => setSection("integrations")}/>` : html`
           <div class="connector-back-row"><button type="button" class="btn g" onClick=${() => setSection("accounts")}><${Icon} n="arrowLeft" s=${16}/>Bağlantılara dön</button><span>Uygulama eklentileri</span></div>
           <${AppIntegrationsPage} auth=${auth} toast=${toast} go=${go}/>`}

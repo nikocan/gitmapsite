@@ -40,11 +40,9 @@ try {
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator(".work-bar").waitFor();
     const start = page.locator(".studio-start:visible");
-    const startMode = start.locator('summary[aria-label^="İstek türü"]');
     const startDraft = start.locator("textarea.gta");
     await startDraft.fill("Başlangıç taslağı");
     const chooseStartMode = async name => {
-      await startMode.click();
       await start.getByRole("group",{name:"İstek türü",exact:true}).getByRole("button",{name,exact:true}).click();
     };
     await chooseStartMode("Sohbet");
@@ -64,11 +62,8 @@ try {
     assert.equal(await shell.locator(".prompt-actions").count(),0);
     assert.equal(await shell.getByRole("group",{name:"Seçili beceriler",exact:true}).count(),0);
     assert.equal(await shell.getByRole("button",{name:"Beceri seç",exact:true}).count(),0);
-    const chooseProjectMode = async name => {
-      const menu = page.locator('.ws-head details:has(summary[aria-label="Proje işlemleri"])');
-      await menu.locator("summary").click();
-      await menu.getByRole("button",{name,exact:true}).click();
-    };
+    const chooseProjectMode = name => shell.getByRole("group",{name:"İstek türü",exact:true})
+      .getByRole("button",{name,exact:true}).click();
     await chooseProjectMode("Sohbet");
     await shell.getByRole("textbox",{name:"Sohbet mesajı"}).waitFor();
     assert.equal(await textarea.inputValue(),"Proje taslağı");

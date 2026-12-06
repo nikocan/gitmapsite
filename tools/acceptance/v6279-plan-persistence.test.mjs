@@ -12,6 +12,7 @@ function section(start, end) {
   assert.ok(a >= 0 && b > a, "Actual source section must exist: " + start);
   return source.slice(a, b);
 }
+const todoSource = section("function readStudioTodo(", "function TodoCard(");
 const scopeSource = section("function studioScope(", "\n// A first cloud save");
 const analysisSource = source.match(/const analysisKey=.*;/)[0];
 const planInit = source.match(/\[plan,setPlan\]=([^;]+);/)[1];
@@ -62,7 +63,7 @@ function harness(LS, account, initial) {
     clearIncoming:() => {c.incoming = null;}
   };
   const context = vm.createContext(c);
-  vm.runInContext(scopeSource + "\n" + analysisSource, context);
+  vm.runInContext(scopeSource + "\n" + analysisSource + "\n" + todoSource, context);
   c.scope = c.studioScope(account, initial);
   c.editKey = vm.runInContext("analysisKey(scope,st.chatId)", context);
   vm.runInContext("var plan=" + planInit + "[0];\n" + saveSource + "\n" + switchSource + "\n" + openSource + "\n" + planSource + "\n" + cardSource, context);

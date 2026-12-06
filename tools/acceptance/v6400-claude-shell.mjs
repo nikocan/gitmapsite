@@ -69,8 +69,10 @@ try {
     assert.equal(await mode.getAttribute("title"), "Çalışma modu · Otomatik");
     const model = foot.locator(".k-model .ccf-b");
     await model.click();
-    await page.getByRole("menuitemradio", { name: /^Düşük/ }).click();
-    assert.match(await model.getAttribute("title"), /· Düşük$/);
+    const picker = page.getByRole("dialog", { name: "Dil modeli seç" });
+    await picker.getByLabel("Yanıt uzunluğu").selectOption("kisa");
+    assert.equal(await picker.getByLabel("Yanıt uzunluğu").inputValue(), "kisa");
+    await page.keyboard.press("Escape");
     await foot.locator(".k-proj .ccf-b").click();
     await page.getByRole("searchbox", { name: "Projelerde ara" }).waitFor();
     await page.keyboard.press("Escape");

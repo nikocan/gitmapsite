@@ -21,7 +21,7 @@ const statuses = between("const STUDIO_ACTIVITY=", "// v5.14 — Claude Code tar
 const serialize = between("function chatSlim(", "// Stüdyo içinden kendi eylem işleyicisine");
 const retryControl = between(" function retryMsg(", " async function gen(");
 const generateControl = between(" async function gen(", " genRef.current=gen;");
-const queueControl = between(" useEffect(()=>{if(busy||todo?.running||!queue.length", " function lastAsk(");
+const queueControl = between(" useEffect(()=>{if(!API_ON||busy||sceneWorking", " function lastAsk(");
 const plain = value => JSON.parse(JSON.stringify(value));
 const networkFailure = () => new TypeError("Failed to fetch");
 const OLD = "<!doctype html><html><body><h1>Saved application</h1></body></html>";
@@ -70,7 +70,7 @@ function harness(reply, { automaticTimers = true, initialMessage, guard } = {}) 
     st: { html: OLD, title: "Saved application", tokens: null, msgs: messages },
     stRef: { current: null },
     setSt(update) { context.st = typeof update === "function" ? update(context.st) : update; context.stRef.current = context.st; },
-    busy: false, todo: null, requestInfo: false, renderEpoch: 0,
+    busy: false, todo: null, requestInfo: false, renderEpoch: 0, sceneWorking: false, health: { ok: true },
     epoch: { current: 0 }, detachRef: { current: false }, abortRef: { current: null },
     jobRef: { current: null }, streamClock: { current: null }, liveRef: { current: "" },
     lastRetry: { current: null }, followChat: { current: false }, stopRef: { current: false },
@@ -344,6 +344,7 @@ test("The automatic queue remains intact while a pending job exists and advances
   rig.clock.fireAll(); await Promise.resolve();
   assert.equal(input.calls.length, 1); assert.equal(input.calls[0].type, "build");
   assert.equal(input.calls[0].args[0], "Next requested change"); assert.deepEqual(plain(rig.context.queue), []);
+  assert.equal(rig.context.input, "Keep this new request");
 });
 
 test("A pending job arriving during the queue delay cannot silently consume the queued request", async () => {
