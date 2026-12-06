@@ -4,7 +4,7 @@ Updated 2026-12-06. Owner: VITA LIFE project. Scope: projects/vita-life only.
 - Release 1.2: PR #212 merged into main, squash d21a9303e397b76fbaa270f80a611dc506f349af. PR tests and branch alignment passed. Main HTML blob f55818fe7d7ad338fcf99b82aa8073dbf8ee6f3e verified. Production URL / deployment and phone runtime not verified.
 - 14 prototype screens: home, call, chat, stories, life, explore, motion, router, quality, research, agenda, mail, connect, studio.
 - Existing: cinematic launch, character selection, local demo mail/agenda/connect, external research links, quality estimate, router simulator, eight synthetic 2D motions and local memory, browser camera/GPS code, map/video embeds, local-only vision adapter. None of these imply production AI, authentication, billing, actual mail/calendar connections or device testing.
-- NEXT: P0.1 release and runtime verification. Do not start a new feature before recording result or blocker.
+- NEXT: P0.1 release and runtime verification. Main push test and main → develop sync passed; actual HTTPS and mobile runtime remain BLOCKED pending accessible environment. Static QA groundwork may proceed, but do not start a new product feature until runtime verification is recorded.
 ## Phase order and gates
 | ID | Phase | State | Acceptance gate |
 |---|---|---|---|
@@ -40,3 +40,5 @@ Updated 2026-12-06. Owner: VITA LIFE project. Scope: projects/vita-life only.
 World map/AR, richer gestures, motion matching, cinematic media, voice studio accents, proactive personal agent, cross-module UI refinement. Prioritize inside appropriate phase.
 ## Checkpoint log
 2026-12-06 | 1.2 main merge d21a9303 | PR #212 checks successful | production and mobile unverified | NEXT P0.1.
+
+2026-12-06 | PR #213 roadmap merged 0b74e4e | main push Testler and sync passed for d21a9303 | deploy/ORTAMLAR.md documents separate manual production workflow; candidate HTTPS path https://gitmapp.com/projects/vita-life/index.html could not be accessed from available web tool. No workflow dispatch or VPS session available; deployment unverified. | Foundation QA: 12 inline scripts parsed, 254 static IDs unique, 14 routes valid. 10 test cases executed in isolated JS with mock transport; Node test runner and browser not executed. Repeatable test file: `node --test projects/vita-life/tests/foundation.test.mjs`. NEXT: verify actual HTTPS with authorized browser/VPS and run iPhone/Android/desktop smoke tests; then P0.2.
