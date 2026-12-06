@@ -618,6 +618,8 @@ Sol menüden veya Sohbet, Kodlama ve Tasarım ekranlarındaki çalışma modu se
 
 `design-intelligence/interface` ve öneri karakter bütçesine sığdığında `designPlan` alanı çözümleme, Stüdyo plan/üretim ve Kod Ajanı sonuçlarında yer alır. `template` mevcut sektör kataloğundaki örneğin kimliğidir. Örneğin `{"prompt":"Liquid Glass otel web sitesi","kind":"site"}` isteği `94-web` önerir. Tasarım önceliği, teknoloji seçimi ve çıktı kapsamı [Design Intelligence Engine belgesinde](docs/DESIGN-INTELLIGENCE.md) açıklanır.
 
+Stüdyo’nun `POST /api/ai/plan` çağrısı `collaborative: true` ile düzenlenebilir planın yanında karar gerekçelerini, varsayımları, planlanan kontrolleri ve varsa netleştirme sorusunu döndürür. Son düzenlenmiş plan, açık onaydan sonra mevcut veya yeni projenin üretim çağrısına taşınır. [Stüdyo planlama ve yol haritası denetimi](docs/STUDYO-PLANLAMA.md)
+
 **Yeni araştırma.** Yönetici oturumuyla aşağıdaki çağrıları sırayla kullan:
 
 1. `POST /api/admin/expertise/research` için `{"package":"short-video","source":"pt-arch"}` gönder. Sunucu katalogdaki sabit HTTPS adresini okur. Başka bir herkese açık belge için aynı uçta `package, url, title, text` gönderilebilir. Bu durumda adres atıf olarak saklanır; kaynağın getiriliş biçimi `provided` olarak görünür.

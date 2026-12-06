@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { connRules, connUse, scopeRule, profileRelevant, KIND_RULES, GEN_SYSTEM } from "./prompts.mjs";
+import { connRules, connUse, scopeRule, profileRelevant, KIND_RULES, GEN_SYSTEM, parseStudioPlan, studioPlanTarget } from "./prompts.mjs";
+
+test("Stüdyo yalnızca plan, kullanıcıya açık kararlar ve netleştirme sorusunu alır", () => {
+  const output = parseStudioPlan(JSON.stringify({plan:"1. Gezinmeyi sadeleştir",summary:"Mobil gezinme",reasoning:"iç hesaplama",decisions:[{title:"Tek sütun",reason:"Dar ekranda takip kolay"}],
+    assumptions:["Tarayıcıda çalışır"],checks:["390 pikselde yatay taşma"],question:{text:"Önce hangi akış?",options:[{label:"Arama",detail:"Kataloğa yönlendirir"},{label:" ",detail:"Yoksay"}]}}));
+  assert.equal(output.plan,"1. Gezinmeyi sadeleştir");
+  assert.deepEqual(output.review.question.options,[{label:"Arama",detail:"Kataloğa yönlendirir"}]);
+  assert.equal(output.review.decisions[0].reason,"Dar ekranda takip kolay");
+  assert.doesNotMatch(JSON.stringify(output),/iç hesaplama/);
+  assert.equal(parseStudioPlan('{"plan":"eksik'),null);
+  assert.equal(parseStudioPlan('<html><script>0</script></html>'),null);
+  assert.deepEqual(parseStudioPlan("1. İlk adım\n2. Son adım"),{plan:"1. İlk adım\n2. Son adım"});
+  assert.equal(parseStudioPlan(JSON.stringify({reply:"Kararı açıklıyorum."})).review.reply,"Kararı açıklıyorum.");
+  assert.equal(studioPlanTarget({selector:"#hero",snippet:"x".repeat(2000)}).snippet.length,1600);
+});
 
 const list = [
   { id: "whatsapp", cfg: { phone: "+90 555 111 22 33" } },

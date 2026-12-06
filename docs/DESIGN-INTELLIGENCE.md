@@ -24,4 +24,4 @@ Stüdyo tek dosyalı HTML çıktısına CSS ve yerleşik tarayıcı API’leri �
 {"prompt":"Liquid Glass otel web sitesi","kind":"site","selection":"auto"}
 ```
 
-`selection: false` önerileri kapatır. Açık paket veya katman listesi otomatik eşleştirmenin yerini alır. Tarayıcıda otomatik görsel analiz, onarım döngüsü ve Stüdyo’da ayrı seçim denetimleri sonraki geliştirme kapsamındadır.
+`selection: false` önerileri kapatır. Açık paket veya katman listesi otomatik eşleştirmenin yerini alır. Stüdyo plan kartı tasarım kararlarını ve gerekçelerini sohbette gözden geçirmeye açar. Ekran görüntüsü analizi ve sonuçların aynı tarayıcı koşullarında yeniden ölçülmesi sonraki geliştirme kapsamındadır. [Stüdyo planlama](STUDYO-PLANLAMA.md)

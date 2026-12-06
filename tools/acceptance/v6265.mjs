@@ -80,6 +80,7 @@ export async function checkComposer(page, open, fill) {
  assert.deepEqual(plan.businessSkillIds,[]);
  assert.ok(plan.projectContext.sohbet.some(turn=>turn.metin.includes("On iki")));
  await page.getByRole("button",{name:"Geliştirmeyi başlat"}).waitFor();
+ await open(page.getByRole("region",{name:"Yapım planı"}).getByRole("button",{name:"Vazgeç",exact:true}));
  await open(page.getByRole("button",{name:"KVKK form bileşenleri becerisini kaldır"}));
  await fill("/beceri");
  await picker.waitFor();

@@ -32,7 +32,8 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
     if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "claude-sonnet-4.5" }] }));
     const all = (j.messages || []).map((m) => typeof m.content === "string" ? m.content : JSON.stringify(m.content)).join("\n"); prompts.push(all);
     let text = GOOD;
-    if (all.includes("YAPIM PLANI yaz")) text = "- Ana bölümü, içeriği ve mobil gezinmeyi planla.";
+    if (all.includes("YAPIM PLANI hazırla")) text = "- Ana bölümü, içeriği ve mobil gezinmeyi planla.";
+    if (all.includes("Güncel planlama bağlamı")) text = JSON.stringify({plan:"1. Başlığı sadeleştir",summary:"Kısa başlığı koru",decisions:[{title:"Sade başlık",reason:"İlk bakışta okunur"}],checks:["390 pikselde okunur"]});
     if (/README|kullanımlarda şu sorunlar|Kullanımlarda şu sorunlar/.test(all)) text = "MODÜLLER: Kişiler, Firmalar, Fırsatlar, Teklifler, Aktiviteler, E-posta şablonları.\nVERİ: firma{ad,vkn}, firsat{baslik,tutar,asama}.\nEKRANLAR: Pano, Kanban huni, teklif oluşturucu, aktivite takvimi.\nKURALLAR: aşama değişince olasılık güncellenir; kaybedilen fırsatta neden zorunlu; gecikmiş aktiviteler kırmızı; teklif numarası yıl-sıra.\nNOT: kod alınmadı.";
     res.end(JSON.stringify({ choices: [{ message: { content: text }, finish_reason: "stop" }], usage: { total_tokens: 100 } }));
   });
@@ -141,6 +142,23 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const off = await req("POST", "ai/plan", { ...hotel, settings: { expertise:false } }, user);
   assert.equal(off.status, 200);
   assert.equal(off.expertise, undefined);
+
+  const planTarget = { selector:"h1", label:"Başlık", snippet:"<h1>Fırsatlar</h1>" };
+  const revised = await req("POST", "ai/plan", { ...hotel, html:GOOD, collaborative:true, draft:"1. Başlığı düzenle", feedback:"Kısa tut", pendingQuestion:"Başlık uzunluğu nasıl olsun?", planTarget }, user);
+  assert.equal(revised.status,200);
+  assert.equal(revised.review.decisions[0].reason,"İlk bakışta okunur");
+  assert.match(prompts.at(-1), /"draft":"1. Başlığı düzenle"/);
+  assert.match(prompts.at(-1), /"feedback":"Kısa tut"/);
+  assert.match(prompts.at(-1), /"selector":"h1"/);
+  for(const html of [undefined, GOOD]) {
+    const approved = await req("POST","ai/generate",{...hotel, prompt:"Başlık ve WhatsApp düğmesini değiştir", html, plan:revised.plan, planTarget:html?planTarget:undefined,
+      integrations:[{id:"whatsapp",cfg:{phone:"+90 555 111 22 33"}}], caps:false},user);
+    assert.equal(approved.status,200);
+    assert.match(prompts.at(-1),/Kullanıcının onayladığı son plan/);
+    assert.match(prompts.at(-1),/Başlığı sadeleştir/);
+    assert.doesNotMatch(prompts.at(-1),/wa\.me/);
+    if(html)assert.match(prompts.at(-1),/"selector":"h1"/);
+  }
 });
 
 test("sektör kütüphanesi: her plan bir sektörde, her sektörün becerisi var", async () => {
