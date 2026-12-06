@@ -133,7 +133,7 @@ const templateScreenLabels = {
     "Müşteri çalışma kayıtları"
   ],
   "mimari": [
-    "İyi bir mekân, doğru soruyla başlar.",
+    "Mekân, malzemeyle başlar.",
     "Portföy ve hizmetler",
     "Proje görüşmesi iste",
     "Deneme kayıtları"
@@ -211,8 +211,8 @@ const templateScreenLabels = {
     "Giriş sırası"
   ],
   "sofra": [
-    "Avluda bu akşam",
     "Mevsim menüsü",
+    "Bu akşam mutfakta",
     "Masa ayır",
     "Masa rezervasyonları"
   ],

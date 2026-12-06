@@ -4180,6 +4180,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=6.46.0"></script>
+<link rel="stylesheet" href="catalog/design-library/library.css?v=6.59.0">
+<script src="catalog/design-library/library.js?v=6.59.0"></script>
 <script src="spectrum/discovery.js?v=1"></script>
 <script src="spectrum/sidebar.js?v=1"></script>
 <script src="spectrum/workspace.js?v=1"></script>
@@ -4213,7 +4215,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=5772"></script>
-<script src="catalog/template-screens.js?v=5761"></script>
+<script src="catalog/template-screens.js?v=6.59.0"></script>
 <script src="skills/engineering.js?v=575"></script>
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
@@ -4225,8 +4227,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.58.0";
+const VERSION="6.59.0";
 const CHANGELOG=[
+ {v:"6.59.0",date:"2026-12-06",items:["Tasarım kütüphanesine 100 gerçek ürün referansı ve 100 etkileşimli Gitmapp örneği eklendi. Örneklerde cihaz değiştir, akışı dene, HTML indir veya Stüdyo’da düzenle.","Mihenk, Forma ve Avlu farklı sayfa düzenleriyle yenilendi. Akış Operasyon, Mola Seans ve yedi sektör şablonu da çalışma akışına göre yeniden düzenlendi."]},
  {v:"6.58.0",date:"2026-12-06",items:["Görsel rehber ve ortak düğmeler yenilendi. Eski alt çizgi ve iç halkalar kaldırıldı; seçim renkli dolguyla, klavye odağı tek bir halkayla gösteriliyor. Sohbet ve Stüdyo istemlerinde model ve gönderme araçları aynı sırada. Stüdyo etkinliğinde plan, süren iş, kontrol bekleyen iş, tamamlanma ve hata birbirinden ayrılıyor.","Tasarım galerisi, şablonlar, temalar ve bağlantılarda önizlemeler büyüdü ve katalog menüsü üste taşındı. Kod ve tasarım çalışma alanında tuvale daha çok yer var."]},
  {v:"6.57.0",date:"2026-12-06",items:["Ana sayfa açık zemin, lime vurgular ve altı renkli başlangıç kartıyla yenilendi. GitHub, çalışma dalı, bağlantılar ve model seçimi istem alanının yanında."]},
  {v:"6.56.0",date:"2026-12-06",items:["Stüdyo’da Sohbet, Planla ve Geliştir seçenekleri aynı istem kutusunda. Konuşma, önizleme ve tasarım arasında geçerken seçimin korunur. Ajan tamamlanan adımları kaydeder. Bağlantıları yönetirken aynı çalışmaya dönebilirsin."]},
@@ -12174,7 +12177,7 @@ function Store({go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl
   ${games.length>0&&html`<${Shelf} title="Oyunlar" more=${()=>onFilters({...filters,cat:"oyun",full:false})}>${games.map(a=>html`<${AppRow} key=${a.slug} a=${a} onOpen=${()=>open(a)} btn=${a.price?a.price+" ₺":"AL"} onBtn=${()=>a.price?open(a):get(a)}/>`)}</${Shelf}>`}
   ${recent.length>0&&html`<${Shelf} title="Yeni çıkanlar">${recent.map(a=>html`<${AppRow} key=${a.slug} a=${a} onOpen=${()=>open(a)} btn=${a.price?a.price+" ₺":"AL"} onBtn=${()=>a.price?open(a):get(a)}/>`)}</${Shelf}>`}
   <div class="gallery-heading"><h2>Koleksiyonlar</h2></div><div class="spectrum-gallery-grid">
-  ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
+  ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["tasarim-kutuphanesi","Tasarım kütüphanesi","100 etkileşimli örnek","discover"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
   ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
  </div>`;
@@ -12317,11 +12320,11 @@ function AiCheck({toast}){
 const TEMPLATE_LIB=[
  {id:"oracle-teshis",name:"Oracle Teşhis Atölyesi",sector:"ERP & Finans",desc:"Fatura miktarı, iş kuyruğu ve konsolidasyon farkını örnek kanıtlarla inceleyin.",feat:["EBS iş kuyruğu","Fatura blokajı","Grup içi mutabakat"],pr:"#392b3f",ac:"#965b6c",type:"panel",kind:"app",emoji:"🔎",workflow:true,use:["Oracle mühendisleri ve uygulama destek ekipleri","Örnek girdileri değiştirerek hipotezin hangi durumda değiştiğini izleyin."]},
  {id:"gitsap",name:"GitSap Üretim Mutabakatı",sector:"Üretim & ERP",desc:"Bir krem siparişinden kısmi teslimat, dolum ve fatura kaydedip stok ve muhasebe hareketlerini izleyin.",feat:["Belge zinciri","Mal kabule bağlı sarf","Muhasebe fişleri"],pr:"#163d35",ac:"#478e76",type:"panel",kind:"app",emoji:"🏭",workflow:true,use:["Üretim ve satın alma ekipleri için belge bazlı mutabakat","Örnek siparişi ve reçeteyi kendi üretim sürecinize uyarlayın."]},
- {id:"forma",name:"Forma Mağaza",sector:"Perakende & E-ticaret",desc:"Filtrelenebilir katalog, ürün detayı, favoriler, sepet ve teslimat akışı içeren mağaza örneği.",feat:["Ürün arama ve filtreleme","Favoriler","Adet kontrollü sepet","Teslimat ve sipariş onayı"],pr:"#682838",ac:"#a48668",type:"site",kind:"site",emoji:"🛒",workflow:true,premium:true,use:["Butik markalar, yaşam tarzı mağazaları ve mobil ticaret prototipleri","Ürün görsellerini ve koleksiyonları değiştirip teslimat seçeneklerini işinize göre düzenleyin."]},
- {id:"molaseans",name:"Mola Seans",sector:"Spor & Wellness",desc:"Hizmet seçimi, seans takvimi, randevu onayı ve iptal akışı içeren mobil rezervasyon kiti.",feat:["Seans listesi","Müsait saatler","Randevu onayı","Randevu iptali"],pr:"#285448",ac:"#a39b6d",type:"site",kind:"app",emoji:"📅",workflow:true,premium:true,use:["Spor stüdyoları, güzellik salonları ve danışmanlık ekiplerinin seans ve randevu akışları","Hizmetleri, ücretleri ve saatleri işletmenize göre değiştirin."]},
- {id:"akisoperasyon",name:"Akış Operasyon",sector:"Ajans & CRM",desc:"Özet ekranı, aranabilir iş listesi, iş detayı ve kayıt düzenleme akışı olan ekip paneli.",feat:["Durum özeti","Liste arama ve filtreleme","İş oluşturma","Durum güncelleme"],pr:"#394b8a",ac:"#6f7cc1",type:"panel",kind:"app",emoji:"📋",workflow:true,premium:true,use:["Operasyon ekipleri, ajanslar ve küçük işletmelerin iş takibi","Örnek işleri, durumları ve ekip adlarını çalışma düzeninize göre güncelleyin."]},
+ {id:"forma",name:"Forma Mağaza",sector:"Perakende & E-ticaret",desc:"Filtrelenebilir katalog, ürün detayı, favoriler, sepet ve teslimat akışı içeren mağaza örneği.",feat:["Ürün arama ve filtreleme","Favoriler","Adet kontrollü sepet","Teslimat ve sipariş onayı"],pr:"#263d8e",ac:"#f6de49",type:"site",kind:"site",emoji:"🛒",workflow:true,premium:true,use:["Butik markalar, yaşam tarzı mağazaları ve mobil ticaret prototipleri","Ürün görsellerini ve koleksiyonları değiştirip teslimat seçeneklerini işinize göre düzenleyin."]},
+ {id:"molaseans",name:"Mola Seans",sector:"Spor & Wellness",desc:"Hizmet seçimi, seans takvimi, randevu onayı ve iptal akışı içeren mobil rezervasyon kiti.",feat:["Seans listesi","Müsait saatler","Randevu onayı","Randevu iptali"],pr:"#742e41",ac:"#ce8662",type:"site",kind:"app",emoji:"📅",workflow:true,premium:true,use:["Spor stüdyoları, güzellik salonları ve danışmanlık ekiplerinin seans ve randevu akışları","Hizmetleri, ücretleri ve saatleri işletmenize göre değiştirin."]},
+ {id:"akisoperasyon",name:"Akış Operasyon",sector:"Ajans & CRM",desc:"Özet ekranı, aranabilir iş listesi, iş detayı ve kayıt düzenleme akışı olan ekip paneli.",feat:["Durum özeti","Liste arama ve filtreleme","İş oluşturma","Durum güncelleme"],pr:"#172d3c",ac:"#ace4f4",type:"panel",kind:"app",emoji:"📋",workflow:true,premium:true,use:["Operasyon ekipleri, ajanslar ve küçük işletmelerin iş takibi","Örnek işleri, durumları ve ekip adlarını çalışma düzeninize göre güncelleyin."]},
 /* premium-workflows:start */
- {"id": "mimari", "name": "Mihenk Mimarlık", "sector": "Mimarlık & İç Mekân", "desc": "Mimari hizmetleri inceleyin, proje alanını girin ve başlangıç bütçesiyle birlikte bir görüşme isteyin.", "feat": ["Portföy ve hizmetler", "Anlık tutar hesabı", "Teklif talebi"], "pr": "#513f33", "ac": "#be946c", "type": "site", "kind": "site", "emoji": "🏡", "workflow": true, "premium": true, "use": ["Mimarlık ve iç mimarlık ofislerinde portföy sunumu ve ön teklif toplama", "Portföy projelerinizi ve metrekare ücretlerinizi girin. Formu görüşme takviminize bağlayabilirsiniz."]},
+ {"id": "mimari", "name": "Mihenk Mimarlık", "sector": "Mimarlık & İç Mekân", "desc": "Mimari hizmetleri inceleyin, proje alanını girin ve başlangıç bütçesiyle birlikte bir görüşme isteyin.", "feat": ["Portföy ve hizmetler", "Anlık tutar hesabı", "Teklif talebi"], "pr": "#273b35", "ac": "#ad8e61", "type": "site", "kind": "site", "emoji": "🏡", "workflow": true, "premium": true, "use": ["Mimarlık ve iç mimarlık ofislerinde portföy sunumu ve ön teklif toplama", "Portföy projelerinizi ve metrekare ücretlerinizi girin. Formu görüşme takviminize bağlayabilirsiniz."]},
  {"id": "cicek", "name": "Mimoza Çiçek Evi", "sector": "Çiçekçilik & Hediyelik", "desc": "Mevsim aranjmanlarını seçin, teslim tarihini belirleyin ve örnek siparişinizi oluşturun.", "feat": ["Çiçek koleksiyonu", "Anlık tutar hesabı", "Teslim alma siparişi"], "pr": "#572d3e", "ac": "#cf8d9f", "type": "site", "kind": "site", "emoji": "🌿", "workflow": true, "premium": true, "use": ["Çiçekçi, hediye atölyesi ve etkinlik floristi için ürün kataloğu ve sipariş toplama", "Koleksiyonu, teslimat bölgelerini ve ürün fiyatlarını kendi mağazanıza göre uyarlayın."]},
  {"id": "pilates", "name": "Forme Pilates", "sector": "Spor & Wellness", "desc": "Ders türünü seçin, uygun seansı görün ve stüdyo için deneme rezervasyonu oluşturun.", "feat": ["Dersler", "Anlık tutar hesabı", "Müsait saat seçimi"], "pr": "#474f39", "ac": "#a9ab81", "type": "site", "kind": "site", "emoji": "♥", "workflow": true, "premium": true, "use": ["Pilates, yoga ve butik spor stüdyolarında ders tanıtımı ve seans rezervasyonu", "Ders saatlerini, seans ücretlerini ve eğitmenlerinizi ekleyin."]},
  {"id": "etkinlik", "name": "Avra Davet", "sector": "Etkinlik & Organizasyon", "desc": "Mekân paketlerini karşılaştırın, konuk sayısına göre bütçeyi hesaplayın ve teklif isteyin.", "feat": ["Mekân paketleri", "Anlık tutar hesabı", "Teklif talebi"], "pr": "#44302a", "ac": "#ce9e70", "type": "site", "kind": "site", "emoji": "✨", "workflow": true, "premium": true, "use": ["Davet mekânı, organizasyon ajansı ve kurumsal etkinlik ekipleri için bütçe tahmini ve teklif toplama", "Mekân kapasitesini, kişi başı fiyatları ve etkinlik paketlerini güncelleyin."]},
@@ -12346,7 +12349,7 @@ const TEMPLATE_LIB=[
 {"id": "konak", "name": "Kıyı Pansiyon", "sector": "Otel & Turizm", "desc": "Giriş ve çıkış günlerini seçin, konaklama ücretini görün ve oda talebi bırakın.", "feat": ["Oda sınıfı", "Gece hesabı", "Konaklama talebi"], "pr": "#204c63", "ac": "#204c63", "type": "site", "kind": "site", "emoji": "🏨", "workflow": true},
 {"id": "muayene", "name": "Poliklinik Ajandası", "sector": "Sağlık", "desc": "Branş ve hekim seçin, uygun saatlerden birini ayırın.", "feat": ["Branşa göre hekim", "Saat çakışması kontrolü", "Günlük randevular"], "pr": "#27578a", "ac": "#27578a", "type": "panel", "kind": "app", "emoji": "🩺", "workflow": true},
 {"id": "firsat", "name": "Teklif Masası", "sector": "Ajans & CRM", "desc": "Müşteri fırsatını kaydedin, teklif ve kazanıldı aşamalarına ilerletin.", "feat": ["Fırsat kaydı", "Aşama geçişi", "Satış panosu"], "pr": "#63412f", "ac": "#63412f", "type": "panel", "kind": "app", "emoji": "📊", "workflow": true},
-{"id": "sofra", "name": "Avlu Sofrası", "sector": "Yemek & Kafe", "desc": "Mevsim menüsünü inceleyin, kişi sayısını ve saati seçerek masanızı ayırın.", "feat": ["Mevsim menüsü", "Masa rezervasyonu", "Rezervasyon listesi"], "pr": "#703c28", "ac": "#703c28", "type": "site", "kind": "site", "emoji": "🍽️", "workflow": true},
+{"id": "sofra", "name": "Avlu Sofrası", "sector": "Yemek & Kafe", "desc": "Mevsim menüsünü inceleyin, kişi sayısını ve saati seçerek masanızı ayırın.", "feat": ["Mevsim menüsü", "Masa rezervasyonu", "Rezervasyon listesi"], "pr": "#301724", "ac": "#fbd39e", "type": "site", "kind": "site", "emoji": "🍽️", "workflow": true},
 {"id": "derslik", "name": "Derslik", "sector": "Eğitim", "desc": "Öğrenci ders programını görür, dersini seçer ve ödev yanıtını teslim eder.", "feat": ["Haftalık ders programı", "Metinle ödev teslimi", "Teslim geçmişi"], "pr": "#394c87", "ac": "#394c87", "type": "panel", "kind": "app", "emoji": "📚", "workflow": true},
 {"id": "usta", "name": "Atölye Defteri", "sector": "Teknik servis", "desc": "Arızayı fotoğrafla kaydedin ve iş emrini uygun teknisyene atayın.", "feat": ["Fotoğraflı iş emri", "Teknisyen atama", "İş emri listesi"], "pr": "#234944", "ac": "#234944", "type": "panel", "kind": "app", "emoji": "🔧", "workflow": true},
 {"id": "percem", "name": "Perçem Randevu", "sector": "Kuaför & Güzellik", "desc": "Hizmetinizi ve uzmanınızı seçip salon ajandasına randevu ekleyin.", "feat": ["Hizmet fiyatları", "Uzman seçimi", "Randevu ajandası"], "pr": "#633551", "ac": "#633551", "type": "site", "kind": "site", "emoji": "✂️", "workflow": true},
@@ -12936,7 +12939,7 @@ function TemplatesPage({onUse,canAdapt,go}){
  const themed=t=>({...t,appearance:catalogTemplateAppearance(t,appearance)});
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
-  <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir."/>
+  <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir." action=${()=>go("tasarim-kutuphanesi")} cta="Tasarım kütüphanesini aç"/>
   <details class="spectrum-mobile-selection"><summary>Mobil şablon seçkisini incele</summary><${MobileTemplatePromo} onDemo=${setDemo} onReferences=${()=>setReferences(true)}/></details>
   ${references&&html`<${MobileReferences} initialSector=${sector} close=${()=>setReferences(false)}/>`}
   <${GalleryPresentationControls}/>
@@ -14945,12 +14948,12 @@ function FigmaLibrary({auth,openAuth,toast,apiOn,go}){
     <button class="btn g s" onClick=${()=>setBig(null)}>Kapat</button></div></div>`}
  </section>`;
 }
-const KAT_VIEWS=[["magaza","Keşfet","compass"],["sablonlar","Şablonlar","appWindow"],["temalar","Temalar","palette"],["ui-kitler","UI Kitler","layers"],["elementler","Elementler","grid"],["efektler","Efektler","sparkles"],["beceriler","Beceriler","brain"],["figma","Figma Kütüphanesi","pen"],["depo","Depo","box"],["baglantilar","Bağlantılar","plug"],["bagdastiricilar","Bağdaştırıcılar","branch"]];
+const KAT_VIEWS=[["magaza","Keşfet","compass"],["sablonlar","Şablonlar","appWindow"],["tasarim-kutuphanesi","Tasarım kütüphanesi","bookOpen"],["temalar","Temalar","palette"],["ui-kitler","UI Kitler","layers"],["elementler","Elementler","grid"],["efektler","Efektler","sparkles"],["beceriler","Beceriler","brain"],["figma","Figma Kütüphanesi","pen"],["depo","Depo","box"],["baglantilar","Bağlantılar","plug"],["bagdastiricilar","Bağdaştırıcılar","branch"]];
 function CatalogWorkspaceNav({page,go}){
  const more=useRef(null);
- const primary=KAT_VIEWS.slice(0,6);
+ const primary=KAT_VIEWS.slice(0,7);
  const current=KAT_VIEWS.find(item=>item[0]===page);
- const secondary=KAT_VIEWS.slice(6).filter(item=>item!==current);
+ const secondary=KAT_VIEWS.slice(7).filter(item=>item!==current);
  const link=([id,label,icon])=>html`<${ToolButton} key=${id} icon=${icon} label=${label} current=${page===id?"page":undefined} caption=${true} action=${()=>go(id)}/>`;
  function close(event){
   if(event.key!=="Escape"||!more.current?.open)return;
@@ -15371,7 +15374,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Gitmapp Asistan: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
  {action:"skills",title:"Bir uzmanlık seç",detail:"Araştırma, kod ve tasarım",image:"brand/home/assistant.webp"},
@@ -16843,7 +16846,7 @@ function App(){
  }
  const installButton=()=>!installed&&html`<button class="btn g" onClick=${installApp}><${Icon} n="download" s=${15}/> Uygulamayı yükle</button>`;
 
- const CUST=["ana","araclar","ajanlar","raporlar","core","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kod-ajani","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
+ const CUST=["ana","araclar","ajanlar","raporlar","core","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","tasarim-kutuphanesi","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kod-ajani","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
  const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1);return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
  const [compact,setCompact]=useState(()=>LS.get("sidebarClosed",!matchMedia("(min-width:1100px)").matches));
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
@@ -17550,6 +17553,7 @@ function App(){
    ${view==="beceriler"&&html`<${SkillLibrary} admin=${!!auth.user?.admin} go=${navGo} toast=${toast} apiOn=${apiOn} retry=${()=>retry(x=>x+1)} healthError=${healthError} onTpl=${useTemplate} onSectorPlans=${()=>setSkills("sector")}/>`}
    ${view==="depo"&&html`<${DepoPage} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn}/>`}
    ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
+   ${view==="tasarim-kutuphanesi"&&html`<${DesignLibrary} onUse=${useTemplate}/>`}
    ${view==="sablonlar"&&html`<${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
