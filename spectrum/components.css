@@ -29,3 +29,26 @@
   box-shadow:0 3px 14px color-mix(in srgb,var(--spectrum-focus) 15%,transparent);
  }
 }
+
+/* The picker is portaled to body, outside the workspace theme scope. */
+:root[data-spectrum] .model-popover {
+ --clean-text:var(--spectrum-text);
+ --clean-muted:var(--spectrum-muted);
+ --clean-hover:var(--spectrum-raised);
+ --clean-soft:var(--spectrum-button-selected);
+ --reference-edge:var(--spectrum-line);
+ background:var(--spectrum-panel);
+ color:var(--spectrum-text);
+ border-color:var(--spectrum-line);
+ box-shadow:var(--spectrum-shadow);
+}
+.model-popover .model-browser-controls {flex-direction:column;align-items:stretch}
+:root[data-spectrum] .model-popover :is(.in,.ib,.blogo.txt) {
+ color:var(--spectrum-text);
+ background:var(--spectrum-raised);
+ border-color:var(--spectrum-line);
+}
+.model-popover .model-search-field .in {padding-inline-start:36px!important}
+.model-popover .model-search-field .in::placeholder {color:var(--spectrum-muted);opacity:1}
+.model-popover .mp-m[aria-pressed="true"] :is(strong,small,svg:last-child) {color:var(--spectrum-button-ink)}
+.model-popover :is(button,input,select):focus-visible {outline:2px solid var(--spectrum-focus);outline-offset:-2px}

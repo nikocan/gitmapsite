@@ -4204,7 +4204,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
 <link rel="stylesheet" href="spectrum/tokens.css?v=6.61.0">
-<link rel="stylesheet" href="spectrum/components.css?v=6.58.0">
+<link rel="stylesheet" href="spectrum/components.css?v=6.62.2">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.58.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.61.0">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=1">
@@ -4233,8 +4233,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.62.1";
+const VERSION="6.62.2";
 const CHANGELOG=[
+ {v:"6.62.2",date:"2026-12-06",items:["Dil modeli seçicisinin paneli, arama alanı ve seçili satırı açık ve koyu temanın renklerini kullanıyor. Arama simgesi ile metin arasındaki boşluk düzeltildi."]},
  {v:"6.62.1",date:"2026-12-07",items:["Telefonda Stüdyo artık Önizleme, Tasarım ve Web’i önde tutuyor. Diğer görünümler ve cihaz ölçüleri menüden açılıyor. İstem alanı tek satır kalıyor, seçili düğmeler dolgu ile gösteriliyor ve önizleme varsayılan olarak ekrana uyuyor.","Stüdyo’nun Web panelinde herkese açık bir sayfa aç. Başlıkları veya seçtiğin metni referans olarak ekle. İşlevleri ve tasarım kararlarını incelemek ya da fikirleri projene uyarlamak için bir Sohbet veya Planla isteği hazırla.","Önizleme ve Tasarım’da öğenin üzerine gel, dokun veya klavyeyle seç. Bağlama göre açılan hareketli panelde efekti ve geçişi canlı dene, seçince taslağa uygula. Pencereyi sürükle, görünümü ayarla veya seçili öğe için yapay zekâya bir istek yaz."]},
  {v:"6.62.0",date:"2026-12-06",items:["Temalar’daki Stil Stüdyosu’nda 15 tasarım karakterini dene. Farklı karakterlerin paletini, biçimini ve hareketini birleştir. Temayı cihazına kaydet, CSS indir veya uyumlu açık proje taslağına uygulayıp önizle."]},
  {v:"6.61.2",date:"2026-12-06",items:["Telefon ve tabletlerde sol menüyü kaydırırken arkadaki sayfa yerinde kalır. Açılır pencereleri kapattığında aynı konumdan devam edebilirsin."]},
