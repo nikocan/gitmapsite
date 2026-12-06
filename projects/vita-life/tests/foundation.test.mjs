@@ -41,3 +41,4 @@ test('embedded expression engine matches standalone module',async()=>{
 });
 import './sample-speech.test.mjs';
 import './openai-realtime.test.mjs';
+import './realtime-supervisor.test.mjs';
