@@ -331,6 +331,18 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     const [synthGoal, setSynthGoal] = useState("");
     const [genBusy, setGenBusy] = useState(false);
     const [genStep, setGenStep] = useState(0);
+    const [synthQueue, setSynthQueue] = useState([]);
+    const [synthPaused, setSynthPaused] = useState(false);
+    const [synthPauseReason, setSynthPauseReason] = useState("");
+    const synthRunRef = useRef(null);
+    const synthQueueRef = useRef(synthQueue);
+    synthQueueRef.current = synthQueue;
+    const flowKit = useMemo(() => {
+      if (typeof window !== "undefined" && typeof window.GitmappAntigravityFlow === "function") {
+        try { return window.GitmappAntigravityFlow({ React, html, Icon }); } catch {}
+      }
+      return null;
+    }, []);
 
     // Sağ açılır Canlı Web Önizleme & Bölüm Kesici
     const [webOpen, setWebOpen] = useState(false);
@@ -1182,12 +1194,90 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     }
 
     // ---------- Çerçevesiz Sahne İçi AI Sentez ----------
-    async function runCanvasSynthesis(overridePrompt = "", baseArtboard = null) {
-      if (genBusy) return;
+    function enqueueSynthPrompt(text, opts = {}) {
+      const clean = String(text || "").trim();
+      const label = clean || (opts.baseArtboardId ? "Mevcut tasarım için yeni V+ varyasyonu üret" : "Sahneden yeni tasarım üret");
+      const entry = {
+        id: "dcq:" + uid(),
+        text: label,
+        mode: "synth",
+        device: opts.device || device,
+        tone: opts.tone || tone,
+        baseArtboardId: opts.baseArtboardId || "",
+        createdAt: Date.now()
+      };
+      setSynthQueue((prev) => {
+        if (flowKit?.enqueueItem) return flowKit.enqueueItem(prev, entry, 10);
+        return [...prev, entry].slice(-10);
+      });
+      toast && toast("Tasarım isteği sıraya alındı · mevcut üretim bitince başlayacak");
+    }
+
+    function updateSynthQueued(id, text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      setSynthQueue((prev) => flowKit?.updateQueueItem ? flowKit.updateQueueItem(prev, id, { text: clean }) : prev.map((it) => it.id === id ? { ...it, text: clean } : it));
+    }
+
+    function removeSynthQueued(id) {
+      setSynthQueue((prev) => flowKit?.removeQueueItem ? flowKit.removeQueueItem(prev, id) : prev.filter((it) => it.id !== id));
+    }
+
+    function moveSynthQueued(id, dir) {
+      setSynthQueue((prev) => {
+        if (flowKit?.reorderQueueItem) return flowKit.reorderQueueItem(prev, id, dir);
+        const idx = prev.findIndex((it) => it.id === id);
+        const to = idx + (dir < 0 ? -1 : 1);
+        if (idx < 0 || to < 0 || to >= prev.length) return prev;
+        const copy = prev.slice();
+        const [item] = copy.splice(idx, 1);
+        copy.splice(to, 0, item);
+        return copy;
+      });
+    }
+
+    function sendSynthQueuedNow(item) {
+      if (!item) return;
+      if (genBusy) {
+        setSynthQueue((prev) => flowKit?.promoteQueueItem ? flowKit.promoteQueueItem(prev, item.id) : [item, ...prev.filter((x) => x.id !== item.id)]);
+        setSynthPaused(false);
+        setSynthPauseReason("");
+        toast && toast("Seçilen istek sıranın başına alındı · mevcut üretim bitince hemen çalışacak");
+        return;
+      }
+      removeSynthQueued(item.id);
+      setSynthPaused(false);
+      setSynthPauseReason("");
+      const baseArt = item.baseArtboardId ? items.find((x) => x.id === item.baseArtboardId) || null : null;
+      runCanvasSynthesis(item.text, baseArt, item);
+    }
+
+    function loadSynthQueuedToInput(item) {
+      if (!item) return;
+      removeSynthQueued(item.id);
+      setSynthGoal(item.text || "");
+      setSynthOpen(true);
+    }
+
+    async function runCanvasSynthesis(overridePrompt = "", baseArtboard = null, queuedOpts = null) {
       if (!auth?.user) {
         openAuth && openAuth("Tasarım sahnesinden yapay zekâyla tasarım üretmek için giriş yap.");
         return;
       }
+      const userGoal = String(overridePrompt || synthGoal || "").trim();
+      const targetDevice = queuedOpts?.device || device;
+      const targetTone = queuedOpts?.tone || tone;
+
+      if (genBusy) {
+        enqueueSynthPrompt(userGoal, {
+          device: targetDevice,
+          tone: targetTone,
+          baseArtboardId: baseArtboard?.id || ""
+        });
+        if (!overridePrompt) setSynthGoal("");
+        return;
+      }
+
       const scopeItems = selectedIds.length
         ? items.filter((it) => selectedIds.includes(it.id) && it.kind !== "artboard")
         : items.filter((it) => it.kind !== "artboard");
@@ -1196,7 +1286,6 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         ? pins.filter((p) => !p.itemId || scopeIds.has(p.itemId))
         : pins;
 
-      const userGoal = String(overridePrompt || synthGoal || "").trim();
       if (!scopeItems.length && !strokes.length && !scopePins.length && !userGoal && !baseArtboard) {
         setSynthOpen(true);
         toast && toast("Sahneye en az bir kesit, ekran görüntüsü, not, çizim veya kısa hedef ekle");
@@ -1205,6 +1294,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
 
       setGenBusy(true);
       setGenStep(0);
+      if (!overridePrompt) setSynthGoal("");
       setSynthOpen(false);
       pushHistory();
 
@@ -1217,8 +1307,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         anchorX = Math.max(...scopeItems.map((it) => it.x + it.w)) + 56;
         anchorY = Math.min(...scopeItems.map((it) => it.y));
       }
-      const artW = device === "mobile" ? 390 : device === "tablet" ? 680 : 960;
-      const artH = device === "mobile" ? 720 : 600;
+      const artW = targetDevice === "mobile" ? 390 : targetDevice === "tablet" ? 680 : 960;
+      const artH = targetDevice === "mobile" ? 720 : 600;
       const artId = uid();
       const versionNum = items.filter((it) => it.kind === "artboard").length + 1;
 
@@ -1227,8 +1317,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         {
           id: artId,
           kind: "artboard",
-          title: `Canlı Tasarım V${versionNum} · ${device === "mobile" ? "Mobil" : device === "tablet" ? "Tablet" : "Web"}`,
-          device,
+          title: `Canlı Tasarım V${versionNum} · ${targetDevice === "mobile" ? "Mobil" : targetDevice === "tablet" ? "Tablet" : "Web"}`,
+          device: targetDevice,
           generating: true,
           html: "",
           interactive: true,
@@ -1273,7 +1363,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         const pinBrief = scopePins.map((p, idx) => ({ n: idx + 1, target: p.target, note: p.note })).filter((p) => p.note);
 
         const synthesizedPrompt = [
-          userGoal || `Tasarım Sahnesi’ndeki görsel ipuçları, web kesitleri, not kartları, el çizimleri ve iğne notlarından eksiksiz çalışan bir ${device === "mobile" ? "mobil uygulama" : "web tasarım"} üret.`,
+          userGoal || `Tasarım Sahnesi’ndeki görsel ipuçları, web kesitleri, not kartları, el çizimleri ve iğne notlarından eksiksiz çalışan bir ${targetDevice === "mobile" ? "mobil uygulama" : "web tasarım"} üret.`,
           notes.length ? "Sahne not kartları:\n" + notes.map((n) => `- ${n.title}: ${n.body}`).join("\n") : "",
           pinBrief.length ? "İğne notları:\n" + pinBrief.map((p) => `#${p.n} (${p.target}): ${p.note}`).join("\n") : "",
           clips.length ? "Web kesit & stil referansları: " + clips.map((c) => `${c.title} [${c.colors.join(",")}]`).join(" · ") : ""
@@ -1282,11 +1372,11 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         const res = await api("POST", "/api/ai/generate", {
           prompt: synthesizedPrompt,
           html: baseArtboard?.html || undefined,
-          kind: device === "desktop" ? "site" : "app",
+          kind: targetDevice === "desktop" ? "site" : "app",
           images,
           designCanvas: {
-            device,
-            tone,
+            device: targetDevice,
+            tone: targetTone,
             radius,
             colors: activeColors,
             pins: pinBrief,
@@ -1303,6 +1393,10 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         toast && toast(`Canlı Tasarım V${versionNum} sahnede hazır`);
       } catch (err) {
         setItems((prev) => prev.filter((it) => it.id !== artId));
+        if (synthQueueRef.current.length > 0) {
+          setSynthPaused(true);
+          setSynthPauseReason("Önceki tasarım üretimi hata verdiği için sıra duraklatıldı");
+        }
         toast && toast(err.message || "Tasarım üretilemedi");
       } finally {
         clearTimeout(stepTimer1);
@@ -1311,6 +1405,18 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         setGenStep(0);
       }
     }
+    synthRunRef.current = runCanvasSynthesis;
+
+    useEffect(() => {
+      if (genBusy || synthPaused || !synthQueue.length) return;
+      const next = synthQueue[0];
+      const timer = setTimeout(() => {
+        setSynthQueue((prev) => prev.filter((it) => it.id !== next.id));
+        const baseArt = next.baseArtboardId ? items.find((x) => x.id === next.baseArtboardId) || null : null;
+        synthRunRef.current && synthRunRef.current(next.text, baseArt, next);
+      }, 180);
+      return () => clearTimeout(timer);
+    }, [genBusy, synthPaused, synthQueue.length]);
 
     function toggleColorLock(hex) {
       setLockedColors((prev) => prev.includes(hex) ? prev.filter((x) => x !== hex) : [...prev, hex].slice(0, 6));
@@ -1832,6 +1938,33 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
 
             <!-- Alt Yüzen Araç Çubuğu + AI Sentez Paneli -->
             <div class="gm-dc-dock-wrap">
+              ${synthQueue.length > 0 && html`
+                <div class="gm-dc-queue-wrap">
+                  ${flowKit?.QueuedMessagesDock
+                    ? html`<${flowKit.QueuedMessagesDock}
+                        items=${synthQueue}
+                        busy=${genBusy}
+                        paused=${synthPaused}
+                        pauseReason=${synthPauseReason}
+                        title="Sıradaki Tasarımlar"
+                        hint=${genBusy ? "Mevcut tasarım bitince sırayla üretilir" : "Üretime hazır"}
+                        onSendNow=${sendSynthQueuedNow}
+                        onEdit=${updateSynthQueued}
+                        onLoadToComposer=${loadSynthQueuedToInput}
+                        onRemove=${removeSynthQueued}
+                        onMove=${moveSynthQueued}
+                        onTogglePause=${() => { setSynthPaused((p) => !p); setSynthPauseReason(""); }}
+                        onClear=${() => { setSynthQueue([]); setSynthPaused(false); setSynthPauseReason(""); }}
+                      />`
+                    : html`<section class="ag-queue-dock" aria-label="Sıradaki Tasarımlar">
+                        <div class="ag-queue-head">
+                          <span class="ag-queue-title">Sıradaki Tasarımlar</span>
+                          <span class="ag-queue-badge">${synthQueue.length}</span>
+                          <span class="ag-queue-sub">${synthPaused ? (synthPauseReason || "Sıra duraklatıldı") : "Mevcut tasarım bitince üretilir"}</span>
+                        </div>
+                      </section>`}
+                </div>
+              `}
               ${synthOpen && html`
                 <form class="gm-dc-synth-panel" onSubmit=${(e) => { e.preventDefault(); runCanvasSynthesis(); }}>
                   <div class="gm-dc-synth-bar">
@@ -1839,12 +1972,12 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     <input
                       type="text"
                       aria-label="Tasarım hedefi (isteğe bağlı)"
-                      placeholder="Hedefini yaz: ör. ‘Bu kesitler ve notlarla temiz bir randevu uygulaması üret’…"
+                      placeholder=${genBusy ? "Üretim sürüyor · sonraki tasarım hedefini yazıp sıraya ekle…" : "Hedefini yaz: ör. ‘Bu kesitler ve notlarla temiz bir randevu uygulaması üret’…"}
                       value=${synthGoal}
                       onInput=${(e) => setSynthGoal(e.target.value)}
                     />
-                    <button type="submit" class="gm-dc-btn joy" disabled=${genBusy}>
-                      ${genBusy ? "Oluşturuluyor…" : "Oluştur"}
+                    <button type="submit" class="gm-dc-btn joy" aria-label=${genBusy ? "Tasarım isteğini sıraya ekle" : "Tasarımı oluştur"}>
+                      ${genBusy ? "Sıraya ekle" : "Oluştur"}
                     </button>
                     <button type="button" class="gm-dc-btn ic" aria-label="Kapat" onClick=${() => setSynthOpen(false)}>
                       <${Icon} n="x" s=${15}/>
@@ -1903,11 +2036,11 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 <button
                   type="button"
                   class="gm-dc-btn joy"
-                  disabled=${genBusy}
+                  aria-label=${genBusy ? "Üretim sürüyor; yeni isteği sıraya eklemek için aç" : "Tasarıma Uygula"}
                   onClick=${() => setSynthOpen((v) => !v)}
                 >
                   <${Icon} n="sparkles" s=${15}/>
-                  <span>${genBusy ? "Üretiliyor…" : selectionCount ? `Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
+                  <span>${genBusy ? (synthQueue.length ? `Üretiliyor… (+${synthQueue.length})` : "Üretiliyor · Sıra") : selectionCount ? `Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
                 </button>
               </div>
             </div>

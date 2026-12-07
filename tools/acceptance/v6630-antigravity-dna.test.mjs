@@ -12,7 +12,7 @@ test("v6.78.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım S
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.76.1"');
+  const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.(?:7[6-9]|[89]\d)\.\d+"/);
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');

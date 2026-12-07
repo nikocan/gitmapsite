@@ -1083,6 +1083,52 @@
  color:var(--spectrum-muted)!important;
  opacity:1;
 }
+.app.work-shell .prompt-submit.stop {
+ background:color-mix(in srgb,var(--spectrum-state-failed,#f28b82) 16%,var(--spectrum-raised,#171b24))!important;
+ color:var(--spectrum-state-failed,#f28b82)!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-state-failed,#f28b82) 38%,var(--spectrum-line,#283042))!important;
+}
+.app.work-shell .prompt-submit.stop:hover:not(:disabled) {
+ background:color-mix(in srgb,var(--spectrum-state-failed,#f28b82) 26%,var(--spectrum-raised,#171b24))!important;
+}
+:root[data-spectrum="light"] .app.work-shell .prompt-submit.stop {
+ background:#fce8e6!important;
+ color:#c5221f!important;
+ border-color:#f6aea9!important;
+}
+:root[data-spectrum="light"] .app.work-shell .prompt-submit.stop:hover:not(:disabled) {
+ background:#fad2cf!important;
+}
+.app.work-shell .prompt-queue-btn {
+ display:inline-grid;
+ place-items:center;
+ width:32px;
+ min-width:32px;
+ height:32px;
+ min-height:32px;
+ border-radius:999px;
+ border:0;
+ background:var(--prompt-send-fill);
+ color:var(--prompt-send-ink);
+ cursor:pointer;
+ flex:none;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),transform 90ms var(--spectrum-ease);
+}
+.app.work-shell .prompt-queue-btn:hover:not(:disabled) {
+ background:var(--prompt-send-hover);
+}
+.app.work-shell .prompt-queue-btn:focus-visible {
+ outline:2px solid var(--spectrum-focus);
+ outline-offset:2px;
+}
+@media(pointer:coarse) {
+ .app.work-shell .prompt-queue-btn {
+  width:36px;
+  min-width:36px;
+  height:36px;
+  min-height:36px;
+ }
+}
 
 /* 5. Reasoning Rows ("Worked for 27s >"), Inline Code Badges & Artifact Cards */
 .app.work-shell :is(.studio-message-text,.cp-t,.md) code {

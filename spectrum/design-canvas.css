@@ -1042,6 +1042,19 @@
  gap:8px;
  pointer-events:none;
 }
+.gm-dc-queue-wrap {
+ pointer-events:auto;
+ width:min(580px,100%);
+ box-sizing:border-box;
+}
+.gm-dc-queue-wrap .ag-queue-dock {
+ margin:0;
+ background:var(--dc-hud-bg);
+ border-color:var(--dc-selected-border);
+ box-shadow:var(--dc-hud-shadow);
+ backdrop-filter:blur(18px);
+ -webkit-backdrop-filter:blur(18px);
+}
 .gm-dc-synth-panel {
  pointer-events:auto;
  width:min(580px,100%);
