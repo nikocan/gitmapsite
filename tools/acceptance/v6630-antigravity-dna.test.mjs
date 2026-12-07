@@ -5,22 +5,27 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.66.0 index.html Antigravity DNA, Gömülü Sağ Panel ve 50 Premium Şablon kataloğunu yükler", () => {
+test("v6.67.0 index.html Antigravity DNA, Gömülü Sağ Panel ve 50 Premium Şablon kataloğunu yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.66\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.66\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.67\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.67\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.66.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.66.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.67.0"');
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx);
   assert.match(html, /src="catalog\/premium-mobile-50\.js\?v=6\.65\.0"/);
   assert.match(html, /src="spectrum\/right-web-panel\.js\?v=6\.66\.0"/);
   assert.match(html, /class="ag-right-trigger"/);
   assert.match(html, /<\$\{RightWebPanel\}/);
 
+  const tokens = read("spectrum/tokens.css");
   const rightCss = read("spectrum/right-web-panel.css");
   const dna = read("spectrum/antigravity-dna.css");
+  assert.match(tokens, /--spectrum-bg:#000000/);
+  assert.match(tokens, /--spectrum-shell:#111113/);
+  assert.match(tokens, /--spectrum-button-primary:#222227/);
+  assert.match(tokens, /--spectrum-text:#e8e8ec/);
   assert.match(rightCss, /\.app\.work-shell\.ag-right-open > \.main/);
   assert.match(rightCss, /\.ag-rp-table/);
   assert.match(rightCss, /\.ag-state-pill\[data-state="running"\]/);
