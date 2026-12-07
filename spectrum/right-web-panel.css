@@ -85,9 +85,12 @@
  }
 }
 @media(max-width:1360px) {
- .app.work-shell.ag-right-open.ag-right-docked .work-bar .ag-ctx-strip,
+ .app.work-shell.ag-right-open.ag-right-docked .work-bar .ag-ctx-strip:not(.gm-wcb-header),
  .app.work-shell.ag-right-open.ag-right-docked .work-bar .wh-branch {
   display:none!important;
+ }
+ .app.work-shell.ag-right-open .work-bar .ag-ctx-strip.gm-wcb-header {
+  max-width:min(36vw,320px);
  }
  .app.work-shell.ag-right-open .ag-right-trigger span {
   display:none;
@@ -700,4 +703,133 @@
  .ag-magic-scan::before {animation:none;opacity:.35;transform:none}
 }
 
+/* Gitmapp v6.79.0 — Sihirli Sağ Kutu (Çıktı, Kod/Repo Gezgini, Araç Menüsü, Tam Ekran & Hızlı Komut) */
+.ag-right-panel.fullscreen {
+ left:10px!important;right:10px!important;top:10px!important;bottom:10px!important;
+ width:auto!important;max-width:none!important;z-index:70;
+}
+.ag-right-trigger {position:relative}
+.ag-right-trigger .ag-rp-ready-dot {
+ position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;
+ background:var(--spectrum-accent);box-shadow:0 0 0 2px var(--spectrum-raised);
+}
+.ag-rp-dot {
+ width:6px;height:6px;border-radius:50%;background:var(--spectrum-accent);flex:none;
+}
+.ag-rp-more-wrap {position:relative}
+.ag-rp-ib.active {
+ background:var(--spectrum-button-selected);color:var(--spectrum-button-ink);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 40%,transparent);
+}
+.ag-rp-more-menu {
+ position:absolute;top:calc(100% + 6px);right:0;z-index:20;
+ width:246px;display:flex;flex-direction:column;gap:3px;padding:6px;
+ border:1px solid var(--spectrum-line);border-radius:14px;
+ background:var(--spectrum-panel);color:var(--spectrum-text);
+ box-shadow:0 16px 36px rgba(0,0,0,.3);
+}
+.ag-rp-more-menu button {
+ display:flex;align-items:center;gap:9px;min-height:40px;padding:7px 9px;
+ border:1px solid transparent;border-radius:10px;background:transparent;
+ color:var(--spectrum-text);text-align:start;cursor:pointer;
+}
+.ag-rp-more-menu button:hover {background:var(--spectrum-raised);border-color:var(--spectrum-line-soft,var(--spectrum-line))}
+.ag-rp-more-menu button.on {background:var(--spectrum-button-selected);color:var(--spectrum-button-ink)}
+.ag-rp-more-menu button svg {flex:none;color:var(--spectrum-accent)}
+.ag-rp-more-menu button > span {display:flex;flex-direction:column;gap:2px;min-width:0}
+.ag-rp-more-menu button b {font:560 12.5px/1.15 var(--font-ui,system-ui)}
+.ag-rp-more-menu button small {font:450 11px/1.2 var(--font-ui,system-ui);color:var(--spectrum-muted)}
+.ag-rp-more-menu button.on small {color:inherit;opacity:.82}
+
+/* Çıktı (Canlı Önizleme) sekmesi */
+.ag-out-wrap,.ag-code-wrap {
+ flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+}
+.ag-out-stage {
+ flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;
+ padding:10px;background:var(--spectrum-bg);overflow:auto;
+}
+.ag-out-frame {
+ width:100%;height:100%;min-height:360px;border:1px solid var(--spectrum-line);
+ border-radius:12px;background:#fff;
+}
+.ag-out-frame.mobile {
+ width:390px;max-width:100%;border-radius:26px;border-width:6px;
+ border-color:var(--spectrum-line-strong,var(--spectrum-line));
+}
+
+/* Kod & GitHub Depo Dosyaları sekmesi */
+.ag-code-repo-bar {
+ display:flex;align-items:center;gap:6px;padding:8px 12px;
+ border-bottom:1px solid var(--spectrum-line);background:var(--spectrum-panel);
+}
+.ag-code-repo-bar input {
+ flex:1;min-width:0;min-height:34px;padding:0 10px;
+ border:1px solid var(--spectrum-line);border-radius:9px;
+ background:var(--spectrum-bg);color:var(--spectrum-text);font:450 12.5px/1 var(--font-ui,system-ui);
+}
+.ag-code-repo-bar input.branch {flex:0 1 110px}
+.ag-code-repo-bar input:focus {outline:none;border-color:var(--spectrum-focus)}
+.ag-code-split {
+ flex:1;min-height:0;display:grid;grid-template-columns:minmax(150px,38%) minmax(0,1fr);
+ overflow:hidden;background:var(--spectrum-bg);
+}
+.ag-code-tree {
+ display:flex;flex-direction:column;gap:3px;padding:8px;overflow-y:auto;
+ border-inline-end:1px solid var(--spectrum-line);background:var(--spectrum-panel);
+}
+.ag-code-filter {
+ min-height:32px;padding:0 9px;margin-bottom:4px;
+ border:1px solid var(--spectrum-line);border-radius:8px;
+ background:var(--spectrum-bg);color:var(--spectrum-text);font-size:12px;
+}
+.ag-code-fbtn {
+ display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px;
+ border:1px solid transparent;border-radius:8px;background:transparent;
+ color:var(--spectrum-muted);text-align:start;font:500 12px/1.2 var(--font-ui,system-ui);cursor:pointer;
+}
+.ag-code-fbtn:hover {background:var(--spectrum-raised);color:var(--spectrum-text)}
+.ag-code-fbtn.on {background:var(--spectrum-button-selected);color:var(--spectrum-button-ink)}
+.ag-code-fbtn svg {flex:none;opacity:.8}
+.ag-code-fbtn span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-code-view {
+ display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.ag-code-vhead {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+ padding:7px 10px;border-bottom:1px solid var(--spectrum-line);background:var(--spectrum-panel);
+}
+.ag-code-vhead code {
+ font:550 11.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--spectrum-accent);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ag-code-pre {
+ flex:1;min-height:0;margin:0;padding:12px;overflow:auto;
+ font:450 12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+ color:var(--spectrum-text);background:var(--spectrum-bg);white-space:pre-wrap;word-break:break-word;
+}
+.ag-code-empty {margin:0;padding:14px;font-size:12px;color:var(--spectrum-muted);line-height:1.45}
+
+/* Bağlamsal Hızlı Komut Çubuğu (Codex / Antigravity v2.36 Floating Composer esintisi) */
+.ag-rp-composer {
+ display:flex;align-items:center;gap:8px;padding:8px 10px;
+ border-top:1px solid var(--spectrum-line);background:var(--spectrum-bg);
+}
+.ag-rp-composer > svg {flex:none;color:var(--spectrum-accent)}
+.ag-rp-composer input {
+ flex:1;min-width:0;min-height:36px;padding:0 8px;border:0;outline:0;
+ background:transparent;color:var(--spectrum-text);font:450 13px/1.2 var(--font-ui,system-ui);
+}
+.ag-rp-composer input::placeholder {color:var(--spectrum-muted)}
+.ag-rp-send {
+ display:grid;place-items:center;width:36px;height:36px;padding:0;
+ border:0;border-radius:10px;background:var(--spectrum-button-primary);
+ color:var(--spectrum-on-action);cursor:pointer;flex:none;
+}
+.ag-rp-send:disabled {opacity:.4;cursor:default}
+
+@media(max-width:640px) {
+ .ag-code-split {grid-template-columns:1fr;grid-template-rows:150px minmax(0,1fr)}
+ .ag-code-tree {border-inline-end:0;border-bottom:1px solid var(--spectrum-line)}
+}
 

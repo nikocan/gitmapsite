@@ -172,6 +172,7 @@ test("GitHub depo dosya ağacı ve dosya içeriği okuma çalışır", async () 
   const { call } = makeHarness({
     fetchFn: async (url) => {
       if (url.endsWith("/repos/nikocan/demo")) return { ok: true, status: 200, json: async () => ({ default_branch: "main" }) };
+      if (url.includes("/repos/nikocan/demo/branches")) return { ok: true, status: 200, json: async () => ([{ name: "develop", commit: { sha: "222" } }, { name: "main", protected: true, commit: { sha: "111" } }]) };
       if (url.includes("/git/trees/main")) return { ok: true, status: 200, json: async () => ({ tree: [{ path: "index.html", type: "blob", size: 42 }, { path: "spectrum", type: "tree" }, { path: "spectrum/app.css", type: "blob", size: 120 }] }) };
       if (url.includes("/contents/index.html")) return { ok: true, status: 200, json: async () => ({ type: "file", path: "index.html", sha: "abc", size: 14, encoding: "base64", content: Buffer.from("<h1>Hello</h1>").toString("base64") }) };
       return { ok: false, status: 404, json: async () => null };
@@ -186,4 +187,11 @@ test("GitHub depo dosya ağacı ve dosya içeriği okuma çalışır", async () 
   const file = await call("GET", "/api/me/github/file?repo=nikocan/demo&path=index.html&ref=main", { user: u1 });
   assert.equal(file.status, 200);
   assert.equal(file.data.content, "<h1>Hello</h1>");
+
+  const br = await call("GET", "/api/me/github/branches?repo=nikocan/demo", { user: u1 });
+  assert.equal(br.status, 200);
+  assert.equal(br.data.defaultBranch, "main");
+  assert.equal(br.data.branches[0].name, "main");
+  assert.equal(br.data.branches[0].isDefault, true);
+  assert.equal(br.data.branches[1].name, "develop");
 });

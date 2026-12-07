@@ -7,23 +7,26 @@ const read = (p) => fs.readFileSync(p, "utf8");
 
 test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
+  const wcbJs = read("spectrum/workspace-context-bar.js");
   assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
   assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-0[67]"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
-  const rightPanelCssIdx = html.search(/href="spectrum\/right-web-panel\.css\?v=6\.7\d\.\d+"/);
-  const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.7\d\.\d+"/);
+  const rightPanelCssIdx = html.search(/href="spectrum\/right-web-panel\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
+  const contextBarCssIdx = html.search(/href="spectrum\/workspace-context-bar\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
+  const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
   const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
-  const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.7[6-9]\.\d+"/);
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx && harmonyCssIdx > serverCssIdx);
+  const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.(?:7[6-9]|8\d)\.\d+"/);
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && contextBarCssIdx > rightPanelCssIdx && dnaIdx > contextBarCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx && harmonyCssIdx > serverCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
-  assert.match(html, /class="ag-ctx-strip"/);
+  assert.match(wcbJs, /class="ag-ctx-strip gm-wcb gm-wcb-header"/);
   assert.match(html, /class="ag-right-trigger"/);
   assert.match(html, /<\$\{RightWebPanel\}/);
+  assert.match(html, /<\$\{WorkspaceContextBar\}/);
   assert.match(html, /<span class="sess-t"><b>\$\{name\}<\/b><small><\$\{Icon\} n=\$\{sessWhereIc\(r\)\} s=\$\{11\}\/><span>/);
   assert.doesNotMatch(html, /\.cc-side \.nav\.sess \.sess-t b\{background:none!important/);
 
