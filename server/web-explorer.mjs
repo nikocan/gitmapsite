@@ -689,13 +689,16 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   // Satır içi <style> içindeki göreli url'leri çöz
   h = h.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, a, css) => `<style${a}>${rewriteCssUrls(css, base)}</style>`);
 
-  // Lazy görsellerin canlı görünmesi için data-src -> src yedeği
+  // Lazy görsellerin canlı görünmesi için data-src -> src yedeği (varsa sahte data:image placeholder src'yi temizle)
   h = h.replace(/<img\b[^>]*>/gi, (tag) => {
     const a = attrs(tag);
     const lazy = a["data-src"] || a["data-lazy-src"] || a["data-original"];
-    if (lazy && (!a.src || /^data:image\/(gif|svg\+xml)/.test(a.src))) {
+    if (lazy && (!a.src || /^data:image\/(gif|svg\+xml)/i.test(a.src))) {
       const full = absUrl(lazy, base);
-      if (full) return tag.replace(/<img\b/i, `<img src="${escHtml(full)}"`);
+      if (full) {
+        const cleaned = tag.replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, "");
+        return cleaned.replace(/<img\b/i, `<img src="${escHtml(full)}"`);
+      }
     }
     return tag;
   });
@@ -710,7 +713,7 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
 
   const cssAll = [
     ...cssSheets.values(),
-    ...[...rawHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]),
+    ...[...rawHtml.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)].map((m) => m[2]),
   ].join("\n");
 
   const dna = extractDesignDNA(rawHtml, cssAll, finalUrl);
@@ -721,6 +724,7 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
     description: dna.description,
     mobile: dna.mobile,
     palette: dna.palette.roles,
+    colors: (dna.palette.colors || []).map((c) => c.hex).slice(0, 10),
     fonts: dna.typography.fonts.map((f) => f.name),
   };
 }

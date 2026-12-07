@@ -4187,7 +4187,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/connector-center.js?v=6.58.0"></script>
 <script src="catalog/connector-host.js?v=6.56.0"></script>
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
-<script src="catalog/workspace-toolbox.js?v=6.33.3"></script>
+<script src="catalog/workspace-toolbox.js?v=6.79.0"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
@@ -4217,8 +4217,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.76.1">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.79.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.79.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
@@ -4229,8 +4229,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.78.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<script src="spectrum/touch-gestures.js?v=6.73.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.74.0"></script>
+<script src="spectrum/touch-gestures.js?v=6.79.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.79.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
@@ -4255,15 +4255,16 @@ const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>Re
 const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.78.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.79.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.78.0";
+const VERSION="6.79.0";
 const CHANGELOG=[
+ {v:"6.79.0",date:"2026-12-07",items:["Sol panel kapatıldığında ikon şeridinin eski genişlikte takılı kalması düzeltildi; daraltılmış sol menü artık sabit 56px genişliğinde, güvenli üst boşluk, hızlı Projeler/Ayarlar kısayolları ve çakışmasız elle aç/kapa tepkisiyle çalışır","Araç çubuğu (Çanta) elle açılıp kapatılırken oluşan odak/boş referans hataları ve sağ panelle üst üste binme sorunu giderildi; üst araç çubuğu kendi konteyner genişliğine göre uyarlanarak düğme çakışmalarını önler","Orta alanın yan paneller açılıp kapanırken bozulmasını önlemek için Sağ Panel’de Üzerinde Aç (orta alan sabit) ve Yan Yana Sabitle (güvenli genişlik korumalı) düzeni ile kesintisiz Stüdyo bölme/sürükleme koruması eklendi","Sağ Panel Canlı Web İzleme deneyimi geliştirildi: Masaüstü (1280px)/Tablet/Mobil orantılı otomatik ölçekleme, yakınlaştırma (%50/%75/%100/Sığdır), Yenile/Durdur ve yükleme çubuğu, canlı Bölüm Seçici, canlı renk paleti/yazı tipi şeridi, özel yer imleri ve tek tıkla hata kurtarma eklendi"]},
  {v:"6.78.0",date:"2026-12-06",items:["Tasarım Sahnesi uygulamanın Google Gemini Gece/Gündüz renk sistemiyle baştan sona uyumlu hâle getirildi: sert beyaz zemin, mor degrade butonlar ve uyumsuz başlık/girdi renkleri kaldırıldı; tuval zemini varsayılan olarak aktif uygulama temasını izler ve istenirse üst çubuktan koyu/açık veya nokta/çizgi ızgara olarak değiştirilebilir","Üst çubuk, DNA renk şeridi ve alt araç çubuğundaki dar ekranda üst üste binme, sıkışan renk daireleri ve kırpılan buton sorunları container-query duyarlı yerleşim ve sabit esneme (flex:none) kurallarıyla tamamen giderildi","Sağdaki Canlı Web Kesici çekmecesinin sayfa içeriğini boş bırakan API yanıt hatası düzeltildi; yüklenme göstergesi, geçmişte geri dönme, Web/Mobil görünüm geçişi, çekmece genişletme tutamacı ve tek tıkla site renk/tipografi DNA kartı ekleme özellikleri getirildi","Tasarım Sahnesi işlevselliği güçlendirildi: doğrudan düzenlenebilir renkli Not Kartları (AI sentezine yapılandırılmış veri olarak aktarılır), sürükleyerek boyutlu Çerçeve çizimi, sürüklenebilir iğne notları, iPad/dokunmatik iki parmak yakınlaştırma, Yinele, Yakınlaştır/Uzaklaştır, Çoğalt (⌘D), özel renk seçici, Artboard Canlı/Taşı geçişi ve sahneyi görsel olarak dışa aktarma eklendi"]},
  {v:"6.77.0",date:"2026-12-06",items:["Antigravity akış ve akıl yürütme becerisi (antigravity-akis) yerleşik kalite becerisi olarak eklendi: hem Stüdyo sohbet/üretiminde hem Kod Ajanı'nda aşamalı keşif → karar → uygulama → doğrulama disiplini, ara kilometre taşı bildirimi ve kanıta dayalı ayrıntılı yanıt üretir","Akış ekranları Antigravity zaman çizelgesiyle yenilendi: süreli açılır/kapanır çalışma blokları (ör. 39 sn çalışıldı ›), dal/PR/commit rozetli kilometre taşı notları ve CI/yayın bekleme satırları eklendi","İstem kutusunun hemen üstüne Canlı Çalışan Görev Rıhtımı (1 görev çalışıyor · canlı komut/adım önizlemesi + tek tık durdur) eklendi; Stüdyo, Sohbet Asistanı ve Kod Ajanı'nda eşzamanlı çalışır","Akıl yürütme düzeyi seçici (Düşük / Orta / Yüksek / Çok yüksek / En yüksek) yalnızca GPT-6.2 Sol ile sınırlı kalmayıp Gemini 2.5+, OpenAI o/GPT-5 ve DeepSeek R1/QwQ modellerine genişletildi"]},
  {v:"6.76.1",date:"2026-12-06",items:["Kullanıcı istem (prompt) mesajları ChatGPT örneğine uygun olarak sağa hizalı, koyu temada derin lacivert (#020661) / açık temada derin kraliyet mavisi (#123499), beyaz metinli yuvarlatılmış balonlar hâline getirildi; çok satırlı yazılar satır kırılımlarını koruyarak net okunur","İstem yazarken çok satırlı metinlerin yatay kesilmeden otomatik satır sarıp büyümesi sağlandı; konuşma yukarı kaydırıldığında üst kenarda yumuşak geçiş, altta ortalanmış yuvarlak aşağı inme (↓) düğmesi ve kullanıcı balonunun hemen altında sade parıltılı “Çalışıyor” durum göstergesi eklendi"]},
@@ -10393,9 +10394,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const observer=new ResizeObserver(update);
   layoutObserver.current=observer;observer.observe(grid);update();
  },[]);
- const canSplit=layoutWidth>=800;
- const minPane=canSplit?Math.ceil(360/layoutWidth*100):32;
- const maxPane=canSplit?Math.min(68,Math.floor((layoutWidth-408)/layoutWidth*100)):68;
+ const canSplit=layoutWidth>=680;
+ const minPane=canSplit?Math.min(48,Math.ceil(320/layoutWidth*100)):32;
+ const maxPane=canSplit?Math.max(minPane,Math.min(68,Math.floor((layoutWidth-268)/layoutWidth*100))):68;
  const paneValue=Math.max(minPane,Math.min(maxPane,paneWidth));
 
  useEffect(()=>{LS.set("studioPaneWidth",paneWidth)},[paneWidth]);
@@ -17379,16 +17380,20 @@ function App(){
  const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",!matchMedia("(min-width:1100px)").matches));
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  const compact=usesDrawer||savedCompact;
- const toggleSidebar=closed=>{
+ const sidebarToggleAt=useRef(0);
+ const toggleSidebar=(closed,restoreFocus=false)=>{
+  const now=performance.now();
+  if(now-sidebarToggleAt.current<80)return;
+  sidebarToggleAt.current=now;
   LS.set("sidebarClosed",closed);setCompact(closed);
-  requestAnimationFrame(()=>document.querySelector(".sidebar-toggle")?.focus({preventScroll:true}));
+  if(restoreFocus)requestAnimationFrame(()=>document.querySelector(".sidebar-toggle")?.focus({preventScroll:true}));
  };
  const desktopSwipe=useNavigationSwipe("left",()=>toggleSidebar(true),{allScreens:true});
  const desktopToggleSwipe=useNavigationSwipe(compact?"right":"left",()=>toggleSidebar(!compact),{button:true,allScreens:true});
  useEffect(()=>{
   const toggle=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="b"&&matchMedia("(min-width:821px)").matches&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){
    e.preventDefault();
-   if(usesDrawer)openMobileMenu();else toggleSidebar(!compact);
+   if(usesDrawer)openMobileMenu();else toggleSidebar(!compact,true);
   }};
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact,usesDrawer]);
@@ -17953,7 +17958,7 @@ function App(){
  const stateName={running:"Çalışma sürüyor",done:"Yeni sonuç hazır",error:"Çalışma tamamlanamadı"}[workspaceState];
  const workspaceMark=small=>html`<span class="workspace-mark">${small?html`<span role="img" aria-label="Gitmapp"><${CompactBrandMark}/></span>`:html`<${BrandMark} s=${28}/>`}
   ${stateName&&html`<span class=${"workspace-state "+workspaceState} role="img" aria-label=${stateName} title=${stateName}><${Icon} n=${{running:"clock",done:"check",error:"alert"}[workspaceState]} s=${11}/></span>`}</span>`;
- const sidebarToggle=html`<button type="button" class="cc-tg sidebar-toggle" aria-controls=${usesDrawer?"mobile-navigation":"workspace-navigation"} aria-expanded=${usesDrawer?more:!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç · sağa kaydır":"Sol menüyü kapat · sola kaydır")+" (⌘/Ctrl+B)"} ...${usesDrawer?mobileOpenSwipe:desktopToggleSwipe} onClick=${e=>usesDrawer?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="panelR" s=${18}/></button>`;
+ const sidebarToggle=html`<button type="button" class="cc-tg sidebar-toggle" aria-controls=${usesDrawer?"mobile-navigation":"workspace-navigation"} aria-expanded=${usesDrawer?more:!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç":"Sol menüyü kapat")+" (⌘/Ctrl+B)"} ...${usesDrawer?mobileOpenSwipe:{}} onClick=${e=>usesDrawer?openMobileMenu(e):toggleSidebar(!compact,e.detail===0)}><${Icon} n="panelR" s=${18}/></button>`;
  const searchTrigger=html`<button type="button" class="cc-tg2" title="Çalışma, proje ve sayfa ara (⌘/Ctrl+K)" aria-label="Ara" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${17}/></button>`;
  const appearancePicker=()=>html`<div class="appearance-picker" role="group" aria-label="Görünüm"><span>Görünüm</span><div>${[["system","monitor","Sistem"],["light","sun","Açık"],["dark","moon","Koyu"]].map(([mode,icon,label])=>html`<button key=${mode} type="button" aria-pressed=${appearance===mode} title=${mode==="system"?"Cihazın açık veya koyu görünümünü otomatik izle":label+" görünümü kullan"} onClick=${()=>{window.GitmappAppearance.setPreference(mode);track("navigation_menu",{query:"appearance:"+mode})}}><${Icon} n=${icon} s=${15}/>${label}</button>`)}</div></div>`;
  const workBarRef=useRef(null);
@@ -18010,7 +18015,10 @@ function App(){
  useEffect(()=>{
   const savedW=Number(LS.get("gmSideWidth",0));
   const shell=document.querySelector(".app.work-shell");
-  if(shell&&savedW>=210&&savedW<=440)shell.style.setProperty("--shell-navigation-width",savedW+"px");
+  if(shell){
+   shell.style.removeProperty("--shell-navigation-width");
+   if(savedW>=210&&savedW<=440)shell.style.setProperty("--shell-navigation-expanded-width",savedW+"px");
+  }
   if(!window.GitmappGestures?.attach)return;
   return window.GitmappGestures.attach({
    isLeftClosed:()=>gestureApiRef.current.isLeftClosed(),
@@ -18029,10 +18037,12 @@ function App(){
  },[]);
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight}>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  ${compact&&html`<div class="desktop-nav-rail noprint">${workspaceMark(true)}${sidebarToggle}${searchTrigger}
-   ${mode==="musteri"&&html`<button class="cc-tg" title="Yeni çalışma" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
-   <button class="cc-tg" title="Sohbet" aria-label="Sohbet" aria-pressed=${cp} onClick=${()=>setCp(!cp)}><${Icon} n="chat" s=${18}/></button>
-   <button class="cc-tg" title="Araç takımı" aria-label="Araç takımı" onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${18}/></button>`}</div>`}
+  ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu">${workspaceMark(true)}${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>${searchTrigger}
+   ${mode==="musteri"&&html`<button type="button" class="cc-tg" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
+   <button type="button" class="cc-tg" title="Projeler" aria-label="Projeler" aria-current=${view==="uygulamalarim"&&!cp?"page":undefined} onClick=${()=>navGo("uygulamalarim")}><${Icon} n="folder" s=${18}/></button>
+   <button type="button" class="cc-tg" title="Sohbet" aria-label="Sohbet" aria-pressed=${cp} onClick=${()=>setCp(!cp)}><${Icon} n="chat" s=${18}/></button>
+   <button type="button" class="cc-tg" title="Araç takımı" aria-label="Araç takımı" aria-current=${view==="araclar"&&!cp?"page":undefined} onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${18}/></button>`}
+   <div class="ag-rail-foot"><button type="button" class="cc-tg" title="Ayarlar (⌘,)" aria-label="Ayarlar" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${18}/></button></div></div>`}
   <aside id="workspace-navigation" class="side cc-side glass noprint"><div class="side-top" ...${desktopSwipe}><div class="logo">${referenceHome?html`<span class="home-reference-brand"><i aria-hidden="true"></i><${Wordmark} s=${26}/></span>`:html`${workspaceMark(false)}<${Wordmark} s=${19}/>`}</div>
     <span class="st-acts">${referenceHome&&html`<button type="button" class="home-reference-nav-switch" aria-label=${fullHomeNav?"Ana kısayolları göster":"Tüm menüyü göster"} aria-expanded=${fullHomeNav} onClick=${()=>setFullHomeNav(value=>!value)}><${Icon} n="menu" s=${17}/></button>`}<button type="button" class="cc-tg reference-search" aria-label="Ara" title="Ara (⌘/Ctrl+K)" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${22}/></button>${!compact&&sidebarToggle}</span></div>
    <button type="button" hidden=${referenceHome&&!fullHomeNav} class="cc-newchat" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread} title=${cp?"Yeni sohbet":"Yeni çalışma (⌘/Ctrl+Shift+O)"}><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>${cp?"Yeni sohbet":"Yeni çalışma"}</span><kbd>⇧⌘O</kbd></button>
@@ -18043,17 +18053,19 @@ function App(){
     ${!referenceHome&&accountMenu}</div>
    <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Sürükleyerek genişlet/daralt · sola çekerek kapat · çift dokunarak değiştir" onDoubleClick=${()=>{
      const shell=document.querySelector(".app.work-shell");const side=document.getElementById("workspace-navigation");if(!shell||!side)return;
-     const next=side.getBoundingClientRect().width>310?260:360;shell.style.setProperty("--shell-navigation-width",next+"px");LS.set("gmSideWidth",next);
+     const next=side.getBoundingClientRect().width>310?260:360;shell.style.removeProperty("--shell-navigation-width");shell.style.setProperty("--shell-navigation-expanded-width",next+"px");LS.set("gmSideWidth",next);
    }} onPointerDown=${e=>{
      e.preventDefault();
      const shell=document.querySelector(".app.work-shell");
      const side=document.getElementById("workspace-navigation");
      if(!shell||!side)return;
+     shell.style.removeProperty("--shell-navigation-width");
+     shell.classList.add("ag-resizing-shell");
      try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
      window.GitmappGestures?.setGlobalDrag?.(true);
      const startX=e.clientX,startW=side.getBoundingClientRect().width||260;let latest=startW;
-     const move=ev=>{const raw=startW+(ev.clientX-startX);latest=raw;const next=Math.max(210,Math.min(440,Math.round(raw)));shell.style.setProperty("--shell-navigation-width",next+"px")};
-     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);if(latest<165){toggleSidebar(true);return}LS.set("gmSideWidth",Math.max(210,Math.min(440,Math.round(latest))))};
+     const move=ev=>{const raw=startW+(ev.clientX-startX);latest=raw;const next=Math.max(210,Math.min(440,Math.round(raw)));shell.style.setProperty("--shell-navigation-expanded-width",next+"px")};
+     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);shell.classList.remove("ag-resizing-shell");window.GitmappGestures?.setGlobalDrag?.(false);if(latest<165){toggleSidebar(true);return}LS.set("gmSideWidth",Math.max(210,Math.min(440,Math.round(latest))))};
      addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
    }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>
@@ -18109,7 +18121,7 @@ function App(){
    <span id="workspace-panel-trigger"></span>
    <button type="button" class="ag-right-trigger" aria-expanded=${rightWebOpen} aria-label="Canlı Web, Sunucu ve Çalışma Yan Paneli" title="Canlı Web, Sunucu, Mail ve Çalışma Paneli (Ctrl/⌘+Shift+B)" onClick=${()=>setRightWebOpen(v=>!v)}><${Icon} n="panelR" s=${15}/><span>Yan Panel</span></button>
   </header>`}
-  <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||""}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+  <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",branch:workspaceContext?.branch||"main",busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
    const ticket=beginProjectChange();if(ticket===null)return;
    const active=()=>projectActive(ticket);
    let appId;

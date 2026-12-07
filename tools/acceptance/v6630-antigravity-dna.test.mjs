@@ -5,14 +5,14 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.78.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
+test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
   assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-06"/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-0[67]"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
-  const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.76.1"');
+  const rightPanelCssIdx = html.search(/href="spectrum\/right-web-panel\.css\?v=6\.7\d\.\d+"/);
+  const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.7\d\.\d+"/);
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');

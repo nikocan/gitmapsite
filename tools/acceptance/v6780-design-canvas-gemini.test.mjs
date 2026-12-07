@@ -11,8 +11,8 @@ test("v6.78.0 Tasarım Sahnesi Gemini renk sistemine tam uyumludur; sabit beyaz 
   const harmony = read("spectrum/gemini-harmony.css");
   const js = read("spectrum/design-canvas.js");
 
-  assert.match(html, /const VERSION="6\.78\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.78\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.(?:7[89]|[89]\d)\.\d+";/);
+  assert.match(html, /\{v:"6\.78\.0",date:"2026-12-06"/);
   assert.match(html, /href="spectrum\/design-canvas\.css\?v=6\.78\.0"/);
   assert.match(html, /src="spectrum\/design-canvas\.js\?v=6\.78\.0"/);
 

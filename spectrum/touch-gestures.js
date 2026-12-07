@@ -198,6 +198,10 @@
       const inRightPanel = !!target?.closest?.(".ag-right-panel");
       const inInspector = !!target?.closest?.("#scene-inspector");
       const inInput = !!target?.closest?.("input,textarea,select,[contenteditable=true]");
+      const inManualControl = !!target?.closest?.(
+        ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button"
+      );
+      if (inManualControl) { one = null; return; }
       if (inInput && !inMobileNav && !inRightPanel) { one = null; return; }
 
       let mode = null;
