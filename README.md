@@ -759,3 +759,17 @@ Herkese açık bir web sitesini SSRF korumalı sunucu vekiliyle (`POST /api/expl
 
 `node --test server/web-explorer.test.mjs server/design-policy.test.mjs` ve `node tools/rules-check.mjs`.
 
+
+## Parmak Hareketleri, Serbest Taşınabilir Alanlar ve Geniş Stüdyo/Tasarım UX (6.73.0)
+
+### Nerede
+
+Uygulama kabuğu (`index.html`), dokunmatik hareket motoru (`spectrum/touch-gestures.js`, `spectrum/touch-gestures.css`), Sihirli Prompt (`spectrum/magic-prompt.js`), Öğe Düzenleyici (`spectrum/element-tools.js`), Sağ Web Paneli (`spectrum/right-web-panel.js`) ve Çalışma Alanı Bölücüsü (`catalog/workspace-toolbox.js`).
+
+### Ne yapar
+
+Sol kenardan sağa kaydırarak sol menüyü açar, sola kaydırarak kapatır; sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açar, sağa kaydırarak kapatır. Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli sürüklenerek genişletilip daraltılabilir. İki parmakla yatay kaydırma sayfalar veya Stüdyo sekmeleri arasında geçiş yapar (`Alt+Shift+Ok` klavye karşılığıyla); Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırma ve dışa açarak tam ekrana genişletme çalışır. Tüm taşınabilir alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç, Rehber) kenar kilidi olmadan ekranın her yerine serbestçe sürüklenir ve iframe sürükleme korumasıyla korunur. Stüdyo ve Tasarım araç çubukları sadeleştirilerek tuvale daha geniş alan açılır.
+
+### Testler
+
+`node --test tools/acceptance/v6730-gestures-workspace.test.mjs tools/acceptance/v6630-antigravity-dna.test.mjs` ve `node tools/rules-check.mjs`.

@@ -333,31 +333,30 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     const speed = timing ?? saved?.motionMs ?? 420;
     const image = typeof target.image === "string" && /^(https?:\/\/|data:image\/(?:jpeg|png|webp|gif);base64,)/i.test(target.image) ? target.image : "";
     const thumbnail = image.startsWith("data:image/") || image.startsWith(location.origin + "/templates/art/") ? image : "";
+    const [dragging, setDragging] = useState(false);
     function movePanel() {
-      const panel = windowRef.current, iframe = frame.current, owner = panel?.offsetParent;
-      if (!iframe || !owner) return;
-      const host = owner.getBoundingClientRect(), view = iframe.getBoundingClientRect();
-      const r = target.rect, w = panel.offsetWidth, h = panel.offsetHeight, pad = 8;
+      const panel = windowRef.current, iframe = frame.current;
+      if (!panel || !iframe) return;
+      const vw = window.innerWidth, vh = window.innerHeight, pad = 8;
+      const view = iframe.getBoundingClientRect();
+      const r = target.rect, w = panel.offsetWidth, h = panel.offsetHeight;
       const xScale = view.width / Math.max(1, r.viewWidth), yScale = view.height / Math.max(1, r.viewHeight);
-      const left = view.left - host.left + r.x * xScale, right = left + r.width * xScale;
-      const top = view.top - host.top + r.y * yScale, bottom = top + r.height * yScale;
-      const minTop = Math.max(pad, -host.top + pad);
-      const end = Math.min(owner.clientHeight, window.innerHeight - host.top) - pad;
-      const maxX = Math.max(pad, owner.clientWidth - w - pad);
-      const maxY = Math.max(minTop, end - h);
-      const isNarrow = owner.clientWidth < w * 1.75;
+      const left = view.left + r.x * xScale, right = left + r.width * xScale;
+      const top = view.top + r.y * yScale, bottom = top + r.height * yScale;
+      const maxX = Math.max(pad, vw - w - pad);
+      const maxY = Math.max(pad, vh - h - pad);
+      const isNarrow = vw < w * 1.75;
       const side = right + 12 <= maxX ? right + 12 : left - w - 12 >= pad ? left - w - 12 : null;
       const x = side ?? maxX;
       const y = side !== null && !isNarrow ? top : bottom + 12 <= maxY ? bottom + 12 :
-        top - h - 12 >= minTop ? top - h - 12 : (top > (minTop + end) / 2 ? minTop : maxY);
+        top - h - 12 >= pad ? top - h - 12 : (top > vh / 2 ? pad : maxY);
       panel.style.left = Math.min(maxX, Math.max(pad, position?.x ?? x)) + "px";
-      panel.style.top = Math.min(maxY, Math.max(minTop, position?.y ?? y)) + "px";
+      panel.style.top = Math.min(maxY, Math.max(pad, position?.y ?? y)) + "px";
     }
     useLayoutEffect(() => {
       movePanel();
       const observer = new ResizeObserver(movePanel);
       observer.observe(windowRef.current);
-      if (windowRef.current.offsetParent) observer.observe(windowRef.current.offsetParent);
       if (frame.current) observer.observe(frame.current);
       window.addEventListener("resize", movePanel);
       window.addEventListener("scroll", movePanel, true);
@@ -378,13 +377,32 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
 
     function dragStart(event) {
       if (event.button !== 0) return;
+      if (event.currentTarget.classList.contains("et-head") && event.target.closest("button") && !event.target.closest('[aria-label="Paneli taşı"]')) return;
+      event.preventDefault();
       tools.pin();
       const panel = windowRef.current;
-      drag.current = { x: event.clientX - panel.offsetLeft, y: event.clientY - panel.offsetTop };
-      event.currentTarget.setPointerCapture(event.pointerId);
+      const box = panel.getBoundingClientRect();
+      drag.current = { x: event.clientX - box.left, y: event.clientY - box.top, id: event.pointerId };
+      setDragging(true);
+      window.GitmappGestures?.setGlobalDrag?.(true);
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
     }
     function dragMove(event) {
-      if (drag.current) setPosition({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y });
+      if (!drag.current || drag.current.id !== event.pointerId) return;
+      const panel = windowRef.current;
+      const pad = 8;
+      const maxX = Math.max(pad, window.innerWidth - (panel?.offsetWidth || 320) - pad);
+      const maxY = Math.max(pad, window.innerHeight - (panel?.offsetHeight || 160) - pad);
+      setPosition({
+        x: Math.min(maxX, Math.max(pad, event.clientX - drag.current.x)),
+        y: Math.min(maxY, Math.max(pad, event.clientY - drag.current.y))
+      });
+    }
+    function dragEnd() {
+      if (!drag.current) return;
+      drag.current = null;
+      setDragging(false);
+      window.GitmappGestures?.setGlobalDrag?.(false);
     }
     function keyMove(event) {
       const offsets = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
@@ -392,7 +410,8 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
       if (!offset) return;
       event.preventDefault();
       tools.pin();
-      setPosition({ x: windowRef.current.offsetLeft + offset[0], y: windowRef.current.offsetTop + offset[1] });
+      const box = windowRef.current.getBoundingClientRect();
+      setPosition({ x: box.left + offset[0], y: box.top + offset[1] });
     }
     function stopPreview() {
       clearTimeout(sampleTimer.current);
@@ -426,13 +445,14 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
       return value === (current[key] ?? (key.startsWith("motion") ? "none" : undefined));
     }
     return html`<section ref=${windowRef} class="et-panel" role="dialog" aria-label="Öğe düzenleyici"
-      data-locked=${locked} onPointerEnter=${tools.pin} onFocus=${tools.pin}
+      data-locked=${locked} data-dragging=${dragging} onPointerEnter=${tools.pin} onFocus=${tools.pin}
       onKeyDown=${event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
-      <header class="et-head">
+      <header class="et-head" title="Sürükleyerek ekranın herhangi bir yerine taşı"
+        onPointerDown=${dragStart} onPointerMove=${dragMove} onPointerUp=${dragEnd} onPointerCancel=${dragEnd} onLostPointerCapture=${dragEnd}>
         <span class="et-kind-icon"><${Icon} n=${icon} s=${19}/></span>
         <span class="et-title"><span>${type} <code>${"<" + target.tag + ">"}</code></span><strong title=${target.label}>${target.label === target.tag ? type : target.label || type}</strong></span>
         <button type="button" class="et-icon" ref=${grip} aria-label="Paneli taşı" title="Sürükle veya ok tuşlarıyla taşı"
-          onPointerDown=${dragStart} onPointerMove=${dragMove} onPointerUp=${() => { drag.current = null; }} onLostPointerCapture=${() => { drag.current = null; }} onKeyDown=${keyMove}><${Icon} n="move" s=${17}/></button>
+          onKeyDown=${keyMove}><${Icon} n="move" s=${17}/></button>
         <button type="button" class="et-icon" aria-label="Öğe düzenleyiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button>
       </header>
       <div class="et-scroll" onPointerLeave=${stopPreview}>

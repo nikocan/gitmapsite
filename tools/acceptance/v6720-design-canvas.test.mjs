@@ -10,7 +10,7 @@ test("v6.72.0 Beyaz Tasarım Sahnesi: index.html, CSS/JS bağlantıları, rota, 
   const css = read("spectrum/design-canvas.css");
   const js = read("spectrum/design-canvas.js");
 
-  assert.match(html, /const VERSION="6\.72\.0";/);
+  assert.match(html, /const VERSION="6\.7[2-9]\.\d+";/);
   assert.match(html, /href="spectrum\/design-canvas\.css\?v=6\.72\.0"/);
   assert.match(html, /src="spectrum\/design-canvas\.js\?v=6\.72\.0"/);
   assert.match(html, /const \{DesignCanvas\}=window\.GitmappDesignCanvas\(\{/);
