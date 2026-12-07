@@ -1,12 +1,17 @@
-/* Gitmapp v6.71.0 — Canlı Web Explorer, Sihirli Işık Yakalama, Tasarım DNA & Stüdyo Aktarım Paneli */
+/* Gitmapp v6.79.0 — Chrome Tarzı Canlı Web Explorer, Kullanıcı Sık Kullanılanları, Sihirli Işık Yakalama & Stüdyo Aktarım Paneli */
 window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast }) {
   const { useState, useEffect, useRef, useMemo } = React;
 
-  const BOOKMARKS = [
+  const WEB_BOOKMARKS_KEY = "gm_web_bookmarks_v1";
+  const WEB_BOOKMARKS_EVENT = "gm:web-bookmarks-changed";
+  const WEB_SUGGESTIONS = [
+    { label: "Stripe", url: "https://stripe.com" },
+    { label: "Linear", url: "https://linear.app" },
+    { label: "Apple", url: "https://www.apple.com" },
+    { label: "Vercel", url: "https://vercel.com" },
     { label: "GitHub", url: "https://github.com" },
     { label: "MDN Web", url: "https://developer.mozilla.org" },
-    { label: "Wikipedia", url: "https://tr.wikipedia.org" },
-    { label: "Example", url: "https://example.com" }
+    { label: "Dribbble", url: "https://dribbble.com" }
   ];
 
   const QUICK_COMMANDS = [
@@ -30,6 +35,49 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     if (/^https?:\/\//i.test(s)) return s;
     if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s) || /^127\.0\.0\.1(:\d+)?/i.test(s) || /^localhost(:\d+)?/i.test(s)) return "https://" + s;
     return "";
+  };
+
+  const bmUid = () => "bm_" + Math.random().toString(36).slice(2, 10);
+
+  const sameWebUrl = (a, b) => {
+    const clean = (v) => normalizeUrl(v).replace(/\/+$/, "").toLowerCase();
+    const ca = clean(a);
+    return !!ca && ca === clean(b);
+  };
+
+  const hostLabel = (rawUrl) => {
+    try {
+      const u = new URL(normalizeUrl(rawUrl));
+      const host = u.hostname.replace(/^www\./i, "");
+      const base = host.split(".")[0] || host;
+      return base.charAt(0).toUpperCase() + base.slice(1);
+    } catch {
+      return String(rawUrl || "Site").replace(/^https?:\/\/(www\.)?/i, "").slice(0, 18) || "Site";
+    }
+  };
+
+  const readWebBookmarks = () => {
+    try {
+      const raw = localStorage.getItem(WEB_BOOKMARKS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter((x) => x && typeof x.url === "string" && normalizeUrl(x.url))
+        .slice(0, 32)
+        .map((x) => ({
+          id: x.id || bmUid(),
+          label: String(x.label || hostLabel(x.url)).trim().slice(0, 28) || hostLabel(x.url),
+          url: normalizeUrl(x.url)
+        }));
+    } catch {
+      return [];
+    }
+  };
+
+  const writeWebBookmarks = (list) => {
+    try { localStorage.setItem(WEB_BOOKMARKS_KEY, JSON.stringify(list)); } catch {}
+    try { window.dispatchEvent(new CustomEvent(WEB_BOOKMARKS_EVENT)); } catch {}
   };
 
   const toDesignProfile = (dna, overrides) => {
@@ -144,7 +192,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [resizing, setResizing] = useState(false);
     const [snapClosing, setSnapClosing] = useState(false);
 
-    const [typedUrl, setTypedUrl] = useState("https://example.com");
+    const [bookmarks, setBookmarks] = useState(() => readWebBookmarks());
+    const [bmPopOpen, setBmPopOpen] = useState(false);
+    const [bmTitleDraft, setBmTitleDraft] = useState("");
+    const [bmUrlDraft, setBmUrlDraft] = useState("");
+    const [bmEditingId, setBmEditingId] = useState(null);
+
+    const [typedUrl, setTypedUrl] = useState(() => readWebBookmarks()[0]?.url || "");
     const [activeUrl, setActiveUrl] = useState("");
     const [history, setHistory] = useState([]);
     const [histIdx, setHistIdx] = useState(-1);
@@ -169,6 +223,115 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     // Canlı Bölüm Seçici (Element Clipper)
     const [clipMode, setClipMode] = useState(false);
     const [clippedItem, setClippedItem] = useState(null);
+
+    useEffect(() => {
+      const sync = () => setBookmarks(readWebBookmarks());
+      addEventListener(WEB_BOOKMARKS_EVENT, sync);
+      addEventListener("storage", sync);
+      return () => {
+        removeEventListener(WEB_BOOKMARKS_EVENT, sync);
+        removeEventListener("storage", sync);
+      };
+    }, []);
+
+    const currentWebUrl = normalizeUrl(activeUrl || typedUrl);
+    const activeBookmark = useMemo(
+      () => bookmarks.find((b) => sameWebUrl(b.url, currentWebUrl)) || null,
+      [bookmarks, currentWebUrl]
+    );
+
+    const commitBookmarks = (next) => {
+      setBookmarks(next);
+      writeWebBookmarks(next);
+    };
+
+    const openBookmarkManager = (editItem = null) => {
+      if (editItem) {
+        setBmEditingId(editItem.id);
+        setBmTitleDraft(editItem.label);
+        setBmUrlDraft(editItem.url);
+      } else if (currentWebUrl && !activeBookmark) {
+        setBmEditingId(null);
+        setBmTitleDraft((livePage?.title || pageData?.title || hostLabel(currentWebUrl)).slice(0, 28));
+        setBmUrlDraft(currentWebUrl);
+      } else {
+        setBmEditingId(null);
+        setBmTitleDraft("");
+        setBmUrlDraft("");
+      }
+      setBmPopOpen(true);
+    };
+
+    const toggleCurrentBookmark = () => {
+      if (!currentWebUrl) {
+        openBookmarkManager(null);
+        return;
+      }
+      if (activeBookmark) {
+        openBookmarkManager(activeBookmark);
+        return;
+      }
+      const label = (livePage?.title || pageData?.title || hostLabel(currentWebUrl)).trim().slice(0, 28) || hostLabel(currentWebUrl);
+      commitBookmarks([...bookmarks, { id: bmUid(), label, url: currentWebUrl }]);
+      toast?.(`“${label}” sık kullanılanlara eklendi`);
+    };
+
+    const saveBookmarkDraft = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      const norm = normalizeUrl(bmUrlDraft);
+      if (!norm) {
+        toast?.("Geçerli bir web adresi girin (ör. https://stripe.com).");
+        return;
+      }
+      const label = String(bmTitleDraft || "").trim().slice(0, 28) || hostLabel(norm);
+      if (bmEditingId) {
+        commitBookmarks(bookmarks.map((b) => (b.id === bmEditingId ? { ...b, label, url: norm } : b)));
+        toast?.(`“${label}” güncellendi`);
+      } else {
+        const exists = bookmarks.find((b) => sameWebUrl(b.url, norm));
+        if (exists) {
+          commitBookmarks(bookmarks.map((b) => (b.id === exists.id ? { ...b, label, url: norm } : b)));
+          toast?.(`“${label}” güncellendi`);
+        } else {
+          commitBookmarks([...bookmarks, { id: bmUid(), label, url: norm }]);
+          toast?.(`“${label}” sık kullanılanlara eklendi`);
+        }
+      }
+      setBmEditingId(null);
+      setBmTitleDraft("");
+      setBmUrlDraft("");
+      setBmPopOpen(false);
+    };
+
+    const removeBookmarkById = (id) => {
+      const target = bookmarks.find((b) => b.id === id);
+      commitBookmarks(bookmarks.filter((b) => b.id !== id));
+      if (bmEditingId === id) {
+        setBmEditingId(null);
+        setBmTitleDraft("");
+        setBmUrlDraft("");
+      }
+      if (target) toast?.(`“${target.label}” sık kullanılanlardan kaldırıldı`);
+    };
+
+    const toggleSuggestedBookmark = (sug) => {
+      const existing = bookmarks.find((b) => sameWebUrl(b.url, sug.url));
+      if (existing) removeBookmarkById(existing.id);
+      else {
+        commitBookmarks([...bookmarks, { id: bmUid(), label: sug.label, url: sug.url }]);
+        toast?.(`“${sug.label}” sık kullanılanlara eklendi`);
+      }
+    };
+
+    const reloadOrStop = () => {
+      if (busy) {
+        try { abortRef.current?.abort(); } catch {}
+        setBusy(false);
+        return;
+      }
+      const target = activeUrl || typedUrl;
+      if (target) loadPage(target, false);
+    };
 
     // Sihirli Işık Yakalama & Sıralı Çoklu Sayfa Kuyruğu
     const [capturing, setCapturing] = useState(false);
@@ -1208,64 +1371,119 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
 
           ${tab === "web" && html`
-            <form class="ag-web-bar" onSubmit=${(e) => { e.preventDefault(); loadPage(typedUrl); }}>
-              <button type="button" class="ag-rp-ib" disabled=${histIdx <= 0} aria-label="Geri" title="Geri" onClick=${() => navHistory(-1)}><${Icon} n="arrowLeft" s=${14}/></button>
-              <button type="button" class="ag-rp-ib" disabled=${histIdx < 0 || histIdx >= history.length - 1} aria-label="İleri" title="İleri" onClick=${() => navHistory(1)}><${Icon} n="arrowRight" s=${14}/></button>
-              <button
-                type="button"
-                class="ag-rp-ib"
-                disabled=${!busy && !activeUrl && !typedUrl.trim()}
-                aria-label=${busy ? "Yüklemeyi durdur" : "Sayfayı yenile"}
-                title=${busy ? "Durdur" : "Yenile"}
-                onClick=${() => busy ? stopLoading() : reloadCurrent()}
-              >
-                <${Icon} n=${busy ? "stop" : "refresh"} s=${13}/>
-              </button>
-              <div class="ag-web-url">
-                <${Icon} n=${/^https:\/\//i.test(activeUrl || typedUrl) ? "lock" : "globe"} s=${13}/>
-                <input
-                  type="text"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck="false"
-                  aria-label="Web adresi"
-                  placeholder="https://... bir web sitesi aç"
-                  value=${typedUrl}
-                  onInput=${(e) => setTypedUrl(e.target.value)}
-                />
-                ${typedUrl && html`
-                  <button type="button" class="ag-url-clear" aria-label="Adresi temizle" title="Temizle" onClick=${() => setTypedUrl("")}><${Icon} n="x" s=${12}/></button>
-                `}
+            <div class="ag-chrome-head">
+              <form class="ag-web-bar ag-chrome-nav" onSubmit=${(e) => { e.preventDefault(); setBmPopOpen(false); loadPage(typedUrl); }}>
+                <div class="ag-chrome-navbtns">
+                  <button type="button" class="ag-chrome-btn" disabled=${histIdx <= 0} aria-label="Geri" title="Geri" onClick=${() => navHistory(-1)}><${Icon} n="arrowLeft" s=${15}/></button>
+                  <button type="button" class="ag-chrome-btn" disabled=${histIdx < 0 || histIdx >= history.length - 1} aria-label="İleri" title="İleri" onClick=${() => navHistory(1)}><${Icon} n="arrowRight" s=${15}/></button>
+                  <button type="button" class="ag-chrome-btn" disabled=${!busy && !currentWebUrl} aria-label=${busy ? "Yüklemeyi durdur" : "Sayfayı yenile"} title=${busy ? "Durdur" : "Yenile"} onClick=${reloadOrStop}><${Icon} n=${busy ? "x" : "refresh"} s=${14}/></button>
+                </div>
+                <div class="ag-web-url ag-chrome-omnibox">
+                  <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi"}>
+                    <${Icon} n=${/^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="url"
+                    spellCheck="false"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-label="Web adresi"
+                    placeholder="Adres yaz (örn. stripe.com)"
+                    value=${typedUrl}
+                    onInput=${(e) => setTypedUrl(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    class="ag-chrome-star"
+                    data-saved=${!!activeBookmark}
+                    aria-pressed=${!!activeBookmark}
+                    aria-label=${activeBookmark ? "Yer imini düzenle veya kaldır" : "Yer imlerine ekle"}
+                    title=${activeBookmark ? "Sık kullanılanı düzenle" : "Yer imlerine ekle"}
+                    onClick=${toggleCurrentBookmark}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill=${activeBookmark ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </button>
+                  <button type="submit" class="ag-chrome-go" disabled=${busy || !typedUrl.trim()} aria-label="Web adresine git" title="Git">
+                    <${Icon} n="arrowRight" s=${13}/>
+                  </button>
+                </div>
+              </form>
+
+              <div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
+                <div class="ag-bmlist">
+                  ${bookmarks.length === 0 ? html`
+                    <span class="ag-bm-empty">Sık kullanılanlar boş · yıldızla veya istersen ekle</span>
+                  ` : bookmarks.map((b) => {
+                    const isCur = sameWebUrl(b.url, currentWebUrl);
+                    const letter = (b.label || hostLabel(b.url)).charAt(0).toUpperCase();
+                    return html`
+                      <span key=${b.id} class=${"ag-bm-item" + (isCur ? " active" : "")}>
+                        <button type="button" class="ag-bm-link" aria-current=${isCur ? "page" : undefined} title=${b.url} onClick=${() => { setBmPopOpen(false); loadPage(b.url); }}>
+                          <span class="ag-bm-mono" aria-hidden="true">${letter}</span>
+                          <span>${b.label}</span>
+                        </button>
+                        <button type="button" class="ag-bm-del" aria-label=${`${b.label} sık kullanılanını kaldır`} title="Kaldır" onClick=${(e) => { e.stopPropagation(); removeBookmarkById(b.id); }}>
+                          <${Icon} n="x" s=${11}/>
+                        </button>
+                      </span>
+                    `;
+                  })}
+                </div>
+                <button
+                  type="button"
+                  class=${"ag-bm-add" + (bmPopOpen ? " on" : "")}
+                  aria-expanded=${bmPopOpen}
+                  aria-label="Sık kullanılanları yönet veya ekle"
+                  title="Sık kullanılan ekle / önerilenler"
+                  onClick=${() => (bmPopOpen ? setBmPopOpen(false) : openBookmarkManager(null))}
+                >
+                  <${Icon} n="plus" s=${12}/>
+                  <span>Ekle</span>
+                </button>
               </div>
-              <button
-                type="button"
-                class=${"ag-rp-ib" + (isBookmarked ? " on" : "")}
-                disabled=${!activeUrl}
-                aria-pressed=${isBookmarked}
-                aria-label=${isBookmarked ? "Yer imlerinden kaldır" : "Yer imlerine ekle"}
-                title=${isBookmarked ? "Yer imlerinden kaldır" : "Yer imlerine ekle"}
-                onClick=${() => toggleBookmark(activeUrl, livePage?.title || pageData?.title)}
-              >
-                <${Icon} n=${isBookmarked ? "bookmarkOn" : "bookmark"} s=${14}/>
-              </button>
-              <button type="submit" class="btn s" disabled=${busy}>${busy ? "…" : "Aç"}</button>
-            </form>
+
+              ${bmPopOpen && html`
+                <div class="ag-bmpop" role="dialog" aria-label="Sık kullanılanlar yöneticisi">
+                  <div class="ag-bmpop-head">
+                    <strong>${bmEditingId ? "Sık Kullanılanı Düzenle" : "Sık Kullanılanlara Ekle"}</strong>
+                    <button type="button" class="ag-chrome-btn sm" aria-label="Kapat" onClick=${() => setBmPopOpen(false)}>
+                      <${Icon} n="x" s=${13}/>
+                    </button>
+                  </div>
+                  <form class="ag-bmpop-form" onSubmit=${saveBookmarkDraft}>
+                    <input type="text" aria-label="Sık kullanılan adı" placeholder="Başlık (isteğe bağlı, ör. Stripe)" value=${bmTitleDraft} onInput=${(e) => setBmTitleDraft(e.target.value)}/>
+                    <input type="text" inputMode="url" aria-label="Sık kullanılan adresi" placeholder="https://ornek.com" value=${bmUrlDraft} onInput=${(e) => setBmUrlDraft(e.target.value)}/>
+                    <div class="ag-bmpop-acts">
+                      ${bmEditingId && html`
+                        <button type="button" class="btn g s" onClick=${() => { removeBookmarkById(bmEditingId); setBmPopOpen(false); }}>Kaldır</button>
+                      `}
+                      <button type="submit" class="btn s">${bmEditingId ? "Güncelle" : "Kaydet"}</button>
+                    </div>
+                  </form>
+                  <div class="ag-bmpop-sec">
+                    <span class="ag-bmpop-lbl">Önerilen siteler · istersen ekle</span>
+                    <div class="ag-bm-sugs">
+                      ${WEB_SUGGESTIONS.map((s) => {
+                        const saved = bookmarks.some((b) => sameWebUrl(b.url, s.url));
+                        return html`
+                          <button key=${s.url} type="button" class=${"ag-bm-sug" + (saved ? " saved" : "")} aria-pressed=${saved} onClick=${() => toggleSuggestedBookmark(s)}>
+                            <${Icon} n=${saved ? "check" : "plus"} s=${11}/>
+                            <span>${s.label}</span>
+                          </button>
+                        `;
+                      })}
+                    </div>
+                  </div>
+                </div>
+              `}
+            </div>
 
             ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
 
             <div class="ag-web-subbar">
-              <div class="ag-web-bookmarks" role="group" aria-label="Hızlı yer imleri">
-                ${customBookmarks.map((b) => html`
-                  <span key=${"c:" + b.url} class="ag-web-chip custom" data-active=${activeUrl === b.url}>
-                    <button type="button" class="ag-chip-go" onClick=${() => loadPage(b.url)}>${b.label}</button>
-                    <button type="button" class="ag-chip-del" aria-label=${b.label + " yer imini kaldır"} onClick=${() => toggleBookmark(b.url, b.label)}><${Icon} n="x" s=${10}/></button>
-                  </span>
-                `)}
-                ${BOOKMARKS.map((b) => html`
-                  <button key=${b.url} type="button" class="ag-web-chip" aria-pressed=${activeUrl === b.url} onClick=${() => loadPage(b.url)}>${b.label}</button>
-                `)}
-              </div>
               <div class="ag-web-bookmarks" role="group" aria-label="Görüntüleme modu">
                 <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "live"} onClick=${() => { setViewMode("live"); if (activeUrl) loadPage(activeUrl, false, "live"); }}>Canlı Ekran</button>
                 <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "reader"} onClick=${() => { setViewMode("reader"); if (activeUrl) loadPage(activeUrl, false, "reader"); }}>Metin</button>
@@ -1383,7 +1601,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   `) : !busy && !error && html`
                     <div class="ag-reader-card" style=${{ marginTop: 14, maxWidth: 460 }}>
                       <h3>Canlı Web İzleme & Sihirli Yakalama</h3>
-                      <p>Yukarıya herhangi bir web adresi yazıp <b>Aç</b>'a tıkla. Masaüstü (1280px), Tablet veya Mobil görünümde orantılı ölçekle izleyebilir, <b>Bölüm Seç</b> ile tek bir kartı alabilir ya da <b>Sihirli Yakala</b> ile tüm tasarımı Stüdyo'ya aktarabilirsin.</p>
+                      <p>Yukarıdaki adres çubuğuna bir web adresi yazıp <b>Enter</b>’a bas ya da sık kullanılanlarından seç. Masaüstü (1280px), Tablet veya Mobil görünümde orantılı ölçekle izleyebilir, <b>Bölüm Seç</b> ile tek bir kartı alabilir ya da <b>Sihirli Yakala</b> ile tüm tasarımı Stüdyo’ya aktarabilirsin.</p>
                       ${recentUrls.length > 0 && html`
                         <div class="ag-recent-wrap">
                           <small>Son ziyaret edilenler</small>
