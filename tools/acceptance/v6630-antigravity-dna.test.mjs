@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.78.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
+test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
   assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
   assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-06"/);

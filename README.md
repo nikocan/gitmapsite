@@ -100,6 +100,12 @@ Akışın bitmesi, çıktının tarayıcıda çalıştığını kanıtlamaz. Sta
 
 Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptance/*.test.mjs` ve `node tools/rules-check.mjs`. Tarayıcı kabulü: `GIT8_CHROMIUM=/path/to/chromium GIT8_CDN_DIR=/absolute/pinned-vendor node tools/acceptance/v6291-workspace.mjs`; tüm sayfalar için mevcut `tools/ui-audit.mjs` kullanılır. Testler gerçek müşteri hesabı veya ücretli üretim gerektirmez.
 
+## Prompt alanına yapışık çalışma durum rıhtımı, açık Türkçe özet ve yapay zekâ yönlendirme notları (v6.79.0)
+
+- **Nerede:** `server/workspace-notes.mjs` (kayıt noktası `server/server.mjs`), canlı çalıştırma yönlendirmesi `server/code-agent.mjs` (`POST /api/agent/runs/:id/steer`), arayüz `spectrum/antigravity-flow.js` ve `spectrum/antigravity-flow.css`, entegrasyon `index.html` (Stüdyo, Sohbet Asistanı ve Kod Ajanı) ve yerleşik beceri `server/builtin-skills/antigravity-akis/SKILL.md`.
+- **Ne yapar:** Çalışan ya da duraklatılmış/tamamlanmış çalışma alanlarında ve dallarda istem kutusunun üst kenarına tek kapsül olarak yapışan durum rıhtımı gösterir; ham terminal komutları yerine sade Türkçe durum özeti sunar. Rıhtımdan açılan Çalışma Özeti ve Yönlendirme Penceresi adım adım sade dökümü (isteğe bağlı katlanabilir teknik kayıtla) gösterir ve kullanıcının aktif ya da duran bir bölüme doğrudan not bırakmasını sağlar. Bırakılan notlar kullanıcıya özel `workspace_notes` tablosunda ve yerel depolamada saklanır, `/api/ai/generate`, `/api/ai/plan`, `/api/ai/todos`, `/api/ai/review`, `/api/ai/design`, `/api/ai/copilot` çağrılarında otomatik olarak yapay zekâ bağlamına verilir ve Kod Ajanı’nda süren bir çalıştırmanın bir sonraki LLM adımına canlı enjekte edilir (güvenlik/yetki kurallarını değiştirmeden).
+- **Testler:** `node --test server/workspace-notes.test.mjs`, `node --test tools/acceptance/v6790-task-dock-steering.test.mjs`, `node --test server/*.test.mjs`, `node tools/rules-check.mjs`.
+
 ## Ortak çalışma alanı ve bağlantı merkezi (v6.28.0)
 
 - **Nerede:** `catalog/unified-workspace.css`, ortak katalog bileşenleri `catalog/gallery.js`, hesap arayüzü `catalog/connector-center.js` / `.css`, mevcut OAuth ve anahtar akışlarını bağlayan `catalog/connector-host.js`; `index.html` içindeki gezinme, `MediaStudio` ve `GhTokenForm`.

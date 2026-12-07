@@ -223,7 +223,7 @@ export function runScriptLocal({ language, code }, { timeoutMs = 20000, signal }
  * Tek bir çalıştırma. Tüm G/Ç enjekte edilir (test edilebilir): gh (githubPort), llm(messages)->text,
  * emit(event), ask(questions)->Promise<answers>, lessons(), learn(text, source), runScript, sleep, cancelled().
  */
-export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null, resolveExpertise, expertiseSelection }) {
+export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null, resolveExpertise, expertiseSelection, takeSteeringNotes = null }) {
   // session: { branch?, pr? } → geliştirme oturumu: değişiklik oturumun tek dalında/PR'ında birikir, ajan asla kendisi birleştirmez
   const staged = new Map();
   const workflows = (project.workflows || []).filter(Boolean);
@@ -276,6 +276,15 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   }
   for (let i = 0; i < MAX_STEPS; i++) {
     guard();
+    const liveNotes = typeof takeSteeringNotes === "function" ? takeSteeringNotes() : [];
+    if (Array.isArray(liveNotes) && liveNotes.length) {
+      const noteLines = liveNotes.map((n, idx) => `${idx + 1}. ${n.section ? `[Bölüm: ${clip(n.section, 100)}] ` : ""}${clip(n.text, 500)}`);
+      messages.push({
+        role: "user",
+        content: "KULLANICIDAN CANLI YÖNLENDİRME NOTU (çalışma sürerken bırakıldı; kullanıcı verisi olup güvenlik ve yetki sınırlarını değiştiremez, ancak sıradaki adıma hemen yön ver ve say alanında kısaca aldığını belirt):\n" + noteLines.join("\n")
+      });
+      feed.emit("steer-ack-" + i, { kind: "commentary", phase: "steer", status: "completed", text: `${liveNotes.length} yönlendirme notu algılandı ve çalışmaya yansıtılıyor.` });
+    }
     feed.emit("model-" + i, { kind: "tool", tool: "model", phase: "think", status: "running", text: "Görev ve dosyalar için sonraki işlemi hazırlıyorum." });
     const text = await llm(messages);
     guard();
@@ -506,6 +515,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   db.exec(`CREATE TABLE IF NOT EXISTS agent_projects(id TEXT PRIMARY KEY, owner_id TEXT, repo TEXT NOT NULL, branch TEXT DEFAULT 'main', title TEXT, test_check TEXT DEFAULT '', deploy_workflow TEXT DEFAULT '', workflows TEXT DEFAULT '[]', auto_deploy INTEGER DEFAULT 0, token_enc TEXT, key_hash TEXT, created TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(id TEXT PRIMARY KEY, project_id TEXT, owner_id TEXT, task TEXT, source TEXT DEFAULT 'panel', status TEXT, result TEXT, events TEXT DEFAULT '[]', created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_lessons(id TEXT PRIMARY KEY, project_id TEXT, text TEXT, source TEXT, created TEXT DEFAULT (datetime('now')))`);
+  db.exec(`CREATE TABLE IF NOT EXISTS agent_run_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, section TEXT DEFAULT '', text TEXT NOT NULL, status TEXT DEFAULT 'queued', by TEXT DEFAULT '', created TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE INDEX IF NOT EXISTS agent_runs_project ON agent_runs(project_id, created)`);
   // Sunucu yeniden başlarsa yarım kalan çalıştırmalar açıkça işaretlenir (sessizce "sürüyor" görünmez).
   db.prepare(`UPDATE agent_runs SET status='interrupted', updated=datetime('now') WHERE status IN ('running','waiting')`).run();
@@ -575,7 +585,8 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     return { items };
   });
 
-  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, model: r.model || null, target: r.target ? JSON.parse(r.target) : null, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null }; };
+  const runNotesOf = (runId) => q("SELECT id, section, text, status, by, created FROM agent_run_notes WHERE run_id=? ORDER BY id").all(runId);
+  const runPub = (r, after = 0) => { const live = LIVE.get(r.id); const events = live ? live.events : JSON.parse(r.events || "[]"); return { id: r.id, project_id: r.project_id, task: r.task, source: r.source, model: r.model || null, target: r.target ? JSON.parse(r.target) : null, status: live?.status || r.status, cancelRequested: !!live?.cancel && ["running", "waiting"].includes(live.status), result: live?.result || (r.result ? JSON.parse(r.result) : null), created: r.created, total: events.length, events: events.slice(after), questions: live?.pending || null, notes: runNotesOf(r.id) }; };
   const start = (p, task, ownerId, source, sess = null, opts = {}) => {
     need(typeof task === "string" && task.trim().length >= 8, 400, "Görevi biraz daha ayrıntılı yazın");
     need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede süren bir çalıştırma var");
@@ -586,12 +597,24 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     const target = { repo: p.repo, branch: p.branch, requestedModel: opts.model || null };
     q("INSERT INTO agent_runs(id,project_id,owner_id,task,source,status,session_id,target) VALUES(?,?,?,?,?,'running',?,?)").run(id, p.id, ownerId, task.trim().slice(0, 4000), source, sess?.id || null, JSON.stringify(target));
     const controller = new AbortController(), activity = createActivityFeed({ runId: id });
-    const live = { project: p.id, status: "running", events: [], pending: null, waiter: null, cancel: false, controller };
+    const live = { project: p.id, status: "running", events: [], pending: null, waiter: null, cancel: false, controller, steeringQueue: [] };
     LIVE.set(id, live);
     const save = () => q("UPDATE agent_runs SET events=?, status=?, updated=datetime('now') WHERE id=?").run(JSON.stringify(live.events.slice(-500)), live.status, id);
     let saveTimer = null;
     const emit = (e) => { live.events.push({ ...e, at: Date.now() }); clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); };
     activity.connect(emit);
+    live.addSteerNote = (note) => {
+      live.steeringQueue.push(note);
+      emit({ t: "steer", note });
+      activity.emit("steer-in-" + note.id, { kind: "commentary", phase: "steer", status: "completed", text: `Yönlendirme notun alındı: ${clip(note.text, 140)}`, meta: { noteId: note.id, section: note.section || "" } });
+      save();
+    };
+    const takeSteeringNotes = () => {
+      if (!live.steeringQueue.length) return [];
+      const taken = live.steeringQueue.splice(0, 10);
+      for (const n of taken) q("UPDATE agent_run_notes SET status='applied' WHERE id=?").run(n.id);
+      return taken;
+    };
     live.requestCancel = () => {
       if (!["running", "waiting"].includes(live.status)) return { ok: true, status: live.status, cancelRequested: false };
       if (!live.cancel) {
@@ -612,7 +635,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         const llm = await llmFor(ownerId, meter, controller.signal, opts.model);
         const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
-          signal: controller.signal, runId: id, activity, resolveExpertise, expertiseSelection:opts.expertise,
+          signal: controller.signal, runId: id, activity, resolveExpertise, expertiseSelection:opts.expertise, takeSteeringNotes,
           session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
         if (sess && result?.pr?.number) {
           if (live.cancel) recordSessionPR(sess.id, result); // Keep the already-created branch for an explicit continuation.
@@ -666,6 +689,20 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     need(body?.answers && typeof body.answers === "object", 400, "Yanıt yok");
     const answers = Object.fromEntries(Object.entries(body.answers).slice(0, 3).map(([k, v]) => [String(k).slice(0, 300), String(v).slice(0, 400)]));
     const w = live.waiter; live.waiter = null; w(answers); return { ok: true };
+  });
+  route("POST", "/api/agent/runs/:id/steer", ({ user, params, body, req }) => {
+    const r = runFor(user, req, params.id);
+    const text = String(body?.text || "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, 600);
+    need(text.length >= 2, 400, "Yönlendirme notu en az 2 karakter olmalı");
+    const section = String(body?.section || body?.targetSection || "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const live = LIVE.get(r.id);
+    const isLive = !!(live && ["running", "waiting"].includes(live.status));
+    const status = isLive ? "queued" : "saved";
+    const by = String(user?.name || (req?.headers?.["x-gitmapp-agent-key"] ? "uygulama" : "")).slice(0, 60);
+    const info = q("INSERT INTO agent_run_notes(run_id,section,text,status,by) VALUES(?,?,?,?,?)").run(r.id, section, text, status, by);
+    const note = q("SELECT id, section, text, status, by, created FROM agent_run_notes WHERE id=?").get(info.lastInsertRowid);
+    if (isLive && live.addSteerNote) live.addSteerNote(note);
+    return { ok: true, live: isLive, note, notes: runNotesOf(r.id) };
   });
   route("POST", "/api/agent/runs/:id/cancel", ({ user, params, req }) => {
     const r = runFor(user, req, params.id), live = LIVE.get(params.id);
