@@ -116,6 +116,8 @@ test("v6.79.0 Sağ Panel orta alan korumalı Üzerinde Aç / Yan Yana Sabitle d�
     ServerWorkspace: null
   });
   const rendered = flatten(tree);
+  assert.ok(rendered.includes("ag-right-backdrop"));
+  assert.ok(rendered.includes("ag-rp-tab-lbl"));
   assert.ok(rendered.includes("ag-right-panel"));
   assert.ok(rendered.includes("overlay"));
   assert.ok(rendered.includes("Paneli yan yana sabitle"));
@@ -125,3 +127,75 @@ test("v6.79.0 Sağ Panel orta alan korumalı Üzerinde Aç / Yan Yana Sabitle d�
   assert.ok(rendered.includes("Yer imlerine ekle"));
   assert.ok(rendered.includes("Sihirli Yakala"));
 });
+
+test("v6.79.0 GitmappLayoutSnap makul sınırlar ve sınırı geçince en yakın tarafa mıknatıslı geçiş kurallarını doğru hesaplar", () => {
+  const gesturesJs = read("spectrum/touch-gestures.js");
+  const sandbox = { window: { innerWidth: 1180, innerHeight: 820 }, document: null };
+  vm.runInNewContext(gesturesJs, sandbox);
+  const snap = sandbox.window.GitmappLayoutSnap;
+  assert.ok(snap, "GitmappLayoutSnap yüklenmelidir");
+
+  // Sol panel: iPad 1024px'te makul üst sınır (<=300px), 184px altında 56px şeride oturur, üstünde 216px min
+  const lb = snap.leftBounds(1024);
+  assert.equal(lb.rail, 56);
+  assert.equal(lb.min, 216);
+  assert.ok(lb.max <= 300, `iPad sol menü üst sınırı makul olmalı, geldi: ${lb.max}`);
+  assert.deepEqual({ ...snap.commitLeftSnap(170, 1024) }, { action: "collapse", width: 56 });
+  assert.deepEqual({ ...snap.commitLeftSnap(195, 1024) }, { action: "resize", width: 216 });
+  assert.deepEqual({ ...snap.commitLeftSnap(440, 1024) }, { action: "resize", width: lb.max });
+  assert.deepEqual({ ...snap.commitLeftSnap(265, 1440) }, { action: "resize", width: 260 }); // ±10px ideal detent
+  assert.deepEqual({ ...snap.commitLeftSnap(130, 1024, { fromCompact: true }) }, { action: "expand", width: 260 });
+  assert.deepEqual({ ...snap.commitLeftSnap(85, 1024, { fromCompact: true }) }, { action: "collapse", width: 56 });
+
+  // Sağ panel: 305px altında otomatik kapanır, 320px'te en yakın sınır olan 340px'e oturur, geniş sınırda Geniş Odak açar
+  const closeFin = snap.commitRightSnap(280, 1180);
+  assert.equal(closeFin.action, "close");
+  const minFin = snap.commitRightSnap(320, 1180);
+  assert.equal(minFin.action, "resize");
+  assert.equal(minFin.width, 340);
+  const wideFin = snap.commitRightSnap(720, 1180, { docked: false });
+  assert.equal(wideFin.action, "wide");
+  assert.equal(wideFin.wide, true);
+  // Sabit (docked) modda orta alan >=540px korunur
+  const dockMax = snap.rightBounds(1280, { docked: true, navW: 260 });
+  assert.ok(1280 - 260 - dockMax.max >= 540, "Docked modda orta alan en az 540px kalmalı");
+
+  // Stüdyo bölücü: ortada %50/%50 mıknatıs, sınır ötesinde odak etiketi
+  const midSnap = snap.resolveSplitSnap(505, 1000, 320, 680);
+  assert.equal(midSnap.intent, "center");
+  assert.equal(midSnap.value, 500);
+  assert.equal(snap.resolveSplitSnap(250, 1000, 320, 680).intent, "edge-min");
+  assert.equal(snap.resolveSplitSnap(750, 1000, 320, 680).intent, "edge-max");
+
+  // Tablet / orta ekranda (821–1339px) akıllı dengeleme aktif, geniş masaüstünde pasif
+  assert.equal(snap.shouldCompactLeftForRight(1024), true);
+  assert.equal(snap.shouldCompactLeftForRight(1180), true);
+  assert.equal(snap.shouldCompactLeftForRight(1440), false);
+});
+
+test("v6.79.0 sağ panel sekmeleri çakışmaz, komut rozetleri kırpılmaz, katalog çubuğu tek satır kalır ve akıllı panel dengeleme çalışır", () => {
+  const rightCss = read("spectrum/right-web-panel.css");
+  const dna = read("spectrum/antigravity-dna.css");
+  const html = read("index.html");
+
+  // Sağ panel: container-query aktif genişleyen sekmeler + flex:none + kırpılmayan komut rozetleri + backdrop + dokunmatik hover düzeltmesi
+  assert.match(rightCss, /container-name:right-panel/);
+  assert.match(rightCss, /@container right-panel \(max-width:560px\)/);
+  assert.match(rightCss, /\.ag-rp-tabs button\s*\{[\s\S]*flex:0 0 auto/);
+  assert.match(rightCss, /\.ag-cmd-item code\s*\{[\s\S]*flex:0 0 auto;white-space:nowrap/);
+  assert.match(rightCss, /\.ag-right-backdrop\.open/);
+  assert.match(rightCss, /@media\(hover:hover\)\s*\{\s*\.ag-resize-handle:hover::after/);
+
+  // Üst katalog menüsü tek satırda kalır ("Diğer bölümler" alt satıra düşmez) + snap pill & rail resize
+  assert.match(dna, /\.app\.work-shell \.view-in > \.catalog-tool-nav\s*\{[\s\S]*flex-wrap:nowrap!important/);
+  assert.match(dna, /container-name:catalog-nav/);
+  assert.match(dna, /\.ag-snap-pill/);
+  assert.match(dna, /\.ag-rail-resize/);
+
+  // Akıllı yerleşim dengeleme ve daraltılmış raydan dışa çekme kancaları
+  assert.match(html, /gm:right-panel-state/);
+  assert.match(html, /gm:close-right-panel/);
+  assert.match(html, /ag-rail-resize/);
+  assert.match(html, /GitmappLayoutSnap/);
+});
+

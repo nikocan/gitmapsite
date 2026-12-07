@@ -119,11 +119,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [width, setWidth] = useState(() => {
       try {
         const saved = Number(localStorage.getItem("gmRightPanelWidth"));
-        if (Number.isFinite(saved) && saved >= 280 && saved <= 900) return saved;
+        if (Number.isFinite(saved) && saved >= 340 && saved <= 640) return saved;
       } catch {}
-      return 500;
+      return 460;
     });
     const [resizing, setResizing] = useState(false);
+    const [snapClosing, setSnapClosing] = useState(false);
 
     const [typedUrl, setTypedUrl] = useState("https://example.com");
     const [activeUrl, setActiveUrl] = useState("");
@@ -250,16 +251,22 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       };
     }, [open, wide, width, isDocked, viewportW, requestedW]);
 
-    // Mutual exclusion with WorkspaceToolbox so two right drawers never collide
+    // Mutual exclusion with WorkspaceToolbox & smart left-panel balancing on medium viewports
     useEffect(() => {
-      if (!open) return;
-      try { window.dispatchEvent(new CustomEvent("gm:right-panel-open")); } catch {}
-    }, [open]);
+      try {
+        window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: !!open, docked: !!isDocked } }));
+        if (open) window.dispatchEvent(new CustomEvent("gm:right-panel-open"));
+      } catch {}
+    }, [open, isDocked]);
 
     useEffect(() => {
-      const onToolboxOpen = () => { if (open) onClose?.(); };
-      window.addEventListener("gm:toolbox-open", onToolboxOpen);
-      return () => window.removeEventListener("gm:toolbox-open", onToolboxOpen);
+      const onCloseReq = () => { if (open) onClose?.(); };
+      window.addEventListener("gm:toolbox-open", onCloseReq);
+      window.addEventListener("gm:close-right-panel", onCloseReq);
+      return () => {
+        window.removeEventListener("gm:toolbox-open", onCloseReq);
+        window.removeEventListener("gm:close-right-panel", onCloseReq);
+      };
     }, [open, onClose]);
 
     useEffect(() => {
@@ -277,6 +284,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     useEffect(() => () => {
       abortRef.current?.abort();
+      window.GitmappLayoutSnap?.hideSnapPill?.();
       document.querySelector(".app.work-shell")?.classList.remove("ag-resizing-shell");
     }, []);
 
@@ -359,38 +367,92 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     function startResize(e) {
       e.preventDefault();
       setResizing(true);
+      setSnapClosing(false);
       const shell = document.querySelector(".app.work-shell");
       shell?.classList.add("ag-resizing-shell");
       try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
       window.GitmappGestures?.setGlobalDrag?.(true);
       const startX = e.clientX;
-      const startW = width;
+      const panelEl = e.currentTarget.closest?.(".ag-right-panel");
+      const startW = panelEl ? Math.round(panelEl.getBoundingClientRect().width || width) : width;
+      const navEl = shell?.classList.contains("nav-compact")
+        ? shell.querySelector(".desktop-nav-rail")
+        : shell?.querySelector("#workspace-navigation");
+      const navW = navEl ? Math.round(navEl.getBoundingClientRect().width || 56) : 56;
+      const snap = window.GitmappLayoutSnap;
       let latest = startW;
       const move = (ev) => {
         const vw = window.innerWidth || 1024;
-        const maxW = Math.min(920, Math.max(320, vw - 16));
         const raw = startW + (startX - ev.clientX);
         latest = raw;
-        const next = Math.max(260, Math.min(maxW, Math.round(raw)));
-        setWidth(next);
-        if (wide && next < 560) setWide(false);
+        if (snap?.resolveRightDrag) {
+          const res = snap.resolveRightDrag(raw, vw, { docked: isDocked, navW });
+          setWidth(res.previewWidth);
+          setSnapClosing(!!res.dim);
+          if (wide && res.intent !== "wide") setWide(false);
+          snap.showSnapPill?.(ev.clientX, ev.clientY, res.label, res.tone);
+        } else {
+          const maxW = Math.min(620, Math.max(340, vw - 20));
+          const next = Math.max(240, Math.min(maxW, Math.round(raw)));
+          setWidth(next);
+          setSnapClosing(raw < 305);
+          if (wide && next < 560) setWide(false);
+        }
       };
       const up = () => {
         setResizing(false);
+        setSnapClosing(false);
         shell?.classList.remove("ag-resizing-shell");
         window.GitmappGestures?.setGlobalDrag?.(false);
+        snap?.hideSnapPill?.();
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
-        if (latest < 210) {
-          onClose?.();
+        const vw = window.innerWidth || 1024;
+        if (snap?.commitRightSnap) {
+          const fin = snap.commitRightSnap(latest, vw, { docked: isDocked, navW });
+          if (fin.action === "close") {
+            setWidth(fin.width);
+            setWide(false);
+            onClose?.();
+            return;
+          }
+          setWidth(fin.width);
+          setWide(!!fin.wide);
+          if (!fin.wide) {
+            try { localStorage.setItem("gmRightPanelWidth", String(fin.width)); } catch {}
+          }
           return;
         }
-        try { localStorage.setItem("gmRightPanelWidth", String(Math.max(320, Math.min(880, Math.round(latest))))); } catch {}
+        if (latest < 305) { onClose?.(); return; }
+        const clamped = Math.max(340, Math.min(600, Math.round(latest)));
+        setWidth(clamped);
+        try { localStorage.setItem("gmRightPanelWidth", String(clamped)); } catch {}
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
       addEventListener("pointercancel", up);
+    }
+
+    function onHeadPointerDown(e) {
+      if (e.pointerType !== "touch" || e.target?.closest?.("button,input,select,a")) return;
+      const sx = e.clientX, sy = e.clientY;
+      const move = (ev) => {
+        const dx = ev.clientX - sx, dy = Math.abs(ev.clientY - sy);
+        if (dy > 32 && dy > Math.abs(dx)) { cleanup(); return; }
+        if (dx > 76 && dx > dy * 1.6) {
+          cleanup();
+          onClose?.();
+        }
+      };
+      const cleanup = () => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", cleanup);
+        removeEventListener("pointercancel", cleanup);
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", cleanup);
+      addEventListener("pointercancel", cleanup);
     }
 
     async function loadPage(raw, pushHistory = true, forceMode = null, forceDevice = null) {
@@ -779,31 +841,36 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     };
 
     return html`
+      <div
+        class=${"ag-right-backdrop" + (open && !isDocked ? " open" : "")}
+        aria-hidden="true"
+        onClick=${onClose}
+      ></div>
       <aside
-        class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (resizing ? " resizing" : "") + (isDocked ? " docked" : " overlay")}
+        class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (resizing ? " resizing" : "") + (snapClosing ? " snap-closing" : "") + (isDocked ? " docked" : " overlay")}
         style=${{ "--ag-panel-w": width + "px" }}
         data-layout=${isDocked ? "docked" : "overlay"}
         aria-label="Canlı Web ve Çalışma Yan Paneli"
         aria-hidden=${!open}
       >
-        <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Genişliği sürükleyerek ayarla · çift dokunarak genişlet" aria-hidden="true"></div>
+        <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek ayarla · sınırı geçince otomatik kapanır veya genişler · çift dokunarak genişlet" aria-hidden="true"></div>
 
-        <header class="ag-rp-head">
+        <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">
-            <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
-              <${Icon} n="globe" s=${14}/> Web
+            <button type="button" role="tab" title="Canlı Web" aria-label="Canlı Web" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
+              <${Icon} n="globe" s=${14}/><span class="ag-rp-tab-lbl">Web</span>
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
-              <${Icon} n="server" s=${14}/> Sunucu
+            <button type="button" role="tab" title="Sunucu" aria-label="Sunucu" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
+              <${Icon} n="server" s=${14}/><span class="ag-rp-tab-lbl">Sunucu</span>
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
-              <${Icon} n="layers" s=${14}/> Şablonlar
+            <button type="button" role="tab" title="Şablonlar" aria-label="Şablonlar" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
+              <${Icon} n="layers" s=${14}/><span class="ag-rp-tab-lbl">Şablonlar</span>
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "workspace"} onClick=${() => setTab("workspace")}>
-              <${Icon} n="sparkles" s=${14}/> Çalışma
+            <button type="button" role="tab" title="Çalışma" aria-label="Çalışma" aria-selected=${tab === "workspace"} onClick=${() => setTab("workspace")}>
+              <${Icon} n="sparkles" s=${14}/><span class="ag-rp-tab-lbl">Çalışma</span>
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "commands"} onClick=${() => setTab("commands")}>
-              <${Icon} n="zap" s=${14}/> Eylemler
+            <button type="button" role="tab" title="Eylemler" aria-label="Eylemler" aria-selected=${tab === "commands"} onClick=${() => setTab("commands")}>
+              <${Icon} n="zap" s=${14}/><span class="ag-rp-tab-lbl">Eylemler</span>
             </button>
           </div>
           <div class="ag-rp-acts">

@@ -4264,7 +4264,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
 const VERSION="6.79.0";
 const CHANGELOG=[
- {v:"6.79.0",date:"2026-12-07",items:["Sol panel kapatıldığında ikon şeridinin eski genişlikte takılı kalması düzeltildi; daraltılmış sol menü artık sabit 56px genişliğinde, güvenli üst boşluk, hızlı Projeler/Ayarlar kısayolları ve çakışmasız elle aç/kapa tepkisiyle çalışır","Araç çubuğu (Çanta) elle açılıp kapatılırken oluşan odak/boş referans hataları ve sağ panelle üst üste binme sorunu giderildi; üst araç çubuğu kendi konteyner genişliğine göre uyarlanarak düğme çakışmalarını önler","Orta alanın yan paneller açılıp kapanırken bozulmasını önlemek için Sağ Panel’de Üzerinde Aç (orta alan sabit) ve Yan Yana Sabitle (güvenli genişlik korumalı) düzeni ile kesintisiz Stüdyo bölme/sürükleme koruması eklendi","Sağ Panel Canlı Web İzleme deneyimi geliştirildi: Masaüstü (1280px)/Tablet/Mobil orantılı otomatik ölçekleme, yakınlaştırma (%50/%75/%100/Sığdır), Yenile/Durdur ve yükleme çubuğu, canlı Bölüm Seçici, canlı renk paleti/yazı tipi şeridi, özel yer imleri ve tek tıkla hata kurtarma eklendi"]},
+ {v:"6.79.0",date:"2026-12-07",items:["Sol panel kapatıldığında ikon şeridinin eski genişlikte takılı kalması düzeltildi; daraltılmış sol menü sabit 56px genişliğinde kilitlenir, dışa sürükleme tutamacıyla tekrar açılır, güvenli üst boşluk ve hızlı Projeler/Ayarlar kısayolları sunar","Makul sınır ve mıknatıslı otomatik geçiş (Magnetic Snap) eklendi: sol menü (216–320px), sağ panel (340–600px) ve Stüdyo bölücü sınırı geçtiğinde en yakın tarafa (daraltma, kapatma, ideal genişlik veya geniş odak) canlı önizleme etiketiyle pürüzsüzce oturur","Sağ panel başlığındaki sekme üst üste binmesi ve /komut rozeti kırpılması konteyner-duyarlı aktif genişleyen sekmelerle tamamen giderildi; Üzerinde Aç moduna tek dokunuşla kapatma arka planı (backdrop) ve başlıkta sağa kaydırarak kapatma eklendi","Tablet ve orta ekranlarda (821–1339px) akıllı yerleşim dengeleme eklendi: sağ panel açıldığında sol menü otomatik 56px şeride daralır ve panel kapatılınca eski hâline döner; üst araç çubuğu ve katalog sekme satırı (.catalog-tool-nav) tek satırda taşmadan ve alt satıra sarkmadan uyum sağlar","Sağ Panel Canlı Web İzleme deneyimi geliştirildi: Masaüstü (1280px)/Tablet/Mobil orantılı otomatik ölçekleme, yakınlaştırma (%50/%75/%100/Sığdır), Yenile/Durdur ve yükleme çubuğu, canlı Bölüm Seçici, canlı renk paleti/yazı tipi şeridi, özel yer imleri ve tek tıkla hata kurtarma eklendi"]},
  {v:"6.78.0",date:"2026-12-06",items:["Tasarım Sahnesi uygulamanın Google Gemini Gece/Gündüz renk sistemiyle baştan sona uyumlu hâle getirildi: sert beyaz zemin, mor degrade butonlar ve uyumsuz başlık/girdi renkleri kaldırıldı; tuval zemini varsayılan olarak aktif uygulama temasını izler ve istenirse üst çubuktan koyu/açık veya nokta/çizgi ızgara olarak değiştirilebilir","Üst çubuk, DNA renk şeridi ve alt araç çubuğundaki dar ekranda üst üste binme, sıkışan renk daireleri ve kırpılan buton sorunları container-query duyarlı yerleşim ve sabit esneme (flex:none) kurallarıyla tamamen giderildi","Sağdaki Canlı Web Kesici çekmecesinin sayfa içeriğini boş bırakan API yanıt hatası düzeltildi; yüklenme göstergesi, geçmişte geri dönme, Web/Mobil görünüm geçişi, çekmece genişletme tutamacı ve tek tıkla site renk/tipografi DNA kartı ekleme özellikleri getirildi","Tasarım Sahnesi işlevselliği güçlendirildi: doğrudan düzenlenebilir renkli Not Kartları (AI sentezine yapılandırılmış veri olarak aktarılır), sürükleyerek boyutlu Çerçeve çizimi, sürüklenebilir iğne notları, iPad/dokunmatik iki parmak yakınlaştırma, Yinele, Yakınlaştır/Uzaklaştır, Çoğalt (⌘D), özel renk seçici, Artboard Canlı/Taşı geçişi ve sahneyi görsel olarak dışa aktarma eklendi"]},
  {v:"6.77.0",date:"2026-12-06",items:["Antigravity akış ve akıl yürütme becerisi (antigravity-akis) yerleşik kalite becerisi olarak eklendi: hem Stüdyo sohbet/üretiminde hem Kod Ajanı'nda aşamalı keşif → karar → uygulama → doğrulama disiplini, ara kilometre taşı bildirimi ve kanıta dayalı ayrıntılı yanıt üretir","Akış ekranları Antigravity zaman çizelgesiyle yenilendi: süreli açılır/kapanır çalışma blokları (ör. 39 sn çalışıldı ›), dal/PR/commit rozetli kilometre taşı notları ve CI/yayın bekleme satırları eklendi","İstem kutusunun hemen üstüne Canlı Çalışan Görev Rıhtımı (1 görev çalışıyor · canlı komut/adım önizlemesi + tek tık durdur) eklendi; Stüdyo, Sohbet Asistanı ve Kod Ajanı'nda eşzamanlı çalışır","Akıl yürütme düzeyi seçici (Düşük / Orta / Yüksek / Çok yüksek / En yüksek) yalnızca GPT-6.2 Sol ile sınırlı kalmayıp Gemini 2.5+, OpenAI o/GPT-5 ve DeepSeek R1/QwQ modellerine genişletildi"]},
  {v:"6.76.1",date:"2026-12-06",items:["Kullanıcı istem (prompt) mesajları ChatGPT örneğine uygun olarak sağa hizalı, koyu temada derin lacivert (#020661) / açık temada derin kraliyet mavisi (#123499), beyaz metinli yuvarlatılmış balonlar hâline getirildi; çok satırlı yazılar satır kırılımlarını koruyarak net okunur","İstem yazarken çok satırlı metinlerin yatay kesilmeden otomatik satır sarıp büyümesi sağlandı; konuşma yukarı kaydırıldığında üst kenarda yumuşak geçiş, altta ortalanmış yuvarlak aşağı inme (↓) düğmesi ve kullanıcı balonunun hemen altında sade parıltılı “Çalışıyor” durum göstergesi eklendi"]},
@@ -17381,20 +17381,48 @@ function App(){
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  const compact=usesDrawer||savedCompact;
  const sidebarToggleAt=useRef(0);
+ const autoCompactByRightRef=useRef(false);
+ const savedCompactRef=useRef(savedCompact);savedCompactRef.current=savedCompact;
  const toggleSidebar=(closed,restoreFocus=false)=>{
   const now=performance.now();
   if(now-sidebarToggleAt.current<80)return;
   sidebarToggleAt.current=now;
+  autoCompactByRightRef.current=false;
   LS.set("sidebarClosed",closed);setCompact(closed);
+  if(!closed&&(window.innerWidth||1280)<1280){
+   try{window.dispatchEvent(new CustomEvent("gm:close-right-panel"))}catch{}
+  }
   if(restoreFocus)requestAnimationFrame(()=>document.querySelector(".sidebar-toggle")?.focus({preventScroll:true}));
  };
+ useEffect(()=>{
+  const onRightState=e=>{
+   const d=e?.detail||{};
+   const shouldAuto=window.GitmappLayoutSnap?.shouldCompactLeftForRight?.(window.innerWidth||1280)??((window.innerWidth||1280)>=821&&(window.innerWidth||1280)<1340);
+   if(d.open&&shouldAuto&&!savedCompactRef.current){
+    autoCompactByRightRef.current=true;
+    setCompact(true);
+   }else if(!d.open&&autoCompactByRightRef.current){
+    autoCompactByRightRef.current=false;
+    setCompact(false);
+   }
+  };
+  window.addEventListener("gm:right-panel-state",onRightState);
+  return()=>window.removeEventListener("gm:right-panel-state",onRightState);
+ },[]);
  const desktopSwipe=useNavigationSwipe("left",()=>toggleSidebar(true),{allScreens:true});
  const desktopToggleSwipe=useNavigationSwipe(compact?"right":"left",()=>toggleSidebar(!compact),{button:true,allScreens:true});
  useEffect(()=>{
-  const toggle=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="b"&&matchMedia("(min-width:821px)").matches&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){
-   e.preventDefault();
-   if(usesDrawer)openMobileMenu();else toggleSidebar(!compact,true);
-  }};
+  const toggle=e=>{
+   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]"))return;
+   const k=e.key.toLowerCase();
+   if(!e.shiftKey&&(k==="b"||k==="\\")&&matchMedia("(min-width:821px)").matches){
+    e.preventDefault();
+    if(usesDrawer)openMobileMenu();else toggleSidebar(!compact,true);
+   }else if(e.shiftKey&&k==="\\"){
+    e.preventDefault();
+    setRightWebOpen(v=>!v);
+   }
+  };
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
@@ -18017,7 +18045,11 @@ function App(){
   const shell=document.querySelector(".app.work-shell");
   if(shell){
    shell.style.removeProperty("--shell-navigation-width");
-   if(savedW>=210&&savedW<=440)shell.style.setProperty("--shell-navigation-expanded-width",savedW+"px");
+   const b=window.GitmappLayoutSnap?.leftBounds?.(window.innerWidth||1280)||{min:216,max:320};
+   if(savedW>=b.min&&savedW<=440){
+    const safeW=Math.max(b.min,Math.min(b.max,Math.round(savedW)));
+    shell.style.setProperty("--shell-navigation-expanded-width",safeW+"px");
+   }
   }
   if(!window.GitmappGestures?.attach)return;
   return window.GitmappGestures.attach({
@@ -18042,7 +18074,34 @@ function App(){
    <button type="button" class="cc-tg" title="Projeler" aria-label="Projeler" aria-current=${view==="uygulamalarim"&&!cp?"page":undefined} onClick=${()=>navGo("uygulamalarim")}><${Icon} n="folder" s=${18}/></button>
    <button type="button" class="cc-tg" title="Sohbet" aria-label="Sohbet" aria-pressed=${cp} onClick=${()=>setCp(!cp)}><${Icon} n="chat" s=${18}/></button>
    <button type="button" class="cc-tg" title="Araç takımı" aria-label="Araç takımı" aria-current=${view==="araclar"&&!cp?"page":undefined} onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${18}/></button>`}
-   <div class="ag-rail-foot"><button type="button" class="cc-tg" title="Ayarlar (⌘,)" aria-label="Ayarlar" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${18}/></button></div></div>`}
+   <div class="ag-rail-foot"><button type="button" class="cc-tg" title="Ayarlar (⌘,)" aria-label="Ayarlar" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${18}/></button></div>
+   <div class="ag-rail-resize" role="separator" aria-orientation="vertical" aria-label="Sol menüyü sağa çekerek aç" title="Sağa çekerek sol menüyü aç" onPointerDown=${e=>{
+    e.preventDefault();
+    const snap=window.GitmappLayoutSnap;
+    try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
+    window.GitmappGestures?.setGlobalDrag?.(true);
+    const startX=e.clientX;let latest=56;
+    const move=ev=>{
+     const raw=56+(ev.clientX-startX);latest=raw;
+     if(snap?.resolveLeftDrag){
+      const res=snap.resolveLeftDrag(raw,window.innerWidth||1280,{fromCompact:true});
+      snap.showSnapPill?.(ev.clientX,ev.clientY,res.label,res.tone);
+     }
+    };
+    const up=()=>{
+     removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
+     window.GitmappGestures?.setGlobalDrag?.(false);snap?.hideSnapPill?.();
+     const fin=snap?.commitLeftSnap?snap.commitLeftSnap(latest,window.innerWidth||1280,{fromCompact:true}):{action:latest>=112?"expand":"collapse",width:260};
+     if(fin.action==="expand"){
+      const shell=document.querySelector(".app.work-shell");
+      shell?.style.removeProperty("--shell-navigation-width");
+      shell?.style.setProperty("--shell-navigation-expanded-width",fin.width+"px");
+      LS.set("gmSideWidth",fin.width);
+      toggleSidebar(false);
+     }
+    };
+    addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+   }}></div></div>`}
   <aside id="workspace-navigation" class="side cc-side glass noprint"><div class="side-top" ...${desktopSwipe}><div class="logo">${referenceHome?html`<span class="home-reference-brand"><i aria-hidden="true"></i><${Wordmark} s=${26}/></span>`:html`${workspaceMark(false)}<${Wordmark} s=${19}/>`}</div>
     <span class="st-acts">${referenceHome&&html`<button type="button" class="home-reference-nav-switch" aria-label=${fullHomeNav?"Ana kısayolları göster":"Tüm menüyü göster"} aria-expanded=${fullHomeNav} onClick=${()=>setFullHomeNav(value=>!value)}><${Icon} n="menu" s=${17}/></button>`}<button type="button" class="cc-tg reference-search" aria-label="Ara" title="Ara (⌘/Ctrl+K)" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${22}/></button>${!compact&&sidebarToggle}</span></div>
    <button type="button" hidden=${referenceHome&&!fullHomeNav} class="cc-newchat" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread} title=${cp?"Yeni sohbet":"Yeni çalışma (⌘/Ctrl+Shift+O)"}><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>${cp?"Yeni sohbet":"Yeni çalışma"}</span><kbd>⇧⌘O</kbd></button>
@@ -18051,9 +18110,11 @@ function App(){
    ${referenceHome&&!fullHomeNav&&html`<div class="home-reference-side-art" aria-hidden="true"><i></i></div>`}
    <div class="side-foot">
     ${!referenceHome&&accountMenu}</div>
-   <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Sürükleyerek genişlet/daralt · sola çekerek kapat · çift dokunarak değiştir" onDoubleClick=${()=>{
+   <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Sürükleyerek ayarla · sınırı geçince 56px şeride oturur · çift dokunarak sıfırla" onDoubleClick=${()=>{
      const shell=document.querySelector(".app.work-shell");const side=document.getElementById("workspace-navigation");if(!shell||!side)return;
-     const next=side.getBoundingClientRect().width>310?260:360;shell.style.removeProperty("--shell-navigation-width");shell.style.setProperty("--shell-navigation-expanded-width",next+"px");LS.set("gmSideWidth",next);
+     const b=window.GitmappLayoutSnap?.leftBounds?.(window.innerWidth||1280)||{defaultW:260,max:310};
+     const next=side.getBoundingClientRect().width>(b.defaultW+16)?b.defaultW:b.max;
+     shell.style.removeProperty("--shell-navigation-width");shell.style.setProperty("--shell-navigation-expanded-width",next+"px");LS.set("gmSideWidth",next);
    }} onPointerDown=${e=>{
      e.preventDefault();
      const shell=document.querySelector(".app.work-shell");
@@ -18063,9 +18124,32 @@ function App(){
      shell.classList.add("ag-resizing-shell");
      try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
      window.GitmappGestures?.setGlobalDrag?.(true);
+     const snap=window.GitmappLayoutSnap;
      const startX=e.clientX,startW=side.getBoundingClientRect().width||260;let latest=startW;
-     const move=ev=>{const raw=startW+(ev.clientX-startX);latest=raw;const next=Math.max(210,Math.min(440,Math.round(raw)));shell.style.setProperty("--shell-navigation-expanded-width",next+"px")};
-     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);shell.classList.remove("ag-resizing-shell");window.GitmappGestures?.setGlobalDrag?.(false);if(latest<165){toggleSidebar(true);return}LS.set("gmSideWidth",Math.max(210,Math.min(440,Math.round(latest))))};
+     const move=ev=>{
+      const raw=startW+(ev.clientX-startX);latest=raw;
+      if(snap?.resolveLeftDrag){
+       const res=snap.resolveLeftDrag(raw,window.innerWidth||1280);
+       shell.style.setProperty("--shell-navigation-expanded-width",res.previewWidth+"px");
+       snap.showSnapPill?.(ev.clientX,ev.clientY,res.label,res.tone);
+      }else{
+       const next=Math.max(216,Math.min(320,Math.round(raw)));
+       shell.style.setProperty("--shell-navigation-expanded-width",next+"px");
+      }
+     };
+     const up=()=>{
+      removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
+      shell.classList.remove("ag-resizing-shell");window.GitmappGestures?.setGlobalDrag?.(false);snap?.hideSnapPill?.();
+      const fin=snap?.commitLeftSnap?snap.commitLeftSnap(latest,window.innerWidth||1280):{action:latest<184?"collapse":"resize",width:Math.max(216,Math.min(320,Math.round(latest)))};
+      if(fin.action==="collapse"){
+       const ideal=snap?.leftBounds?.(window.innerWidth||1280)?.defaultW||260;
+       shell.style.setProperty("--shell-navigation-expanded-width",ideal+"px");
+       toggleSidebar(true);
+       return;
+      }
+      shell.style.setProperty("--shell-navigation-expanded-width",fin.width+"px");
+      LS.set("gmSideWidth",fin.width);
+     };
      addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
    }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>

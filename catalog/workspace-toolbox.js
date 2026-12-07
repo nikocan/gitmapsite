@@ -9,7 +9,15 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
     const pointer = useRef(null);
     function resize(event) {
       const next = atPointer(event.clientX);
-      if (Number.isFinite(next)) onChange(clamp(Math.round(next), min, max));
+      if (!Number.isFinite(next)) return;
+      const snap = window.GitmappLayoutSnap;
+      if (snap?.resolveSplitSnap) {
+        const res = snap.resolveSplitSnap(next, min + max, min, max);
+        onChange(res.value);
+        snap.showSnapPill?.(event.clientX, event.clientY, res.label, res.tone);
+        return;
+      }
+      onChange(clamp(Math.round(next), min, max));
     }
     function keyboard(event) {
       const values = { ArrowLeft: value + step, ArrowRight: value - step, Home: min, End: max };
@@ -22,6 +30,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       pointer.current = null;
       document.querySelector(".app.work-shell")?.classList.remove("ag-resizing-shell");
       window.GitmappGestures?.setGlobalDrag?.(false);
+      window.GitmappLayoutSnap?.hideSnapPill?.();
       if (finish) onFinish?.();
     }
     useEffect(() => () => {
@@ -29,11 +38,12 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
         pointer.current = null;
         document.querySelector(".app.work-shell")?.classList.remove("ag-resizing-shell");
         window.GitmappGestures?.setGlobalDrag?.(false);
+        window.GitmappLayoutSnap?.hideSnapPill?.();
       }
     }, []);
     return html`<div role="separator" class=${className} hidden=${hidden} tabIndex="0"
       aria-orientation="vertical" aria-label=${label} aria-controls=${controls}
-      aria-valuenow=${value} aria-valuemin=${min} aria-valuemax=${max} title="Sürükleyerek genişlet · çift dokunarak sıfırla"
+      aria-valuenow=${value} aria-valuemin=${min} aria-valuemax=${max} title="Sürükleyerek genişlet · ortada otomatik dengelenir · çift dokunarak sıfırla"
       onKeyDown=${keyboard}
       onDoubleClick=${() => { onChange(clamp(Math.round((min + max) / 2), min, max)); onFinish?.(); }}
       onPointerDown=${event => {
