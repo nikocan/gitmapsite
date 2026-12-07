@@ -82,7 +82,7 @@ test("v6.77.0 index.html, antigravity-flow.css ve antigravity-akis becerisi tam 
   const css = read("spectrum/antigravity-flow.css");
   const skill = read("server/builtin-skills/antigravity-akis/SKILL.md");
 
-  assert.match(html, /const VERSION="6\.77\.0";/);
+  assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
   assert.match(html, /spectrum\/antigravity-flow\.css\?v=6\.77\.0/);
   assert.match(html, /spectrum\/antigravity-flow\.js\?v=6\.77\.0/);
   assert.match(html, /window\.GitmappAntigravityFlow\(/);

@@ -11,8 +11,8 @@ test("v6.72.0 Beyaz Tasarım Sahnesi: index.html, CSS/JS bağlantıları, rota, 
   const js = read("spectrum/design-canvas.js");
 
   assert.match(html, /const VERSION="6\.7[2-9]\.\d+";/);
-  assert.match(html, /href="spectrum\/design-canvas\.css\?v=6\.72\.0"/);
-  assert.match(html, /src="spectrum\/design-canvas\.js\?v=6\.72\.0"/);
+  assert.match(html, /href="spectrum\/design-canvas\.css\?v=6\.7[2-9]\.\d+"/);
+  assert.match(html, /src="spectrum\/design-canvas\.js\?v=6\.7[2-9]\.\d+"/);
   assert.match(html, /const \{DesignCanvas\}=window\.GitmappDesignCanvas\(\{/);
 
   // Sol menü ve bağımsız rota
@@ -26,8 +26,8 @@ test("v6.72.0 Beyaz Tasarım Sahnesi: index.html, CSS/JS bağlantıları, rota, 
   assert.match(html, /\[designBoard,setDesignBoard\]=useState\(false\)/);
   assert.match(html, /onOpenBoard=\$\{\(\)=>setDesignBoard\(true\)\}/);
 
-  // Saf beyaz tuval, erişilebilirlik ve hareket azaltma
-  assert.match(css, /background-color:#fafbfd/);
+  // Gemini tema uyumlu tuval, erişilebilirlik ve hareket azaltma
+  assert.match(css, /--dc-canvas-bg:var\(--spectrum-bg/);
   assert.match(css, /\.gm-dc-guide/);
   assert.match(css, /\.gm-dc-webdrawer/);
   assert.match(css, /\.gm-dc-pin/);

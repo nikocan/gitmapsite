@@ -4222,12 +4222,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/design-canvas.css?v=6.72.0">
+<link rel="stylesheet" href="spectrum/design-canvas.css?v=6.78.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
-<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.76.0">
+<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.78.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.73.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.74.0"></script>
@@ -4237,7 +4237,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
-<script src="spectrum/design-canvas.js?v=6.72.0"></script>
+<script src="spectrum/design-canvas.js?v=6.78.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -4255,15 +4255,16 @@ const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>Re
 const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.77.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.78.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.77.0";
+const VERSION="6.78.0";
 const CHANGELOG=[
+ {v:"6.78.0",date:"2026-12-06",items:["Tasarım Sahnesi uygulamanın Google Gemini Gece/Gündüz renk sistemiyle baştan sona uyumlu hâle getirildi: sert beyaz zemin, mor degrade butonlar ve uyumsuz başlık/girdi renkleri kaldırıldı; tuval zemini varsayılan olarak aktif uygulama temasını izler ve istenirse üst çubuktan koyu/açık veya nokta/çizgi ızgara olarak değiştirilebilir","Üst çubuk, DNA renk şeridi ve alt araç çubuğundaki dar ekranda üst üste binme, sıkışan renk daireleri ve kırpılan buton sorunları container-query duyarlı yerleşim ve sabit esneme (flex:none) kurallarıyla tamamen giderildi","Sağdaki Canlı Web Kesici çekmecesinin sayfa içeriğini boş bırakan API yanıt hatası düzeltildi; yüklenme göstergesi, geçmişte geri dönme, Web/Mobil görünüm geçişi, çekmece genişletme tutamacı ve tek tıkla site renk/tipografi DNA kartı ekleme özellikleri getirildi","Tasarım Sahnesi işlevselliği güçlendirildi: doğrudan düzenlenebilir renkli Not Kartları (AI sentezine yapılandırılmış veri olarak aktarılır), sürükleyerek boyutlu Çerçeve çizimi, sürüklenebilir iğne notları, iPad/dokunmatik iki parmak yakınlaştırma, Yinele, Yakınlaştır/Uzaklaştır, Çoğalt (⌘D), özel renk seçici, Artboard Canlı/Taşı geçişi ve sahneyi görsel olarak dışa aktarma eklendi"]},
  {v:"6.77.0",date:"2026-12-06",items:["Antigravity akış ve akıl yürütme becerisi (antigravity-akis) yerleşik kalite becerisi olarak eklendi: hem Stüdyo sohbet/üretiminde hem Kod Ajanı'nda aşamalı keşif → karar → uygulama → doğrulama disiplini, ara kilometre taşı bildirimi ve kanıta dayalı ayrıntılı yanıt üretir","Akış ekranları Antigravity zaman çizelgesiyle yenilendi: süreli açılır/kapanır çalışma blokları (ör. 39 sn çalışıldı ›), dal/PR/commit rozetli kilometre taşı notları ve CI/yayın bekleme satırları eklendi","İstem kutusunun hemen üstüne Canlı Çalışan Görev Rıhtımı (1 görev çalışıyor · canlı komut/adım önizlemesi + tek tık durdur) eklendi; Stüdyo, Sohbet Asistanı ve Kod Ajanı'nda eşzamanlı çalışır","Akıl yürütme düzeyi seçici (Düşük / Orta / Yüksek / Çok yüksek / En yüksek) yalnızca GPT-6.2 Sol ile sınırlı kalmayıp Gemini 2.5+, OpenAI o/GPT-5 ve DeepSeek R1/QwQ modellerine genişletildi"]},
  {v:"6.76.1",date:"2026-12-06",items:["Kullanıcı istem (prompt) mesajları ChatGPT örneğine uygun olarak sağa hizalı, koyu temada derin lacivert (#020661) / açık temada derin kraliyet mavisi (#123499), beyaz metinli yuvarlatılmış balonlar hâline getirildi; çok satırlı yazılar satır kırılımlarını koruyarak net okunur","İstem yazarken çok satırlı metinlerin yatay kesilmeden otomatik satır sarıp büyümesi sağlandı; konuşma yukarı kaydırıldığında üst kenarda yumuşak geçiş, altta ortalanmış yuvarlak aşağı inme (↓) düğmesi ve kullanıcı balonunun hemen altında sade parıltılı “Çalışıyor” durum göstergesi eklendi"]},
  {v:"6.76.0",date:"2026-12-06",items:["Uygulama genelindeki uyumsuz sıcak/çamurlu gri yüzeyler kaldırıldı: tüm ekranlar (Eylem merkezi, Git8 bildirimleri, Projeler, Stüdyo, Sohbet, Bağlantılar, Şablonlar, Beceriler, Core, ERP, Raporlar, Yönetim, açılır pencereler ve diyaloglar) tek zarif Google Gemini renk mimarisine bağlandı","Gece (Koyu) ve Gündüz (Açık) tema geçişi için 5 kademeli uyumlu Gemini yüzey merdiveni oluşturuldu: koyu modda derin safir-obsidyen (#0e1015 → #13161d → #171b24 → #1f2533), açık modda ferah bulut-sis (#f8fafd → #f0f4f9 → #ffffff → #eef3fa) ve Material 3 tonlu safir vurgu renkleri tam uyum sağlar","Eylem merkezi ve kart içi simge kutuları (.tile), birincil/ikincil düğmeler, sekmeler, tablolar, form alanları, kod blokları ve bildirimler WCAG AA+ kontrast ve yüksek okunabilirlikle yenilendi; üretilen proje önizlemelerinin kendi teması korundu"]},
@@ -9349,7 +9350,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
      <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
     <${ToolButton} icon="layout" label="Tüm sayfa" caption=${true} action=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}/>
-    ${onOpenBoard&&html`<button type="button" class="ds-tool" aria-label="Beyaz Fikir Tahtasına geç" title="Beyaz Tasarım Sahnesi (Fikir Tahtası · Web Kesici · Çizim · Not)" onClick=${onOpenBoard}><${Icon} n="sparkles" s=${15}/><span>Fikir Tahtası</span></button>`}
+    ${onOpenBoard&&html`<button type="button" class="ds-tool" aria-label="Tasarım Sahnesine geç" title="Tasarım Sahnesi (Fikir Tahtası · Web Kesici · Çizim · Not)" onClick=${onOpenBoard}><${Icon} n="sparkles" s=${15}/><span>Fikir Tahtası</span></button>`}
 
     <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?html`<code>${target.tag}</code><span>${target.label}</span>`:"Tuvalde bir öğe seçin"}</span>
    </div>

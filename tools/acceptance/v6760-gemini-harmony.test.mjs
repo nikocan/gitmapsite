@@ -128,13 +128,13 @@ test("v6.76.0 index.html gemini-harmony.css dosyasını en sonda yükler, Eylem 
   const harmonyCss = read("spectrum/gemini-harmony.css");
 
   assert.match(html, /const VERSION="6\.(?:7[6-9]|[89]\d)\.\d+";/);
-  assert.match(html, /const CHANGELOG=\[\s*(?:\{[^}]+\},\s*)*\{v:"6\.76\.0",date:"2026-12-06"/);
-  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.76\.\d+"/);
-  assert.match(html, /href="spectrum\/gemini-harmony\.css\?v=6\.76\.0"/);
+  assert.match(html, /\{v:"6\.76\.0",date:"2026-12-06"/);
+  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.(?:7[6-9]|[89]\d)\.\d+"/);
+  assert.match(html, /href="spectrum\/gemini-harmony\.css\?v=6\.(?:7[6-9]|[89]\d)\.\d+"/);
 
   const shellLinks = html.slice(0, html.indexOf("<script>\nconst {useState"));
   const lastCssIdx = shellLinks.lastIndexOf('<link rel="stylesheet"');
-  const harmonyIdx = shellLinks.indexOf('<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.76.0">');
+  const harmonyIdx = shellLinks.search(/<link rel="stylesheet" href="spectrum\/gemini-harmony\.css\?v=6\.7[6-9]\.\d+">/);
   assert.equal(harmonyIdx, lastCssIdx, "gemini-harmony.css tüm kabuk CSS dosyalarından sonra en sonda yüklenmeli");
 
   assert.match(harmonyCss, /:root\[data-spectrum\] \.tile/);
