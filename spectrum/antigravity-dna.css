@@ -58,24 +58,25 @@
  }
 }
 
-/* 2. Antigravity Crisp Hairline Buttons & Refined Attention Accents */
+/* 2. Exact IMG_1269 Shadowless Hairline Neutral Buttons & Crisp Text */
 :root[data-spectrum] .work-shell .btn,
 :root[data-spectrum] .btn {
  background:var(--spectrum-button-primary)!important;
  color:var(--spectrum-on-action)!important;
- border:1px solid transparent!important;
+ border:1px solid var(--spectrum-line)!important;
  border-radius:10px;
- font-weight:600;
+ font-weight:550;
  letter-spacing:-.01em;
- box-shadow:0 1px 2px rgba(0,0,0,.22);
- transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease),transform 80ms var(--spectrum-ease);
+ box-shadow:none!important;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),transform 80ms var(--spectrum-ease);
 }
 
 :root[data-spectrum] .work-shell .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger),
 :root[data-spectrum] .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
  background:var(--spectrum-button-primary-hover)!important;
  color:var(--spectrum-on-action)!important;
- box-shadow:0 4px 14px color-mix(in srgb,var(--spectrum-blue) 32%,transparent);
+ border-color:color-mix(in srgb,var(--spectrum-text) 22%,var(--spectrum-line))!important;
+ box-shadow:none!important;
 }
 
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost),
@@ -89,8 +90,9 @@
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
 :root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled) {
  background:var(--spectrum-hover,var(--spectrum-raised))!important;
- border-color:color-mix(in srgb,var(--spectrum-accent) 42%,var(--spectrum-line))!important;
+ border-color:color-mix(in srgb,var(--spectrum-text) 20%,var(--spectrum-line))!important;
  color:var(--spectrum-text)!important;
+ box-shadow:none!important;
 }
 
 /* 3. Sidebar & Top Breadcrumb Bar — Exact Antigravity Proportions */
