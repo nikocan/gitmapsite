@@ -5,17 +5,19 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.73.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri ve Bağlam Şeridini yükler", () => {
+test("v6.74.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.73\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.73\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.74\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.74\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
   const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.71.0"');
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx);
+  const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
+  const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
   assert.match(html, /class="ag-ctx-strip"/);

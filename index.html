@@ -4224,9 +4224,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/design-canvas.css?v=6.72.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
+<link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
+<link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.73.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.71.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.74.0"></script>
+<script src="spectrum/code-workspace.js?v=6.74.0"></script>
+<script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4243,17 +4247,20 @@ document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document
 const html=htm.bind(React.createElement);
 const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React.createElement(Icon,props)});
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
+const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
+const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.73.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.74.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.73.0";
+const VERSION="6.74.0";
 const CHANGELOG=[
+ {v:"6.74.0",date:"2026-12-06",items:["Kod alanı Antigravity düzeniyle baştan sona yenilendi: satır içi kırmızı/yeşil fark inceleme (İncele / Kaydedilmemiş), katlanabilir satır blokları (+10 / +N satır daha), canlı kod düzenleyici, dosya içi arama ve tek tuşla tam ekran modu eklendi","Sağ dosya ve değişiklik şeridi eklendi: proje dosyaları (index.html, styles/main.css, scripts/app.js, assets/), bağlı GitHub deposu klasörleri ve Hostinger/özel sunucu dosyaları tek ağaçta görünür; her dosyanın hangi klasörde ve nerede (Yerel Depo, Gitmapp Bulutu, GitHub veya Hostinger/Sunucu) tutulduğu üst yol çubuğunda netçe gösterilir","Üst çubuktaki ikon ve menü yoğunluğu azaltıldı: Stüdyo üst şeridi yalnızca 5 ana bölüme (Önizleme, Kod, Tasarım, Web, Sunucu) sadeleştirildi; her bölüm kendi yerel araç çubuğunu içinde taşır, ikincil görünümler ve Sihirli Prompt/Tam Ekran kontrolleri tek düzenli menüde toplanır","Genişletilebilir ve tam ekran destekli yeni Sunucu, Hostinger ve Mail Çalışma Alanı eklendi (Stüdyo › Sunucu ve Sağ Yan Panel › Sunucu): Hostinger API bağlantısı ile plan/site/DNS inceleme, özel SSH/VPS/cPanel sunucu profili ve bağlantı testi, sunucu dosya yönetimi, tek tıkla uygulama kurulumu, şifreli SMTP/IMAP mail ayarı ile canlı deneme gönderimi, otomatik MX/SPF/DMARC kayıtları ve yerleşik AI Sunucu Asistanı alandan ayrılmadan kullanılabilir"]},
  {v:"6.73.0",date:"2026-12-06",items:["Antigravity tarzı parmak hareketleri eklendi: ekranın sol kenarından sağa kaydırarak sol menüyü açıp sola kaydırarak kapatabilir, sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açıp sağa kaydırarak kapatabilirsin","İki parmakla yatay kaydırarak sayfalar veya Stüdyo çalışma sekmeleri arasında anında geçiş yapabilir; Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırıp (pinch) dışa açarak tuvali tam ekrana genişletebilirsin","Taşınabilir tüm alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç ve Rehber) artık kenarlara kilitlenmeden ekranın her yerine serbestçe sürüklenip bırakılabilir; iframe sürükleme koruması tüm panellere eklendi","Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli dokunmatik tutamaçla sürüklenerek genişletilip daraltılabilir ve eşik ötesine çekildiğinde kapatılabilir","Stüdyo ve Tasarım alanındaki buton kalabalığı sadeleştirildi: ikincil sekmeler ve yinelenen üst çubuk düğmeleri kompakt menüde toplandı, araç satırları inceltildi ve mobilde çalışma tuvali için alt gezinme gizlenerek geniş çalışma alanı açıldı"]},
  {v:"6.72.0",date:"2026-12-06",items:["Yeni Beyaz Tasarım Sahnesi (Figma + Apple Freeform + AI Studio) eklendi: sol menüde özel Tasarım Sahnesi ve Stüdyo’nun Tasarım sekmesinde Fikir Tahtası ↔ Öğe Düzenle bütünleşmesiyle çalışır","Sağda açılır Canlı Web Önizleme içindeki Alan Seçici ile herhangi bir web sitesindeki kartı, başlığı veya menüyü tek tıkla kesip anında beyaz sahneye düşürebilir; ⌘V ile ekran görüntüsü yapıştırıp parmak/fare hassasiyeti ve Figma manyetik hizalamasıyla taşıyabilirsin","ChatGPT tarzı numaralı iğne notları, serbest el çizimi/ok bağlantıları, otomatik renk paleti çıkarımı ve çerçevesiz sahne içi canlı AI Artboard senteziyle (Mobil/Web, V1/V2 yan yana karşılaştırma) tüm ipuçların çalışan tasarıma dönüşür"]},
  {v:"6.71.0",date:"2026-12-06",items:["Sağ Explorer paneline gerçek Canlı Web ekranı ve Sihirli Yakala eklendi: herhangi bir web sitesini canlı açıp tıklayarak alt sayfalarda gezebilir, sihirli ışık ikonuna bastığında çerçevede renkli ışık süzmesiyle sayfanın HTML, CSS, efekt, çalışan script, buton, SVG ikon ve görsellerini yakalayabilirsin","Yakalama penceresinde mobil görünüm otomatik algılanır (mobil uyumlu değilse tek tıkla çevrilir); renk paleti, yazı tipleri, efektler, bölümler ve ikonlar ayrı sekmede incelenip istediğin parçalar seçilerek alınabilir","“Bu tasarımı kullan · Kaydet ve Stüdyo’ya Al” ile ne yapmak istediğini seçip projeyi kaydedebilir, çıkarılan Tasarım DNA’sı ile yapay zekâ eşliğinde geliştirmeye devam edebilirsin; gezdiğin sayfaları sırayla kuyruğa ekleyip tek çalışır çok-sayfalı proje olarak da aktarabilirsin","Photoshop & Antigravity esintili yeni açılış ve giriş ekranı (Google, ChatGPT, GitHub ve E-posta) ile giriş sonrası sade, ortalanmış 2 satırlı istem sahnesi ve aşağıda ayrı Envato Market tarzı 50 Mobil Uygulama UI/UX vitrini eklendi","Tüm açılır pencereler tek görsel dile yenilendi; üst çubuktaki Yayınla/Web Paneli çakışması, şablon kartı kırpılması, başlık kesilmesi ve yüzen buton örtüşmeleri giderildi; tek tuşla Tam Ekran Tuval ve şekil değiştiren Sihirli Prompt (Ctrl/⌘+Shift+P) eklendi"]},
@@ -10603,13 +10610,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  },[workspaceActive,auth.user?.canva]);
  function selectWorkspaceMode(next){
   if(next==="design"){if(st.html)openDesign();else openBag();}
-  else if(next==="code"){if(st.html)revealOutput("code");else returnToChat();}
+  else if(next==="code"){revealOutput("code");}
   return true;
  }
  useEffect(()=>{if(modeRequest)selectWorkspaceMode(modeRequest.mode)},[modeRequest?.id]);
  function returnToChat(){setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?"#workspace-panel-trigger button":"textarea.gta")?.focus({preventScroll:true}));}
  function resumeOutput(){setOutputTab("preview");setCode(false);setCompare(false);showWorkspace();setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false);requestAnimationFrame(()=>document.getElementById("studio-output")?.focus({preventScroll:true}));}
  function openActivity(){setOutputTab("activity");showWorkspace();}
+ const [serverSubTab,setServerSubTab]=useState("hosting");
+ function openServerWorkspace(sub="hosting"){setServerSubTab(sub==="deploy"?"files":sub==="connect"?"hosting":sub||"hosting");setOutputTab("server");setCode(false);setCompare(false);showWorkspace();track("preview_tool",{query:"server-workspace:"+sub});return true;}
  async function openImageWorkspace(item){const token=mediaScope();if(item?.url&&imageState.current?.openImage){if(await imageState.current.openImage(item)===false||!mediaActive(token))return false}else if(item?.url)setInitialImage(item);setImageOpen(true);setOutputTab("image");setOutputOpen(true);setWorkspaceOpen(true);setSceneSmall(false);setSessOpen(false);if(!paneOpen){setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false)}track("preview_tool",{query:"image-workspace"});return true;}
  function saveWorkspaceImage(media){if(detachRef.current||renderEpoch!==epoch.current||media.projectKey&&media.projectKey!==sceneKey||studioSceneKey(account,stRef.current)!==sceneKey)return false;const {projectKey,...data}=media;const item={...data,thumb:data.thumb===data.url?undefined:data.thumb,id:crypto.randomUUID()};if(!appendMedia([item],{epoch:renderEpoch,key:sceneKey}).length)return false;setSavedImage(item);track("preview_tool",{query:"image-workspace-save"});return true;}
  function placeWorkspaceImage(){if(!savedImage||!st.html)return;setPlaceSel("media:"+savedImage.id);revealOutput("preview");toast("Görseli koymak istediğin öğeye dokun");}
@@ -12149,29 +12158,30 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       tabs[next].focus();
      }}>
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme" aria-selected=${outputTab==="preview"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${18}/><span class="tab-l">Önizleme</span></button>
-      <button type="button" role="tab" id="studio-tab-web" aria-label="Web referansı" title="Web referansı" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="search" s=${18}/><span class="tab-l">Web</span></button>
-      <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected=${outputTab==="form"} aria-controls="studio-form-output" disabled=${!st.html} onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>
+      <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod</span></button>
       <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Tasarım</span></button>
+      <button type="button" role="tab" id="studio-tab-web" aria-label="Web referansı" title="Web referansı" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>
+      <button type="button" role="tab" id="studio-tab-server" aria-label="Sunucu, Hosting ve Mail" title="Sunucu, Hostinger ve Mail Yönetimi" aria-selected=${outputTab==="server"} aria-controls="studio-server-output" onClick=${()=>openServerWorkspace("hosting")}><${Icon} n="server" s=${18}/><span class="tab-l">Sunucu</span></button>
+      <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected=${outputTab==="form"} aria-controls="studio-form-output" disabled=${!st.html} onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>
       <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-activity" aria-label="Etkinlik" title="Etkinlik" aria-selected=${outputTab==="activity"} aria-controls="studio-activity-output" onClick=${openActivity}><${Icon} n="copy" s=${18}/><span class="tab-l">Etkinlik</span></button>
       <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected=${outputTab==="tools"||outputTab==="canva"} aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>
       <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-image" aria-label="Görsel Atölyesi" title="Görsel" aria-selected=${outputTab==="image"} aria-controls="studio-image-output" onClick=${()=>openImageWorkspace()}><${Icon} n="studioImage" s=${18}/><span class="tab-l">Görsel</span></button>
-      <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-code" aria-label="Kod" title="Kod" aria-selected=${outputTab==="code"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod</span></button>
-      <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-changes" aria-label="Değişiklikler" title="Değişiklikler" aria-selected=${outputTab==="diff"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("diff")}><${Icon} n="studioDiff" s=${18}/><span class="tab-l">Değişiklikler</span></button>
+      <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-changes" aria-label="Değişiklikler" title="Değişiklikler" aria-selected=${outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("diff")}><${Icon} n="studioDiff" s=${18}/><span class="tab-l">Değişiklikler</span></button>
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
-      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} label="Diğer çalışma görünümleri" actions=${[
+      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} label="Diğer görünümler ve araçlar" actions=${[
+       ["studioDiff","Değişiklikleri incele",()=>revealOutput("diff"),false,outputTab==="diff"],
+       ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],
        ["layout","Formlar",()=>revealOutput("form"),!st.html,outputTab==="form"],
        ["copy","Etkinlik",openActivity,false,outputTab==="activity"],
        ["box","Araçlar",()=>openBag(false,false),false,outputTab==="tools"||outputTab==="canva"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],
-       ["studioCode","Kod",()=>revealOutput("code"),!st.html,outputTab==="code"],
-       ["studioDiff","Değişiklikler",()=>revealOutput("diff"),!st.html,outputTab==="diff"]
+       ["sparkles",magicMode==="docked"?"Sihirli Prompt'u aç":"Sihirli Prompt'u sabitle",()=>{const next=magicMode==="docked"?"floating":"docked";setMagicMode(next);if(next==="floating")setTimeout(()=>document.querySelector(".gm-mp-shell textarea.gta")?.focus({preventScroll:true}),40)},false,magicMode!=="docked"],
+       ["scan",canvasFullscreen?"Tam ekrandan çık":"Tam ekran tuval",()=>{setFocusChatOpen(false);setFullScreen(false);setCanvasFullscreen(v=>!v);track("preview_tool",{query:"canvas-fullscreen"})},!st.html,canvasFullscreen]
       ]}/></div>
 
       ${focused&&html`<button type="button" id="focus-history-toggle" class="focus-history-toggle" aria-label=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} title=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} aria-expanded=${focusChatOpen} aria-controls="studio-chat-history" onClick=${()=>{setFocusChatOpen(v=>!v);setFocusUnread(false);track("preview_tool",{query:"design-chat"})}}><${Icon} n="studioChat" s=${24}/>${focusUnread&&!focusChatOpen&&html`<i class="canvas-unread" aria-label="Yeni yanıt"></i>`}</button>`}
-      <button type="button" class=${"btn g s gm-magic-trigger"+(magicMode!=="docked"?" on":"")} aria-pressed=${magicMode!=="docked"} aria-label=${magicMode==="docked"?"Taşınabilir Sihirli Prompt'u aç":"Sihirli Prompt'u alta sabitle"} title="Sihirli Prompt · sürükle, şekil değiştir, küçült (Ctrl/⌘+Shift+P)" onClick=${()=>{const next=magicMode==="docked"?"floating":"docked";setMagicMode(next);if(next==="floating")setTimeout(()=>document.querySelector(".gm-mp-shell textarea.gta")?.focus({preventScroll:true}),40)}}><${Icon} n="sparkles" s=${18}/></button>
-      <button type="button" class=${"btn g s gm-fs-trigger"+(canvasFullscreen?" on":"")} disabled=${!st.html} aria-pressed=${canvasFullscreen} aria-label="Tam ekran tuval" title="Tek tuşla tam ekran tuval (Esc ile çık)" onClick=${()=>{setFocusChatOpen(false);setFullScreen(false);setCanvasFullscreen(v=>!v);track("preview_tool",{query:"canvas-fullscreen"})}}><${Icon} n="scan" s=${18}/></button>
-      <button type="button" class="btn g s studio-pane-grow" aria-label=${focused?"Yan yana":"Çalışma alanını büyüt"} title=${focused?"Sohbet ve çalışmayı yan yana göster":"Çalışma alanını büyüt"} onClick=${()=>{setFocusChatOpen(false);setFullScreen(v=>!v);requestAnimationFrame(()=>splitGrid.current?.querySelector(".studio-pane-grow")?.focus({preventScroll:true}));track("preview_tool",{query:focused?"workspace-split":"workspace-expand"})}}><${Icon} n=${focused?"studioSplit":"expand"} s=${24}/></button>
+      <button type="button" class="btn g s studio-pane-grow" aria-label=${focused?"Yan yana":"Çalışma alanını büyüt"} title=${focused?"Sohbet ve çalışmayı yan yana göster":"Çalışma alanını büyüt"} onClick=${()=>{setFocusChatOpen(false);setFullScreen(v=>!v);requestAnimationFrame(()=>splitGrid.current?.querySelector(".studio-pane-grow")?.focus({preventScroll:true}));track("preview_tool",{query:focused?"workspace-split":"workspace-expand"})}}><${Icon} n=${focused?"studioSplit":"expand"} s=${22}/></button>
       <button type="button" class="ib studio-pane-back" aria-label="Sohbete dön" title="Sohbete dön" onClick=${returnToChat}><${Icon} n=${phone?"arrowLeft":"x"} s=${20}/></button>
      </div>
     </header>
@@ -12211,21 +12221,49 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ${(st.designProfile.features||[]).slice(0,5).map(ft=>html`<span key=${ft} class="ag-dna-tag">${ft}</span>`)}
     </div>
    </div>`}
-     ${paneOpen&&outputTab==="code"&&st.html&&html`<div class="studio-code-tools studio-context-bar" role="group" aria-label="Kod araçları"><button type="button" class="ib" title="Kodu kopyala" aria-label="Kodu kopyala" onClick=${event=>copyText(st.html,toast,"Kod kopyalandı",event.currentTarget)}><${Icon} n="copy" s=${15}/></button></div>`}
-   <section class="studio-stage" id="studio-output" hidden=${!paneOpen||!["preview","code","diff"].includes(outputTab)||!st.html} ref=${stageRef} tabindex="-1" role="tabpanel" aria-labelledby=${code?(compare?"studio-tab-changes":"studio-tab-code"):"studio-tab-preview"}>
+   <section class="studio-stage" id="studio-output" hidden=${!paneOpen||!["preview","code","diff"].includes(outputTab)||(outputTab==="preview"&&!st.html)} ref=${stageRef} tabindex="-1" role="tabpanel" aria-labelledby=${code?(compare?"studio-tab-changes":"studio-tab-code"):"studio-tab-preview"}>
    <div class=${"ws-prev"+(dropOn?" drop-on":"")} onDragEnter=${e=>{if(st.html&&!code&&[...e.dataTransfer.types].some(t=>t==="Files"||t==="application/x-gm-media")){e.preventDefault();setDropOn(true)}}} onDragOver=${e=>{if(dropOn){e.preventDefault();e.dataTransfer.dropEffect="copy"}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropOn(false)}} onDrop=${onPrevDrop}>
     ${dropOn&&html`<div class="drop-zone" aria-hidden="true"><${Icon} n="image" s=${26}/><b>Görseli bırak</b><small>Sonra önizlemede gideceği öğeye dokun</small></div>`}
     <div class="studio-preview-view" hidden=${code}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
     ${previewElementTools.selection&&html`<${ElementToolsPanel} key=${JSON.stringify(previewElementTools.selection.target.path)} frame=${frameRef} tools=${previewElementTools}
      saved=${selectedDesignRule(previewDesign.rules,previewElementTools.selection.target.path)?.values} onApply=${applyPreviewElement}
      onDetails=${target=>{designEntry.current=target.path;openDesign()}} onRequest=${requestPreviewElement} onImage=${openImageWorkspace}/>`}
-    ${code&&compare&&html`<div class="studio-diff-view">${versions.length?html`<${StudioChanges} before=${versions.at(-1)} after=${st.html}/>`:html`<p class="studio-output-empty">Bu çalışma için henüz karşılaştırılacak bir önceki sürüm yok.</p>`}</div>`}
-    ${code&&!compare&&st.html&&html`<div class="studio-code-view"><pre class="lc-b mono">${st.html}</pre></div>`}
+    ${code&&html`<div class="studio-code-view"><${CodeWorkspace}
+     htmlSource=${st.html||""}
+     previousSource=${versions.at(-1)||""}
+     savedSource=${saved&&saved.appId===st.appId&&saved.html!=null?saved.html:(versions[0]||"")}
+     projectTitle=${st.title||"Yeni Proje"}
+     appId=${st.appId||null}
+     assets=${st.assets||{}}
+     media=${st.media||[]}
+     gitContext=${st.gitContext||null}
+     vcSource=${vcSource}
+     auth=${auth}
+     initialMode=${compare?"review":"code"}
+     saving=${saving}
+     busy=${busy}
+     onUpdateHtml=${(nextHtml,note)=>{setVersions(v=>st.html?[...v.slice(-9),st.html]:v);setSt(s=>({...s,html:nextHtml}));toast(note||"Kod güncellendi")}}
+     onRevertHtml=${()=>undo()}
+     onSave=${()=>save()}
+     onOpenCommit=${src=>setGitOpen(src==="github"?"github":true)}
+     onAskAI=${text=>{setInput(prev=>[prev,text].filter(Boolean).join("\n"));if(focused)setFocusChatOpen(true);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}
+     onOpenServer=${sub=>openServerWorkspace(sub||"hosting")}
+     onOpenAuth=${openAuth}/></div>`}
     ${conOpen&&!code&&st.html&&html`<div class="pv-console" id="preview-diagnostics" role="log" aria-label="Hata ve kayıtlar"><div class="pvc-h"><b>Hata ve kayıtlar</b><small>${con.filter(c=>c.level==="error").length} hata · ${con.filter(c=>c.level==="warn").length} uyarı · ${con.length} kayıt</small><span class="st-sp"></span>${con.some(c=>c.level==="error")&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{const e=con.filter(c=>c.level==="error").slice(-5).map(c=>c.text).join("\n");setInput("Önizlemede şu hatalar var, düzelt:\n"+e);setConOpen(false)}}>Hataları düzelt</button>`}<button class="btn g s" onClick=${()=>setCon([])}>Temizle</button><button class="ib sm" aria-label="Hata ve kayıtları kapat" onClick=${()=>setConOpen(false)}><${Icon} n="x" s=${13}/></button></div>
      <ol>${con.length?con.map((c,i)=>html`<li key=${i} class=${"pvc-"+c.level}><span>${c.level==="error"?"✕":c.level==="warn"?"!":"›"}</span><code>${c.text}</code></li>`):html`<li class="pvc-empty"><span>›</span><code>Henüz kayıt yok. Önizlemedeki uygulamanın hata, uyarı ve teknik kayıtları burada görünür.</code></li>`}</ol></div>`}
     ${stagePend&&!code&&html`<div class="stg-bar" role="dialog" aria-label="Görsel yerleştirme"><img src=${stagePend.item.thumb||stagePend.item.url} alt=""/><span><b>Görsel yerleştirildi</b><small>→ ${stagePend.target.alt||"<"+stagePend.target.tag+">"} · sahnede böyle görünecek</small></span><button type="button" class="btn s" onClick=${confirmStage}>Onayla</button><button type="button" class="btn g s" onClick=${undoStage}>Geri al</button></div>`}
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
    </div></section>
+<div class="studio-server-slot" id="studio-server-output" role="tabpanel" aria-labelledby="studio-tab-server" hidden=${!paneOpen||outputTab!=="server"}>
+  ${paneOpen&&outputTab==="server"&&html`<${ServerWorkspace}
+   auth=${auth}
+   openAuth=${openAuth}
+   projectTitle=${st.title||"Yeni Proje"}
+   projectHtml=${st.html?resolve(st.html):""}
+   appId=${st.appId||null}
+   initialTab=${serverSubTab}
+   onSendToStudio=${text=>{setInput(prev=>[prev,text].filter(Boolean).join("\n"));if(focused)setFocusChatOpen(true);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`}
+</div>
 <div class="studio-web-slot" id="studio-web-output" role="tabpanel" aria-labelledby="studio-tab-web" hidden=${!paneOpen||outputTab!=="web"}>
   <${WebReference} key=${sceneKey} visible=${paneOpen&&outputTab==="web"}
    load=${(url,signal)=>api("POST","/api/studio/web-reference",{url},signal)}
@@ -18049,9 +18087,9 @@ function App(){
    ${auth.user&&["studio","kod-ajani"].includes(view)&&!cp&&html`<span class="work-account" id="studio-utilities">${view==="kod-ajani"&&html`<div class="direct-tools" role="group" aria-label="Çalışma araçları">${[["kullanim","Kullanım","gem"],["etkinlik","Etkinlik","copy"],["more","Oturum işlemleri","history"]].map(([panel,label,icon])=>html`<${ToolButton} key=${panel} label=${label} icon=${icon} action=${()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:panel}))}/>`)}</div>`}</span>`}
    ${cp&&html`<span class="work-account" id="chat-utilities"></span>`}
    <span id="workspace-panel-trigger"></span>
-   <button type="button" class="ag-right-trigger" aria-expanded=${rightWebOpen} aria-label="Canlı Web ve Çalışma Yan Paneli" title="Canlı Web ve Çalışma Paneli (Ctrl/⌘+Shift+B)" onClick=${()=>setRightWebOpen(v=>!v)}><${Icon} n="globe" s=${15}/><span>Web Paneli</span></button>
+   <button type="button" class="ag-right-trigger" aria-expanded=${rightWebOpen} aria-label="Canlı Web, Sunucu ve Çalışma Yan Paneli" title="Canlı Web, Sunucu, Mail ve Çalışma Paneli (Ctrl/⌘+Shift+B)" onClick=${()=>setRightWebOpen(v=>!v)}><${Icon} n="panelR" s=${15}/><span>Yan Panel</span></button>
   </header>`}
-  <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||""}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+  <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||""}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
    const ticket=beginProjectChange();if(ticket===null)return;
    const active=()=>projectActive(ticket);
    let appId;

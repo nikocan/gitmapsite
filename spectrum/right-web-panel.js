@@ -77,7 +77,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, extra + "</head>") : extra + out;
   }
 
-  function RightWebPanel({ open, onClose, onSendPrompt, onImportToStudio, onAddPageToProject, myApps = [], go, auth, openAuth, context }) {
+  function RightWebPanel({ open, onClose, onSendPrompt, onImportToStudio, onAddPageToProject, myApps = [], go, auth, openAuth, context, ServerWorkspace }) {
     const [tab, setTab] = useState("web");
     const [viewMode, setViewMode] = useState("live"); // "live" | "reader" | "embed"
     const [device, setDevice] = useState("desktop"); // "desktop" | "mobile"
@@ -532,10 +532,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         <header class="ag-rp-head">
           <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">
             <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
-              <${Icon} n="globe" s=${14}/> Canlı Web
+              <${Icon} n="globe" s=${14}/> Web
+            </button>
+            <button type="button" role="tab" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
+              <${Icon} n="server" s=${14}/> Sunucu
             </button>
             <button type="button" role="tab" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
-              <${Icon} n="layers" s=${14}/> 50 Şablon
+              <${Icon} n="layers" s=${14}/> Şablonlar
             </button>
             <button type="button" role="tab" aria-selected=${tab === "workspace"} onClick=${() => setTab("workspace")}>
               <${Icon} n="sparkles" s=${14}/> Çalışma
@@ -828,6 +831,18 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   <div class="ag-legend-item"><span class="ag-state-pill" data-state="idle"><i class="ag-state-dot"></i>Pasif</span><span>Beklemede</span></div>
                 </div>
               </div>
+            </div>
+          `}
+
+          ${tab === "server" && ServerWorkspace && html`
+            <div style=${{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+              <${ServerWorkspace}
+                auth=${auth}
+                openAuth=${openAuth}
+                projectTitle=${context?.title || "Aktif Çalışma"}
+                projectHtml=${context?.html || ""}
+                onSendToStudio=${(text) => { onSendPrompt?.(text); onClose(); }}
+              />
             </div>
           `}
 

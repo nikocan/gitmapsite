@@ -773,3 +773,20 @@ Sol kenardan sağa kaydırarak sol menüyü açar, sola kaydırarak kapatır; sa
 ### Testler
 
 `node --test tools/acceptance/v6730-gestures-workspace.test.mjs tools/acceptance/v6630-antigravity-dna.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Antigravity Kod Alanı, Çoklu Kaynak Klasör Ağacı ve Genişletilebilir Sunucu / Hostinger / Mail Çalışma Alanı (6.74.0)
+
+### Nerede
+
+- **Kod & İnceleme Alanı:** `spectrum/code-workspace.js`, `spectrum/code-workspace.css` (Stüdyo › **Kod** ve **Değişiklikler** sekmeleri).
+- **Sunucu, Hostinger & Mail Alanı:** `spectrum/server-workspace.js`, `spectrum/server-workspace.css` (Stüdyo › **Sunucu** sekmesi ve Sağ Yan Panel › **Sunucu** sekmesi).
+- **Sunucu Modülü:** `server/hosting-workspace.mjs` (`GET/POST/DELETE /api/me/servers`, `POST /api/me/servers/:id/test`, `GET/PUT/DELETE /api/me/servers/:id/files`, `POST /api/me/servers/:id/deploy-app`, `GET /api/me/servers/:id/deployments`, `GET /api/me/hostinger/overview`, `GET /api/me/hostinger/dns`, `GET/PUT/DELETE /api/me/mail-config`, `POST /api/me/mail-config/:id/test`, `GET /api/me/github/tree`, `GET /api/me/github/file`).
+
+### Ne yapar
+
+Stüdyo üst çubuğunu 5 ana bölüme (**Önizleme, Kod, Tasarım, Web, Sunucu**) sadeleştirir; her bölüm kendi yerel araç çubuğunu içinde taşır ve ikincil görünümler tek düzenli menüde toplanarak ikon/menü yorgunluğunu azaltır. Kod alanı Antigravity düzeniyle satır içi kırmızı/yeşil fark inceleme, katlanabilir satır blokları (`+10` / `+N satır daha`), canlı kod düzenleme, dosya içi arama ve tam ekran görünümü sunar. Sağ şeritteki Değişiklikler ve Klasörler görünümü, projenin sanal klasör yapısını (`index.html`, `styles/main.css`, `scripts/app.js`, `assets/`), bağlı GitHub deposu ağaçlarını ve Hostinger/özel sunucu dosyalarını hangi depoda/klasörde olduklarını gösteren konum rozetleriyle listeler. Genişletilebilir ve tam ekran destekli Sunucu alanı, şifreli sunucu ve SMTP/IMAP mail profilleri, canlı Hostinger plan/site/DNS inceleme, tek tıkla uygulama kurulumu, canlı SMTP deneme e-postası, otomatik MX/SPF/DMARC DNS tablosu ve yerleşik AI Sunucu Asistanı sağlar.
+
+### Testler
+
+`node --test server/hosting-workspace.test.mjs` ve `node tools/rules-check.mjs`.
