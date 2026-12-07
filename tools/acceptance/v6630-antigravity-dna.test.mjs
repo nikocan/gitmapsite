@@ -12,8 +12,9 @@ test("v6.71.0 index.html Antigravity DNA, Canlı Web Explorer, Sol Panel Okunabi
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.70.0"');
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx);
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.71.0"');
+  const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
   assert.match(html, /class="ag-ctx-strip"/);
@@ -93,4 +94,61 @@ test("v6.71.0 Canlı Web Explorer sihirli ışık çerçevesi, Tasarım DNA moda
   assert.match(rightCss, /\.ag-magic-frame\[data-capturing="true"\]::before/);
   assert.match(rightCss, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test("v6.71.0 tek tip açılır pencereler, ultra kompakt 2 satırlı istem kutusu, tam ekran tuval ve Sihirli Prompt hazırdır", () => {
+  const html = read("index.html");
+  const dna = read("spectrum/antigravity-dna.css");
+  const mpCss = read("spectrum/magic-prompt.css");
+  const mpJs = read("spectrum/magic-prompt.js");
+
+  // Eski sıcak kahve/şeftali sabit onay renkleri kaldırıldı
+  assert.doesNotMatch(html, /c="#d97757"/);
+  assert.doesNotMatch(html, /c="var\(--clay\)"/);
+  assert.match(dna, /\.ccpop,/);
+  assert.match(dna, /grid-template-columns:auto minmax\(0,1fr\)!important/);
+
+  // Tam ekran tuval & Sihirli Prompt bağlantıları
+  assert.match(html, /spectrum\/magic-prompt\.js\?v=6\.71\.0/);
+  assert.match(html, /gm-canvas-fullscreen/);
+  assert.match(html, /class="gm-fs-hud"/);
+  assert.match(html, /<\$\{MagicPromptHost\}/);
+  assert.match(mpCss, /\.gm-mp-shell\[data-shape="bottom"\]/);
+  assert.match(mpCss, /\.gm-mp-shell\[data-shape="top"\]/);
+  assert.match(mpCss, /\.gm-mp-shell\[data-shape="left"\]/);
+  assert.match(mpCss, /\.gm-mp-shell\[data-shape="right"\]/);
+  assert.match(mpCss, /\.gm-mp-shell\[data-shape="float"\]/);
+  assert.match(mpCss, /\.gm-mp-orb/);
+  assert.match(mpCss, /@media\(prefers-reduced-motion:reduce\)/);
+
+  // MagicPromptHost VM duman testi (docked / minimized / floating)
+  const sandbox = {
+    window: { innerWidth: 1280, innerHeight: 800 },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+  vm.runInNewContext(mpJs, sandbox);
+  assert.equal(typeof sandbox.window.GitmappMagicPrompt, "function");
+
+  const fakeReact = {
+    useState: (init) => [typeof init === "function" ? init() : init, () => {}],
+    useEffect: () => {},
+    useRef: (v) => ({ current: v })
+  };
+  const fakeHtml = (strings, ...values) => ({ strings, values });
+  const { MagicPromptHost } = sandbox.window.GitmappMagicPrompt({
+    React: fakeReact,
+    html: fakeHtml,
+    Icon: () => null
+  });
+  const child = { marker: "real-composer" };
+  assert.equal(MagicPromptHost({ mode: "docked", setMode: () => {}, shape: "bottom", setShape: () => {}, fullscreen: false, children: child }), child);
+  const minimizedTree = MagicPromptHost({ mode: "docked", setMode: () => {}, shape: "bottom", setShape: () => {}, fullscreen: true, children: child });
+  assert.ok(minimizedTree.strings.join("").includes("gm-mp-orb"));
+  assert.ok(minimizedTree.values.includes(child));
+  const floatingTree = MagicPromptHost({ mode: "floating", setMode: () => {}, shape: "right", setShape: () => {}, fullscreen: false, children: child });
+  assert.ok(floatingTree.strings.join("").includes("gm-mp-shell"));
+  assert.ok(floatingTree.values.includes(child));
+});
+
 
