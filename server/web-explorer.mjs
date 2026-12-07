@@ -439,29 +439,171 @@ function explorerBridgeScript(pageUrl) {
   else window.addEventListener("load", notifyReady, { once: true });
   setTimeout(notifyReady, 600);
 
-  // Tıklanan bağlantıları yakala ve Explorer içinde aç
+  // ---------- Etkileşimli Bölüm / Alan Kesici (Beyaz Tasarım Sahnesi için) ----------
+  var clipActive = false;
+  var clipOverlay = null;
+  var clipBadge = null;
+  var lastHover = null;
+
+  function ensureClipOverlay(){
+    if (clipOverlay) return;
+    clipOverlay = document.createElement("div");
+    clipOverlay.setAttribute("data-gm-clip-ui", "1");
+    clipOverlay.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #2563eb;background:rgba(37,99,235,0.12);border-radius:10px;transition:all 90ms ease;display:none;box-shadow:0 0 0 1px rgba(255,255,255,0.7) inset;";
+    clipBadge = document.createElement("div");
+    clipBadge.style.cssText = "position:absolute;top:-26px;left:0;padding:3px 9px;border-radius:999px;background:#1d4ed8;color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(29,78,216,0.35);";
+    clipOverlay.appendChild(clipBadge);
+    document.documentElement.appendChild(clipOverlay);
+  }
+  function hideClipOverlay(){
+    if (clipOverlay) clipOverlay.style.display = "none";
+    lastHover = null;
+  }
+  function pickClipTarget(el){
+    if (!el || !el.closest) return null;
+    if (el.closest("[data-gm-clip-ui]")) return null;
+    var cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      var r = cur.getBoundingClientRect();
+      if (r.width >= 48 && r.height >= 28 && r.width <= window.innerWidth * 1.1) {
+        if (/^(SECTION|HEADER|NAV|ARTICLE|ASIDE|MAIN|FOOTER|FORM|FIGURE|CARD|LI|UL|BUTTON|A|H1|H2)$/i.test(cur.tagName) || (r.width >= 120 && r.height >= 64)) {
+          return cur;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return el !== document.documentElement ? el : null;
+  }
+  function extractClipColors(rootEl){
+    var found = [];
+    var seen = new Set();
+    function add(c){
+      var hx = toHex(c);
+      if (hx && !seen.has(hx)) { seen.add(hx); found.push(hx); }
+    }
+    var nodes = [rootEl];
+    try {
+      var kids = rootEl.querySelectorAll("*");
+      for (var i = 0; i < kids.length && i < 60; i++) nodes.push(kids[i]);
+    } catch(e){}
+    for (var j = 0; j < nodes.length && found.length < 6; j++) {
+      try {
+        var st = getComputedStyle(nodes[j]);
+        add(st.backgroundColor);
+        add(st.color);
+        add(st.borderColor);
+      } catch(e){}
+    }
+    return found;
+  }
+  function readPageCssBrief(){
+    var out = "";
+    try {
+      for (var s = 0; s < document.styleSheets.length; s++) {
+        try {
+          var rules = document.styleSheets[s].cssRules;
+          if (!rules) continue;
+          for (var r = 0; r < rules.length && out.length < 120000; r++) out += rules[r].cssText + "\\n";
+        } catch(e){}
+      }
+    } catch(e){}
+    return out;
+  }
+
+  document.addEventListener("pointermove", function(e){
+    if (!clipActive) return;
+    var target = pickClipTarget(e.target);
+    if (!target) { hideClipOverlay(); return; }
+    lastHover = target;
+    ensureClipOverlay();
+    var r = target.getBoundingClientRect();
+    clipOverlay.style.display = "block";
+    clipOverlay.style.left = Math.max(0, r.left) + "px";
+    clipOverlay.style.top = Math.max(0, r.top) + "px";
+    clipOverlay.style.width = Math.max(24, r.width) + "px";
+    clipOverlay.style.height = Math.max(24, r.height) + "px";
+    var tag = (target.tagName || "div").toLowerCase();
+    clipBadge.textContent = "<" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Sahneye al";
+  }, true);
+
+  // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü Beyaz Sahneye gönder
   document.addEventListener("click", function(e){
+    if (clipActive) {
+      var target = pickClipTarget(e.target) || lastHover;
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        var r = target.getBoundingClientRect();
+        var st = getComputedStyle(target);
+        var clone = target.cloneNode(true);
+        var scripts = clone.querySelectorAll("script");
+        for (var i = 0; i < scripts.length; i++) scripts[i].remove();
+        var colors = extractClipColors(target);
+        var font = st.fontFamily ? st.fontFamily.split(",")[0].replace(/['"]/g, "").trim() : "";
+        var text = (target.innerText || "").replace(/\\s+/g, " ").trim().slice(0, 260);
+        var tag = (target.tagName || "div").toLowerCase();
+        var heading = target.querySelector("h1,h2,h3,h4,button,a");
+        var label = ((heading && heading.innerText) || text || tag).replace(/\\s+/g, " ").trim().slice(0, 48);
+        if (clipOverlay) {
+          clipOverlay.style.borderColor = "#16a34a";
+          clipOverlay.style.background = "rgba(22,163,74,0.16)";
+          if (clipBadge) clipBadge.textContent = "Sahneye eklendi ✓";
+          setTimeout(function(){
+            if (clipOverlay) {
+              clipOverlay.style.borderColor = "#2563eb";
+              clipOverlay.style.background = "rgba(37,99,235,0.12)";
+            }
+          }, 650);
+        }
+        send({
+          type: "clip",
+          url: PAGE_URL,
+          title: document.title || "",
+          tag: tag,
+          label: label,
+          html: clone.outerHTML.slice(0, 80000),
+          css: readPageCssBrief(),
+          colors: colors,
+          font: font,
+          radius: st.borderRadius || "",
+          bg: toHex(st.backgroundColor) || toHex(getComputedStyle(document.body).backgroundColor) || "#ffffff",
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+          text: text
+        });
+      } catch(err) {}
+      return;
+    }
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
     var raw = (a.getAttribute("href") || "").trim();
     if (!raw || raw.startsWith("#") || /^(javascript|mailto|tel):/i.test(raw)) return;
     try {
-      var target = new URL(raw, PAGE_URL);
-      if (target.protocol !== "http:" && target.protocol !== "https:") return;
+      var targetUrl = new URL(raw, PAGE_URL);
+      if (targetUrl.protocol !== "http:" && targetUrl.protocol !== "https:") return;
       e.preventDefault();
       e.stopPropagation();
-      send({ type: "nav", url: target.href, label: (a.innerText || a.getAttribute("aria-label") || target.pathname).trim().slice(0, 80) });
+      send({ type: "nav", url: targetUrl.href, label: (a.innerText || a.getAttribute("aria-label") || targetUrl.pathname).trim().slice(0, 80) });
     } catch(err){}
   }, true);
 
   window.addEventListener("message", function(ev){
     var d = ev.data;
     if (!d || d.gm !== "explorer-cmd") return;
+    if (d.cmd === "clip-mode") {
+      clipActive = !!d.on;
+      document.documentElement.style.cursor = clipActive ? "crosshair" : "";
+      if (!clipActive) hideClipOverlay();
+      return;
+    }
     if (d.cmd === "snapshot") {
       try {
         var clone = document.documentElement.cloneNode(true);
         var br = clone.querySelector('script[data-gm-explorer-bridge]');
         if (br) br.remove();
+        var ui = clone.querySelector('[data-gm-clip-ui]');
+        if (ui) ui.remove();
         var liveMeta = collectLiveMeta();
         send({
           type: "snapshot",

@@ -87,6 +87,9 @@ test("buildLiveProxyPage CSS'i gömer, tracker ve frame-buster betiklerini temiz
   assert.match(live.html, /data-gm-src="https:\/\/nova\.example\.com\/assets\/main\.css"/);
   assert.doesNotMatch(live.html, /googletagmanager\.com|top\.location|frame-ancestors/);
   assert.match(live.html, /data-clicked|dataset\.clicked/);
+  assert.match(live.html, /clip-mode/);
+  assert.match(live.html, /type:\s*"clip"/);
+  assert.match(live.html, /data-gm-clip-ui/);
 });
 
 test("capturePage Tasarım DNA'sını, SVG sprite'ları, güvenli UI betiklerini ve bölümleri çıkarır", async () => {
