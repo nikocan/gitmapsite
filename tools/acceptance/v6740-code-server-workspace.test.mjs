@@ -39,7 +39,7 @@ test("v6.74.0 Stüdyo üst çubuğu 5 ana bölüme sadeleşti, her bölüm kendi
   const rwJs = read("spectrum/right-web-panel.js");
 
   // Sürüm ve varlık yüklemeleri
-  assert.match(html, /const VERSION="6\.74\.\d+"/);
+  assert.match(html, /const VERSION="6\.(?:7[4-9]|[89]\d)\.\d+"/);
   const studioStartIdx = html.indexOf("function Studio(");
   const pzDeclIdx = html.indexOf("const [pz,setPz]=useState(1)", studioStartIdx);
   const pinchUseIdx = html.indexOf('addEventListener("gm:canvas-pinch"', studioStartIdx);

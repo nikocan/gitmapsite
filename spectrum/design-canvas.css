@@ -254,7 +254,7 @@
 .gm-dc-empty-card h2 {
  margin:0;
  font:720 18px/1.25 var(--font-ui,system-ui);
- color:#0f172a;
+ color:#0f172a!important;
  letter-spacing:-.025em;
 }
 .gm-dc-empty-card p {
