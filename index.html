@@ -4220,9 +4220,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
+<link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
+<link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.71.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
+<script src="spectrum/welcome-auth.js?v=6.71.0"></script>
+<script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -4237,13 +4241,15 @@ const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.71.0"});
+const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
 const VERSION="6.71.0";
 const CHANGELOG=[
- {v:"6.71.0",date:"2026-12-06",items:["Sağ Explorer paneline gerçek Canlı Web ekranı ve Sihirli Yakala eklendi: herhangi bir web sitesini canlı açıp tıklayarak alt sayfalarda gezebilir, sihirli ışık ikonuna bastığında çerçevede renkli ışık süzmesiyle sayfanın HTML, CSS, efekt, çalışan script, buton, SVG ikon ve görsellerini yakalayabilirsin","Yakalama penceresinde mobil görünüm otomatik algılanır (mobil uyumlu değilse tek tıkla çevrilir); renk paleti, yazı tipleri, efektler, bölümler ve ikonlar ayrı sekmede incelenip istediğin parçalar seçilerek alınabilir","“Bu tasarımı kullan · Kaydet ve Stüdyo’ya Al” ile ne yapmak istediğini seçip projeyi kaydedebilir, çıkarılan Tasarım DNA’sı ile yapay zekâ eşliğinde geliştirmeye devam edebilirsin; gezdiğin sayfaları sırayla kuyruğa ekleyip tek çalışır çok-sayfalı proje olarak da aktarabilirsin","Tüm açılır pencereler, proje/dal/mod seçicileri ve diyaloglar koyu ve açık temayla tam uyumlu tek görsel dile yenilendi; site genelinde istem (prompt) alanı 2 satırlı ultra kompakt ızgaraya alınarak tuvale daha fazla alan açıldı","Stüdyo ve Tasarım ekranında tek tuşla Tam Ekran Tuval modu ile sürüklenebilir, bırakıldığı kenara göre şekil değiştiren (alt şerit, üst çubuk, sol/sağ dikey kart, serbest kart) ve simge durumuna küçülebilen Sihirli Prompt (Ctrl/⌘+Shift+P) eklendi"]},
+ {v:"6.71.0",date:"2026-12-06",items:["Sağ Explorer paneline gerçek Canlı Web ekranı ve Sihirli Yakala eklendi: herhangi bir web sitesini canlı açıp tıklayarak alt sayfalarda gezebilir, sihirli ışık ikonuna bastığında çerçevede renkli ışık süzmesiyle sayfanın HTML, CSS, efekt, çalışan script, buton, SVG ikon ve görsellerini yakalayabilirsin","Yakalama penceresinde mobil görünüm otomatik algılanır (mobil uyumlu değilse tek tıkla çevrilir); renk paleti, yazı tipleri, efektler, bölümler ve ikonlar ayrı sekmede incelenip istediğin parçalar seçilerek alınabilir","“Bu tasarımı kullan · Kaydet ve Stüdyo’ya Al” ile ne yapmak istediğini seçip projeyi kaydedebilir, çıkarılan Tasarım DNA’sı ile yapay zekâ eşliğinde geliştirmeye devam edebilirsin; gezdiğin sayfaları sırayla kuyruğa ekleyip tek çalışır çok-sayfalı proje olarak da aktarabilirsin","Photoshop & Antigravity esintili yeni açılış ve giriş ekranı (Google, ChatGPT, GitHub ve E-posta) ile giriş sonrası sade, ortalanmış 2 satırlı istem sahnesi ve aşağıda ayrı Envato Market tarzı 50 Mobil Uygulama UI/UX vitrini eklendi","Tüm açılır pencereler tek görsel dile yenilendi; üst çubuktaki Yayınla/Web Paneli çakışması, şablon kartı kırpılması, başlık kesilmesi ve yüzen buton örtüşmeleri giderildi; tek tuşla Tam Ekran Tuval ve şekil değiştiren Sihirli Prompt (Ctrl/⌘+Shift+P) eklendi"]},
  {v:"6.70.0",date:"2026-12-06",items:["Sol paneldeki Geçmiş satırlarında başlıkların tek harfe sıkışması ve seçili/süren iş başlıklarının görünmez olması düzeltildi; uzun başlıklar ve alt bilgiler tam genişlikte, okunaklı biçimde kısaltılıyor","Sol panelin üst çubuğu, bölüm başlıkları, proje/geçmiş satırları, Sürüyor/Bitti/Hata durum rozetleri, üç nokta menüsü ve alt hesap alanı açık ve koyu temada yüksek kontrast ve dokunmatik uyumla yenilendi"]},
  {v:"6.69.0",date:"2026-12-06",items:["İstem (prompt) kutusu Antigravity ölçülerinde sadeleştirilip tabana yaklaştırıldı; alttaki gereksiz sayaç satırı kaldırıldı ve üstteki yığılan araç çubukları ince tek şeride alınarak akıl yürütme akış alanı genişletildi"]},
  {v:"6.68.0",date:"2026-12-06",items:["Tablet ve masaüstünde (≥821px) sol menü artık arka planı kilitlemeden ana çalışma sahnesini daraltarak açılır; sağ kenarındaki dokunmatik tutamaçla parmak veya fareyle genişletilip daraltılabilir","Sol paneldeki aktif ve çalışan işlerin başlıklarına canlı renkli parıltı (shimmer) efekti, üst çubuğa ise aktif depo, proje, dal ve çalışma durumu işaretleri eklendi"]},
@@ -10318,7 +10324,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const box=splitGrid.current?.getBoundingClientRect();
   return box?.width?(box.right-x)/box.width*100:null;
  }
- const [focusChatOpen,setFocusChatOpen]=useState(false),[focusUnread,setFocusUnread]=useState(false),[sceneWorking,setSceneWorking]=useState(false),[dnaOpen,setDnaOpen]=useState(false);
+ const [focusChatOpen,setFocusChatOpen]=useState(false),[focusUnread,setFocusUnread]=useState(false),[sceneWorking,setSceneWorking]=useState(false),[dnaOpen,setDnaOpen]=useState(false),[startCtxOpen,setStartCtxOpen]=useState(false);
  const [canvasFullscreen,setCanvasFullscreen]=useState(false),[magicMode,setMagicMode]=useState("docked"),[magicShape,setMagicShape]=useState(()=>LS.get("gmMagicPromptShape","bottom")||"bottom");
  const exitCanvasFullscreen=useCallback(()=>{setCanvasFullscreen(false);setMagicMode(m=>m==="minimized"?"docked":m)},[]);
  useEffect(()=>{LS.set("gmMagicPromptShape",magicShape)},[magicShape]);
@@ -11893,15 +11899,32 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <section class="sx-main opening-scene" aria-label="Yeni proje">
    <${OpeningField} target=".prompt-editor"/>
    <h1 class="sx-hello">${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Haydi, birlikte üretelim."}</h1>
-   ${!chatMode&&html`<p class="sx-lead">Fikrini yaz veya çalışan bir şablonla başla.</p>`}
+   ${!chatMode&&html`<p class="sx-lead">Fikrini sade kutuya yaz ya da aşağıdaki mobil uygulama vitrininden seç.</p>`}
    <div class="start-type">
     ${!chatMode&&typeSwitch()}
    </div>
-   ${escCard()}${prompt()}${studioSettings()}
-   <div class="sx-chips" hidden=${chatMode||!!input.trim()} role="group" aria-label="Hızlı başlangıç">${starters.map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
+   <div class=${"gm-start-clean-prompt"+(startCtxOpen?" show-ctx":"")}>
+    ${escCard()}${prompt()}${studioSettings()}
+   </div>
+   ${!chatMode&&html`<div class="gm-start-meta-row">
+    <button type="button" class="gm-start-ctx-btn" aria-expanded=${startCtxOpen} onClick=${()=>setStartCtxOpen(v=>!v)}>
+     <${Icon} n="sliders" s=${13}/>
+     <span>Çalışma ortamı · ${st.gitContext?.name||"Yerel"} · ${requestMode==="plan"?"Planla":requestMode==="chat"?"Sohbet":"Geliştir"}</span>
+     <${Icon} n=${startCtxOpen?"chevUp":"chevDown"} s=${12}/>
+    </button>
+   </div>`}
+   <div class="sx-chips" hidden=${chatMode||!!input.trim()} role="group" aria-label="Hızlı başlangıç">${starters.slice(0,4).map(([ic,l,p])=>html`<button type="button" class="sx-chip" key=${kind+l} onClick=${()=>fill(p)}><${Icon} n=${ic} s=${16}/><span>${l}</span></button>`)}</div>
    ${!chatMode&&input.trim().length>8&&html`<details class="studio-draft-designs"><summary>Tasarım önerileri</summary><${DesignStrip} compact custom=${customTheme} kind=${prefs.kind} sector=${sector} theme=${prefs.theme} setTheme=${id=>setPrefs(p=>({...p,theme:id}))} openGallery=${()=>setGallery(true)}/></details>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
+   ${!chatMode&&html`<button type="button" class="gm-scroll-showcase" onClick=${()=>document.getElementById("gm-mobile-showcase")?.scrollIntoView({behavior:"smooth"})}>
+    <${Icon} n="phone" s=${14}/>
+    <span>Mobil Uygulamalar &amp; Şablon Vitrini</span>
+    <${Icon} n="chevDown" s=${14}/>
+   </button>`}
   </section>
+  ${!chatMode&&html`<${MobileAppShowcase}
+    onLaunchPrompt=${promptText=>{setPrefs(p=>({...p,kind:"app"}));setInput(promptText);setTimeout(()=>genRef.current&&genRef.current(promptText),60)}}
+    onFillPrompt=${promptText=>{setPrefs(p=>({...p,kind:"app"}));fill(promptText);document.querySelector(".studio-start")?.scrollIntoView({behavior:"smooth",block:"start"})}}/>`}
   ${!chatMode&&kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${input}
     onDemo=${t=>setStartDemo({...t,projectPrompt:input.trim()})} go=${go}/>`}
   ${startDemo&&html`<${TplDemo} t=${startDemo} close=${()=>setStartDemo(null)} onUse=${t=>{setStartDemo(null);onTpl(t)}}/>`}
@@ -14360,6 +14383,9 @@ function HomePage(props){
    </button>`)}
   </div>
   <section class="spectrum-home-examples" data-spectrum-owned>
+   <${MobileAppShowcase}
+    onLaunchPrompt=${promptText=>{startTemplate({kind:"app",prompt:promptText})}}
+    onFillPrompt=${promptText=>{setKind("app");updateDraft(promptText);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}/>
    ${kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${draft} onDemo=${template=>setDesignDemo({...template,projectPrompt:draft.trim()})} go=${go}/>`}
    ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${template=>{setDesignDemo(null);props.onTpl(template)}}/>`}
   </section>
@@ -17254,10 +17280,11 @@ function App(){
  const models=useModels(apiOn,auth.user?.id);
  const modelPreference=useModelPreference(auth.user?.id||"guest");
  const [resumeVersions,setResumeVersions]=useState(false);
+ const [guestDismissed,setGuestDismissed]=useState(()=>{try{return sessionStorage.getItem("gmWelcomeGuest")==="1"}catch{return false}});
  useEffect(()=>{const h=()=>{const v=location.hash.slice(1).split("?")[0];
    if((!v||ALL.includes(v)||v.startsWith("app/"))&&!canLeaveStudio(v||"ana")){history.replaceState(null,"","#studio");return}
    if(v==="magaza")setSq(storeRoute(location.hash));
-   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4)));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"ana");return}
+   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","studio");LS.set("afterAuth","");const wantCg=LS.get("afterAuthChatgpt","")==="1";if(wantCg){LS.set("afterAuthChatgpt","");api("POST","/api/chatgpt/start",{}).then(j=>{sessionStorage.setItem("gm:chatgpt-state",j.state);location.assign(j.url)}).catch(e=>toast(e.message||"ChatGPT bağlantısı Hesabım ekranından açılabilir"))}if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4)));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"studio");return}
    if(v==="chatgpt-link"){
     const data=new URLSearchParams(location.hash.split("?")[1]);
     history.replaceState(null,"","#hesabim");setViewS("hesabim");
@@ -17986,7 +18013,7 @@ function App(){
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}
   ${ghTok&&html`<${Modal} close=${()=>setGhTok(false)} w=${480}><h2 class="auth-h"><${Icon} n="github" s=${20}/> GitHub'ı bağla</h2><p class="auth-s">${auth.user?"Dallar, commitler ve GitHub'a yayın için hesabını erişim anahtarıyla bağla. Bir kez yapman yeterli.":"Önce giriş yapmalısın."}</p>${auth.user?html`<${GhTokenForm} auth=${auth} onDone=${login=>{setGhTok(false);auth.refresh();toast("GitHub bağlandı · @"+login)}}/>`:html`<button class="btn" onClick=${()=>{setGhTok(false);openAuth("GitHub bağlamak için giriş yap.")}}>Giriş yap</button>`}${auth.user?.admin&&html`<p class="sub" style=${{marginTop:12}}>Yönetici: tek tıkla bağlanma için <a href="#github-ayar" onClick=${()=>setGhTok(false)}>Yönetim › GitHub bağlantısı</a>.</p>`}<//>`}
   ${resetTok&&html`<${Modal} close=${()=>setResetTok(null)}><${ResetBox} token=${resetTok} auth=${auth} toast=${toast} close=${()=>setResetTok(null)}/><//>`}
-  ${authModal!==null&&html`<${AuthScreen} auth=${auth} health=${health} toast=${toast} reason=${authModal} close=${()=>setAuthModal(null)}/>`}
+  ${(authModal!==null||(!auth.user&&apiOn&&auth.phase==="ready"&&!guestDismissed&&!needLogin&&!resetTok&&["ana","studio"].includes(view)))&&html`<${WelcomeGate} auth=${auth} health=${health} toast=${toast} apiBase=${API} initMode=${authModal==="__kayit"?"kayit":"giris"} reason=${authModal&&authModal!=="__kayit"?authModal:""} onDone=${()=>{setAuthModal(null);setGuestDismissed(true)}} onGuest=${()=>{try{sessionStorage.setItem("gmWelcomeGuest","1")}catch{}setGuestDismissed(true);setAuthModal(null)}}/>`}
   ${pubApp&&html`<${PublishPanel} app=${pubApp} auth=${auth} health=${health} toast=${toast} close=${()=>setPubApp(null)}/>`}
   ${galleryFromMenu&&html`<${UiDialog} label="Stil ve şablon" width="1320px" className="studio-gallery-dialog catalog-page-dialog" close=${()=>setGalleryFromMenu(false)}>
    <div class="catalog-dialog-controls"><button type="button" class="spectrum-action" data-variant="quiet" aria-label="Şablonları kapat" onClick=${()=>setGalleryFromMenu(false)}><${Icon} n="x" s=${18}/></button></div>

@@ -52,6 +52,25 @@
  .app.work-shell.ag-right-open .ag-right-panel.wide {
   width:min(680px,48vw);
  }
+ body:has(.ag-right-open) :is(.orb,.cp-fab,.nr-fabw) {
+  right:calc(var(--ag-panel-w,440px) + 22px)!important;
+ }
+ body:has(.ag-right-open.ag-right-wide) :is(.orb,.cp-fab,.nr-fabw) {
+  right:calc(min(680px,48vw) + 22px)!important;
+ }
+}
+@media(max-width:1360px) {
+ .app.work-shell.ag-right-open .work-bar .ag-ctx-strip,
+ .app.work-shell.ag-right-open .work-bar .wh-branch {
+  display:none!important;
+ }
+ .app.work-shell.ag-right-open .ag-right-trigger span {
+  display:none;
+ }
+ .app.work-shell.ag-right-open .ag-right-trigger {
+  padding:0;
+  width:36px;
+ }
 }
 
 /* Live semantic activity states & legend (Claude Code style) */

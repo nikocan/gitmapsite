@@ -151,4 +151,56 @@ test("v6.71.0 tek tip açılır pencereler, ultra kompakt 2 satırlı istem kutu
   assert.ok(floatingTree.values.includes(child));
 });
 
+test("v6.71.0 Photoshop+Antigravity açılış/giriş paneli, sade başlangıç promptu, Envato Mobil Vitrini ve ekran hatası düzeltmeleri hazırdır", () => {
+  const html = read("index.html");
+  const dna = read("spectrum/antigravity-dna.css");
+  const rightCss = read("spectrum/right-web-panel.css");
+  const showcaseCss = read("catalog/studio-showcase.css");
+  const welcomeJs = read("spectrum/welcome-auth.js");
+  const welcomeCss = read("spectrum/welcome-auth.css");
+  const envatoJs = read("spectrum/envato-showcase.js");
+  const envatoCss = read("spectrum/envato-showcase.css");
+
+  assert.match(html, /spectrum\/welcome-auth\.css\?v=6\.71\.0/);
+  assert.match(html, /spectrum\/envato-showcase\.css\?v=6\.71\.0/);
+  assert.match(html, /<\$\{WelcomeGate\}/);
+  assert.match(html, /<\$\{MobileAppShowcase\}/);
+  assert.match(html, /gm-start-clean-prompt/);
+  assert.match(html, /gm-scroll-showcase/);
+
+  // Ekran görüntüsü hata düzeltmeleri: üst çubuk çakışması, şablon kırpılması, başlık kesilmesi, sağ panel FAB örtüşmesi
+  assert.match(dna, /#studio-utilities \.ws-head[\s\S]*container-type:normal!important/);
+  assert.match(dna, /\.studio-start form\.gbox\.prompt-shell > \.gin\.prompt-editor/);
+  assert.match(showcaseCss, /justify-content:safe center/);
+  assert.match(showcaseCss, /object-position:top left/);
+  assert.match(rightCss, /body:has\(\.ag-right-open\) :is\(\.orb,\.cp-fab,\.nr-fabw\)/);
+  assert.match(welcomeCss, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(envatoCss, /@media\(prefers-reduced-motion:reduce\)/);
+
+  // WelcomeGate & MobileAppShowcase VM duman testleri
+  const fakeReact = {
+    useState: (init) => [typeof init === "function" ? init() : init, () => {}],
+    useEffect: () => {},
+    useMemo: (fn) => fn(),
+    useRef: (v) => ({ current: v })
+  };
+  const fakeHtml = (strings, ...values) => ({ strings, values });
+  const fakeLS = { get: (_k, d) => d, set: () => {} };
+
+  const sb1 = { window: {}, addEventListener: () => {}, removeEventListener: () => {}, location: { hash: "" } };
+  vm.runInNewContext(welcomeJs, sb1);
+  const { WelcomeGate } = sb1.window.GitmappWelcomeGate({ React: fakeReact, html: fakeHtml, Icon: () => null, api: async () => ({}), API: "", LS: fakeLS, VERSION: "6.71.0" });
+  const wgTree = WelcomeGate({ auth: { user: null }, health: { google: true, github: true }, toast: () => {}, onDone: () => {}, onGuest: () => {} });
+  const wgText = wgTree.strings.join("");
+  assert.ok(wgText.includes("gm-welcome-gate"));
+
+  const sb2 = { window: {}, addEventListener: () => {}, removeEventListener: () => {} };
+  vm.runInNewContext(read("catalog/premium-mobile-50.js"), sb2);
+  vm.runInNewContext(envatoJs, sb2);
+  const { MobileAppShowcase } = sb2.window.GitmappEnvatoShowcase({ React: fakeReact, html: fakeHtml, Icon: () => null, LS: fakeLS, copyText: () => {}, toast: () => {} });
+  const evTree = MobileAppShowcase({ onLaunchPrompt: () => {}, onFillPrompt: () => {} });
+  assert.ok(evTree.strings.join("").includes("gm-envato-wrap"));
+});
+
+
 

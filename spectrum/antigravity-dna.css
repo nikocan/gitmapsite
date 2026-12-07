@@ -845,23 +845,26 @@
 
 /* 2-Row Compact Grid: Textarea spans full top row; "+" sits inline on bottom-left beside model/mic/send (~78px total!) */
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
-.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor {
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
+.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor {
  display:grid!important;
  grid-template-columns:auto minmax(0,1fr)!important;
  grid-template-rows:auto auto!important;
  align-items:center!important;
- gap:3px 6px!important;
- padding:7px 10px 5px!important;
+ gap:4px 8px!important;
+ padding:10px 12px 7px!important;
 }
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
-.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .ghw {
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
+.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor > .ghw {
  grid-column:1 / -1!important;
  grid-row:1!important;
  width:100%!important;
  min-width:0!important;
 }
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools,
-.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools {
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools,
+.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools {
  grid-column:1!important;
  grid-row:2!important;
  display:inline-flex!important;
@@ -870,16 +873,16 @@
  margin:0!important;
  padding:0!important;
 }
-.app.work-shell .ws-in .studio-composer-tools button {
- width:30px!important;
- min-width:30px!important;
- height:30px!important;
- min-height:30px!important;
+.app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools button {
+ width:32px!important;
+ min-width:32px!important;
+ height:32px!important;
+ min-height:32px!important;
  padding:0!important;
  border-radius:9px!important;
 }
 @media(pointer:coarse) {
- .app.work-shell .ws-in .studio-composer-tools button {
+ .app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools button {
   width:36px!important;
   min-width:36px!important;
   height:36px!important;
@@ -890,27 +893,124 @@
 .app.work-shell .design-composer form.gbox.prompt-shell textarea.prompt-one-line,
 .app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
 .app.work-shell .ws-in form.gbox.prompt-shell textarea.prompt-one-line,
+.app.work-shell .studio-start form.gbox.prompt-shell textarea.gta,
+.app.work-shell .studio-start form.gbox.prompt-shell textarea.prompt-one-line,
 .app.work-shell .cp .cp-box.prompt-editor textarea {
  min-height:28px!important;
  height:auto!important;
  max-height:150px!important;
- line-height:1.4!important;
- font-size:13.5px!important;
- padding:1px 2px!important;
+ line-height:1.45!important;
+ font-size:14px!important;
+ padding:2px 2px!important;
  white-space:pre-wrap!important;
  overflow-wrap:break-word!important;
  word-break:break-word!important;
  resize:none!important;
 }
+.app.work-shell .studio-start form.gbox.prompt-shell textarea.gta {
+ min-height:46px!important;
+ font-size:15px!important;
+}
 .app.work-shell .design-composer form.gbox.prompt-shell .prompt-editor-actions,
-.app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions {
+.app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions,
+.app.work-shell .studio-start form.gbox.prompt-shell .prompt-editor-actions {
  grid-column:2!important;
  grid-row:2!important;
  width:100%!important;
- min-height:30px!important;
+ min-height:32px!important;
  justify-content:space-between;
  align-items:center;
  gap:4px!important;
+}
+/* Calm Start Screen: collapse technical git/mode clutter above prompt unless expanded */
+.app.work-shell .studio-start .gm-start-clean-prompt .prompt-context {
+ display:none!important;
+}
+.app.work-shell .studio-start .gm-start-clean-prompt.show-ctx .prompt-context {
+ display:flex!important;
+ margin-bottom:8px!important;
+}
+.gm-start-meta-row {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-top:12px;
+}
+.gm-start-ctx-btn {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ height:32px;
+ padding:0 12px;
+ border-radius:999px;
+ border:1px solid var(--spectrum-line);
+ background:transparent;
+ color:var(--spectrum-muted);
+ font:550 12px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;
+}
+.gm-start-ctx-btn:hover,
+.gm-start-ctx-btn[aria-expanded="true"] {
+ background:var(--spectrum-raised);
+ color:var(--spectrum-text);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line));
+}
+.gm-scroll-showcase {
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ margin:28px auto 0;
+ height:38px;
+ padding:0 16px;
+ border-radius:999px;
+ border:1px solid var(--spectrum-line);
+ background:var(--spectrum-panel);
+ color:var(--spectrum-muted);
+ font:600 12.5px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease,transform 140ms ease;
+}
+.gm-scroll-showcase:hover {
+ color:var(--spectrum-text);
+ background:var(--spectrum-raised);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 42%,var(--spectrum-line));
+ transform:translateY(1px);
+}
+/* Fix top work-bar collision (IMG_1291: #studio-utilities .ws-head collapsed to 0px due to container-type:inline-size) */
+.app.work-shell .work-bar {
+ flex-wrap:nowrap!important;
+ min-width:0;
+ gap:6px!important;
+}
+.app.work-shell #studio-utilities .ws-head {
+ container-type:normal!important;
+ width:auto!important;
+ margin:0!important;
+ min-height:36px!important;
+ gap:5px!important;
+}
+.app.work-shell .work-bar > .work-account {
+ flex:0 0 auto!important;
+}
+.app.work-shell .studio-workspace-bar {
+ gap:8px!important;
+}
+.app.work-shell .studio-workspace-bar .spectrum-workspace-tabs {
+ flex:1 1 auto!important;
+ min-width:0!important;
+ overflow-x:auto!important;
+ scrollbar-width:none;
+ -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent);
+ mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent);
+ padding-inline-end:18px;
+}
+.app.work-shell .studio-workspace-bar .spectrum-workspace-tabs::-webkit-scrollbar {display:none}
+.app.work-shell .studio-workspace-bar .studio-workspace-actions {
+ flex:none!important;
+ flex-shrink:0!important;
 }
 /* Compact Chat (.cp-box) & Home (.home-reference-composer) composers sitewide */
 .app.work-shell .cp .cp-box.prompt-editor {
