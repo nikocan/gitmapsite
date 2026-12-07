@@ -1,12 +1,12 @@
-/* Gitmapp v6.64.0 — Antigravity / ChatGPT-style Live Right Web & Workspace Drawer */
-window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
-  const { useState, useEffect, useRef } = React;
+/* Gitmapp v6.71.0 — Canlı Web Explorer, Sihirli Işık Yakalama, Tasarım DNA & Stüdyo Aktarım Paneli */
+window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast }) {
+  const { useState, useEffect, useRef, useMemo } = React;
 
   const BOOKMARKS = [
     { label: "GitHub", url: "https://github.com" },
     { label: "MDN Web", url: "https://developer.mozilla.org" },
-    { label: "Google AI", url: "https://ai.google.dev" },
-    { label: "Wikipedia", url: "https://tr.wikipedia.org" }
+    { label: "Wikipedia", url: "https://tr.wikipedia.org" },
+    { label: "Example", url: "https://example.com" }
   ];
 
   const QUICK_COMMANDS = [
@@ -17,34 +17,123 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
     { cmd: "@bağlantı", title: "API / Eklenti bağla", desc: "GitHub, Supabase, WhatsApp veya özel API ekle", text: "Projeye gerçek veri/eklenti entegrasyonu ekle: " }
   ];
 
+  const INTENTS = [
+    { id: "clone", title: "Birebir düzenle", desc: "Tüm HTML, stil, efekt, script ve ikonlarla doğrudan Stüdyo'ya al." },
+    { id: "adapt", title: "Bu tasarımı kullan", desc: "Renk paleti, tipografi ve düzeni koru; kendi fikrime yapay zekâyla uyarla." },
+    { id: "app", title: "Uygulamaya çevir", desc: "Bu tasarım diliyle çalışan etkileşimli bir uygulama geliştir." },
+    { id: "add-page", title: "Projeme sayfa ekle", desc: "Kayıtlı projelerimden birine yeni ekran olarak ekle." }
+  ];
+
   const normalizeUrl = (raw) => {
     const s = String(raw || "").trim();
     if (!s) return "";
     if (/^https?:\/\//i.test(s)) return s;
-    if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s)) return "https://" + s;
+    if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s) || /^127\.0\.0\.1(:\d+)?/i.test(s) || /^localhost(:\d+)?/i.test(s)) return "https://" + s;
     return "";
   };
 
-  function RightWebPanel({ open, onClose, onSendPrompt, go, auth, context }) {
+  const toDesignProfile = (dna, overrides) => {
+    if (!dna) return null;
+    const roles = { ...(dna.palette?.roles || {}), ...(overrides || {}) };
+    return {
+      host: dna.host || "",
+      roles,
+      palette: (dna.palette?.colors || []).map((c) => c.hex).slice(0, 14),
+      fonts: (dna.typography?.fonts || []).map((f) => f.name).slice(0, 4),
+      avgRadius: dna.styles?.avgRadius,
+      glass: !!dna.styles?.glass,
+      mobileReady: !!dna.mobile?.mobileReady,
+      effects: (dna.effects?.keyframes || []).slice(0, 12),
+      features: (dna.features || []).slice(0, 10)
+    };
+  };
+
+  const doCopy = (val, msg) => {
+    if (copyText) return copyText(val, toast || (() => {}), msg || "Kopyalandı");
+    try { navigator.clipboard?.writeText(val); } catch {}
+    toast?.(msg || "Kopyalandı");
+  };
+
+  // İstemcide anında renk ve mobil önizleme güncellemesi (sunucuya tekrar gitmeden hızlı geri bildirim)
+  function applyQuickOverrides(baseHtml, overrides, mobileConvert) {
+    let out = String(baseHtml || "");
+    if (!out) return out;
+    const safeHex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "");
+    const lines = [];
+    if (overrides) {
+      if (safeHex(overrides.primary)) lines.push(`--renk-ana:${overrides.primary};--primary:${overrides.primary};`);
+      if (safeHex(overrides.accent)) lines.push(`--renk-vurgu:${overrides.accent};--accent:${overrides.accent};`);
+      if (safeHex(overrides.background)) lines.push(`--renk-zemin:${overrides.background};`);
+      if (safeHex(overrides.text)) lines.push(`--renk-metin:${overrides.text};`);
+    }
+    let extra = "";
+    if (lines.length) {
+      extra += `<style data-gm-live-ov="1">:root{${lines.join("")}}${safeHex(overrides?.background) ? `body{background:${overrides.background}!important}` : ""}${safeHex(overrides?.text) ? `body{color:${overrides.text}!important}` : ""}</style>`;
+    }
+    if (mobileConvert && !out.includes("data-gm-mobile-adapt")) {
+      extra += `<style data-gm-mobile-adapt="1">html,body{max-width:100vw!important;overflow-x:hidden!important}img,video,svg,canvas,iframe{max-width:100%!important;height:auto}table{display:block;max-width:100%;overflow-x:auto}@media(max-width:640px){section,header,footer,main,.container,[class*="container"]{max-width:100%!important;padding-inline:14px!important}[style*="grid-template-columns"]{grid-template-columns:1fr!important}}</style>`;
+    }
+    if (!extra) return out;
+    return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, extra + "</head>") : extra + out;
+  }
+
+  function RightWebPanel({ open, onClose, onSendPrompt, onImportToStudio, onAddPageToProject, myApps = [], go, auth, openAuth, context }) {
     const [tab, setTab] = useState("web");
-    const [viewMode, setViewMode] = useState("reader"); // "reader" | "embed"
+    const [viewMode, setViewMode] = useState("live"); // "live" | "reader" | "embed"
     const [device, setDevice] = useState("desktop"); // "desktop" | "mobile"
     const [wide, setWide] = useState(false);
-    const [width, setWidth] = useState(480);
+    const [width, setWidth] = useState(500);
     const [resizing, setResizing] = useState(false);
 
-    const [typedUrl, setTypedUrl] = useState("https://developer.mozilla.org");
+    const [typedUrl, setTypedUrl] = useState("https://example.com");
     const [activeUrl, setActiveUrl] = useState("");
     const [history, setHistory] = useState([]);
     const [histIdx, setHistIdx] = useState(-1);
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const [livePage, setLivePage] = useState(null);
+    const [liveMobileInfo, setLiveMobileInfo] = useState(null);
     const [pageData, setPageData] = useState(null);
     const [selectedIdx, setSelectedIdx] = useState([]);
+
+    // Sihirli Işık Yakalama & Sıralı Çoklu Sayfa Kuyruğu
+    const [capturing, setCapturing] = useState(false);
+    const [captureStep, setCaptureStep] = useState("");
+    const [magicHover, setMagicHover] = useState(false);
+    const [queue, setQueue] = useState([]); // [{ id, url, title, html, dna }]
+    const [bundling, setBundling] = useState(false);
+
+    // Yakalama & Özellikler Modalı Durumu
+    const [captureModal, setCaptureModal] = useState(null); // { capture, isMulti, pagesCount }
+    const [capTab, setCapTab] = useState("use"); // "use" | "palette" | "parts" | "options"
+    const [capDevice, setCapDevice] = useState("desktop");
+    const [capMode, setCapMode] = useState("clone"); // "clone" | "sections" | "design-system"
+    const [capMobileConvert, setCapMobileConvert] = useState(false);
+    const [capSections, setCapSections] = useState([]);
+    const [capColors, setCapColors] = useState({});
+    const [capOpts, setCapOpts] = useState({
+      includeStyles: true,
+      includeFonts: true,
+      includeEffects: true,
+      includeScripts: true,
+      includeIcons: true,
+      includeImages: true,
+      localizeAssets: true
+    });
+    const [intent, setIntent] = useState("adapt");
+    const [projTitle, setProjTitle] = useState("");
+    const [projKind, setProjKind] = useState("site");
+    const [projGoal, setProjGoal] = useState("");
+    const [targetAppId, setTargetAppId] = useState("");
+    const [consentOk, setConsentOk] = useState(true);
+    const [savingStudio, setSavingStudio] = useState(false);
+
     const [tplSector, setTplSector] = useState("all");
     const [tplQuery, setTplQuery] = useState("");
     const abortRef = useRef(null);
+    const liveFrameRef = useRef(null);
+    const pendingSnapRef = useRef(null);
 
     const catalog50 = window.GM_PREMIUM_MOBILE_50 || { SECTORS: [], TEMPLATES: [] };
     const filteredTemplates = catalog50.TEMPLATES.filter((t) => {
@@ -65,12 +154,39 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
 
     useEffect(() => {
       if (!open) return;
-      const onKey = (e) => { if (e.key === "Escape") onClose(); };
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          if (captureModal) setCaptureModal(null);
+          else onClose();
+        }
+      };
       addEventListener("keydown", onKey);
       return () => removeEventListener("keydown", onKey);
-    }, [open, onClose]);
+    }, [open, captureModal, onClose]);
 
     useEffect(() => () => abortRef.current?.abort(), []);
+
+    // Canlı iframe köprüsünden gelen gezinme, mobil ölçüm ve snapshot mesajlarını dinle
+    useEffect(() => {
+      const onMsg = (ev) => {
+        const d = ev.data;
+        if (!d || d.gm !== "explorer") return;
+        if (liveFrameRef.current && ev.source !== liveFrameRef.current.contentWindow) return;
+        if (d.type === "ready") {
+          if (d.mobile) setLiveMobileInfo(d.mobile);
+          if (d.title) setLivePage((prev) => prev ? { ...prev, title: d.title } : prev);
+        } else if (d.type === "nav" && d.url) {
+          loadPage(d.url, true, "live");
+        } else if (d.type === "snapshot" && pendingSnapRef.current && d.requestId === pendingSnapRef.current.id) {
+          const { resolve, timer } = pendingSnapRef.current;
+          clearTimeout(timer);
+          pendingSnapRef.current = null;
+          resolve(d.error ? null : d);
+        }
+      };
+      addEventListener("message", onMsg);
+      return () => removeEventListener("message", onMsg);
+    }, [device, histIdx]);
 
     function startResize(e) {
       e.preventDefault();
@@ -78,7 +194,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
       const startX = e.clientX;
       const startW = width;
       const move = (ev) => {
-        const next = Math.max(360, Math.min(820, startW + (startX - ev.clientX)));
+        const next = Math.max(380, Math.min(860, startW + (startX - ev.clientX)));
         setWidth(next);
       };
       const up = () => {
@@ -90,35 +206,51 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
       addEventListener("pointerup", up);
     }
 
-    async function loadPage(raw, pushHistory = true) {
+    async function loadPage(raw, pushHistory = true, forceMode = null, forceDevice = null) {
       const url = normalizeUrl(raw);
       if (!url) { setError("Geçerli bir https:// web adresi girin."); return; }
+      const mode = forceMode || viewMode;
+      const dev = forceDevice || device;
       setTypedUrl(url);
       setActiveUrl(url);
       setError("");
+      setLiveMobileInfo(null);
       if (pushHistory) {
         setHistory((prev) => {
-          const next = [...prev.slice(0, histIdx + 1), url].slice(-12);
+          const next = [...prev.slice(0, histIdx + 1), url].slice(-16);
           setHistIdx(next.length - 1);
           return next;
         });
       }
-      if (viewMode === "embed") return;
+      if (mode === "embed") return;
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setBusy(true);
       setSelectedIdx([]);
       try {
-        const res = await api("POST", "/api/studio/web-reference", { url }, ctrl.signal);
-        if (abortRef.current !== ctrl) return;
-        setPageData(res.page || null);
+        if (mode === "live") {
+          const res = await api("POST", "/api/explorer/live", { url, device: dev }, ctrl.signal);
+          if (abortRef.current !== ctrl) return;
+          const p = res.page || null;
+          setLivePage(p);
+          if (p?.finalUrl) { setTypedUrl(p.finalUrl); setActiveUrl(p.finalUrl); }
+          if (p?.mobile) setLiveMobileInfo(p.mobile);
+        } else {
+          const res = await api("POST", "/api/studio/web-reference", { url }, ctrl.signal);
+          if (abortRef.current !== ctrl) return;
+          setPageData(res.page || null);
+        }
       } catch (err) {
         if (!ctrl.signal.aborted && abortRef.current === ctrl) {
-          setPageData(null);
-          setError(err.status === 401
-            ? "Web sayfasını okuyucu modunda incelemek için giriş yapın ya da üstten 'Gömülü Web' moduna geçin."
-            : err.message || "Sayfa incelenemedi. 'Gömülü Web' modunu deneyebilirsiniz.");
+          if (mode === "live") setLivePage(null);
+          else setPageData(null);
+          if (err.status === 401) {
+            setError("Canlı Web ekranını ve sihirli yakalamayı kullanmak için giriş yapın.");
+            openAuth?.("Canlı Web Explorer için giriş yapın.");
+          } else {
+            setError(err.message || "Sayfa açılamadı. Adresi kontrol edin veya 'Doğrudan' modunu deneyin.");
+          }
         }
       } finally {
         if (abortRef.current === ctrl) { abortRef.current = null; setBusy(false); }
@@ -130,6 +262,224 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
       if (next < 0 || next >= history.length) return;
       setHistIdx(next);
       loadPage(history[next], false);
+    }
+
+    function requestLiveSnapshot() {
+      return new Promise((resolve) => {
+        const win = liveFrameRef.current?.contentWindow;
+        if (!win || viewMode !== "live" || !livePage) return resolve(null);
+        const id = "snap-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+        const timer = setTimeout(() => {
+          if (pendingSnapRef.current?.id === id) pendingSnapRef.current = null;
+          resolve(null);
+        }, 1600);
+        pendingSnapRef.current = { id, resolve, timer };
+        try { win.postMessage({ gm: "explorer-cmd", cmd: "snapshot", requestId: id }, "*"); }
+        catch { clearTimeout(timer); pendingSnapRef.current = null; resolve(null); }
+      });
+    }
+
+    function openCapturedModal(cap, extra = {}) {
+      const dna = cap.dna || {};
+      const mobileReady = !!dna.mobile?.mobileReady;
+      setCaptureModal({ capture: cap, isMulti: !!extra.isMulti, pagesCount: extra.pagesCount || 1 });
+      setCapTab("use");
+      setCapDevice(mobileReady ? "mobile" : device);
+      setCapMode("clone");
+      setCapMobileConvert(!mobileReady);
+      setCapSections((cap.sections || []).map((s) => s.id));
+      setCapColors(dna.palette?.roles ? { ...dna.palette.roles } : {});
+      setProjTitle((extra.title || cap.title || dna.host || "Web Tasarımı").slice(0, 72));
+      setProjKind("site");
+      setIntent("adapt");
+      setProjGoal("");
+      setTargetAppId(myApps[0]?.id || "");
+      setConsentOk(true);
+    }
+
+    async function magicCapture({ addToQueueOnly = false, customOpts = null } = {}) {
+      const url = activeUrl || normalizeUrl(typedUrl);
+      if (!url) { toast?.("Önce bir web adresi açın."); return; }
+      if (!auth?.user) {
+        openAuth?.("Sihirli yakalama ve Stüdyo aktarımı için giriş yapın.");
+        return;
+      }
+      if (capturing) return;
+      setCapturing(true);
+      setCaptureStep("Sihirli ışık çerçevesi sayfayı tarıyor…");
+      setError("");
+      try {
+        const snap = await requestLiveSnapshot();
+        setCaptureStep("Renk paleti, stiller, efektler ve ikonlar çıkarılıyor…");
+        const opts = customOpts || capOpts;
+        const res = await api("POST", "/api/explorer/capture", {
+          url,
+          device,
+          consent: true,
+          liveSnapshot: snap ? { url: snap.url, title: snap.title, html: snap.html, liveMeta: snap.liveMeta } : null,
+          options: {
+            ...opts,
+            mode: "clone",
+            mobileConvert: false
+          }
+        });
+        const cap = res.capture;
+        if (!cap) throw new Error("Yakalama verisi alınamadı.");
+        setCaptureStep("Çalıştırılabilir paket hazır!");
+        if (addToQueueOnly) {
+          setQueue((prev) => {
+            const exists = prev.some((x) => x.url === cap.url);
+            const item = { id: cap.id, url: cap.url, title: cap.title || cap.dna?.host || "Sayfa", html: cap.html, dna: cap.dna, capture: cap };
+            return exists ? prev.map((x) => x.url === cap.url ? item : x) : [...prev, item].slice(-12);
+          });
+          toast?.("Sayfa sıraya eklendi (" + (cap.title || cap.url) + ")");
+        } else {
+          openCapturedModal(cap);
+        }
+      } catch (err) {
+        setError(err.message || "Sayfa yakalanamadı.");
+        toast?.(err.message || "Sayfa yakalanamadı.");
+      } finally {
+        setTimeout(() => { setCapturing(false); setCaptureStep(""); }, 350);
+      }
+    }
+
+    async function recaptureWithOptions() {
+      if (!captureModal?.capture?.url || capturing) return;
+      setCapturing(true);
+      setCaptureStep("Seçilen özelliklerle yeniden paketleniyor…");
+      try {
+        const res = await api("POST", "/api/explorer/capture", {
+          url: captureModal.capture.url,
+          device: capDevice,
+          consent: true,
+          options: {
+            ...capOpts,
+            mode: capMode,
+            sectionIds: capSections,
+            mobileConvert: capMobileConvert,
+            colorOverrides: capColors,
+            title: projTitle
+          }
+        });
+        if (res.capture) {
+          setCaptureModal((prev) => prev ? { ...prev, capture: res.capture } : null);
+          toast?.("Seçtiğin özelliklerle yeniden paketlendi");
+        }
+      } catch (err) {
+        toast?.(err.message || "Yeniden paketlenemedi.");
+      } finally {
+        setCapturing(false);
+        setCaptureStep("");
+      }
+    }
+
+    async function bundleQueueAndOpen() {
+      if (!queue.length || bundling) return;
+      if (queue.length === 1) {
+        openCapturedModal(queue[0].capture || { ...queue[0], sections: [], sectionHtmlMap: {} });
+        return;
+      }
+      setBundling(true);
+      try {
+        const res = await api("POST", "/api/explorer/bundle", {
+          title: (queue[0].title || "Çok Sayfalı Site").slice(0, 72),
+          mobileConvert: device === "mobile",
+          pages: queue.map((q) => ({ url: q.url, title: q.title, html: q.html }))
+        });
+        const first = queue[0];
+        openCapturedModal({
+          id: "bundle-" + Date.now(),
+          url: first.url,
+          title: first.title + " (" + queue.length + " sayfa)",
+          html: res.html,
+          dna: first.dna,
+          sections: first.capture?.sections || [],
+          sectionHtmlMap: first.capture?.sectionHtmlMap || {},
+          headCss: first.capture?.headCss || "",
+          localizedCount: queue.reduce((s, q) => s + (q.capture?.localizedCount || 0), 0),
+          bytes: res.bytes
+        }, { isMulti: true, pagesCount: queue.length, title: first.title });
+      } catch (err) {
+        toast?.(err.message || "Sayfalar birleştirilemedi.");
+      } finally {
+        setBundling(false);
+      }
+    }
+
+    // Modal önizlemesinde anlık HTML (birebir / seçili bölümler / tasarım sistemi + canlı renk & mobil adaptasyon)
+    const previewHtml = useMemo(() => {
+      const cap = captureModal?.capture;
+      if (!cap) return "";
+      if (capMode === "sections" && capSections.length && cap.sectionHtmlMap) {
+        const picked = capSections.map((id) => cap.sectionHtmlMap[id] || "").filter(Boolean).join("\n");
+        if (picked) {
+          const doc = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${projTitle || cap.title}</title>${cap.headCss || ""}</head><body>${picked}</body></html>`;
+          return applyQuickOverrides(doc, capColors, capMobileConvert);
+        }
+      }
+      if (capMode === "design-system" && cap.dna) {
+        const r = { ...(cap.dna.palette?.roles || {}), ...capColors };
+        const font = cap.dna.typography?.fonts?.[0]?.name || "Inter";
+        const rad = cap.dna.styles?.avgRadius || 12;
+        const fl = (cap.dna.typography?.fontLinks || []).slice(0, 2).map((u) => `<link rel="stylesheet" href="${u}">`).join("");
+        const sw = (cap.dna.palette?.colors || []).slice(0, 8).map((c) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;border:1px solid rgba(128,128,128,.24);font-size:12px"><i style="width:14px;height:14px;border-radius:50%;background:${c.hex};display:inline-block"></i>${c.hex}</span>`).join("");
+        return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${projTitle || cap.title}</title>${fl}<style>:root{--renk-ana:${r.primary || "#4f8cff"};--renk-vurgu:${r.accent || r.primary || "#4f8cff"};--renk-zemin:${r.background || "#fff"};--renk-metin:${r.text || "#111"};--kose:${rad}px}*{box-sizing:border-box}body{margin:0;font-family:"${font}",system-ui,sans-serif;background:var(--renk-zemin);color:var(--renk-metin);padding:32px 20px}.w{max-width:920px;margin:0 auto;display:grid;gap:22px}h1{margin:0;font-size:clamp(28px,5vw,48px);letter-spacing:-.03em}.btn{display:inline-block;padding:12px 22px;border-radius:var(--kose);background:var(--renk-ana);color:#fff;text-decoration:none;font-weight:650}.card{padding:20px;border-radius:var(--kose);border:1px solid color-mix(in srgb,var(--renk-metin) 14%,transparent)}</style></head><body><main class="w"><div><h1>${projTitle || cap.title}</h1><p style="opacity:.75">${cap.dna.description || "Çıkarılan renk paleti ve tipografi ile başlangıç sayfası."}</p><a class="btn" href="#palet">Bu Tasarımı Geliştir</a></div><section class="card" id="palet"><h3>Renk Paleti & Yazı Tipi (${font} · ${rad}px)</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${sw}</div></section></main></body></html>`;
+      }
+      return applyQuickOverrides(cap.html, capColors, capMobileConvert);
+    }, [captureModal, capMode, capSections, capColors, capMobileConvert, projTitle]);
+
+    async function commitToStudio(saveNow) {
+      if (!captureModal?.capture) return;
+      if (!consentOk) { toast?.("Devam etmek için kullanım sorumluluğunu onaylayın."); return; }
+      const cap = captureModal.capture;
+      const htmlDoc = previewHtml || cap.html;
+      const designProfile = toDesignProfile(cap.dna, capColors);
+      const title = (projTitle || cap.title || cap.dna?.host || "Web Tasarımı").trim().slice(0, 80);
+
+      if (intent === "add-page") {
+        if (!targetAppId) { toast?.("Eklemek için kayıtlı bir proje seçin."); return; }
+        setSavingStudio(true);
+        try {
+          await onAddPageToProject?.({ appId: targetAppId, html: htmlDoc, title });
+          setCaptureModal(null);
+          onClose?.();
+        } catch (err) {
+          toast?.(err.message || "Sayfa projeye eklenemedi.");
+        } finally {
+          setSavingStudio(false);
+        }
+        return;
+      }
+
+      const defaultPrompt =
+        intent === "adapt"
+          ? (projGoal.trim() || `Yakalanan ${cap.dna?.host || "web"} tasarımının renk paletini, tipografisini, buton/ikon stillerini ve efektlerini koruyarak “${title}” için özgün ve tam çalışır hâle uyarla.`)
+          : intent === "app"
+          ? (projGoal.trim() || `Bu sayfanın görsel tasarım dilini, renk paletini ve bileşenlerini kullanarak “${title}” için çalışan etkileşimli bir uygulama oluştur.`)
+          : projGoal.trim();
+
+      setSavingStudio(true);
+      try {
+        await onImportToStudio?.({
+          html: htmlDoc,
+          title,
+          kind: intent === "app" ? "app" : projKind,
+          color: capColors.primary || cap.dna?.palette?.roles?.primary || "#4f8cff",
+          previewDevice: capDevice === "mobile" ? "phone" : "desktop",
+          designProfile,
+          source: cap.dna?.host ? "web:" + cap.dna.host : undefined,
+          developmentGoal: projGoal.trim() || defaultPrompt,
+          templatePrompt: defaultPrompt,
+          saveToAccount: saveNow && !!auth?.user
+        });
+        setCaptureModal(null);
+        onClose?.();
+      } catch (err) {
+        toast?.(err.message || "Stüdyo'ya aktarılamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
     }
 
     function sendWebPrompt(kind) {
@@ -145,6 +495,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
     }
 
     const sections = Array.isArray(pageData?.sections) ? pageData.sections : [];
+    const capDna = captureModal?.capture?.dna || null;
+    const capSecList = captureModal?.capture?.sections || [];
 
     return html`
       <aside
@@ -172,7 +524,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
           </div>
           <div class="ag-rp-acts">
             <button type="button" class="ag-rp-ib" title=${wide ? "Normal genişlik" : "Genişlet"} aria-label=${wide ? "Paneli daralt" : "Paneli genişlet"} onClick=${() => setWide((v) => !v)}>
-              <${Icon} n=${wide ? "minimize" : "maximize"} s=${15}/>
+              <${Icon} n="expand" s=${15}/>
             </button>
             <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${onClose}>
               <${Icon} n="x" s=${16}/>
@@ -190,7 +542,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
                 <input
                   type="url"
                   aria-label="Web adresi"
-                  placeholder="https://... bir web sayfası aç"
+                  placeholder="https://... bir web sitesi aç"
                   value=${typedUrl}
                   onInput=${(e) => setTypedUrl(e.target.value)}
                 />
@@ -205,46 +557,119 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
                 `)}
               </div>
               <div class="ag-web-bookmarks" role="group" aria-label="Görüntüleme modu">
-                <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "reader"} onClick=${() => { setViewMode("reader"); if (activeUrl) loadPage(activeUrl, false); }}>İnceleyici</button>
-                <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "embed"} onClick=${() => setViewMode("embed")}>Gömülü Web</button>
-                ${viewMode === "embed" && html`
-                  <button type="button" class="ag-web-chip" aria-pressed=${device === "mobile"} onClick=${() => setDevice((d) => d === "mobile" ? "desktop" : "mobile")}>${device === "mobile" ? "Mobil" : "Masaüstü"}</button>
-                `}
+                <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "live"} onClick=${() => { setViewMode("live"); if (activeUrl) loadPage(activeUrl, false, "live"); }}>Canlı Ekran</button>
+                <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "reader"} onClick=${() => { setViewMode("reader"); if (activeUrl) loadPage(activeUrl, false, "reader"); }}>Metin</button>
+                <button type="button" class="ag-web-chip" aria-pressed=${viewMode === "embed"} onClick=${() => setViewMode("embed")}>Doğrudan</button>
               </div>
             </div>
 
+            ${(viewMode === "live" || viewMode === "embed") && html`
+              <div class="ag-live-toolbar">
+                <div class="ag-live-meta">
+                  <div class="ag-web-bookmarks" role="group" aria-label="Cihaz görünümü">
+                    <button type="button" class="ag-web-chip" aria-pressed=${device === "desktop"} aria-label="Masaüstü görünümü" title="Masaüstü görünümü" onClick=${() => { setDevice("desktop"); if (activeUrl && viewMode === "live") loadPage(activeUrl, false, "live", "desktop"); }}>
+                      <${Icon} n="monitor" s=${12}/> Web
+                    </button>
+                    <button type="button" class="ag-web-chip" aria-pressed=${device === "mobile"} aria-label="Mobil görünümü" title="Mobil görünümü" onClick=${() => { setDevice("mobile"); if (activeUrl && viewMode === "live") loadPage(activeUrl, false, "live", "mobile"); }}>
+                      <${Icon} n="phone" s=${12}/> Mobil
+                    </button>
+                  </div>
+                  ${liveMobileInfo && html`
+                    <span class=${"ag-live-badge " + ((liveMobileInfo.mobileReady || (liveMobileInfo.hasViewportMeta && !liveMobileInfo.overflowX)) ? "ok" : "warn")}>
+                      ${(liveMobileInfo.mobileReady || (liveMobileInfo.hasViewportMeta && !liveMobileInfo.overflowX)) ? "Mobil hazır" : "Masaüstü"}
+                    </span>
+                  `}
+                </div>
+                <div class="ag-web-bookmarks" role="group" aria-label="Sihirli yakalama eylemleri">
+                  <button
+                    type="button"
+                    class="ag-web-chip"
+                    disabled=${capturing || !activeUrl}
+                    title="Bu sayfayı sıralı yakalama kuyruğuna ekle"
+                    aria-label="Bu sayfayı sıraya ekle"
+                    onClick=${() => magicCapture({ addToQueueOnly: true })}
+                  >
+                    <${Icon} n="plus" s=${12}/> Sıraya ekle
+                  </button>
+                  <button
+                    type="button"
+                    class="ag-magic-btn"
+                    data-active=${capturing}
+                    disabled=${capturing || !activeUrl}
+                    aria-busy=${capturing}
+                    aria-label="Sihirli ışıkla bu sayfayı yakala ve Stüdyo'ya hazırla"
+                    title="Sihirli ışıkla yakala: renk paleti, stiller, efekt, script ve ikonlarıyla al"
+                    onPointerEnter=${() => setMagicHover(true)}
+                    onPointerLeave=${() => setMagicHover(false)}
+                    onClick=${() => magicCapture({ addToQueueOnly: false })}
+                  >
+                    <${Icon} n="sparkles" s=${15}/>
+                    <span>${capturing ? "Yakalanıyor…" : "Sihirli Yakala"}</span>
+                  </button>
+                </div>
+              </div>
+            `}
+
             <div class="ag-web-stage">
-              ${viewMode === "embed" ? html`
+              ${viewMode === "live" ? html`
                 <div class="ag-web-frame-wrap">
-                  ${activeUrl ? html`
-                    <iframe
-                      class=${"ag-web-frame" + (device === "mobile" ? " mobile" : "")}
-                      src=${activeUrl}
-                      title="Sağ panel canlı web görünümü"
-                      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                      referrerPolicy="no-referrer"
-                    ></iframe>
-                  ` : html`
-                    <div class="ag-reader-card" style=${{ marginTop: 24, maxWidth: 420 }}>
-                      <h3>Canlı Web Paneli</h3>
-                      <p>Yukarıdaki adres çubuğuna bir URL yazın veya hızlı yer imlerinden birini seçin. Sağ panelde ChatGPT/Antigravity gibi sohbetten kopmadan sayfayı inceleyebilirsiniz.</p>
+                  ${error && html`<div class="ag-reader-card" role="alert" style=${{ width: "100%", marginBottom: 8 }}><h3>Bilgi</h3><p>${error}</p></div>`}
+                  ${busy && html`<div class="ag-reader-card" role="status" style=${{ width: "100%", marginBottom: 8 }}><h3>Canlı sayfa açılıyor…</h3><p>${activeUrl} stilleriyle birlikte canlı ekrana yükleniyor.</p></div>`}
+                  ${livePage ? html`
+                    <div class=${"ag-magic-frame" + (device === "mobile" ? " mobile" : "")} data-capturing=${capturing} data-glow=${magicHover && !capturing}>
+                      <iframe
+                        ref=${liveFrameRef}
+                        key=${livePage.finalUrl + ":" + device}
+                        class="ag-web-frame"
+                        srcDoc=${livePage.html}
+                        title=${"Canlı web görünümü: " + (livePage.title || livePage.finalUrl)}
+                        sandbox="allow-scripts allow-forms allow-popups"
+                        referrerPolicy="no-referrer"
+                      ></iframe>
+                      ${capturing && html`<div class="ag-magic-scan" aria-hidden="true"></div>`}
+                      ${captureStep && html`<div class="ag-magic-status" role="status"><${Icon} n="sparkles" s=${14}/><span>${captureStep}</span></div>`}
+                    </div>
+                  ` : !busy && html`
+                    <div class="ag-reader-card" style=${{ marginTop: 18, maxWidth: 440 }}>
+                      <h3>Canlı Web Explorer & Sihirli Yakalama</h3>
+                      <p>Yukarıya herhangi bir web adresi yazıp <b>Aç</b>'a tıkla. Sitenin canlı ekranında gezinebilir, tıkladığın alt sayfaları ister tekil ister sırayla <b>Sihirli Yakala</b> ikonuyla renk paleti, efekt, script, buton ve ikonlarıyla Stüdyo'ya alabilirsin.</p>
                     </div>
                   `}
                 </div>
                 ${activeUrl && html`
                   <div class="ag-web-hint">
-                    <span>Site gömülmeyi engelliyorsa İnceleyici moduna geçin.</span>
-                    <a href=${activeUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>
+                    <span>Canlı ekranda linklere tıklayıp gezebilir, beğendiğin sayfada ✨ <b>Sihirli Yakala</b>'ya basabilirsin.</span>
+                    <a href=${activeUrl} target="_blank" rel="noopener noreferrer">Özgün site ↗</a>
                   </div>
                 `}
+              ` : viewMode === "embed" ? html`
+                <div class="ag-web-frame-wrap">
+                  ${activeUrl ? html`
+                    <div class=${"ag-magic-frame" + (device === "mobile" ? " mobile" : "")} data-capturing=${capturing} data-glow=${magicHover && !capturing}>
+                      <iframe
+                        class="ag-web-frame"
+                        src=${activeUrl}
+                        title="Sağ panel doğrudan web görünümü"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                        referrerPolicy="no-referrer"
+                      ></iframe>
+                      ${capturing && html`<div class="ag-magic-scan" aria-hidden="true"></div>`}
+                    </div>
+                  ` : html`
+                    <div class="ag-reader-card" style=${{ marginTop: 24, maxWidth: 420 }}>
+                      <h3>Doğrudan Gömülü Web</h3>
+                      <p>Yukarıdaki adres çubuğuna bir URL yazın. Site gömülmeyi engelliyorsa <b>Canlı Ekran</b> moduna geçin.</p>
+                    </div>
+                  `}
+                </div>
               ` : html`
                 <div class="ag-reader-wrap">
                   ${error && html`<div class="ag-reader-card" role="alert"><h3>Bilgi</h3><p>${error}</p></div>`}
                   ${busy && html`<div class="ag-reader-card" role="status"><h3>Sayfa inceleniyor…</h3><p>${activeUrl} içeriği ve bileşen yapısı çıkarılıyor.</p></div>`}
                   ${!busy && !pageData && !error && html`
                     <div class="ag-reader-card">
-                      <h3>Web Referans & Canlı İnceleyici</h3>
-                      <p>Herhangi bir web sayfasını açın; başlıklarını, içeriğini ve tasarım dilini çıkarıp tek tıkla sohbet ya da Stüdyo istemine referans olarak aktarın.</p>
+                      <h3>Metin İnceleyici</h3>
+                      <p>Bir web sayfasını açın; başlıklarını ve bölümlerini seçip doğrudan sohbete aktarın.</p>
                     </div>
                   `}
                   ${pageData && html`
@@ -276,6 +701,21 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
                 </div>
               `}
             </div>
+
+            ${queue.length > 0 && html`
+              <div class="ag-queue-bar" aria-label="Sıralı yakalanan sayfalar">
+                <span class="ag-live-badge">${queue.length} sayfa sırada</span>
+                ${queue.map((q, i) => html`
+                  <span key=${q.id} class="ag-queue-chip">
+                    <span>${i + 1}. ${(q.title || q.url).slice(0, 22)}</span>
+                    <button type="button" aria-label=${(q.title || "Sayfa") + " sıradan çıkar"} onClick=${() => setQueue((prev) => prev.filter((x) => x.id !== q.id))}><${Icon} n="x" s=${11}/></button>
+                  </span>
+                `)}
+                <button type="button" class="btn s" disabled=${bundling} onClick=${bundleQueueAndOpen}>
+                  <${Icon} n="layers" s=${13}/> ${bundling ? "Birleştiriliyor…" : "Stüdyo'ya Al"}
+                </button>
+              </div>
+            `}
           `}
 
           ${tab === "templates" && html`
@@ -395,6 +835,279 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api }) {
           `}
         </div>
       </aside>
+
+      ${captureModal && html`
+        <div class="ag-cap-backdrop" role="dialog" aria-modal="true" aria-label="Yakalanan sayfa önizleme ve tasarım özellikleri" onClick=${(e) => { if (e.target === e.currentTarget) setCaptureModal(null); }}>
+          <section class="ag-cap-modal">
+            <header class="ag-cap-head">
+              <div class="ag-cap-title">
+                <${Icon} n="sparkles" s=${18}/>
+                <div>
+                  <b>${captureModal.capture.title || "Yakalanan Sayfa"}</b>
+                  <small> · ${capDna?.host || ""}${captureModal.isMulti ? ` · ${captureModal.pagesCount} sıralı sayfa` : ""}</small>
+                </div>
+                <span class=${"ag-live-badge " + (capDna?.mobile?.mobileReady ? "ok" : "warn")}>
+                  ${capDna?.mobile?.mobileReady ? "Mobil görünüm hazır" : "Masaüstü → Mobile çevrilebilir"}
+                </span>
+              </div>
+              <div class="ag-web-bookmarks">
+                <button type="button" class="ag-web-chip" aria-pressed=${capMode === "clone"} onClick=${() => setCapMode("clone")}>Birebir Sayfa</button>
+                ${capSecList.length > 0 && html`<button type="button" class="ag-web-chip" aria-pressed=${capMode === "sections"} onClick=${() => setCapMode("sections")}>Seçili Bölümler (${capSections.length})</button>`}
+                <button type="button" class="ag-web-chip" aria-pressed=${capMode === "design-system"} onClick=${() => setCapMode("design-system")}>Yalnız Tasarım Sistemi</button>
+                <button type="button" class="ag-rp-ib" aria-label="Yakalama penceresini kapat" title="Kapat (Esc)" onClick=${() => setCaptureModal(null)}><${Icon} n="x" s=${16}/></button>
+              </div>
+            </header>
+
+            <div class="ag-cap-body">
+              <div class="ag-cap-preview-col">
+                <div class="ag-cap-pv-bar">
+                  <div class="ag-web-bookmarks" role="group" aria-label="Yakalanan sayfa cihaz görünümü">
+                    <button type="button" class="ag-web-chip" aria-pressed=${capDevice === "mobile"} onClick=${() => setCapDevice("mobile")}><${Icon} n="phone" s=${12}/> Mobil (390px)</button>
+                    <button type="button" class="ag-web-chip" aria-pressed=${capDevice === "desktop"} onClick=${() => setCapDevice("desktop")}><${Icon} n="monitor" s=${12}/> Masaüstü</button>
+                  </div>
+                  <label class="ag-web-chip" style=${{ cursor: "pointer" }}>
+                    <input type="checkbox" aria-label="Mobil uyumluya çevir" checked=${capMobileConvert} onChange=${(e) => setCapMobileConvert(e.target.checked)}/>
+                    <span>Mobil uyumluya çevir</span>
+                  </label>
+                </div>
+                <div class="ag-cap-pv-stage">
+                  <iframe
+                    class=${capDevice === "mobile" ? "mobile" : ""}
+                    title="Yakalanan sayfa canlı önizleme"
+                    sandbox="allow-scripts allow-forms allow-modals allow-popups"
+                    srcDoc=${previewHtml}
+                  ></iframe>
+                </div>
+              </div>
+
+              <div class="ag-cap-inspect-col">
+                <nav class="ag-cap-tabs" role="tablist" aria-label="Yakalanan sayfa inceleme sekmeleri">
+                  <button type="button" role="tab" aria-selected=${capTab === "use"} onClick=${() => setCapTab("use")}><${Icon} n="rocket" s=${13}/> Tasarla & Kaydet</button>
+                  <button type="button" role="tab" aria-selected=${capTab === "palette"} onClick=${() => setCapTab("palette")}><${Icon} n="palette" s=${13}/> Palet & Stil</button>
+                  <button type="button" role="tab" aria-selected=${capTab === "parts"} onClick=${() => setCapTab("parts")}><${Icon} n="shapes" s=${13}/> Bölüm & İkon</button>
+                  <button type="button" role="tab" aria-selected=${capTab === "options"} onClick=${() => setCapTab("options")}><${Icon} n="sliders" s=${13}/> Neleri Al?</button>
+                </nav>
+
+                <div class="ag-cap-scroll">
+                  ${capTab === "use" && html`
+                    <div class="ag-dna-card">
+                      <h4>Bu sayfa ile ne yapalım?</h4>
+                      <div class="ag-intent-grid" role="group" aria-label="Kullanım amacı">
+                        ${INTENTS.map((it) => html`
+                          <button key=${it.id} type="button" class="ag-intent-card" aria-pressed=${intent === it.id} onClick=${() => setIntent(it.id)}>
+                            <b>${it.title}</b>
+                            <small>${it.desc}</small>
+                          </button>
+                        `)}
+                      </div>
+                    </div>
+
+                    <div class="ag-dna-card">
+                      <h4>Proje & Yapay Zekâ Devam Bilgileri</h4>
+                      <label class="ag-cap-field">
+                        <span>Proje adı</span>
+                        <input type="text" aria-label="Proje adı" maxLength=${80} value=${projTitle} onInput=${(e) => setProjTitle(e.target.value)}/>
+                      </label>
+                      ${intent === "add-page" ? html`
+                        <label class="ag-cap-field">
+                          <span>Hangi kayıtlı projeye eklensin?</span>
+                          <select aria-label="Hedef proje" value=${targetAppId} onChange=${(e) => setTargetAppId(e.target.value)}>
+                            ${myApps.length === 0 ? html`<option value="">Önce kayıtlı bir projeniz olmalı</option>` : myApps.map((a) => html`<option key=${a.id} value=${a.id}>${a.title}</option>`)}
+                          </select>
+                        </label>
+                      ` : html`
+                        <label class="ag-cap-field">
+                          <span>Hedef ürün türü</span>
+                          <select aria-label="Hedef ürün türü" value=${projKind} onChange=${(e) => setProjKind(e.target.value)}>
+                            <option value="site">Web sitesi</option>
+                            <option value="app">Uygulama</option>
+                            <option value="game">Oyun</option>
+                          </select>
+                        </label>
+                        <label class="ag-cap-field">
+                          <span>Yapay zekâ ile nasıl geliştirelim? (İsteğe bağlı)</span>
+                          <textarea aria-label="Yapay zekâ geliştirme amacı" maxLength=${1200} placeholder="Ör: Bu tasarımı ve renk paletini koruyarak kendi kahve markama uyarla, menü ve sipariş formu ekle." value=${projGoal} onInput=${(e) => setProjGoal(e.target.value)}></textarea>
+                        </label>
+                      `}
+                      <label class="ag-dna-check">
+                        <input type="checkbox" aria-label="Kullanım sorumluluğu onayı" checked=${consentOk} onChange=${(e) => setConsentOk(e.target.checked)}/>
+                        <span>Bu sayfadaki tasarım/içeriği kullanma veya referans alma sorumluluğunu onaylıyorum.</span>
+                      </label>
+                    </div>
+                  `}
+
+                  ${capTab === "palette" && capDna && html`
+                    <div class="ag-dna-card">
+                      <h4>Renk Rolleri (Anlık Düzenle) <button type="button" class="ag-web-chip" onClick=${() => doCopy(capDna.themeCss || "", "Tema CSS kopyalandı")}><${Icon} n="copy" s=${11}/> CSS Kopyala</button></h4>
+                      <div class="ag-dna-roles">
+                        ${[["primary", "Ana renk"], ["accent", "Vurgu"], ["background", "Zemin"], ["surface", "Yüzey"], ["text", "Metin"], ["muted", "Soluk"]].map(([k, lbl]) => {
+                          const val = /^#[0-9a-f]{6}$/i.test(capColors[k] || "") ? capColors[k] : "#4f8cff";
+                          return html`
+                            <label key=${k} class="ag-dna-role">
+                              <input type="color" aria-label=${lbl + " rengi"} value=${val} onInput=${(e) => setCapColors((prev) => ({ ...prev, [k]: e.target.value }))}/>
+                              <span>${lbl}</span>
+                              <code>${capColors[k] || "—"}</code>
+                            </label>
+                          `;
+                        })}
+                      </div>
+                    </div>
+
+                    <div class="ag-dna-card">
+                      <h4>Çıkarılan Renk Paleti (${(capDna.palette?.colors || []).length})</h4>
+                      <div class="ag-dna-swatches">
+                        ${(capDna.palette?.colors || []).map((c) => html`
+                          <button key=${c.hex} type="button" class="ag-dna-swatch" title=${c.hex + " kopyala"} onClick=${() => doCopy(c.hex, c.hex + " kopyalandı")}>
+                            <i style=${{ background: c.hex }}></i>${c.hex}
+                          </button>
+                        `)}
+                      </div>
+                    </div>
+
+                    <div class="ag-dna-card">
+                      <h4>Tipografi, Köşe & Efekt Özellikleri</h4>
+                      <div class="ag-dna-tags">
+                        ${(capDna.typography?.fonts || []).map((f) => html`<span key=${f.name} class="ag-dna-tag">Yazı: ${f.name}</span>`)}
+                        <span class="ag-dna-tag">Köşe: ${capDna.styles?.radiusProfile || "Dengeli"} (~${capDna.styles?.avgRadius || 12}px)</span>
+                        ${capDna.styles?.glass && html`<span class="ag-dna-tag">Cam efekti (Blur)</span>`}
+                        ${capDna.styles?.hasGrid && html`<span class="ag-dna-tag">CSS Grid</span>`}
+                        ${capDna.styles?.stickyHeader && html`<span class="ag-dna-tag">Yapışkan üst menü</span>`}
+                        ${(capDna.effects?.keyframes || []).slice(0, 6).map((kf) => html`<span key=${kf} class="ag-dna-tag">Animasyon: ${kf}</span>`)}
+                        ${(capDna.effects?.libraries || []).map((lb) => html`<span key=${lb} class="ag-dna-tag">${lb}</span>`)}
+                      </div>
+                    </div>
+
+                    ${(capDna.palette?.gradients || []).length > 0 && html`
+                      <div class="ag-dna-card">
+                        <h4>Gradyanlar</h4>
+                        <div class="ag-dna-swatches">
+                          ${capDna.palette.gradients.slice(0, 6).map((g, i) => html`
+                            <button key=${i} type="button" class="ag-dna-swatch" title="Gradyanı kopyala" onClick=${() => doCopy(g, "Gradyan CSS kopyalandı")}>
+                              <i style=${{ background: g }}></i>Gradyan ${i + 1}
+                            </button>
+                          `)}
+                        </div>
+                      </div>
+                    `}
+                  `}
+
+                  ${capTab === "parts" && capDna && html`
+                    <div class="ag-dna-card">
+                      <h4>Sayfa Bölümleri (${capSecList.length})</h4>
+                      <div class="ag-dna-checks">
+                        ${capSecList.map((sec) => {
+                          const on = capSections.includes(sec.id);
+                          return html`
+                            <label key=${sec.id} class="ag-dna-check">
+                              <input type="checkbox" aria-label=${sec.kind + " bölümünü seç: " + sec.name} checked=${on} onChange=${() => {
+                                setCapSections((prev) => on ? prev.filter((x) => x !== sec.id) : [...prev, sec.id]);
+                                setCapMode("sections");
+                              }}/>
+                              <span><b>${sec.kind}</b> · ${sec.name}</span>
+                            </label>
+                          `;
+                        })}
+                      </div>
+                    </div>
+
+                    ${(capDna.buttons || []).length > 0 && html`
+                      <div class="ag-dna-card">
+                        <h4>Buton Stilleri</h4>
+                        <div class="ag-dna-btns">
+                          ${capDna.buttons.map((b, i) => html`
+                            <span key=${i} class="ag-dna-btn-sample" style=${{ background: b.bg, color: b.color, borderRadius: b.radius, border: b.border }}>${b.label}</span>
+                          `)}
+                        </div>
+                      </div>
+                    `}
+
+                    ${(capDna.icons || []).length > 0 && html`
+                      <div class="ag-dna-card">
+                        <h4>SVG İkonlar (${capDna.icons.length} · tıkla kopyala)</h4>
+                        <div class="ag-dna-icons">
+                          ${capDna.icons.map((ic) => html`
+                            <button key=${ic.id} type="button" class="ag-dna-icon-btn" title=${ic.label + " SVG kopyala"} aria-label=${ic.label + " SVG kopyala"} onClick=${() => doCopy(ic.svg, "SVG ikon kopyalandı")} dangerouslySetInnerHTML=${{ __html: ic.svg }}></button>
+                          `)}
+                        </div>
+                      </div>
+                    `}
+
+                    <div class="ag-dna-card">
+                      <h4>Tespit Edilen Özellikler & Scriptler</h4>
+                      <div class="ag-dna-tags">
+                        ${(capDna.features || []).map((ft) => html`<span key=${ft} class="ag-dna-tag">${ft}</span>`)}
+                        ${capDna.scripts && html`<span class="ag-dna-tag">Korunan script: ${capDna.scripts.kept}/${capDna.scripts.total}</span>`}
+                        ${captureModal.capture.localizedCount > 0 && html`<span class="ag-dna-tag">Yerelleştirilen görsel: ${captureModal.capture.localizedCount}</span>`}
+                      </div>
+                    </div>
+                  `}
+
+                  ${capTab === "options" && html`
+                    <div class="ag-dna-card">
+                      <h4>İstediğin Parçaları Seçerek Al</h4>
+                      <div class="ag-dna-checks">
+                        ${[
+                          ["includeStyles", "CSS Stilleri"],
+                          ["includeFonts", "Yazı Tipleri"],
+                          ["includeEffects", "Efekt & Animasyonlar"],
+                          ["includeScripts", "Çalışan Scriptler"],
+                          ["includeIcons", "SVG İkonlar"],
+                          ["includeImages", "Görseller"],
+                          ["localizeAssets", "Görselleri Yerelleştir"]
+                        ].map(([k, lbl]) => html`
+                          <label key=${k} class="ag-dna-check">
+                            <input type="checkbox" aria-label=${lbl} checked=${!!capOpts[k]} onChange=${(e) => setCapOpts((prev) => ({ ...prev, [k]: e.target.checked }))}/>
+                            <span>${lbl}</span>
+                          </label>
+                        `)}
+                      </div>
+                      <button type="button" class="btn g s" disabled=${capturing} onClick=${recaptureWithOptions}>
+                        <${Icon} n="refresh" s=${13}/> ${capturing ? "Paketleniyor…" : "Bu Ayarlarla Yeniden Paketle"}
+                      </button>
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+
+            <footer class="ag-cap-foot">
+              <div class="ag-web-bookmarks">
+                ${!captureModal.isMulti && html`
+                  <button type="button" class="btn g s" onClick=${() => {
+                    const cap = captureModal.capture;
+                    setQueue((prev) => {
+                      const item = { id: cap.id, url: cap.url, title: cap.title || cap.dna?.host || "Sayfa", html: previewHtml || cap.html, dna: cap.dna, capture: cap };
+                      return prev.some((x) => x.url === cap.url) ? prev.map((x) => x.url === cap.url ? item : x) : [...prev, item].slice(-12);
+                    });
+                    setCaptureModal(null);
+                    toast?.("Sayfa sıraya eklendi; başka sayfalara tıklayıp devam edebilirsin");
+                  }}><${Icon} n="plus" s=${13}/> Sıraya Ekle</button>
+                `}
+                <button type="button" class="btn g s" onClick=${() => {
+                  const blob = new Blob([previewHtml || captureModal.capture.html], { type: "text/html" });
+                  const u = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = u;
+                  a.download = (projTitle || "sayfa").toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".html";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(u), 3000);
+                }}><${Icon} n="download" s=${13}/> HTML İndir</button>
+              </div>
+              <div class="ag-web-bookmarks">
+                ${intent !== "add-page" && html`
+                  <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => commitToStudio(false)}>
+                    <${Icon} n="hammer" s=${13}/> Taslak Olarak Aç
+                  </button>
+                `}
+                <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => commitToStudio(true)}>
+                  <${Icon} n="save" s=${14}/>
+                  ${savingStudio ? "Hazırlanıyor…" : intent === "add-page" ? "Projeye Sayfa Ekle" : auth?.user ? "Bu Tasarımı Kullan · Kaydet ve Stüdyo'ya Al" : "Bu Tasarımı Kullan · Stüdyo'ya Al"}
+                </button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      `}
     `;
   }
 

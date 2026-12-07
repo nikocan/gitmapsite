@@ -744,3 +744,18 @@ Ana sayfa, Sohbet ve Stüdyo. Mobil yerleşim `spectrum/mobile-workspace.css` do
 ### Testler
 
 `GIT8_CDN_DIR=/path/to/vendor GIT8_CHROMIUM=/path/to/chromium node tools/acceptance/v6610-mobile-workspace.mjs`.
+
+## Canlı Web Explorer ve Sihirli Yakalama (6.71.0)
+
+### Nerede
+
+Sağda açılan Web Paneli (`Ctrl/⌘+Shift+B`) › Canlı Web sekmesi. Arayüz `spectrum/right-web-panel.js` ve `spectrum/right-web-panel.css` dosyalarında, sunucu vekili ve derin yakalama motoru `server/web-explorer.mjs` dosyasında, Tasarım DNA politika kuralları `server/design-policy.mjs` dosyasındadır.
+
+### Ne yapar
+
+Herkese açık bir web sitesini SSRF korumalı sunucu vekiliyle (`POST /api/explorer/live`) sağ Explorer içinde canlı açar; tıklanan alt sayfaları gezinme köprüsüyle takip eder. Sihirli Yakala (`POST /api/explorer/capture`) çerçevede renkli ışık süzmesiyle sayfanın HTML, gömülü CSS, yazı tipi, `@keyframes` efekt, güvenli UI script, buton, SVG ikon ve yerelleştirilmiş görsellerini çıkarır; mobil uyumluluğu ölçer ve gerekirse tek tıkla mobil uyumluya çevirir. Renk paleti, stil, bölüm ve ikonlar seçici olarak incelenip doğrudan kaydedilerek Stüdyo'ya ve yapay zekâ tasarım bağlamına (`designProfile`) aktarılır; gezilen sayfalar `POST /api/explorer/bundle` ile tek dosyada çalışan çok-sayfalı proje olarak birleştirilebilir.
+
+### Testler
+
+`node --test server/web-explorer.test.mjs server/design-policy.test.mjs` ve `node tools/rules-check.mjs`.
+

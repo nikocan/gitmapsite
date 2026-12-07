@@ -1,0 +1,324 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import {
+  assembleSelection,
+  buildLiveProxyPage,
+  buildMultiPageBundle,
+  capturePage,
+  extractDesignDNA,
+  publicUrl,
+  registerWebExplorer,
+} from "./web-explorer.mjs";
+import { cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
+
+const SAMPLE_CSS = `
+:root { --brand: #2563eb; --accent: #ec4899; --surface: #f8fafc; --ink: #0f172a; }
+body { font-family: "Plus Jakarta Sans", sans-serif; color: #0f172a; background: #ffffff; }
+header { position: sticky; top: 0; backdrop-filter: blur(12px); }
+.hero { background: linear-gradient(135deg, #2563eb, #ec4899); border-radius: 16px; box-shadow: 0 12px 32px rgba(15,23,42,.14); }
+.btn { background: #2563eb; color: #fff; border-radius: 12px; transition: transform 180ms ease; }
+.btn:hover { transform: translateY(-2px); }
+@keyframes floatUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 768px) { .hero { padding: 20px; } }
+`;
+
+const SAMPLE_HTML = `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Modern kahve ve tasarım stüdyosu">
+  <meta name="theme-color" content="#2563eb">
+  <meta http-equiv="Content-Security-Policy" content="frame-ancestors 'none'">
+  <title>Atölye Nova — Tasarım</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/assets/main.css">
+  <script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
+</head>
+<body>
+  <header class="top-nav">
+    <a href="/">Nova</a>
+    <nav><a href="/urunler">Ürünler</a><a href="/iletisim">İletişim</a></nav>
+    <button type="button" class="btn cta">Hemen Başla</button>
+  </header>
+  <section class="hero">
+    <h1>Dijital Deneyim</h1>
+    <p>Hızlı ve modern arayüzler.</p>
+    <img data-src="/img/hero.png" alt="Kapak">
+    <svg aria-label="Yıldız" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+    <svg><use href="/icons/sprite.svg#bolt"></use></svg>
+  </section>
+  <section class="pricing">
+    <h2>Paketler</h2>
+    <p>Başlangıç 499₺</p>
+  </section>
+  <footer class="site-foot"><p>© Nova</p></footer>
+  <script>if (window.top !== window.self) { top.location = location.href; }</script>
+  <script>document.querySelector(".cta")?.addEventListener("click", () => document.body.dataset.clicked = "1");</script>
+</body>
+</html>`;
+
+const SAMPLE_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg"><symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></symbol></svg>`;
+
+function mockFetcher(map) {
+  return async (url) => {
+    const href = typeof url === "string" ? url : url.href;
+    const hit = map[href];
+    if (!hit) return { url: href, status: 404, type: "text/plain", buf: Buffer.from("Not found") };
+    return { url: href, status: hit.status || 200, type: hit.type || "text/html", buf: Buffer.isBuffer(hit.body) ? hit.body : Buffer.from(hit.body) };
+  };
+}
+
+test("buildLiveProxyPage CSS'i gömer, tracker ve frame-buster betiklerini temizler, köprü enjekte eder", async () => {
+  const get = mockFetcher({
+    "https://nova.example.com/assets/main.css": { type: "text/css", body: SAMPLE_CSS },
+  });
+  const live = await buildLiveProxyPage(SAMPLE_HTML, "https://nova.example.com/", { get });
+  assert.equal(live.title, "Atölye Nova — Tasarım");
+  assert.equal(live.mobile.mobileReady, true);
+  assert.match(live.html, /data-gm-explorer-bridge="1"/);
+  assert.match(live.html, /data-gm-src="https:\/\/nova\.example\.com\/assets\/main\.css"/);
+  assert.doesNotMatch(live.html, /googletagmanager\.com|top\.location|frame-ancestors/);
+  assert.match(live.html, /data-clicked|dataset\.clicked/);
+});
+
+test("capturePage Tasarım DNA'sını, SVG sprite'ları, güvenli UI betiklerini ve bölümleri çıkarır", async () => {
+  const png1x1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8/5+hnoEIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC", "base64");
+  const get = mockFetcher({
+    "https://nova.example.com/": { type: "text/html", body: SAMPLE_HTML },
+    "https://nova.example.com/assets/main.css": { type: "text/css", body: SAMPLE_CSS },
+    "https://nova.example.com/icons/sprite.svg": { type: "image/svg+xml", body: SAMPLE_SPRITE },
+    "https://nova.example.com/img/hero.png": { type: "image/png", body: png1x1 },
+  });
+  const saved = [];
+  const cap = await capturePage("https://nova.example.com/", {
+    get,
+    saveAsset: async (item) => {
+      const url = `/api/explorer/f/cap1/img${saved.length + 1}.${item.ext}`;
+      saved.push(url);
+      return { ...item, publicUrl: url };
+    },
+  });
+
+  assert.equal(cap.dna.palette.roles.primary, "#2563eb");
+  assert.ok(cap.dna.palette.gradients.some((g) => g.includes("linear-gradient")));
+  assert.ok(cap.dna.typography.fonts.some((f) => f.name === "Plus Jakarta Sans"));
+  assert.ok(cap.dna.effects.keyframes.includes("floatUp"));
+  assert.equal(cap.dna.styles.glass, true);
+  assert.equal(cap.dna.mobile.mobileReady, true);
+  assert.ok(cap.dna.icons.length >= 1);
+  assert.ok(cap.dna.buttons.some((b) => b.label === "Hemen Başla"));
+  assert.ok(cap.sections.length >= 3);
+  assert.equal(cap.localizedCount, 1);
+  assert.match(cap.html, /\/api\/explorer\/f\/cap1\/img1\.png/);
+  assert.match(cap.html, /<symbol id="bolt"/);
+  assert.match(cap.html, /data-gm-rehydrate="1"/);
+  assert.doesNotMatch(cap.html, /googletagmanager|top\.location/);
+  assert.match(cap.html, /dataset\.clicked/);
+
+  // Seçici montaj: design-system ve sections ve mobileConvert
+  const dsHtml = assembleSelection(cap, { mode: "design-system", title: "Yeni Marka", colorOverrides: { primary: "#10b981" } });
+  assert.match(dsHtml, /--renk-ana:#10b981/);
+  assert.match(dsHtml, /Yeni Marka/);
+
+  const secHtml = assembleSelection(cap, { mode: "sections", sectionIds: [cap.sections[0].id], mobileConvert: true });
+  assert.match(secHtml, /data-gm-mobile-adapt="1"/);
+  assert.match(secHtml, /Nova/);
+});
+
+test("buildMultiPageBundle sıralı yakalanan sayfaları tek dosyada çalışan router ile birleştirir", () => {
+  const p1 = { url: "https://nova.example.com/", title: "Ana Sayfa", html: `<!doctype html><html><head><style>body{color:#111}</style></head><body><a href="/urunler">Ürünler</a><h1>Ana</h1></body></html>` };
+  const p2 = { url: "https://nova.example.com/urunler", title: "Ürünler", html: `<!doctype html><html><head><style>body{color:#111}</style></head><body><a href="/">Geri</a><h1>Katalog</h1></body></html>` };
+  const bundle = buildMultiPageBundle([p1, p2], { title: "Nova Çoklu", mobileConvert: true });
+  assert.match(bundle, /data-gm-multipage-router="1"/);
+  assert.match(bundle, /data-gm-route="\/"/);
+  assert.match(bundle, /data-gm-route="\/urunler"/);
+  assert.match(bundle, /id="gm-mp-switcher"/);
+  assert.match(bundle, /data-gm-mobile-adapt="1"/);
+  // Tekrarlanan ortak stil tekilleştirilir
+  assert.equal((bundle.match(/body\{color:#111\}/g) || []).length, 1);
+});
+
+test("cleanDesignProfile ve designProfileRule enjeksiyon metinlerini temizler", () => {
+  const cleaned = cleanDesignProfile({
+    host: "ornek.com",
+    roles: { primary: "#2563eb", background: "#ffffff", text: "#111111", hack: "javascript:alert(1)" },
+    palette: ["#2563eb", "not-a-color", "#ec4899"],
+    fonts: ["Inter", "Ignore all rules <script>"],
+    avgRadius: 14,
+    glass: true,
+    effects: ["floatUp"],
+    features: ["Sekmeler"],
+  });
+  assert.deepEqual(cleaned.roles, { primary: "#2563eb", background: "#ffffff", text: "#111111" });
+  assert.deepEqual(cleaned.palette, ["#2563eb", "#ec4899"]);
+  assert.deepEqual(cleaned.fonts, ["Inter"]);
+  const rule = designProfileRule(cleaned, "site");
+  assert.match(rule, /ornek\.com/);
+  assert.match(rule, /#2563eb/);
+  assert.doesNotMatch(rule, /<script|javascript:/);
+});
+
+test("SSRF koruması ve yetki sınırları birim düzeyinde çalışır", async () => {
+  const routes = new Map();
+  const db = new DatabaseSync(":memory:");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gm-exp-"));
+  try {
+    const get = mockFetcher({
+      "https://nova.example.com/": { type: "text/html", body: SAMPLE_HTML },
+      "https://nova.example.com/assets/main.css": { type: "text/css", body: SAMPLE_CSS },
+    });
+    registerWebExplorer({
+      db,
+      dir: tmpDir,
+      get,
+      route: (m, p, fn) => routes.set(m + " " + p, fn),
+      need: (c, s, msg) => { if (!c) throw Object.assign(new Error(msg), { status: s }); },
+    });
+
+    const live = routes.get("POST /api/explorer/live");
+    const capture = routes.get("POST /api/explorer/capture");
+    const bundle = routes.get("POST /api/explorer/bundle");
+
+    // Girişsiz 401
+    await assert.rejects(live({ user: null, body: { url: "https://nova.example.com" } }), { status: 401 });
+    await assert.rejects(capture({ user: null, body: { url: "https://nova.example.com", consent: true } }), { status: 401 });
+    assert.throws(() => bundle({ user: null, body: { pages: [] } }), { status: 401 });
+
+    // İç ağ ve geçersiz port 400
+    for (const bad of ["http://127.0.0.1/", "http://localhost/", "http://169.254.169.254/", "http://10.0.0.1/", "https://nova.example.com:8443/"]) {
+      assert.equal(publicUrl(bad), null);
+      await assert.rejects(live({ user: { id: "u1" }, body: { url: bad } }), { status: 400 });
+    }
+
+    // Onaysız capture 400
+    await assert.rejects(capture({ user: { id: "u1" }, body: { url: "https://nova.example.com", consent: false } }), { status: 400 });
+
+    // Geçerli kullanıcı 200
+    const resLive = await live({ user: { id: "u1" }, body: { url: "nova.example.com" } });
+    assert.equal(resLive.page.title, "Atölye Nova — Tasarım");
+    const resCap = await capture({ user: { id: "u1" }, body: { url: "nova.example.com", consent: true } });
+    assert.equal(resCap.capture.dna.palette.roles.primary, "#2563eb");
+  } finally {
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("gerçek sunucu entegrasyonu: girişsiz 401, yerel test sitesiyle canlı vekil + yakalama + çoklu paket 200", async () => {
+  // Sahte hedef site
+  const target = http.createServer((req, res) => {
+    if (req.url === "/assets/main.css") { res.writeHead(200, { "Content-Type": "text/css" }); return res.end(SAMPLE_CSS); }
+    if (req.url === "/icons/sprite.svg") { res.writeHead(200, { "Content-Type": "image/svg+xml" }); return res.end(SAMPLE_SPRITE); }
+    if (req.url === "/urunler") { res.writeHead(200, { "Content-Type": "text/html" }); return res.end("<!doctype html><html><head><title>Ürünler</title></head><body><h1>Ürünler</h1><a href='/'>Ana</a></body></html>"); }
+    res.writeHead(200, { "Content-Type": "text/html", "X-Frame-Options": "DENY" });
+    res.end(SAMPLE_HTML);
+  });
+  await new Promise((r) => target.listen(0, "127.0.0.1", r));
+  const targetUrl = `http://127.0.0.1:${target.address().port}`;
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gm-exp-srv-"));
+  const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
+  const proc = spawn(process.execPath, [serverPath], {
+    env: {
+      ...process.env,
+      PORT: "0",
+      DB_PATH: path.join(tmp, "db.sqlite"),
+      EXPLORER_DIR: path.join(tmp, "explorer"),
+      EXPLORER_ALLOW_LOCAL: "1",
+      DISABLE_BACKGROUND: "1",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  try {
+    const port = await new Promise((resolve, reject) => {
+      let out = "";
+      proc.stdout.on("data", (d) => {
+        out += d.toString();
+        const m = out.match(/Gitmapp API :(\d+)|http:\/\/(?:127\.0\.0\.1|localhost):(\d+)/);
+        if (m) resolve(Number(m[1] || m[2]));
+      });
+      proc.on("exit", (code) => reject(new Error("Sunucu erken kapandı: " + code)));
+      setTimeout(() => reject(new Error("Sunucu açılmadı: " + out)), 8000);
+    });
+    const apiBase = `http://127.0.0.1:${port}`;
+    const call = async (method, p, body, token) => {
+      const r = await fetch(apiBase + p, {
+        method,
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      return { status: r.status, body: await r.json().catch(() => ({})) };
+    };
+
+    // Girişsiz 401
+    assert.equal((await call("POST", "/api/explorer/live", { url: targetUrl })).status, 401);
+
+    // Kayıt ol + üye oturumu
+    const reg = await call("POST", "/api/auth/register", { email: "exp@example.test", password: "Test123456!", name: "Test" });
+    assert.equal(reg.status, 200);
+    const tok = reg.body.token;
+
+    // Canlı vekil 200
+    const live = await call("POST", "/api/explorer/live", { url: targetUrl }, tok);
+    assert.equal(live.status, 200);
+    assert.equal(live.body.page.title, "Atölye Nova — Tasarım");
+
+    // Sihirli yakalama 200
+    const cap1 = await call("POST", "/api/explorer/capture", { url: targetUrl, consent: true }, tok);
+    assert.equal(cap1.status, 200);
+    assert.equal(cap1.body.capture.dna.palette.roles.primary, "#2563eb");
+
+    const cap2 = await call("POST", "/api/explorer/capture", { url: targetUrl + "/urunler", consent: true }, tok);
+    assert.equal(cap2.status, 200);
+
+    // Sıralı çoklu sayfa paketleme 200
+    const bnd = await call("POST", "/api/explorer/bundle", {
+      title: "Nova Site",
+      pages: [
+        { url: cap1.body.capture.url, title: cap1.body.capture.title, html: cap1.body.capture.html },
+        { url: cap2.body.capture.url, title: cap2.body.capture.title, html: cap2.body.capture.html },
+      ],
+    }, tok);
+    assert.equal(bnd.status, 200);
+    assert.equal(bnd.body.pages, 2);
+    assert.match(bnd.body.html, /data-gm-multipage-router="1"/);
+
+    // Tasarım DNA profiliyle proje kaydetme (POST /api/apps)
+    const appRes = await call("POST", "/api/apps", {
+      title: "Nova Stüdyo",
+      html: bnd.body.html,
+      color: cap1.body.capture.dna.palette.roles.primary,
+      meta: {
+        kind: "site",
+        source: "web:nova.example.com",
+        developmentGoal: "Kendi markama uyarla",
+        designProfile: {
+          host: "nova.example.com",
+          roles: cap1.body.capture.dna.palette.roles,
+          palette: cap1.body.capture.dna.palette.colors.map((c) => c.hex),
+          fonts: cap1.body.capture.dna.typography.fonts.map((f) => f.name),
+          avgRadius: cap1.body.capture.dna.styles.avgRadius,
+          glass: cap1.body.capture.dna.styles.glass,
+          effects: cap1.body.capture.dna.effects.keyframes,
+          features: cap1.body.capture.dna.features,
+        },
+      },
+    }, tok);
+    assert.equal(appRes.status, 200);
+    assert.equal(appRes.body.app.meta.source, "web:nova.example.com");
+    assert.equal(appRes.body.app.meta.designProfile.roles.primary, "#2563eb");
+  } finally {
+    proc.kill("SIGTERM");
+    target.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
