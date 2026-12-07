@@ -16,8 +16,8 @@ test("v6.83.0 Antigravity Stüdyo Akışı: sıkışma/çakışma önleme, rAF t
   assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.8[3-9]\.\d+"/);
   assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.8[3-9]\.\d+"/);
 
-  // Aktif Stüdyo konuşmasındaki inline vitrin varsayılan olarak kompakt başlamalı
-  assert.match(html, /<\$\{StudioFlowStage\}\s+variant="inline"\s+defaultExpanded=\$\{false\}/);
+  // Aktif Stüdyo konuşmasındaki inline vitrin varsayılan olarak gizli/istek-bazlı açılmalı (v6.84.0: flowVitrinOpen)
+  assert.match(html, /flowVitrinOpen&&html`<\$\{StudioFlowStage\}\s+variant="inline"/);
 
   // Takip kaydırması rAF ile boyama sonrası çalışmalı ve yeni gönderimde tekrar kilitlenmeli
   assert.match(html, /requestAnimationFrame\(sync\)/);

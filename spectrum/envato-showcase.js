@@ -104,8 +104,9 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
               <div class="gm-ev-stage">
                 <span class="gm-ev-badge">${t.sectorLabel}</span>
                 <span class="gm-ev-scrcount">${t.screens.length} Ekran</span>
-                <div class="gm-ev-phone" aria-hidden="true">
+                <div class=${"gm-ev-phone" + (t.previewImage ? " is-real-shot" : "")} aria-hidden="true">
                   <div class="gm-ev-phone-notch"></div>
+                  ${t.previewImage ? html`<img class="gm-ev-shot-img" src=${t.previewImage} alt="" loading="lazy" decoding="async"/>` : html`
                   <div class="gm-ev-phone-top">
                     <span>${t.title.split(" ")[0]}</span>
                     <span class="gm-ev-phone-dot"></span>
@@ -120,7 +121,7 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
                   <div class="gm-ev-phone-rows">
                     <div class="gm-ev-phone-row"><i></i><b></b><em></em></div>
                     <div class="gm-ev-phone-row"><i></i><b></b><em></em></div>
-                  </div>
+                  </div>`}
                 </div>
               </div>
               <div class="gm-ev-meta">

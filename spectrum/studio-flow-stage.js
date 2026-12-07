@@ -37,6 +37,7 @@
       title: "Nebula SaaS Lansman",
       subtitle: "Etkileşimli ürün vitrini, fiyat tablosu ve canlı demo akışı",
       metric: "%38 Dönüşüm",
+      previewImage: "catalog/curated/astrowind-dark-0.webp",
       palette: { bg: "#0b1020", surface: "#141c33", primary: "#3b82f6", accent: "#38bdf8", ink: "#f1f5f9" },
       features: ["Bento Özellik Izgarası", "Aylık/Yıllık Fiyatlama", "Demo Talep Akışı"],
       screens: ["Hero & Vitrin", "Özellikler", "Fiyatlar", "SSS"],
@@ -50,6 +51,7 @@
       title: "Atölye Noir Portföy",
       subtitle: "Büyük tipografi, vaka galerisi ve proje teklif sihirbazı",
       metric: "14 Seçkin Proje",
+      previewImage: "templates/previews/mimari-noir.webp",
       palette: { bg: "#101216", surface: "#1a1d24", primary: "#c29070", accent: "#e5c3a6", ink: "#f5f4f0" },
       features: ["Kategori Filtreli Galeri", "Vaka İncelemesi", "Teklif Hesaplayıcı"],
       screens: ["Vitrin", "Projeler", "Stüdyo", "İletişim"],
@@ -63,6 +65,7 @@
       title: "Vela Butik Mağaza",
       subtitle: "Lookbook hero, hızlı beden seçimi ve kayan sepet çekmecesi",
       metric: "Yeni Koleksiyon",
+      previewImage: "templates/previews/forma.webp",
       palette: { bg: "#f8f7f4", surface: "#ffffff", primary: "#18181b", accent: "#b45309", ink: "#18181b" },
       features: ["Filtreli Koleksiyon", "Hızlı Sepet Çekmecesi", "Favori Listesi"],
       screens: ["Koleksiyon", "Ürün Detay", "Sepet", "Ödeme"],
@@ -76,6 +79,7 @@
       title: "Kuzey Dijital Akademi",
       subtitle: "Kurs kataloğu, müfredat önizlemesi ve kayıt sihirbazı",
       metric: "24 Canlı Program",
+      previewImage: "templates/previews/derslik.webp",
       palette: { bg: "#f4f7fb", surface: "#ffffff", primary: "#1d4ed8", accent: "#06b6d4", ink: "#0f172a" },
       features: ["Seviye Filtresi", "Müfredat Akordeonu", "Eğitmen Kartları"],
       screens: ["Programlar", "Müfredat", "Eğitmenler", "Kayıt"],
@@ -93,6 +97,7 @@
       title: "Nebula Hız Yarışı",
       subtitle: "Şerit değiştirme, turbo nitro, engel kaçışı ve canlı skor tablosu",
       metric: "60 FPS Canvas",
+      previewImage: "catalog/oyun.webp",
       palette: { bg: "#090b18", surface: "#131833", primary: "#6366f1", accent: "#22d3ee", ink: "#f8fafc" },
       features: ["Dokunmatik & Klavye", "Nitro Güçlendirme", "En Yüksek Skor"],
       screens: ["Başlangıç HUD", "Yarış Arenası", "Liderlik"],
@@ -107,6 +112,7 @@
       title: "Neon Blok Kırma",
       subtitle: "Parlak tuğlalar, çoklu top bonusu ve kademeli bölüm tasarımı",
       metric: "12 Bölüm",
+      previewImage: "catalog/oyun-2.webp",
       palette: { bg: "#0c0a18", surface: "#181430", primary: "#ec4899", accent: "#38bdf8", ink: "#f8fafc" },
       features: ["Çoklu Top & Lazer", "Parçacık Efektleri", "3 Can & Kombo"],
       screens: ["Bölüm Seçimi", "Oyun Alanı", "Skor"],
@@ -121,6 +127,7 @@
       title: "Yılan Arena Pro",
       subtitle: "Akıcı ızgara, özel yemler, hız portalları ve zorluk modları",
       metric: "3 Zorluk Modu",
+      previewImage: "catalog/curated/godot-dark-0.webp",
       palette: { bg: "#081412", surface: "#102420", primary: "#10b981", accent: "#a3e635", ink: "#ecfdf5" },
       features: ["Kaydırma & Ok Tuşları", "Altın Bonus Yem", "Yerel Skor Kaydı"],
       screens: ["Mod Seçimi", "Arena", "Skorlar"],
@@ -135,6 +142,7 @@
       title: "Bilgi Düellosu",
       subtitle: "15 saniyelik zamanlayıcı, joker hakları ve kategori seçimi",
       metric: "4 Kategori",
+      previewImage: "catalog/egitim-2.webp",
       palette: { bg: "#0f1024", surface: "#1b1d3a", primary: "#f59e0b", accent: "#8b5cf6", ink: "#f8fafc" },
       features: ["%50 & Süre Jokeri", "Seri Kombo Puanı", "Sonuç Analizi"],
       screens: ["Kategoriler", "Soru Sahnesi", "Sonuç"],
@@ -149,6 +157,7 @@
       title: "Kule Savunma Pulse",
       subtitle: "Izgara yerleşimli kuleler, dalga sistemi ve yükseltme ekonomisi",
       metric: "10 Dalga",
+      previewImage: "catalog/teknoloji-2.webp",
       palette: { bg: "#0b111e", surface: "#151f33", primary: "#0ea5e9", accent: "#f43f5e", ink: "#f1f5f9" },
       features: ["3 Kule Türü", "Yükseltme & Satış", "Dalga Hızlandırma"],
       screens: ["Harita", "Kule Yükselt", "Zafer"],
@@ -163,6 +172,7 @@
       title: "Kart Eşleştirme Zen",
       subtitle: "3D dönen kartlar, hamle sayacı ve zamanlı meydan okuma",
       metric: "4×4 · 6×6",
+      previewImage: "catalog/sosyal-2.webp",
       palette: { bg: "#11101d", surface: "#1c1a2e", primary: "#a855f7", accent: "#2dd4bf", ink: "#f8fafc" },
       features: ["3D Kart Çevirme", "Yıldız Derecesi", "Tema Seçimi"],
       screens: ["Seviye", "Masa", "Tebrik"],
@@ -182,6 +192,7 @@
       subtitle: "Web sitesi üst bandı için geniş açılı, derinlikli atmosferik görsel",
       ratio: "16:9",
       metric: "16:9 · Ultra Net",
+      previewImage: "catalog/teknoloji.webp",
       palette: { bg: "#090f1d", surface: "#131d33", primary: "#3b82f6", accent: "#7dd3fc", ink: "#f1f5f9" },
       features: ["Geniş Açı Kompozisyon", "Metin İçin Boşluklu", "Sinematik Işık"],
       stylePrompt: "16:9 geniş açılı sinematik web hero görseli, yumuşak derinlik alanı, sol tarafta başlık metni için dengeli sakin alan, stüdyo kalitesinde ışık ve yüksek kontrast"
@@ -195,6 +206,7 @@
       subtitle: "E-ticaret ve vitrin kartları için tertemiz softbox ürün fotoğrafı",
       ratio: "4:5",
       metric: "4:5 · Editoryal",
+      previewImage: "templates/art/forma-lamp.webp",
       palette: { bg: "#171411", surface: "#26211c", primary: "#d97706", accent: "#fbbf24", ink: "#faf7f2" },
       features: ["Softbox Stüdyo Işığı", "Yumuşak Gölge", "Gerçekçi Doku"],
       stylePrompt: "4:5 dikey editoryal stüdyo ürün fotoğrafı, yumuşak softbox aydınlatma, doğal taş kaide üzerinde net odak, yüksek doku kalitesi, reklama hazır temiz kompozisyon"
@@ -208,6 +220,7 @@
       subtitle: "Mobil uygulama ve SaaS kartları için cam-kil dokulu 3D illüstrasyon",
       ratio: "1:1",
       metric: "1:1 · 3D Clay/Glass",
+      previewImage: "catalog/teknoloji-2.webp",
       palette: { bg: "#0d1226", surface: "#172040", primary: "#6366f1", accent: "#38bdf8", ink: "#f8fafc" },
       features: ["İzometrik Perspektif", "Cam & Mat Doku", "Temiz Arka Plan"],
       stylePrompt: "1:1 kare 3D izometrik tasarım görseli, yumuşak mat kil ve yarı saydam cam malzeme, stüdyo kenar ışığı, modern Apple/Stripe tarzı temiz yüzey"
@@ -221,6 +234,7 @@
       subtitle: "Oyun açılış ekranı, arena arka planı veya kahraman illüstrasyonu",
       ratio: "16:9",
       metric: "16:9 · Oyun Sanatı",
+      previewImage: "catalog/oyun.webp",
       palette: { bg: "#110a1f", surface: "#1e1338", primary: "#a855f7", accent: "#ec4899", ink: "#faf5ff" },
       features: ["Dinamik Aksiyon Açısı", "Parlak Vurgu Işığı", "Zengin Atmosfer"],
       stylePrompt: "16:9 yüksek detaylı oyun kapak sanatı (key art), dramatik renk geçişi, enerjik ışık hüzmeleri, net ön plan karakter/nesne silueti ve derin atmosfer"
@@ -234,6 +248,7 @@
       subtitle: "Restoran, kafe ve pastane siteleri için iştah açıcı doğal ışık çekimi",
       ratio: "4:5",
       metric: "4:5 · Doğal Işık",
+      previewImage: "templates/art/avlu-dining.webp",
       palette: { bg: "#1a130e", surface: "#2b1f17", primary: "#c2410c", accent: "#f59e0b", ink: "#fff7ed" },
       features: ["45° Masa Açısı", "Sıcak Sabah Işığı", "Sığ Alan Derinliği"],
       stylePrompt: "4:5 gurme yemek ve içecek fotoğrafı, 45 derece masa çekimi, sıcak pencere ışığı, taze malzemeler, doğal seramik sunum, sığ alan derinliği"
@@ -247,6 +262,7 @@
       subtitle: "Emlak, mimarlık ve otel projeleri için foto-gerçekçi mekân sahnesi",
       ratio: "16:9",
       metric: "16:9 · Mimari",
+      previewImage: "templates/art/mihenk-architecture.webp",
       palette: { bg: "#111917", surface: "#1d2926", primary: "#10b981", accent: "#d4b483", ink: "#f0fdf4" },
       features: ["Gün Işığı Dengesi", "Doğal Ahşap & Taş", "Düz Perspektif"],
       stylePrompt: "16:9 foto-gerçekçi çağdaş mimari ve iç mekân görüntüsü, sıcak gün ışığı, doğal ahşap ve traverten dokular, temiz mimari perspektif"
@@ -260,6 +276,7 @@
       subtitle: "Sosyal medya duyurusu, mobil açılış ekranı ve promosyon görseli",
       ratio: "9:16",
       metric: "9:16 · Dikey Afiş",
+      previewImage: "templates/art/etkinlik.webp",
       palette: { bg: "#130d1d", surface: "#221736", primary: "#f43f5e", accent: "#fb923c", ink: "#fff1f2" },
       features: ["Dikey Odak", "Yüksek Kontrast", "Tipografi Alanı"],
       stylePrompt: "9:16 dikey modern kampanya afişi arka planı, cesur renk uyumu, üst ve alt bölümde okunaklı metin yerleşimi için temiz alan, çağdaş grafik tasarım"
@@ -273,11 +290,44 @@
       subtitle: "Onboarding, başarı ekranı ve kart içi zarif editoryal illüstrasyon",
       ratio: "4:3",
       metric: "4:3 · Vektör Stil",
+      previewImage: "catalog/verimlilik.webp",
       palette: { bg: "#0f172a", surface: "#1e293b", primary: "#0ea5e9", accent: "#6dd58c", ink: "#f8fafc" },
       features: ["Temiz Çizgi Dili", "Tutarlı Palet", "Hafif Geometrik"],
       stylePrompt: "4:3 modern minimal editoryal UI illüstrasyonu, temiz vektör çizgiler, dengeli geometrik şekiller, yumuşak renk blokları, arayüz bileşeniyle bütünleşen stil"
     }
   ]);
+
+  const SECTOR_FALLBACK_PREVIEWS = Object.freeze({
+    fintech: "templates/previews/kasa-mobile.webp",
+    saglik: "templates/previews/klinik-mobile.webp",
+    eticaret: "templates/previews/forma-mobile.webp",
+    yemek: "templates/previews/sofra-mobile.webp",
+    seyahat: "templates/previews/konak-mobile.webp",
+    emlak: "templates/previews/emlak-mobile.webp",
+    egitim: "templates/previews/derslik-mobile.webp",
+    saas: "templates/previews/crm-mobile.webp",
+    sosyal: "templates/previews/etkinlik-mobile.webp",
+    spor: "templates/previews/pilates-mobile.webp",
+    oyun: "catalog/oyun.webp",
+    tasarim: "catalog/teknoloji.webp"
+  });
+
+  function resolveCardPreviewImage(card) {
+    if (!card) return "templates/previews/forma.webp";
+    if (card.previewImage) return card.previewImage;
+    if (card.templateId) {
+      return card.category === "app"
+        ? "templates/previews/" + card.templateId + "-mobile.webp"
+        : "templates/previews/" + card.templateId + ".webp";
+    }
+    if (card.sector && SECTOR_FALLBACK_PREVIEWS[card.sector]) {
+      return SECTOR_FALLBACK_PREVIEWS[card.sector];
+    }
+    if (card.category === "game") return "catalog/oyun.webp";
+    if (card.category === "visual") return "catalog/teknoloji.webp";
+    if (card.category === "site") return "templates/previews/mimari.webp";
+    return "templates/previews/forma-mobile.webp";
+  }
 
   const SECTOR_KEYWORDS = Object.freeze({
     fintech: ["finans", "banka", "cüzdan", "bütçe", "fatura", "kripto", "borsa", "hisse", "ödeme", "muhasebe", "kasa", "gelir", "gider"],
@@ -353,6 +403,7 @@
       ? mobileTemplates
       : (global.GM_PREMIUM_MOBILE_50?.TEMPLATES || []);
     for (const t of mob) {
+      const previewImage = t.previewImage || resolveCardPreviewImage({ category: "app", sector: t.sector || "saas" });
       push({
         id: "app:" + t.id,
         sourceId: t.id,
@@ -362,6 +413,8 @@
         title: t.title,
         subtitle: t.subtitle,
         metric: t.metric || "Mobil UI",
+        previewImage,
+        mobilePreviewImage: previewImage,
         palette: t.palette || { bg: "#0f172a", surface: "#1e293b", primary: "#3b82f6", accent: "#38bdf8", ink: "#f8fafc" },
         features: Array.isArray(t.skills) ? t.skills.slice(0, 3) : [],
         screens: Array.isArray(t.screens) ? t.screens.slice(0, 4) : ["Ana Ekran", "Detay"],
@@ -372,7 +425,7 @@
 
     // 2. Curated Modern Web Sites
     for (const w of CURATED_WEB_CARDS) {
-      push({ ...w });
+      push({ ...w, previewImage: resolveCardPreviewImage(w) });
     }
 
     // 3. TEMPLATE_LIB entries -> split into live Web Sites & Templates/Panels
@@ -386,6 +439,8 @@
         accent: tpl.ac || "#7dd3fc",
         ink: "#f1f5f9"
       };
+      const deskPreview = tpl.previewImage || ("templates/previews/" + tpl.id + ".webp");
+      const mobPreview = tpl.mobilePreviewImage || ("templates/previews/" + tpl.id + "-mobile.webp");
       const baseCard = {
         templateId: tpl.id,
         sector: inferSectorFromText((tpl.sector || "") + " " + (tpl.name || "")),
@@ -394,6 +449,8 @@
         subtitle: tpl.desc || "",
         metric: tpl.premium ? "Premium Şablon" : "0 Kredi Hazır",
         emoji: tpl.emoji || "",
+        previewImage: deskPreview,
+        mobilePreviewImage: mobPreview,
         palette: pal,
         features: Array.isArray(tpl.feat) ? tpl.feat.slice(0, 3) : [],
         screens: Array.isArray(tpl.feat) ? tpl.feat.slice(0, 3) : ["Ana Ekran", "Akış"],
@@ -408,18 +465,19 @@
 
     // 4. Playable Games
     for (const g of CURATED_GAME_CARDS) {
-      push({ ...g });
+      push({ ...g, previewImage: resolveCardPreviewImage(g) });
     }
 
     // 5. Visual / Image Art-Direction Recipes
     for (const v of CURATED_VISUAL_CARDS) {
-      push({ ...v });
+      push({ ...v, previewImage: resolveCardPreviewImage(v) });
     }
 
     // 6. Curated external themes if provided
     if (Array.isArray(curatedThemes)) {
       for (const ct of curatedThemes) {
         const cat = /oyun/i.test(ct.kind) ? "game" : /mobil/i.test(ct.kind) ? "app" : /panel/i.test(ct.kind) ? "template" : "site";
+        const previewImage = ct.previewImage || ("catalog/curated/" + ct.id + "-dark-0.webp");
         push({
           id: "curated:" + ct.id,
           category: cat,
@@ -428,6 +486,7 @@
           title: ct.name,
           subtitle: ct.audience || ct.setup || "",
           metric: ct.license || "MIT",
+          previewImage,
           palette: { bg: "#0e1320", surface: "#182035", primary: "#6366f1", accent: "#38bdf8", ink: "#f1f5f9" },
           features: Array.isArray(ct.features) ? ct.features.slice(0, 3) : [],
           screens: Array.isArray(ct.screens) ? ct.screens.map((s) => (Array.isArray(s) ? s[0] : s)).slice(0, 4) : [],
@@ -533,6 +592,7 @@
     if (!card) return null;
     const isVisual = card.category === "visual";
     const visualBrief = isVisual ? buildVisualBrief(card, visualDesc, promptText) : "";
+    const previewImage = resolveCardPreviewImage(card);
     return {
       id: card.id,
       templateId: card.templateId || null,
@@ -542,6 +602,8 @@
       title: card.title,
       subtitle: card.subtitle || "",
       ratio: card.ratio || null,
+      previewImage,
+      mobilePreviewImage: card.mobilePreviewImage || previewImage,
       palette: card.palette || null,
       features: (card.features || []).slice(0, 4),
       screens: (card.screens || []).slice(0, 4),
@@ -790,6 +852,10 @@
 
     function CardPreviewStage({ card, visualDesc }) {
       const p = card.palette || { bg: "#0f172a", surface: "#1e293b", primary: "#3b82f6", accent: "#38bdf8", ink: "#f8fafc" };
+      const imgSrc = resolveCardPreviewImage(card);
+      const [imgBroken, setImgBroken] = useState(false);
+      useEffect(() => { setImgBroken(false); }, [imgSrc]);
+      const hasRealImg = !!imgSrc && !imgBroken;
       const vars = {
         "--sfs-bg": p.bg,
         "--sfs-surf": p.surface,
@@ -803,15 +869,15 @@
         return html`<div class="gm-sfs-visual gm-sfs-stage-visual" style=${vars} aria-hidden="true">
           <span class="gm-sfs-v-orb o1"></span>
           <span class="gm-sfs-v-orb o2"></span>
-          <div class="gm-sfs-v-frame">
+          <div class=${"gm-sfs-v-frame" + (hasRealImg ? " has-real-img" : "")}>
             <div class="gm-sfs-v-top">
               <span class="gm-sfs-v-ratio">${card.ratio || "16:9"}</span>
               <span class="gm-sfs-v-lens"><${Icon} n="camera" s=${11}/> AI Görsel</span>
             </div>
-            <div class="gm-sfs-v-canvas">
-              <span class="gm-sfs-v-shape s1"></span>
-              <span class="gm-sfs-v-shape s2"></span>
-              <span class="gm-sfs-v-grid"></span>
+            <div class=${"gm-sfs-v-canvas" + (hasRealImg ? " has-real-img" : "")}>
+              ${hasRealImg
+                ? html`<img class="gm-sfs-real-img" src=${imgSrc} alt="" loading="lazy" decoding="async" draggable="false" onError=${() => setImgBroken(true)}/>`
+                : html`<span class="gm-sfs-v-shape s1"></span><span class="gm-sfs-v-shape s2"></span><span class="gm-sfs-v-grid"></span>`}
             </div>
             <div class="gm-sfs-v-cap">${caption}</div>
           </div>
@@ -820,17 +886,15 @@
 
       if (card.category === "game") {
         return html`<div class="gm-sfs-visual gm-sfs-stage-game" style=${vars} aria-hidden="true">
-          <div class="gm-sfs-game-hud">
+          <div class=${"gm-sfs-game-hud" + (hasRealImg ? " has-real-img" : "")}>
             <div class="gm-sfs-game-bar">
               <span>SKOR <b>2.480</b></span>
               <span class="gm-sfs-game-lives">♥♥♥</span>
             </div>
-            <div class="gm-sfs-game-arena">
-              <span class="gm-sfs-game-grid"></span>
-              <span class="gm-sfs-game-orb"></span>
-              <span class="gm-sfs-game-ship"></span>
-              <span class="gm-sfs-game-target t1"></span>
-              <span class="gm-sfs-game-target t2"></span>
+            <div class=${"gm-sfs-game-arena" + (hasRealImg ? " has-real-img" : "")}>
+              ${hasRealImg
+                ? html`<img class="gm-sfs-real-img" src=${imgSrc} alt="" loading="lazy" decoding="async" draggable="false" onError=${() => setImgBroken(true)}/><span class="gm-sfs-game-scrim"></span>`
+                : html`<span class="gm-sfs-game-grid"></span><span class="gm-sfs-game-orb"></span><span class="gm-sfs-game-ship"></span><span class="gm-sfs-game-target t1"></span><span class="gm-sfs-game-target t2"></span>`}
             </div>
             <div class="gm-sfs-game-foot">
               <span>${card.controls || "Dokunmatik & Klavye"}</span>
@@ -842,69 +906,75 @@
 
       if (card.category === "site") {
         return html`<div class="gm-sfs-visual gm-sfs-stage-web" style=${vars} aria-hidden="true">
-          <div class="gm-sfs-browser">
+          <div class=${"gm-sfs-browser" + (hasRealImg ? " has-real-img" : "")}>
             <div class="gm-sfs-b-bar">
               <i></i><i></i><i></i>
               <span>${card.title.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 14) || "site"}.com</span>
             </div>
-            <div class="gm-sfs-b-hero">
-              <small>${card.sectorLabel}</small>
-              <strong>${card.title}</strong>
-              <span class="gm-sfs-b-cta"></span>
-            </div>
-            <div class="gm-sfs-b-cards">
-              ${(card.features || ["Vitrin", "Akış", "İletişim"]).slice(0, 3).map((f, idx) => html`<span key=${idx}>${f}</span>`)}
-            </div>
+            ${hasRealImg
+              ? html`<div class="gm-sfs-real-frame"><img class="gm-sfs-real-img" src=${imgSrc} alt="" loading="lazy" decoding="async" draggable="false" onError=${() => setImgBroken(true)}/></div>`
+              : html`<div class="gm-sfs-b-hero">
+                  <small>${card.sectorLabel}</small>
+                  <strong>${card.title}</strong>
+                  <span class="gm-sfs-b-cta"></span>
+                </div>
+                <div class="gm-sfs-b-cards">
+                  ${(card.features || ["Vitrin", "Akış", "İletişim"]).slice(0, 3).map((f, idx) => html`<span key=${idx}>${f}</span>`)}
+                </div>`}
           </div>
         </div>`;
       }
 
       if (card.category === "template") {
         return html`<div class="gm-sfs-visual gm-sfs-stage-tpl" style=${vars} aria-hidden="true">
-          <div class="gm-sfs-dash">
-            <div class="gm-sfs-dash-side">
-              <b></b><i></i><i></i><i></i>
-            </div>
-            <div class="gm-sfs-dash-main">
-              <div class="gm-sfs-dash-kpis">
-                <div class="gm-sfs-dash-kpi">
-                  <small>${card.sectorLabel}</small>
-                  <strong>${card.emoji ? card.emoji + " " : ""}${card.metric || "Hazır"}</strong>
+          <div class=${"gm-sfs-dash" + (hasRealImg ? " has-real-img" : "")}>
+            ${hasRealImg
+              ? html`<div class="gm-sfs-real-frame gm-sfs-tpl-shot"><img class="gm-sfs-real-img" src=${imgSrc} alt="" loading="lazy" decoding="async" draggable="false" onError=${() => setImgBroken(true)}/></div>`
+              : html`<div class="gm-sfs-dash-side">
+                  <b></b><i></i><i></i><i></i>
                 </div>
-                <div class="gm-sfs-dash-kpi sub">
-                  <small>${(card.features && card.features[0]) || "Akış"}</small>
-                  <b>%98</b>
-                </div>
-              </div>
-              <div class="gm-sfs-dash-rows">
-                <span><i></i><b></b></span>
-                <span><i></i><b></b></span>
-                <span><i></i><b></b></span>
-              </div>
-            </div>
+                <div class="gm-sfs-dash-main">
+                  <div class="gm-sfs-dash-kpis">
+                    <div class="gm-sfs-dash-kpi">
+                      <small>${card.sectorLabel}</small>
+                      <strong>${card.emoji ? card.emoji + " " : ""}${card.metric || "Hazır"}</strong>
+                    </div>
+                    <div class="gm-sfs-dash-kpi sub">
+                      <small>${(card.features && card.features[0]) || "Akış"}</small>
+                      <b>%98</b>
+                    </div>
+                  </div>
+                  <div class="gm-sfs-dash-rows">
+                    <span><i></i><b></b></span>
+                    <span><i></i><b></b></span>
+                    <span><i></i><b></b></span>
+                  </div>
+                </div>`}
           </div>
         </div>`;
       }
 
       // Default: Mobile App Phone Mockup
       return html`<div class="gm-sfs-visual gm-sfs-stage-phone" style=${vars} aria-hidden="true">
-        <div class="gm-sfs-phone">
+        <div class=${"gm-sfs-phone" + (hasRealImg ? " has-real-img" : "")}>
           <div class="gm-sfs-p-notch"></div>
-          <div class="gm-sfs-p-top">
-            <span>${card.title.split(" ")[0]}</span>
-            <b></b>
-          </div>
-          <div class="gm-sfs-p-hero">
-            <small>${(card.screens && card.screens[0]) || "Özet"}</small>
-            <strong>${card.metric || "Hazır"}</strong>
-          </div>
-          <div class="gm-sfs-p-chips">
-            ${(card.screens || ["Ana", "Akış", "Profil"]).slice(0, 3).map((s, idx) => html`<span key=${idx}>${s}</span>`)}
-          </div>
-          <div class="gm-sfs-p-rows">
-            <span><i></i><b></b></span>
-            <span><i></i><b></b></span>
-          </div>
+          ${hasRealImg
+            ? html`<img class="gm-sfs-real-img" src=${imgSrc} alt="" loading="lazy" decoding="async" draggable="false" onError=${() => setImgBroken(true)}/>`
+            : html`<div class="gm-sfs-p-top">
+                <span>${card.title.split(" ")[0]}</span>
+                <b></b>
+              </div>
+              <div class="gm-sfs-p-hero">
+                <small>${(card.screens && card.screens[0]) || "Özet"}</small>
+                <strong>${card.metric || "Hazır"}</strong>
+              </div>
+              <div class="gm-sfs-p-chips">
+                ${(card.screens || ["Ana", "Akış", "Profil"]).slice(0, 3).map((s, idx) => html`<span key=${idx}>${s}</span>`)}
+              </div>
+              <div class="gm-sfs-p-rows">
+                <span><i></i><b></b></span>
+                <span><i></i><b></b></span>
+              </div>`}
         </div>
       </div>`;
     }
@@ -914,12 +984,16 @@
       return html`<div class="gm-sfs-ref-tray" role="list" aria-label="İsteme sürüklenen akış kartları">
         ${refs.map((ref) => {
           const meta = CATEGORY_META[ref.category] || CATEGORY_META.template;
+          const thumbSrc = resolveCardPreviewImage(ref);
           return html`<div class="gm-sfs-ref-chip" role="listitem" key=${ref.id} data-cat=${ref.category}>
-            <span class="gm-sfs-ref-dot" style=${{ background: ref.palette?.primary || "var(--spectrum-accent)" }} aria-hidden="true"></span>
-            <${Icon} n=${meta.icon} s=${13}/>
+            <span class="gm-sfs-ref-thumb-wrap" aria-hidden="true">
+              ${thumbSrc
+                ? html`<img class="gm-sfs-ref-thumb" src=${thumbSrc} alt="" loading="lazy" decoding="async"/>`
+                : html`<span class="gm-sfs-ref-dot" style=${{ background: ref.palette?.primary || "var(--spectrum-accent)" }}></span>`}
+            </span>
             <span class="gm-sfs-ref-text">
               <b>${ref.title}</b>
-              <small>${ref.category === "visual" && ref.visualDesc ? ref.visualDesc.slice(0, 36) : (ref.ratio ? meta.short + " · " + ref.ratio : meta.short)}</small>
+              <small><${Icon} n=${meta.icon} s=${10}/> ${ref.category === "visual" && ref.visualDesc ? ref.visualDesc.slice(0, 36) : (ref.ratio ? meta.short + " · " + ref.ratio : meta.short)}</small>
             </span>
             <button type="button" class="gm-sfs-ref-x" aria-label=${ref.title + " referansını kaldır"} onClick=${() => onRemove && onRemove(ref.id)}>
               <${Icon} n="x" s=${11} w=${2.4}/>
@@ -943,6 +1017,7 @@
       apiOnline = true,
       selectedIds = [],
       defaultExpanded = true,
+      onClose = null,
       onDropToPrompt,
       onApplySuggestion,
       onLaunchCard,
@@ -992,14 +1067,15 @@
         }
       }, [context.explicitIntent, context.detectedCategory, userPickedCat]);
 
-      // Antigravity flow continuity: when a prompt starts running inside an active Studio flow, fold the inline deck so the live work timeline stays unobstructed
+      // Antigravity flow continuity: when a prompt starts running inside an active Studio flow, dismiss/fold the inline deck so the live work timeline stays unobstructed
       useEffect(() => {
         if (variant === "inline" && busy && !prevBusyRef.current) {
-          setExpanded(false);
           setActiveId(null);
+          if (typeof onClose === "function") onClose();
+          else setExpanded(false);
         }
         prevBusyRef.current = !!busy;
-      }, [busy, variant]);
+      }, [busy, variant, onClose]);
 
       const revealInlineStage = useCallback(() => {
         if (variant !== "inline") return;
@@ -1063,15 +1139,17 @@
         updateScrollIndicators();
       }, [items.length, expanded, category, updateScrollIndicators]);
 
-      // Escape closes active Agent Insight Drawer
+      // Escape closes active Agent Insight Drawer first, or dismisses on-demand inline vitrin
       useEffect(() => {
-        if (!activeId) return;
+        if (!activeId && !(variant === "inline" && typeof onClose === "function")) return;
         const onKey = (e) => {
-          if (e.key === "Escape") setActiveId(null);
+          if (e.key !== "Escape") return;
+          if (activeId) { setActiveId(null); return; }
+          if (variant === "inline" && typeof onClose === "function") onClose();
         };
         global.addEventListener?.("keydown", onKey);
         return () => global.removeEventListener?.("keydown", onKey);
-      }, [activeId]);
+      }, [activeId, variant, onClose]);
 
       const scrollByCards = (dir) => {
         const el = trackRef.current;
@@ -1118,10 +1196,11 @@
         onDropToPrompt && onDropToPrompt(payload, source);
         track && track("studio_flow_attach", { category: card.category, query: card.id, meta: { source } });
         if (variant === "inline") {
-          setExpanded(false);
           setActiveId(null);
+          if (typeof onClose === "function") onClose();
+          else setExpanded(false);
         }
-      }, [visualDesc, promptText, onDropToPrompt, track, variant]);
+      }, [visualDesc, promptText, onDropToPrompt, track, variant, onClose]);
 
       // Desktop HTML5 Drag-to-Prompt
       const handleCardDragStart = (e, card) => {
@@ -1152,7 +1231,16 @@
         const doc = global.document;
         if (!doc) return;
         setDraggingId(card.id);
-        setTouchGhost({ title: card.title, cat: CATEGORY_META[card.category]?.short || "Şablon", color: card.palette?.primary || "#8ab4f8", x: e.clientX, y: e.clientY, over: false });
+        setTouchGhost({
+          title: card.title,
+          cat: CATEGORY_META[card.category]?.short || "Şablon",
+          color: card.palette?.primary || "#8ab4f8",
+          previewImage: payload.previewImage || null,
+          category: card.category,
+          x: e.clientX,
+          y: e.clientY,
+          over: false
+        });
         doc.documentElement.classList.add("gm-sfs-dragging-prompt");
         global.GitmappGestures?.setGlobalDrag?.(true);
 
@@ -1302,16 +1390,27 @@
                 onClick=${() => scrollByCards(1)}
               ><${Icon} n="chevRight" s=${16}/></button>
             </div>`}
-            <button
-              type="button"
-              class="gm-sfs-toggle"
-              aria-expanded=${expanded}
-              aria-label=${expanded ? "Akış vitrinini daralt" : "Akış vitrinini yana aç"}
-              onClick=${toggleExpanded}
-            >
-              <span>${expanded ? "Daralt" : "Vitrini Aç"}</span>
-              <${Icon} n=${expanded ? "chevUp" : "chevDown"} s=${15}/>
-            </button>
+            ${variant === "inline" && typeof onClose === "function"
+              ? html`<button
+                  type="button"
+                  class="gm-sfs-toggle gm-sfs-close-btn"
+                  aria-label="Akış vitrinini kapat"
+                  title="Vitrini kapat (Esc)"
+                  onClick=${onClose}
+                >
+                  <span>Kapat</span>
+                  <${Icon} n="x" s=${15}/>
+                </button>`
+              : html`<button
+                  type="button"
+                  class="gm-sfs-toggle"
+                  aria-expanded=${expanded}
+                  aria-label=${expanded ? "Akış vitrinini daralt" : "Akış vitrinini yana aç"}
+                  onClick=${toggleExpanded}
+                >
+                  <span>${expanded ? "Daralt" : "Vitrini Aç"}</span>
+                  <${Icon} n=${expanded ? "chevUp" : "chevDown"} s=${15}/>
+                </button>`}
           </div>
         </div>
 
@@ -1460,7 +1559,9 @@
           ${activeCard && activeGuide && html`<div class="gm-sfs-agent-drawer" role="region" aria-label=${activeCard.title + " ajan rehberi"}>
             <div class="gm-sfs-ad-head">
               <div class="gm-sfs-ad-id">
-                <span class="gm-sfs-ad-dot" style=${{ background: activeCard.palette?.primary || "var(--spectrum-accent)" }} aria-hidden="true"></span>
+                <span class=${"gm-sfs-ad-thumb-wrap" + (activeCard.category === "app" ? " is-portrait" : "")} aria-hidden="true">
+                  <img class="gm-sfs-ad-thumb" src=${resolveCardPreviewImage(activeCard)} alt="" loading="lazy" decoding="async"/>
+                </span>
                 <div>
                   <strong>${activeCard.title}</strong>
                   <small>${CATEGORY_META[activeCard.category]?.label} · ${activeCard.sectorLabel}</small>
@@ -1573,20 +1674,26 @@
           style=${{ left: touchGhost.x + "px", top: touchGhost.y + "px" }}
           aria-hidden="true"
         >
-          <i style=${{ background: touchGhost.color }}></i>
-          <b>${touchGhost.title}</b>
-          <span>${touchGhost.over ? "İsteme bırak!" : touchGhost.cat}</span>
+          ${touchGhost.previewImage
+            ? html`<img class=${"gm-sfs-ghost-thumb" + (touchGhost.category === "app" ? " is-portrait" : "")} src=${touchGhost.previewImage} alt=""/>`
+            : html`<i style=${{ background: touchGhost.color }}></i>`}
+          <span class="gm-sfs-ghost-copy">
+            <b>${touchGhost.title}</b>
+            <small>${touchGhost.over ? "İsteme bırak!" : touchGhost.cat}</small>
+          </span>
         </div>`}
       </section>`;
     }
 
     return {
       StudioFlowStage,
+      CardPreviewStage,
       FlowRefTray,
       FLOW_MIME,
       FLOW_DROP_EVENT,
       FLOW_CATEGORIES,
       buildFlowCatalog,
+      resolveCardPreviewImage,
       analyzeFlowContext,
       rankFlowItems,
       buildFlowCardPayload,
@@ -1601,6 +1708,7 @@
   GitmappStudioFlowStage.FLOW_DROP_EVENT = FLOW_DROP_EVENT;
   GitmappStudioFlowStage.FLOW_CATEGORIES = FLOW_CATEGORIES;
   GitmappStudioFlowStage.buildFlowCatalog = buildFlowCatalog;
+  GitmappStudioFlowStage.resolveCardPreviewImage = resolveCardPreviewImage;
   GitmappStudioFlowStage.analyzeFlowContext = analyzeFlowContext;
   GitmappStudioFlowStage.rankFlowItems = rankFlowItems;
   GitmappStudioFlowStage.buildFlowCardPayload = buildFlowCardPayload;

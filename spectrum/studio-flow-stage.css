@@ -482,6 +482,67 @@
   #e8eef8;
 }
 
+/* Real Template / App / Web / Game / Visual Screenshot Framing */
+.gm-sfs-real-frame {
+ position:relative;
+ flex:1;
+ width:100%;
+ min-height:0;
+ overflow:hidden;
+ background:var(--sfs-bg);
+}
+
+.gm-sfs-real-img {
+ width:100%;
+ height:100%;
+ display:block;
+ object-fit:cover;
+ object-position:top center;
+ pointer-events:none;
+ user-select:none;
+}
+
+.gm-sfs-browser.has-real-img {
+ max-height:138px;
+}
+
+.gm-sfs-dash.has-real-img {
+ display:flex;
+ flex-direction:column;
+ max-height:138px;
+}
+
+.gm-sfs-tpl-shot {
+ border-radius:10px 10px 0 0;
+}
+
+.gm-sfs-game-hud.has-real-img {
+ max-height:138px;
+}
+
+.gm-sfs-game-arena.has-real-img {
+ position:relative;
+}
+
+.gm-sfs-game-arena.has-real-img .gm-sfs-real-img {
+ object-position:center center;
+}
+
+.gm-sfs-game-scrim {
+ position:absolute;
+ inset:0;
+ background:linear-gradient(180deg,rgba(8,10,18,.12),rgba(8,10,18,.38));
+ pointer-events:none;
+}
+
+.gm-sfs-v-canvas.has-real-img {
+ background:#0a0d14;
+}
+
+.gm-sfs-v-canvas.has-real-img .gm-sfs-real-img {
+ object-position:center center;
+}
+
 /* 1) Smartphone Mockup */
 .gm-sfs-phone {
  width:136px;
@@ -499,6 +560,25 @@
  gap:5px;
  overflow:hidden;
  box-sizing:border-box;
+}
+
+.gm-sfs-phone.has-real-img {
+ position:relative;
+ width:144px;
+ max-height:142px;
+ padding:0;
+ gap:0;
+ border-radius:18px 18px 0 0;
+}
+
+.gm-sfs-phone.has-real-img .gm-sfs-p-notch {
+ position:absolute;
+ top:5px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:2;
+ margin:0;
+ background:rgba(12,15,24,.55);
 }
 
 .gm-sfs-p-notch {
@@ -1301,11 +1381,11 @@
  color:var(--spectrum-muted);
 }
 
-/* Dropped Flow Reference Chips inside Prompt Box */
+/* Dropped Flow Reference Visual Cards inside Prompt Box */
 .gm-sfs-ref-tray {
  display:flex;
  align-items:center;
- gap:6px;
+ gap:8px;
  flex-wrap:wrap;
  padding:8px 12px 2px;
 }
@@ -1313,13 +1393,44 @@
 .gm-sfs-ref-chip {
  display:inline-flex;
  align-items:center;
- gap:6px;
+ gap:8px;
  max-width:100%;
- padding:5px 7px 5px 9px;
+ padding:4px 7px 4px 5px;
  border-radius:12px;
  background:var(--spectrum-button-selected);
  border:1px solid color-mix(in srgb,var(--spectrum-accent) 44%,var(--spectrum-line));
  color:var(--spectrum-button-ink);
+}
+
+.gm-sfs-ref-thumb-wrap {
+ width:44px;
+ height:34px;
+ border-radius:8px;
+ overflow:hidden;
+ flex:none;
+ border:1px solid color-mix(in srgb,var(--spectrum-text) 16%,transparent);
+ background:var(--spectrum-bg);
+ display:grid;
+ place-items:center;
+}
+
+.gm-sfs-ref-chip[data-cat="app"] .gm-sfs-ref-thumb-wrap {
+ width:28px;
+ height:38px;
+ border-radius:7px;
+}
+
+.gm-sfs-ref-thumb {
+ width:100%;
+ height:100%;
+ display:block;
+ object-fit:cover;
+ object-position:top center;
+}
+
+.gm-sfs-ref-chip[data-cat="visual"] .gm-sfs-ref-thumb,
+.gm-sfs-ref-chip[data-cat="game"] .gm-sfs-ref-thumb {
+ object-position:center center;
 }
 
 .gm-sfs-ref-dot {
@@ -1334,6 +1445,7 @@
  flex-direction:column;
  min-width:0;
  line-height:1.15;
+ gap:2px;
 }
 
 .gm-sfs-ref-text b {
@@ -1345,8 +1457,11 @@
 }
 
 .gm-sfs-ref-text small {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
  font:500 10px/1.15 var(--font-ui,system-ui);
- opacity:.8;
+ opacity:.84;
  white-space:nowrap;
  overflow:hidden;
  text-overflow:ellipsis;
@@ -1383,6 +1498,116 @@
 
 .gm-sfs-ref-clear:hover { color:var(--spectrum-text); background:var(--spectrum-hover) }
 
+/* Agent Drawer Real Preview Thumbnail */
+.gm-sfs-ad-thumb-wrap {
+ width:56px;
+ height:42px;
+ border-radius:10px;
+ overflow:hidden;
+ flex:none;
+ border:1px solid var(--spectrum-line);
+ background:var(--spectrum-panel);
+}
+
+.gm-sfs-ad-thumb-wrap.is-portrait {
+ width:34px;
+ height:46px;
+ border-radius:9px;
+}
+
+.gm-sfs-ad-thumb {
+ width:100%;
+ height:100%;
+ display:block;
+ object-fit:cover;
+ object-position:top center;
+}
+
+/* Sent User Message Visual Flow Cards inside Stream */
+.mu-flow-refs {
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:2px 0 6px;
+}
+
+.mu-flow-card {
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ padding:4px 10px 4px 5px;
+ border-radius:12px;
+ background:color-mix(in srgb,var(--spectrum-panel) 92%,var(--spectrum-shell));
+ border:1px solid var(--spectrum-line);
+ color:var(--spectrum-text);
+ max-width:240px;
+}
+
+.mu-flow-thumb {
+ width:44px;
+ height:34px;
+ border-radius:8px;
+ object-fit:cover;
+ object-position:top center;
+ flex:none;
+ border:1px solid color-mix(in srgb,var(--spectrum-text) 14%,transparent);
+}
+
+.mu-flow-card[data-cat="app"] .mu-flow-thumb {
+ width:28px;
+ height:38px;
+}
+
+.mu-flow-meta {
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+ gap:2px;
+}
+
+.mu-flow-meta b {
+ font:650 11.5px/1.2 var(--font-ui,system-ui);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
+.mu-flow-meta small {
+ font:500 10px/1.15 var(--font-ui,system-ui);
+ color:var(--spectrum-muted);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
+/* On-Demand Composer Vitrin Trigger (sits inline beside + with 0 extra vertical height) */
+.app.work-shell .studio-composer-tools .gm-sfs-composer-trig {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ border:1px solid transparent;
+ background:transparent;
+ color:var(--spectrum-muted);
+ cursor:pointer;
+ transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;
+}
+
+.app.work-shell .studio-composer-tools .gm-sfs-composer-trig:hover {
+ background:var(--spectrum-hover);
+ color:var(--spectrum-text);
+}
+
+.app.work-shell .studio-composer-tools .gm-sfs-composer-trig.on,
+.app.work-shell .studio-composer-tools .gm-sfs-composer-trig[aria-pressed="true"] {
+ background:var(--spectrum-button-selected);
+ color:var(--spectrum-button-ink);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 44%,transparent);
+}
+
+.gm-sfs-close-btn {
+ gap:4px;
+}
+
 /* Prompt Box Drop-Target Halo */
 html.gm-sfs-dragging-prompt .prompt-shell,
 html.gm-sfs-dragging-prompt .home-reference-composer {
@@ -1412,21 +1637,21 @@ html.gm-sfs-dragging-prompt .home-reference-composer {
  pointer-events:none;
 }
 
-/* Touch Drag Floating Ghost Pill */
+/* Touch Drag Floating Visual Ghost Card */
 .gm-sfs-touch-ghost {
  position:fixed;
  z-index:9999;
  transform:translate(-50%,-120%);
  display:inline-flex;
  align-items:center;
- gap:7px;
- padding:8px 13px;
- border-radius:999px;
- background:color-mix(in srgb,var(--spectrum-panel) 95%,transparent);
+ gap:9px;
+ padding:6px 12px 6px 6px;
+ border-radius:14px;
+ background:color-mix(in srgb,var(--spectrum-panel) 96%,transparent);
  border:1px solid var(--spectrum-accent);
  box-shadow:var(--spectrum-shadow);
  color:var(--spectrum-text);
- font:640 12.5px/1 var(--font-ui,system-ui);
+ font:640 12.5px/1.15 var(--font-ui,system-ui);
  pointer-events:none;
  white-space:nowrap;
 }
@@ -1437,6 +1662,36 @@ html.gm-sfs-dragging-prompt .home-reference-composer {
  border-color:var(--spectrum-button-primary);
 }
 
+.gm-sfs-ghost-thumb {
+ width:44px;
+ height:34px;
+ border-radius:8px;
+ object-fit:cover;
+ object-position:top center;
+ flex:none;
+ border:1px solid rgba(255,255,255,.22);
+}
+
+.gm-sfs-ghost-thumb.is-portrait {
+ width:28px;
+ height:38px;
+}
+
+.gm-sfs-ghost-copy {
+ display:flex;
+ flex-direction:column;
+ gap:2px;
+}
+
+.gm-sfs-ghost-copy b {
+ font:660 12px/1.15 var(--font-ui,system-ui);
+}
+
+.gm-sfs-ghost-copy small {
+ font:500 10.5px/1.1 var(--font-ui,system-ui);
+ opacity:.85;
+}
+
 .gm-sfs-touch-ghost i {
  width:9px;
  height:9px;
@@ -1444,15 +1699,10 @@ html.gm-sfs-dragging-prompt .home-reference-composer {
  flex:none;
 }
 
-.gm-sfs-touch-ghost span {
- font-weight:500;
- opacity:.82;
- font-size:11.5px;
-}
-
 /* Focus-Visible Accessibility */
 .gm-sfs button:focus-visible,
-.gm-sfs-ref-tray button:focus-visible {
+.gm-sfs-ref-tray button:focus-visible,
+.gm-sfs-composer-trig:focus-visible {
  outline:2px solid var(--spectrum-focus);
  outline-offset:2px;
 }

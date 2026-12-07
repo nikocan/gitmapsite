@@ -200,6 +200,27 @@
  gap:7px;
  overflow:hidden;
 }
+.gm-ev-phone.is-real-shot {
+ position:relative;
+ padding:0;
+ gap:0;
+}
+.gm-ev-phone.is-real-shot .gm-ev-phone-notch {
+ position:absolute;
+ top:6px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:2;
+ margin:0;
+ background:rgba(12,15,24,.55);
+}
+.gm-ev-shot-img {
+ width:100%;
+ height:100%;
+ display:block;
+ object-fit:cover;
+ object-position:top center;
+}
 .gm-ev-phone-notch {
  width:38px;
  height:4px;

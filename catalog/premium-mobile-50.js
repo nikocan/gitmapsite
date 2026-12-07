@@ -93,9 +93,73 @@
     ["spr-arcade-hub", "spor", "RefleksOyun Arena", "60fps Canvas mini oyun, liderlik tablosu ve günlük görev", "#090b12", "#141826", "#3b82f6", "#22d3ee", "#f8fafc", "En İyi: 4.820", ["Canvas Motoru", "Liderlik Tablosu", "Ses Kontrol"], ["Oyna", "Skorlar", "Görevler"]]
   ];
 
+  const PREVIEW_IMAGES = Object.freeze({
+    // Fintech & Finans
+    "fin-neo-wallet": "templates/previews/kasa-noir-mobile.webp",
+    "fin-invest-pro": "templates/previews/muhasebe-noir-mobile.webp",
+    "fin-budget-zen": "templates/previews/kasa-mobile.webp",
+    "fin-invoice-go": "templates/previews/fatura-mobile.webp",
+    "fin-crypto-vault": "templates/previews/oracle-teshis-noir-mobile.webp",
+    // Sağlık & Wellness
+    "hlth-clinic-book": "catalog/mobile-concepts/images/saglik-preview.webp",
+    "hlth-mind-calm": "catalog/mobile-concepts/images/nefes-preview.webp",
+    "hlth-vital-track": "templates/previews/takip-mobile.webp",
+    "hlth-dental-care": "templates/previews/klinik-mobile.webp",
+    "hlth-nutri-plan": "templates/previews/muayene-mobile.webp",
+    // E-Ticaret & Moda
+    "ecom-atelier-lux": "catalog/mobile-concepts/images/mora-preview.webp",
+    "ecom-sneaker-drop": "catalog/mobile-concepts/images/volt-preview.webp",
+    "ecom-home-decor": "templates/previews/forma-mobile.webp",
+    "ecom-beauty-glow": "templates/previews/percem-mobile.webp",
+    "ecom-tech-gear": "templates/previews/dukkan-noir-mobile.webp",
+    // Yemek & Kafe
+    "food-coffee-craft": "catalog/mobile-concepts/images/dem-preview.webp",
+    "food-bistro-menu": "templates/previews/sofra-noir-mobile.webp",
+    "food-fast-deliver": "catalog/mobile-concepts/images/kor-preview.webp",
+    "food-bakery-art": "templates/previews/kavurma-mobile.webp",
+    "food-recipe-chef": "templates/previews/restoran-mobile.webp",
+    // Seyahat & Otel
+    "trv-boutique-stay": "catalog/mobile-concepts/images/kiyi-preview.webp",
+    "trv-flight-pass": "templates/previews/konak-noir-mobile.webp",
+    "trv-city-guide": "catalog/mobile-concepts/images/iz-preview.webp",
+    "trv-car-share": "templates/previews/detaygaraj-noir-mobile.webp",
+    "trv-camp-nature": "templates/previews/rota-mobile.webp",
+    // Emlak & Mimari
+    "est-home-finder": "templates/previews/emlak-mobile.webp",
+    "est-arch-studio": "templates/previews/mimari-noir-mobile.webp",
+    "est-smart-home": "templates/previews/ziyaret-noir-mobile.webp",
+    "est-rent-manage": "templates/previews/kiyas-mobile.webp",
+    "est-interior-mood": "templates/previews/mimari-mobile.webp",
+    // Eğitim & Koçluk
+    "edu-course-hub": "templates/previews/derslik-mobile.webp",
+    "edu-lang-flash": "templates/previews/derslik-noir-mobile.webp",
+    "edu-mentor-book": "templates/previews/molaseans-mobile.webp",
+    "edu-exam-prep": "templates/previews/yoklama-mobile.webp",
+    "edu-kids-math": "templates/previews/yoklama-studio-mobile.webp",
+    // SaaS & CRM
+    "saas-crm-pipeline": "templates/previews/crm-mobile.webp",
+    "saas-task-sprint": "templates/previews/akisoperasyon-noir-mobile.webp",
+    "saas-help-desk": "templates/previews/mesai-mobile.webp",
+    "saas-stock-erp": "templates/previews/stok-noir-mobile.webp",
+    "saas-analytics-kpi": "templates/previews/firsat-noir-mobile.webp",
+    // Sosyal & Medya
+    "soc-podcast-wave": "templates/previews/etkinlik-noir-mobile.webp",
+    "soc-event-ticket": "catalog/curated/ionic-dark-0.webp",
+    "soc-creator-bio": "templates/previews/fotostudyo-mobile.webp",
+    "soc-club-community": "templates/previews/etkinlik-mobile.webp",
+    "soc-photo-journal": "templates/previews/fotostudyo-noir-mobile.webp",
+    // Spor & Fitness
+    "spr-workout-log": "catalog/mobile-concepts/images/tempo-preview.webp",
+    "spr-run-pace": "templates/previews/pilates-noir-mobile.webp",
+    "spr-pilates-studio": "catalog/mobile-concepts/images/eksen-preview.webp",
+    "spr-match-score": "templates/previews/molaseans-noir-mobile.webp",
+    "spr-arcade-hub": "catalog/oyun.webp"
+  });
+
   const TEMPLATES = RAW.map(([id, sector, title, subtitle, bg, surface, primary, accent, ink, metric, skills, screens]) => {
     const sectorObj = SECTORS.find((s) => s.id === sector) || { label: sector };
     const isDark = parseInt(bg.slice(1, 3), 16) < 80;
+    const previewImage = PREVIEW_IMAGES[id] || "templates/previews/forma-mobile.webp";
     const prompt = [
       `“${title}” adlı modern, Dribbble kalitesinde mobil-öncelikli bir ${sectorObj.label} uygulaması tasarla ve eksiksiz çalışır hâlde kodla.`,
       `Özet: ${subtitle}.`,
@@ -110,6 +174,7 @@
       sectorLabel: sectorObj.label,
       title,
       subtitle,
+      previewImage,
       palette: { bg, surface, primary, accent, ink },
       isDark,
       metric,
@@ -119,5 +184,5 @@
     };
   });
 
-  global.GM_PREMIUM_MOBILE_50 = { SECTORS, TEMPLATES };
+  global.GM_PREMIUM_MOBILE_50 = { SECTORS, TEMPLATES, PREVIEW_IMAGES };
 })(window);
