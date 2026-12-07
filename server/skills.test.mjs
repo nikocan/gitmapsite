@@ -199,3 +199,11 @@ test("anayasa becerisi müşteri ürününü Gitmapp kabuğunun görsel kurallar
   assert.match(instructions, /güvenlik, yetki, veri ve yayın kurallarını koru/);
   assert.doesNotMatch(instructions, /tek vurgu rengi kısıtı|Ham renk kodu|var\(--app-h\)/);
 });
+
+test("antigravity-akis yerleşik kalite becerisi katalogda bulunur ve sınır/kanıt disiplinini içerir", () => {
+  const flow = ALL_SKILLS.find((s) => s.id === "antigravity-akis");
+  assert.ok(flow, "antigravity-akis katalogda olmalı");
+  assert.equal(flow.kind, "kalite");
+  assert.match(flow.body, /kilometre taş/);
+  assert.match(flow.body, /yeni yetki vermez/);
+});

@@ -5,10 +5,10 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.76.1 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu ve Bağlam Şeridini yükler", () => {
+test("v6.77.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.76\.1";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.76\.1",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.77\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.77\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');

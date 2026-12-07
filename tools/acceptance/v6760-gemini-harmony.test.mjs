@@ -127,7 +127,7 @@ test("v6.76.0 index.html gemini-harmony.css dosyasını en sonda yükler, Eylem 
   const html = read("index.html");
   const harmonyCss = read("spectrum/gemini-harmony.css");
 
-  assert.match(html, /const VERSION="6\.76\.\d+";/);
+  assert.match(html, /const VERSION="6\.(?:7[6-9]|[89]\d)\.\d+";/);
   assert.match(html, /const CHANGELOG=\[\s*(?:\{[^}]+\},\s*)*\{v:"6\.76\.0",date:"2026-12-06"/);
   assert.match(html, /href="spectrum\/tokens\.css\?v=6\.76\.\d+"/);
   assert.match(html, /href="spectrum\/gemini-harmony\.css\?v=6\.76\.0"/);

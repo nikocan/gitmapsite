@@ -44,7 +44,7 @@ test("v6.76.1 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst k
   const swCss = read("spectrum/server-workspace.css");
 
   // Sürüm ve varlıklar
-  assert.match(html, /const VERSION="6\.76\.1";/);
+  assert.match(html, /const VERSION="6\.(?:7[6-9]|[89]\d)\.\d+";/);
   assert.match(html, /href="spectrum\/tokens\.css\?v=6\.76\.1"/);
   assert.match(html, /href="spectrum\/antigravity-dna\.css\?v=6\.76\.1"/);
 

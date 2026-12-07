@@ -1,16 +1,48 @@
 import crypto from "node:crypto";
 import { inspectScripts } from "./quality.mjs";
 
+const META_KEYS = ["branch", "base", "pr", "sha", "repo", "workflow", "command", "url", "filesCount"];
+function sanitizeMeta(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {};
+  for (const key of META_KEYS) {
+    const val = raw[key];
+    if (val == null || val === "") continue;
+    if (typeof val === "number" && Number.isFinite(val)) out[key] = val;
+    else if (typeof val === "string") out[key] = val.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, key === "url" ? 250 : 180);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 // A stable key updates the same operation. Sequence numbers make replay safe.
 export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now, limit = 80 } = {}) {
   const items = new Map(); let seq = 0, sink = null;
   const bound = Math.max(1, Math.min(200, Number(limit) || 80));
   const emit = (key, value) => {
     const id = runId + ":" + String(key).slice(0, 160);
+    const prev = items.get(id);
+    const at = now();
+    const status = ["running", "completed", "failed", "cancelled", "waiting"].includes(value.status) ? value.status : "running";
+    const startedAt = Number.isFinite(value.startedAt) ? value.startedAt : (prev?.startedAt ?? at);
+    const terminal = status === "completed" || status === "failed" || status === "cancelled";
+    const durationMs = Number.isFinite(value.durationMs)
+      ? Math.max(0, Math.round(value.durationMs))
+      : (terminal && Number.isFinite(startedAt) ? Math.max(0, Math.round(at - startedAt)) : undefined);
+    const phase = typeof (value.phase ?? prev?.phase) === "string" && (value.phase ?? prev?.phase).trim()
+      ? String(value.phase ?? prev?.phase).trim().slice(0, 40) : undefined;
+    const detail = typeof (value.detail ?? prev?.detail) === "string" && (value.detail ?? prev?.detail).trim()
+      ? String(value.detail ?? prev?.detail).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 280) : undefined;
+    const meta = sanitizeMeta(value.meta) || prev?.meta || undefined;
     const event = { id, runId, seq: ++seq, kind: value.kind === "tool" ? "tool" : "commentary",
-      status: ["running", "completed", "failed", "cancelled", "waiting"].includes(value.status) ? value.status : "running",
-      text: String(value.text || "").slice(0, 1200), ...(value.tool ? { tool: String(value.tool).slice(0, 100) } : {}),
-      ...(value.href ? { href: String(value.href).slice(0, 250) } : {}), at: now() };
+      status, text: String(value.text || "").slice(0, 1200),
+      ...(value.tool || prev?.tool ? { tool: String(value.tool || prev?.tool).slice(0, 100) } : {}),
+      ...(value.href || prev?.href ? { href: String(value.href || prev?.href).slice(0, 250) } : {}),
+      ...(phase ? { phase } : {}),
+      ...(detail ? { detail } : {}),
+      ...(meta ? { meta } : {}),
+      startedAt,
+      ...(durationMs != null ? { durationMs } : {}),
+      at };
     items.set(id, event);
     while (items.size > bound) items.delete(items.keys().next().value);
     sink?.({ t: "activity", event });

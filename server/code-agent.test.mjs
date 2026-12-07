@@ -107,9 +107,10 @@ test("soru kartı: ajan çoktan seçmeli sorar, yanıt modele döner; izinsiz i�
   assert.ok(seen.some((m) => /izinli değil/.test(m)));
 });
 
-test("sistem istemi dersleri ve depo kurallarını taşır", () => {
+test("sistem istemi dersleri, Antigravity akış disiplinini ve depo kurallarını taşır", () => {
   const s = agentSystem({ project: base, lessons: ["enum değerlerini kontrol et"], guides: "# AGENTS.md\nkural", workflows: ["db-inspect.yml"] });
   assert.match(s, /enum değerlerini kontrol et/); assert.match(s, /db-inspect\.yml/); assert.match(s, /AGENTS\.md/);
+  assert.match(s, /Antigravity akış ve akıl yürütme disiplini/);
 });
 
 test("eski görsel dersler son tasarım isteğini kilitlemez; model yeni tercihi kendiliğinden kaydedemez", async () => {
@@ -127,6 +128,10 @@ test("eski görsel dersler son tasarım isteğini kilitlemez; model yeni tercihi
   assert.equal(result.status, "pr_ready");
   assert.deepEqual(learned, []);
   assert.equal(gh.prs[0].changed["style.css"], ".card{border:0}");
+  const prMilestone = result.activities.find((e) => e.phase === "pr" && e.kind === "commentary");
+  assert.ok(prMilestone?.meta?.pr && prMilestone?.meta?.branch && prMilestone?.meta?.base === "main", "PR kilometre taşı meta verisi taşımalı");
+  const ciStep = result.activities.find((e) => e.phase === "ci" && e.kind === "tool");
+  assert.ok(Number.isFinite(ciStep?.durationMs), "CI adımı süre ölçümü taşımalı");
   assert.match(seen[0], /son açık isteği > projeye açıkça kaydedilmiş tasarım tercihi > seçili tema\/şablon/);
   assert.match(seen[0], /Eski görsel tercih son açık tasarım isteğini geçersiz kılamaz/);
   assert.match(seen[0], /Yasak yollar \(yazılamaz\): \.github\/workflows, \.env/);
