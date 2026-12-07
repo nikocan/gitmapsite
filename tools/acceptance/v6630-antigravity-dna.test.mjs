@@ -5,14 +5,14 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.68.0 index.html Antigravity DNA, Dokunmatik Gömülü Sol/Sağ Panel, Canlı Parıltı ve Bağlam Şeridini yükler", () => {
+test("v6.69.0 index.html Antigravity DNA, Dokunmatik Gömülü Sol/Sağ Panel, Canlı Parıltı ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.68\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.68\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.69\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.69\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.66.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.68.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.69.0"');
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
@@ -46,12 +46,13 @@ test("v6.65.0 buton kenar/alt gölgesi ve sol kenar hilali kuralı sistem istemi
   assert.doesNotMatch(nextTokens, /5px 5px 0 var\(--next-project-border\)/);
 });
 
-test("v6.65.0 tasarım alanı istem kutusu geniş, çok satırlı ve esnektir", () => {
+test("v6.69.0 istem kutusu Antigravity ölçülerinde kompakt, tabana yakın ve gereksiz alt sayaçsızdır", () => {
   const dna = read("spectrum/antigravity-dna.css");
   assert.match(dna, /\.design-composer form\.gbox\.prompt-shell > \.gin\.prompt-editor/);
-  assert.match(dna, /min-height:76px!important/);
+  assert.match(dna, /min-height:28px!important/);
+  assert.match(dna, /max-height:150px!important/);
   assert.match(dna, /white-space:pre-wrap!important/);
-  assert.match(dna, /resize:vertical!important/);
+  assert.match(dna, /\.gbar\.composer-controls \.gnote/);
 });
 
 test("v6.65.0 catalog/premium-mobile-50.js 10 sektör ve tam 50 premium uygulama şablonu sunar", () => {
