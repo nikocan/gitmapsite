@@ -5,16 +5,17 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.72.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Sol Panel ve Bağlam Şeridini yükler", () => {
+test("v6.73.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.72\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.72\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.73\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.73\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
   const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.71.0"');
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx);
+  const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
   assert.match(html, /class="ag-ctx-strip"/);
@@ -110,7 +111,7 @@ test("v6.71.0 tek tip açılır pencereler, ultra kompakt 2 satırlı istem kutu
   // Tam ekran tuval & Sihirli Prompt bağlantıları
   assert.match(html, /spectrum\/magic-prompt\.js\?v=6\.71\.0/);
   assert.match(html, /gm-canvas-fullscreen/);
-  assert.match(html, /class="gm-fs-hud"/);
+  assert.match(html, /gm-fs-hud/);
   assert.match(html, /<\$\{MagicPromptHost\}/);
   assert.match(mpCss, /\.gm-mp-shell\[data-shape="bottom"\]/);
   assert.match(mpCss, /\.gm-mp-shell\[data-shape="top"\]/);

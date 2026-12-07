@@ -82,7 +82,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [viewMode, setViewMode] = useState("live"); // "live" | "reader" | "embed"
     const [device, setDevice] = useState("desktop"); // "desktop" | "mobile"
     const [wide, setWide] = useState(false);
-    const [width, setWidth] = useState(500);
+    const [width, setWidth] = useState(() => {
+      try {
+        const saved = Number(localStorage.getItem("gmRightPanelWidth"));
+        if (Number.isFinite(saved) && saved >= 280 && saved <= 900) return saved;
+      } catch {}
+      return 500;
+    });
     const [resizing, setResizing] = useState(false);
 
     const [typedUrl, setTypedUrl] = useState("https://example.com");
@@ -191,19 +197,35 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     function startResize(e) {
       e.preventDefault();
       setResizing(true);
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+      window.GitmappGestures?.setGlobalDrag?.(true);
       const startX = e.clientX;
       const startW = width;
+      let latest = startW;
       const move = (ev) => {
-        const next = Math.max(380, Math.min(860, startW + (startX - ev.clientX)));
+        const vw = window.innerWidth || 1024;
+        const maxW = Math.min(920, Math.max(320, vw - 16));
+        const raw = startW + (startX - ev.clientX);
+        latest = raw;
+        const next = Math.max(260, Math.min(maxW, Math.round(raw)));
         setWidth(next);
+        if (wide && next < 560) setWide(false);
       };
       const up = () => {
         setResizing(false);
+        window.GitmappGestures?.setGlobalDrag?.(false);
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+        if (latest < 210) {
+          onClose?.();
+          return;
+        }
+        try { localStorage.setItem("gmRightPanelWidth", String(Math.max(320, Math.min(880, Math.round(latest))))); } catch {}
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
     }
 
     async function loadPage(raw, pushHistory = true, forceMode = null, forceDevice = null) {
@@ -505,7 +527,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         aria-label="Canlı Web ve Çalışma Yan Paneli"
         aria-hidden=${!open}
       >
-        <div class="ag-resize-handle" onPointerDown=${startResize} title="Genişliği ayarla" aria-hidden="true"></div>
+        <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Genişliği sürükleyerek ayarla · çift dokunarak genişlet" aria-hidden="true"></div>
 
         <header class="ag-rp-head">
           <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">

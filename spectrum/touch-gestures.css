@@ -1,0 +1,411 @@
+/* Gitmapp v6.72.0 — Parmak Hareketleri, Serbest Taşınabilir Alanlar ve Geniş Stüdyo/Tasarım UX */
+
+/* 1. Global iframe pointer shield during any drag or panel resize */
+html.gm-dragging iframe {
+ pointer-events:none!important;
+ user-select:none!important;
+}
+html.gm-dragging {
+ user-select:none!important;
+}
+
+/* 2. Edge Swipe Pull Pills & Two-Finger Transition HUD */
+.gm-edge-pill {
+ position:fixed;
+ top:50%;
+ z-index:110;
+ pointer-events:none;
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ height:42px;
+ padding:0 12px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-panel,#16161a) 92%,transparent);
+ border:1px solid color-mix(in srgb,var(--spectrum-accent,#8ab4f8) 45%,var(--spectrum-line,#2a2a32));
+ color:var(--spectrum-text,#e8e8ec);
+ font:600 12px/1 var(--font-ui,system-ui);
+ box-shadow:0 12px 32px -10px rgba(0,0,0,.65);
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+ opacity:0;
+ transition:opacity 120ms ease,transform 120ms ease;
+}
+.gm-edge-pill.left {
+ left:8px;
+ transform:translate3d(calc(-100% + var(--ep-p,0) * 108%),-50%,0);
+}
+.gm-edge-pill.right {
+ right:8px;
+ transform:translate3d(calc(100% - var(--ep-p,0) * 108%),-50%,0);
+}
+.gm-edge-pill[data-on="1"] {
+ opacity:1;
+}
+.gm-edge-pill .gm-ep-bar {
+ width:4px;
+ height:18px;
+ border-radius:99px;
+ background:var(--spectrum-accent,#8ab4f8);
+}
+
+.gm-gesture-hud {
+ position:fixed;
+ left:50%;
+ top:calc(54px + var(--safe-t,0px));
+ z-index:115;
+ pointer-events:none;
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ padding:7px 14px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-panel,#16161a) 94%,transparent);
+ border:1px solid color-mix(in srgb,var(--spectrum-accent,#8ab4f8) 38%,var(--spectrum-line,#2a2a32));
+ color:var(--spectrum-text,#e8e8ec);
+ font:550 12.5px/1.2 var(--font-ui,system-ui);
+ box-shadow:0 16px 40px -12px rgba(0,0,0,.68);
+ backdrop-filter:blur(18px);
+ -webkit-backdrop-filter:blur(18px);
+ transform:translate(-50%,-8px) scale(.96);
+ opacity:0;
+ transition:opacity 160ms var(--spectrum-ease,ease),transform 160ms var(--spectrum-ease,ease);
+}
+.gm-gesture-hud[data-on="1"] {
+ opacity:1;
+ transform:translate(-50%,0) scale(1);
+}
+.gm-gesture-hud b {font-weight:650;white-space:nowrap}
+.gm-gesture-hud small {color:var(--spectrum-muted,#9a9aa4);font-size:11px;white-space:nowrap}
+
+/* 3. Smooth Swipe & Touch-Resizable Panels (Left Drawer, Right Panel, Studio Resizer, Design Inspector) */
+#mobile-navigation {
+ width:min(var(--gm-drawer-w,320px),94vw);
+ transition:transform 200ms var(--spectrum-ease,ease),width 140ms var(--spectrum-ease,ease);
+}
+#mobile-navigation.gm-swiping,
+.ag-right-panel.gm-swiping {
+ transition:none!important;
+}
+.gm-drawer-resize {
+ position:absolute;
+ top:0;
+ right:-6px;
+ bottom:0;
+ width:22px;
+ z-index:20;
+ cursor:ew-resize;
+ touch-action:none;
+ display:grid;
+ place-items:center;
+}
+.gm-drawer-resize::after {
+ content:"";
+ width:4px;
+ height:44px;
+ border-radius:99px;
+ background:var(--spectrum-line,#32323a);
+ opacity:.65;
+ transition:background-color 140ms ease,height 140ms ease,opacity 140ms ease;
+}
+.gm-drawer-resize:active::after,
+.gm-drawer-resize:hover::after {
+ background:var(--spectrum-accent,#8ab4f8);
+ height:64px;
+ opacity:1;
+}
+
+/* Larger touch hit targets for all panel resizers */
+@media(pointer:coarse) {
+ .ag-side-resize {width:22px;right:-9px}
+ .ag-resize-handle {width:20px!important;left:-6px!important}
+ .studio-resizer {width:20px!important}
+ .studio-resizer > span {width:4px!important;height:52px!important}
+}
+.ag-resize-handle {
+ touch-action:none;
+ display:grid;
+ place-items:center;
+}
+.ag-resize-handle::after {
+ content:"";
+ width:3px;
+ height:40px;
+ border-radius:99px;
+ background:var(--spectrum-line);
+ opacity:.45;
+ transition:opacity 140ms ease,background-color 140ms ease,height 140ms ease;
+}
+.ag-resize-handle:hover::after,
+.ag-right-panel.resizing .ag-resize-handle::after {
+ opacity:1;
+ height:62px;
+ background:var(--spectrum-accent);
+}
+
+/* 4. Design Scene Inspector Resizer & Expanded Canvas Controls */
+.work-shell .studio-scene .ds-work.inspector-on {
+ grid-template-columns:minmax(0,1fr) var(--ds-inspector-w,312px)!important;
+}
+.ds-inspector-resize {
+ position:absolute;
+ left:-6px;
+ top:0;
+ bottom:0;
+ width:14px;
+ z-index:12;
+ cursor:ew-resize;
+ touch-action:none;
+ display:grid;
+ place-items:center;
+}
+.ds-inspector-resize::after {
+ content:"";
+ width:3px;
+ height:38px;
+ border-radius:99px;
+ background:var(--spectrum-line);
+ opacity:.55;
+ transition:opacity 140ms ease,background-color 140ms ease,height 140ms ease;
+}
+.ds-inspector-resize:hover::after,
+.ds-inspector-resize:active::after {
+ opacity:1;
+ height:56px;
+ background:var(--spectrum-accent);
+}
+@container workspace (max-width: 640px) {
+ .work-shell .studio-scene .ds-work.inspector-on {
+  grid-template-rows:minmax(0,1fr) var(--ds-inspector-h,44%)!important;
+ }
+ .ds-inspector-resize {
+  left:0;
+  right:0;
+  top:-7px;
+  bottom:auto;
+  width:auto;
+  height:18px;
+  cursor:ns-resize;
+ }
+ .ds-inspector-resize::after {
+  width:44px;
+  height:4px;
+ }
+ .ds-inspector-resize:hover::after,
+ .ds-inspector-resize:active::after {
+  width:64px;
+  height:4px;
+ }
+}
+
+/* Design Scene Zoom Pill & Free-Expand Board */
+.ds-zoom-chip {
+ display:inline-flex!important;
+ align-items:center;
+ justify-content:center;
+ min-width:44px!important;
+ width:auto!important;
+ max-width:none!important;
+ padding:0 8px!important;
+ font:600 11.5px/1 var(--font-mono,ui-monospace,monospace)!important;
+ font-variant-numeric:tabular-nums;
+ border-radius:999px!important;
+ color:var(--spectrum-text)!important;
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+}
+.ds-zoom-chip:hover {
+ border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line))!important;
+}
+.ds-board {
+ touch-action:pan-x pan-y;
+}
+.ds-board[data-zoomed="true"] {
+ overflow:auto;
+}
+
+/* 5. Free-Draggable Floating Panels Everywhere Across the Viewport */
+.et-panel {
+ position:fixed!important;
+ z-index:92!important;
+ max-height:min(82vh,540px);
+}
+.et-head {
+ cursor:grab;
+ touch-action:none;
+ user-select:none;
+}
+.et-head:active {
+ cursor:grabbing;
+}
+.et-panel[data-dragging="true"] {
+ transition:none!important;
+ box-shadow:0 24px 64px -16px rgba(0,0,0,.65),0 0 0 1.5px color-mix(in srgb,var(--spectrum-accent) 55%,transparent);
+}
+
+.gm-mp-head,
+.gm-mp-orb {
+ touch-action:none!important;
+}
+
+/* Draggable Fullscreen HUD */
+.gm-fs-hud {
+ touch-action:none;
+}
+.gm-fs-hud.dragging {
+ transition:none!important;
+ cursor:grabbing;
+ box-shadow:0 20px 52px -12px rgba(0,0,0,.75),0 0 0 1.5px color-mix(in srgb,var(--spectrum-accent) 55%,transparent);
+}
+.gm-fs-grip {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:24px;
+ height:34px;
+ cursor:grab;
+ color:var(--spectrum-muted);
+ flex:none;
+ touch-action:none;
+}
+.gm-fs-grip:active {cursor:grabbing;color:var(--spectrum-text)}
+.gm-fs-grip::before {
+ content:"";
+ width:4px;
+ height:14px;
+ border-radius:99px;
+ background:currentColor;
+ opacity:.65;
+ box-shadow:5px 0 0 currentColor;
+ margin-right:5px;
+}
+
+/* Draggable PickerDock, Narrator FAB & GitmappDock anywhere on screen */
+.picker-dock {
+ position:fixed!important;
+ left:0!important;
+ top:0!important;
+ z-index:82!important;
+ touch-action:none;
+}
+.nr-fabw.gm-free-drag {
+ right:auto!important;
+ bottom:auto!important;
+ touch-action:none;
+}
+.nr-fabw.dragging {
+ transition:none!important;
+}
+
+/* 6. Decluttered Studio & Design Chrome — Maximum Canvas Working Space */
+/* Hide redundant header buttons that are already inside the overflow menu on medium/narrow widths */
+@media(max-width:1280px) {
+ .app.work-shell.studio-shell #studio-utilities .ws-head > :is(.wh-anchors,button[aria-label="Araç takımı"]) {
+  display:none!important;
+ }
+}
+@media(max-width:1080px) {
+ .app.work-shell.studio-shell #studio-utilities .ws-head > .wh-branch {
+  display:none!important;
+ }
+ .app.work-shell .work-bar > .work-shortcuts {
+  display:none!important;
+ }
+}
+
+/* Streamlined Studio Tabs: show core 4 tabs + compact "Diğer" menu below 1320px to prevent 15-button clutter */
+@media(max-width:1320px) {
+ .app.work-shell .studio-pane .spectrum-workspace-tabs > button.studio-secondary-tab:not([aria-selected="true"]) {
+  display:none!important;
+ }
+ .app.work-shell .studio-pane .studio-more-views {
+  display:inline-flex!important;
+ }
+}
+@media(min-width:1321px) {
+ .app.work-shell .studio-pane .studio-more-views {
+  display:none!important;
+ }
+}
+
+/* Slimmer, cleaner Design & Studio toolbars for much bigger canvas space */
+.app.work-shell .studio-scene .ds-toolbar {
+ height:44px!important;
+ min-height:44px!important;
+ max-height:44px!important;
+ padding:0 8px!important;
+ gap:4px!important;
+}
+.app.work-shell .studio-scene .ds-toolbar :is(button,summary) {
+ height:36px!important;
+ min-height:36px!important;
+ max-height:36px!important;
+ min-width:36px!important;
+}
+.app.work-shell .studio-pane > .studio-icon-bar {
+ min-height:42px!important;
+ padding:2px 6px!important;
+}
+.app.work-shell .spectrum-studio .studio-pane .spectrum-workspace-tabs > button {
+ height:36px!important;
+ min-height:36px!important;
+}
+.app.work-shell .spectrum-studio .studio-pane > .studio-context-bar {
+ min-height:38px!important;
+ padding:2px 6px!important;
+}
+
+/* Mobile Studio & Design: reclaim bottom nav bar & board padding for wide canvas working area */
+@media(max-width:820px) {
+ .app.work-shell.studio-shell:has(.ws.workspace-open) > .bnav,
+ .app.work-shell.studio-shell:has(.ws.studio-editing) > .bnav,
+ html.kb-open .app.work-shell > .bnav {
+  display:none!important;
+ }
+ .app.work-shell.studio-shell:has(.ws.workspace-open) > .main,
+ .app.work-shell.studio-shell:has(.ws.studio-editing) > .main {
+  padding-bottom:0!important;
+ }
+ .app.work-shell .studio-scene .ds-board {
+  padding:4px!important;
+ }
+ .app.work-shell .studio-pane > .studio-icon-bar .studio-workspace-actions > button {
+  min-width:36px;
+  width:36px;
+  height:36px;
+  min-height:36px;
+  padding:0;
+ }
+ /* Ensure mobile right web panel has clean top/side swipe affordance */
+ .ag-right-panel {
+  border-radius:16px 0 0 16px;
+ }
+}
+
+/* Subtle touch-drag affordance hint in mobile drawer */
+.gm-gesture-tip {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:6px 4px 2px;
+ padding:8px 10px;
+ border-radius:10px;
+ background:var(--spectrum-raised);
+ border:1px solid var(--spectrum-line);
+ color:var(--spectrum-muted);
+ font-size:11.5px;
+ line-height:1.4;
+}
+.gm-gesture-tip b {
+ color:var(--spectrum-text);
+ font-weight:600;
+}
+
+@media(prefers-reduced-motion:reduce) {
+ .gm-edge-pill,
+ .gm-gesture-hud,
+ #mobile-navigation,
+ .ag-right-panel {
+  transition:none!important;
+ }
+}

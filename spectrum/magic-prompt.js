@@ -15,16 +15,14 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
   }
 
   function detectZone(cx, cy, vw, vh) {
-    if (vw < 640) {
-      if (cy <= 115) return "top";
-      if (cy >= vh - 140) return "bottom";
-      return "float";
+    // Only snap when dragged right to the screen bezel so the user can drop freely anywhere on screen
+    const snap = 34;
+    if (cy <= snap) return "top";
+    if (cy >= vh - snap) return "bottom";
+    if (vw >= 640) {
+      if (cx <= snap) return "left";
+      if (cx >= vw - snap) return "right";
     }
-    if (cy <= 108) return "top";
-    if (cy >= vh - 135) return "bottom";
-    const edge = Math.max(130, Math.min(200, vw * 0.16));
-    if (cx <= edge) return "left";
-    if (cx >= vw - edge) return "right";
     return "float";
   }
 
@@ -42,14 +40,14 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
         const s = JSON.parse(localStorage.getItem("gmMagicPromptPos") || "null");
         if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) return s;
       } catch {}
-      return { x: Math.max(24, Math.round((window.innerWidth - 460) / 2)), y: Math.max(84, Math.round(window.innerHeight - 230)) };
+      return { x: Math.max(12, Math.round((window.innerWidth - 460) / 2)), y: Math.max(16, Math.round(window.innerHeight - 230)) };
     });
     const [orbPos, setOrbPos] = useState(() => {
       try {
         const s = JSON.parse(localStorage.getItem("gmMagicOrbPos") || "null");
         if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) return s;
       } catch {}
-      return { x: Math.max(16, window.innerWidth - 168), y: Math.max(76, window.innerHeight - 72) };
+      return { x: Math.max(12, window.innerWidth - 168), y: Math.max(16, window.innerHeight - 72) };
     });
     const [dragging, setDragging] = useState(false);
     const [dragPos, setDragPos] = useState(null);
@@ -57,16 +55,21 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
     const shellRef = useRef(null);
     const orbRef = useRef(null);
 
-    // Pencere boyutu değişince serbest konumu ve küreyi ekran sınırında tut
+    // Pencere boyutu değişince serbest konumu ve küreyi tüm ekran sınırında tut
     useEffect(() => {
       const onResize = () => {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const sw = shellRef.current?.offsetWidth || Math.min(460, vw - 16);
+        const sh = shellRef.current?.offsetHeight || 120;
+        const ow = orbRef.current?.offsetWidth || 140;
+        const oh = orbRef.current?.offsetHeight || 44;
         setFloatPos((p) => ({
-          x: clamp(p.x, 12, Math.max(12, window.innerWidth - 360)),
-          y: clamp(p.y, 56, Math.max(56, window.innerHeight - 160))
+          x: clamp(p.x, 8, Math.max(8, vw - Math.min(sw, vw - 16) - 8)),
+          y: clamp(p.y, 8, Math.max(8, vh - Math.min(sh, vh - 16) - 8))
         }));
         setOrbPos((p) => ({
-          x: clamp(p.x, 12, Math.max(12, window.innerWidth - 64)),
-          y: clamp(p.y, 56, Math.max(56, window.innerHeight - 64))
+          x: clamp(p.x, 8, Math.max(8, vw - ow - 8)),
+          y: clamp(p.y, 8, Math.max(8, vh - oh - 8))
         }));
       };
       addEventListener("resize", onResize);
@@ -99,20 +102,24 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
       const el = shellRef.current;
       if (!el) return;
       e.preventDefault();
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+      window.GitmappGestures?.setGlobalDrag?.(true);
       const rect = el.getBoundingClientRect();
       const offX = e.clientX - rect.left;
       const offY = e.clientY - rect.top;
       setDragging(true);
       setDragPos({ x: rect.left, y: rect.top, w: rect.width });
-      let latestZone = shape;
+      let latestZone = "float";
       let latestX = rect.left;
       let latestY = rect.top;
 
       const move = (ev) => {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        latestX = clamp(ev.clientX - offX, 8, Math.max(8, vw - Math.min(rect.width, vw - 16)));
-        latestY = clamp(ev.clientY - offY, 44, Math.max(44, vh - 80));
+        const w = Math.min(rect.width, vw - 16);
+        const h = Math.min(rect.height, vh - 16);
+        latestX = clamp(ev.clientX - offX, 8, Math.max(8, vw - w - 8));
+        latestY = clamp(ev.clientY - offY, 8, Math.max(8, vh - Math.min(h, 96) - 8));
         setDragPos({ x: latestX, y: latestY, w: rect.width });
         latestZone = detectZone(ev.clientX, ev.clientY, vw, vh);
         setPreviewZone(latestZone);
@@ -121,6 +128,7 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        window.GitmappGestures?.setGlobalDrag?.(false);
         setDragging(false);
         setDragPos(null);
         setPreviewZone(null);
@@ -138,6 +146,8 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
       e.preventDefault();
       const el = orbRef.current;
       if (!el) return;
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+      window.GitmappGestures?.setGlobalDrag?.(true);
       const rect = el.getBoundingClientRect();
       const startX = e.clientX;
       const startY = e.clientY;
@@ -150,24 +160,25 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
       const move = (ev) => {
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) moved = true;
         if (!moved) return;
-        curX = clamp(ev.clientX - offX, 10, Math.max(10, window.innerWidth - rect.width - 10));
-        curY = clamp(ev.clientY - offY, 54, Math.max(54, window.innerHeight - rect.height - 10));
+        curX = clamp(ev.clientX - offX, 8, Math.max(8, window.innerWidth - rect.width - 8));
+        curY = clamp(ev.clientY - offY, 8, Math.max(8, window.innerHeight - rect.height - 8));
         setOrbPos({ x: Math.round(curX), y: Math.round(curY) });
       };
       const up = () => {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        window.GitmappGestures?.setGlobalDrag?.(false);
         if (!moved) {
-          // Tıklandı: kürenin bulunduğu konuma uygun şekille sihirli prompt'u aç!
           const cx = rect.left + rect.width / 2;
           const cy = rect.top + rect.height / 2;
           const zone = detectZone(cx, cy, window.innerWidth, window.innerHeight);
           setShape(zone);
           if (zone === "float") {
+            const w = Math.min(460, window.innerWidth - 16);
             setFloatPos({
-              x: clamp(Math.round(cx - 220), 12, Math.max(12, window.innerWidth - 460)),
-              y: clamp(Math.round(cy - 80), 56, Math.max(56, window.innerHeight - 200))
+              x: clamp(Math.round(cx - w / 2), 8, Math.max(8, window.innerWidth - w - 8)),
+              y: clamp(Math.round(cy - 80), 8, Math.max(8, window.innerHeight - 180))
             });
           }
           setMode("floating");

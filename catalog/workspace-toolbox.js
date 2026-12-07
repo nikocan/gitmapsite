@@ -17,22 +17,31 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       event.preventDefault();
       onChange(clamp(values[event.key], min, max));
     }
+    function stopResize(finish) {
+      if (pointer.current === null) return;
+      pointer.current = null;
+      window.GitmappGestures?.setGlobalDrag?.(false);
+      if (finish) onFinish?.();
+    }
     return html`<div role="separator" class=${className} hidden=${hidden} tabIndex="0"
       aria-orientation="vertical" aria-label=${label} aria-controls=${controls}
-      aria-valuenow=${value} aria-valuemin=${min} aria-valuemax=${max} onKeyDown=${keyboard}
+      aria-valuenow=${value} aria-valuemin=${min} aria-valuemax=${max} title="Sürükleyerek genişlet · çift dokunarak sıfırla"
+      onKeyDown=${keyboard}
+      onDoubleClick=${() => { onChange(clamp(Math.round((min + max) / 2), min, max)); onFinish?.(); }}
       onPointerDown=${event => {
         if (!event.isPrimary || event.button !== 0) return;
         pointer.current = event.pointerId;
+        window.GitmappGestures?.setGlobalDrag?.(true);
         event.currentTarget.setPointerCapture(event.pointerId);
         event.preventDefault(); resize(event);
       }}
       onPointerMove=${event => { if (pointer.current === event.pointerId) resize(event); }}
       onPointerUp=${event => {
         if (pointer.current !== event.pointerId) return;
-        pointer.current = null; onFinish?.();
+        stopResize(true);
       }}
-      onLostPointerCapture=${() => { pointer.current = null; }}
-      onPointerCancel=${() => { pointer.current = null; }}><span></span></div>`;
+      onLostPointerCapture=${() => stopResize(false)}
+      onPointerCancel=${() => stopResize(false)}><span></span></div>`;
   }
 
   function WorkspaceToolbox({ preference, tools, onAction, embedded, workspaceOpen, onToggleWorkspace, detail }) {

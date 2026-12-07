@@ -4223,7 +4223,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/design-canvas.css?v=6.72.0">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
+<script src="spectrum/touch-gestures.js?v=6.73.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.71.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
@@ -4243,15 +4245,16 @@ const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.72.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.73.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.72.0";
+const VERSION="6.73.0";
 const CHANGELOG=[
+ {v:"6.73.0",date:"2026-12-06",items:["Antigravity tarzı parmak hareketleri eklendi: ekranın sol kenarından sağa kaydırarak sol menüyü açıp sola kaydırarak kapatabilir, sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açıp sağa kaydırarak kapatabilirsin","İki parmakla yatay kaydırarak sayfalar veya Stüdyo çalışma sekmeleri arasında anında geçiş yapabilir; Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırıp (pinch) dışa açarak tuvali tam ekrana genişletebilirsin","Taşınabilir tüm alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç ve Rehber) artık kenarlara kilitlenmeden ekranın her yerine serbestçe sürüklenip bırakılabilir; iframe sürükleme koruması tüm panellere eklendi","Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli dokunmatik tutamaçla sürüklenerek genişletilip daraltılabilir ve eşik ötesine çekildiğinde kapatılabilir","Stüdyo ve Tasarım alanındaki buton kalabalığı sadeleştirildi: ikincil sekmeler ve yinelenen üst çubuk düğmeleri kompakt menüde toplandı, araç satırları inceltildi ve mobilde çalışma tuvali için alt gezinme gizlenerek geniş çalışma alanı açıldı"]},
  {v:"6.72.0",date:"2026-12-06",items:["Yeni Beyaz Tasarım Sahnesi (Figma + Apple Freeform + AI Studio) eklendi: sol menüde özel Tasarım Sahnesi ve Stüdyo’nun Tasarım sekmesinde Fikir Tahtası ↔ Öğe Düzenle bütünleşmesiyle çalışır","Sağda açılır Canlı Web Önizleme içindeki Alan Seçici ile herhangi bir web sitesindeki kartı, başlığı veya menüyü tek tıkla kesip anında beyaz sahneye düşürebilir; ⌘V ile ekran görüntüsü yapıştırıp parmak/fare hassasiyeti ve Figma manyetik hizalamasıyla taşıyabilirsin","ChatGPT tarzı numaralı iğne notları, serbest el çizimi/ok bağlantıları, otomatik renk paleti çıkarımı ve çerçevesiz sahne içi canlı AI Artboard senteziyle (Mobil/Web, V1/V2 yan yana karşılaştırma) tüm ipuçların çalışan tasarıma dönüşür"]},
  {v:"6.71.0",date:"2026-12-06",items:["Sağ Explorer paneline gerçek Canlı Web ekranı ve Sihirli Yakala eklendi: herhangi bir web sitesini canlı açıp tıklayarak alt sayfalarda gezebilir, sihirli ışık ikonuna bastığında çerçevede renkli ışık süzmesiyle sayfanın HTML, CSS, efekt, çalışan script, buton, SVG ikon ve görsellerini yakalayabilirsin","Yakalama penceresinde mobil görünüm otomatik algılanır (mobil uyumlu değilse tek tıkla çevrilir); renk paleti, yazı tipleri, efektler, bölümler ve ikonlar ayrı sekmede incelenip istediğin parçalar seçilerek alınabilir","“Bu tasarımı kullan · Kaydet ve Stüdyo’ya Al” ile ne yapmak istediğini seçip projeyi kaydedebilir, çıkarılan Tasarım DNA’sı ile yapay zekâ eşliğinde geliştirmeye devam edebilirsin; gezdiğin sayfaları sırayla kuyruğa ekleyip tek çalışır çok-sayfalı proje olarak da aktarabilirsin","Photoshop & Antigravity esintili yeni açılış ve giriş ekranı (Google, ChatGPT, GitHub ve E-posta) ile giriş sonrası sade, ortalanmış 2 satırlı istem sahnesi ve aşağıda ayrı Envato Market tarzı 50 Mobil Uygulama UI/UX vitrini eklendi","Tüm açılır pencereler tek görsel dile yenilendi; üst çubuktaki Yayınla/Web Paneli çakışması, şablon kartı kırpılması, başlık kesilmesi ve yüzen buton örtüşmeleri giderildi; tek tuşla Tam Ekran Tuval ve şekil değiştiren Sihirli Prompt (Ctrl/⌘+Shift+P) eklendi"]},
  {v:"6.70.0",date:"2026-12-06",items:["Sol paneldeki Geçmiş satırlarında başlıkların tek harfe sıkışması ve seçili/süren iş başlıklarının görünmez olması düzeltildi; uzun başlıklar ve alt bilgiler tam genişlikte, okunaklı biçimde kısaltılıyor","Sol panelin üst çubuğu, bölüm başlıkları, proje/geçmiş satırları, Sürüyor/Bitti/Hata durum rozetleri, üç nokta menüsü ve alt hesap alanı açık ve koyu temada yüksek kontrast ve dokunmatik uyumla yenilendi"]},
@@ -9022,13 +9025,72 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      if(ticket===request.current){setRecipe(null);setSkill(j.skill.name);setFeedback("Beceri hesabınıza kaydedildi. Diğer projelerde de seçebilirsiniz.")}
    }catch(e){if(ticket===request.current)setFeedback(e.message)}finally{setSaving(false)}
  }
- const frame=useRef(null),dialog=useRef(null),viewport=useRef(null),request=useRef(0),exportRequested=useRef(false);
+ const frame=useRef(null),dialog=useRef(null),viewport=useRef(null),workRef=useRef(null),request=useRef(0),exportRequested=useRef(false);
  const [bounds,setBounds]=useState({width:0,height:0}), [sections,setSections]=useState([]);
+ const [userZoom,setUserZoom]=useState(1);
+ const [inspectorW,setInspectorW]=useState(()=>Math.max(240,Math.min(520,Number(LS.get("dsInspectorW",312))||312)));
+ const [inspectorH,setInspectorH]=useState(()=>Math.max(28,Math.min(78,Number(LS.get("dsInspectorH",44))||44)));
+ const pinchBase=useRef(1);
  useEffect(()=>{
    const observer=new ResizeObserver(([entry])=>setBounds({width:entry.contentRect.width,height:entry.contentRect.height}));
    observer.observe(viewport.current);return ()=>observer.disconnect();
  },[]);
- const zoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
+ useEffect(()=>{
+   if(!active)return;
+   const onPinch=e=>{
+     const d=e.detail||{};
+     if(d.kind!=="design")return;
+     if(d.phase==="move"){
+       const next=Math.max(.5,Math.min(2.4,Math.round(pinchBase.current*(d.scale||1)*100)/100));
+       setUserZoom(next);
+     }else if(d.phase==="end"){
+       const next=Math.max(.5,Math.min(2.4,Math.round(pinchBase.current*(d.scale||1)*100)/100));
+       pinchBase.current=next;
+       setUserZoom(next);
+       if(d.expandTrigger&&focusControls?.toggleFullscreen){
+         focusControls.toggleFullscreen(true);
+       }
+     }
+   };
+   addEventListener("gm:canvas-pinch",onPinch);
+   return()=>removeEventListener("gm:canvas-pinch",onPinch);
+ },[active,focusControls]);
+ const startInspectorResize=e=>{
+   e.preventDefault();
+   try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
+   window.GitmappGestures?.setGlobalDrag?.(true);
+   const work=workRef.current;
+   const stacked=work&&work.clientWidth<=640;
+   const startX=e.clientX,startY=e.clientY,startW=inspectorW,startH=inspectorH;
+   const totalH=work?.clientHeight||innerHeight;
+   let latestW=startW,latestH=startH;
+   const move=ev=>{
+     if(stacked){
+       const pct=startH+((startY-ev.clientY)/Math.max(200,totalH))*100;
+       latestH=pct;
+       setInspectorH(Math.max(24,Math.min(82,Math.round(pct))));
+     }else{
+       const w=startW+(startX-ev.clientX);
+       latestW=w;
+       const maxW=Math.min(540,Math.max(260,(work?.clientWidth||innerWidth)-160));
+       setInspectorW(Math.max(220,Math.min(maxW,Math.round(w))));
+     }
+   };
+   const up=()=>{
+     removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
+     window.GitmappGestures?.setGlobalDrag?.(false);
+     if(stacked){
+       if(latestH<18){setInspector(false);return}
+       LS.set("dsInspectorH",Math.max(28,Math.min(78,Math.round(latestH))));
+     }else{
+       if(latestW<170){setInspector(false);return}
+       LS.set("dsInspectorW",Math.max(240,Math.min(520,Math.round(latestW))));
+     }
+   };
+   addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+ };
+ const baseZoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
+ const zoom=Math.max(.35,Math.min(2.4,baseZoom*userZoom));
  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
  const elementTools=useElementTools(frame,selecting&&active,src);
  const elementIntent=useRef(null),readySource=useRef(null);
@@ -9115,7 +9177,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  function exit(){close()}
  useEffect(()=>{
    const planTarget=target?{selector:target.path.map(p=>p.id?p.tag+"#"+CSS.escape(p.id):p.tag+":nth-of-type("+p.index+")").join(" > "),label:String(target.label||target.tag).slice(0,100),snippet:String(target.original||"").slice(0,1600)}:null;
-   stateRef.current={canLeave,planTarget,openProperties:()=>setInspector(true),context:{cihaz:device,kaydedilmemis:changed||pending,calisiyor:asking,
+   stateRef.current={canLeave,planTarget,openProperties:()=>{post({gm:"design-sections"});setInspector(true)},closeProperties:()=>setInspector(false),toggleProperties:()=>setInspector(v=>!v),isInspectorOpen:()=>inspector,context:{cihaz:device,kaydedilmemis:changed||pending,calisiyor:asking,
      secili:target?{etiket:target.tag,metin:String(values.text??target.label).slice(0,200),ozellikler:values,yol:target.path}:null}};
    return ()=>{stateRef.current=null};
  });
@@ -9285,24 +9347,30 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    </div>
    </div>
    <div class="ds-tool-actions" role="group" aria-label="Tasarım görünümü ve taslak">
+    ${Math.abs(userZoom-1)>0.02&&html`<button type="button" class="ds-tool ds-zoom-chip" aria-label="Yakınlaştırmayı sıfırla" title="Yakınlaştırmayı %100 yap" onClick=${()=>{pinchBase.current=1;setUserZoom(1)}}>${Math.round(userZoom*100)}%</button>`}
     <${ComposerActions} icon=${({"1280":"monitor","768":"tablet","390":"phone",auto:"scan"})[device]||"scan"} label="Tuval ayarları" value="Tuval" actions=${[
      ...[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["auto","scan","Sığdır"]]
-      .map(([value,icon,label])=>[icon,label,()=>setDevice(value),false,device===value]),
+      .map(([value,icon,label])=>[icon,label,()=>{setDevice(value);pinchBase.current=1;setUserZoom(1)},false,device===value]),
+     ["plus","Yakınlaştır",()=>{const n=Math.min(2.4,Math.round((userZoom+0.2)*100)/100);pinchBase.current=n;setUserZoom(n)},userZoom>=2.4],
+     ["minus","Uzaklaştır",()=>{const n=Math.max(0.5,Math.round((userZoom-0.2)*100)/100);pinchBase.current=n;setUserZoom(n)},userZoom<=0.5],
+     ...(Math.abs(userZoom-1)>0.02?[["scan","%100 sıfırla",()=>{pinchBase.current=1;setUserZoom(1)}]]:[]),
+     ...(focusControls.toggleFullscreen?[["expand","Tam ekran tuval",()=>focusControls.toggleFullscreen()]]:[]),
      ["undo","Son tasarım değişikliğini geri al",undoDesign,!history.length],
      ...(target?.image&&focusControls.openImage?[["image","Seçili görseli düzenle",()=>focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})]]:[])
     ]}/>
-    <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve araçlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${17}/><span>Özellikler</span></button>
+    <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve araçlar (sağ kenardan kaydır)" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${17}/><span>Özellikler</span></button>
     <button type="button" class="btn s ds-save" aria-label="Taslağa kaydet" title="Taslağa kaydet" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${15}/><span>Kaydet</span></button>
     <button type="button" class="gm-control gm-icon-control ds-close" data-control-variant="plain" aria-label="Sahneyi kapat" title="Tasarımı kapat" onClick=${exit}><${Icon} n="x" s=${16}/></button>
    </div>
   </header>
-  <div class=${"ds-work"+(inspector?" inspector-on":"")}><div class="ds-board">
+  <div ref=${workRef} class=${"ds-work"+(inspector?" inspector-on":"")} style=${{"--ds-inspector-w":inspectorW+"px","--ds-inspector-h":inspectorH+"%"}}><div class="ds-board" data-zoomed=${Math.abs(userZoom-1)>0.02} onWheel=${e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const n=Math.max(0.5,Math.min(2.4,Math.round((userZoom+(e.deltaY<0?0.12:-0.12))*100)/100));pinchBase.current=n;setUserZoom(n)}}} onDoubleClick=${e=>{if(e.target===e.currentTarget)focusControls.toggleFullscreen?.()}}>
    <div class="ds-viewport" ref=${viewport}><iframe title="Tasarım tuvali" sandbox="allow-scripts" ref=${frame} onLoad=${()=>{post({gm:"design-rules",rules:nextRules()});post({gm:"design-mode",selecting});post({gm:"design-sections"});readySource.current=src;if(active)selectInitialElement()}} srcDoc=${src} style=${{width:device==="auto"?"100%":Number(device),height:bounds.height?bounds.height/zoom:"100%",transform:"translateX(-50%) scale("+zoom+")"}}></iframe></div>
    ${elementTools.selection&&html`<${ElementToolsPanel} key=${JSON.stringify(elementTools.selection.target.path)} frame=${frame} tools=${elementTools}
     saved=${selectedDesignRule(nextRules(),elementTools.selection.target.path)?.values}
     onApply=${applyElementTools} onDetails=${openElementDetails} onRequest=${openElementDetails} onImage=${focusControls.openImage}/>`}
   </div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
+   <div class="ds-inspector-resize" role="separator" aria-label="Özellikler panel boyutunu ayarla" title="Sürükleyerek genişlet/daralt · çift dokunarak sıfırla" onPointerDown=${startInspectorResize} onDoubleClick=${()=>{setInspectorW(w=>w>380?312:440);setInspectorH(h=>h>58?44:66)}}></div>
    <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
    <div class="ds-panel-body">
@@ -10331,11 +10399,20 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  const [focusChatOpen,setFocusChatOpen]=useState(false),[focusUnread,setFocusUnread]=useState(false),[sceneWorking,setSceneWorking]=useState(false),[dnaOpen,setDnaOpen]=useState(false),[startCtxOpen,setStartCtxOpen]=useState(false),[designBoard,setDesignBoard]=useState(false);
  const [canvasFullscreen,setCanvasFullscreen]=useState(false),[magicMode,setMagicMode]=useState("docked"),[magicShape,setMagicShape]=useState(()=>LS.get("gmMagicPromptShape","bottom")||"bottom");
+ const [fsHudPos,setFsHudPos]=useState(()=>{const p=LS.get("gmFsHudPos",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
+ const [fsHudDrag,setFsHudDrag]=useState(false);const fsHudRef=useRef(null);
+ useEffect(()=>{if(!fsHudPos)return;const r=()=>{const el=fsHudRef.current;const w=el?.offsetWidth||240,h=el?.offsetHeight||44;const c=window.GitmappGestures?.clampRect(fsHudPos.x,fsHudPos.y,w,h,innerWidth,innerHeight,8);if(c&&(c.x!==fsHudPos.x||c.y!==fsHudPos.y))setFsHudPos(c)};addEventListener("resize",r);return()=>removeEventListener("resize",r)},[fsHudPos]);
+ const startFsHudDrag=e=>{if(e.button!==0||e.target.closest("button"))return;const el=fsHudRef.current;if(!el)return;e.preventDefault();try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}window.GitmappGestures?.setGlobalDrag?.(true);const rect=el.getBoundingClientRect();const ox=e.clientX-rect.left,oy=e.clientY-rect.top;setFsHudDrag(true);let latest={x:rect.left,y:rect.top};const mv=ev=>{const c=window.GitmappGestures?window.GitmappGestures.clampRect(ev.clientX-ox,ev.clientY-oy,rect.width,rect.height,innerWidth,innerHeight,8):{x:Math.max(8,Math.min(innerWidth-rect.width-8,ev.clientX-ox)),y:Math.max(8,Math.min(innerHeight-rect.height-8,ev.clientY-oy))};latest=c;setFsHudPos(c)};const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);setFsHudDrag(false);LS.set("gmFsHudPos",latest)};addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)};
  const exitCanvasFullscreen=useCallback(()=>{setCanvasFullscreen(false);setMagicMode(m=>m==="minimized"?"docked":m)},[]);
+ const toggleCanvasFullscreen=useCallback(force=>{setFocusChatOpen(false);setFullScreen(false);setCanvasFullscreen(v=>{const next=typeof force==="boolean"?force:!v;if(!next)setMagicMode(m=>m==="minimized"?"docked":m);return next})},[]);
  useEffect(()=>{LS.set("gmMagicPromptShape",magicShape)},[magicShape]);
  const focusHistoryOpen=useRef(false);focusHistoryOpen.current=focusChatOpen;
  const paneOpen=workspaceOpen&&!sceneSmall,focused=paneOpen&&fullScreen,editing=paneOpen&&outputTab==="design"&&designOpen,sceneCommand=useRef(null),sceneState=useRef(null),designEntry=useRef(null),focusReturn=useRef(null);
  useEffect(()=>{if(canvasFullscreen&&(!paneOpen||!st.html))exitCanvasFullscreen()},[canvasFullscreen,paneOpen,st.html,exitCanvasFullscreen]);
+ useEffect(()=>{
+  const onPinch=e=>{const d=e.detail||{};if(d.kind!=="preview"||!paneOpen||outputTab!=="preview")return;if(d.phase==="end"){if(d.expandTrigger&&st.html&&!canvasFullscreen){toggleCanvasFullscreen(true);return}const next=Math.max(0.5,Math.min(2,Math.round(pz*(d.scale||1)*100)/100));setPz(next)}};
+  addEventListener("gm:canvas-pinch",onPinch);return()=>removeEventListener("gm:canvas-pinch",onPinch);
+ },[paneOpen,outputTab,st.html,canvasFullscreen,pz,toggleCanvasFullscreen]);
  useEffect(()=>{
   if(!canvasFullscreen)return;
   const onKey=e=>{if(e.key==="Escape"&&!document.querySelector(".ccpop,.ui-dialog,.ag-capture-overlay")){e.preventDefault();exitCanvasFullscreen()}};
@@ -11156,7 +11233,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   sonDegisiklikler:st.msgs.filter(m=>m.role==="assistant"&&m.content&&!m.err).slice(-3).map(m=>m.content.slice(0,120)),
   tasarim:designChanges,sonDuzenleme:recentDiff
  };
- window.__gmStudio={scope,proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ const studioTabs=st.html?[["preview","Önizleme"],["design","Tasarım"],["web","Web"],["code","Kod"],["form","Formlar"],["activity","Etkinlik"],["tools","Araçlar"],["image","Görsel"]]:[["web","Web"],["activity","Etkinlik"],["tools","Araçlar"],["image","Görsel"]];
+ const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
+ const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else if(nextId==="activity")openActivity();else if(nextId==="tools")openBag(false,false);else if(nextId==="image")openImageWorkspace();else revealOutput(nextId);return nextLabel};
+ window.__gmStudio={scope,proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -11520,16 +11600,16 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!st.appId||!pilotCat||pilotCat.setup){setCcMenu("sp-br");return}setPilotBusy("+");
   try{const base=curBr;const b=await api("GET","/api/apps/"+st.appId+"/git/branch?source="+vcSource+"&name="+encodeURIComponent(base)+"&repo="+encodeURIComponent(pilotCat.repo||""));const r=await api("POST","/api/apps/"+st.appId+"/git/branches?source="+vcSource,{name,base,head:b.head,repo:pilotCat.repo});
    workOnBranch({source:vcSource,name,head:r.head,repo:pilotCat.repo});pStatus(name,"basladi");pEvent(name,"create");setPilotNew("");toast("“"+name+"” dalı açıldı");loadCat()}catch(er){toast(er.message||"Dal açılamadı")}finally{setPilotBusy("")}};
- // Sürükle-bırak: panel taşınır ve en yakın kenara yapışır; kartlar yeniden sıralanır
+ // Sürükle-bırak: panel ekranın her yerine serbestçe taşınır; kartlar yeniden sıralanır
  const pilotRef=useRef(null),cardPos=useRef({});
- const pDown=e=>{if(e.button!==0||e.target.closest("button,input"))return;const r=pilotRef.current.getBoundingClientRect();const o={dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};e.currentTarget.setPointerCapture(e.pointerId);
+ const pDown=e=>{if(e.button!==0||e.target.closest("button,input"))return;e.preventDefault();const r=pilotRef.current.getBoundingClientRect();const o={dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}window.GitmappGestures?.setGlobalDrag?.(true);
   const mv=ev=>{const x=Math.max(8,Math.min(innerWidth-o.w-8,ev.clientX-o.dx)),y=Math.max(8,Math.min(innerHeight-56,ev.clientY-o.dy));setPilotDrag({x,y})};
-  const up=ev=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);setPilotDrag(d=>{if(d){const right=d.x+o.w/2>innerWidth/2;setPUi({pos:{side:right?"r":"l",y:Math.round(d.y)}})}return null})};
-  addEventListener("pointermove",mv);addEventListener("pointerup",up)};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);setPilotDrag(d=>{if(d)setPUi({pos:{x:Math.round(d.x),y:Math.round(d.y)}});return null})};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)};
  const [dragCard,setDragCard]=useState(null);
  const dropCard=(target,list)=>{if(!dragCard||dragCard===target)return;const names=list.map(c=>c.n).filter(n=>n!==dragCard);names.splice(names.indexOf(target),0,dragCard);setPilot(p=>({...p,order:names,auto:false}));setDragCard(null)};
  React.useLayoutEffect(()=>{const el=pilotRef.current;if(!el)return;el.querySelectorAll("[data-pc]").forEach(c=>{const k=c.dataset.pc,top=c.offsetTop,old=cardPos.current[k];if(old!=null&&old!==top){c.style.transition="none";c.style.transform=`translateY(${old-top}px)`;requestAnimationFrame(()=>{c.style.transition="";c.style.transform=""})}cardPos.current[k]=top})});
- const pilotUI=()=>{if(!st.html||!pilotUi.open)return null;const D=pilotData();const cur=D.cards.find(c=>c.cur)||{s:"basladi",heat:0};const pos=pilotDrag?{left:pilotDrag.x,top:pilotDrag.y}:pilotUi.pos?{[pilotUi.pos.side==="l"?"left":"right"]:16,top:Math.min(pilotUi.pos.y,innerHeight-80)}:{right:sessOpen&&innerWidth>820?(document.querySelector(".sp")?.offsetWidth||296)+28:16,top:72};
+ const pilotUI=()=>{if(!st.html||!pilotUi.open)return null;const D=pilotData();const cur=D.cards.find(c=>c.cur)||{s:"basladi",heat:0};const pw=pilotRef.current?.offsetWidth||300;const pos=pilotDrag?{left:pilotDrag.x,top:pilotDrag.y}:pilotUi.pos?(Number.isFinite(pilotUi.pos.x)?{left:Math.max(8,Math.min(innerWidth-pw-8,pilotUi.pos.x)),top:Math.max(8,Math.min(innerHeight-80,pilotUi.pos.y))}:{[pilotUi.pos.side==="l"?"left":"right"]:16,top:Math.max(8,Math.min(pilotUi.pos.y,innerHeight-80))}):{right:sessOpen&&innerWidth>820?(document.querySelector(".sp")?.offsetWidth||296)+28:16,top:72};
   const hot=h=>`hsl(${Math.round(210-210*h)} 95% ${55+h*5}%)`;const ago=t=>{if(!t)return"";const m=Math.round((Date.now()-t)/6e4);return m<1?"şimdi":m<60?m+" dk":Math.round(m/60)+" sa"};
   if(pilotUi.min)return null; // v5.81: küçültülmüş Pilot alt çubuktaki düğmede durur, önizlemenin üstüne binmez
   return html`<aside ref=${pilotRef} key=${pilotLand} class=${"plt"+(pilotDrag?" drag":"")+(pilotLand&&Date.now()-pilotLand<1500?" land":"")} style=${pos} aria-label="Pilot: dallar ve iş durumu">
@@ -11992,7 +12072,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>{const target=e.currentTarget.contentWindow;target.postMessage({gm:"design-rules",rules:previewDesign.rules},"*");target.postMessage({gm:"picker-mode",mode:veMode},"*");target.postMessage({gm:"qa-run",revision:qaRevision,documentId:qaDocumentId},"*")}:undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(designDocument(previewDesign.base,[],"preview"),true),qaDocumentId)):preview(st.html),ve?VE_SCRIPT+DROP_SCRIPT:"")} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return html`<${TemplateViewport} device=${sg} z=${z} fixedDevices=${true} projectFrame=${!st.html?.includes("data-catalog-theme")}>${iframe}</${TemplateViewport}>`};
  return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(canvasFullscreen&&paneOpen?" gm-canvas-fullscreen":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${driveDialog()}${pickerEl()}${galEl()}${runEl()}
-  ${canvasFullscreen&&paneOpen&&html`<div class="gm-fs-hud" role="toolbar" aria-label="Tam ekran tuval kontrolleri">
+  ${canvasFullscreen&&paneOpen&&html`<div ref=${fsHudRef} class=${"gm-fs-hud"+(fsHudDrag?" dragging":"")} style=${fsHudPos?{left:fsHudPos.x+"px",top:fsHudPos.y+"px",right:"auto"}:undefined} role="toolbar" aria-label="Tam ekran tuval kontrolleri" onPointerDown=${startFsHudDrag}>
+   <span class="gm-fs-grip" title="Sürükleyerek istediğin yere taşı · çift dokunarak sıfırla" onDoubleClick=${()=>{setFsHudPos(null);LS.del("gmFsHudPos")}} aria-hidden="true"></span>
    ${outputTab==="preview"&&html`<button type="button" aria-label="Tasarım görünümüne geç" title="Tasarım düzenleyici" onClick=${openDesign}><${Icon} n="studioDesign" s=${15}/><span>Tasarım</span></button>`}
    ${outputTab==="design"&&html`<button type="button" aria-label="Önizleme görünümüne geç" title="Canlı önizleme" onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${15}/><span>Önizleme</span></button>`}
    ${outputTab==="preview"&&!phone&&html`<span class="gm-fs-sep" aria-hidden="true"></span>${STUDIO_PREVIEW_DEVICES.map(([id,ic,lb])=>html`<button type="button" key=${id} aria-pressed=${stage===id} aria-label=${lb} title=${lb} onClick=${pvTool("device:"+id,()=>choosePreviewDevice(id))}><${Icon} n=${ic} s=${15}/></button>`)}`}
@@ -12078,14 +12159,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <button type="button" role="tab" class="studio-secondary-tab" id="studio-tab-changes" aria-label="Değişiklikler" title="Değişiklikler" aria-selected=${outputTab==="diff"} aria-controls="studio-output" disabled=${!st.html} onClick=${()=>revealOutput("diff")}><${Icon} n="studioDiff" s=${18}/><span class="tab-l">Değişiklikler</span></button>
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
-      ${phone&&html`<div class="studio-phone-more"><${ComposerActions} top=${true} label="Diğer çalışma görünümleri" actions=${[
+      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} label="Diğer çalışma görünümleri" actions=${[
        ["layout","Formlar",()=>revealOutput("form"),!st.html,outputTab==="form"],
        ["copy","Etkinlik",openActivity,false,outputTab==="activity"],
        ["box","Araçlar",()=>openBag(false,false),false,outputTab==="tools"||outputTab==="canva"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],
        ["studioCode","Kod",()=>revealOutput("code"),!st.html,outputTab==="code"],
        ["studioDiff","Değişiklikler",()=>revealOutput("diff"),!st.html,outputTab==="diff"]
-      ]}/></div>`}
+      ]}/></div>
 
       ${focused&&html`<button type="button" id="focus-history-toggle" class="focus-history-toggle" aria-label=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} title=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} aria-expanded=${focusChatOpen} aria-controls="studio-chat-history" onClick=${()=>{setFocusChatOpen(v=>!v);setFocusUnread(false);track("preview_tool",{query:"design-chat"})}}><${Icon} n="studioChat" s=${24}/>${focusUnread&&!focusChatOpen&&html`<i class="canvas-unread" aria-label="Yeni yanıt"></i>`}</button>`}
       <button type="button" class=${"btn g s gm-magic-trigger"+(magicMode!=="docked"?" on":"")} aria-pressed=${magicMode!=="docked"} aria-label=${magicMode==="docked"?"Taşınabilir Sihirli Prompt'u aç":"Sihirli Prompt'u alta sabitle"} title="Sihirli Prompt · sürükle, şekil değiştir, küçült (Ctrl/⌘+Shift+P)" onClick=${()=>{const next=magicMode==="docked"?"floating":"docked";setMagicMode(next);if(next==="floating")setTimeout(()=>document.querySelector(".gm-mp-shell textarea.gta")?.focus({preventScroll:true}),40)}}><${Icon} n="sparkles" s=${18}/></button>
@@ -12155,7 +12236,7 @@ ${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tab
     if(!ensureModel())return null;
     setSt(project=>({...project,billingRoute:{...routeChoice,explicit:true}}));return aiBody();
    }} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking} active=${editing&&!designBoard} initialElement=${designEntry}
-   focusControls=${{openImage:openImageWorkspace,closeHistory:()=>{if(!focusChatOpen)return false;setFocusChatOpen(false);return true}}}
+   focusControls=${{openImage:openImageWorkspace,toggleFullscreen:toggleCanvasFullscreen,closeHistory:()=>{if(!focusChatOpen)return false;setFocusChatOpen(false);return true}}}
    save=${value=>{if(busy||todo?.running){toast("Süren iş bitince taslağı kaydedebilirsin.");return false}if(studioSceneKey(account,stRef.current)!==sceneKey||stRef.current.html!==st.html){toast("Çıktı değişti. Güncel tasarımı yeniden aç.");return false}setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>studioSceneKey(account,s)===sceneKey&&s.html===st.html?{...s,html:value}:s);track("preview_tool",{query:"focus-save"});interactionPulse(splitGrid.current?.querySelector(".studio-pane"),"save");toast("Tasarım son çıktıya kaydedildi");return true}}/>`}</div>`}
    ${imageOpen&&html`<div class="studio-image-slot" id="studio-image-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-image" hidden=${!paneOpen||outputTab!=="image"}><${ImageWorkspace} key=${sceneKey} projectKey=${sceneKey} images=${tray} initialImage=${initialImage} controllerRef=${imageState} onSave=${saveWorkspaceImage} onGenerate=${()=>setMediaOpen(true)} loadRemote=${async url=>(await api("POST","/api/media/fetch",{url})).data} toast=${toast}/>${savedImage&&st.html&&html`<div class="studio-image-place"><span>${savedImage.name||"Düzenlenmiş görsel"}</span><button type="button" class="btn g s" onClick=${placeWorkspaceImage}><${Icon} n="image" s=${15}/>Önizlemeye yerleştir</button></div>`}</div>`}
    <section class="studio-activity-pane" id="studio-activity-output" role="tabpanel" aria-labelledby="studio-tab-activity" hidden=${!paneOpen||outputTab!=="activity"}>
@@ -14045,36 +14126,34 @@ function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSessio
 
 // Görsel düzenleme: önizlemeye eklenen küçük betik (yalnızca önizlemede, kayda girmez)
 function PickerDock({mode,onMode}){
- // v5.74 — Işıklı limon imleç: önizleme içinde serbest sürüklenir; bırakınca yaylanarak en yakın yan kenara yapışır,
- // dikey konum korunur; hızlı savrulunca o yöne gider. Konum yüzde olarak hatırlanır. Ok tuşlarıyla da taşınır.
- const [pos,setPos]=useState(()=>{const p=LS.get("pickerPos3",null);return p&&typeof p.y==="number"?p:{x:0,y:0.42}}); // varsayılan sol kenarın ortası: alttaki çıktı kartıyla çakışmaz
+ // Ekranın her yerine serbestçe sürüklenir; konum oran olarak hatırlanır, ok tuşlarıyla da taşınır.
+ const [pos,setPos]=useState(()=>{const p=LS.get("pickerFreePos",null);if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return p;const old=LS.get("pickerPos3",null);return old&&typeof old.y==="number"?{x:old.x?0.94:0.04,y:old.y}:{x:0.04,y:0.42}});
  const [open,setOpen]=useState(false),[drag,setDrag]=useState(false),[idle,setIdle]=useState(false);
  const dock=useRef(null),g=useRef(null),moved=useRef(false),timer=useRef(0),posRef=useRef(pos);posRef.current=pos;
- const xy=(p,el)=>{const P=el.parentElement.getBoundingClientRect(),W=el.offsetWidth,H=el.offsetHeight,m=10;return [p.x?Math.max(m,P.width-W-m):m,m+Math.max(0,Math.min(1,p.y))*Math.max(0,P.height-H-2*m)]};
+ const xy=(p,el)=>{const W=el.offsetWidth||44,H=el.offsetHeight||44,m=10;return [m+Math.max(0,Math.min(1,p.x))*Math.max(0,innerWidth-W-2*m),m+Math.max(0,Math.min(1,p.y))*Math.max(0,innerHeight-H-2*m)]};
  const apply=()=>{const el=dock.current;if(!el||g.current)return;const [X,Y]=xy(posRef.current,el);el.style.transform="translate3d("+X+"px,"+Y+"px,0)"};
- useEffect(()=>{const el=dock.current;if(!el)return;el.style.transition="none";apply();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(dock.current)dock.current.style.transition=""})); // ilk yerleşim kaymadan
-  const ro=new ResizeObserver(apply);ro.observe(el);ro.observe(el.parentElement);return()=>ro.disconnect()},[]);
+ useEffect(()=>{const el=dock.current;if(!el)return;el.style.transition="none";apply();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(dock.current)dock.current.style.transition=""}));
+  const ro=new ResizeObserver(apply);ro.observe(el);addEventListener("resize",apply);return()=>{ro.disconnect();removeEventListener("resize",apply)}},[]);
  useEffect(()=>{apply()},[pos,open]);
  const wake=()=>{setIdle(false);clearTimeout(timer.current);timer.current=setTimeout(()=>{if(!g.current){setIdle(true);setOpen(false)}},5000)};
  useEffect(()=>{wake();return()=>clearTimeout(timer.current)},[]);
- const settle=p=>{const n={x:p.x?1:0,y:Math.max(0,Math.min(1,p.y))};setPos(n);LS.set("pickerPos3",n)};
- function begin(e){if(e.button!==0&&e.pointerType==="mouse")return;const el=dock.current;const m=/translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(el.style.transform)||[0,0,0];
-  g.current={x:e.clientX,y:e.clientY,ox:+m[1],oy:+m[2],t:performance.now(),hist:[]};moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);wake()}
+ const settle=p=>{const n={x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};setPos(n);LS.set("pickerFreePos",n)};
+ function begin(e){if(e.button!==0&&e.pointerType==="mouse")return;const el=dock.current;const m=/translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(el.style.transform)||[0,10,120];
+  g.current={x:e.clientX,y:e.clientY,ox:+m[1],oy:+m[2]};moved.current=false;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}wake()}
  function move(e){const G=g.current;if(!G)return;const dx=e.clientX-G.x,dy=e.clientY-G.y;
-  if(!moved.current&&Math.hypot(dx,dy)<4)return;if(!moved.current){moved.current=true;setDrag(true);setOpen(false)}
-  const el=dock.current,P=el.parentElement.getBoundingClientRect();const X=Math.max(4,Math.min(G.ox+dx,P.width-el.offsetWidth-4)),Y=Math.max(4,Math.min(G.oy+dy,P.height-el.offsetHeight-4));
-  el.style.transform="translate3d("+X+"px,"+Y+"px,0)";G.hist.push({x:e.clientX,y:e.clientY,t:performance.now()});if(G.hist.length>5)G.hist.shift()}
- function end(e){const G=g.current;if(!G)return;g.current=null;
-  if(moved.current){const el=dock.current,P=el.parentElement.getBoundingClientRect(),b=el.getBoundingClientRect();const h=G.hist,h0=h[0],h1=h[h.length-1];const dt=h1&&h0?Math.max(1,h1.t-h0.t):1;
-   const vx=h1&&h0?(h1.x-h0.x)/dt:0,vy=h1&&h0?(h1.y-h0.y)/dt:0; // px/ms
-   const cx=b.left+b.width/2-P.left+(Math.abs(vx)>0.5?vx*220:0),cy=b.top-P.top+vy*160;
-   settle({x:cx>P.width/2?1:0,y:(cy-10)/Math.max(1,P.height-b.height-20)});setDrag(false);requestAnimationFrame(apply)}
+  if(!moved.current&&Math.hypot(dx,dy)<4)return;if(!moved.current){moved.current=true;setDrag(true);setOpen(false);window.GitmappGestures?.setGlobalDrag?.(true)}
+  const el=dock.current;const X=Math.max(8,Math.min(G.ox+dx,innerWidth-el.offsetWidth-8)),Y=Math.max(8,Math.min(G.oy+dy,innerHeight-el.offsetHeight-8));
+  el.style.transform="translate3d("+X+"px,"+Y+"px,0)";G.lastX=X;G.lastY=Y}
+ function end(){const G=g.current;if(!G)return;g.current=null;
+  if(moved.current){window.GitmappGestures?.setGlobalDrag?.(false);const el=dock.current,m=10,W=el.offsetWidth||44,H=el.offsetHeight||44;
+   const rx=((G.lastX??G.ox)-m)/Math.max(1,innerWidth-W-2*m),ry=((G.lastY??G.oy)-m)/Math.max(1,innerHeight-H-2*m);
+   settle({x:rx,y:ry});setDrag(false);requestAnimationFrame(apply)}
   wake()}
  const nudge=e=>{const k=e.key;if(k==="Escape"){onMode(null);setOpen(false);return}
   if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(k)||e.target!==dock.current.firstElementChild)return;e.preventDefault();const p=posRef.current;
-  settle(k==="ArrowLeft"?{...p,x:0}:k==="ArrowRight"?{...p,x:1}:{...p,y:p.y+(k==="ArrowUp"?-0.08:0.08)});wake()};
- return html`<div class=${"picker-dock"+(drag?" drag":"")+(idle&&!open&&!mode?" idle":"")} ref=${dock} data-side=${pos.x?"r":"l"} data-mode=${mode||"browse"} onPointerEnter=${wake} onPointerMove=${()=>idle&&wake()} onFocus=${wake} onKeyDown=${nudge}>
-  <button class="picker-handle" type="button" aria-label=${"Seçici araçları"+(mode==="text"?" · Metin":mode?" · Seçim":"")+" · sürükle ya da ok tuşlarıyla taşı"} aria-expanded=${open} title="Seçici: öğe seç, metin düzenle · Sürükleyerek taşı"
+  settle(k==="ArrowLeft"?{...p,x:p.x-0.06}:k==="ArrowRight"?{...p,x:p.x+0.06}:{...p,y:p.y+(k==="ArrowUp"?-0.06:0.06)});wake()};
+ return html`<div class=${"picker-dock"+(drag?" drag":"")+(idle&&!open&&!mode?" idle":"")} ref=${dock} data-side=${pos.x>0.5?"r":"l"} data-mode=${mode||"browse"} onPointerEnter=${wake} onPointerMove=${()=>idle&&wake()} onFocus=${wake} onKeyDown=${nudge}>
+  <button class="picker-handle" type="button" aria-label=${"Seçici araçları"+(mode==="text"?" · Metin":mode?" · Seçim":"")+" · sürükle ya da ok tuşlarıyla taşı"} aria-expanded=${open} title="Seçici: öğe seç, metin düzenle · Ekranın her yerine sürükle"
    onPointerDown=${begin} onPointerMove=${move} onPointerUp=${end} onPointerCancel=${end} onClick=${e=>{if(!moved.current||e.detail===0)setOpen(!open);moved.current=false}}><span class="ph-glow" aria-hidden="true"></span><${Icon} n=${mode==="text"?"type":mode?"cursor":"pointer"} s=${20}/></button>
   ${open&&html`<div class="picker-menu" role="group" aria-label="Önizleme araçları">${[["select","cursor","Seç"],["text","type","Metin"],[null,"pointer","Gezin"]].map(([key,ic,label])=>html`<button key=${label} aria-pressed=${mode===key} onClick=${()=>{onMode(key);wake()}}><${Icon} n=${ic} s=${14}/> ${label}</button>`)}</div>`}
  </div>`;
@@ -14542,6 +14621,13 @@ function GuideLink({topic,label="Sayfa kılavuzu",iconOnly=false}){
 }
 function Narrator({go,view}){
  const [tour,setTour]=useState(null),[i,setI]=useState(0),[auto,setAuto]=useState(true),[voice,setVoice]=useState(()=>LS.get("nrVoice",true)!==false),[menu,setMenu]=useState(false),[explain,setExplain]=useState(()=>!!LS.get("nrExplain",false)),[pos,setPos]=useState(null),[tip,setTip]=useState(null),[hint,setHint]=useState(false);
+ const [fabPos,setFabPos]=useState(()=>{const p=LS.get("nrFabPos",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
+ const [fabDrag,setFabDrag]=useState(false);const fabRef=useRef(null),fabMoved=useRef(false);
+ useEffect(()=>{if(!fabPos)return;const r=()=>{const el=fabRef.current;const c=window.GitmappGestures?.clampRect(fabPos.x,fabPos.y,el?.offsetWidth||48,el?.offsetHeight||48,innerWidth,innerHeight,8);if(c&&(c.x!==fabPos.x||c.y!==fabPos.y))setFabPos(c)};addEventListener("resize",r);return()=>removeEventListener("resize",r)},[fabPos]);
+ const startFabDrag=e=>{if(e.button!==0)return;const el=fabRef.current;if(!el)return;const rect=el.getBoundingClientRect();const sx=e.clientX,sy=e.clientY,ox=sx-rect.left,oy=sy-rect.top;fabMoved.current=false;let latest={x:rect.left,y:rect.top};
+  const mv=ev=>{if(!fabMoved.current&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;if(!fabMoved.current){fabMoved.current=true;setFabDrag(true);setMenu(false);window.GitmappGestures?.setGlobalDrag?.(true);try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}}const c=window.GitmappGestures?window.GitmappGestures.clampRect(ev.clientX-ox,ev.clientY-oy,rect.width,rect.height,innerWidth,innerHeight,8):{x:Math.max(8,Math.min(innerWidth-rect.width-8,ev.clientX-ox)),y:Math.max(8,Math.min(innerHeight-rect.height-8,ev.clientY-oy))};latest=c;setFabPos(c)};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(fabMoved.current){window.GitmappGestures?.setGlobalDrag?.(false);setFabDrag(false);LS.set("nrFabPos",latest)}};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)};
  const viewRef=useRef(view);viewRef.current=view;const elRef=useRef(null);const timer=useRef(0);const runId=useRef(0);
  const steps=tour?TOURS[tour].steps:[];const st=steps[i];
  const close=(why)=>{if(tour)track("tour",{category:tour,query:why||"exit",meta:{i}});try{speechSynthesis.cancel()}catch(e){}clearTimeout(timer.current);setTour(null);setPos(null);elRef.current=null;ghostHide()};
@@ -14588,7 +14674,7 @@ function Narrator({go,view}){
     <button class="btn s" onClick=${()=>{setAuto(false);next()}}>${i+1>=steps.length?"Bitir":"Sonraki"}</button>
     <button class="ib sm" aria-label="Turu kapat" onClick=${()=>close("exit")}><${Icon} n="x" s=${15}/></button></div><small class="nr-n">${TOURS[tour].name} · ${i+1}/${steps.length}</small>`)}</div>`}
   ${tip&&!tour&&html`<div class="nr-ui" key=${tip.k}>${bubble(tip,tip.t,tip.s,html`<small class="nr-n">Anlatıcı modu açık · menüden kapatabilirsin</small>`)}</div>`}
-  <div class="nr-ui nr-fabw">${hint&&!tour&&view==="ana"&&html`<button class="nr-hint" onClick=${()=>startTour("genel")}><b>Gitmapp'te yeni misin?</b><span>2 dakikalık anlatımlı turu başlat</span><i role="button" aria-label="Kapat" onClick=${e=>{e.stopPropagation();setHint(false);LS.set("nrSeen",true)}}>✕</i></button>`}
+  <div ref=${fabRef} class=${"nr-ui nr-fabw"+(fabPos?" gm-free-drag":"")+(fabDrag?" dragging":"")} style=${fabPos?{left:fabPos.x+"px",top:fabPos.y+"px"}:undefined}>${hint&&!tour&&view==="ana"&&html`<button class="nr-hint" onClick=${()=>startTour("genel")}><b>Gitmapp'te yeni misin?</b><span>2 dakikalık anlatımlı turu başlat</span><i role="button" aria-label="Kapat" onClick=${e=>{e.stopPropagation();setHint(false);LS.set("nrSeen",true)}}>✕</i></button>`}
    ${menu&&html`<div class="nr-menu" role="menu"><b>Rehber</b><${GuideLink} topic=${view}/>${Object.entries(TOURS).map(([k,v])=>html`<button key=${k} role="menuitem" onClick=${()=>startTour(k)}><${Icon} n="play" s=${13}/><span>${v.name}<small>${v.desc} · ${v.dur}</small></span></button>`)}
     ${PAGE_HELP[view]&&html`<button role="menuitem" onClick=${()=>{setMenu(false);const el=nrFind("main h1,main h2,main");setTip({...(el?(()=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:Math.min(r.width,400),h:Math.min(r.height,60)}})():{c:true}),t:TITLES_ALL[view]||"Bu sayfa",s:PAGE_HELP[view],k:Date.now()});nrSpeak(PAGE_HELP[view],voice)}}><${Icon} n="info" s=${13}/><span>Bu sayfayı anlat</span></button>`}
     <label class="nr-sw"><input type="checkbox" checked=${explain} onChange=${e=>setExplain(e.target.checked)}/><span>Anlatıcı modu<small>Bastığın her düğmenin ne işe yaradığını söyler</small></span></label>
@@ -14596,7 +14682,7 @@ function Narrator({go,view}){
     ${tipNow&&html`<p class="nr-tipd"><b>Tasarım aklı:</b> ${tipNow}</p>`}
     <button role="menuitem" onClick=${()=>{setMenu(false);go("akademi")}}><${Icon} n="bookOpen" s=${13}/><span>Akademi'yi aç</span></button>
     <button role="menuitem" onClick=${report}><${Icon} n="alert" s=${13}/><span>Sorun bildir<small>Geliştiriciye iletilir</small></span></button></div>`}
-   <button class=${"nr-fab"+(explain?" on":"")} aria-expanded=${menu} aria-label="Rehber" title="Rehber: turlar, anlatıcı modu, Akademi" onClick=${()=>{setMenu(!menu);setHint(false);LS.set("nrSeen",true)}}><${Icon} n="compass" s=${20}/>${explain&&html`<em>Anlatıcı</em>`}</button></div>
+   <button class=${"nr-fab"+(explain?" on":"")} aria-expanded=${menu} aria-label="Rehber" title="Rehber: turlar, anlatıcı modu, Akademi · Sürükleyerek taşı" onPointerDown=${startFabDrag} onClick=${()=>{if(fabMoved.current){fabMoved.current=false;return}setMenu(!menu);setHint(false);LS.set("nrSeen",true)}}><${Icon} n="compass" s=${20}/>${explain&&html`<em>Anlatıcı</em>`}</button></div>
  </div>`;
 }
 
@@ -14976,6 +15062,7 @@ function GitmappDock({auth,go,toast}){
  const[open,setOpen]=useState(()=>{const m=location.hash.match(/[?&]panel=(kullanim|etkinlik)/);return m?m[1]:null});
  const[menu,setMenu]=useState(false),[find,setFind]=useState(false),[usage,setUsage]=useState(null),[jobs,setJobs]=useState(null);
  const[corner,setCorner]=useState(()=>{const c=LS.get("dockCorner","tr");return DOCK_CORNERS.includes(c)?c:"tr"});
+ const[freePos,setFreePos]=useState(()=>{const p=LS.get("dockPosFree",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
  const[drag,setDrag]=useState(null),[,re]=useState(0);const host=useRef(null),moreBtn=useRef(null),moved=useRef(false),btns=useRef({});
  const fb=useFindBar(find);
  useEffect(()=>{const r=()=>re(x=>x+1);addEventListener("resize",r);const t=setTimeout(r,120);const ro=typeof ResizeObserver!=="undefined"&&document.querySelector("main.main")?new ResizeObserver(r):null;ro?.observe(document.querySelector("main.main"));return()=>{removeEventListener("resize",r);clearTimeout(t);ro?.disconnect()}},[]);
@@ -14984,13 +15071,15 @@ function GitmappDock({auth,go,toast}){
  useEffect(()=>{if(open==="kullanim")api("GET","/api/me/usage").then(setUsage).catch(e=>toast(e.message));if(open==="etkinlik")api("GET","/api/ai/jobs").then(j=>setJobs(j.jobs||[])).catch(()=>setJobs([]))},[open]);
  useEffect(()=>{const key=e=>{if(e.key==="Escape"){if(menu){setMenu(false);moreBtn.current?.focus()}else if(open)setPanel(null);else if(find)setFind(false);return}if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;if(e.key==="1"){e.preventDefault();setPanel(open==="kullanim"?null:"kullanim")}else if(e.key==="2"){e.preventDefault();setPanel(open==="etkinlik"?null:"etkinlik")}else if(e.key.toLowerCase()==="f"&&host.current){e.preventDefault();setFind(true)}};addEventListener("keydown",key);return()=>removeEventListener("keydown",key)},[open,menu,find]);
  useEffect(()=>{if(!menu&&open!=="kullanim")return;const away=e=>{if(host.current&&!host.current.contains(e.target)&&!e.target.closest?.(".gmdock-pop")){setMenu(false);if(open==="kullanim")setPanel(null)}};addEventListener("pointerdown",away,true);const f=host.current?.querySelector('.gmdock-menu [role="menuitem"]');f?.focus();return()=>removeEventListener("pointerdown",away,true)},[menu,open]);
- // Sürükle-bırak: 6 px'ten fazla kayınca tıklama iptal olur, bırakınca en yakın köşeye oturur.
- const onDown=e=>{if(e.button!==0)return;const st={x:e.clientX,y:e.clientY,id:e.pointerId};moved.current=false;
-  const mv=ev=>{const dx=ev.clientX-st.x,dy=ev.clientY-st.y;if(!moved.current&&Math.hypot(dx,dy)<6)return;if(!moved.current){moved.current=true;setMenu(false);try{host.current.setPointerCapture(st.id)}catch(x){}}setDrag({x:ev.clientX,y:ev.clientY,dx})};
-  const up=ev=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);if(moved.current){const mr=document.querySelector("main.main")?.getBoundingClientRect();const mid=mr?(mr.left+mr.right)/2:innerWidth/2;const c=(ev.clientY<innerHeight/2?"t":"b")+(ev.clientX>mid?"r":"l");setCorner(c);LS.set("dockCorner",c);setDrag(null);track("dock_move",{c})}};
-  addEventListener("pointermove",mv);addEventListener("pointerup",up)};
+ // Sürükle-bırak: 6 px'ten fazla kayınca ekranın her yerine serbestçe yerleşir.
+ const onDown=e=>{if(e.button!==0)return;const r=host.current.getBoundingClientRect();const st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,h:r.height,id:e.pointerId};moved.current=false;let latest={x:r.left,y:r.top};
+  const mv=ev=>{const dx=ev.clientX-st.x,dy=ev.clientY-st.y;if(!moved.current&&Math.hypot(dx,dy)<6)return;if(!moved.current){moved.current=true;setMenu(false);window.GitmappGestures?.setGlobalDrag?.(true);try{host.current.setPointerCapture(st.id)}catch(x){}}const c=window.GitmappGestures?window.GitmappGestures.clampRect(ev.clientX-st.ox,ev.clientY-st.oy,st.w,st.h,innerWidth,innerHeight,8):{x:Math.max(8,Math.min(innerWidth-st.w-8,ev.clientX-st.ox)),y:Math.max(8,Math.min(innerHeight-st.h-8,ev.clientY-st.oy))};latest=c;setDrag({x:c.x,y:c.y,dx})};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(moved.current){window.GitmappGestures?.setGlobalDrag?.(false);setFreePos(latest);LS.set("dockPosFree",latest);const c=(latest.y+st.h/2<innerHeight/2?"t":"b")+(latest.x+st.w/2>innerWidth/2?"r":"l");setCorner(c);LS.set("dockCorner",c);setDrag(null);track("dock_move",{c})}};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)};
  const guard=fn=>e=>{if(moved.current){e.preventDefault();moved.current=false;return}fn(e)};
- const spot=dockSpot(corner);const style=drag?{left:drag.x+"px",top:drag.y+"px",transform:`translate(-50%,-50%) rotate(${Math.max(-6,Math.min(6,drag.dx/30))}deg) scale(1.06)`}:{left:spot.x+"px",top:spot.y+"px",transform:`translate(${spot.ax},${spot.ay})`};
+ const spot=dockSpot(corner);
+ const clampedFree=freePos?(window.GitmappGestures?window.GitmappGestures.clampRect(freePos.x,freePos.y,host.current?.offsetWidth||130,host.current?.offsetHeight||44,innerWidth,innerHeight,8):freePos):null;
+ const style=drag?{left:drag.x+"px",top:drag.y+"px",transform:`rotate(${Math.max(-5,Math.min(5,drag.dx/34))}deg) scale(1.04)`}:clampedFree?{left:clampedFree.x+"px",top:clampedFree.y+"px",transform:"none"}:{left:spot.x+"px",top:spot.y+"px",transform:`translate(${spot.ax},${spot.ay})`};
  const anchor=document.getElementById("studio-utilities");
  const ind=(()=>{const el=btns.current[open||(menu?"more":"")];const h=host.current;if(!el||!h)return null;return{x:el.offsetLeft,w:el.offsetWidth}})();
  const usageReady=["today","week","month"].every(period=>{const value=usage?.summary?.[period];return Number.isFinite(value?.s)&&Number.isFinite(value?.n)&&value.s>=0&&value.n>=0});
@@ -15000,10 +15089,11 @@ function GitmappDock({auth,go,toast}){
   {label:"Oturumda bul",icon:"search",hint:"⌘F",onClick:()=>setFind(true)},
   {label:"Bağlantıyı kopyala",icon:"link",onClick:()=>{try{navigator.clipboard.writeText(location.href);toast("Bağlantı kopyalandı")}catch(e){}}},
   {label:"Güncellemeler",icon:"sparkles",onClick:()=>go("guncel")},
-  "-",{label:"Kapsülü sağ üste al",icon:"undo",onClick:()=>{setCorner("tr");LS.set("dockCorner","tr")}}].filter(Boolean);
- const popSide=corner[1]==="r"?"right":"left",popV=corner[0]==="t"?"down":"up";
+  "-",{label:"Kapsülü sağ üste al",icon:"undo",onClick:()=>{setFreePos(null);LS.del("dockPosFree");setCorner("tr");LS.set("dockCorner","tr")}}].filter(Boolean);
+ const popSide=clampedFree?(clampedFree.x>innerWidth/2?"right":"left"):(corner[1]==="r"?"right":"left");
+ const popV=clampedFree?(clampedFree.y<innerHeight/2?"down":"up"):(corner[0]==="t"?"down":"up");
  return ReactDOM.createPortal(html`<${React.Fragment}>
- <div ref=${host} class=${"gmdock"+(anchor?" anchored":"")+(drag?" drag":"")} style=${anchor?undefined:style} role="toolbar" aria-label="Gitmapp araçları" onPointerDown=${anchor?undefined:onDown} onDoubleClick=${e=>{if(e.target===host.current){setCorner("tr");LS.set("dockCorner","tr")}}}>
+ <div ref=${host} class=${"gmdock"+(anchor?" anchored":"")+(drag?" drag":"")} style=${anchor?undefined:style} role="toolbar" aria-label="Gitmapp araçları" onPointerDown=${anchor?undefined:onDown} onDoubleClick=${e=>{if(e.target===host.current){setFreePos(null);LS.del("dockPosFree");setCorner("tr");LS.set("dockCorner","tr")}}}>
   ${ind&&html`<span class="gmdock-ind" aria-hidden="true" style=${{transform:`translateX(${ind.x}px)`,width:ind.w+"px"}}></span>`}
   <button ref=${el=>btns.current.kullanim=el} type="button" class=${"gmdock-b"+(open==="kullanim"?" on":"")} aria-pressed=${open==="kullanim"} aria-label="Kullanım" title="Kullanım (⌘1)" onClick=${guard(()=>setPanel(open==="kullanim"?null:"kullanim"))}><${Icon} n="gem" s=${19}/>${daysLeft!==null&&daysLeft<3?html`<span class="gmdock-dot warn" aria-hidden="true"></span>`:""}</button>
   <button ref=${el=>btns.current.etkinlik=el} type="button" class=${"gmdock-b"+(open==="etkinlik"?" on":"")} aria-pressed=${open==="etkinlik"} aria-label=${"Etkinlik"+(ctx.badge?" · "+ctx.badge:"")} title="Etkinlik (⌘2)" onClick=${guard(()=>setPanel(open==="etkinlik"?null:"etkinlik"))}><${Icon} n="copy" s=${19}/>${ctx.badge?html`<span class="gmdock-badge">${ctx.badge}</span>`:ctx.live?html`<span class="gmdock-dot" aria-hidden="true"></span>`:""}</button>
@@ -16836,8 +16926,8 @@ const ORB_S=56,ORB_M=14,ORB_HOLD=260;
 const orbVibe=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const orbCalm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const orbWait=ms=>new Promise(r=>setTimeout(r,ms));
-function orbBounds(){const mob=innerWidth<821;return {top:mob?64:72,bottom:innerHeight-(mob?150:28)-ORB_S}}
-function orbHome(p){const b=orbBounds();return {x:p.side==="l"?ORB_M:innerWidth-ORB_M-ORB_S,y:Math.max(b.top,Math.min(b.bottom,(p.y??.58)*innerHeight))}}
+function orbBounds(){return {left:8,right:Math.max(8,innerWidth-ORB_S-8),top:8,bottom:Math.max(8,innerHeight-ORB_S-8)}}
+function orbHome(p){const b=orbBounds();const x=Number.isFinite(p?.x)?Math.max(b.left,Math.min(b.right,p.x*innerWidth)):(p?.side==="l"?ORB_M:innerWidth-ORB_M-ORB_S);return {x,y:Math.max(b.top,Math.min(b.bottom,(p?.y??.58)*innerHeight))}}
 // Halka yerleşimi: öğeler orbdan ekranın ortasına doğru bir yay üzerinde; sığmayanlar dış halkaya geçer.
 function orbLayout(n,ox,oy,dir,spread,radii,gap=66){
  const pts=[];let left=n,k=0;
@@ -16855,7 +16945,7 @@ function orbSpread(oy){const near=Math.min(oy,innerHeight-oy);return near<190?1.
 const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
 
 function MagicOrb({items,ctxLabel,run,ctx,toast,openCopilot,hidden}){
- const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(p.side==="l"||p.side==="r")?p:{side:"r",y:.58}});
+ const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(Number.isFinite(p.x)||p.side==="l"||p.side==="r")?p:{side:"r",y:.58}});
  const [phase,setPhase]=useState("idle");// idle | open | swipe | fly | done
  const [levels,setLevels]=useState([]);const [sel,setSel]=useState(-1);const [ask,setAsk]=useState(false);
  const [rest,setRest]=useState(false);const [busy,setBusy]=useState(false);const [ctxState,setCtxState]=useState(null);const [,reflow]=useState(0);
@@ -16864,7 +16954,7 @@ function MagicOrb({items,ctxLabel,run,ctx,toast,openCopilot,hidden}){
  levelsRef.current=levels;phaseRef.current=phase;selRef.current=sel;
  const home=orbHome(pos);
  const place=(x,y,how)=>{const el=orbEl.current;if(!el)return;el.dataset.move=how||"";el.style.transform="translate3d("+x+"px,"+y+"px,0)"};
- useEffect(()=>{if(phase==="idle"||phase==="open"||phase==="swipe")place(home.x,home.y,phase==="idle"?"spring":"")},[pos.side,pos.y,phase]);
+ useEffect(()=>{if(phase==="idle"||phase==="open"||phase==="swipe")place(home.x,home.y,phase==="idle"?"spring":"")},[pos.side,pos.x,pos.y,phase]);
  useEffect(()=>{const r=()=>{reflow(x=>x+1);const h=orbHome(pos);if(phaseRef.current==="idle")place(h.x,h.y,"")};addEventListener("resize",r);return()=>removeEventListener("resize",r)},[pos]);
  const wake=()=>{setRest(false);clearTimeout(restT.current);restT.current=setTimeout(()=>{if(phaseRef.current==="idle"&&!g.current)setRest(true)},4200)};
  useEffect(()=>{wake();return()=>clearTimeout(restT.current)},[]);
@@ -16919,24 +17009,24 @@ function MagicOrb({items,ctxLabel,run,ctx,toast,openCopilot,hidden}){
  function down(e){
   if(e.button>0)return;e.currentTarget.setPointerCapture?.(e.pointerId);wake();
   const r=orbEl.current.getBoundingClientRect();
-  g.current={x0:e.clientX,y0:e.clientY,ox:r.left,oy:r.top,mode:null,hist:[{x:e.clientX,y:e.clientY,t:performance.now()}],wasOpen:phaseRef.current==="open"};
+  g.current={x0:e.clientX,y0:e.clientY,ox:r.left,oy:r.top,nx:r.left,ny:r.top,mode:null,hist:[{x:e.clientX,y:e.clientY,t:performance.now()}],wasOpen:phaseRef.current==="open"};
   clearTimeout(hold.current);
   hold.current=setTimeout(()=>{const s=g.current;if(s&&!s.mode){s.mode="swipe";if(phaseRef.current!=="open")open("swipe");else setPhase("swipe")}},ORB_HOLD);
  }
  function move(e){
   const s=g.current;if(!s)return;const x=e.clientX,y=e.clientY;s.hist.push({x,y,t:performance.now()});if(s.hist.length>8)s.hist.shift();
-  if(!s.mode&&Math.hypot(x-s.x0,y-s.y0)>8){clearTimeout(hold.current);if(phaseRef.current==="open"){s.mode="swipe";setPhase("swipe")}else{s.mode="drag";setAsk(false)}}
-  if(s.mode==="drag"){const nx=Math.max(4,Math.min(innerWidth-ORB_S-4,s.ox+x-s.x0)),ny=Math.max(4,Math.min(innerHeight-ORB_S-4,s.oy+y-s.y0));place(nx,ny,"");orbEl.current.dataset.drag="1"}
+  if(!s.mode&&Math.hypot(x-s.x0,y-s.y0)>8){clearTimeout(hold.current);if(phaseRef.current==="open"){s.mode="swipe";setPhase("swipe")}else{s.mode="drag";setAsk(false);window.GitmappGestures?.setGlobalDrag?.(true)}}
+  if(s.mode==="drag"){const nx=Math.max(8,Math.min(innerWidth-ORB_S-8,s.ox+x-s.x0)),ny=Math.max(8,Math.min(innerHeight-ORB_S-8,s.oy+y-s.y0));s.nx=nx;s.ny=ny;place(nx,ny,"");orbEl.current.dataset.drag="1"}
   if(s.mode==="swipe")track(x,y);
  }
  function up(e){
   clearTimeout(hold.current);const s=g.current;g.current=null;if(!s)return;
   if(s.mode==="drag"){
-   orbEl.current.dataset.drag="";const h=s.hist,b=h[h.length-1],a=h.find(q=>b.t-q.t<=110)||h[0],dt=Math.max(16,b.t-a.t);
-   const vx=(b.x-a.x)/dt,vy=(b.y-a.y)/dt;// hızlı atışta imleç savrulduğu yöne gider (iOS gibi ivme izdüşümü)
-   const cx=b.x+vx*280,cy=b.y+vy*200;const side=cx<innerWidth/2?"l":"r";
-   const bd=orbBounds(),y=Math.max(bd.top,Math.min(bd.bottom,cy-ORB_S/2));
-   const np={side,y:y/innerHeight};setPos(np);LS.set("orbPos",np);place(orbHome(np).x,orbHome(np).y,"spring");orbVibe(6);wake();return;
+   window.GitmappGestures?.setGlobalDrag?.(false);
+   orbEl.current.dataset.drag="";
+   const bd=orbBounds(),nx=Math.max(bd.left,Math.min(bd.right,s.nx)),ny=Math.max(bd.top,Math.min(bd.bottom,s.ny));
+   const np={x:nx/Math.max(1,innerWidth),y:ny/Math.max(1,innerHeight),side:nx+ORB_S/2<innerWidth/2?"l":"r"};
+   setPos(np);LS.set("orbPos",np);place(nx,ny,"spring");orbVibe(6);wake();return;
   }
   if(s.mode==="swipe"){
    const L=levelsRef.current[levelsRef.current.length-1],i=selRef.current,p=parseFloat(ringEl.current?.style.getPropertyValue("--p")||"0");
@@ -17842,6 +17932,43 @@ function App(){
       ${mode==="admin"&&html`<button disabled><${Icon} n="github" s=${16}/> GitHub limiti<kbd>${rate.rem}/${rate.lim}</kbd></button>`}
       ${auth.user&&html`<hr/><button onClick=${()=>{setSMenu(false);auth.logout();toast("Çıkış yapıldı")}}><${Icon} n="logout" s=${16}/> Çıkış yap</button>`}
      </div>`}</div>`;
+ const gestureApiRef=useRef({});
+ const pageCycle=mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"],["filo","Ajan filosu"],["ux","UX"]]:[["ana","Ana Sayfa"],["studio","Geliştir"],["tasarim-sahnesi","Tasarım Sahnesi"],["uygulamalarim","Projeler"],["magaza","Keşfet"],["baglantilar","Bağlantılar"],["raporlar","Çıktılar"]];
+ const stepMainPage=dir=>{const idx=pageCycle.findIndex(([k])=>k===view);const next=pageCycle[(idx<0?(dir>0?1:pageCycle.length-1):(idx+dir+pageCycle.length)%pageCycle.length)];return next};
+ gestureApiRef.current={
+  isLeftClosed:()=>usesDrawer?!more:compact,
+  openLeft:()=>{if(usesDrawer)openMobileMenu(null,"edge-swipe");else toggleSidebar(false)},
+  closeLeft:()=>{if(usesDrawer)closeMobileMenu(null,"swipe");else toggleSidebar(true)},
+  isRightOpen:()=>rightWebOpen,
+  isInspectorOpen:()=>!!(view==="studio"&&!cp&&window.__gmStudio?.isInspectorOpen?.()),
+  rightEdgeLabel:()=>view==="studio"&&!cp&&window.__gmStudio?.editing&&!window.__gmStudio?.isInspectorOpen?.()?"Özellikler":"Web Paneli",
+  openRightEdge:()=>{if(view==="studio"&&!cp&&window.__gmStudio?.editing&&!window.__gmStudio?.isInspectorOpen?.()){window.__gmStudio.openDesignInspector?.();return}setRightWebOpen(true)},
+  closeRight:()=>setRightWebOpen(false),
+  closeDesignInspector:()=>window.__gmStudio?.closeDesignInspector?.(),
+  peekPage:dir=>{if(view==="studio"&&!cp&&window.__gmStudio?.paneOpen){return window.__gmStudio.peekTab?.(dir)||null}return stepMainPage(dir)[1]},
+  switchPage:dir=>{if(view==="studio"&&!cp&&window.__gmStudio?.paneOpen){return window.__gmStudio.cycleTab?.(dir)||null}const [id,label]=stepMainPage(dir);if(id===view)return null;navGo(id);return label},
+  track
+ };
+ useEffect(()=>{
+  const savedW=Number(LS.get("gmSideWidth",0));
+  const shell=document.querySelector(".app.work-shell");
+  if(shell&&savedW>=210&&savedW<=440)shell.style.setProperty("--shell-navigation-width",savedW+"px");
+  if(!window.GitmappGestures?.attach)return;
+  return window.GitmappGestures.attach({
+   isLeftClosed:()=>gestureApiRef.current.isLeftClosed(),
+   openLeft:()=>gestureApiRef.current.openLeft(),
+   closeLeft:()=>gestureApiRef.current.closeLeft(),
+   isRightOpen:()=>gestureApiRef.current.isRightOpen(),
+   isInspectorOpen:()=>gestureApiRef.current.isInspectorOpen(),
+   rightEdgeLabel:()=>gestureApiRef.current.rightEdgeLabel(),
+   openRightEdge:()=>gestureApiRef.current.openRightEdge(),
+   closeRight:()=>gestureApiRef.current.closeRight(),
+   closeDesignInspector:()=>gestureApiRef.current.closeDesignInspector(),
+   peekPage:dir=>gestureApiRef.current.peekPage(dir),
+   switchPage:dir=>gestureApiRef.current.switchPage(dir),
+   track:(...a)=>gestureApiRef.current.track?.(...a)
+  });
+ },[]);
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight}>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint">${workspaceMark(true)}${sidebarToggle}${searchTrigger}
@@ -17856,24 +17983,40 @@ function App(){
    ${referenceHome&&!fullHomeNav&&html`<div class="home-reference-side-art" aria-hidden="true"><i></i></div>`}
    <div class="side-foot">
     ${!referenceHome&&accountMenu}</div>
-   <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Genişliği sürükleyerek ayarla" onPointerDown=${e=>{
+   <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Sürükleyerek genişlet/daralt · sola çekerek kapat · çift dokunarak değiştir" onDoubleClick=${()=>{
+     const shell=document.querySelector(".app.work-shell");const side=document.getElementById("workspace-navigation");if(!shell||!side)return;
+     const next=side.getBoundingClientRect().width>310?260:360;shell.style.setProperty("--shell-navigation-width",next+"px");LS.set("gmSideWidth",next);
+   }} onPointerDown=${e=>{
      e.preventDefault();
      const shell=document.querySelector(".app.work-shell");
      const side=document.getElementById("workspace-navigation");
      if(!shell||!side)return;
-     const startX=e.clientX,startW=side.getBoundingClientRect().width||260;
-     const move=ev=>{const next=Math.max(210,Math.min(380,Math.round(startW+(ev.clientX-startX))));shell.style.setProperty("--shell-navigation-width",next+"px")};
-     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up)};
+     try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
+     window.GitmappGestures?.setGlobalDrag?.(true);
+     const startX=e.clientX,startW=side.getBoundingClientRect().width||260;let latest=startW;
+     const move=ev=>{const raw=startW+(ev.clientX-startX);latest=raw;const next=Math.max(210,Math.min(440,Math.round(raw)));shell.style.setProperty("--shell-navigation-width",next+"px")};
+     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);if(latest<165){toggleSidebar(true);return}LS.set("gmSideWidth",Math.max(210,Math.min(440,Math.round(latest))))};
      addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
    }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>
   <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Yeni"],["studio","Geliştir"],["uygulamalarim","Projeler"],["magaza","Keşfet"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${more?closeMobileMenu:openMobileMenu}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
   ${more&&html`<div class="sheet-bg noprint" role="dialog" aria-modal="true" aria-label="Mobil menü" onClick=${closeMobileMenu}>
    <nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" aria-describedby="mobile-menu-swipe-hint" onClick=${e=>e.stopPropagation()}>
-    <div class="sheet-close" ...${mobileCloseSwipe}><span class="mobile-nav-title">${workspaceMark(true)}<span>Menü<small id="mobile-menu-swipe-hint">Sola kaydırarak kapat</small></span></span><button class="ib sm" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${15}/></button></div>
+    <div class="gm-drawer-resize" role="separator" aria-orientation="vertical" aria-label="Mobil menü genişliğini ayarla" title="Sağa çekerek genişlet · sola çekerek kapat" onPointerDown=${e=>{
+     e.preventDefault();e.stopPropagation();
+     const nav=document.getElementById("mobile-navigation");if(!nav)return;
+     try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
+     window.GitmappGestures?.setGlobalDrag?.(true);
+     const startX=e.clientX,startW=nav.getBoundingClientRect().width||300;let latest=startW;
+     const move=ev=>{const raw=startW+(ev.clientX-startX);latest=raw;const next=Math.max(220,Math.min(Math.round(innerWidth*0.94),Math.round(raw)));nav.style.setProperty("--gm-drawer-w",next+"px")};
+     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);if(latest<175)closeMobileMenu(null,"resize-close")};
+     addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+    }}></div>
+    <div class="sheet-close" ...${mobileCloseSwipe}><span class="mobile-nav-title">${workspaceMark(true)}<span>Menü<small id="mobile-menu-swipe-hint">Sola kaydır kapat · kenardan çek genişlet</small></span></span><button class="ib sm" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${15}/></button></div>
     <div class="sheet-grid">
      <button type="button" class="nav workspace-search" onClick=${()=>{closeMobileMenu();setCmdk(true)}}><${Icon} n="search" s=${17}/><span>Ara</span></button>
      ${sidebarSearch()}${!navQuery.trim()&&navList(true)}
+     <div class="gm-gesture-tip" role="note"><span><b>Parmak hareketleri:</b> Sol/sağ kenardan çek panel aç · iki parmakla kaydır sayfa değiştir · tuvalde iki parmakla genişlet.</span></div>
      ${installButton()}
      <a class="env-menu-link" target="_blank" rel="noopener noreferrer" href=${ENV_DESTINATION}><${Icon} n="external" s=${16}/> ${ENV_LINK_LABEL}</a>
      <${GuideLink} topic=${view}/>
