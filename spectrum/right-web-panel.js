@@ -77,8 +77,26 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, extra + "</head>") : extra + out;
   }
 
-  function RightWebPanel({ open, onClose, onSendPrompt, onImportToStudio, onAddPageToProject, myApps = [], go, auth, openAuth, context, ServerWorkspace }) {
+  function RightWebPanel({ open, onClose, onSendPrompt, onImportToStudio, onAddPageToProject, myApps = [], go, auth, openAuth, context, ServerWorkspace, panelIntent, onOpenStudioTab }) {
     const [tab, setTab] = useState("web");
+    const [serverSubTab, setServerSubTab] = useState("hosting"); // "hosting" | "files" | "mail" | "ai"
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [fullscreen, setFullscreen] = useState(false);
+    const [outDevice, setOutDevice] = useState("desktop"); // "desktop" | "mobile"
+    const [outRefresh, setOutRefresh] = useState(0);
+    const [quickCmd, setQuickCmd] = useState("");
+
+    // Kod & GitHub Depo Dosya Gezgini (Sihirli Kutu içi)
+    const [codeSource, setCodeSource] = useState("project"); // "project" | "github"
+    const [ghRepo, setGhRepo] = useState("");
+    const [ghBranch, setGhBranch] = useState("");
+    const [ghTree, setGhTree] = useState([]);
+    const [ghTreeBusy, setGhTreeBusy] = useState(false);
+    const [ghTreeErr, setGhTreeErr] = useState("");
+    const [ghFileQuery, setGhFileQuery] = useState("");
+    const [activeCodeFile, setActiveCodeFile] = useState({ path: "index.html", content: "", source: "project" });
+    const [ghFileBusy, setGhFileBusy] = useState(false);
+
     const [viewMode, setViewMode] = useState("live"); // "live" | "reader" | "embed"
     const [device, setDevice] = useState("desktop"); // "desktop" | "mobile"
     const [wide, setWide] = useState(false);
@@ -87,7 +105,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         const saved = Number(localStorage.getItem("gmRightPanelWidth"));
         if (Number.isFinite(saved) && saved >= 280 && saved <= 900) return saved;
       } catch {}
-      return 500;
+      return 520;
     });
     const [resizing, setResizing] = useState(false);
 
@@ -149,6 +167,95 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       return (t.title + " " + t.subtitle + " " + t.sectorLabel + " " + t.skills.join(" ")).toLowerCase().includes(q);
     });
 
+    // Dışarıdan gelen Sihirli Kutu komutlarını (Sunucu Dosyaları, Repo Dosyaları, Çıktı) yakala
+    useEffect(() => {
+      if (!panelIntent || !panelIntent.nonce) return;
+      if (panelIntent.tab) setTab(panelIntent.tab);
+      if (panelIntent.serverTab) setServerSubTab(panelIntent.serverTab);
+      if (panelIntent.repo) {
+        setGhRepo(panelIntent.repo);
+        setGhBranch(panelIntent.branch || "");
+        setCodeSource("github");
+      }
+      setMoreMenuOpen(false);
+    }, [panelIntent?.nonce]);
+
+    useEffect(() => {
+      if (context?.repo && !ghRepo) {
+        setGhRepo(context.repo);
+        if (context.branch) setGhBranch(context.branch);
+      }
+    }, [context?.repo, context?.branch]);
+
+    const liveOutputHtml = useMemo(() => {
+      if (context?.html) return context.html;
+      try { return window.__gmStudio?.getHtml?.() || ""; } catch { return ""; }
+    }, [context?.html, context?.title, open, tab, outRefresh]);
+
+    async function loadGithubTree(repoName, branchName) {
+      const target = String(repoName || ghRepo || context?.repo || "").trim();
+      if (!target || !api) return;
+      setGhTreeBusy(true);
+      setGhTreeErr("");
+      try {
+        const qs = "?repo=" + encodeURIComponent(target) + (branchName ? "&branch=" + encodeURIComponent(branchName) : "");
+        const res = await api("GET", "/api/me/github/tree" + qs);
+        setGhRepo(res.repo || target);
+        setGhBranch(res.branch || branchName || "main");
+        setGhTree(Array.isArray(res.items) ? res.items : []);
+      } catch (err) {
+        setGhTree([]);
+        setGhTreeErr(err?.message || "Depo dosya ağacı okunamadı.");
+      } finally {
+        setGhTreeBusy(false);
+      }
+    }
+
+    async function openGithubFile(filePath) {
+      const target = ghRepo || context?.repo || "";
+      if (!target || !filePath || !api) return;
+      setGhFileBusy(true);
+      try {
+        const qs = `?repo=${encodeURIComponent(target)}&path=${encodeURIComponent(filePath)}` + (ghBranch ? `&ref=${encodeURIComponent(ghBranch)}` : "");
+        const res = await api("GET", "/api/me/github/file" + qs);
+        setActiveCodeFile({ path: res.path || filePath, content: res.content || "", source: "github", size: res.size || 0 });
+      } catch (err) {
+        toast?.(err?.message || "Dosya okunamadı");
+      } finally {
+        setGhFileBusy(false);
+      }
+    }
+
+    useEffect(() => {
+      if (open && tab === "code" && codeSource === "github" && (ghRepo || context?.repo)) {
+        loadGithubTree(ghRepo || context?.repo, ghBranch || context?.branch || "");
+      }
+    }, [open, tab, codeSource, ghRepo, ghBranch]);
+
+    const projectVirtualFiles = useMemo(() => {
+      const src = String(liveOutputHtml || "");
+      if (!src) return [];
+      const cssMatches = [...src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1].trim()).filter(Boolean);
+      const jsMatches = [...src.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1].trim()).filter(Boolean);
+      return [
+        { path: "index.html", content: src, size: src.length },
+        ...(cssMatches.length ? [{ path: "styles/main.css", content: cssMatches.join("\n\n"), size: cssMatches.join("\n\n").length }] : []),
+        ...(jsMatches.length ? [{ path: "scripts/app.js", content: jsMatches.join("\n\n"), size: jsMatches.join("\n\n").length }] : [])
+      ];
+    }, [liveOutputHtml]);
+
+    function submitQuickCmd(e) {
+      e.preventDefault();
+      const text = quickCmd.trim();
+      if (!text) return;
+      let prefix = "";
+      if (tab === "code" && activeCodeFile?.path) prefix = `[${activeCodeFile.source === "github" ? (ghRepo + "/" + activeCodeFile.path) : activeCodeFile.path}] `;
+      else if (tab === "web" && activeUrl) prefix = `[Web: ${activeUrl}] `;
+      else if (tab === "server") prefix = `[Sunucu] `;
+      setQuickCmd("");
+      onSendPrompt?.(prefix + text);
+    }
+
     useEffect(() => {
       const shell = document.querySelector(".app.work-shell");
       if (!shell) return;
@@ -163,6 +270,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const onKey = (e) => {
         if (e.key === "Escape") {
           if (captureModal) setCaptureModal(null);
+          else if (moreMenuOpen) setMoreMenuOpen(false);
+          else if (fullscreen) setFullscreen(false);
           else onClose();
         }
       };
@@ -520,44 +629,248 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const capDna = captureModal?.capture?.dna || null;
     const capSecList = captureModal?.capture?.sections || [];
 
+    const isSecondaryTab = ["templates", "workspace", "commands"].includes(tab);
+    const filteredGhFiles = useMemo(() => {
+      const fq = ghFileQuery.trim().toLowerCase();
+      return ghTree
+        .filter((item) => item.kind === "file")
+        .filter((item) => !fq || item.path.toLowerCase().includes(fq))
+        .slice(0, 120);
+    }, [ghTree, ghFileQuery]);
+
+    const visibleCodeFile = codeSource === "project"
+      ? (projectVirtualFiles.find((f) => f.path === activeCodeFile.path) || projectVirtualFiles[0] || null)
+      : (activeCodeFile.source === "github" && activeCodeFile.content ? activeCodeFile : null);
+
     return html`
       <aside
-        class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (resizing ? " resizing" : "")}
+        class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (fullscreen ? " fullscreen" : "") + (resizing ? " resizing" : "")}
         style=${{ "--ag-panel-w": width + "px" }}
-        aria-label="Canlı Web ve Çalışma Yan Paneli"
+        aria-label="Sihirli Çalışma ve Çıktı Paneli"
         aria-hidden=${!open}
       >
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Genişliği sürükleyerek ayarla · çift dokunarak genişlet" aria-hidden="true"></div>
 
         <header class="ag-rp-head">
-          <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">
-            <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
+          <div class="ag-rp-tabs" role="tablist" aria-label="Sihirli Sağ Kutu sekmeleri">
+            <button type="button" role="tab" aria-selected=${tab === "output"} onClick=${() => { setTab("output"); setMoreMenuOpen(false); }}>
+              <${Icon} n="eye" s=${14}/> Çıktı
+              ${!!liveOutputHtml && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
+            </button>
+            <button type="button" role="tab" aria-selected=${tab === "code"} onClick=${() => { setTab("code"); setMoreMenuOpen(false); }}>
+              <${Icon} n="code" s=${14}/> Kod
+            </button>
+            <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => { setTab("web"); setMoreMenuOpen(false); }}>
               <${Icon} n="globe" s=${14}/> Web
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
+            <button type="button" role="tab" aria-selected=${tab === "server"} onClick=${() => { setTab("server"); setMoreMenuOpen(false); }}>
               <${Icon} n="server" s=${14}/> Sunucu
             </button>
-            <button type="button" role="tab" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
-              <${Icon} n="layers" s=${14}/> Şablonlar
-            </button>
-            <button type="button" role="tab" aria-selected=${tab === "workspace"} onClick=${() => setTab("workspace")}>
-              <${Icon} n="sparkles" s=${14}/> Çalışma
-            </button>
-            <button type="button" role="tab" aria-selected=${tab === "commands"} onClick=${() => setTab("commands")}>
-              <${Icon} n="zap" s=${14}/> Eylemler
-            </button>
           </div>
+
           <div class="ag-rp-acts">
-            <button type="button" class="ag-rp-ib" title=${wide ? "Normal genişlik" : "Genişlet"} aria-label=${wide ? "Paneli daralt" : "Paneli genişlet"} onClick=${() => setWide((v) => !v)}>
+            <div class="ag-rp-more-wrap">
+              <button
+                type="button"
+                class=${"ag-rp-ib" + (isSecondaryTab || moreMenuOpen ? " active" : "")}
+                aria-haspopup="menu"
+                aria-expanded=${moreMenuOpen}
+                aria-label="Diğer Sihirli Kutu araçları"
+                title="Şablonlar, Dallar ve Hızlı Eylemler"
+                onClick=${() => setMoreMenuOpen((v) => !v)}
+              >
+                <${Icon} n="more" s=${15}/>
+              </button>
+              ${moreMenuOpen && html`
+                <div class="ag-rp-more-menu" role="menu" aria-label="Sihirli Kutu araçları">
+                  <button type="button" role="menuitem" class=${tab === "templates" ? "on" : ""} onClick=${() => { setTab("templates"); setMoreMenuOpen(false); }}>
+                    <${Icon} n="layers" s=${14}/><span><b>50 Şablon Vitrini</b><small>Hazır mobil ve web tasarımları</small></span>
+                  </button>
+                  <button type="button" role="menuitem" class=${tab === "workspace" ? "on" : ""} onClick=${() => { setTab("workspace"); setMoreMenuOpen(false); }}>
+                    <${Icon} n="branch" s=${14}/><span><b>Çalışma & Dallar</b><small>Aktif oturum, durumlar ve kısayollar</small></span>
+                  </button>
+                  <button type="button" role="menuitem" class=${tab === "commands" ? "on" : ""} onClick=${() => { setTab("commands"); setMoreMenuOpen(false); }}>
+                    <${Icon} n="zap" s=${14}/><span><b>Hızlı Eylemler (/ · @)</b><small>Planla, incele, bağlantı ekle</small></span>
+                  </button>
+                  <button type="button" role="menuitem" onClick=${() => { setServerSubTab("files"); setTab("server"); setMoreMenuOpen(false); }}>
+                    <${Icon} n="folder" s=${14}/><span><b>Sunucu Dosyaları</b><small>Hostinger / SSH dosya yöneticisi</small></span>
+                  </button>
+                  <button type="button" role="menuitem" onClick=${() => { setFullscreen((v) => !v); setMoreMenuOpen(false); }}>
+                    <${Icon} n="scan" s=${14}/><span><b>${fullscreen ? "Tam ekrandan çık" : "Tam ekran görünüm"}</b><small>Sihirli Kutuyu ekrana yay</small></span>
+                  </button>
+                </div>
+              `}
+            </div>
+            <button type="button" class="ag-rp-ib" title=${wide || fullscreen ? "Normal genişlik" : "Genişlet"} aria-label=${wide || fullscreen ? "Paneli daralt" : "Paneli genişlet"} onClick=${() => { if (fullscreen) setFullscreen(false); else setWide((v) => !v); }}>
               <${Icon} n="expand" s=${15}/>
             </button>
-            <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${onClose}>
+            <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose(); }}>
               <${Icon} n="x" s=${16}/>
             </button>
           </div>
         </header>
 
         <div class="ag-rp-body">
+          ${tab === "output" && html`
+            <div class="ag-out-wrap">
+              <div class="ag-web-subbar">
+                <div class="ag-web-bookmarks" role="group" aria-label="Çıktı cihaz görünümü">
+                  <button type="button" class="ag-web-chip" aria-pressed=${outDevice === "desktop"} onClick=${() => setOutDevice("desktop")}><${Icon} n="monitor" s=${12}/> Web</button>
+                  <button type="button" class="ag-web-chip" aria-pressed=${outDevice === "mobile"} onClick=${() => setOutDevice("mobile")}><${Icon} n="phone" s=${12}/> Mobil</button>
+                  <button type="button" class="ag-web-chip" aria-label="Çıktıyı yenile" title="Yenile" onClick=${() => setOutRefresh((n) => n + 1)}><${Icon} n="refresh" s=${12}/></button>
+                </div>
+                <div class="ag-web-bookmarks" role="group" aria-label="Çıktı eylemleri">
+                  ${liveOutputHtml && html`
+                    <button type="button" class="ag-web-chip" onClick=${() => { onClose(); onOpenStudioTab?.("design"); }}>
+                      <${Icon} n="palette" s=${12}/> Tasarım
+                    </button>
+                    <button type="button" class="ag-web-chip" onClick=${() => { onClose(); onOpenStudioTab?.("preview"); }}>
+                      <${Icon} n="expand" s=${12}/> Stüdyo’da Aç
+                    </button>
+                  `}
+                </div>
+              </div>
+
+              ${liveOutputHtml ? html`
+                <div class="ag-out-stage">
+                  <iframe
+                    key=${outRefresh + ":" + outDevice}
+                    class=${"ag-out-frame" + (outDevice === "mobile" ? " mobile" : "")}
+                    title="Aktif çalışma canlı çıktı önizlemesi"
+                    sandbox="allow-scripts allow-forms allow-modals allow-popups"
+                    srcDoc=${liveOutputHtml}
+                  ></iframe>
+                </div>
+              ` : html`
+                <div class="ag-rp-scroll">
+                  <div class="ag-reader-card">
+                    <h3>Sihirli Çıktı Kutusu Hazır</h3>
+                    <p>Sohbette veya Stüdyo’da bir uygulama, web sayfası ya da bileşen ürettiğinde canlı çıktısı doğrudan burada görüntülenir. İstersen hemen başlayabilirsin:</p>
+                  </div>
+                  <div class="ag-cmd-grid">
+                    <button type="button" class="ag-cmd-item" onClick=${() => setTab("templates")}>
+                      <span><b>50 Hazır Mobil & Web Şablonu</b><small>Bir şablon seçip anında canlı önizle</small></span>
+                      <${Icon} n="layers" s=${15}/>
+                    </button>
+                    <button type="button" class="ag-cmd-item" onClick=${() => setTab("web")}>
+                      <span><b>Canlı Web’den Tasarım Yakala</b><small>Herhangi bir siteyi aç, Sihirli Yakala ile al</small></span>
+                      <${Icon} n="globe" s=${15}/>
+                    </button>
+                    <button type="button" class="ag-cmd-item" onClick=${() => { setServerSubTab("files"); setTab("server"); }}>
+                      <span><b>Sunucu Dosyalarını Yönet</b><small>Hostinger, SSH veya VPS dosyalarını aç</small></span>
+                      <${Icon} n="server" s=${15}/>
+                    </button>
+                  </div>
+                </div>
+              `}
+            </div>
+          `}
+
+          ${tab === "code" && html`
+            <div class="ag-code-wrap">
+              <div class="ag-web-subbar">
+                <div class="ag-web-bookmarks" role="group" aria-label="Kod kaynağı">
+                  <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "project"} onClick=${() => setCodeSource("project")}>
+                    <${Icon} n="layout" s=${12}/> Aktif Proje
+                  </button>
+                  <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "github"} onClick=${() => setCodeSource("github")}>
+                    <${Icon} n="github" s=${12}/> GitHub Deposu
+                  </button>
+                </div>
+                <div class="ag-web-bookmarks">
+                  ${liveOutputHtml && html`
+                    <button type="button" class="ag-web-chip" onClick=${() => { onClose(); onOpenStudioTab?.("code"); }}>
+                      <${Icon} n="expand" s=${12}/> Tam Kod Alanı
+                    </button>
+                  `}
+                </div>
+              </div>
+
+              ${codeSource === "github" && html`
+                <form class="ag-code-repo-bar" onSubmit=${(e) => { e.preventDefault(); loadGithubTree(ghRepo, ghBranch); }}>
+                  <input
+                    type="text"
+                    aria-label="GitHub deposu"
+                    placeholder="sahip/depo (ör. nikocan/gitmapsite)"
+                    value=${ghRepo}
+                    onInput=${(e) => setGhRepo(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    class="branch"
+                    aria-label="Dal adı"
+                    placeholder="main"
+                    value=${ghBranch}
+                    onInput=${(e) => setGhBranch(e.target.value)}
+                  />
+                  <button type="submit" class="btn s" disabled=${ghTreeBusy || !ghRepo.trim()}>${ghTreeBusy ? "…" : "Yükle"}</button>
+                </form>
+              `}
+
+              <div class="ag-code-split">
+                <div class="ag-code-tree">
+                  ${codeSource === "github" && html`
+                    <input
+                      type="search"
+                      class="ag-code-filter"
+                      aria-label="Dosya ara"
+                      placeholder="Dosya ara…"
+                      value=${ghFileQuery}
+                      onInput=${(e) => setGhFileQuery(e.target.value)}
+                    />
+                  `}
+                  ${codeSource === "project" ? (
+                    projectVirtualFiles.length ? projectVirtualFiles.map((f) => html`
+                      <button
+                        key=${f.path}
+                        type="button"
+                        class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")}
+                        onClick=${() => setActiveCodeFile({ path: f.path, content: f.content, source: "project", size: f.size })}
+                      >
+                        <${Icon} n="file" s=${13}/>
+                        <span>${f.path}</span>
+                      </button>
+                    `) : html`<p class="ag-code-empty">Aktif projede henüz dosya yok.</p>`
+                  ) : (
+                    ghTreeBusy ? html`<p class="ag-code-empty">Depo dosyaları okunuyor…</p>`
+                    : ghTreeErr ? html`<p class="ag-code-empty">${ghTreeErr}</p>`
+                    : !filteredGhFiles.length ? html`<p class="ag-code-empty">${ghRepo ? "Dosya bulunamadı." : "Üstten bir GitHub deposu seç veya yaz."}</p>`
+                    : filteredGhFiles.map((f) => html`
+                      <button
+                        key=${f.path}
+                        type="button"
+                        class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")}
+                        onClick=${() => openGithubFile(f.path)}
+                      >
+                        <${Icon} n="file" s=${13}/>
+                        <span title=${f.path}>${f.path}</span>
+                      </button>
+                    `)
+                  )}
+                </div>
+
+                <div class="ag-code-view">
+                  ${ghFileBusy ? html`<p class="ag-code-empty">Dosya açılıyor…</p>` : visibleCodeFile ? html`
+                    <div class="ag-code-vhead">
+                      <code title=${visibleCodeFile.path}>${visibleCodeFile.path}</code>
+                      <div class="ag-web-bookmarks">
+                        <button type="button" class="ag-web-chip" onClick=${() => doCopy(visibleCodeFile.content || "", "Kod kopyalandı")}>
+                          <${Icon} n="copy" s=${11}/> Kopyala
+                        </button>
+                        <button type="button" class="ag-web-chip" onClick=${() => setQuickCmd(`${visibleCodeFile.path} dosyasını incele ve geliştir: `)}>
+                          <${Icon} n="sparkles" s=${11}/> Ajanla Düzenle
+                        </button>
+                      </div>
+                    </div>
+                    <pre class="ag-code-pre"><code>${String(visibleCodeFile.content || "").slice(0, 60000)}</code></pre>
+                  ` : html`
+                    <p class="ag-code-empty">İncelemek için soldan bir dosya seç.</p>
+                  `}
+                </div>
+              </div>
+            </div>
+          `}
+
           ${tab === "web" && html`
             <form class="ag-web-bar" onSubmit=${(e) => { e.preventDefault(); loadPage(typedUrl); }}>
               <button type="button" class="ag-rp-ib" disabled=${histIdx <= 0} aria-label="Geri" title="Geri" onClick=${() => navHistory(-1)}><${Icon} n="arrowLeft" s=${14}/></button>
@@ -840,7 +1153,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 auth=${auth}
                 openAuth=${openAuth}
                 projectTitle=${context?.title || "Aktif Çalışma"}
-                projectHtml=${context?.html || ""}
+                projectHtml=${liveOutputHtml || ""}
+                initialTab=${serverSubTab}
                 onSendToStudio=${(text) => { onSendPrompt?.(text); onClose(); }}
               />
             </div>
@@ -871,6 +1185,20 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
           `}
         </div>
+
+        <form class="ag-rp-composer" onSubmit=${submitQuickCmd} aria-label="Sihirli Kutu hızlı komut">
+          <${Icon} n="sparkles" s=${14}/>
+          <input
+            type="text"
+            aria-label="Bu görünüm hakkında ajana komut yaz"
+            placeholder=${tab === "code" ? "Seçili dosya hakkında ajana yaz…" : tab === "server" ? "Sunucu veya dağıtım komutu yaz…" : tab === "web" ? "Bu web sayfası hakkında yaz…" : "Bu çıktı üzerinde değişiklik iste…"}
+            value=${quickCmd}
+            onInput=${(e) => setQuickCmd(e.target.value)}
+          />
+          <button type="submit" class="ag-rp-send" disabled=${!quickCmd.trim()} aria-label="Komutu ajana gönder" title="Ajana gönder">
+            <${Icon} n="arrowRight" s=${14}/>
+          </button>
+        </form>
       </aside>
 
       ${captureModal && html`

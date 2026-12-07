@@ -659,5 +659,26 @@ export function registerHostingWorkspace({
     return { repo, path: data.path, sha: data.sha, size: data.size || content.length, content };
   });
 
+  route("GET", "/api/me/github/branches", async ({ user, url }) => {
+    need(user, 401, "Giriş yapın");
+    need(user.github_token, 412, "GitHub hesabın bağlı değil");
+    const repo = String(url.searchParams.get("repo") || "").trim();
+    need(/^[\w.-]+\/[\w.-]+$/.test(repo) && !repo.includes(".."), 400, "Geçerli bir GitHub deposu seç (sahip/depo)");
+    const ghHeaders = { Authorization: "Bearer " + user.github_token, Accept: "application/vnd.github+json", "User-Agent": "gitmapp" };
+    const [infoRes, listRes] = await Promise.all([
+      fetchFn(base("github") + "/repos/" + repo, { headers: ghHeaders, signal: AbortSignal.timeout(10000) }).catch(() => null),
+      fetchFn(base("github") + `/repos/${repo}/branches?per_page=60`, { headers: ghHeaders, signal: AbortSignal.timeout(10000) }).catch(() => null)
+    ]);
+    need(listRes && listRes.ok, listRes?.status === 401 ? 412 : 502, "GitHub dalları alınamadı");
+    const info = infoRes && infoRes.ok ? await infoRes.json().catch(() => ({})) : {};
+    const list = await listRes.json().catch(() => []);
+    const defaultBranch = info.default_branch || (Array.isArray(list) && list[0]?.name) || "main";
+    const branches = (Array.isArray(list) ? list : [])
+      .map((b) => ({ name: b?.name || "", sha: b?.commit?.sha || "", protected: !!b?.protected, isDefault: b?.name === defaultBranch }))
+      .filter((b) => b.name);
+    branches.sort((a, b) => (a.isDefault === b.isDefault ? a.name.localeCompare(b.name) : a.isDefault ? -1 : 1));
+    return { repo, defaultBranch, branches };
+  });
+
   return { APP_PRESETS };
 }

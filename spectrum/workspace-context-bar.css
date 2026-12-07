@@ -1,0 +1,460 @@
+/* Gitmapp v6.77.0 — Antigravity × Codex Bağlam Geçiş Çubuğu (Başlangıç Prompt Üstü + Üst Pencere Ekmek Kırıntısı) */
+
+/* 1. Dış Çift-Katmanlı Prompt Kabuğu (IMG_1326 & IMG_1328 referansı) */
+.gm-composer-shell {
+  position:relative;
+  max-width:860px;
+  margin-inline:auto;
+  padding:4px;
+  border:1px solid var(--spectrum-line);
+  border-radius:26px;
+  background:var(--spectrum-raised);
+  transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
+}
+.gm-composer-shell:focus-within {
+  border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line));
+}
+.gm-composer-shell > .home-reference-composer {
+  margin:0;
+  max-width:none;
+  border-radius:22px;
+  box-shadow:none;
+}
+.gm-composer-shell.studio-start-shell {
+  width:min(100%,820px);
+  border-radius:22px;
+}
+.gm-composer-shell.studio-start-shell > .gm-start-clean-prompt {
+  width:100%;
+}
+
+/* 2. Prompt Üstüne Yapışık Şerit (variant="composer") */
+.gm-wcb {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+.gm-wcb-composer {
+  justify-content:space-between;
+  padding:4px 10px 6px;
+  gap:8px;
+}
+.gm-wcb-controls,
+.gm-wcb-quick {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+}
+.gm-wcb-btn,
+.gm-wcb-mini {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:36px;
+  padding:0 10px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:var(--spectrum-muted);
+  font:550 12.5px/1.1 var(--font-ui,system-ui);
+  cursor:pointer;
+  min-width:0;
+  max-width:240px;
+  transition:background-color 140ms var(--spectrum-ease),color 140ms var(--spectrum-ease),border-color 140ms var(--spectrum-ease);
+}
+.gm-wcb-btn:hover,
+.gm-wcb-btn[aria-expanded="true"],
+.gm-wcb-mini:hover {
+  background:var(--spectrum-panel);
+  border-color:var(--spectrum-line);
+  color:var(--spectrum-text);
+}
+.gm-wcb-btn svg:first-child,
+.gm-wcb-mini svg:first-child {
+  flex:none;
+  color:var(--spectrum-accent);
+}
+.gm-wcb-lbl {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* 3. Üst Pencere Ekmek Kırıntısı (variant="header" — IMG_1325 & IMG_1327) */
+.app.work-shell .work-bar .ag-ctx-strip.gm-wcb-header {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+  max-width:min(58vw,560px);
+  padding:2px 6px;
+  border:1px solid var(--spectrum-line-soft,var(--spectrum-line));
+  border-radius:12px;
+  background:var(--spectrum-panel);
+  color:var(--spectrum-muted);
+  font-size:12.5px;
+  overflow:visible;
+}
+.gm-wcb-hbtn {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:36px;
+  padding:0 8px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--spectrum-muted);
+  font:500 12.5px/1.1 var(--font-ui,system-ui);
+  cursor:pointer;
+  min-width:0;
+  max-width:210px;
+  transition:background-color 140ms ease,color 140ms ease;
+}
+.gm-wcb-hbtn.proj {
+  color:var(--spectrum-text);
+  font-weight:580;
+  max-width:230px;
+}
+.gm-wcb-hbtn:hover,
+.gm-wcb-hbtn[aria-expanded="true"] {
+  background:var(--spectrum-raised);
+  color:var(--spectrum-text);
+}
+.gm-wcb-hbtn svg {flex:none;opacity:.85}
+.gm-wcb-header .ag-ctx-branch {
+  min-height:30px;
+  padding:0 8px;
+  gap:4px;
+  font-size:11.5px;
+}
+.gm-wcb-srv-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:30px;
+  padding:0 8px;
+  border:1px solid var(--spectrum-line);
+  border-radius:999px;
+  background:var(--spectrum-raised);
+  color:var(--spectrum-text);
+  font:550 11.5px/1 var(--font-ui,system-ui);
+  cursor:pointer;
+  flex:none;
+  transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;
+}
+.gm-wcb-srv-pill:hover {
+  background:var(--spectrum-hover,var(--spectrum-raised));
+  border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line));
+  color:var(--spectrum-accent);
+}
+.gm-wcb-srv-pill svg {flex:none;color:var(--spectrum-accent)}
+
+/* 4. Açılır Geçiş Menüsü (Popover) */
+.gm-wcb-pop {
+  position:absolute;
+  top:calc(100% + 8px);
+  left:0;
+  z-index:95;
+  width:min(380px,calc(100vw - 24px));
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:10px;
+  border:1px solid var(--spectrum-line);
+  border-radius:16px;
+  background:var(--spectrum-panel);
+  color:var(--spectrum-text);
+  box-shadow:0 16px 40px rgba(0,0,0,.28);
+}
+.gm-wcb-pop-sm {
+  width:min(310px,calc(100vw - 24px));
+}
+.gm-wcb-pop-head {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.gm-wcb-pop-title {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font:600 13px/1.2 var(--font-ui,system-ui);
+  color:var(--spectrum-text);
+  margin-inline-end:auto;
+}
+.gm-wcb-search {
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:36px;
+  padding:0 10px;
+  border:1px solid var(--spectrum-line);
+  border-radius:10px;
+  background:var(--spectrum-bg);
+  color:var(--spectrum-muted);
+}
+.gm-wcb-search:focus-within {border-color:var(--spectrum-focus)}
+.gm-wcb-search input {
+  flex:1;
+  min-width:0;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--spectrum-text);
+  font:450 13px/1.2 var(--font-ui,system-ui);
+}
+.gm-wcb-ib {
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:1px solid var(--spectrum-line);
+  border-radius:10px;
+  background:var(--spectrum-raised);
+  color:var(--spectrum-muted);
+  cursor:pointer;
+  flex:none;
+}
+.gm-wcb-ib:hover {color:var(--spectrum-text);background:var(--spectrum-hover,var(--spectrum-raised))}
+
+.gm-wcb-tabs {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  padding:3px;
+  border:1px solid var(--spectrum-line);
+  border-radius:10px;
+  background:var(--spectrum-raised);
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.gm-wcb-tabs button {
+  flex:1 0 auto;
+  min-height:30px;
+  padding:0 8px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--spectrum-muted);
+  font:550 11.5px/1 var(--font-ui,system-ui);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.gm-wcb-tabs button[aria-selected="true"] {
+  background:var(--spectrum-button-selected);
+  color:var(--spectrum-button-ink);
+}
+
+.gm-wcb-list {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:min(340px,48vh);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding-inline-end:2px;
+}
+.gm-wcb-group {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.gm-wcb-group-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:4px 6px 2px;
+  font:600 11px/1.2 var(--font-ui,system-ui);
+  color:var(--spectrum-muted);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.gm-wcb-group-title > span {display:inline-flex;align-items:center;gap:5px}
+.gm-wcb-link {
+  border:0;
+  background:transparent;
+  color:var(--spectrum-accent);
+  font:600 11.5px/1 var(--font-ui,system-ui);
+  cursor:pointer;
+  padding:4px 6px;
+  border-radius:6px;
+}
+.gm-wcb-link:hover {background:var(--spectrum-raised)}
+
+.gm-wcb-row-wrap {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  border-radius:10px;
+}
+.gm-wcb-row-wrap.active > .gm-wcb-row {
+  background:var(--spectrum-button-selected);
+  color:var(--spectrum-button-ink);
+}
+.gm-wcb-row {
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:40px;
+  padding:6px 10px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:var(--spectrum-text);
+  text-align:start;
+  cursor:pointer;
+  transition:background-color 130ms ease,border-color 130ms ease;
+}
+.gm-wcb-row:hover {
+  background:var(--spectrum-raised);
+  border-color:var(--spectrum-line-soft,var(--spectrum-line));
+}
+.gm-wcb-row.active {
+  background:var(--spectrum-button-selected);
+  color:var(--spectrum-button-ink);
+}
+.gm-wcb-row.accent {
+  background:var(--spectrum-raised);
+  border-color:var(--spectrum-line);
+}
+.gm-wcb-row > span {
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.gm-wcb-row b {
+  font:560 12.5px/1.2 var(--font-ui,system-ui);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.gm-wcb-row small {
+  font:450 11px/1.2 var(--font-ui,system-ui);
+  color:var(--spectrum-muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.gm-wcb-row.active small,
+.gm-wcb-row-wrap.active small {
+  color:inherit;
+  opacity:.82;
+}
+.gm-wcb-row > svg:first-child {flex:none;color:var(--spectrum-accent)}
+.gm-wcb-row-act {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:var(--spectrum-muted);
+  cursor:pointer;
+  flex:none;
+}
+.gm-wcb-row-act:hover {
+  background:var(--spectrum-raised);
+  border-color:var(--spectrum-line);
+  color:var(--spectrum-accent);
+}
+
+.gm-wcb-new-branch {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.gm-wcb-new-branch input {
+  flex:1;
+  min-width:0;
+  min-height:36px;
+  padding:0 10px;
+  border:1px solid var(--spectrum-line);
+  border-radius:10px;
+  background:var(--spectrum-bg);
+  color:var(--spectrum-text);
+  font:450 12.5px/1.2 var(--font-ui,system-ui);
+}
+.gm-wcb-new-branch input:focus {outline:none;border-color:var(--spectrum-focus)}
+
+.gm-wcb-pop-foot {
+  border-top:1px solid var(--spectrum-line-soft,var(--spectrum-line));
+  padding-top:6px;
+}
+.gm-wcb-foot-btn {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:36px;
+  border:1px solid var(--spectrum-line);
+  border-radius:10px;
+  background:var(--spectrum-raised);
+  color:var(--spectrum-text);
+  font:550 12px/1 var(--font-ui,system-ui);
+  cursor:pointer;
+}
+.gm-wcb-foot-btn:hover {
+  border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line));
+  color:var(--spectrum-accent);
+}
+.gm-wcb-hint {
+  margin:0;
+  padding:8px 10px;
+  font-size:12px;
+  color:var(--spectrum-muted);
+}
+.gm-wcb-empty {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
+  padding:10px;
+  border-radius:10px;
+  background:var(--spectrum-raised);
+}
+.gm-wcb-empty p {margin:0;font-size:12px;line-height:1.45;color:var(--spectrum-muted)}
+
+/* 5. Duyarlı Yerleşim — Mobilde kaybolmak yerine kompakt tek dokunuşlu geçiş */
+@media(max-width:960px) {
+  .gm-wcb-srv-pill span,
+  .gm-wcb-mini span,
+  .gm-wcb-header .ag-ctx-live span {display:none}
+  .gm-wcb-srv-pill {padding:0;width:32px;justify-content:center}
+}
+@media(max-width:720px) {
+  .app.work-shell .work-bar .ag-ctx-strip.gm-wcb-header {
+    display:inline-flex!important;
+    max-width:calc(100vw - 148px);
+    padding:2px 4px;
+  }
+  .gm-wcb-header .ag-ctx-sep,
+  .gm-wcb-header .gm-wcb-hbtn.proj {display:none}
+  .gm-wcb-composer {flex-wrap:wrap;padding:4px 6px 6px}
+  .gm-wcb-btn {max-width:46vw;padding:0 8px}
+  .gm-wcb-pop {
+    position:fixed;
+    left:12px;
+    right:12px;
+    top:58px;
+    width:auto;
+    max-width:none;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .gm-composer-shell,.gm-wcb-btn,.gm-wcb-mini,.gm-wcb-hbtn,.gm-wcb-srv-pill,.gm-wcb-row {transition:none}
+}
