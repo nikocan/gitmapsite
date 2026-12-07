@@ -3238,7 +3238,7 @@ html.rm .ambient i{animation:none}
 .sess-ic.done{background:#34d399;color:#0b1f17}.sess-ic.err{background:rgba(239,68,68,.18);color:#f87171}
 .sess-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(245,165,36,.25);border-top-color:#f5a524;animation:sessSpin .8s linear infinite}@keyframes sessSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.sess-spin{animation:none;border-color:#f5a524}}
-.sess-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;text-align:left}.cc-side .nav.sess .sess-t b{background:none!important;border:0!important;padding:0!important;margin:0!important;color:inherit!important;border-radius:0!important;max-width:100%}.sess-t b{font-weight:450;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sess-t small{font-size:11.5px;color:#8a8882;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;text-align:left}.cc-side .nav.sess .sess-t b{background:transparent;border:0;padding:0;margin:0;color:inherit;border-radius:0;max-width:100%}.sess-t b{font-weight:450;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sess-t small{font-size:11.5px;color:#8a8882;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav.sess[data-status="done"] .sess-t b{font-weight:600;color:#faf9f5}
 .cc-side .nav.sess .sess-x{display:none}.cc-side .nav.sess:hover .sess-x{display:grid}
 .sess-more{width:100%;border:0;background:none;color:#8a8882;font:inherit;font-size:12.5px;padding:4px 10px 8px;text-align:left;cursor:pointer}.sess-more:hover{color:#faf9f5}
@@ -3437,7 +3437,7 @@ html.rm .ambient i{animation:none}
 .side-foot{position:relative}
 .cc-foot-new{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#f5f5f2;color:#0a0a0a;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .cc-foot-new:hover{transform:translateY(-50%) scale(1.05)}
-.side-foot .cc-me{padding-right:56px!important}
+.side-foot .cc-me{padding-right:10px}
 .sheet-st .avatar{flex:none!important;width:30px!important;height:30px!important;border-radius:50%!important}
 .sheet .hist .hrow .rec-open{padding:8px 34px 8px 10px}
 
@@ -4218,7 +4218,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.66.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.69.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.70.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.66.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -4238,8 +4238,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.69.0";
+const VERSION="6.70.0";
 const CHANGELOG=[
+ {v:"6.70.0",date:"2026-12-06",items:["Sol paneldeki Geçmiş satırlarında başlıkların tek harfe sıkışması ve seçili/süren iş başlıklarının görünmez olması düzeltildi; uzun başlıklar ve alt bilgiler tam genişlikte, okunaklı biçimde kısaltılıyor","Sol panelin üst çubuğu, bölüm başlıkları, proje/geçmiş satırları, Sürüyor/Bitti/Hata durum rozetleri, üç nokta menüsü ve alt hesap alanı açık ve koyu temada yüksek kontrast ve dokunmatik uyumla yenilendi"]},
  {v:"6.69.0",date:"2026-12-06",items:["İstem (prompt) kutusu Antigravity ölçülerinde sadeleştirilip tabana yaklaştırıldı; alttaki gereksiz sayaç satırı kaldırıldı ve üstteki yığılan araç çubukları ince tek şeride alınarak akıl yürütme akış alanı genişletildi"]},
  {v:"6.68.0",date:"2026-12-06",items:["Tablet ve masaüstünde (≥821px) sol menü artık arka planı kilitlemeden ana çalışma sahnesini daraltarak açılır; sağ kenarındaki dokunmatik tutamaçla parmak veya fareyle genişletilip daraltılabilir","Sol paneldeki aktif ve çalışan işlerin başlıklarına canlı renkli parıltı (shimmer) efekti, üst çubuğa ise aktif depo, proje, dal ve çalışma durumu işaretleri eklendi"]},
  {v:"6.67.0",date:"2026-12-06",items:["Panel ve sahne renkleri Gemini / Antigravity referansıyla birebir eşleştirildi: mat karbon dış panel (#111113), saf siyah iç sahne (#000000), gölgesiz ince kenarlıklı nötr butonlar (#222227), kırık beyaz metin (#e8e8ec) ve buz-safir kod rozetleri (#9bb8e8)"]},
@@ -17609,7 +17610,7 @@ function App(){
     return html`<div key=${r.key} class=${"nav rec sess hrow"+(on?" on":"")+(st?" st-"+st:"")} data-status=${st||"idle"} data-kind=${r.kind||"dev"}>
      <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)} onClick=${()=>{setHMenu(null);openSession(r)}}>
       <span class="h-ic" aria-hidden="true"><${Icon} n=${r.kind==="chat"?"msgSpark":r.kind==="kreator"?"video":"codeXml"} s=${15}/></span>
-      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</small></span>
+      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/><span>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</span></small></span>
       <span class=${"h-st "+st} role=${st?"img":undefined} aria-label=${st==="run"?"Sürüyor":st==="done"?(r.unread?"Bitti, görülmedi":"Bitti"):st==="err"?"Hata":undefined}>${st==="run"?html`<span class="sess-running-label shimmer">Sürüyor</span>`:st==="done"?html`<i class="sess-dot"></i>`:st==="err"?html`<${Icon} n="alert" s=${13}/>`:""}</span></button>
      <button type="button" class="rec-pin h-more" aria-haspopup="menu" aria-expanded=${hMenu===r.key} aria-label=${name+" seçenekleri"} onClick=${e=>{e.stopPropagation();setHMenu(hMenu===r.key?null:r.key)}}><${Icon} n="more" s=${14}/></button>
      ${hMenu===r.key&&html`<div class="h-menu" role="menu">
