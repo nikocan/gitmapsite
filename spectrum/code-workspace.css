@@ -181,8 +181,8 @@
   height: 34px;
   min-height: 36px;
   border: 0;
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--spectrum-button-primary);
+  color: var(--spectrum-on-action);
   font: 600 12.5px/1 var(--font-ui, system-ui);
   cursor: pointer;
 }
@@ -195,10 +195,10 @@
   min-width: 30px;
   padding: 0 4px 0 0;
   border-radius: 0 999px 999px 0;
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.22);
+  border-inline-start: 1px solid color-mix(in srgb, var(--spectrum-on-action) 20%, transparent);
 }
 .gm-cw-commit-main:hover,
-.gm-cw-commit-caret:hover { background: #1d4ed8; }
+.gm-cw-commit-caret:hover { background: var(--spectrum-button-primary-hover); }
 .gm-cw-commit-main:disabled,
 .gm-cw-commit-caret:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -399,8 +399,8 @@
 }
 .gm-cw-pill-btn:hover { border-color: var(--spectrum-accent); }
 .gm-cw-pill-btn.primary {
-  background: var(--spectrum-accent);
-  color: #ffffff;
+  background: var(--spectrum-button-primary);
+  color: var(--spectrum-on-action);
   border-color: transparent;
 }
 .gm-cw-pill-btn.ai {

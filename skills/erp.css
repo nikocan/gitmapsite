@@ -81,7 +81,7 @@
 @media(prefers-reduced-motion:reduce){.erp-card{transition:none}}
 
 /* Beceri ayrıntı pencereleri: saydam ui-dialog içinde okunur panel (eski beceri pencerelerini de kapsar) */
-.ui-dialog .skill-detail{background:#151515;border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);color:var(--txt);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.ui-dialog .skill-detail{background:var(--spectrum-panel,var(--card));border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);color:var(--txt);box-shadow:var(--spectrum-shadow,0 30px 80px rgba(0,0,0,.55))}
 .ui-dialog .skill-detail .eng-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .ui-dialog .skill-detail h2{margin:4px 0 0;font-size:22px;line-height:1.25}
 .ui-dialog .skill-detail>p{color:var(--label2,#acaca5);line-height:1.5}
