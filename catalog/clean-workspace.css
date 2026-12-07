@@ -188,10 +188,11 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .studio-focus.focus-chat-open .ws-msgs :is(.mu,.ma-t,.ma-t>div,.studio-message-text){font-size:14px!important;line-height:1.65}
 
 @media(min-width:821px){
- .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline{grid-template-columns:clamp(248px,27vw,344px) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto}
- .work-shell .ws.studio-focus.focus-chat-open .ws-chat{display:contents!important}
- .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-msgs{grid-column:1;grid-row:1;background:var(--clean-panel);border-right:1px solid var(--clean-line)}
- .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-in{grid-column:1/-1;grid-row:2;width:100%;padding:var(--space-8) clamp(16px,4vw,52px) calc(var(--space-8) + var(--safe-b));border-top:1px solid var(--clean-line);background:var(--clean-bg)}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline{grid-template-columns:clamp(280px,30vw,380px) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat{display:flex!important;flex-direction:column;grid-column:1;grid-row:1;min-height:0;min-width:0;overflow:hidden;background:var(--clean-panel);border-right:1px solid var(--clean-line)}
+ .work-shell .ws.studio-focus.focus-chat-open .studio-pane{grid-column:2;grid-row:1}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-msgs{flex:1;min-height:0;background:transparent;border-right:0}
+ .work-shell .ws.studio-focus.focus-chat-open .ws-chat>.ws-in{grid-column:auto;grid-row:auto;width:100%;padding:var(--space-8) var(--space-12) calc(var(--space-8) + var(--safe-b));border-top:1px solid var(--clean-line);background:var(--clean-panel)}
  .work-shell .ws.studio-focus .studio-workspace-bar:has(>.pv-bar){height:auto;flex-wrap:wrap;border-bottom:1px solid var(--clean-line)}
  .work-shell .ws.studio-focus .studio-workspace-bar>.pv-bar{order:1;flex:1 0 100%;border-top:1px solid var(--clean-line)}
  .work-shell .ws.studio-focus .studio-workspace-bar>.pv-bar>.pv-dev{display:flex}

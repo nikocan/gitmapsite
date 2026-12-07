@@ -26,26 +26,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   min-height: 44px;
   padding: 6px 12px;
   background: var(--spectrum-panel);
   border-bottom: 1px solid var(--spectrum-line);
 }
 .gm-sw-tabs {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 4px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   min-width: 0;
 }
 .gm-sw-tabs::-webkit-scrollbar { display: none; }
 .gm-sw-tabs > button {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   height: 34px;
   min-height: 36px;
+  min-width: max-content;
   padding: 0 11px;
   border-radius: 9px;
   border: 1px solid transparent;
@@ -54,6 +59,9 @@
   font: 600 12.5px/1 var(--font-ui, system-ui);
   white-space: nowrap;
   cursor: pointer;
+}
+.gm-sw-tabs > button svg {
+  flex: none;
 }
 .gm-sw-tabs > button:hover {
   background: var(--spectrum-raised);
@@ -69,6 +77,12 @@
   align-items: center;
   gap: 6px;
   flex: none;
+}
+.ag-right-panel:not(.ag-right-wide) .gm-sw:not(.is-fullscreen) .gm-sw-bar-acts .gm-sw-btn {
+  padding: 0 9px;
+}
+.ag-right-panel:not(.ag-right-wide) .gm-sw:not(.is-fullscreen) .gm-sw-bar-acts .gm-sw-btn > span {
+  display: none;
 }
 
 .gm-sw-scroll {

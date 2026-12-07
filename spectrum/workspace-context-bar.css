@@ -155,11 +155,14 @@
 .gm-wcb-srv-pill svg {flex:none;color:var(--spectrum-accent)}
 
 /* 4. Açılır Geçiş Menüsü (Popover) */
+.gm-composer-shell:has(.gm-wcb-pop) {
+  z-index:40;
+}
 .gm-wcb-pop {
   position:absolute;
   top:calc(100% + 8px);
   left:0;
-  z-index:95;
+  z-index:120;
   width:min(380px,calc(100vw - 24px));
   display:flex;
   flex-direction:column;

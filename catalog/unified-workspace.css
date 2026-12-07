@@ -116,7 +116,8 @@
 .work-shell :is(.pj-t,.pj-all,.pj-newb){color:var(--txt);min-height:40px;border-color:var(--line);font-size:13px}
 .work-shell .pj-newb{background:var(--ink);color:var(--on-ink)}
 .work-shell .pj-t.on{background:var(--workspace-soft);color:var(--txt)}
-.work-shell .pj-q{flex:1 1 220px;max-width:320px}
+.work-shell .pj-q{flex:0 0 210px;min-width:170px;max-width:300px;overflow:hidden}
+.work-shell .pj-q svg{flex:none}
 .work-shell .pj-m{padding:var(--space-12);gap:var(--space-8);color:var(--txt)}
 .work-shell .pj-m>div>b{color:var(--txt);overflow-wrap:anywhere}
 .work-shell .pj-m>div>span{color:var(--label2)}

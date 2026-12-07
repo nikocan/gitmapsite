@@ -134,7 +134,7 @@ test("v6.76.0 index.html gemini-harmony.css dosyasını en sonda yükler, Eylem 
 
   const shellLinks = html.slice(0, html.indexOf("<script>\nconst {useState"));
   const lastCssIdx = shellLinks.lastIndexOf('<link rel="stylesheet"');
-  const harmonyIdx = shellLinks.search(/<link rel="stylesheet" href="spectrum\/gemini-harmony\.css\?v=6\.7[6-9]\.\d+">/);
+  const harmonyIdx = shellLinks.search(/<link rel="stylesheet" href="spectrum\/gemini-harmony\.css\?v=6\.(?:7[6-9]|[89]\d)\.\d+">/);
   assert.equal(harmonyIdx, lastCssIdx, "gemini-harmony.css tüm kabuk CSS dosyalarından sonra en sonda yüklenmeli");
 
   assert.match(harmonyCss, /:root\[data-spectrum\] \.tile/);
