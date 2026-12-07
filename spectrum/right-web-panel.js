@@ -170,6 +170,20 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       return () => removeEventListener("keydown", onKey);
     }, [open, captureModal, onClose]);
 
+    const [liveReview, setLiveReview] = useState(() => window.__gmLiveReview || null);
+    const flowKit = useMemo(() => (typeof window.GitmappAntigravityFlow === "function" ? window.GitmappAntigravityFlow({ React, html, Icon }) : null), []);
+
+    useEffect(() => {
+      const onLive = (ev) => setLiveReview(ev?.detail || window.__gmLiveReview || null);
+      const onOpenReview = () => setTab("review");
+      addEventListener("gm:live-review", onLive);
+      addEventListener("gm:open-right-review", onOpenReview);
+      return () => {
+        removeEventListener("gm:live-review", onLive);
+        removeEventListener("gm:open-right-review", onOpenReview);
+      };
+    }, []);
+
     useEffect(() => () => abortRef.current?.abort(), []);
 
     // Canlı iframe köprüsünden gelen gezinme, mobil ölçüm ve snapshot mesajlarını dinle
@@ -519,20 +533,29 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const sections = Array.isArray(pageData?.sections) ? pageData.sections : [];
     const capDna = captureModal?.capture?.dna || null;
     const capSecList = captureModal?.capture?.sections || [];
+    const liveBusy = !!(liveReview?.busy || context?.busy);
+    const hasReviewDiff = !!(liveReview?.after && liveReview.before !== liveReview.after);
+    const reviewDeltaCount = hasReviewDiff ? ((liveReview?.add || 0) + (liveReview?.del || 0)) : 0;
 
     return html`
       <aside
         class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (resizing ? " resizing" : "")}
         style=${{ "--ag-panel-w": width + "px" }}
+        data-live-busy=${liveBusy ? "true" : "false"}
         aria-label="Canlı Web ve Çalışma Yan Paneli"
         aria-hidden=${!open}
       >
+        <div class="ag-rp-live-beam" aria-hidden="true"></div>
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Genişliği sürükleyerek ayarla · çift dokunarak genişlet" aria-hidden="true"></div>
 
         <header class="ag-rp-head">
           <div class="ag-rp-tabs" role="tablist" aria-label="Sağ panel sekmeleri">
             <button type="button" role="tab" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
               <${Icon} n="globe" s=${14}/> Canlı Web
+            </button>
+            <button type="button" role="tab" aria-selected=${tab === "review"} onClick=${() => setTab("review")}>
+              <${Icon} n="studioDiff" s=${14}/> İncele
+              ${hasReviewDiff && html`<span class="ag-rp-tab-badge">${reviewDeltaCount > 0 ? reviewDeltaCount : "•"}</span>`}
             </button>
             <button type="button" role="tab" aria-selected=${tab === "templates"} onClick=${() => setTab("templates")}>
               <${Icon} n="layers" s=${14}/> 50 Şablon
@@ -791,14 +814,49 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
           `}
 
+          ${tab === "review" && html`
+            <div class="ag-rp-review-wrap">
+              ${liveBusy && html`
+                <div class="ag-rp-live-card" role="status">
+                  ${flowKit ? html`<${flowKit.MatrixDots} size="sm"/>` : html`<i class="ag-state-dot" aria-hidden="true"></i>`}
+                  <span class="ag-working-shimmer">${liveReview?.stageLabel || "Çalışıyor…"}</span>
+                  ${Number.isFinite(liveReview?.secs) && html`<small>${window.GitmappAntigravityFlow?.formatDuration?.(liveReview.secs) || (liveReview.secs + "sn")}</small>`}
+                </div>
+              `}
+              ${liveReview?.after && flowKit ? html`
+                <${flowKit.AntigravityReviewView}
+                  before=${liveReview.before || ""}
+                  after=${liveReview.after}
+                  title=${liveReview.title || context?.title || "Çalışma kopyası"}
+                  branch=${liveReview.branch || context?.branch || ""}
+                  compact=${!wide}
+                  saving=${!!liveReview.saving}
+                  onCopy=${() => doCopy(liveReview.after, "Güncel kod kopyalandı")}
+                  onPreview=${liveReview.onPreview || (() => go?.("studio"))}
+                  onCommit=${liveReview.onCommit || null}
+                />
+              ` : html`
+                <div class="ag-rp-scroll">
+                  <div class="ag-reader-card">
+                    <h3>İnceleme & Satır İçi Değişiklikler</h3>
+                    <p>Stüdyo'da bir proje açtığında veya güncelleme ürettiğinde tüm HTML, CSS ve JS farkları satır içi karakter vurgusuyla burada canlı olarak görünür.</p>
+                    <div class="ag-reader-actions">
+                      <button type="button" class="btn s" onClick=${() => go?.("studio")}>Stüdyo'yu Aç</button>
+                    </div>
+                  </div>
+                </div>
+              `}
+            </div>
+          `}
+
           ${tab === "workspace" && html`
             <div class="ag-rp-scroll">
               <div class="ag-reader-card">
                 <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   <h3>Canlı Çalışma & Dallar</h3>
-                  <span class="ag-state-pill" data-state=${context?.busy ? "running" : context?.title ? "active" : "idle"}>
-                    <i class="ag-state-dot" aria-hidden="true"></i>
-                    ${context?.busy ? "Çalışıyor" : context?.title ? "Aktif" : "Pasif"}
+                  <span class="ag-state-pill" data-state=${liveBusy ? "running" : (liveReview?.title || context?.title) ? "active" : "idle"}>
+                    ${liveBusy && flowKit ? html`<${flowKit.MatrixDots} size="sm"/>` : html`<i class="ag-state-dot" aria-hidden="true"></i>`}
+                    ${liveBusy ? "Çalışıyor" : (liveReview?.title || context?.title) ? "Aktif" : "Pasif"}
                   </span>
                 </div>
                 <p>Sağ panel açıkken sol ve orta çalışma alanı aktif kalır; dalları, önizlemeyi ve üretimi eşzamanlı yönetebilirsiniz.</p>
@@ -806,13 +864,14 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               <table class="ag-rp-table" aria-label="Çalışma ve dal özeti">
                 <tbody>
                   <tr><th>Görünüm</th><td>${context?.view || "Çalışma Alanı"}</td></tr>
-                  <tr><th>Proje</th><td>${context?.title || "Yeni Taslak"}</td></tr>
-                  <tr><th>Aktif Dal</th><td>${context?.branch || "main (varsayılan)"}</td></tr>
+                  <tr><th>Proje</th><td>${liveReview?.title || context?.title || "Yeni Taslak"}</td></tr>
+                  <tr><th>Aktif Dal</th><td>${liveReview?.branch || context?.branch || "main (varsayılan)"}</td></tr>
                   <tr><th>GitHub</th><td>${auth?.user?.github ? "@" + auth.user.github : "Bağlı değil"}</td></tr>
                 </tbody>
               </table>
               <div class="ag-reader-actions">
                 <button type="button" class="btn s" onClick=${() => { go?.("studio"); setTimeout(() => document.querySelector(".wh-branch")?.click(), 120); }}>Dalları Aç</button>
+                <button type="button" class="btn g s" onClick=${() => setTab("review")}>İncele</button>
                 <button type="button" class="btn g s" onClick=${() => { go?.("studio"); }}>Stüdyo</button>
                 <button type="button" class="btn g s" onClick=${() => { go?.("baglantilar"); }}>Bağlantılar</button>
                 <button type="button" class="btn g s" onClick=${() => { go?.("modeller"); }}>Modeller</button>
