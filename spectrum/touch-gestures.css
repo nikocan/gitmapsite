@@ -351,8 +351,8 @@ html.gm-dragging {
  min-height:36px!important;
 }
 .app.work-shell .spectrum-studio .studio-pane > .studio-context-bar {
- min-height:38px!important;
- padding:2px 6px!important;
+ min-height:44px!important;
+ padding:3px 8px!important;
 }
 
 /* Mobile Studio & Design: reclaim bottom nav bar & board padding for wide canvas working area */

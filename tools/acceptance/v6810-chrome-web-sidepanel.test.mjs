@@ -16,8 +16,8 @@ test("v6.81.0 Chrome tarzı Web gezintisi, kullanıcı kontrollü Sık Kullanıl
   assert.match(html, /\{v:"6\.81\.0",date:"2026-12-07"/);
   assert.match(html, /href="spectrum\/design-canvas\.css\?v=6\.81\.0"/);
   assert.match(html, /src="spectrum\/design-canvas\.js\?v=6\.81\.0"/);
-  assert.match(html, /href="spectrum\/right-web-panel\.css\?v=6\.81\.0"/);
-  assert.match(html, /src="spectrum\/right-web-panel\.js\?v=6\.81\.0"/);
+  assert.match(html, /href="spectrum\/right-web-panel\.css\?v=6\.8[1-9]\.\d+"/);
+  assert.match(html, /src="spectrum\/right-web-panel\.js\?v=6\.8[1-9]\.\d+"/);
 
   // Özel animasyonlu açılan yönlü Yan Panel ikonu (index.html + right-web-panel.css)
   assert.match(html, /class="ag-right-trigger"[\s\S]*?<svg class="gm-sp-ico"/);

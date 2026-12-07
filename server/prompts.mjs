@@ -152,8 +152,8 @@ export function buildBudget(base, { model = "", strong = false, cur = "", patch 
   if (patch) n = Math.max(n, 10000);
   else if (cur) n = Math.max(n, strong ? 24000 : 16000, Math.ceil(cur.length / 2.6) + 6000);
   else n = Math.max(n, strong ? 24000 : 16000, kind === "game" && strong ? 26000 : 0);
-  // Akıl yürüten modeller (gpt-5, o-serisi, düşünen modeller) bütçenin bir kısmını görünmeyen düşünmeye harcar
-  if (/gpt-?5|\bo[134](-|$)|reason|think|r1\b/i.test(model)) n += 8000;
+  // Akıl yürüten modeller (gpt-5/6+, o-serisi, düşünen modeller) bütçenin bir kısmını görünmeyen düşünmeye harcar
+  if (/gpt-?[5-9]|\bo[134](-|$)|reason|think|r1\b/i.test(model)) n += 8000;
   return Math.min(n, 40000);
 }
 

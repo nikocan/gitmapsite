@@ -1689,8 +1689,10 @@ button.adp-mini{color:inherit;text-align:left}
 .studio-message-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);line-height:1.6;font-size:14px}
 .studio-response>.studio-message-text{margin-top:5px}
 .studio-response>.studio-message-text:only-child{margin-top:0}
-.studio-error{color:#fca5a5}
-.studio-error.stale{color:#8a8882;font-size:13px;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.studio-error{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:#fca5a5}
+.studio-error-copy{min-width:0;max-width:100%}
+.studio-error.stale{color:#8a8882;font-size:13px;opacity:.85}
+.studio-error.stale .studio-error-copy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .studio-activity-line{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:13px;color:var(--ink)}
 .studio-activity-icon{display:inline-flex;align-self:center;color:#7ee2a8}
 .studio-activity-icon.issue{color:#e3b341}
@@ -4152,7 +4154,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
-<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.62.0">
+<link rel="stylesheet" href="catalog/workspace-focus.css?v=6.84.0">
 </head>
 <body>
 <div id="root"></div>
@@ -4195,13 +4197,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
-<link rel="stylesheet" href="catalog/reference-controls.css?v=6.58.0">
+<link rel="stylesheet" href="catalog/reference-controls.css?v=6.84.0">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/ambient-motion.css?v=6.61.0">
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
-<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.58.0">
+<link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.84.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
 <link rel="stylesheet" href="spectrum/tokens.css?v=6.76.1">
 <link rel="stylesheet" href="spectrum/components.css?v=6.63.0">
@@ -4217,14 +4219,14 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.81.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.84.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.77.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.80.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/design-canvas.css?v=6.81.0">
-<link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.84.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
@@ -4260,7 +4262,7 @@ const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffor
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.83.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.84.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
@@ -4268,8 +4270,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.83.0";
+const VERSION="6.84.0";
 const CHANGELOG=[
+ {v:"6.84.0",date:"2026-12-07",items:["Web’den yakalanan büyük tasarımlarda yapay zekâ düzenleme, planlama, inceleme ve sohbet isteklerinin 400 KB sınırına takılıp “HTML çok uzun” hatası vermesi giderildi: sunucu artık 1,5 MB’a kadar HTML’i kabul ediyor ve seçilen dil modelinin (Gemini, Claude, GPT-6.2/5, DeepSeek vb.) bağlam penceresine göre büyük stil/SVG/veri bloklarını kayıpsız yer tutucularla özetleyip değişiklik sonrası birebir geri dolduruyor","Canlı Web yakalama çıktısındaki gereksiz yorumlar, SEO/hidrasyon JSON blokları ve tekrarlı CSS boşlukları yakalama sırasında temizlenerek projeler çok daha hafif ve kararlı hâle getirildi; GPT-6+ akıl yürüten modeller için yanıt bütçesi desteği eklendi","Önizleme üst araç çubuğundaki menü ve metin çakışması giderildi: Tasarım DNA düğmesi ana çubuktan kaldırılıp Önizleme işlemleri (⋯) menüsüne taşındı, çekmece içine “DNA modunu kapat” eylemi eklendi ve işlem tamamlanınca çekmecenin kendiliğinden kapanması sağlandı","Sohbetteki hata satırı ile “Hatayı Asistan ile incele” düğmesinin üst üste binmesi dikey hizalama ve boşlukla düzeltildi"]},
  {v:"6.83.0",date:"2026-12-07",items:["Stüdyo akış alanında (.ws-msgs) kartların alttan kesilmesine ve kaydırmanın takılmasına yol açan flexbox sıkışma (flex-shrink) ile containment sorunu giderildi; tüm konuşma ve vitrin blokları pürüzsüz akar","Vitrin kartlarındaki üst rozetlerin telefon ve tarayıcı önizleme metinlerinin üstüne binmesi 38px ayrılmış üst başlık boşluğu ve rozet taşma korumasıyla tamamen kaldırıldı","Aktif projelerde Stüdyo Akış Vitrini Antigravity ekranı disiplinine geçirildi: varsayılan olarak tek satırlı kompakt akış çubuğu açılır, kategoriye dokununca akış içinde tam görünür açılır ve istem gönderildiğinde ya da kart eklendiğinde canlı akıl yürütme zaman çizelgesine yer açmak için kendiliğinden daralır","Dokunmatik cihazlarda kart sürükleme-kaydırma çakışması giderildi ve istem gönderiminde akışın takılmadan en alta ilerlemesi (requestAnimationFrame takip) sağlandı"]},
  {v:"6.82.0",date:"2026-12-07",items:["Stüdyo akışına Envato Market esintili, yana doğru açılan ve parmakla sağa-sola kaydırılabilen Stüdyo Akış Sahnesi eklendi: Mobil Uygulama, Web Sitesi, Oyun, Hazır Şablon ve Görsel/Resim örnekleri istemine göre canlı sıralanır","Sürükle-bırak istem aktarımı eklendi: masaüstünde kartları doğrudan, mobilde ise sürükleme tutamacıyla istem kutusuna sürükleyip bırakabilirsin; seçilen kartlar istem içinde düzenlenebilir referans çipleri olarak birleşir","Görsel tarifi akışı eklendi: Görsel sekmesinde istediğin sahneyi kısaca tarif edip stil kartlarını sağa-sola kaydırabilir, doğrudan isteme sürükleyebilir veya Görsel Atölyesi’nde üretebilirsin","Akış Ajanı eşlikçisi eklendi: kartın üzerine geldiğinde ne olduğunu ve fikrine nasıl uyacağını canlı anlatır; tıkladığında veya Fikir Al düğmesine bastığında projene özel uyarlama önerileri, yeni fikirler, tek tıkla üretim ve 0 kredi hazır şablon açma seçenekleri sunar"]},
  {v:"6.81.1",date:"2026-12-07",items:["Canlıda uygulamanın boş ekranda takılmasına yol açan App bileşeni başlatma sırası hatası (cp durumunun tanımından önce toggleUnifiedRightPanel bağımlılığında okunması / ReferenceError) giderildi ve otomatik TDZ regresyon testi eklendi"]},
@@ -10422,6 +10425,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return box?.width?(box.right-x)/box.width*100:null;
  }
  const [focusChatOpen,setFocusChatOpen]=useState(false),[focusUnread,setFocusUnread]=useState(false),[sceneWorking,setSceneWorking]=useState(false),[dnaOpen,setDnaOpen]=useState(false),[startCtxOpen,setStartCtxOpen]=useState(false),[designBoard,setDesignBoard]=useState(false);
+ useEffect(()=>{setDnaOpen(false)},[scope,outputTab]);
  const [canvasFullscreen,setCanvasFullscreen]=useState(false),[magicMode,setMagicMode]=useState("docked"),[magicShape,setMagicShape]=useState(()=>LS.get("gmMagicPromptShape","bottom")||"bottom");
  const [fsHudPos,setFsHudPos]=useState(()=>{const p=LS.get("gmFsHudPos",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
  const [fsHudDrag,setFsHudDrag]=useState(false);const fsHudRef=useRef(null);
@@ -11095,7 +11099,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function build(text,planText,shown,withDesign,im,base,planTarget,gitTarget,agentStep){const prev=base!==undefined?base:st.html;im=im||{};
   lastBuildOutcome.current=null;
   if(im.assets&&Object.keys(im.assets).length)setSt(s=>({...s,assets:{...(s.assets||{}),...im.assets}}));if(im.custom)setSt(s=>({...s,custom:im.custom}));
-  const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text);if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
+   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text);if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
  async function approvePlan(){
@@ -11163,8 +11167,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function save(opt){const silent=opt&&opt.silent===true;
   if(st.gitContext){if(silent)return null;setGitOpen(true);return null}
   if(!auth.user){if(silent)return null;LS.set("claimDraft",st.draftId);openAuth("Uygulamanızı kaydetmek ve yayınlamak için ücretsiz hesap oluşturun. Çalışmanız kaybolmaz.");return null}
-  const ticket=epoch.current;const body={title:st.title||"Adsız uygulama",html:resolve(st.html),emoji:st.emoji,color:st.color,prompt_log:st.msgs.filter(m=>m.content).map(m=>({role:m.role,content:m.content})).slice(-50),meta:{developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(st,"",""),promptSkills:st.promptSkills,source:st.source,radarOrigin:st.radarOrigin,designProfile:st.designProfile||undefined,purpose:st.purpose||firstUser?.content?.slice(0,220),model:curModel||undefined,kind:prefs.kind,theme:effTheme.id,provider:prefs.provider}};
-  if(body.html.length>1500000||new TextEncoder().encode(JSON.stringify(body)).length>2600000){setSaveFailed(true);if(!silent)toast("Proje kayıt sınırını aşıyor. Büyük görselleri küçültüp yeniden dene; cihazdaki taslağın korunuyor.");return null}setSaving(true);
+  const ticket=epoch.current;const body={title:st.title||"Adsız uygulama",html:resolve(st.html),emoji:st.emoji,color:st.color,prompt_log:st.msgs.filter(m=>m.content).map(m=>({role:m.role,content:m.content})).slice(-50),meta:{developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(st,"",""),promptSkills:st.promptSkills,source:st.source,radarOrigin:st.radarOrigin,designProfile:st.designProfile??null,purpose:st.purpose||firstUser?.content?.slice(0,220),model:curModel||undefined,kind:prefs.kind,theme:effTheme.id,provider:prefs.provider}};
+  if(body.html.length>1500000||new TextEncoder().encode(JSON.stringify(body)).length>3400000){setSaveFailed(true);if(!silent)toast("Proje kayıt sınırını aşıyor. Büyük görselleri küçültüp yeniden dene; cihazdaki taslağın korunuyor.");return null}setSaving(true);
   try{let j;try{j=st.appId?await api("PUT","/api/apps/"+st.appId,body):await api("POST","/api/apps",body)}catch(e){if(st.appId&&(e.status===404||e.status===403))j=await api("POST","/api/apps",body);else throw e}
    if(ticket!==epoch.current||detachRef.current)return null;
    if(!st.appId||j.app.id!==st.appId){const nextKey=studioScope(account,{...st,appId:j.app.id});LS.set("cp:"+nextKey,LS.get("cp:"+scope,[]));LS.set("templateRows:"+nextKey,LS.get(recordKey,[]));if(templateKey)LS.set("templateState:"+nextKey,LS.get(templateStateKey,null))}
@@ -11906,7 +11910,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const out=!m.err&&m.log&&m.log.out;
    if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
    if(out&&!m.err)return html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(out,m,i)}`;
-   return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}>${txt}
+   return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}><span class="studio-error-copy">${txt}</span>
     ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
       window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
       dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
@@ -12313,7 +12317,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <span class="st-sp" aria-hidden="true"></span>
     <${ToolButton} icon="cursor" label="Öğe seç" caption=${true} pressed=${veMode==="select"} disabled=${busy} action=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}/>
     <${ToolButton} icon="type" label="Metni düzenle" caption=${true} pressed=${veMode==="text"} disabled=${busy} action=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}/>
-    ${st.designProfile&&html`<button type="button" class="gm-dna-chip" aria-expanded=${dnaOpen} aria-label="Yakalanan sayfanın tasarım özellikleri" title="Renk paleti, yazı tipi ve efekt özellikleri" onClick=${()=>setDnaOpen(v=>!v)}><span class="gm-dna-dots" aria-hidden="true">${[st.designProfile.roles?.primary,st.designProfile.roles?.accent,st.designProfile.roles?.background].filter(Boolean).map(c=>html`<i key=${c} style=${{background:c}}></i>`)}</span><span>Tasarım DNA</span></button>`}
     <${ComposerActions} top=${true} icon="scan" label=${"Yakınlaştırma · %"+Math.round(pz*100)} actions=${[
      ["minus","Uzaklaştır",()=>zoomStep(-1),pz<=PZ_STEPS[0]],
      ["scan","Sığdır",pvTool("fit",()=>setPz(1)),false,pz===1],
@@ -12323,13 +12326,20 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["external","Yeni sekmede aç",pvTool("tab",openTab)],
      ["download","HTML dosyasını indir",pvTool("download",downloadHtml)],
      ["refresh","Önizlemeyi yenile",pvTool("reload",()=>setPvKey(k=>k+1)),busy],
-     ["terminal","Hata ve kayıtlar · "+con.length,pvTool("console",()=>setConOpen(o=>!o)),false,conOpen]
+     ["terminal","Hata ve kayıtlar · "+con.length,pvTool("console",()=>setConOpen(o=>!o)),false,conOpen],
+     ...(st.designProfile?[
+      ["palette",dnaOpen?"Tasarım DNA’yı gizle":"Tasarım DNA’yı göster",()=>setDnaOpen(v=>!v),false,dnaOpen],
+      ["x","Tasarım DNA modunu kapat",()=>{setDnaOpen(false);setSt(s=>({...s,designProfile:null}));toast("Tasarım DNA modu kapatıldı")},busy]
+     ]:[])
     ]}/>
    </div>`}
    ${paneOpen&&outputTab==="preview"&&dnaOpen&&st.designProfile&&html`<div class="gm-dna-drawer" role="region" aria-label="Yakalanan sayfanın tasarım özellikleri">
-    <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+    <div class="gm-dna-head">
      <b>Tasarım DNA${st.designProfile.host?" · "+st.designProfile.host:""}</b>
-     <button type="button" class="ib sm" aria-label="Tasarım özelliklerini kapat" onClick=${()=>setDnaOpen(false)}><${Icon} n="x" s=${14}/></button>
+     <div class="gm-dna-head-actions">
+      <button type="button" class="gm-dna-dismiss" disabled=${busy} onClick=${()=>{setDnaOpen(false);setSt(s=>({...s,designProfile:null}));toast("Tasarım DNA modu kapatıldı")}}>DNA modunu kapat</button>
+      <button type="button" class="ib sm" aria-label="Tasarım özelliklerini gizle" title="Gizle" onClick=${()=>setDnaOpen(false)}><${Icon} n="x" s=${14}/></button>
+     </div>
     </div>
     <div class="ag-dna-swatches">
      ${[...new Set([...Object.values(st.designProfile.roles||{}),...(st.designProfile.palette||[])])].filter(c=>/^#[0-9a-f]{6}$/i.test(c||"")).slice(0,12).map(hex=>html`<button key=${hex} type="button" class="ag-dna-swatch" title=${hex+" kopyala"} onClick=${()=>copyText(hex,toast,hex+" kopyalandı")}><i style=${{background:hex}}></i>${hex}</button>`)}
