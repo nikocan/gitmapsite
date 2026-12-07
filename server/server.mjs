@@ -41,6 +41,7 @@ import { registerAgentHub } from "./agent-hub.mjs";
 import { registerReports } from "./reports.mjs";
 import { registerGovernance } from "./governance.mjs";
 import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
+import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -1784,6 +1785,17 @@ const workspaceConnectors = registerWorkspaceConnectors({
   configuration: () => ({ githubOAuth: !!(CFG.gh.id && CFG.gh.secret), googleOAuth: !!(CFG.google.id && CFG.google.secret), canvaOAuth: !!(CFG.canva.id && CFG.canva.secret), domainLookup: !!CFG.hostingerToken }),
   base: CONN_BASE,
   probe: (url, headers) => fetch(url, { headers: { Accept: "application/json", "User-Agent": "gitmapp", ...headers }, signal: AbortSignal.timeout(8000) }).catch(() => null),
+});
+registerHostingWorkspace({
+  db, route, need, encKey, decKey,
+  readKey: (uid, provider) => {
+    const row = q("SELECT enc,last4 FROM user_keys WHERE user_id=? AND provider=?").get(uid, provider);
+    return row ? { key: decKey(row.enc), last4: row.last4 } : null;
+  },
+  base: CONN_BASE,
+  siteUrl: CFG.site,
+  allowLocal: E.HOSTING_ALLOW_LOCAL === "1",
+  mailOutbox: E.MAIL_OUTBOX_DIR || "",
 });
 // ---------- Kreatör Stüdyosu: içerik üretimi, yorum yanıtları, paylaşım takvimi, webhook ile otomatik gönderim ----------
 db.exec("CREATE TABLE IF NOT EXISTS creator_posts(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, title TEXT, platforms TEXT, caption TEXT, captions TEXT, hashtags TEXT, media TEXT, scheduled_at TEXT, status TEXT DEFAULT 'taslak', result TEXT, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))");

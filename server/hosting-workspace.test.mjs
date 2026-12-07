@@ -1,0 +1,189 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { registerHostingWorkspace, cleanServerPath } from "./hosting-workspace.mjs";
+
+function makeHarness(overrides = {}) {
+  const db = new DatabaseSync(":memory:");
+  const routes = [];
+  const route = (method, pattern, handler) => {
+    const keys = [];
+    const rx = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");
+    routes.push({ method, rx, keys, handler });
+  };
+  const need = (cond, status, message) => {
+    if (!cond) {
+      const err = new Error(message);
+      err.status = status;
+      throw err;
+    }
+  };
+  const encKey = (s) => "enc:" + Buffer.from(String(s)).toString("base64");
+  const decKey = (s) => Buffer.from(String(s).replace(/^enc:/, ""), "base64").toString("utf8");
+
+  registerHostingWorkspace({
+    db, route, need, encKey, decKey,
+    readKey: overrides.readKey || (() => null),
+    base: (id) => `https://mock.${id}.test`,
+    fetchFn: overrides.fetchFn || (async () => ({ ok: false, status: 404, json: async () => null })),
+    probeTcp: overrides.probeTcp || (async () => ({ ok: true, ms: 18, banner: "SSH-2.0-OpenSSH_9.6" })),
+    mailSender: overrides.mailSender || (async () => ({ ok: true, via: "smtp" })),
+    allowLocal: overrides.allowLocal ?? false,
+    mailOutbox: overrides.mailOutbox || ""
+  });
+
+  async function call(method, rawUrl, { user = null, body = {} } = {}) {
+    const url = new URL("https://api.gitmapp.test" + rawUrl);
+    for (const r of routes) {
+      if (r.method !== method) continue;
+      const m = r.rx.exec(url.pathname);
+      if (!m) continue;
+      const params = {};
+      r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+      try {
+        const data = await r.handler({ user, body, params, url });
+        return { status: 200, data };
+      } catch (err) {
+        return { status: err.status || 500, data: { error: err.message } };
+      }
+    }
+    return { status: 404, data: { error: "Yol bulunamadı" } };
+  }
+  return { call, db };
+}
+
+test("cleanServerPath güvenli POSIX normalizasyonu yapar ve .. engeller", () => {
+  assert.equal(cleanServerPath("public_html//app/"), "/public_html/app");
+  assert.equal(cleanServerPath("/public_html/index.html"), "/public_html/index.html");
+  assert.equal(cleanServerPath("/public_html/../etc/passwd"), null);
+  assert.equal(cleanServerPath("/foo/\x00bar"), null);
+});
+
+test("sunucu ve mail uç noktaları girişsiz 401, başka kullanıcıya 403 döner", async () => {
+  const { call } = makeHarness();
+  assert.equal((await call("GET", "/api/me/servers")).status, 401);
+  assert.equal((await call("GET", "/api/me/mail-config")).status, 401);
+  assert.equal((await call("GET", "/api/me/hostinger/overview")).status, 401);
+
+  const u1 = { id: "u1", email: "a@test.com" };
+  const u2 = { id: "u2", email: "b@test.com" };
+  const created = await call("POST", "/api/me/servers", {
+    user: u1,
+    body: { name: "Ana Hostinger", provider: "hostinger", domain: "ornek.com", secret: "test-secret-value-1234567890" }
+  });
+  assert.equal(created.status, 200);
+  assert.equal(created.data.server.secretSet, true);
+  assert.equal(created.data.server.secretLast4, "7890");
+  assert.equal("secret_enc" in created.data.server, false);
+
+  const srvId = created.data.server.id;
+  assert.equal((await call("GET", `/api/me/servers/${srvId}/files`, { user: u2 })).status, 403);
+  assert.equal((await call("DELETE", `/api/me/servers/${srvId}`, { user: u2 })).status, 403);
+});
+
+test("Hostinger canlı özet, DNS ve sunucu bağlantı testi çalışır", async () => {
+  const { call } = makeHarness({
+    readKey: (uid, prov) => prov === "hostinger" ? { key: "mock-hostinger-api-token-0001", last4: "0001" } : null,
+    fetchFn: async (url) => {
+      if (url.includes("/subscriptions")) return { ok: true, status: 200, json: async () => [{ id: "sub1", name: "Business Web Hosting", status: "active" }] };
+      if (url.includes("/portfolio")) return { ok: true, status: 200, json: async () => [{ domain: "ornek.com", status: "active" }] };
+      if (url.includes("/websites")) return { ok: true, status: 200, json: async () => [{ domain: "ornek.com", root_directory: "/public_html", is_enabled: true }] };
+      if (url.includes("/dns/v1/zones/ornek.com")) return { ok: true, status: 200, json: async () => [{ type: "MX", name: "@", records: [{ content: "mx1.hostinger.com" }] }] };
+      return { ok: false, status: 404, json: async () => null };
+    }
+  });
+  const u1 = { id: "u1", email: "a@test.com" };
+  const ov = await call("GET", "/api/me/hostinger/overview", { user: u1 });
+  assert.equal(ov.status, 200);
+  assert.equal(ov.data.connected, true);
+  assert.equal(ov.data.subscriptions.length, 1);
+  assert.equal(ov.data.domains[0].domain, "ornek.com");
+  assert.equal(ov.data.websites[0].rootPath, "/public_html");
+
+  const dnsRes = await call("GET", "/api/me/hostinger/dns?domain=ornek.com", { user: u1 });
+  assert.equal(dnsRes.status, 200);
+  assert.equal(dnsRes.data.records.length, 1);
+});
+
+test("özel sunucu dosya yönetimi, uygulama kurulumu ve SSRF koruması çalışır", async () => {
+  const { call } = makeHarness({ allowLocal: false });
+  const u1 = { id: "u1", email: "a@test.com" };
+  const srv = await call("POST", "/api/me/servers", {
+    user: u1,
+    body: { name: "VPS Deneme", provider: "vps", host: "127.0.0.1", port: 22, username: "deploy", rootPath: "/var/www/app" }
+  });
+  assert.equal(srv.status, 200);
+  const id = srv.data.server.id;
+
+  // Yerel IP testi SSRF korumasıyla reddedilmeli
+  const blocked = await call("POST", `/api/me/servers/${id}/test`, { user: u1 });
+  assert.equal(blocked.status, 400);
+
+  // Dosya ekleme ve listeleme
+  const putFile = await call("PUT", `/api/me/servers/${id}/files`, {
+    user: u1,
+    body: { path: "/var/www/app/config/site.json", kind: "file", content: '{"ok":true}' }
+  });
+  assert.equal(putFile.status, 200);
+
+  // Stüdyo uygulamasını dağıtma
+  const dep = await call("POST", `/api/me/servers/${id}/deploy-app`, {
+    user: u1,
+    body: { kind: "studio", title: "Klinik Web", html: "<!doctype html><style>body{color:#fff}</style><h1>Klinik</h1><script>console.log(1)</script>" }
+  });
+  assert.equal(dep.status, 200);
+  assert.ok(dep.data.deployment.fileCount >= 3);
+
+  const list = await call("GET", `/api/me/servers/${id}/files`, { user: u1 });
+  assert.equal(list.status, 200);
+  assert.ok(list.data.files.some((f) => f.path === "/var/www/app/index.html"));
+  assert.ok(list.data.files.some((f) => f.path === "/var/www/app/styles/extracted.css"));
+  assert.ok(list.data.files.some((f) => f.path === "/var/www/app/config/site.json"));
+
+  const del = await call("DELETE", `/api/me/servers/${id}/files?path=/var/www/app/config/site.json`, { user: u1 });
+  assert.equal(del.status, 200);
+  assert.equal(del.data.removed, 1);
+});
+
+test("sunucu mail ayarı şifreli kaydedilir, DNS listesi üretir ve test maili gönderir", async () => {
+  let sentPayload = null;
+  const { call } = makeHarness({
+    allowLocal: true,
+    mailSender: async (cfg, msg) => { sentPayload = { cfg, msg }; return { ok: true, via: "smtp" }; }
+  });
+  const u1 = { id: "u1", email: "destek@ornek.com" };
+  const saved = await call("PUT", "/api/me/mail-config", {
+    user: u1,
+    body: { label: "Hostinger Kurumsal", provider: "hostinger", domain: "ornek.com", smtpHost: "smtp.hostinger.com", smtpPort: 465, smtpUser: "destek@ornek.com", smtpPass: "secret-mail-pass-123" }
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.config.passSet, true);
+  assert.equal("smtp_pass_enc" in saved.data.config, false);
+  assert.ok(saved.data.config.dnsRecords.some((r) => r.type === "MX" && r.value.includes("hostinger")));
+
+  const tested = await call("POST", `/api/me/mail-config/${saved.data.config.id}/test`, { user: u1, body: { to: "destek@ornek.com" } });
+  assert.equal(tested.status, 200);
+  assert.equal(tested.data.ok, true);
+  assert.equal(sentPayload.cfg.pass, "secret-mail-pass-123");
+  assert.equal(sentPayload.msg.to, "destek@ornek.com");
+});
+
+test("GitHub depo dosya ağacı ve dosya içeriği okuma çalışır", async () => {
+  const { call } = makeHarness({
+    fetchFn: async (url) => {
+      if (url.endsWith("/repos/nikocan/demo")) return { ok: true, status: 200, json: async () => ({ default_branch: "main" }) };
+      if (url.includes("/git/trees/main")) return { ok: true, status: 200, json: async () => ({ tree: [{ path: "index.html", type: "blob", size: 42 }, { path: "spectrum", type: "tree" }, { path: "spectrum/app.css", type: "blob", size: 120 }] }) };
+      if (url.includes("/contents/index.html")) return { ok: true, status: 200, json: async () => ({ type: "file", path: "index.html", sha: "abc", size: 14, encoding: "base64", content: Buffer.from("<h1>Hello</h1>").toString("base64") }) };
+      return { ok: false, status: 404, json: async () => null };
+    }
+  });
+  const u1 = { id: "u1", email: "a@test.com", github_token: "mock-token-value" };
+  const tree = await call("GET", "/api/me/github/tree?repo=nikocan/demo", { user: u1 });
+  assert.equal(tree.status, 200);
+  assert.equal(tree.data.branch, "main");
+  assert.equal(tree.data.items.length, 3);
+
+  const file = await call("GET", "/api/me/github/file?repo=nikocan/demo&path=index.html&ref=main", { user: u1 });
+  assert.equal(file.status, 200);
+  assert.equal(file.data.content, "<h1>Hello</h1>");
+});
