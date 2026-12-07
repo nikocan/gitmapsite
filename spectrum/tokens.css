@@ -66,8 +66,8 @@
  --prompt-send-idle:#232938;
  --prompt-send-busy:#232938;
  --prompt-send-ink:#062047;
- --conversation-user:#1c2333;
- --conversation-user-ink:#edf2fb;
+ --conversation-user:#020661;
+ --conversation-user-ink:#ffffff;
  --opening-floor:#0e1015;
  --opening-night-dot:#586580;
  --opening-night-accent:#8ab4f8;
@@ -222,8 +222,8 @@
  --prompt-send-idle:#e3ebf6;
  --prompt-send-busy:#1557b8;
  --prompt-send-ink:#ffffff;
- --conversation-user:#eaf1fb;
- --conversation-user-ink:#161c28;
+ --conversation-user:#123499;
+ --conversation-user-ink:#ffffff;
  --opening-floor:#f8fafd;
  --gemini-glow:radial-gradient(640px 300px at 50% -12%,rgba(26,104,214,.065),transparent 70%),radial-gradient(480px 240px at 86% 4%,rgba(3,105,161,.04),transparent 68%);
  --gemini-gradient:linear-gradient(135deg,#1a68d6 0%,#3b82f6 55%,#0ea5e9 100%);
