@@ -1,0 +1,359 @@
+/* Gitmapp v6.73.0 — Antigravity Bağlam-Duyarlı Akış Kartı & Sakin Prompt Alanı */
+
+/* Akış içi canlı kart: akışı engellemez, mesajla aynı sütunda nefes alır */
+.gm-si-card {
+ --si-accent:#6366f1;
+ position:relative;
+ overflow:hidden;
+ border-radius:14px;
+ padding:11px 13px 10px;
+ margin:2px 0 8px;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--spectrum-panel,#141418) 92%,var(--si-accent) 8%),var(--spectrum-panel,#121216));
+ border:1px solid color-mix(in srgb,var(--spectrum-line,rgba(255,255,255,.1)) 76%,var(--si-accent) 24%);
+ box-shadow:0 10px 28px -18px rgba(0,0,0,.55);
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+}
+.gm-si-card[data-accent="app"],
+.gm-si-badge[data-accent="app"] {--si-accent:#6366f1}
+.gm-si-card[data-accent="site"],
+.gm-si-badge[data-accent="site"] {--si-accent:#0ea5e9}
+.gm-si-card[data-accent="game"],
+.gm-si-badge[data-accent="game"] {--si-accent:#d946ef}
+.gm-si-card[data-accent="plan"],
+.gm-si-badge[data-accent="plan"] {--si-accent:#8b5cf6}
+.gm-si-card[data-accent="review"],
+.gm-si-badge[data-accent="review"] {--si-accent:#10b981}
+.gm-si-card[data-accent="agent"],
+.gm-si-badge[data-accent="agent"] {--si-accent:#f59e0b}
+
+/* Üst prizma ilerleme çizgisi */
+.gm-si-rail {
+ position:absolute;
+ top:0;
+ left:0;
+ right:0;
+ height:2px;
+ background:color-mix(in srgb,var(--si-accent) 14%,transparent);
+}
+.gm-si-rail > i {
+ display:block;
+ height:100%;
+ border-radius:999px;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--si-accent) 60%,#38bdf8),var(--si-accent),#a78bfa);
+ transition:width 420ms cubic-bezier(.22,1,.36,1);
+}
+
+.gm-si-head {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.gm-si-head-l {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ min-width:0;
+ flex:1 1 200px;
+}
+.gm-si-head-r {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ flex-wrap:wrap;
+}
+
+.gm-si-badge {
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ height:22px;
+ padding:0 8px;
+ border-radius:999px;
+ font:650 11px/1 var(--font-ui,system-ui);
+ letter-spacing:.01em;
+ color:color-mix(in srgb,var(--si-accent) 82%,#ffffff);
+ background:color-mix(in srgb,var(--si-accent) 16%,transparent);
+ border:1px solid color-mix(in srgb,var(--si-accent) 30%,transparent);
+ white-space:nowrap;
+ flex:0 0 auto;
+}
+.gm-si-pulse {
+ width:6px;
+ height:6px;
+ border-radius:50%;
+ background:var(--si-accent,#6366f1);
+ box-shadow:0 0 0 0 color-mix(in srgb,var(--si-accent,#6366f1) 55%,transparent);
+ animation:gm-si-breathe 1.7s ease-in-out infinite;
+ flex:0 0 auto;
+}
+@keyframes gm-si-breathe {
+ 0%,100% {opacity:.75;box-shadow:0 0 0 0 color-mix(in srgb,var(--si-accent,#6366f1) 55%,transparent)}
+ 50% {opacity:1;box-shadow:0 0 0 5px transparent}
+}
+
+.gm-si-stage {
+ font:600 13px/1.3 var(--font-ui,system-ui);
+ color:var(--spectrum-text,#e8e8ec);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ min-width:0;
+}
+
+.gm-si-telemetry {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ font:500 11.5px/1 var(--font-mono,ui-monospace,monospace);
+ color:var(--spectrum-muted,#9ca3af);
+}
+.gm-si-model {
+ max-width:128px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ font-family:var(--font-ui,system-ui);
+ padding:2px 6px;
+ border-radius:6px;
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.06)) 90%,transparent);
+}
+.gm-si-kb {
+ opacity:.88;
+}
+
+.gm-si-act,
+.gm-si-stop {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ height:26px;
+ padding:0 9px;
+ border-radius:8px;
+ border:1px solid var(--spectrum-line,rgba(255,255,255,.1));
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.05)) 92%,transparent);
+ color:var(--spectrum-text,#e8e8ec);
+ font:600 11.5px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;
+}
+.gm-si-act:hover,
+.gm-si-stop:hover:not(:disabled) {
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.1)) 100%,transparent);
+ border-color:color-mix(in srgb,var(--si-accent) 42%,transparent);
+}
+.gm-si-stop kbd {
+ font:600 10px/1 var(--font-mono,monospace);
+ padding:2px 4px;
+ border-radius:4px;
+ background:rgba(255,255,255,.07);
+ border:1px solid rgba(255,255,255,.12);
+ color:var(--spectrum-muted,#a1a1aa);
+}
+.gm-si-stop.quiet {
+ height:22px;
+ padding:0 7px;
+ font-size:11px;
+ background:transparent;
+ border-color:transparent;
+ color:var(--spectrum-muted,#9ca3af);
+}
+.gm-si-stop.quiet:hover:not(:disabled) {
+ color:var(--spectrum-text,#e8e8ec);
+ background:var(--spectrum-raised,rgba(255,255,255,.06));
+}
+
+/* Bağlam-duyarlı canlı mühendislik aşama şeridi */
+.gm-si-steps {
+ list-style:none;
+ margin:0;
+ padding:0;
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:6px;
+}
+.gm-si-step {
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ padding:4px 8px;
+ border-radius:8px;
+ font:550 11.5px/1.2 var(--font-ui,system-ui);
+ color:var(--spectrum-muted,#8e8e98);
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.035)) 85%,transparent);
+ border:1px solid transparent;
+ transition:color 180ms ease,background-color 180ms ease,border-color 180ms ease;
+}
+.gm-si-step[data-state="done"] {
+ color:color-mix(in srgb,var(--spectrum-text,#e8e8ec) 88%,transparent);
+ background:color-mix(in srgb,#10b981 10%,transparent);
+ border-color:color-mix(in srgb,#10b981 22%,transparent);
+}
+.gm-si-step[data-state="done"] .gm-si-step-ic {
+ color:#34d399;
+}
+.gm-si-step[data-state="active"] {
+ color:var(--spectrum-text,#ffffff);
+ background:color-mix(in srgb,var(--si-accent) 16%,transparent);
+ border-color:color-mix(in srgb,var(--si-accent) 36%,transparent);
+ font-weight:650;
+}
+.gm-si-step[data-state="failed"] {
+ color:#fca5a5;
+ background:rgba(239,68,68,.12);
+ border-color:rgba(239,68,68,.28);
+}
+.gm-si-step-ic {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:12px;
+ height:12px;
+}
+.gm-si-dot {
+ width:6px;
+ height:6px;
+ border-radius:50%;
+ background:var(--si-accent);
+ animation:gm-si-breathe 1.5s ease-in-out infinite;
+}
+.gm-si-dot.idle {
+ width:5px;
+ height:5px;
+ background:currentColor;
+ opacity:.38;
+ animation:none;
+}
+
+/* Gerçek akıştan tespit edilen canlı bileşen/özellik etiketleri */
+.gm-si-chips {
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:5px;
+ padding-top:2px;
+ border-top:1px dashed color-mix(in srgb,var(--spectrum-line,rgba(255,255,255,.08)) 80%,transparent);
+}
+.gm-si-chip {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ padding:3px 7px;
+ border-radius:6px;
+ font:550 11px/1 var(--font-ui,system-ui);
+ color:var(--spectrum-muted,#a1a1aa);
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.04)) 90%,transparent);
+ border:1px solid color-mix(in srgb,var(--spectrum-line,rgba(255,255,255,.08)) 85%,transparent);
+}
+
+/* Sohbet modu: ultra sade tek satırlık düşünce fısıltısı */
+.gm-si-chat {
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ padding:4px 2px;
+ margin:0 0 4px;
+ font:500 12.5px/1.3 var(--font-ui,system-ui);
+ color:var(--spectrum-muted,#9ca3af);
+}
+.gm-si-chat .gm-si-pulse {
+ --si-accent:#818cf8;
+}
+.gm-si-time {
+ font:500 11.5px/1 var(--font-mono,ui-monospace,monospace);
+ color:var(--spectrum-muted,#8e8e98);
+}
+
+/* Tamamlanan iş: tek satır kompakt Antigravity özet çubuğu */
+.gm-si-done-bar {
+ margin:0 0 6px;
+}
+.gm-si-done-btn {
+ display:inline-flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:7px;
+ max-width:100%;
+ padding:5px 10px 5px 7px;
+ border-radius:10px;
+ border:1px solid color-mix(in srgb,var(--spectrum-line,rgba(255,255,255,.09)) 90%,transparent);
+ background:color-mix(in srgb,var(--spectrum-panel,#141418) 85%,transparent);
+ color:var(--spectrum-muted,#a1a1aa);
+ font:550 12.5px/1.2 var(--font-ui,system-ui);
+ cursor:pointer;
+ transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;
+}
+.gm-si-done-btn:hover {
+ color:var(--spectrum-text,#e8e8ec);
+ background:var(--spectrum-raised,rgba(255,255,255,.06));
+ border-color:color-mix(in srgb,var(--spectrum-line,rgba(255,255,255,.18)) 100%,transparent);
+}
+.gm-si-done-ic {
+ display:inline-flex;
+ align-items:center;
+ color:#34d399;
+}
+.gm-si-done-bar[data-state="failed"] .gm-si-done-ic {color:#f87171}
+.gm-si-done-bar[data-state="stopped"] .gm-si-done-ic {color:#fbbf24}
+.gm-si-done-title {
+ color:var(--spectrum-text,#e8e8ec);
+ font-weight:600;
+}
+.gm-si-meta-dot {
+ font:500 11.5px/1 var(--font-mono,monospace);
+ opacity:.8;
+}
+.gm-si-mini-chip {
+ padding:2px 6px;
+ border-radius:6px;
+ font:500 10.5px/1.1 var(--font-ui,system-ui);
+ background:color-mix(in srgb,var(--spectrum-raised,rgba(255,255,255,.06)) 95%,transparent);
+ color:var(--spectrum-muted,#a1a1aa);
+}
+
+/* Açık tema desteği */
+:root[data-spectrum="light"] .gm-si-card {
+ background:linear-gradient(180deg,color-mix(in srgb,#ffffff 95%,var(--si-accent) 5%),#ffffff);
+ border-color:color-mix(in srgb,rgba(15,23,42,.12) 75%,var(--si-accent) 25%);
+ box-shadow:0 10px 24px -18px rgba(15,23,42,.18);
+}
+:root[data-spectrum="light"] .gm-si-badge {
+ color:color-mix(in srgb,var(--si-accent) 88%,#0f172a);
+ background:color-mix(in srgb,var(--si-accent) 10%,transparent);
+ border-color:color-mix(in srgb,var(--si-accent) 24%,transparent);
+}
+:root[data-spectrum="light"] .gm-si-step[data-state="done"] .gm-si-step-ic,
+:root[data-spectrum="light"] .gm-si-done-ic {
+ color:#059669;
+}
+:root[data-spectrum="light"] .gm-si-done-btn {
+ background:#f8fafc;
+ border-color:rgba(15,23,42,.1);
+}
+:root[data-spectrum="light"] .gm-si-done-btn:hover {
+ background:#f1f5f9;
+}
+:root[data-spectrum="light"] .gm-si-stop kbd {
+ background:rgba(15,23,42,.05);
+ border-color:rgba(15,23,42,.12);
+ color:#475569;
+}
+
+@media(prefers-reduced-motion:reduce) {
+ .gm-si-pulse,
+ .gm-si-dot,
+ .gm-si-rail > i {
+  animation:none!important;
+  transition:none!important;
+ }
+}
+@media(max-width:640px) {
+ .gm-si-card {padding:9px 10px}
+ .gm-si-steps {gap:4px}
+ .gm-si-step {font-size:11px;padding:3px 6px}
+ .gm-si-model {display:none}
+}
