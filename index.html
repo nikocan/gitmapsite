@@ -4228,7 +4228,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
-<link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.82.0">
+<link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.83.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.78.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
@@ -4240,7 +4240,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
-<script src="spectrum/studio-flow-stage.js?v=6.82.0"></script>
+<script src="spectrum/studio-flow-stage.js?v=6.83.0"></script>
 <script src="spectrum/design-canvas.js?v=6.81.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
@@ -4260,7 +4260,7 @@ const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffor
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.82.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.83.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
@@ -4268,8 +4268,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.82.0";
+const VERSION="6.83.0";
 const CHANGELOG=[
+ {v:"6.83.0",date:"2026-12-07",items:["Stüdyo akış alanında (.ws-msgs) kartların alttan kesilmesine ve kaydırmanın takılmasına yol açan flexbox sıkışma (flex-shrink) ile containment sorunu giderildi; tüm konuşma ve vitrin blokları pürüzsüz akar","Vitrin kartlarındaki üst rozetlerin telefon ve tarayıcı önizleme metinlerinin üstüne binmesi 38px ayrılmış üst başlık boşluğu ve rozet taşma korumasıyla tamamen kaldırıldı","Aktif projelerde Stüdyo Akış Vitrini Antigravity ekranı disiplinine geçirildi: varsayılan olarak tek satırlı kompakt akış çubuğu açılır, kategoriye dokununca akış içinde tam görünür açılır ve istem gönderildiğinde ya da kart eklendiğinde canlı akıl yürütme zaman çizelgesine yer açmak için kendiliğinden daralır","Dokunmatik cihazlarda kart sürükleme-kaydırma çakışması giderildi ve istem gönderiminde akışın takılmadan en alta ilerlemesi (requestAnimationFrame takip) sağlandı"]},
  {v:"6.82.0",date:"2026-12-07",items:["Stüdyo akışına Envato Market esintili, yana doğru açılan ve parmakla sağa-sola kaydırılabilen Stüdyo Akış Sahnesi eklendi: Mobil Uygulama, Web Sitesi, Oyun, Hazır Şablon ve Görsel/Resim örnekleri istemine göre canlı sıralanır","Sürükle-bırak istem aktarımı eklendi: masaüstünde kartları doğrudan, mobilde ise sürükleme tutamacıyla istem kutusuna sürükleyip bırakabilirsin; seçilen kartlar istem içinde düzenlenebilir referans çipleri olarak birleşir","Görsel tarifi akışı eklendi: Görsel sekmesinde istediğin sahneyi kısaca tarif edip stil kartlarını sağa-sola kaydırabilir, doğrudan isteme sürükleyebilir veya Görsel Atölyesi’nde üretebilirsin","Akış Ajanı eşlikçisi eklendi: kartın üzerine geldiğinde ne olduğunu ve fikrine nasıl uyacağını canlı anlatır; tıkladığında veya Fikir Al düğmesine bastığında projene özel uyarlama önerileri, yeni fikirler, tek tıkla üretim ve 0 kredi hazır şablon açma seçenekleri sunar"]},
  {v:"6.81.1",date:"2026-12-07",items:["Canlıda uygulamanın boş ekranda takılmasına yol açan App bileşeni başlatma sırası hatası (cp durumunun tanımından önce toggleUnifiedRightPanel bağımlılığında okunması / ReferenceError) giderildi ve otomatik TDZ regresyon testi eklendi"]},
  {v:"6.81.0",date:"2026-12-07",items:["Tasarım Sahnesi Web Kesici ve Yan Panel Web alanı Chrome tarzı gezinti çubuğuyla yenilendi: Geri, İleri, Yenile/Durdur düğmeleri, güvenlik/küre simgeli yuvarlak adres çubuğu, yıldızla tek tık Sık Kullanılanlara ekleme, ince yükleme çubuğu ve ayrı masaüstü/mobil görünüm geçişi eklendi","Sabit kısayol yığılması kaldırılarak kullanıcı kontrollü Sık Kullanılanlar çubuğu geliştirildi: kısayolların yalnızca senin eklediğin sitelerden oluşur; yıldız veya + Ekle penceresiyle kendi siteni kaydedebilir, düzenleyip kaldırabilir ve istersen önerilen sitelerden seçerek ekleyebilirsin (tüm panellerde eşzamanlı saklanır)","Üst çubuktaki Yan Panel düğmesi belirgin ve narin kapsül tasarımıyla yenilendi; panelin açılma ve kapanma yönünü canlı gösteren özel animasyonlu yönlü yan panel ikonu tasarlanıp uygulama üst çubuğuna yerleştirildi (hareket azaltma tercihine tam uyumlu)"]},
@@ -10775,8 +10776,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  useEffect(()=>{
   const chat=chatRef.current;
   if(!chat)return;
-  if(followChat.current){chat.scrollTop=chat.scrollHeight;setChatAway(false)}
-  chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
+  let raf=0;
+  const sync=()=>{
+   if(followChat.current){chat.scrollTop=chat.scrollHeight;setChatAway(false)}
+   chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
+  };
+  if(typeof requestAnimationFrame==="function"){raf=requestAnimationFrame(sync)}else{sync()}
+  return()=>{if(raf&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf)};
  },[st.msgs,busy,plan,todo,live]);
  function chatScrolled(e){
   const chat=e.currentTarget;
@@ -11027,6 +11033,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const rawPrompt=(text||input).trim();
   text=activeFlow.length?composePromptWithFlowRefs(rawPrompt,activeFlow):rawPrompt;
   if(!text&&atts.length)text=atts.some(a=>a.role==="layout")?"Bu çizimdeki yerleşimi çalışan bir uygulamaya çevir.":"Bu görsellere uygun bir uygulama tasarla.";if(!text)return;
+  followChat.current=true;setChatAway(false);
   if(text.startsWith("/")){updateDraft("");return slash(text)}
   const ctx=intentContext(mode);let it=promptIntent(text,ctx);
   if(it.k==="refine"||(it.k==="chat"&&plan&&atts.length)){
@@ -11060,6 +11067,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  useEffect(()=>{if(!API_ON||busy||sceneWorking||["choose","pending"].includes(routeChoice.provider)||todo?.running||todo?.awaiting||todo?.interrupted||!queue.length||plan||st.msgs.some(m=>m.log?.pending&&m.log.job))return;const ticket=epoch.current;const t=setTimeout(()=>{if(detachRef.current||ticket!==epoch.current||abortRef.current||stRef.current.msgs.some(m=>m.log?.pending&&m.log.job))return;const [n,...rest]=queue;setQueue(rest);gen(n,undefined,null,true)},600);return()=>clearTimeout(t)},[scope,busy,sceneWorking,routeChoice.provider,todo,queue,plan,st.msgs,health.ok]);
  function lastAsk(){if(st.html)return "";const u=st.msgs.filter(m=>m.role==="user"&&m.content&&!isGo(m.content)&&!GREET.test(m.content.trim())&&m.content.trim().length>=14).pop();return u?u.content.trim():""}
  function askStudio(text,im={},retrying=false,selection=null){
+  followChat.current=true;setChatAway(false);
   const body=aiBody(text);
   const selected=selection||(picked?{etiket:picked.tag,metin:picked.text,selector:picked.sel}:null);
   const context={konum:"Stüdyo",proje:st.title,icerik:outlineOf(st.html),secili:selected||undefined,calisma:body.projectContext};
@@ -12228,7 +12236,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${itemEdit?.scope===scope&&(itemEdit.kind==="plan"?plan:todo)?.items[itemEdit.i]&&html`<${StudioPlanEdit} item=${(itemEdit.kind==="plan"?plan:todo).items[itemEdit.i]} close=${closeItem} onSave=${editCommit} onRemove=${()=>editCommit(null)}/>`}
     ${!chatMode&&!focused&&html`<${StudioFlowStage}
      variant="inline"
-     defaultExpanded=${true}
+     defaultExpanded=${false}
      promptText=${input.trim()?input:lastRequest}
      kind=${prefs.kind}
      hasProject=${!!st.html}
