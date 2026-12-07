@@ -31,22 +31,22 @@ test("v6.74.2 ChatGPT tarzı mavi kullanıcı istem balonları koyu ve açık te
 
   assert.equal(darkBg, "#020661");
   assert.equal(darkInk, "#ffffff");
-  assert.equal(lightBg, "#1d4ed8");
+  assert.equal(lightBg, "#123499");
   assert.equal(lightInk, "#ffffff");
 
-  assert.ok(contrastRatio(darkBg, darkInk) >= 7, "Koyu tema balon kontrastı WCAG AAA >= 7:1 olmalı");
-  assert.ok(contrastRatio(lightBg, lightInk) >= 4.5, "Açık tema balon kontrastı WCAG AA >= 4.5:1 olmalı");
+  assert.ok(contrastRatio(darkBg, darkInk) >= 9, "Koyu tema balon kontrastı WCAG AAA >= 9:1 olmalı");
+  assert.ok(contrastRatio(lightBg, lightInk) >= 9, "Açık tema balon kontrastı WCAG AAA >= 9:1 olmalı");
 });
 
-test("v6.74.2 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst kaydırma geçişli ve aşağı inme düğmelidir", () => {
+test("v6.76.1 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst kaydırma geçişli ve aşağı inme düğmelidir", () => {
   const html = read("index.html");
   const dna = read("spectrum/antigravity-dna.css");
   const swCss = read("spectrum/server-workspace.css");
 
   // Sürüm ve varlıklar
-  assert.match(html, /const VERSION="6\.74\.2";/);
-  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.74\.2"/);
-  assert.match(html, /href="spectrum\/antigravity-dna\.css\?v=6\.74\.2"/);
+  assert.match(html, /const VERSION="6\.76\.1";/);
+  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.76\.1"/);
+  assert.match(html, /href="spectrum\/antigravity-dna\.css\?v=6\.76\.1"/);
 
   // Sağa hizalı ChatGPT balon kuralları ve çok satır koruması
   assert.match(dna, /\.app\.work-shell :is\(\.ws-msgs,\.cp-msgs\):not\(\[hidden\]\)/);

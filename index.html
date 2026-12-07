@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black" /><meta name="apple-mobile-web-app-title" content="Gitmapp" /><meta name="format-detection" content="telephone=no" /><meta name="color-scheme" content="light dark" />
 <title>gitmapp — Fikrini yaz, yapay zekâ uygulamanı dakikalar içinde yapsın</title>
 <meta name="description" content="Gitmapp ile uygulama, web sitesi ve oyunu Türkçe anlatarak dakikalar içinde yap; hazır şablonlar, çizimden tasarım, WhatsApp, ödeme ve harita bağlantılarıyla tek tıkla yayınla." />
-<meta name="theme-color" content="#ffffff" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
+<meta name="theme-color" content="#0e1015" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
 <meta property="og:type" content="website" /><meta property="og:site_name" content="gitmapp" /><meta property="og:title" content="gitmapp — Fikrinden canlı uygulamaya, dakikalar içinde" />
 <meta property="og:description" content="Türkçe anlat, yapay zekâ yapsın: uygulama, site ve oyun. Hazır şablonlar ve tek tıkla yayın." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
@@ -586,7 +586,7 @@ a{color:var(--acc)}
 .pj-new{align-items:center;justify-content:center;min-height:270px;border:1.5px dashed #2f2f2f;border-radius:20px;cursor:pointer;gap:8px;transition:border-color .2s,background .2s}.pj-new:hover{border-color:var(--acc);background:rgba(228,255,61,.04)}.pj-new span{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--acc);color:#0a0a0a}.pj-new small{color:var(--label3)}
 /* eylem merkezi */
 .ac-h{margin-bottom:18px}.ac{display:flex;flex-direction:column;gap:10px}
-.ac-i{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid #222;background:#121212}.ac-i b{display:block;font-size:14.5px}.ac-i span{font-size:13px;color:var(--label2)}.ac-i.warn{border-color:rgba(245,158,11,.35)}.ac-i.lemon{border-color:rgba(228,255,61,.35)}
+.ac-i{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card)}.ac-i b{display:block;font-size:14.5px}.ac-i span{font-size:13px;color:var(--label2)}.ac-i.warn{border-color:color-mix(in srgb,var(--warn) 36%,var(--line))}.ac-i.lemon{border-color:color-mix(in srgb,var(--acc) 32%,var(--line))}
 /* komut paleti */
 .cmdk-bg{align-items:flex-start!important;justify-content:center;padding-top:12vh!important}
 .cmdk{width:min(640px,94vw);border:1px solid #2a2a2a;border-radius:20px;overflow:hidden;box-shadow:0 40px 80px -20px #000;animation:dgin .2s}
@@ -709,11 +709,11 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .hp-ic i{background:#5b8cff}.hp-ic i:nth-child(2){background:#f472b6}.hp-ic i:nth-child(3){background:var(--acc)}
 .home-sheet{margin-top:-90px}
 /* renkli çizgi karolar */
-.tile{color:var(--tc,var(--acc))!important;background:color-mix(in srgb,var(--tc,var(--acc)) 12%,#111113)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,var(--acc)) 26%,#232326)!important}
-.nav.on .tile{background:linear-gradient(145deg,var(--tc),color-mix(in srgb,var(--tc) 65%,#ffffff))!important;color:#0a0a0b!important;box-shadow:0 6px 16px -8px var(--tc)!important}
+.tile{color:var(--tc,var(--spectrum-accent,var(--acc)))!important;background:color-mix(in srgb,var(--tc,var(--spectrum-accent,var(--acc))) 12%,var(--spectrum-raised,var(--fill1)))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,var(--spectrum-accent,var(--acc))) 24%,var(--spectrum-line,var(--line)))!important}
+.nav.on .tile{background:var(--spectrum-button-selected,var(--fill2))!important;color:var(--spectrum-button-ink,var(--txt))!important;box-shadow:none!important}
 .nav.on::before{background:var(--tc,var(--acc))}
-.nav:hover .tile{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 55%,#232326)!important}
-.cicon{background:color-mix(in srgb,var(--t,var(--acc)) 12%,#111113)}
+.nav:hover .tile{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,var(--spectrum-accent,var(--acc))) 40%,var(--spectrum-line,var(--line)))!important}
+.cicon{background:color-mix(in srgb,var(--t,var(--spectrum-accent,var(--acc))) 12%,var(--spectrum-raised,var(--fill1)))}
 .side{background:rgba(11,11,13,.78)!important}
 .wsw-i{background:linear-gradient(135deg,#5b8cff,#a78bfa)!important;color:#fff!important}
 .avatar{background:linear-gradient(135deg,#5b8cff,#f472b6)!important;color:#fff!important}
@@ -1195,27 +1195,27 @@ a{color:var(--link-color,var(--link-night))}.btn:not([data-control-variant]),a.b
 .ma-t{color:#e8e6e3}.ma-t>div{font-family:"Source Serif 4","Tiempos Text",Georgia,serif;font-size:16.5px;line-height:1.62;letter-spacing:-.003em;font-weight:400}
 .ma-t .ma-ic{display:none}.ma-t.err>div{font-family:inherit;font-size:13.5px}
 .cl{display:flex;flex-direction:column;gap:10px}
-.cl-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:2px 0;color:#a3a19a;font:inherit;font-size:15px;text-align:left;cursor:pointer}
-.cl-row:hover{color:#d6d4ce}.cl-row svg.gm-icon{flex:none;color:#8a8882}.cl-row>span:first-of-type{min-width:0}
-.cl-cur{color:#d6d4ce}.cl-time{color:#8a8882;font-variant-numeric:tabular-nums}
-.cl-think{margin-top:10px;border:1px solid #3a3937;border-radius:14px;padding:12px 16px;color:#a3a19a;font-size:15px;line-height:1.55}
-.cl-think .cl-tt{color:#8a8882;margin-bottom:10px}.cl-think p{margin:0 0 8px}.cl-think p:last-child{margin:0}
-.cl-card{margin:10px 0 0 30px;border:1px solid #3a3937;border-radius:14px;overflow:hidden}
-.cl-it{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid #3a3937;color:#a3a19a;font-size:15px}.cl-it:first-child{border-top:0}.cl-it>span{flex:1;min-width:0}.cl-it svg{color:#8a8882}
-.cl-it.run{color:#d6d4ce}.cl-it.meta{font-size:12.5px;color:#7c7a74;font-family:"JetBrains Mono",monospace}
-.clspark{display:inline-grid;place-items:center;flex:none}.clspark svg{animation:clrot 3.2s linear infinite}.clspark rect{fill:#d97757}
+.cl-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:2px 0;color:var(--mut);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.cl-row:hover{color:var(--txt)}.cl-row svg.gm-icon{flex:none;color:var(--mut)}.cl-row>span:first-of-type{min-width:0}
+.cl-cur{color:var(--txt)}.cl-time{color:var(--mut);font-variant-numeric:tabular-nums}
+.cl-think{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--mut);font-size:15px;line-height:1.55}
+.cl-think .cl-tt{color:var(--mut);margin-bottom:10px}.cl-think p{margin:0 0 8px}.cl-think p:last-child{margin:0}
+.cl-card{margin:10px 0 0 30px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cl-it{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line);color:var(--mut);font-size:15px}.cl-it:first-child{border-top:0}.cl-it>span{flex:1;min-width:0}.cl-it svg{color:var(--mut)}
+.cl-it.run{color:var(--txt)}.cl-it.meta{font-size:12.5px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.clspark{display:inline-grid;place-items:center;flex:none}.clspark svg{animation:clrot 3.2s linear infinite}.clspark rect{fill:var(--spectrum-accent,var(--acc))}
 .clspark rect.r0{animation:clarm 1.2s ease-in-out infinite}.clspark rect.r1{animation:clarm 1.2s ease-in-out .15s infinite}.clspark rect.r2{animation:clarm 1.2s ease-in-out .3s infinite}.clspark rect.r3{animation:clarm 1.2s ease-in-out .45s infinite}
 @keyframes clrot{to{transform:rotate(360deg)}}@keyframes clarm{0%,100%{opacity:1}50%{opacity:.4}}
-.cl-banner{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px 12px 18px;border:1px solid #3a3937;border-radius:16px;background:#262624;color:#b5b3ad;font-size:14px}.cl-banner span{flex:1}.cl-banner button{border:0;background:none;color:#a3a19a;cursor:pointer;display:grid;place-items:center;padding:2px}
-.ws-in .gbox{background:#303030!important;border:1px solid #3d3d3b!important;border-radius:22px!important;box-shadow:none!important}.ws-in .gbox::before,.ws-in .gbox::after{display:none!important}
+.cl-banner{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px 12px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);font-size:14px}.cl-banner span{flex:1}.cl-banner button{border:0;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;padding:2px}
+.ws-in .gbox{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:none!important}.ws-in .gbox::before,.ws-in .gbox::after{display:none!important}
 .ws-in .gbox .gta{font-size:15.5px}
-.cl-foot{display:flex;align-items:center;gap:4px;margin:8px 4px 2px;font-size:12.5px;color:#8a8882}.cl-foot>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.cl-foot button{border:0;background:none;color:#d6d4ce;font:inherit;font-size:13.5px;padding:3px 6px;border-radius:8px;cursor:pointer;white-space:nowrap}.cl-foot button.m{color:#a3a19a}.cl-foot button:hover{background:#2a2a28}
+.cl-foot{display:flex;align-items:center;gap:4px;margin:8px 4px 2px;font-size:12.5px;color:var(--mut)}.cl-foot>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cl-foot button{border:0;background:none;color:var(--txt);font:inherit;font-size:13.5px;padding:3px 6px;border-radius:8px;cursor:pointer;white-space:nowrap}.cl-foot button.m{color:var(--mut)}.cl-foot button:hover{background:var(--fill2)}
 @media(max-width:1300px){.cl-foot>span:first-child{display:none}}
-/* v5.8 — Asistan paneli Claude sohbet dili */
+/* v5.8 — Asistan paneli sohbet dili */
 .cp-msgs{gap:16px!important}
-.cp-u{background:#303030!important;border:0!important;border-radius:18px!important;padding:9px 14px!important;font-size:14.5px!important;color:#ececec}.cp-u svg{color:#d97757!important}
-.cp-t{font-family:"Source Serif 4","Tiempos Text",Georgia,serif;font-size:15.5px!important;line-height:1.62!important;color:#e8e6e3!important}.cp-t.err{font-family:inherit;font-size:13px!important}
+.cp-u{background:var(--conversation-user,var(--fill1))!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:9px 14px!important;font-size:14.5px!important;color:var(--conversation-user-ink,var(--txt))}.cp-u svg{color:var(--spectrum-accent,var(--acc))!important}
+.cp-t{font-family:"Source Serif 4","Tiempos Text",Georgia,serif;font-size:15.5px!important;line-height:1.62!important;color:var(--txt)!important}.cp-t.err{font-family:inherit;font-size:13px!important}
 .cp .cl-row{font-size:14px}.cp .cl-think{font-size:14px;margin-top:8px;padding:10px 14px}.cp .cl-think .cl-tt{margin-bottom:8px}
 .cp-ht small .clspark{vertical-align:-2px;margin-right:2px}
 .cp-acts{border:0!important;background:none!important;border-radius:0!important;overflow:visible!important}
@@ -4203,7 +4203,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
-<link rel="stylesheet" href="spectrum/tokens.css?v=6.74.2">
+<link rel="stylesheet" href="spectrum/tokens.css?v=6.76.1">
 <link rel="stylesheet" href="spectrum/components.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.63.0">
@@ -4218,7 +4218,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.74.2">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.76.1">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
@@ -4226,6 +4226,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
+<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.76.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.73.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.74.0"></script>
@@ -4251,16 +4252,17 @@ const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.74.2"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.76.1"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.74.2";
+const VERSION="6.76.1";
 const CHANGELOG=[
- {v:"6.74.2",date:"2026-12-06",items:["Kullanıcı istem (prompt) mesajları ChatGPT örneğine uygun olarak sağa hizalı, koyu temada derin lacivert (#020661) / açık temada canlı mavi (#1d4ed8), beyaz metinli yuvarlatılmış balonlar hâline getirildi; çok satırlı yazılar satır kırılımlarını koruyarak net okunur","İstem yazarken çok satırlı metinlerin yatay kesilmeden otomatik satır sarıp büyümesi sağlandı; konuşma yukarı kaydırıldığında üst kenarda yumuşak geçiş, altta ortalanmış yuvarlak aşağı inme (↓) düğmesi ve kullanıcı balonunun hemen altında sade parıltılı “Çalışıyor” durum göstergesi eklendi"]},
+ {v:"6.76.1",date:"2026-12-06",items:["Kullanıcı istem (prompt) mesajları ChatGPT örneğine uygun olarak sağa hizalı, koyu temada derin lacivert (#020661) / açık temada derin kraliyet mavisi (#123499), beyaz metinli yuvarlatılmış balonlar hâline getirildi; çok satırlı yazılar satır kırılımlarını koruyarak net okunur","İstem yazarken çok satırlı metinlerin yatay kesilmeden otomatik satır sarıp büyümesi sağlandı; konuşma yukarı kaydırıldığında üst kenarda yumuşak geçiş, altta ortalanmış yuvarlak aşağı inme (↓) düğmesi ve kullanıcı balonunun hemen altında sade parıltılı “Çalışıyor” durum göstergesi eklendi"]},
+ {v:"6.76.0",date:"2026-12-06",items:["Uygulama genelindeki uyumsuz sıcak/çamurlu gri yüzeyler kaldırıldı: tüm ekranlar (Eylem merkezi, Git8 bildirimleri, Projeler, Stüdyo, Sohbet, Bağlantılar, Şablonlar, Beceriler, Core, ERP, Raporlar, Yönetim, açılır pencereler ve diyaloglar) tek zarif Google Gemini renk mimarisine bağlandı","Gece (Koyu) ve Gündüz (Açık) tema geçişi için 5 kademeli uyumlu Gemini yüzey merdiveni oluşturuldu: koyu modda derin safir-obsidyen (#0e1015 → #13161d → #171b24 → #1f2533), açık modda ferah bulut-sis (#f8fafd → #f0f4f9 → #ffffff → #eef3fa) ve Material 3 tonlu safir vurgu renkleri tam uyum sağlar","Eylem merkezi ve kart içi simge kutuları (.tile), birincil/ikincil düğmeler, sekmeler, tablolar, form alanları, kod blokları ve bildirimler WCAG AA+ kontrast ve yüksek okunabilirlikle yenilendi; üretilen proje önizlemelerinin kendi teması korundu"]},
  {v:"6.74.1",date:"2026-12-06",items:["Stüdyo ve Yeni Çalışma ekranının açılmasını engelleyen başlatma sırası hatası (ReferenceError: pz) giderildi; boş çalışma açılışında başlangıç sahnesi ile Kod/Sunucu sekmeleri hatasız çalışır hâle getirildi"]},
  {v:"6.74.0",date:"2026-12-06",items:["Kod alanı Antigravity düzeniyle baştan sona yenilendi: satır içi kırmızı/yeşil fark inceleme (İncele / Kaydedilmemiş), katlanabilir satır blokları (+10 / +N satır daha), canlı kod düzenleyici, dosya içi arama ve tek tuşla tam ekran modu eklendi","Sağ dosya ve değişiklik şeridi eklendi: proje dosyaları (index.html, styles/main.css, scripts/app.js, assets/), bağlı GitHub deposu klasörleri ve Hostinger/özel sunucu dosyaları tek ağaçta görünür; her dosyanın hangi klasörde ve nerede (Yerel Depo, Gitmapp Bulutu, GitHub veya Hostinger/Sunucu) tutulduğu üst yol çubuğunda netçe gösterilir","Üst çubuktaki ikon ve menü yoğunluğu azaltıldı: Stüdyo üst şeridi yalnızca 5 ana bölüme (Önizleme, Kod, Tasarım, Web, Sunucu) sadeleştirildi; her bölüm kendi yerel araç çubuğunu içinde taşır, ikincil görünümler ve Sihirli Prompt/Tam Ekran kontrolleri tek düzenli menüde toplanır","Genişletilebilir ve tam ekran destekli yeni Sunucu, Hostinger ve Mail Çalışma Alanı eklendi (Stüdyo › Sunucu ve Sağ Yan Panel › Sunucu): Hostinger API bağlantısı ile plan/site/DNS inceleme, özel SSH/VPS/cPanel sunucu profili ve bağlantı testi, sunucu dosya yönetimi, tek tıkla uygulama kurulumu, şifreli SMTP/IMAP mail ayarı ile canlı deneme gönderimi, otomatik MX/SPF/DMARC kayıtları ve yerleşik AI Sunucu Asistanı alandan ayrılmadan kullanılabilir"]},
  {v:"6.73.0",date:"2026-12-06",items:["Antigravity tarzı parmak hareketleri eklendi: ekranın sol kenarından sağa kaydırarak sol menüyü açıp sola kaydırarak kapatabilir, sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açıp sağa kaydırarak kapatabilirsin","İki parmakla yatay kaydırarak sayfalar veya Stüdyo çalışma sekmeleri arasında anında geçiş yapabilir; Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırıp (pinch) dışa açarak tuvali tam ekrana genişletebilirsin","Taşınabilir tüm alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç ve Rehber) artık kenarlara kilitlenmeden ekranın her yerine serbestçe sürüklenip bırakılabilir; iframe sürükleme koruması tüm panellere eklendi","Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli dokunmatik tutamaçla sürüklenerek genişletilip daraltılabilir ve eşik ötesine çekildiğinde kapatılabilir","Stüdyo ve Tasarım alanındaki buton kalabalığı sadeleştirildi: ikincil sekmeler ve yinelenen üst çubuk düğmeleri kompakt menüde toplandı, araç satırları inceltildi ve mobilde çalışma tuvali için alt gezinme gizlenerek geniş çalışma alanı açıldı"]},

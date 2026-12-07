@@ -790,3 +790,20 @@ Stüdyo üst çubuğunu 5 ana bölüme (**Önizleme, Kod, Tasarım, Web, Sunucu*
 ### Testler
 
 `node --test server/hosting-workspace.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Zarif Google Gemini Renk Uyumu ve Gece/Gündüz Yüzey Sistemi (6.76.0)
+
+### Nerede
+
+- **Gemini Palet & Kök Token Köprüsü:** `spectrum/tokens.css` (`:root[data-spectrum]` ve `:root[data-spectrum="light"]`).
+- **Uygulama Geneli Yüzey Uyum Katmanı:** `spectrum/gemini-harmony.css` (kabuk stil zincirinin en sonunda yüklenir; üretilen proje iframe’lerine dokunmaz).
+- **Kaynak Bileşen Temizliği:** `index.html`, `spectrum/antigravity-dna.css`, `spectrum/right-web-panel.css`, `spectrum/code-workspace.css`, `spectrum/server-workspace.css`, `spectrum/envato-showcase.css`, `spectrum/welcome-auth.css`, `skills/core.css`, `skills/erp.css`, `catalog/design-library/library.css`.
+
+### Ne yapar
+
+Uygulama genelindeki eski sıcak/çamurlu gri sızıntılarını (`--workspace-float` / `--clean-night-*` kök çözümleme uyumsuzluğu ve sabit koyu gri kuralları) giderir. Tüm ekranlar (Eylem merkezi, Git8 bildirimleri, Projeler, Stüdyo, Sohbet, Bağlantılar, Şablonlar, Beceriler, Core, ERP, Raporlar, Yönetim, açılır pencereler, diyaloglar ve bildirimler) için 5 kademeli zarif Google Gemini gece/gündüz yüzey merdiveni ve Material 3 tonlu safir vurgu paleti sunar. Tüm metin, simge kutusu (`.tile`) ve düğme renk çiftleri WCAG AA+ (≥ 4.5:1) kontrastını sağlar; üretilen uygulama önizlemelerinin kendi teması ayrı kapsamda korunur.
+
+### Testler
+
+`node --test tools/acceptance/v6760-gemini-harmony.test.mjs tools/acceptance/v6630-antigravity-dna.test.mjs tools/acceptance/v6740-code-server-workspace.test.mjs` ve `node tools/rules-check.mjs`.

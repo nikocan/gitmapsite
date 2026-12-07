@@ -251,11 +251,11 @@
 .gm-sw-btn:hover:not(:disabled) { border-color: var(--spectrum-accent); }
 .gm-sw-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .gm-sw-btn.primary {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--spectrum-button-primary);
+  color: var(--spectrum-on-action);
   border-color: transparent;
 }
-.gm-sw-btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+.gm-sw-btn.primary:hover:not(:disabled) { background: var(--spectrum-button-primary-hover); }
 .gm-sw-btn.danger { color: #f87171; }
 :root[data-spectrum="light"] .gm-sw-btn.danger { color: #b91c1c; }
 
