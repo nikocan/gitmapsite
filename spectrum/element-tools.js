@@ -337,21 +337,31 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     function movePanel() {
       const panel = windowRef.current, iframe = frame.current;
       if (!panel || !iframe) return;
-      const vw = window.innerWidth, vh = window.innerHeight, pad = 8;
+      const vw = window.innerWidth, vh = window.innerHeight, pad = 10;
+      const host = panel.offsetParent;
+      const hostRect = host && host !== document.body && host !== document.documentElement ? host.getBoundingClientRect() : { left: 0, top: 0 };
+      const rightObstruction = document.querySelector("#scene-inspector:not([hidden]), .ag-right-panel.open");
+      const rightLimit = rightObstruction ? Math.min(vw, rightObstruction.getBoundingClientRect().left) : vw;
+      const bottomObstruction = document.querySelector(".studio-focus .ws-in, .studio-editing .ws-in");
+      const bottomLimit = bottomObstruction ? Math.min(vh, bottomObstruction.getBoundingClientRect().top) : vh;
+      const availW = Math.max(220, rightLimit - pad * 2);
+      panel.style.maxWidth = Math.min(340, availW) + "px";
       const view = iframe.getBoundingClientRect();
-      const r = target.rect, w = panel.offsetWidth, h = panel.offsetHeight;
+      const r = target.rect, w = Math.min(panel.offsetWidth || 320, Math.min(340, availW)), h = panel.offsetHeight || 280;
       const xScale = view.width / Math.max(1, r.viewWidth), yScale = view.height / Math.max(1, r.viewHeight);
       const left = view.left + r.x * xScale, right = left + r.width * xScale;
       const top = view.top + r.y * yScale, bottom = top + r.height * yScale;
-      const maxX = Math.max(pad, vw - w - pad);
-      const maxY = Math.max(pad, vh - h - pad);
-      const isNarrow = vw < w * 1.75;
+      const maxX = Math.max(pad, rightLimit - w - pad);
+      const maxY = Math.max(pad, bottomLimit - h - pad);
+      const isNarrow = rightLimit < w * 1.75;
       const side = right + 12 <= maxX ? right + 12 : left - w - 12 >= pad ? left - w - 12 : null;
       const x = side ?? maxX;
       const y = side !== null && !isNarrow ? top : bottom + 12 <= maxY ? bottom + 12 :
-        top - h - 12 >= pad ? top - h - 12 : (top > vh / 2 ? pad : maxY);
-      panel.style.left = Math.min(maxX, Math.max(pad, position?.x ?? x)) + "px";
-      panel.style.top = Math.min(maxY, Math.max(pad, position?.y ?? y)) + "px";
+        top - h - 12 >= pad ? top - h - 12 : (top > bottomLimit / 2 ? pad : maxY);
+      const clampedX = Math.min(maxX, Math.max(pad, position?.x ?? x));
+      const clampedY = Math.min(maxY, Math.max(pad, position?.y ?? y));
+      panel.style.left = Math.round(clampedX - hostRect.left) + "px";
+      panel.style.top = Math.round(clampedY - hostRect.top) + "px";
     }
     useLayoutEffect(() => {
       movePanel();

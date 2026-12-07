@@ -73,14 +73,25 @@
  display:flex;
  overflow:hidden;
 }
+.gm-dc-canvas-col {
+ position:relative;
+ flex:1 1 auto;
+ min-width:0;
+ min-height:0;
+ height:100%;
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ container-type:inline-size;
+ container-name:dc-viewport;
+}
 .gm-dc-viewport {
  position:relative;
  flex:1 1 auto;
  min-width:0;
+ min-height:0;
  height:100%;
  overflow:hidden;
- container-type:inline-size;
- container-name:dc-viewport;
  background-color:var(--dc-canvas-bg);
  background-image:
   radial-gradient(var(--dc-dot-color) 1.2px,transparent 1.2px),
@@ -129,43 +140,42 @@
  will-change:transform;
 }
 
-/* Üst Birleşik HUD Yığını (Çakışma İmkânsız) */
+/* Üst Birleşik HUD Şeridi (Normal akışta, Artboard ile sıfır örtüşme) */
 .gm-dc-hud-top {
- position:absolute;
- top:12px;
- left:12px;
- right:12px;
+ position:relative;
+ flex:none;
  z-index:40;
+ padding:8px 10px;
  display:flex;
  flex-direction:column;
  align-items:stretch;
- gap:8px;
- pointer-events:none;
+ gap:6px;
+ background:var(--dc-canvas-bg);
+ border-bottom:1px solid var(--dc-hud-border);
 }
 .gm-dc-topbar {
  display:flex;
- flex-wrap:wrap;
+ flex-wrap:nowrap;
  align-items:center;
  justify-content:space-between;
- gap:8px;
- pointer-events:none;
+ gap:6px;
+ overflow-x:auto;
+ scrollbar-width:none;
 }
+.gm-dc-topbar::-webkit-scrollbar {display:none}
 .gm-dc-pillbar {
+ flex:0 0 auto;
  pointer-events:auto;
  display:inline-flex;
  align-items:center;
  gap:3px;
- padding:4px 5px;
+ padding:3px 4px;
  border-radius:999px;
  background:var(--dc-hud-bg);
  border:1px solid var(--dc-hud-border);
- box-shadow:var(--dc-hud-shadow);
- backdrop-filter:blur(18px);
- -webkit-backdrop-filter:blur(18px);
- max-width:100%;
+ box-shadow:none;
+ max-width:none;
  min-width:0;
- overflow-x:auto;
- scrollbar-width:none;
 }
 .gm-dc-pillbar::-webkit-scrollbar {display:none}
 
@@ -972,7 +982,7 @@
  position:absolute;
  top:34px;
  left:0;
- width:256px;
+ width:min(256px,calc(100cqi - 32px));
  padding:11px;
  border-radius:16px;
  background:var(--dc-card-bg);
@@ -980,6 +990,14 @@
  box-shadow:var(--dc-hud-shadow);
  color:var(--dc-ink);
  z-index:50;
+}
+.gm-dc-pin-pop.flip-left {
+ left:auto;
+ right:0;
+}
+.gm-dc-pin-pop.flip-up {
+ top:auto;
+ bottom:34px;
 }
 .gm-dc-pin-pop header {
  display:flex;
@@ -1126,9 +1144,9 @@
 
 .gm-dc-dock {
  pointer-events:auto;
- display:inline-flex;
+ display:flex;
  align-items:center;
- gap:3px;
+ gap:4px;
  padding:5px 6px;
  border-radius:999px;
  background:var(--dc-hud-bg);
@@ -1136,12 +1154,25 @@
  box-shadow:var(--dc-hud-shadow);
  backdrop-filter:blur(18px);
  -webkit-backdrop-filter:blur(18px);
- overflow-x:auto;
+ overflow:hidden;
  max-width:100%;
- scrollbar-width:none;
  box-sizing:border-box;
 }
-.gm-dc-dock::-webkit-scrollbar {display:none}
+.gm-dc-dock-tools {
+ display:inline-flex;
+ align-items:center;
+ gap:2px;
+ flex:1 1 auto;
+ min-width:0;
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+.gm-dc-dock-tools::-webkit-scrollbar {display:none}
+.gm-dc-dock-cta {
+ flex:0 0 auto;
+ flex-shrink:0;
+}
+.gm-dc-cta-short {display:none}
 .gm-dc-tool {
  flex:none;
  flex-shrink:0;
@@ -1752,8 +1783,13 @@
  .gm-dc-empty-card {padding:20px 18px}
  .gm-dc-empty-shortcuts {display:none}
 }
+@container dc-viewport (max-width: 560px) {
+ .gm-dc-cta-full {display:none}
+ .gm-dc-cta-short {display:inline}
+ .gm-dc-dock-cta {padding:0 11px}
+}
 @container dc-viewport (max-width: 480px) {
- .gm-dc-hud-top {top:8px;left:8px;right:8px;gap:6px}
+ .gm-dc-hud-top {padding:6px 8px;gap:5px}
  .gm-dc-pillbar {padding:3px 4px;gap:2px}
  .gm-dc-btn {height:32px;min-width:32px;padding:0 9px;font-size:12px}
  .gm-dc-btn.ic {width:32px}

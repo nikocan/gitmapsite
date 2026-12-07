@@ -106,10 +106,15 @@
 
 .ag-right-backdrop {
  position:fixed;inset:0;z-index:54;
- background:rgba(4,7,14,.34);
- backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+ background:transparent;
+ backdrop-filter:none;-webkit-backdrop-filter:none;
  opacity:0;pointer-events:none;
  transition:opacity 180ms var(--spectrum-ease);
+}
+@media(max-width:640px) {
+ .ag-right-backdrop {
+  background:rgba(4,7,14,.28);
+ }
 }
 .ag-right-backdrop.open {
  opacity:1;pointer-events:auto;
@@ -168,6 +173,11 @@
  body:has(.ag-right-open.ag-right-wide) :is(.orb,.cp-fab,.nr-fabw) {
   right:calc(min(680px,48vw) + 22px)!important;
  }
+}
+body:has(.ag-right-open) .orb,
+body:has(.studio-split[data-view="design"]) .orb,
+body:has(.gm-dc-root) .orb {
+ display:none!important;
 }
 @media(max-width:1360px) {
  .app.work-shell.ag-right-open.ag-right-docked .work-bar .ag-ctx-strip:not(.gm-wcb-header),

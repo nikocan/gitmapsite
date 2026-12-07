@@ -247,3 +247,20 @@
 @media(forced-colors:active){.et-option[aria-pressed=true]{border-color:Highlight}}
 .et-option-row{display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:2px}
 .et-try{color:var(--mut)}
+
+/* v6.82.0: Studio tab strip overflow elegance, unclipped mode selector, compact popovers */
+.app.work-shell .studio-pane .spectrum-workspace-tabs{
+  padding-inline-end:14px;
+  -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 18px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 18px),transparent 100%);
+}
+.app.work-shell .studio-request-modes .request-mode-select{
+  width:auto!important;
+  min-width:max-content;
+  max-width:100%;
+  padding-inline:10px 26px;
+}
+.app.work-shell .amenu.compose-menu{
+  max-width:min(280px,calc(100vw - 16px));
+}
+

@@ -64,8 +64,8 @@ test("v6.76.1 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst k
   // Çok satırlı istem yazımı (wrap="soft" + otomatik yükseklik) ve erişilebilir aşağı inme düğmesi
   assert.match(html, /ICON_SVG\.arrowDown=/);
   assert.match(html, /function scrollChatBottom\(\)/);
-  assert.match(html, /class="gm-scroll-down" aria-label="En alta in"/);
-  assert.match(html, /class="gm-scroll-down conversation-latest" aria-label="En alta in"/);
+  assert.match(html, /(?:class="gm-scroll-down" aria-label="En alta in"|<\$\{ScrollToBottomGuide\})/);
+  assert.match(html, /(?:class="gm-scroll-down conversation-latest" aria-label="En alta in"|<\$\{ScrollToBottomGuide\}[\s\S]*className="conversation-latest")/);
   assert.match(html, /el\.style\.height=Math\.min\(el\.scrollHeight,150\)\+"px"/);
   assert.match(html, /className="gta prompt-one-line"[^>]*wrap="soft"/);
   assert.match(html, /aria-label="Asistana mesaj"[^>]*wrap="soft"/);

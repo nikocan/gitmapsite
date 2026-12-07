@@ -33,14 +33,18 @@
 }
 .gm-sw-tabs {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 0;
+  padding-inline-end: 8px;
 }
 .gm-sw-tabs::-webkit-scrollbar { display: none; }
 .gm-sw-tabs > button {
+  flex: 0 0 auto;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;

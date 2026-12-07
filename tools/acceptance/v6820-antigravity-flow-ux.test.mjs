@@ -206,3 +206,43 @@ test("v6.82.0 index.html ve spectrum/antigravity-flow.css tam entegredir", () =>
   assert.match(css, /:root\[data-spectrum="light"\]/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
+
+test("v6.82.0 katman, yerleşim ve taşma düzeltmeleri regresyon koruması (Sunucu sekmeleri, Yan Panel, Tasarım Sahnesi, Öğe Düzenleyici)", () => {
+  const html = read("index.html");
+  const swCss = read("spectrum/server-workspace.css");
+  const rwCss = read("spectrum/right-web-panel.css");
+  const dcCss = read("spectrum/design-canvas.css");
+  const dcJs = read("spectrum/design-canvas.js");
+  const etJs = read("spectrum/element-tools.js");
+  const wsCss = read("spectrum/workspace.css");
+  const envJs = read("spectrum/envato-showcase.js");
+
+  // 1) ServerWorkspace tabs never crush/overlap inside narrow RightWebPanel
+  assert.match(swCss, /\.gm-sw-tabs > button\s*\{[^}]*flex:\s*0 0 auto;[^}]*flex-shrink:\s*0;/s);
+
+  // 2) RightWebPanel overlay does not blur/dim workspace on tablet/desktop and hides floating .orb
+  assert.match(rwCss, /\.ag-right-backdrop\s*\{[^}]*background:transparent;[^}]*backdrop-filter:none;/s);
+  assert.match(rwCss, /body:has\(\.ag-right-open\) \.orb/);
+  assert.match(rwCss, /body:has\(\.gm-dc-root\) \.orb/);
+
+  // 3) DesignCanvas flow HUD above viewport (zero artboard collision), Stil DNA toggle, pin edge-flip, non-clipping dock CTA
+  assert.match(dcCss, /\.gm-dc-canvas-col\s*\{/);
+  assert.match(dcCss, /\.gm-dc-hud-top\s*\{[^}]*position:relative;[^}]*flex:none;/s);
+  assert.match(dcCss, /\.gm-dc-pin-pop\.flip-left/);
+  assert.match(dcCss, /\.gm-dc-dock-tools\s*\{/);
+  assert.match(dcCss, /\.gm-dc-dock-cta\s*\{[^}]*flex-shrink:0/s);
+  assert.match(dcJs, /const \[dnaOpen, setDnaOpen\] = useState\(!embedded\)/);
+  assert.match(dcJs, /flip-left/);
+  assert.match(dcJs, /gm-dc-dock-cta/);
+
+  // 4) ElementToolsPanel yields to docked Özellikler inspector and clamps against offsetParent/rightLimit
+  assert.match(html, /\$\{elementTools\.selection&&!inspector&&html`<\$\{ElementToolsPanel\}/);
+  assert.match(etJs, /const rightObstruction = document\.querySelector\("#scene-inspector:not\(\[hidden\]\), \.ag-right-panel\.open"\)/);
+  assert.match(etJs, /clampedX - hostRect\.left/);
+
+  // 5) Studio tabs overflow fade, unclipped request-mode-select, and zero literal &amp; in htm templates
+  assert.match(wsCss, /\.studio-request-modes \.request-mode-select/);
+  assert.doesNotMatch(html, /Mobil Uygulamalar &amp; Şablon Vitrini/);
+  assert.doesNotMatch(envJs, /Cep Telefonu Uygulamaları &amp; Tasarım Kitleri/);
+});
+

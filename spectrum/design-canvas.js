@@ -393,6 +393,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
 
     // Sağ açılır Canlı Web Önizleme & Bölüm Kesici (Chrome tarzı gezinti + kullanıcı Sık Kullanılanları)
     const [webOpen, setWebOpen] = useState(false);
+    const [dnaOpen, setDnaOpen] = useState(!embedded);
     const [bookmarks, setBookmarks] = useState(() => readWebBookmarks());
     const [bmPopOpen, setBmPopOpen] = useState(false);
     const [bmTitleDraft, setBmTitleDraft] = useState("");
@@ -1579,22 +1580,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         />
 
         <div class="gm-dc-stage-wrap">
-          <div
-            ref=${viewportRef}
-            class="gm-dc-viewport"
-            data-tool=${tool}
-            data-panning=${panning}
-            data-surface=${surface}
-            data-grid=${gridStyle}
-            onPointerDown=${onViewportPointerDown}
-            onPointerMove=${onViewportPointerMoveTouch}
-            onPointerUp=${onViewportPointerEndTouch}
-            onPointerCancel=${onViewportPointerEndTouch}
-            onWheel=${onViewportWheel}
-            role="application"
-            aria-label="Tasarım Sahnesi"
-          >
-            <!-- Üst Birleşik HUD (Üst Kontrol + DNA Şeridi, sıfır örtüşme) -->
+          <div class="gm-dc-canvas-col">
+            <!-- Üst Birleşik HUD (Normal akışta, tuvalin üstünde — Artboard ile sıfır örtüşme) -->
             <div class="gm-dc-hud-top">
               <div class="gm-dc-topbar">
                 <div class="gm-dc-pillbar">
@@ -1631,6 +1618,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 </div>
 
                 <div class="gm-dc-pillbar">
+                  <button
+                    type="button"
+                    class=${"gm-dc-btn" + (dnaOpen ? " on" : "")}
+                    aria-pressed=${dnaOpen}
+                    aria-label="Renk ve stil çubuğu"
+                    title="Renk paleti ve stil DNA çubuğunu aç/kapat"
+                    onClick=${() => setDnaOpen((v) => !v)}
+                  ><${Icon} n="sliders" s=${14}/><span class="hide-sm">Stil</span></button>
                   <button
                     type="button"
                     class="gm-dc-btn ic"
@@ -1683,40 +1678,58 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
               </div>
 
               <!-- Canlı DNA & Stil Çubuğu -->
-              <div class="gm-dc-dnabar" role="toolbar" aria-label="Tasarım renk ve biçim ayarları">
-                <div class="gm-dc-swatches" role="group" aria-label="Sahneden toplanan renkler">
-                  ${palette.map((hx) => html`
-                    <button
-                      type="button"
-                      key=${hx}
-                      class="gm-dc-swatch"
-                      style=${{ background: hx }}
-                      aria-pressed=${lockedColors.includes(hx)}
-                      aria-label=${"Renk " + hx + (lockedColors.includes(hx) ? " seçili" : "")}
-                      title=${hx + " · tasarımda kullanmak için tıkla"}
-                      onClick=${() => toggleColorLock(hx)}
-                    ></button>
+              ${dnaOpen && html`
+                <div class="gm-dc-dnabar" role="toolbar" aria-label="Tasarım renk ve biçim ayarları">
+                  <div class="gm-dc-swatches" role="group" aria-label="Sahneden toplanan renkler">
+                    ${palette.map((hx) => html`
+                      <button
+                        type="button"
+                        key=${hx}
+                        class="gm-dc-swatch"
+                        style=${{ background: hx }}
+                        aria-pressed=${lockedColors.includes(hx)}
+                        aria-label=${"Renk " + hx + (lockedColors.includes(hx) ? " seçili" : "")}
+                        title=${hx + " · tasarımda kullanmak için tıkla"}
+                        onClick=${() => toggleColorLock(hx)}
+                      ></button>
+                    `)}
+                    <label class="gm-dc-swatch-add" title="Özel marka rengi ekle">
+                      <${Icon} n="plus" s=${11}/>
+                      <input
+                        type="color"
+                        aria-label="Özel renk ekle"
+                        value=${lockedColors[0] || "#4285f4"}
+                        onChange=${(e) => addCustomColor(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <span class="gm-dc-sep" aria-hidden="true"></span>
+                  ${[["light", "Açık"], ["dark", "Koyu"], ["vibrant", "Neşeli"]].map(([id, lbl]) => html`
+                    <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${tone === id} onClick=${() => setTone(id)}>${lbl}</button>
                   `)}
-                  <label class="gm-dc-swatch-add" title="Özel marka rengi ekle">
-                    <${Icon} n="plus" s=${11}/>
-                    <input
-                      type="color"
-                      aria-label="Özel renk ekle"
-                      value=${lockedColors[0] || "#4285f4"}
-                      onChange=${(e) => addCustomColor(e.target.value)}
-                    />
-                  </label>
+                  <span class="gm-dc-sep" aria-hidden="true"></span>
+                  ${[["sharp", "Keskin"], ["soft", "Yumuşak"], ["pill", "Hap"]].map(([id, lbl]) => html`
+                    <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${radius === id} onClick=${() => setRadius(id)}>${lbl}</button>
+                  `)}
                 </div>
-                <span class="gm-dc-sep" aria-hidden="true"></span>
-                ${[["light", "Açık"], ["dark", "Koyu"], ["vibrant", "Neşeli"]].map(([id, lbl]) => html`
-                  <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${tone === id} onClick=${() => setTone(id)}>${lbl}</button>
-                `)}
-                <span class="gm-dc-sep" aria-hidden="true"></span>
-                ${[["sharp", "Keskin"], ["soft", "Yumuşak"], ["pill", "Hap"]].map(([id, lbl]) => html`
-                  <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${radius === id} onClick=${() => setRadius(id)}>${lbl}</button>
-                `)}
-              </div>
+              `}
             </div>
+
+            <div
+              ref=${viewportRef}
+              class="gm-dc-viewport"
+              data-tool=${tool}
+              data-panning=${panning}
+              data-surface=${surface}
+              data-grid=${gridStyle}
+              onPointerDown=${onViewportPointerDown}
+              onPointerMove=${onViewportPointerMoveTouch}
+              onPointerUp=${onViewportPointerEndTouch}
+              onPointerCancel=${onViewportPointerEndTouch}
+              onWheel=${onViewportWheel}
+              role="application"
+              aria-label="Tasarım Sahnesi"
+            >
 
             <!-- Boş Sahne Başlangıç Kartı -->
             ${isEmpty && html`
@@ -1985,7 +1998,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
               </svg>
 
               <!-- Sürüklenebilir Numaralı İğne Notları -->
-              ${pins.map((pin, idx) => html`
+              ${pins.map((pin, idx) => {
+                const vpW = viewportRef.current?.clientWidth || 640;
+                const vpH = viewportRef.current?.clientHeight || 560;
+                const sx = pin.x * cam.z + cam.x;
+                const sy = pin.y * cam.z + cam.y;
+                const flipLeft = sx > Math.max(220, vpW - 270);
+                const flipUp = sy > Math.max(220, vpH - 250);
+                return html`
                 <div key=${pin.id} class="gm-dc-pin" style=${{ left: pin.x + "px", top: pin.y + "px" }}>
                   <button
                     type="button"
@@ -1996,7 +2016,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     onPointerDown=${(e) => startPinDrag(e, pin)}
                   >${idx + 1}</button>
                   ${openPinId === pin.id && html`
-                    <div class="gm-dc-pin-pop" onPointerDown=${(e) => e.stopPropagation()}>
+                    <div class=${"gm-dc-pin-pop" + (flipLeft ? " flip-left" : "") + (flipUp ? " flip-up" : "")} onPointerDown=${(e) => e.stopPropagation()}>
                       <header>
                         <span>İpucu #${idx + 1} · ${pin.target}</span>
                         <button
@@ -2028,7 +2048,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     </div>
                   `}
                 </div>
-              `)}
+              `; })}
             </div>
 
             <!-- Alt Yüzen Araç Çubuğu + AI Sentez Paneli -->
@@ -2090,27 +2110,31 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
               `}
 
               <div class="gm-dc-dock" role="toolbar" aria-label="Tasarım araçları">
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "select"} aria-label="Seç ve taşı (V)" title="Seç / Taşı (V)" onClick=${() => setTool("select")}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "hand"} aria-label="Sahneyi kaydır (H)" title="Kaydır (H)" onClick=${() => setTool("hand")}><${Icon} n="move" s=${16}/><span>Kaydır</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "pen"} aria-label="Serbest çizim kalemi (P)" title="Elle Çiz (P)" onClick=${() => setTool("pen")}><${Icon} n="pen" s=${16}/><span>Çiz</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "arrow"} aria-label="Ok ile bağla (A)" title="Ok Bağlantısı (A)" onClick=${() => setTool("arrow")}><${Icon} n="arrow" s=${16}/><span>Ok</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "frame"} aria-label="Çerçeve çiz veya ekle (F)" title="Çerçeve Çiz (F)" onClick=${() => setTool("frame")}><${Icon} n="layout" s=${16}/><span>Çerçeve</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "note"} aria-label="Not kartı ekle (N)" title="Not Kartı (N)" onClick=${() => setTool("note")}><${Icon} n="type" s=${16}/><span>Kart</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "comment"} aria-label="İğne notu ekle (C)" title="İğne Notu (C)" onClick=${() => setTool("comment")}><${Icon} n="chat" s=${16}/><span>İpucu</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "eraser"} aria-label="Çizim silgisi (E)" title="Silgi (E)" onClick=${() => setTool("eraser")}><${Icon} n="trash" s=${15}/></button>
-                <span class="gm-dc-sep" aria-hidden="true"></span>
-                <button type="button" class="gm-dc-tool" aria-label="Ekran görüntüsü veya görsel ekle" title="Görsel Ekle (veya ⌘V yapıştır)" onClick=${() => fileInputRef.current?.click()}><${Icon} n="image" s=${16}/><span>Görsel</span></button>
+                <div class="gm-dc-dock-tools">
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "select"} aria-label="Seç ve taşı (V)" title="Seç / Taşı (V)" onClick=${() => setTool("select")}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "hand"} aria-label="Sahneyi kaydır (H)" title="Kaydır (H)" onClick=${() => setTool("hand")}><${Icon} n="move" s=${16}/><span>Kaydır</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "pen"} aria-label="Serbest çizim kalemi (P)" title="Elle Çiz (P)" onClick=${() => setTool("pen")}><${Icon} n="pen" s=${16}/><span>Çiz</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "arrow"} aria-label="Ok ile bağla (A)" title="Ok Bağlantısı (A)" onClick=${() => setTool("arrow")}><${Icon} n="arrow" s=${16}/><span>Ok</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "frame"} aria-label="Çerçeve çiz veya ekle (F)" title="Çerçeve Çiz (F)" onClick=${() => setTool("frame")}><${Icon} n="layout" s=${16}/><span>Çerçeve</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "note"} aria-label="Not kartı ekle (N)" title="Not Kartı (N)" onClick=${() => setTool("note")}><${Icon} n="type" s=${16}/><span>Kart</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "comment"} aria-label="İğne notu ekle (C)" title="İğne Notu (C)" onClick=${() => setTool("comment")}><${Icon} n="chat" s=${16}/><span>İpucu</span></button>
+                  <button type="button" class="gm-dc-tool" aria-pressed=${tool === "eraser"} aria-label="Çizim silgisi (E)" title="Silgi (E)" onClick=${() => setTool("eraser")}><${Icon} n="trash" s=${15}/></button>
+                  <span class="gm-dc-sep" aria-hidden="true"></span>
+                  <button type="button" class="gm-dc-tool" aria-label="Ekran görüntüsü veya görsel ekle" title="Görsel Ekle (veya ⌘V yapıştır)" onClick=${() => fileInputRef.current?.click()}><${Icon} n="image" s=${16}/><span>Görsel</span></button>
+                </div>
                 <span class="gm-dc-sep" aria-hidden="true"></span>
                 <button
                   type="button"
-                  class="gm-dc-btn joy"
+                  class="gm-dc-btn joy gm-dc-dock-cta"
                   disabled=${genBusy}
                   onClick=${() => setSynthOpen((v) => !v)}
                 >
                   <${Icon} n="sparkles" s=${15}/>
-                  <span>${genBusy ? "Üretiliyor…" : selectionCount ? `Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
+                  <span class="gm-dc-cta-full">${genBusy ? "Üretiliyor…" : selectionCount ? `Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
+                  <span class="gm-dc-cta-short">${genBusy ? "…" : selectionCount ? `Uygula (${selectionCount})` : "Uygula"}</span>
                 </button>
               </div>
+            </div>
             </div>
           </div>
 
