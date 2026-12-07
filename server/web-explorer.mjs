@@ -439,25 +439,55 @@ function explorerBridgeScript(pageUrl) {
   else window.addEventListener("load", notifyReady, { once: true });
   setTimeout(notifyReady, 600);
 
-  // ---------- Etkileşimli Bölüm / Alan Kesici (Beyaz Tasarım Sahnesi için) ----------
+  // ---------- Etkileşimli Bölüm / Alan Kesici (Tasarım Sahnesi · Narin AI Stüdyo Işık Çerçevesi) ----------
   var clipActive = false;
   var clipOverlay = null;
   var clipBadge = null;
+  var clipStyle = null;
   var lastHover = null;
 
   function ensureClipOverlay(){
+    if (!clipStyle) {
+      clipStyle = document.createElement("style");
+      clipStyle.setAttribute("data-gm-clip-ui", "1");
+      clipStyle.textContent = "@property --gm-clip-ang{syntax:'<angle>';inherits:false;initial-value:0deg}" +
+        "@keyframes gmClipOrbit{to{--gm-clip-ang:360deg}}" +
+        "@keyframes gmClipFlash{0%{box-shadow:0 0 0 1px rgba(138,180,248,.65),0 0 28px rgba(138,180,248,.55),inset 0 0 24px rgba(192,132,252,.28);opacity:1}" +
+        "55%{box-shadow:0 0 0 2px rgba(125,211,252,.9),0 0 42px rgba(168,199,250,.65),inset 0 0 32px rgba(125,211,252,.24);opacity:1}" +
+        "100%{box-shadow:0 0 0 1px rgba(138,180,248,.28),0 0 14px rgba(138,180,248,.16);opacity:1}}" +
+        "[data-gm-clip-frame='1']{position:fixed;pointer-events:none;z-index:2147483646;border-radius:12px;transition:left 100ms cubic-bezier(.22,1,.36,1),top 100ms cubic-bezier(.22,1,.36,1),width 100ms cubic-bezier(.22,1,.36,1),height 100ms cubic-bezier(.22,1,.36,1);display:none;background:linear-gradient(135deg,rgba(138,180,248,.09),rgba(192,132,252,.07),rgba(125,211,252,.09));box-shadow:0 0 0 1px rgba(168,199,250,.38),0 0 22px -4px rgba(138,180,248,.34);}" +
+        "[data-gm-clip-frame='1']::before{content:'';position:absolute;inset:-2px;border-radius:14px;padding:2px;background:conic-gradient(from var(--gm-clip-ang),rgba(138,180,248,.92),rgba(192,132,252,.78),rgba(125,211,252,.92),rgba(168,199,250,.22),rgba(138,180,248,.92));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gmClipOrbit 3.6s linear infinite;pointer-events:none;}" +
+        "[data-gm-clip-frame='1'][data-clipped='1']{animation:gmClipFlash 680ms cubic-bezier(.22,1,.36,1);background:linear-gradient(135deg,rgba(125,211,252,.2),rgba(192,132,252,.16),rgba(109,213,140,.18));}" +
+        "[data-gm-clip-frame='1'][data-clipped='1']::before{background:conic-gradient(from var(--gm-clip-ang),#7dd3fc,#c084fc,#6dd58c,#a8c7fa,#7dd3fc);animation-duration:1.1s;}" +
+        "[data-gm-clip-badge='1']{position:absolute;top:-30px;left:0;padding:4px 10px;border-radius:999px;background:rgba(15,20,34,.92);color:#eef4ff;border:1px solid rgba(168,199,250,.48);font:600 11px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(6,12,28,.55);backdrop-filter:blur(10px);transition:background-color 160ms ease,border-color 160ms ease;}" +
+        "[data-gm-clip-frame='1'][data-top-edge='1'] [data-gm-clip-badge='1']{top:8px;left:8px;}" +
+        "[data-gm-clip-frame='1'][data-clipped='1'] [data-gm-clip-badge='1']{background:rgba(16,42,34,.94);border-color:rgba(109,213,140,.7);color:#d7fbe3;}" +
+        "@media(prefers-reduced-motion:reduce){[data-gm-clip-frame='1'],[data-gm-clip-frame='1']::before{animation:none!important;transition:none!important}}";
+      (document.head || document.documentElement).appendChild(clipStyle);
+    }
     if (clipOverlay) return;
     clipOverlay = document.createElement("div");
     clipOverlay.setAttribute("data-gm-clip-ui", "1");
-    clipOverlay.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #4285f4;background:rgba(66,133,244,0.14);border-radius:10px;transition:all 90ms ease;display:none;box-shadow:0 0 0 1px rgba(255,255,255,0.55) inset;";
+    clipOverlay.setAttribute("data-gm-clip-frame", "1");
     clipBadge = document.createElement("div");
-    clipBadge.style.cssText = "position:absolute;top:-26px;left:0;padding:3px 9px;border-radius:999px;background:#1a68d6;color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(26,104,214,0.35);";
+    clipBadge.setAttribute("data-gm-clip-badge", "1");
     clipOverlay.appendChild(clipBadge);
     document.documentElement.appendChild(clipOverlay);
   }
   function hideClipOverlay(){
     if (clipOverlay) clipOverlay.style.display = "none";
     lastHover = null;
+  }
+  function inferClipRole(el, tag, text, rect){
+    var low = String(text || "").toLowerCase();
+    if (tag === "nav" || tag === "header" || (rect && rect.top < 110 && rect.height < 140)) return "header";
+    if (tag === "footer") return "footer";
+    if (tag === "form" || /(sign up|log in|giriş|kayıt|email|e-posta|subscribe|abone)/i.test(low)) return "form";
+    if (/(pricing|plan|billing|pro plan|monthly|fiyat|paket|ücret|abonelik|\\$|€|₺)/i.test(low)) return "pricing";
+    if (tag === "h1" || (el && el.querySelector && el.querySelector("h1")) || (rect && rect.top < 240 && rect.height >= 160)) return "hero";
+    if (tag === "button" || tag === "a" || /(get started|start now|hemen başla|dene|satın al)/i.test(low)) return "cta";
+    if (tag === "article" || (rect && rect.width <= 460 && rect.height <= 420)) return "card";
+    return "section";
   }
   function pickClipTarget(el){
     if (!el || !el.closest) return null;
@@ -522,8 +552,9 @@ function explorerBridgeScript(pageUrl) {
     clipOverlay.style.top = Math.max(0, r.top) + "px";
     clipOverlay.style.width = Math.max(24, r.width) + "px";
     clipOverlay.style.height = Math.max(24, r.height) + "px";
+    clipOverlay.setAttribute("data-top-edge", r.top < 36 ? "1" : "0");
     var tag = (target.tagName || "div").toLowerCase();
-    clipBadge.textContent = "<" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Sahneye al";
+    clipBadge.textContent = "✦ <" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Kes ve sahneye al";
   }, true);
 
   // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü Tasarım Sahnesine gönder
@@ -543,6 +574,7 @@ function explorerBridgeScript(pageUrl) {
         var font = st.fontFamily ? st.fontFamily.split(",")[0].replace(/['"]/g, "").trim() : "";
         var text = (target.innerText || "").replace(/\\s+/g, " ").trim().slice(0, 260);
         var tag = (target.tagName || "div").toLowerCase();
+        var role = inferClipRole(target, tag, text, r);
         var heading = target.querySelector("h1,h2,h3,h4,button,a");
         var label = ((heading && heading.innerText) || text || tag).replace(/\\s+/g, " ").trim().slice(0, 48);
         ensureClipOverlay();
@@ -552,25 +584,23 @@ function explorerBridgeScript(pageUrl) {
           clipOverlay.style.top = Math.max(0, r.top) + "px";
           clipOverlay.style.width = Math.max(24, r.width) + "px";
           clipOverlay.style.height = Math.max(24, r.height) + "px";
-          clipOverlay.style.borderColor = "#147a44";
-          clipOverlay.style.background = "rgba(20,122,68,0.16)";
+          clipOverlay.setAttribute("data-top-edge", r.top < 36 ? "1" : "0");
+          clipOverlay.setAttribute("data-clipped", "1");
           if (clipBadge) {
-            clipBadge.style.background = "#147a44";
-            clipBadge.textContent = "Sahneye eklendi ✓";
+            clipBadge.textContent = "✦ Kesildi · Sahneye yerleşiyor";
           }
           setTimeout(function(){
             if (clipOverlay) {
-              clipOverlay.style.borderColor = "#4285f4";
-              clipOverlay.style.background = "rgba(66,133,244,0.14)";
-              if (clipBadge) clipBadge.style.background = "#1a68d6";
+              clipOverlay.removeAttribute("data-clipped");
             }
-          }, 650);
+          }, 720);
         }
         send({
           type: "clip",
           url: PAGE_URL,
           title: document.title || "",
           tag: tag,
+          role: role,
           label: label,
           html: clone.outerHTML.slice(0, 80000),
           css: readPageCssBrief(),
