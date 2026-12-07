@@ -110,7 +110,7 @@ html,body{background:var(--clean-bg)}
    Geniş alanda ikon + ad yan yana; dar alanda ad ikonun altında (her ikonun ne yaptığı yazılı kalır);
    çok dar alanda yalnız ikon ve erişilebilir ad/ipucu. */
 .app.work-shell .studio-pane>.studio-icon-bar{container:studio-tabs/inline-size}
-.app.work-shell .studio-pane>.studio-context-bar{container:studio-context/inline-size}
+.app.work-shell .studio-pane>.studio-context-bar{container:studio-context/inline-size;align-items:center;gap:var(--space-4)}
 .app.work-shell .studio-scene .ds-toolbar{container:design-tools/inline-size}
 .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs{gap:2px;justify-content:flex-start;overflow-y:hidden}
 .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button,
@@ -125,7 +125,7 @@ html,body{background:var(--clean-bg)}
 .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button>.tab-l,
 .app.work-shell .studio-pane>.studio-context-bar .pv-dev .pv-l,
 .app.work-shell .studio-pane>.studio-context-bar .direct-tool>span,
-.app.work-shell .studio-scene .ds-toolbar .ds-tool-group :is(.ds-tool,.direct-tool)>span{display:inline}
+.app.work-shell .studio-scene .ds-toolbar .ds-tool-group :is(.ds-tool,.direct-tool)>span{display:inline;white-space:nowrap}
 .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button[aria-selected=true],
 .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)[aria-pressed=true],
 .app.work-shell .studio-scene .ds-toolbar .ds-tool[aria-pressed=true]{background:var(--clean-hover);color:var(--clean-text)}
@@ -142,12 +142,12 @@ html,body{background:var(--clean-bg)}
  .app.work-shell .studio-pane .studio-icon-bar>.studio-output-tabs>button{height:44px;min-height:44px;width:44px;padding:0}
 }
 @container studio-context (max-width:760px){
- .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){flex-direction:column;justify-content:center;gap:3px;height:44px;min-height:44px;padding:2px 7px;font-size:10.5px}
- .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)>svg{width:16px;height:16px}
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){flex-direction:column;justify-content:center;gap:2px;height:42px;min-height:42px;padding:2px 8px;font-size:10.5px;line-height:1.1}
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool)>svg{width:15px;height:15px}
 }
-@container studio-context (max-width:380px){
+@container studio-context (max-width:460px){
  .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev .pv-l,.direct-tool>span){display:none}
- .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){width:36px;padding:0}
+ .app.work-shell .studio-pane>.studio-context-bar :is(.pv-dev button,.direct-tool){flex-direction:row;width:36px;height:36px;min-height:36px;padding:0}
 }
 
 /* Tasarım araç çubuğu: Seç / Gezin / Tüm sayfa adları, seçili öğe ve Kaydet okunur.

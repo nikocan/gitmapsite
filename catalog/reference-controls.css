@@ -151,7 +151,7 @@
 
 /* Canvas tools use the same round touch targets without changing the live canvas. */
 .work-shell .studio-pane .studio-icon-bar button,
-.work-shell .studio-pane > .studio-context-bar button,
+.work-shell .studio-pane > .studio-context-bar button:not(.direct-tool):not(.gm-dna-chip),
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary){
  min-width:var(--control-target);width:var(--control-target);height:var(--control-target);
  min-height:var(--control-target);flex:0 0 var(--control-target);

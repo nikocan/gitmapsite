@@ -988,9 +988,19 @@ export async function capturePage(targetUrl, {
 
   const mapAsset = (u) => assetUrlMap.get(u) || u;
 
-  // HTML temizleme & birebir paketleme
+  // HTML temizleme & birebir paketleme (gereksiz yorum ve SEO/hidrasyon JSON yükleri temizlenir)
+  const compactCapturedCss = (css) =>
+    String(css || "")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\r?\n\s*\r?\n+/g, "\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+
   let h = raw
     .replace(/<script\b[^>]*data-gm-explorer-bridge[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*\bid\s*=\s*["'](?:__NEXT_DATA__|__NUXT_DATA__)["'][^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<!--(?![\s\S]*?ÖZET:)[\s\S]*?-->/g, "")
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?(?:content-security-policy|x-frame-options|refresh)[^>]*>/gi, "")
     .replace(/<base\b[^>]*>/gi, "")
     .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi, "$1");
@@ -1036,13 +1046,13 @@ export async function capturePage(targetUrl, {
     if (options.includeStyles === false) return "";
     if (cu && cssSheets.has(cu)) {
       const sheet = cssSheets.get(cu);
-      return `<style data-gm-src="${escHtml(cu)}">${rewriteCssUrls(sheet.css, sheet.url, mapAsset)}</style>`;
+      return `<style data-gm-src="${escHtml(cu)}">${compactCapturedCss(rewriteCssUrls(sheet.css, sheet.url, mapAsset))}</style>`;
     }
     return cu ? `<link rel="stylesheet" href="${escHtml(cu)}">` : "";
   });
 
   h = h.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, a, css) =>
-    options.includeStyles === false ? "" : `<style${a}>${rewriteCssUrls(css, base, mapAsset)}</style>`
+    options.includeStyles === false ? "" : `<style${a}>${compactCapturedCss(rewriteCssUrls(css, base, mapAsset))}</style>`
   );
   h = h.replace(/style\s*=\s*"([^"]*)"/gi, (m, v) => `style="${rewriteCssUrls(decode(v), base, mapAsset).replace(/"/g, "'")}"`);
 

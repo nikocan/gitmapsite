@@ -766,6 +766,21 @@ Herkese açık bir web sitesini SSRF korumalı sunucu vekiliyle (`POST /api/expl
 `node --test server/web-explorer.test.mjs server/design-policy.test.mjs` ve `node tools/rules-check.mjs`.
 
 
+## Büyük HTML Bağlam Uyarlama ve Önizleme Araç Çubuğu İyileştirmesi (6.84.0)
+
+### Nerede
+
+Sunucu tarafında `server/html-context.mjs` (ve `server/server.mjs` içindeki `/api/ai/generate`, `/api/ai/plan`, `/api/ai/review`, `/api/ai/copilot` uç noktaları, `server/web-explorer.mjs`, `server/prompts.mjs`); arayüz tarafında `index.html`, `catalog/workspace-focus.css`, `catalog/claude-code-shell.css`, `catalog/reference-controls.css`, `spectrum/right-web-panel.css` ve `spectrum/touch-gestures.css`.
+
+### Ne yapar
+
+Web’den yakalanan 400 KB–1,5 MB arası büyük HTML tasarımlarının yapay zekâ uç noktalarında `HTML çok uzun` hatasıyla düşmesini önler: sunucu `MAX_PROJECT_HTML` (1,5 MB) sınırına kadar HTML kabul eder, seçilen dil modelinin bağlam penceresine göre (Gemini, Claude/GPT-5/6+, DeepSeek/diğerleri) büyük base64 veri URI’lerini, gömülü CSS/SVG/JSON/script bloklarını ve dokunulmayan orta gövde dilimlerini kayıpsız yer tutucularla özetler, yama/üretim yanıtından sonra tüm blokları birebir geri doldurur. Önizleme araç çubuğundaki menü/metin çakışmasını giderir; Tasarım DNA kontrollerini `Önizleme işlemleri (⋯)` menüsüne taşır ve iş bittiğinde veya tek tıkla “DNA modunu kapat” eylemiyle kapatılabilir hâle getirir.
+
+### Testler
+
+`node --test server/html-context.test.mjs server/web-explorer.test.mjs server/prompts.test.mjs` ve `node tools/rules-check.mjs`.
+
+
 ## Parmak Hareketleri, Serbest Taşınabilir Alanlar ve Geniş Stüdyo/Tasarım UX (6.73.0)
 
 ### Nerede

@@ -55,7 +55,7 @@
  padding-inline-start:var(--space-6);border-inline-start:1px solid var(--clean-line)
 }
 .work-shell .studio-pane .studio-icon-bar :is(nav,.studio-workspace-title,.studio-workspace-actions)>button,
-.work-shell .studio-pane > .studio-context-bar > button,
+.work-shell .studio-pane > .studio-context-bar > button:not(.direct-tool):not(.gm-dna-chip),
 .work-shell .studio-pane > .studio-context-bar > .pv-dev > button,
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool-group,.ds-tool-actions)>button{
  width:44px;min-width:44px;height:44px;min-height:44px;padding:0;flex:0 0 44px
@@ -348,13 +348,13 @@ dialog.composer-dialog.model-dialog .model-dialog-inner {
 }
 
 .work-shell .studio-pane > .pv-bar.studio-context-bar {
- overflow:visible;
- gap:0;padding-inline:var(--space-4);
+ overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
+ gap:var(--space-4);padding-inline:var(--space-8);
 }
-.work-shell .studio-pane .pv-bar .pv-dev { gap:0 }
+.work-shell .studio-pane .pv-bar .pv-dev { gap:2px }
 .work-shell .studio-pane .pv-bar .composer-more { flex:none }
 .work-shell .studio-pane .pv-bar .composer-more > summary {
- display:inline-grid;place-items:center;min-width:44px;min-height:44px;
+ display:inline-grid;place-items:center;min-width:36px;width:36px;min-height:36px;height:36px;
  color:var(--clean-muted);border-radius:var(--r-s);
 }
 .work-shell .studio-pane .pv-bar .composer-more:is([open],:hover) > summary {

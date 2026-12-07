@@ -95,7 +95,7 @@ test("v6.73.0 Tasarım & Stüdyo geniş alan, sadeleştirilmiş araç satırlar�
   const html = read("index.html");
   const css = read("spectrum/touch-gestures.css");
 
-  assert.match(html, /spectrum\/touch-gestures\.css\?v=6\.73\.0/);
+  assert.match(html, /spectrum\/touch-gestures\.css\?v=6\.(?:7\d|8\d)\.\d+/);
   assert.match(html, /spectrum\/touch-gestures\.js\?v=6\.(?:7\d|8\d)\.\d+/);
   assert.match(html, /window\.GitmappGestures\.attach\(/);
   assert.match(html, /class="ds-inspector-resize"/);
