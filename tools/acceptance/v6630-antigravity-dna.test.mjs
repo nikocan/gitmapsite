@@ -5,19 +5,20 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.75.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
+test("v6.77.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.75\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.75\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.77\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.77\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.71.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.76.1"');
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
   const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
-  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx);
+  const harmonyCssIdx = html.indexOf('href="spectrum/gemini-harmony.css?v=6.76.0"');
+  assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx && harmonyCssIdx > serverCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
   assert.match(html, /class="ag-ctx-strip"/);
@@ -29,10 +30,11 @@ test("v6.75.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sa
   const tokens = read("spectrum/tokens.css");
   const rightCss = read("spectrum/right-web-panel.css");
   const dna = read("spectrum/antigravity-dna.css");
-  assert.match(tokens, /--spectrum-bg:#000000/);
-  assert.match(tokens, /--spectrum-shell:#111113/);
-  assert.match(tokens, /--spectrum-button-primary:#222227/);
-  assert.match(tokens, /--spectrum-text:#e8e8ec/);
+  assert.match(tokens, /--spectrum-bg:#0e1015/);
+  assert.match(tokens, /--spectrum-shell:#13161d/);
+  assert.match(tokens, /--spectrum-panel:#171b24/);
+  assert.match(tokens, /--spectrum-button-primary:#a8c7fa/);
+  assert.match(tokens, /--spectrum-text:#e8edf6/);
   assert.match(rightCss, /\.app\.work-shell\.ag-right-open > \.main/);
   assert.match(rightCss, /\.ag-rp-table/);
   assert.match(rightCss, /\.ag-state-pill\[data-state="running"\]/);

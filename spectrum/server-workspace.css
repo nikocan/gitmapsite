@@ -251,11 +251,11 @@
 .gm-sw-btn:hover:not(:disabled) { border-color: var(--spectrum-accent); }
 .gm-sw-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .gm-sw-btn.primary {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--spectrum-button-primary);
+  color: var(--spectrum-on-action);
   border-color: transparent;
 }
-.gm-sw-btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+.gm-sw-btn.primary:hover:not(:disabled) { background: var(--spectrum-button-primary-hover); }
 .gm-sw-btn.danger { color: #f87171; }
 :root[data-spectrum="light"] .gm-sw-btn.danger { color: #b91c1c; }
 
@@ -341,9 +341,12 @@
 }
 .gm-sw-ai-msg.user {
   align-self: flex-end;
-  max-width: 88%;
-  background: color-mix(in srgb, #2563eb 18%, var(--spectrum-raised));
-  border: 1px solid color-mix(in srgb, #2563eb 35%, var(--spectrum-line));
+  max-width: 84%;
+  background: var(--conversation-user, #020661);
+  color: var(--conversation-user-ink, #ffffff);
+  border: 0;
+  border-radius: 18px;
+  padding: 11px 15px;
 }
 .gm-sw-ai-msg.assistant {
   align-self: flex-start;

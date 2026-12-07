@@ -77,14 +77,14 @@ test("v6.75.0 spectrum/antigravity-flow.js VM ortamında yüklenir; süre biçim
   assert.ok(dockMarkup.includes('aria-label="Görevi durdur"'));
 });
 
-test("v6.75.0 index.html, antigravity-flow.css ve antigravity-akis becerisi tam entegredir", () => {
+test("v6.77.0 index.html, antigravity-flow.css ve antigravity-akis becerisi tam entegredir", () => {
   const html = read("index.html");
   const css = read("spectrum/antigravity-flow.css");
   const skill = read("server/builtin-skills/antigravity-akis/SKILL.md");
 
-  assert.match(html, /const VERSION="6\.75\.0";/);
-  assert.match(html, /spectrum\/antigravity-flow\.css\?v=6\.75\.0/);
-  assert.match(html, /spectrum\/antigravity-flow\.js\?v=6\.75\.0/);
+  assert.match(html, /const VERSION="6\.77\.0";/);
+  assert.match(html, /spectrum\/antigravity-flow\.css\?v=6\.77\.0/);
+  assert.match(html, /spectrum\/antigravity-flow\.js\?v=6\.77\.0/);
   assert.match(html, /window\.GitmappAntigravityFlow\(/);
   assert.match(html, /<\$\{AntigravityFlowFeed\}/);
   assert.match(html, /<\$\{RunningTaskDock\}/);

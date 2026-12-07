@@ -1,0 +1,419 @@
+/* Gitmapp v6.76.0 — Global Gemini Color Harmony & Surface Consistency Layer.
+ * Loaded last in the Gitmapp shell so every screen (Eylem merkezi, Git8, Projeler,
+ * Stüdyo, Sohbet, Bağlantılar, Keşfet, Şablonlar, Beceriler, Core, ERP, Raporlar,
+ * Yönetim, Hesabım, modals, drawers & toasts) shares one unified Google Gemini
+ * Dark/Light palette with zero muddy or mismatched grays.
+ * Strictly scoped to the Gitmapp shell; never affects generated user project iframes.
+ */
+
+/* 1. Document Base, Selection & Subtle Scrollbars */
+:root[data-spectrum] html,
+:root[data-spectrum] body {
+ background:var(--spectrum-shell)!important;
+ background-image:none!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] body::before {
+ display:none!important;
+ content:none!important;
+}
+:root[data-spectrum] ::selection {
+ background:color-mix(in srgb,var(--spectrum-accent) 28%,transparent);
+ color:var(--spectrum-text);
+}
+
+/* 2. App Shell, Top Bar, Sidebar & Rounded Inner Canvas */
+:root[data-spectrum] .app.work-shell {
+ background:var(--spectrum-shell)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell > .main {
+ background:var(--spectrum-shell)!important;
+}
+:root[data-spectrum] .app.work-shell > .main > :is(.view-in,.cp) {
+ background:var(--spectrum-bg)!important;
+ color:var(--spectrum-text)!important;
+}
+@media(min-width:821px) {
+ :root[data-spectrum] .app.work-shell > .main > :is(.view-in,.cp) {
+  border:1px solid var(--spectrum-line-soft)!important;
+  box-shadow:var(--spectrum-surface-shadow);
+ }
+}
+:root[data-spectrum] .app.work-shell .work-bar,
+:root[data-spectrum] .app.work-shell > .side.cc-side,
+:root[data-spectrum] .app.work-shell > .desktop-nav-rail {
+ background:var(--spectrum-shell)!important;
+ border-color:var(--spectrum-line-soft)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell .sheet-bg #mobile-navigation {
+ background:var(--spectrum-shell)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--spectrum-shadow)!important;
+}
+:root[data-spectrum] .app.work-shell .ag-ctx-strip {
+ background:var(--spectrum-panel);
+ border-color:var(--spectrum-line);
+ color:var(--spectrum-muted);
+}
+
+/* 3. Unified Icon Tiles (.tile) — Crystal Clear in Dark & Light, Zero Dark-on-Dark Mud */
+:root[data-spectrum] .tile {
+ background:color-mix(in srgb,var(--spectrum-accent) 11%,var(--spectrum-raised))!important;
+ color:var(--spectrum-accent)!important;
+ border-radius:11px;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--spectrum-accent) 22%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .tile svg {
+ color:currentColor!important;
+ stroke:currentColor;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav .tile {
+ background:transparent!important;
+ box-shadow:none!important;
+ border-radius:0!important;
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav:hover .tile {
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav.on .tile {
+ color:var(--spectrum-button-ink)!important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav .tile svg {
+ color:currentColor!important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav.on {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 26%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav.on :is(span,.sess-t b,.rec-t) {
+ color:var(--spectrum-button-ink)!important;
+}
+
+/* 4. Action Center (Eylem merkezi) & Git8 Notifications — Seamless Gemini Surfaces */
+:root[data-spectrum] .app.work-shell .ac-i {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:16px!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--spectrum-surface-shadow)!important;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),transform var(--spectrum-fast) var(--spectrum-ease);
+}
+:root[data-spectrum] .app.work-shell .ac-i:hover {
+ background:color-mix(in srgb,var(--spectrum-raised) 55%,var(--spectrum-panel))!important;
+ border-color:var(--spectrum-line-strong)!important;
+}
+:root[data-spectrum] .app.work-shell .ac-i.lemon {
+ background:color-mix(in srgb,var(--spectrum-accent) 5%,var(--spectrum-panel))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 32%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .ac-i.lemon:hover {
+ background:color-mix(in srgb,var(--spectrum-accent) 9%,var(--spectrum-panel))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 48%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .ac-i.warn {
+ background:color-mix(in srgb,var(--spectrum-state-waiting) 6%,var(--spectrum-panel))!important;
+ border-color:color-mix(in srgb,var(--spectrum-state-waiting) 34%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .ac-i.warn .tile {
+ background:color-mix(in srgb,var(--spectrum-state-waiting) 14%,var(--spectrum-raised))!important;
+ color:var(--spectrum-state-waiting)!important;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--spectrum-state-waiting) 28%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .ac-i :is(b,strong) {
+ color:var(--spectrum-text)!important;
+ font-weight:600;
+}
+:root[data-spectrum] .app.work-shell .ac-i span:not(.tile) {
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .app.work-shell .git8-mark {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 26%,var(--spectrum-line));
+}
+:root[data-spectrum] .app.work-shell :is(.git8-rule,.git8-history-row,.git8-editor,.git8-setting,.git8-empty,.git8-card) {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--spectrum-surface-shadow);
+}
+:root[data-spectrum] .app.work-shell .git8-note {
+ background:color-mix(in srgb,var(--spectrum-accent) 8%,var(--spectrum-raised))!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 24%,var(--spectrum-line))!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell .git8-rule-icon {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-accent)!important;
+ border:1px solid var(--spectrum-line);
+}
+
+/* 5. All Operational Cards, Panels, Lists & Nested Containers Across Every View */
+:root[data-spectrum] .app.work-shell .view-in :is(.box,.card,.workspace-card,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.erp-bundle,.rep-item,.pj,.ccard,.gallery-tile,.adapter-row,.adp-card,.skl-more,.theme-catalog-card,.spectrum-effect,.gcc-card,.cl-card,.cl-cap,.cl-think,.cl-banner,.edcard,.gcard,.tpl,.st4,.wlog,.studio-result,.studio-resume) {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--spectrum-surface-shadow)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.box .box,.st,.empty,.hub-empty,.workspace-empty,.foryou,.erp-note,.cs-note,.hub-tech>div,.pj-new,.cl-it.meta,.rep-kind,.rep-kind.calistirma,.bar) {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.empty,.hub-empty,.workspace-empty) {
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.card,.ccard,.pj,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.rep-item,.gallery-tile,.adapter-row,.theme-catalog-card,.gcc-card,.tpl,.studio-result,.studio-resume):hover {
+ background:color-mix(in srgb,var(--spectrum-raised) 52%,var(--spectrum-panel))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .view-in .pj-new {
+ border-style:dashed!important;
+}
+:root[data-spectrum] .app.work-shell .view-in .pj-new:hover {
+ background:color-mix(in srgb,var(--spectrum-accent) 7%,var(--spectrum-raised))!important;
+ border-color:var(--spectrum-accent)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in .pj-new span {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--spectrum-accent) 26%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .app.work-shell .view-in .pj-b.lemon {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 28%,transparent)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.cl-it,.row) {
+ border-color:var(--spectrum-line-soft)!important;
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.cl-row,.cl-foot button.m) {
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in :is(.cl-row:hover,.cl-cur,.cl-it.run,.cl-foot button) {
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell .view-in .cl-foot button:hover {
+ background:var(--spectrum-hover)!important;
+}
+
+/* 6. Unified Primary, Secondary, Ghost & Danger Buttons (Dark & Light Parity) */
+:root[data-spectrum] .work-shell .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang),
+:root[data-spectrum] .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang),
+:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang) {
+ background:var(--spectrum-button-primary)!important;
+ color:var(--spectrum-on-action)!important;
+ border:1px solid transparent!important;
+ border-radius:var(--spectrum-control-radius)!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .work-shell .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled),
+:root[data-spectrum] .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled),
+:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled) {
+ background:var(--spectrum-button-primary-hover)!important;
+ color:var(--spectrum-on-action)!important;
+ border-color:transparent!important;
+}
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost),
+:root[data-spectrum] .btn:is(.g,.ghost),
+:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost) {
+ background:var(--spectrum-button-secondary)!important;
+ color:var(--spectrum-text)!important;
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:var(--spectrum-control-radius)!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
+:root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled),
+:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost):hover:not(:disabled) {
+ background:var(--spectrum-button-secondary-hover)!important;
+ color:var(--spectrum-text)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 38%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .work-shell .btn:is(.danger,.dang),
+:root[data-spectrum] .btn:is(.danger,.dang) {
+ background:var(--btn-danger-bg)!important;
+ color:var(--btn-danger-txt)!important;
+ border:1px solid var(--btn-danger-line)!important;
+}
+:root[data-spectrum] .work-shell .btn:is(.danger,.dang):hover:not(:disabled),
+:root[data-spectrum] .btn:is(.danger,.dang):hover:not(:disabled) {
+ background:color-mix(in srgb,var(--spectrum-state-failed) 24%,var(--btn-danger-bg))!important;
+ border-color:var(--spectrum-state-failed)!important;
+}
+:root[data-spectrum] .work-shell .ib {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .work-shell .ib:hover:not(:disabled) {
+ background:var(--spectrum-hover)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .work-shell .getbtn {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+}
+:root[data-spectrum] .work-shell .getbtn:hover:not(:disabled) {
+ background:color-mix(in srgb,var(--spectrum-accent) 24%,var(--spectrum-button-selected))!important;
+}
+:root[data-spectrum] .work-shell .getbtn.solid {
+ background:var(--spectrum-button-primary)!important;
+ color:var(--spectrum-on-action)!important;
+}
+
+/* 7. Inputs, Search Bars, Selects, Segmented Controls, Tabs, Chips & Tags */
+:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q),
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in) {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q):focus-within,
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(.in,input,select,textarea):focus:not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in) {
+ border-color:var(--spectrum-focus)!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 18%,transparent)!important;
+}
+:root[data-spectrum] .work-shell :is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search) input,
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search) input {
+ background:transparent!important;
+ border:0 none transparent!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ outline:none!important;
+ -webkit-appearance:none;
+ appearance:none;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search) input:focus {
+ border:0!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .work-shell .gm-dc-title-in {
+ background:transparent!important;
+ border:1px solid transparent!important;
+ color:#0f172a!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .work-shell .gm-dc-title-in:focus {
+ background:#f1f5f9!important;
+ border-color:#cbd5e1!important;
+ color:#0f172a!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .work-shell :is(.seg,.work-switch,.modesw,.skl-views,.gm-atelier-tabs,.showcase-kinds) {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+}
+:root[data-spectrum] .work-shell :is(.seg > button,.work-switch > button,.modesw > button):is(.on,[aria-pressed="true"],[aria-selected="true"]) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 28%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .work-shell :is(.chip,.pill,.tag) {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-muted)!important;
+}
+:root[data-spectrum] .work-shell :is(.chip,.pill):hover:not(:disabled) {
+ background:var(--spectrum-hover)!important;
+ color:var(--spectrum-text)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
+}
+:root[data-spectrum] .work-shell :is(.chip.on,.pill.on,.tab.on,.pj-t.on) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 32%,var(--spectrum-line))!important;
+}
+
+/* 8. Tables, Code Blocks, Drawers, Dialogs & Toasts */
+:root[data-spectrum] .work-shell :is(.adm-table,.rep-table,.table-wrap,table) {
+ background:var(--spectrum-panel)!important;
+ border-color:var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .work-shell th {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-muted)!important;
+ border-bottom-color:var(--spectrum-line)!important;
+}
+:root[data-spectrum] .work-shell td {
+ border-bottom-color:var(--spectrum-line-soft)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .work-shell tbody tr:hover td {
+ background:color-mix(in srgb,var(--spectrum-raised) 55%,transparent)!important;
+}
+:root[data-spectrum] .work-shell :is(pre.cmd,.cs-pre,.cs-md,.cs-verify code,.cs-cmd code,.lc-b,.eng-code) {
+ background:var(--spectrum-raised)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] :is(.dw,.dh) {
+ background:var(--spectrum-shell)!important;
+ border-color:var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.dl-dialog,.studio-plan-edit,.ui-dialog .skill-detail) {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--spectrum-shadow)!important;
+}
+:root[data-spectrum] .toast {
+ background:var(--spectrum-panel)!important;
+ color:var(--spectrum-text)!important;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 35%,var(--spectrum-line))!important;
+ box-shadow:var(--spectrum-shadow)!important;
+}
+
+/* 9. Light Mode Elevation & Semantic Badge Polish */
+:root[data-spectrum="light"] .work-shell :is(.gA,.d-ok,.lv-hi,.st-ok) {
+ background:#e6f6ec!important;
+ color:#116438!important;
+}
+:root[data-spectrum="light"] .work-shell :is(.gC,.d-warn,.lv-mid) {
+ background:#fef3db!important;
+ color:#92400e!important;
+}
+:root[data-spectrum="light"] .work-shell :is(.gD,.d-bad,.st-bad) {
+ background:#fde8e8!important;
+ color:#b91c1c!important;
+}
+:root[data-spectrum="light"] .work-shell .d-info {
+ background:#e3eeff!important;
+ color:#0b4298!important;
+}
+:root[data-spectrum="light"] .work-shell .navarr {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+ border:1px solid var(--spectrum-line)!important;
+}
+:root[data-spectrum="light"] .work-shell .navarr:hover {
+ background:var(--spectrum-hover)!important;
+}
+:root[data-spectrum="light"] .work-shell :is(.shelf-h,.arow-b,.catc,.det-stats,.det-stats div) {
+ border-color:var(--spectrum-line-soft)!important;
+}
+:root[data-spectrum="light"] .work-shell .sk-b {
+ background:linear-gradient(90deg,#edf2f9,#e1e9f5,#edf2f9)!important;
+}
+:root[data-spectrum="dark"] .work-shell .sk-b {
+ background:linear-gradient(90deg,#171b24,#212736,#171b24)!important;
+}
+
+/* 10. Respect Reduced Motion */
+@media(prefers-reduced-motion:reduce) {
+ :root[data-spectrum] .ac-i,
+ :root[data-spectrum] .btn,
+ :root[data-spectrum] .card {
+  transition:none!important;
+ }
+}

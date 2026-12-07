@@ -20,16 +20,32 @@
  --card:var(--spectrum-panel);
  --fill1:var(--spectrum-raised);
  --fill2:var(--spectrum-hover,var(--spectrum-raised));
+ --fill3:var(--spectrum-line-strong,var(--spectrum-line));
  --line:var(--spectrum-line);
- --sep:var(--spectrum-line);
+ --sep:var(--spectrum-line-soft,var(--spectrum-line));
  --txt:var(--spectrum-text);
  --mut:var(--spectrum-muted);
  --label2:var(--spectrum-muted);
- --ink:var(--spectrum-button-primary);
- --on-ink:var(--spectrum-on-action);
+ --label3:var(--spectrum-subtle,var(--spectrum-muted));
+ --ink:var(--spectrum-text);
+ --on-ink:var(--spectrum-bg);
+ --acc:var(--spectrum-accent);
+ --on-acc:var(--spectrum-on-action);
  --link-color:var(--spectrum-accent);
+ --workspace-bg:var(--spectrum-bg);
+ --workspace-sidebar:var(--spectrum-shell);
+ --workspace-composer:var(--spectrum-panel);
+ --workspace-float:var(--spectrum-panel);
+ --workspace-soft:var(--spectrum-raised);
+ --workspace-hover:var(--spectrum-hover,var(--spectrum-raised));
+ --workspace-line:var(--spectrum-line);
+ --workspace-text:var(--spectrum-text);
+ --workspace-muted:var(--spectrum-muted);
+ --workspace-user:var(--conversation-user);
+ --workspace-user-text:var(--conversation-user-ink);
+ --workspace-action:var(--spectrum-button-primary);
  --clean-bg:var(--spectrum-bg);
- --clean-panel:var(--spectrum-panel);
+ --clean-panel:var(--spectrum-shell);
  --clean-float:var(--spectrum-panel);
  --clean-composer:var(--spectrum-panel);
  --clean-soft:var(--spectrum-raised);
@@ -58,14 +74,14 @@
  }
 }
 
-/* 2. Exact IMG_1269 Shadowless Hairline Neutral Buttons & Crisp Text */
+/* 2. Refined Gemini Primary & Tonal Secondary Buttons */
 :root[data-spectrum] .work-shell .btn,
 :root[data-spectrum] .btn {
  background:var(--spectrum-button-primary)!important;
  color:var(--spectrum-on-action)!important;
- border:1px solid var(--spectrum-line)!important;
+ border:1px solid transparent!important;
  border-radius:10px;
- font-weight:550;
+ font-weight:560;
  letter-spacing:-.01em;
  box-shadow:none!important;
  transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),transform 80ms var(--spectrum-ease);
@@ -75,13 +91,13 @@
 :root[data-spectrum] .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
  background:var(--spectrum-button-primary-hover)!important;
  color:var(--spectrum-on-action)!important;
- border-color:color-mix(in srgb,var(--spectrum-text) 22%,var(--spectrum-line))!important;
+ border-color:transparent!important;
  box-shadow:none!important;
 }
 
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost),
 :root[data-spectrum] .btn:is(.g,.ghost) {
- background:var(--spectrum-raised)!important;
+ background:var(--spectrum-button-secondary,var(--spectrum-raised))!important;
  color:var(--spectrum-text)!important;
  border:1px solid var(--spectrum-line)!important;
  box-shadow:none!important;
@@ -89,8 +105,8 @@
 
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
 :root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled) {
- background:var(--spectrum-hover,var(--spectrum-raised))!important;
- border-color:color-mix(in srgb,var(--spectrum-text) 20%,var(--spectrum-line))!important;
+ background:var(--spectrum-button-secondary-hover,var(--spectrum-hover))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
  color:var(--spectrum-text)!important;
  box-shadow:none!important;
 }
@@ -712,7 +728,7 @@
 }
 @media(prefers-reduced-motion:no-preference) {
  .app.work-shell :is(.cc-side,.side,#mobile-navigation) :is(.hrow.st-run,.rec.st-run,[data-status="run"]) :is(.sess-t b,.rec-t,.rec-open > span:last-child) {
-  background-image:linear-gradient(90deg,#9bb8e8 0%,#f3f3f6 32%,#58c179 58%,#7dd3fc 82%,#9bb8e8 100%)!important;
+  background-image:linear-gradient(90deg,#8ab4f8 0%,#e8edf6 32%,#6dd58c 58%,#7dd3fc 82%,#8ab4f8 100%)!important;
   background-size:240% 100%!important;
   -webkit-background-clip:text!important;
   background-clip:text!important;
@@ -721,7 +737,7 @@
   font-weight:650;
  }
  .app.work-shell :is(.cc-side,.side,#mobile-navigation) :is(.hrow.on:not(.st-run),.rec.on:not(.st-run)) :is(.sess-t b,.rec-t) {
-  background-image:linear-gradient(90deg,#f3f3f6 0%,#9bb8e8 50%,#f3f3f6 100%)!important;
+  background-image:linear-gradient(90deg,#d2e3fc 0%,#8ab4f8 50%,#d2e3fc 100%)!important;
   background-size:220% 100%!important;
   -webkit-background-clip:text!important;
   background-clip:text!important;
@@ -730,10 +746,10 @@
   font-weight:600;
  }
  :root[data-spectrum="light"] .app.work-shell :is(.cc-side,.side,#mobile-navigation) :is(.hrow.st-run,.rec.st-run,[data-status="run"]) :is(.sess-t b,.rec-t,.rec-open > span:last-child) {
-  background-image:linear-gradient(90deg,#1a56db 0%,#0f766e 35%,#111216 58%,#1d4ed8 82%,#1a56db 100%)!important;
+  background-image:linear-gradient(90deg,#1a68d6 0%,#0369a1 35%,#161c28 58%,#1557b8 82%,#1a68d6 100%)!important;
  }
  :root[data-spectrum="light"] .app.work-shell :is(.cc-side,.side,#mobile-navigation) :is(.hrow.on:not(.st-run),.rec.on:not(.st-run)) :is(.sess-t b,.rec-t) {
-  background-image:linear-gradient(90deg,#111216 0%,#1a56db 50%,#111216 100%)!important;
+  background-image:linear-gradient(90deg,#0b4298 0%,#1a68d6 50%,#0b4298 100%)!important;
  }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -1094,12 +1110,150 @@
 .app.work-shell :is(.studio-activity[data-work-state="running"] .cc-sum,.studio-flow-state[data-work-state="running"]) {
  color:var(--spectrum-state-running);
 }
-.app.work-shell .cp-msg.u .cp-b,
-.app.work-shell .msg.u .bub {
+/* 5b. ChatGPT-Style User Prompt Bubbles, Top Scroll Fade, Minimal Running Status & Scroll-to-Bottom */
+.app.work-shell :is(.ws-msgs,.cp-msgs):not([hidden]) {
+ display:flex!important;
+ flex-direction:column!important;
+ gap:20px!important;
+}
+.app.work-shell :is(.ws-msgs,.cp-msgs)[data-scrolled="true"] {
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%);
+ mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%);
+}
+.app.work-shell .studio-user-message {
+ display:flex!important;
+ flex-direction:column;
+ align-items:flex-end;
+ align-self:flex-end;
+ width:fit-content;
+ max-width:min(76%,620px);
+ margin:0 0 0 auto!important;
+ padding:0!important;
+ border:0!important;
+ gap:6px;
+}
+.app.work-shell :is(.cp-u,.mu) {
+ align-self:flex-end;
+ width:fit-content;
+ max-width:min(76%,620px)!important;
+ margin-inline-start:auto;
+}
+.app.work-shell .studio-user-message > .studio-message-text {
+ width:fit-content;
+ max-width:100%;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text,.cp-msg.u .cp-b,.msg.u .bub) {
  background:var(--conversation-user)!important;
  color:var(--conversation-user-ink)!important;
- border:1px solid var(--spectrum-line);
- border-radius:16px 16px 4px 16px;
+ border:0!important;
+ border-radius:20px!important;
+ padding:14px 18px!important;
+ font-size:15px!important;
+ line-height:1.55!important;
+ font-weight:400!important;
+ letter-spacing:-.005em;
+ white-space:pre-wrap!important;
+ overflow-wrap:anywhere!important;
+ word-break:break-word!important;
+ box-shadow:none!important;
+ text-align:start;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text) :is(a,svg) {
+ color:var(--conversation-user-ink)!important;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text) a {
+ text-decoration:underline;
+ text-underline-offset:3px;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text) blockquote {
+ border-inline-start:2px solid rgba(255,255,255,.55)!important;
+ color:rgba(255,255,255,.92)!important;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text) code {
+ background:rgba(255,255,255,.16)!important;
+ color:var(--conversation-user-ink)!important;
+ border:1px solid rgba(255,255,255,.26)!important;
+}
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text)::selection,
+.app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text) *::selection {
+ background:rgba(255,255,255,.32)!important;
+ color:#ffffff!important;
+}
+.app.work-shell .studio-user-message .mu-scope {
+ opacity:.78;
+}
+@media(max-width:820px) {
+ .app.work-shell .studio-user-message,
+ .app.work-shell :is(.cp-u,.mu) {
+  max-width:88%!important;
+ }
+ .app.work-shell :is(.cp-u,.mu,.studio-user-message > .studio-message-text,.cp-msg.u .cp-b,.msg.u .bub) {
+  padding:12px 16px!important;
+  border-radius:18px!important;
+  font-size:15px!important;
+ }
+}
+
+/* Minimal ChatGPT-style left-aligned "Çalışıyor" shimmer indicator beneath user prompt */
+.app.work-shell .conversation-work-status[data-work-state="running"] {
+ background:transparent!important;
+ border:0!important;
+ padding:2px 0!important;
+ color:var(--spectrum-muted)!important;
+ font-size:14.5px;
+ font-weight:450!important;
+ gap:8px;
+}
+@media(prefers-reduced-motion:no-preference) {
+ .app.work-shell .conversation-work-status[data-work-state="running"] > span,
+ .app.work-shell .cp-reply-live .reply-phase-active.shimmer {
+  background-image:linear-gradient(95deg,var(--spectrum-muted) 25%,var(--spectrum-text) 50%,var(--spectrum-muted) 75%)!important;
+  background-size:220% 100%!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  animation:ag-text-shimmer 2.2s linear infinite!important;
+ }
+}
+
+/* Centered circular ChatGPT-style scroll-to-bottom button above composer */
+.app.work-shell .gm-scroll-down {
+ align-self:center;
+ display:grid!important;
+ place-items:center;
+ flex:none;
+ width:36px!important;
+ min-width:36px!important;
+ height:36px!important;
+ min-height:36px!important;
+ padding:0!important;
+ margin:2px auto 6px!important;
+ border-radius:999px!important;
+ border:1px solid var(--spectrum-line)!important;
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:0 6px 20px rgba(0,0,0,.38)!important;
+ cursor:pointer;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),transform 120ms var(--spectrum-ease);
+}
+.app.work-shell .gm-scroll-down:hover {
+ background:var(--spectrum-hover)!important;
+ border-color:color-mix(in srgb,var(--spectrum-text) 24%,var(--spectrum-line))!important;
+ transform:translateY(1px);
+}
+.app.work-shell .gm-scroll-down:active {
+ transform:scale(.94);
+}
+:root[data-spectrum="light"] .app.work-shell .gm-scroll-down {
+ background:#ffffff!important;
+ box-shadow:0 4px 14px rgba(15,23,42,.12)!important;
+}
+
+/* Progressive auto-grow for multi-line prompt entry */
+@supports (field-sizing:content) {
+ .app.work-shell :is(form.gbox.prompt-shell textarea.gta,.cp .cp-box textarea,.home-reference-composer textarea) {
+  field-sizing:content;
+ }
 }
 
 /* 6. Tables & Hairline Dividers (Crisp Antigravity Data Density) */

@@ -1,6 +1,6 @@
 # Gitmapsite — Uygulama Dünyası
 
-## Antigravity akış ekranı ve akıl yürütme disiplini (v6.75.0)
+## Antigravity akış ekranı ve akıl yürütme disiplini (v6.77.0)
 
 - **Nerede?** Yerleşik çalışma becerisi `server/builtin-skills/antigravity-akis/SKILL.md` (`server/skills-catalog.mjs`, `server/skills.mjs`, `server/code-agent.mjs`); model akıl yürütme düzeyi politikası `server/model-policy.mjs`; ajan etkinlik telemetrisi `server/task-lifecycle.mjs` ve `server/server.mjs`; arayüz akış zaman çizelgesi ve çalışan görev rıhtımı `spectrum/antigravity-flow.js` / `spectrum/antigravity-flow.css` ve `index.html`.
 - **Ne yapar?** Üç katmanlı ayrımı korur: (1) beceri metni ve akıl yürütme düzeyi (`low`/`medium`/`high`/`xhigh`/`max`) çalışma anında dil modeline verilir; (2) Gitmapp ajanı gerçek araçları yürütür, süre/faz/dal/PR/SHA kanıtlarını ölçer ve yetki sınırlarını korur; (3) arayüz süreli açılır/kapanır çalışma blokları (`39 sn çalışıldı ›`), dal/PR/commit rozetli kilometre taşı notları ve istem kutusu üstünde Canlı Çalışan Görev Rıhtımı (`1 görev çalışıyor` + durdur) sunar.
@@ -796,3 +796,20 @@ Stüdyo üst çubuğunu 5 ana bölüme (**Önizleme, Kod, Tasarım, Web, Sunucu*
 ### Testler
 
 `node --test server/hosting-workspace.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Zarif Google Gemini Renk Uyumu ve Gece/Gündüz Yüzey Sistemi (6.76.0)
+
+### Nerede
+
+- **Gemini Palet & Kök Token Köprüsü:** `spectrum/tokens.css` (`:root[data-spectrum]` ve `:root[data-spectrum="light"]`).
+- **Uygulama Geneli Yüzey Uyum Katmanı:** `spectrum/gemini-harmony.css` (kabuk stil zincirinin en sonunda yüklenir; üretilen proje iframe’lerine dokunmaz).
+- **Kaynak Bileşen Temizliği:** `index.html`, `spectrum/antigravity-dna.css`, `spectrum/right-web-panel.css`, `spectrum/code-workspace.css`, `spectrum/server-workspace.css`, `spectrum/envato-showcase.css`, `spectrum/welcome-auth.css`, `skills/core.css`, `skills/erp.css`, `catalog/design-library/library.css`.
+
+### Ne yapar
+
+Uygulama genelindeki eski sıcak/çamurlu gri sızıntılarını (`--workspace-float` / `--clean-night-*` kök çözümleme uyumsuzluğu ve sabit koyu gri kuralları) giderir. Tüm ekranlar (Eylem merkezi, Git8 bildirimleri, Projeler, Stüdyo, Sohbet, Bağlantılar, Şablonlar, Beceriler, Core, ERP, Raporlar, Yönetim, açılır pencereler, diyaloglar ve bildirimler) için 5 kademeli zarif Google Gemini gece/gündüz yüzey merdiveni ve Material 3 tonlu safir vurgu paleti sunar. Tüm metin, simge kutusu (`.tile`) ve düğme renk çiftleri WCAG AA+ (≥ 4.5:1) kontrastını sağlar; üretilen uygulama önizlemelerinin kendi teması ayrı kapsamda korunur.
+
+### Testler
+
+`node --test tools/acceptance/v6760-gemini-harmony.test.mjs tools/acceptance/v6630-antigravity-dna.test.mjs tools/acceptance/v6740-code-server-workspace.test.mjs` ve `node tools/rules-check.mjs`.
