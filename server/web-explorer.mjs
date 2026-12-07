@@ -449,9 +449,9 @@ function explorerBridgeScript(pageUrl) {
     if (clipOverlay) return;
     clipOverlay = document.createElement("div");
     clipOverlay.setAttribute("data-gm-clip-ui", "1");
-    clipOverlay.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #2563eb;background:rgba(37,99,235,0.12);border-radius:10px;transition:all 90ms ease;display:none;box-shadow:0 0 0 1px rgba(255,255,255,0.7) inset;";
+    clipOverlay.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #4285f4;background:rgba(66,133,244,0.14);border-radius:10px;transition:all 90ms ease;display:none;box-shadow:0 0 0 1px rgba(255,255,255,0.55) inset;";
     clipBadge = document.createElement("div");
-    clipBadge.style.cssText = "position:absolute;top:-26px;left:0;padding:3px 9px;border-radius:999px;background:#1d4ed8;color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(29,78,216,0.35);";
+    clipBadge.style.cssText = "position:absolute;top:-26px;left:0;padding:3px 9px;border-radius:999px;background:#1a68d6;color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(26,104,214,0.35);";
     clipOverlay.appendChild(clipBadge);
     document.documentElement.appendChild(clipOverlay);
   }
@@ -526,7 +526,7 @@ function explorerBridgeScript(pageUrl) {
     clipBadge.textContent = "<" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Sahneye al";
   }, true);
 
-  // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü Beyaz Sahneye gönder
+  // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü Tasarım Sahnesine gönder
   document.addEventListener("click", function(e){
     if (clipActive) {
       var target = pickClipTarget(e.target) || lastHover;
@@ -545,14 +545,24 @@ function explorerBridgeScript(pageUrl) {
         var tag = (target.tagName || "div").toLowerCase();
         var heading = target.querySelector("h1,h2,h3,h4,button,a");
         var label = ((heading && heading.innerText) || text || tag).replace(/\\s+/g, " ").trim().slice(0, 48);
+        ensureClipOverlay();
         if (clipOverlay) {
-          clipOverlay.style.borderColor = "#16a34a";
-          clipOverlay.style.background = "rgba(22,163,74,0.16)";
-          if (clipBadge) clipBadge.textContent = "Sahneye eklendi ✓";
+          clipOverlay.style.display = "block";
+          clipOverlay.style.left = Math.max(0, r.left) + "px";
+          clipOverlay.style.top = Math.max(0, r.top) + "px";
+          clipOverlay.style.width = Math.max(24, r.width) + "px";
+          clipOverlay.style.height = Math.max(24, r.height) + "px";
+          clipOverlay.style.borderColor = "#147a44";
+          clipOverlay.style.background = "rgba(20,122,68,0.16)";
+          if (clipBadge) {
+            clipBadge.style.background = "#147a44";
+            clipBadge.textContent = "Sahneye eklendi ✓";
+          }
           setTimeout(function(){
             if (clipOverlay) {
-              clipOverlay.style.borderColor = "#2563eb";
-              clipOverlay.style.background = "rgba(37,99,235,0.12)";
+              clipOverlay.style.borderColor = "#4285f4";
+              clipOverlay.style.background = "rgba(66,133,244,0.14)";
+              if (clipBadge) clipBadge.style.background = "#1a68d6";
             }
           }, 650);
         }

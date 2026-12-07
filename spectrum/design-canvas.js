@@ -1,12 +1,20 @@
-/* Gitmapp v6.72.0 — Beyaz Tasarım Sahnesi (Figma + Apple Freeform + AI Studio)
- * Saf beyaz sonsuz tuval, sağda açılır Canlı Web Önizleme & Bölüm Kesici,
- * Apple hassasiyetinde parmak/fare taşıma + hizalama, ⌘V yapıştırma, el çizimi/ok/çerçeve,
- * ChatGPT tarzı numaralı iğne notları ve çerçevesiz sahne içi canlı AI Artboard sentezi.
+/* Gitmapp v6.78.0 — Gemini Uyumlu Tasarım Sahnesi (Figma + Freeform + AI Studio)
+ * Uygulamanın Gece/Gündüz Gemini renk sistemiyle tam uyumlu sonsuz tuval,
+ * çalışan Canlı Web Önizleme & Bölüm Kesici + Site DNA çıkarımı,
+ * iki parmak yakınlaştırma/kaydırma, sürüklenebilir iğne notları, düzenlenebilir not kartları,
+ * çizerek çerçeve oluşturma ve çerçevesiz sahne içi canlı AI Artboard sentezi.
  */
 window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, openAuth }) {
   const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
-  const INK_COLORS = ["#0f172a", "#2563eb", "#7c3aed", "#ec4899", "#10b981", "#f59e0b"];
+  const INK_COLORS = ["#8ab4f8", "#e8edf6", "#6dd58c", "#f6c465", "#f28b82", "#1a68d6"];
+  const DEFAULT_SWATCHES = ["#4285f4", "#8ab4f8", "#6dd58c", "#171b24"];
+  const NOTE_TINTS = [
+    ["neutral", "Nötr", "#272f40"],
+    ["sapphire", "Safir", "#4285f4"],
+    ["emerald", "Zümrüt", "#34a853"],
+    ["amber", "Kehribar", "#fbbc04"]
+  ];
   const QUICK_WEB = [
     ["Stripe", "https://stripe.com"],
     ["Linear", "https://linear.app"],
@@ -20,9 +28,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     "Başlığı sola hizala",
     "Mobil alt menü ekle"
   ];
+  const SYNTH_PRESETS = [
+    "Modern mobil uygulama arayüzü üret",
+    "Ferah ürün tanıtım sayfası tasarla",
+    "Temiz yönetim paneli oluştur"
+  ];
   const GEN_STEPS = [
     "Ekran görüntüleri, web kesitleri ve notlar okunuyor…",
-    "Renk paleti, tipografi ve el çizimi yerleşimi sentezleniyor…",
+    "Renk paleti, tipografi ve yerleşim sentezleniyor…",
     "Çalışan arayüz sahne içinde oluşturuluyor…"
   ];
 
@@ -30,6 +43,29 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
 
   function clamp(v, min, max) {
     return Math.max(min, Math.min(max, v));
+  }
+
+  function currentAppSpectrum() {
+    try {
+      const ds = document.documentElement?.getAttribute("data-spectrum");
+      return ds === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  }
+
+  function extractPaletteValues(paletteObj) {
+    if (!paletteObj || typeof paletteObj !== "object") return [];
+    const seen = new Set();
+    const out = [];
+    for (const val of Object.values(paletteObj)) {
+      const hx = String(val || "").trim();
+      if (/^#[0-9a-f]{6}$/i.test(hx) && !seen.has(hx.toLowerCase())) {
+        seen.add(hx.toLowerCase());
+        out.push(hx);
+      }
+    }
+    return out.slice(0, 6);
   }
 
   function compressImage(fileOrBlob, maxDim = 1100) {
@@ -47,11 +83,10 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           c.width = w;
           c.height = h;
           const ctx = c.getContext("2d");
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = "#171b24";
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
           const dataUrl = c.toDataURL("image/jpeg", 0.84);
-          // Küçük örneklemeyle baskın 4 rengi otomatik çıkar
           const colors = sampleColors(ctx, w, h);
           resolve({ dataUrl, width: img.width, height: img.height, colors });
         };
@@ -82,7 +117,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       return [...buckets.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([hex]) => hex)
-        .filter((hex) => hex !== "#ffffff" && hex !== "#f0f0f0")
+        .filter((hex) => hex !== "#ffffff" && hex !== "#f0f0f0" && hex !== "#000000")
         .slice(0, 4);
     } catch {
       return [];
@@ -106,7 +141,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     return d;
   }
 
-  async function renderBoardComposite(items, strokes, pins) {
+  async function renderBoardComposite(items, strokes, pins, isDark = true) {
     if (!items.length && !strokes.length && !pins.length) return null;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const it of items) {
@@ -130,18 +165,20 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       maxY = Math.max(maxY, pin.y + 20);
     }
     if (!Number.isFinite(minX)) return null;
-    const pad = 40;
-    const bw = Math.max(240, maxX - minX + pad * 2);
-    const bh = Math.max(240, maxY - minY + pad * 2);
-    const scale = Math.min(1, 1024 / Math.max(bw, bh));
-    const cw = Math.max(240, Math.round(bw * scale));
-    const ch = Math.max(240, Math.round(bh * scale));
+    const pad = 44;
+    const bw = Math.max(260, maxX - minX + pad * 2);
+    const bh = Math.max(260, maxY - minY + pad * 2);
+    const scale = Math.min(1, 1200 / Math.max(bw, bh));
+    const cw = Math.max(260, Math.round(bw * scale));
+    const ch = Math.max(260, Math.round(bh * scale));
 
     const canvas = document.createElement("canvas");
     canvas.width = cw;
     canvas.height = ch;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fafbfd";
+    if (!ctx) return null;
+
+    ctx.fillStyle = isDark ? "#0e1015" : "#f4f7fc";
     ctx.fillRect(0, 0, cw, ch);
     ctx.save();
     ctx.scale(scale, scale);
@@ -150,9 +187,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     // 1. Kartlar
     for (const it of items) {
       ctx.save();
-      ctx.fillStyle = it.kind === "frame" ? "#ffffff" : (it.bg || "#ffffff");
-      ctx.strokeStyle = it.kind === "frame" ? "#6366f1" : "#cbd5e1";
-      ctx.lineWidth = it.kind === "frame" ? 2.5 : 1.5;
+      const cardFill = it.kind === "frame"
+        ? (isDark ? "#13161d" : "#ffffff")
+        : it.kind === "note"
+          ? (isDark ? "#1b2232" : "#eef3fa")
+          : (it.bg || (isDark ? "#171b24" : "#ffffff"));
+      ctx.fillStyle = cardFill;
+      ctx.strokeStyle = it.kind === "frame" ? "#8ab4f8" : (isDark ? "#2b3346" : "#cbd5e1");
+      ctx.lineWidth = it.kind === "frame" ? 2 : 1.5;
       if (it.kind === "frame") ctx.setLineDash([8, 6]);
       ctx.beginPath();
       ctx.roundRect ? ctx.roundRect(it.x, it.y, it.w, it.h, 14) : ctx.rect(it.x, it.y, it.w, it.h);
@@ -171,16 +213,20 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           ctx.drawImage(img, it.x, it.y, it.w, it.h);
         } catch {}
       } else {
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = isDark ? "#e8edf6" : "#161c28";
         ctx.font = "600 14px system-ui,sans-serif";
-        ctx.fillText(String(it.title || it.label || it.kind).slice(0, 40), it.x + 14, it.y + 26);
-        if (it.text) {
-          ctx.fillStyle = "#475569";
+        ctx.fillText(String(it.title || it.label || it.kind).slice(0, 44), it.x + 14, it.y + 26);
+        const bodyText = it.kind === "note" ? (it.body || "") : (it.text || "");
+        if (bodyText) {
+          ctx.fillStyle = isDark ? "#9aa6bc" : "#4b576e";
           ctx.font = "400 12px system-ui,sans-serif";
-          ctx.fillText(String(it.text).slice(0, 64), it.x + 14, it.y + 48);
+          const lines = String(bodyText).slice(0, 200).split(/\n/);
+          lines.slice(0, 5).forEach((ln, li) => {
+            ctx.fillText(ln.slice(0, 54), it.x + 14, it.y + 48 + li * 17);
+          });
         }
         if (Array.isArray(it.colors) && it.colors.length) {
-          it.colors.slice(0, 5).forEach((hx, idx) => {
+          it.colors.slice(0, 6).forEach((hx, idx) => {
             ctx.fillStyle = hx;
             ctx.beginPath();
             ctx.arc(it.x + 22 + idx * 22, it.y + it.h - 20, 7, 0, Math.PI * 2);
@@ -195,7 +241,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     for (const st of strokes) {
       if (!st.points || st.points.length < 2) continue;
       ctx.save();
-      ctx.strokeStyle = st.color || "#0f172a";
+      ctx.strokeStyle = st.color || "#8ab4f8";
       ctx.lineWidth = st.size || 3;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -221,14 +267,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     // 3. Numaralı iğne notları
     pins.forEach((pin, idx) => {
       ctx.save();
-      ctx.fillStyle = "#2563eb";
+      ctx.fillStyle = "#8ab4f8";
       ctx.beginPath();
       ctx.arc(pin.x, pin.y, 14, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = isDark ? "#0e1015" : "#ffffff";
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#062047";
       ctx.font = "700 13px system-ui,sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -237,7 +283,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     });
 
     ctx.restore();
-    return canvas.toDataURL("image/jpeg", 0.82);
+    return canvas.toDataURL("image/jpeg", 0.84);
   }
 
   function DesignCanvas({
@@ -260,20 +306,25 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     const [openPinId, setOpenPinId] = useState(null);
 
     const [cam, setCam] = useState({ x: 80, y: 90, z: 1 });
-    const [tool, setTool] = useState("select"); // select | hand | pen | arrow | frame | comment | eraser
-    const [inkColor, setInkColor] = useState("#2563eb");
+    const [tool, setTool] = useState("select"); // select | hand | pen | arrow | frame | note | comment | eraser
+    const [inkColor, setInkColor] = useState("#8ab4f8");
     const [inkSize, setInkSize] = useState(3);
     const [device, setDevice] = useState("mobile"); // mobile | tablet | desktop
-    const [tone, setTone] = useState("light"); // light | dark | vibrant
-    const [radius, setRadius] = useState("soft"); // sharp | soft | pill
-    const [lockedColors, setLockedColors] = useState([]);
+    const [tone, setTone] = useState(() => saved.tone || currentAppSpectrum()); // light | dark | vibrant
+    const [radius, setRadius] = useState(() => saved.radius || "soft"); // sharp | soft | pill
+    const [surface, setSurface] = useState(() => saved.surface || "auto"); // auto | dark | light
+    const [gridStyle, setGridStyle] = useState(() => saved.gridStyle || "dots"); // dots | grid | none
+    const [customColors, setCustomColors] = useState(() => Array.isArray(saved.customColors) ? saved.customColors : []);
+    const [lockedColors, setLockedColors] = useState(() => Array.isArray(saved.lockedColors) ? saved.lockedColors : []);
 
     const [history, setHistory] = useState([]);
     const [redoStack, setRedoStack] = useState([]);
     const [guides, setGuides] = useState({ x: null, y: null });
     const [marquee, setMarquee] = useState(null);
+    const [draftFrame, setDraftFrame] = useState(null);
     const [draftStroke, setDraftStroke] = useState(null);
     const [panning, setPanning] = useState(false);
+    const [confirmClear, setConfirmClear] = useState(false);
 
     // Sentez çubuğu & sahne içi üretim
     const [synthOpen, setSynthOpen] = useState(false);
@@ -284,29 +335,54 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     // Sağ açılır Canlı Web Önizleme & Bölüm Kesici
     const [webOpen, setWebOpen] = useState(false);
     const [webInput, setWebInput] = useState("https://stripe.com");
-    const [webLiveDoc, setWebLiveDoc] = useState("");
+    const [webPage, setWebPage] = useState(null); // { html, finalUrl, title, description, palette, fonts }
+    const [webHistory, setWebHistory] = useState([]);
+    const [webDevice, setWebDevice] = useState("desktop"); // desktop | mobile
     const [webLoading, setWebLoading] = useState(false);
     const [webError, setWebError] = useState("");
-    const [clipMode, setClipMode] = useState(false);
+    const [clipMode, setClipMode] = useState(true);
+    const [drawerWidth, setDrawerWidth] = useState(null);
+    const [drawerResizing, setDrawerResizing] = useState(false);
 
     const viewportRef = useRef(null);
     const fileInputRef = useRef(null);
     const webFrameRef = useRef(null);
+    const webAbortRef = useRef(null);
+    const touchPointers = useRef(new Map());
+    const pinchRef = useRef(null);
     const spaceHeld = useRef(false);
     const camRef = useRef(cam);
     camRef.current = cam;
 
-    // Otomatik taslak kaydı (görselleri çok büyütmeden güvenli sınırla)
+    const webLiveDoc = webPage?.html || "";
+
+    // Otomatik taslak kaydı
     useEffect(() => {
-      const compactItems = items.slice(-24).map((it) => ({
+      const compactItems = items.slice(-28).map((it) => ({
         ...it,
         generating: false,
         css: it.css ? it.css.slice(0, 20000) : undefined
       }));
-      LS.set(storageKey, { title: boardTitle, items: compactItems, strokes: strokes.slice(-80), pins: pins.slice(-30) });
-    }, [storageKey, boardTitle, items, strokes, pins]);
+      LS.set(storageKey, {
+        title: boardTitle,
+        items: compactItems,
+        strokes: strokes.slice(-80),
+        pins: pins.slice(-30),
+        tone,
+        radius,
+        surface,
+        gridStyle,
+        customColors: customColors.slice(0, 6),
+        lockedColors: lockedColors.slice(0, 6)
+      });
+    }, [storageKey, boardTitle, items, strokes, pins, tone, radius, surface, gridStyle, customColors, lockedColors]);
 
-    // Mevcut proje HTML'i varsa ve tahta boşsa, isteğe bağlı olarak 1 tıkta artboard getirme
+    useEffect(() => {
+      if (!confirmClear) return;
+      const t = setTimeout(() => setConfirmClear(false), 3500);
+      return () => clearTimeout(t);
+    }, [confirmClear]);
+
     const hasProjectHtml = !!(projectHtml && projectHtml.trim().length > 40);
 
     const pushHistory = useCallback(() => {
@@ -338,20 +414,23 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       });
     }, [items, strokes, pins]);
 
-    // Sahneden otomatik toplanan renk paleti
+    // Sahneden ve özel seçimlerden toplanan renk paleti
     const palette = useMemo(() => {
       const all = [];
       const seen = new Set();
-      for (const it of items) {
-        for (const c of (it.colors || [])) {
-          if (/^#[0-9a-f]{6}$/i.test(c) && !seen.has(c.toLowerCase())) {
-            seen.add(c.toLowerCase());
-            all.push(c);
-          }
+      const pushHex = (c) => {
+        if (/^#[0-9a-f]{6}$/i.test(c) && !seen.has(c.toLowerCase())) {
+          seen.add(c.toLowerCase());
+          all.push(c);
         }
+      };
+      for (const c of customColors) pushHex(c);
+      for (const it of items) {
+        for (const c of (it.colors || [])) pushHex(c);
       }
+      if (!all.length) DEFAULT_SWATCHES.forEach(pushHex);
       return all.slice(0, 8);
-    }, [items]);
+    }, [items, customColors]);
 
     const screenToWorld = useCallback((clientX, clientY) => {
       const rect = viewportRef.current?.getBoundingClientRect();
@@ -372,6 +451,41 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         y: Math.round((rect.height / 2 - c.y) / c.z)
       };
     }, []);
+
+    const zoomBy = useCallback((factor) => {
+      const rect = viewportRef.current?.getBoundingClientRect();
+      setCam((c) => {
+        const nz = clamp(c.z * factor, 0.28, 2.4);
+        if (!rect) return { ...c, z: nz };
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        return {
+          x: cx - ((cx - c.x) / c.z) * nz,
+          y: cy - ((cy - c.y) / c.z) * nz,
+          z: nz
+        };
+      });
+    }, []);
+
+    const duplicateItems = useCallback((idsToDup) => {
+      const targetIds = idsToDup?.length ? idsToDup : selectedIds;
+      if (!targetIds.length) return;
+      const set = new Set(targetIds);
+      const clones = items
+        .filter((it) => set.has(it.id))
+        .map((it) => ({
+          ...it,
+          id: uid(),
+          x: it.x + 28,
+          y: it.y + 28,
+          generating: false
+        }));
+      if (!clones.length) return;
+      pushHistory();
+      setItems((prev) => [...prev, ...clones]);
+      setSelectedIds(clones.map((c) => c.id));
+      toast && toast(clones.length > 1 ? `${clones.length} öğe çoğaltıldı` : "Öğe çoğaltıldı");
+    }, [items, selectedIds, pushHistory, toast]);
 
     const addImageFiles = useCallback(async (fileList, dropPt = null) => {
       const list = [...(fileList || [])].filter((f) => f && f.type && f.type.startsWith("image/"));
@@ -406,10 +520,10 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           toast && toast(err.message || "Görsel eklenemedi");
         }
       }
-      toast && toast(list.length > 1 ? list.length + " görsel sahneye eklendi" : "Ekran görüntüsü beyaz sahneye eklendi");
+      toast && toast(list.length > 1 ? list.length + " görsel sahneye eklendi" : "Ekran görüntüsü sahneye eklendi");
     }, [pushHistory, viewportCenterWorld, toast]);
 
-    // ⌘V / Ctrl+V panodan ekran görüntüsü yapıştırma + kısayollar
+    // ⌘V panodan görsel yapıştırma + klavye kısayolları
     useEffect(() => {
       const onPaste = (e) => {
         if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -422,9 +536,21 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const onKeyDown = (e) => {
         if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
         if (e.code === "Space") spaceHeld.current = true;
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        const mod = e.metaKey || e.ctrlKey;
+        const k = e.key.toLowerCase();
+        if (mod && k === "z") {
           e.preventDefault();
           if (e.shiftKey) redo(); else undo();
+          return;
+        }
+        if (mod && k === "d" && selectedIds.length) {
+          e.preventDefault();
+          duplicateItems(selectedIds);
+          return;
+        }
+        if (mod && k === "a" && items.length) {
+          e.preventDefault();
+          setSelectedIds(items.map((it) => it.id));
           return;
         }
         if ((e.key === "Delete" || e.key === "Backspace") && selectedIds.length) {
@@ -436,15 +562,18 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           setSelectedIds([]);
           return;
         }
-        const k = e.key.toLowerCase();
-        if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (!mod && !e.altKey) {
           if (k === "v") setTool("select");
           else if (k === "h") setTool("hand");
           else if (k === "p") setTool("pen");
           else if (k === "a") setTool("arrow");
           else if (k === "f") setTool("frame");
+          else if (k === "n") setTool("note");
           else if (k === "c") setTool("comment");
           else if (k === "e") setTool("eraser");
+          else if (k === "=" || k === "+") zoomBy(1.18);
+          else if (k === "-") zoomBy(0.85);
+          else if (k === "0") fitView();
         }
       };
       const onKeyUp = (e) => {
@@ -458,7 +587,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         removeEventListener("keydown", onKeyDown);
         removeEventListener("keyup", onKeyUp);
       };
-    }, [addImageFiles, selectedIds, undo, redo, pushHistory]);
+    }, [addImageFiles, selectedIds, items, undo, redo, pushHistory, duplicateItems, zoomBy]);
 
     // Sağ Canlı Web Önizleme köprüsünden gelen "clip" ve "nav" mesajlarını dinle
     useEffect(() => {
@@ -473,8 +602,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         } else if (d.type === "clip" && d.html) {
           pushHistory();
           const center = viewportCenterWorld();
-          const w = clamp(Math.round(d.width || 340), 220, 420);
-          const h = clamp(Math.round(d.height || 240), 150, 380);
+          const w = clamp(Math.round(d.width || 340), 220, 440);
+          const h = clamp(Math.round(d.height || 240), 150, 400);
           const id = uid();
           setItems((prev) => [
             ...prev,
@@ -498,7 +627,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
             }
           ]);
           setSelectedIds([id]);
-          toast && toast("“" + (d.label || d.tag || "Bölüm") + "” beyaz sahneye eklendi ✨");
+          toast && toast("“" + (d.label || d.tag || "Bölüm") + "” tasarım sahnesine eklendi");
         }
       };
       addEventListener("message", onMsg);
@@ -509,33 +638,80 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       webFrameRef.current?.contentWindow?.postMessage({ gm: "explorer-cmd", cmd: "clip-mode", on: clipMode }, "*");
     }, [clipMode, webLiveDoc]);
 
-    async function loadLiveWeb(rawUrl) {
+    async function loadLiveWeb(rawUrl, opts = {}) {
       let u = String(rawUrl || webInput || "").trim();
       if (!u) return;
       if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      const targetDevice = opts.device || webDevice;
       setWebInput(u);
       if (!auth?.user) {
         setWebError("Canlı web önizleme ve bölüm kesici için giriş yapmalısın.");
         return;
       }
+      if (webAbortRef.current) {
+        try { webAbortRef.current.abort(); } catch {}
+      }
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      webAbortRef.current = ctrl;
       setWebLoading(true);
       setWebError("");
       try {
-        const res = await api("POST", "/api/explorer/live", { url: u, mode: "desktop" });
-        setWebLiveDoc(res.html || "");
+        const res = await api("POST", "/api/explorer/live", { url: u, device: targetDevice }, ctrl?.signal);
+        if (ctrl && webAbortRef.current !== ctrl) return;
+        const page = res?.page || (res?.html ? { html: res.html, finalUrl: u, title: res.title || "" } : null);
+        if (!page || !page.html) {
+          throw new Error("Sayfa içeriği açılamadı. Başka bir adres dene veya ekran görüntüsü yapıştır.");
+        }
+        if (webPage?.finalUrl && !opts.fromBack && webPage.finalUrl !== (page.finalUrl || u)) {
+          setWebHistory((prev) => [...prev.slice(-10), webPage.finalUrl]);
+        }
+        setWebPage(page);
+        if (page.finalUrl) setWebInput(page.finalUrl);
         setClipMode(true);
       } catch (err) {
+        if (ctrl?.signal?.aborted) return;
         setWebError(err.message || "Web sayfası yüklenemedi.");
       } finally {
-        setWebLoading(false);
+        if (!ctrl || webAbortRef.current === ctrl) setWebLoading(false);
       }
     }
 
-    function addWireframe(kind = "mobile") {
+    function addSiteDnaCard() {
+      if (!webPage) return;
+      const colors = extractPaletteValues(webPage.palette);
+      const fonts = Array.isArray(webPage.fonts) ? webPage.fonts.slice(0, 4) : [];
       pushHistory();
       const c = viewportCenterWorld();
-      const w = kind === "mobile" ? 320 : 520;
-      const h = kind === "mobile" ? 560 : 340;
+      const id = uid();
+      const w = 290;
+      const h = 196;
+      setItems((prev) => [
+        ...prev,
+        {
+          id,
+          kind: "style-dna",
+          title: (webPage.title || "Web Stili").slice(0, 38),
+          url: webPage.finalUrl || webInput,
+          colors,
+          fonts,
+          text: [webPage.title, fonts.length ? "Font: " + fonts.join(", ") : "", colors.length ? "Palet: " + colors.join(", ") : ""].filter(Boolean).join(" · "),
+          x: Math.round(c.x - w / 2 + (prev.length % 4) * 22),
+          y: Math.round(c.y - h / 2 + (prev.length % 4) * 22),
+          w,
+          h
+        }
+      ]);
+      setSelectedIds([id]);
+      toast && toast("Site renk ve yazı tipi DNA’sı sahneye eklendi");
+    }
+
+    function addWireframe(kind = "mobile", customRect = null) {
+      pushHistory();
+      const c = viewportCenterWorld();
+      const w = customRect ? Math.max(180, Math.round(customRect.w)) : (kind === "mobile" ? 320 : 540);
+      const h = customRect ? Math.max(140, Math.round(customRect.h)) : (kind === "mobile" ? 560 : 350);
+      const x = customRect ? Math.round(customRect.x) : Math.round(c.x - w / 2);
+      const y = customRect ? Math.round(customRect.y) : Math.round(c.y - h / 2);
       const id = uid();
       setItems((prev) => [
         ...prev,
@@ -543,7 +719,32 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           id,
           kind: "frame",
           frameDevice: kind,
-          title: kind === "mobile" ? "Mobil Çerçeve · 390×844" : "Web Çerçevesi · 1440",
+          title: kind === "mobile" ? `Mobil Çerçeve · ${w}×${h}` : `Web Çerçevesi · ${w}×${h}`,
+          x,
+          y,
+          w,
+          h,
+          colors: []
+        }
+      ]);
+      setSelectedIds([id]);
+      setTool("select");
+    }
+
+    function addNoteCard(pos = null, tint = "sapphire") {
+      pushHistory();
+      const c = pos || viewportCenterWorld();
+      const w = 250;
+      const h = 168;
+      const id = uid();
+      setItems((prev) => [
+        ...prev,
+        {
+          id,
+          kind: "note",
+          title: "Tasarım Notu",
+          body: "",
+          tint,
           x: Math.round(c.x - w / 2),
           y: Math.round(c.y - h / 2),
           w,
@@ -579,7 +780,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         }
       ]);
       setSelectedIds([id]);
-      toast && toast("Mevcut proje beyaz sahneye artboard olarak alındı");
+      toast && toast("Mevcut proje sahneye artboard olarak alındı");
     }
 
     function addPinAt(wx, wy, itemId = null, targetLabel = "Sahne") {
@@ -590,9 +791,86 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       setTool("select");
     }
 
-    // Tuval fare / parmak etkileşimi (pan, çizim, ok, çerçeve, pin, kement)
+    function startPinDrag(e, pin) {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX, startY = e.clientY;
+      const ox = pin.x, oy = pin.y;
+      let dragged = false;
+      const move = (ev) => {
+        const z = camRef.current.z;
+        const dx = (ev.clientX - startX) / z;
+        const dy = (ev.clientY - startY) / z;
+        if (!dragged && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 4) {
+          dragged = true;
+          pushHistory();
+        }
+        if (dragged) {
+          setPins((prev) => prev.map((p) => p.id === pin.id ? { ...p, x: Math.round(ox + dx), y: Math.round(oy + dy) } : p));
+        }
+      };
+      const up = () => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+        if (!dragged) {
+          setOpenPinId((cur) => cur === pin.id ? null : pin.id);
+        }
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+    }
+
+    // İki parmak (iPad / dokunmatik) pinch-to-zoom & pan desteği
+    function onViewportPointerMoveTouch(e) {
+      if (e.pointerType !== "touch" || !touchPointers.current.has(e.pointerId)) return;
+      touchPointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPointers.current.size === 2 && pinchRef.current) {
+        const pts = [...touchPointers.current.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        const rect = viewportRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const init = pinchRef.current;
+        const nz = clamp(init.cam.z * (dist / Math.max(10, init.dist)), 0.28, 2.4);
+        const localMidX = midX - rect.left;
+        const localMidY = midY - rect.top;
+        const initLocalX = init.midX - rect.left;
+        const initLocalY = init.midY - rect.top;
+        setCam({
+          x: localMidX - ((initLocalX - init.cam.x) / init.cam.z) * nz,
+          y: localMidY - ((initLocalY - init.cam.y) / init.cam.z) * nz,
+          z: nz
+        });
+      }
+    }
+
+    function onViewportPointerEndTouch(e) {
+      if (e.pointerType !== "touch") return;
+      touchPointers.current.delete(e.pointerId);
+      if (touchPointers.current.size < 2) pinchRef.current = null;
+    }
+
+    // Tuval fare / parmak etkileşimi (pan, çizim, ok, çerçeve çizimi, not, pin, kement)
     function onViewportPointerDown(e) {
-      if (e.target.closest(".gm-dc-item,.gm-dc-pin,.gm-dc-topbar,.gm-dc-dnabar,.gm-dc-dock-wrap,.gm-dc-empty-card")) return;
+      if (e.target.closest(".gm-dc-item,.gm-dc-pin,.gm-dc-hud-top,.gm-dc-dock-wrap,.gm-dc-empty-card")) return;
+
+      if (e.pointerType === "touch") {
+        touchPointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touchPointers.current.size === 2) {
+          const pts = [...touchPointers.current.values()];
+          pinchRef.current = {
+            dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+            midX: (pts[0].x + pts[1].x) / 2,
+            midY: (pts[0].y + pts[1].y) / 2,
+            cam: { ...camRef.current }
+          };
+          return;
+        }
+      }
+
       setOpenPinId(null);
       const pt = screenToWorld(e.clientX, e.clientY);
 
@@ -602,15 +880,18 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         const startX = e.clientX, startY = e.clientY;
         const startCam = { ...camRef.current };
         const move = (ev) => {
+          if (pinchRef.current) return;
           setCam({ ...startCam, x: startCam.x + (ev.clientX - startX), y: startCam.y + (ev.clientY - startY) });
         };
         const up = () => {
           removeEventListener("pointermove", move);
           removeEventListener("pointerup", up);
+          removeEventListener("pointercancel", up);
           setPanning(false);
         };
         addEventListener("pointermove", move);
         addEventListener("pointerup", up);
+        addEventListener("pointercancel", up);
         return;
       }
 
@@ -620,9 +901,44 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         return;
       }
 
+      if (tool === "note") {
+        e.preventDefault();
+        addNoteCard(pt);
+        return;
+      }
+
       if (tool === "frame") {
         e.preventDefault();
-        addWireframe(device === "desktop" ? "desktop" : "mobile");
+        const start = pt;
+        let box = { x: start.x, y: start.y, w: 0, h: 0 };
+        setDraftFrame(box);
+        const move = (ev) => {
+          const cur = screenToWorld(ev.clientX, ev.clientY);
+          box = {
+            x: Math.min(start.x, cur.x),
+            y: Math.min(start.y, cur.y),
+            w: Math.abs(cur.x - start.x),
+            h: Math.abs(cur.y - start.y)
+          };
+          setDraftFrame(box);
+        };
+        const up = () => {
+          removeEventListener("pointermove", move);
+          removeEventListener("pointerup", up);
+          removeEventListener("pointercancel", up);
+          setDraftFrame(null);
+          const kind = device === "desktop" ? "desktop" : "mobile";
+          if (box.w >= 48 && box.h >= 48) {
+            addWireframe(box.w > box.h ? "desktop" : "mobile", box);
+          } else {
+            const dw = kind === "mobile" ? 320 : 540;
+            const dh = kind === "mobile" ? 560 : 350;
+            addWireframe(kind, { x: start.x - dw / 2, y: start.y - dh / 2, w: dw, h: dh });
+          }
+        };
+        addEventListener("pointermove", move);
+        addEventListener("pointerup", up);
+        addEventListener("pointercancel", up);
         return;
       }
 
@@ -632,6 +948,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         let pts = [pt];
         setDraftStroke({ id: uid(), type: isArrow ? "arrow" : "pen", color: inkColor, size: inkSize, points: pts });
         const move = (ev) => {
+          if (pinchRef.current) return;
           const np = screenToWorld(ev.clientX, ev.clientY);
           pts = isArrow ? [pt, np] : [...pts, np];
           setDraftStroke({ id: "draft", type: isArrow ? "arrow" : "pen", color: inkColor, size: inkSize, points: pts });
@@ -639,6 +956,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         const up = () => {
           removeEventListener("pointermove", move);
           removeEventListener("pointerup", up);
+          removeEventListener("pointercancel", up);
           setDraftStroke(null);
           if (pts.length >= 2) {
             pushHistory();
@@ -647,6 +965,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         };
         addEventListener("pointermove", move);
         addEventListener("pointerup", up);
+        addEventListener("pointercancel", up);
         return;
       }
 
@@ -655,6 +974,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         setSelectedIds([]);
         const start = pt;
         const move = (ev) => {
+          if (pinchRef.current) return;
           const cur = screenToWorld(ev.clientX, ev.clientY);
           const box = {
             x: Math.min(start.x, cur.x),
@@ -671,10 +991,12 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         const up = () => {
           removeEventListener("pointermove", move);
           removeEventListener("pointerup", up);
+          removeEventListener("pointercancel", up);
           setMarquee(null);
         };
         addEventListener("pointermove", move);
         addEventListener("pointerup", up);
+        addEventListener("pointercancel", up);
       }
     }
 
@@ -732,7 +1054,6 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           moved = true;
           pushHistory();
         }
-        // Figma akıllı hizalama (6px manyetik tutma)
         let gx = null, gy = null;
         const base = snapItems.find((x) => x.id === item.id);
         if (base && others.length) {
@@ -752,10 +1073,12 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const up = () => {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
         setGuides({ x: null, y: null });
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
     }
 
     function startItemResize(e, item) {
@@ -766,16 +1089,39 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const sw = item.w, sh = item.h;
       const move = (ev) => {
         const z = camRef.current.z;
-        const nw = Math.max(140, Math.round(sw + (ev.clientX - startX) / z));
+        const nw = Math.max(150, Math.round(sw + (ev.clientX - startX) / z));
         const nh = Math.max(100, Math.round(sh + (ev.clientY - startY) / z));
         setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, w: nw, h: nh } : it));
       };
       const up = () => {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+    }
+
+    function startDrawerResize(e) {
+      e.preventDefault();
+      const startX = e.clientX;
+      const drawerEl = e.currentTarget.parentElement;
+      const startW = drawerEl ? drawerEl.getBoundingClientRect().width : 400;
+      setDrawerResizing(true);
+      const move = (ev) => {
+        const nextW = clamp(Math.round(startW + (startX - ev.clientX)), 300, 680);
+        setDrawerWidth(nextW);
+      };
+      const up = () => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+        setDrawerResizing(false);
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
     }
 
     function fitView() {
@@ -792,7 +1138,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         maxX = Math.max(maxX, it.x + it.w);
         maxY = Math.max(maxY, it.y + it.h);
       }
-      const pad = 90;
+      const pad = 100;
       const z = clamp(Math.min((rect.width - pad * 2) / Math.max(200, maxX - minX), (rect.height - pad * 2) / Math.max(200, maxY - minY)), 0.35, 1.25);
       setCam({
         x: Math.round(rect.width / 2 - ((minX + maxX) / 2) * z),
@@ -801,11 +1147,45 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       });
     }
 
-    // ---------- Çerçevesiz Sahne İçi Sihirli AI Sentez ----------
+    async function exportBoardPng() {
+      const isDarkFloor = surface === "dark" || (surface === "auto" && currentAppSpectrum() === "dark");
+      const dataUrl = await renderBoardComposite(items, strokes, pins, isDarkFloor);
+      if (!dataUrl) {
+        toast && toast("Dışa aktarılacak sahne öğesi yok");
+        return;
+      }
+      try {
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = (boardTitle || "tasarim-sahnesi").toLowerCase().replace(/[^a-z0-9çğıöşü-]+/gi, "-") + ".jpg";
+        a.click();
+        toast && toast("Tasarım sahnesi görsel olarak indirildi");
+      } catch {
+        toast && toast("Görsel indirilemedi");
+      }
+    }
+
+    function clearBoard() {
+      if (!confirmClear) {
+        setConfirmClear(true);
+        toast && toast("Sahneyi temizlemek için tekrar tıkla");
+        return;
+      }
+      pushHistory();
+      setItems([]);
+      setStrokes([]);
+      setPins([]);
+      setSelectedIds([]);
+      setOpenPinId(null);
+      setConfirmClear(false);
+      toast && toast("Sahne temizlendi (⌘Z ile geri alabilirsin)");
+    }
+
+    // ---------- Çerçevesiz Sahne İçi AI Sentez ----------
     async function runCanvasSynthesis(overridePrompt = "", baseArtboard = null) {
       if (genBusy) return;
       if (!auth?.user) {
-        openAuth && openAuth("Beyaz sahneden yapay zekâyla tasarım üretmek için giriş yap.");
+        openAuth && openAuth("Tasarım sahnesinden yapay zekâyla tasarım üretmek için giriş yap.");
         return;
       }
       const scopeItems = selectedIds.length
@@ -819,7 +1199,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const userGoal = String(overridePrompt || synthGoal || "").trim();
       if (!scopeItems.length && !strokes.length && !scopePins.length && !userGoal && !baseArtboard) {
         setSynthOpen(true);
-        toast && toast("Sahneye en az bir kesit, ekran görüntüsü, çizim, not veya kısa hedef ekle");
+        toast && toast("Sahneye en az bir kesit, ekran görüntüsü, not, çizim veya kısa hedef ekle");
         return;
       }
 
@@ -828,7 +1208,6 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       setSynthOpen(false);
       pushHistory();
 
-      // Yeni artboard'ı seçili parçaların hemen sağına çerçevesiz yerleştir
       let anchorX = viewportCenterWorld().x + 40;
       let anchorY = viewportCenterWorld().y - 240;
       if (baseArtboard) {
@@ -866,9 +1245,9 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const stepTimer2 = setTimeout(() => setGenStep(2), 4200);
 
       try {
-        // 1. Tahta kompozitini ve bireysel ekran görüntülerini hazırla (en fazla 6 görsel)
+        const isDarkFloor = surface === "dark" || (surface === "auto" && currentAppSpectrum() === "dark");
         const images = [];
-        const boardData = await renderBoardComposite(scopeItems, strokes, scopePins);
+        const boardData = await renderBoardComposite(scopeItems, strokes, scopePins, isDarkFloor);
         if (boardData && boardData.length < 680000) {
           images.push({ data: boardData, role: "board", n: 1 });
         }
@@ -879,20 +1258,25 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         }
 
         const activeColors = lockedColors.length ? lockedColors : palette.slice(0, 6);
-        const clips = scopeItems.filter((x) => x.kind === "web-clip").slice(0, 6).map((c) => ({
+        const clips = scopeItems.filter((x) => x.kind === "web-clip" || x.kind === "style-dna").slice(0, 6).map((c) => ({
           title: c.title,
-          tag: c.tag,
-          font: c.font,
-          radius: c.radius,
-          colors: c.colors,
-          text: c.text
+          tag: c.tag || c.kind,
+          font: c.font || (Array.isArray(c.fonts) ? c.fonts[0] || "" : ""),
+          radius: c.radius || "",
+          colors: c.colors || [],
+          text: c.text || ""
+        }));
+        const notes = scopeItems.filter((x) => x.kind === "note" && (x.title || x.body)).slice(0, 10).map((n) => ({
+          title: n.title || "Not",
+          body: n.body || ""
         }));
         const pinBrief = scopePins.map((p, idx) => ({ n: idx + 1, target: p.target, note: p.note })).filter((p) => p.note);
 
         const synthesizedPrompt = [
-          userGoal || `Beyaz Tasarım Sahnesi’ndeki görsel ipuçları, web kesitleri, el çizimleri ve iğne notlarından eksiksiz çalışan bir ${device === "mobile" ? "mobil uygulama" : "web tasarım"} üret.`,
+          userGoal || `Tasarım Sahnesi’ndeki görsel ipuçları, web kesitleri, not kartları, el çizimleri ve iğne notlarından eksiksiz çalışan bir ${device === "mobile" ? "mobil uygulama" : "web tasarım"} üret.`,
+          notes.length ? "Sahne not kartları:\n" + notes.map((n) => `- ${n.title}: ${n.body}`).join("\n") : "",
           pinBrief.length ? "İğne notları:\n" + pinBrief.map((p) => `#${p.n} (${p.target}): ${p.note}`).join("\n") : "",
-          clips.length ? "Web kesit stilleri: " + clips.map((c) => `${c.title} [${c.colors.join(",")}]`).join(" · ") : ""
+          clips.length ? "Web kesit & stil referansları: " + clips.map((c) => `${c.title} [${c.colors.join(",")}]`).join(" · ") : ""
         ].filter(Boolean).join("\n\n");
 
         const res = await api("POST", "/api/ai/generate", {
@@ -906,6 +1290,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
             radius,
             colors: activeColors,
             pins: pinBrief,
+            notes,
             clips,
             hasSketch: strokes.length > 0
           }
@@ -915,7 +1300,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         if (!htmlOut) throw new Error("Yapay zekâ tasarım çıktısı döndürmedi.");
 
         setItems((prev) => prev.map((it) => it.id === artId ? { ...it, generating: false, html: htmlOut, interactive: true } : it));
-        toast && toast(`Canlı Tasarım V${versionNum} sahnede hazır ✨`);
+        toast && toast(`Canlı Tasarım V${versionNum} sahnede hazır`);
       } catch (err) {
         setItems((prev) => prev.filter((it) => it.id !== artId));
         toast && toast(err.message || "Tasarım üretilemedi");
@@ -931,6 +1316,25 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       setLockedColors((prev) => prev.includes(hex) ? prev.filter((x) => x !== hex) : [...prev, hex].slice(0, 6));
     }
 
+    function addCustomColor(hex) {
+      if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+      setCustomColors((prev) => [hex, ...prev.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 6));
+      setLockedColors((prev) => prev.includes(hex) ? prev : [...prev, hex].slice(0, 6));
+    }
+
+    function cycleSurface() {
+      const order = ["auto", "dark", "light"];
+      const next = order[(order.indexOf(surface) + 1) % order.length];
+      setSurface(next);
+      toast && toast(next === "auto" ? "Tuval zemini: Uygulama teması" : next === "dark" ? "Tuval zemini: Koyu" : "Tuval zemini: Açık");
+    }
+
+    function cycleGrid() {
+      const order = ["dots", "grid", "none"];
+      const next = order[(order.indexOf(gridStyle) + 1) % order.length];
+      setGridStyle(next);
+    }
+
     function openArtboardNewTab(artHtml) {
       try {
         const b = new Blob([artHtml], { type: "text/html" });
@@ -941,6 +1345,17 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     }
 
     const selectionCount = selectedIds.filter((id) => items.some((it) => it.id === id && it.kind !== "artboard")).length;
+    const stats = useMemo(() => ({
+      images: items.filter((i) => i.kind === "image").length,
+      clips: items.filter((i) => i.kind === "web-clip" || i.kind === "style-dna").length,
+      notes: items.filter((i) => i.kind === "note").length,
+      frames: items.filter((i) => i.kind === "frame").length,
+      pins: pins.filter((p) => p.note).length,
+      strokes: strokes.length
+    }), [items, pins, strokes]);
+
+    const webPageColors = useMemo(() => extractPaletteValues(webPage?.palette), [webPage]);
+    const isEmpty = !items.length && !strokes.length && !pins.length;
 
     return html`
       <div
@@ -969,108 +1384,166 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
             class="gm-dc-viewport"
             data-tool=${tool}
             data-panning=${panning}
+            data-surface=${surface}
+            data-grid=${gridStyle}
             onPointerDown=${onViewportPointerDown}
+            onPointerMove=${onViewportPointerMoveTouch}
+            onPointerUp=${onViewportPointerEndTouch}
+            onPointerCancel=${onViewportPointerEndTouch}
             onWheel=${onViewportWheel}
             role="application"
-            aria-label="Beyaz Tasarım Sahnesi"
+            aria-label="Tasarım Sahnesi"
           >
-            <!-- Üst Yüzen Figma / Apple Kontrol Barı -->
-            <div class="gm-dc-topbar">
-              <div class="gm-dc-pillbar">
-                ${onBack && html`
-                  <button type="button" class="gm-dc-btn ic" aria-label="Stüdyoya dön" title="Stüdyoya dön" onClick=${onBack}>
-                    <${Icon} n="arrowLeft" s=${16}/>
-                  </button>
+            <!-- Üst Birleşik HUD (Üst Kontrol + DNA Şeridi, sıfır örtüşme) -->
+            <div class="gm-dc-hud-top">
+              <div class="gm-dc-topbar">
+                <div class="gm-dc-pillbar">
+                  ${onBack && html`
+                    <button type="button" class="gm-dc-btn ic" aria-label="Stüdyoya dön" title="Stüdyoya dön" onClick=${onBack}>
+                      <${Icon} n="arrowLeft" s=${16}/>
+                    </button>
+                    <span class="gm-dc-sep" aria-hidden="true"></span>
+                  `}
+                  <input
+                    class="gm-dc-title-in"
+                    aria-label="Tasarım sahnesi adı"
+                    value=${boardTitle}
+                    onInput=${(e) => setBoardTitle(e.target.value.slice(0, 60))}
+                  />
+                  ${onSwitchToElementEdit && hasProjectHtml && html`
+                    <span class="gm-dc-sep" aria-hidden="true"></span>
+                    <button type="button" class="gm-dc-btn on" aria-pressed="true">Fikir Tahtası</button>
+                    <button type="button" class="gm-dc-btn" onClick=${() => onSwitchToElementEdit(null)}>Öğe Düzenle</button>
+                  `}
+                </div>
+
+                <div class="gm-dc-pillbar">
+                  <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "mobile"} aria-label="Mobil hedef" title="Mobil (390×844)" onClick=${() => setDevice("mobile")}><${Icon} n="phone" s=${15}/></button>
+                  <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "tablet"} aria-label="Tablet hedef" title="Tablet" onClick=${() => setDevice("tablet")}><${Icon} n="tablet" s=${15}/></button>
+                  <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "desktop"} aria-label="Web hedef" title="Web Masaüstü" onClick=${() => setDevice("desktop")}><${Icon} n="monitor" s=${15}/></button>
                   <span class="gm-dc-sep" aria-hidden="true"></span>
-                `}
-                <input
-                  class="gm-dc-title-in"
-                  aria-label="Tasarım sahnesi adı"
-                  value=${boardTitle}
-                  onInput=${(e) => setBoardTitle(e.target.value.slice(0, 60))}
-                />
-                ${onSwitchToElementEdit && hasProjectHtml && html`
+                  <button type="button" class="gm-dc-btn ic" disabled=${!history.length} aria-label="Geri al" title="Geri al (⌘Z)" onClick=${undo}><${Icon} n="undo" s=${15}/></button>
+                  <button type="button" class="gm-dc-btn ic" disabled=${!redoStack.length} aria-label="Yinele" title="Yinele (⇧⌘Z)" onClick=${redo}><${Icon} n="refresh" s=${14}/></button>
                   <span class="gm-dc-sep" aria-hidden="true"></span>
-                  <button type="button" class="gm-dc-btn on" aria-pressed="true">Fikir Tahtası</button>
-                  <button type="button" class="gm-dc-btn" onClick=${() => onSwitchToElementEdit(null)}>Öğe Düzenle</button>
-                `}
-              </div>
+                  <button type="button" class="gm-dc-btn ic hide-md" aria-label="Uzaklaştır" title="Uzaklaştır (-)" onClick=${() => zoomBy(0.84)}><${Icon} n="minus" s=${14}/></button>
+                  <button type="button" class="gm-dc-btn" aria-label="Sahneyi sığdır" title="Tüm parçaları ekrana sığdır (0)" onClick=${fitView}>%${Math.round(cam.z * 100)}</button>
+                  <button type="button" class="gm-dc-btn ic hide-md" aria-label="Yakınlaştır" title="Yakınlaştır (+)" onClick=${() => zoomBy(1.18)}><${Icon} n="plus" s=${14}/></button>
+                </div>
 
-              <div class="gm-dc-pillbar">
-                <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "mobile"} aria-label="Mobil hedef" title="Mobil (390×844)" onClick=${() => setDevice("mobile")}><${Icon} n="phone" s=${15}/></button>
-                <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "tablet"} aria-label="Tablet hedef" title="Tablet" onClick=${() => setDevice("tablet")}><${Icon} n="tablet" s=${15}/></button>
-                <button type="button" class="gm-dc-btn ic" aria-pressed=${device === "desktop"} aria-label="Web hedef" title="Web Masaüstü" onClick=${() => setDevice("desktop")}><${Icon} n="monitor" s=${15}/></button>
-                <span class="gm-dc-sep" aria-hidden="true"></span>
-                <button type="button" class="gm-dc-btn ic" disabled=${!history.length} aria-label="Geri al" title="Geri al (⌘Z)" onClick=${undo}><${Icon} n="undo" s=${15}/></button>
-                <button type="button" class="gm-dc-btn" aria-label="Sahneyi sığdır" title="Tüm parçaları ekrana sığdır" onClick=${fitView}>%${Math.round(cam.z * 100)}</button>
-              </div>
-
-              <div class="gm-dc-pillbar">
-                ${hasProjectHtml && html`
-                  <button type="button" class="gm-dc-btn" title="Mevcut Stüdyo projesini sahneye artboard olarak getir" onClick=${importCurrentProjectArtboard}>
-                    <${Icon} n="layout" s=${15}/>
-                    <span class="hide-sm">Projeyi Al</span>
-                  </button>
-                `}
-                <button
-                  type="button"
-                  class=${"gm-dc-btn" + (webOpen ? " accent" : "")}
-                  aria-pressed=${webOpen}
-                  onClick=${() => {
-                    const next = !webOpen;
-                    setWebOpen(next);
-                    if (next && !webLiveDoc && auth?.user) loadLiveWeb(webInput);
-                  }}
-                >
-                  <${Icon} n="globe" s=${15}/>
-                  <span class="hide-sm">Web Önizleme</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Canlı DNA & Stil Çubuğu -->
-            <div class="gm-dc-dnabar" role="toolbar" aria-label="Tasarım renk ve biçim ayarları">
-              <div class="gm-dc-swatches" role="group" aria-label="Sahneden toplanan renkler">
-                ${(palette.length ? palette : ["#2563eb", "#7c3aed", "#0f172a", "#10b981"]).map((hx) => html`
+                <div class="gm-dc-pillbar">
                   <button
                     type="button"
-                    key=${hx}
-                    class="gm-dc-swatch"
-                    style=${{ background: hx }}
-                    aria-pressed=${lockedColors.includes(hx)}
-                    aria-label=${"Renk " + hx + (lockedColors.includes(hx) ? " seçili" : "")}
-                    title=${hx + " · tasarımda kullanmak için tıkla"}
-                    onClick=${() => toggleColorLock(hx)}
-                  ></button>
+                    class="gm-dc-btn ic"
+                    aria-label="Tuval zeminini değiştir"
+                    title=${surface === "auto" ? "Zemin: Uygulama teması (değiştirmek için tıkla)" : surface === "dark" ? "Zemin: Koyu" : "Zemin: Açık"}
+                    onClick=${cycleSurface}
+                  ><${Icon} n=${surface === "light" ? "sun" : surface === "dark" ? "moon" : "palette"} s=${15}/></button>
+                  <button
+                    type="button"
+                    class="gm-dc-btn ic"
+                    aria-label="Izgara görünümünü değiştir"
+                    title=${gridStyle === "dots" ? "Izgara: Nokta" : gridStyle === "grid" ? "Izgara: Çizgi" : "Izgara: Kapalı"}
+                    onClick=${cycleGrid}
+                  ><${Icon} n="grid" s=${14}/></button>
+                  ${!isEmpty && html`
+                    <button type="button" class="gm-dc-btn ic" aria-label="Sahneyi görsel olarak indir" title="Sahneyi görsel olarak indir" onClick=${exportBoardPng}>
+                      <${Icon} n="download" s=${15}/>
+                    </button>
+                    <button
+                      type="button"
+                      class=${"gm-dc-btn ic" + (confirmClear ? " danger-soft" : "")}
+                      aria-label=${confirmClear ? "Temizlemeyi onayla" : "Sahneyi temizle"}
+                      title=${confirmClear ? "Onaylamak için tekrar tıkla" : "Sahneyi temizle"}
+                      onClick=${clearBoard}
+                    ><${Icon} n="trash" s=${14}/></button>
+                  `}
+                  ${hasProjectHtml && html`
+                    <span class="gm-dc-sep" aria-hidden="true"></span>
+                    <button type="button" class="gm-dc-btn" title="Mevcut Stüdyo projesini sahneye artboard olarak getir" onClick=${importCurrentProjectArtboard}>
+                      <${Icon} n="layout" s=${15}/>
+                      <span class="hide-sm">Projeyi Al</span>
+                    </button>
+                  `}
+                  <span class="gm-dc-sep" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class=${"gm-dc-btn" + (webOpen ? " on" : " outline")}
+                    aria-pressed=${webOpen}
+                    onClick=${() => {
+                      const next = !webOpen;
+                      setWebOpen(next);
+                      if (next && !webLiveDoc && !webLoading && auth?.user) loadLiveWeb(webInput);
+                    }}
+                  >
+                    <${Icon} n="globe" s=${15}/>
+                    <span class="hide-sm">Web Kesici</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Canlı DNA & Stil Çubuğu -->
+              <div class="gm-dc-dnabar" role="toolbar" aria-label="Tasarım renk ve biçim ayarları">
+                <div class="gm-dc-swatches" role="group" aria-label="Sahneden toplanan renkler">
+                  ${palette.map((hx) => html`
+                    <button
+                      type="button"
+                      key=${hx}
+                      class="gm-dc-swatch"
+                      style=${{ background: hx }}
+                      aria-pressed=${lockedColors.includes(hx)}
+                      aria-label=${"Renk " + hx + (lockedColors.includes(hx) ? " seçili" : "")}
+                      title=${hx + " · tasarımda kullanmak için tıkla"}
+                      onClick=${() => toggleColorLock(hx)}
+                    ></button>
+                  `)}
+                  <label class="gm-dc-swatch-add" title="Özel marka rengi ekle">
+                    <${Icon} n="plus" s=${11}/>
+                    <input
+                      type="color"
+                      aria-label="Özel renk ekle"
+                      value=${lockedColors[0] || "#4285f4"}
+                      onChange=${(e) => addCustomColor(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <span class="gm-dc-sep" aria-hidden="true"></span>
+                ${[["light", "Açık"], ["dark", "Koyu"], ["vibrant", "Neşeli"]].map(([id, lbl]) => html`
+                  <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${tone === id} onClick=${() => setTone(id)}>${lbl}</button>
+                `)}
+                <span class="gm-dc-sep" aria-hidden="true"></span>
+                ${[["sharp", "Keskin"], ["soft", "Yumuşak"], ["pill", "Hap"]].map(([id, lbl]) => html`
+                  <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${radius === id} onClick=${() => setRadius(id)}>${lbl}</button>
                 `)}
               </div>
-              <span class="gm-dc-sep" aria-hidden="true"></span>
-              ${[["light", "Açık"], ["dark", "Koyu"], ["vibrant", "Neşeli"]].map(([id, lbl]) => html`
-                <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${tone === id} onClick=${() => setTone(id)}>${lbl}</button>
-              `)}
-              <span class="gm-dc-sep" aria-hidden="true"></span>
-              ${[["sharp", "Keskin"], ["soft", "Yumuşak"], ["pill", "Hap"]].map(([id, lbl]) => html`
-                <button type="button" key=${id} class="gm-dc-chip" aria-pressed=${radius === id} onClick=${() => setRadius(id)}>${lbl}</button>
-              `)}
             </div>
 
-            <!-- Boş Sahne Neşeli Başlangıç İpucu -->
-            ${!items.length && !strokes.length && !pins.length && html`
+            <!-- Boş Sahne Başlangıç Kartı -->
+            ${isEmpty && html`
               <div class="gm-dc-empty-hint">
                 <div class="gm-dc-empty-card">
-                  <div class="gm-dc-empty-ic"><${Icon} n="sparkles" s=${24}/></div>
-                  <h2>Beyaz Tasarım Sahnen Hazır</h2>
-                  <p>Sağdan bir web sitesi açıp beğendiğin bölümü tek tıkla buraya düşür, <b>⌘V</b> ile ekran görüntüsü yapıştır, elinle çiz veya iğne notu bırak — yapay zekâ hepsini canlı tasarıma dönüştürsün.</p>
+                  <div class="gm-dc-empty-ic"><${Icon} n="sparkles" s=${22}/></div>
+                  <h2>Tasarım Sahnen Hazır</h2>
+                  <p>Sağdan canlı bir web sitesi açıp beğendiğin bölümü veya stil DNA’sını tek tıkla sahneye al, <b>⌘V</b> ile ekran görüntüsü yapıştır, not kartı veya çizim ekle — yapay zekâ hepsini çalışan tasarıma dönüştürsün.</p>
                   <div class="gm-dc-empty-acts">
-                    <button type="button" class="gm-dc-btn accent" onClick=${() => { setWebOpen(true); if (!webLiveDoc && auth?.user) loadLiveWeb(webInput); }}>
+                    <button type="button" class="gm-dc-btn accent" onClick=${() => { setWebOpen(true); if (!webLiveDoc && !webLoading && auth?.user) loadLiveWeb(webInput); }}>
                       <${Icon} n="globe" s=${15}/> Web’den Alan Kes
                     </button>
-                    <button type="button" class="gm-dc-btn" style=${{ borderColor: "rgba(15,23,42,.14)" }} onClick=${() => fileInputRef.current?.click()}>
-                      <${Icon} n="image" s=${15}/> Ekran Görüntüsü Ekle
+                    <button type="button" class="gm-dc-btn outline" onClick=${() => fileInputRef.current?.click()}>
+                      <${Icon} n="image" s=${15}/> Görsel Ekle
                     </button>
-                    <button type="button" class="gm-dc-btn" style=${{ borderColor: "rgba(15,23,42,.14)" }} onClick=${() => addWireframe("mobile")}>
-                      <${Icon} n="phone" s=${15}/> Mobil Çerçeve
+                    <button type="button" class="gm-dc-btn outline" onClick=${() => addNoteCard()}>
+                      <${Icon} n="type" s=${15}/> Not Kartı
                     </button>
+                    <button type="button" class="gm-dc-btn outline" onClick=${() => addWireframe(device === "desktop" ? "desktop" : "mobile")}>
+                      <${Icon} n=${device === "desktop" ? "monitor" : "phone"} s=${15}/> ${device === "desktop" ? "Web Çerçevesi" : "Mobil Çerçeve"}
+                    </button>
+                  </div>
+                  <div class="gm-dc-empty-shortcuts">
+                    <span><kbd>⌘V</kbd> Yapıştır</span>
+                    <span><kbd>V</kbd> Seç</span>
+                    <span><kbd>F</kbd> Çerçeve çiz</span>
+                    <span><kbd>N</kbd> Not</span>
+                    <span><kbd>P</kbd> Çiz</span>
                   </div>
                 </div>
               </div>
@@ -1081,6 +1554,11 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
               ${guides.x !== null && html`<div class="gm-dc-guide-x" style=${{ left: guides.x + "px" }}></div>`}
               ${guides.y !== null && html`<div class="gm-dc-guide-y" style=${{ top: guides.y + "px" }}></div>`}
               ${marquee && html`<div class="gm-dc-marquee" style=${{ left: marquee.x + "px", top: marquee.y + "px", width: marquee.w + "px", height: marquee.h + "px" }}></div>`}
+              ${draftFrame && draftFrame.w > 10 && draftFrame.h > 10 && html`
+                <div class="gm-dc-draft-frame" style=${{ left: draftFrame.x + "px", top: draftFrame.y + "px", width: draftFrame.w + "px", height: draftFrame.h + "px" }}>
+                  <span>${Math.round(draftFrame.w)}×${Math.round(draftFrame.h)}</span>
+                </div>
+              `}
 
               <!-- Taşınabilir Kartlar -->
               ${items.map((it) => html`
@@ -1088,6 +1566,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                   key=${it.id}
                   class="gm-dc-item"
                   data-kind=${it.kind}
+                  data-tint=${it.tint || "neutral"}
                   data-selected=${selectedIds.includes(it.id)}
                   data-generating=${!!it.generating}
                   data-interactive=${!!it.interactive}
@@ -1096,7 +1575,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 >
                   <div class="gm-dc-item-head">
                     <span class="gm-dc-item-tag" title=${it.title}>
-                      <${Icon} n=${it.kind === "artboard" ? "sparkles" : it.kind === "web-clip" ? "globe" : it.kind === "frame" ? "phone" : "image"} s=${11}/>
+                      <${Icon} n=${it.kind === "artboard" ? "sparkles" : it.kind === "web-clip" ? "globe" : it.kind === "style-dna" ? "palette" : it.kind === "note" ? "type" : it.kind === "frame" ? (it.frameDevice === "desktop" ? "monitor" : "phone") : "image"} s=${11}/>
                       <span>${it.title}</span>
                     </span>
                     <div class="gm-dc-item-acts">
@@ -1107,11 +1586,28 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                         aria-label="Bu parçaya not ekle"
                         onClick=${(e) => { e.stopPropagation(); addPinAt(it.x + it.w - 22, it.y + 24, it.id, it.title); }}
                       ><${Icon} n="chat" s=${12}/> Not</button>
+                      <button
+                        type="button"
+                        class="gm-dc-mini"
+                        title="Çoğalt (⌘D)"
+                        aria-label="Parçayı çoğalt"
+                        onClick=${(e) => { e.stopPropagation(); duplicateItems([it.id]); }}
+                      ><${Icon} n="copy" s=${12}/></button>
                       ${it.kind === "artboard" && it.html && !it.generating && html`
                         <button
                           type="button"
+                          class=${"gm-dc-mini" + (it.interactive ? " hi" : "")}
+                          title=${it.interactive ? "Taşıma moduna geç" : "Canlı önizleme etkileşimini aç"}
+                          aria-pressed=${!!it.interactive}
+                          onClick=${(e) => {
+                            e.stopPropagation();
+                            setItems((prev) => prev.map((x) => x.id === it.id ? { ...x, interactive: !x.interactive } : x));
+                          }}
+                        ><${Icon} n=${it.interactive ? "cursor" : "move"} s=${12}/> ${it.interactive ? "Canlı" : "Taşı"}</button>
+                        <button
+                          type="button"
                           class="gm-dc-mini hi"
-                          title="Eski Tasarım Stüdyosu öğe düzenleyicisinde aç"
+                          title="Tasarım Stüdyosu öğe düzenleyicisinde aç"
                           onClick=${(e) => {
                             e.stopPropagation();
                             if (onSwitchToElementEdit) onSwitchToElementEdit(it.html);
@@ -1162,18 +1658,75 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                       <iframe title=${it.title} sandbox="allow-same-origin" srcdoc=${clipSrcDoc(it)}></iframe>
                       <div class="gm-dc-clip-shield" aria-hidden="true"></div>
                     `}
+                    ${it.kind === "style-dna" && html`
+                      <div class="gm-dc-dna-card">
+                        <div class="gm-dc-dna-card-url">${it.url || ""}</div>
+                        <div class="gm-dc-dna-card-title">${it.title}</div>
+                        ${Array.isArray(it.colors) && it.colors.length > 0 && html`
+                          <div class="gm-dc-dna-card-swatches">
+                            ${it.colors.map((hx) => html`
+                              <span key=${hx} class="gm-dc-dna-card-sw"><i style=${{ background: hx }}></i>${hx}</span>
+                            `)}
+                          </div>
+                        `}
+                        ${Array.isArray(it.fonts) && it.fonts.length > 0 && html`
+                          <div class="gm-dc-dna-card-fonts">
+                            ${it.fonts.map((f) => html`<span key=${f}>${f}</span>`)}
+                          </div>
+                        `}
+                      </div>
+                    `}
+                    ${it.kind === "note" && html`
+                      <div class="gm-dc-note-wrap" onPointerDown=${(e) => { if (e.target.closest("input,textarea,button")) e.stopPropagation(); }}>
+                        <div class="gm-dc-note-top">
+                          <input
+                            class="gm-dc-note-title"
+                            aria-label="Not başlığı"
+                            placeholder="Başlık…"
+                            value=${it.title || ""}
+                            onInput=${(e) => setItems((prev) => prev.map((x) => x.id === it.id ? { ...x, title: e.target.value.slice(0, 60) } : x))}
+                          />
+                          <div class="gm-dc-note-tints" role="group" aria-label="Not kartı rengi">
+                            ${NOTE_TINTS.map(([tid, tlbl, tcol]) => html`
+                              <button
+                                type="button"
+                                key=${tid}
+                                class="gm-dc-note-tint"
+                                style=${{ background: tcol }}
+                                aria-label=${"Kart rengi " + tlbl}
+                                aria-pressed=${(it.tint || "neutral") === tid}
+                                onClick=${() => setItems((prev) => prev.map((x) => x.id === it.id ? { ...x, tint: tid } : x))}
+                              ></button>
+                            `)}
+                          </div>
+                        </div>
+                        <textarea
+                          class="gm-dc-note-body"
+                          aria-label="Not içeriği"
+                          placeholder="Özellik, kullanıcı akışı veya tasarım talimatı yaz… Yapay zekâ sentezde bunu doğrudan uygular."
+                          value=${it.body || ""}
+                          onInput=${(e) => setItems((prev) => prev.map((x) => x.id === it.id ? { ...x, body: e.target.value.slice(0, 800) } : x))}
+                        ></textarea>
+                      </div>
+                    `}
                     ${it.kind === "frame" && html`
-                      <div style=${{ height: "100%", display: "grid", placeItems: "center", color: "#6366f1", fontSize: "12.5px", fontWeight: 600, padding: "16px", textAlign: "center" }}>
-                        <div>
-                          <${Icon} n=${it.frameDevice === "mobile" ? "phone" : "monitor"} s=${26}/>
-                          <div style=${{ marginTop: "6px" }}>İçine çiz, kesit sürükle veya not bırak</div>
+                      <div class="gm-dc-frame-inner">
+                        <div class="gm-dc-frame-chrome">
+                          <span class="gm-dc-frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                          <span>${it.w}×${it.h}</span>
+                        </div>
+                        <div class="gm-dc-frame-empty">
+                          <div>
+                            <${Icon} n=${it.frameDevice === "mobile" ? "phone" : "monitor"} s=${26}/>
+                            <div style=${{ marginTop: "6px" }}>İçine çiz, kesit sürükle veya not bırak</div>
+                          </div>
                         </div>
                       </div>
                     `}
                     ${it.kind === "artboard" && (it.generating ? html`
                       <div class="gm-dc-gen-view" role="status">
-                        <div class="gm-dc-gen-orb"><${Icon} n="sparkles" s=${24}/></div>
-                        <strong>Sihirli Tasarım Sentezleniyor</strong>
+                        <div class="gm-dc-gen-orb"><${Icon} n="sparkles" s=${22}/></div>
+                        <strong>Tasarım Sentezleniyor</strong>
                         <div class="gm-dc-gen-steps">
                           ${GEN_STEPS.map((st, idx) => html`
                             <span key=${st} class=${idx <= genStep ? "on" : ""}>
@@ -1230,7 +1783,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 })}
               </svg>
 
-              <!-- ChatGPT Tarzı Numaralı İğne Notları -->
+              <!-- Sürüklenebilir Numaralı İğne Notları -->
               ${pins.map((pin, idx) => html`
                 <div key=${pin.id} class="gm-dc-pin" style=${{ left: pin.x + "px", top: pin.y + "px" }}>
                   <button
@@ -1238,8 +1791,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     class="gm-dc-pin-dot"
                     aria-expanded=${openPinId === pin.id}
                     aria-label=${"İğne notu " + (idx + 1) + (pin.note ? ": " + pin.note : "")}
-                    title=${pin.note || "Not eklemek için tıkla"}
-                    onClick=${(e) => { e.stopPropagation(); setOpenPinId((cur) => cur === pin.id ? null : pin.id); }}
+                    title=${(pin.note || "Not eklemek için tıkla") + " (sürükleyerek taşı)"}
+                    onPointerDown=${(e) => startPinDrag(e, pin)}
                   >${idx + 1}</button>
                   ${openPinId === pin.id && html`
                     <div class="gm-dc-pin-pop" onPointerDown=${(e) => e.stopPropagation()}>
@@ -1277,24 +1830,41 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
               `)}
             </div>
 
-            <!-- Alt Yüzen Sihirli Araç Çubuğu + Sentez Barı -->
+            <!-- Alt Yüzen Araç Çubuğu + AI Sentez Paneli -->
             <div class="gm-dc-dock-wrap">
               ${synthOpen && html`
-                <form class="gm-dc-synth-bar" onSubmit=${(e) => { e.preventDefault(); runCanvasSynthesis(); }}>
-                  <${Icon} n="sparkles" s=${16} c="#6366f1"/>
-                  <input
-                    type="text"
-                    aria-label="Tasarım hedefi (isteğe bağlı)"
-                    placeholder="İsteğe bağlı özet: ör. ‘Bu parçalarla ferah bir klinik randevu mobil uygulaması üret’…"
-                    value=${synthGoal}
-                    onInput=${(e) => setSynthGoal(e.target.value)}
-                  />
-                  <button type="submit" class="gm-dc-btn joy" disabled=${genBusy}>
-                    ${genBusy ? "Oluşturuluyor…" : "Oluştur"}
-                  </button>
-                  <button type="button" class="gm-dc-btn ic" aria-label="Kapat" onClick=${() => setSynthOpen(false)}>
-                    <${Icon} n="x" s=${15}/>
-                  </button>
+                <form class="gm-dc-synth-panel" onSubmit=${(e) => { e.preventDefault(); runCanvasSynthesis(); }}>
+                  <div class="gm-dc-synth-bar">
+                    <${Icon} n="sparkles" s=${16}/>
+                    <input
+                      type="text"
+                      aria-label="Tasarım hedefi (isteğe bağlı)"
+                      placeholder="Hedefini yaz: ör. ‘Bu kesitler ve notlarla temiz bir randevu uygulaması üret’…"
+                      value=${synthGoal}
+                      onInput=${(e) => setSynthGoal(e.target.value)}
+                    />
+                    <button type="submit" class="gm-dc-btn joy" disabled=${genBusy}>
+                      ${genBusy ? "Oluşturuluyor…" : "Oluştur"}
+                    </button>
+                    <button type="button" class="gm-dc-btn ic" aria-label="Kapat" onClick=${() => setSynthOpen(false)}>
+                      <${Icon} n="x" s=${15}/>
+                    </button>
+                  </div>
+                  <div class="gm-dc-synth-meta">
+                    <div class="gm-dc-synth-pills">
+                      ${stats.images > 0 && html`<span class="gm-dc-synth-badge">${stats.images} görsel</span>`}
+                      ${stats.clips > 0 && html`<span class="gm-dc-synth-badge">${stats.clips} web stili</span>`}
+                      ${stats.notes > 0 && html`<span class="gm-dc-synth-badge">${stats.notes} not kartı</span>`}
+                      ${stats.pins > 0 && html`<span class="gm-dc-synth-badge">${stats.pins} iğne notu</span>`}
+                      ${stats.strokes > 0 && html`<span class="gm-dc-synth-badge">${stats.strokes} çizim</span>`}
+                      ${!stats.images && !stats.clips && !stats.notes && !stats.pins && !stats.strokes && html`
+                        ${SYNTH_PRESETS.map((p) => html`
+                          <button type="button" key=${p} class="gm-dc-chip" onClick=${() => setSynthGoal(p)}>${p}</button>
+                        `)}
+                      `}
+                    </div>
+                    <span>${device === "mobile" ? "Mobil" : device === "tablet" ? "Tablet" : "Web"} · ${tone === "dark" ? "Koyu" : tone === "vibrant" ? "Neşeli" : "Açık"}</span>
+                  </div>
                 </form>
               `}
 
@@ -1323,8 +1893,9 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 <button type="button" class="gm-dc-tool" aria-pressed=${tool === "hand"} aria-label="Sahneyi kaydır (H)" title="Kaydır (H)" onClick=${() => setTool("hand")}><${Icon} n="move" s=${16}/><span>Kaydır</span></button>
                 <button type="button" class="gm-dc-tool" aria-pressed=${tool === "pen"} aria-label="Serbest çizim kalemi (P)" title="Elle Çiz (P)" onClick=${() => setTool("pen")}><${Icon} n="pen" s=${16}/><span>Çiz</span></button>
                 <button type="button" class="gm-dc-tool" aria-pressed=${tool === "arrow"} aria-label="Ok ile bağla (A)" title="Ok Bağlantısı (A)" onClick=${() => setTool("arrow")}><${Icon} n="arrow" s=${16}/><span>Ok</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "frame"} aria-label="Çerçeve ekle (F)" title="Mobil/Web Çerçeve (F)" onClick=${() => addWireframe(device === "desktop" ? "desktop" : "mobile")}><${Icon} n="layout" s=${16}/><span>Çerçeve</span></button>
-                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "comment"} aria-label="İğne notu ekle (C)" title="İpucu Notu Bırak (C)" onClick=${() => setTool("comment")}><${Icon} n="chat" s=${16}/><span>Not</span></button>
+                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "frame"} aria-label="Çerçeve çiz veya ekle (F)" title="Çerçeve Çiz (F)" onClick=${() => setTool("frame")}><${Icon} n="layout" s=${16}/><span>Çerçeve</span></button>
+                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "note"} aria-label="Not kartı ekle (N)" title="Not Kartı (N)" onClick=${() => setTool("note")}><${Icon} n="type" s=${16}/><span>Kart</span></button>
+                <button type="button" class="gm-dc-tool" aria-pressed=${tool === "comment"} aria-label="İğne notu ekle (C)" title="İğne Notu (C)" onClick=${() => setTool("comment")}><${Icon} n="chat" s=${16}/><span>İpucu</span></button>
                 <button type="button" class="gm-dc-tool" aria-pressed=${tool === "eraser"} aria-label="Çizim silgisi (E)" title="Silgi (E)" onClick=${() => setTool("eraser")}><${Icon} n="trash" s=${15}/></button>
                 <span class="gm-dc-sep" aria-hidden="true"></span>
                 <button type="button" class="gm-dc-tool" aria-label="Ekran görüntüsü veya görsel ekle" title="Görsel Ekle (veya ⌘V yapıştır)" onClick=${() => fileInputRef.current?.click()}><${Icon} n="image" s=${16}/><span>Görsel</span></button>
@@ -1336,16 +1907,34 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                   onClick=${() => setSynthOpen((v) => !v)}
                 >
                   <${Icon} n="sparkles" s=${15}/>
-                  <span>${genBusy ? "Üretiliyor…" : selectionCount ? `Seçileni Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
+                  <span>${genBusy ? "Üretiliyor…" : selectionCount ? `Uygula (${selectionCount})` : "Tasarıma Uygula"}</span>
                 </button>
               </div>
             </div>
           </div>
 
           <!-- Sağda Açılır Canlı Web Önizleme & Anında Alan Kesici -->
-          <aside class=${"gm-dc-webdrawer" + (webOpen ? " open" : "")} aria-label="Canlı Web Önizleme ve Bölüm Kesici">
+          <aside
+            class=${"gm-dc-webdrawer" + (webOpen ? " open" : "") + (drawerResizing ? " resizing" : "")}
+            style=${drawerWidth ? { "--dc-drawer-w": drawerWidth + "px" } : undefined}
+            aria-label="Canlı Web Önizleme ve Bölüm Kesici"
+          >
+            ${webOpen && html`<div class="gm-dc-webresize" title="Paneli genişlet veya daralt" onPointerDown=${startDrawerResize}></div>`}
             <div class="gm-dc-webhead">
               <div class="gm-dc-webrow">
+                ${webHistory.length > 0 && html`
+                  <button
+                    type="button"
+                    class="gm-dc-btn ic"
+                    aria-label="Önceki web sayfasına dön"
+                    title="Geri"
+                    onClick=${() => {
+                      const prev = webHistory[webHistory.length - 1];
+                      setWebHistory((h) => h.slice(0, -1));
+                      loadLiveWeb(prev, { fromBack: true });
+                    }}
+                  ><${Icon} n="arrowLeft" s=${15}/></button>
+                `}
                 <input
                   class="gm-dc-weburl"
                   type="url"
@@ -1366,26 +1955,66 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 ${QUICK_WEB.map(([lbl, u]) => html`
                   <button type="button" key=${u} class="gm-dc-chip" onClick=${() => loadLiveWeb(u)}>${lbl}</button>
                 `)}
+                <span class="gm-dc-sep" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="gm-dc-chip"
+                  aria-pressed=${webDevice === "desktop"}
+                  onClick=${() => {
+                    setWebDevice("desktop");
+                    if (webLiveDoc) loadLiveWeb(webInput, { device: "desktop", fromBack: true });
+                  }}
+                >Web</button>
+                <button
+                  type="button"
+                  class="gm-dc-chip"
+                  aria-pressed=${webDevice === "mobile"}
+                  onClick=${() => {
+                    setWebDevice("mobile");
+                    if (webLiveDoc) loadLiveWeb(webInput, { device: "mobile", fromBack: true });
+                  }}
+                >Mobil</button>
               </div>
             </div>
 
             ${webLiveDoc && html`
               <div class="gm-dc-clip-banner">
-                <span>${clipMode ? "Sitede beğendiğin bölüme tıkla → beyaz sahneye düşer" : "Gezinme modu açık · linklere tıklayabilirsin"}</span>
-                <button type="button" class=${"gm-dc-btn" + (clipMode ? " accent" : "")} style=${{ height: "28px", padding: "0 10px", fontSize: "11.5px" }} aria-pressed=${clipMode} onClick=${() => setClipMode((v) => !v)}>
+                <span>${clipMode ? "Beğendiğin bölüme tıkla → sahneye düşer" : "Gezinme modu · bağlantılara tıklayabilirsin"}</span>
+                <button type="button" class=${"gm-dc-btn" + (clipMode ? " accent" : " outline")} style=${{ height: "28px", padding: "0 10px", fontSize: "11.5px" }} aria-pressed=${clipMode} onClick=${() => setClipMode((v) => !v)}>
                   <${Icon} n="scissors" s=${13}/> ${clipMode ? "Alan Seç: Açık" : "Alan Seç"}
                 </button>
               </div>
+              <div class="gm-dc-webdna">
+                <div class="gm-dc-webdna-sw">
+                  ${webPageColors.slice(0, 5).map((hx) => html`<span key=${hx} class="gm-dc-webdna-dot" style=${{ background: hx }} title=${hx}></span>`)}
+                  <span>${webPage?.fonts?.[0] || webPage?.title?.slice(0, 22) || "Tasarım DNA"}</span>
+                </div>
+                <button type="button" class="gm-dc-chip" onClick=${addSiteDnaCard}>+ Stil Kartı</button>
+              </div>
             `}
 
-            <div class="gm-dc-webframe">
-              ${webError ? html`
+            <div class="gm-dc-webframe" data-device=${webDevice}>
+              ${webLoading ? html`
+                <div class="gm-dc-webempty" role="status">
+                  <div class="gm-dc-webempty-box">
+                    <div class="gm-dc-spinner" aria-hidden="true"></div>
+                    <strong>Canlı sayfa hazırlanıyor…</strong>
+                    <span>${webInput}</span>
+                    <button type="button" class="gm-dc-btn outline" onClick=${() => { try { webAbortRef.current?.abort(); } catch {} setWebLoading(false); }}>Vazgeç</button>
+                  </div>
+                </div>
+              ` : webError ? html`
                 <div class="gm-dc-webempty">
-                  <div>
-                    <p style=${{ color: "#dc2626", fontWeight: 600 }}>${webError}</p>
-                    ${!auth?.user && html`
-                      <button type="button" class="gm-dc-btn accent" onClick=${() => openAuth && openAuth("Canlı web önizleme için giriş yap.")}>Giriş yap</button>
-                    `}
+                  <div class="gm-dc-webempty-box">
+                    <div class="gm-dc-webempty-ic"><${Icon} n="alert" s=${20}/></div>
+                    <p style=${{ color: "var(--dc-bad)", fontWeight: 600, margin: 0 }}>${webError}</p>
+                    <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+                      ${!auth?.user ? html`
+                        <button type="button" class="gm-dc-btn accent" onClick=${() => openAuth && openAuth("Canlı web önizleme için giriş yap.")}>Giriş yap</button>
+                      ` : html`
+                        <button type="button" class="gm-dc-btn accent" onClick=${() => loadLiveWeb(webInput)}>Tekrar dene</button>
+                      `}
+                    </div>
                   </div>
                 </div>
               ` : webLiveDoc ? html`
@@ -1400,9 +2029,12 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 ></iframe>
               ` : html`
                 <div class="gm-dc-webempty">
-                  <div>
-                    <${Icon} n="globe" s=${28}/>
-                    <p>Bir web sitesi aç, beğendiğin kartı, başlığı veya menüyü tek tıkla kesip doğrudan beyaz sahneye yerleştir.</p>
+                  <div class="gm-dc-webempty-box">
+                    <div class="gm-dc-webempty-ic"><${Icon} n="globe" s=${22}/></div>
+                    <p style=${{ margin: 0 }}>Bir web sitesi aç, beğendiğin kartı, başlığı veya renk/tipografi DNA’sını tek tıkla kesip doğrudan tasarım sahnesine yerleştir.</p>
+                    <button type="button" class="gm-dc-btn accent" onClick=${() => loadLiveWeb(webInput)}>
+                      <${Icon} n="globe" s=${14}/> ${webInput.replace(/^https?:\/\/(www\.)?/, "").slice(0, 22)} Aç
+                    </button>
                   </div>
                 </div>
               `}

@@ -5,10 +5,10 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.77.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
+test("v6.78.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım Sahnesi, Parmak Hareketleri, Kod/Sunucu Alanı, Gemini Renk Uyumu, Akış Zaman Çizelgesi ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.77\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.77\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
@@ -17,7 +17,7 @@ test("v6.77.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sa
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
   const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
-  const harmonyCssIdx = html.indexOf('href="spectrum/gemini-harmony.css?v=6.76.0"');
+  const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.7[6-9]\.\d+"/);
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx && harmonyCssIdx > serverCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);

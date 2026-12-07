@@ -299,13 +299,13 @@
 :root[data-spectrum] .work-shell .gm-dc-title-in {
  background:transparent!important;
  border:1px solid transparent!important;
- color:#0f172a!important;
+ color:var(--spectrum-text)!important;
  box-shadow:none!important;
 }
 :root[data-spectrum] .work-shell .gm-dc-title-in:focus {
- background:#f1f5f9!important;
- border-color:#cbd5e1!important;
- color:#0f172a!important;
+ background:var(--spectrum-raised)!important;
+ border-color:var(--spectrum-focus)!important;
+ color:var(--spectrum-text)!important;
  box-shadow:none!important;
 }
 :root[data-spectrum] .work-shell :is(.seg,.work-switch,.modesw,.skl-views,.gm-atelier-tabs,.showcase-kinds) {
