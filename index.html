@@ -4223,7 +4223,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/design-canvas.css?v=6.78.0">
+<link rel="stylesheet" href="spectrum/design-canvas.css?v=6.80.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
@@ -4239,7 +4239,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
-<script src="spectrum/design-canvas.js?v=6.78.0"></script>
+<script src="spectrum/design-canvas.js?v=6.80.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -4258,15 +4258,16 @@ const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffor
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.79.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.80.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.79.0";
+const VERSION="6.80.0";
 const CHANGELOG=[
+ {v:"6.80.0",date:"2026-12-06",items:["Web Kesici ve Tasarım Sahnesi’ne narin AI Stüdyo ışık çerçevesi eklendi: üst bölümler dâhil kesilen her alan zarif ışık süzmesiyle yakalanır ve sahneye yapıştırılırken yerleşim alanında yumuşak parlama ve iniş efekti oluşur","Sıfır üst üste binme ve yapışmayan parça motoru eklendi: yeni kesitler, görseller ve notlar otomatik olarak boş alana yan yana yerleşir; sürüklenip bırakılan parçalar birbirine yapışmaz ve üst üste binmez; tek tıkla Yan Yana Diz ile sahne düzenlenebilir","Her parça rolüne göre otomatik Türkçe isim alır (Ana Başlık, Fiyat Kartı, Üst Menü, Ekran Parçası vb.); üst çubuktaki canlı Parçalar (N) sayacı ve açılır Sahne Parçaları Listesi ile ekrandaki tüm parçalar görülebilir, seçilebilir, yeniden adlandırılabilir ve listeden çıkarılıp silinebilir","Yapboz gibi AI Akıl Yürütme ve Canlı Animasyonlu Birleştirme eklendi: yapay zekâ seçilen parçalarla ne yapmak istediğini sorar, amaca göre akıl yürütüp eksik bölümler için otomatik öneriler sunar ve parçaları sahnede canlı hareketli yapboz animasyonuyla bir araya getirip hazır uygulama/web görseline dönüştürür","Tek tıkla Geliştirmeye Aktar eklendi: birleştirilen tasarımın etrafını narin AI Stüdyo ışık süzmesi sarar, görsel önizleme ve hazır ilk geliştirme komutu Stüdyo istem kutusuna yapıştırılarak hemen geliştirmeye hazır hâle gelir"]},
  {v:"6.79.0",date:"2026-12-06",items:["Antigravity ve Codex düzeniyle başlangıçtan aktif çalışmaya tek akış: başlangıç ekranında depo, dal ve sunucu seçimi doğrudan istem kutusunun üst şeridinde yer alır; çalışma başladığında üst pencere çubuğuna tıklanabilir ekmek kırıntısı olarak taşınır","Üst pencere bağlam çubuğu tamamen işlevsel hâle getirildi: GitHub depoları, Gitmapp projeleri, çalışma dalları ve bağlı sunucu dosyaları arasında tek tıkla arama yaparak geçiş yapabilir, yeni dal açabilirsin; mobilde gizlenmek yerine kompakt dokunmatik geçiş düğmesine dönüşür","Çift sağ panel karmaşasına radikal son — Tek Sihirli Sağ Kutu: Stüdyo yan bölmesi ile Sağ Çalışma Paneli artık asla üst üste binmez; tek sağ panel düğmesiyle (Ctrl/⌘+Shift+B) açılan Sihirli Kutu içinde Canlı Çıktı Önizleme, Proje & GitHub Kod Gezgini, Canlı Web Explorer, Sunucu Dosyaları, 50 Şablon ve alt hızlı ajan komut çubuğu tek menüde birleşti"]},
  {v:"6.78.0",date:"2026-12-06",items:["Tasarım Sahnesi uygulamanın Google Gemini Gece/Gündüz renk sistemiyle baştan sona uyumlu hâle getirildi: sert beyaz zemin, mor degrade butonlar ve uyumsuz başlık/girdi renkleri kaldırıldı; tuval zemini varsayılan olarak aktif uygulama temasını izler ve istenirse üst çubuktan koyu/açık veya nokta/çizgi ızgara olarak değiştirilebilir","Üst çubuk, DNA renk şeridi ve alt araç çubuğundaki dar ekranda üst üste binme, sıkışan renk daireleri ve kırpılan buton sorunları container-query duyarlı yerleşim ve sabit esneme (flex:none) kurallarıyla tamamen giderildi","Sağdaki Canlı Web Kesici çekmecesinin sayfa içeriğini boş bırakan API yanıt hatası düzeltildi; yüklenme göstergesi, geçmişte geri dönme, Web/Mobil görünüm geçişi, çekmece genişletme tutamacı ve tek tıkla site renk/tipografi DNA kartı ekleme özellikleri getirildi","Tasarım Sahnesi işlevselliği güçlendirildi: doğrudan düzenlenebilir renkli Not Kartları (AI sentezine yapılandırılmış veri olarak aktarılır), sürükleyerek boyutlu Çerçeve çizimi, sürüklenebilir iğne notları, iPad/dokunmatik iki parmak yakınlaştırma, Yinele, Yakınlaştır/Uzaklaştır, Çoğalt (⌘D), özel renk seçici, Artboard Canlı/Taşı geçişi ve sahneyi görsel olarak dışa aktarma eklendi"]},
  {v:"6.77.0",date:"2026-12-06",items:["Antigravity akış ve akıl yürütme becerisi (antigravity-akis) yerleşik kalite becerisi olarak eklendi: hem Stüdyo sohbet/üretiminde hem Kod Ajanı'nda aşamalı keşif → karar → uygulama → doğrulama disiplini, ara kilometre taşı bildirimi ve kanıta dayalı ayrıntılı yanıt üretir","Akış ekranları Antigravity zaman çizelgesiyle yenilendi: süreli açılır/kapanır çalışma blokları (ör. 39 sn çalışıldı ›), dal/PR/commit rozetli kilometre taşı notları ve CI/yayın bekleme satırları eklendi","İstem kutusunun hemen üstüne Canlı Çalışan Görev Rıhtımı (1 görev çalışıyor · canlı komut/adım önizlemesi + tek tık durdur) eklendi; Stüdyo, Sohbet Asistanı ve Kod Ajanı'nda eşzamanlı çalışır","Akıl yürütme düzeyi seçici (Düşük / Orta / Yüksek / Çok yüksek / En yüksek) yalnızca GPT-6.2 Sol ile sınırlı kalmayıp Gemini 2.5+, OpenAI o/GPT-5 ve DeepSeek R1/QwQ modellerine genişletildi"]},
@@ -10491,7 +10492,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setPrefs(previous=>({...previous,...workMode}));
   setSt(project=>({...project,workMode}));return true;
  }
- const [gallery,setGallery]=useState(false);const [atts,setAtts]=useState([]);const [veMode,setVeMode]=useState(null);const [picked,setPicked]=useState(null);const [notes,setNotes]=useState([]);const [hist,setHist]=useState(false);const [listening,setListening]=useState(false);const recRef=useRef(null);const frameRef=useRef(null);const [drag,setDrag]=useState(false);const [todo,setTodo]=useState(()=>readStudioTodo(editKey));const stopRef=useRef(false);const abortRef=useRef(null);const fileRef=useRef(null);const roleRef=useRef(null);const [runSet,setRunSet]=useState(()=>LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{});const [runOpen,setRunOpen]=useState(false);const [pendTheme,setPendTheme]=useState(null);
+ const [gallery,setGallery]=useState(false);const [atts,setAtts]=useState([]);const [magicLand,setMagicLand]=useState(false);const triggerMagicLand=()=>{setMagicLand(true);setTimeout(()=>setMagicLand(false),1650);setTimeout(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}),140)};const [veMode,setVeMode]=useState(null);const [picked,setPicked]=useState(null);const [notes,setNotes]=useState([]);const [hist,setHist]=useState(false);const [listening,setListening]=useState(false);const recRef=useRef(null);const frameRef=useRef(null);const [drag,setDrag]=useState(false);const [todo,setTodo]=useState(()=>readStudioTodo(editKey));const stopRef=useRef(false);const abortRef=useRef(null);const fileRef=useRef(null);const roleRef=useRef(null);const [runSet,setRunSet]=useState(()=>LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{});const [runOpen,setRunOpen]=useState(false);const [pendTheme,setPendTheme]=useState(null);
  const [sessOpen,setSessOpen]=useState(()=>location.hash.startsWith("#studio?panel=oturum")||(LS.get("sessOpen2",false)===true&&innerWidth>820));useEffect(()=>{LS.set("sessOpen2",sessOpen)},[sessOpen]);const [spMore,setSpMore]=useState(false),[spCtx,setSpCtx]=useState(false),[hostForm,setHostForm]=useState(false),[hostTok,setHostTok]=useState(""),[spBusy,setSpBusy]=useState("");const [autoFix,setAutoFix]=useState(()=>LS.get("autoFixOn",false)===true);useEffect(()=>{LS.set("autoFixOn",autoFix)},[autoFix]);const autoFixed=useRef(null);
  useEffect(()=>{
   if(!sessOpen||!location.hash.startsWith("#studio?panel=oturum"))return;
@@ -10727,11 +10728,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  };
  useEffect(()=>{if(incoming){
   const source=incoming.draftId&&incoming.assets?{html:incoming.html,assets:incoming.assets}:studioSource(incoming.html);
-  const {openDesign,openWorkspace,templatePrompt,previewDevice,...project}=incoming;
+  const {openDesign,openWorkspace,templatePrompt,previewDevice,boardImage,palette,magicBeam,...project}=incoming;
   if(switchProject({...project,...source})===false){clearIncoming();return}
   proposedTitle.current="";if(TPL_DEVICES.some(([device])=>device===previewDevice))setStage(previewDevice);
-  setInput(templatePrompt||"");setAtts([]);setDesignOpen(openDesign===true);setDesignBoard(false);if(openDesign===true){setOutputTab("design");setFullScreen(true);setWorkspaceOpen(true);setSceneSmall(false)}
+  setInput(templatePrompt||"");setAtts(boardImage?[{id:"dc_"+Date.now(),name:(project.title||"Tasarım Sahnesi")+".jpg",role:"layout",thumb:boardImage,full:boardImage,small:boardImage,pal:Array.isArray(palette)?palette:[]}]:[]);setDesignOpen(openDesign===true);setDesignBoard(false);if(openDesign===true){setOutputTab("design");setFullScreen(true);setWorkspaceOpen(true);setSceneSmall(false)}
   else if(openWorkspace&&source.html)resumeOutput();
+  if(magicBeam)triggerMagicLand();
   setPrefs(p=>({...p,kind:incoming.kind||p.kind,theme:incoming.theme&&lookupDesign(incoming.theme)?incoming.theme:"auto",sector:"auto"}));setVersions([]);clearIncoming();
  }},[incoming]);
  useEffect(()=>{if(!busy)return;const i=setInterval(()=>{setTick(x=>x+1);setLive(liveRef.current)},500);return()=>clearInterval(i)},[busy]);
@@ -11418,7 +11420,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function draftOutput(kind){
   setSt(state=>({...state,composerMode:"build"}));setInput(text=>kind+" oluştur. "+text);document.querySelector(".gta")?.focus();
  }
- const prompt=()=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}>
+ const prompt=()=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(input.trim()?" typing":"")+(magicLand?" gm-dev-magic-land":"")} onDragOver=${e=>{e.preventDefault();setDrag(true)}} onDragLeave=${()=>setDrag(false)} onDrop=${e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}}>
    ${!phone&&ccFoot()}
    ${(!chatMode||focused||editing)&&projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}
    ${skillDialog&&html`<${PromptSkillPicker} anchor=${skillDialog?.anchor} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
@@ -12305,7 +12307,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    openAuth=${()=>openAuth("Web referansı açmak için giriş yap.")} draft=${draftWebReference}/>
 </div>
 <div class="spectrum-form-slot" id="studio-form-output" role="tabpanel" aria-labelledby="studio-tab-form" hidden=${!paneOpen||outputTab!=="form"}>${paneOpen&&outputTab==="form"&&html`<${FormOutput} source=${st.html} preview=${()=>revealOutput("preview")} draft=${value=>{setInput(previous=>[previous,value].filter(Boolean).join("\n\n"));returnToChat()}}/>`}</div>
-${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}>${(designBoard||!st.html)?html`<${DesignCanvas} embedded=${true} auth=${auth} projectTitle=${st.title||"Tasarım Sahnesi"} projectHtml=${st.html?resolve(st.html):""} onSwitchToElementEdit=${newHtml=>{if(newHtml){setVersions(v=>st.html?[...v.slice(-9),st.html]:v);setSt(s=>({...s,html:newHtml}));toast("Sahne tasarımı öğe düzenleyiciye alındı")}setDesignBoard(false)}} onPromoteToStudio=${({html:artHtml,title:artTitle,openDesign:goDesign,save:doSave})=>{if(!artHtml)return;setVersions(v=>st.html?[...v.slice(-9),st.html]:v);setSt(s=>({...s,html:artHtml,title:s.title||artTitle||"Tasarım"}));if(goDesign){setDesignBoard(false)}else{setDesignOpen(false);setOutputTab("preview")}toast("Tasarım Stüdyo projesine aktarıldı");if(doSave&&auth.user)setTimeout(()=>save(),120)}}/>`:html`<${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} onOpenBoard=${()=>setDesignBoard(true)} aiBody=${()=>{
+${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}>${(designBoard||!st.html)?html`<${DesignCanvas} embedded=${true} auth=${auth} projectTitle=${st.title||"Tasarım Sahnesi"} projectHtml=${st.html?resolve(st.html):""} onSwitchToElementEdit=${newHtml=>{if(newHtml){setVersions(v=>st.html?[...v.slice(-9),st.html]:v);setSt(s=>({...s,html:newHtml}));toast("Sahne tasarımı öğe düzenleyiciye alındı")}setDesignBoard(false)}} onPromoteToStudio=${({html:artHtml,title:artTitle,openDesign:goDesign,save:doSave,templatePrompt,boardImage,palette,magicBeam})=>{if(!artHtml)return;setVersions(v=>st.html?[...v.slice(-9),st.html]:v);setSt(s=>({...s,html:artHtml,title:s.title||artTitle||"Tasarım"}));if(templatePrompt)setInput(templatePrompt);if(boardImage)setAtts([{id:"dc_"+Date.now(),name:(artTitle||"Tasarım Sahnesi")+".jpg",role:"layout",thumb:boardImage,full:boardImage,small:boardImage,pal:Array.isArray(palette)?palette:[]}]);if(goDesign){setDesignBoard(false)}else{setDesignOpen(false);setOutputTab("preview")}if(magicBeam)triggerMagicLand();toast("✦ Tasarım geliştirme alanına aktarıldı · İlk komutun hazır");if(doSave&&auth.user)setTimeout(()=>save(),120)}}/>`:html`<${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} onOpenBoard=${()=>setDesignBoard(true)} aiBody=${()=>{
     if(!ensureModel())return null;
     setSt(project=>({...project,billingRoute:{...routeChoice,explicit:true}}));return aiBody();
    }} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking} active=${editing&&!designBoard} initialElement=${designEntry}
@@ -18290,25 +18292,26 @@ function App(){
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${!workspaceReady&&["ana","studio"].includes(view)&&html`<div class="blank" role="status">${auth.phase==="error"?"Oturum doğrulanamadı; bağlantı yeniden denendiğinde devam edilecek.":"Oturum hazırlanıyor…"}</div>`}
    ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} myApps=${myApps} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
-   ${view==="tasarim-sahnesi"&&html`<${DesignCanvas} auth=${auth} onBack=${()=>navGo("studio")} onPromoteToStudio=${async ({html:artHtml,title:artTitle,openDesign:goDesign,device:artDev,save:doSave})=>{
+   ${view==="tasarim-sahnesi"&&html`<${DesignCanvas} auth=${auth} onBack=${()=>navGo("studio")} onPromoteToStudio=${async ({html:artHtml,title:artTitle,openDesign:goDesign,device:artDev,kind:artKind,save:doSave,templatePrompt,boardImage,palette,magicBeam})=>{
     if(!artHtml)return;
     const ticket=beginProjectChange();if(ticket===null)return;
     const active=()=>projectActive(ticket);
+    const resolvedKind=artKind||(artDev==="desktop"?"site":"app");
     let appId;
     if(doSave&&auth.user){
      try{
-      const res=await api("POST","/api/apps",{title:artTitle||"Tasarım Sahnesi",html:artHtml,emoji:"🎨",color:"#2563eb",meta:{kind:artDev==="desktop"?"site":"app",source:"design-canvas"}});
+      const res=await api("POST","/api/apps",{title:artTitle||"Tasarım Sahnesi",html:artHtml,emoji:"🎨",color:"#2563eb",meta:{kind:resolvedKind,source:"design-canvas"}});
       if(!active())return;
       appId=res.app?.id;
       if(res.app)setMyApps(prev=>({...prev,items:[res.app,...prev.items.filter(x=>x.id!==res.app.id)]}));
-      toast("Tasarım kaydedildi ve Stüdyo’da açıldı");
+      toast("✦ Tasarım kaydedildi ve geliştirme alanına aktarıldı");
      }catch(err){if(active())toast(err.message||"Kaydedilemedi, taslak olarak açılıyor")}
     }else{
-     toast("Tasarım Stüdyo’da açıldı");
+     toast("✦ Tasarım geliştirme alanına aktarıldı · İlk komutun hazır");
     }
     if(!active())return;
     setCur(null);setCp(false);
-    setIncoming({openWorkspace:true,openDesign:!!goDesign,appId,html:artHtml,title:artTitle||"Tasarım Sahnesi",emoji:"🎨",color:"#2563eb",kind:artDev==="desktop"?"site":"app",previewDevice:artDev==="mobile"?"phone":artDev==="tablet"?"tablet":"desktop",msgs:[]});
+    setIncoming({openWorkspace:true,openDesign:!!goDesign,appId,html:artHtml,title:artTitle||"Tasarım Sahnesi",emoji:"🎨",color:"#2563eb",kind:resolvedKind,previewDevice:artDev==="mobile"?"phone":artDev==="tablet"?"tablet":"desktop",templatePrompt:templatePrompt||"",boardImage:boardImage||null,palette:Array.isArray(palette)?palette:[],magicBeam:!!magicBeam,msgs:[]});
     setView("studio");
    }}/>`}
    ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate}/>`}
