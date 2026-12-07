@@ -1,0 +1,827 @@
+/* Gitmapp v6.72.0 — Beyaz Tasarım Sahnesi (Figma + Apple Freeform + AI Studio) */
+
+.gm-dc-root {
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ width:100%;
+ height:100%;
+ min-height:calc(var(--app-h,100dvh) - 62px);
+ background:#f8fafc;
+ color:#0f172a;
+ font-family:var(--font-ui,Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif);
+ overflow:hidden;
+ user-select:none;
+ -webkit-user-select:none;
+ isolation:isolate;
+}
+.gm-dc-root.embedded {
+ min-height:0;
+ height:100%;
+ border-radius:0;
+}
+.app.work-shell > .main > .view-in:has(> .gm-dc-root) {
+ padding:0!important;
+ overflow:hidden!important;
+ height:calc(var(--app-h,100dvh) - var(--work-bar-h,46px) - 8px)!important;
+}
+.app.work-shell > .main > .view-in:has(> .gm-dc-root) > .gm-dc-root {
+ min-height:0;
+ height:100%;
+ border-radius:14px;
+ border:1px solid rgba(15,23,42,.08);
+}
+
+/* Figma / Apple Freeform Saf Beyaz Mimari Tuval */
+.gm-dc-stage-wrap {
+ position:relative;
+ flex:1 1 auto;
+ min-height:0;
+ display:flex;
+ overflow:hidden;
+}
+.gm-dc-viewport {
+ position:relative;
+ flex:1 1 auto;
+ min-width:0;
+ height:100%;
+ overflow:hidden;
+ background-color:#fafbfd;
+ background-image:radial-gradient(rgba(15,23,42,.13) 1.15px,transparent 1.15px);
+ background-size:22px 22px;
+ touch-action:none;
+ cursor:default;
+}
+.gm-dc-viewport[data-tool="hand"],
+.gm-dc-viewport[data-panning="true"] {cursor:grab}
+.gm-dc-viewport[data-panning="true"] {cursor:grabbing}
+.gm-dc-viewport[data-tool="pen"],
+.gm-dc-viewport[data-tool="arrow"],
+.gm-dc-viewport[data-tool="frame"] {cursor:crosshair}
+.gm-dc-viewport[data-tool="comment"] {cursor:copy}
+.gm-dc-viewport[data-tool="eraser"] {cursor:cell}
+
+.gm-dc-world {
+ position:absolute;
+ top:0;
+ left:0;
+ transform-origin:0 0;
+ will-change:transform;
+}
+
+/* Üst Yüzen Figma / Apple Beyaz Kontrol Barı */
+.gm-dc-topbar {
+ position:absolute;
+ top:12px;
+ left:14px;
+ right:14px;
+ z-index:40;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ pointer-events:none;
+}
+.gm-dc-pillbar {
+ pointer-events:auto;
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ padding:5px 6px;
+ border-radius:999px;
+ background:rgba(255,255,255,.92);
+ border:1px solid rgba(15,23,42,.09);
+ box-shadow:0 8px 28px -10px rgba(15,23,42,.14),0 1px 2px rgba(15,23,42,.05);
+ backdrop-filter:blur(18px);
+ -webkit-backdrop-filter:blur(18px);
+ max-width:100%;
+}
+.gm-dc-btn {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ min-width:34px;
+ height:34px;
+ padding:0 11px;
+ border:1px solid transparent;
+ border-radius:999px;
+ background:transparent;
+ color:#334155;
+ font:600 12.5px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ white-space:nowrap;
+ transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease,transform 90ms ease;
+}
+.gm-dc-btn:hover:not(:disabled) {
+ background:rgba(15,23,42,.06);
+ color:#0f172a;
+}
+.gm-dc-btn:active:not(:disabled) {transform:scale(.97)}
+.gm-dc-btn:disabled {opacity:.42;cursor:default}
+.gm-dc-btn.ic {width:34px;padding:0}
+.gm-dc-btn[aria-pressed="true"],
+.gm-dc-btn.on {
+ background:#0f172a;
+ color:#ffffff;
+}
+.gm-dc-btn.accent {
+ background:linear-gradient(135deg,#2563eb,#7c3aed);
+ color:#ffffff;
+ box-shadow:0 6px 18px -6px rgba(37,99,235,.55);
+}
+.gm-dc-btn.accent:hover:not(:disabled) {
+ filter:brightness(1.06);
+ background:linear-gradient(135deg,#2563eb,#7c3aed);
+ color:#ffffff;
+}
+.gm-dc-btn.joy {
+ background:linear-gradient(135deg,#0ea5e9,#6366f1,#ec4899);
+ color:#ffffff;
+ font-weight:680;
+ padding:0 15px;
+ box-shadow:0 8px 22px -8px rgba(99,102,241,.58);
+}
+.gm-dc-btn.joy:hover:not(:disabled) {filter:brightness(1.06);color:#ffffff}
+.gm-dc-sep {
+ width:1px;
+ height:18px;
+ background:rgba(15,23,42,.10);
+ margin:0 2px;
+ flex:none;
+}
+.gm-dc-title-in {
+ border:0;
+ background:transparent;
+ color:#0f172a;
+ font:680 13px/1 var(--font-ui,system-ui);
+ width:136px;
+ padding:0 6px;
+ outline:none;
+}
+.gm-dc-title-in:focus {
+ background:rgba(15,23,42,.05);
+ border-radius:8px;
+ height:28px;
+}
+
+/* Canlı DNA & Renk Paleti Yüzen Şeridi (Üst Altı) */
+.gm-dc-dnabar {
+ position:absolute;
+ top:62px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:36;
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ padding:5px 10px;
+ border-radius:999px;
+ background:rgba(255,255,255,.90);
+ border:1px solid rgba(15,23,42,.08);
+ box-shadow:0 8px 24px -12px rgba(15,23,42,.14);
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ max-width:calc(100% - 28px);
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+.gm-dc-dnabar::-webkit-scrollbar {display:none}
+.gm-dc-swatches {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+}
+.gm-dc-swatch {
+ width:20px;
+ height:20px;
+ border-radius:50%;
+ border:2px solid #ffffff;
+ box-shadow:0 0 0 1px rgba(15,23,42,.16);
+ cursor:pointer;
+ padding:0;
+ transition:transform 120ms ease;
+}
+.gm-dc-swatch:hover {transform:scale(1.15)}
+.gm-dc-swatch[aria-pressed="true"] {box-shadow:0 0 0 2px #2563eb}
+.gm-dc-chip {
+ height:26px;
+ padding:0 9px;
+ border-radius:999px;
+ border:1px solid rgba(15,23,42,.10);
+ background:#ffffff;
+ color:#475569;
+ font:600 11.5px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ white-space:nowrap;
+}
+.gm-dc-chip[aria-pressed="true"] {
+ background:#eff6ff;
+ border-color:#93c5fd;
+ color:#1d4ed8;
+}
+
+/* Boş Sahne Neşeli Karşılama İpucu (Sıfır Karmaşa) */
+.gm-dc-empty-hint {
+ position:absolute;
+ inset:0;
+ display:grid;
+ place-items:center;
+ pointer-events:none;
+ padding:24px;
+}
+.gm-dc-empty-card {
+ pointer-events:auto;
+ max-width:460px;
+ text-align:center;
+ padding:28px 26px;
+ border-radius:24px;
+ background:rgba(255,255,255,.86);
+ border:1px dashed rgba(37,99,235,.26);
+ box-shadow:0 20px 50px -24px rgba(15,23,42,.16);
+ backdrop-filter:blur(12px);
+}
+.gm-dc-empty-ic {
+ width:48px;
+ height:48px;
+ margin:0 auto 12px;
+ border-radius:16px;
+ display:grid;
+ place-items:center;
+ background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(124,58,237,.14),rgba(236,72,153,.12));
+ color:#4f46e5;
+}
+.gm-dc-empty-card h2 {
+ margin:0;
+ font:720 18px/1.25 var(--font-ui,system-ui);
+ color:#0f172a;
+ letter-spacing:-.025em;
+}
+.gm-dc-empty-card p {
+ margin:8px 0 16px;
+ font-size:13px;
+ line-height:1.5;
+ color:#64748b;
+}
+.gm-dc-empty-acts {
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:8px;
+}
+
+/* Figma Akıllı Hizalama Çizgileri & Kement Seçim */
+.gm-dc-guide-x {
+ position:absolute;
+ top:-4000px;
+ height:12000px;
+ width:1px;
+ background:#ec4899;
+ pointer-events:none;
+ z-index:45;
+}
+.gm-dc-guide-y {
+ position:absolute;
+ left:-4000px;
+ width:12000px;
+ height:1px;
+ background:#ec4899;
+ pointer-events:none;
+ z-index:45;
+}
+.gm-dc-marquee {
+ position:absolute;
+ border:1.5px solid #2563eb;
+ background:rgba(37,99,235,.10);
+ border-radius:6px;
+ pointer-events:none;
+ z-index:46;
+}
+
+/* Beyaz Sahne Üzerindeki Taşınabilir Kartlar (Görsel, Web Kesiti, Çerçeve, Canlı AI Artboard) */
+.gm-dc-item {
+ position:absolute;
+ top:0;
+ left:0;
+ border-radius:16px;
+ background:#ffffff;
+ border:1.5px solid rgba(15,23,42,.10);
+ box-shadow:0 12px 32px -12px rgba(15,23,42,.14),0 2px 6px -2px rgba(15,23,42,.06);
+ display:flex;
+ flex-direction:column;
+ overflow:visible;
+ transition:box-shadow 150ms ease,border-color 150ms ease;
+}
+.gm-dc-item:hover {
+ border-color:rgba(37,99,235,.38);
+}
+.gm-dc-item[data-selected="true"] {
+ border-color:#2563eb;
+ box-shadow:0 0 0 3px rgba(37,99,235,.18),0 18px 40px -14px rgba(37,99,235,.22);
+}
+.gm-dc-item[data-kind="frame"] {
+ background:rgba(255,255,255,.78);
+ border:2px dashed rgba(99,102,241,.42);
+ box-shadow:none;
+}
+.gm-dc-item[data-kind="frame"][data-selected="true"] {
+ border-style:solid;
+ border-color:#4f46e5;
+}
+
+/* Çerçevesiz Canlı AI Artboard (Antigravity Sihirli Sahne İçi Üretim) */
+.gm-dc-item[data-kind="artboard"] {
+ border-radius:24px;
+ border:1px solid rgba(15,23,42,.08);
+ box-shadow:0 24px 60px -18px rgba(15,23,42,.22),0 2px 8px rgba(15,23,42,.05);
+}
+@property --gm-dc-prism {
+ syntax:"<angle>";
+ inherits:false;
+ initial-value:0deg;
+}
+@keyframes gm-dc-prism-spin {
+ to {--gm-dc-prism:360deg}
+}
+.gm-dc-item[data-generating="true"]::before {
+ content:"";
+ position:absolute;
+ inset:-3px;
+ border-radius:26px;
+ padding:3px;
+ background:conic-gradient(from var(--gm-dc-prism),#3b82f6,#8b5cf6,#ec4899,#f59e0b,#10b981,#3b82f6);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;
+ mask-composite:exclude;
+ animation:gm-dc-prism-spin 2.4s linear infinite;
+ pointer-events:none;
+}
+
+/* Kart Üst Mikro Etiket Barı (Figma Frame Başlığı Gibi) */
+.gm-dc-item-head {
+ position:absolute;
+ left:0;
+ right:0;
+ bottom:calc(100% + 6px);
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ pointer-events:auto;
+}
+.gm-dc-item-tag {
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ padding:3px 9px;
+ border-radius:999px;
+ background:rgba(255,255,255,.94);
+ border:1px solid rgba(15,23,42,.09);
+ color:#334155;
+ font:650 11px/1.1 var(--font-ui,system-ui);
+ box-shadow:0 4px 12px -4px rgba(15,23,42,.12);
+ max-width:210px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ cursor:grab;
+}
+.gm-dc-item[data-selected="true"] .gm-dc-item-tag {
+ background:#2563eb;
+ border-color:#2563eb;
+ color:#ffffff;
+}
+.gm-dc-item-acts {
+ display:inline-flex;
+ align-items:center;
+ gap:3px;
+ padding:2px;
+ border-radius:999px;
+ background:rgba(255,255,255,.96);
+ border:1px solid rgba(15,23,42,.10);
+ box-shadow:0 4px 14px -4px rgba(15,23,42,.14);
+ opacity:0;
+ transition:opacity 140ms ease;
+}
+.gm-dc-item:hover .gm-dc-item-acts,
+.gm-dc-item[data-selected="true"] .gm-dc-item-acts,
+.gm-dc-item[data-kind="artboard"] .gm-dc-item-acts {
+ opacity:1;
+}
+.gm-dc-mini {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:4px;
+ min-width:26px;
+ height:26px;
+ padding:0 7px;
+ border:0;
+ border-radius:999px;
+ background:transparent;
+ color:#334155;
+ font:600 11px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+}
+.gm-dc-mini:hover {background:rgba(15,23,42,.08);color:#0f172a}
+.gm-dc-mini.hi {background:#eff6ff;color:#1d4ed8}
+.gm-dc-mini.hi:hover {background:#dbeafe}
+.gm-dc-mini.bad:hover {background:#fee2e2;color:#dc2626}
+
+.gm-dc-item-body {
+ width:100%;
+ height:100%;
+ border-radius:inherit;
+ overflow:hidden;
+ position:relative;
+ background:#ffffff;
+}
+.gm-dc-item-body img {
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+ pointer-events:none;
+}
+.gm-dc-item-body iframe {
+ width:100%;
+ height:100%;
+ border:0;
+ display:block;
+ background:#ffffff;
+}
+.gm-dc-clip-shield {
+ position:absolute;
+ inset:0;
+ z-index:2;
+}
+.gm-dc-item[data-kind="artboard"][data-interactive="true"] .gm-dc-clip-shield {
+ display:none;
+}
+
+/* AI Artboard Canlı Üretim Durumu (Çerçevesiz, Sahne İçi) */
+.gm-dc-gen-view {
+ width:100%;
+ height:100%;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:14px;
+ padding:24px;
+ box-sizing:border-box;
+ background:
+  radial-gradient(circle at 25% 20%,rgba(59,130,246,.14),transparent 58%),
+  radial-gradient(circle at 80% 78%,rgba(168,85,247,.14),transparent 55%),
+  #ffffff;
+ text-align:center;
+}
+.gm-dc-gen-orb {
+ width:52px;
+ height:52px;
+ border-radius:18px;
+ display:grid;
+ place-items:center;
+ background:linear-gradient(135deg,#2563eb,#7c3aed,#ec4899);
+ color:#ffffff;
+ box-shadow:0 12px 30px -8px rgba(99,102,241,.55);
+}
+.gm-dc-gen-view strong {font:700 15px/1.3 var(--font-ui,system-ui);color:#0f172a}
+.gm-dc-gen-steps {
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ width:100%;
+ max-width:260px;
+ text-align:start;
+}
+.gm-dc-gen-steps span {
+ display:flex;
+ align-items:center;
+ gap:7px;
+ font:550 12px/1.35 var(--font-ui,system-ui);
+ color:#475569;
+ padding:6px 10px;
+ border-radius:10px;
+ background:rgba(15,23,42,.04);
+}
+.gm-dc-gen-steps span.on {
+ background:#eff6ff;
+ color:#1d4ed8;
+ font-weight:650;
+}
+
+/* Boyutlandırma Tutamacı (Sağ Alt Köşe) */
+.gm-dc-resize {
+ position:absolute;
+ right:-6px;
+ bottom:-6px;
+ width:16px;
+ height:16px;
+ border-radius:50%;
+ background:#ffffff;
+ border:2px solid #2563eb;
+ box-shadow:0 2px 6px rgba(37,99,235,.32);
+ cursor:nwse-resize;
+ opacity:0;
+ z-index:6;
+ transition:opacity 120ms ease,transform 120ms ease;
+}
+.gm-dc-item:hover .gm-dc-resize,
+.gm-dc-item[data-selected="true"] .gm-dc-resize {
+ opacity:1;
+}
+.gm-dc-resize:hover {transform:scale(1.2)}
+
+/* Serbest El Çizimi & Ok SVG Katmanı */
+.gm-dc-ink-layer {
+ position:absolute;
+ top:0;
+ left:0;
+ width:1px;
+ height:1px;
+ overflow:visible;
+ pointer-events:none;
+ z-index:25;
+}
+.gm-dc-ink-layer[data-erasable="true"] path,
+.gm-dc-ink-layer[data-erasable="true"] line {
+ pointer-events:stroke;
+ cursor:cell;
+}
+
+/* ChatGPT / Figma Tarzı Numaralı İğne Notları (Pins) */
+.gm-dc-pin {
+ position:absolute;
+ top:0;
+ left:0;
+ z-index:35;
+ transform:translate(-14px,-28px);
+}
+.gm-dc-pin-dot {
+ width:28px;
+ height:28px;
+ border-radius:14px 14px 14px 3px;
+ border:2px solid #ffffff;
+ background:linear-gradient(135deg,#2563eb,#6366f1);
+ color:#ffffff;
+ font:750 12px/1 var(--font-ui,system-ui);
+ display:grid;
+ place-items:center;
+ box-shadow:0 8px 20px -4px rgba(37,99,235,.55);
+ cursor:pointer;
+ transition:transform 130ms ease;
+}
+.gm-dc-pin-dot:hover {transform:scale(1.12)}
+.gm-dc-pin-pop {
+ position:absolute;
+ top:34px;
+ left:0;
+ width:248px;
+ padding:10px;
+ border-radius:16px;
+ background:#ffffff;
+ border:1px solid rgba(15,23,42,.12);
+ box-shadow:0 20px 48px -12px rgba(15,23,42,.26);
+ color:#0f172a;
+ z-index:50;
+}
+.gm-dc-pin-pop header {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ margin-bottom:7px;
+ font:680 11.5px/1 var(--font-ui,system-ui);
+ color:#475569;
+}
+.gm-dc-pin-pop textarea {
+ width:100%;
+ min-height:62px;
+ border:1px solid rgba(15,23,42,.12);
+ border-radius:10px;
+ padding:7px 9px;
+ font:450 12.5px/1.4 var(--font-ui,system-ui);
+ color:#0f172a;
+ background:#f8fafc;
+ resize:vertical;
+ box-sizing:border-box;
+ outline:none;
+}
+.gm-dc-pin-pop textarea:focus {
+ border-color:#2563eb;
+ background:#ffffff;
+}
+.gm-dc-pin-quick {
+ display:flex;
+ flex-wrap:wrap;
+ gap:4px;
+ margin-top:7px;
+}
+.gm-dc-pin-quick button {
+ padding:4px 8px;
+ border-radius:999px;
+ border:1px solid rgba(15,23,42,.10);
+ background:#f8fafc;
+ color:#475569;
+ font:550 10.5px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+}
+.gm-dc-pin-quick button:hover {background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+
+/* Alt Yüzen Sihirli Araç Dock'u (Figma + Freeform) */
+.gm-dc-dock-wrap {
+ position:absolute;
+ left:50%;
+ bottom:calc(16px + var(--safe-b,0px));
+ transform:translateX(-50%);
+ z-index:42;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:8px;
+ max-width:calc(100% - 20px);
+ pointer-events:none;
+}
+.gm-dc-synth-bar {
+ pointer-events:auto;
+ width:min(580px,calc(100vw - 32px));
+ display:flex;
+ align-items:center;
+ gap:8px;
+ padding:7px 8px 7px 14px;
+ border-radius:999px;
+ background:rgba(255,255,255,.97);
+ border:1.5px solid rgba(99,102,241,.36);
+ box-shadow:0 20px 50px -14px rgba(79,70,229,.28),0 2px 8px rgba(15,23,42,.08);
+ backdrop-filter:blur(18px);
+}
+.gm-dc-synth-bar input {
+ flex:1;
+ min-width:0;
+ border:0;
+ background:transparent;
+ color:#0f172a;
+ font:500 13.5px/1.3 var(--font-ui,system-ui);
+ outline:none;
+}
+.gm-dc-synth-bar input::placeholder {color:#64748b}
+
+.gm-dc-ink-opts {
+ pointer-events:auto;
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:5px 10px;
+ border-radius:999px;
+ background:rgba(255,255,255,.95);
+ border:1px solid rgba(15,23,42,.10);
+ box-shadow:0 10px 28px -10px rgba(15,23,42,.18);
+}
+
+.gm-dc-dock {
+ pointer-events:auto;
+ display:inline-flex;
+ align-items:center;
+ gap:3px;
+ padding:5px 6px;
+ border-radius:999px;
+ background:rgba(255,255,255,.95);
+ border:1px solid rgba(15,23,42,.10);
+ box-shadow:0 16px 42px -12px rgba(15,23,42,.22),0 1px 3px rgba(15,23,42,.06);
+ backdrop-filter:blur(18px);
+ -webkit-backdrop-filter:blur(18px);
+ overflow-x:auto;
+ max-width:100%;
+ scrollbar-width:none;
+}
+.gm-dc-dock::-webkit-scrollbar {display:none}
+.gm-dc-tool {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ min-width:38px;
+ height:38px;
+ padding:0 10px;
+ border:0;
+ border-radius:999px;
+ background:transparent;
+ color:#334155;
+ font:600 12px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ white-space:nowrap;
+ transition:background-color 130ms ease,color 130ms ease;
+}
+.gm-dc-tool:hover {background:rgba(15,23,42,.06);color:#0f172a}
+.gm-dc-tool[aria-pressed="true"] {background:#0f172a;color:#ffffff}
+
+/* Sağda Açılır Canlı Web Önizleme & Bölüm Kesici Çekmecesi */
+.gm-dc-webdrawer {
+ width:0;
+ flex:none;
+ height:100%;
+ background:#ffffff;
+ border-left:0 solid rgba(15,23,42,.10);
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ transition:width 240ms cubic-bezier(.22,1,.36,1);
+ z-index:44;
+}
+.gm-dc-webdrawer.open {
+ width:min(430px,44vw);
+ border-left-width:1px;
+ box-shadow:-12px 0 36px -18px rgba(15,23,42,.18);
+}
+@media(max-width:900px) {
+ .gm-dc-webdrawer.open {
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  width:min(420px,92vw);
+ }
+}
+.gm-dc-webhead {
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ padding:12px;
+ border-bottom:1px solid rgba(15,23,42,.08);
+ background:#fafbfd;
+}
+.gm-dc-webrow {
+ display:flex;
+ align-items:center;
+ gap:6px;
+}
+.gm-dc-weburl {
+ flex:1;
+ min-width:0;
+ height:36px;
+ padding:0 11px;
+ border-radius:10px;
+ border:1px solid rgba(15,23,42,.14);
+ background:#ffffff;
+ color:#0f172a;
+ font:500 12.5px/1 var(--font-ui,system-ui);
+ outline:none;
+}
+.gm-dc-weburl:focus {border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.16)}
+.gm-dc-webquick {
+ display:flex;
+ gap:5px;
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+.gm-dc-webquick::-webkit-scrollbar {display:none}
+.gm-dc-webframe {
+ flex:1 1 auto;
+ min-height:0;
+ position:relative;
+ background:#ffffff;
+}
+.gm-dc-webframe iframe {
+ width:100%;
+ height:100%;
+ border:0;
+ display:block;
+}
+.gm-dc-webempty {
+ height:100%;
+ display:grid;
+ place-items:center;
+ text-align:center;
+ padding:24px;
+ color:#64748b;
+ font-size:13px;
+ line-height:1.5;
+}
+.gm-dc-clip-banner {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ padding:8px 12px;
+ background:linear-gradient(135deg,#eff6ff,#f5f3ff);
+ border-bottom:1px solid #dbeafe;
+ color:#1d4ed8;
+ font:600 12px/1.3 var(--font-ui,system-ui);
+}
+
+@media(max-width:760px) {
+ .gm-dc-title-in {width:88px}
+ .gm-dc-btn span.hide-sm {display:none}
+ .gm-dc-tool span {display:none}
+ .gm-dc-tool {width:40px;height:40px;padding:0}
+ .gm-dc-dnabar {top:58px}
+}
+@media(pointer:coarse) {
+ .gm-dc-btn,.gm-dc-tool {min-width:38px;min-height:38px}
+ .gm-dc-resize {width:22px;height:22px;right:-8px;bottom:-8px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .gm-dc-item[data-generating="true"]::before {animation:none!important}
+ .gm-dc-webdrawer,.gm-dc-btn,.gm-dc-item,.gm-dc-pin-dot {transition:none!important}
+}
