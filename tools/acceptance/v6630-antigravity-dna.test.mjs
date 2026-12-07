@@ -5,20 +5,22 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.69.0 index.html Antigravity DNA, Dokunmatik Gömülü Sol/Sağ Panel, Canlı Parıltı ve Bağlam Şeridini yükler", () => {
+test("v6.70.0 index.html Antigravity DNA, Sol Panel Okunabilirlik/UI-UX, Canlı Parıltı ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.69\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.69\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.70\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.70\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.66.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.69.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.70.0"');
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);
   assert.match(html, /class="ag-ctx-strip"/);
   assert.match(html, /class="ag-right-trigger"/);
   assert.match(html, /<\$\{RightWebPanel\}/);
+  assert.match(html, /<span class="sess-t"><b>\$\{name\}<\/b><small><\$\{Icon\} n=\$\{sessWhereIc\(r\)\} s=\$\{11\}\/><span>/);
+  assert.doesNotMatch(html, /\.cc-side \.nav\.sess \.sess-t b\{background:none!important/);
 
   const tokens = read("spectrum/tokens.css");
   const rightCss = read("spectrum/right-web-panel.css");
@@ -34,6 +36,9 @@ test("v6.69.0 index.html Antigravity DNA, Dokunmatik Gömülü Sol/Sağ Panel, C
   assert.match(dna, /\.ag-side-resize/);
   assert.match(dna, /\.ag-ctx-strip/);
   assert.match(dna, /\.hist \.hrow \.rec-open/);
+  assert.match(dna, /display:flex!important;/);
+  assert.match(dna, /overflow:visible!important;/);
+  assert.match(dna, /:root\[data-spectrum="light"\].*\.hrow\.st-run/s);
 });
 
 test("v6.65.0 buton kenar/alt gölgesi ve sol kenar hilali kuralı sistem istemi ve tasarım politikasında kalıcıdır", () => {
