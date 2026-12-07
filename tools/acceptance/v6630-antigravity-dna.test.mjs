@@ -9,17 +9,17 @@ test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım S
   const html = read("index.html");
   const wcbJs = read("spectrum/workspace-context-bar.js");
   assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-06"/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-0[67]"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
-  const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.77.0"');
-  const contextBarCssIdx = html.indexOf('href="spectrum/workspace-context-bar.css?v=6.77.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.76.1"');
+  const rightPanelCssIdx = html.search(/href="spectrum\/right-web-panel\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
+  const contextBarCssIdx = html.search(/href="spectrum\/workspace-context-bar\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
+  const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
   const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
   const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
-  const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.7[6-9]\.\d+"/);
+  const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.(?:7[6-9]|8\d)\.\d+"/);
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && contextBarCssIdx > rightPanelCssIdx && dnaIdx > contextBarCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx && codeCssIdx > gestureCssIdx && serverCssIdx > codeCssIdx && harmonyCssIdx > serverCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
   assert.match(html, /class="ag-side-resize"/);

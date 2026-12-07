@@ -325,3 +325,15 @@ test("gerçek sunucu entegrasyonu: girişsiz 401, yerel test sitesiyle canlı ve
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("buildLiveProxyPage lazy placeholder src'yi yinelenmeden değiştirir ve canlı renk paletini döner", async () => {
+  const html = `<!doctype html><html><head><title>Lazy Test</title><style>body{background:#0f172a;color:#f8fafc}.cta{background:#2563eb;color:#ffffff}</style></head><body><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="/hero.webp" alt="Hero"><a class="cta" href="/go">Git</a></body></html>`;
+  const live = await buildLiveProxyPage(html, "https://example.com/start", {
+    get: async () => { throw new Error("unexpected fetch"); },
+    allowLocal: false,
+  });
+  assert.match(live.html, /<img src="https:\/\/example\.com\/hero\.webp"/);
+  assert.doesNotMatch(live.html, /data:image\/gif/);
+  assert.ok(Array.isArray(live.colors) && live.colors.includes("#2563eb"));
+});
+

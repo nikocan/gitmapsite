@@ -198,6 +198,10 @@
       const inRightPanel = !!target?.closest?.(".ag-right-panel");
       const inInspector = !!target?.closest?.("#scene-inspector");
       const inInput = !!target?.closest?.("input,textarea,select,[contenteditable=true]");
+      const inManualControl = !!target?.closest?.(
+        ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button"
+      );
+      if (inManualControl) { one = null; return; }
       if (inInput && !inMobileNav && !inRightPanel) { one = null; return; }
 
       let mode = null;
@@ -404,6 +408,187 @@
     };
   }
 
+  // ---- v6.79.0 Magnetic Snap & Reasonable Bounds Layout Engine ----
+  function leftBounds(viewportW) {
+    const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
+    const min = 216;
+    const max = Math.max(248, Math.min(320, Math.round(vw * 0.28)));
+    return {
+      rail: 56,
+      min,
+      defaultW: clamp(260, min, max),
+      max,
+      collapseBelow: 152,
+      midpoint: Math.round((152 + min) / 2), // 184px: nearest-side threshold
+      expandAbove: 112
+    };
+  }
+
+  function resolveLeftDrag(rawW, viewportW, opts = {}) {
+    const b = leftBounds(viewportW);
+    const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
+    if (opts.fromCompact) {
+      if (raw >= b.expandAbove) {
+        const preview = clamp(Math.round(raw), b.min, b.max);
+        return { intent: "expand", previewWidth: preview, label: `Genişlet → ${Math.max(b.defaultW, preview)}px`, snapping: true, tone: "accent" };
+      }
+      return { intent: "collapse", previewWidth: clamp(Math.round(raw), b.rail, b.expandAbove), label: "Daralt · 56px", snapping: false, tone: "neutral" };
+    }
+    if (raw < b.midpoint) {
+      const rubber = Math.max(b.rail, Math.round(b.rail + Math.max(0, raw - b.rail) * 0.45));
+      return { intent: "collapse", previewWidth: rubber, label: "← Daralt (56px)", snapping: true, tone: "warn" };
+    }
+    if (raw > b.max) {
+      const rubber = Math.min(b.max + 14, Math.round(b.max + (raw - b.max) * 0.14));
+      return { intent: "max", previewWidth: rubber, label: `${b.max}px · Maks`, snapping: true, tone: "accent" };
+    }
+    if (raw < b.min) {
+      return { intent: "min", previewWidth: b.min, label: `${b.min}px · Min`, snapping: true, tone: "accent" };
+    }
+    if (Math.abs(raw - b.defaultW) <= 10) {
+      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · İdeal`, snapping: true, tone: "accent" };
+    }
+    const px = Math.round(raw);
+    return { intent: "resize", previewWidth: px, label: `${px}px`, snapping: false, tone: "neutral" };
+  }
+
+  function commitLeftSnap(rawW, viewportW, opts = {}) {
+    const b = leftBounds(viewportW);
+    const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
+    if (opts.fromCompact) {
+      if (raw >= b.expandAbove) {
+        return { action: "expand", width: clamp(Math.max(b.defaultW, Math.round(raw)), b.min, b.max) };
+      }
+      return { action: "collapse", width: b.rail };
+    }
+    if (raw < b.midpoint) {
+      return { action: "collapse", width: b.rail };
+    }
+    const target = Math.abs(raw - b.defaultW) <= 10 ? b.defaultW : Math.round(raw);
+    return { action: "resize", width: clamp(target, b.min, b.max) };
+  }
+
+  function rightBounds(viewportW, opts = {}) {
+    const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
+    const docked = !!opts.docked;
+    const navW = Number.isFinite(opts.navW) ? opts.navW : 56;
+    const min = 340;
+    const safeDockMax = Math.max(min, vw - navW - 540);
+    const max = docked
+      ? Math.max(min, Math.min(600, safeDockMax))
+      : Math.max(min, Math.min(600, Math.round(vw * 0.52)));
+    const defaultW = clamp(Math.round(vw * 0.36), Math.min(380, max), Math.min(460, max));
+    const wideAllowed = !docked || vw >= 1360;
+    const wideW = Math.min(720, Math.max(max + 40, Math.round(vw * 0.62)));
+    const closeBelow = 270;
+    const closeMidpoint = Math.round((closeBelow + min) / 2); // 305px
+    const wideAbove = Math.max(max + 44, Math.round(vw * 0.56));
+    return { min, defaultW, max, wideW, wideAllowed, closeBelow, closeMidpoint, wideAbove };
+  }
+
+  function resolveRightDrag(rawW, viewportW, opts = {}) {
+    const b = rightBounds(viewportW, opts);
+    const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
+    if (raw < b.closeMidpoint) {
+      const preview = Math.max(240, Math.round(240 + Math.max(0, raw - 200) * 0.55));
+      return { intent: "close", previewWidth: preview, label: "Kapat →", snapping: true, dim: true, tone: "warn" };
+    }
+    if (raw < b.min) {
+      return { intent: "min", previewWidth: b.min, label: `${b.min}px · Min`, snapping: true, dim: false, tone: "accent" };
+    }
+    if (raw > b.wideAbove && b.wideAllowed) {
+      const preview = Math.min(b.wideW + 14, Math.round(b.max + (raw - b.max) * 0.45));
+      return { intent: "wide", previewWidth: preview, label: "← Geniş Odak", snapping: true, dim: false, tone: "accent" };
+    }
+    if (raw > b.max) {
+      const preview = Math.min(b.max + 14, Math.round(b.max + (raw - b.max) * 0.14));
+      return { intent: "max", previewWidth: preview, label: opts.docked ? `${b.max}px · Orta alan koruması` : `${b.max}px · Maks`, snapping: true, dim: false, tone: "accent" };
+    }
+    if (Math.abs(raw - b.defaultW) <= 12) {
+      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · İdeal`, snapping: true, dim: false, tone: "accent" };
+    }
+    const px = Math.round(raw);
+    return { intent: "resize", previewWidth: px, label: `${px}px`, snapping: false, dim: false, tone: "neutral" };
+  }
+
+  function commitRightSnap(rawW, viewportW, opts = {}) {
+    const b = rightBounds(viewportW, opts);
+    const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
+    if (raw < b.closeMidpoint) {
+      return { action: "close", width: b.defaultW, wide: false };
+    }
+    if (raw > b.wideAbove && b.wideAllowed) {
+      return { action: "wide", width: b.wideW, wide: true };
+    }
+    const target = Math.abs(raw - b.defaultW) <= 12 ? b.defaultW : Math.round(raw);
+    return { action: "resize", width: clamp(target, b.min, b.max), wide: false };
+  }
+
+  function resolveSplitSnap(rawPx, totalW, minPx, maxPx) {
+    const safeMin = Math.min(minPx, maxPx);
+    const safeMax = Math.max(minPx, maxPx);
+    const mid = Math.round((totalW || (safeMin + safeMax)) * 0.5);
+    if (!Number.isFinite(rawPx)) {
+      return { intent: "resize", value: clamp(mid, safeMin, safeMax), label: "50% / 50%", snapping: false, tone: "neutral" };
+    }
+    if (rawPx < safeMin - 44) {
+      return { intent: "edge-min", value: safeMin, label: "← Önizleme Odaklı", snapping: true, tone: "accent" };
+    }
+    if (rawPx > safeMax + 44) {
+      return { intent: "edge-max", value: safeMax, label: "Sohbet Odaklı →", snapping: true, tone: "accent" };
+    }
+    if (mid >= safeMin && mid <= safeMax && Math.abs(rawPx - mid) <= 14) {
+      return { intent: "center", value: mid, label: "50% / 50%", snapping: true, tone: "accent" };
+    }
+    const clamped = clamp(Math.round(rawPx), safeMin, safeMax);
+    const pct = totalW > 0 ? Math.round((clamped / totalW) * 100) : 50;
+    return { intent: "resize", value: clamped, label: `${pct}% / ${100 - pct}%`, snapping: false, tone: "neutral" };
+  }
+
+  function shouldCompactLeftForRight(viewportW) {
+    const vw = Number.isFinite(viewportW) ? viewportW : 1280;
+    return vw >= 821 && vw < 1340;
+  }
+
+  let snapPillEl = null;
+  function showSnapPill(x, y, text, tone = "neutral") {
+    const doc = root.document;
+    if (!doc?.body || !text) return;
+    if (!snapPillEl || !snapPillEl.isConnected) {
+      snapPillEl = doc.createElement("div");
+      snapPillEl.className = "ag-snap-pill";
+      snapPillEl.setAttribute("aria-hidden", "true");
+      doc.body.appendChild(snapPillEl);
+    }
+    snapPillEl.textContent = text;
+    snapPillEl.dataset.tone = tone;
+    const vw = root.innerWidth || 1024;
+    const vh = root.innerHeight || 768;
+    const px = clamp(Math.round(x || vw / 2), 84, Math.max(84, vw - 84));
+    const py = clamp(Math.round((y || 72) - 28), 54, Math.max(54, vh - 48));
+    snapPillEl.style.left = px + "px";
+    snapPillEl.style.top = py + "px";
+    snapPillEl.classList.add("on");
+  }
+
+  function hideSnapPill() {
+    if (snapPillEl) snapPillEl.classList.remove("on");
+  }
+
+  const snapApi = {
+    leftBounds,
+    resolveLeftDrag,
+    commitLeftSnap,
+    rightBounds,
+    resolveRightDrag,
+    commitRightSnap,
+    resolveSplitSnap,
+    shouldCompactLeftForRight,
+    showSnapPill,
+    hideSnapPill
+  };
+
+  root.GitmappLayoutSnap = snapApi;
   root.GitmappGestures = {
     EDGE_PX,
     SWIPE_THRESHOLD,
@@ -415,6 +600,7 @@
     classifyTwoFinger,
     classifyEdgeSwipe,
     canScrollHorizontally,
-    attach
+    attach,
+    snap: snapApi
   };
 })(window);

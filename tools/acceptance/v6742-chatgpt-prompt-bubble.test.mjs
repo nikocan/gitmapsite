@@ -45,8 +45,8 @@ test("v6.76.1 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst k
 
   // Sürüm ve varlıklar
   assert.match(html, /const VERSION="6\.(?:7[6-9]|[89]\d)\.\d+";/);
-  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.76\.1"/);
-  assert.match(html, /href="spectrum\/antigravity-dna\.css\?v=6\.76\.1"/);
+  assert.match(html, /href="spectrum\/tokens\.css\?v=6\.(?:7[6-9]|8\d)\.\d+"/);
+  assert.match(html, /href="spectrum\/antigravity-dna\.css\?v=6\.(?:7[6-9]|8\d)\.\d+"/);
 
   // Sağa hizalı ChatGPT balon kuralları ve çok satır koruması
   assert.match(dna, /\.app\.work-shell :is\(\.ws-msgs,\.cp-msgs\):not\(\[hidden\]\)/);

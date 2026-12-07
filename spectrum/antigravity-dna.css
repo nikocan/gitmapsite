@@ -1479,10 +1479,267 @@
  background:var(--spectrum-hover)!important;
 }
 
+/* 11. v6.79.0 — Sol Panel Rail Kilidi, Orta Alan Koruması ve Container-Query Uyumlu Araç Çubuğu */
+@media(min-width:821px) {
+ .app.work-shell:not(.nav-compact) {
+  --shell-navigation-width:var(--shell-navigation-expanded-width,var(--workspace-nav-width,260px));
+ }
+ .app.work-shell.studio-shell:not(.nav-compact) {
+  --shell-navigation-width:var(--shell-navigation-expanded-width,clamp(210px,19vw,var(--workspace-nav-width,260px)));
+ }
+ .app.work-shell.nav-compact {
+  --shell-navigation-width:var(--workspace-rail-width,56px)!important;
+  grid-template-columns:var(--workspace-rail-width,56px) minmax(0,1fr)!important;
+ }
+ .app.work-shell.nav-compact:has(>.tb-panel[data-pinned="true"][data-open="true"]),
+ .app.work-shell.nav-compact.chat-workspace:has(>.tb-panel[data-open="true"]) {
+  grid-template-columns:var(--workspace-rail-width,56px) minmax(0,1fr) min(var(--toolbox-width,320px),34%)!important;
+ }
+ .app.work-shell.ag-resizing-shell,
+ .app.work-shell.ag-resizing-shell > .side.cc-side,
+ .app.work-shell.ag-resizing-shell > .desktop-nav-rail,
+ .app.work-shell.ag-resizing-shell > .main {
+  transition:none!important;
+ }
+ .app.work-shell > .main {
+  contain:layout style;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail {
+  width:var(--workspace-rail-width,56px)!important;
+  min-width:var(--workspace-rail-width,56px)!important;
+  max-width:var(--workspace-rail-width,56px)!important;
+  padding:max(12px,calc(var(--safe-t,0px) + 6px)) 6px max(12px,var(--safe-b,0px))!important;
+  gap:6px!important;
+  align-items:center!important;
+  border-inline-end:1px solid var(--spectrum-line-soft,var(--spectrum-line))!important;
+  box-sizing:border-box;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail .workspace-mark {
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+  margin-bottom:2px;
+  flex:none;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail .workspace-mark > span[role="img"] {
+  display:grid;
+  place-items:center;
+  line-height:0;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail .workspace-state {
+  right:-1px;
+  bottom:-1px;
+  width:15px;
+  height:15px;
+  border:2px solid var(--spectrum-shell,var(--spectrum-panel));
+  background:var(--spectrum-raised);
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail :is(.cc-tg,.cc-tg2) {
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  border-radius:10px!important;
+  border:1px solid transparent!important;
+  background:transparent!important;
+  color:var(--spectrum-muted)!important;
+  box-shadow:none!important;
+  transition:background-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease);
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail :is(.cc-tg,.cc-tg2):hover {
+  background:var(--spectrum-hover)!important;
+  color:var(--spectrum-text)!important;
+  border-color:var(--spectrum-line)!important;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail :is(.cc-tg,.cc-tg2):is([aria-pressed="true"],[aria-current="page"],.on) {
+  background:var(--spectrum-button-selected)!important;
+  color:var(--spectrum-button-ink)!important;
+  border-color:color-mix(in srgb,var(--spectrum-accent) 32%,var(--spectrum-line))!important;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail .ag-rail-sep {
+  width:24px;
+  height:1px;
+  margin:2px 0;
+  background:var(--spectrum-line-soft,var(--spectrum-line));
+  flex:none;
+ }
+ .app.work-shell.nav-compact > .desktop-nav-rail .ag-rail-foot {
+  margin-top:auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+ }
+
+ /* Safe-Center Studio Split: keeps chat & preview stable when panels open/close instead of abruptly hiding chat at 800px */
+ .app.work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
+  grid-template-columns:minmax(260px,1fr) var(--space-8) clamp(320px,var(--studio-pane-width,54%),calc(100% - 268px))!important;
+  grid-template-rows:minmax(0,1fr);
+ }
+ @container studio-layout (min-width:680px) and (max-width:799px) {
+  .app.work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
+   grid-template-columns:minmax(260px,1fr) var(--space-8) clamp(320px,var(--studio-pane-width,52%),calc(100% - 268px))!important;
+   grid-template-rows:minmax(0,1fr)!important;
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .ws-chat {
+   display:flex!important;
+   grid-area:1 / 1!important;
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .studio-resizer {
+   display:flex!important;
+   grid-area:1 / 2!important;
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .studio-pane {
+   grid-area:1 / 3!important;
+  }
+ }
+ @container studio-layout (max-width:679px) {
+  .app.work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:minmax(240px,1.25fr) minmax(180px,.75fr)!important;
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .studio-pane {
+   grid-area:1 / 1!important;
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .ws-chat {
+   display:flex!important;
+   grid-area:2 / 1!important;
+   max-height:none!important;
+   border-top:1px solid var(--spectrum-line);
+  }
+  .app.work-shell .studio-split:not(.studio-focus) .with-output > .studio-resizer {
+   display:none!important;
+  }
+ }
+}
+
+/* Adaptive Top Toolbar (.work-bar): reacts to its OWN container width so side panels never cause collisions */
+@container workspace-bar (max-width:960px) {
+ .app.work-shell .work-bar .ag-ctx-strip {
+  display:none!important;
+ }
+}
+@container workspace-bar (max-width:780px) {
+ .app.work-shell .work-bar #studio-utilities .ws-head > :is(.wh-branch,.wh-anchors,button[aria-label="Araç takımı"]) {
+  display:none!important;
+ }
+}
+@container workspace-bar (max-width:620px) {
+ .app.work-shell .work-bar .ag-right-trigger span,
+ .app.work-shell .work-bar .wh-pub > span {
+  display:none!important;
+ }
+ .app.work-shell .work-bar .ag-right-trigger {
+  padding:0!important;
+  width:36px!important;
+ }
+}
+@container workspace-bar (max-width:480px) {
+ .app.work-shell .work-bar {
+  padding-inline:8px!important;
+  gap:4px!important;
+ }
+ .app.work-shell .work-bar .work-switch button {
+  padding-inline:10px!important;
+  font-size:12.5px!important;
+ }
+}
+
+/* Single-Row Adaptive Catalog Sub-Navigation (.catalog-tool-nav): never wraps "Diğer bölümler" to row 2 */
+.app.work-shell .view-in > .catalog-tool-nav {
+ flex-wrap:nowrap!important;
+ container-type:inline-size;
+ container-name:catalog-nav;
+ overflow:visible!important;
+}
+.app.work-shell .view-in > .catalog-tool-nav > .catalog-primary {
+ flex:1 1 auto;
+ min-width:0;
+ flex-wrap:nowrap;
+ overflow-x:auto;
+ scrollbar-width:none;
+ -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+ mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+ padding-inline-end:18px;
+}
+.app.work-shell .view-in > .catalog-tool-nav > .catalog-primary::-webkit-scrollbar {
+ display:none;
+}
+.app.work-shell .view-in > .catalog-tool-nav > .catalog-more {
+ flex:0 0 auto;
+ z-index:6;
+}
+@container catalog-nav (max-width:740px) {
+ .app.work-shell .catalog-tool-nav .catalog-more > summary span {
+  display:none;
+ }
+ .app.work-shell .catalog-tool-nav .catalog-more > summary {
+  width:36px;
+  padding:0!important;
+  justify-content:center;
+ }
+ .app.work-shell .catalog-tool-nav :is(.direct-tool,.catalog-more > summary) {
+  padding:6px 10px;
+  font-size:12.5px;
+  min-height:36px;
+ }
+}
+
+/* Collapsed Left Rail Outward Drag Handle (.ag-rail-resize) + Magnetic Snap Floating Pill (.ag-snap-pill) */
+.app.work-shell .desktop-nav-rail {
+ position:relative;
+}
+.ag-rail-resize {
+ position:absolute;top:0;right:-4px;bottom:0;width:10px;z-index:12;
+ cursor:ew-resize;touch-action:none;
+ display:flex;align-items:center;justify-content:center;
+}
+.ag-rail-resize::after {
+ content:"";width:3px;height:36px;border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-muted) 32%,transparent);
+ opacity:0;transition:opacity 140ms ease,background-color 140ms ease,height 140ms ease;
+}
+@media(hover:hover) {
+ .ag-rail-resize:hover::after {
+  opacity:1;height:52px;background:var(--spectrum-accent);
+ }
+}
+
+.ag-snap-pill {
+ position:fixed;z-index:9999;pointer-events:none;
+ transform:translate(-50%,-100%) scale(.92);
+ opacity:0;
+ padding:5px 11px;border-radius:999px;
+ font:600 11.5px/1.2 var(--font-ui,system-ui);
+ font-variant-numeric:tabular-nums;
+ white-space:nowrap;
+ background:color-mix(in srgb,var(--spectrum-panel,#161b26) 94%,transparent);
+ color:var(--spectrum-text,#eef2fb);
+ border:1px solid var(--spectrum-line,rgba(255,255,255,.14));
+ box-shadow:0 8px 24px rgba(0,0,0,.42);
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ transition:opacity 110ms ease,transform 110ms ease,border-color 110ms ease;
+}
+.ag-snap-pill.on {
+ opacity:1;
+ transform:translate(-50%,-100%) scale(1);
+}
+.ag-snap-pill[data-tone="accent"] {
+ border-color:color-mix(in srgb,var(--spectrum-accent,#5893ff) 55%,var(--spectrum-line));
+ color:var(--spectrum-accent,#7eb0ff);
+}
+.ag-snap-pill[data-tone="warn"] {
+ border-color:color-mix(in srgb,#f59e0b 60%,var(--spectrum-line));
+ color:#fbbf24;
+}
+
 @media (prefers-reduced-motion:reduce) {
  .app.work-shell *, .app.work-shell *::before, .app.work-shell *::after {
   transition-duration:.01ms!important;
   animation-duration:.01ms!important;
  }
 }
+
 
