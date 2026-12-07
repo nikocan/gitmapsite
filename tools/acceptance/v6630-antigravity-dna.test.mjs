@@ -9,7 +9,7 @@ test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım S
   const html = read("index.html");
   const wcbJs = read("spectrum/workspace-context-bar.js");
   assert.match(html, /const VERSION="6\.(?:7[7-9]|[89]\d)\.\d+";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"2026-12-06"/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.(?:7[7-9]|[89]\d)\.\d+",date:"\d{4}-\d{2}-\d{2}"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.77.0"');

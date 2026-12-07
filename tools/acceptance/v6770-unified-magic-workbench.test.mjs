@@ -63,3 +63,58 @@ test("v6.77.0 Tek Sihirli Sağ Kutu çift panel çakışmasını engeller ve Ç�
   assert.match(rpCss, /\.ag-right-panel\.fullscreen/);
   assert.match(rpCss, /\.ag-rp-composer/);
 });
+
+test("v6.79.1 App/Studio/HomePage bileşenlerinde hook bağımlılıkları tanımından önce değişken okumaz (TDZ koruması)", () => {
+  const html = read("index.html");
+  const appStart = html.indexOf("function App(){");
+  assert.ok(appStart > 0, "function App() bulunamadı");
+  const appBody = html.slice(appStart);
+  const cpDeclIdx = appBody.indexOf("const [cp,setCpS]=");
+  const toggleIdx = appBody.indexOf("const toggleUnifiedRightPanel=useCallback");
+  assert.ok(cpDeclIdx > 0 && toggleIdx > 0, "cp veya toggleUnifiedRightPanel tanımı bulunamadı");
+  assert.ok(cpDeclIdx < toggleIdx, "cp durumu toggleUnifiedRightPanel useCallback bağımlılığından önce tanımlanmalı");
+
+  const lines = html.split("\n");
+  const checkComponentTDZ = (name, startPattern) => {
+    const startIdx = lines.findIndex((l) => l.startsWith(startPattern));
+    assert.ok(startIdx >= 0, `${name} başlangıcı bulunamadı`);
+    let endIdx = lines.length;
+    for (let i = startIdx + 1; i < lines.length; i++) {
+      if (/^(function |ReactDOM\.createRoot)/.test(lines[i])) {
+        endIdx = i;
+        break;
+      }
+    }
+    const decls = new Map();
+    for (let i = startIdx; i < endIdx; i++) {
+      const line = lines[i];
+      if (!/^ (const|let)\s+/.test(line)) continue;
+      const parts = line.replace(/^ (const|let)\s+/, "").split(/;\s*(?:const|let)\s+/);
+      for (const p of parts) {
+        for (const m of p.matchAll(/(?:^|[,;]\s*)(?:\[\s*([a-zA-Z_$][\w$]*)(?:\s*,\s*([a-zA-Z_$][\w$]*))?\s*\]|([a-zA-Z_$][\w$]*))\s*=/g)) {
+          [m[1], m[2], m[3]].filter(Boolean).forEach((id) => {
+            if (!decls.has(id)) decls.set(id, i + 1);
+          });
+        }
+      }
+    }
+    for (let i = startIdx; i < endIdx; i++) {
+      const m = lines[i].match(/\},\s*\[([^\]]*)\]\s*\)/);
+      if (!m) continue;
+      const deps = m[1];
+      for (const id of deps.matchAll(/\b([a-zA-Z_$][\w$]*)\b/g)) {
+        const sym = id[1];
+        if (deps[id.index - 1] === ".") continue;
+        assert.ok(
+          !decls.has(sym) || decls.get(sym) <= i + 1,
+          `${name} satır ${i + 1}: "${sym}" bağımlılığı satır ${decls.get(sym)} tanımından önce kullanılmış (TDZ ReferenceError)`
+        );
+      }
+    }
+  };
+
+  checkComponentTDZ("App", "function App(){");
+  checkComponentTDZ("Studio", "function Studio(");
+  checkComponentTDZ("HomePage", "function HomePage(");
+});
+
