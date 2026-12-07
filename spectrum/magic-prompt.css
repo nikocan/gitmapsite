@@ -202,6 +202,15 @@ body:has(.gm-canvas-fullscreen) :is(.gmdock,.orb,.nr-fabw,.cp-fab,.ag-right-trig
  width:min(460px,calc(100vw - 24px));
  border-radius:20px;
 }
+html.kb-open .gm-mp-shell:not([data-dragging="true"]) {
+ top:auto!important;
+ bottom:calc(var(--kb-inset,0px) + 8px)!important;
+ left:50%!important;
+ right:auto!important;
+ transform:translateX(-50%)!important;
+ width:min(760px,calc(100vw - 16px))!important;
+ max-height:calc(var(--vvh,60dvh) * .45);
+}
 
 /* Üst Sürükleme Tutamacı & Hızlı Yerleştirme Barı */
 .gm-mp-head {

@@ -1,5 +1,5 @@
 /* Gitmapp v6.72.0 — Envato Market / Elements Style Mobile App UI/UX Showcase */
-window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toast }) {
+window.GitmappEnvatoShowcase = function ({ React, ReactDOM, html, Icon, LS, copyText, toast }) {
   const { useState, useEffect, useMemo } = React;
 
   function MobileAppShowcase({ onLaunchPrompt, onFillPrompt }) {
@@ -14,6 +14,8 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
     useEffect(() => {
       if (!active) return;
       setActiveScreen(0);
+      const docEl = typeof document !== "undefined" ? document.documentElement : null;
+      if (docEl) docEl.dataset.evModal = "open";
       const onKey = (e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -21,7 +23,10 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
         }
       };
       addEventListener("keydown", onKey);
-      return () => removeEventListener("keydown", onKey);
+      return () => {
+        removeEventListener("keydown", onKey);
+        if (docEl && docEl.dataset.evModal === "open") delete docEl.dataset.evModal;
+      };
     }, [active]);
 
     const filtered = useMemo(() => {
@@ -161,150 +166,156 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
           </div>
         `}
 
-        ${active && html`
-          <div class="gm-ev-overlay" role="dialog" aria-modal="true" aria-label=${active.title + " UI/UX Önizlemesi"} onClick=${() => setActive(null)}>
-            <div class="gm-ev-modal" style=${styleVars(active)} onClick=${(e) => e.stopPropagation()}>
-              <div class="gm-ev-mbar">
-                <button type="button" class="gm-ev-mbtn ic" aria-label="Pencereyi kapat" onClick=${() => setActive(null)}>
-                  <${Icon} n="x" s=${17}/>
-                </button>
-                <div class="gm-ev-mbar-r">
-                  <button
-                    type="button"
-                    class="gm-ev-mbtn ic"
-                    aria-label="Uygulama istemini kopyala"
-                    title="Uygulama istemini kopyala"
-                    onClick=${() => { copyText && copyText(active.prompt); toast && toast("Uygulama promptu kopyalandı"); }}
-                  ><${Icon} n="link" s=${16}/></button>
-                  <button
-                    type="button"
-                    class="gm-ev-mbtn"
-                    aria-pressed=${savedIds.includes(active.id)}
-                    onClick=${() => toggleSave(active.id)}
-                  >
-                    <${Icon} n=${savedIds.includes(active.id) ? "bookmarkOn" : "bookmark"} s=${15}/>
-                    <span>${savedIds.includes(active.id) ? "Kaydedildi" : "Kaydet"}</span>
+        ${active && (() => {
+          const modalNode = html`
+            <div class="gm-ev-overlay" role="dialog" aria-modal="true" aria-label=${active.title + " UI/UX Önizlemesi"} onClick=${() => setActive(null)}>
+              <div class="gm-ev-modal" style=${styleVars(active)} onClick=${(e) => e.stopPropagation()}>
+                <div class="gm-ev-mbar">
+                  <button type="button" class="gm-ev-mbtn ic" aria-label="Pencereyi kapat" onClick=${() => setActive(null)}>
+                    <${Icon} n="x" s=${17}/>
                   </button>
+                  <div class="gm-ev-mbar-r">
+                    <button
+                      type="button"
+                      class="gm-ev-mbtn ic"
+                      aria-label="Uygulama istemini kopyala"
+                      title="Uygulama istemini kopyala"
+                      onClick=${() => { copyText && copyText(active.prompt); toast && toast("Uygulama promptu kopyalandı"); }}
+                    ><${Icon} n="link" s=${16}/></button>
+                    <button
+                      type="button"
+                      class="gm-ev-mbtn"
+                      aria-pressed=${savedIds.includes(active.id)}
+                      onClick=${() => toggleSave(active.id)}
+                    >
+                      <${Icon} n=${savedIds.includes(active.id) ? "bookmarkOn" : "bookmark"} s=${15}/>
+                      <span>${savedIds.includes(active.id) ? "Kaydedildi" : "Kaydet"}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div class="gm-ev-mbody">
-                <div class="gm-ev-mstage-col">
-                  <div class="gm-ev-mstage">
-                    <div class="gm-ev-bigphone">
-                      <div class="gm-ev-bp-notch"></div>
-                      <div class="gm-ev-bp-head">
-                        <b>${active.title}</b>
-                        <span>${active.screens[activeScreen] || active.screens[0]}</span>
+                <div class="gm-ev-mbody">
+                  <div class="gm-ev-mstage-col">
+                    <div class="gm-ev-mstage">
+                      <div class="gm-ev-bigphone">
+                        <div class="gm-ev-bp-notch"></div>
+                        <div class="gm-ev-bp-head">
+                          <b>${active.title}</b>
+                          <span>${active.screens[activeScreen] || active.screens[0]}</span>
+                        </div>
+                        <div class="gm-ev-bp-card">
+                          <small>${active.screens[activeScreen] || "Özet"} · ${active.sectorLabel}</small>
+                          <strong>${activeScreen === 0 ? active.metric : activeScreen === 1 ? active.skills[0] || "Canlı Akış" : active.skills[1] || "Detay"}</strong>
+                        </div>
+                        <div class="gm-ev-bp-list">
+                          ${active.skills.map((sk, idx) => html`
+                            <div class="gm-ev-bp-item" key=${sk}>
+                              <b>${sk}</b>
+                              <em>${idx === activeScreen ? "Aktif" : "Hazır"}</em>
+                            </div>
+                          `)}
+                        </div>
+                        <div class="gm-ev-bp-nav" role="tablist" aria-label="Önizleme ekranları">
+                          ${active.screens.map((sc, idx) => html`
+                            <button
+                              type="button"
+                              role="tab"
+                              key=${sc}
+                              aria-selected=${activeScreen === idx}
+                              onClick=${() => setActiveScreen(idx)}
+                            >${sc}</button>
+                          `)}
+                        </div>
                       </div>
-                      <div class="gm-ev-bp-card">
-                        <small>${active.screens[activeScreen] || "Özet"} · ${active.sectorLabel}</small>
-                        <strong>${activeScreen === 0 ? active.metric : activeScreen === 1 ? active.skills[0] || "Canlı Akış" : active.skills[1] || "Detay"}</strong>
-                      </div>
-                      <div class="gm-ev-bp-list">
-                        ${active.skills.map((sk, idx) => html`
-                          <div class="gm-ev-bp-item" key=${sk}>
-                            <b>${sk}</b>
-                            <em>${idx === activeScreen ? "Aktif" : "Hazır"}</em>
-                          </div>
-                        `)}
-                      </div>
-                      <div class="gm-ev-bp-nav" role="tablist" aria-label="Önizleme ekranları">
-                        ${active.screens.map((sc, idx) => html`
-                          <button
-                            type="button"
-                            role="tab"
-                            key=${sc}
-                            aria-selected=${activeScreen === idx}
-                            onClick=${() => setActiveScreen(idx)}
-                          >${sc}</button>
-                        `)}
-                      </div>
+                    </div>
+
+                    <div class="gm-ev-thumbs" role="tablist" aria-label="Ekran küçük resimleri">
+                      ${active.screens.map((sc, idx) => html`
+                        <button
+                          type="button"
+                          role="tab"
+                          key=${sc}
+                          class="gm-ev-thumb"
+                          aria-selected=${activeScreen === idx}
+                          onClick=${() => setActiveScreen(idx)}
+                        >
+                          <small>Ekran 0${idx + 1}</small>
+                          <span>${sc}</span>
+                        </button>
+                      `)}
                     </div>
                   </div>
 
-                  <div class="gm-ev-thumbs" role="tablist" aria-label="Ekran küçük resimleri">
-                    ${active.screens.map((sc, idx) => html`
-                      <button
-                        type="button"
-                        role="tab"
-                        key=${sc}
-                        class="gm-ev-thumb"
-                        aria-selected=${activeScreen === idx}
-                        onClick=${() => setActiveScreen(idx)}
-                      >
-                        <small>Ekran 0${idx + 1}</small>
-                        <span>${sc}</span>
-                      </button>
-                    `)}
-                  </div>
-                </div>
-
-                <aside class="gm-ev-info" aria-label="Uygulama ayrıntıları">
-                  <div>
-                    <h3>${active.title}</h3>
-                  </div>
-
-                  <div class="gm-ev-pack">
+                  <aside class="gm-ev-info" aria-label="Uygulama ayrıntıları">
                     <div>
-                      <b>Gitmapp Mobil UI/UX Kiti</b>
-                      <small>${active.sectorLabel} · 50 premium seri</small>
+                      <h3>${active.title}</h3>
                     </div>
-                    <span class="gm-ev-swatches" aria-label="Renk paleti">
-                      <i style=${{ background: active.palette.bg }}></i>
-                      <i style=${{ background: active.palette.surface }}></i>
-                      <i style=${{ background: active.palette.primary }}></i>
-                      <i style=${{ background: active.palette.accent }}></i>
-                    </span>
-                  </div>
 
-                  <button
-                    type="button"
-                    class="gm-ev-primary-cta"
-                    onClick=${() => {
-                      const promptText = active.prompt;
-                      setActive(null);
-                      onLaunchPrompt && onLaunchPrompt(promptText, active);
-                    }}
-                  >
-                    <${Icon} n="sparkles" s=${17}/>
-                    <span>Stüdyo’da Aç ve Geliştir</span>
-                  </button>
+                    <div class="gm-ev-pack">
+                      <div>
+                        <b>Gitmapp Mobil UI/UX Kiti</b>
+                        <small>${active.sectorLabel} · 50 premium seri</small>
+                      </div>
+                      <span class="gm-ev-swatches" aria-label="Renk paleti">
+                        <i style=${{ background: active.palette.bg }}></i>
+                        <i style=${{ background: active.palette.surface }}></i>
+                        <i style=${{ background: active.palette.primary }}></i>
+                        <i style=${{ background: active.palette.accent }}></i>
+                      </span>
+                    </div>
 
-                  <button
-                    type="button"
-                    class="gm-ev-sec-cta"
-                    onClick=${() => {
-                      const promptText = active.prompt;
-                      setActive(null);
-                      onFillPrompt && onFillPrompt(promptText, active);
-                    }}
-                  >
-                    <${Icon} n="edit" s=${15}/>
-                    <span>Prompt Kutusuna Aktar ve Düzenle</span>
-                  </button>
+                    <button
+                      type="button"
+                      class="gm-ev-primary-cta"
+                      onClick=${() => {
+                        const promptText = active.prompt;
+                        setActive(null);
+                        onLaunchPrompt && onLaunchPrompt(promptText, active);
+                      }}
+                    >
+                      <${Icon} n="sparkles" s=${17}/>
+                      <span>Stüdyo’da Aç ve Geliştir</span>
+                    </button>
 
-                  <div class="gm-ev-mtags">
-                    <span>Mobil Uygulama</span>
-                    <span>${active.sectorLabel}</span>
-                    ${active.skills.map((sk) => html`<span key=${sk}>${sk}</span>`)}
-                  </div>
+                    <button
+                      type="button"
+                      class="gm-ev-sec-cta"
+                      onClick=${() => {
+                        const promptText = active.prompt;
+                        setActive(null);
+                        onFillPrompt && onFillPrompt(promptText, active);
+                      }}
+                    >
+                      <${Icon} n="edit" s=${15}/>
+                      <span>Prompt Kutusuna Aktar ve Düzenle</span>
+                    </button>
 
-                  <div class="gm-ev-specs">
-                    <div><${Icon} n="phone" s=${14}/><span>390 × 844 px Mobil</span></div>
-                    <div><${Icon} n="layers" s=${14}/><span>${active.screens.length} Etkileşimli Ekran</span></div>
-                    <div><${Icon} n="code" s=${14}/><span>HTML · CSS · JS</span></div>
-                    <div><${Icon} n="palette" s=${14}/><span>${active.isDark ? "Koyu Tema" : "Açık Tema"}</span></div>
-                  </div>
+                    <div class="gm-ev-mtags">
+                      <span>Mobil Uygulama</span>
+                      <span>${active.sectorLabel}</span>
+                      ${active.skills.map((sk) => html`<span key=${sk}>${sk}</span>`)}
+                    </div>
 
-                  <p class="gm-ev-desc">${active.subtitle}. Temiz tonal butonlar, yüksek kontrast, mobil-öncelikli yerleşim ve gerçekçi Türkçe verilerle Stüdyo’da tek tıkla üretilip düzenlenmeye hazırdır.</p>
+                    <div class="gm-ev-specs">
+                      <div><${Icon} n="phone" s=${14}/><span>390 × 844 px Mobil</span></div>
+                      <div><${Icon} n="layers" s=${14}/><span>${active.screens.length} Etkileşimli Ekran</span></div>
+                      <div><${Icon} n="code" s=${14}/><span>HTML · CSS · JS</span></div>
+                      <div><${Icon} n="palette" s=${14}/><span>${active.isDark ? "Koyu Tema" : "Açık Tema"}</span></div>
+                    </div>
 
-                  <div class="gm-ev-license">Stüdyo’da sınırsız özelleştirme · Tek tıkla canlı yayın</div>
-                </aside>
+                    <p class="gm-ev-desc">${active.subtitle}. Temiz tonal butonlar, yüksek kontrast, mobil-öncelikli yerleşim ve gerçekçi Türkçe verilerle Stüdyo’da tek tıkla üretilip düzenlenmeye hazırdır.</p>
+
+                    <div class="gm-ev-license">Stüdyo’da sınırsız özelleştirme · Tek tıkla canlı yayın</div>
+                  </aside>
+                </div>
               </div>
             </div>
-          </div>
-        `}
+          `;
+          const createPortal = (ReactDOM || (typeof window !== "undefined" ? window.ReactDOM : null))?.createPortal;
+          return createPortal && typeof document !== "undefined" && document.body
+            ? createPortal(modalNode, document.body)
+            : modalNode;
+        })()}
       </section>
     `;
   }

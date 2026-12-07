@@ -66,7 +66,7 @@ test("v6.76.1 kullanıcı mesaj balonları sağa hizalı, çok satırlı, üst k
   assert.match(html, /function scrollChatBottom\(\)/);
   assert.match(html, /class="gm-scroll-down" aria-label="En alta in"/);
   assert.match(html, /class="gm-scroll-down conversation-latest" aria-label="En alta in"/);
-  assert.match(html, /el\.style\.height=Math\.min\(el\.scrollHeight,150\)\+"px"/);
+  assert.match(html, /(?:fitPromptHeight\(|el\.style\.height=Math\.min\(el\.scrollHeight,150\)\+"px")/);
   assert.match(html, /className="gta prompt-one-line"[^>]*wrap="soft"/);
   assert.match(html, /aria-label="Asistana mesaj"[^>]*wrap="soft"/);
 });

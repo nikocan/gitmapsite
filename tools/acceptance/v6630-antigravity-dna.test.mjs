@@ -15,8 +15,8 @@ test("v6.79.0 index.html Antigravity DNA, Canlı Web Explorer, Gemini Tasarım S
   const rightPanelCssIdx = html.search(/href="spectrum\/right-web-panel\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
   const contextBarCssIdx = html.search(/href="spectrum\/workspace-context-bar\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
   const dnaIdx = html.search(/href="spectrum\/antigravity-dna\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
-  const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
-  const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
+  const magicCssIdx = html.search(/href="spectrum\/magic-prompt\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
+  const gestureCssIdx = html.search(/href="spectrum\/touch-gestures\.css\?v=6\.(?:7\d|8\d)\.\d+"/);
   const codeCssIdx = html.indexOf('href="spectrum/code-workspace.css?v=6.74.0"');
   const serverCssIdx = html.indexOf('href="spectrum/server-workspace.css?v=6.74.0"');
   const harmonyCssIdx = html.search(/href="spectrum\/gemini-harmony\.css\?v=6\.(?:7[6-9]|8\d)\.\d+"/);
@@ -170,7 +170,7 @@ test("v6.71.0 Photoshop+Antigravity açılış/giriş paneli, sade başlangıç 
   const envatoCss = read("spectrum/envato-showcase.css");
 
   assert.match(html, /spectrum\/welcome-auth\.css\?v=6\.71\.0/);
-  assert.match(html, /spectrum\/envato-showcase\.css\?v=6\.71\.0/);
+  assert.match(html, /spectrum\/envato-showcase\.css\?v=6\.(?:7\d|8\d)\.\d+/);
   assert.match(html, /<\$\{WelcomeGate\}/);
   assert.match(html, /<\$\{MobileAppShowcase\}/);
   assert.match(html, /gm-start-clean-prompt/);

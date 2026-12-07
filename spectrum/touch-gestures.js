@@ -96,7 +96,7 @@
   function isBlockedByModal(target) {
     const doc = root.document;
     if (!doc) return false;
-    if (doc.querySelector('dialog[open], .ag-capture-overlay, .gm-welcome-gate, .kok-bg, .st-bg, .pk-view, .depo-lb, .zoom-bg')) {
+    if (doc.querySelector('dialog[open], .gm-ev-overlay, .ag-capture-overlay, .gm-welcome-gate, .kok-bg, .st-bg, .pk-view, .depo-lb, .zoom-bg')) {
       return true;
     }
     if (target?.closest?.('[data-no-gesture="true"], .gm-mp-shell[data-dragging="true"], .gmdock.drag, .plt.drag, .picker-dock.drag')) {

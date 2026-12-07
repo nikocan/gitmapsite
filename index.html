@@ -4199,7 +4199,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
 <link rel="stylesheet" href="catalog/reference-controls.css?v=6.84.0">
 <link rel="stylesheet" href="catalog/corporate-ui.css?v=6.58.0">
-<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.61.0">
+<link rel="stylesheet" href="catalog/ambient-motion.css?v=6.84.1">
 <link rel="stylesheet" href="catalog/dribbble-skin.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/compact-workspace.css?v=6.39.0">
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
@@ -4218,13 +4218,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.84.1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.84.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.77.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.80.0">
-<link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.84.1">
+<link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.84.1">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
+<link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.84.1">
 <link rel="stylesheet" href="spectrum/design-canvas.css?v=6.81.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.84.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
@@ -4233,7 +4233,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.83.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.78.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<script src="spectrum/touch-gestures.js?v=6.80.0"></script>
+<script src="spectrum/touch-gestures.js?v=6.84.1"></script>
 <script src="spectrum/right-web-panel.js?v=6.81.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.77.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -4241,7 +4241,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
-<script src="spectrum/envato-showcase.js?v=6.71.0"></script>
+<script src="spectrum/envato-showcase.js?v=6.84.1"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.83.0"></script>
 <script src="spectrum/design-canvas.js?v=6.81.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -4262,16 +4262,17 @@ const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffor
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.84.0"});
-const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.84.1"});
+const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,ReactDOM,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.84.0";
+const VERSION="6.84.1";
 const CHANGELOG=[
+ {v:"6.84.1",date:"2026-12-07",items:["Mobil UI/UX vitrininde bir karta tıklandığında açılan önizleme penceresinin ekranın üst kısmına yapışıp kesilmesi giderildi: pencere artık ReactDOM.createPortal ile doğrudan üst katmanda açılır, her ekran boyutunda ortalanır ve kapatma çubuğu hep görünür kalır","Mobilde ve tablette klavye açıldığında istem (prompt) kutusunun ekranın en üstüne fırlayıp yazışmaları kapatması giderildi: kabuk visualViewport konum ve yüksekliğini (--vvt, --vvh) anlık izleyerek yazışmaları görünür ve kaydırılabilir tutar, istem kutusunu klavyenin hemen üstünde tutar","Dokunmatik cihazlarda istem kutusunun otomatik yakınlaştırma (iOS zoom) yapması 16px yazı boyutuyla önlendi ve çok satırlı yazışmada klavye yüksekliğine uyumlu esnek büyüme sağlandı"]},
  {v:"6.84.0",date:"2026-12-07",items:["Web’den yakalanan büyük tasarımlarda yapay zekâ düzenleme, planlama, inceleme ve sohbet isteklerinin 400 KB sınırına takılıp “HTML çok uzun” hatası vermesi giderildi: sunucu artık 1,5 MB’a kadar HTML’i kabul ediyor ve seçilen dil modelinin (Gemini, Claude, GPT-6.2/5, DeepSeek vb.) bağlam penceresine göre büyük stil/SVG/veri bloklarını kayıpsız yer tutucularla özetleyip değişiklik sonrası birebir geri dolduruyor","Canlı Web yakalama çıktısındaki gereksiz yorumlar, SEO/hidrasyon JSON blokları ve tekrarlı CSS boşlukları yakalama sırasında temizlenerek projeler çok daha hafif ve kararlı hâle getirildi; GPT-6+ akıl yürüten modeller için yanıt bütçesi desteği eklendi","Önizleme üst araç çubuğundaki menü ve metin çakışması giderildi: Tasarım DNA düğmesi ana çubuktan kaldırılıp Önizleme işlemleri (⋯) menüsüne taşındı, çekmece içine “DNA modunu kapat” eylemi eklendi ve işlem tamamlanınca çekmecenin kendiliğinden kapanması sağlandı","Sohbetteki hata satırı ile “Hatayı Asistan ile incele” düğmesinin üst üste binmesi dikey hizalama ve boşlukla düzeltildi"]},
  {v:"6.83.0",date:"2026-12-07",items:["Stüdyo akış alanında (.ws-msgs) kartların alttan kesilmesine ve kaydırmanın takılmasına yol açan flexbox sıkışma (flex-shrink) ile containment sorunu giderildi; tüm konuşma ve vitrin blokları pürüzsüz akar","Vitrin kartlarındaki üst rozetlerin telefon ve tarayıcı önizleme metinlerinin üstüne binmesi 38px ayrılmış üst başlık boşluğu ve rozet taşma korumasıyla tamamen kaldırıldı","Aktif projelerde Stüdyo Akış Vitrini Antigravity ekranı disiplinine geçirildi: varsayılan olarak tek satırlı kompakt akış çubuğu açılır, kategoriye dokununca akış içinde tam görünür açılır ve istem gönderildiğinde ya da kart eklendiğinde canlı akıl yürütme zaman çizelgesine yer açmak için kendiliğinden daralır","Dokunmatik cihazlarda kart sürükleme-kaydırma çakışması giderildi ve istem gönderiminde akışın takılmadan en alta ilerlemesi (requestAnimationFrame takip) sağlandı"]},
  {v:"6.82.0",date:"2026-12-07",items:["Stüdyo akışına Envato Market esintili, yana doğru açılan ve parmakla sağa-sola kaydırılabilen Stüdyo Akış Sahnesi eklendi: Mobil Uygulama, Web Sitesi, Oyun, Hazır Şablon ve Görsel/Resim örnekleri istemine göre canlı sıralanır","Sürükle-bırak istem aktarımı eklendi: masaüstünde kartları doğrudan, mobilde ise sürükleme tutamacıyla istem kutusuna sürükleyip bırakabilirsin; seçilen kartlar istem içinde düzenlenebilir referans çipleri olarak birleşir","Görsel tarifi akışı eklendi: Görsel sekmesinde istediğin sahneyi kısaca tarif edip stil kartlarını sağa-sola kaydırabilir, doğrudan isteme sürükleyebilir veya Görsel Atölyesi’nde üretebilirsin","Akış Ajanı eşlikçisi eklendi: kartın üzerine geldiğinde ne olduğunu ve fikrine nasıl uyacağını canlı anlatır; tıkladığında veya Fikir Al düğmesine bastığında projene özel uyarlama önerileri, yeni fikirler, tek tıkla üretim ve 0 kredi hazır şablon açma seçenekleri sunar"]},
@@ -7025,13 +7026,62 @@ const GMD={
 };
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();GMD.installEvt=e;dispatchEvent(new Event("gm:device"))});
 addEventListener("appinstalled",()=>{GMD.installEvt=null;GMD.installed=true;dispatchEvent(new Event("gm:device"))});
+function fitPromptHeight(el){
+ if(!el)return;
+ const kb=document.documentElement.classList.contains("kb-open");
+ const vh=window.visualViewport?.height||window.innerHeight||640;
+ const maxH=kb?Math.max(68,Math.min(132,Math.round(vh*0.26))):160;
+ el.style.height="auto";
+ const next=Math.min(el.scrollHeight,maxH);
+ el.style.height=next+"px";
+ el.style.overflowY=el.scrollHeight>maxH?"auto":"hidden";
+}
 (()=>{const root=document.documentElement;
  root.classList.toggle("ios",GMD.ios);root.classList.toggle("android",GMD.android);root.classList.toggle("standalone",GMD.standalone());
- // Klavye açıkken alt menü ve yüzen düğmeler gizlenir; görünen yükseklik --vvh ile verilir
- const vv=window.visualViewport;const typing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||"")||a.isContentEditable)};
- const sync=()=>{const h=vv?vv.height:innerHeight;root.style.setProperty("--vvh",h+"px");root.classList.toggle("kb-open",GMD.touch()&&typing()&&(!vv||screen.height-h>150||innerHeight-h>120))};
- vv&&vv.addEventListener("resize",sync);addEventListener("focusin",()=>setTimeout(sync,250));addEventListener("focusout",()=>setTimeout(sync,250));sync();
- document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true)}});
+ // Klavye açıkken kabuk visualViewport konumuna (--vvt, --vvh) oturur; yazışmalar görünür, istem kutusu klavyenin hemen üstünde kalır
+ const vv=window.visualViewport;
+ const typing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||"")||a.isContentEditable)};
+ const modalOpen=()=>!!document.querySelector("dialog[open], .gm-ev-overlay, .gm-welcome-gate");
+ const baseByOrient={};
+ const orientKey=()=>innerWidth>innerHeight?"land":"port";
+ let wasKb=false,prevH=0,rafId=0;
+ const keepConversationVisible=()=>{
+  const a=document.activeElement;if(!a)return;
+  if(a.tagName==="TEXTAREA"&&a.closest?.(".ws-in,.cp-in,.studio-start"))fitPromptHeight(a);
+  const inComposer=a.closest?.(".ws-in,.cp-in");if(!inComposer)return;
+  const list=inComposer.closest(".ws-chat")?.querySelector(".ws-msgs")||inComposer.closest(".cp")?.querySelector(".cp-msgs");
+  if(list&&list.scrollHeight-list.scrollTop-list.clientHeight<180){list.scrollTop=list.scrollHeight}
+ };
+ const sync=()=>{
+  const rawH=vv?vv.height:innerHeight;
+  const h=Math.max(220,Math.round(rawH));
+  const top=vv?Math.max(0,Math.round(vv.offsetTop)):0;
+  const inset=Math.max(0,Math.round(innerHeight-(top+rawH)));
+  const ok=orientKey();
+  const fullNow=Math.max(innerHeight,rawH);
+  if(!typing()||!baseByOrient[ok]||fullNow>baseByOrient[ok])baseByOrient[ok]=fullNow;
+  const baseH=baseByOrient[ok]||fullNow;
+  const shrunk=(baseH-rawH>110)||(innerHeight-rawH>110);
+  const kb=!!(GMD.touch()&&typing()&&!modalOpen()&&shrunk);
+  root.style.setProperty("--vvh",h+"px");
+  root.style.setProperty("--vvt",(kb?top:0)+"px");
+  root.style.setProperty("--kb-inset",(kb?inset:0)+"px");
+  root.classList.toggle("kb-open",kb);
+  if(kb&&(!wasKb||Math.abs(h-prevH)>20)){requestAnimationFrame(keepConversationVisible);setTimeout(keepConversationVisible,140)}
+  else if(!kb&&wasKb){
+   const a=document.activeElement;if(a?.tagName==="TEXTAREA")fitPromptHeight(a);
+   if(window.scrollY>0)try{window.scrollTo(0,0)}catch(e){}
+  }
+  wasKb=kb;prevH=h;
+ };
+ const schedule=()=>{if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=0;sync()})};
+ if(vv){vv.addEventListener("resize",schedule);vv.addEventListener("scroll",schedule)}
+ addEventListener("resize",schedule);
+ addEventListener("orientationchange",()=>{setTimeout(sync,120);setTimeout(sync,320)});
+ addEventListener("focusin",()=>{sync();setTimeout(sync,120);setTimeout(sync,300)});
+ addEventListener("focusout",()=>{setTimeout(sync,80);setTimeout(sync,260)});
+ sync();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true);setTimeout(sync,120)}});
 })();
 // Telefonda tek seferlik yardımcı: ana ekrana ekleme ve bildirim izni (kullanıcı istemeden açılmaz, 14 gün susar)
 function MobileHelper({view,toast}){
@@ -14420,7 +14470,7 @@ function ghostSmart(v,kind,edit){if(!v||v.length<2||v.startsWith("/")||v.length>
 function GhostTA({value,set,onKeyDown,className,kind,edit,complete=true,...rest}){
  const field=useRef(null);
  const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);
- useEffect(()=>{const el=field.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[value]);
+ useEffect(()=>{fitPromptHeight(field.current)},[value]);
  const raw=!complete||off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};
@@ -16337,7 +16387,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   lastReply?.role==="assistant"&&actionsFinished?"done":"idle";
  useEffect(()=>{LS.set("cp:"+scope,msgs)},[scope,msgs]);
  useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible)},[scope,msgs.length,sessionStatus]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);useEffect(()=>{LS.set("cpSpeak",speakOn)},[speakOn]);
- useEffect(()=>{const el=taRef.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[t]);
+ useEffect(()=>{fitPromptHeight(taRef.current)},[t]);
  useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
  function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
  function latestReply(){const list=endRef.current?.parentElement;followReply.current=true;setHasNewReply(false);if(list)list.scrollTo({top:list.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}

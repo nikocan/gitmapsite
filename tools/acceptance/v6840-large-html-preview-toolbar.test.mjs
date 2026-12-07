@@ -11,7 +11,7 @@ test("v6.84.0 önizleme araç çubuğu çakışmasızdır, Tasarım DNA taşma m
   const ccCss = read("catalog/claude-code-shell.css");
   const rwCss = read("spectrum/right-web-panel.css");
 
-  assert.match(html, /const VERSION="6\.84\.0";/);
+  assert.match(html, /const VERSION="6\.8[4-9]\.\d+";/);
   assert.match(html, /\{v:"6\.84\.0",date:"2026-12-07"/);
 
   // Ana önizleme araç çubuğunda sıkışmaya yol açan gm-dna-chip kaldırıldı; taşma menüsüne ve çekmeceye taşındı
