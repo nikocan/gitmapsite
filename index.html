@@ -4251,15 +4251,16 @@ const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.74.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.74.1"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.74.0";
+const VERSION="6.74.1";
 const CHANGELOG=[
+ {v:"6.74.1",date:"2026-12-06",items:["Stüdyo ve Yeni Çalışma ekranının açılmasını engelleyen başlatma sırası hatası (ReferenceError: pz) giderildi; boş çalışma açılışında başlangıç sahnesi ile Kod/Sunucu sekmeleri hatasız çalışır hâle getirildi"]},
  {v:"6.74.0",date:"2026-12-06",items:["Kod alanı Antigravity düzeniyle baştan sona yenilendi: satır içi kırmızı/yeşil fark inceleme (İncele / Kaydedilmemiş), katlanabilir satır blokları (+10 / +N satır daha), canlı kod düzenleyici, dosya içi arama ve tek tuşla tam ekran modu eklendi","Sağ dosya ve değişiklik şeridi eklendi: proje dosyaları (index.html, styles/main.css, scripts/app.js, assets/), bağlı GitHub deposu klasörleri ve Hostinger/özel sunucu dosyaları tek ağaçta görünür; her dosyanın hangi klasörde ve nerede (Yerel Depo, Gitmapp Bulutu, GitHub veya Hostinger/Sunucu) tutulduğu üst yol çubuğunda netçe gösterilir","Üst çubuktaki ikon ve menü yoğunluğu azaltıldı: Stüdyo üst şeridi yalnızca 5 ana bölüme (Önizleme, Kod, Tasarım, Web, Sunucu) sadeleştirildi; her bölüm kendi yerel araç çubuğunu içinde taşır, ikincil görünümler ve Sihirli Prompt/Tam Ekran kontrolleri tek düzenli menüde toplanır","Genişletilebilir ve tam ekran destekli yeni Sunucu, Hostinger ve Mail Çalışma Alanı eklendi (Stüdyo › Sunucu ve Sağ Yan Panel › Sunucu): Hostinger API bağlantısı ile plan/site/DNS inceleme, özel SSH/VPS/cPanel sunucu profili ve bağlantı testi, sunucu dosya yönetimi, tek tıkla uygulama kurulumu, şifreli SMTP/IMAP mail ayarı ile canlı deneme gönderimi, otomatik MX/SPF/DMARC kayıtları ve yerleşik AI Sunucu Asistanı alandan ayrılmadan kullanılabilir"]},
  {v:"6.73.0",date:"2026-12-06",items:["Antigravity tarzı parmak hareketleri eklendi: ekranın sol kenarından sağa kaydırarak sol menüyü açıp sola kaydırarak kapatabilir, sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açıp sağa kaydırarak kapatabilirsin","İki parmakla yatay kaydırarak sayfalar veya Stüdyo çalışma sekmeleri arasında anında geçiş yapabilir; Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırıp (pinch) dışa açarak tuvali tam ekrana genişletebilirsin","Taşınabilir tüm alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç ve Rehber) artık kenarlara kilitlenmeden ekranın her yerine serbestçe sürüklenip bırakılabilir; iframe sürükleme koruması tüm panellere eklendi","Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli dokunmatik tutamaçla sürüklenerek genişletilip daraltılabilir ve eşik ötesine çekildiğinde kapatılabilir","Stüdyo ve Tasarım alanındaki buton kalabalığı sadeleştirildi: ikincil sekmeler ve yinelenen üst çubuk düğmeleri kompakt menüde toplandı, araç satırları inceltildi ve mobilde çalışma tuvali için alt gezinme gizlenerek geniş çalışma alanı açıldı"]},
  {v:"6.72.0",date:"2026-12-06",items:["Yeni Beyaz Tasarım Sahnesi (Figma + Apple Freeform + AI Studio) eklendi: sol menüde özel Tasarım Sahnesi ve Stüdyo’nun Tasarım sekmesinde Fikir Tahtası ↔ Öğe Düzenle bütünleşmesiyle çalışır","Sağda açılır Canlı Web Önizleme içindeki Alan Seçici ile herhangi bir web sitesindeki kartı, başlığı veya menüyü tek tıkla kesip anında beyaz sahneye düşürebilir; ⌘V ile ekran görüntüsü yapıştırıp parmak/fare hassasiyeti ve Figma manyetik hizalamasıyla taşıyabilirsin","ChatGPT tarzı numaralı iğne notları, serbest el çizimi/ok bağlantıları, otomatik renk paleti çıkarımı ve çerçevesiz sahne içi canlı AI Artboard senteziyle (Mobil/Web, V1/V2 yan yana karşılaştırma) tüm ipuçların çalışan tasarıma dönüşür"]},
@@ -10417,10 +10418,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const paneOpen=workspaceOpen&&!sceneSmall,focused=paneOpen&&fullScreen,editing=paneOpen&&outputTab==="design"&&designOpen,sceneCommand=useRef(null),sceneState=useRef(null),designEntry=useRef(null),focusReturn=useRef(null);
  useEffect(()=>{if(canvasFullscreen&&(!paneOpen||!st.html))exitCanvasFullscreen()},[canvasFullscreen,paneOpen,st.html,exitCanvasFullscreen]);
  useEffect(()=>{
-  const onPinch=e=>{const d=e.detail||{};if(d.kind!=="preview"||!paneOpen||outputTab!=="preview")return;if(d.phase==="end"){if(d.expandTrigger&&st.html&&!canvasFullscreen){toggleCanvasFullscreen(true);return}const next=Math.max(0.5,Math.min(2,Math.round(pz*(d.scale||1)*100)/100));setPz(next)}};
-  addEventListener("gm:canvas-pinch",onPinch);return()=>removeEventListener("gm:canvas-pinch",onPinch);
- },[paneOpen,outputTab,st.html,canvasFullscreen,pz,toggleCanvasFullscreen]);
- useEffect(()=>{
   if(!canvasFullscreen)return;
   const onKey=e=>{if(e.key==="Escape"&&!document.querySelector(".ccpop,.ui-dialog,.ag-capture-overlay")){e.preventDefault();exitCanvasFullscreen()}};
   addEventListener("keydown",onKey);return()=>removeEventListener("keydown",onKey);
@@ -10450,6 +10447,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setStage(device);setPz(1);LS.set("studioPreviewDevice",device);
  }
  const [pz,setPz]=useState(1),[pvKey,setPvKey]=useState(0),[con,setCon]=useState([]),[conOpen,setConOpen]=useState(false);
+ useEffect(()=>{
+  const onPinch=e=>{const d=e.detail||{};if(d.kind!=="preview"||!paneOpen||outputTab!=="preview")return;if(d.phase==="end"){if(d.expandTrigger&&st.html&&!canvasFullscreen){toggleCanvasFullscreen(true);return}setPz(prev=>Math.max(0.5,Math.min(2,Math.round(prev*(d.scale||1)*100)/100)))}};
+  addEventListener("gm:canvas-pinch",onPinch);return()=>removeEventListener("gm:canvas-pinch",onPinch);
+ },[paneOpen,outputTab,st.html,canvasFullscreen,toggleCanvasFullscreen]);
  useEffect(()=>{
   if(paneOpen&&outputTab==="preview")return;
   setConOpen(false);
@@ -10610,7 +10611,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  },[workspaceActive,auth.user?.canva]);
  function selectWorkspaceMode(next){
   if(next==="design"){if(st.html)openDesign();else openBag();}
-  else if(next==="code"){revealOutput("code");}
+  else if(next==="code"){if(st.html)revealOutput("code");else returnToChat();}
   return true;
  }
  useEffect(()=>{if(modeRequest)selectWorkspaceMode(modeRequest.mode)},[modeRequest?.id]);
