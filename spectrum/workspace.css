@@ -49,24 +49,29 @@
 .app.work-shell .chat-discovery h2 {font-size:16px;margin-bottom:8px;color:var(--spectrum-text)}
 .app.work-shell .chat-discovery-grid {gap:8px}
 .app.work-shell .chat-discovery-grid button {
- --shortcut-tint:#a88bff;
+ --shortcut-tint:#4285f4;
  position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) 14px;
- align-items:center;gap:8px;width:100%;padding:10px;border-radius:14px;
- background:color-mix(in srgb,var(--spectrum-panel) 87%,var(--shortcut-tint));color:var(--spectrum-text);
+ align-items:center;gap:10px;width:100%;padding:12px;border-radius:16px;
+ border:1px solid var(--spectrum-line);
+ background:radial-gradient(circle at 0% 0%,color-mix(in srgb,var(--shortcut-tint) 14%,transparent),transparent 65%),var(--spectrum-panel);
+ color:var(--spectrum-text);
+ transition:border-color var(--spectrum-fast) var(--spectrum-ease),background-color var(--spectrum-fast) var(--spectrum-ease),transform var(--spectrum-fast) var(--spectrum-ease);
 }
-.app.work-shell .chat-discovery-grid button[data-shortcut="media"] {--shortcut-tint:#efa4c2}
-.app.work-shell .chat-discovery-grid button[data-shortcut="templates"] {--shortcut-tint:#86b0fa}
+.app.work-shell .chat-discovery-grid button[data-shortcut="media"] {--shortcut-tint:#24c1e0}
+.app.work-shell .chat-discovery-grid button[data-shortcut="templates"] {--shortcut-tint:#34a853}
 .app.work-shell .chat-discovery-grid button:is(:hover,:focus-visible) {
- background:color-mix(in srgb,var(--spectrum-panel) 76%,var(--shortcut-tint));
+ border-color:color-mix(in srgb,var(--shortcut-tint) 55%,var(--spectrum-line));
+ background:radial-gradient(circle at 0% 0%,color-mix(in srgb,var(--shortcut-tint) 20%,transparent),transparent 68%),var(--spectrum-raised);
+ transform:translateY(-1px);
 }
-.app.work-shell .chat-discovery-grid img {position:static;display:block;width:46px;height:46px;object-fit:contain}
+.app.work-shell .chat-discovery-grid img {position:static;display:block;width:46px;height:46px;object-fit:contain;border-radius:10px}
 .app.work-shell .chat-discovery-grid .discovery-copy {padding:0;margin:0;gap:2px}
-.app.work-shell .chat-discovery-grid .discovery-copy strong {font-size:14px;letter-spacing:-.01em}
+.app.work-shell .chat-discovery-grid .discovery-copy strong {font-size:14px;font-weight:650;letter-spacing:-.01em}
 .app.work-shell .chat-discovery-grid .discovery-copy>span {font-size:12px;color:var(--spectrum-muted)}
 .app.work-shell .chat-discovery-grid button>svg {position:static;width:14px;color:var(--spectrum-accent)}
 
 .app.work-shell .main > .view-in:has(.spectrum-studio-start) {
- background:radial-gradient(ellipse at 75% 0,color-mix(in srgb,var(--spectrum-bg) 83%,#749ecf),transparent 56%),var(--spectrum-bg);
+ background:var(--gemini-glow),var(--spectrum-bg);
 }
 .app.work-shell .studio-start.sx .sx-main {
  width:min(100%,var(--prompt-width));padding-block:clamp(18px,4vh,42px) 8px;

@@ -52,13 +52,13 @@
 .spectrum-gallery-tile {border:var(--gallery-frame-width,0px) solid var(--gallery-frame-color,transparent);background:var(--gallery-surface,transparent)}
 .spectrum-gallery-art::after {content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--gallery-gloss-opacity,0);background:linear-gradient(125deg,transparent 20%,var(--gallery-gloss-color,transparent) 44%,transparent 65%)}
 
-/* Shared catalogue surface for the page routes and the Studio picker. */
+/* Shared catalogue surface for the page routes and the Studio picker — Gemini / Antigravity DNA. */
 .app.work-shell .view-in:has(> .catalog-tool-nav),
 dialog.studio-gallery-dialog {
- --collection-bg:color-mix(in srgb,var(--spectrum-bg) 92%,#7080bd);
+ --collection-bg:var(--spectrum-bg);
  --collection-panel:var(--spectrum-panel);
- --collection-wash:linear-gradient(120deg,color-mix(in srgb,var(--spectrum-panel) 86%,#9f83fb),var(--spectrum-panel) 55%,color-mix(in srgb,var(--spectrum-panel) 88%,#65cbb2));
- --collection-radius:20px;
+ --collection-wash:var(--gemini-glow),var(--spectrum-panel);
+ --collection-radius:22px;
  background:var(--collection-bg);
 }
 .app.work-shell .main > .view-in:has(> .catalog-tool-nav) {

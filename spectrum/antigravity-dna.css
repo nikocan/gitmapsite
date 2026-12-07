@@ -1,0 +1,387 @@
+/* Gitmapp v6.64.0 — Modified Antigravity × Gemini DNA Shell Layer.
+ * Implements the exact Antigravity rounded obsidian inner canvas, crisp hairline
+ * borders, framed sidebar New Conversation & active rows, sapphire inline code
+ * badges, minimal reasoning disclosure rows, and smooth micro-interactions.
+ * Never affects generated user project iframes.
+ */
+
+/* 1. Outer Shell & Rounded Inner Obsidian Canvas (Antigravity Signature Frame) */
+:root[data-spectrum] body {
+ background:var(--spectrum-shell,var(--spectrum-bg));
+ color:var(--spectrum-text);
+ font-feature-settings:"cv02","cv03","cv04","cv11";
+ text-rendering:optimizeLegibility;
+ -webkit-font-smoothing:antialiased;
+}
+
+.app.work-shell {
+ --bg:var(--spectrum-bg);
+ --bg2:var(--spectrum-panel);
+ --card:var(--spectrum-panel);
+ --fill1:var(--spectrum-raised);
+ --fill2:var(--spectrum-hover,var(--spectrum-raised));
+ --line:var(--spectrum-line);
+ --sep:var(--spectrum-line);
+ --txt:var(--spectrum-text);
+ --mut:var(--spectrum-muted);
+ --label2:var(--spectrum-muted);
+ --ink:var(--spectrum-button-primary);
+ --on-ink:var(--spectrum-on-action);
+ --link-color:var(--spectrum-accent);
+ --clean-bg:var(--spectrum-bg);
+ --clean-panel:var(--spectrum-panel);
+ --clean-float:var(--spectrum-panel);
+ --clean-composer:var(--spectrum-panel);
+ --clean-soft:var(--spectrum-raised);
+ --clean-hover:var(--spectrum-hover,var(--spectrum-raised));
+ --clean-line:var(--spectrum-line);
+ --clean-text:var(--spectrum-text);
+ --clean-muted:var(--spectrum-muted);
+ --clean-action:var(--spectrum-button-primary);
+ --reference-edge:var(--spectrum-line);
+ --reference-surface-shadow:var(--spectrum-surface-shadow);
+ --reference-control-shadow:none;
+ background:var(--spectrum-shell,var(--spectrum-bg));
+ color:var(--spectrum-text);
+}
+
+@media(min-width:821px) {
+ .app.work-shell > .main {
+  background:var(--spectrum-shell,var(--spectrum-bg));
+  padding-inline-end:8px;
+  padding-bottom:8px;
+ }
+ .app.work-shell > .main > :is(.view-in,.cp) {
+  background:var(--spectrum-bg);
+  border:1px solid var(--spectrum-line-soft,var(--spectrum-line));
+  border-radius:16px;
+ }
+}
+
+/* 2. Antigravity Crisp Hairline Buttons & Refined Attention Accents */
+:root[data-spectrum] .work-shell .btn,
+:root[data-spectrum] .btn {
+ background:var(--spectrum-button-primary)!important;
+ color:var(--spectrum-on-action)!important;
+ border:1px solid transparent!important;
+ border-radius:10px;
+ font-weight:600;
+ letter-spacing:-.01em;
+ box-shadow:0 1px 2px rgba(0,0,0,.22);
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease),transform 80ms var(--spectrum-ease);
+}
+
+:root[data-spectrum] .work-shell .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger),
+:root[data-spectrum] .btn:hover:not(:disabled):not(.g):not(.ghost):not(.danger) {
+ background:var(--spectrum-button-primary-hover)!important;
+ color:var(--spectrum-on-action)!important;
+ box-shadow:0 4px 14px color-mix(in srgb,var(--spectrum-blue) 32%,transparent);
+}
+
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost),
+:root[data-spectrum] .btn:is(.g,.ghost) {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+ border:1px solid var(--spectrum-line)!important;
+ box-shadow:none!important;
+}
+
+:root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
+:root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled) {
+ background:var(--spectrum-hover,var(--spectrum-raised))!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 42%,var(--spectrum-line))!important;
+ color:var(--spectrum-text)!important;
+}
+
+/* 3. Sidebar & Top Breadcrumb Bar — Exact Antigravity Proportions */
+.app.work-shell > .side.cc-side {
+ background:var(--spectrum-shell,var(--spectrum-panel))!important;
+ border-inline-end:0!important;
+}
+.app.work-shell .cc-side .cc-newchat {
+ border-radius:10px;
+ border:1px solid var(--spectrum-line);
+ background:var(--spectrum-raised);
+ color:var(--spectrum-text);
+ font-weight:550;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease);
+}
+.app.work-shell .cc-side .cc-newchat:hover {
+ background:var(--spectrum-hover)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 40%,var(--spectrum-line));
+}
+.app.work-shell .cc-side .nav {
+ border-radius:9px;
+ border:1px solid transparent;
+ color:var(--spectrum-muted);
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease);
+}
+.app.work-shell .cc-side .nav:hover {
+ background:var(--spectrum-raised)!important;
+ color:var(--spectrum-text)!important;
+}
+.app.work-shell .cc-side .nav.on {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-text)!important;
+ border-color:var(--spectrum-line)!important;
+ box-shadow:none!important;
+ font-weight:550;
+}
+/* Fix sidebar history row text overflow & overlapping status icons (IMG_1267) */
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow {
+ max-width:100%;
+ overflow:hidden;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow .rec-open {
+ display:grid!important;
+ grid-template-columns:18px minmax(0,1fr) auto!important;
+ align-items:center!important;
+ gap:8px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ padding:7px 32px 7px 10px!important;
+ overflow:hidden!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .sess-t {
+ min-width:0!important;
+ max-width:100%!important;
+ overflow:hidden!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .sess-t :is(b,small) {
+ display:block!important;
+ min-width:0!important;
+ max-width:100%!important;
+ overflow:hidden!important;
+ text-overflow:ellipsis!important;
+ white-space:nowrap!important;
+}
+.app.work-shell :is(.cc-side,#mobile-navigation) .hist .hrow .h-st {
+ position:static!important;
+ margin:0!important;
+ flex:none!important;
+ width:auto!important;
+ min-width:16px!important;
+ justify-self:end!important;
+}
+.app.work-shell .sess-dot {
+ width:7px!important;height:7px!important;
+ background:var(--spectrum-state-done)!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-state-done) 20%,transparent)!important;
+}
+.app.work-shell .sess-cnt.done {
+ background:color-mix(in srgb,var(--spectrum-state-done) 16%,transparent)!important;
+ color:var(--spectrum-state-done)!important;
+}
+.app.work-shell .sess-cnt.run {
+ background:color-mix(in srgb,var(--spectrum-state-running) 18%,transparent)!important;
+ color:var(--spectrum-state-running)!important;
+}
+.app.work-shell .work-bar {
+ background:var(--spectrum-shell,var(--spectrum-panel));
+ border-bottom:0;
+ min-height:46px;
+}
+
+/* 4. Antigravity Double-Framed Prompt Composer — Spacious & Flexible in Design & Studio */
+.app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor) {
+ background:var(--spectrum-panel)!important;
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:16px!important;
+ box-shadow:none;
+ transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
+}
+.app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor):focus-within {
+ border-color:color-mix(in srgb,var(--spectrum-focus) 70%,var(--spectrum-line))!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 16%,transparent);
+}
+/* Always spacious, multi-line and flexible when in Design view or Desktop Studio */
+.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor {
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ gap:8px!important;
+ padding:12px 14px 10px!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
+.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .ghw {
+ order:1;
+ width:100%!important;
+ flex:1 1 auto!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell textarea.gta,
+.app.work-shell .design-composer form.gbox.prompt-shell textarea.prompt-one-line,
+.app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
+.app.work-shell .ws-in form.gbox.prompt-shell textarea.prompt-one-line {
+ min-height:76px!important;
+ height:auto!important;
+ max-height:220px!important;
+ line-height:1.5!important;
+ padding:4px 2px!important;
+ white-space:pre-wrap!important;
+ overflow-wrap:break-word!important;
+ word-break:break-word!important;
+ resize:vertical!important;
+}
+.app.work-shell .design-composer form.gbox.prompt-shell .prompt-editor-actions,
+.app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions {
+ order:2;
+ width:100%!important;
+ justify-content:space-between;
+}
+.app.work-shell .design-composer .prompt-editor .prompt-model button > span {
+ max-width:22ch!important;
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit) {
+ background:var(--prompt-send-fill)!important;
+ color:var(--prompt-send-ink)!important;
+ border-radius:999px!important;
+ border:0!important;
+ box-shadow:none!important;
+ transition:background-color var(--spectrum-fast) var(--spectrum-ease),transform 90ms var(--spectrum-ease);
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):hover:not(:disabled) {
+ background:var(--prompt-send-hover)!important;
+}
+.app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit):disabled {
+ background:var(--prompt-send-idle)!important;
+ color:var(--spectrum-muted)!important;
+ opacity:1;
+}
+
+/* 5. Reasoning Rows ("Worked for 27s >"), Inline Code Badges & Artifact Cards */
+.app.work-shell :is(.studio-message-text,.cp-t,.md) code {
+ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+ font-size:.88em;
+ padding:2px 6px;
+ border-radius:6px;
+ background:color-mix(in srgb,var(--spectrum-accent) 12%,transparent);
+ color:var(--spectrum-accent);
+ border:1px solid color-mix(in srgb,var(--spectrum-accent) 18%,transparent);
+}
+.app.work-shell :is(.studio-activity .cc-sum,.studio-flow-state) {
+ background:transparent!important;
+ color:var(--spectrum-muted);
+ padding:4px 6px;
+ border-radius:8px;
+ font-size:13px;
+ font-weight:500;
+ transition:color var(--spectrum-fast) var(--spectrum-ease),background-color var(--spectrum-fast) var(--spectrum-ease);
+}
+.app.work-shell :is(.studio-activity .cc-sum,.studio-flow-state):hover {
+ color:var(--spectrum-text);
+ background:var(--spectrum-raised)!important;
+}
+.app.work-shell :is(.studio-activity[data-work-state="running"] .cc-sum,.studio-flow-state[data-work-state="running"]) {
+ color:var(--spectrum-state-running);
+}
+.app.work-shell .cp-msg.u .cp-b,
+.app.work-shell .msg.u .bub {
+ background:var(--conversation-user)!important;
+ color:var(--conversation-user-ink)!important;
+ border:1px solid var(--spectrum-line);
+ border-radius:16px 16px 4px 16px;
+}
+
+/* 6. Tables & Hairline Dividers (Crisp Antigravity Data Density) */
+.app.work-shell table {
+ width:100%;
+ border-collapse:separate;
+ border-spacing:0;
+ border:1px solid var(--spectrum-line);
+ border-radius:12px;
+ overflow:hidden;
+ background:var(--spectrum-panel);
+}
+.app.work-shell :is(th,td) {
+ padding:10px 12px;
+ border-bottom:1px solid var(--spectrum-line-soft,var(--spectrum-line));
+ text-align:start;
+}
+.app.work-shell tr:last-child td {border-bottom:0}
+.app.work-shell th {
+ font-size:12px;
+ font-weight:600;
+ color:var(--spectrum-muted);
+ background:var(--spectrum-raised);
+}
+.app.work-shell tbody tr:hover td {
+ background:color-mix(in srgb,var(--spectrum-raised) 55%,transparent);
+}
+
+/* 7. Chips, Pills, Segmented Controls & Cards */
+.app.work-shell :is(.chip,.pill) {
+ border-radius:999px;
+ background:var(--spectrum-raised);
+ color:var(--spectrum-muted);
+ border:1px solid var(--spectrum-line);
+}
+.app.work-shell :is(.chip,.pill):hover:not(:disabled) {
+ background:var(--spectrum-hover);
+ color:var(--spectrum-text);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 40%,var(--spectrum-line));
+}
+.app.work-shell :is(.chip.on,.pill.on,.ds-opt.on,.dg-sec.on,.skb.on,.att-roles button.on) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 42%,var(--spectrum-line))!important;
+ font-weight:600;
+}
+.app.work-shell :is(.seg,.work-switch,.skl-views,.gm-atelier-tabs,.showcase-kinds) {
+ background:var(--spectrum-raised);
+ border:1px solid var(--spectrum-line);
+ border-radius:11px;
+ padding:3px;
+}
+.app.work-shell :is(.seg > button,.work-switch > button,.skl-views > button,.gm-atelier-tabs > button,.showcase-kinds > button) {
+ border-radius:8px;
+ color:var(--spectrum-muted);
+}
+.app.work-shell :is(.seg > button,.work-switch > button,.skl-views > button,.gm-atelier-tabs > button,.showcase-kinds > button):is(.on,[aria-pressed="true"],[aria-selected="true"]) {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border:1px solid var(--spectrum-line)!important;
+ box-shadow:none!important;
+ font-weight:600;
+}
+.app.work-shell :is(.box,.card,.cl-card,.cl-cap,.adp-card,.skl-more,.theme-catalog-card,.spectrum-effect,.gcc-card) {
+ background:var(--spectrum-panel);
+ border:1px solid var(--spectrum-line)!important;
+ border-radius:14px;
+ box-shadow:var(--spectrum-surface-shadow);
+}
+.app.work-shell :is(.card,.theme-catalog-card,.gcc-card,.spectrum-gallery-tile):hover {
+ border-color:color-mix(in srgb,var(--spectrum-accent) 44%,var(--spectrum-line))!important;
+}
+
+/* 8. Design Stage & Point-and-Build Inspector */
+.app.work-shell .studio-pane {
+ background:var(--spectrum-bg);
+ border-inline-start:1px solid var(--spectrum-line)!important;
+}
+.app.work-shell .studio-icon-bar,
+.app.work-shell .studio-context-bar,
+.app.work-shell .ds-toolbar {
+ background:var(--spectrum-panel);
+ border-bottom:1px solid var(--spectrum-line);
+}
+.app.work-shell .et-panel {
+ background:var(--spectrum-panel);
+ border:1px solid var(--spectrum-line);
+ border-radius:16px;
+ box-shadow:var(--spectrum-shadow);
+}
+
+/* 9. Accessible high-contrast keyboard focus */
+.app.work-shell :is(button,a,summary,input,select,textarea):focus-visible {
+ outline:2px solid var(--spectrum-focus)!important;
+ outline-offset:2px;
+}
+
+@media (prefers-reduced-motion:reduce) {
+ .app.work-shell *, .app.work-shell *::before, .app.work-shell *::after {
+  transition-duration:.01ms!important;
+  animation-duration:.01ms!important;
+ }
+}

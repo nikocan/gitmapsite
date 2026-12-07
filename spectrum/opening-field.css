@@ -1,4 +1,4 @@
-/* The effect belongs to the three opening surfaces in the application shell. */
+/* Gitmapp v6.63.0 — Antigravity & Gemini atmospheric opening field. */
 .opening-scene {
  position:relative;
  isolation:isolate;
@@ -8,20 +8,12 @@
  --field-haze:var(--opening-night-haze);
  --field-trace:var(--opening-night-trace);
 }
-:root[data-spectrum="light"] .opening-scene,
-.home-reference-hero.opening-scene {
+:root[data-spectrum="light"] .opening-scene {
  --field-dots:var(--opening-day-dot);
  --field-accent:var(--opening-day-accent);
  --field-heat:var(--opening-day-heat);
  --field-haze:var(--opening-day-haze);
  --field-trace:var(--opening-day-trace);
-}
-:root[data-appearance="dark"]:not([data-appearance-explicit="false"]) .home-reference-hero.opening-scene {
- --field-dots:var(--opening-night-dot);
- --field-accent:var(--opening-night-accent);
- --field-heat:var(--opening-night-heat);
- --field-haze:var(--opening-night-haze);
- --field-trace:var(--opening-night-trace);
 }
 .opening-field {
  position:absolute;
@@ -32,9 +24,9 @@
  height:100%;
  pointer-events:none;
  background:
-  radial-gradient(ellipse at var(--field-anchor-x,50%) var(--field-anchor-y,59%),var(--field-haze),transparent 65%),
-  radial-gradient(ellipse at calc(var(--field-anchor-x,50%) + 18%) var(--field-anchor-y,59%),var(--field-trace),transparent 51%);
- mask-image:linear-gradient(180deg,transparent,#000 12%,#000 79%,transparent);
+  radial-gradient(ellipse 68% 52% at var(--field-anchor-x,50%) var(--field-anchor-y,36%),var(--field-haze),transparent 66%),
+  radial-gradient(ellipse 52% 44% at calc(var(--field-anchor-x,50%) + 20%) calc(var(--field-anchor-y,42%) + 8%),var(--field-trace),transparent 56%);
+ mask-image:linear-gradient(180deg,transparent,#000 10%,#000 82%,transparent);
 }
 .app.work-shell.chat-workspace .main>.cp.opening-scene {
  isolation:isolate;
@@ -52,9 +44,9 @@
  inset:-1px;
  border-radius:inherit;
  pointer-events:none;
- opacity:.56;
- box-shadow:0 0 33px 2px var(--field-haze),0 0 0 1px var(--field-trace);
- transition:opacity 420ms var(--spectrum-ease);
+ opacity:.45;
+ box-shadow:0 0 28px 1px var(--field-haze),0 0 0 1px var(--field-trace);
+ transition:opacity 320ms var(--spectrum-ease);
 }
 .opening-scene :is(.home-reference-composer,.prompt-editor):focus-within::after {opacity:1}
 @media(prefers-reduced-motion:reduce) {

@@ -96,7 +96,7 @@
   }
 
   const fonts = { system: "system-ui, sans-serif", serif: "Georgia, serif", mono: "ui-monospace, monospace" };
-  const shadows = { none: "none", soft: "0 18px 42px -24px #17142780", hard: "5px 5px 0 var(--next-project-border)" };
+  const shadows = { none: "none", soft: "0 12px 32px -18px rgba(15,23,42,.22)", hard: "0 2px 10px rgba(15,23,42,.08)" };
   function variables(theme, mode) {
     const { tokens } = theme;
     const palette = theme[mode];
