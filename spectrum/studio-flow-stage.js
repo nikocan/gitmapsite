@@ -962,9 +962,13 @@
       const [scrollState, setScrollState] = useState({ left: false, right: true, index: 1 });
       const [touchGhost, setTouchGhost] = useState(null);
 
+      const sectionRef = useRef(null);
       const trackRef = useRef(null);
       const dragPanRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
-      const prevPromptRef = useRef("");
+      const prevBusyRef = useRef(!!busy);
+      const isCoarsePointer = useMemo(() => {
+        try { return !!global.matchMedia?.("(pointer: coarse)").matches; } catch { return false; }
+      }, []);
 
       const catalog = useMemo(
         () => buildFlowCatalog({
@@ -980,17 +984,32 @@
         [promptText, kind, hasProject]
       );
 
-      // Sync category subtly when user types an explicit visual/game/web/template intent
+      // Sync category subtly when user types an explicit visual/game/web/template intent (without jolting open mid-stream)
       useEffect(() => {
         if (userPickedCat) return;
         if (context.explicitIntent && context.detectedCategory !== "all") {
           setCategory(context.detectedCategory);
-          if (variant === "inline" && !expanded && context.raw.length >= 6 && context.raw !== prevPromptRef.current) {
-            setExpanded(true);
-          }
         }
-        prevPromptRef.current = context.raw;
-      }, [context.explicitIntent, context.detectedCategory, context.raw, userPickedCat, variant, expanded]);
+      }, [context.explicitIntent, context.detectedCategory, userPickedCat]);
+
+      // Antigravity flow continuity: when a prompt starts running inside an active Studio flow, fold the inline deck so the live work timeline stays unobstructed
+      useEffect(() => {
+        if (variant === "inline" && busy && !prevBusyRef.current) {
+          setExpanded(false);
+          setActiveId(null);
+        }
+        prevBusyRef.current = !!busy;
+      }, [busy, variant]);
+
+      const revealInlineStage = useCallback(() => {
+        if (variant !== "inline") return;
+        try {
+          const raf = global.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+          raf(() => {
+            sectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+          });
+        } catch {}
+      }, [variant]);
 
       const ranked = useMemo(
         () => rankFlowItems(catalog, {
@@ -1031,7 +1050,7 @@
         const el = trackRef.current;
         if (!el) return;
         const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-        const cardStep = variant === "inline" ? 236 : 276;
+        const cardStep = variant === "inline" ? 248 : 276;
         const idx = Math.max(1, Math.min(items.length || 1, Math.round(el.scrollLeft / cardStep) + 1));
         setScrollState({
           left: el.scrollLeft > 8,
@@ -1065,7 +1084,6 @@
         const el = trackRef.current;
         if (!el) return;
         if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth + 4) {
-          // Only hijack wheel when holding shift OR horizontal gesture, so normal page scroll remains silky
           if (e.shiftKey) {
             e.preventDefault();
             el.scrollLeft += e.deltaY;
@@ -1099,7 +1117,11 @@
         if (!payload) return;
         onDropToPrompt && onDropToPrompt(payload, source);
         track && track("studio_flow_attach", { category: card.category, query: card.id, meta: { source } });
-      }, [visualDesc, promptText, onDropToPrompt, track]);
+        if (variant === "inline") {
+          setExpanded(false);
+          setActiveId(null);
+        }
+      }, [visualDesc, promptText, onDropToPrompt, track, variant]);
 
       // Desktop HTML5 Drag-to-Prompt
       const handleCardDragStart = (e, card) => {
@@ -1220,16 +1242,29 @@
       const selectCategory = (id) => {
         setCategory(id);
         setUserPickedCat(true);
-        if (!expanded) setExpanded(true);
+        if (!expanded) {
+          setExpanded(true);
+          revealInlineStage();
+        }
         track && track("studio_flow_category", { category: id });
+      };
+
+      const toggleExpanded = () => {
+        setExpanded((v) => {
+          const next = !v;
+          if (next) revealInlineStage();
+          return next;
+        });
       };
 
       const isVisualMode = category === "visual" || (category === "all" && context.detectedCategory === "visual");
       const showVisualBar = isVisualMode || !!visualDesc.trim();
       const selectedSet = useMemo(() => new Set(selectedIds || []), [selectedIds]);
       const cardIdeas = activeCard ? aiIdeas[activeCard.id] : null;
+      const compactInline = variant === "inline" && !expanded;
 
       return html`<section
+        ref=${sectionRef}
         class=${"gm-sfs gm-sfs-" + variant + (expanded ? " is-open" : " is-compact") + (draggingId ? " is-dragging" : "")}
         data-spectrum-owned
         aria-label="Stüdyo Akış Sahnesi ve Ajan Vitrini"
@@ -1242,9 +1277,9 @@
             <div class="gm-sfs-agent-copy">
               <div class="gm-sfs-agent-top">
                 <strong class="gm-sfs-title">Stüdyo Akış Vitrini</strong>
-                <span class="gm-sfs-pill-live">${items.length} seçki · sürükle & kaydır</span>
+                <span class="gm-sfs-pill-live">${compactInline ? (busy ? "Üretim sürüyor · eklemek için aç" : (projectTitle ? "“" + projectTitle + "” · şablon & görsel ekle" : "Şablon, ekran & görsel ekle")) : (items.length + " seçki · sürükle & kaydır")}</span>
               </div>
-              <p class="gm-sfs-narration" aria-live="polite">${narration}</p>
+              ${!compactInline && html`<p class="gm-sfs-narration" aria-live="polite">${narration}</p>`}
             </div>
           </div>
           <div class="gm-sfs-head-actions">
@@ -1272,9 +1307,9 @@
               class="gm-sfs-toggle"
               aria-expanded=${expanded}
               aria-label=${expanded ? "Akış vitrinini daralt" : "Akış vitrinini yana aç"}
-              onClick=${() => setExpanded((v) => !v)}
+              onClick=${toggleExpanded}
             >
-              <span>${expanded ? "Daralt" : "Akışı Aç"}</span>
+              <span>${expanded ? "Daralt" : "Vitrini Aç"}</span>
               <${Icon} n=${expanded ? "chevUp" : "chevDown"} s=${15}/>
             </button>
           </div>
@@ -1287,7 +1322,7 @@
               role="tab"
               key=${cat.id}
               class="gm-sfs-cat"
-              aria-selected=${category === cat.id}
+              aria-selected=${expanded && category === cat.id}
               onClick=${() => selectCategory(cat.id)}
             >
               <${Icon} n=${cat.icon} s=${14}/>
@@ -1299,7 +1334,7 @@
             <input
               type="search"
               aria-label="Akış vitrininde ara"
-              placeholder="Şablon, sektör veya görsel ara…"
+              placeholder="Vitrinde ara…"
               value=${search}
               onInput=${(e) => setSearch(e.target.value)}
             />
@@ -1353,7 +1388,7 @@
                 role="listitem"
                 class=${"gm-sfs-card" + (isSelected ? " is-picked" : "") + (isActive ? " is-active" : "") + (draggingId === card.id ? " is-dragging" : "")}
                 data-cat=${card.category}
-                draggable="true"
+                draggable=${!isCoarsePointer}
                 onDragStart=${(e) => handleCardDragStart(e, card)}
                 onDragEnd=${handleCardDragEnd}
                 onMouseEnter=${() => setHoveredId(card.id)}

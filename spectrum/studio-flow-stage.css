@@ -1,6 +1,20 @@
-/* Gitmapp v6.82.0 — Stüdyo Akış Sahnesi (Envato Market Tarzı Yatay Kaydırmalı & Ajan Destekli Vitrin) */
+/* Gitmapp v6.83.0 — Stüdyo Akış Sahnesi & Antigravity Akış Bütünlüğü */
+
+/* Antigravity Stream Protection: hiçbir mesaj, zaman çizelgesi veya vitrin kartı dikeyde sıkışıp kesilmez */
+.app.work-shell .ws-msgs {
+ overflow-y:auto;
+ overflow-x:hidden;
+ -webkit-overflow-scrolling:touch;
+ scroll-padding-bottom:24px;
+}
+
+.app.work-shell .ws-msgs > * {
+ flex-shrink:0;
+}
 
 .gm-sfs {
+ flex:0 0 auto;
+ flex-shrink:0;
  width:min(1040px,100%);
  max-width:100%;
  margin:18px auto 0;
@@ -12,21 +26,25 @@
  text-align:start;
  color:var(--spectrum-text);
  box-sizing:border-box;
- overflow:hidden;
- container-type:inline-size;
+ overflow-x:clip;
+ overflow-y:visible;
  transition:border-color 180ms var(--spectrum-ease),background-color 180ms var(--spectrum-ease);
 }
 
 .gm-sfs-inline {
  width:100%;
- margin:0 0 10px;
- padding:10px 12px 12px;
+ margin:4px 0 8px;
+ padding:11px 13px 13px;
  border-radius:16px;
  background:color-mix(in srgb,var(--spectrum-panel) 92%,var(--spectrum-bg));
 }
 
 .gm-sfs.is-compact {
- padding-bottom:10px;
+ padding:10px 12px;
+}
+
+.gm-sfs-inline.is-compact .gm-sfs-toolbar {
+ margin-top:8px;
 }
 
 .gm-sfs-head {
@@ -348,6 +366,7 @@
  scroll-snap-type:x proximity;
  -webkit-overflow-scrolling:touch;
  overscroll-behavior-x:contain;
+ touch-action:pan-x pan-y;
  scrollbar-width:none;
  padding:4px 2px 10px;
  cursor:grab;
@@ -369,12 +388,13 @@
  border:1px solid var(--spectrum-line);
  color:var(--spectrum-text);
  transition:transform 180ms var(--spectrum-ease),border-color 180ms var(--spectrum-ease),box-shadow 180ms var(--spectrum-ease),opacity 160ms ease;
+ touch-action:pan-x pan-y;
  user-select:none;
 }
 
 .gm-sfs-inline .gm-sfs-card {
- flex:0 0 232px;
- width:232px;
+ flex:0 0 244px;
+ width:244px;
 }
 
 .gm-sfs-card:hover {
@@ -403,13 +423,14 @@
 
 .gm-sfs-card-top {
  position:relative;
- height:158px;
+ height:176px;
  overflow:hidden;
  cursor:pointer;
+ flex:none;
 }
 
 .gm-sfs-inline .gm-sfs-card-top {
- height:136px;
+ height:162px;
 }
 
 .gm-sfs-cat-badge,
@@ -420,21 +441,25 @@
  display:inline-flex;
  align-items:center;
  gap:4px;
+ max-width:calc(50% - 13px);
  padding:4px 8px;
  border-radius:999px;
- background:rgba(10,12,18,.78);
+ background:rgba(10,12,18,.82);
  border:1px solid rgba(255,255,255,.15);
  backdrop-filter:blur(8px);
  -webkit-backdrop-filter:blur(8px);
  color:#eef3fc;
- font:600 10px/1 var(--font-ui,system-ui);
+ font:600 10px/1.1 var(--font-ui,system-ui);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
  pointer-events:none;
 }
 
 .gm-sfs-cat-badge { left:9px }
 .gm-sfs-metric-badge { right:9px; color:#cbd8ee }
 
-/* Card Visual Stage Archetypes */
+/* Card Visual Stage Archetypes — dedicated 38px top clearance keeps badges 100% separate from mockup text */
 .gm-sfs-visual {
  position:relative;
  width:100%;
@@ -442,7 +467,7 @@
  display:flex;
  align-items:flex-end;
  justify-content:center;
- padding:14px 12px 0;
+ padding:38px 12px 0;
  box-sizing:border-box;
  background:
   radial-gradient(circle at 20% 18%,color-mix(in srgb,var(--sfs-pri) 36%,transparent),transparent 62%),
@@ -459,9 +484,10 @@
 
 /* 1) Smartphone Mockup */
 .gm-sfs-phone {
- width:132px;
- height:140px;
- border-radius:18px 18px 0 0;
+ width:136px;
+ height:100%;
+ max-height:134px;
+ border-radius:16px 16px 0 0;
  padding:6px 7px 0;
  background:var(--sfs-bg);
  color:var(--sfs-ink);
@@ -472,6 +498,7 @@
  flex-direction:column;
  gap:5px;
  overflow:hidden;
+ box-sizing:border-box;
 }
 
 .gm-sfs-p-notch {
@@ -556,7 +583,8 @@
 /* 2) Web Browser Mockup */
 .gm-sfs-browser {
  width:100%;
- height:122px;
+ height:100%;
+ max-height:128px;
  border-radius:12px 12px 0 0;
  background:var(--sfs-bg);
  color:var(--sfs-ink);
@@ -566,6 +594,7 @@
  display:flex;
  flex-direction:column;
  overflow:hidden;
+ box-sizing:border-box;
 }
 
 .gm-sfs-b-bar {
@@ -588,10 +617,13 @@
  margin-left:6px;
  font:600 8px/1 var(--font-ui,system-ui);
  color:color-mix(in srgb,var(--sfs-ink) 62%,transparent);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
 }
 
 .gm-sfs-b-hero {
- padding:9px 10px 7px;
+ padding:8px 10px 7px;
  background:linear-gradient(130deg,color-mix(in srgb,var(--sfs-pri) 82%,var(--sfs-bg)),color-mix(in srgb,var(--sfs-acc) 55%,var(--sfs-bg)));
  color:#ffffff;
 }
@@ -622,7 +654,8 @@
 /* 3) Game Arcade HUD Mockup */
 .gm-sfs-game-hud {
  width:100%;
- height:122px;
+ height:100%;
+ max-height:128px;
  border-radius:12px 12px 0 0;
  background:var(--sfs-bg);
  color:var(--sfs-ink);
@@ -632,6 +665,7 @@
  display:flex;
  flex-direction:column;
  overflow:hidden;
+ box-sizing:border-box;
 }
 
 .gm-sfs-game-bar {
@@ -711,7 +745,8 @@
 /* 4) Template / Dashboard Blueprint */
 .gm-sfs-dash {
  width:100%;
- height:122px;
+ height:100%;
+ max-height:128px;
  border-radius:12px 12px 0 0;
  background:var(--sfs-bg);
  color:var(--sfs-ink);
@@ -721,6 +756,7 @@
  grid-template-columns:30px minmax(0,1fr);
  overflow:hidden;
  box-shadow:0 12px 26px rgba(0,0,0,.44);
+ box-sizing:border-box;
 }
 
 .gm-sfs-dash-side {
@@ -808,7 +844,7 @@
 /* 5) Visual / Image Art-Direction Frame */
 .gm-sfs-stage-visual {
  align-items:center;
- padding:34px 12px 10px;
+ padding:38px 12px 10px;
 }
 
 .gm-sfs-v-orb {
@@ -1098,7 +1134,11 @@
  margin-top:12px;
 }
 
-@container (max-width:620px) {
+.gm-sfs-inline .gm-sfs-ad-grid {
+ grid-template-columns:minmax(0,1fr);
+}
+
+@media (max-width:780px) {
  .gm-sfs-ad-grid { grid-template-columns:minmax(0,1fr) }
 }
 

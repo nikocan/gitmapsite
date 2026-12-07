@@ -12,8 +12,8 @@ test("v6.82.0 Stüdyo Akış Sahnesi (Envato yatay vitrin, sürükle-bırak ve A
 
   assert.match(html, /const VERSION="6\.8[2-9]\.\d+";/);
   assert.match(html, /\{v:"6\.82\.0",date:"2026-12-07"/);
-  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.82\.0"/);
-  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.82\.0"/);
+  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.8[2-9]\.\d+"/);
+  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.8[2-9]\.\d+"/);
 
   // gemini-harmony.css en sonda kalmalı
   const sfsCssPos = html.indexOf("spectrum/studio-flow-stage.css");
@@ -32,7 +32,7 @@ test("v6.82.0 Stüdyo Akış Sahnesi (Envato yatay vitrin, sürükle-bırak ve A
   // Yatay kaydırma, dokunmatik koruma, sürükle-bırak ve hareket azaltma kuralları
   assert.match(sfsJs, /application\/x-gm-flow-card/);
   assert.match(sfsJs, /data-no-gesture="true"/);
-  assert.match(sfsJs, /draggable="true"/);
+  assert.match(sfsJs, /draggable=\$\{!isCoarsePointer\}|draggable="true"/);
   assert.match(sfsJs, /gm-sfs-visual-bar/);
   assert.match(sfsJs, /gm-sfs-agent-drawer/);
   assert.match(sfsJs, /gm-sfs-touch-ghost/);
