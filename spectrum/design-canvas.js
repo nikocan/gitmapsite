@@ -1,6 +1,6 @@
-/* Gitmapp v6.78.0 — Gemini Uyumlu Tasarım Sahnesi (Figma + Freeform + AI Studio)
+/* Gitmapp v6.79.0 — Gemini Uyumlu Tasarım Sahnesi (Figma + Freeform + AI Studio)
  * Uygulamanın Gece/Gündüz Gemini renk sistemiyle tam uyumlu sonsuz tuval,
- * çalışan Canlı Web Önizleme & Bölüm Kesici + Site DNA çıkarımı,
+ * Chrome tarzı gezinti ve kullanıcı kontrollü Sık Kullanılanlar ile Canlı Web Önizleme & Bölüm Kesici,
  * iki parmak yakınlaştırma/kaydırma, sürüklenebilir iğne notları, düzenlenebilir not kartları,
  * çizerek çerçeve oluşturma ve çerçevesiz sahne içi canlı AI Artboard sentezi.
  */
@@ -15,12 +15,16 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     ["emerald", "Zümrüt", "#34a853"],
     ["amber", "Kehribar", "#fbbc04"]
   ];
-  const QUICK_WEB = [
-    ["Stripe", "https://stripe.com"],
-    ["Linear", "https://linear.app"],
-    ["Apple", "https://www.apple.com"],
-    ["Vercel", "https://vercel.com"],
-    ["Airbnb", "https://www.airbnb.com"]
+  const WEB_BOOKMARKS_KEY = "gm_web_bookmarks_v1";
+  const WEB_BOOKMARKS_EVENT = "gm:web-bookmarks-changed";
+  const WEB_SUGGESTIONS = [
+    { label: "Stripe", url: "https://stripe.com" },
+    { label: "Linear", url: "https://linear.app" },
+    { label: "Apple", url: "https://www.apple.com" },
+    { label: "Vercel", url: "https://vercel.com" },
+    { label: "Airbnb", url: "https://www.airbnb.com" },
+    { label: "GitHub", url: "https://github.com" },
+    { label: "Dribbble", url: "https://dribbble.com" }
   ];
   const PIN_SUGGESTIONS = [
     "Bu renk paletini al",
@@ -66,6 +70,61 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       }
     }
     return out.slice(0, 6);
+  }
+
+  function normalizeBookmarkUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s) || /^localhost(:\d+)?/i.test(s) || /^127\.0\.0\.1(:\d+)?/i.test(s)) {
+      return "https://" + s;
+    }
+    return "";
+  }
+
+  function sameWebUrl(a, b) {
+    const clean = (v) => normalizeBookmarkUrl(v).replace(/\/+$/, "").toLowerCase();
+    const ca = clean(a);
+    return !!ca && ca === clean(b);
+  }
+
+  function hostLabel(rawUrl) {
+    try {
+      const u = new URL(normalizeBookmarkUrl(rawUrl));
+      const host = u.hostname.replace(/^www\./i, "");
+      const base = host.split(".")[0] || host;
+      return base.charAt(0).toUpperCase() + base.slice(1);
+    } catch {
+      return String(rawUrl || "Site").replace(/^https?:\/\/(www\.)?/i, "").slice(0, 18) || "Site";
+    }
+  }
+
+  function readWebBookmarks() {
+    try {
+      const raw = localStorage.getItem(WEB_BOOKMARKS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter((x) => x && typeof x.url === "string" && normalizeBookmarkUrl(x.url))
+        .slice(0, 32)
+        .map((x) => ({
+          id: x.id || uid(),
+          label: String(x.label || hostLabel(x.url)).trim().slice(0, 28) || hostLabel(x.url),
+          url: normalizeBookmarkUrl(x.url)
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  function writeWebBookmarks(list) {
+    try {
+      localStorage.setItem(WEB_BOOKMARKS_KEY, JSON.stringify(list));
+    } catch {}
+    try {
+      window.dispatchEvent(new CustomEvent(WEB_BOOKMARKS_EVENT));
+    } catch {}
   }
 
   function compressImage(fileOrBlob, maxDim = 1100) {
@@ -332,11 +391,17 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     const [genBusy, setGenBusy] = useState(false);
     const [genStep, setGenStep] = useState(0);
 
-    // Sağ açılır Canlı Web Önizleme & Bölüm Kesici
+    // Sağ açılır Canlı Web Önizleme & Bölüm Kesici (Chrome tarzı gezinti + kullanıcı Sık Kullanılanları)
     const [webOpen, setWebOpen] = useState(false);
-    const [webInput, setWebInput] = useState("https://stripe.com");
+    const [bookmarks, setBookmarks] = useState(() => readWebBookmarks());
+    const [bmPopOpen, setBmPopOpen] = useState(false);
+    const [bmTitleDraft, setBmTitleDraft] = useState("");
+    const [bmUrlDraft, setBmUrlDraft] = useState("");
+    const [bmEditingId, setBmEditingId] = useState(null);
+    const [webInput, setWebInput] = useState(() => readWebBookmarks()[0]?.url || "");
     const [webPage, setWebPage] = useState(null); // { html, finalUrl, title, description, palette, fonts }
     const [webHistory, setWebHistory] = useState([]);
+    const [webHistIdx, setWebHistIdx] = useState(-1);
     const [webDevice, setWebDevice] = useState("desktop"); // desktop | mobile
     const [webLoading, setWebLoading] = useState(false);
     const [webError, setWebError] = useState("");
@@ -347,12 +412,23 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     const viewportRef = useRef(null);
     const fileInputRef = useRef(null);
     const webFrameRef = useRef(null);
+    const webUrlRef = useRef(null);
     const webAbortRef = useRef(null);
     const touchPointers = useRef(new Map());
     const pinchRef = useRef(null);
     const spaceHeld = useRef(false);
     const camRef = useRef(cam);
     camRef.current = cam;
+
+    useEffect(() => {
+      const syncBookmarks = () => setBookmarks(readWebBookmarks());
+      addEventListener(WEB_BOOKMARKS_EVENT, syncBookmarks);
+      addEventListener("storage", syncBookmarks);
+      return () => {
+        removeEventListener(WEB_BOOKMARKS_EVENT, syncBookmarks);
+        removeEventListener("storage", syncBookmarks);
+      };
+    }, []);
 
     const webLiveDoc = webPage?.html || "";
 
@@ -639,11 +715,14 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     }, [clipMode, webLiveDoc]);
 
     async function loadLiveWeb(rawUrl, opts = {}) {
-      let u = String(rawUrl || webInput || "").trim();
-      if (!u) return;
-      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      const u = normalizeBookmarkUrl(rawUrl || webInput || "");
+      if (!u) {
+        if (rawUrl || webInput) setWebError("Geçerli bir web adresi gir (ör. https://stripe.com).");
+        return;
+      }
       const targetDevice = opts.device || webDevice;
       setWebInput(u);
+      setBmPopOpen(false);
       if (!auth?.user) {
         setWebError("Canlı web önizleme ve bölüm kesici için giriş yapmalısın.");
         return;
@@ -662,17 +741,138 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         if (!page || !page.html) {
           throw new Error("Sayfa içeriği açılamadı. Başka bir adres dene veya ekran görüntüsü yapıştır.");
         }
-        if (webPage?.finalUrl && !opts.fromBack && webPage.finalUrl !== (page.finalUrl || u)) {
-          setWebHistory((prev) => [...prev.slice(-10), webPage.finalUrl]);
+        const resolvedUrl = page.finalUrl || u;
+        if (!opts.fromHistory && !opts.fromBack) {
+          setWebHistory((prev) => {
+            const head = prev.slice(0, webHistIdx + 1);
+            if (head[head.length - 1] === resolvedUrl) {
+              setWebHistIdx(head.length - 1);
+              return head;
+            }
+            const next = [...head.slice(-24), resolvedUrl];
+            setWebHistIdx(next.length - 1);
+            return next;
+          });
         }
         setWebPage(page);
-        if (page.finalUrl) setWebInput(page.finalUrl);
+        setWebInput(resolvedUrl);
         setClipMode(true);
       } catch (err) {
         if (ctrl?.signal?.aborted) return;
         setWebError(err.message || "Web sayfası yüklenemedi.");
       } finally {
         if (!ctrl || webAbortRef.current === ctrl) setWebLoading(false);
+      }
+    }
+
+    function navigateWebHistory(delta) {
+      const nextIdx = webHistIdx + delta;
+      if (nextIdx < 0 || nextIdx >= webHistory.length) return;
+      setWebHistIdx(nextIdx);
+      loadLiveWeb(webHistory[nextIdx], { fromHistory: true });
+    }
+
+    function reloadOrStopWeb() {
+      if (webLoading) {
+        try { webAbortRef.current?.abort(); } catch {}
+        setWebLoading(false);
+        return;
+      }
+      const target = webPage?.finalUrl || webInput;
+      if (target) loadLiveWeb(target, { fromHistory: true });
+    }
+
+    const currentWebUrl = normalizeBookmarkUrl(webPage?.finalUrl || webInput);
+    const activeBookmark = useMemo(
+      () => bookmarks.find((b) => sameWebUrl(b.url, currentWebUrl)) || null,
+      [bookmarks, currentWebUrl]
+    );
+
+    function commitBookmarks(nextList) {
+      setBookmarks(nextList);
+      writeWebBookmarks(nextList);
+    }
+
+    function openBookmarkManager(editItem = null) {
+      if (editItem) {
+        setBmEditingId(editItem.id);
+        setBmTitleDraft(editItem.label);
+        setBmUrlDraft(editItem.url);
+      } else if (currentWebUrl && !activeBookmark) {
+        setBmEditingId(null);
+        setBmTitleDraft((webPage?.title || hostLabel(currentWebUrl)).slice(0, 28));
+        setBmUrlDraft(currentWebUrl);
+      } else {
+        setBmEditingId(null);
+        setBmTitleDraft("");
+        setBmUrlDraft("");
+      }
+      setBmPopOpen(true);
+    }
+
+    function toggleCurrentBookmark() {
+      if (!currentWebUrl) {
+        openBookmarkManager(null);
+        return;
+      }
+      if (activeBookmark) {
+        openBookmarkManager(activeBookmark);
+        return;
+      }
+      const label = (webPage?.title || hostLabel(currentWebUrl)).trim().slice(0, 28) || hostLabel(currentWebUrl);
+      const next = [...bookmarks, { id: uid(), label, url: currentWebUrl }];
+      commitBookmarks(next);
+      toast && toast(`“${label}” sık kullanılanlara eklendi`);
+    }
+
+    function saveBookmarkDraft(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const norm = normalizeBookmarkUrl(bmUrlDraft);
+      if (!norm) {
+        toast && toast("Geçerli bir web adresi gir (ör. https://stripe.com)");
+        return;
+      }
+      const label = String(bmTitleDraft || "").trim().slice(0, 28) || hostLabel(norm);
+      if (bmEditingId) {
+        const next = bookmarks.map((b) => (b.id === bmEditingId ? { ...b, label, url: norm } : b));
+        commitBookmarks(next);
+        toast && toast(`“${label}” güncellendi`);
+      } else {
+        const exists = bookmarks.find((b) => sameWebUrl(b.url, norm));
+        if (exists) {
+          const next = bookmarks.map((b) => (b.id === exists.id ? { ...b, label, url: norm } : b));
+          commitBookmarks(next);
+          toast && toast(`“${label}” güncellendi`);
+        } else {
+          commitBookmarks([...bookmarks, { id: uid(), label, url: norm }]);
+          toast && toast(`“${label}” sık kullanılanlara eklendi`);
+        }
+      }
+      setBmEditingId(null);
+      setBmTitleDraft("");
+      setBmUrlDraft("");
+      setBmPopOpen(false);
+    }
+
+    function removeBookmarkById(id) {
+      const target = bookmarks.find((b) => b.id === id);
+      const next = bookmarks.filter((b) => b.id !== id);
+      commitBookmarks(next);
+      if (bmEditingId === id) {
+        setBmEditingId(null);
+        setBmTitleDraft("");
+        setBmUrlDraft("");
+      }
+      if (target && toast) toast(`“${target.label}” sık kullanılanlardan kaldırıldı`);
+    }
+
+    function toggleSuggestedBookmark(sug) {
+      const existing = bookmarks.find((b) => sameWebUrl(b.url, sug.url));
+      if (existing) {
+        removeBookmarkById(existing.id);
+      } else {
+        commitBookmarks([...bookmarks, { id: uid(), label: sug.label, url: sug.url }]);
+        toast && toast(`“${sug.label}” sık kullanılanlara eklendi`);
       }
     }
 
@@ -1472,7 +1672,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     onClick=${() => {
                       const next = !webOpen;
                       setWebOpen(next);
-                      if (next && !webLiveDoc && !webLoading && auth?.user) loadLiveWeb(webInput);
+                      if (next && !webLiveDoc && !webLoading && auth?.user && webInput.trim()) loadLiveWeb(webInput);
+                      else if (next && !webInput.trim()) setTimeout(() => webUrlRef.current?.focus(), 180);
                     }}
                   >
                     <${Icon} n="globe" s=${15}/>
@@ -1525,7 +1726,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                   <h2>Tasarım Sahnen Hazır</h2>
                   <p>Sağdan canlı bir web sitesi açıp beğendiğin bölümü veya stil DNA’sını tek tıkla sahneye al, <b>⌘V</b> ile ekran görüntüsü yapıştır, not kartı veya çizim ekle — yapay zekâ hepsini çalışan tasarıma dönüştürsün.</p>
                   <div class="gm-dc-empty-acts">
-                    <button type="button" class="gm-dc-btn accent" onClick=${() => { setWebOpen(true); if (!webLiveDoc && !webLoading && auth?.user) loadLiveWeb(webInput); }}>
+                    <button type="button" class="gm-dc-btn accent" onClick=${() => { setWebOpen(true); if (!webLiveDoc && !webLoading && auth?.user && webInput.trim()) loadLiveWeb(webInput); else if (!webInput.trim()) setTimeout(() => webUrlRef.current?.focus(), 180); }}>
                       <${Icon} n="globe" s=${15}/> Web’den Alan Kes
                     </button>
                     <button type="button" class="gm-dc-btn outline" onClick=${() => fileInputRef.current?.click()}>
@@ -1921,60 +2122,207 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
           >
             ${webOpen && html`<div class="gm-dc-webresize" title="Paneli genişlet veya daralt" onPointerDown=${startDrawerResize}></div>`}
             <div class="gm-dc-webhead">
-              <div class="gm-dc-webrow">
-                ${webHistory.length > 0 && html`
+              <!-- Chrome tarzı gezinti ve adres çubuğu -->
+              <div class="gm-dc-chrome-nav" role="toolbar" aria-label="Web gezinti çubuğu">
+                <div class="gm-dc-chrome-navbtns">
                   <button
                     type="button"
-                    class="gm-dc-btn ic"
-                    aria-label="Önceki web sayfasına dön"
+                    class="gm-dc-chrome-btn"
+                    disabled=${webHistIdx <= 0}
+                    aria-label="Geri"
                     title="Geri"
-                    onClick=${() => {
-                      const prev = webHistory[webHistory.length - 1];
-                      setWebHistory((h) => h.slice(0, -1));
-                      loadLiveWeb(prev, { fromBack: true });
-                    }}
+                    onClick=${() => navigateWebHistory(-1)}
                   ><${Icon} n="arrowLeft" s=${15}/></button>
-                `}
-                <input
-                  class="gm-dc-weburl"
-                  type="url"
-                  aria-label="Canlı web adresi"
-                  placeholder="https://ornek.com"
-                  value=${webInput}
-                  onInput=${(e) => setWebInput(e.target.value)}
-                  onKeyDown=${(e) => { if (e.key === "Enter") loadLiveWeb(webInput); }}
-                />
-                <button type="button" class="gm-dc-btn accent" disabled=${webLoading} onClick=${() => loadLiveWeb(webInput)}>
-                  ${webLoading ? "…" : "Aç"}
-                </button>
-                <button type="button" class="gm-dc-btn ic" aria-label="Web önizlemeyi kapat" onClick=${() => setWebOpen(false)}>
-                  <${Icon} n="x" s=${16}/>
-                </button>
+                  <button
+                    type="button"
+                    class="gm-dc-chrome-btn"
+                    disabled=${webHistIdx < 0 || webHistIdx >= webHistory.length - 1}
+                    aria-label="İleri"
+                    title="İleri"
+                    onClick=${() => navigateWebHistory(1)}
+                  ><${Icon} n="arrowRight" s=${15}/></button>
+                  <button
+                    type="button"
+                    class="gm-dc-chrome-btn"
+                    disabled=${!webLoading && !currentWebUrl}
+                    aria-label=${webLoading ? "Yüklemeyi durdur" : "Sayfayı yenile"}
+                    title=${webLoading ? "Durdur" : "Yenile"}
+                    onClick=${reloadOrStopWeb}
+                  ><${Icon} n=${webLoading ? "x" : "refresh"} s=${14}/></button>
+                </div>
+
+                <form
+                  class="gm-dc-omnibox"
+                  onSubmit=${(e) => {
+                    e.preventDefault();
+                    loadLiveWeb(webInput);
+                  }}
+                >
+                  <span class="gm-dc-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi"}>
+                    <${Icon} n=${/^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
+                  </span>
+                  <input
+                    ref=${webUrlRef}
+                    class="gm-dc-weburl"
+                    type="text"
+                    inputMode="url"
+                    spellCheck="false"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-label="Canlı web adresi"
+                    placeholder="Adres yaz (örn. stripe.com)"
+                    value=${webInput}
+                    onInput=${(e) => setWebInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    class="gm-dc-star-btn"
+                    data-saved=${!!activeBookmark}
+                    aria-pressed=${!!activeBookmark}
+                    aria-label=${activeBookmark ? "Sık kullanılanı düzenle veya kaldır" : "Sık kullanılanlara ekle"}
+                    title=${activeBookmark ? "Sık kullanılanı düzenle" : "Sık kullanılanlara ekle"}
+                    onClick=${toggleCurrentBookmark}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill=${activeBookmark ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </button>
+                  <button
+                    type="submit"
+                    class="gm-dc-go-btn"
+                    disabled=${webLoading || !webInput.trim()}
+                    aria-label="Web adresine git"
+                    title="Git"
+                  >
+                    <${Icon} n="arrowRight" s=${13}/>
+                  </button>
+                </form>
+
+                <div class="gm-dc-chrome-utils">
+                  <button
+                    type="button"
+                    class=${"gm-dc-chrome-btn" + (webDevice === "mobile" ? " active" : "")}
+                    aria-pressed=${webDevice === "mobile"}
+                    aria-label=${webDevice === "mobile" ? "Masaüstü görünümüne geç" : "Mobil görünümüne geç"}
+                    title=${webDevice === "mobile" ? "Mobil görünüm açık · Masaüstüne geç" : "Masaüstü görünümü · Mobile geç"}
+                    onClick=${() => {
+                      const nextDev = webDevice === "desktop" ? "mobile" : "desktop";
+                      setWebDevice(nextDev);
+                      if (webLiveDoc) loadLiveWeb(webPage?.finalUrl || webInput, { device: nextDev, fromHistory: true });
+                    }}
+                  ><${Icon} n=${webDevice === "mobile" ? "phone" : "monitor"} s=${15}/></button>
+                  <button
+                    type="button"
+                    class="gm-dc-chrome-btn"
+                    aria-label="Web önizlemeyi kapat"
+                    title="Kapat"
+                    onClick=${() => setWebOpen(false)}
+                  ><${Icon} n="x" s=${15}/></button>
+                </div>
               </div>
-              <div class="gm-dc-webquick">
-                ${QUICK_WEB.map(([lbl, u]) => html`
-                  <button type="button" key=${u} class="gm-dc-chip" onClick=${() => loadLiveWeb(u)}>${lbl}</button>
-                `)}
-                <span class="gm-dc-sep" aria-hidden="true"></span>
+
+              <!-- Chrome Sık Kullanılanlar Çubuğu (yalnızca kullanıcının ekledikleri) -->
+              <div class="gm-dc-bmbar" role="navigation" aria-label="Sık kullanılanlar">
+                <div class="gm-dc-bmlist">
+                  ${bookmarks.length === 0 ? html`
+                    <span class="gm-dc-bm-empty">Sık kullanılanlar boş · yıldızla veya istersen ekle</span>
+                  ` : bookmarks.map((b) => {
+                    const isCur = sameWebUrl(b.url, currentWebUrl);
+                    const letter = (b.label || hostLabel(b.url)).charAt(0).toUpperCase();
+                    return html`
+                      <span key=${b.id} class=${"gm-dc-bm-item" + (isCur ? " active" : "")}>
+                        <button
+                          type="button"
+                          class="gm-dc-bm-link"
+                          aria-current=${isCur ? "page" : undefined}
+                          title=${b.url}
+                          onClick=${() => loadLiveWeb(b.url)}
+                        >
+                          <span class="gm-dc-bm-mono" aria-hidden="true">${letter}</span>
+                          <span>${b.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="gm-dc-bm-del"
+                          aria-label=${`${b.label} sık kullanılanını kaldır`}
+                          title="Kaldır"
+                          onClick=${(e) => {
+                            e.stopPropagation();
+                            removeBookmarkById(b.id);
+                          }}
+                        ><${Icon} n="x" s=${11}/></button>
+                      </span>
+                    `;
+                  })}
+                </div>
                 <button
                   type="button"
-                  class="gm-dc-chip"
-                  aria-pressed=${webDevice === "desktop"}
-                  onClick=${() => {
-                    setWebDevice("desktop");
-                    if (webLiveDoc) loadLiveWeb(webInput, { device: "desktop", fromBack: true });
-                  }}
-                >Web</button>
-                <button
-                  type="button"
-                  class="gm-dc-chip"
-                  aria-pressed=${webDevice === "mobile"}
-                  onClick=${() => {
-                    setWebDevice("mobile");
-                    if (webLiveDoc) loadLiveWeb(webInput, { device: "mobile", fromBack: true });
-                  }}
-                >Mobil</button>
+                  class=${"gm-dc-bm-add" + (bmPopOpen ? " on" : "")}
+                  aria-expanded=${bmPopOpen}
+                  aria-label="Sık kullanılanları yönet veya ekle"
+                  title="Sık kullanılan ekle / önerilenler"
+                  onClick=${() => (bmPopOpen ? setBmPopOpen(false) : openBookmarkManager(null))}
+                >
+                  <${Icon} n="plus" s=${12}/>
+                  <span>Ekle</span>
+                </button>
               </div>
+
+              ${bmPopOpen && html`
+                <div class="gm-dc-bmpop" role="dialog" aria-label="Sık kullanılanlar yöneticisi">
+                  <div class="gm-dc-bmpop-head">
+                    <strong>${bmEditingId ? "Sık Kullanılanı Düzenle" : "Sık Kullanılanlara Ekle"}</strong>
+                    <button type="button" class="gm-dc-chrome-btn sm" aria-label="Kapat" onClick=${() => setBmPopOpen(false)}>
+                      <${Icon} n="x" s=${13}/>
+                    </button>
+                  </div>
+                  <form class="gm-dc-bmpop-form" onSubmit=${saveBookmarkDraft}>
+                    <input
+                      type="text"
+                      aria-label="Sık kullanılan adı"
+                      placeholder="Başlık (isteğe bağlı, ör. Stripe)"
+                      value=${bmTitleDraft}
+                      onInput=${(e) => setBmTitleDraft(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      inputMode="url"
+                      aria-label="Sık kullanılan adresi"
+                      placeholder="https://ornek.com"
+                      value=${bmUrlDraft}
+                      onInput=${(e) => setBmUrlDraft(e.target.value)}
+                    />
+                    <div class="gm-dc-bmpop-acts">
+                      ${bmEditingId && html`
+                        <button type="button" class="gm-dc-btn outline danger-soft" onClick=${() => { removeBookmarkById(bmEditingId); setBmPopOpen(false); }}>Kaldır</button>
+                      `}
+                      <button type="submit" class="gm-dc-btn accent">${bmEditingId ? "Güncelle" : "Kaydet"}</button>
+                    </div>
+                  </form>
+                  <div class="gm-dc-bmpop-sec">
+                    <span class="gm-dc-bmpop-lbl">Önerilen siteler · istersen ekle</span>
+                    <div class="gm-dc-bm-sugs">
+                      ${WEB_SUGGESTIONS.map((s) => {
+                        const saved = bookmarks.some((b) => sameWebUrl(b.url, s.url));
+                        return html`
+                          <button
+                            key=${s.url}
+                            type="button"
+                            class=${"gm-dc-bm-sug" + (saved ? " saved" : "")}
+                            aria-pressed=${saved}
+                            onClick=${() => toggleSuggestedBookmark(s)}
+                          >
+                            <${Icon} n=${saved ? "check" : "plus"} s=${11}/>
+                            <span>${s.label}</span>
+                          </button>
+                        `;
+                      })}
+                    </div>
+                  </div>
+                </div>
+              `}
+
+              ${webLoading && html`<div class="gm-dc-chrome-progress" aria-hidden="true"><span></span></div>`}
             </div>
 
             ${webLiveDoc && html`
@@ -2000,7 +2348,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                     <div class="gm-dc-spinner" aria-hidden="true"></div>
                     <strong>Canlı sayfa hazırlanıyor…</strong>
                     <span>${webInput}</span>
-                    <button type="button" class="gm-dc-btn outline" onClick=${() => { try { webAbortRef.current?.abort(); } catch {} setWebLoading(false); }}>Vazgeç</button>
+                    <button type="button" class="gm-dc-btn outline" onClick=${reloadOrStopWeb}>Vazgeç</button>
                   </div>
                 </div>
               ` : webError ? html`
@@ -2031,10 +2379,21 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 <div class="gm-dc-webempty">
                   <div class="gm-dc-webempty-box">
                     <div class="gm-dc-webempty-ic"><${Icon} n="globe" s=${22}/></div>
-                    <p style=${{ margin: 0 }}>Bir web sitesi aç, beğendiğin kartı, başlığı veya renk/tipografi DNA’sını tek tıkla kesip doğrudan tasarım sahnesine yerleştir.</p>
-                    <button type="button" class="gm-dc-btn accent" onClick=${() => loadLiveWeb(webInput)}>
-                      <${Icon} n="globe" s=${14}/> ${webInput.replace(/^https?:\/\/(www\.)?/, "").slice(0, 22)} Aç
-                    </button>
+                    <p style=${{ margin: 0 }}>Yukarıdaki adres çubuğundan bir site aç veya kendi sık kullanılanlarından seç; beğendiğin bölümü ve stil DNA’sını tek tıkla sahneye aktar.</p>
+                    <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+                      ${currentWebUrl ? html`
+                        <button type="button" class="gm-dc-btn accent" onClick=${() => loadLiveWeb(currentWebUrl)}>
+                          <${Icon} n="globe" s=${14}/> ${hostLabel(currentWebUrl)} Aç
+                        </button>
+                      ` : html`
+                        <button type="button" class="gm-dc-btn accent" onClick=${() => webUrlRef.current?.focus()}>
+                          <${Icon} n="search" s=${14}/> Adres Gir
+                        </button>
+                      `}
+                      <button type="button" class="gm-dc-btn outline" onClick=${() => openBookmarkManager(null)}>
+                        <${Icon} n="plus" s=${13}/> Sık Kullanılanlar
+                      </button>
+                    </div>
                   </div>
                 </div>
               `}
