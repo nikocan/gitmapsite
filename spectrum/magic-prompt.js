@@ -38,16 +38,27 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
     const [floatPos, setFloatPos] = useState(() => {
       try {
         const s = JSON.parse(localStorage.getItem("gmMagicPromptPos") || "null");
-        if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) return s;
+        if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) {
+          return {
+            x: clamp(s.x, 8, Math.max(8, window.innerWidth - 360)),
+            y: clamp(s.y, 12, Math.max(12, window.innerHeight - 160))
+          };
+        }
       } catch {}
       return { x: Math.max(12, Math.round((window.innerWidth - 460) / 2)), y: Math.max(16, Math.round(window.innerHeight - 230)) };
     });
     const [orbPos, setOrbPos] = useState(() => {
       try {
         const s = JSON.parse(localStorage.getItem("gmMagicOrbPos") || "null");
-        if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) return s;
+        if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) {
+          return {
+            x: clamp(s.x, 8, Math.max(8, window.innerWidth - 64)),
+            y: clamp(s.y, 56, Math.max(56, window.innerHeight - 64))
+          };
+        }
       } catch {}
-      return { x: Math.max(12, window.innerWidth - 168), y: Math.max(16, window.innerHeight - 72) };
+      const orbW = window.innerWidth <= 600 ? 62 : 168;
+      return { x: Math.max(12, window.innerWidth - orbW), y: Math.max(56, window.innerHeight - 72) };
     });
     const [dragging, setDragging] = useState(false);
     const [dragPos, setDragPos] = useState(null);

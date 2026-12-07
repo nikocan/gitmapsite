@@ -62,7 +62,7 @@ window.GitmappEnvatoShowcase = function ({ React, html, Icon, LS, copyText, toas
         <div class="gm-envato-head">
           <div>
             <span class="gm-envato-eyebrow"><${Icon} n="phone" s=${12}/> Mobil UI/UX Vitrini · 50 Hazır Uygulama</span>
-            <h2 id="gm-envato-title">Cep Telefonu Uygulamaları &amp; Tasarım Kitleri</h2>
+            <h2 id="gm-envato-title">Cep Telefonu Uygulamaları & Tasarım Kitleri</h2>
             <p>Envato Market kalitesinde hazırlanmış 50 mobil uygulama konseptini ekran ekran incele, tek tıkla Stüdyo’ya alıp yapay zekâyla geliştir.</p>
           </div>
           <div class="gm-envato-tools">

@@ -5,15 +5,15 @@ import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(p, "utf8");
 
-test("v6.73.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri ve Bağlam Şeridini yükler", () => {
+test("v6.74.0 index.html Antigravity DNA, Canlı Web Explorer, Beyaz Tasarım Sahnesi, Parmak Hareketleri ve Bağlam Şeridini yükler", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="6\.73\.0";/);
-  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.73\.0",date:"2026-12-06"/);
+  assert.match(html, /const VERSION="6\.74\.0";/);
+  assert.match(html, /const CHANGELOG=\[\s*\{v:"6\.74\.0",date:"2026-12-06"/);
 
   const mobileIdx = html.indexOf('href="spectrum/mobile-workspace.css');
   const rightPanelCssIdx = html.indexOf('href="spectrum/right-web-panel.css?v=6.71.0"');
-  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.71.0"');
-  const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.71.0"');
+  const dnaIdx = html.indexOf('href="spectrum/antigravity-dna.css?v=6.74.0"');
+  const magicCssIdx = html.indexOf('href="spectrum/magic-prompt.css?v=6.74.0"');
   const gestureCssIdx = html.indexOf('href="spectrum/touch-gestures.css?v=6.73.0"');
   assert.ok(mobileIdx > 0 && rightPanelCssIdx > mobileIdx && dnaIdx > rightPanelCssIdx && magicCssIdx > dnaIdx && gestureCssIdx > magicCssIdx);
   assert.match(html, /const drawerNavigation=matchMedia\("\(max-width:820px\)"\);/);
@@ -109,7 +109,7 @@ test("v6.71.0 tek tip açılır pencereler, ultra kompakt 2 satırlı istem kutu
   assert.match(dna, /grid-template-columns:auto minmax\(0,1fr\)!important/);
 
   // Tam ekran tuval & Sihirli Prompt bağlantıları
-  assert.match(html, /spectrum\/magic-prompt\.js\?v=6\.71\.0/);
+  assert.match(html, /spectrum\/magic-prompt\.js\?v=6\.74\.0/);
   assert.match(html, /gm-canvas-fullscreen/);
   assert.match(html, /gm-fs-hud/);
   assert.match(html, /<\$\{MagicPromptHost\}/);
@@ -190,7 +190,7 @@ test("v6.71.0 Photoshop+Antigravity açılış/giriş paneli, sade başlangıç 
 
   const sb1 = { window: {}, addEventListener: () => {}, removeEventListener: () => {}, location: { hash: "" } };
   vm.runInNewContext(welcomeJs, sb1);
-  const { WelcomeGate } = sb1.window.GitmappWelcomeGate({ React: fakeReact, html: fakeHtml, Icon: () => null, api: async () => ({}), API: "", LS: fakeLS, VERSION: "6.71.0" });
+  const { WelcomeGate } = sb1.window.GitmappWelcomeGate({ React: fakeReact, html: fakeHtml, Icon: () => null, api: async () => ({}), API: "", LS: fakeLS, VERSION: "6.74.0" });
   const wgTree = WelcomeGate({ auth: { user: null }, health: { google: true, github: true }, toast: () => {}, onDone: () => {}, onGuest: () => {} });
   const wgText = wgTree.strings.join("");
   assert.ok(wgText.includes("gm-welcome-gate"));
@@ -202,6 +202,34 @@ test("v6.71.0 Photoshop+Antigravity açılış/giriş paneli, sade başlangıç 
   const evTree = MobileAppShowcase({ onLaunchPrompt: () => {}, onFillPrompt: () => {} });
   assert.ok(evTree.strings.join("").includes("gm-envato-wrap"));
 });
+
+test("v6.74.0 sol menü 56px daralma, tam genişlik Tam Ekran Tasarım modu, üst yerleşik HUD ve yüksek kontrast rozetler doğrulanır", () => {
+  const html = read("index.html");
+  const dna = read("spectrum/antigravity-dna.css");
+  const mpCss = read("spectrum/magic-prompt.css");
+  const envatoJs = read("spectrum/envato-showcase.js");
+
+  // Sol menü inline --shell-navigation-width yazmaz, --ag-side-w kullanır
+  assert.doesNotMatch(html, /shell\.style\.setProperty\("--shell-navigation-width"/);
+  assert.match(html, /shell\.style\.setProperty\("--ag-side-w"/);
+  assert.match(dna, /\.app\.work-shell\.nav-compact[\s\S]*--shell-navigation-width:var\(--workspace-rail-width,56px\)!important/);
+
+  // Koyu temada --ink yüksek kontrastlı metin rengine bağlıdır
+  assert.match(dna, /--ink:var\(--spectrum-text\);/);
+  assert.match(dna, /\.app\.work-shell \.tk-chip/);
+
+  // Tam Ekran Tuval & Tasarım tek sütun tam genişlik, sağ denetçi, yerleşik/yüzen HUD ve cihaz anahtarları
+  assert.match(mpCss, /\.app\.work-shell:has\(\.gm-canvas-fullscreen\)[\s\S]*grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(mpCss, /\.app\.work-shell \.ws\.studio-split:not\(\.studio-focus\)\.gm-canvas-fullscreen \.ws-grid\.with-output/);
+  assert.match(mpCss, /\.gm-fs-hud\.floating/);
+  assert.match(html, /class="gm-fs-seg gm-fs-devices"/);
+  assert.match(html, /exitFullscreen:\(\)=>\{if\(!canvasFullscreen\)return false;exitCanvasFullscreen\(\);return true\}/);
+
+  // Ham &amp; metin sızıntısı yok
+  assert.doesNotMatch(html, /Mobil Uygulamalar &amp; Şablon Vitrini/);
+  assert.doesNotMatch(envatoJs, /Uygulamaları &amp; Tasarım Kitleri/);
+});
+
 
 
 
