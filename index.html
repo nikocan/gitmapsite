@@ -4227,7 +4227,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.82.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.78.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
@@ -4235,7 +4235,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/workspace-context-bar.js?v=6.77.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.82.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4254,19 +4254,20 @@ const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
-const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
+const {AntigravityDots,AntigravityFlowFeed,ChangedFilesCard,MessageMetaBar,ScrollToBottomGuide,RunningTaskDock,formatCompactAge,readSavedMessages,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.81.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.82.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.81.1";
+const VERSION="6.82.0";
 const CHANGELOG=[
+ {v:"6.82.0",date:"2026-12-07",items:["Antigravity akış ve akıl yürütme deneyimi zenginleştirildi: açılır-kapanır çalışma/düşünme adımları (ör. 30 sn çalışıldı ›), alt ajan iz satırları, canlı sayaçlı bekleme göstergeleri ve yeşil/kırmızı satır farkıyla İncele kartı (ChangedFilesCard) eklendi","Kullanıcı ve asistan mesajlarının altına zarif Antigravity eylem ve akış çubuğu (MessageMetaBar) eklendi: kopyala, beğen, beğenme, sakla (yer imi), istemi geri alma/tekrarlama (↩), canlı güncellenen görece saat (5 dk önce · tam saat ipucu), süre, model ve kredi bilgisi hem Stüdyo hem Asistan sohbetinde sunulur","Prompt üstü canlı akış izleme oku (↓) geliştirildi: akış yukarı kaydırıldığında veya yanıt aşağıda yazılmaya devam ederken canlı nokta ve yumuşak yön göstergesiyle tek tıkta akışı takip etmeye döndürür","Prompt üstündeki Canlı Çalışan Görev Rıhtımı yenilendi: 4 noktalı hareketli alt ajan simgesi, terminal komut önizlemesi, sağda dikey hizalı daraltma oku (⌄) ve her satırda halka içi durdur (■) düğmesiyle akıcı kontrol sağlar","Sol kenar çubuğundaki Geçmiş bölümüne üst hızlı Filtrele (Tümü / Çalışan / Saklanan) ve Yeni Çalışma düğmeleri ile satırların sağ kenarına hizalı canlı 4 nokta durumu ve kompakt zaman sütunu (5dk, 7sa) eklendi"]},
  {v:"6.81.1",date:"2026-12-07",items:["Canlıda uygulamanın boş ekranda takılmasına yol açan App bileşeni başlatma sırası hatası (cp durumunun tanımından önce toggleUnifiedRightPanel bağımlılığında okunması / ReferenceError) giderildi ve otomatik TDZ regresyon testi eklendi"]},
  {v:"6.81.0",date:"2026-12-07",items:["Tasarım Sahnesi Web Kesici ve Yan Panel Web alanı Chrome tarzı gezinti çubuğuyla yenilendi: Geri, İleri, Yenile/Durdur düğmeleri, güvenlik/küre simgeli yuvarlak adres çubuğu, yıldızla tek tık Sık Kullanılanlara ekleme, ince yükleme çubuğu ve ayrı masaüstü/mobil görünüm geçişi eklendi","Sabit kısayol yığılması kaldırılarak kullanıcı kontrollü Sık Kullanılanlar çubuğu geliştirildi: kısayolların yalnızca senin eklediğin sitelerden oluşur; yıldız veya + Ekle penceresiyle kendi siteni kaydedebilir, düzenleyip kaldırabilir ve istersen önerilen sitelerden seçerek ekleyebilirsin (tüm panellerde eşzamanlı saklanır)","Üst çubuktaki Yan Panel düğmesi belirgin ve narin kapsül tasarımıyla yenilendi; panelin açılma ve kapanma yönünü canlı gösteren özel animasyonlu yönlü yan panel ikonu tasarlanıp uygulama üst çubuğuna yerleştirildi (hareket azaltma tercihine tam uyumlu)"]},
  {v:"6.80.0",date:"2026-12-07",items:["Sol panel kapatıldığında ikon şeridinin eski genişlikte takılı kalması düzeltildi; daraltılmış sol menü sabit 56px genişliğinde kilitlenir, dışa sürükleme tutamacıyla tekrar açılır, güvenli üst boşluk ve hızlı Projeler/Ayarlar kısayolları sunar","Makul sınır ve mıknatıslı otomatik geçiş (Magnetic Snap) eklendi: sol menü (216–320px), sağ panel (340–600px) ve Stüdyo bölücü sınırı geçtiğinde en yakın tarafa (daraltma, kapatma, ideal genişlik veya geniş odak) canlı önizleme etiketiyle pürüzsüzce oturur","Sağ panel başlığındaki sekme üst üste binmesi ve /komut rozeti kırpılması konteyner-duyarlı aktif genişleyen sekmelerle tamamen giderildi; Üzerinde Aç moduna tek dokunuşla kapatma arka planı (backdrop) ve başlıkta sağa kaydırarak kapatma eklendi","Tablet ve orta ekranlarda (821–1339px) akıllı yerleşim dengeleme eklendi: sağ panel açıldığında sol menü otomatik 56px şeride daralır ve panel kapatılınca eski hâline döner; üst araç çubuğu ve katalog sekme satırı (.catalog-tool-nav) tek satırda taşmadan ve alt satıra sarkmadan uyum sağlar","Sağ Panel Canlı Web İzleme deneyimi geliştirildi: Masaüstü (1280px)/Tablet/Mobil orantılı otomatik ölçekleme, yakınlaştırma (%50/%75/%100/Sığdır), Yenile/Durdur ve yükleme çubuğu, canlı Bölüm Seçici, canlı renk paleti/yazı tipi şeridi, özel yer imleri ve tek tıkla hata kurtarma eklendi"]},
@@ -7212,6 +7213,10 @@ const ImageWorkspace=window.GM_IMAGE_WORKSPACE({React,Icon});
 ICON_SVG.drive='<path d="M8.5 3.5h7L22 15l-3.5 6h-13L2 15zM8.5 3.5 15 15h7M5.5 21l6.5-11.5"/>';
 ICON_SVG.graduation='<path d="M2 10 12 5l10 5-10 5-10-5Zm4 2v5c3 3 9 3 12 0v-5m4-2v7"/>';
 ICON_SVG.arrowDown='<path d="M12 5v14m0 0 6-6m-6 6-6-6"/>';
+ICON_SVG.thumbsUp='<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>';
+ICON_SVG.thumbsDown='<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>';
+ICON_SVG.filter='<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>';
+ICON_SVG.folderPlus='<path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
 const ConnectorsPage=window.GM_CONNECTOR_HOST({React,html,Icon,UiDialog,DriveImport,api,LS,API,GhTokenForm,AppIntegrationsPage});
 const {WorkspaceToolbox,StudioResizer}=window.GM_WORKSPACE_TOOLBOX({React,ReactDOM,html,Icon,LS,track});
 const {WorkspaceModePicker,ProjectBrief,toolsByMode,relevantConnectors}=window.GM_WORKSPACE_NAVIGATION({React,html,Icon});
@@ -10742,6 +10747,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const chat=chatRef.current;
   if(!chat)return;
   if(followChat.current){chat.scrollTop=chat.scrollHeight;setChatAway(false)}
+  else if(chat.scrollHeight-chat.clientHeight-chat.scrollTop>44)setChatAway(true);
   chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
  },[st.msgs,busy,plan,todo,live]);
  function chatScrolled(e){
@@ -10816,10 +10822,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),task,agentStep,job:job||undefined,req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   streamClock.current={id,last:start};
   const requestScope=promptScope(userText||req?.text||task||"",st.html||"",st.title,prefs.kind);log.scope=requestScope;
-  const request=userText?[{role:"user",content:userText,imgs,scope:requestScope}]:[];
-  setSt(s=>({...s,developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(s,userText||req?.text,kind),msgs:[...s.msgs,...request,{role:"assistant",id,log,retry:legacyRetry}]}));
+  const request=userText?[{role:"user",content:userText,imgs,scope:requestScope,at:start}]:[];
+  setSt(s=>({...s,developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(s,userText||req?.text,kind),msgs:[...s.msgs,...request,{role:"assistant",id,log,retry:legacyRetry,at:start}]}));
   setBusy(true);setT0(start);liveRef.current="";setLive("");
-  const finish=(patch,content,err)=>setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err}:m)}));
+  const finish=(patch,content,err)=>{const ended=Date.now();setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,at:ended,log:{...log,...patch,end:ended,running:false,cancelling:false,secs:Math.floor((ended-start)/1000)},content,err}:m)}))};
   const record=(key)=>{
    log.last=Date.now();streamClock.current.last=log.last;
    log.cancelling=!!controller.cancelRequested;
@@ -11824,7 +11830,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   });
  }
  const outCard=(o,m,i)=>{const last=i===st.msgs.findLastIndex(x=>x.role==="assistant"&&x.log&&x.log.out);
-  return html`<div class="studio-result" aria-label="Çalışma sonucu"><${Icon} n="check" s=${14}/><span>${o.first?"Uygulama hazır":"Çalışma güncellendi"}</span>${last&&st.html&&html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}>Önizleme</button><button type="button" onClick=${openDesign}>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}>Kod</button></div>`}</div>`};
+  const add=Number(o.add||0),del=Number(o.del||0);
+  return html`<${ChangedFilesCard}
+   filesCount=${o.files||1}
+   additions=${add}
+   deletions=${del}
+   label=${o.first?"Uygulama hazır":(add||del)?"1 dosya değişti":"Çalışma güncellendi"}
+   onReview=${last&&st.html?()=>revealOutput("diff"):null}
+   onPreview=${last&&st.html?()=>revealOutput("preview"):null}
+   onDesign=${last&&st.html?openDesign:null}/>`};
  // v5.64 — telefonda: üretim sürerken ekran açık kalır; bitince titreşim, arka plandaysa bildirim ve rozet
  const busySeen=useRef(false);
  useEffect(()=>{if(busy){busySeen.current=true;GMD.keepAwake(true);return}GMD.keepAwake(false);if(!busySeen.current)return;busySeen.current=false;
@@ -11850,24 +11864,54 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <ol class="fh-list">${[...turns].reverse().map(({m,i},k)=>{const s2=m.scope||{page:"Ana sayfa",title:scShort(m.content)},ts=turnState(i);return html`<li key=${i}><button type="button" role="menuitem" class=${"s-"+ts} onClick=${()=>go(i)}><span class="fh-num">${turns.length-k}</span><span class="fh-li"><b>${s2.title}</b>${crumb(s2,false)}</span><span class="fh-ls">${ts==="run"?"sürüyor":ts==="err"?"hata":ts==="stop"?"durdu":"bitti"}</span></button></li>`})}</ol>
    </div>`}
   </div>`};
- const msgEl=(m,i)=>m.role==="user"?html`<article class="studio-user-message" id=${"turn-"+i} aria-label="Sen" key=${"user-"+i}>
-  ${m.scope?html`<span class="mu-scope">${crumb(m.scope,false)}</span>`:html`<span class="studio-user-label">Sen</span>`}
-  ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
-  <div class="studio-message-text">${m.content}</div>
- </article>`:html`<article class="studio-response" key=${m.id||i}>
-  ${m.log&&(m.log.kind!=="chat"||m.err)&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} isOpen=${flowOpen[flowId(m)]??flowDef(m===latestWork)} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
-  ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
-   const out=!m.err&&m.log&&m.log.out;
-   if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
-   if(out&&!m.err)return html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(out,m,i)}`;
-   return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}>${txt}
-    ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
-      window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
-      dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
-    }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
-  ${m.log?.kind!=="chat"&&m.log?.running&&streamClock.current?.id===m.id&&live&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
-  ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
- </article>`;
+ const msgEl=(m,i)=>{
+  const msgKey="st:"+scope+":"+(m.id||i);
+  if(m.role==="user"){
+   return html`<article class="studio-user-message" id=${"turn-"+i} aria-label="Sen" key=${"user-"+i}>
+    ${m.scope?html`<span class="mu-scope">${crumb(m.scope,false)}</span>`:html`<span class="studio-user-label">Sen</span>`}
+    ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
+    <div class="studio-message-text">${m.content}</div>
+    <${MessageMetaBar}
+     role="user"
+     msgKey=${msgKey}
+     text=${m.content||""}
+     timestamp=${m.at||null}
+     scope=${scope}
+     onCopy=${txt=>copyText(txt,toast,"İstem kopyalandı")}
+     onRevert=${busy?null:()=>{setInput(m.content||"");requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}})}}
+     toast=${toast}/>
+   </article>`;
+  }
+  const doneReply=!m.log?.running&&!!m.content;
+  const replyModelName=m.log?.execution?.reportedModel||m.log?.execution?.actual?.model||m.log?.model||"";
+  const replyDurMs=Number.isFinite(m.log?.secs)&&m.log.secs>0?m.log.secs*1000:Number.isFinite(m.log?.execution?.totalMs)?m.log.execution.totalMs:null;
+  return html`<article class="studio-response" key=${m.id||i}>
+   ${m.log&&(m.log.kind!=="chat"||m.err)&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} isOpen=${flowOpen[flowId(m)]??flowDef(m===latestWork)} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
+   ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
+    const out=!m.err&&m.log&&m.log.out;
+    if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
+    if(out&&!m.err)return html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(out,m,i)}`;
+    return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}>${txt}
+     ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
+       window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
+       dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
+     }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
+   ${m.log?.kind!=="chat"&&m.log?.running&&streamClock.current?.id===m.id&&live&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
+   ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
+   ${doneReply&&html`<${MessageMetaBar}
+    role="assistant"
+    msgKey=${msgKey}
+    text=${m.content||""}
+    timestamp=${m.at||m.log?.end||m.log?.start||null}
+    scope=${scope}
+    model=${replyModelName?shortModel(replyModelName):""}
+    durationMs=${replyDurMs}
+    credits=${Number.isFinite(m.log?.spent)?m.log.spent:null}
+    onCopy=${txt=>copyText(txt,toast,"Yanıt kopyalandı")}
+    onFeedback=${vote=>track("reply_feedback",{category:"studio",query:vote||"clear",meta:{model:replyModelName||null}})}
+    toast=${toast}/>`}
+  </article>`;
+ };
 
  // v5.77 — Sohbetler: aynı projede tertemiz yeni sohbet (Claude Code oturumu / Codex görevi gibi). Dosyalar, sürümler ve dal aynı kalır.
  const chatKey="studioChats:"+scope;
@@ -12171,7 +12215,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${itemEdit?.scope===scope&&(itemEdit.kind==="plan"?plan:todo)?.items[itemEdit.i]&&html`<${StudioPlanEdit} item=${(itemEdit.kind==="plan"?plan:todo).items[itemEdit.i]} close=${closeItem} onSave=${editCommit} onRemove=${()=>editCommit(null)}/>`}
 
     </div>
-    ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
+    <${ScrollToBottomGuide} visible=${chatAway&&!focused} streaming=${busy&&chatAway} onClick=${scrollChatBottom}/>
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
     <div class=${"ws-in"+(editing?" design-composer":"")}>${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${!editing&&workspaceFlow()}${branchBar()}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="#e4ff3d"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${queue.length>0&&html`<div class="nx-queue" aria-label="Sıradaki istekler">${queue.map((q,i)=>html`<div class="nx-q" key=${i}><span class="nx-qn">${i+1}</span><span class="nx-qt" title=${q}>${q}</span><button type="button" class="ib" aria-label="Sıradan çıkar" onClick=${()=>setQueue(x=>x.filter((_,j)=>j!==i))}><${Icon} n="x" s=${12}/></button></div>`)}<small>${busy?"Mevcut iş bitince sırayla çalışacak":"Birazdan başlıyor"}</small></div>`}${(()=>{const asked=new Set(st.msgs.filter(m=>m.role==="user").map(m=>m.content));const planTxt=plan?.text||st.msgs.findLast(m=>m.log?.kind==="plan")?.log?.res?.summary||"";const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
   const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[]),...(todo&&!todo.running&&!todo.awaiting&&todo.items?.some(t=>t.state!=="done")?[{ic:"list",l:"Kalan "+todo.items.filter(t=>t.state!=="done").length+" adımı sürdür",p:"Kayıtlı yapılacaklar listesinden sürdür",act:"continue",hot:1}]:[])];
@@ -16305,7 +16349,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   if(waitRef.current){waitRef.current.r(false)}stopSpeak();setT("");followReply.current=true;setHasNewReply(false);setLiveActivities([]);
   const gs0=window.__gmStudio||{};const pj=gs0.acik?gs0.projeId||"taslak":"genel";const pjAd=gs0.acik?(gs0.baslik||gs0.icerik?.baslik||"Yeni proje"):"";
   LS.set("cpLast",[...(LS.get("cpLast",[])||[]),text.slice(0,300)].slice(-12));
-  const next=[...R.current.msgs,{role:"user",content:text,...(selected?{quote:selected}:{}),voice:!!fromVoice,pj,pjAd,imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="",activities=[],replyModel="";const request=new AbortController();requestRef.current=request;const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
+  const next=[...R.current.msgs,{role:"user",content:text,...(selected?{quote:selected}:{}),voice:!!fromVoice,pj,pjAd,at:Date.now(),imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="",activities=[],replyModel="";const request=new AbortController();requestRef.current=request;const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
   try{const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
@@ -16313,7 +16357,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const ended=Date.now();const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,durationMs:Math.max(0,ended-t0),at:ended,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto){await sp;await runActs(mi,false)}else{await sp;relisten()}
@@ -16361,8 +16405,15 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   <div class="cp-msgs" onScroll=${replyScrolled}>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Nasıl yardımcı olabilirim?</h1></div>`}
-   ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
-   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
+   ${msgs.map((m,mi)=>{
+    const cpMsgKey="cp:"+scope+":"+mi+":"+(m.at||0);
+    if(m.role==="user"){
+     return html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u-wrap" key=${mi}><div class="cp-u">${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div><${MessageMetaBar} role="user" msgKey=${cpMsgKey} text=${m.content||""} timestamp=${m.at||null} scope=${scope} onCopy=${txt=>copyText(txt,toast,"Mesaj kopyalandı")} onRevert=${busy?null:()=>{setT(m.content||"");setQuote(m.quote||"");requestAnimationFrame(()=>taRef.current?.focus())}} toast=${toast}/></div>`;
+    }
+    const cpDur=Number.isFinite(m.durationMs)?m.durationMs:(Number.isFinite(m.think)?m.think*1000:null);
+    return html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
+   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}${!m.err&&m.content&&html`<${MessageMetaBar} role="assistant" msgKey=${cpMsgKey} text=${m.content||""} timestamp=${m.at||null} scope=${scope} model=${m.model?shortModel(m.model):""} durationMs=${cpDur} onCopy=${txt=>copyText(txt,toast,"Yanıt kopyalandı")} onFeedback=${vote=>track("reply_feedback",{category:"assistant",query:vote||"clear",meta:{model:m.model||null}})} toast=${toast}/>`}</div>`;
+   })}
    ${busy&&html`<div class="cp-m cp-reply-live">
     <${ConversationActivity} events=${liveActivities} omit=${run0?.processing?null:currentStep} running=${true}/>
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
@@ -16370,7 +16421,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     ${!cpParse(live).body&&html`<div class="gm-think" aria-hidden="true"><i></i><i></i><i></i></div>`}
    </div>`}
    <div ref=${endRef}></div></div>
-  ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
+  <${ScrollToBottomGuide} className="conversation-latest" visible=${hasNewReply} streaming=${busy&&hasNewReply} onClick=${latestReply}/>
   <div class="cp-in">
 
    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
@@ -17549,7 +17600,8 @@ function App(){
  // v5.77 — Yeni sohbet penceresi, sohbet listesi, projeye ekle ve sık kullanılanlar
  const [chats,setChats]=useState(()=>window.__gmChats||null);const [ns,setNs]=useState(null);const [addPage,setAddPage]=useState(null);
  const sessAcct=auth.user?.id||"guest";const [sessions,setSessions]=useState(()=>sessList(sessAcct));
- useEffect(()=>{if(sessAcct==="guest")return;sessPull(sessAcct);const f=()=>sessPush(sessAcct);addEventListener("gm:sessions",f);const v=()=>{if(!document.hidden)sessPull(sessAcct)};addEventListener("visibilitychange",v);return()=>{removeEventListener("gm:sessions",f);removeEventListener("visibilitychange",v)}},[sessAcct]);const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);
+ useEffect(()=>{if(sessAcct==="guest")return;sessPull(sessAcct);const f=()=>sessPush(sessAcct);addEventListener("gm:sessions",f);const v=()=>{if(!document.hidden)sessPull(sessAcct)};addEventListener("visibilitychange",v);return()=>{removeEventListener("gm:sessions",f);removeEventListener("visibilitychange",v)}},[sessAcct]);const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);const [histFilterOpen,setHistFilterOpen]=useState(false);const [histFilter,setHistFilter]=useState("all");const [savedMsgsVer,setSavedMsgsVer]=useState(0);
+ useEffect(()=>{const onSaved=()=>setSavedMsgsVer(v=>v+1);addEventListener("gm:saved-msgs-changed",onSaved);return()=>removeEventListener("gm:saved-msgs-changed",onSaved)},[]);
  useEffect(()=>{if(!hMenu)return;const h=e=>{if(!e.target.closest(".h-menu,.h-more"))setHMenu(null)};document.addEventListener("pointerdown",h);return()=>document.removeEventListener("pointerdown",h)},[hMenu]);
  useEffect(()=>{const r=()=>setSessions(sessList(sessAcct));r();addEventListener("gm:sessions",r);return()=>removeEventListener("gm:sessions",r)},[sessAcct]);
  // Arka planda süren oturum işleri: sunucu işini yokla, bitince "bitti" (okunmamış) ya da "hata" işaretle
@@ -17973,15 +18025,32 @@ function App(){
  const navSectionId=(key,mobile)=>(mobile?"mobile":"side")+"-nav-section-"+encodeURIComponent(key).replace(/%/g,"_");
  const navSectionHeader=(key,label,mobile,extra=null)=>html`<button type="button" class="nav-sec cc-sec nav-section-toggle" aria-label=${label} aria-expanded=${!secOff[key]} aria-controls=${navSectionId(key,mobile)} onClick=${()=>togSec(key)}>${label}${extra}<${Icon} n="chevDown" s=${13}/></button>`;
  const recentHistoryLimit=6;
- const histEl=(mobile)=>{if(!sessions.length)return null;const cur=cp&&!chats?.project?.appId?"chat:"+generalChatScope(sessAcct):view==="studio"?chats?.scope:null;const list=[...sessions].sort((x,y)=>(y.at||0)-(x.at||0));const shown=sessAll?list:list.slice(0,recentHistoryLimit);
-  const run=list.filter(r=>r.status==="running").length,done=list.filter(r=>r.unread&&r.status!=="error").length;
-  return html`<div key="hist" class="cc-sess hist" aria-label="Geçmiş">${navSectionHeader("$sess","Geçmiş",mobile,html`${run>0&&html`<span class="sess-cnt run" title=${run+" çalışma sürüyor"}>${run}</span>`}${done>0&&html`<span class="sess-cnt done" title=${done+" çalışma bitti, görülmedi"}>${done}</span>`}`)}
-   <div class="nav-group-content" id=${navSectionId("$sess",mobile)} hidden=${!!secOff.$sess} role="group" aria-label="Geçmiş">${shown.map(r=>{const on=r.key===cur,st=sessSt(r),name=sessName(r);
+ const histEl=(mobile)=>{if(!sessions.length)return null;const cur=cp&&!chats?.project?.appId?"chat:"+generalChatScope(sessAcct):view==="studio"?chats?.scope:null;
+  const savedScopes=new Set((savedMsgsVer>=0?readSavedMessages():[]).map(x=>x?.scope).filter(Boolean));
+  const hasSaved=r=>savedScopes.has(r.key)||savedScopes.has(String(r.key||"").replace(/^chat:/,""));
+  const allList=[...sessions].sort((x,y)=>(y.at||0)-(x.at||0));
+  const list=histFilter==="running"?allList.filter(r=>r.status==="running"):histFilter==="saved"?allList.filter(hasSaved):allList;
+  const shown=sessAll?list:list.slice(0,recentHistoryLimit);
+  const run=allList.filter(r=>r.status==="running").length,done=allList.filter(r=>r.unread&&r.status!=="error").length,savedCnt=allList.filter(hasSaved).length;
+  return html`<div key="hist" class="cc-sess hist" aria-label="Geçmiş">
+   <div class="ag-sb-sec-bar">
+    ${navSectionHeader("$sess","Geçmiş",mobile,html`${run>0&&html`<span class="sess-cnt run" title=${run+" çalışma sürüyor"}>${run}</span>`}${done>0&&html`<span class="sess-cnt done" title=${done+" çalışma bitti, görülmedi"}>${done}</span>`}`)}
+    <div class="ag-sb-sec-tools">
+     <button type="button" class="ag-sb-icon-btn" aria-label="Geçmişi filtrele" title="Geçmişi filtrele" aria-pressed=${histFilterOpen||histFilter!=="all"} onClick=${()=>setHistFilterOpen(v=>!v)}><${Icon} n="filter" s=${14}/></button>
+     <button type="button" class="ag-sb-icon-btn" aria-label="Yeni çalışma başlat" title="Yeni çalışma" onClick=${()=>newWork()}><${Icon} n="folderPlus" s=${14}/></button>
+    </div>
+   </div>
+   ${histFilterOpen&&!secOff.$sess&&html`<div class="ag-sb-filter-bar" role="group" aria-label="Geçmiş filtresi">
+    <button type="button" class="ag-sb-filter-chip" aria-pressed=${histFilter==="all"} onClick=${()=>setHistFilter("all")}>Tümü (${allList.length})</button>
+    <button type="button" class="ag-sb-filter-chip" aria-pressed=${histFilter==="running"} onClick=${()=>setHistFilter("running")}>Çalışan${run>0?" ("+run+")":""}</button>
+    <button type="button" class="ag-sb-filter-chip" aria-pressed=${histFilter==="saved"} onClick=${()=>setHistFilter("saved")}>Saklanan${savedCnt>0?" ("+savedCnt+")":""}</button>
+   </div>`}
+   <div class="nav-group-content" id=${navSectionId("$sess",mobile)} hidden=${!!secOff.$sess} role="group" aria-label="Geçmiş">${!shown.length&&html`<p class="ag-sb-empty-filter">${histFilter==="running"?"Şu an çalışan bir görev yok.":"Henüz saklanan mesaj içeren bir çalışma yok."}</p>`}${shown.map(r=>{const on=r.key===cur,st=sessSt(r),name=sessName(r),age=formatCompactAge(r.at),pinnedSaved=hasSaved(r);
     return html`<div key=${r.key} class=${"nav rec sess hrow"+(on?" on":"")+(st?" st-"+st:"")} data-status=${st||"idle"} data-kind=${r.kind||"dev"}>
-     <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)} onClick=${()=>{setHMenu(null);openSession(r)}}>
+     <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)+(age?" · "+age:"")} onClick=${()=>{setHMenu(null);openSession(r)}}>
       <span class="h-ic" aria-hidden="true"><${Icon} n=${r.kind==="chat"?"msgSpark":r.kind==="kreator"?"video":"codeXml"} s=${15}/></span>
-      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/><span>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</span></small></span>
-      <span class=${"h-st "+st} role=${st?"img":undefined} aria-label=${st==="run"?"Sürüyor":st==="done"?(r.unread?"Bitti, görülmedi":"Bitti"):st==="err"?"Hata":undefined}>${st==="run"?html`<span class="sess-running-label shimmer">Sürüyor</span>`:st==="done"?html`<i class="sess-dot"></i>`:st==="err"?html`<${Icon} n="alert" s=${13}/>`:""}</span></button>
+      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/><span>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":""].filter(Boolean).join(" · ")}</span></small></span>
+      <span class=${"h-st "+st} role=${st?"img":undefined} aria-label=${st==="run"?"Sürüyor":st==="done"?(r.unread?"Bitti, görülmedi":"Bitti"):st==="err"?"Hata":undefined}>${pinnedSaved&&st!=="run"&&html`<span class="ag-sb-saved-pin" title="Saklanan mesaj içeriyor" aria-hidden="true"><${Icon} n="bookmarkOn" s=${11}/></span>`}${st==="run"?html`<${AntigravityDots} running=${true} size="sm" label="Çalışıyor"/>`:st==="err"?html`<${Icon} n="alert" s=${13}/>`:st==="done"&&r.unread?html`<i class="sess-dot"></i>`:""}${st!=="run"&&age&&html`<time class="ag-sb-age" aria-label=${"Son etkinlik "+nsAgo(r.at)}>${age}</time>`}</span></button>
      <button type="button" class="rec-pin h-more" aria-haspopup="menu" aria-expanded=${hMenu===r.key} aria-label=${name+" seçenekleri"} onClick=${e=>{e.stopPropagation();setHMenu(hMenu===r.key?null:r.key)}}><${Icon} n="more" s=${14}/></button>
      ${hMenu===r.key&&html`<div class="h-menu" role="menu">
       <button type="button" role="menuitem" onClick=${()=>{setHMenu(null);openSession(r)}}><${Icon} n="external" s=${14}/>Aç</button>
