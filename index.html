@@ -4218,7 +4218,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.66.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.67.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.68.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.66.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -4238,8 +4238,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.67.0";
+const VERSION="6.68.0";
 const CHANGELOG=[
+ {v:"6.68.0",date:"2026-12-06",items:["Tablet ve masaüstünde (≥821px) sol menü artık arka planı kilitlemeden ana çalışma sahnesini daraltarak açılır; sağ kenarındaki dokunmatik tutamaçla parmak veya fareyle genişletilip daraltılabilir","Sol paneldeki aktif ve çalışan işlerin başlıklarına canlı renkli parıltı (shimmer) efekti, üst çubuğa ise aktif depo, proje, dal ve çalışma durumu işaretleri eklendi"]},
  {v:"6.67.0",date:"2026-12-06",items:["Panel ve sahne renkleri Gemini / Antigravity referansıyla birebir eşleştirildi: mat karbon dış panel (#111113), saf siyah iç sahne (#000000), gölgesiz ince kenarlıklı nötr butonlar (#222227), kırık beyaz metin (#e8e8ec) ve buz-safir kod rozetleri (#9bb8e8)"]},
  {v:"6.66.0",date:"2026-12-06",items:["Sağ Web ve Çalışma Paneli Claude Code tarzı gömülü bölünmüş (docked split) düzene geçirildi: panel açıldığında arka plan pasifleşmez; Dallar, Önizleme ve Çalışma alanı eşzamanlı ve canlı kalır","Sağ panel içi tablo yerleşimi sıfır taşma ile düzeltildi; Canlı Çalışma & Dallar görünümü ve Çalışıyor/Aktif/Bitti/Bekliyor/Hata/Pasif renk-ikon anlam rehberi eklendi","Sol menü ve mobil çekmecedeki Geçmiş satırlarında metin taşması ve durum ikonunun metin üstüne binmesi düzeltildi"]},
  {v:"6.65.0",date:"2026-12-06",items:["Üretilen uygulamalarda buton kenar/alt gölgesi, sert ofset gölge ve yuvarlatılmış öğelerde hilal oluşturan sol kenar şeridi tamamen kaldırıldı; temiz tonal ve düz buton standardı kalıcı hâle getirildi","Tasarım ve Stüdyo alanındaki istem (prompt) kutusu her zaman geniş, çok satırlı ve dikey esnek olarak yenilendi","10 sektör için toplam 50 seçilebilir ve tek tıkla hazırlanabilir modern mobil/web uygulama şablonu (Dribbble modern-mobile-app-design yerleşimiyle, beceri ve tema paketleriyle birlikte) Sağ Panel’deki 50 Şablon sekmesine eklendi"]},
@@ -17084,7 +17085,7 @@ function useDismissSwipe(axis,onDismiss){
 }
 
 // v6.27.3 — yalnız menü tutamacındaki kasıtlı yatay dokunuşu kabul et.
-const drawerNavigation=matchMedia("(max-width:820px), (pointer:coarse) and (max-width:1366px)");
+const drawerNavigation=matchMedia("(max-width:820px)");
 function subscribeDrawerNavigation(notify){
  drawerNavigation.addEventListener("change",notify);
  return ()=>drawerNavigation.removeEventListener("change",notify);
@@ -17777,7 +17778,17 @@ function App(){
     ${referenceHome&&!fullHomeNav?html`<div class="home-reference-nav">${homeNav.map(([id,icon,label])=>html`<button type="button" key=${id} aria-current=${id==="ana"?"page":undefined} onClick=${()=>id==="settings"?openSettings("genel"):navGo(id)}><${Icon} n=${icon} s=${22}/><span>${label}</span></button>`)}</div>`:html`${sidebarSearch()}${!navQuery.trim()&&navList()}`}</nav>
    ${referenceHome&&!fullHomeNav&&html`<div class="home-reference-side-art" aria-hidden="true"><i></i></div>`}
    <div class="side-foot">
-    ${!referenceHome&&accountMenu}</div></aside>
+    ${!referenceHome&&accountMenu}</div>
+   <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Genişliği sürükleyerek ayarla" onPointerDown=${e=>{
+     e.preventDefault();
+     const shell=document.querySelector(".app.work-shell");
+     const side=document.getElementById("workspace-navigation");
+     if(!shell||!side)return;
+     const startX=e.clientX,startW=side.getBoundingClientRect().width||260;
+     const move=ev=>{const next=Math.max(210,Math.min(380,Math.round(startW+(ev.clientX-startX))));shell.style.setProperty("--shell-navigation-width",next+"px")};
+     const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up)};
+     addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+   }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>
   <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Yeni"],["studio","Geliştir"],["uygulamalarim","Projeler"],["magaza","Keşfet"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${more?closeMobileMenu:openMobileMenu}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
   ${more&&html`<div class="sheet-bg noprint" role="dialog" aria-modal="true" aria-label="Mobil menü" onClick=${closeMobileMenu}>
@@ -17804,6 +17815,13 @@ function App(){
     <button type="button" class="home-reference-notifications" aria-label="Bildirimler" title="Bildirimler" onClick=${()=>navGo("eylem")}><${Icon} n="bell" s=${22}/>${lastResult&&html`<i aria-hidden="true"></i>`}</button>
     ${accountMenu}
    </div>`:html`<${WorkspaceModePicker} mode=${activeWorkspaceMode} onMode=${chooseWorkspaceMode}/>`}
+   ${!referenceHome&&html`<div class="ag-ctx-strip" role="status" aria-label="Aktif depo, proje ve dal">
+    <span class="ag-ctx-part" title=${auth.user?.github?"GitHub: @"+auth.user.github:"Gitmapp Bulut / Yerel"}><${Icon} n=${auth.user?.github?"github":"cloud"} s=${12}/>${auth.user?.github?"@"+auth.user.github:"Yerel"}</span>
+    <span class="ag-ctx-sep" aria-hidden="true">/</span>
+    <span class="ag-ctx-part proj" title=${workspaceContext?.title||chats?.project?.title||TITLES[view]||"Yeni çalışma"}>${workspaceContext?.title||chats?.project?.title||TITLES[view]||"Yeni çalışma"}</span>
+    <button type="button" class="ag-ctx-branch" title="Dalları yönet" onClick=${()=>{navGo("studio");setTimeout(()=>document.querySelector(".wh-branch")?.click(),120)}}><${Icon} n="branch" s=${11}/>${workspaceContext?.branch||"main"}</button>
+    ${bg&&bg.status==="running"&&html`<span class="ag-ctx-live" title="Çalışma sürüyor"><i aria-hidden="true"></i>Çalışıyor</span>`}
+   </div>`}
    ${cp&&view==="studio"&&chats?.project?.title&&html`<span class="work-context">${chats.project.title}</span>`}
    <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
    ${!cp&&!referenceHome&&html`<button class="ib work-shortcuts" type="button" aria-pressed=${showOrb} aria-label="Sihirli imleç" title="Sihirli imleç" onClick=${()=>{LS.set("workspaceOrb",!showOrb);setShowOrb(!showOrb)}}><${Icon} n="cursor" s=${17}/></button>`}

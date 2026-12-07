@@ -179,6 +179,81 @@
  background:color-mix(in srgb,var(--spectrum-state-running) 18%,transparent)!important;
  color:var(--spectrum-state-running)!important;
 }
+
+/* Touch & pointer resizable docked sidebar handle */
+.app.work-shell > .side.cc-side {
+ position:relative;
+ transition:width 180ms var(--spectrum-ease);
+}
+.ag-side-resize {
+ position:absolute;top:0;right:-4px;bottom:0;width:12px;z-index:18;
+ cursor:ew-resize;touch-action:none;display:grid;place-items:center;
+}
+.ag-side-resize::after {
+ content:"";width:3px;height:36px;border-radius:99px;
+ background:var(--spectrum-line);opacity:.45;
+ transition:opacity 150ms ease,background-color 150ms ease,height 150ms ease;
+}
+.ag-side-resize:hover::after,.ag-side-resize:active::after {
+ opacity:1;height:56px;background:var(--spectrum-accent);
+}
+
+/* Live colored text shimmer for active & running works in the left sidebar */
+@keyframes ag-text-shimmer {
+ 0% {background-position:200% 50%}
+ 100% {background-position:-200% 50%}
+}
+.app.work-shell .cc-side :is(.hrow.st-run,.rec.st-run,[data-status="run"]) :is(.sess-t b,.rec-t) {
+ background:linear-gradient(90deg,#7fcfff 0%,#ffffff 32%,#58c179 58%,#9bb8e8 82%,#7fcfff 100%);
+ background-size:240% 100%;
+ -webkit-background-clip:text;
+ background-clip:text;
+ -webkit-text-fill-color:transparent;
+ animation:ag-text-shimmer 2.4s linear infinite;
+ font-weight:650;
+}
+.app.work-shell .cc-side :is(.hrow.on:not(.st-run),.rec.on:not(.st-run)) :is(.sess-t b,.rec-t) {
+ background:linear-gradient(90deg,var(--spectrum-text) 0%,#9bb8e8 50%,var(--spectrum-text) 100%);
+ background-size:220% 100%;
+ -webkit-background-clip:text;
+ background-clip:text;
+ -webkit-text-fill-color:transparent;
+ animation:ag-text-shimmer 4.2s linear infinite;
+ font-weight:600;
+}
+.app.work-shell .cc-side :is(.hrow.st-done:not(.on),.rec.st-done:not(.on)) :is(.sess-t b,.rec-t) {
+ color:var(--spectrum-state-done);
+}
+.app.work-shell .cc-side :is(.hrow.st-err,.rec.st-err) :is(.sess-t b,.rec-t) {
+ color:var(--spectrum-state-failed);
+}
+
+/* Always-visible Repo / Project / Branch indicator strip in top bar */
+.ag-ctx-strip {
+ display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(46vw,440px);
+ padding:4px 10px;border:1px solid var(--spectrum-line);border-radius:999px;
+ background:var(--spectrum-panel);color:var(--spectrum-muted);font-size:12px;
+}
+.ag-ctx-part {
+ display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ag-ctx-part.proj {color:var(--spectrum-text);font-weight:550}
+.ag-ctx-sep {opacity:.4;flex:none}
+.ag-ctx-branch {
+ display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid var(--spectrum-line);
+ border-radius:999px;background:var(--spectrum-raised);color:var(--spectrum-accent);
+ font:600 11px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;flex:none;
+ transition:background-color 140ms ease,border-color 140ms ease;
+}
+.ag-ctx-branch:hover {
+ background:var(--spectrum-hover);border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line));
+}
+.ag-ctx-live {
+ display:inline-flex;align-items:center;gap:4px;color:var(--spectrum-state-running);font-weight:600;flex:none;
+}
+.ag-ctx-live i {width:6px;height:6px;border-radius:50%;background:currentColor;animation:ag-live-pulse 1.3s ease-in-out infinite}
+@media(max-width:700px) {.ag-ctx-strip {display:none}}
+
 .app.work-shell .work-bar {
  background:var(--spectrum-shell,var(--spectrum-panel));
  border-bottom:0;
