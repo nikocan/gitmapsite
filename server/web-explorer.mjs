@@ -1,0 +1,1516 @@
+// Gitmapp Canlı Web Explorer — sağ yan panelde canlı web önizleme vekili, gezinme takibi,
+// derin sayfa yakalama (HTML/CSS/efekt/script/ikon/görsel), Tasarım DNA çıkarımı,
+// mobil dönüşüm ve sıralı çoklu sayfa paketleyici. Harici bağımlılık yok.
+import { BlockList, isIP } from "node:net";
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { attrs, blocks, classify, decode, makeFetcher, sniff, srcsetBest, theme, themeCss } from "./depo.mjs";
+
+const LIMITS = {
+  html: 2_500_000,
+  css: 1_200_000,
+  cssFiles: 12,
+  script: 500_000,
+  scripts: 10,
+  assets: 80,
+  assetBytes: 4_000_000,
+  totalAssetsBytes: 30_000_000,
+  maxOutputHtml: 1_450_000,
+  maxPagesInBundle: 12,
+};
+
+const DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+
+const blocked = new BlockList();
+for (const [ip, bits] of [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
+  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
+  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 3],
+]) blocked.addSubnet(ip, bits, "ipv4");
+for (const [ip, bits] of [["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20]]) blocked.addSubnet(ip, bits, "ipv6");
+const globalV6 = new BlockList();
+globalV6.addSubnet("2000::", 3, "ipv6");
+
+export function isPrivateIp(address) {
+  const family = isIP(address);
+  if (family === 4) return blocked.check(address, "ipv4");
+  return family !== 6 || !globalV6.check(address, "ipv6") || blocked.check(address, "ipv6");
+}
+
+export function publicUrl(raw, base, allowLocal = false) {
+  if (typeof raw !== "string" || !raw.trim() || raw.length > 2000) return null;
+  try {
+    const url = new URL(raw.trim(), base);
+    const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    if (!allowLocal) {
+      if (url.port) return null;
+      if (isIP(host) ? isPrivateIp(host) : !host.includes(".") || /(?:^|\.)(?:localhost|local|internal|test|invalid|onion)$/i.test(host)) return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+const escHtml = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const absUrl = (u, base) => {
+  try {
+    const s = String(u || "").trim();
+    if (!s || /^(javascript|vbscript|mailto|tel|blob):/i.test(s)) return null;
+    if (s.startsWith("data:")) return s;
+    const x = new URL(s, base);
+    return /^https?:$/.test(x.protocol) ? x.href : null;
+  } catch {
+    return null;
+  }
+};
+const cleanText = (h, max = 180) =>
+  decode(String(h || "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+// ---------- İzleme / reklam / düşman betik tespiti ----------
+const TRACKER_URL = /(googletagmanager|google-analytics|gtag\/js|analytics\.js|doubleclick|googlesyndication|facebook\.net\/.*fbevents|connect\.facebook|hotjar|clarity\.ms|intercom|crisp\.chat|tawk\.to|zendesk|hubspot|segment\.com|mixpanel|amplitude|sentry\.io|datadoghq|newrelic|matomo|yandex\.ru\/metrika|mc\.yandex|tiktok\.com\/i18n|snapchat\.com\/scevent|cookielaw|onetrust|cookiebot|usercentrics|quantserve|scorecardresearch|ads-twitter|linkedin\.com\/px)/i;
+const TRACKER_INLINE = /(gtag\s*\(|fbq\s*\(|hj\s*\(|clarity\s*\(|_paq\.push|dataLayer\.push|OneTrust|Cookiebot|Intercom\s*\(|serviceWorker\.register)/i;
+const FRAME_BUST = /\b(top|parent)\s*\.\s*location\b|window\.top\s*!==?\s*window\.self/i;
+const SAFE_UI_LIB = /(gsap|scrolltrigger|swiper|splide|flickity|aos|anime|lottie|three|chart|lucide|feather|alpine|htmx|tailwindcss|bootstrap|prism|highlight|typed|lenis|locomotive|particles|confetti|vanilla-tilt|isotope|masonry|plyr|video\.js|glider|embla|flicking)/i;
+
+// ---------- CSS yardımcıları ----------
+function rewriteCssUrls(css, base, mapFn) {
+  return String(css || "").replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, q, u) => {
+    const trimmed = u.trim();
+    if (!trimmed || /^data:|^#/.test(trimmed)) return m;
+    const full = absUrl(trimmed, base);
+    if (!full) return m;
+    const mapped = mapFn ? mapFn(full) : full;
+    return `url("${mapped}")`;
+  });
+}
+
+function extractCssImports(css, base) {
+  const urls = [];
+  for (const m of String(css || "").matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]\s*\)?[^;]*;/gi)) {
+    const u = absUrl(m[1], base);
+    if (u && !u.startsWith("data:")) urls.push({ raw: m[0], url: u });
+  }
+  return urls;
+}
+
+// ---------- Tasarım DNA Çıkarımı ----------
+export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
+  const html = String(rawHtml || "");
+  const css = String(cssAll || "");
+  const metas = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => attrs(m[0]));
+  const metaColor = metas.find((m) => /theme-color/i.test(m.name || ""))?.content || "";
+  const viewportMeta = metas.find((m) => /viewport/i.test(m.name || ""))?.content || "";
+  const description = cleanText(metas.find((m) => /^(description|og:description)$/i.test(m.name || m.property || ""))?.content || "", 320);
+  const title = cleanText((html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 160);
+
+  const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => attrs(m[0]));
+  const altMobile = links.find((l) => /alternate/i.test(l.rel || "") && /max-width|handheld/i.test(l.media || "") && l.href);
+  const fontLinks = [];
+  for (const l of links) {
+    if (/stylesheet/i.test(l.rel || "") && /fonts\.googleapis\.com|fonts\.bunny\.net|use\.typekit\.net/i.test(l.href || "")) {
+      const u = absUrl(l.href, pageUrl);
+      if (u && !fontLinks.includes(u)) fontLinks.push(u);
+    }
+  }
+
+  // Renk teması + canlı hesaplanmış renk birleştirme
+  const baseTheme = theme(css, metaColor);
+  if (liveMeta?.computedColors && typeof liveMeta.computedColors === "object") {
+    const c = liveMeta.computedColors;
+    const isHex = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+    if (isHex(c.background)) baseTheme.roles.background = c.background.toLowerCase();
+    if (isHex(c.text)) baseTheme.roles.text = c.text.toLowerCase();
+    if (isHex(c.primary)) baseTheme.roles.primary = c.primary.toLowerCase();
+    if (isHex(c.accent)) baseTheme.roles.accent = c.accent.toLowerCase();
+  }
+  const surface = liveMeta?.computedColors?.surface || baseTheme.vars["--surface"] || baseTheme.vars["--card"] || baseTheme.vars["--bg-secondary"] || baseTheme.roles.background;
+  const border = liveMeta?.computedColors?.border || baseTheme.vars["--border"] || baseTheme.vars["--line"] || "rgba(128,128,128,0.22)";
+  const roles = { ...baseTheme.roles, surface, border };
+
+  // Gradyanlar
+  const gradients = [];
+  const seenGrad = new Set();
+  for (const m of css.matchAll(/(?:linear|radial|conic)-gradient\([^;}{]{10,220}\)/gi)) {
+    const g = m[0].replace(/\s+/g, " ").trim();
+    if (!seenGrad.has(g) && gradients.length < 10) {
+      seenGrad.add(g);
+      gradients.push(g);
+    }
+  }
+
+  // Yazı tipleri (CSS + Google Fonts + canlı)
+  const fontMap = new Map(baseTheme.fonts.map((f) => [f.name, f.n]));
+  for (const fl of fontLinks) {
+    for (const m of fl.matchAll(/family=([A-Za-z0-9+_-]+)/g)) {
+      const name = decodeURIComponent(m[1].replace(/\+/g, " ")).split(":")[0].trim();
+      if (name) fontMap.set(name, (fontMap.get(name) || 0) + 10);
+    }
+  }
+  if (Array.isArray(liveMeta?.fonts)) {
+    for (const f of liveMeta.fonts) {
+      const name = String(f || "").trim().slice(0, 40);
+      if (name && !/^(system-ui|sans-serif|serif|monospace|-apple-system)$/i.test(name)) {
+        fontMap.set(name, (fontMap.get(name) || 0) + 8);
+      }
+    }
+  }
+  const fonts = [...fontMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, n]) => ({ name, n }));
+
+  // Köşe yuvarlaklıkları, gölgeler, cam efekti
+  const radiiCount = new Map();
+  for (const m of css.matchAll(/border-radius\s*:\s*([^;}{]{1,36})/gi)) {
+    const v = m[1].trim().split(/\s+/)[0];
+    if (/^\d+(?:\.\d+)?(px|rem|em|%)$/.test(v) && v !== "0px" && v !== "0") {
+      radiiCount.set(v, (radiiCount.get(v) || 0) + 1);
+    }
+  }
+  const radii = [...radiiCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([value, n]) => ({ value, n }));
+  const pxNums = radii.map((r) => parseFloat(r.value) * (r.value.endsWith("rem") ? 16 : 1)).filter((n) => n > 0 && n < 200);
+  const avgRadius = pxNums.length ? Math.round(pxNums.reduce((a, b) => a + b, 0) / pxNums.length) : 12;
+  const radiusProfile = avgRadius <= 4 ? "Keskin" : avgRadius <= 14 ? "Dengeli" : "Yuvarlak";
+
+  const shadows = [];
+  const seenSh = new Set();
+  for (const m of css.matchAll(/box-shadow\s*:\s*([^;}{]{6,140})/gi)) {
+    const v = m[1].trim();
+    if (!/^none$/i.test(v) && !seenSh.has(v) && shadows.length < 6) {
+      seenSh.add(v);
+      shadows.push(v);
+    }
+  }
+  const glassValues = [...css.matchAll(/backdrop-filter\s*:\s*([^;}{]{4,80})/gi)].map((m) => m[1].trim()).filter((v) => !/^none$/i.test(v));
+
+  // Animasyonlar ve efektler
+  const keyframes = [];
+  const seenKf = new Set();
+  for (const m of css.matchAll(/@(?:-webkit-)?keyframes\s+([a-zA-Z0-9_-]{2,50})/gi)) {
+    const name = m[1];
+    if (!seenKf.has(name) && keyframes.length < 24) {
+      seenKf.add(name);
+      keyframes.push(name);
+    }
+  }
+  const transitions = (css.match(/transition\s*:/gi) || []).length;
+  const hoverCount = (css.match(/:hover\b/gi) || []).length;
+  const hasMediaQueries = /@media\s*\([^)]*(?:max-width|min-width)/i.test(css);
+
+  // Kütüphane ve ikon font tespiti
+  const libSource = html.slice(0, 200_000) + "\n" + css.slice(0, 60_000);
+  const libraries = [];
+  for (const [label, re] of [
+    ["Tailwind CSS", /tailwind|--tw-ring-|--tw-translate-/i],
+    ["Bootstrap", /bootstrap|\.btn-primary|\.container-fluid/i],
+    ["GSAP", /gsap|ScrollTrigger/i],
+    ["Swiper", /swiper/i],
+    ["AOS Animasyon", /data-aos|aos\.css/i],
+    ["Lottie", /lottie/i],
+    ["Three.js / WebGL", /three(\.min)?\.js|<canvas/i],
+    ["Font Awesome", /font-?awesome|\bfa-[a-z]/i],
+    ["Lucide / Feather İkon", /lucide|feather-icons/i],
+    ["Material İkon", /material-icons|material-symbols/i],
+    ["Tabler İkon", /tabler-icons|\bti-[a-z]/i],
+  ]) {
+    if (re.test(libSource)) libraries.push(label);
+  }
+
+  // Buton örnekleri (HTML + canlı meta)
+  const buttons = [];
+  const seenBtn = new Set();
+  if (Array.isArray(liveMeta?.buttons) && liveMeta.buttons.length) {
+    for (const b of liveMeta.buttons.slice(0, 8)) {
+      const label = String(b.label || "").trim().slice(0, 40);
+      if (!label || seenBtn.has(label.toLowerCase())) continue;
+      seenBtn.add(label.toLowerCase());
+      buttons.push({
+        label,
+        bg: String(b.bg || roles.primary).slice(0, 40),
+        color: String(b.color || "#ffffff").slice(0, 40),
+        radius: String(b.radius || avgRadius + "px").slice(0, 24),
+        border: String(b.border || "none").slice(0, 60),
+      });
+    }
+  }
+  if (!buttons.length) {
+    for (const m of html.matchAll(/<(button|a)\b([^>]*)>([\s\S]{1,160}?)<\/\1>/gi)) {
+      const a = attrs("<" + m[1] + " " + m[2] + ">");
+      if (m[1].toLowerCase() === "a" && !/btn|button|cta|primary|action/i.test(a.class || "")) continue;
+      const label = cleanText(m[3], 36);
+      if (!label || seenBtn.has(label.toLowerCase())) continue;
+      seenBtn.add(label.toLowerCase());
+      buttons.push({
+        label,
+        bg: /secondary|outline|ghost/i.test(a.class || "") ? "transparent" : roles.primary,
+        color: /secondary|outline|ghost/i.test(a.class || "") ? roles.text : "#ffffff",
+        radius: avgRadius + "px",
+        border: /secondary|outline/i.test(a.class || "") ? `1px solid ${roles.primary}` : "none",
+      });
+      if (buttons.length >= 6) break;
+    }
+  }
+
+  // Satır içi SVG ikonlar
+  const icons = [];
+  const seenSvg = new Set();
+  for (const b of blocks(html, "svg")) {
+    if (b.html.length < 40 || b.html.length > 16_000) continue;
+    const key = b.html.replace(/\s+/g, " ").slice(0, 180);
+    if (seenSvg.has(key)) continue;
+    seenSvg.add(key);
+    const a = attrs((b.html.match(/<svg\b[^>]*>/i) || [""])[0]);
+    const safeSvg = b.html
+      .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    icons.push({
+      id: "svg-" + (icons.length + 1),
+      label: a["aria-label"] || a.id || (a.class || "").split(/\s+/)[0] || "İkon " + (icons.length + 1),
+      viewBox: a.viewbox || "0 0 24 24",
+      svg: /xmlns=/.test(safeSvg) ? safeSvg : safeSvg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"'),
+    });
+    if (icons.length >= 24) break;
+  }
+
+  // Etkileşimli özellik tespiti
+  const features = [];
+  const addFeat = (name) => { if (!features.includes(name)) features.push(name); };
+  if (/<nav\b|hamburger|menu-toggle|mobile-menu|drawer/i.test(html)) addFeat("Gezinme / Mobil menü");
+  if (/role=["']tablist|nav-tabs|tab-pane|data-tab/i.test(html)) addFeat("Sekmeler");
+  if (/<details\b|accordion|faq|sss|collapse/i.test(html)) addFeat("Akordeon / SSS");
+  if (/swiper|carousel|slider|splide|slick/i.test(html)) addFeat("Slider / Karusel");
+  if (/<dialog\b|role=["']dialog|modal/i.test(html)) addFeat("Modal / Pencere");
+  if (/<form\b/i.test(html)) addFeat("Form / İletişim");
+  if (/type=["']search|search-input|searchbar/i.test(html)) addFeat("Arama");
+  if (/dark-mode|theme-toggle|data-theme|prefers-color-scheme/i.test(libSource)) addFeat("Açık / Koyu tema");
+  if (keyframes.length > 0 || /data-aos|scroll-reveal|IntersectionObserver/i.test(libSource)) addFeat("Animasyon & Efektler");
+  if (/<canvas\b|<video\b/i.test(html)) addFeat("Medya / Canvas");
+
+  // Mobil uyumluluk değerlendirmesi
+  const hasViewportMeta = /width\s*=\s*device-width/i.test(viewportMeta);
+  const overflowX = Boolean(liveMeta?.mobile?.overflowX);
+  const mobileReady = (hasViewportMeta && (hasMediaQueries || !overflowX)) || Boolean(altMobile);
+
+  const themeObj = { roles, palette: baseTheme.palette, vars: baseTheme.vars, fonts };
+  return {
+    url: pageUrl,
+    host: (() => { try { return new URL(pageUrl).hostname; } catch { return ""; } })(),
+    title: title || (() => { try { return new URL(pageUrl).hostname; } catch { return "Web Sayfası"; } })(),
+    description,
+    palette: {
+      roles,
+      colors: baseTheme.palette.slice(0, 18),
+      vars: baseTheme.vars,
+      gradients,
+    },
+    typography: {
+      fonts,
+      fontLinks,
+      scale: liveMeta?.typographyScale || null,
+    },
+    styles: {
+      radii,
+      avgRadius,
+      radiusProfile,
+      shadows,
+      glass: glassValues.length > 0,
+      glassValues: glassValues.slice(0, 4),
+      hasGrid: /display\s*:\s*grid/i.test(css),
+      hasFlex: /display\s*:\s*flex/i.test(css),
+      stickyHeader: /position\s*:\s*sticky/i.test(css),
+    },
+    effects: {
+      keyframes,
+      transitions,
+      hoverCount,
+      libraries,
+    },
+    buttons,
+    icons,
+    features,
+    mobile: {
+      hasViewportMeta,
+      hasMediaQueries,
+      hasAlternateMobile: altMobile ? absUrl(altMobile.href, pageUrl) : null,
+      overflowX,
+      mobileReady,
+      recommendedDevice: mobileReady ? "phone" : "desktop",
+    },
+    themeCss: themeCss(themeObj),
+  };
+}
+
+// ---------- Canlı Önizleme Köprü Betiği (iframe içinde çalışır, origin: null) ----------
+function explorerBridgeScript(pageUrl) {
+  const safeUrl = JSON.stringify(String(pageUrl || ""));
+  return `<script data-gm-explorer-bridge="1">
+(function(){
+  if (window.__gmExplorerBridge) return;
+  window.__gmExplorerBridge = true;
+  var PAGE_URL = ${safeUrl};
+  function send(msg){ try { parent.postMessage(Object.assign({ gm: "explorer" }, msg), "*"); } catch(e){} }
+  function toHex(color){
+    if (!color || color === "transparent" || color === "rgba(0, 0, 0, 0)") return "";
+    var m = color.match(/rgba?\\((\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+    if (!m) return "";
+    return "#" + [m[1], m[2], m[3]].map(function(n){ return Math.max(0, Math.min(255, +n)).toString(16).padStart(2, "0"); }).join("");
+  }
+  function measureMobile(){
+    var vp = document.querySelector('meta[name="viewport" i]');
+    var hasVp = !!(vp && /device-width/i.test(vp.getAttribute("content") || ""));
+    var sw = document.documentElement ? document.documentElement.scrollWidth : 0;
+    var iw = window.innerWidth || 0;
+    return {
+      hasViewportMeta: hasVp,
+      overflowX: iw > 0 && sw > iw + 8,
+      scrollWidth: sw,
+      innerWidth: iw,
+      height: document.documentElement ? document.documentElement.scrollHeight : 0
+    };
+  }
+  function collectLiveMeta(){
+    var body = document.body;
+    var bs = body ? getComputedStyle(body) : null;
+    var h1 = document.querySelector("h1");
+    var h1s = h1 ? getComputedStyle(h1) : null;
+    var buttons = [];
+    var seen = new Set();
+    var btns = document.querySelectorAll("button, a[class*='btn' i], a[class*='button' i], input[type='submit']");
+    for (var i = 0; i < btns.length && buttons.length < 8; i++) {
+      var el = btns[i];
+      var lbl = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().slice(0, 40);
+      if (!lbl || seen.has(lbl.toLowerCase())) continue;
+      seen.add(lbl.toLowerCase());
+      var st = getComputedStyle(el);
+      buttons.push({
+        label: lbl,
+        bg: toHex(st.backgroundColor) || st.backgroundColor,
+        color: toHex(st.color) || st.color,
+        radius: st.borderRadius,
+        border: st.borderWidth !== "0px" ? (st.borderWidth + " " + st.borderStyle + " " + st.borderColor) : "none"
+      });
+    }
+    var fonts = [];
+    if (bs && bs.fontFamily) fonts.push(bs.fontFamily.split(",")[0].replace(/['"]/g, "").trim());
+    if (h1s && h1s.fontFamily) fonts.push(h1s.fontFamily.split(",")[0].replace(/['"]/g, "").trim());
+    var primaryBtn = buttons.find(function(b){ return /^#[0-9a-f]{6}$/i.test(b.bg) && b.bg !== "#ffffff" && b.bg !== "#000000"; });
+    var computedCss = "";
+    try {
+      for (var s = 0; s < document.styleSheets.length; s++) {
+        var sheet = document.styleSheets[s];
+        try {
+          var rules = sheet.cssRules;
+          if (!rules) continue;
+          for (var r = 0; r < rules.length && computedCss.length < 350000; r++) {
+            computedCss += rules[r].cssText + "\\n";
+          }
+        } catch(e){}
+      }
+    } catch(e){}
+    return {
+      url: PAGE_URL,
+      title: document.title || "",
+      mobile: measureMobile(),
+      computedColors: {
+        background: bs ? toHex(bs.backgroundColor) : "",
+        text: bs ? toHex(bs.color) : "",
+        primary: primaryBtn ? primaryBtn.bg : ""
+      },
+      fonts: fonts.filter(Boolean),
+      typographyScale: {
+        bodySize: bs ? bs.fontSize : "",
+        bodyLineHeight: bs ? bs.lineHeight : "",
+        h1Size: h1s ? h1s.fontSize : "",
+        h1Weight: h1s ? h1s.fontWeight : ""
+      },
+      buttons: buttons,
+      computedCss: computedCss
+    };
+  }
+  function notifyReady(){
+    send({ type: "ready", url: PAGE_URL, title: document.title || "", mobile: measureMobile() });
+  }
+  if (document.readyState === "complete") notifyReady();
+  else window.addEventListener("load", notifyReady, { once: true });
+  setTimeout(notifyReady, 600);
+
+  // Tıklanan bağlantıları yakala ve Explorer içinde aç
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var raw = (a.getAttribute("href") || "").trim();
+    if (!raw || raw.startsWith("#") || /^(javascript|mailto|tel):/i.test(raw)) return;
+    try {
+      var target = new URL(raw, PAGE_URL);
+      if (target.protocol !== "http:" && target.protocol !== "https:") return;
+      e.preventDefault();
+      e.stopPropagation();
+      send({ type: "nav", url: target.href, label: (a.innerText || a.getAttribute("aria-label") || target.pathname).trim().slice(0, 80) });
+    } catch(err){}
+  }, true);
+
+  window.addEventListener("message", function(ev){
+    var d = ev.data;
+    if (!d || d.gm !== "explorer-cmd") return;
+    if (d.cmd === "snapshot") {
+      try {
+        var clone = document.documentElement.cloneNode(true);
+        var br = clone.querySelector('script[data-gm-explorer-bridge]');
+        if (br) br.remove();
+        var liveMeta = collectLiveMeta();
+        send({
+          type: "snapshot",
+          requestId: d.requestId,
+          url: PAGE_URL,
+          title: document.title || "",
+          html: "<!doctype html>\\n" + clone.outerHTML,
+          liveMeta: liveMeta
+        });
+      } catch(err) {
+        send({ type: "snapshot", requestId: d.requestId, url: PAGE_URL, error: String(err) });
+      }
+    }
+  });
+})();
+</script>`;
+}
+
+// ---------- Canlı Vekil HTML Hazırlama ----------
+export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = false }) {
+  const baseTag = rawHtml.match(/<base\b[^>]*>/i);
+  const base = baseTag ? absUrl(attrs(baseTag[0]).href || "", finalUrl) || finalUrl : finalUrl;
+
+  // Dış CSS dosyalarını indir ve göm (böylece iframe içinde CSSOM 100% okunur + hotlink kırılmaz)
+  const links = [...rawHtml.matchAll(/<link\b[^>]*>/gi)].map((m) => ({ raw: m[0], a: attrs(m[0]) }));
+  const cssSheets = new Map();
+  let cssTotal = 0;
+  for (const l of links.filter((x) => /stylesheet/i.test(x.a.rel || "") && x.a.href).slice(0, LIMITS.cssFiles)) {
+    const cu = absUrl(l.a.href, base);
+    if (!cu || cu.startsWith("data:") || !publicUrl(cu, undefined, allowLocal)) continue;
+    try {
+      const res = await get(cu, { max: LIMITS.css, accept: "text/css,*/*;q=0.5", signal: AbortSignal.timeout(7000) });
+      if (res.status < 400 && cssTotal + res.buf.length <= LIMITS.css * 3) {
+        let cssText = res.buf.toString("utf8");
+        // 1 seviye @import çözümü
+        for (const imp of extractCssImports(cssText, res.url).slice(0, 4)) {
+          if (!publicUrl(imp.url, undefined, allowLocal)) continue;
+          try {
+            const ir = await get(imp.url, { max: 400_000, accept: "text/css", signal: AbortSignal.timeout(4000) });
+            if (ir.status < 400) cssText = cssText.replace(imp.raw, rewriteCssUrls(ir.buf.toString("utf8"), ir.url));
+          } catch {}
+        }
+        cssText = rewriteCssUrls(cssText, res.url);
+        cssTotal += cssText.length;
+        cssSheets.set(cu, cssText);
+      }
+    } catch {}
+  }
+
+  let h = rawHtml
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?(?:content-security-policy|x-frame-options|refresh)[^>]*>/gi, "")
+    .replace(/<base\b[^>]*>/gi, "");
+
+  // Frame-busting ve ağır tracker scriptlerini canlı önizlemeden de temizle
+  h = h.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrStr, body) => {
+    const a = attrs("<script " + attrStr + ">");
+    if (a.src && TRACKER_URL.test(a.src)) return "";
+    if (!a.src && (TRACKER_INLINE.test(body) || FRAME_BUST.test(body))) return "";
+    return full;
+  });
+
+  // Stylesheet linklerini gömülü <style> ile değiştir
+  h = h.replace(/<link\b[^>]*>/gi, (tag) => {
+    const a = attrs(tag);
+    if (!/stylesheet/i.test(a.rel || "") || !a.href) return tag;
+    const cu = absUrl(a.href, base);
+    if (cu && cssSheets.has(cu)) {
+      return `<style data-gm-src="${escHtml(cu)}">${cssSheets.get(cu)}</style>`;
+    }
+    return tag;
+  });
+
+  // Satır içi <style> içindeki göreli url'leri çöz
+  h = h.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, a, css) => `<style${a}>${rewriteCssUrls(css, base)}</style>`);
+
+  // Lazy görsellerin canlı görünmesi için data-src -> src yedeği
+  h = h.replace(/<img\b[^>]*>/gi, (tag) => {
+    const a = attrs(tag);
+    const lazy = a["data-src"] || a["data-lazy-src"] || a["data-original"];
+    if (lazy && (!a.src || /^data:image\/(gif|svg\+xml)/.test(a.src))) {
+      const full = absUrl(lazy, base);
+      if (full) return tag.replace(/<img\b/i, `<img src="${escHtml(full)}"`);
+    }
+    return tag;
+  });
+
+  const baseInsert = `<base href="${escHtml(base)}">`;
+  const bridge = explorerBridgeScript(finalUrl);
+  if (/<head\b[^>]*>/i.test(h)) h = h.replace(/<head\b[^>]*>/i, (m) => m + baseInsert);
+  else h = baseInsert + h;
+
+  if (/<\/body>/i.test(h)) h = h.replace(/<\/body>/i, bridge + "</body>");
+  else h += bridge;
+
+  const cssAll = [
+    ...cssSheets.values(),
+    ...[...rawHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]),
+  ].join("\n");
+
+  const dna = extractDesignDNA(rawHtml, cssAll, finalUrl);
+  return {
+    html: h,
+    finalUrl,
+    title: dna.title,
+    description: dna.description,
+    mobile: dna.mobile,
+    palette: dna.palette.roles,
+    fonts: dna.typography.fonts.map((f) => f.name),
+  };
+}
+
+// ---------- Güvenli 3 Katmanlı Script Temizleyici + Etkileşim Rehidrasyonu ----------
+function processScripts(html, base, { includeScripts = true } = {}) {
+  let total = 0, kept = 0, stripped = 0;
+  let out = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrStr, body) => {
+    total++;
+    const a = attrs("<script " + attrStr + ">");
+    if (a.type && /^application\/(ld\+json|json)$/i.test(a.type)) return full;
+    if (!includeScripts) { stripped++; return ""; }
+    if (a.src) {
+      const fullSrc = absUrl(a.src, base);
+      if (!fullSrc || TRACKER_URL.test(fullSrc)) { stripped++; return ""; }
+      // Bilinen SPA webpack/Next/Nuxt/Vite bundle parçaları srcdoc içinde CORS/yol hatası verir;
+      // UI kütüphanelerini ve tekil sayfa betiklerini koru
+      if (/\/(_next\/static|_nuxt|webpack|chunk-|vendor\.|runtime\.)/i.test(fullSrc) && !SAFE_UI_LIB.test(fullSrc)) {
+        stripped++;
+        return "";
+      }
+      kept++;
+      return `<script${attrStr.replace(/\bsrc\s*=\s*(['"])[^'"]*\1/i, `src="${escHtml(fullSrc)}"`)}>${body}</script>`;
+    }
+    if (TRACKER_INLINE.test(body) || FRAME_BUST.test(body) || /__NEXT_DATA__|__NUXT__/.test(body)) {
+      stripped++;
+      return "";
+    }
+    if (body.length > 220_000) { stripped++; return ""; }
+    kept++;
+    return full;
+  });
+
+  if (!includeScripts) {
+    out = out.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  } else {
+    // Yalnız tehlikeli navigasyon/top.location inline handler'larını temizle
+    out = out.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, (m) => (FRAME_BUST.test(m) ? "" : m));
+  }
+  return { html: out, stats: { total, kept, stripped } };
+}
+
+// Klonlanan sayfada UI etkileşimlerinin (mobil menü, tab, akordeon, modal, yumuşak kaydırma) her zaman çalışması için hafif yardımcı
+const INTERACTIVE_REHYDRATOR = `<script data-gm-rehydrate="1">
+(function(){
+  if (window.__gmRehydrated) return;
+  window.__gmRehydrated = true;
+  // Yumuşak iç bağlantı kaydırma & kırık dış link koruması
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (a) {
+      var href = (a.getAttribute("href") || "").trim();
+      if (href.startsWith("#") && href.length > 1) {
+        var el = document.querySelector(href);
+        if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth" }); }
+      }
+    }
+    // Sekme (tab) desteği
+    var tab = e.target && e.target.closest ? e.target.closest('[role="tab"][aria-controls]') : null;
+    if (tab) {
+      var list = tab.closest('[role="tablist"]');
+      var id = tab.getAttribute("aria-controls");
+      var panel = id && document.getElementById(id);
+      if (list && panel) {
+        list.querySelectorAll('[role="tab"]').forEach(function(t){
+          var on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          var pid = t.getAttribute("aria-controls");
+          var p = pid && document.getElementById(pid);
+          if (p) p.hidden = !on;
+        });
+      }
+    }
+    // Akordeon / toggle desteği
+    var tog = e.target && e.target.closest ? e.target.closest('button[aria-expanded][aria-controls]') : null;
+    if (tog && !tog.hasAttribute("data-gm-native")) {
+      var tid = tog.getAttribute("aria-controls");
+      var target = tid && document.getElementById(tid);
+      if (target) {
+        var next = tog.getAttribute("aria-expanded") !== "true";
+        tog.setAttribute("aria-expanded", String(next));
+        target.hidden = !next;
+      }
+    }
+  });
+})();
+</script>`;
+
+// Mobil uyumlu olmayan sayfayı anında mobil uyumlu hâle getiren güvenli CSS katmanı
+const MOBILE_ADAPT_CSS = `<style data-gm-mobile-adapt="1">
+html,body{max-width:100vw!important;overflow-x:hidden!important}
+img,video,svg,canvas,iframe{max-width:100%!important;height:auto}
+table{display:block;max-width:100%;overflow-x:auto}
+@media(max-width:640px){
+  body{font-size:clamp(14px,3.8vw,16px)}
+  section,header,footer,main,.container,[class*="container"],[class*="wrapper"]{max-width:100%!important;padding-inline:clamp(12px,4vw,20px)!important}
+  [style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  h1{font-size:clamp(26px,7vw,40px)!important;line-height:1.15!important}
+  h2{font-size:clamp(22px,5.6vw,32px)!important}
+}
+</style>`;
+
+// ---------- Bölüm Çıkarıcı ----------
+function extractSections(html) {
+  const body = (html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, html])[1];
+  const found = [];
+  for (const tag of ["header", "nav", "section", "main", "article", "footer", "aside", "form"]) {
+    for (const b of blocks(body, tag)) found.push({ ...b, tag });
+  }
+  found.sort((a, b) => a.start - b.start || b.end - a.end);
+  const sections = [];
+  let last = -1;
+  for (const b of found) {
+    if (b.start < last) continue;
+    last = b.end;
+    if (b.html.length < 30 || b.html.length > 350_000) continue;
+    const a = attrs((b.html.match(/^<[^>]+>/) || [""])[0]);
+    const heading = cleanText((b.html.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i) || [])[1] || "", 60);
+    const low = b.html.slice(0, 3000).toLowerCase();
+    const kind =
+      b.tag === "header" || b.tag === "nav" ? "Üst menü"
+      : b.tag === "footer" ? "Alt bilgi"
+      : /hero|banner|cover|kapak|masthead/.test(low.slice(0, 600)) ? "Kapak (Hero)"
+      : /fiyat|pricing|paket|plan\b/.test(low) ? "Fiyatlandırma"
+      : /<form\b|iletisim|iletişim|contact/.test(low) ? "Form / İletişim"
+      : /testimonial|yorum|review/.test(low) ? "Yorumlar"
+      : /sss|faq/.test(low) ? "SSS"
+      : "Bölüm";
+    sections.push({
+      id: "sec-" + (sections.length + 1),
+      tag: b.tag,
+      kind,
+      name: heading || a.id || String(a.class || "").split(/\s+/)[0] || kind,
+      bytes: b.html.length,
+      html: b.html,
+    });
+    if (sections.length >= 28) break;
+  }
+  return sections;
+}
+
+// ---------- SVG Sprite Çözücü (<use href="sprite.svg#id">) ----------
+async function inlineSvgSprites(html, base, { get, allowLocal }) {
+  const spriteUrls = new Set();
+  for (const m of html.matchAll(/<use\b[^>]*?(?:xlink:)?href\s*=\s*["']([^"'#]+)#([^"']+)["']/gi)) {
+    const u = absUrl(m[1], base);
+    if (u && publicUrl(u, undefined, allowLocal)) spriteUrls.add(u);
+  }
+  if (!spriteUrls.size) return html;
+  const symbols = [];
+  for (const u of [...spriteUrls].slice(0, 4)) {
+    try {
+      const r = await get(u, { max: 400_000, accept: "image/svg+xml,*/*;q=0.5", signal: AbortSignal.timeout(5000) });
+      if (r.status < 400) {
+        const txt = r.buf.toString("utf8").replace(/<script\b[\s\S]*?<\/script>/gi, "");
+        for (const s of blocks(txt, "symbol")) symbols.push(s.html);
+      }
+    } catch {}
+  }
+  if (!symbols.length) return html;
+  let out = html.replace(/(<use\b[^>]*?(?:xlink:)?href\s*=\s*["'])[^"'#]+(#[^"']+["'])/gi, "$1$2");
+  const hiddenSprite = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${symbols.join("")}</svg>`;
+  return /<body\b[^>]*>/i.test(out) ? out.replace(/<body\b[^>]*>/i, (m) => m + hiddenSprite) : hiddenSprite + out;
+}
+
+// ---------- Derin Yakalama Motoru (Birebir Çalıştırılabilir Sayfa + Tasarım DNA) ----------
+export async function capturePage(targetUrl, {
+  get,
+  allowLocal = false,
+  device = "desktop",
+  liveSnapshot = null,
+  saveAsset = null,
+  options = {},
+} = {}) {
+  const ua = device === "mobile" ? MOBILE_UA : DESKTOP_UA;
+  let raw = "";
+  let finalUrl = targetUrl;
+
+  if (liveSnapshot && typeof liveSnapshot.html === "string" && liveSnapshot.html.length > 80) {
+    raw = liveSnapshot.html;
+    finalUrl = liveSnapshot.url || targetUrl;
+  } else {
+    const res = await get(targetUrl, { max: LIMITS.html, accept: "text/html,application/xhtml+xml", ua, signal: AbortSignal.timeout(14000) });
+    if (res.status >= 400 || !/html/.test(res.type || "text/html")) {
+      throw Object.assign(new Error("Sayfa okunamadı (HTTP " + res.status + ")"), { status: 422 });
+    }
+    raw = res.buf.toString("utf8");
+    finalUrl = res.url;
+  }
+
+  const baseTag = raw.match(/<base\b[^>]*>/i);
+  const base = baseTag ? absUrl(attrs(baseTag[0]).href || "", finalUrl) || finalUrl : finalUrl;
+
+  // Dış CSS dosyalarını indir ve birleştir
+  const cssSheets = new Map();
+  let cssAll = [...raw.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+  if (liveSnapshot?.liveMeta?.computedCss) {
+    cssAll += "\n" + String(liveSnapshot.liveMeta.computedCss).slice(0, 350_000);
+  }
+  const links = [...raw.matchAll(/<link\b[^>]*>/gi)].map((m) => attrs(m[0]));
+  let fetchedCssBytes = 0;
+  for (const l of links.filter((x) => /stylesheet/i.test(x.rel || "") && x.href).slice(0, LIMITS.cssFiles)) {
+    const cu = absUrl(l.href, base);
+    if (!cu || cu.startsWith("data:") || !publicUrl(cu, undefined, allowLocal)) continue;
+    try {
+      const r = await get(cu, { max: LIMITS.css, accept: "text/css,*/*;q=0.5", ua, signal: AbortSignal.timeout(7000) });
+      if (r.status < 400 && fetchedCssBytes + r.buf.length <= LIMITS.css * 3) {
+        let text = r.buf.toString("utf8");
+        for (const imp of extractCssImports(text, r.url).slice(0, 4)) {
+          if (!publicUrl(imp.url, undefined, allowLocal)) continue;
+          try {
+            const ir = await get(imp.url, { max: 400_000, accept: "text/css", ua, signal: AbortSignal.timeout(4000) });
+            if (ir.status < 400) text = text.replace(imp.raw, rewriteCssUrls(ir.buf.toString("utf8"), ir.url));
+          } catch {}
+        }
+        fetchedCssBytes += text.length;
+        cssSheets.set(cu, { url: r.url, css: text });
+        cssAll += "\n" + text;
+      }
+    } catch {}
+  }
+
+  // İsteğe bağlı görsel yerelleştirme
+  const assetUrlMap = new Map();
+  const localizedAssets = [];
+  if (typeof saveAsset === "function" && options.includeImages !== false) {
+    const candidates = new Set();
+    for (const m of raw.matchAll(/<(img|source|video)\b[^>]*>/gi)) {
+      const a = attrs(m[0]);
+      const best = srcsetBest(a.srcset || a["data-srcset"], base);
+      const src = absUrl(a["data-src"] || a["data-lazy-src"] || a["data-original"] || a.src || a.poster || "", base);
+      if (best && !best.startsWith("data:")) candidates.add(best);
+      else if (src && !src.startsWith("data:")) candidates.add(src);
+    }
+    for (const m of cssAll.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
+      const u = absUrl(m[2], base);
+      if (u && !u.startsWith("data:") && !/\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u)) candidates.add(u);
+    }
+    const list = [...candidates].filter((u) => publicUrl(u, undefined, allowLocal)).slice(0, LIMITS.assets);
+    let totalBytes = 0;
+    let idx = 0;
+    async function worker() {
+      while (idx < list.length) {
+        const u = list[idx++];
+        try {
+          const r = await get(u, { max: LIMITS.assetBytes, accept: "image/avif,image/webp,image/svg+xml,image/*,*/*;q=0.5", ua, signal: AbortSignal.timeout(6000) });
+          if (r.status >= 400 || r.buf.length < 40 || totalBytes + r.buf.length > LIMITS.totalAssetsBytes) continue;
+          const info = sniff(r.buf);
+          if (!info) continue;
+          totalBytes += r.buf.length;
+          const saved = await saveAsset({ url: u, ...info, bytes: r.buf.length, category: classify({ url: u, ...info }) }, r.buf);
+          if (saved?.publicUrl) {
+            assetUrlMap.set(u, saved.publicUrl);
+            localizedAssets.push(saved);
+          }
+        } catch {}
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker));
+  }
+
+  const mapAsset = (u) => assetUrlMap.get(u) || u;
+
+  // HTML temizleme & birebir paketleme
+  let h = raw
+    .replace(/<script\b[^>]*data-gm-explorer-bridge[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?(?:content-security-policy|x-frame-options|refresh)[^>]*>/gi, "")
+    .replace(/<base\b[^>]*>/gi, "")
+    .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi, "$1");
+
+  // SVG sprite <use> gömme
+  if (options.includeIcons !== false) {
+    h = await inlineSvgSprites(h, base, { get, allowLocal });
+  }
+
+  // Görsel yolları + lazy-load çözümü
+  h = h.replace(/<(img|source|video)\b[^>]*>/gi, (tag) => {
+    const a = attrs(tag);
+    let t = tag.replace(/\sloading\s*=\s*(["'])lazy\1/gi, "");
+    const lazy = a["data-src"] || a["data-lazy-src"] || a["data-original"];
+    if (lazy) {
+      const full = absUrl(lazy, base);
+      if (full) {
+        const mapped = mapAsset(full);
+        if (/\ssrc\s*=/i.test(t)) t = t.replace(/\ssrc\s*=\s*(["'])[^"']*\1/i, ` src="${escHtml(mapped)}"`);
+        else t = t.replace(/^<(\w+)/, `<$1 src="${escHtml(mapped)}"`);
+      }
+    }
+    t = t.replace(/\s(src|poster)\s*=\s*(["'])([^"']*)\2/gi, (m, k, q, v) => {
+      const full = absUrl(decode(v), base);
+      return full ? ` ${k}="${escHtml(mapAsset(full))}"` : m;
+    });
+    t = t.replace(/\s(srcset|data-srcset)\s*=\s*(["'])([^"']*)\2/gi, (m, k, q, v) => {
+      const best = srcsetBest(decode(v), base);
+      return best ? ` srcset="${escHtml(mapAsset(best))}"` : "";
+    });
+    return t;
+  });
+
+  // Dış stylesheet'leri gömülü <style> yap
+  h = h.replace(/<link\b[^>]*>/gi, (tag) => {
+    const a = attrs(tag);
+    if (/icon|preconnect|dns-prefetch|modulepreload|manifest/i.test(a.rel || "") && !/stylesheet/i.test(a.rel || "")) return "";
+    if (!/stylesheet/i.test(a.rel || "") || !a.href) return tag;
+    const cu = absUrl(a.href, base);
+    if (cu && /fonts\.googleapis\.com|fonts\.bunny\.net/i.test(cu)) {
+      return options.includeFonts === false ? "" : `<link rel="stylesheet" href="${escHtml(cu)}">`;
+    }
+    if (options.includeStyles === false) return "";
+    if (cu && cssSheets.has(cu)) {
+      const sheet = cssSheets.get(cu);
+      return `<style data-gm-src="${escHtml(cu)}">${rewriteCssUrls(sheet.css, sheet.url, mapAsset)}</style>`;
+    }
+    return cu ? `<link rel="stylesheet" href="${escHtml(cu)}">` : "";
+  });
+
+  h = h.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, a, css) =>
+    options.includeStyles === false ? "" : `<style${a}>${rewriteCssUrls(css, base, mapAsset)}</style>`
+  );
+  h = h.replace(/style\s*=\s*"([^"]*)"/gi, (m, v) => `style="${rewriteCssUrls(decode(v), base, mapAsset).replace(/"/g, "'")}"`);
+
+  // Efekt kapatılmışsa @keyframes/transition temizle
+  if (options.includeEffects === false) {
+    h = h.replace(/@(?:-webkit-)?keyframes\s+[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/gi, "");
+  }
+
+  // 3 katmanlı script işleme
+  const scriptRes = processScripts(h, base, { includeScripts: options.includeScripts !== false });
+  h = scriptRes.html;
+
+  // Viewport meta güvencesi + isteğe bağlı mobil uyumluluk katmanı
+  if (!/<meta\b[^>]*name\s*=\s*["']?viewport/i.test(h)) {
+    const vp = '<meta name="viewport" content="width=device-width,initial-scale=1">';
+    h = /<head\b[^>]*>/i.test(h) ? h.replace(/<head\b[^>]*>/i, (m) => m + vp) : vp + h;
+  }
+
+  // Tasarım DNA & bölümler
+  const dna = extractDesignDNA(raw, cssAll, finalUrl, liveSnapshot?.liveMeta || null);
+  dna.scripts = scriptRes.stats;
+  const sections = extractSections(h);
+
+  // Renk üzerine yazma (kullanıcı paletten renk değiştirdiyse)
+  const overrides = options.colorOverrides && typeof options.colorOverrides === "object" ? options.colorOverrides : null;
+  let overrideCss = "";
+  if (overrides) {
+    const lines = [];
+    const safeHex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "");
+    if (safeHex(overrides.primary)) {
+      lines.push(`--renk-ana:${overrides.primary};--primary:${overrides.primary};`);
+      dna.palette.roles.primary = overrides.primary;
+    }
+    if (safeHex(overrides.accent)) {
+      lines.push(`--renk-vurgu:${overrides.accent};--accent:${overrides.accent};`);
+      dna.palette.roles.accent = overrides.accent;
+    }
+    if (safeHex(overrides.background)) {
+      lines.push(`--renk-zemin:${overrides.background};`);
+      dna.palette.roles.background = overrides.background;
+    }
+    if (safeHex(overrides.text)) {
+      lines.push(`--renk-metin:${overrides.text};`);
+      dna.palette.roles.text = overrides.text;
+    }
+    if (lines.length) {
+      overrideCss = `<style data-gm-theme-override="1">:root{${lines.join("")}}${safeHex(overrides.background) ? `body{background:${overrides.background}!important}` : ""}${safeHex(overrides.text) ? `body{color:${overrides.text}!important}` : ""}</style>`;
+    }
+  }
+
+  // Rehidrasyon + mobil adaptasyon ekle
+  const headExtras =
+    `<style data-gm-dna-tokens="1">${dna.themeCss}</style>` +
+    overrideCss +
+    (options.mobileConvert ? MOBILE_ADAPT_CSS : "");
+  if (/<\/head>/i.test(h)) h = h.replace(/<\/head>/i, headExtras + "</head>");
+  else h = headExtras + h;
+
+  if (options.includeScripts !== false) {
+    if (/<\/body>/i.test(h)) h = h.replace(/<\/body>/i, INTERACTIVE_REHYDRATOR + "</body>");
+    else h += INTERACTIVE_REHYDRATOR;
+  }
+
+  // Boyut sınırı koruması
+  if (h.length > LIMITS.maxOutputHtml) {
+    h = h.slice(0, LIMITS.maxOutputHtml - 32) + "\n</body></html>";
+  }
+
+  const headCss = (h.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) || [, ""])[1]
+    .replace(/<title[\s\S]*?<\/title>/gi, "")
+    .replace(/<meta\b[^>]*>/gi, "");
+
+  return {
+    url: finalUrl,
+    title: dna.title,
+    html: h,
+    headCss,
+    dna,
+    sections: sections.map(({ html: _sh, ...meta }) => meta),
+    sectionHtmlMap: Object.fromEntries(sections.map((s) => [s.id, s.html])),
+    localizedCount: localizedAssets.length,
+    bytes: h.length,
+  };
+}
+
+// ---------- Seçici Paketleyici (Tam sayfa / Seçili bölümler / Yalnızca Tasarım Sistemi) ----------
+export function assembleSelection(capture, {
+  mode = "clone",
+  sectionIds = [],
+  title = "",
+  mobileConvert = false,
+  colorOverrides = null,
+} = {}) {
+  const dna = capture.dna;
+  const pageTitle = escHtml(title || capture.title || dna?.title || "Gitmapp Tasarım");
+  const roles = { ...(dna?.palette?.roles || {}), ...(colorOverrides || {}) };
+  const primary = /^#[0-9a-f]{6}$/i.test(roles.primary || "") ? roles.primary : "#4f8cff";
+  const accent = /^#[0-9a-f]{6}$/i.test(roles.accent || "") ? roles.accent : primary;
+  const background = /^#[0-9a-f]{6}$/i.test(roles.background || "") ? roles.background : "#ffffff";
+  const surface = /^#[0-9a-f]{6}$/i.test(roles.surface || "") ? roles.surface : background;
+  const text = /^#[0-9a-f]{6}$/i.test(roles.text || "") ? roles.text : "#111111";
+  const muted = /^#[0-9a-f]{6}$/i.test(roles.muted || "") ? roles.muted : "#6b7280";
+  const mainFont = dna?.typography?.fonts?.[0]?.name || "Inter";
+  const headFont = dna?.typography?.fonts?.[1]?.name || mainFont;
+  const radius = Number.isFinite(dna?.styles?.avgRadius) ? dna.styles.avgRadius : 12;
+
+  if (mode === "sections" && Array.isArray(sectionIds) && sectionIds.length) {
+    const pickedHtml = sectionIds.map((id) => capture.sectionHtmlMap?.[id] || "").filter(Boolean).join("\n");
+    if (pickedHtml) {
+      return `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${pageTitle}</title>
+${capture.headCss || ""}
+${mobileConvert ? MOBILE_ADAPT_CSS : ""}
+</head>
+<body>
+${pickedHtml}
+${INTERACTIVE_REHYDRATOR}
+</body>
+</html>`;
+    }
+  }
+
+  if (mode === "design-system") {
+    const fontLinks = (dna?.typography?.fontLinks || []).slice(0, 3).map((u) => `<link rel="stylesheet" href="${escHtml(u)}">`).join("\n");
+    const iconsPreview = (dna?.icons || []).slice(0, 8).map((ic) => `<span class="gm-ic" title="${escHtml(ic.label)}">${ic.svg}</span>`).join("");
+    const paletteSwatches = (dna?.palette?.colors || []).slice(0, 10).map((c) => `<div class="gm-sw"><i style="background:${escHtml(c.hex)}"></i><code>${escHtml(c.hex)}</code></div>`).join("");
+    return `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${pageTitle}</title>
+${fontLinks}
+<style>
+:root{
+  --renk-ana:${primary};--renk-vurgu:${accent};--renk-zemin:${background};--renk-yuzey:${surface};
+  --renk-metin:${text};--renk-soluk:${muted};--kose:${radius}px;
+  --yazi-govde:"${escHtml(mainFont)}",system-ui,sans-serif;--yazi-baslik:"${escHtml(headFont)}",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--renk-zemin);color:var(--renk-metin);font-family:var(--yazi-govde);line-height:1.6}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--renk-zemin) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
+header .w{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
+.brand{font-family:var(--yazi-baslik);font-weight:750;font-size:20px;display:flex;align-items:center;gap:10px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--renk-ana);display:inline-block}
+nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none;font-weight:550;font-size:14px;opacity:.82}
+nav a:hover{color:var(--renk-ana);opacity:1}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:var(--kose);border:1px solid transparent;background:var(--renk-ana);color:#fff;font:600 14px/1 var(--yazi-govde);cursor:pointer;text-decoration:none;transition:transform 160ms ease,opacity 160ms ease}
+.btn:hover{opacity:.92;transform:translateY(-1px)}
+.btn.sec{background:transparent;color:var(--renk-metin);border-color:color-mix(in srgb,var(--renk-metin) 22%,transparent)}
+.hero{padding:clamp(48px,9vw,96px) 0;text-align:center}
+.hero h1{font-family:var(--yazi-baslik);font-size:clamp(32px,6vw,58px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px}
+.hero p{max-width:620px;margin:0 auto 28px;color:var(--renk-soluk);font-size:clamp(16px,2.2vw,19px)}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:24px 0 64px}
+.card{background:var(--renk-yuzey);border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);border-radius:var(--kose);padding:22px}
+.card h3{margin:0 0 8px;font-family:var(--yazi-baslik);font-size:18px}
+.card p{margin:0;color:var(--renk-soluk);font-size:14px}
+.sw-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.gm-sw{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);font-size:12px}
+.gm-sw i{width:18px;height:18px;border-radius:6px;display:inline-block}
+.ic-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.gm-ic{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
+.gm-ic svg{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="w"><span class="brand"><i></i>${pageTitle}</span><nav><a href="#ozellikler">Özellikler</a><a href="#palet">Tasarım Sistemi</a><a class="btn" href="#basla">Başla</a></nav></div></header>
+<main class="w">
+  <section class="hero" id="basla">
+    <h1>${pageTitle}</h1>
+    <p>${escHtml(dna?.description || "Yakalanan sitenin renk paleti, yazı tipi ve görsel diliyle oluşturulan düzenlenebilir başlangıç sayfası.")}</p>
+    <div class="acts"><a class="btn" href="#ozellikler">Hemen İncele</a><a class="btn sec" href="#palet">Tasarım Detayları</a></div>
+  </section>
+  <section class="grid" id="ozellikler">
+    <article class="card"><h3>Renk & Tipografi</h3><p>${escHtml(mainFont)} yazı tipi, ${radius}px köşe dili ve çıkarılan marka renk rolleri hazır.</p></article>
+    <article class="card"><h3>Esnek Düzen</h3><p>Mobil ve masaüstü ekranlara anında uyum sağlayan temiz bileşen ızgarası.</p></article>
+    <article class="card"><h3>Yapay Zekâya Hazır</h3><p>Stüdyo sohbetinden yeni bölümler, formlar ve etkileşimler ekleyerek geliştirmeye devam et.</p></article>
+  </section>
+  <section class="card" id="palet" style="margin-bottom:56px">
+    <h3>Çıkarılan Tasarım Sistemi</h3>
+    <div class="sw-grid">${paletteSwatches}</div>
+    ${iconsPreview ? `<div class="ic-row">${iconsPreview}</div>` : ""}
+  </section>
+</main>
+</body>
+</html>`;
+  }
+
+  // Varsayılan: Birebir tam sayfa (gerekirse mobil uyumluluk + renk override eklenmiş hâli)
+  let out = capture.html;
+  if (mobileConvert && !out.includes("data-gm-mobile-adapt")) {
+    out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, MOBILE_ADAPT_CSS + "</head>") : MOBILE_ADAPT_CSS + out;
+  }
+  return out;
+}
+
+// ---------- Sıralı Çoklu Sayfa Paketleyici (Tek index.html içinde çalışan Router) ----------
+export function buildMultiPageBundle(pages, { title = "Çok Sayfalı Site", mobileConvert = false } = {}) {
+  const list = (Array.isArray(pages) ? pages : []).filter((p) => p && typeof p.html === "string" && p.html.trim()).slice(0, LIMITS.maxPagesInBundle);
+  if (!list.length) throw Object.assign(new Error("Birleştirilecek sayfa bulunamadı"), { status: 400 });
+  if (list.length === 1) return list[0].html;
+
+  const sharedStyles = new Map();
+  const sharedLinks = new Set();
+  const routeMap = new Map();
+  const entries = [];
+
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    let routeKey = "/sayfa-" + (i + 1);
+    try {
+      const u = new URL(p.url);
+      routeKey = (u.pathname || "/").replace(/\/+$/, "") || "/";
+      if (routeMap.has(routeKey)) routeKey = routeKey + "-" + (i + 1);
+    } catch {}
+    routeMap.set(routeKey, i);
+    if (p.url) routeMap.set(p.url, routeKey);
+
+    const head = (p.html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) || [, ""])[1];
+    const bodyMatch = p.html.match(/<body\b([^>]*)>([\s\S]*)<\/body>/i);
+    const bodyHtml = bodyMatch ? bodyMatch[2] : p.html;
+
+    for (const m of head.matchAll(/<link\b[^>]*rel\s*=\s*["']?stylesheet[^>]*>/gi)) sharedLinks.add(m[0]);
+    for (const m of head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+      const css = m[1].trim();
+      if (!css) continue;
+      const hash = crypto.createHash("sha1").update(css).digest("hex").slice(0, 12);
+      if (!sharedStyles.has(hash)) sharedStyles.set(hash, m[0]);
+    }
+    entries.push({
+      id: "gm-page-" + i,
+      route: routeKey,
+      url: p.url || "",
+      title: String(p.title || routeKey).slice(0, 80),
+      bodyHtml,
+    });
+  }
+
+  // İç bağlantıları yakalanan rotalara bağla
+  const routeLookup = Object.fromEntries(entries.map((e) => [e.route, e.route]));
+  const urlLookup = Object.fromEntries(entries.filter((e) => e.url).map((e) => [e.url.replace(/\/+$/, ""), e.route]));
+
+  const templates = entries.map((e, idx) =>
+    `<template id="${e.id}" data-gm-route="${escHtml(e.route)}" data-gm-title="${escHtml(e.title)}" data-gm-index="${idx}">${e.bodyHtml}</template>`
+  ).join("\n");
+
+  const routerScript = `<script data-gm-multipage-router="1">
+(function(){
+  var ROUTES = ${JSON.stringify(routeLookup)};
+  var URLS = ${JSON.stringify(urlLookup)};
+  var PAGES = ${JSON.stringify(entries.map((e) => ({ id: e.id, route: e.route, title: e.title, url: e.url })))};
+  var host = document.getElementById("gm-mp-root");
+  var nav = document.getElementById("gm-mp-switcher");
+  var current = PAGES[0].route;
+
+  function resolveRoute(href, baseUrl){
+    if (!href || href.startsWith("#")) return null;
+    var clean = href.replace(/\/+$/, "") || "/";
+    if (ROUTES[clean]) return clean;
+    if (URLS[clean]) return URLS[clean];
+    try {
+      var u = new URL(href, baseUrl || PAGES[0].url || location.href);
+      var full = (u.origin + u.pathname).replace(/\/+$/, "");
+      if (URLS[full]) return URLS[full];
+      var p = (u.pathname || "/").replace(/\/+$/, "") || "/";
+      if (ROUTES[p]) return p;
+    } catch(e){}
+    return null;
+  }
+
+  function show(route, push){
+    var item = PAGES.find(function(x){ return x.route === route; }) || PAGES[0];
+    var tpl = document.getElementById(item.id);
+    if (!tpl || !host) return;
+    current = item.route;
+    host.innerHTML = "";
+    host.appendChild(tpl.content.cloneNode(true));
+    document.title = item.title;
+    window.scrollTo(0, 0);
+    if (nav) {
+      nav.querySelectorAll("button[data-route]").forEach(function(b){
+        b.setAttribute("aria-current", b.getAttribute("data-route") === current ? "page" : "false");
+      });
+    }
+    if (push) { try { location.hash = "#" + current; } catch(e){} }
+  }
+
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var curItem = PAGES.find(function(x){ return x.route === current; });
+    var target = resolveRoute(a.getAttribute("href"), curItem && curItem.url);
+    if (target) {
+      e.preventDefault();
+      show(target, true);
+    }
+  }, true);
+
+  window.addEventListener("hashchange", function(){
+    var r = location.hash.replace(/^#/, "");
+    if (ROUTES[r] && r !== current) show(r, false);
+  });
+
+  if (nav) {
+    nav.addEventListener("click", function(e){
+      var btn = e.target && e.target.closest ? e.target.closest("button[data-route]") : null;
+      if (btn) show(btn.getAttribute("data-route"), true);
+    });
+  }
+  show(PAGES[0].route, false);
+})();
+</script>`;
+
+  const switcherCss = `<style data-gm-mp-bar="1">
+#gm-mp-switcher{position:fixed;right:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:5px;border-radius:999px;background:rgba(17,17,20,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);font:500 12px/1 system-ui,sans-serif}
+#gm-mp-switcher button{border:0;background:transparent;color:#d4d4dc;padding:7px 11px;border-radius:999px;cursor:pointer;font:inherit;white-space:nowrap}
+#gm-mp-switcher button[aria-current="page"]{background:#4f8cff;color:#fff}
+</style>`;
+
+  const switcherHtml = `<nav id="gm-mp-switcher" aria-label="Yakalanan sayfalar">${entries.map((e, i) => `<button type="button" data-route="${escHtml(e.route)}" aria-current="${i === 0 ? "page" : "false"}">${i + 1}. ${escHtml(e.title.slice(0, 24))}</button>`).join("")}</nav>`;
+
+  let bundle = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)}</title>
+${[...sharedLinks].join("\n")}
+${[...sharedStyles.values()].join("\n")}
+${mobileConvert ? MOBILE_ADAPT_CSS : ""}
+${switcherCss}
+</head>
+<body>
+<div id="gm-mp-root"></div>
+${templates}
+${switcherHtml}
+${INTERACTIVE_REHYDRATOR}
+${routerScript}
+</body>
+</html>`;
+
+  if (bundle.length > LIMITS.maxOutputHtml) {
+    bundle = bundle.slice(0, LIMITS.maxOutputHtml - 32) + "\n</body></html>";
+  }
+  return bundle;
+}
+
+// ---------- Opsiyonel Headless Chromium CDP Yakalayıcı (sıfır npm bağımlılığı — Node 22 WebSocket) ----------
+export async function captureWithChromium(url, { chromiumPath, device = "desktop", timeoutMs = 15000 } = {}) {
+  if (!chromiumPath || !fs.existsSync(chromiumPath) || typeof globalThis.WebSocket !== "function") return null;
+  const port = 9222 + Math.floor(Math.random() * 600);
+  const proc = spawn(chromiumPath, [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    `--remote-debugging-port=${port}`,
+    `--window-size=${device === "mobile" ? "390,844" : "1280,800"}`,
+    "about:blank",
+  ], { stdio: "ignore" });
+
+  try {
+    let wsUrl = "";
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline && !wsUrl) {
+      await new Promise((r) => setTimeout(r, 180));
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(1000) });
+        const list = await res.json();
+        wsUrl = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl)?.webSocketDebuggerUrl || "";
+      } catch {}
+    }
+    if (!wsUrl) return null;
+
+    return await new Promise((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      let seq = 0;
+      const pending = new Map();
+      const timer = setTimeout(() => { ws.close(); reject(new Error("Chromium zaman aşımı")); }, timeoutMs);
+      const call = (method, params = {}) => new Promise((ok, bad) => {
+        const id = ++seq;
+        pending.set(id, { ok, bad });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg.id && pending.has(msg.id)) {
+            const p = pending.get(msg.id);
+            pending.delete(msg.id);
+            if (msg.error) p.bad(new Error(msg.error.message || "CDP hatası"));
+            else p.ok(msg.result);
+          }
+        } catch {}
+      };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error("CDP bağlantı hatası")); };
+      ws.onopen = async () => {
+        try {
+          await call("Page.enable");
+          await call("Network.setUserAgentOverride", { userAgent: device === "mobile" ? MOBILE_UA : DESKTOP_UA });
+          await call("Page.navigate", { url });
+          await new Promise((r) => setTimeout(r, 2200));
+          const evalRes = await call("Runtime.evaluate", {
+            expression: `(() => ({ url: location.href, title: document.title, html: "<!doctype html>\\n" + document.documentElement.outerHTML }))()`,
+            returnByValue: true,
+          });
+          clearTimeout(timer);
+          ws.close();
+          resolve(evalRes?.result?.value || null);
+        } catch (err) {
+          clearTimeout(timer);
+          ws.close();
+          reject(err);
+        }
+      };
+    });
+  } catch {
+    return null;
+  } finally {
+    try { proc.kill("SIGKILL"); } catch {}
+  }
+}
+
+// ---------- Sunucu Rota Kaydı ----------
+export function registerWebExplorer({
+  db,
+  route,
+  need,
+  dir,
+  allowLocal = false,
+  publicBase = "",
+  chromiumPath = process.env.EXPLORER_CHROMIUM || "",
+  get: customGet = null,
+  now = Date.now,
+}) {
+  if (db) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS explorer_assets(
+        id TEXT PRIMARY KEY,
+        capture_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        file TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        bytes INTEGER DEFAULT 0,
+        created TEXT DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS explorer_assets_cap ON explorer_assets(capture_id);
+    `);
+  }
+  const root = dir ? path.resolve(dir) : null;
+  if (root) fs.mkdirSync(root, { recursive: true });
+
+  const baseGet = customGet || makeFetcher({
+    allowLocal,
+    isPrivate: isPrivateIp,
+    validateUrl(u) {
+      if (!publicUrl(u.href, undefined, allowLocal)) {
+        throw Object.assign(new Error("Bu adres canlı web panelinde açılamaz."), { code: "EPRIVATE" });
+      }
+    },
+  });
+
+  const rid = (n = 14) => crypto.randomBytes(n * 2).toString("base64url").replace(/[-_]/g, "").slice(0, n);
+  const counts = new Map();
+  let windowStart = 0;
+  let active = 0;
+
+  function checkRate(user, maxPerMin = 30) {
+    const t = now();
+    if (!windowStart || t - windowStart >= 60_000) { counts.clear(); windowStart = t; }
+    const n = counts.get(user.id) || 0;
+    need(active < 16 && n < maxPerMin && (counts.has(user.id) || counts.size < 1000), 429, "Canlı web paneli şu an yoğun. Kısa süre sonra tekrar dene.");
+    counts.set(user.id, n + 1);
+  }
+
+  function normalizeTarget(raw) {
+    const s = typeof raw === "string" ? raw.trim() : "";
+    const withProto = s && !/^[a-z][a-z+.-]*:\/\//i.test(s) ? "https://" + s : s;
+    const u = publicUrl(withProto, undefined, allowLocal);
+    need(u, 400, "Herkese açık geçerli bir web sitesi adresi gir (ör. ornek.com).");
+    u.hash = "";
+    return u;
+  }
+
+  // 1) Canlı Web Vekil Önizleme
+  route("POST", "/api/explorer/live", async ({ user, body }) => {
+    need(user, 401, "Canlı web ekranını açmak için giriş yap.");
+    const target = normalizeTarget(body?.url);
+    const device = body?.device === "mobile" ? "mobile" : "desktop";
+    checkRate(user, 40);
+    active++;
+    try {
+      let res;
+      try {
+        res = await baseGet(target, { max: LIMITS.html, accept: "text/html,application/xhtml+xml", signal: AbortSignal.timeout(12000) });
+      } catch (err) {
+        need(false, err.code === "EPRIVATE" ? 400 : 422,
+          err.code === "EPRIVATE"
+            ? "Bu adres iç ağa ait; canlı web panelinde açılamaz."
+            : "Sayfa yüklenemedi. Site erişimi engelliyor olabilir veya adresi kontrol et.");
+      }
+      need(res.status >= 200 && res.status < 400 && /html|xhtml/.test(res.type || "text/html"), 422, "Bu adreste herkese açık bir HTML sayfası açılamadı.");
+      need(publicUrl(res.url, undefined, allowLocal), 422, "Yönlendirilen adres canlı web panelinde açılamadı.");
+      const live = await buildLiveProxyPage(res.buf.toString("utf8"), res.url, { get: baseGet, allowLocal });
+      return { page: live };
+    } finally {
+      active--;
+    }
+  });
+
+  // 2) Sihirli Yakalama: Derin Klon + Tasarım DNA + Mobil Dönüşüm + Seçici Paketleme
+  route("POST", "/api/explorer/capture", async ({ user, body }) => {
+    need(user, 401, "Sayfayı yakalamak için giriş yap.");
+    const target = normalizeTarget(body?.url);
+    need(body?.consent === true, 400, "Bu sayfanın tasarımını veya içeriğini kullanma sorumluluğunu onaylayın.");
+    const device = body?.device === "mobile" ? "mobile" : "desktop";
+    const options = body?.options && typeof body.options === "object" ? body.options : {};
+    const useSpa = body?.spa === true && chromiumPath;
+    checkRate(user, 16);
+    active++;
+    try {
+      const captureId = rid(14);
+      let liveSnapshot = body?.liveSnapshot && typeof body.liveSnapshot === "object" ? body.liveSnapshot : null;
+      if (!liveSnapshot?.html && useSpa) {
+        const rendered = await captureWithChromium(target.href, { chromiumPath, device });
+        if (rendered?.html) liveSnapshot = rendered;
+      }
+
+      let saveAsset = null;
+      if (db && root && options.localizeAssets !== false) {
+        const capDir = path.join(root, captureId);
+        fs.mkdirSync(capDir, { recursive: true });
+        const ins = db.prepare("INSERT INTO explorer_assets(id,capture_id,user_id,file,mime,bytes) VALUES(?,?,?,?,?,?)");
+        saveAsset = async (item, buf) => {
+          const aid = rid(12);
+          const file = aid + "." + item.ext;
+          await fs.promises.writeFile(path.join(capDir, file), buf);
+          ins.run(aid, captureId, user.id, file, item.mime, buf.length);
+          return { ...item, id: aid, file, publicUrl: `${publicBase}/api/explorer/f/${captureId}/${file}` };
+        };
+      }
+
+      const captured = await capturePage(target.href, {
+        get: baseGet,
+        allowLocal,
+        device,
+        liveSnapshot,
+        saveAsset,
+        options,
+      });
+
+      const mode = ["clone", "sections", "design-system"].includes(options.mode) ? options.mode : "clone";
+      const finalHtml = mode === "clone" && !options.mobileConvert
+        ? captured.html
+        : assembleSelection(captured, {
+            mode,
+            sectionIds: Array.isArray(options.sectionIds) ? options.sectionIds : [],
+            title: typeof options.title === "string" ? options.title.slice(0, 80) : captured.title,
+            mobileConvert: options.mobileConvert === true,
+            colorOverrides: options.colorOverrides || null,
+          });
+
+      return {
+        capture: {
+          id: captureId,
+          url: captured.url,
+          title: captured.title,
+          html: finalHtml,
+          dna: captured.dna,
+          sections: captured.sections,
+          sectionHtmlMap: captured.sectionHtmlMap,
+          headCss: captured.headCss,
+          localizedCount: captured.localizedCount,
+          bytes: finalHtml.length,
+        },
+      };
+    } catch (err) {
+      if (err.status) throw err;
+      need(false, err.code === "EPRIVATE" ? 400 : 422,
+        err.code === "EPRIVATE" ? "Bu adres iç ağa ait; yakalanamaz." : (err.message || "Sayfa yakalanamadı."));
+    } finally {
+      active--;
+    }
+  });
+
+  // 3) Sıralı Çoklu Sayfa Birleştirici
+  route("POST", "/api/explorer/bundle", ({ user, body }) => {
+    need(user, 401, "Sayfaları birleştirmek için giriş yap.");
+    const pages = Array.isArray(body?.pages) ? body.pages : [];
+    need(pages.length >= 1 && pages.length <= LIMITS.maxPagesInBundle, 400, "En az 1, en fazla 12 sayfa birleştirilebilir.");
+    const html = buildMultiPageBundle(pages, {
+      title: typeof body?.title === "string" ? body.title.slice(0, 80) : pages[0]?.title || "Çok Sayfalı Site",
+      mobileConvert: body?.mobileConvert === true,
+    });
+    return { html, pages: pages.length, bytes: html.length };
+  });
+
+  // 4) Yerelleştirilmiş Yakalama Varlığı Sunumu (SVG betiksiz + nosniff + sandbox CSP)
+  route("GET", "/api/explorer/f/:cid/:file", ({ params, res }) => {
+    need(db && root, 404, "Bulunamadı");
+    need(/^[A-Za-z0-9]{8,32}$/.test(params.cid) && /^[A-Za-z0-9]{6,24}\.(png|jpg|gif|webp|avif|ico|svg)$/.test(params.file), 404, "Bulunamadı");
+    const row = db.prepare("SELECT mime FROM explorer_assets WHERE capture_id=? AND file=?").get(params.cid, params.file);
+    need(row, 404, "Bulunamadı");
+    const f = path.join(root, params.cid, path.basename(params.file));
+    need(fs.existsSync(f), 404, "Bulunamadı");
+    const buf = fs.readFileSync(f);
+    res.writeHead(200, {
+      "Content-Type": row.mime,
+      "Content-Length": buf.length,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Access-Control-Allow-Origin": "*",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+    });
+    res.end(buf);
+    return null;
+  });
+}

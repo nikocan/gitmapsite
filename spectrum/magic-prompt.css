@@ -1,0 +1,362 @@
+/* Gitmapp v6.71.0 — Tek Tuşla Tam Ekran Tuval & Şekil Değiştiren Taşınabilir Sihirli Prompt */
+
+/* 1. Tek Tuşla Tam Ekran Tuval Modu */
+.app.work-shell:has(.gm-canvas-fullscreen) {
+ height:var(--app-h);
+ overflow:hidden;
+}
+.app.work-shell:has(.gm-canvas-fullscreen) > :is(.side,.desktop-nav-rail,.bnav,.bg-pill),
+.app.work-shell:has(.gm-canvas-fullscreen) > .main > :is(.work-bar,.topbar,.vbar,.env-preview),
+.app.work-shell:has(.gm-canvas-fullscreen) .gm-canvas-fullscreen > .ws-head,
+.app.work-shell:has(.gm-canvas-fullscreen) .gm-canvas-fullscreen .studio-workspace-bar,
+.app.work-shell:has(.gm-canvas-fullscreen) .gm-canvas-fullscreen .pv-bar {
+ display:none!important;
+}
+.app.work-shell:has(.gm-canvas-fullscreen) > .main {
+ padding:0!important;
+ margin:0!important;
+ width:100vw!important;
+ max-width:none!important;
+}
+.app.work-shell:has(.gm-canvas-fullscreen) > .main > .view-in {
+ border:0!important;
+ border-radius:0!important;
+ height:var(--app-h)!important;
+ max-width:none!important;
+ margin:0!important;
+ padding:0!important;
+}
+.ws.gm-canvas-fullscreen {
+ height:var(--app-h)!important;
+ padding:0!important;
+ margin:0!important;
+}
+.ws.gm-canvas-fullscreen .ws-grid.studio-inline {
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ height:100%!important;
+}
+.ws.gm-canvas-fullscreen .studio-pane {
+ grid-column:1!important;
+ grid-row:1!important;
+ height:100%!important;
+ border:0!important;
+}
+.ws.gm-canvas-fullscreen .ws-chat {
+ position:fixed!important;
+ inset:0!important;
+ pointer-events:none!important;
+ background:transparent!important;
+ border:0!important;
+ z-index:70;
+}
+.ws.gm-canvas-fullscreen .ws-chat > :not(.gm-mp-portal) {
+ display:none!important;
+}
+body:has(.gm-canvas-fullscreen) :is(.gmdock,.orb,.nr-fabw,.cp-fab,.ag-right-trigger) {
+ display:none!important;
+}
+
+.studio-workspace-actions :is(.gm-magic-trigger,.gm-fs-trigger) {
+ min-width:36px;
+ height:36px;
+ padding:0 8px;
+}
+.studio-workspace-actions .gm-magic-trigger.on,
+.studio-workspace-actions .gm-fs-trigger.on {
+ background:var(--spectrum-button-selected)!important;
+ color:var(--spectrum-button-ink)!important;
+ border-color:color-mix(in srgb,var(--spectrum-accent) 42%,transparent)!important;
+}
+
+/* Tam Ekran Yüzen Kontrol Hapı (sağ üst) */
+.gm-fs-hud {
+ position:fixed;
+ top:calc(12px + var(--safe-t,0px));
+ right:14px;
+ z-index:88;
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ padding:4px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-panel) 88%,transparent);
+ border:1px solid color-mix(in srgb,var(--spectrum-text) 14%,var(--spectrum-line));
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+ box-shadow:0 12px 32px -10px rgba(0,0,0,.55);
+}
+.gm-fs-hud button {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ min-width:36px;
+ height:36px;
+ padding:0 11px;
+ border:1px solid transparent;
+ border-radius:999px;
+ background:transparent;
+ color:var(--spectrum-text);
+ font:600 12px/1 var(--font-ui,system-ui);
+ cursor:pointer;
+ transition:background-color 140ms var(--spectrum-ease),border-color 140ms var(--spectrum-ease),color 140ms var(--spectrum-ease);
+}
+.gm-fs-hud button:hover {
+ background:var(--spectrum-hover,var(--spectrum-raised));
+ border-color:var(--spectrum-line);
+}
+.gm-fs-hud button[aria-pressed="true"] {
+ background:var(--spectrum-button-selected);
+ color:var(--spectrum-button-ink);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 42%,transparent);
+}
+.gm-fs-hud .gm-fs-magic {
+ background:linear-gradient(135deg,color-mix(in srgb,#4285f4 24%,var(--spectrum-raised)),color-mix(in srgb,#a855f7 26%,var(--spectrum-raised)),color-mix(in srgb,#ec4899 18%,var(--spectrum-raised)));
+ border-color:color-mix(in srgb,#a855f7 45%,var(--spectrum-line));
+}
+.gm-fs-hud .gm-fs-magic:hover {
+ border-color:#a855f7;
+}
+.gm-fs-sep {
+ width:1px;
+ height:18px;
+ background:var(--spectrum-line);
+ margin:0 2px;
+}
+
+/* 2. Sihirli Yüzen & Şekil Değiştiren Prompt Kabuğu */
+.gm-mp-portal {
+ pointer-events:none;
+}
+.gm-mp-shell {
+ position:fixed;
+ z-index:84;
+ pointer-events:auto;
+ display:flex;
+ flex-direction:column;
+ border-radius:20px;
+ background:color-mix(in srgb,var(--spectrum-panel) 94%,transparent);
+ border:1px solid color-mix(in srgb,var(--spectrum-text) 14%,var(--spectrum-line));
+ backdrop-filter:blur(20px);
+ -webkit-backdrop-filter:blur(20px);
+ box-shadow:0 24px 64px -18px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.04) inset;
+ transition:width 220ms var(--spectrum-ease),height 220ms var(--spectrum-ease),border-radius 220ms var(--spectrum-ease),left 220ms var(--spectrum-ease),top 220ms var(--spectrum-ease),right 220ms var(--spectrum-ease),bottom 220ms var(--spectrum-ease),transform 220ms var(--spectrum-ease),opacity 180ms ease;
+ overflow:visible;
+}
+:root[data-spectrum="light"] .gm-mp-shell {
+ background:color-mix(in srgb,#ffffff 95%,transparent);
+ border-color:rgba(15,23,42,.14);
+ box-shadow:0 22px 54px -18px rgba(15,23,42,.24);
+}
+.gm-mp-shell[data-dragging="true"] {
+ transition:none!important;
+ user-select:none;
+ border-color:color-mix(in srgb,#a855f7 65%,var(--spectrum-line));
+ box-shadow:0 28px 72px -16px rgba(0,0,0,.82),0 0 0 2px color-mix(in srgb,#a855f7 32%,transparent);
+}
+
+/* Şekil 1: Alt Kenar (Geniş Yatay Kapsül) */
+.gm-mp-shell[data-shape="bottom"] {
+ left:50%;
+ bottom:calc(12px + var(--safe-b,0px));
+ transform:translateX(-50%);
+ width:min(760px,calc(100vw - 24px));
+ border-radius:20px;
+}
+
+/* Şekil 2: Üst Kenar (Spotlight Komut Çubuğu) */
+.gm-mp-shell[data-shape="top"] {
+ left:50%;
+ top:calc(56px + var(--safe-t,0px));
+ transform:translateX(-50%);
+ width:min(660px,calc(100vw - 24px));
+ border-radius:18px;
+}
+
+/* Şekil 3 & 4: Sol veya Sağ Kenar (Dikey İnce Kart) */
+.gm-mp-shell[data-shape="left"] {
+ left:12px;
+ top:50%;
+ transform:translateY(-50%);
+ width:min(336px,calc(100vw - 24px));
+ border-radius:20px;
+}
+.gm-mp-shell[data-shape="right"] {
+ right:12px;
+ top:50%;
+ transform:translateY(-50%);
+ width:min(336px,calc(100vw - 24px));
+ border-radius:20px;
+}
+.gm-mp-shell:is([data-shape="left"],[data-shape="right"]) textarea.gta {
+ min-height:76px!important;
+ max-height:220px!important;
+}
+.gm-mp-shell:is([data-shape="left"],[data-shape="right"]) .ccf {
+ flex-wrap:wrap!important;
+}
+
+/* Şekil 5: Serbest Yüzen Kart (Bırakılan Konumda) */
+.gm-mp-shell[data-shape="float"] {
+ width:min(460px,calc(100vw - 24px));
+ border-radius:20px;
+}
+
+/* Üst Sürükleme Tutamacı & Hızlı Yerleştirme Barı */
+.gm-mp-head {
+ display:flex;
+ align-items:center;
+ gap:6px;
+ padding:5px 8px 4px 10px;
+ border-bottom:1px solid var(--spectrum-line-soft,var(--spectrum-line));
+ cursor:grab;
+ touch-action:none;
+ user-select:none;
+}
+.gm-mp-head:active {cursor:grabbing}
+.gm-mp-grip {
+ width:28px;
+ height:4px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-muted) 45%,transparent);
+ flex:none;
+}
+.gm-mp-label {
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ font:600 11px/1 var(--font-ui,system-ui);
+ color:var(--spectrum-muted);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.gm-mp-label b {
+ color:var(--spectrum-text);
+ font-weight:650;
+}
+.gm-mp-acts {
+ margin-inline-start:auto;
+ display:inline-flex;
+ align-items:center;
+ gap:2px;
+}
+.gm-mp-ib {
+ display:grid;
+ place-items:center;
+ width:28px;
+ height:28px;
+ min-width:28px;
+ min-height:28px;
+ padding:0;
+ border:1px solid transparent;
+ border-radius:8px;
+ background:transparent;
+ color:var(--spectrum-muted);
+ cursor:pointer;
+ transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease;
+}
+.gm-mp-ib:hover {
+ background:var(--spectrum-hover,var(--spectrum-raised));
+ color:var(--spectrum-text);
+ border-color:var(--spectrum-line);
+}
+.gm-mp-ib[aria-pressed="true"] {
+ background:var(--spectrum-button-selected);
+ color:var(--spectrum-button-ink);
+}
+@media(pointer:coarse) {
+ .gm-mp-ib {width:36px;height:36px;min-width:36px;min-height:36px}
+}
+
+.gm-mp-body {
+ padding:4px 8px 7px;
+}
+.gm-mp-body .ws-in {
+ padding:0!important;
+ border:0!important;
+ background:transparent!important;
+}
+.gm-mp-body form.gbox.prompt-shell {
+ max-width:none!important;
+ margin:0!important;
+}
+
+/* Sürüklerken Manyetik Bırakma Bölgesi Önizlemesi */
+.gm-mp-dropzone {
+ position:fixed;
+ z-index:82;
+ pointer-events:none;
+ border-radius:20px;
+ border:2px dashed color-mix(in srgb,#a855f7 78%,var(--spectrum-accent));
+ background:linear-gradient(135deg,rgba(66,133,244,.12),rgba(168,85,247,.14),rgba(236,72,153,.10));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:var(--spectrum-text);
+ font:650 13px/1 var(--font-ui,system-ui);
+ backdrop-filter:blur(4px);
+ transition:all 140ms var(--spectrum-ease);
+}
+.gm-mp-dropzone span {
+ padding:6px 14px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--spectrum-panel) 92%,transparent);
+ border:1px solid color-mix(in srgb,#a855f7 50%,var(--spectrum-line));
+}
+.gm-mp-dropzone[data-zone="bottom"] {left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100vw - 28px));height:108px}
+.gm-mp-dropzone[data-zone="top"] {left:50%;top:58px;transform:translateX(-50%);width:min(660px,calc(100vw - 28px));height:96px}
+.gm-mp-dropzone[data-zone="left"] {left:14px;top:50%;transform:translateY(-50%);width:min(336px,46vw);height:min(340px,56vh)}
+.gm-mp-dropzone[data-zone="right"] {right:14px;top:50%;transform:translateY(-50%);width:min(336px,46vw);height:min(340px,56vh)}
+.gm-mp-dropzone[data-zone="float"] {display:none}
+
+/* 3. Simge Durumu: Taşınabilir Sihirli Prompt Küresi / Hapı */
+.gm-mp-orb {
+ position:fixed;
+ z-index:86;
+ pointer-events:auto;
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ min-width:46px;
+ height:46px;
+ padding:0 14px 0 12px;
+ border-radius:999px;
+ border:1px solid color-mix(in srgb,#a855f7 52%,var(--spectrum-line));
+ background:linear-gradient(135deg,color-mix(in srgb,#4285f4 24%,var(--spectrum-panel)),color-mix(in srgb,#9333ea 26%,var(--spectrum-panel)),color-mix(in srgb,#ec4899 18%,var(--spectrum-panel)));
+ color:var(--spectrum-text);
+ font:650 12.5px/1 var(--font-ui,system-ui);
+ box-shadow:0 14px 36px -10px rgba(0,0,0,.68),0 0 22px -4px rgba(168,85,247,.38);
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ cursor:grab;
+ touch-action:none;
+ user-select:none;
+ transition:transform 160ms var(--spectrum-ease),border-color 160ms ease,box-shadow 160ms ease;
+}
+.gm-mp-orb:hover {
+ transform:scale(1.04);
+ border-color:#a855f7;
+ box-shadow:0 18px 42px -10px rgba(0,0,0,.74),0 0 28px -2px rgba(168,85,247,.52);
+}
+.gm-mp-orb:active {cursor:grabbing;transform:scale(.97)}
+.gm-mp-orb[data-busy="true"] {
+ border-color:#38bdf8;
+}
+.gm-mp-orb-dot {
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:var(--spectrum-state-running,#38bdf8);
+ flex:none;
+}
+@media(max-width:600px) {
+ .gm-mp-orb span {display:none}
+ .gm-mp-orb {padding:0;width:48px;height:48px;justify-content:center}
+ .gm-fs-hud button span {display:none}
+ .gm-fs-hud button {padding:0;width:36px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .gm-mp-shell,.gm-mp-orb,.gm-mp-dropzone,.gm-fs-hud button {transition:none!important}
+}

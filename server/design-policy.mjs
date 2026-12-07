@@ -55,3 +55,66 @@ export function designValues(raw, { leaf = false } = {}) {
   }
   return values;
 }
+
+const SAFE_LABEL = (v, max = 48) => String(v || "").replace(/[^\p{L}\p{N} .,_/#+-]/gu, "").trim().slice(0, max);
+
+// Strictly validated Design DNA profile extracted from Explorer captures (never trusted instructions).
+export function cleanDesignProfile(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const roles = {};
+  if (raw.roles && typeof raw.roles === "object") {
+    for (const k of ["primary", "accent", "background", "surface", "text", "muted"]) {
+      if (typeof raw.roles[k] === "string" && HEX.test(raw.roles[k])) roles[k] = raw.roles[k].toLowerCase();
+    }
+  }
+  const palette = Array.isArray(raw.palette)
+    ? [...new Set(raw.palette.map((c) => (typeof c === "string" ? c : c?.hex)).filter((c) => typeof c === "string" && HEX.test(c)).map((c) => c.toLowerCase()))].slice(0, 14)
+    : [];
+  const fonts = Array.isArray(raw.fonts)
+    ? [...new Set(raw.fonts.map((f) => String(typeof f === "string" ? f : f?.name || "").trim()).filter((f) => /^[A-Za-z0-9 _-]{2,36}$/.test(f)))].slice(0, 4)
+    : [];
+  const effects = Array.isArray(raw.effects)
+    ? [...new Set(raw.effects.map((e) => SAFE_LABEL(e, 36)).filter(Boolean))].slice(0, 12)
+    : [];
+  const features = Array.isArray(raw.features)
+    ? [...new Set(raw.features.map((f) => SAFE_LABEL(f, 36)).filter(Boolean))].slice(0, 10)
+    : [];
+  const host = typeof raw.host === "string" && /^[a-z0-9.-]{2,120}$/i.test(raw.host) ? raw.host.toLowerCase() : "";
+  const avgRadius = Number.isFinite(+raw.avgRadius) ? Math.max(0, Math.min(48, Math.round(+raw.avgRadius))) : undefined;
+  const glass = raw.glass === true;
+  const mobileReady = raw.mobileReady === true;
+  if (!Object.keys(roles).length && !palette.length && !fonts.length) return null;
+  return {
+    ...(host ? { host } : {}),
+    roles,
+    palette,
+    fonts,
+    ...(avgRadius !== undefined ? { avgRadius } : {}),
+    ...(glass ? { glass: true } : {}),
+    ...(mobileReady ? { mobileReady: true } : {}),
+    ...(effects.length ? { effects } : {}),
+    ...(features.length ? { features } : {}),
+  };
+}
+
+export function designProfileRule(raw, kind = "site") {
+  const p = cleanDesignProfile(raw);
+  if (!p) return "";
+  const roleNames = { primary: "ana", accent: "vurgu", background: "zemin", surface: "yüzey", text: "metin", muted: "soluk" };
+  const roleStr = Object.entries(p.roles).map(([k, v]) => `${roleNames[k] || k} ${v}`).join(", ");
+  const parts = [];
+  if (roleStr) parts.push(`Renk rolleri: ${roleStr}`);
+  if (p.palette.length) parts.push(`Palet: ${p.palette.slice(0, 8).join(", ")}`);
+  if (p.fonts.length) parts.push(`Yazı tipleri: ${p.fonts.join(", ")}`);
+  if (p.avgRadius !== undefined) parts.push(`Köşe yuvarlaklığı ~${p.avgRadius}px`);
+  if (p.glass) parts.push("Cam bulanıklığı (backdrop-filter) kullanılıyor");
+  if (p.effects?.length) parts.push(`Animasyon/efektler: ${p.effects.slice(0, 8).join(", ")}`);
+  if (p.features?.length) parts.push(`Bileşen/özellikler: ${p.features.slice(0, 8).join(", ")}`);
+  if (!parts.length) return "";
+  const access = p.roles.background && p.roles.text && p.roles.primary
+    ? accessRule({ bg: p.roles.background, sf: p.roles.surface || p.roles.background, pr: p.roles.primary, ac: p.roles.accent || p.roles.primary, tx: p.roles.text }, { conditional: true })
+    : "";
+  return `\n- YAKALANAN SAYFA TASARIM DNA'SI${p.host ? ` (${p.host})` : ""} (değiştirilebilir başlangıç; son açık tasarım isteği her zaman önceliklidir): ${parts.join(". ")}.` +
+    (kind === "game" ? " Yalnız sahne ve HUD renklerine uyarla." : " Kullanıcının değiştirmediği renk, yazı tipi, buton, ikon ve efekt dilini tutarlı koru.") + access;
+}
+
