@@ -32,7 +32,7 @@
         buttons[next].focus();
       }
       return html`<section class="spectrum-side-search" aria-label="Yan menü araması" onKeyDown=${keys}>
-        <div class="spectrum-side-search-field"><${Icon} n="search" s=${15}/><input ref=${input} type="search" aria-label="Yan menüde ara" placeholder="Proje, çalışma veya sayfa…" maxLength="120" value=${query} onInput=${event => setQuery(event.target.value)}/>${query && html`<button type="button" aria-label="Yan menü aramasını temizle" onClick=${() => { setQuery(""); input.current?.focus(); }}><${Icon} n="x" s=${14}/></button>`}</div>
+        <div class="spectrum-side-search-field"><${Icon} n="search" s=${15}/><input ref=${input} type="search" aria-label="Yan menüde ara" placeholder="Proje veya çalışma ara…" maxLength="120" value=${query} onInput=${event => setQuery(event.target.value)}/>${query && html`<button type="button" aria-label="Yan menü aramasını temizle" onClick=${() => { setQuery(""); input.current?.focus(); }}><${Icon} n="x" s=${14}/></button>`}</div>
         ${query.trim() && html`<div class="spectrum-side-results" ref=${list}><p role="status">${items.length ? items.length + " sonuç" : "Eşleşen çalışma veya sayfa yok"}</p><ul>${items.map(item => html`<li key=${item.key}><button type="button" onClick=${() => choose(item)}><${Icon} n=${({ page: "compass", project: "folder", session: "history" })[item.kind]} s=${16}/><span><b>${String(item.label).slice(0, 100)}</b><small>${item.hint}</small></span></button></li>`)}</ul></div>`}
       </section>`;
     };

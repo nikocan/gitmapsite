@@ -16,6 +16,14 @@ window.GitmappWebReference = function ({ React, html, Icon }) {
       return null;
     }
   };
+  const openableAddress = value => {
+    if (typeof value !== "string") return null;
+    const raw = value.trim();
+    if (!raw) return null;
+    const candidate = /^[a-z][a-z+.-]*:\/\//i.test(raw) ? raw : "https://" + raw;
+    const url = address(candidate);
+    return url && url.hostname.includes(".") ? url : null;
+  };
   const sourceAddress = value => {
     const url = address(value);
     if (!url) return "";
@@ -141,12 +149,12 @@ window.GitmappWebReference = function ({ React, html, Icon }) {
           <button type="button" class="wr-icon" aria-label="Önceki web sayfası" disabled=${history.index <= 0} onClick=${() => move(-1)}><${Icon} n="chevLeft" s=${17}/></button>
           <button type="button" class="wr-icon" aria-label="Sonraki web sayfası" disabled=${history.index >= history.pages.length - 1} onClick=${() => move(1)}><${Icon} n="chevRight" s=${17}/></button>
         </div>
-        <input type="text" inputMode="url" autoComplete="off" spellCheck=${false} placeholder="https://ornek.com" aria-label="Web adresi" maxLength=${2000} value=${typed} onChange=${event => setTyped(event.target.value)}/>
+        <input type="text" inputMode="url" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck=${false} placeholder="https://ornek.com" aria-label="Web adresi" maxLength=${2000} value=${typed} onChange=${event => setTyped(event.target.value)}/>
         <button class="wr-primary" type="submit" disabled=${busy || !typed.trim()}>${busy ? "Açılıyor…" : "Aç"}</button>
       </form>
       <div class="wr-page" ref=${scroll} aria-busy=${busy}>
         ${error && html`<div class="wr-error" role="alert">${error}
-          ${address(typed) && html`<a href=${address(typed).href} target="_blank" rel="noopener noreferrer">Özgün sayfayı aç</a>`}
+          ${openableAddress(typed) && html`<a href=${openableAddress(typed).href} target="_blank" rel="noopener noreferrer">Özgün sayfayı aç</a>`}
         </div>`}
         ${!page && !busy && !error && html`<div class="wr-empty">
           <span aria-hidden="true"><${Icon} n="search" s=${26}/></span>

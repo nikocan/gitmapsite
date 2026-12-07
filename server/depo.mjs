@@ -28,22 +28,43 @@ export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUr
       cb(null, addrs[0].address, addrs[0].family);
     });
   };
-  const once = (u, max, accept, signal) => new Promise((ok, bad) => {
+  const once = (u, max, accept, signal, truncate = false) => new Promise((ok, bad) => {
     const mod = u.protocol === "https:" ? https : http;
+    let settled = false;
+    const finish = (v) => { if (!settled) { settled = true; ok(v); } };
+    const fail = (e) => { if (!settled) { settled = true; bad(e); } };
     const req = mod.get(u, { lookup, timeout: 15000, signal, headers: { "User-Agent": UA, Accept: accept || "*/*", "Accept-Encoding": "gzip, deflate, br", "Accept-Language": "tr,en;q=0.8" } }, (res) => {
       const st = res.statusCode || 0;
-      if (st >= 300 && st < 400 && res.headers.location) { res.resume(); return ok({ redirect: res.headers.location, status: st }); }
+      if (st >= 300 && st < 400 && res.headers.location) { res.resume(); return finish({ redirect: res.headers.location, status: st }); }
       const enc = String(res.headers["content-encoding"] || "").toLowerCase();
       const stream = enc === "gzip" ? res.pipe(zlib.createGunzip()) : enc === "deflate" ? res.pipe(zlib.createInflate()) : enc === "br" ? res.pipe(zlib.createBrotliDecompress()) : res;
+      const type = String(res.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
       const ch = []; let n = 0;
-      stream.on("data", (c) => { n += c.length; if (n > max) { req.destroy(); bad(Object.assign(new Error("Dosya çok büyük"), { code: "EBIG" })); } else ch.push(c); });
-      stream.on("end", () => ok({ status: st, type: String(res.headers["content-type"] || "").split(";")[0].trim().toLowerCase(), buf: Buffer.concat(ch) }));
-      stream.on("error", bad);
+      stream.on("data", (c) => {
+        if (settled) return;
+        if (n + c.length > max) {
+          if (truncate) {
+            const rem = Math.max(0, max - n);
+            if (rem > 0) ch.push(c.subarray(0, rem));
+            finish({ status: st, type, buf: Buffer.concat(ch), truncated: true });
+            stream.destroy();
+            req.destroy();
+          } else {
+            req.destroy();
+            fail(Object.assign(new Error("Dosya çok büyük"), { code: "EBIG" }));
+          }
+          return;
+        }
+        n += c.length;
+        ch.push(c);
+      });
+      stream.on("end", () => finish({ status: st, type, buf: Buffer.concat(ch) }));
+      stream.on("error", fail);
     });
     req.on("timeout", () => req.destroy(new Error("Zaman aşımı")));
-    req.on("error", bad);
+    req.on("error", fail);
   });
-  return async function get(url, { max = LIMITS.asset, accept, signal } = {}) {
+  return async function get(url, { max = LIMITS.asset, accept, signal, truncate = false } = {}) {
     let u = typeof url === "string" ? new URL(url) : url;
     for (let hop = 0; hop < 6; hop++) {
       if (!/^https?:$/.test(u.protocol)) throw new Error("Yalnızca http/https adresleri");
@@ -52,7 +73,7 @@ export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUr
       const host = u.hostname.replace(/^\[|\]$/g, "");
       if (net.isIP(host) && !allowLocal && isPrivate(host)) throw Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" });
       if (!allowLocal && /^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw Object.assign(new Error("İç ağ adresine erişilemez"), { code: "EPRIVATE" });
-      const r = await once(u, max, accept, signal);
+      const r = await once(u, max, accept, signal, truncate);
       if (r.redirect) { u = new URL(r.redirect, u); continue; }
       return { ...r, url: u.href };
     }

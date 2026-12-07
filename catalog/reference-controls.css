@@ -150,13 +150,20 @@
 .work-shell .attachment-menu section button:disabled{opacity:.45;cursor:default}
 
 /* Canvas tools use the same round touch targets without changing the live canvas. */
-.work-shell .studio-pane .studio-icon-bar button,
-.work-shell .studio-pane > .studio-context-bar button:not(.direct-tool):not(.gm-dna-chip),
+.work-shell .studio-pane .studio-icon-bar :is(.studio-workspace-title,.studio-workspace-actions) > button,
+.work-shell .studio-pane > .studio-context-bar > button:not(.direct-tool):not(.gm-dna-chip),
+.work-shell .studio-pane > .studio-context-bar > .pv-dev > button,
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool,.ds-save,.ds-close,summary){
  min-width:var(--control-target);width:var(--control-target);height:var(--control-target);
  min-height:var(--control-target);flex:0 0 var(--control-target);
  border-radius:var(--radius-pill);color:var(--clean-text);
 }
+.work-shell .chat-tool-menu > div button{
+ width:100%;min-width:0;height:auto;min-height:40px;flex:none;
+ justify-content:flex-start;text-align:left;padding:8px 10px;gap:8px;
+ border-radius:var(--r-s);white-space:nowrap;
+}
+.work-shell .chat-tool-menu > div button > svg{flex:none;width:16px;height:16px}
 .work-shell .studio-pane :is(.studio-icon-bar,.studio-context-bar,.ds-toolbar) :is(button,summary) > svg{
  width:var(--control-icon);height:var(--control-icon);stroke-width:2;
 }

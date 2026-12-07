@@ -32,6 +32,7 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
     const [servers, setServers] = useState(() => (cache.userId === (auth?.user?.id || null) && cache.servers) || []);
     const [branches, setBranches] = useState([]);
     const [loadingSource, setLoadingSource] = useState(false);
+    const [repoError, setRepoError] = useState("");
     const [loadingBranches, setLoadingBranches] = useState(false);
     const [newBranchName, setNewBranchName] = useState("");
     const rootRef = useRef(null);
@@ -48,6 +49,7 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
         setRepos([]);
         setServers([]);
         setBranches([]);
+        setRepoError("");
       }
     }, [userId]);
 
@@ -69,24 +71,39 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
 
     async function loadSources(force = false) {
       if (!userId || !api) return;
-      if (!force && cache.userId === userId && cache.repos && cache.servers) {
-        setRepos(cache.repos);
+      if (!force && cache.userId === userId && (ghLogin ? Array.isArray(cache.repos) : true) && Array.isArray(cache.servers)) {
+        if (Array.isArray(cache.repos)) setRepos(cache.repos);
         setServers(cache.servers);
+        setRepoError("");
         return;
       }
       setLoadingSource(true);
+      setRepoError("");
       try {
+        let ghErr = "";
         const [rRes, sRes] = await Promise.all([
-          ghLogin ? api("GET", "/api/me/github/repos").catch(() => null) : Promise.resolve(null),
+          ghLogin ? api("GET", "/api/me/github/repos").catch((e) => { ghErr = e?.message || "GitHub depoları alınamadı."; return null; }) : Promise.resolve({ repos: [] }),
           api("GET", "/api/me/servers").catch(() => null)
         ]);
-        const nextRepos = Array.isArray(rRes?.repos) ? rRes.repos : [];
-        const nextServers = Array.isArray(sRes?.servers) ? sRes.servers : [];
         cache.userId = userId;
-        cache.repos = nextRepos;
-        cache.servers = nextServers;
-        setRepos(nextRepos);
-        setServers(nextServers);
+        if (ghLogin) {
+          if (rRes && Array.isArray(rRes.repos)) {
+            cache.repos = rRes.repos;
+            setRepos(rRes.repos);
+            setRepoError("");
+          } else {
+            cache.repos = null;
+            setRepos([]);
+            setRepoError(ghErr || "GitHub depoları alınamadı.");
+          }
+        } else {
+          cache.repos = [];
+          setRepos([]);
+        }
+        if (sRes && Array.isArray(sRes.servers)) {
+          cache.servers = sRes.servers;
+          setServers(sRes.servers);
+        }
       } finally {
         setLoadingSource(false);
       }
@@ -231,8 +248,13 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
                 </button>
               ` : loadingSource && !repos.length ? html`
                 <p class="gm-wcb-hint">Depolar yükleniyor…</p>
+              ` : repoError ? html`
+                <div class="gm-wcb-empty">
+                  <p>${repoError}</p>
+                  <button type="button" class="gm-wcb-link" onClick=${() => loadSources(true)}>Yeniden dene</button>
+                </div>
               ` : !filteredRepos.length ? html`
-                <p class="gm-wcb-hint">Eşleşen GitHub deposu bulunamadı.</p>
+                <p class="gm-wcb-hint">${query.trim() ? "Aramanla eşleşen GitHub deposu bulunamadı." : "Yazılabilir GitHub deposu bulunamadı."}</p>
               ` : filteredRepos.slice(0, sourceTab === "all" ? 6 : 30).map((r) => html`
                 <div key=${r.full_name} class=${"gm-wcb-row-wrap" + (activeRepo === r.full_name ? " active" : "")}>
                   <button

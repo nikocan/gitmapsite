@@ -160,7 +160,7 @@
  color:var(--spectrum-text)!important;
  box-shadow:var(--spectrum-surface-shadow)!important;
 }
-:root[data-spectrum] .app.work-shell .view-in :is(.box .box,.st,.empty,.hub-empty,.workspace-empty,.foryou,.erp-note,.cs-note,.hub-tech>div,.pj-new,.cl-it.meta,.rep-kind,.rep-kind.calistirma,.bar) {
+:root[data-spectrum] .app.work-shell .view-in :is(.box .box,.st,.empty,.hub-empty,.workspace-empty,.foryou,.erp-note,.cs-note,.hub-tech>div,.cl-it.meta,.rep-kind,.rep-kind.calistirma,.bar) {
  background:var(--spectrum-raised)!important;
  border:1px solid var(--spectrum-line)!important;
  color:var(--spectrum-text)!important;
@@ -172,10 +172,12 @@
  background:color-mix(in srgb,var(--spectrum-raised) 52%,var(--spectrum-panel))!important;
  border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
 }
-:root[data-spectrum] .app.work-shell .view-in .pj-new {
- border-style:dashed!important;
+:root[data-spectrum] .app.work-shell .view-in .pj.pj-new {
+ background:var(--spectrum-raised)!important;
+ border:1px dashed var(--spectrum-line)!important;
+ color:var(--spectrum-text)!important;
 }
-:root[data-spectrum] .app.work-shell .view-in .pj-new:hover {
+:root[data-spectrum] .app.work-shell .view-in .pj.pj-new:hover {
  background:color-mix(in srgb,var(--spectrum-accent) 7%,var(--spectrum-raised))!important;
  border-color:var(--spectrum-accent)!important;
 }

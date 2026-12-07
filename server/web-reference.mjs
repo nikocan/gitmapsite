@@ -147,10 +147,12 @@ export function registerWebReference({route,need,get=fetchPage,now=Date.now}) {
     try {
       let result;
       try {
-        result = await get(target,{max:900000,accept:webAccept,signal:AbortSignal.timeout(12000)});
+        result = await get(target,{max:900000,truncate:true,accept:webAccept,signal:AbortSignal.timeout(12000)});
       } catch (error) {
         need(false,error.code === "EPRIVATE" ? 400 : 422,
-          error.code === "EPRIVATE" ? "Bu adres herkese açık web panelinde açılamaz." : "Sayfa yüklenemedi. Adresi kontrol et veya özgün sayfayı aç.");
+          error.code === "EPRIVATE" ? "Bu adres herkese açık web panelinde açılamaz." :
+          error.code === "EBIG" ? "Sayfa boyutu okuma sınırını aştı. Özgün sayfayı açabilirsin." :
+          "Sayfa yüklenemedi. Adresi kontrol et veya özgün sayfayı aç.");
       }
       need(result.status >= 200 && result.status < 300 && /^(text\/html|application\/xhtml\+xml)$/.test(result.type),
         422,"Bu adreste herkese açık bir HTML sayfası okunamadı.");

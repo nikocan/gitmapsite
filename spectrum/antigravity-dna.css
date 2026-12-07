@@ -1019,11 +1019,28 @@
  min-width:0!important;
  overflow-x:auto!important;
  scrollbar-width:none;
- -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent);
- mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent);
- padding-inline-end:18px;
+ padding-inline-end:4px;
 }
 .app.work-shell .studio-workspace-bar .spectrum-workspace-tabs::-webkit-scrollbar {display:none}
+.app.work-shell .studio-workspace-bar .spectrum-workspace-tabs > button {
+ padding:0 10px;
+ gap:6px;
+}
+@media(max-width:1280px) {
+ .app.work-shell .ws.workspace-open:not(.studio-focus) .studio-workspace-bar .spectrum-workspace-tabs > button {
+  flex-direction:row;
+  padding:0 9px;
+  gap:5px;
+  font-size:12px;
+ }
+ .app.work-shell .ws.workspace-open:not(.studio-focus) .studio-workspace-bar .spectrum-workspace-tabs > button:not([aria-selected="true"]) > .tab-l {
+  display:none;
+ }
+ .app.work-shell .ws.workspace-open:not(.studio-focus) .studio-workspace-bar .spectrum-workspace-tabs > button:not([aria-selected="true"]) {
+  min-width:36px;
+  padding:0 8px;
+ }
+}
 .app.work-shell .studio-workspace-bar .studio-workspace-actions {
  flex:none!important;
  flex-shrink:0!important;
@@ -1352,7 +1369,7 @@
 }
 
 /* 10. Unified Popovers, Dropdowns, Menus & Dialogs (Crisp Dark Obsidian & Clean Light Mode) */
-:root[data-spectrum] :is(.ccpop,.ccpop.rdr,.smenu,.plusm,.composer-menu,.pm-pop,.su-pop,.fh-pop,.ks-pop,.taste-pop,.pj-menu,.cs-menu,.amenu,.icp-m,.picker-menu,.tk-sheet,.csheet,.ui-dialog) {
+:root[data-spectrum] :is(.ccpop,.ccpop.rdr,.smenu,.plusm,.composer-menu,.pm-pop,.su-pop,.fh-pop,.ks-pop,.taste-pop,.pj-menu,.cs-menu,.amenu,.icp-m,.picker-menu,.tk-sheet,.csheet,.ui-dialog,.nr-menu) {
  background:color-mix(in srgb,var(--spectrum-panel) 96%,var(--spectrum-raised))!important;
  color:var(--spectrum-text)!important;
  border:1px solid color-mix(in srgb,var(--spectrum-text) 12%,var(--spectrum-line))!important;
@@ -1361,7 +1378,7 @@
  backdrop-filter:blur(18px);
  -webkit-backdrop-filter:blur(18px);
 }
-:root[data-spectrum="light"] :is(.ccpop,.ccpop.rdr,.smenu,.plusm,.composer-menu,.pm-pop,.su-pop,.fh-pop,.ks-pop,.taste-pop,.pj-menu,.cs-menu,.amenu,.icp-m,.picker-menu,.tk-sheet,.csheet,.ui-dialog) {
+:root[data-spectrum="light"] :is(.ccpop,.ccpop.rdr,.smenu,.plusm,.composer-menu,.pm-pop,.su-pop,.fh-pop,.ks-pop,.taste-pop,.pj-menu,.cs-menu,.amenu,.icp-m,.picker-menu,.tk-sheet,.csheet,.ui-dialog,.nr-menu) {
  background:#ffffff!important;
  border-color:rgba(15,23,42,.12)!important;
  box-shadow:0 18px 44px -14px rgba(15,23,42,.18),0 2px 8px -2px rgba(15,23,42,.06)!important;
@@ -1413,7 +1430,7 @@
  scrollbar-width:thin;
  scrollbar-color:var(--spectrum-line) transparent;
 }
-:root[data-spectrum] :is(.ccpop-i,.smenu button,.composer-menu button,.pj-menu button,.cs-menu button,.taste-pop button,.su-pop.pick button,.fh-pop button) {
+:root[data-spectrum] :is(.ccpop-i,.smenu button,.composer-menu button,.pj-menu button,.cs-menu button,.taste-pop button,.su-pop.pick button,.fh-pop button,.nr-menu button) {
  color:var(--spectrum-text)!important;
  border-radius:10px!important;
  min-height:36px;
@@ -1421,7 +1438,7 @@
  font-size:13px!important;
  transition:background-color 120ms var(--spectrum-ease),color 120ms var(--spectrum-ease);
 }
-:root[data-spectrum] :is(.ccpop-i,.smenu button,.composer-menu button,.pj-menu button,.cs-menu button,.taste-pop button,.su-pop.pick button,.fh-pop button):hover:not(:disabled) {
+:root[data-spectrum] :is(.ccpop-i,.smenu button,.composer-menu button,.pj-menu button,.cs-menu button,.taste-pop button,.su-pop.pick button,.fh-pop button,.nr-menu button):hover:not(:disabled) {
  background:var(--spectrum-hover,var(--spectrum-raised))!important;
  color:var(--spectrum-text)!important;
 }

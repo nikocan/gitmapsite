@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import http from "node:http";
 import test from "node:test";
+import { makeFetcher } from "./depo.mjs";
 import { readReference, registerWebReference } from "./web-reference.mjs";
 
 const source = `<!doctype html><html lang="tr"><head><title>Örnek &amp; İşler</title>
@@ -70,4 +72,43 @@ test("yönlendirme sonunda genel HTML olmayan yanıt reddedilir", async () => {
   await assert.rejects(internal.read("example.org"),{status:422});
   const blocked = fixture(async () => { throw Object.assign(new Error("İç ağ"),{code:"EPRIVATE"}); });
   await assert.rejects(blocked.read("example.org"),{status:400});
+  const tooBig = fixture(async () => { throw Object.assign(new Error("Dosya çok büyük"),{code:"EBIG"}); });
+  await assert.rejects(tooBig.read("example.org"),{status:422,message:/okuma sınırını aştı/i});
 });
+
+test("büyük harfli alan adı (Www.) normalleşir ve büyük HTML sayfaları kesilerek okunur", async () => {
+  let received = null;
+  const feature = fixture(async (url, options) => {
+    received = { href: url.href, truncate: options.truncate, max: options.max };
+    return { url: url.href, type: "text/html", status: 200, buf: Buffer.from(source), truncated: true };
+  });
+  const res = await feature.read("Www.Example.org");
+  assert.equal(received.href, "https://www.example.org/");
+  assert.equal(received.max, 900000);
+  assert.equal(received.truncate, true);
+  assert.equal(res.page.title, "Örnek & İşler");
+});
+
+test("makeFetcher truncate:true büyük HTML yanıtını EBIG yerine max baytta güvenle keser", async () => {
+  const big = "<html><head><title>Büyük Sayfa</title></head><body><h1>Başlık</h1>" + "a".repeat(120_000) + "</body></html>";
+  const srv = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(big);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try {
+    const url = `http://127.0.0.1:${srv.address().port}/`;
+    const get = makeFetcher({ allowLocal: true });
+    await assert.rejects(get(url, { max: 4096 }), { code: "EBIG" });
+    const trunc = await get(url, { max: 4096, truncate: true });
+    assert.equal(trunc.status, 200);
+    assert.equal(trunc.truncated, true);
+    assert.equal(trunc.buf.length, 4096);
+    const page = readReference(trunc.buf.toString("utf8"), url);
+    assert.equal(page.title, "Büyük Sayfa");
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});
+
+
