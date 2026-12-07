@@ -2,11 +2,11 @@
 // Saf fonksiyonlardır; prompts.test.mjs ile test edilir.
 import { DESIGN_POLICY } from "./design-policy.mjs";
 
-// Sonuç raporu üslubu (Claude Code gibi): sonuç önce, somut değişiklikler, dürüst kontrol, tek öneri
+// Sonuç raporu üslubu (Antigravity + Claude Code): sonuç önce, somut değişiklikler, karar gerekçesi, dürüst kontrol, tek öneri
 export const REPORT_RULE = `ÖZET yorumunun biçimi (kullanıcıya sohbette aynen gösterilir; sade, sıcak ama abartısız Türkçe):
 <!-- ÖZET:
 (İlk cümle sonucu söyler: ne yaptın ve kullanıcı şimdi ne görüyor. Örn: "Emlak ilanlarına fiyat filtresi ve ilan detay penceresi ekledim.")
-- (yapılan somut değişiklik; kullanıcının diliyle, kod terimi kullanmadan)
+- (yapılan somut değişiklik ve gerekçesi; kullanıcının diliyle, önemli bir tasarım/mimari karar verdiysen kısaca nedenini de ekle)
 - (en fazla 4 madde; küçük işte madde yazmayabilirsin)
 Kontrol: (yalnızca gerçekten yapılan kontrolü veya açık kalan doğrulamayı söyle; kod yazmak test çalıştırmak değildir. Tarayıcı, düğmeler, veritabanı, ödeme veya yayın denenmediyse başarılı olduğunu söyleme. Varsayım yaptıysan belirt.)
 Sıradaki: (kullanıcının bir sonraki adımı için tek, kısa, somut öneri; komut gibi yazılabilir olsun. Örn: "İlanlara harita görünümü ekleyelim mi?")
@@ -17,7 +17,7 @@ Sonraki aşamalar:
 - 2: (kısa başlık; ne ekleneceği)
 - 3: (kısa başlık)
 İstek "N. aşamayı yap" diye gelirse yalnızca o aşamayı ekle, önceki aşamaların son istekte değiştirilmesi istenmeyen tasarımını ve yapısını koru, ÖZET'te "Aşama: N/M" yaz ve kalanları yine listele. Küçük ve orta işlerde aşama YAZMA.
-Kurallar: "harika, mükemmel, muhteşem" gibi övgüler ve ünlem kullanma; yapmadığını yapmış gibi yazma; teknik ayrıntıyı ancak kullanıcı anlayacaksa yaz; kısa tut.`;
+Kurallar: "harika, mükemmel, muhteşem" gibi övgüler ve ünlem kullanma; yapmadığını yapmış gibi yazma; teknik ayrıntıyı ancak kullanıcı anlayacaksa yaz; net ve somut tut.`;
 
 export const GEN_SYSTEM = `Sen Gitmapp Stüdyo'nun kıdemli ön yüz mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.
 Çıktı biçimi:

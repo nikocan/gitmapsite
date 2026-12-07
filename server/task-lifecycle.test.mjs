@@ -82,3 +82,20 @@ test("modelin kontrol iddiası gerçek sunucu doğrulamasıyla değiştirilir", 
     assert.equal(result.summary.match(/Kontrol:/g).length, 1);
   }
 });
+
+test("etkinlik akışı süre, faz, ayrıntı ve güvenli meta verilerini korur; bilinmeyen alanları eler", () => {
+  let clock = 1000;
+  const feed = createActivityFeed({ runId: "run-meta", now: () => clock });
+  const started = feed.emit("ci", { kind: "tool", tool: "checks", phase: "ci", detail: "verify", meta: { pr: 271, branch: "fix/x", base: "main", secret: "nope" }, status: "running", text: "Kontroller bekleniyor" });
+  assert.equal(started.startedAt, 1000);
+  assert.equal(started.durationMs, undefined);
+  assert.equal(started.meta.pr, 271);
+  assert.equal(started.meta.secret, undefined);
+  clock = 40000;
+  const done = feed.emit("ci", { kind: "tool", tool: "checks", status: "completed", text: "Kontroller geçti", meta: { pr: 271, sha: "a24ae1d" } });
+  assert.equal(done.startedAt, 1000);
+  assert.equal(done.durationMs, 39000);
+  assert.equal(done.phase, "ci");
+  assert.equal(done.detail, "verify");
+  assert.equal(done.meta.sha, "a24ae1d");
+});

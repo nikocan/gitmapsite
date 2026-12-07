@@ -4226,11 +4226,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.73.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.74.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.75.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.73.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.74.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.75.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4249,17 +4251,19 @@ const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
+const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.74.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.75.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.74.1";
+const VERSION="6.75.0";
 const CHANGELOG=[
+ {v:"6.75.0",date:"2026-12-06",items:["Antigravity akış ve akıl yürütme becerisi (antigravity-akis) yerleşik kalite becerisi olarak eklendi: hem Stüdyo sohbet/üretiminde hem Kod Ajanı'nda aşamalı keşif → karar → uygulama → doğrulama disiplini, ara kilometre taşı bildirimi ve kanıta dayalı ayrıntılı yanıt üretir","Akış ekranları Antigravity zaman çizelgesiyle yenilendi: süreli açılır/kapanır çalışma blokları (ör. 39 sn çalışıldı ›), dal/PR/commit rozetli kilometre taşı notları ve CI/yayın bekleme satırları eklendi","İstem kutusunun hemen üstüne Canlı Çalışan Görev Rıhtımı (1 görev çalışıyor · canlı komut/adım önizlemesi + tek tık durdur) eklendi; Stüdyo, Sohbet Asistanı ve Kod Ajanı'nda eşzamanlı çalışır","Akıl yürütme düzeyi seçici (Düşük / Orta / Yüksek / Çok yüksek / En yüksek) yalnızca GPT-6.2 Sol ile sınırlı kalmayıp Gemini 2.5+, OpenAI o/GPT-5 ve DeepSeek R1/QwQ modellerine genişletildi"]},
  {v:"6.74.1",date:"2026-12-06",items:["Stüdyo ve Yeni Çalışma ekranının açılmasını engelleyen başlatma sırası hatası (ReferenceError: pz) giderildi; boş çalışma açılışında başlangıç sahnesi ile Kod/Sunucu sekmeleri hatasız çalışır hâle getirildi"]},
  {v:"6.74.0",date:"2026-12-06",items:["Kod alanı Antigravity düzeniyle baştan sona yenilendi: satır içi kırmızı/yeşil fark inceleme (İncele / Kaydedilmemiş), katlanabilir satır blokları (+10 / +N satır daha), canlı kod düzenleyici, dosya içi arama ve tek tuşla tam ekran modu eklendi","Sağ dosya ve değişiklik şeridi eklendi: proje dosyaları (index.html, styles/main.css, scripts/app.js, assets/), bağlı GitHub deposu klasörleri ve Hostinger/özel sunucu dosyaları tek ağaçta görünür; her dosyanın hangi klasörde ve nerede (Yerel Depo, Gitmapp Bulutu, GitHub veya Hostinger/Sunucu) tutulduğu üst yol çubuğunda netçe gösterilir","Üst çubuktaki ikon ve menü yoğunluğu azaltıldı: Stüdyo üst şeridi yalnızca 5 ana bölüme (Önizleme, Kod, Tasarım, Web, Sunucu) sadeleştirildi; her bölüm kendi yerel araç çubuğunu içinde taşır, ikincil görünümler ve Sihirli Prompt/Tam Ekran kontrolleri tek düzenli menüde toplanır","Genişletilebilir ve tam ekran destekli yeni Sunucu, Hostinger ve Mail Çalışma Alanı eklendi (Stüdyo › Sunucu ve Sağ Yan Panel › Sunucu): Hostinger API bağlantısı ile plan/site/DNS inceleme, özel SSH/VPS/cPanel sunucu profili ve bağlantı testi, sunucu dosya yönetimi, tek tıkla uygulama kurulumu, şifreli SMTP/IMAP mail ayarı ile canlı deneme gönderimi, otomatik MX/SPF/DMARC kayıtları ve yerleşik AI Sunucu Asistanı alandan ayrılmadan kullanılabilir"]},
  {v:"6.73.0",date:"2026-12-06",items:["Antigravity tarzı parmak hareketleri eklendi: ekranın sol kenarından sağa kaydırarak sol menüyü açıp sola kaydırarak kapatabilir, sağ kenardan sola kaydırarak Tasarım Denetçisi veya Sağ Web Paneli’ni açıp sağa kaydırarak kapatabilirsin","İki parmakla yatay kaydırarak sayfalar veya Stüdyo çalışma sekmeleri arasında anında geçiş yapabilir; Tasarım ve Önizleme tuvalinde iki parmakla yakınlaştırıp (pinch) dışa açarak tuvali tam ekrana genişletebilirsin","Taşınabilir tüm alanlar (Sihirli Prompt, Öğe Düzenleyici, Tam Ekran Kontrol Çubuğu, Pilot, Araç Kapsülü, Seçici, Sihirli İmleç ve Rehber) artık kenarlara kilitlenmeden ekranın her yerine serbestçe sürüklenip bırakılabilir; iframe sürükleme koruması tüm panellere eklendi","Sol menü, mobil çekmece, Sağ Web Paneli ve Tasarım Özellikler paneli dokunmatik tutamaçla sürüklenerek genişletilip daraltılabilir ve eşik ötesine çekildiğinde kapatılabilir","Stüdyo ve Tasarım alanındaki buton kalabalığı sadeleştirildi: ikincil sekmeler ve yinelenen üst çubuk düğmeleri kompakt menüde toplandı, araç satırları inceltildi ve mobilde çalışma tuvali için alt gezinme gizlenerek geniş çalışma alanı açıldı"]},
@@ -7342,15 +7346,7 @@ function currentActivity(events=[]){
 function ConversationActivity({events=[],running=false,pending=false,stopped=false,omit}){
  const items=(Array.isArray(events)?events:[]).filter(event=>event!==omit&&showActivity(event));
  if(!items.length)return null;
- const row=(event,index)=>{
-  const style={"--activity-delay":Math.min(index,4)*65+"ms"};
-  if(event.kind==="commentary"&&event.status==="completed")return html`<p key=${event.id} style=${style} class="conversation-activity-note">${event.text}${event.href&&html`<a href=${event.href} target="_blank" rel="noopener">PR #${event.href.split("/").at(-1)} aç</a>`}</p>`;
-  const interrupted=event.status==="running"&&!running;
-  const state=interrupted?(stopped?"cancelled":"waiting"):event.status;
-  const icon=state==="failed"?"alert":state==="cancelled"?"stop":state==="waiting"?"clock":activityIcon(event.tool);
-  return html`<div key=${event.id} style=${style} class="conversation-activity-step" data-state=${state}>${state==="running"?html`<${ActivityIcon} name=${icon} size=${14}/>`:html`<${Icon} n=${icon} s=${14}/>`}<span class=${state==="running"?"shimmer":""}>${event.text}${interrupted?stopped?" · durduruldu":pending?" · durum bekleniyor":" · son durum alınamadı":""}</span></div>`;
- };
- return html`<div class="conversation-activity" data-running=${running} aria-label="Çalışma adımları">${items.length>8&&html`<details><summary>Önceki ${items.length-8} adım</summary>${items.slice(0,-8).map(row)}</details>`}${items.slice(-8).map(row)}</div>`;
+ return html`<${AntigravityFlowFeed} events=${items} running=${running} pending=${pending} stopped=${stopped}/>`;
 }
 function ConversationWorkStatus({label,icon="dot",running=true}){
  return html`<div class="conversation-work-status" role="status" data-work-state=${running?"running":undefined}>${running?html`<${ActivityIcon} name=${icon} size=${14}/>`:html`<${Icon} n=${icon} s=${14}/>`}<span>${label}</span></div>`;
@@ -9872,12 +9868,15 @@ function ComposerMenu({children,commands=false}){
  return html`<div ref=${menu} class=${(commands?"slashm":"amenu")+" compose-menu"} popover="manual" role="menu">${children}</div>`;
 }
 function BuildStatus({log,secs,live,onStop,flowId,isOpen,onFlow}){
- const [stage,label]=studioStage(log), bytes=live?new Blob([live]).size:0,activity=stage==="saving"?"save":({review:"shield",plan:"list",agent:"list",build:"code",update:"code",design:"palette",search:"search"}[log?.kind]||"chat");
- return html`<div class="bs studio-progress">
-  <div class="bs-bar ind" aria-hidden="true"><i></i></div>
-  <div class="bs-l1"><span class="work-state" role="status" aria-label=${label} data-state=${log?.kind||"working"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${activity} s=${15}/></span><button type="button" class="flow-trigger" aria-label="İşlem akışı" aria-controls=${flowId} aria-expanded=${isOpen} onClick=${onFlow}><span>${isOpen?"İşlem akışı":label}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${13}/></button>
-  <span class="bs-meta">${clTime(secs)}${bytes?" · "+(bytes/1024).toLocaleString("tr-TR",{maximumFractionDigits:1})+" KB":""}</span>
-  <button type="button" class="btn g s" disabled=${!!log?.cancelling} onClick=${onStop}>${log?.cancelling?"Durduruluyor…":html`Durdur <kbd>Esc</kbd>`}</button></div>
+ const [stage,label]=studioStage(log), bytes=live?new Blob([live]).size:0;
+ const activeStep=currentActivity(log?.activities);
+ const runningTasks=(Array.isArray(log?.activities)?log.activities:[])
+  .filter(e=>e?.status==="running"&&showActivity(e))
+  .map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||stage}));
+ const fallbackCmd=activeStep?.meta?.command||activeStep?.detail||activeStep?.text||label;
+ const metaText=[log?.execution?.actual?.model?prettyModel(log.execution.actual.model):null,bytes?(bytes/1024).toLocaleString("tr-TR",{maximumFractionDigits:1})+" KB":null].filter(Boolean).join(" · ");
+ return html`<div class="studio-progress">
+  <${RunningTaskDock} tasks=${runningTasks} label=${label} command=${fallbackCmd} elapsedSec=${secs} metaText=${metaText} cancelling=${!!log?.cancelling} onStop=${onStop} onOpenFlow=${onFlow} flowId=${flowId} flowOpen=${isOpen}/>
  </div>`;
 }
 
@@ -11453,7 +11452,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>
    <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="off" enterKeyHint="send" disabled=${!!todo?.running} placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Örn. Uzayda geçen bir yarış oyunu":prefs.kind==="site"?"Örn. Mimarlık ofisi için portföy sitesi":"Örn. Pilates için randevu uygulaması"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
     <${PromptControls}
-     model=${!phone&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`} mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
+     model=${!phone&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`} mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
      busy=${busy} disabled=${!input.trim()&&!atts.length} onStop=${stopGen}/>
    </div>
    ${scopeLive&&st.html&&!busy&&!todo?.running&&!chatMode&&requestMode!=="plan"&&!plan&&(()=>{const sc=scopeLive,TUR={app:"uygulama",site:"site",game:"oyun"}[prefs.kind]||"uygulama";
@@ -15251,7 +15250,7 @@ function CodeAgent({toast,auth,models}){
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
      <${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/>
-     ${statusLabel&&html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`}
+     ${statusLabel&&(running||waiting?html`<${RunningTaskDock} statusRole=${true} tasks=${activities.filter(e=>e.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"code"}))} label=${statusLabel} command=${activeStep?.meta?.command||activeStep?.detail||statusLabel} metaText=${(activeStep?.meta?.command||activeStep?.detail)&&((activeStep?.meta?.command||activeStep?.detail)!==statusLabel)?statusLabel:""} cancelling=${!!run.cancelRequested||busy==="cancel"} onStop=${cancel}/>`:html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`)}
      ${!result&&!statusLabel&&html`<${ConversationWorkStatus} label=${KA_ST[run.status]?.[0]||"Çalışma kaydı açılıyor"} icon="clock" running=${false}/>`}
      ${run.status==="waiting"&&run.questions&&html`<${KaQuestions} qs=${run.questions} busy=${busy==="ans"||!!run.cancelRequested} onSend=${answer}/>`}
      ${result&&html`<div class=${"ka-result "+(KA_ST[run.status]?.[1]||"")}><b>${{deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${(result.error||result.reason)&&html`<span>${result.error||result.reason}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}<${ConversationVerification} verification=${result.verification}/>${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
@@ -15716,12 +15715,13 @@ function compactModelName(id){
  if(claude)return claude[1][0].toUpperCase()+claude[1].slice(1)+" "+claude[2]+(claude[3]?"."+claude[3]:"");
  return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
 }
-function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className=""}){
+function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className="",effort}){
  const account=modelAccountName(choice.provider,catalog);
  const model=choice.autoModel?"Otomatik":choice.model?(compact?compactModelName(choice.model):shortModel(choice.model)):account;
- const name=choice.model&&!choice.autoModel?account+" · "+choice.model:choice.autoModel?account+" · "+model:model;
+ const showEffort=!choice.autoModel&&effort&&effort!=="default"&&supportsReasoningModel(choice.model)&&REASONING_EFFORT_LABELS[effort];
+ const name=choice.model&&!choice.autoModel?account+" · "+choice.model+(showEffort?" · "+showEffort:""):choice.autoModel?account+" · "+model:model;
  return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
-  ${!compact&&html`<${Icon} n="cpu" s=${16}/>`}<span><strong>${model}</strong>${!compact&&model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12}/>
+  ${!compact&&html`<${Icon} n="cpu" s=${16}/>`}<span><strong>${model}</strong>${showEffort&&html`<em class="ag-effort-badge">${showEffort}</em>`}${!compact&&model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12}/>
  </button>`;
 }
 function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
@@ -15803,7 +15803,7 @@ function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerfo
   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly}/>
   ${settings&&html`<div class="model-picker-settings">
    <label>Yanıt uzunluğu<select class="in" aria-label="Yanıt uzunluğu" value=${settings.detail||"dengeli"} onChange=${e=>setSettings(v=>({...v,detail:e.target.value}))}><option value="kisa">Kısa</option><option value="dengeli">Dengeli</option><option value="ayrintili">Ayrıntılı</option></select></label>
-   ${/^(?:openai\/)?gpt-6\.2-sol$/i.test(sel.model||"")&&html`<label>Akıl yürütme<select class="in" aria-label="Akıl yürütme" value=${settings.reasoningEffort||"default"} onChange=${e=>setSettings(v=>({...v,reasoningEffort:e.target.value}))}>${[["default","Sağlayıcı varsayılanı"],["low","Düşük"],["medium","Orta"],["high","Yüksek"],["xhigh","Çok yüksek"],["max","En yüksek"]].map(([value,label])=>html`<option key=${value} value=${value}>${label}</option>`)}</select></label>`}
+   ${supportsReasoningModel(sel.model)&&html`<label>Akıl yürütme<select class="in" aria-label="Akıl yürütme" value=${settings.reasoningEffort||"default"} onChange=${e=>setSettings(v=>({...v,reasoningEffort:e.target.value}))}>${reasoningEffortsFor(sel.model).map(([value,label])=>html`<option key=${value} value=${value}>${label}</option>`)}</select></label>`}
   </div>`}
   ${onPerformance&&html`<button type="button" class="btn g s model-performance-link" onClick=${()=>{restoreFocus.current=false;onPerformance()}}>Model performansı</button>`}
  </div></div>`,document.body);
@@ -16315,6 +16315,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
 
    ${driveOpen&&visible&&html`<${DriveImport} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>20000)throw new Error("Sohbet için 20.000 karakter veya daha kısa bir dosya seç.");return addCpFiles([new File([file.content],file.name,{type:file.type})])}}/> `}
    ${(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
+   ${busy&&!voice&&html`<${RunningTaskDock} tasks=${liveActivities.filter(e=>e?.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"chat"}))} label=${currentStep?.text||livePhase||"Yanıt hazırlanıyor"} command=${currentStep?.meta?.command||currentStep?.detail||currentStep?.text||livePhase||"Yanıt hazırlanıyor"} elapsedSec=${run0?Math.max(0,Math.floor((Date.now()-run0.t0)/1000)):0} metaText=${run0?.model?prettyModel(run0.model):""} onStop=${stopReply}/>`}
 ${quote&&html`<div class="selection-quote"><blockquote aria-label="Seçilen metin">${quote}</blockquote>${!t.trim()&&html`<div class="direct-tools" role="group" aria-label="Alıntı için kısayol">
  ${SELECTION_SHORTCUTS.map(([label,prompt,icon])=>html`<${ToolButton} key=${label} label=${label} icon=${icon} disabled=${busy} action=${()=>{setT(prompt);taRef.current?.focus({preventScroll:true})}}/>`)}
  </div>`}<button type="button" class="ib" aria-label="Alıntıyı kaldır" onClick=${()=>{setQuote("");taRef.current?.focus()}}><${Icon} n="x" s=${15}/></button></div>`}

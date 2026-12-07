@@ -2,7 +2,7 @@
 // Yaşam döngüsü: katalog / beceri avcısı / iyileştirme → ADAY sürüm → TEST (aynı istemle üretip ölç) → en iyisi YAYINDA.
 // Kullanıcı üretimlerinde kullanılan beceriler kaydedilir; sonuç (temiz / onarıldı / hata) ve kullanıcının 👍/👎 oyu
 // başarı oranını oluşturur; başarısı düşen beceri hata notlarından yeniden yazılır, testte eskisini geçerse yayına alınır.
-import { ALL_SKILLS, HUNT_TERMS, CHAT_GUIDE_ID } from "./skills-catalog.mjs";
+import { ALL_SKILLS, HUNT_TERMS, CHAT_GUIDE_ID, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
 import { SECTORS, SECTOR_OF } from "./skills-sectors.mjs";
 
 const MAX_BODY = 1800, MAX_INJECT = 5200;
@@ -47,9 +47,10 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   }
 
   function conversationSkills(ids) {
-    const guide = published.get(CHAT_GUIDE_ID);
-    const selected = selectedSkills(ids).filter(skill => skill.id !== CHAT_GUIDE_ID);
-    const context = (guide ? [guide, ...selected] : selected).map(skill => (skill.kind === "tasarim" ? "Değiştirilebilir tasarım önerisi; son açık görsel istek bu önerinin önüne geçer:\n" : "") + skill.body).join("\n\n");
+    const builtins = [published.get(CHAT_GUIDE_ID), published.get(ANTIGRAVITY_FLOW_ID)].filter(Boolean);
+    const builtinIds = new Set(builtins.map(skill => skill.id));
+    const selected = selectedSkills(ids).filter(skill => !builtinIds.has(skill.id));
+    const context = [...builtins, ...selected].map(skill => (skill.kind === "tasarim" ? "Değiştirilebilir tasarım önerisi; son açık görsel istek bu önerinin önüne geçer:\n" : "") + skill.body).join("\n\n");
     return context.slice(0, MAX_INJECT);
   }
 

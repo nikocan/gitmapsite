@@ -382,7 +382,9 @@ function observeUsage(rt, usage) {
   rt.observation.publish?.(studioExecution(rt));
 }
 const activityFeed = (rt, runId) => rt.activity ||= createActivityFeed({ ...(runId ? { runId } : {}) });
-function activity(rt, id, text, status = "running", tool) { return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text, tool }); }
+function activity(rt, id, text, status = "running", tool, extra = null) {
+  return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text, tool, ...(extra && typeof extra === "object" ? extra : {}) });
+}
 async function prepareTask(rt) { const prepare = rt.prepare; if (prepare) { delete rt.prepare; await prepare(); } rt.signal?.throwIfAborted(); }
 function finishActivity(rt, result) {
   const needsAttention = result?.outcome === "needs_attention";
@@ -663,17 +665,17 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
   (async () => {
     try {
       hooks?.start(j);
-      activity(rt, "context", "İstek, açık proje ve seçili beceriler birlikte değerlendiriliyor.", "completed");
+      activity(rt, "context", "İstek, açık proje ve seçili beceriler birlikte değerlendiriliyor.", "completed", "context", { phase: "explore", detail: rt.skillsUsed?.length ? `${rt.skillsUsed.length} beceri etkin` : "Proje bağlamı" });
       await prepareTask(rt);
-      activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model");
+      activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
       const start = await streamChatWith(rt, messages, delta, ctl.signal);
-      activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model");
+      activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
       phase("connected");
-      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.");
+      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
       const out = await start();
-      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum."); });
+      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: rt.model }); });
       ctl.signal.throwIfAborted();
-      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed");
+      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: rt.model });
       completeModel(rt); phase("processing");
       j.result = await finish(out);
       ctl.signal.throwIfAborted();
@@ -681,7 +683,7 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
         j.result.commit = { status: "blocked", error: "Dosya kontrolleri geçmedi; taslak otomatik kaydedilmedi." };
         hooks.fail({ ...j, error: j.result.commit.error });
       } else if (hooks) {
-        phase("saving"); activity(rt, "saving", "Dosya proje dalına kaydediliyor.", "running", "git");
+        phase("saving"); activity(rt, "saving", "Dosya proje dalına kaydediliyor.", "running", "git", { phase: "save" });
         try { j.result.commit = await hooks.done(j, j.result); }
         catch (e) { j.result.commit = { status: "failed", error: String(e.message || "Kaydedilemedi").slice(0, 200) }; }
         const saved = ["saved", "review", "nochange"].includes(j.result.commit?.status);
@@ -690,7 +692,7 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
           const note = "Kod hazır; proje dalına kaydetme tamamlanamadı. " + (j.result.verification?.note || "");
           j.result.verification = { ...j.result.verification, status: "failed", note, checks: [...(j.result.verification?.checks || []), { id: "save", label: "Proje dalına kaydetme", status: "failed", detail: j.result.commit?.error || "Kayıt sonucu doğrulanamadı." }] };
         }
-        activity(rt, "saving", saved ? (j.result.commit.status === "review" ? "Ana dal ilerlediği için sonuç ayrı inceleme dalına kaydedildi." : "Proje dalına kaydetme işlemi doğrulandı.") : "Kod hazır; proje dalına kaydetme tamamlanamadı.", saved ? "completed" : "failed", "git");
+        activity(rt, "saving", saved ? (j.result.commit.status === "review" ? "Ana dal ilerlediği için sonuç ayrı inceleme dalına kaydedildi." : "Proje dalına kaydetme işlemi doğrulandı.") : "Kod hazır; proje dalına kaydetme tamamlanamadı.", saved ? "completed" : "failed", "git", { phase: "save", detail: j.result.commit?.branch || undefined, meta: j.result.commit?.branch ? { branch: j.result.commit.branch, sha: j.result.commit?.sha ? String(j.result.commit.sha).slice(0, 7) : undefined } : undefined });
         ctl.signal.throwIfAborted();
       }
       j.result.execution = j.execution = studioExecution(rt);
@@ -749,17 +751,17 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   if (rt.observation) { rt.observation.publish = publish; publish(studioExecution(rt)); }
   const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
   try {
-    activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed");
+    activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
-    activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model");
+    activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
     const start = await streamChatWith(rt, messages, delta, signal);
-    activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model");
+    activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
     ev({ t: "phase", phase: "connected" });
-    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.");
+    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
     const out = await start();
-    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor."); }, () => res.destroyed);
+    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model }); }, () => res.destroyed);
     signal.throwIfAborted(); delta("", true); completeModel(rt);
-    activity(rt, "generation", "Model yanıtı alındı.", "completed"); ev({ t: "phase", phase: "processing" });
+    activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: rt.model }); ev({ t: "phase", phase: "processing" });
     const result = await finish(out); signal.throwIfAborted();
     finishActivity(rt, result);
     ev({ t: "done", ...result, activities: feed.snapshot(), execution: studioExecution(rt) });
@@ -902,18 +904,18 @@ function findLoose(hay, needle) {
 // Sözdizimi hatası varsa kullanıcıya göstermeden bir kez onarır (ek kredi düşmez). Onarım başarısızsa ilk sonuç döner.
 async function repairScripts(rt, out) {
   rt.signal?.throwIfAborted();
-  activity(rt, "script-check", "Satır içi JavaScript sözdizimini kontrol ediyorum.", "running", "check");
+  activity(rt, "script-check", "Satır içi JavaScript sözdizimini kontrol ediyorum.", "running", "check", { phase: "verify", detail: "JS sözdizimi denetimi" });
   const audit = inspectScripts(out.html), errs = audit.errors;
   if (!errs.length) {
-    activity(rt, "script-check", audit.checked ? "Sözdizimi kontrolünde hata bulunmadı. Tarayıcı çalıştırması yapılmadı." : "Kontrol edilebilen satır içi JavaScript yok; tarayıcı testi yapılmadı.", audit.checked ? "completed" : "waiting", "check");
+    activity(rt, "script-check", audit.checked ? "Sözdizimi kontrolünde hata bulunmadı. Tarayıcı çalıştırması yapılmadı." : "Kontrol edilebilen satır içi JavaScript yok; tarayıcı testi yapılmadı.", audit.checked ? "completed" : "waiting", "check", { phase: "verify", detail: audit.checked ? `${audit.checked} betik denetlendi` : "Satır içi betik yok" });
     return verifiedArtifact(out);
   }
-  activity(rt, "script-check", `${audit.errorCount} sözdizimi hatası bulundu.`, "failed", "check");
-  activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan sözdizimi hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed");
+  activity(rt, "script-check", `${audit.errorCount} sözdizimi hatası bulundu.`, "failed", "check", { phase: "verify", detail: `${audit.errorCount} sözdizimi hatası` });
+  activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan sözdizimi hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
   try {
     const r2 = { ...rt, maxTokens: 6000, autoContinue: false };
     const ask = "Bu dosyadaki <script> içinde JavaScript SÖZDİZİMİ hatası var, sayfa hiç çalışmıyor:\n" + errs.map((e) => "- " + e.message + " (dosyanın yaklaşık " + e.line + ". satırı)\n  Çevresi:\n" + e.snippet).join("\n") + "\nYalnızca bu hata(lar)ı düzelt (ör. kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Başka hiçbir şeyi değiştirme.";
-    activity(rt, "script-repair", "Bulunan sözdizimi hataları için düzeltme hazırlanıyor.", "running", "model");
+    activity(rt, "script-repair", "Bulunan sözdizimi hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: "Otomatik sözdizimi onarımı" });
     const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir JavaScript düzelticisisin." + PATCH_RULE }, { role: "user", content: "Mevcut dosya:\n" + out.html }, { role: "user", content: ask }], 6000, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null, missed = 0;
@@ -922,14 +924,14 @@ async function repairScripts(rt, out) {
     if (html) {
       const remaining = inspectScripts(html);
       if (remaining.errorCount < audit.errorCount) {
-        activity(rt, "script-repair", remaining.errorCount ? "Bazı sözdizimi hataları düzeltildi; kalan hatalar sonuçta gösteriliyor." : "Sözdizimi hataları düzeltildi; yeni dosya tekrar kontrol edildi.", remaining.errorCount ? "failed" : "completed", "check");
+        activity(rt, "script-repair", remaining.errorCount ? "Bazı sözdizimi hataları düzeltildi; kalan hatalar sonuçta gösteriliyor." : "Sözdizimi hataları düzeltildi; yeni dosya tekrar kontrol edildi.", remaining.errorCount ? "failed" : "completed", "check", { phase: "verify", detail: remaining.errorCount ? `${remaining.errorCount} hata kaldı` : "Sözdizimi temiz" });
         return verifiedArtifact({ ...out, html, autoFixed: audit.errorCount - remaining.errorCount,
           ...(missed ? { unappliedPatches: (out.unappliedPatches || 0) + missed } : {}),
           ...(remaining.errorCount ? { scriptErrors: remaining.errors.map(e => e.message) } : {}) });
       }
     }
   } catch (e) { rt.signal?.throwIfAborted(); console.warn(new Date().toISOString(), "otomatik onarım başarısız:", e.message); }
-  activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check");
+  activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
   return verifiedArtifact({ ...out, scriptErrors: errs.map(e => e.message) });
 }
 function applyPatches(cur, text) {

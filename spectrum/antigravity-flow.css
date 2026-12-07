@@ -1,0 +1,413 @@
+/* Gitmapp v6.75.0 — Antigravity Akış Zaman Çizelgesi ve Canlı Görev Rıhtımı.
+ * Yalnız Gitmapp kabuğuna aittir; üretilen projelere aktarılmaz.
+ */
+.ag-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block: 8px;
+  min-width: 0;
+}
+
+.ag-flow-work,
+.ag-flow-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ag-flow-work-btn,
+.ag-flow-wait-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 8px 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-muted, var(--label2, #8e8e98));
+  font: 500 13px/1.4 inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: color var(--spectrum-fast, 150ms) var(--spectrum-ease, ease),
+              background-color var(--spectrum-fast, 150ms) var(--spectrum-ease, ease);
+}
+
+.ag-flow-work-btn:hover,
+.ag-flow-wait-btn:hover {
+  color: var(--spectrum-text, var(--txt, #e8e8ec));
+  background: var(--spectrum-hover, rgba(255, 255, 255, .05));
+}
+
+.ag-flow-work-btn:focus-visible,
+.ag-flow-wait-btn:focus-visible,
+.ag-task-dock-toggle:focus-visible,
+.ag-task-dock-stop:focus-visible,
+.ag-task-dock-flow:focus-visible,
+.ag-flow-pill-link:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #9bb8e8);
+  outline-offset: 2px;
+}
+
+.ag-flow-work[data-state="failed"] > .ag-flow-work-btn,
+.ag-flow-wait[data-state="failed"] > .ag-flow-wait-btn {
+  color: var(--spectrum-state-failed, var(--bad, #e06c75));
+}
+
+.ag-flow-wait-time,
+.ag-flow-step-time,
+.ag-task-dock-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--spectrum-muted, var(--label2, #8e8e98));
+  white-space: nowrap;
+}
+
+.ag-flow-work-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline-start: 12px;
+  margin-inline-start: 4px;
+  border-inline-start: 1px solid var(--spectrum-line, var(--sep, #24242a));
+}
+
+.ag-flow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--spectrum-muted, var(--label2, #8e8e98));
+}
+
+.ag-flow-step[data-state="completed"] .ag-flow-step-ic {
+  color: var(--spectrum-state-done, #58c179);
+}
+
+.ag-flow-step[data-state="running"] .ag-flow-step-ic {
+  color: var(--spectrum-state-running, #9bb8e8);
+}
+
+.ag-flow-step[data-state="failed"] {
+  color: var(--spectrum-state-failed, var(--bad, #e06c75));
+}
+
+.ag-flow-step-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  margin-top: 3px;
+}
+
+.ag-flow-step-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ag-flow-step-detail,
+.ag-flow-code,
+.ag-flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--spectrum-raised, #19191d);
+  border: 1px solid var(--spectrum-line-soft, #1b1b20);
+  color: var(--spectrum-accent, #9bb8e8);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ag-flow-milestone {
+  margin: 2px 0;
+  color: var(--spectrum-text, var(--txt, #e8e8ec));
+  font-size: 14.5px;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+.ag-flow-milestone-copy {
+  display: inline;
+}
+
+.ag-flow-pr-tag {
+  font-weight: 600;
+  color: var(--spectrum-text, var(--txt, #e8e8ec));
+}
+
+.ag-flow-link {
+  color: var(--spectrum-accent, #9bb8e8);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ag-flow-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
+.ag-flow-pill-link {
+  text-decoration: none;
+  min-height: 26px;
+  color: var(--spectrum-accent, #9bb8e8);
+}
+
+.ag-flow-pill-link:hover {
+  background: var(--spectrum-hover, #232329);
+}
+
+.ag-flow-pill-sha {
+  color: var(--spectrum-text, #e8e8ec);
+}
+
+/* Composer üstü Canlı Çalışan Görev Rıhtımı (IMG_1321 "1 task running" referansı) */
+.ag-task-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--spectrum-panel, #121215);
+  border: 1px solid var(--spectrum-line, #24242a);
+  color: var(--spectrum-text, #e8e8ec);
+  min-width: 0;
+}
+
+.ag-task-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ag-task-dock-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-muted, #8e8e98);
+  font: 500 12.5px/1.3 inherit;
+  cursor: pointer;
+}
+
+.ag-task-dock-toggle:hover {
+  color: var(--spectrum-text, #e8e8ec);
+}
+
+.ag-task-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--spectrum-state-running, #9bb8e8);
+  animation: ag-dock-pulse 1.8s ease-in-out infinite;
+}
+
+.ag-task-dock-count {
+  color: var(--spectrum-text, #e8e8ec);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ag-task-dock-meta {
+  font-size: 12px;
+  color: var(--spectrum-muted, #8e8e98);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ag-task-dock-spacer {
+  flex: 1;
+}
+
+.ag-task-dock-flow {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--spectrum-line, #24242a);
+  border-radius: 999px;
+  background: var(--spectrum-raised, #19191d);
+  color: var(--spectrum-text, #e8e8ec);
+  font: 500 12px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ag-task-dock-flow:hover {
+  background: var(--spectrum-hover, #232329);
+}
+
+.ag-task-dock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--spectrum-raised, #19191d);
+  border: 1px solid var(--spectrum-line-soft, #1b1b20);
+}
+
+.ag-task-dock-prompt {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--spectrum-muted, #8e8e98);
+}
+
+.ag-task-dock-cmd {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--spectrum-text, #e8e8ec);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ag-task-dock-stop {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line, #24242a);
+  background: var(--spectrum-button-primary, #222227);
+  color: var(--spectrum-text, #e8e8ec);
+  cursor: pointer;
+}
+
+.ag-task-dock-stop:hover:not(:disabled) {
+  background: var(--spectrum-button-primary-hover, #2d2d34);
+  color: var(--spectrum-state-failed, #e06c75);
+}
+
+.ag-task-dock-stop:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.ag-task-dock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1px solid var(--spectrum-line-soft, #1b1b20);
+}
+
+.ag-task-dock-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--spectrum-muted, #8e8e98);
+}
+
+.ag-task-dock-item-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--spectrum-accent, #9bb8e8);
+}
+
+.ag-task-dock-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--spectrum-text, #e8e8ec);
+}
+
+.ag-task-dock-item-det {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--spectrum-muted, #8e8e98);
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-effort-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--spectrum-raised, #19191d);
+  border: 1px solid var(--spectrum-line, #24242a);
+  color: var(--spectrum-accent, #9bb8e8);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:root[data-spectrum="light"] .ag-task-dock {
+  background: var(--spectrum-panel, #ffffff);
+  border-color: var(--spectrum-line, #e0e2e8);
+}
+
+:root[data-spectrum="light"] .ag-task-dock-row,
+:root[data-spectrum="light"] .ag-flow-code,
+:root[data-spectrum="light"] .ag-flow-pill,
+:root[data-spectrum="light"] .ag-flow-step-detail {
+  background: var(--spectrum-raised, #f1f2f5);
+  border-color: var(--spectrum-line-soft, #eceef2);
+}
+
+:root[data-spectrum="light"] .ag-task-dock-stop {
+  background: var(--spectrum-raised, #f1f2f5);
+  color: var(--spectrum-text, #111216);
+}
+
+@keyframes ag-dock-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.86); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-task-dock-dot {
+    animation: none;
+  }
+  .ag-flow-work-btn,
+  .ag-flow-wait-btn {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ag-task-dock {
+    padding: 7px 8px;
+  }
+  .ag-flow-pills {
+    margin-inline-start: 0;
+    margin-top: 4px;
+    display: flex;
+  }
+}

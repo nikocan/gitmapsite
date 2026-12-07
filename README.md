@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Antigravity akış ekranı ve akıl yürütme disiplini (v6.75.0)
+
+- **Nerede?** Yerleşik çalışma becerisi `server/builtin-skills/antigravity-akis/SKILL.md` (`server/skills-catalog.mjs`, `server/skills.mjs`, `server/code-agent.mjs`); model akıl yürütme düzeyi politikası `server/model-policy.mjs`; ajan etkinlik telemetrisi `server/task-lifecycle.mjs` ve `server/server.mjs`; arayüz akış zaman çizelgesi ve çalışan görev rıhtımı `spectrum/antigravity-flow.js` / `spectrum/antigravity-flow.css` ve `index.html`.
+- **Ne yapar?** Üç katmanlı ayrımı korur: (1) beceri metni ve akıl yürütme düzeyi (`low`/`medium`/`high`/`xhigh`/`max`) çalışma anında dil modeline verilir; (2) Gitmapp ajanı gerçek araçları yürütür, süre/faz/dal/PR/SHA kanıtlarını ölçer ve yetki sınırlarını korur; (3) arayüz süreli açılır/kapanır çalışma blokları (`39 sn çalışıldı ›`), dal/PR/commit rozetli kilometre taşı notları ve istem kutusu üstünde Canlı Çalışan Görev Rıhtımı (`1 görev çalışıyor` + durdur) sunar.
+- **Testler.** `node --test server/task-lifecycle.test.mjs server/model-policy.test.mjs server/skills.test.mjs server/code-agent.test.mjs tools/acceptance/v6750-antigravity-flow.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Gitmapp Next · Stil Stüdyosu
 
 - **Nerede?** Temalar (`#temalar`) · `next-design/`.

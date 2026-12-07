@@ -164,11 +164,18 @@ GÜVEN: fiyat ve süre her adımda görünür, onay ekranında özet ve "takvime
 const guideFile = readFileSync(new URL("./builtin-skills/chatgpt-calisma/SKILL.md", import.meta.url), "utf8");
 const guideMeta = frontmatter(guideFile);
 export const CHAT_GUIDE_ID = guideMeta.name;
+const flowFile = readFileSync(new URL("./builtin-skills/antigravity-akis/SKILL.md", import.meta.url), "utf8");
+const flowMeta = frontmatter(flowFile);
+export const ANTIGRAVITY_FLOW_ID = flowMeta.name;
+export const ANTIGRAVITY_FLOW_BODY = flowFile.replace(/^---[\s\S]*?\r?\n---\r?\n/, "").trim();
 
 export const QUALITY = [
   { id: CHAT_GUIDE_ID, kind: "kalite", cat: "kalite", name: "ChatGPT tarzı çalışma",
     who: guideMeta.description, body: guideFile.replace(/^---[\s\S]*?\r?\n---\r?\n/, "").trim(),
     test: "Klavyeyle kullanılabilen bir kayıt formu yap. Geçersiz girişte hatayı alanın yanında göster.", checks: ["label", "required|geçersiz|hata"] },
+  { id: ANTIGRAVITY_FLOW_ID, kind: "kalite", cat: "kalite", name: "Antigravity akış ve akıl yürütme",
+    who: flowMeta.description, body: ANTIGRAVITY_FLOW_BODY,
+    test: "Çok adımlı bir görev takip uygulaması yap; her aşamanın durumunu ve kontrol sonucunu net göster.", checks: ["durum|aşama|asama", "kontrol|doğrula|dogrula"] },
   { id: "kalite-temiz-mimari", kind: "kalite", cat: "kalite", name: "Temiz mimari", who: "Tüm uygulamalar", checks: ["localstorage", "function"], body: `KOD DÜZENİ: tek bir durum nesnesi (state) + saf render fonksiyonları + olay işleyicileri; veri erişimi tek bir depo katmanından (load/save) geçer.
 İSİMLENDİRME: anlamlı Türkçe/İngilizce tutarlı adlar, sihirli sayı yok, sabitler üstte.
 VERİ: localStorage'a sürüm anahtarıyla yaz (app:v1), okumada bozuk veriye karşı try/catch ve varsayılan; tarihleri ISO, tutarları kuruş tamsayı sakla.
