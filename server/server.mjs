@@ -1226,6 +1226,7 @@ const cleanMeta = (m, old, allowRadar = false) => { let o = {}; try { o = JSON.p
   if (Array.isArray(m.promptSkills)) o.promptSkills=[...new Set(m.promptSkills.filter(id=>typeof id==="string"&&/^[a-z0-9_/-]{1,160}$/i.test(id)))].slice(0,6);
   if (typeof m.developmentGoal === "string") o.developmentGoal = m.developmentGoal.trim().slice(0, 2400);
   if (typeof m.purpose === "string") o.purpose=m.purpose.slice(0,220);
+  if (typeof m.memory === "string") { const mem = m.memory.replace(/[<>`]/g, "").trim().slice(0, 2400); if (mem) o.memory = mem; else delete o.memory; }
   if (/^[\w.\-/:]{1,80}$/.test(m.model || "")) o.model = m.model; if (["app", "site", "game"].includes(m.kind)) o.kind = m.kind; if (/^[a-z]{2,20}$/.test(m.theme || "")) o.theme = m.theme; if (/^[a-z]{2,20}$/.test(m.provider || "")) o.provider = m.provider; if (!o.source && /^(?:github:[\w.-]{1,60}\/[\w.-]{1,100}(@[\w./-]{1,80})?|web:[a-z0-9.-]{2,120})$/i.test(m.source || "")) o.source = m.source;
   if (m.designProfile !== undefined) { const dp = cleanDesignProfile(m.designProfile); if (dp) o.designProfile = dp; else delete o.designProfile; }
   if (allowRadar && !o.radarOrigin && o.source && ["import","live","conversion","prototype"].includes(m.radarOrigin)) o.radarOrigin=m.radarOrigin;

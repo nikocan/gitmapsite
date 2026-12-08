@@ -1,5 +1,13 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Proje hafızası ve kendi komutların (v6.87.0)
+
+Claude Code'daki `CLAUDE.md` ve `.claude/commands` düzeninin Gitmapp karşılığı.
+
+- **Nerede?** Stüdyo istem kutusu: + › **Proje hafızası** / **Komutlarım**, `/hafiza`, `/komut` ve `# kural` kısayolu. Arayüz `index.html` içindeki `ProjectMemoryPanel`, `memoryRule`, `useUserCmds`; sunucuda `server/server.mjs` › `cleanMeta` (`meta.memory`).
+- **Ne yapar?** Proje hafızası projeyle kaydedilir ve her üretim, plan ve kontrol isteğine eklenir; güncel istek çelişirse istek uygulanır. Kendi komutlar cihazda saklanır, `/ad ek metin` biçiminde çalışır; Gitmapp komut adları ayrılmıştır. Olaylar: `project_memory_save`, `project_memory_quick`, `user_command_save`, `user_command_run`.
+- **Testler:** `tools/acceptance/v6870-project-memory.test.mjs` (statik), `tools/acceptance/v6870.mjs` (tarayıcı, ekranlar `validation/screens/v6870`).
+
 ## Antigravity akış ekranı ve akıl yürütme disiplini (v6.77.0)
 
 - **Nerede?** Yerleşik çalışma becerisi `server/builtin-skills/antigravity-akis/SKILL.md` (`server/skills-catalog.mjs`, `server/skills.mjs`, `server/code-agent.mjs`); model akıl yürütme düzeyi politikası `server/model-policy.mjs`; ajan etkinlik telemetrisi `server/task-lifecycle.mjs` ve `server/server.mjs`; arayüz akış zaman çizelgesi ve çalışan görev rıhtımı `spectrum/antigravity-flow.js` / `spectrum/antigravity-flow.css` ve `index.html`.
