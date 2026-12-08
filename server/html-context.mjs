@@ -78,6 +78,35 @@ function findFocusOffset(body, prompt, target) {
   return -1;
 }
 
+export function extractSectionOutline(rawHtml) {
+  const body = (String(rawHtml || "").match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, String(rawHtml || "")])[1];
+  const items = [];
+  const tagRe = /<(header|nav|main|section|article|aside|footer|form)\b([^>]*)>([\s\S]{0,6000}?)(?=<(?:header|nav|section|article|footer)\b|<\/body>|$)/gi;
+  let m;
+  while ((m = tagRe.exec(body)) && items.length < 80) {
+    const tag = m[1].toLowerCase();
+    const attrStr = m[2] || "";
+    const slice = m[3] || "";
+    const id = (attrStr.match(/\bid\s*=\s*["']([^"']{1,48})["']/i) || [])[1] || "";
+    const cls = ((attrStr.match(/\bclass\s*=\s*["']([^"']{1,64})["']/i) || [])[1] || "").split(/\s+/).filter(Boolean)[0] || "";
+    const heading = ((slice.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i) || [])[1] || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 64);
+    const textSample = slice
+      .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 84);
+    const label = heading || textSample || id || cls || tag;
+    if (!label) continue;
+    items.push(`${items.length + 1}. <${tag}${id ? "#" + id : cls ? "." + cls : ""}> ${label}`);
+  }
+  return items.length > 36 ? [...items.slice(0, 28), ...items.slice(-8)] : items;
+}
+
 export function prepareHtmlForModel(html, { model = "", mode = "build", prompt = "", target = null, maxChars = 0 } = {}) {
   const raw = typeof html === "string" ? html : "";
   const budget = maxChars > 0 ? maxChars : modelHtmlBudget(model, mode);
@@ -89,6 +118,7 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
       sentLength: raw.length,
       budget,
       placeholders: new Map(),
+      outline: [],
       note: "",
       stats: { blobs: 0, data: 0, svgs: 0, styles: 0, scripts: 0, chunks: 0 },
     };
@@ -96,6 +126,7 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
 
   const placeholders = new Map();
   const stats = { blobs: 0, data: 0, svgs: 0, styles: 0, scripts: 0, chunks: 0 };
+  const outline = extractSectionOutline(raw);
   let seq = 0;
   const stash = (kind, original, wrapLeft = "{{", wrapRight = "}}") => {
     const token = `${wrapLeft}GM_${kind}_${++seq}${wrapRight}`;
@@ -166,6 +197,15 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
     });
   }
 
+  // 6b) <body> bölümlerini kesmemek için orta boy satır içi SVG ikon yollarını da yer tutucuya al
+  if (work.length > budget) {
+    work = work.replace(/(<svg\b[^>]*>)([\s\S]*?)(<\/svg>)/gi, (m, open, inner, close) => {
+      if (inner.length < 260 || /GM_SVG_\d+/.test(inner)) return m;
+      stats.svgs++;
+      return `${open}${stash("SVG", inner, "<!--{{", "}}-->")}${close}`;
+    });
+  }
+
   // 7) Hâlâ bütçeyi aşıyorsa <body> içindeki dokunulmayan orta gövdeyi kayıpsız dilimle
   if (work.length > budget) {
     const bodyOpen = work.match(/<body\b[^>]*>/i);
@@ -178,10 +218,11 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
       const availableForBody = Math.max(4000, budget - before.length - after.length - 400);
 
       if (body.length > availableForBody) {
-        const focus = findFocusOffset(body, prompt, target);
+        const fullPageIntent = /uygulamaya\s*çevir|web\s*sayfasına|sonuna\s*kadar|baştan\s*sona|tüm\s*sayfa|tamamını/i.test(String(prompt || ""));
+        const focus = fullPageIntent ? Math.floor(body.length * 0.5) : findFocusOffset(body, prompt, target);
         const headSpan = Math.floor(availableForBody * (focus > 0 ? 0.38 : 0.62));
-        const tailSpan = Math.floor(availableForBody * 0.22);
-        const focusSpan = focus > 0 ? Math.floor(availableForBody * 0.32) : 0;
+        const tailSpan = Math.floor(availableForBody * (fullPageIntent ? 0.28 : 0.22));
+        const focusSpan = focus > 0 ? Math.floor(availableForBody * (fullPageIntent ? 0.34 : 0.32)) : 0;
 
         const hEnd = snapCutStart(body, Math.min(headSpan, body.length), 500);
         const tStart = snapCutEnd(body, Math.max(hEnd, body.length - tailSpan), 500);
@@ -231,10 +272,16 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
     }
   }
 
+  const outlineNote = outline.length
+    ? `\n- SAYFA BAŞTAN SONA BÖLÜM HARİTASI (${outline.length} bölüm — üstten en alt footer'a kadar): ${outline.join(" | ")}. Kullanıcı sayfayı uygulamaya veya web sayfasına çevirmek / baştan sona tasarlamak istediğinde bu bölüm akışını sayfanın sonuna kadar eksiksiz kapsa.`
+    : "";
+
   const note =
     `\n- BÜYÜK DOSYA ÖZETİ: Mevcut HTML dosyası (~${Math.round(raw.length / 1000)} KB) modelin bağlam sınırına sığması için sunucuda kayıpsız yer tutucularla (~${Math.round(work.length / 1000)} KB) kısaltıldı (${placeholders.size} korunan blok: {{GM_BLOB_*}}, /*{{GM_STYLE_*}}*/, <!--{{GM_SVG_*}}-->, /*{{GM_SCRIPT_*}}*/, /*{{GM_DATA_*}}*/, <!--{{GM_CHUNK_*}}-->). ` +
-    `Bu yer tutucular yanıtın uygulandığında orijinal içerikle birebir geri doldurulur. Yer tutucuları SİLME ve değiştirme. ` +
-    `Değişiklikleri öncelikle görünür HTML/CSS üzerinde <<<ARA ... === ... >>>YAZ bloklarıyla yap; stil/boşluk/renk düzeltmesi için </head> öncesine yeni bir <style> bloğu ekleyerek mevcut kuralları temizce geçersiz kılabilirsin.`;
+    `Bu yer tutucular yanıtın uygulandığında orijinal içerikle birebir geri doldurulur. Kısmi düzenlemede yer tutucuları SİLME ve değiştirme; ` +
+    `değişiklikleri görünür HTML/CSS üzerinde <<<ARA ... === ... >>>YAZ bloklarıyla yap veya </head> öncesine yeni <style> bloğu ekle. ` +
+    `Eğer istek tüm tasarımı baştan sona uygulamaya ya da yeni bir web sayfasına dönüştürmeyi gerektiriyorsa <!DOCTYPE html> ile tam çalışan yeni belge döndürebilirsin.` +
+    outlineNote;
 
   return {
     html: work,
@@ -243,6 +290,7 @@ export function prepareHtmlForModel(html, { model = "", mode = "build", prompt =
     sentLength: work.length,
     budget,
     placeholders,
+    outline,
     note,
     stats,
   };

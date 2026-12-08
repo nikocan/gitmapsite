@@ -496,6 +496,34 @@ function explorerBridgeScript(pageUrl) {
     }
     return found;
   }
+  function effectiveBg(el){
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      try {
+        var bg = getComputedStyle(cur).backgroundColor;
+        var m = bg && bg.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
+        if (m && (m[4] === undefined || parseFloat(m[4]) > 0.08)) {
+          var hx = toHex(bg);
+          if (hx) return hx;
+        }
+      } catch(e){}
+      cur = cur.parentElement;
+    }
+    var scheme = "";
+    try { scheme = getComputedStyle(document.documentElement).colorScheme || ""; } catch(e){}
+    return /dark/i.test(scheme) ? "#0f1117" : "#ffffff";
+  }
+  function effectiveFg(el, fallbackBg){
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      try {
+        var fg = toHex(getComputedStyle(cur).color);
+        if (fg && fg.toLowerCase() !== String(fallbackBg || "").toLowerCase()) return fg;
+      } catch(e){}
+      cur = cur.parentElement;
+    }
+    return /^#0|^#1|^#2/i.test(String(fallbackBg || "")) ? "#f3f4f6" : "#111827";
+  }
   function readPageCssBrief(){
     var out = "";
     try {
@@ -503,11 +531,30 @@ function explorerBridgeScript(pageUrl) {
         try {
           var rules = document.styleSheets[s].cssRules;
           if (!rules) continue;
-          for (var r = 0; r < rules.length && out.length < 120000; r++) out += rules[r].cssText + "\\n";
+          for (var r = 0; r < rules.length && out.length < 240000; r++) out += rules[r].cssText + "\\n";
         } catch(e){}
       }
     } catch(e){}
     return out;
+  }
+  function wakeFullPageDom(){
+    try {
+      var imgs = document.querySelectorAll("img[data-src],img[data-lazy-src],img[data-original],img[loading='lazy'],source[data-srcset]");
+      for (var i = 0; i < imgs.length; i++) {
+        var im = imgs[i];
+        im.removeAttribute("loading");
+        var ds = im.getAttribute("data-src") || im.getAttribute("data-lazy-src") || im.getAttribute("data-original");
+        if (ds && (!im.getAttribute("src") || /^data:image\/(gif|svg)/i.test(im.getAttribute("src") || ""))) im.setAttribute("src", ds);
+        var dss = im.getAttribute("data-srcset");
+        if (dss && !im.getAttribute("srcset")) im.setAttribute("srcset", dss);
+      }
+      var bgs = document.querySelectorAll("[data-bg],[data-background],[data-background-image]");
+      for (var b = 0; b < bgs.length; b++) {
+        var bel = bgs[b];
+        var bgUrl = bel.getAttribute("data-bg") || bel.getAttribute("data-background") || bel.getAttribute("data-background-image");
+        if (bgUrl && !bel.style.backgroundImage) bel.style.backgroundImage = "url(\"" + bgUrl.replace(/"/g, "") + "\")";
+      }
+    } catch(e){}
   }
 
   document.addEventListener("pointermove", function(e){
@@ -523,10 +570,10 @@ function explorerBridgeScript(pageUrl) {
     clipOverlay.style.width = Math.max(24, r.width) + "px";
     clipOverlay.style.height = Math.max(24, r.height) + "px";
     var tag = (target.tagName || "div").toLowerCase();
-    clipBadge.textContent = "<" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Sahneye al";
+    clipBadge.textContent = "<" + tag + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + " · Seç";
   }, true);
 
-  // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü Tasarım Sahnesine gönder
+  // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü üst pencereye gönder
   document.addEventListener("click", function(e){
     if (clipActive) {
       var target = pickClipTarget(e.target) || lastHover;
@@ -545,6 +592,8 @@ function explorerBridgeScript(pageUrl) {
         var tag = (target.tagName || "div").toLowerCase();
         var heading = target.querySelector("h1,h2,h3,h4,button,a");
         var label = ((heading && heading.innerText) || text || tag).replace(/\\s+/g, " ").trim().slice(0, 48);
+        var resolvedBg = effectiveBg(target);
+        var resolvedFg = effectiveFg(target, resolvedBg);
         ensureClipOverlay();
         if (clipOverlay) {
           clipOverlay.style.display = "block";
@@ -556,7 +605,7 @@ function explorerBridgeScript(pageUrl) {
           clipOverlay.style.background = "rgba(20,122,68,0.16)";
           if (clipBadge) {
             clipBadge.style.background = "#147a44";
-            clipBadge.textContent = "Sahneye eklendi ✓";
+            clipBadge.textContent = "Seçildi ✓";
           }
           setTimeout(function(){
             if (clipOverlay) {
@@ -577,7 +626,10 @@ function explorerBridgeScript(pageUrl) {
           colors: colors,
           font: font,
           radius: st.borderRadius || "",
-          bg: toHex(st.backgroundColor) || toHex(getComputedStyle(document.body).backgroundColor) || "#ffffff",
+          bg: resolvedBg,
+          fg: resolvedFg,
+          htmlClass: document.documentElement.className || "",
+          htmlTheme: document.documentElement.getAttribute("data-theme") || "",
           width: Math.round(r.width),
           height: Math.round(r.height),
           text: text
@@ -609,6 +661,15 @@ function explorerBridgeScript(pageUrl) {
     }
     if (d.cmd === "snapshot") {
       try {
+        var prevX = window.scrollX || 0, prevY = window.scrollY || 0;
+        wakeFullPageDom();
+        var maxH = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+        var step = Math.max(480, window.innerHeight || 720);
+        for (var y = 0; y <= maxH && y <= 24000; y += step * 2) {
+          try { window.scrollTo(0, y); } catch(e){}
+        }
+        try { window.scrollTo(prevX, prevY); } catch(e){}
+        wakeFullPageDom();
         var clone = document.documentElement.cloneNode(true);
         var br = clone.querySelector('script[data-gm-explorer-bridge]');
         if (br) br.remove();
@@ -813,6 +874,14 @@ const INTERACTIVE_REHYDRATOR = `<script data-gm-rehydrate="1">
 })();
 </script>`;
 
+// Yakalanan sayfanın en başından en sonuna (footer dahil) kaydırılabilir ve görünür kalmasını sağlayan katman
+const FULL_PAGE_REVEAL_CSS = `<style data-gm-fullpage="1">
+html{overflow-y:auto!important;height:auto!important}
+body{overflow-y:visible!important;min-height:100%;height:auto!important}
+[data-aos],[data-animate],[data-reveal],[data-scroll],.aos-init:not(.aos-animate){opacity:1!important;visibility:visible!important;transform:none!important}
+section,article,header,footer,main{content-visibility:visible!important}
+</style>`;
+
 // Mobil uyumlu olmayan sayfayı anında mobil uyumlu hâle getiren güvenli CSS katmanı
 const MOBILE_ADAPT_CSS = `<style data-gm-mobile-adapt="1">
 html,body{max-width:100vw!important;overflow-x:hidden!important}
@@ -840,7 +909,7 @@ function extractSections(html) {
   for (const b of found) {
     if (b.start < last) continue;
     last = b.end;
-    if (b.html.length < 30 || b.html.length > 350_000) continue;
+    if (b.html.length < 30 || b.html.length > 450_000) continue;
     const a = attrs((b.html.match(/^<[^>]+>/) || [""])[0]);
     const heading = cleanText((b.html.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i) || [])[1] || "", 60);
     const low = b.html.slice(0, 3000).toLowerCase();
@@ -861,7 +930,7 @@ function extractSections(html) {
       bytes: b.html.length,
       html: b.html,
     });
-    if (sections.length >= 28) break;
+    if (sections.length >= 64) break;
   }
   return sections;
 }
@@ -1010,7 +1079,7 @@ export async function capturePage(targetUrl, {
     h = await inlineSvgSprites(h, base, { get, allowLocal });
   }
 
-  // Görsel yolları + lazy-load çözümü
+  // Görsel yolları + lazy-load çözümü (sayfanın en altına kadarki tüm lazy görseller ve arka planlar açılır)
   h = h.replace(/<(img|source|video)\b[^>]*>/gi, (tag) => {
     const a = attrs(tag);
     let t = tag.replace(/\sloading\s*=\s*(["'])lazy\1/gi, "");
@@ -1032,6 +1101,17 @@ export async function capturePage(targetUrl, {
       return best ? ` srcset="${escHtml(mapAsset(best))}"` : "";
     });
     return t;
+  });
+  h = h.replace(/<([a-z0-9-]+)\b([^>]*\bdata-(?:bg|background|background-image)\s*=\s*["'][^"']+["'][^>]*)>/gi, (tag, name, rest) => {
+    const a = attrs(tag);
+    const rawBg = a["data-bg"] || a["data-background"] || a["data-background-image"];
+    const full = rawBg ? absUrl(rawBg, base) : null;
+    if (!full || /background(?:-image)?\s*:/i.test(a.style || "")) return tag;
+    const bgDecl = `background-image:url('${escHtml(mapAsset(full)).replace(/'/g, "")}')`;
+    if (/\sstyle\s*=/i.test(rest)) {
+      return `<${name}${rest.replace(/\sstyle\s*=\s*(["'])([^"']*)\1/i, (_, q, st) => ` style=${q}${st};${bgDecl}${q}`)}>`;
+    }
+    return `<${name}${rest} style="${bgDecl}">`;
   });
 
   // Dış stylesheet'leri gömülü <style> yap
@@ -1103,9 +1183,10 @@ export async function capturePage(targetUrl, {
     }
   }
 
-  // Rehidrasyon + mobil adaptasyon ekle
+  // Rehidrasyon + tam sayfa görünürlük + mobil adaptasyon ekle
   const headExtras =
     `<style data-gm-dna-tokens="1">${dna.themeCss}</style>` +
+    FULL_PAGE_REVEAL_CSS +
     overrideCss +
     (options.mobileConvert ? MOBILE_ADAPT_CSS : "");
   if (/<\/head>/i.test(h)) h = h.replace(/<\/head>/i, headExtras + "</head>");
@@ -1116,7 +1197,17 @@ export async function capturePage(targetUrl, {
     else h += INTERACTIVE_REHYDRATOR;
   }
 
-  // Boyut sınırı koruması
+  // Boyut sınırı koruması: sayfanın alt bölümlerini (footer) kesmek yerine önce şişkin gömülü font/CSS bloklarını daralt
+  if (h.length > LIMITS.maxOutputHtml) {
+    h = h.replace(/url\(\s*['"]?data:(?:font|application\/(?:x-)?font|application\/octet-stream)[^)'"]+['"]?\s*\)/gi, 'url("")');
+  }
+  if (h.length > LIMITS.maxOutputHtml) {
+    h = h.replace(/(<style\b[^>]*data-gm-src=[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, open, css, close) => {
+      if (css.length <= 90_000) return m;
+      const cut = css.lastIndexOf("}", 90_000);
+      return `${open}${cut > 10_000 ? css.slice(0, cut + 1) : css.slice(0, 90_000)}${close}`;
+    });
+  }
   if (h.length > LIMITS.maxOutputHtml) {
     h = h.slice(0, LIMITS.maxOutputHtml - 32) + "\n</body></html>";
   }

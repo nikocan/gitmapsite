@@ -1069,3 +1069,84 @@
  .ag-code-tree {border-inline-end:0;border-bottom:1px solid var(--spectrum-line)}
 }
 
+/* Gitmapp v6.86.0 — Birleşik Önizleme (Sayfa + Görsel), Ortak Canlı Web Gezgini ve Doğrudan Tasarım/Ajan Aktarımı */
+.ag-web-explorer {
+ flex:1;min-height:0;width:100%;height:100%;
+ display:flex;flex-direction:column;overflow:hidden;
+ background:var(--spectrum-bg);
+}
+.studio-web-slot {
+ flex:1;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden;
+}
+.studio-web-slot[hidden] {display:none!important}
+.ag-chrome-nav .ag-magic-btn {
+ height:32px;padding:0 11px;font-size:12px;flex:none;white-space:nowrap;
+}
+.ag-media-preview-stage {
+ flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;
+ padding:14px;overflow-y:auto;background:var(--spectrum-bg);
+}
+.ag-media-hero {
+ flex:1;min-height:240px;margin:0;display:flex;flex-direction:column;gap:12px;
+ padding:12px;border:1px solid var(--spectrum-line);border-radius:14px;
+ background:var(--spectrum-panel);
+}
+.ag-media-hero img {
+ width:100%;max-height:62vh;flex:1;object-fit:contain;border-radius:10px;
+ background:color-mix(in srgb,var(--spectrum-bg) 70%,transparent);
+}
+.ag-media-hero figcaption {
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ color:var(--spectrum-text);font-size:12.5px;
+}
+.ag-media-hero figcaption small {color:var(--spectrum-muted)}
+.ag-media-strip {
+ display:flex;align-items:center;gap:8px;overflow-x:auto;padding-bottom:4px;flex:none;
+}
+.ag-media-thumb {
+ width:60px;height:60px;padding:2px;flex:none;border-radius:10px;
+ border:1.5px solid var(--spectrum-line);background:var(--spectrum-panel);cursor:pointer;overflow:hidden;
+}
+.ag-media-thumb.on {border-color:var(--spectrum-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-accent) 28%,transparent)}
+.ag-media-thumb img {width:100%;height:100%;object-fit:cover;border-radius:7px;display:block}
+.ag-cap-primary-cta {
+ width:100%;min-height:42px;margin-top:10px;justify-content:center;gap:8px;
+ font-weight:650;font-size:13.5px;border-radius:11px;
+ background:var(--spectrum-button-primary);color:var(--spectrum-on-action);
+ border:1px solid transparent;cursor:pointer;
+}
+.ag-cap-primary-cta:hover {filter:brightness(1.06)}
+.ag-cap-action-stack {
+ display:grid;gap:8px;margin-top:8px;
+}
+.ag-cap-action-stack > .btn {
+ width:100%;min-height:38px;justify-content:center;gap:8px;
+}
+.ds-dom-actions {
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 8px;
+}
+.ds-dom-actions > button {
+ min-height:36px;padding:0 6px;justify-content:center;font-size:12px;font-weight:550;white-space:nowrap;
+}
+.ds-agent-card {
+ display:grid;gap:8px;margin-top:10px;padding:12px;border-radius:12px;
+ border:1px solid color-mix(in srgb,var(--spectrum-accent,#4f8cff) 34%,var(--spectrum-line));
+ background:color-mix(in srgb,var(--spectrum-accent,#4f8cff) 7%,var(--spectrum-panel));
+}
+.ds-agent-card strong {font-size:12.5px;color:var(--spectrum-text)}
+.ds-agent-card p {margin:0;font-size:11.5px;line-height:1.45;color:var(--spectrum-muted)}
+.ds-agent-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ds-agent-actions > button {min-height:36px;justify-content:center;font-size:12px}
+.studio-empty-stage {
+ flex:1;min-height:280px;height:100%;display:grid;place-items:center;padding:24px;
+ background:var(--spectrum-bg);
+}
+.studio-empty-card {
+ max-width:440px;width:100%;display:grid;gap:12px;padding:22px;text-align:center;
+ border:1px solid var(--spectrum-line);border-radius:16px;background:var(--spectrum-panel);
+}
+.studio-empty-card h3 {margin:0;font-size:16px;font-weight:650;color:var(--spectrum-text)}
+.studio-empty-card p {margin:0;font-size:13px;line-height:1.5;color:var(--spectrum-muted)}
+.studio-empty-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.studio-empty-actions > button {min-height:38px}
+.pv-surface-seg {display:inline-flex;align-items:center;gap:4px;flex:none}
