@@ -19,7 +19,7 @@ test("v6.85.0 önizleme açılır menüsü, Rehber kontrastı, Sunucu sekmeleri,
   const wrJs = read("spectrum/web-reference.js");
 
   // 1. Sürüm ve CHANGELOG
-  assert.match(html, /const VERSION="6\.85\.0"/);
+  assert.match(html, /const VERSION="6\.8[5-9]\.\d+"/);
   assert.match(html, /\{v:"6\.85\.0"/);
 
   // 2. Önizleme ⋯ menüsü düğmeleri 38px'e sıkışmamalı (IMG_1375)
@@ -67,5 +67,6 @@ test("v6.85.0 önizleme açılır menüsü, Rehber kontrastı, Sunucu sekmeleri,
   vm.runInNewContext(m[0] + ";globalThis.out=compactModelName('openai/gpt-6.2-astra');globalThis.sol=compactModelName('gpt-6.2-sol');", sandbox);
   assert.equal(sandbox.out, "GPT-6.2 Astra");
   assert.equal(sandbox.sol, "GPT-6.2 Sol");
-  assert.match(html, /dockStop=\$\{true\}/);
+  assert.doesNotMatch(html, /<\$\{BuildStatus\}/);
+  assert.match(html, /onStop=\$\{stopGen\}/);
 });
