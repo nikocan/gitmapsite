@@ -889,7 +889,7 @@
  margin:0!important;
  padding:0!important;
 }
-.app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools button {
+.app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools > details > summary {
  width:32px!important;
  min-width:32px!important;
  height:32px!important;
@@ -898,7 +898,7 @@
  border-radius:9px!important;
 }
 @media(pointer:coarse) {
- .app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools button {
+ .app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools > details > summary {
   width:36px!important;
   min-width:36px!important;
   height:36px!important;
@@ -913,7 +913,7 @@
 .app.work-shell .studio-start form.gbox.prompt-shell textarea.prompt-one-line,
 .app.work-shell .cp .cp-box.prompt-editor textarea {
  min-height:28px!important;
- height:auto!important;
+ height:auto;
  max-height:150px!important;
  line-height:1.45!important;
  font-size:14px!important;
@@ -937,14 +937,6 @@
  justify-content:space-between;
  align-items:center;
  gap:4px!important;
-}
-/* Calm Start Screen: collapse technical git/mode clutter above prompt unless expanded */
-.app.work-shell .studio-start .gm-start-clean-prompt .prompt-context {
- display:none!important;
-}
-.app.work-shell .studio-start .gm-start-clean-prompt.show-ctx .prompt-context {
- display:flex!important;
- margin-bottom:8px!important;
 }
 .gm-start-meta-row {
  display:flex;
@@ -1760,3 +1752,45 @@
 }
 
 
+
+.app.work-shell .hero.studio-start.sx {
+ width:100%;
+ max-width:none;
+ margin:0;
+ padding:0;
+}
+.studio-room-start {
+ box-sizing:border-box;
+ width:min(100%,1000px);
+ min-height:calc(var(--app-h) - 100px);
+ margin-inline:auto;
+ padding:12px clamp(8px,3vw,40px) max(12px,var(--safe-b));
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:8px;
+}
+.studio-room-welcome {
+ flex:1;
+ display:grid;
+ align-content:center;
+ justify-items:center;
+ gap:16px;
+ padding-block:24px;
+}
+.studio-room-welcome h1 {
+ margin:0;
+ font-size:clamp(24px,3vw,36px);
+ line-height:1.2;
+ font-weight:450;
+ letter-spacing:-.035em;
+ color:var(--spectrum-text);
+}
+.studio-room-start .studio-start-shell {width:100%;max-width:none;box-sizing:border-box}
+.app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
+.app.work-shell .studio-start form.gbox.prompt-shell textarea.gta {
+ min-height:48px!important;
+ overflow-y:auto!important;
+ font-size:16px!important;
+}
+.studio-room-start .sx-status {margin:0}

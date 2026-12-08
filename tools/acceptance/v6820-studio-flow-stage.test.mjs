@@ -20,9 +20,9 @@ test("v6.82.0 Stüdyo Akış Sahnesi (Envato yatay vitrin, sürükle-bırak ve A
   const geminiCssPos = html.indexOf("spectrum/gemini-harmony.css");
   assert.ok(sfsCssPos > 0 && geminiCssPos > sfsCssPos, "studio-flow-stage.css gemini-harmony.css öncesinde yüklenmeli");
 
-  // Hem Ana Sayfa, hem Stüdyo Başlangıç hem aktif Stüdyo akışında bağlı olmalı
-  const mountMatches = html.match(/<\$\{StudioFlowStage\}/g) || [];
-  assert.ok(mountMatches.length >= 3, "StudioFlowStage Ana Sayfa, Stüdyo Başlangıç ve Aktif Stüdyo akışında yer almalı");
+  const mounts = html.match(/<\$\{StudioFlowStage\}/g) || [];
+  assert.equal(mounts.length, 1, "Vitrin yalnızca ana sayfada yer almalı");
+  assert.match(html, /<\$\{StudioFlowStage\}\s+variant="start"/);
   assert.match(html, /<\$\{FlowRefTray\}/);
   assert.match(html, /parseFlowTransfer\(e\.dataTransfer\)/);
   assert.match(html, /composePromptWithFlowRefs\(/);
