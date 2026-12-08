@@ -335,5 +335,23 @@ test("buildLiveProxyPage lazy placeholder src'yi yinelenmeden değiştirir ve ca
   assert.match(live.html, /<img src="https:\/\/example\.com\/hero\.webp"/);
   assert.doesNotMatch(live.html, /data:image\/gif/);
   assert.ok(Array.isArray(live.colors) && live.colors.includes("#2563eb"));
+  assert.match(live.html, /effectiveBg/);
+  assert.match(live.html, /wakeFullPageDom/);
 });
+
+test("capturePage sayfanın sonuna kadar tüm bölümleri görünür kılar ve data-bg arka planlarını çözer", async () => {
+  const sections = Array.from({ length: 35 }, (_, i) =>
+    `<section id="bolum-${i + 1}" data-aos="fade-up" data-bg="/bg-${i + 1}.jpg"><h2>Bölüm ${i + 1}</h2><p>İçerik ${i + 1}</p></section>`
+  ).join("\n");
+  const fullHtml = `<!doctype html><html><head><title>Uzun Sayfa</title></head><body><header><h1>Başlık</h1></header>${sections}<footer id="en-alt-footer"><h2>En Alt Footer</h2></footer></body></html>`;
+  const cap = await capturePage("https://uzun.example.com/", {
+    get: mockFetcher({ "https://uzun.example.com/": { type: "text/html", body: fullHtml } }),
+  });
+  assert.match(cap.html, /data-gm-fullpage="1"/);
+  assert.match(cap.html, /background-image:url\('https:\/\/uzun\.example\.com\/bg-1\.jpg'\)/);
+  assert.match(cap.html, /id="en-alt-footer"/, "sayfanın en altındaki footer korunmalı");
+  assert.ok(cap.sections.length >= 36, "28 üstü bölüm sınırı olmadan en alt footer'a kadar tüm bölümler çıkarılmalı");
+  assert.equal(cap.sections.at(-1).tag, "footer");
+});
+
 

@@ -49,6 +49,8 @@ test("prepareHtmlForModel ve restoreHtmlPlaceholders büyük web yakalamayı kay
   assert.match(prepared.html, /\/\*\{\{GM_SCRIPT_\d+\}\}\*\//);
   assert.match(prepared.html, /sec-42/, "istemle eşleşen odak bölümü görünür kalmalı");
   assert.match(prepared.note, /BÜYÜK DOSYA ÖZETİ/);
+  assert.match(prepared.note, /SAYFA BAŞTAN SONA BÖLÜM HARİTASI/);
+  assert.ok(Array.isArray(prepared.outline) && prepared.outline.length >= 10, "baştan sona bölüm haritası çıkarılmalı");
 
   // Hiç düzenleme yapmadan geri yükleme birebir orijinale dönmeli ($1 / $& kaçışları bozulmadan)
   const restored = restoreHtmlPlaceholders(prepared.html, prepared.placeholders);
