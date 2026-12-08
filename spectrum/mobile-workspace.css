@@ -71,55 +71,26 @@
   .app.work-shell .studio-focus .ws-in{
     background:var(--bg);border-top:0;
   }
-  .app.work-shell .studio-focus .canvas-composer .gin.prompt-editor,
-  .app.work-shell .cp .cp-box.prompt-editor{
-    gap:2px;padding:2px 4px!important;
-  }
   .app.work-shell form.gbox.prompt-shell:not(.busy) .gbar.composer-controls:not(:has(.nx-qbtn,.work-state)),
   .app.work-shell form.gbox.prompt-shell .gx{display:none}
   .app.work-shell.studio-shell #studio-utilities .ws-head > :is(.wh-branch,.wh-pub,.wh-anchors,.wh-sp,button[aria-label="Araç takımı"]){display:none}
   .app.work-shell.studio-shell #studio-utilities .ws-head{margin:0;padding:0;gap:0;min-height:44px}
-  .studio-phone-mode{
-    display:flex;align-items:center;flex:none;width:fit-content;margin:0 0 3px;color:var(--txt);
-  }
-  .studio-phone-mode > span,.studio-phone-mode .composer-more > summary,
-  .studio-phone-settings > summary{
-    display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;
-    border:0;border-radius:9px;background:transparent;box-shadow:none;color:var(--txt);font:600 12px var(--font-ui);
-    white-space:nowrap;list-style:none;cursor:pointer;
-  }
-  .studio-phone-mode .composer-more > summary::marker,.studio-phone-settings > summary::marker{content:""}
-  .studio-phone-mode .composer-more > summary::-webkit-details-marker,
-  .studio-phone-settings > summary::-webkit-details-marker{display:none}
-  .studio-phone-mode .composer-more > summary::after,.studio-phone-settings > summary::after{
-    content:"";width:6px;height:6px;margin:0 3px 3px 4px;transform:rotate(45deg);
-    border:solid currentColor;border-width:0 1.5px 1.5px 0;
-  }
-  .studio-phone-settings > summary{color:var(--mut)}
-  .studio-phone-settings > summary:focus-visible,.studio-phone-mode summary:focus-visible{
-    outline:2px solid var(--acc);outline-offset:-2px;
-  }
-  .studio-phone-settings .ccf{flex-wrap:wrap;gap:2px;overflow:visible}
-  .app.work-shell .studio-phone-settings .prompt-context .ccf .k-mode{display:inline-flex!important}
-  .studio-phone-settings .ccf > .ccw{flex:0 1 auto;min-width:0}
-  .studio-phone-settings .ccf .ccf-b{min-height:40px}
-  .studio-phone-settings .ccf .ccpop{max-width:calc(100vw - 16px)}
-  html.kb-open .studio-phone-settings:not([open]){display:none}
   .app.work-shell .view-in .home-reference-composer{
-    display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:2px;
-    padding:4px 6px;border-radius:18px;
+    display:flex;flex-direction:column;gap:6px;
+    padding:10px 10px 8px;border-radius:16px;
   }
-  .home-reference-composer > .home-reference-files{grid-column:1/-1}
-  .home-reference-composer > .home-reference-field{grid-column:2;grid-row:2;min-width:0}
-  .home-reference-composer :is(.home-reference-composer-bar,.home-reference-tools,.home-reference-submit){display:contents}
-  .home-reference-composer .home-reference-tools > .composer-more{grid-column:1;grid-row:2}
-  .home-reference-composer .home-reference-tools > button:not([aria-label="Görsel ekle"]){grid-column:3;grid-row:2}
-  .home-reference-composer .home-reference-submit > .home-reference-send{grid-column:4;grid-row:2}
-  .app.work-shell .view-in .home-reference-composer :is(.home-reference-icon,.home-reference-send,.composer-more>summary,.home-reference-model){
-    min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border:0;box-shadow:none;justify-content:center;
+  .app.work-shell .view-in .home-reference-composer .home-reference-composer-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;
   }
-  .app.work-shell .view-in .home-reference-composer .home-reference-model,
-  .app.work-shell .view-in .home-reference-composer .home-reference-tools > button[aria-label="Görsel ekle"]{display:none}
+  .app.work-shell .view-in .home-reference-composer :is(.home-reference-tools,.home-reference-submit){
+    display:flex;align-items:center;gap:4px;min-width:0;
+  }
+  .app.work-shell .view-in .home-reference-composer .home-reference-model{
+    display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 8px;max-width:44vw;
+  }
+  .app.work-shell .view-in .home-reference-composer .home-reference-model span{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
   .app.work-shell.home-reference-shell .work-bar > .work-mobile{color:var(--home-ink)}
   .app.work-shell.home-reference-shell .work-bar .guest-auth .btn.g{color:var(--home-muted)}
   .home-reference .catalog-starter .catalog-starter-head h2{color:var(--home-ink)}

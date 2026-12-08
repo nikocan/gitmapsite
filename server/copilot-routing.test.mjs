@@ -337,3 +337,36 @@ test("explicit Sol is not silently mapped or sent to a different fallback model"
   assert.ok(result.status >= 400); assert.equal(backup.seen.length, 0);
   assert.ok(ai.seen.every(call => call.body.model === "gpt-6.2-sol"));
 });
+
+test("reasoning models stream live Antigravity reasoning events before answer deltas and include reasoning in done", async t => {
+  const seen = [];
+  const http = createServer(async (req, res) => {
+    if (new URL(req.url, "http://test").pathname.endsWith("/models")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: [{ id: "google/gemini-2.5-pro" }] }));
+    }
+    let raw = ""; for await (const chunk of req) raw += chunk;
+    const body = JSON.parse(raw); seen.push(body);
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write("data: " + JSON.stringify({ choices: [{ delta: { reasoning_content: "İlk olarak dosya yapısını " } }] }) + "\n\n");
+    res.write("data: " + JSON.stringify({ choices: [{ delta: { reasoning_details: [{ type: "reasoning.text", text: "ve bileşenleri inceliyorum." }] } }] }) + "\n\n");
+    res.write("data: " + JSON.stringify({ choices: [{ delta: { content: "Temiz yanıt hazır." } }] }) + "\n\n");
+    res.end("data: " + JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
+  });
+  http.listen(0, "127.0.0.1"); await once(http, "listening"); t.after(() => http.close());
+  const base = "http://127.0.0.1:" + http.address().port + "/v1";
+  const { req } = await start(t, { AI_BASE: base, AI_MODEL: "google/gemini-2.5-pro", COPILOT_MODEL: "google/gemini-2.5-pro" });
+  const member = await req("POST", "auth/register", { email: "reason@example.test", password: "uzun-bir-sifre-1" });
+  const response = await req("POST", "ai/copilot", { ...question, mode: "sohbet", model: "google/gemini-2.5-pro", settings: { reasoningEffort: "high" }, stream: true }, member.token, true);
+  assert.equal(response.status, 200);
+  const events = (await response.text()).split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6)));
+  const reasoningEvents = events.filter(e => e.t === "reasoning").map(e => e.d).join("");
+  const deltaText = events.filter(e => e.t === "delta").map(e => e.d).join("");
+  const done = events.find(e => e.t === "done");
+  assert.equal(reasoningEvents, "İlk olarak dosya yapısını ve bileşenleri inceliyorum.");
+  assert.equal(deltaText, "Temiz yanıt hazır.");
+  assert.ok(done, "done eventi gelmeli");
+  assert.equal(done.reply, "Temiz yanıt hazır.");
+  assert.equal(done.reasoning, "İlk olarak dosya yapısını ve bileşenleri inceliyorum.");
+  assert.ok(seen.length >= 1);
+});

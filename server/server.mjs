@@ -1,4 +1,4 @@
-import { isSpectrumSol, modelPayload, reasoningSetting } from "./model-policy.mjs";
+import { isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
 import { registerChatGPT, planCompletion } from "./chatgpt-plan.mjs";
@@ -350,7 +350,7 @@ const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /ope
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
 function observeStudio(rt, requested, mode) {
   rt.observation = { start: Date.now(), data: { requested: typeof requested === "string" ? requested.slice(0, 119) : null,
-    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, reasoningEffort: isSpectrumSol(rt.model) ? rt.reasoningEffort : undefined, attempts: [] } };
+    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, reasoningEffort: supportsReasoningEffort(rt.model) ? rt.reasoningEffort : undefined, attempts: [] } };
 }
 function studioExecution(rt) {
   const observation = rt.observation;
@@ -567,19 +567,44 @@ async function chatWith(rt, messages, maxTokens = 12000, signal) {
 }
 // İçerik bazı sağlayıcılarda dizi parçalar halinde gelir: [{type:"text",text:"..."}]
 function partText(c) { return Array.isArray(c) ? c.map((p) => (typeof p === "string" ? p : p && (p.text || ""))).join("") : (c || ""); }
-// Canlı akış (SSE): model yanıtını parça parça iletir
-async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000) {
+// Akıl yürüten modeller (GPT-6.2 Sol, GPT-5/o-serisi, Gemini 2.5+, DeepSeek R1, Claude thinking) düşünme akışını farklı alanlarda gönderebilir
+export function reasoningText(obj) {
+  if (!obj || typeof obj !== "object") return "";
+  if (typeof obj.reasoning_content === "string" && obj.reasoning_content) return obj.reasoning_content;
+  if (typeof obj.reasoning === "string" && obj.reasoning) return obj.reasoning;
+  if (typeof obj.thinking === "string" && obj.thinking) return obj.thinking;
+  if (Array.isArray(obj.reasoning_details)) {
+    return obj.reasoning_details.map((p) => (typeof p === "string" ? p : p && (p.text || p.summary || ""))).filter(Boolean).join("");
+  }
+  return "";
+}
+// Canlı akış (SSE): model yanıtını ve akıl yürütme akışını parça parça iletir
+async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000, onReasoning = null) {
   const r = await postChat(rt, { messages, max_tokens: rt.maxTokens || maxTokens, stream: true, ...(["gitmapp", "lmstudio"].includes(rt.provider) ? {stream_options:{include_usage:true}} : {}) }, AbortSignal.any([AbortSignal.timeout(300000), signal]));
   if (!r.ok) { const t = await r.text(); visionErr(r, t, messages); need(false, r.status === 429 ? 429 : r.status >= 400 && r.status < 500 ? 400 : 502, aiErr(rt, r.status, t)); }
   return async () => {
-    if (!(r.headers.get("content-type") || "").includes("event-stream")) { const j = await r.json(); observeReportedModel(rt,j.model); recordModelCost(rt,j.usage); observeUsage(rt,j.usage); need(!j.error, 502, "Yapay zekâ sağlayıcısı hata döndürdü (" + rt.model + "): " + String(j.error?.message || j.error).slice(0, 200)); const c = partText(j.choices?.[0]?.message?.content); observeOutput(rt,c); onDelta(c); return { text: c, model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null }; }
-    const dec = new TextDecoder(); let buf = "", text = "", usage = null, finish = null, perr = null;
+    if (!(r.headers.get("content-type") || "").includes("event-stream")) {
+      const j = await r.json(); observeReportedModel(rt,j.model); recordModelCost(rt,j.usage); observeUsage(rt,j.usage);
+      need(!j.error, 502, "Yapay zekâ sağlayıcısı hata döndürdü (" + rt.model + "): " + String(j.error?.message || j.error).slice(0, 200));
+      const msg = j.choices?.[0]?.message;
+      const rTxt = reasoningText(msg).slice(0, 16000);
+      if (rTxt && onReasoning) onReasoning(rTxt);
+      const c = partText(msg?.content); observeOutput(rt,c); onDelta(c);
+      return { text: c, reasoning: rTxt, model: rt.model, usage: j.usage || null, finish: j.choices?.[0]?.finish_reason || null };
+    }
+    const dec = new TextDecoder(); let buf = "", text = "", reasoning = "", usage = null, finish = null, perr = null;
     const consume = line => {
       if (!line.startsWith("data:")) return; const d = line.slice(5).trim(); if (d === "[DONE]") return;
       let j; try { j = JSON.parse(d); } catch { return; }
       observeReportedModel(rt, j.model);
       if (j.error) perr = j.error.message || String(j.error);
-      const c = partText(j.choices?.[0]?.delta?.content); if (c) { observeOutput(rt,c); text += c; onDelta(c); }
+      const deltaObj = j.choices?.[0]?.delta;
+      const rChunk = reasoningText(deltaObj);
+      if (rChunk) {
+        if (reasoning.length < 16000) reasoning += rChunk.slice(0, 16000 - reasoning.length);
+        if (onReasoning) onReasoning(rChunk);
+      }
+      const c = partText(deltaObj?.content); if (c) { observeOutput(rt,c); text += c; onDelta(c); }
       if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason; if (j.usage) usage = j.usage;
     };
     try { for await (const chunk of r.body) {
@@ -592,7 +617,7 @@ async function streamChatWith(rt, messages, onDelta, signal, maxTokens = 12000) 
     consume((buf + dec.decode()).trim());
     } finally { recordModelCost(rt,usage); observeUsage(rt,usage); }
     need(!perr, 502, "Yapay zekâ sağlayıcısı akış sırasında hata döndürdü (" + rt.model + "): " + String(perr).slice(0, 200) + " · kredin düşmedi.");
-    return { text, model: rt.model, usage, finish };
+    return { text, reasoning, model: rt.model, usage, finish };
   };
 }
 // Uzunluk sınırında kesilen HTML'i otomatik tamamlat (en çok 2 kez); kredi tek işlem olarak kalır
@@ -633,6 +658,7 @@ function jobSubscribe(res, cors, j) {
   if (j.execution || j.result?.execution) w({ t: "execution", data: j.execution || j.result.execution });
   for (const ph of j.phases || []) w({ t: "phase", phase: ph });
   for (const event of j.activity?.snapshot() || j.result?.activities || []) w({ t: "activity", event });
+  if (j.reasoning || j.result?.reasoning) w({ t: "reasoning", d: j.reasoning || j.result.reasoning });
   if (j.text) w({ t: "delta", d: j.text });
   if (j.status === "done") { w({ t: "done", ...j.result }); res.end(); return; }
   if (j.status !== "running") { w({ t: "error", error: j.error || "İş tamamlanamadı", status: j.code || 500, cancelled: j.status === "canceled", outcome: j.status, execution: j.execution || j.result?.execution, ...(j.result?.commit ? { commit: j.result.commit } : {}) }); res.end(); return; }
@@ -647,7 +673,7 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
   need(!body?.commit || hooks, 400, "Kaydetme hedefi geçersiz. Proje dalını yeniden seç.");
   const ctl = new AbortController();
   const asked = typeof body?.jobId === "string" && /^[A-Za-z0-9]{16,40}$/.test(body.jobId) && !JOBS.has(body.jobId) && !q("SELECT 1 FROM ai_jobs WHERE id=?").get(body.jobId) ? body.jobId : null;
-  const j = { id: asked || rid(), uid: user.id, kind, model: rt.model, label: String(label || "").slice(0, 120), status: "running", text: "", phases: [], created: Date.now(), subs: new Set(), ends: new Set(), ctl };
+  const j = { id: asked || rid(), uid: user.id, kind, model: rt.model, label: String(label || "").slice(0, 120), status: "running", text: "", reasoning: "", phases: [], created: Date.now(), subs: new Set(), ends: new Set(), ctl };
   const emit = (o) => { for (const w of j.subs) w(o); };
   rt.signal = ctl.signal;
   j.activity = activityFeed(rt, j.id);
@@ -661,7 +687,22 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
   j.execution = studioExecution(rt);
   if (rt.observation) rt.observation.publish = (data) => { j.execution = data; emit({ t: "execution", data }); };
   const phase = (name) => { j.phases.push(name); emit({ t: "phase", phase: name }); };
-  const delta = (d) => { j.text += d; emit({ t: "delta", d }); };
+  let reasoningStarted = false, reasoningEnded = false;
+  const closeReasoning = () => {
+    if (!reasoningStarted || reasoningEnded) return;
+    reasoningEnded = true;
+    activity(rt, "reasoning", "Akıl yürütme tamamlandı.", "completed", "model", { phase: "reasoning", detail: rt.model });
+  };
+  const onReasoning = (r) => {
+    if (!r) return;
+    if (!reasoningStarted) {
+      reasoningStarted = true;
+      activity(rt, "reasoning", "Akıl yürütülüyor…", "running", "model", { phase: "reasoning", detail: rt.model });
+    }
+    if (j.reasoning.length < 16000) j.reasoning += r.slice(0, 16000 - j.reasoning.length);
+    emit({ t: "reasoning", d: r });
+  };
+  const delta = (d) => { closeReasoning(); j.text += d; emit({ t: "delta", d }); };
   jobSubscribe(res, cors, j);
   (async () => {
     try {
@@ -669,16 +710,18 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
       activity(rt, "context", "İstek, açık proje ve seçili beceriler birlikte değerlendiriliyor.", "completed", "context", { phase: "explore", detail: rt.skillsUsed?.length ? `${rt.skillsUsed.length} beceri etkin` : "Proje bağlamı" });
       await prepareTask(rt);
       activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
-      const start = await streamChatWith(rt, messages, delta, ctl.signal);
+      const start = await streamChatWith(rt, messages, delta, ctl.signal, 12000, onReasoning);
       activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
       phase("connected");
       activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
       const out = await start();
+      closeReasoning();
       await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: rt.model }); });
       ctl.signal.throwIfAborted();
       activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: rt.model });
       completeModel(rt); phase("processing");
       j.result = await finish(out);
+      if (j.reasoning) j.result.reasoning = j.reasoning;
       ctl.signal.throwIfAborted();
       if (hooks && j.result.outcome === "needs_attention") {
         j.result.commit = { status: "blocked", error: "Dosya kontrolleri geçmedi; taslak otomatik kaydedilmedi." };
@@ -734,7 +777,7 @@ function jobFor(user, id) {
     result.outcome = "interrupted";
     q("UPDATE ai_jobs SET status=?,result=?,error=?,finished=? WHERE id=?").run(row.status, JSON.stringify(result), row.error, row.finished, row.id);
   }
-  return { id: row.id, kind: row.kind, status: row.status, ...(row.status === "canceled" ? { code: 499 } : {}), error: row.error, result, created: row.created, finished: row.finished || Date.now(), phases: [], text: "", label: row.label || "" };
+  return { id: row.id, kind: row.kind, status: row.status, ...(row.status === "canceled" ? { code: 499 } : {}), error: row.error, result, created: row.created, finished: row.finished || Date.now(), phases: [], text: "", reasoning: result.reasoning || "", label: row.label || "" };
 }
 function responseSignal(res) {
   const controller = new AbortController();
@@ -744,7 +787,22 @@ function responseSignal(res) {
 }
 async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   const signal = responseSignal(res); rt.signal = signal;
-  const delta = (d, final = false) => { const text = filterDelta ? filterDelta(d, final) : d; if (text) ev({ t: "delta", d: text }); };
+  let reasoning = "", reasoningStarted = false, reasoningEnded = false;
+  const closeReasoning = () => {
+    if (!reasoningStarted || reasoningEnded) return;
+    reasoningEnded = true;
+    activity(rt, "reasoning", "Akıl yürütme tamamlandı.", "completed", "model", { phase: "reasoning", detail: rt.model });
+  };
+  const onReasoning = (r) => {
+    if (!r) return;
+    if (!reasoningStarted) {
+      reasoningStarted = true;
+      activity(rt, "reasoning", "Akıl yürütülüyor…", "running", "model", { phase: "reasoning", detail: rt.model });
+    }
+    if (reasoning.length < 16000) reasoning += r.slice(0, 16000 - reasoning.length);
+    ev({ t: "reasoning", d: r });
+  };
+  const delta = (d, final = false) => { if (d) closeReasoning(); const text = filterDelta ? filterDelta(d, final) : d; if (text) ev({ t: "delta", d: text }); };
   res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive", ...cors });
   function ev(o) { if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(o) + "\n\n"); }
   const feed = activityFeed(rt); feed.connect(ev);
@@ -755,17 +813,18 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
     activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
-    const start = await streamChatWith(rt, messages, delta, signal);
+    const start = await streamChatWith(rt, messages, delta, signal, 12000, onReasoning);
     activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
     ev({ t: "phase", phase: "connected" });
     activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
     const out = await start();
+    closeReasoning();
     if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model }); }, () => res.destroyed);
     signal.throwIfAborted(); delta("", true); completeModel(rt);
     activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: rt.model }); ev({ t: "phase", phase: "processing" });
     const result = await finish(out); signal.throwIfAborted();
     finishActivity(rt, result);
-    ev({ t: "done", ...result, activities: feed.snapshot(), execution: studioExecution(rt) });
+    ev({ t: "done", ...result, ...(reasoning ? { reasoning } : {}), activities: feed.snapshot(), execution: studioExecution(rt) });
   } catch (e) {
     const error = e instanceof HttpErr ? e.message : e.name === "TimeoutError" ? "Yapay zekâ yanıtı gecikti, tekrar deneyin." : "Akış yarıda kesildi, tekrar deneyin.";
     feed.finish(signal.aborted ? "cancelled" : "failed", signal.aborted ? "Yanıt durduruldu." : error);

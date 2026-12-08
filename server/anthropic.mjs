@@ -53,7 +53,8 @@ export function usageOf(u = {}) {
 }
 export function fromAnthropic(j) {
   const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-  return { id: j.id, object: "chat.completion", model: j.model, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: finishOf(j.stop_reason) }], usage: usageOf(j.usage) };
+  const thinking = (j.content || []).filter((c) => c.type === "thinking").map((c) => c.thinking).join("");
+  return { id: j.id, object: "chat.completion", model: j.model, choices: [{ index: 0, message: { role: "assistant", content: text, ...(thinking ? { reasoning_content: thinking } : {}) }, finish_reason: finishOf(j.stop_reason) }], usage: usageOf(j.usage) };
 }
 // Hata durum kodunu yedek zincirinin anlayacağı biçime getir: bakiye yetersiz → 402, aşırı yük → 503
 function errorStatus(status, text) {
@@ -77,6 +78,7 @@ function sseTransform(res) {
               if (e.message?.model) ctl.enqueue(line({ model: e.message.model, choices: [] }));
             }
             else if (e.type === "content_block_delta" && e.delta?.type === "text_delta") ctl.enqueue(line({ choices: [{ index: 0, delta: { content: e.delta.text } }] }));
+            else if (e.type === "content_block_delta" && e.delta?.type === "thinking_delta" && e.delta.thinking) ctl.enqueue(line({ choices: [{ index: 0, delta: { reasoning_content: e.delta.thinking } }] }));
             else if (e.type === "message_delta") { if (e.usage) usage = { ...usage, ...e.usage }; if (e.delta?.stop_reason) finish = finishOf(e.delta.stop_reason); }
             else if (e.type === "error") ctl.enqueue(line({ error: { message: e.error?.message || "Anthropic akış hatası" } }));
           }

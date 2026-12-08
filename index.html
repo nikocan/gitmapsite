@@ -3830,12 +3830,11 @@ html.rm .ambient i{animation:none}
 body:has(.studio-focus) :is(.gmdock,.orb,.nr-fabw){display:none!important}
 body:has(.ws.workspace-open) .orb{display:none!important}
 .ws.workspace-open .ws-chat>.ws-msgs{padding-bottom:24px!important;scroll-padding-bottom:24px}
-.studio-focus.studio-editing .gbar :is(.cmp-mode,.cmp-model){display:none}
 .studio-scene .ds-tools>*{flex:none}.studio-scene button{min-height:36px}
 .studio-scene .ds-work{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .studio-scene .inspector-on{grid-template-columns:minmax(0,1fr)}
 .studio-scene .ds-board,.studio-scene .ds-panel{min-width:0;min-height:0}
-.studio-focus .ws-in>:not(.gbox):not(.focus-controls):not(.studio-flow):not(.ccf),.studio-focus.studio-editing .gbox .plusw,.studio-focus .gbox :is(.gx,.gnote,.gt-b,.gh-detect,.flow-preview){display:none}
+.studio-focus .ws-in>:not(.gbox):not(.focus-controls):not(.studio-flow):not(.ccf),.studio-focus .gbox :is(.gx,.gnote,.gt-b,.gh-detect,.flow-preview){display:none}
 .studio-focus .ws-in{position:static;flex:none;padding:var(--space-4)}
 .gbox .gsend{min-width:36px!important;min-height:36px!important}
 .studio-focus .gbox .gsend{margin-left:auto}
@@ -4218,18 +4217,18 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=6.63.0">
-<link rel="stylesheet" href="spectrum/workspace.css?v=6.63.0">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.60.0">
+<link rel="stylesheet" href="spectrum/workspace.css?v=6.86.0">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.86.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.63.0">
 <script src="spectrum/opening-field.js?v=6.61.0"></script>
 <link rel="stylesheet" href="next-design/studio.css?v=6.62.0">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/web-reference.css?v=1">
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.86.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.84.0">
-<link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.85.0">
+<link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.86.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.86.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.71.0">
@@ -4237,16 +4236,16 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.84.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.74.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.86.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.83.0">
-<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.85.0">
+<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.86.0">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.81.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.86.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.71.0"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4266,11 +4265,11 @@ const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React
 const {WebReference}=window.GitmappWebReference({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
-const {AntigravityFlowFeed,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
+const {AntigravityFlowFeed,AntigravityReasoningBlock,AntigravityInlineStatus,RunningTaskDock,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.84.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.86.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const {DesignCanvas}=window.GitmappDesignCanvas({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m}))});
@@ -4278,8 +4277,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.85.0";
+const VERSION="6.86.0";
 const CHANGELOG=[
+ {v:"6.86.0",date:"2026-12-07",items:["İstem (prompt) kutusunun üstündeki Stüdyo Akış Vitrini ve Çalışan Görev Rıhtımı bölümleri kaldırılarak Antigravity sadeliğine geçildi; tüm akış, durum ve görev adımları doğrudan konuşma sahnesi içine taşındı","Çalışma, Tasarım ve Sohbet alanları tek tutarlı Antigravity istem kabuğunda birleştirildi: Sohbet en sade hâliyle üst şeritsiz açılır; Çalışma ve Tasarım’da üst şeritte yalnızca GitHub deposu, çalışılan proje ve dal bulunur","İstem kutusu alt satırı Antigravity düzenine getirildi: solda + araç menüsü ve akıl yürütme düzeyli dil modeli seçici, sağda kalkan simgeli Turbo / Otomatik / Planlı / Ajan / Sohbet modu seçici ve yuvarlak gönder/durdur düğmesi yer alır","Akıl yürüten dil modelleri (GPT-6.2 Sol, GPT-5/o-serisi, Gemini 2.5+, DeepSeek R1, Claude thinking) için gerçek zamanlı akıl yürütme akışı eklendi: sunucu düşünme parçalarını canlı aktarır, sahne içinde açılır/kapanır Antigravity akıl yürütme bloğu olarak görünür ve Sohbet dâhil tüm alanlarda çalışır"]},
  {v:"6.85.0",date:"2026-12-07",items:["Önizleme araç çubuğundaki ⋯ açılır menüsünde düğme genişliğinin 38px’e sıkışıp metinlerin üst üste binmesi giderildi; menü öğeleri tek satırda ve rahat dokunulur biçimde açılır","Açık temada Rehber açılır menüsündeki beyaz yazı kontrast sorunu ve sohbetteki Aşamalı yapım / sonraki adım kartlarının siyah kalması tema değişkenleriyle düzeltildi","Sağ yan paneldeki Sunucu alt sekmelerinin birbirinin üstüne binmesi ve bölünmüş Stüdyo üst sekme şeridinde Web sekmesinin ‘W’ olarak kesilmesi giderildi","Ana sayfa depo/proje seçici menüsünün şablon kartlarının arkasında kalması (katman sıralaması) düzeltildi; GitHub depo listesi alınamadığında sessizce boş kalmak yerine yeniden dene uyarısı gösterir","Projeler › Yerel taslaklar ekranında arama kutusunun ezilmesi ve iç boşluksuz taslak kartları düzeltildi; Yeni proje kartının kesikli çerçevesi geri getirildi","Web referansı sekmesinde büyük HTML sayfalarının (ör. gitmapp.com) 900 KB sınırında hata vermesi güvenli kesme ile giderildi, iOS büyük harf otomatik düzeltmesi kapatıldı ve protokolü eksik adreslerde ‘Özgün sayfayı aç’ bağlantısının görünmesi sağlandı","Odak sohbet modunda mesaj yazma kutusu Web/Önizleme panelinin altına taşmak yerine sohbet sütununa hizalandı; üretim sırasında çift durdurma düğmesi kaldırıldı, GPT-6.2 model adı biçimi tekilleştirildi ve önizleme açıkken yüzen küre çakışması giderildi"]},
  {v:"6.84.0",date:"2026-12-07",items:["Web’den yakalanan büyük tasarımlarda yapay zekâ düzenleme, planlama, inceleme ve sohbet isteklerinin 400 KB sınırına takılıp “HTML çok uzun” hatası vermesi giderildi: sunucu artık 1,5 MB’a kadar HTML’i kabul ediyor ve seçilen dil modelinin (Gemini, Claude, GPT-6.2/5, DeepSeek vb.) bağlam penceresine göre büyük stil/SVG/veri bloklarını kayıpsız yer tutucularla özetleyip değişiklik sonrası birebir geri dolduruyor","Canlı Web yakalama çıktısındaki gereksiz yorumlar, SEO/hidrasyon JSON blokları ve tekrarlı CSS boşlukları yakalama sırasında temizlenerek projeler çok daha hafif ve kararlı hâle getirildi; GPT-6+ akıl yürüten modeller için yanıt bütçesi desteği eklendi","Önizleme üst araç çubuğundaki menü ve metin çakışması giderildi: Tasarım DNA düğmesi ana çubuktan kaldırılıp Önizleme işlemleri (⋯) menüsüne taşındı, çekmece içine “DNA modunu kapat” eylemi eklendi ve işlem tamamlanınca çekmecenin kendiliğinden kapanması sağlandı","Sohbetteki hata satırı ile “Hatayı Asistan ile incele” düğmesinin üst üste binmesi dikey hizalama ve boşlukla düzeltildi"]},
  {v:"6.83.0",date:"2026-12-07",items:["Stüdyo akış alanında (.ws-msgs) kartların alttan kesilmesine ve kaydırmanın takılmasına yol açan flexbox sıkışma (flex-shrink) ile containment sorunu giderildi; tüm konuşma ve vitrin blokları pürüzsüz akar","Vitrin kartlarındaki üst rozetlerin telefon ve tarayıcı önizleme metinlerinin üstüne binmesi 38px ayrılmış üst başlık boşluğu ve rozet taşma korumasıyla tamamen kaldırıldı","Aktif projelerde Stüdyo Akış Vitrini Antigravity ekranı disiplinine geçirildi: varsayılan olarak tek satırlı kompakt akış çubuğu açılır, kategoriye dokununca akış içinde tam görünür açılır ve istem gönderildiğinde ya da kart eklendiğinde canlı akıl yürütme zaman çizelgesine yer açmak için kendiliğinden daralır","Dokunmatik cihazlarda kart sürükleme-kaydırma çakışması giderildi ve istem gönderiminde akışın takılmadan en alta ilerlemesi (requestAnimationFrame takip) sağlandı"]},
@@ -7251,7 +7251,7 @@ async function apiStream0(path,body,onDelta,signal,onPhase){
  const rd=r.body.getReader();const dec=new TextDecoder();let buf="",final=null;
  while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
   while((i=buf.indexOf("\n\n"))>=0){const chunk=buf.slice(0,i);buf=buf.slice(i+2);const line=chunk.split("\n").find(l=>l.startsWith("data:"));if(!line)continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
-   if(ev.t==="delta")onDelta(ev.d);else if(ev.t==="job")onPhase?.("job:"+ev.id);else if(ev.t==="phase")onPhase?.(ev.phase);else if(ev.t==="activity")onPhase?.("activity",ev.event);else if(ev.t==="execution")onPhase?.("execution",ev.data);else if(ev.t==="done")final=ev;else if(ev.t==="error"){const e=new Error(ev.error);e.status=ev.status;e.execution=ev.execution;throw e}}}
+   if(ev.t==="delta")onDelta(ev.d);else if(ev.t==="reasoning")onPhase?.("reasoning",ev.d);else if(ev.t==="job")onPhase?.("job:"+ev.id);else if(ev.t==="phase")onPhase?.(ev.phase);else if(ev.t==="activity")onPhase?.("activity",ev.event);else if(ev.t==="execution")onPhase?.("execution",ev.data);else if(ev.t==="done")final=ev;else if(ev.t==="error"){const e=new Error(ev.error);e.status=ev.status;e.execution=ev.execution;throw e}}}
  if(!final){const e=new Error("Yanıt bağlantısı kesildi. İşin durumunu kontrol et.");e.status=0;e.net=true;throw e}crEvent(final);return final;
 }
 // Yalnız ilk çağrı işi başlatır; kopan akış aynı iş kimliğinden, sınırlı sayıda yeniden okunur.
@@ -7340,8 +7340,8 @@ function studioStatus(log){
 }
 // v5.14 — Claude Code tarzı işlem kartı: her adım açılır, içinde "İstek" ve "Yanıt" blokları
 const PAGE_T0=Date.now();
-const CC_MODES=[["oto","sparkles","Otomatik","Kararı Gitmapp verir: büyük işte önce plan, küçük işte doğrudan"],["hizli","zap","Hızlı","Değişiklikleri doğrudan uygular"],["planli","compass","Planlama","Önce plan çıkarır, onaylayınca yazar"],["ajan","gitmappAgent","Ajan","İşi adımlara böler, listeyi onaylayınca sırayla uygular"]];
-const CX_KIND={app:"Uygulama",site:"Web sitesi",game:"Oyun"},MODE_TR={hizli:"Hızlı",planli:"Planlı",ajan:"Ajan"};
+const CC_MODES=[["hizli","shield","Turbo","Değişiklikleri doğrudan ve en hızlı şekilde uygular"],["oto","sparkles","Otomatik","Kararı Gitmapp verir: büyük işte önce plan, küçük işte doğrudan"],["planli","compass","Planlı","Önce plan çıkarır, onaylayınca yazar"],["ajan","gitmappAgent","Ajan","İşi adımlara böler, listeyi onaylayınca sırayla uygular"]];
+const CX_KIND={app:"Uygulama",site:"Web sitesi",game:"Oyun"},MODE_TR={hizli:"Turbo",planli:"Planlı",ajan:"Ajan"};
 function ClIO({label,children,mono=true}){return html`<div class="cx-io"><small>${label}</small><div class=${mono?"cx-pre":"cx-txt"}>${children}</div></div>`}
 function ActivityIcon({name="monitor",size=17}){
  return html`<span class="activity-icon" aria-hidden="true"><${Icon} n=${name} s=${size}/></span>`;
@@ -7366,7 +7366,7 @@ function showActivity(event){
  if(/^model-\d+$/.test(key))return false;
  if(event.tool==="repository")return true;
  if(key==="tool-selection"&&event.status==="completed")return false;
- return !["context","model-connection","generation","outcome"].includes(key);
+ return !["context","model-connection","generation","outcome","reasoning"].includes(key);
 }
 const activityIcon=tool=>({model:"cpu",generation:"code",repository:"gitmappAgent",list:"folder",read:"file",grep:"search",edit:"edit",write:"file",run_script:"code",run_workflow:"play",checks:"shield",code:"code",check:"shield",validation:"shield",save:"branch",git:"branch",github:"github",connector:"plug",design:"palette",search:"search"}[tool]||"plug");
 function currentActivity(events=[]){
@@ -7443,20 +7443,27 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=i
  const events=log.events||[],failed=studioFailed(log),[stage,label]=studioStage(log);
  const elapsed=log.running?Math.max(0,Math.floor((Date.now()-log.start)/1000)):log.secs||0;
  const text=(log.running?live:log.res?.tail)||"";
+ const bytes=log.running&&live?new Blob([live]).size:0;
  const actual=log.execution?.actual,routed=log.execution?.routed;
  const changedProvider=actual&&routed&&routed.provider!==actual.provider;
- const usageDetail=[prettyModel(log.execution?.reportedModel||actual?.model),actual?.provider,
+ const modelDisplay=prettyModel(log.execution?.reportedModel||actual?.model||log.model||"");
+ const usageDetail=[modelDisplay,actual?.provider,
   Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
  const source=log.scope?.section||log.scope?.page;
  const hasOutput=events.includes("receiving")||!!text;
  const preview=events.includes("preview")&&!failed;
  const activeTime=stage==="wait"?elapsed:Math.max(0,elapsed-(log.at?.[stage==="output"?"receiving":stage]||0));
  const activeStep=log.running&&!log.cancelling&&log.phase!=="reconnecting"?currentActivity(log.activities):null;
+ const reasoningText=log.reasoning||log.res?.reasoning||"";
+ const isThinking=!!log.running&&!hasOutput&&(!!reasoningText||!!log.reasoningStartedAt);
+ const reasoningDur=Number.isFinite(log.reasoningDurationMs)?log.reasoningDurationMs:(isThinking&&Number.isFinite(log.reasoningStartedAt)?Math.max(0,Date.now()-log.reasoningStartedAt):null);
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
+ const liveCmd=activeStep?.meta?.command||activeStep?.detail||activeStep?.text||"";
  return html`<section class="studio-activity cc" data-work-state=${state}>
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
+  ${(reasoningText||isThinking)&&html`<${AntigravityReasoningBlock} text=${reasoningText} thinking=${isThinking} durationMs=${reasoningDur} model=${compactModelName(log.execution?.reportedModel||actual?.model||log.model||"")} effort=${log.execution?.reasoningEffort||log.req?.reasoningEffort||""}/>`}
   <${ConversationActivity} events=${log.activities} omit=${isOpen?null:activeStep} running=${!!log.running} pending=${!!log.pending} stopped=${!!log.stopped}/>
-  ${log.running&&!isOpen&&html`<${ConversationWorkStatus} label=${activeStep?.text||label} icon=${activeStep?activityIcon(activeStep.tool):"dot"}/>`}
+  ${log.running&&html`<${AntigravityInlineStatus} label=${isThinking?"Akıl yürütülüyor":(activeStep?.text||label)} command=${liveCmd} elapsedSec=${elapsed} bytes=${bytes} model=${compactModelName(log.execution?.reportedModel||actual?.model||log.model||"")} running=${true} flowId=${flowId} flowOpen=${isOpen} onOpenFlow=${onToggle}/>`}
   ${!log.running&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>
    <${Icon} n=${log.stopped?"stop":failed||log.outcome==="needs_attention"?"alert":log.asked?"help":"check"} s=${14}/><span>${studioStatus(log)}</span><time>${clTime(elapsed)}</time><${Icon} n=${isOpen?"chevDown":"chevRight"} s=${15}/></button>`}
   ${!log.running&&html`<${ConversationVerification} verification=${log.verification}/>`}
@@ -10269,20 +10276,25 @@ function studioMediaFits(project,media=project.media||[]){
  const extra=[...new Set(media.map(m=>m.url).filter(url=>typeof url==="string"&&url.startsWith("data:")&&!resolved.includes(url)))].reduce((n,url)=>n+url.length,0);
  return resolved.length+extra<=1500000&&new TextEncoder().encode(JSON.stringify({...project,media})).length<=2500000;
 }
-function PromptControls({attachment,model,mic,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur"}){
- const showStop=busy&&!dockStop;
- const canQueue=busy&&dockStop&&queueable&&!disabled;
+function PromptControls({attachment,model,mode,mic,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur"}){
+ const canQueue=busy&&queueable&&!disabled;
+ const showStop=busy&&!canQueue&&!dockStop;
+ const showInlineStop=busy&&canQueue&&!dockStop&&!!onStop;
  const label=showStop?stopLabel:canQueue?"Sıraya ekle":sendLabel;
- const btnDisabled=showStop?false:(busy&&dockStop?!canQueue:disabled);
- return html`<div class="prompt-editor-actions">
+ const btnDisabled=showStop?false:(busy&&dockStop&&!canQueue?true:disabled);
+ return html`<div class="prompt-editor-actions gm-ag-rail">
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
-  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
-  <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
-   disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
-   ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
-   <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:1.9}/>
-  </button>
+  <div class="gm-ag-rail-right">
+   ${mode}
+   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${16}/></button>`}
+   ${showInlineStop&&html`<button type="button" class="gm-ag-stop-inline" aria-label=${stopLabel} title=${stopLabel} onClick=${onStop}><${Icon} n="stop" s=${12}/></button>`}
+   <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
+    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
+    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
+    <${Icon} n=${showStop?"stop":"arrowRight"} s=${showStop?12:17} w=${showStop?2:2.1}/>
+   </button>
+  </div>
  </div>`;
 }
 function ComposerActions({label,actions,sections,disabled=false,top=false,icon="more",value,group}){
@@ -10515,7 +10527,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setPrefs(previous=>({...previous,...workMode}));
   setSt(project=>({...project,workMode}));return true;
  }
- const [gallery,setGallery]=useState(false);const [atts,setAtts]=useState([]);const [flowRefs,setFlowRefs]=useState([]);const [flowDropOver,setFlowDropOver]=useState(false);const [veMode,setVeMode]=useState(null);const [picked,setPicked]=useState(null);const [notes,setNotes]=useState([]);const [hist,setHist]=useState(false);const [listening,setListening]=useState(false);const recRef=useRef(null);const frameRef=useRef(null);const [drag,setDrag]=useState(false);const [todo,setTodo]=useState(()=>readStudioTodo(editKey));const stopRef=useRef(false);const abortRef=useRef(null);const fileRef=useRef(null);const roleRef=useRef(null);const [runSet,setRunSet]=useState(()=>LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{});const [runOpen,setRunOpen]=useState(false);const [pendTheme,setPendTheme]=useState(null);
+ const [gallery,setGallery]=useState(false);const [atts,setAtts]=useState([]);const [flowRefs,setFlowRefs]=useState([]);const [flowDropOver,setFlowDropOver]=useState(false);const [flowStageOpen,setFlowStageOpen]=useState(false);const [veMode,setVeMode]=useState(null);const [picked,setPicked]=useState(null);const [notes,setNotes]=useState([]);const [hist,setHist]=useState(false);const [listening,setListening]=useState(false);const recRef=useRef(null);const frameRef=useRef(null);const [drag,setDrag]=useState(false);const [todo,setTodo]=useState(()=>readStudioTodo(editKey));const stopRef=useRef(false);const abortRef=useRef(null);const fileRef=useRef(null);const roleRef=useRef(null);const [runSet,setRunSet]=useState(()=>LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{});const [runOpen,setRunOpen]=useState(false);const [pendTheme,setPendTheme]=useState(null);
  function addFlowRef(card,source){
   if(!card||!card.id)return;
   setFlowRefs(prev=>[card,...prev.filter(x=>x.id!==card.id)].slice(0,4));
@@ -10869,7 +10881,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   lastRetry.current={id,run:retry,retryable:false};
   followChat.current=true;
   const targetLabel=gitTarget?[gitTarget.repo||"Gitmapp",gitTarget.name,gitTarget.head?.slice(0,7)].filter(Boolean).join(" · "):st.appId?"Gitmapp proje taslağı":"Yerel taslak";
-  const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),task,agentStep,job:job||undefined,req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
+  const log={kind,running:true,start,last:start,events:[],activities:[],reasoning:"",reasoningStartedAt:null,reasoningDurationMs:null,images,model:selectedModel(),requestedModel:selectedModel(),task,agentStep,job:job||undefined,req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,reasoningEffort:runRef.current?.reasoningEffort||"default",target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   streamClock.current={id,last:start};
   const requestScope=promptScope(userText||req?.text||task||"",st.html||"",st.title,prefs.kind);log.scope=requestScope;
   const request=userText?[{role:"user",content:userText,imgs,scope:requestScope}]:[];
@@ -10887,6 +10899,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   };
   const onDelta=chunk=>{
    if(!valid()||!chunk)return;
+   if(log.reasoningStartedAt&&log.reasoningDurationMs==null)log.reasoningDurationMs=Math.max(100,Date.now()-log.reasoningStartedAt);
    liveRef.current+=chunk;
    if(kind==="chat")setLive(liveRef.current);
    record("receiving");
@@ -10898,6 +10911,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   try{
    const result=await execute(controller.signal,onDelta,(phase,data)=>{
     if(!valid())return;
+    if(phase==="reasoning"&&typeof data==="string"&&data){
+     if(!log.reasoningStartedAt)log.reasoningStartedAt=Date.now();
+     if(log.reasoning.length<16000)log.reasoning+=data.slice(0,16000-log.reasoning.length);
+     log.last=Date.now();streamClock.current.last=log.last;
+     setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log}}:m)}));
+     return;
+    }
     if(phase==="activity"){
      const activities=upsertActivity(log.activities,data);if(activities===log.activities)return;
      log.activities=activities;log.last=Date.now();streamClock.current.last=log.last;log.cancelling=!!controller.cancelRequested;
@@ -10921,7 +10941,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const commit=job&&gitTarget&&result.commit?recordStudioCommit(result.commit,gitTarget,job,commitMessage):undefined;
    const endEvent=result.rejected?null:typeof finalEvent==="function"?finalEvent(result):finalEvent;
    if(endEvent)record(endEvent);
-   finish({commit,execution:result.execution||log.execution,rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,expertise:result.expertise?.skills?.slice(0,8),skillFocus:result.skillFocus||null,capTools:result.capTools||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
+   const finalReasoning=log.reasoning||result.reasoning||"";
+   if(log.reasoningStartedAt&&log.reasoningDurationMs==null)log.reasoningDurationMs=Math.max(100,Date.now()-log.reasoningStartedAt);
+   finish({commit,reasoning:finalReasoning,reasoningDurationMs:log.reasoningDurationMs,execution:result.execution||log.execution,rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,expertise:result.expertise?.skills?.slice(0,8),skillFocus:result.skillFocus||null,capTools:result.capTools||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),reasoning:finalReasoning||undefined,patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
    return result;
   }catch(error){
    if(!valid())return null;
@@ -10964,6 +10986,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   upd(x=>({content:undefined,err:false,log:{...x.log,running:true,pending:false,error:false,phase:"reconnecting"}}));
   const mark=(phase,data)=>{
    if(!valid()||String(phase).startsWith("job:"))return;
+   if(phase==="reasoning"&&typeof data==="string"&&data){upd(x=>({log:{...x.log,reasoningStartedAt:x.log.reasoningStartedAt||Date.now(),reasoning:((x.log.reasoning||"")+data).slice(0,16000)}}));return}
    if(phase==="activity"){upd(x=>({log:{...x.log,activities:upsertActivity(x.log.activities,data)}}));return}
    if(phase==="reconnecting"){liveRef.current="";setLive("")}
    upd(x=>({log:phase==="execution"?{...x.log,execution:data}:{...x.log,phase,events:[...new Set([...(x.log.events||[]),phase])],at:{...x.log.at,[phase]:x.log.at?.[phase]??Math.floor((Date.now()-start)/1000)}}}));
@@ -11481,8 +11504,29 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function draftOutput(kind){
   setSt(state=>({...state,composerMode:"build"}));setInput(text=>kind+" oluştur. "+text);document.querySelector(".gta")?.focus();
  }
- const prompt=()=>html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(flowDropOver?" gm-flow-drop-active":"")+(input.trim()||flowRefs.length?" typing":"")} onDragOver=${e=>{e.preventDefault();const hasFlow=[...(e.dataTransfer?.types||[])].includes(FLOW_MIME);if(hasFlow){e.dataTransfer.dropEffect="copy";setFlowDropOver(true)}else setDrag(true)}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget)){setDrag(false);setFlowDropOver(false)}}} onDrop=${e=>{e.preventDefault();setDrag(false);setFlowDropOver(false);const fc=parseFlowTransfer(e.dataTransfer);if(fc){addFlowRef(fc,"drop");return}addFiles(e.dataTransfer.files)}}>
-   ${!phone&&ccFoot()}
+ const agModeControl=()=>{
+  const m=ccMenu,cl=()=>setCcMenu(null);
+  const curId=chatMode?"chat":requestMode==="plan"?"planli":prefs.autoMode?"oto":prefs.mode;
+  const MODES=[
+   ...CC_MODES,
+   ["chat","chat","Sohbet","Koda dokunmadan soru sor veya fikrini tartış"]
+  ];
+  const activeMode=MODES.find(x=>x[0]===curId)||MODES[0];
+  const pick=k=>{
+   if(k==="chat"){chooseRequestMode("chat");cl();return}
+   if(k==="planli"){chooseRequestMode("plan");pickCcMode("planli");cl();return}
+   chooseRequestMode("build");pickCcMode(k);cl();
+  };
+  return html`<span class="ccw gm-ag-mode-wrap">
+   <button type="button" class=${"gm-ag-mode-btn"+(m==="mode"?" on":"")} aria-haspopup="menu" aria-expanded=${m==="mode"} aria-label=${"Çalışma modu · "+activeMode[2]} title=${"Çalışma modu · "+activeMode[2]} disabled=${busy||!!todo?.running||sceneWorking} onClick=${()=>setCcMenu(x=>x==="mode"?null:"mode")}>
+    <${Icon} n=${activeMode[0]==="chat"?"chat":"shield"} s=${14}/><span>${activeMode[2]}</span><${Icon} n="chevDown" s=${12} w=${2}/>
+   </button>
+   ${m==="mode"&&html`<${CcPop} close=${cl} cls="r ccpop-mode"><div class="ccpop-h">Çalışma modu</div>
+    <div>${MODES.map(([k,ic,l,d],i)=>html`<button type="button" key=${k} role="menuitemradio" aria-checked=${curId===k} class="ccpop-i two" onClick=${()=>pick(k)}><${Icon} n=${ic} s=${15}/><span><b>${l}</b><small>${d}</small></span>${curId===k?html`<${Icon} n="check" s=${15} w=${2.2} c="var(--spectrum-accent)"/>`:html`<kbd aria-hidden="true">${i+1}</kbd>`}</button>`)}</div><//>`}
+  </span>`;
+ };
+ const prompt=()=>html`<form onSubmit=${send} class=${"gbox prompt-shell gm-ag-composer-shell"+(chatMode?" is-chat":"")+(editing?" is-design":"")+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(flowDropOver?" gm-flow-drop-active":"")+(input.trim()||flowRefs.length?" typing":"")} onDragOver=${e=>{e.preventDefault();const hasFlow=[...(e.dataTransfer?.types||[])].includes(FLOW_MIME);if(hasFlow){e.dataTransfer.dropEffect="copy";setFlowDropOver(true)}else setDrag(true)}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget)){setDrag(false);setFlowDropOver(false)}}} onDrop=${e=>{e.preventDefault();setDrag(false);setFlowDropOver(false);const fc=parseFlowTransfer(e.dataTransfer);if(fc){addFlowRef(fc,"drop");return}addFiles(e.dataTransfer.files)}}>
+   ${!chatMode&&ccFoot()}
    ${flowDropOver&&html`<div class="gm-flow-drop-banner" role="status"><${Icon} n="sparkles" s=${14}/><span>Bırak · Seçilen şablon / görsel isteme eklensin</span></div>`}
    <${FlowRefTray} refs=${flowRefs} onRemove=${id=>setFlowRefs(x=>x.filter(y=>y.id!==id))} onClear=${()=>setFlowRefs([])}/>
    ${(!chatMode||focused||editing)&&projectSkills.length>0&&html`<div class="prompt-selected" role="group" aria-label="Seçili beceriler">${projectSkills.map(id=>html`<button type="button" class="chip" key=${id} aria-label=${skillLabel(id)+" becerisini kaldır"} onClick=${()=>changeSkill(id)}>${skillLabel(id)} ×</button>`)}</div>`}
@@ -11496,10 +11540,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    }} close=${closeSkills}/>`}
    ${ghFind(input)&&!input.startsWith("/")&&html`<div class="gh-detect"><${Icon} n="github" s=${15}/><span style=${{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>GitHub deposu: <b>${ghShort(ghFind(input))}</b></span><button type="button" class="btn g s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:false}}))}}><${Icon} n="eye" s=${13}/> Önizle</button><button type="button" class="btn s" onClick=${()=>{const u=ghFind(input);setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:u,auto:true}}))}}><${Icon} n="rocket" s=${13}/> Devral</button></div>`}
    ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/beceri"){setInput("");setSkillDialog(true);return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
-   ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
-   ${phone&&html`<${RequestMode} mode=${requestMode} choose=${chooseRequestMode} editing=${editing} compact=${true} disabled=${busy||!!todo?.running||sceneWorking}/>`}
-   <div class="gin prompt-editor" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
-     <div class="studio-composer-tools">
+   <div class="gin prompt-editor gm-ag-card" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
+    ${atts.length>0&&html`<div class="tray gm-ag-tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
+    <div class="studio-composer-tools">
      <${ComposerActions} icon="plus" label="Ekler ve araçlar" disabled=${busy||!!todo?.running} sections=${{
       groups:[
        ["Ekler",[
@@ -11509,15 +11552,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3]
        ]],
        ["Çalışma",[
-        ...(phone?[["sparkles","Dil modeli seç",openStudioModelPicker]]:[]),
-        ["sliders","Çalışma biçimi",null,false,undefined,"Çalışma biçimi"],
+        ["sliders","Çalıştırma ayarları",()=>setRunOpen(true)],
         ["plug","Bağdaştırıcılar",null,false,undefined,"Bağdaştırıcılar"],
         ["layers","Beceri seç",trigger=>setSkillDialog({anchor:trigger})],
         ["wrench","Gitmapp araçları",null,false,undefined,"Gitmapp araçları"]
        ]]
       ],
       pages:{
-       "Çalışma biçimi":modeActions,
        "Bağdaştırıcılar":[
         ["drive","Drive’dan dosya ekle",()=>setDriveOpen(true)],
         ["github","GitHub’dan içe aktar",()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:""}}))],
@@ -11525,6 +11566,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ["plug","Bağlantıları yönet",openStudioConnections]
        ],
        "Gitmapp araçları":[
+        ["sparkles",flowStageOpen?"Akış vitrinini gizle":"Stüdyo Akış Vitrini",()=>setFlowStageOpen(v=>!v)],
         ["palette","Tasarım şablonları",()=>setGallery(true)],
         ["grid","Tablo oluştur",()=>draftOutput("Tablo")],
         ["chart","Grafik oluştur",()=>draftOutput("Grafik")],
@@ -11536,55 +11578,44 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       }
      }}/>
     </div>
-   <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" disabled=${!!todo?.running} placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Örn. Uzayda geçen bir yarış oyunu":prefs.kind==="site"?"Örn. Mimarlık ofisi için portföy sitesi":"Örn. Pilates için randevu uygulaması"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
+   <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" disabled=${!!todo?.running} placeholder=${chatMode?"Bir şey sor veya fikrini paylaş…":requestMode==="plan"?"Planlanacak hedefi yaz…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir şey sor, / ile komut ver veya değişiklik iste…":prefs.kind==="game"?"Örn. Uzayda geçen bir yarış oyunu":prefs.kind==="site"?"Örn. Mimarlık ofisi için portföy sitesi":"Bir şey sor, / ile komut ver veya fikrini yaz…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
     <${PromptControls}
-     model=${!phone&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`} mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
-     busy=${busy} dockStop=${true} queueable=${!editing&&!chatMode&&requestMode!=="plan"&&!plan} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
+     model=${html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
+     mode=${!chatMode?agModeControl():null}
+     mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
+     busy=${busy} dockStop=${false} queueable=${!editing&&!chatMode&&requestMode!=="plan"&&!plan} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
    </div>
-   ${scopeLive&&st.html&&!busy&&!todo?.running&&!chatMode&&requestMode!=="plan"&&!plan&&(()=>{const sc=scopeLive,TUR={app:"uygulama",site:"site",game:"oyun"}[prefs.kind]||"uygulama";
-    const what=!st.html?"Yeni "+TUR+" sıfırdan yazılacak":picked?"Seçtiğin öğe değişecek":sc.how==="genel"?"Bütün uygulamaya uygulanacak":"Yalnızca bu kısım değişecek, gerisi korunur";
-    const how=prefs.autoMode?"Oto: büyük işte önce plan, küçük işte doğrudan":{hizli:"Hızlı: doğrudan yazar",planli:"Planlı: önce plan çıkarır, onaylayınca yazar",ajan:"Ajan: işi adımlara böler, sırayla yapar"}[prefs.mode]||"Hızlı: doğrudan yazar";
-    return html`<div class="gx" aria-live="polite"><span class="gx-ic"><${Icon} n=${!st.html?"sparkles":picked?"pointer":"target"} s=${13}/></span><span class="gx-t"><b>${what}</b>${st.html&&html`<span class="gx-sc">${sc.page}${sc.section?" › "+sc.section:""}</span>`}</span></div>`})()}
-   ${!busy&&input.trim()&&GS.engine&&html`<div id="composer-request-info" class="flow-preview" hidden=${!requestInfo}>
-    <b>${promptIntent(input,{...intentContext(requestMode==="plan"?"planli":undefined),conversation:chatMode}).l}</b>
-    <span>${st.title||"Yeni proje"} · ${st.gitContext?.name||"Yerel taslak"} · ${MODE_TR[prefs.mode]}</span></div>`}
    <div class="gbar composer-controls" role="group" aria-label="Model ve çalışma seçenekleri"><input type="file" accept="image/*" multiple hidden aria-label="Stüdyo görsel eki" ref=${fileRef} onCancel=${()=>{roleRef.current=null}} onChange=${e=>{addFiles(e.target.files,roleRef.current);roleRef.current=null;e.target.value=""}}/>
     <input type="file" accept="image/*" capture="environment" hidden aria-label="Kameradan görsel ekle" ref=${captureFile} onChange=${e=>{addFiles(e.target.files);e.target.value=""}}/>
     <input type="file" accept=".txt,.md,.csv,.json,.html,.htm,.css,.js,.ts,.xml" hidden aria-label="Stüdyoya metin dosyası ekle" ref=${textFile} onChange=${addStudioText}/>
-    ${busy&&!editing&&!chatMode&&requestMode!=="plan"&&!plan&&input.trim()?html`<button type="button" class="btn s nx-qbtn" title="Sıraya ekle (Enter)" onClick=${()=>gen()}><${Icon} n="plus" s=${13}/><span class="nx-qtx"> Sıraya ekle</span></button>`:""}
-    <span class="gnote">${busy?html`<button type="button" class="pe-chip run" aria-label="İşlem adımlarını göster veya gizle" aria-expanded=${!!latestWork&&(flowOpen[flowId(latestWork)]??flowDef(true))} onClick=${()=>toggleFlow(latestWork,true)}><${ActivityIcon} size=${13}/> ${clTime(secs)}</button>`:input.trim()&&GS.engine?html`<${PromptEngine} open=${requestInfo} toggle=${()=>setRequestInfo(v=>!v)} text=${input} ctx=${{...intentContext(requestMode==="plan"?"planli":undefined),conversation:chatMode,credits:curInfo?.credits||0}}/>`:prefs.provider!=="gitmapp"?null:auth.user?html`<${Icon} n="gem" s=${12}/> ${auth.user.credits??0} kredi${curInfo?" · Bu işlem "+(prefs.mode==="planli"&&!st.html?Math.max(1,Math.round(curInfo.credits*.34)):curInfo.credits):""}`:"3 ücretsiz deneme"}</span>${listening&&!focused&&html`<span class="work-state" role="status" data-state="listening"><i class="work-pulse" aria-hidden="true"></i>Dinliyorum…</span>`}
+    ${listening&&!focused&&html`<span class="work-state" role="status" data-state="listening"><i class="work-pulse" aria-hidden="true"></i>Dinliyorum…</span>`}
 </div></form>`;
- const studioSettings=()=>phone?html`${editing&&workspaceFlow()}<details class="studio-phone-settings"><summary><${Icon} n="sliders" s=${15}/> Çalışma ayarları</summary>${ccFoot()}</details>`:null;
+ const studioSettings=()=>null;
  const escCard=()=>esc&&!busy&&html`<div class="esc" role="alertdialog" aria-label="Model önerisi"><div class="esc-h"><${Icon} n="zap" s=${15}/><b>Bu iş için daha güçlü bir model önerilir</b></div>
   <p><b>${prettyModel(curModel)}</b> hızlı ama küçük bir model; ${st.html?"büyük değişikliklerde":"sıfırdan uygulama yazarken"} kod hatası ve yarıda kesilme riski yüksek. <b>${shortModel(esc.best)}</b> ile yapmanı öneririm (${esc.credits} kredi).</p>
   <div class="esc-a"><button type="button" class="btn s" onClick=${()=>{const t=esc.text;chooseRoute({provider:"gitmapp",model:esc.best,autoModel:false});escOk.current=true;setEsc(null);setTimeout(()=>genRef.current&&genRef.current(t),60)}}>${shortModel(esc.best)} ile yap</button><button type="button" class="btn g s" onClick=${()=>{const t=esc.text;escOk.current=true;setEsc(null);genRef.current&&genRef.current(t)}}>Seçili modelle devam et</button><button type="button" class="btn g s" title="Her işte en uygun modeli Gitmapp seçsin: yeni uygulamada güçlü, küçük düzenlemede dengeli" onClick=${()=>{const t=esc.text;chooseRoute({provider:"gitmapp",model:"",autoModel:true});escOk.current=true;setEsc(null);setTimeout(()=>genRef.current&&genRef.current(t),60)}}>Hep otomatik seç</button><button type="button" class="ib sm" aria-label="Kapat" onClick=${()=>setEsc(null)}><${Icon} n="x" s=${13}/></button></div></div>`;
  const pickCcMode=k=>{if(chooseWorkMode(k))track("composer_mode",{query:k})};
- // Çalışma modu menüsü açıkken 1–4 tuşları modu seçer (Claude Code izin menüsü gibi).
- useEffect(()=>{if(ccMenu!=="mode")return;const h=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName)&&!t.closest(".ccpop"))return;const i=+e.key;if(i>=1&&i<=CC_MODES.length){e.preventDefault();pickCcMode(CC_MODES[i-1][0]);setCcMenu(null)}};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[ccMenu]);
+ // Çalışma modu menüsü açıkken 1–5 tuşları modu seçer.
+ useEffect(()=>{if(ccMenu!=="mode")return;const h=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName)&&!t.closest(".ccpop"))return;const i=+e.key;if(i>=1&&i<=CC_MODES.length+1){e.preventDefault();if(i===CC_MODES.length+1){chooseRequestMode("chat")}else{const k=CC_MODES[i-1][0];chooseRequestMode(k==="planli"?"plan":"build");pickCcMode(k)}setCcMenu(null)}};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[ccMenu]);
  const ccFoot=()=>{const m=ccMenu,tog=k=>setCcMenu(x=>x===k?null:k),cl=()=>setCcMenu(null);
-  const branch=st.gitContext?.name||"Dal seç",onBranch=!!st.gitContext;
-  const activeSource=st.gitContext?.source||"gitmapp",repo=activeSource==="github"?st.gitContext?.repo:null;
-  const kb=(st.html||"").length/1024,pct=Math.min(1,kb/240),C=2*Math.PI*7;
-  const trig=(k,ic,label,title,extra)=>html`<button type="button" class=${"ccf-b ccf-trig"+(m===k?" on":"")} aria-haspopup="menu" aria-expanded=${m===k} title=${title} disabled=${(busy&&!["ctx","br","proj"].includes(k))||(k==="mode"&&(!!todo?.running||sceneWorking))} onClick=${()=>tog(k)}>${ic}<span>${label}</span>${extra||""}<${Icon} n="chevDown" s=${12} w=${2}/></button>`;
+  const branch=st.gitContext?.name||"Varsayılan dal",onBranch=!!st.gitContext;
+  const activeSource=st.gitContext?.source||"gitmapp",ghRepo=st.gitContext?.repo||st.githubRepo||null;
+  const trig=(k,ic,label,title)=>html`<button type="button" class=${"ccf-b ccf-trig gm-ag-ctx-btn"+(m===k?" on":"")} aria-haspopup="menu" aria-expanded=${m===k} title=${title} disabled=${busy&&!["ctx","br","proj","env"].includes(k)} onClick=${()=>tog(k)}>${ic}<span>${label}</span><${Icon} n="chevDown" s=${12} w=${2}/></button>`;
   const item=(on,ic,t,d,fn,dis)=>html`<button type="button" role="menuitemradio" aria-checked=${!!on} class=${"ccpop-i"+(d?" two":"")} disabled=${dis} onClick=${fn}>${ic?html`<${Icon} n=${ic} s=${16}/>`:""}<span>${d?html`<b>${t}</b><small>${d}</small>`:t}</span>${on?html`<${Icon} n="check" s=${15} w=${2.2} c="var(--spectrum-accent)"/>`:""}</button>`;
-  return html`<div class=${"prompt-context"+(editing?" design-prompt-row":"")}><div class="ccf" role="toolbar" aria-label="Çalışma ortamı: kaynak, proje, dal ve mod">
-  <span class="ccw k-env">${trig("env",html`<${Icon} n=${activeSource==="github"?"github":"cloud"} s=${15}/>`,activeSource==="github"?"GitHub":st.appId?"Gitmapp":"Yerel","Çalışma kaynağı · "+(repo||st.title||"Yerel taslak"))}
-   ${m==="env"&&html`<${CcPop} close=${cl}><div class="ccpop-h">Çalışma kaynağı</div>
-    ${item(activeSource==="gitmapp","cloud","Gitmapp dalları","Hesabında saklanan dallar",()=>{setVcSource("gitmapp");setCcMenu("br")},busy||!!todo?.running)}
-    ${item(activeSource==="github","github","GitHub dalları",auth.user?.github?"Bağlı hesap · @"+auth.user.github:"GitHub hesabı bağlantısı gerekiyor",()=>{setVcSource("github");setCcMenu("br")},busy||!!todo?.running)}
-    <div class="ccpop-sep"></div><button type="button" class="ccpop-i" onClick=${()=>{cl();openStudioConnections()}}><${Icon} n="plug" s=${16}/><span>Bağlantıları yönet</span></button>
+  return html`<div class=${"prompt-context gm-ag-ctx-strip"+(editing?" design-prompt-row":"")}><div class="ccf" role="toolbar" aria-label="Çalışma ortamı: GitHub deposu, proje ve dal">
+  <span class="ccw k-env">${trig("env",html`<${Icon} n=${ghRepo||activeSource==="github"?"github":"cloud"} s=${14}/>`,ghRepo||"GitHub / Bulut","GitHub deposu veya çalışma kaynağı · "+(ghRepo||"seç"))}
+   ${m==="env"&&html`<${CcPop} close=${cl}><div class="ccpop-h">Çalışma kaynağı · GitHub</div>
+    ${item(activeSource==="gitmapp","cloud","Gitmapp bulutu","Hesabında saklanan proje ve dallar",()=>{setVcSource("gitmapp");setCcMenu("br")},busy||!!todo?.running)}
+    ${item(activeSource==="github","github","GitHub deposu",ghRepo?ghRepo:auth.user?.github?"Bağlı hesap · @"+auth.user.github:"GitHub hesabı bağlantısı gerekiyor",()=>{setVcSource("github");setCcMenu("br")},busy||!!todo?.running)}
+    <div class="ccpop-sep"></div><button type="button" class="ccpop-i" onClick=${()=>{cl();dispatchEvent(new CustomEvent("gm:gh",{detail:{url:""}}))}}><${Icon} n="github" s=${15}/><span>GitHub deposu bağla / içe aktar</span></button>
+    <button type="button" class="ccpop-i" onClick=${()=>{cl();openStudioConnections()}}><${Icon} n="plug" s=${15}/><span>Bağlantıları yönet</span></button>
     ${item(false,"history","Sürüm kontrolü paneli","Fark, commit geçmişi ve depo ayarları",()=>{cl();setGitOpen(activeSource==="github"?"github":true)},!st.html)}<//>`}</span>
-  <span class="ccw k-proj">${(()=>{const gh=st.gitContext?.source==="github"&&st.gitContext.repo;return trig("proj",html`<${Icon} n=${gh?"github":"book"} s=${15}/>`,gh?st.gitContext.repo:st.title||"Yerel taslak",gh?"Çalışılan depo: "+st.gitContext.repo+" (GitHub) · değiştir ya da yeni başlat":st.appId?"Çalışılan proje: "+(st.title||"Adsız")+" (Gitmapp deposu) · değiştir ya da yeni başlat":"Henüz kayıtlı değil; ilk üretimde Gitmapp deposu açılır · proje seç ya da yeni başlat")})()}
+  <span class="ccw k-proj">${trig("proj",html`<${Icon} n="folder" s=${14}/>`,st.title||"Yeni proje","Çalışılan proje · "+(st.title||"Yeni proje"))}
    ${m==="proj"&&html`<${ProjectMenu} auth=${auth} openAuth=${openAuth} cur=${st.appId} title=${st.title} close=${cl} go=${go} toast=${toast} onNew=${()=>{if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setCcMenu(null)}}/>`}</span>
-  <span class="ccw k-br"><button type="button" class="ccf-b ccf-trig" aria-haspopup="menu" aria-expanded=${m==="br"} aria-label=${onBranch?"Çalışma dalı · "+branch:"Dal seç"} title=${onBranch?"Çalışma dalı · "+branch:"Dal seç"} disabled=${busy||!!todo?.running||sceneWorking} onClick=${()=>{if(m!=="br")setVcSource(activeSource);tog("br")}}><${Icon} n="branch" s=${15}/><span>${branch}</span><${Icon} n="chevDown" s=${12}/></button>
+  <span class="ccw k-br"><button type="button" class="ccf-b ccf-trig gm-ag-ctx-btn" aria-haspopup="menu" aria-expanded=${m==="br"} aria-label=${onBranch?"Çalışma dalı · "+branch:"Dal seç"} title=${onBranch?"Çalışma dalı · "+branch:"Dal seç"} disabled=${busy||!!todo?.running||sceneWorking} onClick=${()=>{if(m!=="br")setVcSource(activeSource);tog("br")}}><${Icon} n="branch" s=${14}/><span>${branch}</span><${Icon} n="chevDown" s=${12} w=${2}/></button>
    ${m==="br"&&html`<${BranchMenu} appId=${st.appId} source=${vcSource} setSource=${setVcSource} active=${st.gitContext} content=${resolve(st.html)} auth=${auth} openAuth=${openAuth} toast=${toast} close=${cl} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch} openPanel=${()=>{cl();setGitOpen(vcSource==="github"?"github":true)}}/>`}</span>
   ${st.appId&&auth.user&&html`<span class="ccw k-brp"><${BranchPulse} info=${brMap} current=${brCurrent} onOpen=${()=>{cl();setMapOpen(true)}}/></span>`}
-  ${(()=>{const cur=prefs.autoMode?"oto":prefs.mode;const MODES=CC_MODES,pick=k=>{pickCcMode(k);cl()};
-   const label=(MODES.find(x=>x[0]===cur)||MODES[1])[2];
-   return html`<span class="ccw k-mode">${trig("mode",null,label,"Çalışma modu · "+label)}
-   ${m==="mode"&&html`<${CcPop} close=${cl} cls="r ccpop-mode"><div class="ccpop-h">Çalışma modu · bu proje</div>
-    <div>${MODES.map(([k,ic,l,d],i)=>html`<button type="button" key=${k} role="menuitemradio" aria-checked=${cur===k} class="ccpop-i two" onClick=${()=>pick(k)}><span><b>${l}</b><small>${d}</small></span>${cur===k?html`<${Icon} n="check" s=${16} w=${2.2} c="var(--spectrum-accent)"/>`:html`<kbd aria-hidden="true">${i+1}</kbd>`}</button>`)}</div><//>`}</span>`})()}
- </div>${!phone&&html`<${RequestMode} mode=${requestMode} choose=${chooseRequestMode} editing=${editing} disabled=${busy||!!todo?.running||sceneWorking}/>`}${editing&&!phone&&workspaceFlow()}</div>`};
+ </div></div>`};
  async function repairPreview(report,automatic=false){
   if(!report?.settled||report.revision!==qaRevision||report.source!==stRef.current.html||busy||abortRef.current||plan||todo?.running||sceneWorking||activeRepair.current?.epoch===epoch.current)return;
   if(automatic&&autoFixed.current?.includes(report.source))return;
@@ -12250,34 +12281,37 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
        ${chatList.length>0&&html`<button type="button" class="lnk" onClick=${()=>openChat(chatList[0].id)}>Önceki sohbete dön</button>`}
        <button type="button" class="lnk nw-new" onClick=${()=>{if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}))}}>Yeni proje başlat</button></div></div>`})()}`}${st.msgs.map((m,i)=>html`${msgEl(m,i)}${panels.filter(p=>p.after===i+1).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt} actions=${p.items[0].type==="image"?[["image","Önizlemeye yerleştir",()=>{const id=Math.random().toString(36).slice(2);setSt(s=>({...s,media:[{url:p.items[0].url,thumb:p.items[0].url,name:p.prompt||"Görsel",src:p.app,id},...(s.media||[])].slice(0,8)}));setPlaceSel("media:"+id);setCode(false);toast("Önizlemede görselin gideceği öğeye dokun")}]]:[]}/>`)}`)}${panels.filter(p=>p.after>st.msgs.length||p.after===0).map(p=>html`<${AppPanel} key=${p.id} id=${p.id} app=${p.app} title=${p.prompt} items=${p.items} note=${p.prompt}/>`)}${qualityCard()}${planCard()}${todo&&html`<${TodoCard} todo=${todo} busy=${busy} pending=${!!pendingWork} onStart=${runTodos} onEdit=${(i,el)=>editItem("todo",i,el)} onStop=${()=>{stopRef.current=true;toast("Bu adım bitince duracak")}} onCancel=${()=>saveTodo(null)}/>`}
     ${itemEdit?.scope===scope&&(itemEdit.kind==="plan"?plan:todo)?.items[itemEdit.i]&&html`<${StudioPlanEdit} item=${(itemEdit.kind==="plan"?plan:todo).items[itemEdit.i]} close=${closeItem} onSave=${editCommit} onRemove=${()=>editCommit(null)}/>`}
-    ${!chatMode&&!focused&&html`<${StudioFlowStage}
-     variant="inline"
-     defaultExpanded=${false}
-     promptText=${input.trim()?input:lastRequest}
-     kind=${prefs.kind}
-     hasProject=${!!st.html}
-     projectTitle=${st.title||""}
-     busy=${busy}
-     templateLib=${TEMPLATE_LIB}
-     curatedThemes=${typeof curatedThemes!=="undefined"?curatedThemes:[]}
-     auth=${auth}
-     apiOnline=${API_ON}
-     selectedIds=${flowRefs.map(r=>r.id)}
-     onDropToPrompt=${addFlowRef}
-     onApplySuggestion=${applyFlowSuggestion}
-     onLaunchCard=${launchFlowCard}
-     onOpenTemplate=${openFlowTemplate}
-     onOpenVisualStudio=${openFlowVisualStudio}
-    />`}
+    ${!chatMode&&!focused&&flowStageOpen&&html`<div class="gm-sfs-ondemand">
+     <div class="gm-sfs-ondemand-bar"><span>Stüdyo Akış Vitrini</span><button type="button" class="ib sm" aria-label="Akış vitrinini kapat" onClick=${()=>setFlowStageOpen(false)}><${Icon} n="x" s=${14}/></button></div>
+     <${StudioFlowStage}
+      variant="inline"
+      defaultExpanded=${true}
+      promptText=${input.trim()?input:lastRequest}
+      kind=${prefs.kind}
+      hasProject=${!!st.html}
+      projectTitle=${st.title||""}
+      busy=${busy}
+      templateLib=${TEMPLATE_LIB}
+      curatedThemes=${typeof curatedThemes!=="undefined"?curatedThemes:[]}
+      auth=${auth}
+      apiOnline=${API_ON}
+      selectedIds=${flowRefs.map(r=>r.id)}
+      onDropToPrompt=${addFlowRef}
+      onApplySuggestion=${applyFlowSuggestion}
+      onLaunchCard=${launchFlowCard}
+      onOpenTemplate=${openFlowTemplate}
+      onOpenVisualStudio=${openFlowVisualStudio}
+     /></div>`}
+    ${branchBar()}
+    ${(()=>{const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
+     const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[]),...(todo&&!todo.running&&!todo.awaiting&&todo.items?.some(t=>t.state!=="done")?[{ic:"list",l:"Kalan "+todo.items.filter(t=>t.state!=="done").length+" adımı sürdür",p:"Kayıtlı yapılacaklar listesinden sürdür",act:"continue",hot:1}]:[])];
+     const nx=pendingWork?[]:resume;
+     return nx.length>0&&!input.trim()&&!busy&&!todo?.running&&html`<div class="nx-sugg gm-scene-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}
+    ${!busy&&!todo?.running&&(pendTheme&&st.html||todo?.items.length>0)&&html`<div class="sugg gm-scene-sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button type="button" class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div>`}
     </div>
     ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${!editing&&workspaceFlow()}${branchBar()}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="#e4ff3d"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${queue.length>0&&html`<div class="nx-queue" aria-label="Sıradaki istekler">${queue.map((q,i)=>html`<div class="nx-q" key=${i}><span class="nx-qn">${i+1}</span><span class="nx-qt" title=${q}>${q}</span><button type="button" class="ib" aria-label="Sıradan çıkar" onClick=${()=>setQueue(x=>x.filter((_,j)=>j!==i))}><${Icon} n="x" s=${12}/></button></div>`)}<small>${busy?"Mevcut iş bitince sırayla çalışacak":"Birazdan başlıyor"}</small></div>`}${(()=>{const asked=new Set(st.msgs.filter(m=>m.role==="user").map(m=>m.content));const planTxt=plan?.text||st.msgs.findLast(m=>m.log?.kind==="plan")?.log?.res?.summary||"";const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
-  const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[]),...(todo&&!todo.running&&!todo.awaiting&&todo.items?.some(t=>t.state!=="done")?[{ic:"list",l:"Kalan "+todo.items.filter(t=>t.state!=="done").length+" adımı sürdür",p:"Kayıtlı yapılacaklar listesinden sürdür",act:"continue",hot:1}]:[])];
-  const nx=pendingWork?[]:resume;
-  return nx.length>0&&!input.trim()&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${busy&&html`<${BuildStatus} flowId=${latestWork&&flowId(latestWork)} isOpen=${!!latestWork&&(flowOpen[flowId(latestWork)]??flowDef(true))} onFlow=${()=>toggleFlow(latestWork,true)} log=${st.msgs.findLast(m=>m.log?.running)?.log} secs=${secs} live=${live} onStop=${stopGen}/>`}${prompt()}${studioSettings()}
-
-     <div class="sugg" hidden=${busy||todo?.running}>${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div></div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="#e4ff3d"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${queue.length>0&&html`<div class="nx-queue" aria-label="Sıradaki istekler">${queue.map((q,i)=>html`<div class="nx-q" key=${i}><span class="nx-qn">${i+1}</span><span class="nx-qt" title=${q}>${q}</span><button type="button" class="ib" aria-label="Sıradan çıkar" onClick=${()=>setQueue(x=>x.filter((_,j)=>j!==i))}><${Icon} n="x" s=${12}/></button></div>`)}<small>${busy?"Mevcut iş bitince sırayla çalışacak":"Birazdan başlıyor"}</small></div>`}${escCard()}${prompt()}${studioSettings()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"
@@ -14672,26 +14706,25 @@ function HomePage(props){
       if(GS.sendKey==="mod"&&!(event.metaKey||event.ctrlKey))return;
       launch(event);
      }} placeholder=${phone?"Fikrini yaz…":kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Nasıl bir uygulama geliştirmek istiyorsun?"}/></div>
-     <div class="home-reference-composer-bar">
-      <div class="home-reference-tools">
-       <${ComposerActions} label="Proje araçları" icon="plus" actions=${tools}/>
-       <input type="file" multiple accept="image/*" ref=${attachment} hidden aria-label="Ana sayfaya görsel ekle" onChange=${event=>{
-        const added=[...event.currentTarget.files].filter(file=>file.type.startsWith("image/"));
-        setFiles(current=>[...current,...added].slice(0,3));event.currentTarget.value="";
-       }}/>
-       <button type="button" class="home-reference-icon" aria-label="Görsel ekle" title="Görsel ekle" onClick=${()=>attachment.current?.click()}><${Icon} n="paperclip" s=${21}/></button>
-       <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${21}/></button>
-       <button type="button" class="home-reference-icon" aria-label="Bağlantılar" title="Bağlantılar" onClick=${()=>go("baglantilar")}><${Icon} n="plug" s=${20}/></button>
+      <div class="home-reference-composer-bar gm-ag-home-bar">
+       <div class="home-reference-tools">
+        <${ComposerActions} label="Proje araçları" icon="plus" actions=${tools}/>
+        <input type="file" multiple accept="image/*" ref=${attachment} hidden aria-label="Ana sayfaya görsel ekle" onChange=${event=>{
+         const added=[...event.currentTarget.files].filter(file=>file.type.startsWith("image/"));
+         setFiles(current=>[...current,...added].slice(0,3));event.currentTarget.value="";
+        }}/>
+        <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><${Icon} n="sparkles" s=${16}/><span>${selectedModel}</span><${Icon} n="chevDown" s=${13}/></button>
+       </div>
+       <div class="home-reference-submit">
+        <${ComposerActions} icon="shield" label=${"Çalışma modu · "+((CC_MODES.find(m=>m[0]===workMode)||CC_MODES[0])[2])} value=${(CC_MODES.find(m=>m[0]===workMode)||CC_MODES[0])[2]} group="Çalışma modu" actions=${CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])}/>
+        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${17}/></button>
+        <button class="home-reference-send" disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} aria-label="Başlat"><${Icon} n="arrowRight" s=${18}/></button>
+       </div>
       </div>
-      <div class="home-reference-submit">
-       <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><${Icon} n="sparkles" s=${21}/><span>${selectedModel}</span><${Icon} n="chevDown" s=${16}/></button>
-       <button class="home-reference-send" disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} aria-label="Başlat"><${Icon} n="arrowRight" s=${25}/></button>
-      </div>
-     </div>
-    </form>
-   </div>
-   ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
-  </section>
+     </form>
+    </div>
+    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
+   </section>
   <${StudioFlowStage}
    variant="start"
    defaultExpanded=${true}
@@ -15933,8 +15966,8 @@ function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,exp
  const model=choice.autoModel?"Otomatik":choice.model?(compact?compactModelName(choice.model):shortModel(choice.model)):account;
  const showEffort=!choice.autoModel&&effort&&effort!=="default"&&supportsReasoningModel(choice.model)&&REASONING_EFFORT_LABELS[effort];
  const name=choice.model&&!choice.autoModel?account+" · "+choice.model+(showEffort?" · "+showEffort:""):choice.autoModel?account+" · "+model:model;
- return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
-  ${!compact&&html`<${Icon} n="cpu" s=${16}/>`}<span><strong>${model}</strong>${showEffort&&html`<em class="ag-effort-badge">${showEffort}</em>`}${!compact&&model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12}/>
+ return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice gm-ag-model-btn":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
+  <span class="gm-ag-model-ic" aria-hidden="true"><${Icon} n=${compact?"sparkles":"cpu"} s=${compact?14:16}/></span><span class="gm-ag-model-txt"><strong>${model}</strong>${showEffort&&html`<em class="ag-effort-badge">${showEffort}</em>`}${!compact&&model!==account&&html`<small>${account}</small>`}</span><${Icon} n="chevDown" s=${12} w=${2}/>
  </button>`;
 }
 function ModelBrowser({models,auth,choice,onChoose,go,platformOnly=false}){
@@ -16315,7 +16348,9 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const billingRef=useRef(null);billingRef.current=billing;
  const [msgs,setMsgs]=useState(()=>(LS.get("cp:"+scope,[])||[]).map(m=>m.st?{...m,st:m.st.map(x=>x==="run"||x==="ask"?"wait":x)}:m));
  const [t,setT]=useState(()=>LS.get("cpDraft:"+scope,""));useEffect(()=>{LS.set("cpDraft:"+scope,t)},[scope,t]);
- const [busy,setBusy]=useState(false);const [live,setLive]=useState("");const [liveActivities,setLiveActivities]=useState([]);
+ const [busy,setBusy]=useState(false);const [live,setLive]=useState("");const [liveReasoning,setLiveReasoning]=useState("");const [liveActivities,setLiveActivities]=useState([]);
+ const [cpRunSet,setCpRunSet]=useState(()=>LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{});
+ const updateCpRunSet=updater=>{setCpRunSet(prev=>{const next=typeof updater==="function"?updater(prev):updater;LS.set("runSet",next);return next})};
  const [auto,setAuto]=useState(()=>LS.get("cpAuto",false)===true);const [speakOn,setSpeakOn]=useState(()=>LS.get("cpSpeak",false)===true);
  const [voice,setVoice]=useState(false);const [listen,setListen]=useState(false);const [interim,setInterim]=useState("");const [talking,setTalking]=useState(false);const [voicePreparing,setVoicePreparing]=useState(false);const voicePlay=useRef(0);const [asking,setAsking]=useState(null);
  const [quote,setQuote]=useState("");
@@ -16454,22 +16489,26 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   }
   if(!ctx().studyo.acik)localChoice({...chosen,explicit:true});
   if(selected)setQuote("");if(!extAtt)setCpAtt([]);
-  if(waitRef.current){waitRef.current.r(false)}stopSpeak();setT("");followReply.current=true;setHasNewReply(false);setLiveActivities([]);
+  if(waitRef.current){waitRef.current.r(false)}stopSpeak();setT("");followReply.current=true;setHasNewReply(false);setLiveActivities([]);setLiveReasoning("");
   const gs0=window.__gmStudio||{};const pj=gs0.acik?gs0.projeId||"taslak":"genel";const pjAd=gs0.acik?(gs0.baslik||gs0.icerik?.baslik||"Yeni proje"):"";
   LS.set("cpLast",[...(LS.get("cpLast",[])||[]),text.slice(0,300)].slice(-12));
-  const next=[...R.current.msgs,{role:"user",content:text,...(selected?{quote:selected}:{}),voice:!!fromVoice,pj,pjAd,imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="",activities=[],replyModel="";const request=new AbortController();requestRef.current=request;const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
-  try{const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
-    if(phase==="execution"){
+  const effEffort=cpRunSet?.reasoningEffort||gs0.ayarlar?.reasoningEffort;
+  const next=[...R.current.msgs,{role:"user",content:text,...(selected?{quote:selected}:{}),voice:!!fromVoice,pj,pjAd,imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="",rAcc="",rStart=0,rDur=null,activities=[],replyModel="";const request=new AbortController();requestRef.current=request;const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null,effort:effEffort});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
+  try{const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:R.current.ctx(),settings:{...(gs0.acik&&gs0.scope===scope?{skills:gs0.conversationSkillIds}:{}),...(effEffort&&effEffort!=="default"?{reasoningEffort:effEffort}:{})},...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();if(rStart&&rDur==null)rDur=Math.max(100,first-rStart);setRun0(r=>r&&{...r,think:thk(),rDur})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+    if(phase==="reasoning"&&typeof event==="string"&&event){
+     if(!rStart){rStart=Date.now();setRun0(r=>r&&{...r,rStart})}
+     if(rAcc.length<16000){rAcc+=event.slice(0,16000-rAcc.length);setLiveReasoning(rAcc)}
+    }else if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
      if(typeof confirmed==="string"&&confirmed&&confirmed!==replyModel){replyModel=confirmed;setRun0(r=>r&&{...r,model:confirmed})}
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
-   const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];if(rStart&&rDur==null)rDur=Math.max(100,Date.now()-rStart);const finalReasoning=rAcc||j?.reasoning||"";const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,reasoning:finalReasoning||undefined,reasoningDurationMs:rDur||undefined,effort:effEffort||undefined,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveReasoning("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto){await sp;await runActs(mi,false)}else{await sp;relisten()}
-  }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene."),partial:stopped?undefined:cpParse(acc).body||undefined,activities,model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,stopped,err:!stopped,at:Date.now()}]);if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
+  }catch(e){if(!active())return;setLive("");setLiveReasoning("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene."),partial:stopped?undefined:cpParse(acc).body||undefined,reasoning:rAcc||undefined,reasoningDurationMs:rDur||(rStart?Math.max(100,Date.now()-rStart):undefined),activities,model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,stopped,err:!stopped,at:Date.now()}]);if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
   finally{if(requestRef.current===request)requestRef.current=null}
  }
  const key=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){e.preventDefault();send()}};
@@ -16477,7 +16516,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const canDevelop=!!lastA&&!lastA.acts&&!busy&&!window.__gmStudio?.calisiyor;
  const activeTool=currentActivity(liveActivities.filter(event=>event.kind==="tool"));
  const currentStep=activeTool||(!live&&liveActivities.findLast(event=>event.status==="running"));
- const livePhase=run0?.processing?"Yanıt tamamlanıyor":currentStep?.text||(live?"Yanıt yazılıyor":"Yanıt bekleniyor");
+ const livePhase=run0?.processing?"Yanıt tamamlanıyor":(liveReasoning&&!live)?"Akıl yürütülüyor":currentStep?.text||(live?"Yanıt yazılıyor":"Yanıt bekleniyor");
  const lastActIdx=msgs.reduce((k,x,i)=>x.acts?i:k,-1);
  const actCard=(m,mi)=>{if(mi<lastActIdx&&m.st.some(x=>x==="wait"))return html`<div class="cp-acts old"><div class="cl-row cp-ah"><span>Önceki öneri · yerine yenisi geldi</span></div></div>`;
   const sBusy=!!window.__gmStudio?.calisiyor;const st=m.st,n=m.acts.length,ri=st.indexOf("run"),ai0=st.indexOf("ask"),nd=st.filter(x=>x==="done").length,pend=st.some(x=>x==="wait"||x==="failed"),pendingLabels={queued:"Sıraya eklendi",waiting_connection:"Bağlantı bekliyor",waiting_approval:"Onay bekliyor"},held=st.findIndex(state=>pendingLabels[state]);
@@ -16513,43 +16552,41 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   <div class="cp-msgs" onScroll=${replyScrolled}>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Nasıl yardımcı olabilirim?</h1></div>`}
-   ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
+   ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:html`<div class="cp-m" key=${mi}><${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>${m.reasoning&&html`<${AntigravityReasoningBlock} text=${m.reasoning} thinking=${false} durationMs=${m.reasoningDurationMs} model=${m.model?compactModelName(m.model):""} effort=${m.effort||""}/>`}<${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/>${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
+    ${(liveReasoning||run0?.rStart)&&html`<${AntigravityReasoningBlock} text=${liveReasoning} thinking=${!live} durationMs=${run0?.rDur||(run0?.rStart?Math.max(0,Date.now()-run0.rStart):null)} model=${run0?.model?compactModelName(run0.model):""} effort=${run0?.effort||""}/>`}
     <${ConversationActivity} events=${liveActivities} omit=${run0?.processing?null:currentStep} running=${true}/>
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
-    <${ReplyHeader} model=${run0?.model} label=${livePhase} working=${true} elapsed=${run0?Math.floor((Date.now()-run0.t0)/1000):undefined}/>
-    ${!cpParse(live).body&&html`<div class="gm-think" aria-hidden="true"><i></i><i></i><i></i></div>`}
+    <${AntigravityInlineStatus} label=${livePhase} command=${currentStep?.meta?.command||currentStep?.detail||""} elapsedSec=${run0?Math.max(0,Math.floor((Date.now()-run0.t0)/1000)):0} model=${run0?.model?compactModelName(run0.model):""} running=${true}/>
    </div>`}
    <div ref=${endRef}></div></div>
   ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
   <div class="cp-in">
 
-   ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
+   ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools} settings=${cpRunSet} setSettings=${updateCpRunSet}/>`}
 
    ${driveOpen&&visible&&html`<${DriveImport} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>20000)throw new Error("Sohbet için 20.000 karakter veya daha kısa bir dosya seç.");return addCpFiles([new File([file.content],file.name,{type:file.type})])}}/> `}
    ${(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
-   ${busy&&!voice&&html`<${RunningTaskDock} tasks=${liveActivities.filter(e=>e?.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"chat"}))} label=${currentStep?.text||livePhase||"Yanıt hazırlanıyor"} command=${currentStep?.meta?.command||currentStep?.detail||currentStep?.text||livePhase||"Yanıt hazırlanıyor"} elapsedSec=${run0?Math.max(0,Math.floor((Date.now()-run0.t0)/1000)):0} metaText=${run0?.model?prettyModel(run0.model):""} onStop=${stopReply}/>`}
 ${quote&&html`<div class="selection-quote"><blockquote aria-label="Seçilen metin">${quote}</blockquote>${!t.trim()&&html`<div class="direct-tools" role="group" aria-label="Alıntı için kısayol">
  ${SELECTION_SHORTCUTS.map(([label,prompt,icon])=>html`<${ToolButton} key=${label} label=${label} icon=${icon} disabled=${busy} action=${()=>{setT(prompt);taRef.current?.focus({preventScroll:true})}}/>`)}
  </div>`}<button type="button" class="ib" aria-label="Alıntıyı kaldır" onClick=${()=>{setQuote("");taRef.current?.focus()}}><${Icon} n="x" s=${15}/></button></div>`}
-${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}<input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box prompt-editor"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}>
+${cpAtt.length>0&&html`<div class="cp-att">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}<input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box prompt-editor gm-ag-card"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}>
     <input type="file" hidden accept="image/*" multiple aria-label="Sohbete fotoğraf ekle" ref=${cpPhoto} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
     <input type="file" hidden accept="image/*" capture="environment" aria-label="Sohbete kameradan görsel ekle" ref=${cpCamera} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
-    <${ComposerActions} icon="plus" label="Ekler ve araçlar" sections=${{
+    <div class="studio-composer-tools"><${ComposerActions} icon="plus" label="Ekler ve araçlar" sections=${{
      groups:[
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
-       ...(phone?[["sparkles","Dil modeli seç",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor]]:[]),
        ["plug","Bağdaştırıcılar",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
       ]]
      ],
      pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantıları yönet",()=>openTools("baglantilar")]]}
-    }}/>
-    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-one-line" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
+    }}/></div>
+    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-one-line" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor veya isteğini yaz…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${!phone&&html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>listen?stopListen():startListen()} listening=${listen} buttonClass="cp-send"
-     busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
+     model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} effort=${cpRunSet?.reasoningEffort} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>listen?stopListen():startListen()} listening=${listen} buttonClass="cp-send"
+     busy=${busy} dockStop=${false} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
   </div>
  ${!assistantOpen&&!msgs.length&&html`<section class="chat-discovery" aria-label="Keşfet">

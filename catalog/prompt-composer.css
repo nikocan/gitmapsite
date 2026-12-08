@@ -148,22 +148,17 @@
 @container (max-width:520px) {
  .prompt-context {flex-wrap:nowrap}
  .app.work-shell .prompt-context .ccf {width:auto;flex:1 1 0}
- .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) {min-width:36px}
- .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) .ccf-b>span {max-width:9ch}
- .app.work-shell .prompt-context .ccf .k-mode,
- .app.work-shell .prompt-context .ccf .k-env .ccf-b>span,
+ .app.work-shell .prompt-context .ccf :is(.k-env,.k-proj,.k-br) {min-width:36px}
+ .app.work-shell .prompt-context .ccf :is(.k-env,.k-proj,.k-br) .ccf-b>span {max-width:13ch}
  .prompt-context .studio-request-modes button {display:none!important}
  .prompt-context .studio-request-modes .request-mode-select {display:block}
 }
 @media(max-width:520px) {
  .prompt-context {flex-wrap:nowrap}
  .app.work-shell .prompt-context .ccf {width:auto;flex:1 1 0}
- .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) {min-width:36px}
- .app.work-shell .prompt-context .ccf :is(.k-proj,.k-br) .ccf-b>span {max-width:9ch}
- .app.work-shell .prompt-context .ccf .k-mode,
- .app.work-shell .prompt-context .ccf .k-env .ccf-b>span,
- .prompt-context .studio-request-modes button,
- .app.work-shell .prompt-context .ccf .ccf-b>svg:last-child:not(:first-child) {display:none!important}
+ .app.work-shell .prompt-context .ccf :is(.k-env,.k-proj,.k-br) {min-width:36px}
+ .app.work-shell .prompt-context .ccf :is(.k-env,.k-proj,.k-br) .ccf-b>span {max-width:13ch}
+ .prompt-context .studio-request-modes button {display:none!important}
  .prompt-context .studio-request-modes .request-mode-select {display:block}
 }
 .request-mode-select {

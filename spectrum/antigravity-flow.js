@@ -292,6 +292,68 @@
       </div>`;
     }
 
+    function AntigravityReasoningBlock({
+      text = "",
+      thinking = false,
+      durationMs = null,
+      elapsedSec = null,
+      model = "",
+      effort = ""
+    }) {
+      const hasText = typeof text === "string" && text.trim().length > 0;
+      const [userToggled, setUserToggled] = useState(null);
+      const open = userToggled !== null ? userToggled : !!thinking;
+      if (!hasText && !thinking) return null;
+
+      const ms = Number.isFinite(durationMs)
+        ? durationMs
+        : (Number.isFinite(elapsedSec) && elapsedSec > 0 ? elapsedSec * 1000 : null);
+      const dur = formatFlowDuration(ms);
+      const effortLabel = effort && effort !== "default" && REASONING_EFFORT_LABELS[effort] ? REASONING_EFFORT_LABELS[effort] : "";
+      const heading = thinking
+        ? (dur ? `Akıl yürütülüyor · ${dur}` : "Akıl yürütülüyor…")
+        : (dur ? `${dur} akıl yürütüldü` : "Akıl yürütme");
+
+      return html`<div class="ag-reason" data-thinking=${thinking ? "true" : "false"} data-open=${open ? "true" : "false"}>
+        <button type="button" class="ag-reason-btn" aria-expanded=${open} onClick=${() => setUserToggled(!open)}>
+          <span class=${"ag-reason-ic" + (thinking ? " is-running" : "")} aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span>
+          <span class=${"ag-reason-title" + (thinking ? " shimmer" : "")}>${heading}</span>
+          ${effortLabel && html`<span class="ag-reason-effort">${effortLabel}</span>`}
+          ${model && html`<span class="ag-reason-model">${model}</span>`}
+          <${Icon} n=${open ? "chevDown" : "chevRight"} s=${13}/>
+        </button>
+        ${open && hasText && html`<div class="ag-reason-body" role="region" aria-label="Akıl yürütme akışı">${text.trim()}</div>`}
+      </div>`;
+    }
+
+    function AntigravityInlineStatus({
+      label = "",
+      command = "",
+      elapsedSec = null,
+      bytes = 0,
+      model = "",
+      running = true,
+      flowId = "",
+      flowOpen = false,
+      onOpenFlow = null
+    }) {
+      if (!label && !command) return null;
+      const timeStr = Number.isFinite(elapsedSec) && elapsedSec >= 0 ? formatFlowDuration(elapsedSec * 1000) : "";
+      const kbStr = bytes > 0 ? (bytes / 1024).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " KB" : "";
+      const showCmd = command && command !== label;
+      return html`<div class="ag-scene-status" role="status" data-running=${running ? "true" : "false"}>
+        <div class="ag-scene-status-head">
+          <span class=${"ag-scene-dot" + (running ? " is-running" : "")} aria-hidden="true"></span>
+          <span class=${"ag-scene-label" + (running ? " shimmer" : "")}>${label || command}</span>
+          ${timeStr && html`<time class="ag-scene-time">${timeStr}</time>`}
+          ${model && html`<span class="ag-scene-meta">${model}</span>`}
+          ${kbStr && html`<span class="ag-scene-meta">${kbStr}</span>`}
+          ${onOpenFlow && html`<button type="button" class="ag-scene-flow-btn" aria-controls=${flowId || undefined} aria-expanded=${!!flowOpen} onClick=${onOpenFlow}><span>${flowOpen ? "Akışı gizle" : "Akış"}</span><${Icon} n=${flowOpen ? "chevDown" : "chevRight"} s=${12}/></button>`}
+        </div>
+        ${showCmd && html`<div class="ag-scene-cmd"><span aria-hidden="true">${">_"}</span><code>${command}</code></div>`}
+      </div>`;
+    }
+
     function RunningTaskDock({
       tasks = [],
       label = "",
@@ -344,6 +406,8 @@
 
     return {
       AntigravityFlowFeed,
+      AntigravityReasoningBlock,
+      AntigravityInlineStatus,
       RunningTaskDock,
       formatFlowDuration,
       groupActivityTimeline,

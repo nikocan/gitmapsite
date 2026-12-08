@@ -28,6 +28,41 @@ test("çevirici: sistem/önbellek/görsel/ardışık mesajlar ve yanıt biçimi"
   assert.deepEqual([o.usage.prompt_tokens, o.usage.prompt_tokens_details.cached_tokens], [1000, 900]);
   assert.equal(usageOf({ input_tokens: 10, cache_creation_input_tokens: 5, output_tokens: 1 }).prompt_tokens_details.cache_write_tokens, 5);
   assert.equal(latest(["claude-sonnet-4-5-20250929", "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5-5-20261101"], /sonnet/), "claude-sonnet-5-5");
+  const th = fromAnthropic({ id: "m2", model: "claude-sonnet-5-5", content: [{ type: "thinking", thinking: "Önce mimariyi analiz et." }, { type: "text", text: "Hazır." }], stop_reason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } });
+  assert.equal(th.choices[0].message.reasoning_content, "Önce mimariyi analiz et.");
+  assert.equal(th.choices[0].message.content, "Hazır.");
+});
+
+test("Anthropic SSE thinking_delta akışı OpenAI reasoning_content olarak çevrilir", async (t) => {
+  const { anthropicFetch } = await import("./anthropic.mjs");
+  const srv = http.createServer(async (req, res) => {
+    for await (const _ of req) {}
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    const ev = (o) => res.write("event: " + o.type + "\ndata: " + JSON.stringify(o) + "\n\n");
+    ev({ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 1 } } });
+    ev({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "Adım 1: " } });
+    ev({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "Plan hazırla." } });
+    ev({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "Sonuç." } });
+    ev({ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 20 } });
+    ev({ type: "message_stop" });
+    res.end();
+  });
+  srv.listen(0, "127.0.0.1"); await once(srv, "listening");
+  const prevBase = process.env.ANTHROPIC_BASE;
+  process.env.ANTHROPIC_BASE = "http://127.0.0.1:" + srv.address().port + "/v1";
+  t.after(() => { if (prevBase === undefined) delete process.env.ANTHROPIC_BASE; else process.env.ANTHROPIC_BASE = prevBase; srv.close(); });
+  const r = await anthropicFetch(process.env.ANTHROPIC_BASE + "/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer test-key", "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "claude-sonnet-5-5", stream: true, messages: [{ role: "user", content: "Merhaba" }] })
+  });
+  assert.equal(r.status, 200);
+  const txt = await r.text();
+  const chunks = txt.split("\n").filter(l => l.startsWith("data: ") && !l.includes("[DONE]")).map(l => JSON.parse(l.slice(6)));
+  const reasoning = chunks.map(c => c.choices?.[0]?.delta?.reasoning_content || "").join("");
+  const content = chunks.map(c => c.choices?.[0]?.delta?.content || "").join("");
+  assert.equal(reasoning, "Adım 1: Plan hazırla.");
+  assert.equal(content, "Sonuç.");
 });
 
 async function fakeAnthropic(t, { broke = false } = {}) {

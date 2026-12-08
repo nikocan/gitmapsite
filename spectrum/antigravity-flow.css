@@ -392,13 +392,188 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ag-task-dock-dot {
+  .ag-task-dock-dot,
+  .ag-scene-dot,
+  .ag-reason-ic.is-running {
     animation: none;
   }
   .ag-flow-work-btn,
-  .ag-flow-wait-btn {
+  .ag-flow-wait-btn,
+  .ag-reason-btn,
+  .ag-scene-flow-btn {
     transition: none;
   }
+}
+
+/* Scene-Embedded Antigravity Reasoning Trace (v6.86.0) */
+.ag-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 2px 6px;
+  min-width: 0;
+}
+.ag-reason-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 8px 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-muted, #8e8e98);
+  font: 500 13px/1.35 inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: color var(--spectrum-fast, 150ms) ease, background-color var(--spectrum-fast, 150ms) ease;
+}
+.ag-reason-btn:hover {
+  color: var(--spectrum-text, #e8e8ec);
+  background: var(--spectrum-hover, rgba(255, 255, 255, .05));
+}
+.ag-reason-btn:focus-visible,
+.ag-scene-flow-btn:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #9bb8e8);
+  outline-offset: 2px;
+}
+.ag-reason-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--spectrum-accent, #8ab4f8);
+}
+.ag-reason-ic.is-running {
+  animation: ag-dock-pulse 1.6s ease-in-out infinite;
+}
+.ag-reason-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-reason-effort {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--spectrum-raised, #19191d);
+  border: 1px solid var(--spectrum-line, #24242a);
+  color: var(--spectrum-accent, #8ab4f8);
+  white-space: nowrap;
+}
+.ag-reason-model {
+  font-size: 11.5px;
+  color: var(--spectrum-muted, #8e8e98);
+  opacity: .82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 18ch;
+}
+.ag-reason-body {
+  margin-inline-start: 6px;
+  padding: 4px 0 4px 12px;
+  border-inline-start: 1.5px solid var(--spectrum-line, #24242a);
+  color: var(--spectrum-muted, #9aa0a6);
+  font-size: 13px;
+  line-height: 1.58;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Scene-Embedded Live Status Line (replaces heavy dock above prompt) */
+.ag-scene-status {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-block: 4px 2px;
+  min-width: 0;
+}
+.ag-scene-status-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--spectrum-muted, #9aa0a6);
+}
+.ag-scene-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--spectrum-accent, #8ab4f8);
+}
+.ag-scene-dot.is-running {
+  animation: ag-dock-pulse 1.5s ease-in-out infinite;
+}
+.ag-scene-label {
+  color: var(--spectrum-text, #e8e8ec);
+  font-weight: 500;
+}
+.ag-scene-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--spectrum-muted, #9aa0a6);
+}
+.ag-scene-meta {
+  font-size: 12px;
+  color: var(--spectrum-muted, #9aa0a6);
+  white-space: nowrap;
+}
+.ag-scene-flow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-muted, #9aa0a6);
+  font: 500 12px/1 inherit;
+  cursor: pointer;
+  margin-inline-start: auto;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.ag-scene-flow-btn:hover {
+  color: var(--spectrum-text, #e8e8ec);
+  background: var(--spectrum-raised, #19191d);
+}
+.ag-scene-cmd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-inline-start: 6px;
+  padding: 2px 0 2px 10px;
+  border-inline-start: 1.5px solid var(--spectrum-line, #24242a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--spectrum-muted, #9aa0a6);
+}
+.ag-scene-cmd code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: var(--spectrum-text, #e8e8ec) !important;
+}
+
+:root[data-spectrum="light"] .ag-reason-body {
+  color: var(--spectrum-muted, #5f6368);
+  border-inline-start-color: var(--spectrum-line, #d8dee9);
 }
 
 @media (max-width: 640px) {
