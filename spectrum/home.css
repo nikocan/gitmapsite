@@ -220,67 +220,78 @@
   line-height:1.5;
   letter-spacing:-.01em;
 }
-/* Gemini / Antigravity floating prompt capsule */
+/* Antigravity / Claude Code / ChatGPT single-frame prompt card */
 .home-reference-composer {
   position:relative;
-  max-width:860px;
+  max-width:840px;
   margin-inline:auto;
-  padding:14px 16px 12px;
+  padding:14px 16px 10px;
   border:1px solid var(--home-line);
-  border-radius:26px;
+  border-radius:20px;
   background:var(--home-panel);
   box-shadow:var(--home-shadow);
   transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
 }
 .home-reference-composer:focus-within {
-  border-color:var(--spectrum-focus);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 18%,transparent),var(--home-shadow);
+  border-color:color-mix(in srgb,var(--spectrum-focus) 72%,var(--home-line));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 14%,transparent),var(--home-shadow);
   outline:none;
 }
 .home-reference-composer .spectrum-home-input {
-  padding:4px 4px 0;
-  min-height:64px;
+  display:block;
+  width:100%;
+  box-sizing:border-box;
+  padding:2px 4px 0;
+  min-height:54px;
+  border:0;
   background:transparent;
   color:var(--home-ink);
   font-size:16px;
   line-height:1.5;
+  resize:none;
 }
 .home-reference-composer .spectrum-home-input::placeholder {color:var(--home-muted)}
 .home-reference-composer .spectrum-home-input:focus-visible {outline:none}
-.home-reference-composer-bar,.home-reference-tools,.home-reference-submit {display:flex;align-items:center;gap:8px;min-width:0}
-.home-reference-composer-bar {justify-content:space-between;margin-top:10px}
-.app.work-shell .view-in .home-reference-composer :where(.home-reference-icon,.home-reference-model,.home-reference-send,.composer-more>summary) {
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  color:var(--home-ink);background:var(--home-raised);
-  min-height:40px;
-  border:1px solid var(--home-line);border-radius:999px;
+.home-reference-composer-bar,.home-reference-tools,.home-reference-submit {display:flex;align-items:center;gap:4px;min-width:0}
+.home-reference-composer-bar {justify-content:space-between;margin-top:8px}
+.app.work-shell .view-in .home-reference-composer :where(.home-reference-icon,.home-reference-model,.composer-more>summary) {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  color:var(--home-muted);background:transparent;
+  min-height:36px;height:36px;
+  border:0;border-radius:10px;
   box-shadow:none;
   cursor:pointer;
-  transition:background-color var(--spectrum-fast) var(--spectrum-ease),border-color var(--spectrum-fast) var(--spectrum-ease),transform 90ms var(--spectrum-ease);
+  transition:background-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease);
 }
-.app.work-shell .view-in .home-reference-composer :where(.home-reference-icon,.home-reference-model,.composer-more>summary):hover:not(:disabled) {
-  background:var(--spectrum-hover,var(--home-raised));
-  border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--home-line));
+.app.work-shell .view-in .home-reference-composer :where(.home-reference-icon,.home-reference-model,.composer-more>summary):hover:not(:disabled),
+.app.work-shell .view-in .home-reference-composer .composer-more[open]>summary {
+  background:var(--home-raised);
+  color:var(--home-ink);
 }
-.home-reference-composer :is(.home-reference-icon,.composer-more>summary) {width:40px;padding:0}
+.home-reference-composer :is(.home-reference-icon,.composer-more>summary) {width:36px;min-width:36px;padding:0}
 .app.work-shell .home-reference-composer .home-reference-model {
   min-width:0;
   justify-content:flex-start;
-  padding:0 14px;
-  border-radius:999px;
-  font:600 13px/1.2 var(--font-ui,system-ui);
+  padding:0 10px;
+  border-radius:10px;
+  color:var(--home-ink);
+  font:550 13px/1.2 var(--font-ui,system-ui);
 }
 .home-reference-model span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:20ch}
 .home-reference-model svg:first-child {color:var(--spectrum-accent)}
-.home-reference-model svg:last-child {margin-inline-start:auto;opacity:.75}
+.home-reference-model svg:last-child {margin-inline-start:2px;opacity:.7}
 .app.work-shell .home-reference-composer .home-reference-send {
-  width:44px;height:40px;padding:0;
-  background:var(--home-accent);border-color:transparent;color:var(--home-accent-ink);flex:none;
+  display:grid;place-items:center;
+  width:36px;min-width:36px;height:36px;min-height:36px;padding:0;
+  border:0;border-radius:50%;
+  background:var(--home-accent);color:var(--home-accent-ink);flex:none;
+  cursor:pointer;
+  transition:background-color var(--spectrum-fast) var(--spectrum-ease),transform 120ms var(--spectrum-ease),opacity var(--spectrum-fast) var(--spectrum-ease);
 }
 .app.work-shell .home-reference-composer .home-reference-send:hover:not(:disabled) {
   background:var(--spectrum-button-primary-hover);
-  box-shadow:0 4px 12px color-mix(in srgb,var(--spectrum-blue) 35%,transparent);
 }
+.app.work-shell .home-reference-composer .home-reference-send:active:not(:disabled) {transform:scale(.94)}
 .home-reference-composer .home-reference-send:disabled {opacity:.42;cursor:default}
 .home-reference-files {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .home-reference-files button {display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--home-line);border-radius:999px;background:var(--home-raised);color:var(--home-ink);font-size:12px;cursor:pointer}
