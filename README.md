@@ -1,5 +1,13 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Antigravity model profilleri, istem algılayıcı ve 3'lü Denetmen (v6.89.0)
+
+Antigravity 2.0 görsel sadeliği, Claude Code teknik esnekliği, Antigravity ajan model profilleri ve istemden otomatik sektör/UI-UX/oyun algılayıp uçtan uca doğrulayan 3'lü Denetmen (Mimari + Kod & İşlev + UI/UX & Güvenlik) hattı.
+
+- **Nerede?** Sunucuda `server/antigravity-agent.mjs` (`GET /api/ai/antigravity-profiles`, `POST /api/ai/analyze-prompt`), `server/model-policy.mjs`, `server/code-agent.mjs` ve `server/server.mjs` (`resolveRoute`, `GET /api/ai/models` › `antigravityModels`, `POST /api/ai/generate` › `supervisor`, `antigravityProfile`); arayüzde `spectrum/antigravity-workbench.js`, `spectrum/antigravity-workbench.css`, `spectrum/antigravity-flow.js` ve `index.html` (`ExecutionPolicyPill`, `AntigravityMentionMenu`, `PromptBlueprintBar`, `SupervisorScorecard`, `AntigravitySidebarQuickNav`, `ModelChoiceButton`, `ModelBrowser`).
+- **Ne yapar?** (1) Stüdyo istem kutusunu dönen renkli çerçevesiz duru 1px obsidyen/kağıt yüzey olarak sunar; `@` bağlam/beceri etiketleme menüsü (`@denetmen`, `@hafıza`, `@beceri:*`, `@oyun`, `@web`, `@uygulama`), `/turbo`, `/denetle`, `/oyun` komutları, sağda **Onaylı / Otomatik / Turbo** yürütme kipi ve sol kenar çubuğunda **Otomasyonlar / Özelleştirmeler / Denetmen & Görevler** ile proje içi `+` yeni konuşma ağacı ekler. (2) Gitmapp ajanına `antigravity/gemini-4-carbon`, `antigravity/gemini-4-pro`, `antigravity/gemini-4-flash` ve `antigravity/claude-code-sonnet` profillerini (`low`–`max` düşünme eforu ve şeffaf `model_truth` eşlemesiyle) kazandırır. (3) İstemden 100 sektör taksonomisini, 70+ yazılım becerisini, 8 modern Web UI/UX arketipini ve 8 60fps oyun motoru şablonunu otomatik algılar; üretim çıktısını 3'lü Denetmen taramasından ve güvenli yapısal onarımdan geçirip 0–100 puanlı denetmen karnesi üretir. `Turbo` kipi dahi ödeme, hesap, veritabanı şeması ve canlı yayında insan onayını korur; kabuk CSS'i üretilen projenin önizleme `iframe`'ine sızmaz.
+- **Testler:** `node --test server/antigravity-agent.test.mjs server/model-policy.test.mjs tools/acceptance/v6890-antigravity-workbench.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Proje hafızası ve kendi komutların (v6.87.0)
 
 Claude Code'daki `CLAUDE.md` ve `.claude/commands` düzeninin Gitmapp karşılığı.

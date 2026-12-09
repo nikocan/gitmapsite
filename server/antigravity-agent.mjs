@@ -1,0 +1,841 @@
+// Antigravity Ajan Motoru: Antigravity model davranış profilleri (Gemini 4 Carbon / Pro / Flash + Claude Code),
+// istemden 100 sektör + 70+ yazılım/tasarım becerisi + 8 oyun arketipi algılama ve 3'lü Denetmen (Supervisor) hattı.
+// CLAUDE.md uyumu: yalnız node: modülleri, görsel öncelikte son açık kullanıcı isteği en üsttedir;
+// yürütme kipleri (Onaylı / Otomatik / Turbo) para, ödeme, hesap, veritabanı ve canlı yayın insan onayını aşmaz.
+import { readFileSync } from "node:fs";
+import { ALL_SKILLS, HUNT_TERMS, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
+import { inspectScripts } from "./quality.mjs";
+
+export const normalizeTr = (value) =>
+  String(value ?? "")
+    .toLocaleLowerCase("tr")
+    .replaceAll("ı", "i")
+    .replaceAll("ğ", "g")
+    .replaceAll("ü", "u")
+    .replaceAll("ş", "s")
+    .replaceAll("ö", "o")
+    .replaceAll("ç", "c")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const taxonomy = JSON.parse(readFileSync(new URL("../catalog/sector-taxonomy.json", import.meta.url), "utf8"));
+const TAXONOMY_SECTORS = taxonomy.groups.flatMap((group) =>
+  group.sectors.map((sector) => {
+    const rawTokens = [sector.name, ...(sector.specialties || [])].map(normalizeTr).join(" ");
+    const tokens = [...new Set(rawTokens.split(" ").filter((w) => w.length >= 4 && !STOP_WORDS().has(w)))];
+    return {
+      id: sector.id,
+      groupId: group.id,
+      groupName: group.name,
+      name: sector.name,
+      specialties: sector.specialties || [],
+      phrase: normalizeTr(sector.name),
+      specialtyPhrases: (sector.specialties || []).map(normalizeTr).filter((p) => p.length >= 5),
+      tokens,
+    };
+  })
+);
+
+function STOP_WORDS() {
+  return new Set([
+    "icin", "veya", "olan", "gibi", "daha", "yeni", "uygulama", "uygulamasi", "sitesi", "sistemi",
+    "sistemleri", "hizmetleri", "yonetimi", "yonetim", "platformu", "yazilim", "yazilimlari",
+    "kurumsal", "dijital", "ozel", "genel", "temel", "modern", "profesyonel", "yap", "olustur",
+    "tasarla", "gelistir", "sayfa", "ekran", "panel", "paneli", "portal", "portali", "teknolojileri"
+  ]);
+}
+
+export const EXECUTION_POLICIES = Object.freeze({
+  approved: {
+    id: "approved",
+    label: "Onaylı",
+    badge: "✓ Onaylı",
+    autoSkills: true,
+    autoHeal: true,
+    skipPlanGate: false,
+    summary: "Büyük yeni işlerde plan onayı ister; para, hesap ve yayın işlemleri her zaman insan onaylıdır.",
+  },
+  auto: {
+    id: "auto",
+    label: "Otomatik",
+    badge: "⚡ Otomatik",
+    autoSkills: true,
+    autoHeal: true,
+    skipPlanGate: false,
+    summary: "İsteme göre becerileri ve tasarımı bağlar; denetmen güvenli yapısal eksikleri onarır.",
+  },
+  turbo: {
+    id: "turbo",
+    label: "Turbo",
+    badge: "🛡 Turbo",
+    autoSkills: true,
+    autoHeal: true,
+    skipPlanGate: true,
+    summary: "Antigravity uçtan uca iş bitirme kipi: beceri, düşünme düzeyi ve 3 denetmenle doğrudan tam ürün üretir; ödeme ve canlı yayın yine insan onayındadır.",
+  },
+});
+
+export function normalizeExecutionPolicy(value) {
+  const key = String(value || "").trim().toLowerCase();
+  return Object.hasOwn(EXECUTION_POLICIES, key) ? key : "auto";
+}
+
+export const ANTIGRAVITY_PROFILES = Object.freeze([
+  {
+    id: "antigravity/gemini-4-carbon",
+    name: "Gemini 4 Carbon",
+    shortName: "Gemini 4 Carbon",
+    badge: "Antigravity",
+    family: "gemini",
+    tier: "guclu",
+    defaultEffort: "high",
+    efforts: ["default", "low", "medium", "high", "xhigh", "max"],
+    specialty: "Derin mimari planlama, 100 sektör iş mantığı, üst düzey Web UI/UX ve 60fps oyun motoru",
+    matchers: [
+      /gemini-4-carbon/i,
+      /gemini-[34].*pro/i,
+      /gemini-2\.5-pro/i,
+      /claude-opus/i,
+      /gpt-6\.2-sol/i,
+      /claude-sonnet/i,
+      /gpt-5/i,
+    ],
+    behavior: `ANTIGRAVITY GEMINI 4 CARBON DAVRANIŞ DİSİPLİNİ:
+- Derin Mimari Sentez: Kodu yazmadan önce veri şemasını, ekranlar arası durum makinesini (state machine), etkileşim akışlarını ve boş/hata/doğrulama uç durumlarını eksiksiz kurgula.
+- Uçtan Uca İş Bitirme: Yarım fonksiyon, yer tutucu (TODO), çalışmayan sahte düğme veya boş sekme bırakma; her eylem gerçek durum değişikliği ve görsel geri bildirim üretsin.
+- Tasarım Mükemmeliyeti: Ürünün birincil amacına hizmet eden sade, sezgisel bilgi hiyerarşisi, uyumlu HSL renk paleti ve okunaklı tipografi kur.`,
+  },
+  {
+    id: "antigravity/gemini-4-pro",
+    name: "Gemini 4 Pro",
+    shortName: "Gemini 4 Pro",
+    badge: "Antigravity",
+    family: "gemini",
+    tier: "dengeli",
+    defaultEffort: "medium",
+    efforts: ["default", "low", "medium", "high"],
+    specialty: "Çoklu ortam (çizim/görsel), zengin sektör uygulamaları, kurumsal web tasarımı ve şema doğrulama",
+    matchers: [
+      /gemini-4-pro/i,
+      /gemini-[34](?!.*flash)/i,
+      /gemini-2\.5-pro/i,
+      /claude-sonnet/i,
+      /gpt-5(?!.*(mini|nano))/i,
+    ],
+    behavior: `ANTIGRAVITY GEMINI 4 PRO DAVRANIŞ DİSİPLİNİ:
+- Çoklu Ortam ve Sektör Uyumu: İstemdeki sektör iş kurallarını, veri doğrulamalarını ve varsa referans görsel/eskiz oranlarını tutarlı bir tasarım sistemiyle birleştir.
+- Eksiksiz Akış: Liste, filtre/arama, detay, ekleme/düzenleme ve özet göstergelerini gerçekçi Türkçe başlangıç verileriyle çalışır teslim et.`,
+  },
+  {
+    id: "antigravity/gemini-4-flash",
+    name: "Gemini 4 Flash",
+    shortName: "Gemini 4 Flash",
+    badge: "Antigravity",
+    family: "gemini",
+    tier: "hizli",
+    defaultEffort: "low",
+    efforts: ["default", "low", "medium", "high"],
+    specialty: "Hızlı UI/UX iterasyonu, düşük gecikmeli önizleme düzenleme ve anlık bileşen prototipleme",
+    matchers: [
+      /gemini-4-flash/i,
+      /gemini-[34].*flash/i,
+      /gemini-2\.5-flash/i,
+      /claude-haiku/i,
+      /gpt-5-mini/i,
+      /deepseek-chat/i,
+    ],
+    behavior: `ANTIGRAVITY GEMINI 4 FLASH DAVRANIŞ DİSİPLİNİ:
+- Hızlı ve Odaklı Uygulama: İstenen UI/UX veya işlev değişikliğini gereksiz karmaşıklık eklemeden, temiz duyarlı CSS ve hızlı etkileşimlerle doğrudan tamamla.`,
+  },
+  {
+    id: "antigravity/claude-code-sonnet",
+    name: "Claude Code Sonnet",
+    shortName: "Claude Code",
+    badge: "Claude Code",
+    family: "claude",
+    tier: "dengeli",
+    defaultEffort: "high",
+    efforts: ["default", "low", "medium", "high"],
+    specialty: "Claude Code esnekliğinde cerrahi kod yaması, temiz durum mimarisi ve sıfır regresyon",
+    matchers: [
+      /claude-sonnet-4\.[56]|claude-sonnet-5/i,
+      /claude-sonnet/i,
+      /claude/i,
+      /gpt-5/i,
+      /gemini-2\.5-pro/i,
+    ],
+    behavior: `CLAUDE CODE MÜHENDİSLİK DİSİPLİNİ:
+- Cerrahi Kesinlik: Mevcut projede yalnızca kapsam dahilindeki bileşenleri değiştir; çalışan işlevleri, verileri ve ilgisiz stilleri bozma.
+- Temiz Durum ve Doğrulama: Saf hesaplama fonksiyonlarını ve tekil state deposunu koru; sınır değerlerini ve hata durumlarını doğrula.`,
+  },
+]);
+
+const PROFILE_MAP = new Map(ANTIGRAVITY_PROFILES.map((p) => [p.id.toLowerCase(), p]));
+
+export function isAntigravityProfileId(modelId) {
+  return /^antigravity\//i.test(String(modelId || "").trim());
+}
+
+export function getAntigravityProfile(modelId) {
+  return PROFILE_MAP.get(String(modelId || "").trim().toLowerCase()) || null;
+}
+
+export function resolveAntigravityModel(requestedId, availableIds = [], envOverrides = {}) {
+  const raw = String(requestedId || "").trim();
+  if (!isAntigravityProfileId(raw)) return null;
+  const profile = getAntigravityProfile(raw);
+  if (!profile) return { unknownProfile: true, requestedProfile: raw };
+  const ids = Array.isArray(availableIds) ? availableIds.filter(Boolean) : [];
+  if (!ids.length) return { profile, resolvedModel: null, defaultEffort: profile.defaultEffort };
+
+  const envKey = "ANTIGRAVITY_" + profile.id.split("/")[1].replace(/[^a-z0-9]/gi, "_").toUpperCase() + "_MODEL";
+  const override = envOverrides[envKey];
+  let resolved = override ? ids.find((id) => id === override || id.toLowerCase().endsWith("/" + String(override).toLowerCase())) : null;
+
+  if (!resolved) {
+    resolved = ids.find((id) => id.toLowerCase() === profile.id.toLowerCase()) || null;
+  }
+  if (!resolved) {
+    for (const matcher of profile.matchers) {
+      const candidates = ids.filter((id) => matcher.test(id));
+      if (candidates.length) {
+        resolved = candidates[candidates.length - 1];
+        break;
+      }
+    }
+  }
+  if (!resolved) resolved = ids[0];
+  return { profile, resolvedModel: resolved, defaultEffort: profile.defaultEffort };
+}
+
+export function buildAntigravityCatalog(platformModels = [], tierCredits = { hizli: 1, dengeli: 3, guclu: 8 }, envOverrides = {}) {
+  const ids = platformModels.map((m) => (typeof m === "string" ? m : m?.id)).filter(Boolean);
+  const byId = new Map(platformModels.filter((m) => m && typeof m === "object").map((m) => [m.id, m]));
+  return ANTIGRAVITY_PROFILES.map((profile) => {
+    const res = resolveAntigravityModel(profile.id, ids, envOverrides);
+    const upstream = res?.resolvedModel ? byId.get(res.resolvedModel) : null;
+    const effectiveTier = upstream?.tier || profile.tier;
+    return {
+      id: profile.id,
+      name: profile.name,
+      shortName: profile.shortName,
+      badge: profile.badge,
+      family: profile.family,
+      tier: effectiveTier,
+      credits: upstream?.credits ?? tierCredits[effectiveTier] ?? 3,
+      defaultEffort: profile.defaultEffort,
+      efforts: [...profile.efforts],
+      specialty: profile.specialty,
+      resolvedModel: res?.resolvedModel || null,
+      available: Boolean(res?.resolvedModel),
+    };
+  });
+}
+
+// ---------- UI/UX, Web Tasarım ve Oyun Motoru Arketipleri ----------
+export const UI_UX_ARCHETYPES = Object.freeze([
+  {
+    id: "ux-editorial-luxury",
+    name: "Editoryal ve Prestijli Web Deneyimi",
+    terms: ["mimarlik", "mimari", "otel", "butik", "luks", "moda", "aki", "mucevher", "sanat", "galeri", "portfolyo", "tasarim ofisi", "mobilya", "dekorasyon", "editorial", "luxury", "restoran", "fine dining", "emlak", "gayrimenkul"],
+    guidance: "Rafine tipografi hiyerarşisi (karakterli başlık + okunaklı gövde yazı tipi), dengeli negatif boşluk, sıcak taş/krem veya derin antrasit HSL paleti, tam genişlikli sahne bölümleri ve zarif hover geçişleri kullan.",
+  },
+  {
+    id: "ux-linear-saas",
+    name: "Modern SaaS ve Mühendislik Hassasiyeti",
+    terms: ["saas", "yapay zeka", "ai", "developer", "yazilim", "bulut", "siber", "analitik", "api", "otomasyon", "ajan", "platform", "crm", "proje", "startup", "fintech"],
+    guidance: "1px ince kenarlıklar, katmanlı yüzey derinliği, hizalı monospaced metrikler, klavye kısayolu hissi veren hızlı sekme/filtre kontrolleri ve net tek birincil aksiyon hiyerarşisi kur.",
+  },
+  {
+    id: "ux-data-enterprise",
+    name: "Kurumsal Operasyon ve Veri Berraklığı",
+    terms: ["erp", "muhasebe", "fatura", "stok", "depo", "ik", "bordro", "lojistik", "filo", "satin alma", "tedarik", "denetim", "hukuk", "sigorta", "banka", "portfoy"],
+    guidance: "Üstte anlamlı KPI özet şeridi, gelişmiş arama/çoklu durum filtresi, sıralanabilir ve sağa hizalı sayısal tablolar, kayıt detay çekmecesi ve satır içi doğrulamalı iki sütunlu formlar kur.",
+  },
+  {
+    id: "ux-trust-clinical",
+    name: "Güven Odaklı Sağlık ve Danışmanlık Arayüzü",
+    terms: ["klinik", "hastane", "dis", "doktor", "saglik", "veteriner", "diyetisyen", "psikolog", "laboratuvar", "eczane", "evde bakim", "medikal", "randevu"],
+    guidance: "Ferahlatıcı yüksek kontrastlı açık/yumuşak yüzeyler, adım adım randevu veya hasta/danışan zaman çizelgesi, net durum rozetleri ve erişilebilir 44px dokunma alanları kur.",
+  },
+  {
+    id: "ux-commerce-conversion",
+    name: "Dönüşüm Odaklı Mağaza ve Katalog",
+    terms: ["e ticaret", "eticaret", "magaza", "alisveris", "sepet", "katalog", "pazaryeri", "bayi", "b2b", "urun", "cicek", "hediye", "butik pasta", "paket servis"],
+    guidance: "Hızlı kategori ve özellik filtreleri, net fiyat/stok görünürlüğü, varyant seçici, anında güncellenen yan sepet çekmecesi ve sürtünmesiz sipariş özeti akışı kur.",
+  },
+  {
+    id: "ux-touch-field",
+    name: "Dokunmatik Kasa ve Saha Operasyon Arayüzü",
+    terms: ["pos", "adisyon", "kasa", "garson", "mutfak", "teknisyen", "saha", "servis", "kurye", "barkod", "yoklama", "resepsiyon"],
+    guidance: "52px+ büyük dokunmatik hedefler, tek dokunuşla hızlı durum/adet aksiyonları, renk+etiket kodlu durum kartları ve çevrimdışı/yerel kayıt dayanıklılığı kur.",
+  },
+  {
+    id: "ux-interactive-learning",
+    name: "Etkileşimli Eğitim ve İlerleme Deneyimi",
+    terms: ["egitim", "kurs", "okul", "akademi", "ogrenci", "ders", "sinav", "lms", "dil", "oyrenme", "cocuk", "anaokulu", "spor kulubu"],
+    guidance: "Net ilerleme çubukları, modül/ders akışı, anında geri bildirimli etkileşimli kartlar ve motive edici ama göz yormayan dengeli renk vurguları kullan.",
+  },
+  {
+    id: "ux-civic-accessible",
+    name: "Erişilebilir Kamu ve Vatandaş Hizmet Portalı",
+    terms: ["belediye", "kamu", "vatandas", "beyaz masa", "ebys", "evrak", "basvuru", "dernek", "vakif", "oda", "kooperatif", "site yonetimi", "apartman"],
+    guidance: "WCAG AA+ yüksek kontrast (≥16px gövde metni), numaralı adım göstergesi, her form alanında açık etiket + hata açıklaması ve kopyalanabilir başvuru/takip numarası sun.",
+  },
+]);
+
+export const GAME_BLUEPRINTS = Object.freeze([
+  {
+    id: "game-arcade-shooter",
+    name: "Arcade Uzay ve Dalga Aksiyon Motoru",
+    terms: ["uzay", "shooter", "nisanci", "mermi", "lazer", "dalga", "savas", "arcade", "asteroit", "galaksi", "alien", "tank", "ucak"],
+    mechanics: "60fps delta-time requestAnimationFrame döngüsü, devicePixelRatio ölçekli net Canvas, nesne havuzu (mermi/düşman/parçacık patlamaları), dalga ve boss ilerlemesi, güçlendirme (power-up) düşüşleri, ekran sarsıntısı (prefers-reduced-motion duyarlı), prosedürel WebAudio ses efektleri (sessize alma düğmeli), klavye (WASD/Oklar/Boşluk) + mobil dokunmatik kontrol ve localStorage rekor kaydı.",
+  },
+  {
+    id: "game-platformer-physics",
+    name: "2D Platform ve Fizik Macera Motoru",
+    terms: ["platform", "zipla", "ziplama", "parkur", "macera", "kosu", "mario", "engel", "altin", "anahtar", "kapi", "bolumlu"],
+    mechanics: "Akıcı yerçekimi, hızlanma/sürtünme, coyote-time ve jump-buffer zıplama hissi, hassas AABB çarpışma algılama, en az 3 farklı tasarlanmış bölüm (hareketli platform, tuzak, toplanabilir yıldız/altın, bitiş kapısı), can/kontrol noktası, kamera takibi ve mobil ekran üstü sol/sağ/zıpla dokunmatik tuşları.",
+  },
+  {
+    id: "game-puzzle-logic",
+    name: "Bulmaca, Zekâ ve Tahta Oyunu Motoru",
+    terms: ["bulmaca", "puzzle", "eslestir", "2048", "tetris", "blok", "kelime", "sudoku", "satranc", "dama", "hafiza", "kutu", "zeka", "mayin", "labirent"],
+    mechanics: "Temiz dokunmatik/klavye ızgara etkileşimi, hamle geri alma (Geri Al), zorluk veya seviye seçimi, geçerli/geçersiz hamle mikro-animasyonu, kombo/hamle sayacı, çözülebilirlik garantili başlangıç üretimi ve en iyi skor/süre kaydı.",
+  },
+  {
+    id: "game-strategy-defense",
+    name: "Strateji ve Kule Savunma Motoru",
+    terms: ["strateji", "kule", "savunma", "tower defense", "ussu koru", "ordu", "taktik", "harita", "kaynak"],
+    mechanics: "Yol/ızgara haritası, en az 3 farklı özellikte birim/kule kurma ve yükseltme (menzil, hasar, yavaşlatma), altın/enerji ekonomisi, dalga önizleme ve başlatma, 1x/2x hız kontrolü, menzil halkası göstergesi ve zafer/yenilgi istatistik ekranı.",
+  },
+  {
+    id: "game-racing-runner",
+    name: "Yarış, Drift ve Sonsuz Koşu Motoru",
+    terms: ["yaris", "araba", "otomobil", "motor", "drift", "hiz", "trafik", "sonsuz kosu", "runner", "pist", "surus"],
+    mechanics: "Akıcı şerit/direksiyon fiziği, hız ve nitro/enerji göstergesi, dinamik rakip/engel üretimi, çarpışma ve kalkan/yakıt toplama mekaniği, tur veya mesafe sayacı, klavye + dokunmatik yönlendirme ve en yüksek skor tablosu.",
+  },
+  {
+    id: "game-simulation-tycoon",
+    name: "Simülasyon ve İşletme (Tycoon) Motoru",
+    terms: ["simulasyon", "tycoon", "isletme oyunu", "ciftlik", "sehir kurma", "kafe oyunu", "restoran oyunu", "fabrika", "idle", "yonetim oyunu"],
+    mechanics: "Kaynak üretimi ve müşteri/talep döngüsü, istasyon/bina yükseltme ağacı, gelir/saniye göstergesi, rastgele mini görev/etkinlikler, görsel canlı sahne animasyonları ve localStorage otomatik oyun kaydı + sıfırlama.",
+  },
+  {
+    id: "game-rpg-roguelite",
+    name: "RPG, Zindan ve Kart/Yetenek Savaş Motoru",
+    terms: ["rpg", "zindan", "roguelike", "roguelite", "karakter", "canavar", "ejderha", "kart oyunu", "sira tabanli", "yetenek", "envanter"],
+    mechanics: "Kahraman HP/Enerji/XP/Seviye sistemi, düşman karşılaşmaları, seviye atlayınca 3'lü yetenek/eşya seçimi, hasar sayıları ve durum etkileri, tur/oda ilerlemesi ve kalıcı en yüksek oda/skor geçmişi.",
+  },
+  {
+    id: "game-educational-quiz",
+    name: "Eğitici Bilgi Yarışması ve Refleks Oyunu",
+    terms: ["bilgi yarismasi", "quiz", "soru cevap oyunu", "matematik oyunu", "kelime oyunu", "egitici oyun", "cografya", "tarih oyunu"],
+    mechanics: "Zengin soru/görev havuzu, kategori ve zorluk seçimi, süreli yanıt çubuğu, seri (streak) çarpanı, doğru/yanlış anlık görsel açıklama ve oyun sonu başarı karnesi.",
+  },
+]);
+
+const ANTIGRAVITY_WEB_AESTHETICS = `ANTIGRAVITY GÖRSEL VE MÜHENDİSLİK KALİTE STANDARTLARI (kullanıcının açık isteği aksi yönde değilse uygula):
+- İşlev Odaklı Sade Tasarım: Her piksel amacına hizmet etsin; gereksiz süs, anlamsız rozet ve tekrar eden araç çubukları ekleme.
+- Tipografi ve Renk: Ürünün sektörüne uygun uyumlu HSL renk paleti ve okunaklı Google Fonts eşleşmesi kur; başlık/gövde/yardımcı metin hiyerarşisi net, metin kontrastı en az 4.5:1 olsun.
+- Yasaklı Klişeler (kullanıcı açıkça istemedikçe KULLANMA): Koyu zeminde mor/eflatun yazı; parlak neon kenarlıklı kutular; alakasız ikonlarla doldurulmuş bento kutuları; başlığın hemen üstünde nabız atan hap rozet ("● Yeni nesil..."); başlık kelimelerinde gökkuşağı CSS gradient yazı dolgusu; iç içe 3+ katmanlı yuvarlak kartlar; oyun veya tanıtım sitesini gereksiz yere yönetim paneline çevirme.
+- Sıfır Kırık Öğe: Görünen her sekme, filtre, modal, form ve düğme gerçek JS durumuyla çalışsın; kırık göreli görsel yolu (./img.png, images/x.jpg) kullanma.`;
+
+// Build a fast index over ALL_SKILLS once
+const SKILL_INDEX = ALL_SKILLS.map((skill) => {
+  const hunt = HUNT_TERMS[skill.cat] || "";
+  const checks = (skill.checks || []).join(" ").replace(/[<|]/g, " ");
+  const text = normalizeTr([skill.cat.replace(/-/g, " "), skill.name, skill.who, hunt, checks].join(" "));
+  const tokens = [...new Set(text.split(" ").filter((t) => t.length >= 3 && !STOP_WORDS().has(t)))];
+  return {
+    id: skill.id,
+    kind: skill.kind,
+    cat: skill.cat,
+    name: skill.name,
+    body: skill.body,
+    design: skill.design || null,
+    phrase: normalizeTr(skill.cat.replace(/-/g, " ")),
+    namePhrase: normalizeTr(skill.name),
+    tokens,
+  };
+});
+
+export function extractPromptMentions(rawPrompt) {
+  const text = String(rawPrompt || "");
+  const mentions = [];
+  const skillHints = [];
+  const contextFlags = new Set();
+  const re = /(?:^|\s)@([a-zA-Z0-9çğıöşüÇĞİÖŞÜ_.:/-]{2,64})/g;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    const token = match[1];
+    const low = normalizeTr(token.replace(/[:/._-]+/g, " "));
+    mentions.push("@" + token);
+    if (/^(onizleme|preview|sayfa|ekran)\b/.test(low)) contextFlags.add("preview");
+    else if (/^(hafiza|memory|claude|kural|kurallar)\b/.test(low)) contextFlags.add("memory");
+    else if (/^(denetmen|supervisor|denetim|kalite)\b/.test(low)) contextFlags.add("supervisor");
+    else if (/^(oyun|game)\b/.test(low)) contextFlags.add("game");
+    else if (/^(web|site|landing)\b/.test(low)) contextFlags.add("site");
+    else if (/^(uygulama|app|saas|panel)\b/.test(low)) contextFlags.add("app");
+    else {
+      const bare = token.replace(/^(?:beceri|skill|sablon|sektör|sektor):/i, "");
+      skillHints.push(bare);
+    }
+  }
+  return { mentions, skillHints, contextFlags: [...contextFlags] };
+}
+
+function scoreEntry(normText, wordsSet, entryTerms) {
+  let score = 0;
+  const padded = " " + normText + " ";
+  for (const rawTerm of entryTerms) {
+    const term = normalizeTr(rawTerm);
+    if (!term) continue;
+    if (padded.includes(" " + term + " ")) {
+      score += term.includes(" ") ? 7 : 4;
+    } else {
+      const parts = term.split(" ").filter((p) => p.length >= 4);
+      if (parts.length > 1 && parts.every((p) => wordsSet.has(p))) score += 5;
+    }
+  }
+  return score;
+}
+
+function inferProductKind(explicitKind, normText, contextFlags) {
+  if (contextFlags.includes("game")) return "game";
+  if (contextFlags.includes("site")) return "site";
+  if (contextFlags.includes("app")) return "app";
+  if (explicitKind === "game" || explicitKind === "site") return explicitKind;
+
+  const gameSignals = /\b(oyun|oyunu|game|arcade|platformer|tower defense|kule savunma|bulmaca|puzzle|2048|tetris|satranc|sudoku|roguelike|roguelite|zindan|nisanci|shooter|sonsuz kosu|bilgi yarismasi)\b/.test(normText);
+  if (gameSignals && !/\b(oyun magazasi|oyun haber|oyun forumu|e ticaret|randevu|fatura|muhasebe)\b/.test(normText)) {
+    return "game";
+  }
+  const siteSignals = /\b(web sitesi|website|landing page|tanitim sitesi|kurumsal site|portfolyo sitesi|blog sitesi|etkinlik sitesi|acilis sayfasi)\b/.test(normText);
+  if (siteSignals && !/\b(yonetim paneli|crm|erp|pos|adisyon|on muhasebe)\b/.test(normText)) {
+    return "site";
+  }
+  return explicitKind === "app" ? "app" : "app";
+}
+
+export function analyzePromptIntent({
+  prompt = "",
+  goal = "",
+  kind = "app",
+  existing = false,
+  explicitSkills = [],
+  executionPolicy = "auto",
+} = {}) {
+  const policy = normalizeExecutionPolicy(executionPolicy);
+  const { mentions, skillHints, contextFlags } = extractPromptMentions(prompt);
+  const combinedRaw = [prompt, skillHints.join(" "), existing ? "" : goal].filter(Boolean).join(" ");
+  const normPrompt = normalizeTr(prompt);
+  const normAll = normalizeTr(combinedRaw);
+  const words = normAll.split(" ").filter((w) => w.length >= 3);
+  const wordsSet = new Set(words);
+
+  const inferredKind = inferProductKind(kind, normPrompt || normAll, contextFlags);
+  const targetKind = kind === "site" || kind === "game" ? kind : inferredKind;
+
+  // 1. Match 100-Sector Taxonomy (skip business sectors for pure games)
+  let matchedSector = null;
+  if (targetKind !== "game") {
+    let bestSectorScore = 0;
+    const padded = " " + normAll + " ";
+    for (const sec of TAXONOMY_SECTORS) {
+      let sc = 0;
+      if (sec.phrase && padded.includes(" " + sec.phrase + " ")) sc += 10;
+      for (const sp of sec.specialtyPhrases) {
+        if (padded.includes(" " + sp + " ")) sc += 8;
+      }
+      for (const tok of sec.tokens) {
+        if (wordsSet.has(tok)) sc += 2;
+        else if (tok.length >= 5 && words.some((w) => w.startsWith(tok) || tok.startsWith(w))) sc += 1;
+      }
+      if (sc > bestSectorScore && sc >= 4) {
+        bestSectorScore = sc;
+        matchedSector = sec;
+      }
+    }
+  }
+
+  // 2. Match Game Blueprint OR UI/UX Archetype
+  let gameBlueprint = null;
+  let uxArchetype = null;
+  if (targetKind === "game") {
+    let bestGame = GAME_BLUEPRINTS[0];
+    let bestScore = -1;
+    for (const gb of GAME_BLUEPRINTS) {
+      const sc = scoreEntry(normAll, wordsSet, gb.terms);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestGame = gb;
+      }
+    }
+    gameBlueprint = bestGame;
+  } else {
+    let bestUx = targetKind === "site" ? UI_UX_ARCHETYPES[0] : UI_UX_ARCHETYPES[1];
+    let bestScore = 0;
+    for (const ux of UI_UX_ARCHETYPES) {
+      const sc = scoreEntry(normAll, wordsSet, ux.terms);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestUx = ux;
+      }
+    }
+    uxArchetype = bestUx;
+  }
+
+  // 3. Match Built-in Tested Skills (ALL_SKILLS)
+  const chosenIds = [...new Set((Array.isArray(explicitSkills) ? explicitSkills : []).filter((x) => typeof x === "string" && x))];
+  const autoDetectedSkills = [];
+
+  // Explicit @beceri:<hint> resolution first
+  for (const hint of skillHints) {
+    const nh = normalizeTr(hint);
+    const direct = SKILL_INDEX.find((s) => normalizeTr(s.id) === nh || normalizeTr(s.cat) === nh || s.namePhrase.includes(nh));
+    if (direct && !chosenIds.includes(direct.id) && chosenIds.length + autoDetectedSkills.length < 5) {
+      autoDetectedSkills.push(direct);
+    }
+  }
+
+  if (targetKind !== "game" && EXECUTION_POLICIES[policy].autoSkills) {
+    const padded = " " + normAll + " ";
+    const rankedDev = SKILL_INDEX.filter((s) => s.kind === "gelistirme")
+      .map((s) => {
+        let sc = 0;
+        if (s.phrase && padded.includes(" " + s.phrase + " ")) sc += 12;
+        for (const tok of s.tokens) {
+          if (wordsSet.has(tok)) sc += 3;
+          else if (tok.length >= 5 && words.some((w) => w.startsWith(tok) || tok.startsWith(w))) sc += 1.5;
+        }
+        return { skill: s, score: sc };
+      })
+      .filter((x) => x.score >= 5)
+      .sort((a, b) => b.score - a.score);
+
+    const topDev = rankedDev[0]?.skill || null;
+    if (topDev && !chosenIds.includes(topDev.id) && !autoDetectedSkills.some((x) => x.id === topDev.id)) {
+      // Small tweaks on existing apps only pull full module skills if prompt explicitly names the domain
+      if (!existing || rankedDev[0].score >= 8) {
+        autoDetectedSkills.push(topDev);
+      }
+      if (!existing && topDev.design && targetKind === "app") {
+        const designSkill = SKILL_INDEX.find((s) => s.id === topDev.design);
+        if (designSkill && !chosenIds.includes(designSkill.id) && !autoDetectedSkills.some((x) => x.id === designSkill.id)) {
+          autoDetectedSkills.push(designSkill);
+        }
+      }
+    }
+  }
+
+  // Quality skills auto-selection based on prompt signals
+  if (!existing && EXECUTION_POLICIES[policy].autoSkills) {
+    if (/\b(tckn|vkn|vergi|iban|fatura|kdv|plaka|bordro|kira|tahsilat|odeme|taksit|kimlik|ucret)\b/.test(normAll)) {
+      const trSkill = SKILL_INDEX.find((s) => s.id === "kalite-tr-dogrulama");
+      if (trSkill && !chosenIds.includes(trSkill.id) && !autoDetectedSkills.some((x) => x.id === trSkill.id)) {
+        autoDetectedSkills.push(trSkill);
+      }
+    }
+    if (/\b(rol|yetki|yonetici|personel|onay zinciri|cok kullanicili|admin)\b/.test(normAll)) {
+      const roleSkill = SKILL_INDEX.find((s) => s.id === "kalite-rol-yetki");
+      if (roleSkill && !chosenIds.includes(roleSkill.id) && !autoDetectedSkills.some((x) => x.id === roleSkill.id)) {
+        autoDetectedSkills.push(roleSkill);
+      }
+    }
+    const cleanArch = SKILL_INDEX.find((s) => s.id === "kalite-temiz-mimari");
+    if (cleanArch && targetKind === "app" && autoDetectedSkills.length < 3 && !chosenIds.includes(cleanArch.id)) {
+      autoDetectedSkills.push(cleanArch);
+    }
+  }
+
+  const finalAutoIds = autoDetectedSkills.map((s) => s.id).slice(0, Math.max(0, 4 - chosenIds.length));
+  const effectiveSkillIds = [...chosenIds, ...finalAutoIds].slice(0, 5);
+
+  // 4. Complexity & Recommended Thinking Effort
+  const wordCount = normPrompt.split(" ").filter(Boolean).length;
+  const multiFeatureCount = (normPrompt.match(/\b(rapor|grafik|kanban|takvim|sepet|filtre|onay|bildirim|harita|animasyon|seviye|bolum|ses|veritabani|export|csv|pdf)\b/g) || []).length;
+  let complexity = "moderate";
+  if (existing && wordCount <= 12 && multiFeatureCount <= 1) complexity = "simple";
+  else if (!existing && (targetKind === "game" || multiFeatureCount >= 3 || wordCount >= 28 || autoDetectedSkills.length >= 2)) complexity = policy === "turbo" && multiFeatureCount >= 4 ? "flagship" : "complex";
+
+  const recommendedEffort =
+    complexity === "flagship" ? "max" :
+    complexity === "complex" ? "high" :
+    complexity === "moderate" ? "medium" : "low";
+
+  // 5. Compose End-to-End Supervisor Blueprint Prompt
+  const blueprintLines = [
+    "\nANTIGRAVITY MİMARİ VE UÇTAN UCA TAMAMLAMA PLANI (kullanıcının açık isteği her zaman en üst önceliktedir):",
+    `- Algılanan ürün hedefi: ${targetKind === "game" ? "ETKİLEŞİMLİ OYUN" : targetKind === "site" ? "MODERN WEB SİTESİ" : "ÇALIŞAN UYGULAMA"} · Karmaşıklık: ${complexity} · Yürütme kipi: ${EXECUTION_POLICIES[policy].label}.`,
+  ];
+  if (matchedSector) {
+    blueprintLines.push(`- Sektör uzmanlığı: ${matchedSector.name} (${matchedSector.groupName}) · İlgili alanlar: ${matchedSector.specialties.slice(0, 4).join(", ")}. İçeriği ve örnek Türkçe kayıtları bu sektöre özgün kur.`);
+  }
+  if (gameBlueprint) {
+    blueprintLines.push(`- Oyun motoru arketipi (${gameBlueprint.name}): ${gameBlueprint.mechanics}`);
+  }
+  if (uxArchetype) {
+    blueprintLines.push(`- UI/UX tasarım yönü (${uxArchetype.name}): ${uxArchetype.guidance}`);
+  }
+  const autoSelected = autoDetectedSkills.slice(0, finalAutoIds.length);
+  if (!chosenIds.length && autoSelected.length) {
+    let budget = 3600;
+    const blocks = [];
+    for (const sk of autoSelected) {
+      if (!sk.body) continue;
+      const chunk = `### ${sk.name} (${sk.id})\n${sk.body}`;
+      if (chunk.length > budget) continue;
+      blocks.push(chunk);
+      budget -= chunk.length;
+    }
+    if (blocks.length) {
+      blueprintLines.push("- İSTEMDEN OTOMATİK ALGILANAN BECERİ PLANLARI (isteğe uygun ölçüde uygula; kullanıcının son açık isteği her zaman önceliklidir):\n" + blocks.join("\n\n"));
+    }
+  }
+  if (contextFlags.includes("supervisor")) {
+    blueprintLines.push("- @denetmen etkin: Tüm düğmeleri, boş/hata durumlarını, erişilebilirlik etiketlerini ve mobil taşmayı ekstra sıkı doğrula.");
+  }
+  if (!existing || targetKind === "site" || contextFlags.includes("supervisor")) {
+    blueprintLines.push(ANTIGRAVITY_WEB_AESTHETICS);
+  }
+
+  return {
+    kind: targetKind,
+    inferredKind,
+    policy,
+    complexity,
+    recommendedEffort,
+    mentions,
+    contextFlags,
+    sector: matchedSector
+      ? { id: matchedSector.id, name: matchedSector.name, group: matchedSector.groupName, specialties: matchedSector.specialties.slice(0, 4) }
+      : null,
+    uxArchetype: uxArchetype ? { id: uxArchetype.id, name: uxArchetype.name } : null,
+    gameBlueprint: gameBlueprint ? { id: gameBlueprint.id, name: gameBlueprint.name } : null,
+    autoSkills: autoDetectedSkills.slice(0, finalAutoIds.length).map((s) => ({ id: s.id, name: s.name, kind: s.kind })),
+    effectiveSkillIds,
+    blueprintPrompt: blueprintLines.join("\n"),
+    supervisorHeadline: [
+      targetKind === "game" ? gameBlueprint?.name : matchedSector?.name || uxArchetype?.name || "Uygulama Mimarisi",
+      finalAutoIds.length ? `${finalAutoIds.length} uzmanlık becerisi` : null,
+      `Düşünme: ${{ low: "Düşük", medium: "Orta", high: "Yüksek", max: "En yüksek" }[recommendedEffort]}`,
+    ].filter(Boolean).join(" · "),
+  };
+}
+
+export function antigravityBehaviorPrompt(profile, effort) {
+  if (!profile) return "";
+  const effortNote = effort && effort !== "default"
+    ? `\n- Düşünme ve Doğrulama Derinliği (${effort.toUpperCase()}): Yanıtı yazmadan önce veri akışını, bileşen sınırlarını ve hata olasılıklarını bu derinlikte içsel olarak doğrula; iç monoloğu çıktıya sızdırma.`
+    : "";
+  return "\n" + profile.behavior + effortNote;
+}
+
+// ---------- Güvenli Yapısal Onarım ve 3'lü Denetmen (Supervisors) ----------
+const FALLBACK_IMG_ONERROR = "this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22400%22><defs><linearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22><stop stop-color=%22%231e293b%22/><stop offset=%221%22 stop-color=%22%23334155%22/></linearGradient></defs><rect width=%22100%25%22 height=%22100%25%22 fill=%22url(%23g)%22/></svg>'";
+
+export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
+  let html = String(rawHtml || "");
+  const healed = [];
+  if (!html.trim()) return { html, healed };
+
+  // 1. Eksik viewport meta etiketini tamamla
+  if (/<head\b[^>]*>/i.test(html) && !/<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(html)) {
+    html = html.replace(/<head\b([^>]*)>/i, `<head$1>\n<meta name="viewport" content="width=device-width, initial-scale=1" />`);
+    healed.push("Mobil duyarlılık için eksik viewport etiketi eklendi");
+  }
+
+  // 2. Kırık göreli <img> kaynaklarına (./img.png, images/a.jpg) güvenli SVG yedek ve eksik alt metni ekle
+  let fixedImgs = 0;
+  html = html.replace(/<img\b([^>]*)>/gi, (full, attrs) => {
+    const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (!srcMatch) return full;
+    const src = srcMatch[1].trim();
+    const validExternal = /^(?:https?:\/\/|data:|blob:|\{\{IMG_\d+\}\}|\/api\/)/i.test(src);
+    let nextAttrs = attrs;
+    let touched = false;
+    if (!/\balt\s*=/i.test(nextAttrs)) {
+      nextAttrs += ' alt="Görsel"';
+      touched = true;
+    }
+    if (!validExternal && !/\bonerror\s*=/i.test(nextAttrs)) {
+      nextAttrs += ` onerror="${FALLBACK_IMG_ONERROR}"`;
+      touched = true;
+    }
+    if (touched) fixedImgs++;
+    return `<img${nextAttrs}>`;
+  });
+  if (fixedImgs > 0) {
+    healed.push(`${fixedImgs} görsele kırık bağlantı koruması ve alt etiketi eklendi`);
+  }
+
+  return { html, healed, kind };
+}
+
+const LEAKED_SECRET_RE = /(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16})/;
+
+export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint = null, healed = [] } = {}) {
+  const html = String(rawHtml || "");
+  const cleanHtml = html.replace(/<!--[\s\S]*?-->/g, "");
+  const scriptAudit = inspectScripts(html);
+
+  // 1. Mimari & Kapsam Denetmeni
+  const hasDoctypeAndClose = /<!doctype\s+html/i.test(cleanHtml) && /<\/html\s*>/i.test(cleanHtml);
+  const balancedTags = ["script", "style"].every(
+    (tag) => (cleanHtml.match(new RegExp("<" + tag + "\\b", "gi")) || []).length === (cleanHtml.match(new RegExp("</" + tag + "\\s*>", "gi")) || []).length
+  );
+  const hasTitle = /<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i.test(cleanHtml);
+
+  let domainOk = true;
+  let domainDetail = "Hedef ürün bileşenleri mevcut.";
+  if (kind === "game") {
+    const hasCanvasOrLoop = /<canvas\b|requestAnimationFrame|setInterval/i.test(cleanHtml);
+    const hasControls = /keydown|keyup|pointerdown|touchstart|click/i.test(cleanHtml);
+    const unwantedCorp = /wa\.me\/|bize\s+ulaşın|bülten\s+aboneliği/i.test(cleanHtml);
+    domainOk = hasCanvasOrLoop && hasControls && !unwantedCorp;
+    domainDetail = domainOk
+      ? "Oyun döngüsü, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı."
+      : !hasCanvasOrLoop
+        ? "Oyun sahnesi veya döngüsü (Canvas / requestAnimationFrame) eksik."
+        : !hasControls
+          ? "Klavye veya dokunmatik oyuncu kontrol dinleyicisi bulunamadı."
+          : "Oyunda istenmeyen kurumsal iletişim öğeleri bulundu.";
+  } else if (kind === "site") {
+    const hasSemantic = /<(?:main|section|header|nav|footer)\b/i.test(cleanHtml) && /<h1\b/i.test(cleanHtml);
+    domainOk = hasSemantic;
+    domainDetail = hasSemantic
+      ? "Semantik HTML5 bölümleri ve ana başlık (<h1>) hiyerarşisi doğrulandı."
+      : "Semantik bölümleme (<main>/<section>) veya <h1> başlığı eksik.";
+  } else {
+    const hasInteractive = /<(?:button|input|select|textarea|form)\b/i.test(cleanHtml);
+    const hasStateLogic = /localStorage|addEventListener|onclick|onSubmit|render/i.test(cleanHtml);
+    domainOk = hasInteractive && hasStateLogic;
+    domainDetail = domainOk
+      ? "Etkileşimli kontroller ve durum/veri katmanı doğrulandı."
+      : "Uygulama kontrolleri veya durum/etkileşim mantığı eksik.";
+  }
+
+  const archChecks = [
+    { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
+    { id: "domain", label: "Ürün kapsamı ve mimari uyum", status: domainOk ? "passed" : "warn", detail: domainDetail },
+    { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },
+  ];
+
+  // 2. Kod & İşlev Denetmeni
+  const syntaxOk = scriptAudit.errorCount === 0;
+  const hasTodoPlaceholder = /\b(?:TODO|FIXME)\s*:|yakında\s+eklenecek|coming\s+soon/i.test(cleanHtml);
+  const deadAnchors = (cleanHtml.match(/<a\b[^>]*href\s*=\s*["']#["'][^>]*>/gi) || []).filter(
+    (tag) => !/\bonclick\s*=|\bdata-|\bid\s*=|\brole\s*=\s*["'](?:button|tab)/i.test(tag)
+  ).length;
+
+  const engChecks = [
+    {
+      id: "syntax",
+      label: "JavaScript derleme kontrolü",
+      status: syntaxOk ? "passed" : "failed",
+      detail: syntaxOk
+        ? `${scriptAudit.checked} satır içi betik hatasız derlendi.`
+        : `${scriptAudit.errorCount} sözdizimi hatası bulundu.`,
+    },
+    {
+      id: "completeness",
+      label: "Uçtan uca işlev tamlığı (TODO / yer tutucu taraması)",
+      status: !hasTodoPlaceholder ? "passed" : "warn",
+      detail: !hasTodoPlaceholder ? "Yarım bırakılmış TODO veya 'yakında' yer tutucusu yok." : "Metinde TODO veya 'yakında' yer tutucu ifadeleri bulundu.",
+    },
+    {
+      id: "wiring",
+      label: "Bağlantı ve eylem bağlaması",
+      status: deadAnchors === 0 ? "passed" : "warn",
+      detail: deadAnchors === 0 ? "İşlevsiz boş bağlantı (#) saptanmadı." : `${deadAnchors} adet olay dinleyicisiz '#' bağlantısı olası ölü düğme olabilir.`,
+    },
+  ];
+
+  // 3. UI/UX, Erişilebilirlik & Güvenlik Denetmeni
+  const hasViewport = /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(cleanHtml);
+  const hasSecretLeak = LEAKED_SECRET_RE.test(cleanHtml);
+  const unlabeledButtons = (cleanHtml.match(/<button\b[^>]*>\s*(?:<(?:svg|i|span)\b[^>]*>[\s\S]*?<\/(?:svg|i|span)>\s*)<\/button>/gi) || []).filter(
+    (btn) => !/aria-label\s*=|title\s*=/i.test(btn) && !/>[^<]{2,}</.test(btn)
+  ).length;
+
+  const uxChecks = [
+    { id: "security", label: "Sır ve anahtar sızıntı taraması", status: !hasSecretLeak ? "passed" : "failed", detail: !hasSecretLeak ? "Kod içinde açık API anahtarı bulunmadı." : "Kod içinde gizli anahtara benzeyen dizge tespit edildi!" },
+    { id: "viewport", label: "Mobil ve masaüstü duyarlı görünüm", status: hasViewport ? "passed" : "warn", detail: hasViewport ? "Responsive viewport tanımlı." : "Viewport etiketi eksik." },
+    { id: "a11y", label: "Erişilebilir düğme etiketleri", status: unlabeledButtons === 0 ? "passed" : "warn", detail: unlabeledButtons === 0 ? "İkon düğmeler erişilebilir etikete sahip." : `${unlabeledButtons} simge düğmesinde aria-label eksik olabilir.` },
+  ];
+
+  const allChecks = [...archChecks, ...engChecks, ...uxChecks];
+  let score = 100;
+  for (const ch of allChecks) {
+    if (ch.status === "failed") score -= ch.id === "security" || ch.id === "syntax" || ch.id === "structure" ? 30 : 18;
+    else if (ch.status === "warn") score -= 6;
+  }
+  if (cleanHtml.length < 600) score -= 20;
+  score = Math.max(0, Math.min(100, score));
+  const grade = score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : "D";
+  const hasFailed = allChecks.some((c) => c.status === "failed");
+  const warnCount = allChecks.filter((c) => c.status === "warn").length;
+
+  const supervisorStatus = (checks) =>
+    checks.some((c) => c.status === "failed") ? "failed" : checks.some((c) => c.status === "warn") ? "warn" : "passed";
+
+  const supervisors = [
+    { id: "architecture", name: "Mimari Denetmen", status: supervisorStatus(archChecks), checks: archChecks },
+    { id: "engineering", name: "Kod & İşlev Denetmeni", status: supervisorStatus(engChecks), checks: engChecks },
+    { id: "ux_security", name: "UI/UX & Güvenlik Denetmeni", status: supervisorStatus(uxChecks), checks: uxChecks },
+  ];
+
+  const summary = hasFailed
+    ? `Denetmen kontrolünde kritik hata bulundu (${score}/100 · ${grade}).`
+    : warnCount
+      ? `3 Denetmen kontrolü tamamlandı (${score}/100 · ${grade}) · ${warnCount} iyileştirme notu.`
+      : `3 Denetmen onayı tam (${score}/100 · ${grade}) · Mimari, Kod ve UI/UX kontrolleri geçti.`;
+
+  return {
+    score,
+    grade,
+    passed: !hasFailed,
+    summary,
+    healed,
+    supervisors,
+    blueprint: blueprint
+      ? {
+          kind: blueprint.kind,
+          sector: blueprint.sector,
+          uxArchetype: blueprint.uxArchetype,
+          gameBlueprint: blueprint.gameBlueprint,
+          autoSkills: blueprint.autoSkills,
+          recommendedEffort: blueprint.recommendedEffort,
+          policy: blueprint.policy,
+        }
+      : null,
+  };
+}
+
+export function registerAntigravityAgent({ route, need }) {
+  route("GET", "/api/ai/antigravity-profiles", () => ({
+    profiles: ANTIGRAVITY_PROFILES.map(({ matchers, behavior, ...rest }) => rest),
+    policies: Object.values(EXECUTION_POLICIES),
+    uxArchetypes: UI_UX_ARCHETYPES.map(({ id, name }) => ({ id, name })),
+    gameBlueprints: GAME_BLUEPRINTS.map(({ id, name }) => ({ id, name })),
+    builtinFlowSkill: ANTIGRAVITY_FLOW_ID,
+  }));
+
+  route("POST", "/api/ai/analyze-prompt", ({ body }) => {
+    const prompt = typeof body?.prompt === "string" ? body.prompt.slice(0, 4000) : "";
+    need(prompt.trim().length > 0, 400, "Analiz edilecek istem metni gerekli.");
+    const analysis = analyzePromptIntent({
+      prompt,
+      goal: typeof body?.goal === "string" ? body.goal.slice(0, 2400) : "",
+      kind: body?.kind,
+      existing: Boolean(body?.existing),
+      explicitSkills: Array.isArray(body?.skills) ? body.skills : [],
+      executionPolicy: body?.executionPolicy,
+    });
+    const { blueprintPrompt, ...publicAnalysis } = analysis;
+    return { ok: true, analysis: publicAnalysis };
+  });
+}

@@ -1,0 +1,659 @@
+/* Gitmapp v6.89.0 — Antigravity 2.0 Görsel Sadelik, Obsidyen/Kağıt İstem Kutusu,
+ * @ Bağlam Menüsü, Model + Düşünme Seçici, Denetmen Kipi (Onaylı/Otomatik/Turbo) ve 3'lü Denetmen Karnesi.
+ * Kabuk kapsamındadır; üretilen müşteri projelerinin önizleme iframe'ini asla etkilemez.
+ */
+
+/* 1. Antigravity Serene Prompt Box — eski dönen konik çerçeve yerine duru 1px obsidyen/kağıt yüzey */
+.app.work-shell .gbox.prompt-shell {
+  background: var(--spectrum-panel) !important;
+  border: 1px solid var(--spectrum-line) !important;
+  border-radius: 18px !important;
+  padding: 6px 10px 8px !important;
+  animation: none !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14) !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.app.work-shell .gbox.prompt-shell::before {
+  display: none !important;
+  content: none !important;
+}
+
+.app.work-shell .gbox.prompt-shell:focus-within {
+  border-color: color-mix(in srgb, var(--spectrum-accent) 52%, var(--spectrum-line)) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spectrum-accent) 14%, transparent), 0 8px 28px rgba(0, 0, 0, 0.18) !important;
+}
+
+:root[data-appearance="light"] .app.work-shell .gbox.prompt-shell {
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* 2. Antigravity Sol Kenar Çubuğu Hızlı Yüzeyleri (Otomasyonlar / Özelleştirmeler / Denetmen & Görevler) */
+.ag-side-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+}
+
+.app.work-shell .ag-side-quick .ag-sq-btn {
+  min-height: 36px;
+  padding: 6px 10px !important;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--spectrum-muted);
+  border-radius: 9px;
+}
+
+.app.work-shell .ag-side-quick .ag-sq-btn:hover,
+.app.work-shell .ag-side-quick .ag-sq-btn.on {
+  color: var(--spectrum-text);
+  background: var(--spectrum-raised);
+}
+
+.ag-sq-badge {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--spectrum-accent) 20%, var(--spectrum-raised));
+  color: var(--spectrum-text);
+  border: 1px solid color-mix(in srgb, var(--spectrum-accent) 42%, var(--spectrum-line));
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Proje ağacında proje içi + yeni konuşma düğmesi ve iç içe konuşma girintisi */
+.ag-proj-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 1px 0 6px 14px;
+  padding-left: 8px;
+  border-left: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+}
+
+.ag-proj-new-thread {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--spectrum-muted);
+  cursor: pointer;
+  opacity: 0.78;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.ag-proj-new-thread:hover,
+.ag-proj-new-thread:focus-visible {
+  opacity: 1;
+  background: var(--spectrum-hover, var(--spectrum-raised));
+  color: var(--spectrum-text);
+  border-color: var(--spectrum-line);
+}
+
+.ag-proj-thread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--spectrum-muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-proj-thread:hover,
+.ag-proj-thread.on {
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+}
+
+.ag-pt-tx {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 3. Kullanıcı Mesajı Alt Eylem Çubuğu (IMG_1473 sağ balon altındaki kopyala / düzenle) */
+.ag-user-msg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+  opacity: 0.72;
+  transition: opacity 140ms ease;
+}
+
+.studio-user-message:hover .ag-user-msg-actions,
+.studio-user-message:focus-within .ag-user-msg-actions {
+  opacity: 1;
+}
+
+.ag-user-msg-actions button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--spectrum-muted);
+  cursor: pointer;
+}
+
+.ag-user-msg-actions button:hover,
+.ag-user-msg-actions button:focus-visible {
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  border-color: var(--spectrum-line);
+}
+
+/* 4. Canlı İstem Mimari & Beceri Algılama Şeridi */
+.ag-blueprint-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  margin: 0 2px 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--spectrum-accent) 8%, var(--spectrum-raised));
+  border: 1px solid color-mix(in srgb, var(--spectrum-accent) 24%, var(--spectrum-line));
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--spectrum-text);
+}
+
+.ag-bp-spark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--spectrum-accent);
+  flex: none;
+}
+
+.ag-bp-copy {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-bp-copy small {
+  color: var(--spectrum-muted);
+  margin-left: 4px;
+  font-size: 11.5px;
+}
+
+.ag-bp-switch {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--spectrum-accent) 40%, var(--spectrum-line));
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ag-bp-switch:hover {
+  background: var(--spectrum-hover, var(--spectrum-raised));
+}
+
+/* 5. @ Bağlam ve Antigravity Beceri Etiketleme Menüsü */
+.ag-mention-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 290px;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.ag-mention-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--spectrum-muted);
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+  margin-bottom: 2px;
+}
+
+.ag-mention-hd span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ag-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--spectrum-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-mention-item:hover,
+.ag-mention-item.is-active {
+  background: var(--spectrum-raised);
+  border-color: var(--spectrum-line);
+}
+
+.ag-mention-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--spectrum-accent) 12%, var(--spectrum-raised));
+  color: var(--spectrum-accent);
+  flex: none;
+}
+
+.ag-mention-tx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ag-mention-tx b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ag-mention-tx small {
+  font-size: 11.5px;
+  color: var(--spectrum-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-mention-grp {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--spectrum-muted);
+  background: var(--spectrum-shell, var(--spectrum-bg));
+  border: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+  border-radius: 999px;
+  padding: 2px 7px;
+  flex: none;
+}
+
+/* 6. Denetmen & Yürütme Kipi Hapı (🛡 Turbo / ⚡ Otomatik / ✓ Onaylı) */
+.ag-policy-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ag-policy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-muted);
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ag-policy-pill:hover:not(:disabled) {
+  background: var(--spectrum-hover, var(--spectrum-raised));
+  color: var(--spectrum-text);
+}
+
+.ag-policy-pill.is-turbo {
+  color: var(--spectrum-text);
+  border-color: color-mix(in srgb, var(--spectrum-accent) 44%, var(--spectrum-line));
+  background: color-mix(in srgb, var(--spectrum-accent) 12%, var(--spectrum-raised));
+}
+
+.ag-policy-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(320px, 88vw);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ag-policy-menu-hd {
+  padding: 5px 9px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--spectrum-muted);
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+}
+
+.ag-policy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--spectrum-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-policy-item:hover,
+.ag-policy-item.on {
+  background: var(--spectrum-raised);
+  border-color: var(--spectrum-line);
+}
+
+.ag-policy-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--spectrum-shell, var(--spectrum-bg));
+  color: var(--spectrum-accent);
+  flex: none;
+  margin-top: 1px;
+}
+
+.ag-policy-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ag-policy-copy b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ag-policy-copy small {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--spectrum-muted);
+}
+
+/* 7. Model Seçicide Antigravity Model Profilleri Bölümü */
+.ag-model-section-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 6px 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--spectrum-muted);
+}
+
+.ag-model-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-style: normal;
+  background: color-mix(in srgb, var(--spectrum-accent) 15%, var(--spectrum-raised));
+  color: var(--spectrum-text);
+  border: 1px solid color-mix(in srgb, var(--spectrum-accent) 34%, var(--spectrum-line));
+}
+
+.model-choice-button .ag-spark-ic {
+  color: var(--spectrum-accent);
+  display: inline-grid;
+  place-items: center;
+  margin-right: 2px;
+}
+
+/* 8. 3'lü Denetmen Karnesi (Supervisor Scorecard) */
+.ag-supervisor-card {
+  margin: 10px 0 4px;
+  border-radius: 13px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-panel);
+  overflow: hidden;
+}
+
+.ag-sup-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--spectrum-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-sup-summary:hover {
+  background: var(--spectrum-raised);
+}
+
+.ag-sup-shield {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--spectrum-state-done, #22c55e) 16%, var(--spectrum-raised));
+  color: var(--spectrum-state-done, #22c55e);
+  flex: none;
+}
+
+.ag-supervisor-card.grade-c .ag-sup-shield,
+.ag-supervisor-card.grade-d .ag-sup-shield {
+  background: color-mix(in srgb, #f59e0b 18%, var(--spectrum-raised));
+  color: #f59e0b;
+}
+
+.ag-sup-title {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12.5px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.ag-sup-domain {
+  color: var(--spectrum-muted);
+  font-size: 12px;
+}
+
+.ag-sup-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ag-sup-mini {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+  color: var(--spectrum-text);
+}
+
+.ag-sup-mini.st-passed {
+  border-color: color-mix(in srgb, var(--spectrum-state-done, #22c55e) 38%, var(--spectrum-line));
+}
+
+.ag-sup-mini.st-warn {
+  border-color: color-mix(in srgb, #f59e0b 45%, var(--spectrum-line));
+}
+
+.ag-sup-mini.st-failed {
+  border-color: color-mix(in srgb, var(--spectrum-state-failed, #ef4444) 50%, var(--spectrum-line));
+}
+
+.ag-sup-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ag-sup-skills,
+.ag-sup-healed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--spectrum-muted);
+}
+
+.ag-sup-skills code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+  color: var(--spectrum-text);
+  font-size: 11.5px;
+}
+
+.ag-sup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.ag-sup-col {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+}
+
+.ag-sup-col header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+}
+
+.ag-sup-col header span {
+  font-size: 11px;
+  color: var(--spectrum-muted);
+}
+
+.ag-sup-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-sup-col li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.ag-sup-col li i {
+  font-style: normal;
+  font-weight: 700;
+  flex: none;
+}
+
+.ag-sup-col li.st-passed i { color: var(--spectrum-state-done, #22c55e); }
+.ag-sup-col li.st-warn i { color: #f59e0b; }
+.ag-sup-col li.st-failed i { color: var(--spectrum-state-failed, #ef4444); }
+
+.ag-sup-col li div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ag-sup-col li small {
+  color: var(--spectrum-muted);
+  font-size: 11px;
+}
+
+.ag-sup-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .ag-mention-grp { display: none; }
+  .ag-sup-pills { width: 100%; }
+  .ag-policy-pill span { max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.work-shell .gbox.prompt-shell,
+  .ag-policy-pill,
+  .ag-user-msg-actions {
+    transition: none !important;
+  }
+}

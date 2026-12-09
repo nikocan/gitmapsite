@@ -4,8 +4,9 @@
   "use strict";
 
   const SOL_RE = /^(?:openai\/)?gpt-6\.2-sol$/i;
+  const CARBON_RE = /^(?:(?:google|antigravity)\/)?gemini-4-carbon(?:[-.]|$)/i;
   const OPENAI_REASON_RE = /^(?:openai\/)?(?:gpt-[5-9]|o[1-9])(?![a-z])/i;
-  const GEMINI_REASON_RE = /^(?:google\/)?gemini-(?:2\.5|[3-9])(?![0-9])/i;
+  const GEMINI_REASON_RE = /^(?:(?:google|antigravity)\/)?gemini-(?:2\.5|[3-9])(?![0-9])/i;
   const OPEN_REASON_RE = /(?:^|\/)(?:deepseek-r1|qwq)(?:[-.]|$)/i;
 
   const REASONING_EFFORT_LABELS = Object.freeze({
@@ -20,11 +21,12 @@
   function supportsReasoningModel(model) {
     const id = String(model || "").trim();
     if (!id) return false;
-    return SOL_RE.test(id) || OPENAI_REASON_RE.test(id) || GEMINI_REASON_RE.test(id) || OPEN_REASON_RE.test(id);
+    return SOL_RE.test(id) || CARBON_RE.test(id) || OPENAI_REASON_RE.test(id) || GEMINI_REASON_RE.test(id) || OPEN_REASON_RE.test(id);
   }
 
   function reasoningEffortsFor(model) {
-    if (SOL_RE.test(String(model || "").trim())) {
+    const id = String(model || "").trim();
+    if (SOL_RE.test(id) || CARBON_RE.test(id)) {
       return [
         ["default", "Sağlayıcı varsayılanı"],
         ["low", "Düşük"],
