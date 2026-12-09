@@ -180,7 +180,10 @@
     { kind: "app", label: "Eğitim, Kurs & LMS Platformu", terms: ["okul", "kurs", "ogrenci", "lms", "online egitim", "sinav", "yoklama"] },
     { kind: "app", label: "Emlak & Gayrimenkul Portföyü", terms: ["emlak", "gayrimenkul", "kira", "ilan"] },
     { kind: "app", label: "İK, Personel & Puantaj", terms: ["insan kaynaklari", "personel", "izin", "puantaj", "vardiya", "bordro"] },
-    { kind: "app", label: "Hukuk, Kamu & Evrak Akışı", terms: ["hukuk", "avukat", "dava", "icra", "belediye", "ebys", "beyaz masa"] }
+    { kind: "app", label: "Hukuk, E-İmza & Sözleşme Mühürleme", terms: ["hukuk", "avukat", "dava", "icra", "belediye", "ebys", "beyaz masa", "e imza", "eimza", "signudoc", "sozlesme"] },
+    { kind: "app", label: "Canlı Akan Veri, Pivot & BI Analitik", terms: ["pivot", "canli veri", "perspective", "lakehouse", "cdc", "olake", "iceberg", "parquet", "isi haritasi"] },
+    { kind: "app", label: "Çok Ajanlı SOP, BaaS & Sandbox Konsolu", terms: ["agentscope", "sop", "cok ajani", "appwrite", "baas", "realtime", "opensandbox", "sandbox", "pentagi", "owasp", "poteto", "pstack"] },
+    { kind: "app", label: "Haritadan 3B Voxel & Şehir Dünyası", terms: ["voxel", "arnis", "openstreetmap", "harita 3b", "blok dunya"] }
   ];
 
   function detectClientPromptHint(rawText, currentKind = "app", hasHtml = false) {
@@ -229,6 +232,12 @@
   }
 
   const BASE_MENTIONS = [
+    { id: "ctx-poteto", tag: "@poteto", group: "pstack & Açık Kaynak", icon: "cpu", label: "@poteto", desc: "pstack Poteto-Mode: görevi Statechart, Kök Neden (How+Why), Deslop ve Değişmez Doğrulama ile kur", skillId: "kalite-pstack-poteto" },
+    { id: "ctx-imza", tag: "@imza", group: "pstack & Açık Kaynak", icon: "file", label: "@imza", desc: "SignuDoc tarzı belge üstü e-imza alanı yerleştirme ve SHA-256 denetim sertifikası", setKind: "app", skillId: "plan-eimza-sozlesme" },
+    { id: "ctx-pivot", tag: "@pivot", group: "pstack & Açık Kaynak", icon: "chart", label: "@pivot", desc: "Perspective tarzı canlı akan veri ızgarası, satır/sütun pivot gruplama ve ısı haritası", setKind: "app", skillId: "tasarim-canli-pivot-analitik" },
+    { id: "ctx-sandbox", tag: "@sandbox", group: "pstack & Açık Kaynak", icon: "code", label: "@sandbox", desc: "OpenSandbox & MyGo tarzı yalıtılmış dosya ağacı, ⌘K komut paleti ve canlı konsol", setKind: "app", skillId: "plan-sandbox-calisma-ortami" },
+    { id: "ctx-guvenlik", tag: "@guvenlik", group: "pstack & Açık Kaynak", icon: "shield", label: "@guvenlik", desc: "PentAGI tarzı yetkili güvenlik kapsamı, OWASP risk matrisi ve iyileştirme raporu", setKind: "app", skillId: "kalite-yetkili-guvenlik-denetimi" },
+    { id: "ctx-voxel", tag: "@voxel", group: "pstack & Açık Kaynak", icon: "globe", label: "@voxel", desc: "Arnis tarzı coğrafi bölge/koordinattan 60fps 3B izometrik voxel şehir dünyası üretici", setKind: "app", skillId: "plan-harita-voxel-dunya" },
     { id: "ctx-juri", tag: "@jüri", group: "Ödüllü Web & Jüri", icon: "star", label: "@jüri", desc: "Awwwards 10.0 standardında (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik) üret ve puanla", setKind: "site", skillId: "tasarim-awwwards-estetik" },
     { id: "ctx-hareket", tag: "@hareket", group: "Ödüllü Web & Jüri", icon: "sparkles", label: "@hareket", desc: "React Bits & Oil Motion tarzı kinetik UI, scroll koreografisi ve spot ışıklı kartlar", skillId: "tasarim-kinetik-hareket" },
     { id: "ctx-3b", tag: "@3b", group: "Ödüllü Web & Jüri", icon: "layers", label: "@3b", desc: "Three.js / Canvas 60fps etkileşimli 3B sahne, mekanizma veya mimari blueprint", skillId: "tasarim-3b-sahne" },

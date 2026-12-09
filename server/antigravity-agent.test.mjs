@@ -181,6 +181,21 @@ test("registerAntigravityAgent uç noktaları çalışır ve boş istemde 400 d�
   assert.ok(craftRes.jury.totalScore >= 8.8, "Zengin editoryal/3B site SOTD puanı almalı: " + craftRes.jury.totalScore);
   assert.equal(craftRes.jury.topTwoMoves.length, 2);
 
+  const openSourceAnalyzed = routes.get("POST /api/ai/analyze-prompt")({
+    body: { prompt: "Sözleşme yükleyip e-imza alanı yerleştiren ve canlı akan pivot tablo ile denetim sertifikası gösteren uygulama @imza @pivot @poteto", kind: "app" },
+  });
+  assert.ok(openSourceAnalyzed.analysis.effectiveSkillIds.includes("plan-eimza-sozlesme"));
+  assert.ok(openSourceAnalyzed.analysis.effectiveSkillIds.includes("tasarim-canli-pivot-analitik"));
+  assert.ok(openSourceAnalyzed.analysis.effectiveSkillIds.includes("kalite-pstack-poteto"));
+
+  const potetoRes = routes.get("POST /api/ai/poteto-route")({
+    body: { goal: "E-imza mühürleme ve yetki sınırlarında çift kayıt yarış durumunu doğrula", skills: ["plan-eimza-sozlesme"], kind: "app" },
+  });
+  assert.equal(potetoRes.ok, true);
+  assert.equal(potetoRes.routed.workflow.id, "formal-invariant-verify");
+  assert.ok(potetoRes.routed.matchedSkills.some((s) => s.id === "kalite-pstack-poteto"));
+  assert.ok(potetoRes.routed.composedPrompt.includes("Poteto-Mode Akışı"));
+
   assert.throws(
     () => routes.get("POST /api/ai/analyze-prompt")({ body: { prompt: "   " } }),
     /gerekli/

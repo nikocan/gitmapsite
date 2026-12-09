@@ -354,12 +354,12 @@ export const SECTORS = [
   { id: "uretim", name: "Üretim ve sanayi", icon: "crane", desc: "ERP, kalite, bakım, tekstil, gıda üretimi, satın alma", cats: ["erp-uretim", "satin-alma", "kalite-yonetimi", "bakim-onarim", "tekstil-atolye", "gida-uretim"] },
   { id: "lojistik", name: "Lojistik ve ulaşım", icon: "truck", desc: "Kargo, nakliye, filo, servis, evden eve", cats: ["kargo-kurye", "nakliye-sefer", "filo", "personel-servisi", "evden-eve"] },
   { id: "otomotiv", name: "Otomotiv", icon: "car", desc: "Oto servis, galeri, lastikçi", cats: ["oto-servis", "oto-galeri", "lastik-oteli"] },
-  { id: "finans-hukuk", name: "Finans, sigorta ve hukuk", icon: "scale", desc: "Ön muhasebe, mali müşavir, sigorta, avukat", cats: ["on-muhasebe", "mali-musavir", "sigorta-acentesi", "hukuk-burosu"] },
+  { id: "finans-hukuk", name: "Finans, sigorta ve hukuk", icon: "scale", desc: "Ön muhasebe, mali müşavir, sigorta, avukat, e-imza ve sözleşme", cats: ["on-muhasebe", "mali-musavir", "sigorta-acentesi", "hukuk-burosu", "eimza-sozlesme"] },
   { id: "kamu-stk", name: "Kamu ve sivil toplum", icon: "policy", desc: "EBYS, beyaz masa, ruhsat, dernek ve vakıf", cats: ["ebys", "beyaz-masa", "ruhsat-basvuru", "dernek-vakif"] },
   { id: "tarim", name: "Tarım ve hayvancılık", icon: "plant", desc: "Çiftlik, süt ve besi, tarla ve sera", cats: ["ciftlik-hayvancilik", "tarla-sera"] },
   { id: "enerji-teknik", name: "Enerji ve teknik servis", icon: "bolt", desc: "GES, asansör, saha servisi, bakım", cats: ["gunes-enerjisi", "asansor-bakim", "saha-servis"] },
-  { id: "etkinlik-medya", name: "Etkinlik ve yaratıcı işler", icon: "confetti", desc: "Bilet, düğün salonu, fotoğraf stüdyosu, ödüllü dijital ajans", cats: ["etkinlik-bilet", "dugun-organizasyon", "fotograf-studyo", "proje", "odullu-ajans-vitrin"] },
-  { id: "kurumsal", name: "Kurumsal ve hizmet", icon: "briefcase", desc: "CRM, İK, destek, BT, AI çalışma merkezi, GitHub sürüm yönetimi, temizlik", cats: ["crm", "ik", "destek", "it-varlik", "kurumsal-ai-merkezi", "github-surum-merkezi", "temizlik-firmasi", "guvenlik-firmasi", "kuru-temizleme"] },
+  { id: "etkinlik-medya", name: "Etkinlik ve yaratıcı işler", icon: "confetti", desc: "Bilet, düğün salonu, fotoğraf stüdyosu, ödüllü ajans, 3B harita ve voxel dünya", cats: ["etkinlik-bilet", "dugun-organizasyon", "fotograf-studyo", "proje", "odullu-ajans-vitrin", "harita-voxel-dunya"] },
+  { id: "kurumsal", name: "Kurumsal ve hizmet", icon: "briefcase", desc: "CRM, İK, destek, BT, çoklu ajan orkestrasyonu, BaaS konsolu, CDC veri hattı ve sandbox", cats: ["crm", "ik", "destek", "it-varlik", "kurumsal-ai-merkezi", "github-surum-merkezi", "coklu-ajan-orkestrasyon", "backend-konsol", "veri-hatti-lakehouse", "sandbox-calisma-ortami", "temizlik-firmasi", "guvenlik-firmasi", "kuru-temizleme"] },
 ];
 export const SECTOR_OF = Object.fromEntries(SECTORS.flatMap((s) => s.cats.map((c) => [c, s.id])));
 export const SECTOR_HUNT = Object.fromEntries(SECTOR_SKILLS.map((s) => [s.cat, s.hunt]));

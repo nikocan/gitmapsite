@@ -4243,8 +4243,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.77.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.83.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.89.1">
+<link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.89.2">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.89.1">
+<link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.89.2">
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
@@ -4256,8 +4257,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.83.0"></script>
-<script src="spectrum/antigravity-workbench.js?v=6.89.1"></script>
+<script src="spectrum/antigravity-workbench.js?v=6.89.2"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.89.1"></script>
+<script src="spectrum/antigravity-discovery-hub.js?v=6.89.2"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -4274,18 +4276,20 @@ const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>Re
 const {AntigravityFlowFeed,RunningTaskDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
+const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.89.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.89.2"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.89.1";
+const VERSION="6.89.2";
 const CHANGELOG=[
+ {v:"6.89.2",date:"2026-12-09",items:["10 Açık Kaynak Mimari & Uygulama Becerisi kataloğa kazandırıldı: SignuDoc e-imza ve PAdES hash zinciri (plan-eimza-sozlesme, @imza), Perspective canlı akan veri ve pivot analitik (tasarim-canli-pivot-analitik, @pivot), pstack Poteto-Mode durum makinesi ve değişmez doğrulama (kalite-pstack-poteto, @poteto, /poteto), AgentScope çok ajanlı TeamPipeline/SOP (plan-coklu-ajan-orkestrasyon), Appwrite BaaS & MCP konsolu (plan-backend-konsol), OLake CDC → Iceberg veri hattı (plan-veri-hatti-lakehouse), PentAGI yetkili güvenlik matrisi (kalite-yetkili-guvenlik-denetimi, @guvenlik), OpenSandbox yalıtılmış kod kutusu (plan-sandbox-calisma-ortami, @sandbox), MyGo ultra-hafif ⌘K masaüstü kabuğu (tasarim-yerel-masaustu-kabuk) ve Arnis haritadan 3B voxel dünya üretici (plan-harita-voxel-dunya, @voxel)","İlk giriş (Ana Sayfa) istem kutusu altına gözü dinlendiren ferah mimari boşluk bırakıldı ve hemen altına hem Ana Sayfa'da hem Keşfet (#magaza) sayfasında çalışan görsel UI/UX Uygulama Keşfet Vitrini (AppUiUxDiscoveryHub) yerleştirildi","10 yeni yeteneğin tamamı için görsel mini-UI kart önizlemeleri ve tarayıcıda canlı oynanabilir 10 gerçek etkileşimli HTML5 uygulama (Canlı Dene + Masaüstü/Tablet/Mobil geçişi + tek tıkla Stüdyo'da Aç & Özelleştir) eklendi","İnteraktif Beceri Birleştirici ve pstack Poteto-Mode Akış Yönlendirici (POST /api/ai/poteto-route) eklendi: birden fazla uygulama becerisini (ör. E-İmza + Canlı Pivot + BaaS Realtime) Statechart, How+Why Kök Neden, Deslop veya Değişmez Doğrulama akışıyla birleştirip tek tıkla Stüdyo'da üretebilirsin"]},
  {v:"6.89.1",date:"2026-12-09",items:["Antigravity Ödüllü Web Tasarımı & 3B Yetenek Paketi eklendi: DESIGN.md mimarisi (kalite-design-md), Anti-AI-Slop editoryal estetik (tasarim-awwwards-estetik), Kinetik UI & scroll koreografisi (tasarim-kinetik-hareket), 60fps 3B WebGL/Canvas sahnesi (tasarim-3b-sahne) ve Ödüllü Ajans Vitrini sektör planı (plan-odullu-ajans-vitrin) kataloğa kazandırıldı","Awwwards /jüri 10.0 puanlama motoru (POST /api/ai/jury, /juri komutu ve @jüri etiketi) eklendi: her web sitesini %40 Tasarım, %30 Kullanılabilirlik, %20 Yaratıcılık & Hareket ve %10 İçerik & SEO ağırlıklarıyla 10 üzerinden puanlar, mor gradyanlı AI Slop tuzaklarını yakalar ve puanı en hızlı yükseltecek 2 hamleyi tek tıkla uygulanabilir olarak sunar","Hareketli Ödüllü Web Sunumu (/vitrin ve Ana Sayfa vitrini) ile 4 gerçek etkileşimli örnek site eklendi: İstanbul Studio (editoryal + 3B prizma), Aether 3B (etkileşimli rotor mekanizması), Kinetik Hazine (İsviçre fildişi/kobalt) ve Mihenk Blueprint (2B kat planından 3B izometrik mekâna) canlı hareketli önizlenebilir ve tek tıkla Stüdyo'da açılabilir","Ajan mı, Dil Modeli mi? görsel ayrımı ve Akış Sahnesi telemetrisi eklendi: hem hareketli sunumda hem canlı üretim akışında Gitmapp Ajanı & Denetmenlerin yaptığı görevler (depo okuma, CLAUDE.md/DESIGN.md enjeksiyonu, cerrahi yama, /jüri doğrulama) ile Dil Modelinin (Gemini 4 Neon ~90 tok/sn, Gemini 4 Hydrogen ~150 tok/sn, Carbon, Pro, Flash, Claude Code) ürettiği kod ve canlı tok/sn hızı ayrı renk rozetleriyle gösterilir","Aktif çalışma deposu rozeti (GitHub · kullanici/depo · dal) üst bağlam çubuğunda, istem kutusu şeridinde, akış telemetrisinde ve vitrin başlığında zümrüt vurguyla netleştirildi; uygulama geneline gözle ayırt edici 5 kabuk vurgu rengi (Safir, Zümrüt, Kehribar, Terakota, İndigo) ve WCAG AA doğrulanmış 5 yeni Anti-AI-Slop tema eklendi"]},
  {v:"6.89.0",date:"2026-12-09",items:["Antigravity çalışma ekranı ve Claude Code esnekliği tek sade yüzeyde birleştirildi: dönen konik çerçeve yerine duru obsidyen/kağıt istem kutusu, sol menüde Otomasyonlar · Özelleştirmeler · Denetmen & Görevler hızlı yüzeyleri ve her projenin altında iç içe konuşma ağacı (+ ile projede yeni konuşma) eklendi","Dil modeli seçicisine Antigravity model profilleri eklendi: Gemini 4 Carbon (Düşük/Orta/Yüksek/En yüksek düşünme düzeyi), Gemini 4 Pro, Gemini 4 Flash ve Claude Code Sonnet davranış profilleri aktif sağlayıcı modelleriyle şeffaf ve model gerçekliğiyle uyumlu çalışır","İstemden otomatik beceri, sektör, Web UI/UX ve oyun motoru algılayıcı eklendi: 100 sektör taksonomisi, 70+ test edilmiş yazılım/tasarım becerisi, 8 modern Web UI/UX arketipi ve 8 farklı 60fps oyun motoru arketipi yazdığın istemden otomatik algılanıp üretime bağlanır","İstem kutusuna @ bağlam etiketleme menüsü (@denetmen, @önizleme, @hafıza, @beceri, @oyun, @web, @bağlantı) ile Onaylı / Otomatik / Turbo denetmen yürütme kipi eklendi","3'lü Denetmen (Supervisor) hattı ve Denetmen Karnesi eklendi: Mimari Denetmen, Kod & İşlev Denetmeni ve UI/UX & Güvenlik Denetmeni her çıktıyı sözdizimi, ölü düğme/TODO, kırık görsel yedeği, duyarlı viewport ve sır sızıntısına karşı denetleyip 0–100 puanlı karne sunar"]},
  {v:"6.88.0",date:"2026-12-08",items:["Kafa karıştıran bağımsız Tasarım Sahnesi (Fikir Tahtası), çift yan panel savaşı ve eski metin tabanlı Web Referansı kaldırıldı: tüm ekranlarda tek tutarlı Önizleme, Canlı Web Gezgini, Tasarım Alanı ve Stüdyo akışı birleştirildi","Birleşik açılır Önizleme alanı önceliklendirildi: hazırlanan web sayfası, uygulama, canlı üretim taslağı veya üretilen/yüklenen görseller ayrı panellere dağılmadan doğrudan aynı Önizleme sahnesinde görüntülenir","Canlı Web Gezgini ve Sihirli Yakala baştan sona güçlendirildi: Geri/İleri/Yenile gezintisiyle istediğin sitede dolaşıp Sihirli Yakala’ya bastığında sayfanın en altındaki altbilgiye (footer) kadar tüm bölümler ve tembel (lazy) görseller uyandırılarak eksiksiz yakalanır","Sihirli Yakala’daki 4 sekmeli karmaşık pencere tek ekranlı net aktarıma indirgendi: tek tıkla ‘Tasarım Alanı’na Al · Aynı Tasarımda Düzenle’ veya Stüdyo Ajanı ile doğrudan ‘Uygulamaya Çevir’ / ‘Web Sayfasına Uyarla’ seçilebilir","Tasarım Alanı sayfanın sonuna kadar düzenleme ve ajan dönüşümüyle yenilendi: karmaşık satır içi başlık ve düğme metinleri düzenlenebilir hâle getirildi, seçili bölümler için Yukarı/Aşağı taşıma, Çoğaltma ve Silme eklendi, gereksiz Fikir Tahtası ve VS Code MCP alanları temizlendi ve dil modeline sayfanın baştan sona bölüm haritası aktarıldı"]},
@@ -8480,7 +8484,7 @@ function TodoCard({todo,busy,pending,onStart,onStop,onCancel,onEdit}){
 }
 
 // ---- Eğik çizgi komutları ----
-const SLASH=[["/juri","star","Awwwards /jüri 10.0 puanlaması (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik)"],["/vitrin","sparkles","Ödüllü web tasarımı hareketli sunumu ve canlı örnekler"],["/turbo","zap","Antigravity Turbo: uçtan uca otomatik beceri ve iş bitirme kipi"],["/denetle","shield","3'lü Denetmen kalite taraması ve düzeltme"],["/oyun","play","60fps oyun motoru hedefine geç"],["/tamamla","rocket","Yüklü becerinin eksik modüllerini sırayla ekler"],["/beceri","layers","Beceri panelini aç, beceri içe aktar"],["/github","github","GitHub deposunu önizle, Geliştir'e ya da Tasarım'a al"],["/devral","rocket","GitHub projesini devral ve yayınla"],["/ajan","list","Ajan modu: yapılacaklar listesi çıkar, adım adım yap"],["/plan","compass","Önce plan yaz, onayla, sonra yap"],["/kontrol","shield","Kodu incele ve hataları düzelt"],["/hafiza","book","Proje hafızası: bu projenin kalıcı kurallarını düzenle"],["/komut","edit","Kendi komutunu kaydet ya da düzenle"],["/gorsel","image","Çizim ya da görsel ekle"],["/tasarim","palette","Tasarım stüdyosunu aç"],["/model","cpu","Dil modelini değiştir"],["/ayarlar","sliders","Çalıştırma ayarları"],["/geri","undo","Önceki sürüme dön"],["/kaydet","save","Uygulamayı kaydet"],["/yayinla","rocket","Yayınla"],["/yeni","plus","Yeni proje başlat"],["/yardim","help","Tüm komutları göster"]];
+const SLASH=[["/poteto","cpu","pstack Poteto-Mode: görevi Statechart, Kök Neden, Deslop ve Değişmez Doğrulama akışına yönlendir"],["/juri","star","Awwwards /jüri 10.0 puanlaması (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik)"],["/vitrin","sparkles","Ödüllü web tasarımı hareketli sunumu ve canlı örnekler"],["/turbo","zap","Antigravity Turbo: uçtan uca otomatik beceri ve iş bitirme kipi"],["/denetle","shield","3'lü Denetmen kalite taraması ve düzeltme"],["/oyun","play","60fps oyun motoru hedefine geç"],["/tamamla","rocket","Yüklü becerinin eksik modüllerini sırayla ekler"],["/beceri","layers","Beceri panelini aç, beceri içe aktar"],["/github","github","GitHub deposunu önizle, Geliştir'e ya da Tasarım'a al"],["/devral","rocket","GitHub projesini devral ve yayınla"],["/ajan","list","Ajan modu: yapılacaklar listesi çıkar, adım adım yap"],["/plan","compass","Önce plan yaz, onayla, sonra yap"],["/kontrol","shield","Kodu incele ve hataları düzelt"],["/hafiza","book","Proje hafızası: bu projenin kalıcı kurallarını düzenle"],["/komut","edit","Kendi komutunu kaydet ya da düzenle"],["/gorsel","image","Çizim ya da görsel ekle"],["/tasarim","palette","Tasarım stüdyosunu aç"],["/model","cpu","Dil modelini değiştir"],["/ayarlar","sliders","Çalıştırma ayarları"],["/geri","undo","Önceki sürüme dön"],["/kaydet","save","Uygulamayı kaydet"],["/yayinla","rocket","Yayınla"],["/yeni","plus","Yeni proje başlat"],["/yardim","help","Tüm komutları göster"]];
 /* v6.87 — Claude Code tarzı: proje hafızası (CLAUDE.md karşılığı) ve kendi komutların (.claude/commands karşılığı) */
 const MEMORY_MAX=2400,USER_CMD_MAX=20;
 const MEMORY_TEMPLATE="- Hedef kitle: \n- Marka renkleri ve yazı tipi: \n- Dil ve ton: \n- Her zaman: \n- Asla: ";
@@ -11356,6 +11360,17 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(c==="/turbo"){const next=arg?"turbo":(executionPolicy==="turbo"?"auto":"turbo");setExecutionPolicy(next);LS.set("gm:executionPolicy",next);toast("Denetmen kipi: "+(next==="turbo"?"Turbo (uçtan uca iş bitirme)":"Otomatik"));if(arg)return build(arg,null,arg,false,takeImages());return}
   if(c==="/juri"||c==="/jüri"||c==="/jury"||c==="/awwwards"){return runJury()}
   if(c==="/vitrin"){setAwardOpen(true);return}
+  if(c==="/poteto"||c==="/pstack"){
+   api("POST","/api/ai/poteto-route",{goal:arg||input.trim()||"Durum makineli temiz uygulama mimarisi",skills:projectSkills,kind:prefsRef.current.kind}).then(res=>{
+    if(!res?.routed)return;
+    const r=res.routed;
+    const nextSkills=[...new Set([...projectSkills,...(r.matchedSkills||[]).map(s=>s.id)])].slice(0,6);
+    setSt(s=>({...s,promptSkills:nextSkills,composerMode:"build",msgs:[...s.msgs,{role:"assistant",anim:true,content:"✦ pstack Poteto-Mode Akışı Seçildi: "+r.workflow.name+" ("+r.workflow.principle+")\n• Adımlar: "+r.workflow.steps.join(" → ")+"\n• Bağlanan Beceriler: "+(r.matchedSkills||[]).map(s=>s.name).join(", ")}]}));
+    setInput(r.composedPrompt);
+    requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
+   }).catch(e=>toast(e?.message||"Poteto akışı yönlendirilemedi"));
+   return;
+  }
   if(c==="/denetle"){if(st.html)return review();setInput("@denetmen "+(arg||""));requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());return}
   if(c==="/oyun"){setPrefs(p=>({...p,kind:"game"}));prefsRef.current={...prefsRef.current,kind:"game"};toast("60fps oyun motoru hedefine geçildi");if(arg)return gen(arg);return}
   if(c==="/ajan"){if(!chooseWorkMode("ajan"))return false;if(arg)return agent(arg);toast("Ajan modu açık");return}
@@ -11460,6 +11475,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   
   if(sd.prompt||sd.kind||sd.sketch||sd.files?.length){if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setTodo(null);setVersions([]);setPlan(null);setInput("");setAtts([])}
   if(sd.kind)setPrefs(p=>({...p,kind:sd.kind}));if(sd.theme)setPrefs(p=>({...p,theme:sd.theme,sector:sd.sector||p.sector}));if(sd.emoji)setSt(x=>({...x,emoji:sd.emoji}));
+  if(Array.isArray(sd.skills)&&sd.skills.length)setSt(x=>({...x,promptSkills:sd.skills.slice(0,6),composerMode:"build"}));
   if(sd.draft)setInput(sd.draft);
   const ticket=epoch.current;setTimeout(()=>{
    if(ticket!==epoch.current||detachRef.current)return;
@@ -12936,7 +12952,8 @@ function SectorStudioShelf(){
   </div><figure aria-hidden="true"><img src=${base+"art/group-1.webp"} alt="" width="560" height="278" loading="lazy"/></figure>
  </section>`;
 }
-function Store({go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl}){
+function Store(props){
+ const {go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl}=props;
  const {cat,q,sort,full}=filters;
  const [draft,setDraft]=useState(q);
  const [tdemo,setTdemo]=useState(null),[references,setReferences]=useState(false);
@@ -12985,6 +13002,11 @@ function Store({go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl
   </div>`;
 
  return html`<div class="explore gallery-page">${filtersBar}
+  <${AppUiUxDiscoveryHub}
+   variant="store"
+   onOpenExampleInStudio=${props.onOpenExample}
+   onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
+  />
   <${SectorStudioShelf}/>
   <${MobileTemplatePromo} compact=${true} onDemo=${setTdemo} onReferences=${()=>setReferences(true)}/>
   ${references&&html`<${MobileReferences} close=${()=>setReferences(false)}/>`}
@@ -14888,6 +14910,13 @@ function HomePage(props){
    </div>
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
+  <${AppUiUxDiscoveryHub}
+   variant="home"
+   onOpenExampleInStudio=${props.onOpenExample}
+   onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
+   onUsePrompt=${(p,k)=>{setKind(k||"app");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
+   onNavigateExplore=${()=>go("magaza")}
+  />
   <${StudioFlowStage}
    variant="start"
    defaultExpanded=${true}
@@ -18803,7 +18832,7 @@ function App(){
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
    ${view==="modeller"&&html`<${ModelsPage} models=${models} auth=${auth} preference=${modelPreference} go=${setView}/>`}
    ${view==="hesabim"&&html`<${Account} auth=${auth} health=${health} toast=${toast} models=${models} go=${setView}/>`}
-   ${view==="magaza"&&html`<${Store} onTpl=${useTemplate} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)} go=${navGo} filters=${sq} onFilters=${goStore} startTemplate=${startTemplate}/>`}
+   ${view==="magaza"&&html`<${Store} onTpl=${useTemplate} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)} go=${navGo} filters=${sq} onFilters=${goStore} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:"",msgs:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin")}}/>`}
    ${view==="uygulamalarim"&&html`<${ProjectsPage} page=${true} openDraft=${openDraft} newProject=${newProject} go=${navGo} onTpl=${useTemplate} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health}/>`}
    ${view==="dunya"&&(storeCat?html`<${StoreCat} cat=${storeCat} back=${()=>setStoreCat(null)} onPick=${(r,c)=>{track("app_want",{repo:r.full_name,category:c&&c.id});goWizard(r,null,c)}} onDetail=${r=>{track("app_view",{repo:r.full_name,category:storeCat&&storeCat.id});openRepo(r)}} secs=${secs} toast=${toast}/>`:html`<${StoreHome} openCat=${c=>{setStoreCat(c);window.scrollTo(0,0)}} goWizard=${goWizard}/>`)}
    ${view==="olustur"&&html`<${Wizard} key=${(pick&&pick.repo?pick.repo.full_name:"bos")+(pick&&pick.tier||"")} pick=${pick} setPick=${setPick} orders=${orders} setOrders=${setOrders} toast=${toast} go=${setView}/>`}

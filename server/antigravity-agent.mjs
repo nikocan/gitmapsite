@@ -426,7 +426,14 @@ export function extractPromptMentions(rawPrompt) {
     if (/^(onizleme|preview|sayfa|ekran)\b/.test(low)) contextFlags.add("preview");
     else if (/^(hafiza|memory|claude|kural|kurallar)\b/.test(low)) contextFlags.add("memory");
     else if (/^(denetmen|supervisor|denetim|kalite)\b/.test(low)) contextFlags.add("supervisor");
+    else if (/^(poteto|pstack|statechart)\b/.test(low)) { contextFlags.add("poteto"); skillHints.push("kalite-pstack-poteto"); }
     else if (/^(juri|jury|awwwards|odul)\b/.test(low)) { contextFlags.add("jury"); contextFlags.add("site"); }
+    else if (/^(imza|eimza|signudoc|sozlesme)\b/.test(low)) skillHints.push("plan-eimza-sozlesme");
+    else if (/^(pivot|analitik|perspective|bi)\b/.test(low)) skillHints.push("tasarim-canli-pivot-analitik");
+    else if (/^(guvenlik|pentagi|owasp)\b/.test(low)) skillHints.push("kalite-yetkili-guvenlik-denetimi");
+    else if (/^(sandbox|opensandbox|terminal)\b/.test(low)) skillHints.push("plan-sandbox-calisma-ortami");
+    else if (/^(voxel|arnis|harita3b)\b/.test(low)) skillHints.push("plan-harita-voxel-dunya");
+    else if (/^(masaustu|mygo|yerel)\b/.test(low)) skillHints.push("tasarim-yerel-masaustu-kabuk");
     else if (/^(3b|3d|threejs|webgl|blender|blueprint)\b/.test(low)) skillHints.push("tasarim-3b-sahne");
     else if (/^(hareket|kinetik|motion|animasyon)\b/.test(low)) skillHints.push("tasarim-kinetik-hareket");
     else if (/^(design md|design|taste|estetik)\b/.test(low)) skillHints.push("kalite-design-md");
@@ -593,8 +600,20 @@ export function analyzePromptIntent({
         autoDetectedSkills.push(sk);
       }
     };
-    if (/\b(3d|3b|three js|threejs|webgl|blender|mekanizma|anymachine|blueprint|kat plani|perspektif|izometrik)\b/.test(normAll)) {
+    if (/\b(3d|3b|three js|threejs|webgl|blender|mekanizma|anymachine|blueprint|kat plani|perspektif|izometrik|voxel|arnis)\b/.test(normAll)) {
       pushAuto("tasarim-3b-sahne");
+    }
+    if (/\b(pivot|canli veri|akan veri|streaming veri|perspective|isi haritasi|lakehouse|iceberg|parquet|olake)\b/.test(normAll)) {
+      pushAuto("tasarim-canli-pivot-analitik");
+    }
+    if (/\b(komut paleti|masaustu kabuk|yerel arayuz|mygo|split pane|sanal liste|ide|sandbox|terminal)\b/.test(normAll)) {
+      pushAuto("tasarim-yerel-masaustu-kabuk");
+    }
+    if (contextFlags.includes("poteto") || /\b(poteto|pstack|statechart|durum makinesi|yaris durumu|race condition|idempotent|degismez|kok neden)\b/.test(normAll)) {
+      pushAuto("kalite-pstack-poteto");
+    }
+    if (/\b(owasp|zafiyet|sizma testi|pentagi|guvenlik denetimi|guvenlik tarama|risk matrisi)\b/.test(normAll)) {
+      pushAuto("kalite-yetkili-guvenlik-denetimi");
     }
     if (/\b(kinetik|hareketli|scroll|kaydirma|parallax|marquee|react bits|oil motion|manyetik|spot isigi|animasyonlu)\b/.test(normAll)) {
       pushAuto("tasarim-kinetik-hareket");
@@ -1099,4 +1118,105 @@ export function registerAntigravityAgent({ route, need }) {
     const jury = evaluateAwwwardsJury(html, { kind: body?.kind || "site" });
     return { ok: true, jury };
   });
+
+  route("POST", "/api/ai/poteto-route", ({ body }) => {
+    const goal = typeof body?.goal === "string" ? body.goal.slice(0, 3000) : "";
+    need(goal.trim().length > 0 || (Array.isArray(body?.skills) && body.skills.length > 0), 400, "Yönlendirilecek hedef veya seçili beceri gerekli.");
+    const routed = routePotetoWorkflow(goal, {
+      skills: Array.isArray(body?.skills) ? body.skills : [],
+      kind: body?.kind || "app",
+    });
+    return { ok: true, routed };
+  });
+}
+
+export const POTETO_WORKFLOWS = Object.freeze([
+  {
+    id: "statechart-architect",
+    name: "Statechart & Mimari Kurulum",
+    command: "/poteto mimari",
+    principle: "principle-model-the-domain · principle-experience-first",
+    summary: "Uygulamayı açık durum makinesi (Statechart), temiz veri katmanı ve gerçekçi başlangıç verisiyle uçtan uca kurar.",
+    steps: [
+      "Veri varlıklarını ve izinli durum geçişlerini (Statechart) tek merkezde tanımla",
+      "Ana çalışma ekranını, filtre/arama akışını ve boş/hata durumlarını kur",
+      "Kritik değişmezleri (invariant) idempotent olay işleyicileriyle doğrula"
+    ]
+  },
+  {
+    id: "how-why-root-cause",
+    name: "How + Why Kök Neden Onarımı",
+    command: "/poteto hata",
+    principle: "principle-fix-root-causes · principle-prove-it-works",
+    summary: "Semptomu gizlemek yerine hatayı tetikleyen veri/durum akışını izole eder, kök nedeni çözer ve regresyon kontrolü bırakır.",
+    steps: [
+      "Hatayı tetikleyen girdi ve durum geçişini yeniden üret (How & Why)",
+      "Etki yarıçapını (Blast Radius) koruyarak yalnız bozuk geçişi onar",
+      "Aynı hatanın tekrarlanmadığını self-test senaryosuyla kanıtla"
+    ]
+  },
+  {
+    id: "deslop-ux-sharpen",
+    name: "Deslop & UI/UX Keskinleştirme",
+    command: "/poteto yalinlastir",
+    principle: "principle-subtract-before-you-add · principle-minimize-reader-load",
+    summary: "Kalabalık kartları, dolgu metinleri ve tek tip AI kalıplarını temizleyip okuma hızını ve etkileşim netliğini yükseltir.",
+    steps: [
+      "Gereksiz görsel gürültüyü ve tekrar eden konteynerleri çıkar (Subtract)",
+      "Birincil kullanıcı eylemini, tipografik hiyerarşiyi ve klavye odağını öne çıkar",
+      "WCAG AA kontrast ve mobil dokunma hedeflerini doğrula"
+    ]
+  },
+  {
+    id: "formal-invariant-verify",
+    name: "Değişmez & Güvenlik Doğrulama",
+    command: "/poteto dogrula",
+    principle: "principle-boundary-discipline · create-formal-verification-skill",
+    summary: "Yarış durumlarını, çift tıklama/kayıt risklerini, yetki sınırlarını ve veri bütünlüğü değişmezlerini sıkılaştırır.",
+    steps: [
+      "En riskli iş kuralını (bakiye, mühür, kontenjan, yetki) açık değişmez olarak yaz",
+      "Çift gönderim, bozuk localStorage ve sınır değerlerini koruma altına al",
+      "3'lü Denetmen ve kendi kendini sınayan kontrolle çıktıyı mühürle"
+    ]
+  }
+]);
+
+export function routePotetoWorkflow(goal = "", { skills = [], kind = "app" } = {}) {
+  const norm = normalizeTr(goal);
+  const chosenSkills = Array.isArray(skills) ? skills.filter((s) => typeof s === "string" && s) : [];
+
+  let workflow = POTETO_WORKFLOWS[0];
+  if (/\b(hata|bozuk|calismiyor|cokuyor|bug|fix|neden|sorun|duzelt)\b/.test(norm)) {
+    workflow = POTETO_WORKFLOWS[1];
+  } else if (/\b(sadelestir|temizle|karmasik|kalabalik|deslop|unslop|cilala|ux|hiyerarsi)\b/.test(norm)) {
+    workflow = POTETO_WORKFLOWS[2];
+  } else if (/\b(dogrula|guvenlik|owasp|yaris|race|yetki|imza|muhur|denetim|test)\b/.test(norm) || chosenSkills.some((s) => /eimza|guvenlik|denetim/.test(s))) {
+    workflow = POTETO_WORKFLOWS[3];
+  }
+
+  const intent = analyzePromptIntent({
+    prompt: goal || "Modern etkileşimli uygulama geliştir",
+    kind,
+    explicitSkills: [...new Set([...chosenSkills, "kalite-pstack-poteto"])].slice(0, 5),
+    executionPolicy: "auto",
+  });
+
+  const skillMeta = intent.effectiveSkillIds
+    .map((id) => SKILL_INDEX.find((s) => s.id === id))
+    .filter(Boolean)
+    .map((s) => ({ id: s.id, name: s.name, kind: s.kind }));
+
+  const composedPrompt = [
+    goal.trim() || (skillMeta[0] ? `${skillMeta[0].name} uygulaması geliştir.` : "Etkileşimli modern uygulama geliştir."),
+    `Poteto-Mode Akışı (${workflow.name}): ${workflow.steps.join(" → ")}.`,
+    skillMeta.length ? `Etkin Beceriler: ${skillMeta.map((s) => s.name).join(" + ")} (@poteto @denetmen).` : "@poteto @denetmen"
+  ].join(" ");
+
+  return {
+    workflow,
+    recommendedKind: intent.kind,
+    recommendedEffort: intent.recommendedEffort,
+    matchedSkills: skillMeta,
+    composedPrompt,
+  };
 }

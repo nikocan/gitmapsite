@@ -250,17 +250,60 @@ test("v6.89.1 Hareketli Ödüllü Web Sunumu (AwardWebShowcase), Akış Sahnesi 
   assert.ok(barHtml.includes("GitHub · nikocan/gitmapsite"));
 });
 
-test("v6.89.1 index.html, CSS dosyaları ve README.md tam entegredir ve önizleme iframe yalıtımını korur", () => {
+test("v6.89.2 AppUiUxDiscoveryHub: 10 açık kaynak repo becerisi, pstack poteto-mode Beceri Birleştirici ve 0 JS sözdizimi hatalı 10 canlı HTML5 uygulama", async () => {
+  const { scriptErrors } = await import("../../server/quality.mjs");
+  const discSandbox = { window: {} };
+  vm.runInNewContext(read("spectrum/antigravity-discovery-hub.js"), discSandbox);
+  const DiscFactory = discSandbox.window.GitmappDiscoveryHub;
+  assert.equal(typeof DiscFactory, "function");
+  assert.equal(DiscFactory.OPEN_SOURCE_DISCOVERY_APPS.length, 10);
+  assert.equal(DiscFactory.POTETO_CLIENT_MODES.length, 4);
+
+  for (const app of DiscFactory.OPEN_SOURCE_DISCOVERY_APPS) {
+    const built = app.buildHtml();
+    assert.ok(built.includes("<!doctype html>"), app.id + " tam HTML5 olmalı");
+    assert.deepEqual(scriptErrors(built), [], app.id + " sıfır JS sözdizimi hatası içermeli");
+  }
+
+  const combined = DiscFactory.composeCombinedArchitecturePrompt(
+    DiscFactory.OPEN_SOURCE_DISCOVERY_APPS.slice(0, 3),
+    "statechart-architect"
+  );
+  assert.ok(combined.includes("@poteto"));
+  assert.ok(combined.includes("Statechart"));
+
+  const { AppUiUxDiscoveryHub } = DiscFactory({ React: fakeReact, html: fakeHtml, Icon: () => null });
+  const homeHubHtml = flatten(AppUiUxDiscoveryHub({
+    variant: "home",
+    onOpenExampleInStudio: () => {},
+    onUsePrompt: () => {},
+    onLaunchWithSkills: () => {},
+    onNavigateExplore: () => {}
+  }));
+  assert.ok(homeHubHtml.includes("pstack · poteto-mode"));
+  assert.ok(homeHubHtml.includes("İnteraktif Beceri Birleştirici"));
+  assert.ok(homeHubHtml.includes("SignuDoc"));
+  assert.ok(homeHubHtml.includes("Perspective"));
+  assert.ok(homeHubHtml.includes("Arnis"));
+  assert.ok(homeHubHtml.includes("Keşfet Sayfasında Tam Ekran Aç"));
+});
+
+test("v6.89.2 index.html, CSS dosyaları ve README.md tam entegredir, ilk giriş istem altı boşluğunu ve önizleme iframe yalıtımını korur", () => {
   const html = read("index.html");
   const wbCss = read("spectrum/antigravity-workbench.css");
   const awCss = read("spectrum/antigravity-award-showcase.css");
+  const discCss = read("spectrum/antigravity-discovery-hub.css");
   const readme = read("README.md");
 
-  assert.match(html, /const VERSION="6\.89\.1";/);
-  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.89\.1/);
+  assert.match(html, /const VERSION="6\.89\.2";/);
+  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.89\.2/);
   assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.89\.1/);
-  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.89\.1/);
+  assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.89\.2/);
+  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.89\.2/);
   assert.match(html, /spectrum\/antigravity-award-showcase\.js\?v=6\.89\.1/);
+  assert.match(html, /spectrum\/antigravity-discovery-hub\.js\?v=6\.89\.2/);
+  assert.match(html, /<\$\{AppUiUxDiscoveryHub\}[\s\S]*?variant="home"/);
+  assert.match(html, /<\$\{AppUiUxDiscoveryHub\}[\s\S]*?variant="store"/);
   assert.match(html, /<\$\{AwardWebShowcase\}/);
   assert.match(html, /<\$\{AwwwardsJuryCard\}/);
   assert.match(html, /<\$\{WorkspaceOriginStrip\}/);
@@ -268,21 +311,26 @@ test("v6.89.1 index.html, CSS dosyaları ve README.md tam entegredir ve önizlem
   assert.match(html, /<\$\{ShellAccentPicker\}/);
   assert.match(html, /"\/juri"/);
   assert.match(html, /"\/vitrin"/);
+  assert.match(html, /"\/poteto"/);
   assert.match(html, /id:"istanbul-noir"/);
   assert.match(html, /id:"kinetik-kobalt"/);
   assert.match(html, /id:"spatial-zumrut"/);
 
   const wbNoComments = wbCss.replace(/\/\*[\s\S]*?\*\//g, "");
   const awNoComments = awCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  const discNoComments = discCss.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(wbNoComments, /\.app\.work-shell\s+\.gbox\.prompt-shell::before\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.match(discNoComments, /\.home-reference\.spectrum-home\s*>\s*\.home-reference-hero\s*\{[\s\S]*?padding-bottom:\s*clamp\(/);
   assert.doesNotMatch(wbNoComments, /\biframe\b/);
   assert.doesNotMatch(awNoComments, /\biframe\b/);
+  assert.doesNotMatch(discNoComments, /\biframe\b/);
 
-  assert.match(readme, /v6\.89\.1/);
+  assert.match(readme, /v6\.89\.2/);
   assert.match(readme, /\/api\/ai\/jury/);
+  assert.match(readme, /\/api\/ai\/poteto-route/);
 });
 
-test("v6.89.1 uçtan uca HTTP: 6 Antigravity profili, POST /api/ai/jury ile 4 gerçek örnek sitenin 8.8+/10 SOTD doğrulaması ve Neon/Carbon üretimi", async (t) => {
+test("v6.89.2 uçtan uca HTTP: 6 Antigravity profili, POST /api/ai/poteto-route, POST /api/ai/jury SOTD doğrulaması ve Neon/Carbon üretimi", async (t) => {
   const awardSandbox = { window: {} };
   vm.runInNewContext(read("spectrum/antigravity-award-showcase.js"), awardSandbox);
   const examples = awardSandbox.window.GitmappAwardShowcase.AWARD_LIVE_EXAMPLES;
@@ -313,6 +361,23 @@ test("v6.89.1 uçtan uca HTTP: 6 Antigravity profili, POST /api/ai/jury ile 4 ge
   assert.equal(modelsRes.antigravityModels.length, 6);
   assert.equal(modelsRes.antigravityModels[1].id, "antigravity/gemini-4-neon");
   assert.equal(modelsRes.antigravityModels[4].id, "antigravity/gemini-4-hydrogen");
+
+  // 1b. POST /api/ai/poteto-route -> pstack poteto-mode iş akışı ve açık kaynak beceri eşleşmesi döner
+  const potetoRes = await (await fetch(base + "/api/ai/poteto-route", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      goal: "PDF sözleşme üzerine e-imza ve canlı pivot analitik paneli kur",
+      skills: ["plan-eimza-sozlesme", "tasarim-canli-pivot-analitik"],
+      kind: "app"
+    })
+  })).json();
+  assert.equal(potetoRes.ok, true);
+  assert.ok(potetoRes.routed.workflow?.id);
+  const matchedIds = potetoRes.routed.matchedSkills.map((s) => s.id);
+  assert.ok(matchedIds.includes("kalite-pstack-poteto"));
+  assert.ok(matchedIds.includes("plan-eimza-sozlesme"));
+  assert.ok(matchedIds.includes("tasarim-canli-pivot-analitik"));
 
   // 2. POST /api/ai/jury -> 4 gerçek canlı örneğin tamamı Awwwards jürisinden >= 8.8/10 ve Anti-AI-Slop temiz onayı alır
   for (const ex of examples) {
