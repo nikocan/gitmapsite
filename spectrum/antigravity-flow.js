@@ -4,7 +4,7 @@
   "use strict";
 
   const SOL_RE = /^(?:openai\/)?gpt-6\.2-sol$/i;
-  const CARBON_RE = /^(?:(?:google|antigravity)\/)?gemini-4-carbon(?:[-.]|$)/i;
+  const CARBON_RE = /^(?:(?:google|antigravity)\/)?gemini-4-(?:carbon|neon)(?:[-.]|$)/i;
   const OPENAI_REASON_RE = /^(?:openai\/)?(?:gpt-[5-9]|o[1-9])(?![a-z])/i;
   const GEMINI_REASON_RE = /^(?:(?:google|antigravity)\/)?gemini-(?:2\.5|[3-9])(?![0-9])/i;
   const OPEN_REASON_RE = /(?:^|\/)(?:deepseek-r1|qwq)(?:[-.]|$)/i;
@@ -185,6 +185,37 @@
     return ICON_MAP[tool] || "plug";
   }
 
+  function classifyStepActor(event) {
+    const tool = String(event?.tool || "").toLowerCase();
+    const id = String(event?.id || "").toLowerCase();
+    const text = String(event?.text || "").toLowerCase();
+    if (tool === "validation" || tool === "checks" || tool === "check" || id.includes("supervisor") || /denetmen|jüri|juri|jury|doğrulam/.test(text)) {
+      return { id: "supervisor", label: "Denetmen" };
+    }
+    if (tool === "github" || tool === "git" || tool === "save" || tool === "repository" || /github|depo|dal|commit|pr\s*#/.test(text)) {
+      return { id: "repo", label: "Depo" };
+    }
+    if (tool === "model" || tool === "generation" || /dil modeli|kod üret|yanıt üret|akış|model/.test(text)) {
+      return { id: "model", label: "Dil Modeli" };
+    }
+    return { id: "agent", label: "Ajan" };
+  }
+
+  function computeModelVelocity(speed = {}, elapsedSec = 0) {
+    const chars = Math.max(0, Number(speed?.chars) || 0);
+    const estTokens = Math.max(0, Number(speed?.tokens) || Math.round(chars / 3.8));
+    const ttftMs = Number.isFinite(speed?.ttftMs) && speed.ttftMs >= 0 ? speed.ttftMs : null;
+    const ttftSec = ttftMs !== null ? Number((ttftMs / 1000).toFixed(1)) : null;
+    const totalMs = Number.isFinite(speed?.streamMs) && speed.streamMs > 0
+      ? speed.streamMs
+      : Math.max(400, (Math.max(1, Number(elapsedSec) || 1) * 1000) - (ttftMs || 0));
+    const activeSec = Math.max(0.35, totalMs / 1000);
+    const tokPerSec = estTokens > 0 ? Math.max(12, Math.min(260, Math.round(estTokens / activeSec))) : 0;
+    const tier = tokPerSec >= 115 ? "ultra" : tokPerSec >= 65 ? "fast" : tokPerSec > 0 ? "deep" : "idle";
+    const tierLabel = tokPerSec >= 115 ? "Ultra Hızlı" : tokPerSec >= 65 ? "Akıcı" : tokPerSec > 0 ? "Derin Sentez" : "";
+    return { chars, estTokens, ttftSec, tokPerSec, tier, tierLabel };
+  }
+
   function GitmappAntigravityFlow({ React, html, Icon }) {
     const { useState, useEffect, useMemo } = React;
 
@@ -218,8 +249,10 @@
       const icon = state === "failed" ? "alert" : state === "cancelled" ? "stop" : state === "waiting" ? "clock" : iconForTool(event.tool);
       const dur = formatFlowDuration(stepDuration(event, now, running));
       const showDetail = event.detail && !String(event.text || "").includes(event.detail);
-      return html`<div key=${event.id} class="conversation-activity-step ag-flow-step" data-state=${state}>
+      const actor = classifyStepActor(event);
+      return html`<div key=${event.id} class="conversation-activity-step ag-flow-step" data-state=${state} data-actor=${actor.id}>
         <span class=${"ag-flow-step-ic" + (state === "running" ? " is-running" : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
+        <em class=${"ag-step-actor is-" + actor.id}>${actor.label}</em>
         <span class=${"ag-flow-step-text" + (state === "running" ? " shimmer" : "")}>
           ${event.text}${interrupted ? (stopped ? " · durduruldu" : pending ? " · durum bekleniyor" : " · son durum alınamadı") : ""}
           ${showDetail && html` <code class="ag-flow-step-detail">${event.detail}</code>`}
@@ -294,6 +327,69 @@
       </div>`;
     }
 
+    function FlowStageTelemetry({
+      workspace = null,
+      modelName = "",
+      effortLabel = "",
+      speed = null,
+      elapsedSec = 0,
+      running = false,
+      mode = "html",
+      skillCount = 0,
+      supervisor = null,
+      onOpenWorkspace = null
+    }) {
+      const vel = useMemo(() => computeModelVelocity(speed, elapsedSec), [speed?.chars, speed?.tokens, speed?.ttftMs, speed?.streamMs, elapsedSec]);
+      const wsRepo = workspace?.repo || "";
+      const wsBranch = workspace?.branch || (wsRepo ? "main" : "");
+      const wsTitle = workspace?.title || "";
+      const wsLabel = wsRepo
+        ? `GitHub · ${wsRepo}${wsBranch ? " · " + wsBranch : ""}`
+        : workspace?.isCloud
+          ? `Gitmapp Bulut · ${wsTitle || "Proje"}`
+          : wsTitle
+            ? `Yerel Taslak · ${wsTitle}`
+            : "Yerel Stüdyo Taslağı";
+      const wsIcon = wsRepo ? "github" : workspace?.isCloud ? "cloud" : "folder";
+
+      const agentDuty = mode === "patch"
+        ? `Cerrahi Yama${skillCount ? " · " + skillCount + " beceri" : ""}`
+        : `Bağlam & Doğrulama${skillCount ? " · " + skillCount + " beceri" : ""}`;
+
+      return html`<div class="ag-stage-telemetry" role="group" aria-label="Antigravity çalışma yeri, ajan ve dil modeli hızı">
+        ${onOpenWorkspace ? html`
+          <button type="button" class=${"ag-tele-chip is-repo" + (wsRepo ? " has-gh" : "")} aria-label=${"Çalışılan depo ve ortam: " + wsLabel} title="Çalışma ortamını veya GitHub deposunu değiştir" onClick=${onOpenWorkspace}>
+            <${Icon} n=${wsIcon} s=${12}/>
+            <span>${wsLabel}</span>
+          </button>
+        ` : html`
+          <span class=${"ag-tele-chip is-repo" + (wsRepo ? " has-gh" : "")} title=${"Çalışılan ortam: " + wsLabel}>
+            <${Icon} n=${wsIcon} s=${12}/>
+            <span>${wsLabel}</span>
+          </span>
+        `}
+        ${modelName && html`
+          <span class=${"ag-tele-chip is-model" + (running ? " is-streaming" : "")} title="Üretimi gerçekleştiren dil modeli ve canlı akış hızı">
+            <${Icon} n="sparkles" s=${12}/>
+            <b>Dil Modeli:</b>
+            <span>${modelName}${effortLabel ? " · " + effortLabel : ""}</span>
+            ${vel.tokPerSec > 0 && html`<em class=${"ag-speed-pill tier-" + vel.tier}>⚡ ${vel.tokPerSec} tok/sn${vel.ttftSec !== null ? ` · ${vel.ttftSec} sn` : ""}</em>`}
+          </span>
+        `}
+        <span class="ag-tele-chip is-agent" title="Depo okuma, beceri enjeksiyonu, yama ve doğrulamayı Gitmapp Ajanı yürütür">
+          <${Icon} n="cpu" s=${12}/>
+          <b>Ajan:</b>
+          <span>${agentDuty}</span>
+        </span>
+        ${supervisor?.jury && html`
+          <span class="ag-tele-chip is-award" title="Awwwards /jüri puanı (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik)">
+            <${Icon} n="star" s=${12}/>
+            <b>Jüri ${supervisor.jury.totalScore}/10</b>
+          </span>
+        `}
+      </div>`;
+    }
+
     function RunningTaskDock({
       tasks = [],
       label = "",
@@ -346,7 +442,10 @@
 
     return {
       AntigravityFlowFeed,
+      FlowStageTelemetry,
       RunningTaskDock,
+      classifyStepActor,
+      computeModelVelocity,
       formatFlowDuration,
       groupActivityTimeline,
       supportsReasoningModel,
@@ -355,6 +454,8 @@
     };
   }
 
+  GitmappAntigravityFlow.classifyStepActor = classifyStepActor;
+  GitmappAntigravityFlow.computeModelVelocity = computeModelVelocity;
   GitmappAntigravityFlow.formatFlowDuration = formatFlowDuration;
   GitmappAntigravityFlow.groupActivityTimeline = groupActivityTimeline;
   GitmappAntigravityFlow.supportsReasoningModel = supportsReasoningModel;

@@ -177,13 +177,13 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
     );
 
     const sourceLabel = activeRepo
-      ? activeRepo
+      ? "GitHub · " + activeRepo
       : activeServerName
-        ? activeServerName
+        ? "Sunucu · " + activeServerName
         : ghLogin
-          ? "@" + ghLogin
+          ? "GitHub · @" + ghLogin
           : "Gitmapp Bulut";
-    const sourceIcon = activeRepo ? "github" : activeServerName ? "server" : "cloud";
+    const sourceIcon = activeRepo || ghLogin ? "github" : activeServerName ? "server" : "cloud";
     const branchLabel = activeBranch || (activeRepo ? "Varsayılan dal" : "main");
     const projectLabel = activeProjectTitle || "Yeni çalışma";
 

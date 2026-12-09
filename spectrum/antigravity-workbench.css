@@ -644,10 +644,554 @@
   justify-content: flex-end;
 }
 
+/* 9. Uygulama Geneli Gözle Ayırt Edici Semantik Rol Renkleri & Seçilebilir Kabuk Vurgu Temaları */
+:root {
+  --ag-role-agent: #b8a3ff;
+  --ag-role-agent-bg: rgba(139, 124, 248, 0.14);
+  --ag-role-agent-line: rgba(139, 124, 248, 0.36);
+
+  --ag-role-model: #56ccf2;
+  --ag-role-model-bg: rgba(56, 189, 248, 0.13);
+  --ag-role-model-line: rgba(56, 189, 248, 0.36);
+
+  --ag-role-repo: #4ade9f;
+  --ag-role-repo-bg: rgba(16, 185, 129, 0.13);
+  --ag-role-repo-line: rgba(16, 185, 129, 0.36);
+
+  --ag-role-award: #fbbf24;
+  --ag-role-award-bg: rgba(245, 158, 11, 0.14);
+  --ag-role-award-line: rgba(245, 158, 11, 0.38);
+
+  --ag-role-supervisor: #6dd58c;
+  --ag-role-supervisor-bg: rgba(109, 213, 140, 0.14);
+  --ag-role-supervisor-line: rgba(109, 213, 140, 0.36);
+}
+
+:root[data-spectrum="light"],
+:root[data-appearance="light"] {
+  --ag-role-agent: #4c2fc9;
+  --ag-role-agent-bg: rgba(91, 63, 217, 0.10);
+  --ag-role-agent-line: rgba(91, 63, 217, 0.30);
+
+  --ag-role-model: #0369a1;
+  --ag-role-model-bg: rgba(2, 132, 199, 0.10);
+  --ag-role-model-line: rgba(2, 132, 199, 0.30);
+
+  --ag-role-repo: #0f766e;
+  --ag-role-repo-bg: rgba(13, 148, 136, 0.10);
+  --ag-role-repo-line: rgba(13, 148, 136, 0.32);
+
+  --ag-role-award: #a15206;
+  --ag-role-award-bg: rgba(217, 119, 6, 0.11);
+  --ag-role-award-line: rgba(217, 119, 6, 0.34);
+
+  --ag-role-supervisor: #15803d;
+  --ag-role-supervisor-bg: rgba(22, 163, 74, 0.10);
+  --ag-role-supervisor-line: rgba(22, 163, 74, 0.30);
+}
+
+/* Kabuk Vurgu Rengi Seçimleri (Yalnız kabukta geçerlidir, üretilen önizlemeyi etkilemez) */
+:root[data-shell-accent="emerald"]:not([data-spectrum="light"]) {
+  --spectrum-accent: #4ade9f;
+  --spectrum-button-primary: #4ade9f;
+  --spectrum-button-primary-hover: #6ee7b7;
+  --spectrum-on-action: #04291b;
+  --prompt-send-fill: #4ade9f;
+  --prompt-send-ink: #04291b;
+}
+:root[data-shell-accent="emerald"][data-spectrum="light"] {
+  --spectrum-accent: #0d7a58;
+  --spectrum-button-primary: #0d7a58;
+  --spectrum-button-primary-hover: #0a6347;
+  --prompt-send-fill: #0d7a58;
+}
+:root[data-shell-accent="amber"]:not([data-spectrum="light"]) {
+  --spectrum-accent: #f5b942;
+  --spectrum-button-primary: #f5b942;
+  --spectrum-button-primary-hover: #fcd34d;
+  --spectrum-on-action: #2b1a02;
+  --prompt-send-fill: #f5b942;
+  --prompt-send-ink: #2b1a02;
+}
+:root[data-shell-accent="amber"][data-spectrum="light"] {
+  --spectrum-accent: #a85807;
+  --spectrum-button-primary: #a85807;
+  --spectrum-button-primary-hover: #8d4805;
+  --prompt-send-fill: #a85807;
+}
+:root[data-shell-accent="terracotta"]:not([data-spectrum="light"]) {
+  --spectrum-accent: #f08a62;
+  --spectrum-button-primary: #f08a62;
+  --spectrum-button-primary-hover: #f7a786;
+  --spectrum-on-action: #301105;
+  --prompt-send-fill: #f08a62;
+  --prompt-send-ink: #301105;
+}
+:root[data-shell-accent="terracotta"][data-spectrum="light"] {
+  --spectrum-accent: #b8441e;
+  --spectrum-button-primary: #b8441e;
+  --spectrum-button-primary-hover: #993716;
+  --prompt-send-fill: #b8441e;
+}
+:root[data-shell-accent="indigo"]:not([data-spectrum="light"]) {
+  --spectrum-accent: #a799ff;
+  --spectrum-button-primary: #a799ff;
+  --spectrum-button-primary-hover: #c3b9ff;
+  --spectrum-on-action: #170e45;
+  --prompt-send-fill: #a799ff;
+  --prompt-send-ink: #170e45;
+}
+:root[data-shell-accent="indigo"][data-spectrum="light"] {
+  --spectrum-accent: #4c35c7;
+  --spectrum-button-primary: #4c35c7;
+  --spectrum-button-primary-hover: #3c28a8;
+  --prompt-send-fill: #4c35c7;
+}
+
+/* 10. Akış Sahnesi (WorkLog) Ajan / Dil Modeli / Depo / Hız Telemetrisi */
+.ag-step-actor {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  flex: none;
+  margin-top: 1px;
+  border: 1px solid var(--spectrum-line);
+}
+.ag-step-actor.is-agent {
+  color: var(--ag-role-agent);
+  background: var(--ag-role-agent-bg);
+  border-color: var(--ag-role-agent-line);
+}
+.ag-step-actor.is-model {
+  color: var(--ag-role-model);
+  background: var(--ag-role-model-bg);
+  border-color: var(--ag-role-model-line);
+}
+.ag-step-actor.is-repo {
+  color: var(--ag-role-repo);
+  background: var(--ag-role-repo-bg);
+  border-color: var(--ag-role-repo-line);
+}
+.ag-step-actor.is-supervisor {
+  color: var(--ag-role-supervisor);
+  background: var(--ag-role-supervisor-bg);
+  border-color: var(--ag-role-supervisor-line);
+}
+
+.ag-stage-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.ag-tele-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 540;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  max-width: 100%;
+}
+
+button.ag-tele-chip {
+  cursor: pointer;
+}
+
+.ag-tele-chip.is-repo {
+  color: var(--ag-role-repo);
+  background: var(--ag-role-repo-bg);
+  border-color: var(--ag-role-repo-line);
+}
+.ag-tele-chip.is-model {
+  color: var(--ag-role-model);
+  background: var(--ag-role-model-bg);
+  border-color: var(--ag-role-model-line);
+}
+.ag-tele-chip.is-agent {
+  color: var(--ag-role-agent);
+  background: var(--ag-role-agent-bg);
+  border-color: var(--ag-role-agent-line);
+}
+.ag-tele-chip.is-award {
+  color: var(--ag-role-award);
+  background: var(--ag-role-award-bg);
+  border-color: var(--ag-role-award-line);
+}
+
+.ag-tele-chip b {
+  font-weight: 680;
+}
+
+.ag-speed-pill {
+  font-style: normal;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--ag-role-model-line);
+  color: var(--spectrum-text);
+  font-size: 11px;
+}
+
+/* 11. İstem Kutusu Aktif Depo & Ödüllü Web Kısayol Şeridi */
+.ag-origin-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+  margin-bottom: 5px;
+}
+
+.ag-origin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-role-repo-line);
+  background: var(--ag-role-repo-bg);
+  color: var(--ag-role-repo);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.ag-origin-pill.is-local {
+  border-color: var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-muted);
+}
+
+.ag-origin-pill:hover {
+  filter: brightness(1.08);
+}
+
+.ag-origin-bind {
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ag-role-repo-bg);
+  color: var(--ag-role-repo);
+  border: 1px solid var(--ag-role-repo-line);
+}
+
+.ag-origin-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ag-origin-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 620;
+  cursor: pointer;
+  border: 1px solid var(--ag-role-award-line);
+  background: var(--ag-role-award-bg);
+  color: var(--ag-role-award);
+}
+
+.ag-origin-act.is-jury {
+  border-color: var(--ag-role-agent-line);
+  background: var(--ag-role-agent-bg);
+  color: var(--ag-role-agent);
+}
+
+.ag-origin-act:hover {
+  filter: brightness(1.08);
+}
+
+/* 12. Awwwards /jüri 10.0 Değerlendirme Kartı */
+.ag-sup-mini.is-jury {
+  color: var(--ag-role-award);
+  background: var(--ag-role-award-bg);
+  border-color: var(--ag-role-award-line);
+  font-weight: 680;
+}
+
+.ag-jury-card {
+  margin: 8px 0 4px;
+  border-radius: 13px;
+  border: 1px solid var(--ag-role-award-line);
+  background: var(--spectrum-panel);
+  overflow: hidden;
+}
+
+.ag-jury-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 0;
+  background: var(--ag-role-award-bg);
+  color: var(--spectrum-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-jury-trophy {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--spectrum-panel);
+  color: var(--ag-role-award);
+  border: 1px solid var(--ag-role-award-line);
+  flex: none;
+}
+
+.ag-jury-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 170px;
+  font-size: 13px;
+}
+
+.ag-jury-title small {
+  color: var(--ag-role-award);
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+.ag-jury-slop-badge {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-role-supervisor-line);
+  background: var(--ag-role-supervisor-bg);
+  color: var(--ag-role-supervisor);
+}
+
+.ag-jury-slop-badge.is-warn {
+  border-color: var(--ag-role-award-line);
+  background: var(--ag-role-award-bg);
+  color: var(--ag-role-award);
+}
+
+.ag-jury-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ag-jury-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.ag-jury-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+}
+
+.ag-jury-bar-lbl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.ag-jury-bar-lbl small {
+  color: var(--spectrum-muted);
+  font-size: 11px;
+}
+
+.ag-jury-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--spectrum-shell, var(--spectrum-bg));
+  overflow: hidden;
+}
+
+.ag-jury-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ag-role-award), var(--ag-role-model));
+}
+
+.ag-jury-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ag-jury-tag {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+  color: var(--spectrum-muted);
+}
+
+.ag-jury-tag.ok {
+  color: var(--ag-role-supervisor);
+  border-color: var(--ag-role-supervisor-line);
+}
+
+.ag-jury-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-jury-moves-hd {
+  font-size: 11.5px;
+  font-weight: 680;
+  color: var(--spectrum-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ag-jury-move {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+}
+
+.ag-jury-move-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.ag-jury-lift {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ag-role-award-bg);
+  color: var(--ag-role-award);
+  border: 1px solid var(--ag-role-award-line);
+}
+
+.ag-actor-tag {
+  font-size: 11px;
+  font-weight: 620;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.ag-actor-tag.is-model {
+  background: var(--ag-role-model-bg);
+  color: var(--ag-role-model);
+  border: 1px solid var(--ag-role-model-line);
+}
+.ag-actor-tag.is-agent {
+  background: var(--ag-role-agent-bg);
+  color: var(--ag-role-agent);
+  border: 1px solid var(--ag-role-agent-line);
+}
+
+/* 13. Kabuk Vurgu Rengi Seçici */
+.ag-accent-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 10px;
+}
+.ag-accent-picker.is-compact {
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+}
+.ag-accent-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--spectrum-muted);
+}
+.ag-accent-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ag-accent-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ag-accent-picker.is-compact .ag-accent-dot {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  justify-content: center;
+}
+.ag-accent-dot.on {
+  border-color: var(--spectrum-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--spectrum-accent) 28%, transparent);
+}
+.ag-accent-dot i {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+}
+
 @media (max-width: 640px) {
   .ag-mention-grp { display: none; }
   .ag-sup-pills { width: 100%; }
   .ag-policy-pill span { max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+  .ag-jury-move { flex-direction: column; align-items: stretch; }
 }
 
 @media (prefers-reduced-motion: reduce) {

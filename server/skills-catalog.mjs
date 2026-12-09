@@ -132,6 +132,12 @@ MODÜLLER: Depolar, Aktif dallar, Pull Request inceleme kuyruğu, CI kontrol kap
 VERİ: depo{ad,varsayilanDal,acikPrSayisi}, pr{no,baslik,dal,hedefDal,durum(acik|onayli|birlestirildi),testSonucu(gecti|bekliyor|hata)}, surum{etiket,tarih,notlar[]}.
 EKRANLAR: dal/PR durum panosu, PR detay ve kural kontrol listesi, sürüm geçmişi zaman çizelgesi, değişiklik notu önizlemesi.
 KURALLAR: test veya kural kapısı geçmeyen PR birleştirilemez; her yayın etiketi önceki sürümden büyük olmalı ve Türkçe sürüm notuyla eşleşmelidir; çakışan dosyalar birleştirme öncesi uyarılır.`, ["dal|branch", "pr|çekme", "yayın|sürüm|surum", "kontrol|test"], "tasarim-kurumsal-panel"),
+
+  dev("odullu-ajans-vitrin", "Ödüllü dijital stüdyo ve 3B vaka vitrini", "Tasarım stüdyoları, mimarlık ofisleri, teknoloji markaları", `
+MODÜLLER: Kinetik açılış sahnesi (etkileşimli Canvas/3B ışık veya tipografi), Seçkin vaka incelemeleri (kategori filtreli + derin çekmece), Tasarım süreci koreografisi, Kapsam ve bütçe simülatörü, İletişim ve özel 404 görünümü.
+VERİ: vaka{id,baslik,musteri,yil,kategori,etiketler[],metrik,ozet,mimariNot}, hizmet{ad,sureHafta,tabanTutar}, teklif{secilenHizmetler[],sure,tahminiTutar,eposta}.
+EKRANLAR: Tam ekran editoryal hero + canlı metrik şeridi, asimetrik Bento vaka galerisi, süreç zaman çizelgesi, etkileşimli proje bütçe hesaplayıcı, iletişim ve altbilgi.
+KURALLAR: Sıradan mor gradyanlı yapay zekâ kalıbı (AI slop) yasak; akışkan clamp() tipografi, 60-30-10 renk dengesi, prefers-reduced-motion uyumlu hareket ve eksiksiz SEO meta etiketleri zorunlu.`, ["vaka|proje|portföy|portfoy", "süreç|surec|stüdyo|studyo", "teklif|bütçe|butce", "iletişim|iletisim"], "tasarim-awwwards-estetik"),
 ];
 
 // Tasarım becerileri (arayüz kalıpları)
@@ -158,6 +164,16 @@ STİL: güneş altında okunur yüksek kontrast, 18px gövde yazısı.` },
   { id: "tasarim-mobil-musteri", kind: "tasarim", cat: "tasarim", name: "Mobil müşteri akışı", who: "Randevu, rezervasyon, sipariş sayfaları", checks: ["viewport", "button"], body: `DÜZEN: tek sütun, üstte işletme kimliği, adım göstergesi, her ekranda tek karar.
 SEÇİM: büyük kart seçenekler, saat seçiminde çip ızgarası, dolu saatler soluk ve seçilemez.
 GÜVEN: fiyat ve süre her adımda görünür, onay ekranında özet ve "takvime ekle" / WhatsApp ile paylaş.` },
+  { id: "tasarim-awwwards-estetik", kind: "tasarim", cat: "tasarim", name: "Awwwards ödüllü editoryal estetik (Anti-AI-Slop)", who: "Ödüllü marka siteleri, portföyler, yeni nesil ürün lansmanları", checks: ["clamp(", "--", "@media"], body: `ANTİ-SLOP KURALI: Sıradan mor-pembe gradyanları, kart içinde iç içe üç kartı ve tekdüze 3 eşit kutulu şablon dizilimini kullanma.
+TİPOGRAFİ VE RİTİM: Başlıklarda karakterli kontrast (serif + grotesk veya keskin geometrik) ve clamp(2.4rem, 6vw, 5.4rem) ölçeği kur; satır genişliğini 65ch ile sınırla ve cömert negatif alan bırak.
+RENK VE YÜZEY: 60-30-10 oranında özgün HSL paleti (örn. obsidyen + terakota + fildişi veya arşiv kağıdı + kobalt + vermilyon) ve 1px ince saç çizgisi ayırıcılar kullan.
+JÜRİ TAMLIĞI: Üst gezinme, vaka/içerik derinliği, etkileşimli hesaplayıcı veya filtre, SEO açıklaması ve zengin altbilgi eksiksiz olsun.` },
+  { id: "tasarim-kinetik-hareket", kind: "tasarim", cat: "tasarim", name: "Kinetik UI, scroll ve mikro-hareket koreografisi", who: "Hareketli ürün tanıtımları, interaktif hikayeleştirme siteleri", checks: ["@keyframes|transition", "intersectionobserver|requestanimationframe|pointermove", "prefers-reduced-motion"], body: `KOREOGRAFİ: Sayfa açılışında kademeli (staggered) başlık ve metrik belirmesi, kaydırmaya bağlı (IntersectionObserver / scroll ilerleme çubuğu) sahne geçişleri ve akıcı akan şerit (marquee) kur.
+MİKRO-ETKİLEŞİM: Fare/dokunma konumuna duyarlı spot ışıklı (radial-gradient) kartlar, manyetik hisli birincil CTA düğmeleri ve sekme geçişlerinde yumuşak durum animasyonu uygula.
+PERFORMANS VE ERİŞİLEBİLİRLİK: Yalnız transform ve opacity animasyonu kullan; @media (prefers-reduced-motion: reduce) altında tüm hareketleri anında ve sarsıntısız tamamla.` },
+  { id: "tasarim-3b-sahne", kind: "tasarim", cat: "tasarim", name: "3B sahne, mekanizma ve mimari tuval (WebGL / Canvas)", who: "3B ürün vitrinleri, mimari planlar, mühendislik ve mekanizma sunumları", checks: ["<canvas", "requestanimationframe", "pointer|touch|mouse"], body: `3B SAHNE: Kahraman bölümünde veya ürün inceleme alanında tam duyarlı HTML5 <canvas> / prosedürel 3B perspektif sahnesi kur; cihaz piksel oranına (devicePixelRatio) göre net çiz.
+ETKİLEŞİM: Fare sürükleme ve dokunmatik hareketle 3B modeli veya mimari kat planını döndür (orbit/parallax); Tel Kafes (Blueprint) / Katı Yüzey / Patlatılmış Görünüm (Exploded) mod düğmeleri ekle.
+DAYANIKLILIK: Sekme gizlendiğinde (document.hidden) çizim döngüsünü duraklat, FPS düşürmeyen hafif geometri kullan ve tuval yanında teknik ölçü/katman etiketleri göster.` },
 ];
 
 // Kalite becerileri: her uygulamada "tertemiz" çıktı için yazılım mühendisliği kuralları
@@ -191,10 +207,13 @@ DOĞRULAMA: Üretilen kodu veya akışı örnek veri ve hata senaryolarıyla kon
   { id: "kalite-gemini-coklu-ortam", kind: "kalite", cat: "kalite", name: "Gemini çoklu ortam ve şema doğrulama kalitesi", who: "Görsel, doküman ve yapılandırılmış veri akışları", checks: ["şema|sema|json|veri", "boş|hata"], body: `ÇOKLU ORTAM: Görsel, eskiz veya belge girdilerinde başlık, aksiyon, tablo ve medya oranlarını net hiyerarşiyle eşle; her görsele açıklayıcı alt metin ver.
 ŞEMA: Yapılandırılmış JSON/CSV çıkarımlarında alan türlerini, boş/null korumalarını ve tarih/tutar biçimlerini doğrula; belirsiz veriyi uydurmadan uyar.
 DAYANIKLILIK: Boş sonuç, yükleniyor ve ayrıştırma hatası ekranlarını görünür ve yeniden denenebilir yap.` },
+  { id: "kalite-design-md", kind: "kalite", cat: "kalite", name: "DESIGN.md tasarım dili ve stil sürekliliği", who: "Marka kimliği ve tasarım sistemi tutarlılığı gerektiren tüm projeler", checks: [":root", "--", "font-family"], body: `TASARIM SÖZLEŞMESİ (DESIGN.md): :root altında renk basamaklarını (--bg, --surface, --ink, --muted, --accent), tipografi çiftini (--font-display, --font-sans), köşe yarıçapını ve hareket eğrisini (--ease-out) tek merkezde tanımla.
+STİL SÜREKLİLİĞİ (TASTE): Mevcut bir projeye yeni bölüm veya özellik eklerken var olan paleti, düğme anatomisini ve boşluk ritmini oku; sonradan yamalanmış gibi duran yabancı stil ekleme.
+ÖNCESİ/SONRASI CİLALAMA: Seçili bölüm düzenlemelerinde yalnızca hedef bölümün hiyerarşisini, kontrastını ve mikro-etkileşimini yükselterek sayfanın geri kalanını koru.` },
 ];
 
 CATALOG.push(...SECTOR_SKILLS);
 export const ALL_SKILLS = [...CATALOG, ...DESIGN, ...QUALITY];
 
 // Beceri avcısının GitHub'da açık kaynak muadilleri arayacağı terimler
-export const HUNT_TERMS = { crm: "crm", "on-muhasebe": "invoicing accounting", stok: "inventory management", "erp-uretim": "erp manufacturing", "b2b-bayi": "b2b ordering portal", "pos-adisyon": "restaurant pos", ik: "hrms leave management", randevu: "appointment booking", proje: "project management kanban", destek: "helpdesk ticketing", ebys: "document management workflow", "beyaz-masa": "civic issue reporting", "saha-servis": "field service management", filo: "fleet management", okul: "school management system", "satin-alma": "procurement purchase requisition", klinik: "clinic management", "e-ticaret": "ecommerce admin", "kurumsal-ai-merkezi": "ai agent workflow dashboard", "github-surum-merkezi": "github pull request release dashboard", ...SECTOR_HUNT};
+export const HUNT_TERMS = { crm: "crm", "on-muhasebe": "invoicing accounting", stok: "inventory management", "erp-uretim": "erp manufacturing", "b2b-bayi": "b2b ordering portal", "pos-adisyon": "restaurant pos", ik: "hrms leave management", randevu: "appointment booking", proje: "project management kanban", destek: "helpdesk ticketing", ebys: "document management workflow", "beyaz-masa": "civic issue reporting", "saha-servis": "field service management", filo: "fleet management", okul: "school management system", "satin-alma": "procurement purchase requisition", klinik: "clinic management", "e-ticaret": "ecommerce admin", "kurumsal-ai-merkezi": "ai agent workflow dashboard", "github-surum-merkezi": "github pull request release dashboard", "odullu-ajans-vitrin": "creative agency portfolio threejs gsap", ...SECTOR_HUNT};

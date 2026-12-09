@@ -4,7 +4,7 @@
 // yürütme kipleri (Onaylı / Otomatik / Turbo) para, ödeme, hesap, veritabanı ve canlı yayın insan onayını aşmaz.
 import { readFileSync } from "node:fs";
 import { ALL_SKILLS, HUNT_TERMS, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
-import { inspectScripts } from "./quality.mjs";
+import { inspectScripts, scriptErrors } from "./quality.mjs";
 
 export const normalizeTr = (value) =>
   String(value ?? "")
@@ -91,6 +91,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     family: "gemini",
     tier: "guclu",
     defaultEffort: "high",
+    speedHint: "~75 tok/sn · Derin Mimari",
     efforts: ["default", "low", "medium", "high", "xhigh", "max"],
     specialty: "Derin mimari planlama, 100 sektör iş mantığı, üst düzey Web UI/UX ve 60fps oyun motoru",
     matchers: [
@@ -108,6 +109,30 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
 - Tasarım Mükemmeliyeti: Ürünün birincil amacına hizmet eden sade, sezgisel bilgi hiyerarşisi, uyumlu HSL renk paleti ve okunaklı tipografi kur.`,
   },
   {
+    id: "antigravity/gemini-4-neon",
+    name: "Gemini 4 Neon",
+    shortName: "Gemini 4 Neon",
+    badge: "Antigravity · Tasarım",
+    family: "gemini",
+    tier: "guclu",
+    defaultEffort: "high",
+    speedHint: "~90 tok/sn · Ödüllü Web & 3B",
+    efforts: ["default", "low", "medium", "high", "xhigh", "max"],
+    specialty: "Awwwards ödüllü editoryal web tasarımı, Anti-AI-Slop tipografi, kinetik scroll/UI hareketi ve 3B Canvas/WebGL sahneleri",
+    matchers: [
+      /gemini-4-neon/i,
+      /gemini-[34].*pro/i,
+      /gemini-2\.5-pro/i,
+      /claude-sonnet-4\.[56]|claude-sonnet-5/i,
+      /claude-opus/i,
+      /gpt-5/i,
+    ],
+    behavior: `ANTIGRAVITY GEMINI 4 NEON ÖDÜLLÜ TASARIM DİSİPLİNİ:
+- Anti-AI-Slop & DESIGN.md: Sıradan mor gradyanları ve tekdüze 3 kart şablonunu asla kullanma; :root altında özgün 60-30-10 HSL tasarım tokenları ve clamp() editoryal tipografi ölçeği kur.
+- Kinetik Koreografi & 3B Sahne: Akıcı kademeli belirmeler, işaretçi/scroll duyarlı mikro-etkileşimler, gerekiyorsa 60fps duyarlı Canvas/3B perspektif sahnesi ve @media (prefers-reduced-motion: reduce) uyumu üret.
+- Awwwards /jüri Tamlığı: Tasarım (%40), Kullanılabilirlik (%30), Yaratıcılık (%20) ve İçerik/SEO (%10) kriterlerinde 9.0+ puan alacak eksiksiz gezinme, vaka derinliği, iletişim ve SEO meta etiketleri teslim et.`,
+  },
+  {
     id: "antigravity/gemini-4-pro",
     name: "Gemini 4 Pro",
     shortName: "Gemini 4 Pro",
@@ -115,6 +140,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     family: "gemini",
     tier: "dengeli",
     defaultEffort: "medium",
+    speedHint: "~95 tok/sn · Dengeli",
     efforts: ["default", "low", "medium", "high"],
     specialty: "Çoklu ortam (çizim/görsel), zengin sektör uygulamaları, kurumsal web tasarımı ve şema doğrulama",
     matchers: [
@@ -136,6 +162,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     family: "gemini",
     tier: "hizli",
     defaultEffort: "low",
+    speedHint: "~125 tok/sn · Hızlı",
     efforts: ["default", "low", "medium", "high"],
     specialty: "Hızlı UI/UX iterasyonu, düşük gecikmeli önizleme düzenleme ve anlık bileşen prototipleme",
     matchers: [
@@ -150,6 +177,27 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
 - Hızlı ve Odaklı Uygulama: İstenen UI/UX veya işlev değişikliğini gereksiz karmaşıklık eklemeden, temiz duyarlı CSS ve hızlı etkileşimlerle doğrudan tamamla.`,
   },
   {
+    id: "antigravity/gemini-4-hydrogen",
+    name: "Gemini 4 Hydrogen",
+    shortName: "Gemini 4 Hydrogen",
+    badge: "Antigravity · Ultra Hız",
+    family: "gemini",
+    tier: "hizli",
+    defaultEffort: "low",
+    speedHint: "~150 tok/sn · Anlık Cila",
+    efforts: ["default", "low", "medium", "high"],
+    specialty: "Impeccable tarzı seçili bölüm cilalama, öncesi/sonrası görsel iyileştirme ve ultra hızlı akış",
+    matchers: [
+      /gemini-4-hydrogen/i,
+      /gemini-[34].*flash/i,
+      /gemini-2\.5-flash/i,
+      /claude-haiku/i,
+      /gpt-5-mini/i,
+    ],
+    behavior: `ANTIGRAVITY GEMINI 4 HYDROGEN ULTRA HIZLI CİLALAMA DİSİPLİNİ:
+- Seçili Bölüm Mükemmelleştirme (Impeccable): Mevcut tasarım dilini (TASTE) bozmadan yalnızca hedef bölümün tipografisini, hizalamasını, kontrastını ve mikro-hareketini anında parlat.`,
+  },
+  {
     id: "antigravity/claude-code-sonnet",
     name: "Claude Code Sonnet",
     shortName: "Claude Code",
@@ -157,6 +205,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     family: "claude",
     tier: "dengeli",
     defaultEffort: "high",
+    speedHint: "~88 tok/sn · Cerrahi Yama",
     efforts: ["default", "low", "medium", "high"],
     specialty: "Claude Code esnekliğinde cerrahi kod yaması, temiz durum mimarisi ve sıfır regresyon",
     matchers: [
@@ -226,6 +275,7 @@ export function buildAntigravityCatalog(platformModels = [], tierCredits = { hiz
       tier: effectiveTier,
       credits: upstream?.credits ?? tierCredits[effectiveTier] ?? 3,
       defaultEffort: profile.defaultEffort,
+      speedHint: profile.speedHint || "",
       efforts: [...profile.efforts],
       specialty: profile.specialty,
       resolvedModel: res?.resolvedModel || null,
@@ -376,6 +426,10 @@ export function extractPromptMentions(rawPrompt) {
     if (/^(onizleme|preview|sayfa|ekran)\b/.test(low)) contextFlags.add("preview");
     else if (/^(hafiza|memory|claude|kural|kurallar)\b/.test(low)) contextFlags.add("memory");
     else if (/^(denetmen|supervisor|denetim|kalite)\b/.test(low)) contextFlags.add("supervisor");
+    else if (/^(juri|jury|awwwards|odul)\b/.test(low)) { contextFlags.add("jury"); contextFlags.add("site"); }
+    else if (/^(3b|3d|threejs|webgl|blender|blueprint)\b/.test(low)) skillHints.push("tasarim-3b-sahne");
+    else if (/^(hareket|kinetik|motion|animasyon)\b/.test(low)) skillHints.push("tasarim-kinetik-hareket");
+    else if (/^(design md|design|taste|estetik)\b/.test(low)) skillHints.push("kalite-design-md");
     else if (/^(oyun|game)\b/.test(low)) contextFlags.add("game");
     else if (/^(web|site|landing)\b/.test(low)) contextFlags.add("site");
     else if (/^(uygulama|app|saas|panel)\b/.test(low)) contextFlags.add("app");
@@ -531,23 +585,34 @@ export function analyzePromptIntent({
     }
   }
 
-  // Quality skills auto-selection based on prompt signals
-  if (!existing && EXECUTION_POLICIES[policy].autoSkills) {
-    if (/\b(tckn|vkn|vergi|iban|fatura|kdv|plaka|bordro|kira|tahsilat|odeme|taksit|kimlik|ucret)\b/.test(normAll)) {
-      const trSkill = SKILL_INDEX.find((s) => s.id === "kalite-tr-dogrulama");
-      if (trSkill && !chosenIds.includes(trSkill.id) && !autoDetectedSkills.some((x) => x.id === trSkill.id)) {
-        autoDetectedSkills.push(trSkill);
+  // Quality & Award-Winning Web Design skills auto-selection based on prompt signals
+  if (EXECUTION_POLICIES[policy].autoSkills) {
+    const pushAuto = (skillId) => {
+      const sk = SKILL_INDEX.find((s) => s.id === skillId);
+      if (sk && !chosenIds.includes(sk.id) && !autoDetectedSkills.some((x) => x.id === sk.id)) {
+        autoDetectedSkills.push(sk);
       }
+    };
+    if (/\b(3d|3b|three js|threejs|webgl|blender|mekanizma|anymachine|blueprint|kat plani|perspektif|izometrik)\b/.test(normAll)) {
+      pushAuto("tasarim-3b-sahne");
     }
-    if (/\b(rol|yetki|yonetici|personel|onay zinciri|cok kullanicili|admin)\b/.test(normAll)) {
-      const roleSkill = SKILL_INDEX.find((s) => s.id === "kalite-rol-yetki");
-      if (roleSkill && !chosenIds.includes(roleSkill.id) && !autoDetectedSkills.some((x) => x.id === roleSkill.id)) {
-        autoDetectedSkills.push(roleSkill);
-      }
+    if (/\b(kinetik|hareketli|scroll|kaydirma|parallax|marquee|react bits|oil motion|manyetik|spot isigi|animasyonlu)\b/.test(normAll)) {
+      pushAuto("tasarim-kinetik-hareket");
     }
-    const cleanArch = SKILL_INDEX.find((s) => s.id === "kalite-temiz-mimari");
-    if (cleanArch && targetKind === "app" && autoDetectedSkills.length < 3 && !chosenIds.includes(cleanArch.id)) {
-      autoDetectedSkills.push(cleanArch);
+    if (!existing && (targetKind === "site" || contextFlags.includes("jury") || /\b(awwwards|odullu|editoryal|anti slop|impeccable|hallmark|luks portfolyo|vitrin sitesi)\b/.test(normAll))) {
+      pushAuto("tasarim-awwwards-estetik");
+      pushAuto("kalite-design-md");
+    } else if (existing && /\b(design md|tasarim dili|taste|oncesi sonrasi|impeccable)\b/.test(normAll)) {
+      pushAuto("kalite-design-md");
+    }
+    if (!existing && /\b(tckn|vkn|vergi|iban|fatura|kdv|plaka|bordro|kira|tahsilat|odeme|taksit|kimlik|ucret)\b/.test(normAll)) {
+      pushAuto("kalite-tr-dogrulama");
+    }
+    if (!existing && /\b(rol|yetki|yonetici|personel|onay zinciri|cok kullanicili|admin)\b/.test(normAll)) {
+      pushAuto("kalite-rol-yetki");
+    }
+    if (!existing && targetKind === "app" && autoDetectedSkills.length < 3) {
+      pushAuto("kalite-temiz-mimari");
     }
   }
 
@@ -556,7 +621,7 @@ export function analyzePromptIntent({
 
   // 4. Complexity & Recommended Thinking Effort
   const wordCount = normPrompt.split(" ").filter(Boolean).length;
-  const multiFeatureCount = (normPrompt.match(/\b(rapor|grafik|kanban|takvim|sepet|filtre|onay|bildirim|harita|animasyon|seviye|bolum|ses|veritabani|export|csv|pdf)\b/g) || []).length;
+  const multiFeatureCount = (normPrompt.match(/\b(rapor|grafik|kanban|takvim|sepet|filtre|onay|bildirim|harita|animasyon|seviye|bolum|ses|veritabani|export|csv|pdf|3b|3d|webgl|kinetik)\b/g) || []).length;
   let complexity = "moderate";
   if (existing && wordCount <= 12 && multiFeatureCount <= 1) complexity = "simple";
   else if (!existing && (targetKind === "game" || multiFeatureCount >= 3 || wordCount >= 28 || autoDetectedSkills.length >= 2)) complexity = policy === "turbo" && multiFeatureCount >= 4 ? "flagship" : "complex";
@@ -598,7 +663,10 @@ export function analyzePromptIntent({
   if (contextFlags.includes("supervisor")) {
     blueprintLines.push("- @denetmen etkin: Tüm düğmeleri, boş/hata durumlarını, erişilebilirlik etiketlerini ve mobil taşmayı ekstra sıkı doğrula.");
   }
-  if (!existing || targetKind === "site" || contextFlags.includes("supervisor")) {
+  if (contextFlags.includes("jury")) {
+    blueprintLines.push("- @jüri (Awwwards 10.0 standardı) etkin: %40 Tasarım (Anti-AI-Slop + clamp tipografi + DESIGN.md), %30 Kullanılabilirlik (duyarlı düzen + ARIA + iletişim), %20 Yaratıcılık (kinetik/Canvas koreografi + prefers-reduced-motion) ve %10 İçerik & SEO kriterlerinden tam puan hedefle.");
+  }
+  if (!existing || targetKind === "site" || contextFlags.includes("supervisor") || contextFlags.includes("jury")) {
     blueprintLines.push(ANTIGRAVITY_WEB_AESTHETICS);
   }
 
@@ -794,6 +862,9 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
       ? `3 Denetmen kontrolü tamamlandı (${score}/100 · ${grade}) · ${warnCount} iyileştirme notu.`
       : `3 Denetmen onayı tam (${score}/100 · ${grade}) · Mimari, Kod ve UI/UX kontrolleri geçti.`;
 
+  const includeJury = kind === "site" || Boolean(blueprint?.contextFlags?.includes("jury"));
+  const jury = includeJury ? evaluateAwwwardsJury(cleanHtml, { kind }) : null;
+
   return {
     score,
     grade,
@@ -801,6 +872,7 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
     summary,
     healed,
     supervisors,
+    ...(jury ? { jury } : {}),
     blueprint: blueprint
       ? {
           kind: blueprint.kind,
@@ -812,6 +884,188 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
           policy: blueprint.policy,
         }
       : null,
+  };
+}
+
+// ---------- Awwwards + /jüri (/jury) 10.0 Puanlama Motoru (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik) ----------
+export function evaluateAwwwardsJury(html, { kind = "site" } = {}) {
+  const src = String(html || "");
+  const clean = src.replace(/<!--[\s\S]*?-->/g, "");
+  const textOnly = clean
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 1. Tasarım (%40) — Anti-AI-Slop, akışkan tipografi, özel CSS değişkenleri, editoryal ritim
+  const customVarCount = new Set((clean.match(/--[a-z0-9-]{2,32}\s*:/gi) || []).map((x) => x.toLowerCase())).size;
+  const hasFluidType = /\bclamp\s*\(/i.test(clean);
+  const hasEditorialFont = /Playfair|Instrument|Cormorant|Fraunces|Space Grotesk|Syne|Plus Jakarta|Clash|Cabinet|Satoshi|Outfit|DM Serif|Georgia/i.test(clean);
+  const genericPurplePink = /#8b5cf6/i.test(clean) && /#ec4899/i.test(clean) && customVarCount < 4;
+  const aiSlopFree = !genericPurplePink && (customVarCount >= 4 || hasFluidType);
+  const hasFineGrid = /\bgrid-template-columns\b/i.test(clean);
+
+  let designRaw = 5.4;
+  if (customVarCount >= 5) designRaw += 1.4;
+  else if (customVarCount >= 2) designRaw += 0.7;
+  if (hasFluidType) designRaw += 1.2;
+  if (hasEditorialFont) designRaw += 0.9;
+  if (hasFineGrid) designRaw += 0.7;
+  if (!aiSlopFree) designRaw -= 1.6;
+  const designScore = Math.max(2.0, Math.min(9.9, Number(designRaw.toFixed(1))));
+
+  // 2. Kullanılabilirlik (%30) — Duyarlı düzen, erişilebilir etiketler, gezinme, iletişim, ölü düğme yok
+  const hasViewport = /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(clean);
+  const hasMedia = /@media\s*\(/i.test(clean);
+  const hasNav = /<(?:nav|header)\b/i.test(clean);
+  const hasFooter = /<footer\b/i.test(clean);
+  const hasContact = /\b(iletisim|iletişim|contact|e-posta|eposta|mailto:|tel:|teklif|randevu)\b/i.test(clean);
+  const hasA11y = /\baria-label\s*=|\brole\s*=|<label\b/i.test(clean);
+  const syntaxErrors = scriptErrors(clean);
+
+  let usabilityRaw = 5.2;
+  if (hasViewport && hasMedia) usabilityRaw += 1.4;
+  if (hasNav && hasFooter) usabilityRaw += 1.0;
+  if (hasContact) usabilityRaw += 0.9;
+  if (hasA11y) usabilityRaw += 0.9;
+  if (syntaxErrors.length === 0) usabilityRaw += 0.5;
+  else usabilityRaw -= 2.2;
+  const usabilityScore = Math.max(2.0, Math.min(9.9, Number(usabilityRaw.toFixed(1))));
+
+  // 3. Yaratıcılık & Hareket (%20) — Kinetik koreografi, scroll/pointer etkileşimi, 3B/Canvas/SVG, reduced-motion
+  const hasKeyframes = /@keyframes\s+[a-z0-9_-]+/i.test(clean);
+  const hasCustomBezier = /cubic-bezier\s*\(/i.test(clean);
+  const hasScrollOrObserver = /IntersectionObserver|scrollY|pageYOffset|pointermove|mousemove/i.test(clean);
+  const hasCanvasOr3D = /<canvas\b|THREE\.|WebGL|requestAnimationFrame|<svg\b[\s\S]*?viewBox/i.test(clean);
+  const hasReducedMotion = /prefers-reduced-motion\s*:\s*reduce/i.test(clean);
+
+  let creativityRaw = 4.8;
+  if (hasKeyframes || hasCustomBezier) creativityRaw += 1.3;
+  if (hasScrollOrObserver) creativityRaw += 1.4;
+  if (hasCanvasOr3D) creativityRaw += 1.5;
+  if (hasReducedMotion) creativityRaw += 0.8;
+  const creativityScore = Math.max(2.0, Math.min(9.9, Number(creativityRaw.toFixed(1))));
+
+  // 4. İçerik & SEO (%10) — Başlık, meta description, h1/h2 hiyerarşisi, zengin ve gerçekçi metin
+  const hasTitle = /<title>[^<]{4,}<\/title>/i.test(clean);
+  const hasMetaDesc = /<meta\b[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["'][^"']{20,}/i.test(clean);
+  const hasH1 = /<h1\b[^>]*>[\s\S]*?<\/h1>/i.test(clean);
+  const h2Count = (clean.match(/<h2\b/gi) || []).length;
+  const hasLorem = /\blorem ipsum\b/i.test(textOnly);
+  const has404OrEmpty = /\b(404|bulunamadi|bulunamadı|bos durum|sonuc yok|sonuç bulunamadı)\b/i.test(clean);
+
+  let contentRaw = 5.0;
+  if (hasTitle) contentRaw += 1.0;
+  if (hasMetaDesc) contentRaw += 1.3;
+  if (hasH1 && h2Count >= 2) contentRaw += 1.2;
+  if (textOnly.length >= 450 && !hasLorem) contentRaw += 1.0;
+  if (has404OrEmpty) contentRaw += 0.4;
+  if (hasLorem) contentRaw -= 1.8;
+  const contentScore = Math.max(2.0, Math.min(9.9, Number(contentRaw.toFixed(1))));
+
+  const weighted = designScore * 0.4 + usabilityScore * 0.3 + creativityScore * 0.2 + contentScore * 0.1;
+  const totalScore = Number(weighted.toFixed(1));
+  const tierLabel =
+    totalScore >= 8.5 ? "Site of the Day (SOTD) Adayı" :
+    totalScore >= 7.3 ? "Honorable Mention (Mansiyon)" :
+    totalScore >= 6.0 ? "Jüri Geliştirme Aşaması" :
+    "Temel Taslak";
+
+  const strengths = [];
+  if (aiSlopFree) strengths.push("Anti-AI-Slop özgün renk ve tasarım dili");
+  if (hasFluidType) strengths.push("Akışkan clamp() editoryal tipografi ölçeği");
+  if (hasCanvasOr3D) strengths.push("Etkileşimli 3B / Canvas veya vektörel sahne");
+  if (hasScrollOrObserver) strengths.push("Kaydırma ve işaretçi duyarlı kinetik hareket");
+  if (hasReducedMotion) strengths.push("prefers-reduced-motion erişilebilir hareket uyumu");
+  if (hasMetaDesc && hasH1) strengths.push("Tam SEO meta açıklaması ve başlık hiyerarşisi");
+
+  const candidateMoves = [];
+  if (!hasFluidType || !aiSlopFree) {
+    candidateMoves.push({
+      id: "move-editorial-anti-slop",
+      title: "DESIGN.md tipografi ölçeği ve Anti-AI-Slop palet dönüşümü",
+      impact: "+0.9 puan",
+      weight: 0.95,
+      actor: "Dil Modeli (Neon / Carbon)",
+      prompt: "Mevcut içerik yapısını koruyarak tasarımı Awwwards editoryal seviyesine taşı: :root altında özgün 60-30-10 DESIGN.md renk değişkenleri tanımla, sıradan gradyanları kaldır, başlıklarda clamp(2.4rem, 5.6vw, 5.2rem) akışkan tipografi ve asimetrik Bento ızgarası uygula."
+    });
+  }
+  if (!hasScrollOrObserver || !hasCanvasOr3D) {
+    candidateMoves.push({
+      id: "move-kinetic-3d-motion",
+      title: "Kinetik scroll koreografisi ve etkileşimli Canvas / spot ışığı katmanı",
+      impact: "+0.8 puan",
+      weight: 0.85,
+      actor: "Dil Modeli + Kinetik Beceri",
+      prompt: "Kahraman bölümüne hafif ve 60fps çalışan etkileşimli bir HTML5 Canvas ışık/geometri sahnesi ekle; kartlara fare konumuna duyarlı spot ışığı, kaydırmada IntersectionObserver ile kademeli beliren bölümler ve @media (prefers-reduced-motion: reduce) koruması uygula."
+    });
+  }
+  if (!hasMetaDesc || !hasContact || !has404OrEmpty) {
+    candidateMoves.push({
+      id: "move-seo-contact-404",
+      title: "SEO meta etiketleri, etkileşimli iletişim/teklif ve 404/boş durum tamlığı",
+      impact: "+0.6 puan",
+      weight: 0.7,
+      actor: "Gitmapp Ajanı + Denetmen",
+      prompt: "Sayfaya eksiksiz SEO <meta name=\"description\"> ve Open Graph etiketleri, doğrulamalı hızlı iletişim/teklif çekmecesi, zengin altbilgi ve filtre aramalarında şık boş/404 durumu ekle."
+    });
+  }
+  if (!hasReducedMotion || !hasA11y) {
+    candidateMoves.push({
+      id: "move-a11y-motion-guard",
+      title: "Klavye odağı, ARIA etiketleri ve azaltılmış hareket (WCAG AA) cilası",
+      impact: "+0.5 puan",
+      weight: 0.55,
+      actor: "Gitmapp Ajanı (Cerrahi Yama)",
+      prompt: "Tüm etkileşimli düğme ve form alanlarına görünür klavye odak halkası ve eksiksiz aria-label ekle; animasyonları @media (prefers-reduced-motion: reduce) altında sarsıntısız tamamlanacak şekilde güncelle."
+    });
+  }
+  if (candidateMoves.length < 2) {
+    candidateMoves.push({
+      id: "move-micro-case-drawer",
+      title: "Derin vaka/ürün inceleme çekmecesi ve mikro-etkileşim cilası",
+      impact: "+0.3 puan",
+      weight: 0.4,
+      actor: "Dil Modeli (Hydrogen / Neon)",
+      prompt: "Kartlara tıklandığında sayfa yenilenmeden açılan detaylı inceleme çekmecesi, canlı metrik sayacı ve akıcı sekme geçişleri ekle."
+    });
+  }
+  if (candidateMoves.length < 2) {
+    candidateMoves.push({
+      id: "move-before-after-impeccable",
+      title: "Impeccable tarzı etkileşimli karşılaştırma ve ses/dokunsal geri bildirim katmanı",
+      impact: "+0.2 puan",
+      weight: 0.35,
+      actor: "Dil Modeli (Neon) + Ajan Doğrulaması",
+      prompt: "Öne çıkan vaka veya ürün bölümüne sürüklenebilir Öncesi/Sonrası (Before/After) karşılaştırma kaydırıcısı ve klavye ile erişilebilir sahne geçiş göstergesi ekle."
+    });
+  }
+
+  const missing = [];
+  if (!hasMetaDesc) missing.push("SEO meta description etiketi");
+  if (!hasFluidType) missing.push("Akışkan clamp() tipografi ölçeği");
+  if (!hasScrollOrObserver) missing.push("Scroll / işaretçi koreografisi");
+  if (!hasReducedMotion) missing.push("prefers-reduced-motion hareket koruması");
+  if (!hasContact) missing.push("İletişim veya dönüşüm (teklif/randevu) bölümü");
+  if (!has404OrEmpty) missing.push("Özel 404 veya boş filtre durumu");
+
+  return {
+    totalScore,
+    maxScore: 10,
+    tierLabel,
+    aiSlopFree,
+    weights: { design: 40, usability: 30, creativity: 20, content: 10 },
+    breakdown: [
+      { id: "design", label: "Tasarım", weight: 40, score: designScore },
+      { id: "usability", label: "Kullanılabilirlik", weight: 30, score: usabilityScore },
+      { id: "creativity", label: "Yaratıcılık & Hareket", weight: 20, score: creativityScore },
+      { id: "content", label: "İçerik & SEO", weight: 10, score: contentScore },
+    ],
+    strengths: strengths.slice(0, 5),
+    missing,
+    topTwoMoves: candidateMoves.sort((a, b) => b.weight - a.weight).slice(0, 2),
+    kind,
   };
 }
 
@@ -837,5 +1091,12 @@ export function registerAntigravityAgent({ route, need }) {
     });
     const { blueprintPrompt, ...publicAnalysis } = analysis;
     return { ok: true, analysis: publicAnalysis };
+  });
+
+  route("POST", "/api/ai/jury", ({ body }) => {
+    const html = typeof body?.html === "string" ? body.html.slice(0, 1600000) : "";
+    need(html.trim().length >= 40, 400, "Jüri değerlendirmesi için incelenecek HTML içeriği gerekli.");
+    const jury = evaluateAwwwardsJury(html, { kind: body?.kind || "site" });
+    return { ok: true, jury };
   });
 }

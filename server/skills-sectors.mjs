@@ -358,7 +358,7 @@ export const SECTORS = [
   { id: "kamu-stk", name: "Kamu ve sivil toplum", icon: "policy", desc: "EBYS, beyaz masa, ruhsat, dernek ve vakıf", cats: ["ebys", "beyaz-masa", "ruhsat-basvuru", "dernek-vakif"] },
   { id: "tarim", name: "Tarım ve hayvancılık", icon: "plant", desc: "Çiftlik, süt ve besi, tarla ve sera", cats: ["ciftlik-hayvancilik", "tarla-sera"] },
   { id: "enerji-teknik", name: "Enerji ve teknik servis", icon: "bolt", desc: "GES, asansör, saha servisi, bakım", cats: ["gunes-enerjisi", "asansor-bakim", "saha-servis"] },
-  { id: "etkinlik-medya", name: "Etkinlik ve yaratıcı işler", icon: "confetti", desc: "Bilet, düğün salonu, fotoğraf stüdyosu, ajans", cats: ["etkinlik-bilet", "dugun-organizasyon", "fotograf-studyo", "proje"] },
+  { id: "etkinlik-medya", name: "Etkinlik ve yaratıcı işler", icon: "confetti", desc: "Bilet, düğün salonu, fotoğraf stüdyosu, ödüllü dijital ajans", cats: ["etkinlik-bilet", "dugun-organizasyon", "fotograf-studyo", "proje", "odullu-ajans-vitrin"] },
   { id: "kurumsal", name: "Kurumsal ve hizmet", icon: "briefcase", desc: "CRM, İK, destek, BT, AI çalışma merkezi, GitHub sürüm yönetimi, temizlik", cats: ["crm", "ik", "destek", "it-varlik", "kurumsal-ai-merkezi", "github-surum-merkezi", "temizlik-firmasi", "guvenlik-firmasi", "kuru-temizleme"] },
 ];
 export const SECTOR_OF = Object.fromEntries(SECTORS.flatMap((s) => s.cats.map((c) => [c, s.id])));

@@ -1,0 +1,652 @@
+/* Gitmapp v6.89.1 — Ödüllü Web Tasarımı, Hareketli Sunum Sahnesi ve Ajan vs Dil Modeli Vitrin Stilleri.
+ * Yalnız kabuk yüzeylerini biçimlendirir; üretilen müşteri projelerine sızmaz.
+ */
+
+.ag-award-showcase {
+  max-width: 1180px;
+  margin: 24px auto;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
+  box-shadow: var(--spectrum-shadow);
+}
+
+.ag-award-showcase.is-modal {
+  margin: 0;
+  max-width: 100%;
+  border: 0;
+  box-shadow: none;
+}
+
+.ag-aw-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--spectrum-line-soft, var(--spectrum-line));
+}
+
+.ag-aw-intro {
+  max-width: 720px;
+}
+
+.ag-aw-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ag-aw-pill-gold {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 680;
+  color: var(--ag-role-award);
+  background: var(--ag-role-award-bg);
+  border: 1px solid var(--ag-role-award-line);
+}
+
+.ag-aw-repo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--ag-role-repo);
+  background: var(--ag-role-repo-bg);
+  border: 1px solid var(--ag-role-repo-line);
+  cursor: pointer;
+}
+
+.ag-aw-repo-badge:hover {
+  filter: brightness(1.08);
+}
+
+.ag-aw-intro h2 {
+  font-size: clamp(1.35rem, 2.4vw, 1.95rem);
+  line-height: 1.2;
+  margin: 0 0 8px;
+  letter-spacing: -0.015em;
+}
+
+.ag-aw-intro h2 span {
+  color: var(--spectrum-accent);
+}
+
+.ag-aw-intro p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--spectrum-muted);
+}
+
+.ag-aw-intro code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--spectrum-raised);
+  border: 1px solid var(--spectrum-line);
+  font-size: 12px;
+  color: var(--spectrum-text);
+}
+
+.ag-aw-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Hareketli 4 Aşamalı Sunum Izgarası */
+.ag-aw-stage-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.ag-aw-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ag-aw-steps-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 660;
+  color: var(--spectrum-muted);
+  padding: 0 4px 4px;
+}
+
+.ag-aw-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ag-aw-step-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.ag-aw-step-btn.on {
+  border-color: var(--spectrum-accent);
+  background: color-mix(in srgb, var(--spectrum-accent) 12%, var(--spectrum-raised));
+}
+
+.ag-aw-step-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--spectrum-panel);
+  color: var(--spectrum-accent);
+  border: 1px solid var(--spectrum-line);
+  flex: none;
+}
+
+.ag-aw-step-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ag-aw-step-tx b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.ag-aw-step-tx small {
+  font-size: 11.5px;
+  color: var(--spectrum-muted);
+  line-height: 1.35;
+}
+
+/* Sağ Canlı Ajan vs Dil Modeli Sunum Sahnesi */
+.ag-aw-live-deck {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-shell, var(--spectrum-bg));
+}
+
+.ag-aw-actor-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ag-aw-actor-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-panel);
+}
+
+.ag-aw-actor-box.is-agent {
+  border-color: var(--ag-role-agent-line);
+  background: var(--ag-role-agent-bg);
+}
+
+.ag-aw-actor-box.is-model {
+  border-color: var(--ag-role-model-line);
+  background: var(--ag-role-model-bg);
+}
+
+.ag-aw-actor-box header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  margin-bottom: 5px;
+}
+
+.ag-aw-actor-box.is-agent header { color: var(--ag-role-agent); }
+.ag-aw-actor-box.is-model header { color: var(--ag-role-model); }
+
+.ag-aw-actor-box p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--spectrum-text);
+}
+
+.ag-aw-motion-stage {
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  min-height: 136px;
+  display: flex;
+  align-items: center;
+}
+
+/* Adım 1: AI Slop vs DESIGN.md */
+.ag-demo-slop-vs {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.ag-demo-lbl {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.ag-demo-lbl.bad { color: var(--spectrum-state-failed); }
+.ag-demo-lbl.good { color: var(--ag-role-supervisor); }
+
+.ag-slop-mock {
+  padding: 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6d28d9, #db2777);
+  color: #ffffff;
+  opacity: 0.78;
+}
+.ag-slop-mock b { font-size: 12px; display: block; margin-bottom: 8px; }
+.ag-slop-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ag-slop-boxes i { height: 26px; border-radius: 6px; background: rgba(255, 255, 255, 0.22); display: block; }
+
+.ag-craft-mock {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0b0c10;
+  color: #f5f2eb;
+  border: 1px solid rgba(217, 119, 66, 0.45);
+}
+.ag-craft-mock small { color: #e5c07b; font-size: 10px; letter-spacing: 0.1em; display: block; }
+.ag-craft-mock b { font-family: Georgia, serif; font-size: 16px; display: block; margin: 4px 0 8px; }
+.ag-craft-swatches { display: flex; gap: 6px; }
+.ag-craft-swatches i { width: 20px; height: 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); display: inline-block; }
+
+/* Adım 2: Kinetik & 3B Halka Animasyonu */
+.ag-demo-kinetic {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.ag-kin-orb {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ag-kin-orb .ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  border: 2px solid var(--ag-role-model);
+  animation: ag-orb-spin 6s linear infinite;
+}
+.ag-kin-orb .ring.r2 {
+  inset: 16px;
+  border-color: var(--ag-role-award);
+  animation-direction: reverse;
+  animation-duration: 4.2s;
+}
+.ag-kin-orb .ring.r3 {
+  inset: 28px;
+  border-color: var(--ag-role-repo);
+  animation-duration: 3s;
+}
+
+@keyframes ag-orb-spin {
+  0% { transform: rotateX(52deg) rotateY(15deg) rotateZ(0deg); }
+  100% { transform: rotateX(52deg) rotateY(15deg) rotateZ(360deg); }
+}
+
+.ag-speed-live {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ag-role-model);
+  background: var(--ag-role-model-bg);
+  border: 1px solid var(--ag-role-model-line);
+  margin-bottom: 4px;
+}
+
+.ag-kin-copy b { display: block; font-size: 14px; margin-bottom: 4px; }
+.ag-kin-copy p { margin: 0; font-size: 12.5px; color: var(--spectrum-muted); }
+
+/* Adım 3: Öncesi / Sonrası Karşılaştırma */
+.ag-demo-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.ag-cmp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--spectrum-muted);
+}
+.ag-cmp-head strong { color: var(--ag-role-model); }
+.ag-cmp-frame {
+  position: relative;
+  height: 78px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--spectrum-line);
+}
+.ag-cmp-before,
+.ag-cmp-after {
+  position: absolute;
+  inset: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ag-cmp-before {
+  background: var(--spectrum-raised);
+  color: var(--spectrum-muted);
+}
+.ag-cmp-after {
+  background: #0f131c;
+  color: #f5f2eb;
+  border-right: 2px solid var(--ag-role-award);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ag-cmp-after small { color: #e5c07b; font-size: 10.5px; }
+.ag-cmp-after b { font-family: Georgia, serif; font-size: 16px; }
+.ag-cmp-after span { font-size: 11.5px; color: #d97742; }
+
+/* Adım 4: Jüri Ağırlık Çubukları */
+.ag-demo-jury {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+}
+.ag-dj-score {
+  text-align: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--ag-role-award-bg);
+  border: 1px solid var(--ag-role-award-line);
+}
+.ag-dj-score strong { font-size: 30px; color: var(--ag-role-award); display: block; line-height: 1; }
+.ag-dj-score span { font-size: 11.5px; font-weight: 600; display: block; margin-top: 4px; }
+.ag-dj-score em { font-style: normal; font-size: 11px; color: var(--ag-role-supervisor); display: block; margin-top: 4px; }
+
+.ag-dj-weights { display: flex; flex-direction: column; gap: 6px; }
+.ag-dj-weights > div { display: grid; grid-template-columns: 155px 34px 1fr; align-items: center; gap: 8px; font-size: 12px; }
+.ag-dj-weights i { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--ag-role-award), var(--ag-role-supervisor)); display: block; }
+
+.ag-aw-step-skills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--spectrum-muted);
+}
+
+.ag-aw-step-skills code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  color: var(--spectrum-text);
+  font-size: 11.5px;
+}
+
+/* Gerçek Örnek Kartları */
+.ag-aw-examples-hd {
+  margin: 24px 0 14px;
+}
+.ag-aw-examples-hd h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.ag-aw-examples-hd p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--spectrum-muted);
+}
+
+.ag-aw-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  gap: 14px;
+}
+
+.ag-aw-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-raised);
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.ag-aw-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--spectrum-accent);
+}
+
+.ag-aw-card-preview {
+  padding: 14px;
+  min-height: 142px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  position: relative;
+}
+
+.ag-aw-card-badges {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 680;
+}
+
+.ag-aw-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.ag-aw-score {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+}
+
+.ag-aw-card-art {
+  margin: 12px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ag-aw-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  margin-bottom: 4px;
+}
+
+.ag-aw-swatches {
+  display: flex;
+  gap: 5px;
+}
+
+.ag-aw-swatches i {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  display: inline-block;
+}
+
+.ag-aw-card-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.ag-aw-card-body h4 {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.ag-aw-card-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--spectrum-muted);
+  flex: 1;
+}
+
+.ag-aw-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Canlı Örnek Önizleme Modalı */
+.ag-award-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(5, 8, 15, 0.74);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.ag-award-modal {
+  width: min(1160px, 96vw);
+  height: min(840px, 90vh);
+  border-radius: 18px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.ag-award-modal-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--spectrum-line);
+}
+
+.ag-aw-modal-meta {
+  display: block;
+  font-size: 12px;
+  color: var(--ag-role-award);
+}
+
+.ag-award-modal-ctrls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ag-award-modal-stage {
+  flex: 1;
+  background: var(--spectrum-bg);
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.ag-award-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--spectrum-line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.ag-award-modal-stage.is-mobile .ag-award-preview-frame {
+  max-width: 390px;
+}
+
+@media (max-width: 860px) {
+  .ag-aw-stage-grid,
+  .ag-aw-actor-split,
+  .ag-demo-slop-vs,
+  .ag-demo-jury {
+    grid-template-columns: 1fr;
+  }
+  .ag-award-showcase {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-kin-orb .ring,
+  .ag-aw-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}

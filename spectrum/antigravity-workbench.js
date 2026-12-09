@@ -14,8 +14,21 @@
       family: "gemini",
       tier: "guclu",
       defaultEffort: "high",
+      speedHint: "~75 tok/sn · Derin Mimari",
       efforts: ["default", "low", "medium", "high", "xhigh", "max"],
       specialty: "Derin mimari planlama, 100 sektör iş mantığı, üst düzey Web UI/UX ve 60fps oyun motoru"
+    },
+    {
+      id: "antigravity/gemini-4-neon",
+      name: "Gemini 4 Neon",
+      shortName: "Gemini 4 Neon",
+      badge: "Antigravity · Tasarım",
+      family: "gemini",
+      tier: "guclu",
+      defaultEffort: "high",
+      speedHint: "~90 tok/sn · Ödüllü Web & 3B",
+      efforts: ["default", "low", "medium", "high", "xhigh", "max"],
+      specialty: "Awwwards ödüllü editoryal web tasarımı, Anti-AI-Slop tipografi, kinetik scroll/UI hareketi ve 3B Canvas/WebGL sahneleri"
     },
     {
       id: "antigravity/gemini-4-pro",
@@ -25,6 +38,7 @@
       family: "gemini",
       tier: "dengeli",
       defaultEffort: "medium",
+      speedHint: "~95 tok/sn · Dengeli",
       efforts: ["default", "low", "medium", "high"],
       specialty: "Çoklu ortam (çizim/görsel), zengin sektör uygulamaları, kurumsal web tasarımı ve şema doğrulama"
     },
@@ -36,8 +50,21 @@
       family: "gemini",
       tier: "hizli",
       defaultEffort: "low",
+      speedHint: "~125 tok/sn · Hızlı",
       efforts: ["default", "low", "medium", "high"],
       specialty: "Hızlı UI/UX iterasyonu, düşük gecikmeli önizleme düzenleme ve anlık bileşen prototipleme"
+    },
+    {
+      id: "antigravity/gemini-4-hydrogen",
+      name: "Gemini 4 Hydrogen",
+      shortName: "Gemini 4 Hydrogen",
+      badge: "Antigravity · Ultra Hız",
+      family: "gemini",
+      tier: "hizli",
+      defaultEffort: "low",
+      speedHint: "~150 tok/sn · Anlık Cila",
+      efforts: ["default", "low", "medium", "high"],
+      specialty: "Impeccable tarzı seçili bölüm cilalama, öncesi/sonrası görsel iyileştirme ve ultra hızlı akış"
     },
     {
       id: "antigravity/claude-code-sonnet",
@@ -47,10 +74,44 @@
       family: "claude",
       tier: "dengeli",
       defaultEffort: "high",
+      speedHint: "~88 tok/sn · Cerrahi Yama",
       efforts: ["default", "low", "medium", "high"],
       specialty: "Claude Code esnekliğinde cerrahi kod yaması, temiz durum mimarisi ve sıfır regresyon"
     }
   ]);
+
+  const SHELL_ACCENTS = Object.freeze([
+    { id: "sapphire", label: "Safir", swatch: "#5b9bf8", desc: "Varsayılan Antigravity safir mavisi" },
+    { id: "emerald", label: "Zümrüt", swatch: "#10b981", desc: "GitHub & kod odaklı zümrüt yeşili" },
+    { id: "amber", label: "Kehribar", swatch: "#f59e0b", desc: "Ödüllü editoryal altın kehribar" },
+    { id: "terracotta", label: "Terakota", swatch: "#e06d44", desc: "İstanbul Studio sıcak terakota" },
+    { id: "indigo", label: "İndigo", swatch: "#8b7cf8", desc: "Derin ajan ve otomasyon indigosu" }
+  ]);
+
+  function getShellAccent() {
+    try {
+      const saved = global.localStorage?.getItem("gm:shellAccent");
+      const val = saved ? JSON.parse(saved) : "sapphire";
+      return SHELL_ACCENTS.some((a) => a.id === val) ? val : "sapphire";
+    } catch {
+      return "sapphire";
+    }
+  }
+
+  function setShellAccent(id) {
+    const valid = SHELL_ACCENTS.some((a) => a.id === id) ? id : "sapphire";
+    try {
+      global.localStorage?.setItem("gm:shellAccent", JSON.stringify(valid));
+    } catch {}
+    if (global.document?.documentElement) {
+      global.document.documentElement.dataset.shellAccent = valid;
+    }
+    return valid;
+  }
+
+  if (global.document?.documentElement) {
+    global.document.documentElement.dataset.shellAccent = getShellAccent();
+  }
 
   const EXECUTION_POLICIES = Object.freeze([
     {
@@ -93,13 +154,16 @@
     const hit = ANTIGRAVITY_PRESETS.find((p) => p.id.toLowerCase() === raw);
     if (hit) return hit.name;
     if (/gemini-4-carbon/i.test(raw)) return "Gemini 4 Carbon";
+    if (/gemini-4-neon/i.test(raw)) return "Gemini 4 Neon";
     if (/gemini-4-pro/i.test(raw)) return "Gemini 4 Pro";
     if (/gemini-4-flash/i.test(raw)) return "Gemini 4 Flash";
+    if (/gemini-4-hydrogen/i.test(raw)) return "Gemini 4 Hydrogen";
     if (/claude-code-sonnet/i.test(raw)) return "Claude Code Sonnet";
     return "";
   }
 
   const CLIENT_DOMAIN_RULES = [
+    { kind: "site", label: "Ödüllü 3B & Kinetik Web Deneyimi", terms: ["awwwards", "odullu", "3b", "3d", "threejs", "webgl", "kinetik", "istanbul studio", "blueprint", "juri", "jury"] },
     { kind: "game", label: "Arcade & Shooter Oyun Motoru", terms: ["uzay", "shooter", "nisanci", "lazer", "asteroit", "arcade", "dalga savunma"] },
     { kind: "game", label: "2D Platform & Fizik Oyun Motoru", terms: ["platform oyunu", "platformer", "ziplama oyunu", "parkur oyunu", "macera oyunu"] },
     { kind: "game", label: "Bulmaca & Zekâ Oyun Motoru", terms: ["bulmaca oyunu", "puzzle", "2048", "tetris", "sudoku", "satranc", "hafiza oyunu", "kelime oyunu"] },
@@ -165,12 +229,17 @@
   }
 
   const BASE_MENTIONS = [
+    { id: "ctx-juri", tag: "@jüri", group: "Ödüllü Web & Jüri", icon: "star", label: "@jüri", desc: "Awwwards 10.0 standardında (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik) üret ve puanla", setKind: "site", skillId: "tasarim-awwwards-estetik" },
+    { id: "ctx-hareket", tag: "@hareket", group: "Ödüllü Web & Jüri", icon: "sparkles", label: "@hareket", desc: "React Bits & Oil Motion tarzı kinetik UI, scroll koreografisi ve spot ışıklı kartlar", skillId: "tasarim-kinetik-hareket" },
+    { id: "ctx-3b", tag: "@3b", group: "Ödüllü Web & Jüri", icon: "layers", label: "@3b", desc: "Three.js / Canvas 60fps etkileşimli 3B sahne, mekanizma veya mimari blueprint", skillId: "tasarim-3b-sahne" },
+    { id: "ctx-designmd", tag: "@design.md", group: "Ödüllü Web & Jüri", icon: "palette", label: "@design.md", desc: "Anti-AI-Slop DESIGN.md marka kuralları ve stil sürekliliği (Taste)", skillId: "kalite-design-md" },
     { id: "ctx-denetmen", tag: "@denetmen", group: "Denetmen & Bağlam", icon: "shield", label: "@denetmen", desc: "3'lü Denetmen (Mimari + Kod + UI/UX) sıkı uçtan uca kalite kontrolü" },
     { id: "ctx-onizleme", tag: "@önizleme", group: "Denetmen & Bağlam", icon: "eye", label: "@önizleme", desc: "Açık projenin mevcut ekran ve bölüm yapısını referans al" },
     { id: "ctx-hafiza", tag: "@hafıza", group: "Denetmen & Bağlam", icon: "book", label: "@hafıza", desc: "Proje hafızası (CLAUDE.md) kurallarını bağlama uygula", action: "memory" },
     { id: "ctx-uygulama", tag: "@uygulama", group: "Hedef Tür", icon: "apps", label: "@uygulama", desc: "Çok ekranlı, veri kalıcılıklı çalışan uygulama mimarisi", setKind: "app" },
     { id: "ctx-web", tag: "@web", group: "Hedef Tür", icon: "globe", label: "@web", desc: "SEO ve tipografi odaklı modern duyarlı web sitesi mimarisi", setKind: "site" },
     { id: "ctx-oyun", tag: "@oyun", group: "Hedef Tür", icon: "play", label: "@oyun", desc: "60fps Canvas, WebAudio ses ve dokunmatik kontrollü oyun motoru", setKind: "game" },
+    { id: "sk-ajans", tag: "@beceri:odullu-ajans-vitrin", group: "Ödüllü Web & Jüri", icon: "star", label: "@beceri:odullu-ajans-vitrin", desc: "İstanbul Studio tarzı editoryal vitrin, vaka çekmecesi ve bütçe simülatörü", skillId: "plan-odullu-ajans-vitrin", setKind: "site" },
     { id: "sk-crm", tag: "@beceri:crm", group: "Sektör & Yazılım Becerileri", icon: "layers", label: "@beceri:crm", desc: "Müşteri, satış hunisi (Kanban), teklif ve aktivite takibi", skillId: "plan-crm" },
     { id: "sk-muhasebe", tag: "@beceri:on-muhasebe", group: "Sektör & Yazılım Becerileri", icon: "layers", label: "@beceri:on-muhasebe", desc: "Cari hesap, KDV/fatura, kasa-banka ve tahsilat yönetimi", skillId: "plan-on-muhasebe" },
     { id: "sk-eticaret", tag: "@beceri:e-ticaret", group: "Sektör & Yazılım Becerileri", icon: "layers", label: "@beceri:e-ticaret", desc: "Varyantlı ürün vitrini, sepet çekmecesi, kupon ve sipariş yönetimi", skillId: "plan-e-ticaret" },
@@ -347,6 +416,65 @@
       </div>`;
     }
 
+    function AwwwardsJuryCard({ jury, onApplyMove, defaultOpen = true }) {
+      const [open, setOpen] = useState(!!defaultOpen);
+      if (!jury || typeof jury !== "object" || !Array.isArray(jury.breakdown)) return null;
+
+      return html`<section class="ag-jury-card" aria-label="Awwwards Jüri Değerlendirmesi">
+        <button type="button" class="ag-jury-head" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
+          <span class="ag-jury-trophy" aria-hidden="true"><${Icon} n="star" s=${15}/></span>
+          <span class="ag-jury-title">
+            <b>Awwwards /jüri Puanı · ${jury.totalScore} / 10</b>
+            <small>${jury.tierLabel}</small>
+          </span>
+          <span class=${"ag-jury-slop-badge " + (jury.aiSlopFree ? "is-clean" : "is-warn")}>
+            ${jury.aiSlopFree ? "✦ Anti-AI-Slop Tescilli" : "⚠ Kalıp Tasarım Riski"}
+          </span>
+          <${Icon} n=${open ? "chevDown" : "chevRight"} s=${13}/>
+        </button>
+        ${open && html`<div class="ag-jury-body">
+          <div class="ag-jury-bars" role="list" aria-label="Jüri ağırlıklı puan dağılımı">
+            ${jury.breakdown.map((b) => html`
+              <div key=${b.id} class="ag-jury-bar-row" role="listitem">
+                <div class="ag-jury-bar-lbl">
+                  <span><b>${b.label}</b> <small>%${b.weight}</small></span>
+                  <strong>${b.score}</strong>
+                </div>
+                <div class="ag-jury-track" aria-hidden="true">
+                  <i style=${{ width: Math.min(100, Math.round(b.score * 10)) + "%" }}></i>
+                </div>
+              </div>
+            `)}
+          </div>
+          ${jury.strengths?.length > 0 && html`<div class="ag-jury-tags">
+            ${jury.strengths.map((st, idx) => html`<span key=${idx} class="ag-jury-tag ok">✓ ${st}</span>`)}
+          </div>`}
+          ${jury.missing?.length > 0 && html`<div class="ag-jury-tags">
+            ${jury.missing.map((ms, idx) => html`<span key=${idx} class="ag-jury-tag miss">• Eksik: ${ms}</span>`)}
+          </div>`}
+          ${jury.topTwoMoves?.length > 0 && html`<div class="ag-jury-moves">
+            <div class="ag-jury-moves-hd">Puanı En Hızlı Yükseltecek 2 Hamle</div>
+            ${jury.topTwoMoves.map((mv, i) => html`
+              <div key=${mv.id || i} class="ag-jury-move">
+                <div class="ag-jury-move-info">
+                  <div class="ag-jury-move-top">
+                    <b>${i + 1}. ${mv.title}</b>
+                    <em class="ag-jury-lift">${mv.impact}</em>
+                    <span class=${"ag-actor-tag " + (/ajan/i.test(mv.actor || "") ? "is-agent" : "is-model")}>${mv.actor}</span>
+                  </div>
+                </div>
+                ${onApplyMove && html`
+                  <button type="button" class="btn s ag-jury-apply" onClick=${() => onApplyMove(mv.prompt)}>
+                    <${Icon} n="sparkles" s=${12}/> Uygula
+                  </button>
+                `}
+              </div>
+            `)}
+          </div>`}
+        </div>`}
+      </section>`;
+    }
+
     function SupervisorScorecard({ report, onFix }) {
       const [open, setOpen] = useState(false);
       if (!report || typeof report !== "object" || !Array.isArray(report.supervisors)) return null;
@@ -370,6 +498,11 @@
             ${domainBadge && html`<small class="ag-sup-domain">· ${domainBadge}</small>`}
           </span>
           <span class="ag-sup-pills">
+            ${report.jury && html`
+              <span class="ag-sup-mini is-jury" title="Awwwards /jüri puanı">
+                ★ Jüri ${report.jury.totalScore}/10
+              </span>
+            `}
             ${report.supervisors.map((s) => html`
               <span key=${s.id} class=${"ag-sup-mini st-" + s.status}>
                 ${s.name.replace(" Denetmeni", "").replace(" Denetmen", "")} ${s.status === "passed" ? "✓" : s.status === "warn" ? "!" : "✕"}
@@ -405,6 +538,7 @@
               </div>
             `)}
           </div>
+          ${report.jury && html`<${AwwwardsJuryCard} jury=${report.jury} onApplyMove=${onFix} defaultOpen=${true}/>`}
           ${warnItems.length > 0 && onFix && html`
             <div class="ag-sup-actions">
               <button type="button" class="btn s" onClick=${() => onFix("Denetmen bulgularını mevcut tasarımı ve özellikleri bozmadan düzelt:\n- " + warnItems.join("\n- "))}>
@@ -414,6 +548,88 @@
           `}
         </div>`}
       </section>`;
+    }
+
+    function WorkspaceOriginStrip({
+      repo = "",
+      branch = "",
+      appId = null,
+      title = "",
+      hasHtml = false,
+      onOpenRepoPicker,
+      onOpenAwardShowcase,
+      onRunJury
+    }) {
+      const originText = repo
+        ? `GitHub · ${repo}${branch ? " · " + branch : " · main"}`
+        : appId
+          ? `Gitmapp Bulut · ${title || "Kayıtlı Proje"}`
+          : `Yerel Taslak${title ? " · " + title : ""}`;
+      const originIcon = repo ? "github" : appId ? "cloud" : "folder";
+
+      return html`<div class="ag-origin-strip" role="group" aria-label="Aktif depo ve ödüllü tasarım araçları">
+        <button
+          type="button"
+          class=${"ag-origin-pill" + (repo ? " is-github" : appId ? " is-cloud" : " is-local")}
+          aria-label=${"Çalışılan depo ve ortam: " + originText + ". Değiştirmek için tıkla"}
+          title="Hangi GitHub deposunda veya çalışma ortamında çalışıldığını gösterir; değiştirmek için tıkla"
+          onClick=${onOpenRepoPicker}
+        >
+          <${Icon} n=${originIcon} s=${12}/>
+          <span>${originText}</span>
+          ${!repo && html`<em class="ag-origin-bind">GitHub Bağla</em>`}
+        </button>
+        <div class="ag-origin-actions">
+          ${onOpenAwardShowcase && html`
+            <button type="button" class="ag-origin-act is-award" onClick=${onOpenAwardShowcase} title="Hareketli ödüllü web sunumu, Ajan vs Dil Modeli rehberi ve gerçek örnekler">
+              <${Icon} n="sparkles" s=${12}/>
+              <span>Ödüllü Web & Sunum</span>
+            </button>
+          `}
+          ${hasHtml && onRunJury && html`
+            <button type="button" class="ag-origin-act is-jury" onClick=${onRunJury} title="Açık projeyi Awwwards /jüri kriterleriyle (%40 Tasarım · %30 Kullanılabilirlik · %20 Yaratıcılık · %10 İçerik) puanla">
+              <${Icon} n="star" s=${12}/>
+              <span>/jüri Puanla</span>
+            </button>
+          `}
+        </div>
+      </div>`;
+    }
+
+    function ShellAccentPicker({ compact = false }) {
+      const [active, setActive] = useState(() => getShellAccent());
+
+      useEffect(() => {
+        const sync = () => setActive(getShellAccent());
+        global.addEventListener?.("gm:shell-accent", sync);
+        return () => global.removeEventListener?.("gm:shell-accent", sync);
+      }, []);
+
+      function choose(id) {
+        const next = setShellAccent(id);
+        setActive(next);
+        global.dispatchEvent?.(new CustomEvent("gm:shell-accent", { detail: next }));
+      }
+
+      return html`<div class=${"ag-accent-picker" + (compact ? " is-compact" : "")} role="group" aria-label="Uygulama vurgu rengi">
+        ${!compact && html`<span class="ag-accent-lbl">Vurgu Rengi</span>`}
+        <div class="ag-accent-swatches">
+          ${SHELL_ACCENTS.map((item) => html`
+            <button
+              key=${item.id}
+              type="button"
+              class=${"ag-accent-dot" + (active === item.id ? " on" : "")}
+              aria-label=${"Vurgu rengi: " + item.label}
+              aria-pressed=${active === item.id}
+              title=${item.label + " — " + item.desc}
+              onClick=${() => choose(item.id)}
+            >
+              <i style=${{ background: item.swatch }} aria-hidden="true"></i>
+              ${!compact && html`<span>${item.label}</span>`}
+            </button>
+          `)}
+        </div>
+      </div>`;
     }
 
     function AntigravitySidebarQuickNav({ activeView, runningCount = 0, onAutomations, onCustomizations, onRemoteControl }) {
@@ -452,11 +668,17 @@
       AntigravityMentionMenu,
       PromptBlueprintBar,
       SupervisorScorecard,
+      AwwwardsJuryCard,
+      WorkspaceOriginStrip,
+      ShellAccentPicker,
       AntigravitySidebarQuickNav
     };
   }
 
   GitmappAntigravityWorkbench.ANTIGRAVITY_PRESETS = ANTIGRAVITY_PRESETS;
+  GitmappAntigravityWorkbench.SHELL_ACCENTS = SHELL_ACCENTS;
+  GitmappAntigravityWorkbench.getShellAccent = getShellAccent;
+  GitmappAntigravityWorkbench.setShellAccent = setShellAccent;
   GitmappAntigravityWorkbench.EXECUTION_POLICIES = EXECUTION_POLICIES;
   GitmappAntigravityWorkbench.formatAntigravityModel = formatAntigravityModel;
   GitmappAntigravityWorkbench.detectClientPromptHint = detectClientPromptHint;

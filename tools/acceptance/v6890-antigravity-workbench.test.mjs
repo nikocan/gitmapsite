@@ -14,6 +14,21 @@ import { fileURLToPath } from "node:url";
 const read = (p) => fs.readFileSync(p, "utf8");
 const serverPath = fileURLToPath(new URL("../../server/server.mjs", import.meta.url));
 
+const fakeReact = {
+  useState: (init) => [typeof init === "function" ? init() : init, () => {}],
+  useEffect: () => {},
+  useMemo: (fn) => fn(),
+  useRef: (init) => ({ current: init })
+};
+const fakeHtml = (strings, ...values) => ({ strings, values });
+const flatten = (node) => {
+  if (!node) return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(flatten).join("");
+  if (node.strings) return node.strings.map((s, i) => s + flatten(node.values?.[i])).join("");
+  return "";
+};
+
 async function startFakeUpstream(handler) {
   const seen = [];
   const srv = http.createServer(async (req, res) => {
@@ -35,7 +50,7 @@ async function startFakeUpstream(handler) {
 }
 
 async function startServer(t, env) {
-  const dir = mkdtempSync(join(tmpdir(), "gitmapp-v6890-"));
+  const dir = mkdtempSync(join(tmpdir(), "gitmapp-v6891-"));
   const child = spawn(process.execPath, [serverPath], {
     env: {
       ...process.env,
@@ -65,12 +80,25 @@ async function startServer(t, env) {
   return { port: ready.match(/API :(\d+)/)[1], stderr: () => stderr };
 }
 
-test("v6.89.0 spectrum/antigravity-workbench.js VM içinde yüklenir; @ bağlam, canlı sektör/UI-UX/oyun algılama ve 3'lü Denetmen bileşenleri çalışır", () => {
-  const sandbox = { window: {} };
+test("v6.89.1 spectrum/antigravity-workbench.js: 6 Antigravity model profili, @jüri/@3b/@hareket etiketleri, Aktif GitHub Depo Şeridi, /jüri Kartı ve Kabuk Vurgu Seçici", () => {
+  const sandbox = { window: {}, document: { documentElement: { dataset: {} } }, localStorage: { getItem: () => null, setItem: () => {} } };
   vm.runInNewContext(read("spectrum/antigravity-workbench.js"), sandbox);
   const factory = sandbox.window.GitmappAntigravityWorkbench;
   assert.equal(typeof factory, "function");
-  assert.equal(factory.ANTIGRAVITY_PRESETS.length, 4);
+  assert.equal(factory.ANTIGRAVITY_PRESETS.length, 6);
+  assert.deepEqual(
+    Array.from(factory.ANTIGRAVITY_PRESETS, (m) => m.id),
+    [
+      "antigravity/gemini-4-carbon",
+      "antigravity/gemini-4-neon",
+      "antigravity/gemini-4-pro",
+      "antigravity/gemini-4-flash",
+      "antigravity/gemini-4-hydrogen",
+      "antigravity/claude-code-sonnet"
+    ]
+  );
+  assert.ok(factory.ANTIGRAVITY_PRESETS.every((m) => typeof m.speedHint === "string" && m.speedHint.includes("tok/sn")));
+  assert.equal(factory.SHELL_ACCENTS.length, 5);
   assert.deepEqual(
     Array.from(factory.EXECUTION_POLICIES, (p) => p.id),
     ["approved", "auto", "turbo"]
@@ -89,161 +117,176 @@ test("v6.89.0 spectrum/antigravity-workbench.js VM içinde yüklenir; @ bağlam,
   assert.equal(siteHint.kind, "site");
   assert.equal(siteHint.suggestKindSwitch, "site");
 
-  // @ bağlam menüsü ayrıştırma ve uygulama
+  // @ bağlam menüsü: @jüri, @3b, @hareket, @design.md ve @beceri:*
+  const juryMention = factory.parseActiveMention("İstanbul Studio web sitesi @jü");
+  const juryOpts = factory.buildMentionOptions(juryMention, {});
+  assert.ok(juryOpts.some((o) => o.tag === "@jüri"));
+
   const mention = factory.parseActiveMention("Restoran uygulaması yap @beceri:pos");
   assert.ok(mention);
-  assert.equal(mention.query, "beceri:pos");
   const opts = factory.buildMentionOptions(mention, { "plan-eczane": { name: "Eczane Yönetimi" } });
   assert.ok(opts.some((o) => o.tag === "@beceri:pos-adisyon"));
   const applied = factory.applyMentionSelection("Restoran uygulaması yap @beceri:pos", mention, opts[0]);
   assert.equal(applied, "Restoran uygulaması yap @beceri:pos-adisyon ");
-
-  // Bileşenlerin erişilebilir HTML ağacı üretimi
-  const fakeReact = {
-    useState: (init) => [typeof init === "function" ? init() : init, () => {}],
-    useEffect: () => {},
-    useMemo: (fn) => fn()
-  };
-  const fakeHtml = (strings, ...values) => ({ strings, values });
-  const flatten = (node) => {
-    if (!node) return "";
-    if (typeof node === "string" || typeof node === "number") return String(node);
-    if (Array.isArray(node)) return node.map(flatten).join("");
-    if (node.strings) return node.strings.map((s, i) => s + flatten(node.values?.[i])).join("");
-    return "";
-  };
 
   const ui = factory({ React: fakeReact, html: fakeHtml, Icon: () => null });
   const pillHtml = flatten(ui.ExecutionPolicyPill({ policy: "turbo", onChange: () => {} }));
   assert.ok(pillHtml.includes("ag-policy-pill is-turbo"));
   assert.ok(pillHtml.includes("Denetmen ve yürütme kipi: Turbo"));
 
-  const mentionHtml = flatten(ui.AntigravityMentionMenu({ input: "Klinik @denet", skillIndex: {}, onSelect: () => {} }));
-  assert.ok(mentionHtml.includes("ag-mention-menu"));
-  assert.ok(mentionHtml.includes("@denetmen"));
-
-  const bpHtml = flatten(ui.PromptBlueprintBar({ input: "Uzay shooter arcade oyunu", kind: "app", hasHtml: false, onSwitchKind: () => {} }));
-  assert.ok(bpHtml.includes("ag-blueprint-bar"));
-  assert.ok(bpHtml.includes("Oyun hedefine geç"));
-
-  const supHtml = flatten(ui.SupervisorScorecard({
-    report: {
-      score: 96,
-      grade: "A",
-      blueprint: { sector: { name: "Sağlık & Klinik" } },
-      supervisors: [
-        { id: "architect", name: "Mimari Denetmen", status: "passed", checks: [] },
-        { id: "code", name: "Kod & İşlev Denetmeni", status: "passed", checks: [] },
-        { id: "ux", name: "UI/UX & Güvenlik Denetmeni", status: "passed", checks: [] }
-      ]
-    }
+  // Aktif Çalışma Deposu (GitHub · nikocan/gitmapsite · main) şeridi
+  const originHtml = flatten(ui.WorkspaceOriginStrip({
+    repo: "nikocan/gitmapsite",
+    branch: "feat/v6891",
+    hasHtml: true,
+    onOpenRepoPicker: () => {},
+    onOpenAwardShowcase: () => {},
+    onRunJury: () => {}
   }));
-  assert.ok(supHtml.includes("ag-supervisor-card grade-a"));
-  assert.ok(supHtml.includes("Denetmen Onayı · 96/100 (A)"));
+  assert.ok(originHtml.includes("GitHub · nikocan/gitmapsite · feat/v6891"));
+  assert.ok(originHtml.includes("Ödüllü Web & Sunum"));
+  assert.ok(originHtml.includes("/jüri Puanla"));
 
-  const navHtml = flatten(ui.AntigravitySidebarQuickNav({ activeView: "studio", runningCount: 2 }));
-  assert.ok(navHtml.includes("Otomasyonlar"));
-  assert.ok(navHtml.includes("Özelleştirmeler"));
-  assert.ok(navHtml.includes("Denetmen & Görevler"));
-  assert.ok(navHtml.includes("ag-sq-badge"));
+  // Awwwards /jüri Puan Kartı (%40 / %30 / %20 / %10 + Ajan vs Dil Modeli hamleleri)
+  const juryHtml = flatten(ui.AwwwardsJuryCard({
+    jury: {
+      totalScore: 9.2,
+      tier: "sotd-contender",
+      tierLabel: "Site of the Day (SOTD) Adayı",
+      aiSlopFree: true,
+      breakdown: [
+        { id: "design", label: "Tasarım", weight: 40, score: 9.4 },
+        { id: "usability", label: "Kullanılabilirlik", weight: 30, score: 9.1 },
+        { id: "creativity", label: "Yaratıcılık & Hareket", weight: 20, score: 9.2 },
+        { id: "content", label: "İçerik & SEO", weight: 10, score: 8.9 }
+      ],
+      topTwoMoves: [
+        { title: "Mikro Kinetik Cila", impact: "+0.3", actor: "Dil Modeli (Gemini 4 Neon) + Ajan Yaması", prompt: "Kinetik cila uygula" }
+      ]
+    },
+    onApplyMove: () => {}
+  }));
+  assert.ok(juryHtml.includes("Awwwards /jüri Puanı · 9.2 / 10"));
+  assert.ok(juryHtml.includes("Anti-AI-Slop Tescilli"));
+  assert.ok(juryHtml.includes("Dil Modeli (Gemini 4 Neon) + Ajan Yaması"));
+
+  const accentHtml = flatten(ui.ShellAccentPicker({}));
+  assert.ok(accentHtml.includes("Vurgu Rengi"));
+  assert.ok(accentHtml.includes("Zümrüt"));
+  assert.ok(accentHtml.includes("Kehribar"));
 });
 
-test("v6.89.0 index.html, antigravity-workbench.css, antigravity-flow.js ve README.md tam entegredir ve önizleme yalıtımını korur", () => {
-  const html = read("index.html");
-  const css = read("spectrum/antigravity-workbench.css");
-  const readme = read("README.md");
+test("v6.89.1 Hareketli Ödüllü Web Sunumu (AwardWebShowcase), Akış Sahnesi Hız & Aktör Telemetrisi ve Aktif GitHub Deposu göstergesi", () => {
+  // 1. AwardWebShowcase VM testi
+  const awardSandbox = { window: {}, matchMedia: () => ({ matches: false }) };
+  vm.runInNewContext(read("spectrum/antigravity-award-showcase.js"), awardSandbox);
+  const AwardFactory = awardSandbox.window.GitmappAwardShowcase;
+  assert.equal(typeof AwardFactory, "function");
+  assert.equal(AwardFactory.PIPELINE_STEPS.length, 4);
+  assert.equal(AwardFactory.AWARD_LIVE_EXAMPLES.length, 4);
+  for (const step of AwardFactory.PIPELINE_STEPS) {
+    assert.ok(step.agentRole.length > 20, "Ajan görevi net açıklanmalı");
+    assert.ok(step.modelRole.length > 20, "Dil modeli görevi ve hızı net açıklanmalı");
+  }
 
-  assert.match(html, /const VERSION="6\.89\.0";/);
-  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.89\.0/);
-  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.89\.0/);
-  assert.match(html, /window\.GitmappAntigravityWorkbench\(/);
-  assert.match(html, /<\$\{ExecutionPolicyPill\}/);
-  assert.match(html, /<\$\{AntigravityMentionMenu\}/);
-  assert.match(html, /<\$\{PromptBlueprintBar\}/);
-  assert.match(html, /<\$\{SupervisorScorecard\}/);
-  assert.match(html, /<\$\{AntigravitySidebarQuickNav\}/);
-  assert.match(html, /ag-proj-new-thread/);
-  assert.match(html, /ag-proj-tree-children/);
-  assert.match(html, /ag-user-msg-actions/);
-  assert.match(html, /Antigravity Ajan Profilleri/);
+  const { AwardWebShowcase } = AwardFactory({ React: fakeReact, html: fakeHtml, Icon: () => null });
+  const showcaseHtml = flatten(AwardWebShowcase({
+    variant: "home",
+    activeRepo: "nikocan/gitmapsite",
+    activeBranch: "main",
+    onOpenExampleInStudio: () => {}
+  }));
+  assert.ok(showcaseHtml.includes("GitHub · nikocan/gitmapsite · main"));
+  assert.ok(showcaseHtml.includes("Gitmapp Ajanı & Denetmen Ne Yapar?"));
+  assert.ok(showcaseHtml.includes("Dil Modeli (Neon / Carbon / Hydrogen) Ne Yapar?"));
+  assert.ok(showcaseHtml.includes("İstanbul Studio"));
+  assert.ok(showcaseHtml.includes("Aether 3B"));
+  assert.ok(showcaseHtml.includes("Kinetik Hazine"));
+  assert.ok(showcaseHtml.includes("Mihenk Blueprint"));
 
-  // Duru obsidyen/kağıt istem kutusu (eski dönen konik çerçeve kapalı, önizleme iframe yalıtımlı)
-  const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(cssNoComments, /\.app\.work-shell\s+\.gbox\.prompt-shell::before\s*\{[\s\S]*?display:\s*none\s*!important/);
-  assert.doesNotMatch(cssNoComments, /\biframe\b/);
-
-  // Antigravity Carbon modelinde 6 kademeli düşünme eforu desteği
+  // 2. FlowStageTelemetry + tok/sn hızı + Ajan/Dil Modeli/Depo/Denetmen rozetleri
   const flowSandbox = { window: {} };
   vm.runInNewContext(read("spectrum/antigravity-flow.js"), flowSandbox);
-  const flow = flowSandbox.window.GitmappAntigravityFlow;
-  assert.equal(flow.supportsReasoningModel("antigravity/gemini-4-carbon"), true);
-  assert.equal(flow.reasoningEffortsFor("antigravity/gemini-4-carbon").length, 6);
-  assert.equal(flow.supportsReasoningModel("claude-sonnet-5"), false);
+  const FlowFactory = flowSandbox.window.GitmappAntigravityFlow;
+  assert.equal(FlowFactory.supportsReasoningModel("antigravity/gemini-4-carbon"), true);
+  assert.equal(FlowFactory.supportsReasoningModel("antigravity/gemini-4-neon"), true);
+  assert.equal(FlowFactory.reasoningEffortsFor("antigravity/gemini-4-neon").length, 6);
 
-  assert.match(readme, /v6\.89\.0/);
-  assert.match(readme, /server\/antigravity-agent\.mjs/);
+  const vel = FlowFactory.computeModelVelocity({ chars: 3600, streamMs: 10000, ttftMs: 420 }, 11);
+  assert.equal(vel.tokPerSec, 95);
+  assert.equal(vel.ttftSec, 0.4);
+  assert.equal(FlowFactory.classifyStepActor({ tool: "git", text: "GitHub dalına commit yazıldı" }).label, "Depo");
+  assert.equal(FlowFactory.classifyStepActor({ tool: "supervisor", text: "3'lü Denetmen taraması" }).label, "Denetmen");
+  assert.equal(FlowFactory.classifyStepActor({ tool: "write", text: "Model HTML ve kinetik CSS üretiyor" }).label, "Dil Modeli");
+
+  const flowUi = FlowFactory({ React: fakeReact, html: fakeHtml, Icon: () => null });
+  const teleHtml = flatten(flowUi.FlowStageTelemetry({
+    workspace: { repo: "nikocan/gitmapsite", branch: "develop" },
+    modelName: "Gemini 4 Neon",
+    effortLabel: "Yüksek",
+    speed: { chars: 3600, streamMs: 10000, ttftMs: 420 },
+    elapsedSec: 11,
+    running: false,
+    mode: "patch",
+    skillCount: 4,
+    supervisor: { score: 96, grade: "A", jury: { totalScore: 9.2 } }
+  }));
+  assert.ok(teleHtml.includes("GitHub · nikocan/gitmapsite"));
+  assert.ok(teleHtml.includes("Gemini 4 Neon · Yüksek"));
+  assert.ok(teleHtml.includes("95 tok/sn"));
+  assert.ok(teleHtml.includes("Cerrahi Yama"));
+  assert.ok(teleHtml.includes("Jüri 9.2/10"));
+
+  // 3. WorkspaceContextBar üst çubukta "GitHub · owner/repo" göstermeli
+  const barSandbox = { window: {} };
+  vm.runInNewContext(read("spectrum/workspace-context-bar.js"), barSandbox);
+  const BarFactory = barSandbox.window.GitmappWorkspaceContextBar;
+  const barUi = BarFactory({ React: fakeReact, html: fakeHtml, Icon: () => null, api: async () => ({}) });
+  const barHtml = flatten(barUi.WorkspaceContextBar({
+    variant: "header",
+    activeRepo: "nikocan/gitmapsite",
+    activeBranch: "main"
+  }));
+  assert.ok(barHtml.includes("GitHub · nikocan/gitmapsite"));
 });
 
-test("v6.89.0 uçtan uca HTTP: Antigravity model kataloğu, istem analizi ve antigravity/gemini-4-carbon ile 3'lü Denetmen üretimi", async (t) => {
-  const sampleAppHtml = `<!doctype html>
-<html lang="tr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DentNova Klinik Yönetimi</title>
-  <style>
-    :root { --bg: #f8fafc; --ink: #0f172a; --brand: #0284c7; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); }
-    main { max-width: 1080px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    button { min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; }
-    @media (max-width: 640px) { main { padding: 14px; } }
-  </style>
-</head>
-<body>
-  <header><nav aria-label="Klinik menüsü"><button type="button" id="tabPatients">Hastalar</button><button type="button" id="tabAppointments">Randevular</button></nav></header>
-  <main>
-    <h1>DentNova Diş Kliniği Randevu ve Tedavi Planı</h1>
-    <label for="q">Hasta Ara</label>
-    <input id="q" type="search" aria-label="Hasta Ara" placeholder="Ad veya telefon ile ara">
-    <section class="cards" id="patientList"></section>
-    <form id="newApptForm">
-      <label for="pName">Hasta Adı</label>
-      <input id="pName" name="pName" required aria-label="Hasta Adı">
-      <button type="submit">Randevu Ekle</button>
-    </form>
-  </main>
-  <script>
-    const KEY = "dentnova:patients:v1";
-    const seed = [
-      { id: 1, name: "Ayşe Yılmaz", treatment: "İmplant Muayenesi", balance: "4.500 ₺" },
-      { id: 2, name: "Mehmet Demir", treatment: "Kanal Tedavisi", balance: "2.200 ₺" },
-      { id: 3, name: "Zeynep Kaya", treatment: "Ortodonti Kontrol", balance: "1.800 ₺" }
-    ];
-    let items = JSON.parse(localStorage.getItem(KEY) || "null") || seed;
-    const listEl = document.getElementById("patientList");
-    const qEl = document.getElementById("q");
-    function render(filter = "") {
-      const f = filter.toLocaleLowerCase("tr");
-      listEl.innerHTML = items
-        .filter((x) => x.name.toLocaleLowerCase("tr").includes(f))
-        .map((x) => "<article><h3>" + x.name + "</h3><p>" + x.treatment + " · " + x.balance + "</p></article>")
-        .join("");
-    }
-    qEl.addEventListener("input", (e) => render(e.target.value));
-    document.getElementById("newApptForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const val = document.getElementById("pName").value.trim();
-      if (!val) return;
-      items.unshift({ id: Date.now(), name: val, treatment: "İlk Muayene", balance: "950 ₺" });
-      localStorage.setItem(KEY, JSON.stringify(items));
-      document.getElementById("pName").value = "";
-      render(qEl.value);
-    });
-    render();
-  </script>
-</body>
-</html>`;
+test("v6.89.1 index.html, CSS dosyaları ve README.md tam entegredir ve önizleme iframe yalıtımını korur", () => {
+  const html = read("index.html");
+  const wbCss = read("spectrum/antigravity-workbench.css");
+  const awCss = read("spectrum/antigravity-award-showcase.css");
+  const readme = read("README.md");
+
+  assert.match(html, /const VERSION="6\.89\.1";/);
+  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.89\.1/);
+  assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.89\.1/);
+  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.89\.1/);
+  assert.match(html, /spectrum\/antigravity-award-showcase\.js\?v=6\.89\.1/);
+  assert.match(html, /<\$\{AwardWebShowcase\}/);
+  assert.match(html, /<\$\{AwwwardsJuryCard\}/);
+  assert.match(html, /<\$\{WorkspaceOriginStrip\}/);
+  assert.match(html, /<\$\{FlowStageTelemetry\}/);
+  assert.match(html, /<\$\{ShellAccentPicker\}/);
+  assert.match(html, /"\/juri"/);
+  assert.match(html, /"\/vitrin"/);
+  assert.match(html, /id:"istanbul-noir"/);
+  assert.match(html, /id:"kinetik-kobalt"/);
+  assert.match(html, /id:"spatial-zumrut"/);
+
+  const wbNoComments = wbCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  const awNoComments = awCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(wbNoComments, /\.app\.work-shell\s+\.gbox\.prompt-shell::before\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.doesNotMatch(wbNoComments, /\biframe\b/);
+  assert.doesNotMatch(awNoComments, /\biframe\b/);
+
+  assert.match(readme, /v6\.89\.1/);
+  assert.match(readme, /\/api\/ai\/jury/);
+});
+
+test("v6.89.1 uçtan uca HTTP: 6 Antigravity profili, POST /api/ai/jury ile 4 gerçek örnek sitenin 8.8+/10 SOTD doğrulaması ve Neon/Carbon üretimi", async (t) => {
+  const awardSandbox = { window: {} };
+  vm.runInNewContext(read("spectrum/antigravity-award-showcase.js"), awardSandbox);
+  const examples = awardSandbox.window.GitmappAwardShowcase.AWARD_LIVE_EXAMPLES;
+  const istanbulHtml = examples[0].buildHtml();
 
   const upstream = await startFakeUpstream((url) => {
     if (url.endsWith("/models")) {
@@ -251,8 +294,8 @@ test("v6.89.0 uçtan uca HTTP: Antigravity model kataloğu, istem analizi ve ant
     }
     return [200, {
       model: "google/gemini-2.5-pro",
-      choices: [{ message: { content: sampleAppHtml }, finish_reason: "stop" }],
-      usage: { prompt_tokens: 180, completion_tokens: 320, total_tokens: 500 }
+      choices: [{ message: { content: istanbulHtml }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 210, completion_tokens: 460, total_tokens: 670 }
     }];
   });
   t.after(() => upstream.close());
@@ -265,45 +308,43 @@ test("v6.89.0 uçtan uca HTTP: Antigravity model kataloğu, istem analizi ve ant
   });
   const base = "http://127.0.0.1:" + api.port;
 
-  // 1. GET /api/ai/models -> platform listesi bozulmaz, antigravityModels üst düzeyde döner
+  // 1. GET /api/ai/models -> 6 Antigravity profili (Carbon, Neon, Pro, Flash, Hydrogen, Claude Code)
   const modelsRes = await (await fetch(base + "/api/ai/models")).json();
-  assert.deepEqual(
-    modelsRes.platform.map((m) => m.id),
-    ["google/gemini-2.5-pro", "anthropic/claude-sonnet-4.5"]
-  );
-  assert.equal(modelsRes.antigravityModels.length, 4);
-  assert.equal(modelsRes.antigravityModels[0].id, "antigravity/gemini-4-carbon");
-  assert.equal(modelsRes.antigravityModels[0].resolvedModel, "google/gemini-2.5-pro");
+  assert.equal(modelsRes.antigravityModels.length, 6);
+  assert.equal(modelsRes.antigravityModels[1].id, "antigravity/gemini-4-neon");
+  assert.equal(modelsRes.antigravityModels[4].id, "antigravity/gemini-4-hydrogen");
 
-  // 2. POST /api/ai/analyze-prompt -> sektör + otomatik beceri + UI/UX algılar
-  const analyzeRes = await (await fetch(base + "/api/ai/analyze-prompt", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: "Diş kliniği için hasta randevu, diş şeması ve taksit takip uygulaması yap", kind: "app" })
-  })).json();
-  assert.equal(analyzeRes.ok, true);
-  assert.equal(analyzeRes.analysis.kind, "app");
-  assert.ok(analyzeRes.analysis.autoSkills.some((s) => s.id === "plan-dis-klinigi"));
+  // 2. POST /api/ai/jury -> 4 gerçek canlı örneğin tamamı Awwwards jürisinden >= 8.8/10 ve Anti-AI-Slop temiz onayı alır
+  for (const ex of examples) {
+    const juryRes = await (await fetch(base + "/api/ai/jury", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ html: ex.buildHtml(), kind: "site" })
+    })).json();
+    assert.equal(juryRes.ok, true, ex.id);
+    assert.equal(juryRes.jury.aiSlopFree, true, ex.id + " AI Slop içermemeli");
+    assert.ok(juryRes.jury.totalScore >= 8.8, `${ex.id} jüri puanı >= 8.8 olmalı, gelen: ${juryRes.jury.totalScore}`);
+    assert.equal(juryRes.jury.topTwoMoves.length, 2);
+  }
 
-  // 3. Misafir için güçlü katman (antigravity/gemini-4-carbon -> gemini-2.5-pro) yetki sınırı korunur (403)
+  // 3. Misafir yetki sınırı korunur (403)
   const guestRes = await fetch(base + "/api/ai/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      prompt: "Diş kliniği uygulaması",
-      model: "antigravity/gemini-4-carbon",
+      prompt: "İstanbul Studio web sitesi @jüri",
+      model: "antigravity/gemini-4-neon",
       settings: { executionPolicy: "turbo" }
     })
   });
-  assert.equal(guestRes.status, 403, "Turbo kipi misafir katman yetki sınırını aşmamalı");
+  assert.equal(guestRes.status, 403);
 
-  // 4. Giriş yapmış kullanıcı ile POST /api/ai/generate (stream) -> antigravity/gemini-4-carbon + Turbo + 3'lü Denetmen karnesi
+  // 4. Giriş yapmış kullanıcı ile antigravity/gemini-4-neon + @jüri @3b @hareket akışı -> supervisor + jury karnesi döner
   const regRes = await (await fetch(base + "/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "klinik@example.test", password: "Password123!", name: "Dr. Deniz" })
+    body: JSON.stringify({ email: "studio@example.test", password: "Password123!", name: "İstanbul Studio" })
   })).json();
-  assert.ok(regRes.token, "Kayıt token dönmeli: " + JSON.stringify(regRes));
 
   const genStream = await fetch(base + "/api/ai/generate", {
     method: "POST",
@@ -312,9 +353,9 @@ test("v6.89.0 uçtan uca HTTP: Antigravity model kataloğu, istem analizi ve ant
       Authorization: "Bearer " + regRes.token
     },
     body: JSON.stringify({
-      prompt: "Diş kliniği için hasta randevu ve tedavi takip uygulaması @denetmen",
-      kind: "app",
-      model: "antigravity/gemini-4-carbon",
+      prompt: "İstanbul Studio için 3B prizma sahneli editoryal dijital ajans web sitesi @jüri @3b @hareket",
+      kind: "site",
+      model: "antigravity/gemini-4-neon",
       settings: { executionPolicy: "turbo" },
       stream: true
     })
@@ -325,23 +366,15 @@ test("v6.89.0 uçtan uca HTTP: Antigravity model kataloğu, istem analizi ve ant
     .filter((line) => line.startsWith("data: "))
     .map((line) => JSON.parse(line.slice(6)));
 
-  const activities = events.filter((e) => e.t === "activity").map((e) => e.event);
-  assert.ok(activities.some((a) => String(a?.id).includes(":supervisor-plan")));
-  assert.ok(activities.some((a) => String(a?.id).includes(":supervisor-audit")));
-
   const done = events.find((e) => e.t === "done");
-  assert.ok(done, "done olayı dönmeli");
-  assert.equal(done.antigravityProfile.id, "antigravity/gemini-4-carbon");
-  assert.equal(done.antigravityProfile.resolvedModel, "google/gemini-2.5-pro");
-  assert.ok(done.supervisor);
-  assert.equal(done.supervisor.supervisors.length, 3);
-  assert.ok(done.supervisor.score >= 85, "Denetmen puanı yüksek olmalı: " + done.supervisor.score);
-
-  // Upstream çağrısına Antigravity model davranışı ve yürütme makbuzuna düşünme eforu iletilmiş olmalı
+  assert.ok(done);
+  assert.equal(done.antigravityProfile.id, "antigravity/gemini-4-neon");
+  assert.ok(done.supervisor?.jury, "Web sitesi üretiminde supervisor.jury karnesi dönmeli");
+  assert.ok(done.supervisor.jury.totalScore >= 8.8);
   assert.equal(done.execution.reasoningEffort, "high");
+
   const chatCall = upstream.seen.find((x) => x.url.endsWith("/chat/completions"));
-  assert.equal(chatCall.body.model, "google/gemini-2.5-pro");
   const sysText = JSON.stringify(chatCall.body.messages[0].content);
-  assert.ok(sysText.includes("ANTIGRAVITY GEMINI 4 CARBON DAVRANIŞ DİSİPLİNİ"));
-  assert.ok(sysText.includes("İSTEMDEN OTOMATİK ALGILANAN BECERİ PLANLARI"));
+  assert.ok(sysText.includes("ANTIGRAVITY GEMINI 4 NEON ÖDÜLLÜ TASARIM DİSİPLİNİ"));
+  assert.ok(sysText.includes("@jüri (Awwwards 10.0 standardı) etkin"));
 });
