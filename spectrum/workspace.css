@@ -37,14 +37,12 @@
 .app.work-shell.chat-workspace .main>.cp,
 .app.work-shell.studio-shell :is(.studio-start,.ws,.ws-chat,.ws-msgs) {background:var(--spectrum-bg)}
 .app.work-shell.chat-workspace .cp-hello h1 {
- margin-block:6px 12px;
- font:700 clamp(24px,3.4vw,40px)/1.12 var(--font-ui)!important;letter-spacing:-.05em;
+ margin:0;
+ font:450 clamp(24px,3vw,36px)/1.2 var(--font-ui,Inter,system-ui)!important;
+ letter-spacing:-.035em;
  color:var(--spectrum-text);
 }
-.app.work-shell.chat-workspace .cp:has(.chat-discovery) .cp-msgs {
- margin-top:clamp(24px,7vh,100px);padding-block:12px 4px;
-}
-.app.work-shell.chat-workspace .cp-in {padding-block:6px calc(10px + var(--safe-b,0px))}
+.app.work-shell.chat-workspace .cp-in {padding-block:6px calc(12px + var(--safe-b,0px))}
 .app.work-shell .chat-discovery {padding-bottom:calc(16px + var(--safe-b,0px));margin-top:5px}
 .app.work-shell .chat-discovery h2 {font-size:16px;margin-bottom:8px;color:var(--spectrum-text)}
 .app.work-shell .chat-discovery-grid {gap:8px}
