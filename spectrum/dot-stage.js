@@ -63,7 +63,7 @@
     }
 
     function DotStage({ open, initialView = "ozet", focusId = "", command = null, voiceStatus = "closed",
-      onClose, onOpenDot, onContextChange, onNoticeCreated }) {
+      dotDocked = false, onClose, onOpenDot, onContextChange, onNoticeCreated }) {
       const [tab, setTab] = useState(initialView || "ozet");
       const [invSection, setInvSection] = useState("apps");
       const [inventory, setInventory] = useState(null);
@@ -337,7 +337,7 @@
 
       if (!open) return null;
 
-      return html`<div class="gm-dot-stage-bg" role="dialog" aria-modal="true" aria-label="Dot İnteraktif Sunum Sahnesi" onClick=${onClose}>
+      return html`<div class=${"gm-dot-stage-bg" + (dotDocked ? " has-dot-docked" : "")} role="dialog" aria-modal="true" aria-label="Dot İnteraktif Sunum Sahnesi" onClick=${onClose}>
         <section class="gm-dot-stage" ref=${stageRef} tabindex="-1" onClick=${e => e.stopPropagation()}>
           <header class="gm-dot-stage-head">
             <div class="gm-dot-stage-brand">
@@ -351,7 +351,7 @@
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${triggerDailyNotice}><${Icon} n="bell" s=${14}/> 3B Günlük Bildirim</button>
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic || "Canlı Çalışma Özeti")}><${Icon} n="layers" s=${14}/> Sunum Üret</button>
               <button type="button" class="btn s" onClick=${() => onOpenDot?.()}><${Icon} n="mic" s=${14}/> Sesle Devam Et</button>
-              <button type="button" class="btn g s" aria-label="Dot Sahnesini kapat" onClick=${onClose}><${Icon} n="x" s=${16}/></button>
+              <button type="button" class="btn g s gm-dot-stage-close" aria-label="Dot Sahnesini kapat" onClick=${onClose}><${Icon} n="x" s=${16}/></button>
             </div>
           </header>
 
@@ -444,38 +444,45 @@
                     ${label}${n ? " (" + n + ")" : ""}
                   </button>`)}
                 </div>
-                <input class="in gm-dot-mail-search" aria-label="E-postalarda ara" placeholder="Konu, gönderen veya özet ara…"
-                  value=${mailQuery} onInput=${e => { const v = e.target.value; setMailQuery(v); loadMail(mailFolder, v); }}/>
-                <button type="button" class="btn g s" disabled=${!!busy} onClick=${syncMail}>${busy === "sync" ? "Eşitleniyor…" : "Senkronize et"}</button>
-                <button type="button" class="btn s" onClick=${() => setComposer({ to: "", subject: "", body: "" })}>+ Yeni Posta</button>
-                <button type="button" class="btn g s" onClick=${() => setConnectOpen(v => !v)}>${connectOpen ? "Bağlantıyı gizle" : "Hesap Bağla"}</button>
+                <div class="gm-dot-mail-toolbar">
+                  <input class="in gm-dot-mail-search" aria-label="E-postalarda ara" placeholder="Konu, gönderen veya özet ara…"
+                    value=${mailQuery} onInput=${e => { const v = e.target.value; setMailQuery(v); loadMail(mailFolder, v); }}/>
+                  <div class="gm-dot-mail-acts">
+                    <button type="button" class="btn g s" disabled=${!!busy} onClick=${syncMail}><${Icon} n="refresh" s=${13}/> ${busy === "sync" ? "Eşitleniyor…" : "Senkronize et"}</button>
+                    <button type="button" class="btn s" onClick=${() => setComposer({ to: "", subject: "", body: "" })}><${Icon} n="plus" s=${13}/> Yeni Posta</button>
+                    <button type="button" class="btn g s" onClick=${() => setConnectOpen(v => !v)}>${connectOpen ? "Bağlantıyı gizle" : "Hesap Bağla"}</button>
+                  </div>
+                </div>
               </div>
 
               ${(connectOpen || (mailStatus && !mailStatus.accounts?.length)) && html`<div class="gm-dot-mail-form">
-                <header style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
-                  <b>Posta Hesabı Bağla (Gmail veya IMAP/SMTP)</b>
+                <header class="gm-dot-mail-form-head">
+                  <div>
+                    <b>Posta Hesabı Bağla</b>
+                    <small>Gmail OAuth veya Hostinger / özel IMAP-SMTP hesabını şifreli bağla.</small>
+                  </div>
                   ${mailStatus?.gmailConfigured
                     ? html`<button type="button" class="btn s" disabled=${!!busy} onClick=${connectGmail}>Gmail ile OAuth Bağla</button>`
-                    : html`<span class="gm-dot-badge">Gmail OAuth için sunucuda GOOGLE_CLIENT_ID gerekli · IMAP ile hemen bağlan</span>`}
+                    : html`<span class="gm-dot-badge gm-dot-badge-wrap">Gmail OAuth için GOOGLE_CLIENT_ID gerekli · Aşağıdan IMAP ile hemen bağlan</span>`}
                 </header>
                 ${mailStatus?.savedConfigs?.length > 0 && html`<div class="gm-dot-actions">
-                  <span>Kayıtlı sunucu maili:</span>
+                  <small>Kayıtlı sunucu maili:</small>
                   ${mailStatus.savedConfigs.map(cfg => html`<button key=${cfg.id} type="button" class="btn g s" disabled=${!!busy} onClick=${() => importSavedMail(cfg.id)}>${cfg.label} (${cfg.smtp_user})</button>`)}
                 </div>`}
-                <form class="gm-dot-mail-form" style=${{ padding: 0, border: 0 }} onSubmit=${connectImap}>
+                <form class="gm-dot-mail-form-inner" onSubmit=${connectImap}>
                   <div class="gm-dot-form-row">
-                    <input class="in" aria-label="E-posta adresi" type="email" required placeholder="ad@alanadin.com" value=${imapForm.email} onInput=${e => setImapForm(f => ({ ...f, email: e.target.value }))}/>
-                    <input class="in" aria-label="Posta şifresi veya uygulama şifresi" type="password" required placeholder="Şifre / Uygulama şifresi" value=${imapForm.pass} onInput=${e => setImapForm(f => ({ ...f, pass: e.target.value }))}/>
-                    <input class="in" aria-label="Hesap etiketi" placeholder="Etiket (ör. İş Maili)" value=${imapForm.label} onInput=${e => setImapForm(f => ({ ...f, label: e.target.value }))}/>
+                    <label class="gm-dot-field"><span>E-posta adresi</span><input class="in" type="email" required placeholder="ad@alanadin.com" value=${imapForm.email} onInput=${e => setImapForm(f => ({ ...f, email: e.target.value }))}/></label>
+                    <label class="gm-dot-field"><span>Şifre / Uygulama şifresi</span><input class="in" type="password" required placeholder="••••••••••••" value=${imapForm.pass} onInput=${e => setImapForm(f => ({ ...f, pass: e.target.value }))}/></label>
+                    <label class="gm-dot-field"><span>Hesap etiketi</span><input class="in" placeholder="Ör. İş Maili" value=${imapForm.label} onInput=${e => setImapForm(f => ({ ...f, label: e.target.value }))}/></label>
                   </div>
-                  <div class="gm-dot-form-row">
-                    <input class="in" aria-label="IMAP sunucusu" required placeholder="imap.hostinger.com" value=${imapForm.imapHost} onInput=${e => setImapForm(f => ({ ...f, imapHost: e.target.value }))}/>
-                    <input class="in" aria-label="IMAP portu" placeholder="993" value=${imapForm.imapPort} onInput=${e => setImapForm(f => ({ ...f, imapPort: e.target.value }))}/>
-                    <input class="in" aria-label="SMTP sunucusu" required placeholder="smtp.hostinger.com" value=${imapForm.smtpHost} onInput=${e => setImapForm(f => ({ ...f, smtpHost: e.target.value }))}/>
-                    <input class="in" aria-label="SMTP portu" placeholder="465" value=${imapForm.smtpPort} onInput=${e => setImapForm(f => ({ ...f, smtpPort: e.target.value }))}/>
+                  <div class="gm-dot-form-row gm-dot-form-row-4">
+                    <label class="gm-dot-field"><span>IMAP sunucu</span><input class="in" required placeholder="imap.hostinger.com" value=${imapForm.imapHost} onInput=${e => setImapForm(f => ({ ...f, imapHost: e.target.value }))}/></label>
+                    <label class="gm-dot-field"><span>IMAP port</span><input class="in" placeholder="993" value=${imapForm.imapPort} onInput=${e => setImapForm(f => ({ ...f, imapPort: e.target.value }))}/></label>
+                    <label class="gm-dot-field"><span>SMTP sunucu</span><input class="in" required placeholder="smtp.hostinger.com" value=${imapForm.smtpHost} onInput=${e => setImapForm(f => ({ ...f, smtpHost: e.target.value }))}/></label>
+                    <label class="gm-dot-field"><span>SMTP port</span><input class="in" placeholder="465" value=${imapForm.smtpPort} onInput=${e => setImapForm(f => ({ ...f, smtpPort: e.target.value }))}/></label>
                   </div>
                   <div class="gm-dot-actions">
-                    <button type="submit" class="btn s" disabled=${!!busy}>IMAP/SMTP Bağla ve Oku</button>
+                    <button type="submit" class="btn s" disabled=${!!busy}><${Icon} n="plug" s=${14}/> IMAP/SMTP Bağla ve Oku</button>
                   </div>
                 </form>
                 ${mailStatus?.accounts?.length > 0 && html`<div class="gm-dot-actions">
@@ -507,7 +514,7 @@
                       <div class="gm-dot-mail-row-top"><span>${d.to}</span><span class="gm-dot-badge important">Onay bekliyor</span></div>
                       <strong>${d.subject}</strong>
                       <p>${d.body}</p>
-                    </button>`) : html`<p class="gm-dot-realtime-note">Onay bekleyen taslak yok.</p>`
+                    </button>`) : html`<div class="gm-dot-empty-box"><${Icon} n="edit" s=${20}/><strong>Onay bekleyen taslak yok</strong><p>Yeni posta oluşturduğunda veya Dot yanıt taslağı hazırladığında burada görünür.</p></div>`
                   ) : (
                     inbox.messages?.length ? inbox.messages.map(m => html`<button key=${m.id} type="button"
                       class=${"gm-dot-mail-row" + (selectedMail?.id === m.id ? " is-active" : "") + (m.unread ? " is-unread" : "")}
@@ -519,7 +526,7 @@
                       <strong>${m.subject}</strong>
                       <p>${m.summary || m.snippet}</p>
                       <small>${fmtShort.format(m.receivedAt)}</small>
-                    </button>`) : html`<p class="gm-dot-realtime-note">${inbox.briefing || "Bu bölümde e-posta bulunmuyor."}</p>`
+                    </button>`) : html`<div class="gm-dot-empty-box"><${Icon} n="inbox" s=${20}/><strong>Gelen kutusu boş</strong><p>${inbox.briefing || "Bu bölümde e-posta bulunmuyor."}</p></div>`
                   )}
                 </div>
 
@@ -549,7 +556,7 @@
                         await loadMail();
                       }, "E-posta arşivlendi.")}>Arşivle</button>
                     </div>
-                  ` : html`<p class="gm-dot-realtime-note">Okumak, özetlemek veya sesle yanıtlamak için soldan bir e-posta seç.</p>`}
+                  ` : html`<div class="gm-dot-empty-box"><${Icon} n="mail" s=${22}/><strong>Bir e-posta seç</strong><p>Okumak, Dot ile özetlemek veya sesle yanıtlamak için soldaki listeden bir iletiye tıkla.</p></div>`}
                 </div>
               </div>
             `}
