@@ -4261,6 +4261,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.88.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.93.1">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4274,14 +4275,15 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.92.0">
-<link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.1">
-<script src="spectrum/conversation-tools.js?v=6.93.1"></script>
+<link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
+<script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<link rel="stylesheet" href="spectrum/dot-call.css?v=6.93.1">
-<script src="spectrum/dot-call.js?v=6.93.1"></script>
+<link rel="stylesheet" href="spectrum/dot-call.css?v=6.93.2">
+<script src="spectrum/dot-call.js?v=6.93.2"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
+<script src="spectrum/dot.js?v=6.93.1"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
@@ -4320,9 +4322,10 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.93.1";
+const VERSION="6.93.2";
 const CHANGELOG=[
- {v:"6.93.1",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
+ {v:"6.93.2",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
+ {v:"6.93.1",date:"2026-12-10",items:["Dot görüşmesinden yöneticiye özel Realtime ses ve hatırlatmalar paneli açılabilir","Stüdyo ve Kod Ajanı istekleri yazılı sohbette de onaylanabilir. Ses bağlantısı kesildiğinde uygun istekler yazılı sohbetten devam eder"]},
  {v:"6.93.0",date:"2026-12-10",items:["Dot telefon ve tabletlerde sade bir görüşme ekranı açar; Türkçe konuşabilir veya yazabilir, önerilen Stüdyo adımlarını uygulayabilir ve çıktıyı aynı ekranda önizleyebilirsin.","Dot Bağlantılar alanı GitHub, Supabase ve Hostinger durumunu yeniden denetler. Yapılandırılmış Supabase OAuth oturumu gerektiğinde yenilenir; izin verilen bir proje Hostinger yayın ayarlarına seçilebilir.","Dot'tan yayın ayarlarına geçebilir ve müsait alan adlarını sorgulayabilirsin. Yayın ayarlarında hedefi kontrol edip işlemi başlatırsın."]},
  {v:"6.92.0",date:"2026-12-09",items:["10 Açık Kaynak Mimari & Uygulama Becerisi ve pstack Poteto-Mode iş akışı yönlendirici (POST /api/ai/poteto-route, /poteto, @poteto) eklendi: SignuDoc e-imza ve PAdES hash zinciri (@imza), Perspective canlı akan veri ve pivot analitik (@pivot), AgentScope çok ajanlı SOP, Appwrite BaaS & MCP konsolu, OLake CDC → Iceberg veri hattı, PentAGI yetkili güvenlik matrisi (@guvenlik), OpenSandbox yalıtılmış kod kutusu (@sandbox), MyGo ⌘K masaüstü kabuğu ve Arnis 3B voxel harita üretici (@voxel)","İlk giriş (Ana Sayfa) istem kutusu altına gözü dinlendiren ferah mimari boşluk bırakıldı ve hem Ana Sayfa'da hem Keşfet (#magaza) sayfasında çalışan görsel UI/UX Uygulama Keşfet Vitrini (AppUiUxDiscoveryHub), İnteraktif Beceri Birleştirici ve canlı oynanabilir 10 gerçek HTML5 uygulama (Canlı Dene + Stüdyo'da Aç) yerleştirildi","Antigravity 2.0 çalışma tezgâhı, 6 Antigravity ajan model profili (Carbon, Neon ~90 tok/sn, Pro, Flash, Hydrogen ~150 tok/sn, Claude Code Sonnet), Onaylı/Otomatik/Turbo yürütme kipi ve 3'lü Denetmen (Mimari, Kod & İşlev, UI/UX & Güvenlik) puan karnesi eklendi","Antigravity Ödüllü Web Tasarımı & 3B Yetenek Paketi (DESIGN.md mimarisi, Anti-AI-Slop editoryal estetik, Kinetik UI, 60fps 3B Sahne), Awwwards /jüri 10.0 puanlama motoru (POST /api/ai/jury, /juri, @jüri), 4 gerçek 60fps örnek siteyle hareketli Ödüllü Web Sunumu (/vitrin), Akış Sahnesi Ajan vs. Dil Modeli hız telemetrisi, aktif çalışma deposu rozeti (GitHub · kullanici/depo · dal), 5 kabuk vurgu rengi ve WCAG AA doğrulanmış 5 yeni tema eklendi"]},
  {v:"6.91.0",date:"2026-12-09",items:["Canlı Web Gezgini ve Sihirli Yakala derin tasarım inceleme motoruyla güçlendirildi: yakalanan web sitesinin şablon ve bölüm akışı, üst menü ve banner (hero) yerleşimi, renk rolleri ve gradyanları, font ailesi ve font ağırlıkları (400–800), kart/gölge/düğme dili, SVG ikon/grafik stili ve kaydırma/hover hareketleri tüm ayrıntılarıyla çıkarılır","Yakalanan sitenin tüm görsel ve yapısal özelliklerini kullanarak kendi sektöründe (ör. turizm acentesi sitesi, emlak ilan sitesi, emlak yönetim paneli, klinik, restoran, kurumsal ürün) yeni site veya uygulama üretme akışı eklendi: yakalama penceresinde ve Stüdyo Tasarım DNA çekmecesinde incelenen özellik matrisi ve tek tıkla sektör şablonları sunulur","Büyük yakalanan referans sayfalardan yeni site veya uygulama üretirken yama kipine takılma, çıktı boyutu korumasının yeni üretimi reddetmesi, Tasarım Alanı açıkken tüm proje kurma istemlerinin tek öğe yamasına düşmesi ve Planlı mod JSON ayrıştırma hataları giderildi"]},
@@ -10439,7 +10442,7 @@ function studioMediaFits(project,media=project.media||[]){
  const extra=[...new Set(media.map(m=>m.url).filter(url=>typeof url==="string"&&url.startsWith("data:")&&!resolved.includes(url)))].reduce((n,url)=>n+url.length,0);
  return resolved.length+extra<=1500000&&new TextEncoder().encode(JSON.stringify({...project,media})).length<=2500000;
 }
-function PromptControls({attachment,model,policy=null,mic,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur"}){
+function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur"}){
  const showStop=busy&&!dockStop;
  const canQueue=busy&&dockStop&&queueable&&!disabled;
  const label=showStop?stopLabel:canQueue?"Sıraya ekle":sendLabel;
@@ -10449,6 +10452,7 @@ function PromptControls({attachment,model,policy=null,mic,listening=false,micDis
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
+  ${voiceAssistant}
   <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
@@ -11594,7 +11598,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const studioTabs=[["preview","Önizleme"],["web","Web"],["design","Tasarım"],["code","Kod"]];
  const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
  const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else revealOutput(nextId);return nextLabel};
- window.__gmStudio={scope,proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ window.__gmStudio={scope,dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -11847,6 +11851,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      </div>
     <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste, @ ile bağlam ekle, / ile komut çalıştır…":prefs.kind==="game"?"Örn. Uzayda geçen bir yarış oyunu (@oyun / @poteto)":prefs.kind==="site"?"Örn. Mimarlık ofisi için portföy sitesi (@jüri / @3b)":"Örn. E-imza veya randevu uygulaması (@poteto / # kural)"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
      <${PromptControls}
+      voiceAssistant=${auth.user?.admin&&html`<${DotButton} compact=${true}/>`}
       model=${!phone&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
       policy=${!phone&&html`<${ExecutionPolicyPill} policy=${executionPolicy} onChange=${next=>{setExecutionPolicy(next);LS.set("gm:executionPolicy",next);track("antigravity_policy",{category:"studio",query:next});toast("Denetmen kipi: "+({approved:"Onaylı",auto:"Otomatik",turbo:"Turbo (uçtan uca)"})[next])}} disabled=${busy||!!todo?.running}/>`}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
@@ -14831,6 +14836,7 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
  return html`<section class="explore project-flow">
   <header class="git8-head">
    <div class="git8-identity"><span class="git8-mark"><${Icon} n="automation" s=${24}/></span><div><h1>Git8</h1><p>Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder.</p></div></div>
+   ${auth.user?.admin&&html`<${DotButton}/>`}
    ${request.data&&html`<button type="button" ref=${createButton} class="btn git8-primary" aria-disabled=${busy} onClick=${()=>{if(busy)return;if(!editor||editor.id){openEditor();return}setSection("rules");requestAnimationFrame(()=>document.querySelector("#git8-rule-name")?.focus())}}><${Icon} n="plus" s=${17}/> Yeni otomasyon</button>`}
   </header>
   ${!apiOn&&(healthError?html`<div class="box" role="alert">Git8 sunucusuna ulaşılamadı. <button type="button" class="btn g s" onClick=${retry}>Tekrar dene</button></div>`:html`<p class="box" role="status">Git8 yükleniyor…</p>`)}
@@ -15978,6 +15984,10 @@ function KaGroup({g}){const[open,setOpen]=useState(false);return html`<div class
 function KaQuestions({qs,onSend,busy}){const[ans,setAns]=useState({});const[other,setOther]=useState({});const ready=qs.every(q=>ans[q.question]);
  return html`<div class="ka-q box" role="group" aria-label="Ajanın soruları"><b>Sorular</b>${qs.map(q=>html`<div key=${q.question} class="ka-qi"><span class="ka-qh">${q.header}</span><p>${q.question}</p><div class="ka-opts">${q.options.map(o=>html`<button key=${o.label} class=${"chip"+(ans[q.question]===o.label?" on":"")} onClick=${()=>setAns(a=>({...a,[q.question]:o.label}))} title=${o.description||""}>${o.label}</button>`)}<input class="in s" aria-label=${q.question+" · diğer yanıt"} placeholder="Diğer…" value=${other[q.question]||""} onInput=${e=>{const v=e.target.value;setOther(x=>({...x,[q.question]:v}));setAns(a=>({...a,[q.question]:v}))}}/></div></div>`)}
  <button class="btn" disabled=${!ready||busy} onClick=${()=>onSend(ans)}><${Icon} n="send" s=${14}/> Yanıtla</button></div>`}
+const {DotHost,DotButton}=window.GitmappDot({
+ React,html,Icon:props=>React.createElement(Icon,props),api,Questions:KaQuestions,device:GMD,
+ onEvent:action=>track("help_click",{category:"dot",query:action})
+});
 function CodeAgent({toast,auth,models}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[drafts,setDrafts]=useState({}),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
  const [autoExpertise,setAutoExpertise]=useState(true);
@@ -15989,6 +15999,16 @@ function CodeAgent({toast,auth,models}){
  const modelChoice0=modelChoice(models,auth,{provider:"gitmapp",model:requestedModel,autoModel:!requestedModel});
  function chooseAgentModel(choice){LS.set(modelKey,choice.model);setModelOverrides(previous=>({...previous,[modelKey]:choice.model}))}
  const currentRun=useRef(run);currentRun.current=run;
+ useEffect(()=>{
+  const follow=event=>{
+   const next=event.detail;
+   if(next.project!==pid||!next.id||next.id===currentRun.current?.id)return;
+   if(currentRun.current&&["running","waiting"].includes(currentRun.current.status)&&currentRun.current.source!=="dot")return;
+   setRun({id:next.id,project_id:pid,task:next.title,status:"running",source:"dot"});
+  };
+  addEventListener("gm:dot-work",follow);
+  return()=>removeEventListener("gm:dot-work",follow);
+ },[pid]);
  useEffect(()=>()=>{currentRun.current=null},[]);
  const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);if(!pid&&j.projects[0])setPid(j.projects[0].id)}).catch(e=>{toast(e.message);setD({projects:[]})}),[pid]);
  useEffect(()=>{load()},[]);
@@ -16034,7 +16054,7 @@ function CodeAgent({toast,auth,models}){
  const statusLabel=run?.cancelRequested?"Durdurma isteği gönderildi":waiting?"Yanıtın bekleniyor":running?activeStep?.text||"Sıradaki adım hazırlanıyor":null;
  return html`<section class="depo kodajan" data-agent-state=${running&&!run.cancelRequested?"running":run?.status==="done"?"done":undefined}>
   <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
-   <button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div>
+   <div class="ka-row"><${DotButton} project=${pid}/><button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div></div>
   ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
    ${!form.id&&html`<label>GitHub deposu<input class="in" placeholder="nikocan/eczab2b" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>`}
    <label>Ad<input class="in s" placeholder="Ecza B2B · Oti" value=${form.title} onInput=${e=>setForm({...form,title:e.target.value})}/></label>
@@ -17180,7 +17200,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    onBuild=${directPrompt&&(t.trim()||!recent?.tool)&&!msgs[latestProposal]?.st?.some(state=>["wait","ask","run"].includes(state))?()=>dotAction({t:"dotBuild",metin:directPrompt}):null}
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} openAccount=${dot.openAccount}
-   openConnector=${dot.openConnector} showDomain=${!!health?.domain}/>`;
+   openConnector=${dot.openConnector} showDomain=${!!health?.domain}
+   openRealtime=${auth.user?.admin?()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}:null}/>`;
  }
  const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
  return html`<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
@@ -18952,6 +18973,13 @@ function App(){
   timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol"].includes(a.t)?600000:20000);
   if(viewRef.current!=="studio"){setView("studio");navigation=setTimeout(fire,600)}else fire();
  });
+ const dotStudio={
+  current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
+   return {id:studio.dotSession,title:studio.baslik||"Açık çalışma"};},
+  run:(id,text)=>cpStudio({t:"yap",metin:text},()=>dotStudio.current()?.id===id),
+  status:id=>dotStudio.current()?.id!==id?"Stüdyo oturumu değişti":
+   window.__gmStudio?.calisiyor?"Stüdyo çalışıyor":"Stüdyo yeni istek alabilir"
+ };
  const connectorWork=async(provider,prompt,promptOnly=false,capability)=>{
   if(!workspaceReady)throw new Error("Çalışma alanın hazırlanıyor. Biraz sonra tekrar dene.");
   const ticket=projectIntent.current,active=()=>projectActive(ticket);
@@ -19362,6 +19390,7 @@ function App(){
   ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
+  ${auth.user?.admin&&html`<${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio}/>`}
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

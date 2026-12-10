@@ -1,0 +1,55 @@
+.gm-dot-launch,.gm-dot .btn{min-height:38px}
+.gm-dot{
+ position:fixed;z-index:410;inset-inline-end:16px;bottom:calc(16px + var(--safe-b,0px));width:min(430px,calc(100% - 32px));
+ max-height:min(690px,calc(var(--app-h) - 40px - var(--safe-b,0px)));display:flex;flex-direction:column;min-width:0;
+ color:var(--txt);background:var(--spectrum-panel,var(--bg));border:1px solid var(--line);border-radius:20px;
+ box-shadow:0 16px 48px #0005;overflow:hidden
+}
+.gm-dot-head,.gm-dot-realtime-controls,.gm-dot-actions,.gm-dot-realtime-footer form,.gm-dot-work header,.gm-dot-queue{
+ display:flex;align-items:center;gap:8px;min-width:0
+}
+.gm-dot-head{padding:12px 14px;border-bottom:1px solid var(--line)}
+.gm-dot-mark{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;
+ background:var(--fill1);color:var(--txt);border:1px solid var(--line)
+}
+.gm-dot-heading{flex:1;min-width:0}
+.gm-dot-heading h2{margin:0;font-size:17px;line-height:1.25}
+.gm-dot-heading p{margin:2px 0 0;font-size:12px}
+.gm-dot-realtime-controls{padding:8px 14px;flex-wrap:wrap}
+.gm-dot-realtime-controls select{flex:1 1 130px;min-width:0}
+.gm-dot .in{min-height:38px;min-width:0}
+.gm-dot .btn:focus-visible,.gm-dot .in:focus-visible,.gm-dot :is(a,summary,[tabindex]):focus-visible{
+ outline:2px solid var(--spectrum-focus,var(--acc));outline-offset:2px
+}
+.gm-dot audio{display:none}
+.gm-dot-realtime-note,.gm-dot-alert{margin:0;padding:6px 14px;font-size:13px;overflow-wrap:anywhere}
+.gm-dot-alert{background:var(--fill1);font-weight:600}
+.gm-dot-body{display:grid;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px 10px;gap:8px}
+.gm-dot-log{display:flex;flex-direction:column;gap:8px;min-height:58px;max-height:220px;overflow:auto;padding:3px 2px;overscroll-behavior:contain}
+.gm-dot-msg{
+ align-self:flex-start;max-width:93%;padding:8px 11px;background:var(--fill1);border:1px solid var(--line);
+ border-radius:4px 12px 12px;font-size:14px;line-height:1.42;overflow-wrap:anywhere
+}
+.gm-dot-msg.user{align-self:flex-end;border-radius:12px 4px 12px 12px}
+.gm-dot-msg b,.gm-dot-work small{font-size:12px}
+.gm-dot-msg p,.gm-dot-work p{margin:2px 0 0;white-space:pre-wrap}
+.gm-dot-work{display:grid;gap:6px;padding:9px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere;font-size:13px}
+.gm-dot-work header> :first-child,.gm-dot-queue> :first-child{flex:1}
+.gm-dot-work textarea{resize:vertical;width:100%}
+.gm-dot-work a{text-decoration:underline}
+.gm-dot-work summary{cursor:pointer;min-height:36px;align-content:center}
+.gm-dot-work .ka-q{min-width:0;padding:8px;margin:0}
+.gm-dot-actions{flex-wrap:wrap}
+.gm-dot-realtime-footer{display:grid;gap:4px;padding:8px 12px;border-top:1px solid var(--line)}
+.gm-dot-realtime-footer input{flex:1}
+.gm-dot-reminder{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.gm-dot-reminder input:first-child{grid-column:1/-1}
+.gm-dot-reminders{display:grid;gap:4px;list-style:none;margin:0;padding:0}
+.gm-dot-reminders li{display:flex;align-items:center;gap:5px;padding:3px 0;border-top:1px solid var(--line)}
+.gm-dot-reminders li>div{flex:1;min-width:0;display:grid}
+@media(max-width:650px){
+ .gm-dot{inset-inline:8px;bottom:calc(8px + var(--safe-b,0px));width:auto;max-height:min(calc(var(--app-h) * .78),calc(var(--vvh,var(--app-h)) - 24px));border-radius:16px}
+ .gm-dot .in,.gm-dot .btn{min-height:42px}
+ .gm-dot-log{max-height:145px}
+}

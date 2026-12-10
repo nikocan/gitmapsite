@@ -1,0 +1,462 @@
+import { createHash, randomUUID } from "node:crypto";
+import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
+
+const prefix = "/api/admin/dot";
+const liveStates = ["calisiyor", "soru"];
+const workStates = ["acik", "hazir", "test", "durduruldu", "sorun"];
+const ID = /^[A-Za-z0-9_-]{8,128}$/;
+const tool = (name, description, properties = {}) => ({
+  type: "function", name, description,
+  parameters: { type: "object", properties, required: Object.keys(properties), additionalProperties: false }
+});
+const string = description => ({ type: "string", description });
+const instructions = [
+  "Sen Dot, Gitmapp'in sesli çalışma asistanısın. Doğal ve kısa Türkçe konuş, kullanıcıya sen diye hitap et.",
+  "Kullanıcı geliştirmeni istediğinde kapsamı netleştir. Açık bir proje varsa kod_oner aracına tek başına anlaşılır bir görev özeti ver.",
+  "Kod önerisi sadece ekranda onay bekler. Kullanıcı onaylayana kadar işe başladığını söyleme. Aktif bir işe ek istek gelirse yine kod_oner kullan.",
+  "Bir işin durumunu sorarsa ve proje açıksa kod_durumu kullan. Aracın döndürdüğü durumu esas al. Yayın, birleştirme, hesap ve ödeme işlemi yapamazsın.",
+  "Kullanıcı açıkça hatırlatma istiyorsa, tarih ve saat kesinleştiğinde hatirlatma_ekle aracını kullan. Saat belirsizse sor. Başarılı kayıt dönmeden kaydettiğini söyleme."
+].join("\n");
+const textInstructions = [
+  "Sen Dot, Gitmapp çalışma asistanısın. Kısa ve doğal Türkçe yaz.",
+  "Yanıtını yalnız bir JSON nesnesi olarak ver: {\"reply\":\"yanıt\",\"proposal\":null}.",
+  "Son kullanıcı mesajında açıkça üretim ya da değişiklik isteniyorsa ve bir proje veya Stüdyo oturumu açıksa proposal alanına {\"kind\":\"work\",\"text\":\"görev özeti\"} koy.",
+  "Son kullanıcı mesajında açıkça hatırlatma isteniyorsa ve tarih ile saat kesinleştiyse proposal alanına {\"kind\":\"reminder\",\"title\":\"hatırlatma\",\"at\":\"saat farkı içeren ISO 8601 tarih\"} koy. Belirsiz saat için soru sor.",
+  "Öneri ekranda onay bekler. İşe başladığını veya hatırlatmayı kaydettiğini söyleme. Yayın, birleştirme, hesap ve ödeme eylemi önerme. Çalışma durumunu verilen bağlamdan yanıtla."
+].join("\n");
+
+function zoneOf(value) {
+  try { return new Intl.DateTimeFormat("tr-TR", { timeZone: value || "Europe/Istanbul" }).resolvedOptions().timeZone; }
+  catch { return "Europe/Istanbul"; }
+}
+
+function reminderTime(value) {
+  if (typeof value !== "string") return NaN;
+  const parts = value.match(/^(\d{4})-(\d\d)-(\d\d)T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?:Z|[+-]\d\d:\d\d)$/);
+  if (!parts) return NaN;
+  const [, year, month, day] = parts.map(Number);
+  const calendarDay = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDay.getUTCMonth() + 1 !== month || calendarDay.getUTCDate() !== day) return NaN;
+  return Date.parse(value);
+}
+
+const dotTime = (zone, now) => new Intl.DateTimeFormat("tr-TR", {
+  timeZone: zone, dateStyle: "full", timeStyle: "long", hourCycle: "h23"
+}).format(now) + " (" + zone + ")";
+
+function parseTextReply(value, canWork, now) {
+  let parsed;
+  try { parsed = JSON.parse(value.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "")); }
+  catch { return { text: value }; }
+  if (typeof parsed?.reply !== "string" || !parsed.reply.trim()) return { text: "Yanıt alınamadı. Mesajı yeniden gönderebilirsin." };
+  const text = parsed.reply.trim();
+  const proposal = parsed.proposal;
+  if (proposal?.kind === "work" && canWork && typeof proposal.text === "string" && proposal.text.trim().length >= 8) {
+    return { text, proposal: { kind: "work", text: proposal.text.trim().slice(0, 4000) } };
+  }
+  if (proposal?.kind === "reminder" && typeof proposal.title === "string") {
+    const title = proposal.title.trim();
+    const due = reminderTime(proposal.at);
+    if (title.length >= 2 && title.length <= 240 && due > now && due < now + 366 * 86400000) {
+      return { text, proposal: { kind: "reminder", title, at: proposal.at } };
+    }
+  }
+  return { text };
+}
+
+function realtimeDot({ project, studio = false, zone, now = Date.now(), model = "gpt-realtime-2.1" }) {
+  return {
+    type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 800,
+    instructions: instructions + "\nŞu an: " + dotTime(zone, now) + ". " +
+      (project ? "Açık proje (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
+        : studio ? "Kullanıcı Stüdyo oturumunda. Bir uygulama, site veya oyun üretmek ya da düzenlemek istediğinde studyo_oner aracını kullan. Stüdyo durumunu studyo_durumu ile öğren."
+        : "Kod işi için kullanıcı önce ekrandan proje seçmeli."),
+    audio: {
+      input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
+        noise_reduction: { type: "near_field" },
+        turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
+      output: { voice: "marin" }
+    },
+    tool_choice: "auto",
+    tools: [
+      ...(project ? [
+        tool("kod_oner", "Açık projede yeni kod işi veya mevcut işe ek istek için kullanıcıya onay kartı gösterir.", { text: string("Kod Ajanı için açık görev metni") }),
+        tool("kod_durumu", "Açık projede Dot ile başlatılan kod işinin güncel durumunu okur.")
+      ] : studio ? [
+        tool("studyo_oner", "Açık Stüdyo oturumuna gönderilecek üretim isteği için kullanıcıya onay kartı gösterir.", { text: string("Stüdyo ajanı için açık görev metni") }),
+        tool("studyo_durumu", "Açık Stüdyo oturumunun güncel durumunu okur.")
+      ] : []),
+      tool("hatirlatma_ekle", "Kullanıcının istediği tek seferlik hatırlatmayı kaydeder.", {
+        title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
+        at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
+      })
+    ]
+  };
+}
+
+export function registerDot({ db, route, need, codeAgent, key, model, isAdmin, encKey, decKey,
+  chatDot, clock = Date.now, fetchImpl = fetch, interval = 10000 }) {
+  const q = sql => db.prepare(sql);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS dot_threads (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, project_id TEXT NOT NULL,
+      session_id TEXT, PRIMARY KEY(user_id, project_id)
+    );
+    CREATE TABLE IF NOT EXISTS dot_messages (
+      user_id TEXT NOT NULL, project_id TEXT NOT NULL, id TEXT NOT NULL, role TEXT NOT NULL,
+      channel TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id,project_id,id),
+      FOREIGN KEY(user_id,project_id) REFERENCES dot_threads(user_id,project_id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS dot_message_feed ON dot_messages(user_id,project_id,at);
+    CREATE TABLE IF NOT EXISTS dot_work_requests (
+      user_id TEXT NOT NULL, project_id TEXT NOT NULL, id TEXT NOT NULL, text TEXT NOT NULL,
+      session_id TEXT, status TEXT NOT NULL, error TEXT, at INTEGER NOT NULL, PRIMARY KEY(user_id,project_id,id),
+      FOREIGN KEY(user_id,project_id) REFERENCES dot_threads(user_id,project_id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS dot_work_queue ON dot_work_requests(status,at);
+    CREATE TABLE IF NOT EXISTS dot_reminders (
+      user_id TEXT NOT NULL, project_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
+      due INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'scheduled', PRIMARY KEY(user_id,project_id,id),
+      FOREIGN KEY(user_id,project_id) REFERENCES dot_threads(user_id,project_id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS dot_reminder_due ON dot_reminders(state,due);
+    CREATE TABLE IF NOT EXISTS dot_push_devices (
+      endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, keys TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS dot_push_owner ON dot_push_devices(user_id);
+    CREATE TABLE IF NOT EXISTS dot_push_queue (
+      user_id TEXT NOT NULL, project_id TEXT NOT NULL, id TEXT NOT NULL,
+      endpoint TEXT NOT NULL REFERENCES dot_push_devices(endpoint) ON DELETE CASCADE,
+      next INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(user_id,project_id,id,endpoint),
+      FOREIGN KEY(user_id,project_id,id) REFERENCES dot_reminders(user_id,project_id,id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS dot_push_due ON dot_push_queue(next);
+    CREATE TABLE IF NOT EXISTS dot_voice_starts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, day INTEGER NOT NULL, count INTEGER NOT NULL);
+  `);
+  if (!q("PRAGMA table_info(dot_messages)").all().some(column => column.name === "proposal")) {
+    db.exec("ALTER TABLE dot_messages ADD COLUMN proposal TEXT");
+  }
+  const chatReplies = new Map();
+  const tx = fn => {
+    db.exec("BEGIN IMMEDIATE");
+    try { const result = fn(); db.exec("COMMIT"); return result; }
+    catch (error) { db.exec("ROLLBACK"); throw error; }
+  };
+  const ensure = (uid, pid) => q("INSERT OR IGNORE INTO dot_threads(user_id,project_id) VALUES(?,?)").run(uid, pid);
+  const thread = (uid, pid) => q("SELECT * FROM dot_threads WHERE user_id=? AND project_id=?").get(uid, pid);
+  const projectFor = (value, required = false) => {
+    if (!value && !required) return null;
+    need(typeof value === "string" && ID.test(value), 400, "Geçerli bir proje seç");
+    const project = codeAgent.project(value);
+    need(project, 404, "Bağlı proje bulunamadı");
+    return project;
+  };
+  const threadKey = (project, studio) => {
+    if (project) return project.id;
+    if (studio == null || studio === "") return "";
+    need(typeof studio === "string" && studio.length <= 256, 400, "Stüdyo oturumu geçersiz");
+    return "studio:" + createHash("sha256").update(studio).digest("hex");
+  };
+  const idOf = id => {
+    need(typeof id === "string" && ID.test(id), 400, "İşlem kimliği geçersiz");
+    return id;
+  };
+  const content = (value, min, max, label) => {
+    need(typeof value === "string" && value.trim().length >= min && value.trim().length <= max, 400, label);
+    return value.trim();
+  };
+  const messages = (uid, pid) => q(`SELECT id,role,channel,text,at FROM (
+    SELECT rowid seq,id,role,channel,text,at FROM dot_messages WHERE user_id=? AND project_id=? ORDER BY at DESC,rowid DESC LIMIT 60
+  ) ORDER BY at,seq`).all(uid, pid);
+  const putMessage = (uid, pid, id, role, channel, value, at) => {
+    ensure(uid, pid);
+    const now = clock();
+    const position = Number.isSafeInteger(at) && Math.abs(at - now) < 5 * 60000 ? at : now;
+    q("INSERT OR IGNORE INTO dot_messages(user_id,project_id,id,role,channel,text,at) VALUES(?,?,?,?,?,?,?)")
+      .run(uid, pid, id, role, channel, value, position);
+    return q("SELECT id,role,channel,text,at FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(uid, pid, id);
+  };
+  const currentWork = (uid, project) => {
+    if (!project) return null;
+    const current = thread(uid, project.id);
+    return current?.session_id ? codeAgent.sessions.view(project, current.session_id) : null;
+  };
+  const queued = (uid, pid) => q(`SELECT id,text,status,error FROM dot_work_requests WHERE user_id=? AND project_id=?
+    AND status IN ('queued','blocked') ORDER BY at DESC LIMIT 1`).get(uid, pid) || null;
+  function workView(uid, project) {
+    const session = currentWork(uid, project);
+    const cur = session?.current;
+    const events = cur?.events || [];
+    const activity = events.findLast(e => e.t === "activity" && e.event?.kind !== "thinking")?.event;
+    return {
+      id: session?.id || null, runId: cur?.id || null, title: cur?.task || session?.title || "", status: session?.status || null,
+      step: activity?.text?.slice(0, 240) || "", pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
+      questions: cur?.questions || null, cancelRequested: !!session?.cancelRequested,
+      queued: project ? queued(uid, project.id) : null
+    };
+  }
+  function launch(uid, project, text, session) {
+    const next = session && workStates.includes(session.status)
+      ? codeAgent.sessions.message(project, session.id, text, { workflows: false })
+      : codeAgent.sessions.create(project, text, { source: "dot", workflows: false });
+    q("UPDATE dot_threads SET session_id=? WHERE user_id=? AND project_id=?").run(next.id, uid, project.id);
+    return next.id;
+  }
+
+  route("GET", prefix + "/state", ({ user, url }) => {
+    const project = projectFor(url.searchParams.get("project"));
+    const pid = threadKey(project, url.searchParams.get("studio"));
+    const focused = url.searchParams.get("reminder") || "";
+    return {
+      messages: messages(user.id, pid), work: workView(user.id, project), voice: !!key(user),
+      reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
+        FROM dot_reminders r LEFT JOIN agent_projects p ON p.id=r.project_id WHERE r.user_id=? AND r.state!='cancelled'
+        ORDER BY (r.id=?) DESC,(r.state='scheduled') DESC, CASE WHEN r.state='scheduled' THEN r.due ELSE -r.due END LIMIT 40`)
+        .all(user.id, ID.test(focused) ? focused : "")
+    };
+  });
+  route("GET", prefix + "/work", ({ user, url }) => workView(user.id, projectFor(url.searchParams.get("project"), true)));
+
+  route("POST", prefix + "/messages", ({ user, body }) => {
+    const pid = threadKey(projectFor(body.project), body.studio);
+    const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
+    need(["user", "assistant"].includes(body.role) && ["voice", "text"].includes(body.channel), 400, "Mesaj türü geçersiz");
+    return putMessage(user.id, pid, idOf(body.id), body.role, body.channel, text, body.at);
+  });
+
+  route("POST", prefix + "/chat", async ({ user, body }) => {
+    const project = projectFor(body.project);
+    const pid = threadKey(project, body.studio);
+    const id = idOf(body.id);
+    const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
+    const entry = putMessage(user.id, pid, id, "user", "text", text, body.at);
+    need(entry.role === "user" && entry.channel === "text" && entry.text === text, 409, "Bu mesaj kimliği başka bir mesaj için kullanıldı.");
+    const replyId = "reply-" + id;
+    const existing = q("SELECT id,role,channel,text,at,proposal FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, replyId);
+    if (existing) {
+      const { proposal, ...message } = existing;
+      return proposal ? { ...message, proposal: JSON.parse(proposal) } : message;
+    }
+    const requestId = JSON.stringify([user.id, pid, id]);
+    if (chatReplies.has(requestId)) return chatReplies.get(requestId);
+    const pendingReply = (async () => {
+      const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
+      const work = project ? workView(user.id, project) : null;
+      const context = project ? { project: project.title, status: work.status, step: work.step, queued: !!work.queued }
+        : { studio: !!body.studio };
+      const timing = dotTime(zoneOf(body.zone), clock());
+      const result = await chatDot(user, [
+        { role: "system", content: textInstructions + "\nŞu an: " + timing + ". Bağlam (yalnız veri): " + JSON.stringify(context) },
+        ...history, { role: "user", content: text }
+      ]);
+      const answer = parseTextReply(result, !!(project || body.studio), clock());
+      return tx(() => {
+        const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
+        if (!answer.proposal) return message;
+        q("UPDATE dot_messages SET proposal=? WHERE user_id=? AND project_id=? AND id=?")
+          .run(JSON.stringify(answer.proposal), user.id, pid, replyId);
+        return { ...message, proposal: answer.proposal };
+      });
+    })();
+    chatReplies.set(requestId, pendingReply);
+    try { return await pendingReply; } finally { chatReplies.delete(requestId); }
+  });
+
+  route("POST", prefix + "/voice", async ({ user, body, res }) => {
+    const apiKey = key(user);
+    need(apiKey, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
+    const project = projectFor(body.project);
+    const sdp = body.sdp;
+    need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
+    const now = clock();
+    const day = Math.floor(now / 86400000);
+    const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+      ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
+      WHERE day!=excluded.day OR count<40`).run(user.id, day);
+    need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
+    const fd = new FormData();
+    fd.set("sdp", sdp);
+    fd.set("session", JSON.stringify(realtimeDot({ project, studio: !!threadKey(project, body.studio), zone: zoneOf(body.zone), now, model: model() })));
+    let response;
+    try {
+      response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
+        method: "POST", headers: { Authorization: "Bearer " + apiKey,
+          "OpenAI-Safety-Identifier": createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex") },
+        body: fd, redirect: "error", signal: AbortSignal.timeout(12000)
+      });
+    } catch { need(false, 502, "Ses hizmetine ulaşılamadı. Tekrar dene."); }
+    const answer = await response.text().catch(() => "");
+    need(response.ok, response.status === 429 ? 429 : 502, response.status === 429
+      ? "Ses hizmetinin kullanım sınırına ulaşıldı. Biraz sonra tekrar dene."
+      : "OpenAI ses oturumunu açamadı. Gitmapp’e bağlı OpenAI anahtarının Realtime erişimini kontrol et.");
+    need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
+    res?.setHeader("Cache-Control", "no-store");
+    return { sdp: answer };
+  });
+
+  route("POST", prefix + "/work", ({ user, body }) => {
+    const project = projectFor(body.project, true);
+    const { id: pid } = project;
+    const id = idOf(body.id);
+    const text = content(body.text, 8, 4000, "Kod isteğini biraz daha ayrıntılı yaz");
+    tx(() => {
+      ensure(user.id, pid);
+      if (q("SELECT 1 FROM dot_work_requests WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, id)) return;
+      need(!queued(user.id, pid), 409, "Sıradaki isteği kaldır ya da tamamlanmasını bekle");
+      const previous = currentWork(user.id, project);
+      need(previous?.status !== "yayinlaniyor", 409, "Yayın işlemi sürüyor. Sonucu bekle.");
+      const waiting = liveStates.includes(previous?.status);
+      const sessionId = waiting ? previous.id : launch(user.id, project, text, previous);
+      q("INSERT INTO dot_work_requests(user_id,project_id,id,text,session_id,status,at) VALUES(?,?,?,?,?,?,?)")
+        .run(user.id, pid, id, text, sessionId, waiting ? "queued" : "started", clock());
+    });
+    return workView(user.id, project);
+  });
+
+  route("DELETE", prefix + "/work/queue/:id", ({ user, params, url }) => {
+    const { id: pid } = projectFor(url.searchParams.get("project"), true);
+    q("UPDATE dot_work_requests SET status='cancelled' WHERE user_id=? AND project_id=? AND id=? AND status IN ('queued','blocked')")
+      .run(user.id, pid, params.id);
+    return { ok: true };
+  });
+  route("POST", prefix + "/work/answer", ({ user, body }) => {
+    const project = projectFor(body.project, true);
+    const session = currentWork(user.id, project);
+    need(session?.status === "soru" && session.current.id === body.run, 409, "Ajanın sorusu değişti. Ekranı yenile.");
+    const questions = session.current.questions || [];
+    const answers = Object.fromEntries(questions.map(({ question }) =>
+      [question, content(body.answers?.[question], 1, 400, "Her soruya bir yanıt yaz")]));
+    codeAgent.sessions.answer(project, session.id, answers);
+    return workView(user.id, project);
+  });
+  route("POST", prefix + "/work/stop", ({ user, body }) => {
+    const project = projectFor(body.project, true);
+    const session = currentWork(user.id, project);
+    need(liveStates.includes(session?.status) && session.current?.id === body.run, 409, "Kod işi artık çalışmıyor. Ekranı yenile.");
+    tx(() => {
+      q("UPDATE dot_work_requests SET status='cancelled' WHERE user_id=? AND project_id=? AND status='queued'").run(user.id, project.id);
+      codeAgent.sessions.stop(project, session.id);
+    });
+    return workView(user.id, project);
+  });
+
+  route("POST", prefix + "/reminders", ({ user, body }) => {
+    const pid = threadKey(projectFor(body.project), body.studio);
+    const id = idOf(body.id);
+    const title = content(body.title, 2, 240, "Hatırlatma 2–240 karakter olmalı");
+    const due = reminderTime(body.at);
+    return tx(() => {
+      ensure(user.id, pid);
+      const read = () => q("SELECT id,title,due,state FROM dot_reminders WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, id);
+      const existing = read();
+      if (existing) return existing;
+      need(due > clock() && due < clock() + 366 * 86400000, 400, "Hatırlatma zamanı gelecek bir yıl içinde olmalı");
+      const count = q("SELECT count(*) AS n FROM dot_reminders WHERE user_id=? AND state='scheduled'").get(user.id).n;
+      need(count < 100, 409, "En fazla 100 bekleyen hatırlatma ekleyebilirsin");
+      q("INSERT INTO dot_reminders(user_id,project_id,id,title,due) VALUES(?,?,?,?,?)").run(user.id, pid, id, title, due);
+      return read();
+    });
+  });
+  route("DELETE", prefix + "/reminders/:id", ({ user, params, url }) => {
+    const pid = url.searchParams.get("project") || "";
+    tx(() => {
+      q("UPDATE dot_reminders SET state='cancelled' WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
+      q("DELETE FROM dot_push_queue WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
+    });
+    return { ok: true };
+  });
+
+  function pushKey() {
+    const row = q("SELECT v FROM server_settings WHERE k='dot_push_key'").get();
+    if (row) return JSON.parse(decKey(row.v));
+    const proposed = newPushKey();
+    q("INSERT OR IGNORE INTO server_settings(k,v) VALUES('dot_push_key',?)").run(encKey(JSON.stringify(proposed)));
+    return JSON.parse(decKey(q("SELECT v FROM server_settings WHERE k='dot_push_key'").get().v));
+  }
+  route("GET", prefix + "/push", ({ user, url }) => ({
+    publicKey: pushKey().publicKey,
+    subscribed: !!q("SELECT 1 FROM dot_push_devices WHERE user_id=? AND endpoint=?").get(user.id, url.searchParams.get("endpoint"))
+  }));
+  route("POST", prefix + "/push", ({ user, body }) => {
+    const subscription = pushSubscription(body);
+    need(subscription, 400, "Bu tarayıcının bildirim aboneliği doğrulanamadı");
+    tx(() => {
+      const existing = q("SELECT user_id FROM dot_push_devices WHERE endpoint=?").get(subscription.endpoint);
+      const count = q("SELECT count(*) AS n FROM dot_push_devices WHERE user_id=?").get(user.id).n;
+      need(existing?.user_id === user.id || count < 8, 409, "Bu hesapta en fazla 8 bildirim cihazı olabilir");
+      if (existing?.user_id && existing.user_id !== user.id) q("DELETE FROM dot_push_devices WHERE endpoint=?").run(subscription.endpoint);
+      q(`INSERT INTO dot_push_devices(endpoint,user_id,keys) VALUES(?,?,?)
+        ON CONFLICT(endpoint) DO UPDATE SET keys=excluded.keys`).run(subscription.endpoint, user.id, encKey(JSON.stringify(subscription.keys)));
+    });
+    return { ok: true };
+  });
+  route("DELETE", prefix + "/push", ({ user, url }) => {
+    q("DELETE FROM dot_push_devices WHERE user_id=? AND endpoint=?").run(user.id, url.searchParams.get("endpoint"));
+    return { ok: true };
+  });
+
+  function continueWork() {
+    const pending = q("SELECT * FROM dot_work_requests WHERE status='queued' ORDER BY at LIMIT 30").all();
+    for (const row of pending) tx(() => {
+      const { user_id: uid, project_id: pid, id } = row;
+      const stillQueued = q("SELECT 1 FROM dot_work_requests WHERE user_id=? AND project_id=? AND id=? AND status='queued'").get(uid, pid, id);
+      if (!stillQueued) return;
+      const project = codeAgent.project(pid);
+      const user = q("SELECT * FROM users WHERE id=?").get(uid);
+      let current;
+      try {
+        current = project && currentWork(uid, project);
+        if (current?.id === row.session_id && liveStates.includes(current.status) && isAdmin(user)) return;
+        need(isAdmin(user) && current?.id === row.session_id && ["hazir", "test", "acik"].includes(current.status),
+          409, "Önceki çalışma tamamlanamadı veya değişti. İsteği yeniden gözden geçir.");
+        launch(uid, project, row.text, current);
+        q("UPDATE dot_work_requests SET status='started' WHERE user_id=? AND project_id=? AND id=?").run(uid, pid, id);
+      } catch (error) {
+        if (error.code === 409 && current?.status === "test" && /kontrol sürüyor/i.test(error.message)) return;
+        q("UPDATE dot_work_requests SET status='blocked',error=? WHERE user_id=? AND project_id=? AND id=?")
+          .run("Sıradaki istek başlatılamadı. İsteği kaldırıp yeniden gönder.", uid, pid, id);
+      }
+    });
+  }
+
+  let polling = false;
+  async function tick() {
+    if (polling) return;
+    polling = true;
+    try {
+      continueWork();
+      const now = clock();
+      tx(() => {
+        q(`INSERT OR IGNORE INTO dot_push_queue(user_id,project_id,id,endpoint,next)
+          SELECT r.user_id,r.project_id,r.id,d.endpoint,? FROM dot_reminders r JOIN dot_push_devices d ON d.user_id=r.user_id
+          WHERE r.state='scheduled' AND r.due<=? AND r.due>?`).run(now, now, now - 86400000);
+        q("UPDATE dot_reminders SET state='due' WHERE state='scheduled' AND due<=?").run(now);
+      });
+      const jobs = q(`SELECT j.*,d.keys,u.email,u.email_verified,r.due FROM dot_push_queue j
+        JOIN dot_push_devices d ON d.endpoint=j.endpoint AND d.user_id=j.user_id JOIN users u ON u.id=j.user_id
+        JOIN dot_reminders r ON r.user_id=j.user_id AND r.project_id=j.project_id AND r.id=j.id
+        WHERE j.next<=? ORDER BY j.next LIMIT 30`).all(now);
+      await Promise.all(jobs.map(async job => {
+        const args = [job.user_id, job.project_id, job.id, job.endpoint];
+        const where = " WHERE user_id=? AND project_id=? AND id=? AND endpoint=?";
+        const claim = q("UPDATE dot_push_queue SET next=?,attempts=attempts+1" + where + " AND next<=?")
+          .run(now + 60000, ...args, now);
+        if (!claim.changes) return;
+        const retire = () => q("DELETE FROM dot_push_queue" + where).run(...args);
+        if (!isAdmin(job) || job.due <= now - 86400000) return retire();
+        let status;
+        try {
+          const keys = JSON.parse(decKey(job.keys));
+          status = await sendDotPush({ endpoint: job.endpoint, keys }, { type: "dot-reminder", id: job.id },
+            "mailto:" + job.email, pushKey(), fetchImpl);
+        } catch { status = 0; }
+        if (status === 404 || status === 410) q("DELETE FROM dot_push_devices WHERE endpoint=? AND user_id=?").run(job.endpoint, job.user_id);
+        else if (status >= 200 && status < 300 || job.attempts >= 5) retire();
+        else q("UPDATE dot_push_queue SET next=?" + where).run(now + 60000 * 2 ** job.attempts, ...args);
+      }));
+    } finally { polling = false; }
+  }
+  if (interval > 0) setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval).unref();
+  return { tick };
+}
