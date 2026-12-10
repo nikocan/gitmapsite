@@ -2729,15 +2729,31 @@ function dotOpenAIKeys(user) {
 }
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   chatDot: async (user, messages) => {
     useAi("dot:" + user.id, 120, false);
     const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
     need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
-    const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
+    const out = CFG.aiKey ? await chat(messages, 900) : await chatWith({
       provider: "openai", base: PROVIDERS.openai.base(), key,
       model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
-    }, messages, 700);
+    }, messages, 900);
     return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+  },
+  fallbackChatDot: async (user, messages) => {
+    const key = dotOpenAIKeys(user)[0];
+    if (key) {
+      const out = await chatWith({
+        provider: "openai", base: PROVIDERS.openai.base(), key,
+        model: E.DOT_FALLBACK_MODEL || "gpt-4o-mini"
+      }, messages, 900);
+      if (out?.text?.trim()) return out.text.trim();
+    }
+    if (CFG.aiKey) {
+      const out = await chat(messages, 700);
+      if (out?.text?.trim()) return out.text.trim();
+    }
+    return "";
   },
   interval: E.DOT_POLL_MS === "0" ? 0 : Math.max(1000, Number(E.DOT_POLL_MS) || 10000)
 });

@@ -1,5 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
+import {
+  buildDotSystemContext,
+  buildDotSovereignPrompt,
+  parseSovereignReply,
+  runDotChatWithFailover,
+  verifyLiveUrl,
+  DOT_TOOL_CATALOG
+} from "./dot-brain.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -115,7 +123,7 @@ function voiceFailure(status, raw) {
 }
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
-  chatDot, clock = Date.now, fetchImpl = fetch, interval = 10000 }) {
+  chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000 }) {
   const q = sql => db.prepare(sql);
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_threads (
@@ -154,8 +162,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     CREATE INDEX IF NOT EXISTS dot_push_due ON dot_push_queue(next);
     CREATE TABLE IF NOT EXISTS dot_voice_starts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, day INTEGER NOT NULL, count INTEGER NOT NULL);
   `);
-  if (!q("PRAGMA table_info(dot_messages)").all().some(column => column.name === "proposal")) {
+  const dotMsgCols = q("PRAGMA table_info(dot_messages)").all();
+  if (!dotMsgCols.some(column => column.name === "proposal")) {
     db.exec("ALTER TABLE dot_messages ADD COLUMN proposal TEXT");
+  }
+  if (!dotMsgCols.some(column => column.name === "meta")) {
+    db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
   const chatReplies = new Map();
   const tx = fn => {
@@ -253,34 +265,86 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const entry = putMessage(user.id, pid, id, "user", "text", text, body.at);
     need(entry.role === "user" && entry.channel === "text" && entry.text === text, 409, "Bu mesaj kimliği başka bir mesaj için kullanıldı.");
     const replyId = "reply-" + id;
-    const existing = q("SELECT id,role,channel,text,at,proposal FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, replyId);
+    const existing = q("SELECT id,role,channel,text,at,proposal,meta FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, replyId);
     if (existing) {
-      const { proposal, ...message } = existing;
-      return proposal ? { ...message, proposal: JSON.parse(proposal) } : message;
+      const { proposal, meta, ...message } = existing;
+      const extra = meta ? JSON.parse(meta) : {};
+      return { ...message, ...extra, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
     }
     const requestId = JSON.stringify([user.id, pid, id]);
     if (chatReplies.has(requestId)) return chatReplies.get(requestId);
     const pendingReply = (async () => {
       const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
       const work = project ? workView(user.id, project) : null;
-      const context = project ? { project: project.title, status: work.status, step: work.step, queued: !!work.queued }
-        : { studio: !!body.studio };
+      const sysContext = buildDotSystemContext({
+        db,
+        user,
+        project,
+        studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80) } : null,
+        work,
+        screen: String(body.screen || ""),
+        lastError: String(body.lastError || ""),
+        policy: String(body.policy || "auto"),
+        query: text
+      });
       const timing = dotTime(zoneOf(body.zone), clock());
-      const result = await chatDot(user, [
-        { role: "system", content: textInstructions + "\nŞu an: " + timing + ". Bağlam (yalnız veri): " + JSON.stringify(context) },
-        ...history, { role: "user", content: text }
-      ]);
-      const answer = parseTextReply(result, !!(project || body.studio), clock());
+      const systemPrompt = buildDotSovereignPrompt({
+        channel: "text",
+        timing,
+        context: sysContext,
+        policy: String(body.policy || "auto"),
+        project,
+        studio: !!body.studio
+      });
+      const { raw: result, failoverNote } = await runDotChatWithFailover({
+        user,
+        messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
+        primaryChat: chatDot,
+        fallbackChat: fallbackChatDot
+      });
+      const answer = parseSovereignReply(result, { canWork: !!(project || body.studio), now: clock(), reminderTime });
+      const extra = {
+        tone: answer.tone,
+        ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
+        ...(failoverNote ? { failoverNote } : {})
+      };
       return tx(() => {
         const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
-        if (!answer.proposal) return message;
-        q("UPDATE dot_messages SET proposal=? WHERE user_id=? AND project_id=? AND id=?")
-          .run(JSON.stringify(answer.proposal), user.id, pid, replyId);
-        return { ...message, proposal: answer.proposal };
+        q("UPDATE dot_messages SET proposal=?, meta=? WHERE user_id=? AND project_id=? AND id=?")
+          .run(answer.proposal ? JSON.stringify(answer.proposal) : null, JSON.stringify(extra), user.id, pid, replyId);
+        return {
+          ...message,
+          ...extra,
+          ...(answer.proposal ? { proposal: answer.proposal } : {})
+        };
       });
     })();
     chatReplies.set(requestId, pendingReply);
     try { return await pendingReply; } finally { chatReplies.delete(requestId); }
+  });
+
+  route("GET", prefix + "/context", ({ user, url }) => {
+    const project = projectFor(url.searchParams.get("project"));
+    const work = project ? workView(user.id, project) : null;
+    return {
+      context: buildDotSystemContext({
+        db,
+        user,
+        project,
+        studio: url.searchParams.get("studio") ? { title: url.searchParams.get("studioTitle") || "Stüdyo" } : null,
+        work,
+        screen: url.searchParams.get("screen") || "",
+        policy: url.searchParams.get("policy") || "auto",
+        query: url.searchParams.get("q") || ""
+      }),
+      tools: DOT_TOOL_CATALOG
+    };
+  });
+
+  route("POST", prefix + "/verify-live", async ({ body }) => {
+    const targetUrl = String(body.url || "").trim();
+    need(targetUrl.length >= 4 && targetUrl.length <= 400, 400, "Doğrulanacak canlı adres gerekli (ör. https://uygulamam.com)");
+    return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
   });
 
   route("POST", prefix + "/voice", async ({ user, body, res }) => {

@@ -883,3 +883,20 @@ Gitmapp'in ürettiği projeleri tek tıkla kullanıcının Ubuntu tabanlı Hosti
 
 `node --test server/hostinger-deploy.test.mjs` ve `node tools/rules-check.mjs`.
 
+
+## Dot Orkestrasyon Çekirdeği, Etkileşimli İmleç ve Yenilenen Arayüz (6.94.0)
+
+### Nerede
+
+- **Orkestrasyon Çekirdeği:** `server/dot-brain.mjs` (`buildDotSystemContext`, `buildDotSovereignPrompt`, `parseSovereignReply`, `runDotChatWithFailover`, `verifyLiveUrl`, `DOT_TOOL_CATALOG`) ve `server/dot.mjs` (`GET /api/admin/dot/context`, `POST /api/admin/dot/verify-live`, yükseltilmiş `POST /api/admin/dot/chat`).
+- **Etkileşimli İmleç Köprüsü & Arayüz:** `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/tokens.css`.
+
+### Ne yapar
+
+Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri, şablonlar, yayın durumu ve aktif ekran) bağlar; teknik, açıklayıcı veya öğretici tonda yanıt üretmesini ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam etmesini sağlar. Etkileşimli İmleç Köprüsü (`GitmappDotBridge`) Dot'un sayfalar arasında görünür imleçle gezinmesine, öğeleri vurgulamasına ve insan onaylı Canlıya Al çekmecesini açmasına olanak tanır; `verify-live` ile yayındaki `https://` adreslerinin HTTP/SSL sağlığı doğrulanır. Dot penceresi ferah esnek mesaj akışı, sağa tam boy sabitleme (dock), yüksek kontrastlı balon ayrımı ve `⚡ Auto / ✓ Onaylı` kip anahtarıyla yenilenmiştir.
+
+### Testler
+
+`node --test server/dot-brain.test.mjs server/dot.test.mjs` ve `node tools/rules-check.mjs`.
+
+
