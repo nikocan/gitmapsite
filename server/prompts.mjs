@@ -185,17 +185,83 @@ export function studioPlanTarget(value) {
   return selector ? { selector, label: planString(value.label, 100), snippet: planString(value.snippet, 1600) } : null;
 }
 
+const stripReasoning = (value) =>
+  String(value || "")
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, "")
+    .trim();
+
+export function extractJsonObject(text) {
+  const cleaned = stripReasoning(text);
+  if (!cleaned) return null;
+  const direct = cleaned.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
+  try {
+    const parsed = JSON.parse(direct);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+  } catch {}
+  const fence = cleaned.match(/\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}/i);
+  if (fence) {
+    try {
+      const parsed = JSON.parse(fence[1].trim());
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch {}
+  }
+  const first = cleaned.indexOf("{");
+  if (first < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = first; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        try {
+          const parsed = JSON.parse(cleaned.slice(first, i + 1));
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+        } catch {}
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+function normalizePlanField(value) {
+  if (typeof value === "string") return planString(value, 5500);
+  if (!Array.isArray(value)) return "";
+  const lines = value
+    .map((item, idx) => {
+      const line = typeof item === "string"
+        ? item.trim()
+        : typeof item?.title === "string"
+        ? `${item.title.trim()}${item.detail ? ": " + String(item.detail).trim() : ""}`
+        : typeof item?.baslik === "string"
+        ? `${item.baslik.trim()}${item.detay ? ": " + String(item.detay).trim() : ""}`
+        : "";
+      if (!line) return "";
+      return /^\s*(?:[-*•]|\d+[.)])\s+/.test(line) ? line : `${idx + 1}. ${line}`;
+    })
+    .filter(Boolean);
+  return planString(lines.join("\n"), 5500);
+}
+
 export function parseStudioPlan(text) {
-  const raw = String(text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
-  let data;
-  try { data = JSON.parse(raw); }
-  catch {
+  const cleaned = stripReasoning(text);
+  const raw = cleaned.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
+  const data = extractJsonObject(cleaned);
+  if (!data) {
     // Older providers may still return the plain list. Incomplete structured output cannot become an approved plan.
-    if (/[\[{]\s*"(?:plan|summary|decisions|question|reply)"|^\s*[\[{]|<!doctype|<\/?(?:html|script)\b/i.test(raw)) return null;
+    if (/[\[{]\s*"(?:plan|summary|decisions|question|reply|steps|adimlar)"|^\s*[\[{]|<!doctype|<\/?(?:html|script)\b/i.test(raw)) return null;
     return /(?:^|\n)\s*(?:[-*•]\s+|\d+[.)]\s+)\S/.test(raw) ? { plan: planString(raw, 5500) } : null;
   }
-  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const plan = planString(data.plan, 5500), review = studioPlanReview(data);
+  const plan = normalizePlanField(data.plan) || normalizePlanField(data.steps) || normalizePlanField(data.adimlar);
+  const review = studioPlanReview(data);
   return plan || review.reply || review.question ? { plan, review } : null;
 }
 

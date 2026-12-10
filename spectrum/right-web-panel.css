@@ -1150,3 +1150,62 @@
 .studio-empty-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
 .studio-empty-actions > button {min-height:38px}
 .pv-surface-seg {display:inline-flex;align-items:center;gap:4px;flex:none}
+
+/* Derin Tasarım DNA Matrisi, Hızlı Sektör Seçicileri ve Canlı Özellik Şeridi */
+.ag-live-dna-bar {
+ justify-content:space-between;border-top:1px solid var(--spectrum-line);border-bottom:0;flex:none;
+}
+.ag-live-dna-info {
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1;
+}
+.ag-live-use-btn {
+ min-height:32px;padding:0 11px;font-size:12px;white-space:nowrap;flex:none;
+}
+.ag-dna-blueprint-card {
+ border-color:color-mix(in srgb,var(--spectrum-accent,#4f8cff) 38%,var(--spectrum-line));
+ background:color-mix(in srgb,var(--spectrum-accent,#4f8cff) 5%,var(--spectrum-bg));
+}
+.ag-dna-sub {
+ margin:0;font-size:12px;line-height:1.45;color:var(--spectrum-muted);
+}
+.ag-dna-matrix {
+ display:grid;gap:6px;padding:9px 10px;border-radius:10px;
+ border:1px solid var(--spectrum-line);background:var(--spectrum-panel);
+}
+.ag-dna-row {
+ display:grid;grid-template-columns:108px minmax(0,1fr);gap:8px;align-items:baseline;font-size:11.5px;line-height:1.4;
+}
+.ag-dna-row b {
+ color:var(--spectrum-text);font-weight:620;white-space:nowrap;
+}
+.ag-dna-row span {
+ color:var(--spectrum-muted);min-width:0;word-break:break-word;
+}
+.ag-preset-wrap {
+ display:grid;gap:6px;
+}
+.ag-preset-lbl {
+ font-size:11.5px;font-weight:600;color:var(--spectrum-muted);
+}
+.ag-preset-chips {
+ display:flex;flex-wrap:wrap;gap:6px;
+}
+.ag-preset-chips .ag-web-chip {
+ min-height:32px;cursor:pointer;
+}
+.ag-preset-chips .ag-web-chip.on {
+ background:var(--spectrum-button-selected);color:var(--spectrum-button-ink);
+ border-color:color-mix(in srgb,var(--spectrum-accent,#4f8cff) 45%,transparent);
+}
+.ag-grad-strip {
+ display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;
+}
+.ag-grad-pill {
+ display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;
+ border:1px solid rgba(255,255,255,.24);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);
+ font:600 10.5px/1 var(--font-ui,system-ui);
+}
+@media(max-width:560px) {
+ .ag-dna-row {grid-template-columns:1fr;gap:2px}
+}
+

@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { modelHtmlBudget, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
+import { extractCapturedReferenceContext, isWebReferenceConversion, modelHtmlBudget, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 
 const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
 const MODEL = "openai/gpt-6.2-sol";
@@ -68,10 +68,14 @@ test("gerçek sunucu: 520 KB web tasarımı artık 'HTML çok uzun' hatası verm
     seen.push(body);
     const allText = JSON.stringify(body.messages);
     let content = "OK";
-    if (allText.includes("YAPIM PLANI")) {
-      content = JSON.stringify({ plan: "1. Başlığın üst boşluğunu azalt", summary: "Başlık boşluğu planlandı" });
+    if (allText.includes("Seçilen arayüz öğesinin tasarımını")) {
+      content = "<think>Öğe stili incelendi</think>\nİşte öneri:\n```json\n{\"borderRadius\":20,\"backgroundColor\":\"#635bff\",\"recipe\":\"Yuvarlak mor vurgu\"}\n```";
+    } else if (allText.includes("YAPIM PLANI")) {
+      content = "<think>Plan oluşturuluyor</think>\n```json\n" + JSON.stringify({ plan: ["1. İki sütunlu banner ve arama", "2. Emlak ilan vitrini ve filtreler"], summary: "Referans şablonla planlandı" }) + "\n```";
     } else if (allText.includes("KOD İNCELEMECİSİSİN")) {
       content = "<!-- ÖZET: 1 sorun düzeltildi. -->\n<<<ARA\n<h1 class=\"hero-title\">iPhone</h1>\n===\n<h1 class=\"hero-title\" style=\"margin-top:12px\">iPhone</h1>\n>>>YAZ";
+    } else if (allText.includes("YAKALANAN REFERANS SİTENİN ŞABLON İSKELETİ")) {
+      content = "<!-- ÖZET: Referans sitenin şablonu, gradyanları ve font ağırlıklarıyla emlak sitesi kuruldu. -->\n<!DOCTYPE html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Nova Emlak</title></head><body><header><h1>Nova Emlak Portföyü</h1></header><main><section><h2>Öne Çıkan İlanlar</h2></section></main></body></html>";
     } else if (allText.includes("İstenen değişiklik:")) {
       content = "<!-- ÖZET: Başlığın üst boşluğu azaltıldı. -->\n<<<ARA\n<h1 class=\"hero-title\">iPhone</h1>\n===\n<h1 class=\"hero-title\" style=\"margin-top:8px\">iPhone</h1>\n>>>YAZ";
     } else {
@@ -164,4 +168,69 @@ test("gerçek sunucu: 520 KB web tasarımı artık 'HTML çok uzun' hatası verm
     body: JSON.stringify({ mode: "sohbet", messages: [{ role: "user", content: "Bu sayfada ne var?" }], html: bigHtml, model: MODEL }),
   });
   assert.equal(chatRes.status, 200);
+
+  // 5) Yakalanan 520 KB referans siteden yeni sektöre (emlak sitesi / turizm acentesi / yönetim paneli) tam üretim:
+  //    yama kipine (<<<ARA) takılmaz, şablon iskeletini ve Tasarım DNA kurallarını aktarır
+  const capturedStripeHtml = bigHtml.replace("</head>", '<style data-gm-dna-tokens="1">:root{--renk-ana:#635bff}</style></head>');
+  const designProfile = {
+    host: "stripe.com",
+    roles: { primary: "#635bff", accent: "#ff7a59", background: "#ffffff", surface: "#f6f9fc", text: "#0a2540" },
+    gradients: ["linear-gradient(125deg, #635bff 0%, #ff7a59 100%)"],
+    fonts: ["Inter"],
+    typography: { weights: [400, 600, 700], h1Size: "56px", h1Weight: "700" },
+    layout: { headerSticky: true, headerGlass: true, heroLayout: "split", twoToneHeading: true, hasLogoStrip: true },
+    graphics: { iconStyle: "stroke", strokeWidth: "1.75", patterns: ["Diyagonal / Ağ Gradyan Sahnesi"] },
+    interactions: ["Kaydırdıkça Beliren Bölümler (Scroll Reveal)"],
+  };
+  const convRes = await fetch(base + "/api/ai/generate", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      prompt: "Bu stilleri kullanarak emlak sitesi yap",
+      kind: "site",
+      html: capturedStripeHtml,
+      designProfile,
+      model: MODEL,
+    }),
+  });
+  assert.equal(convRes.status, 200);
+  const convJson = await convRes.json();
+  assert.match(convJson.html, /Nova Emlak Portföyü/);
+  const lastGenReq = JSON.stringify(seen.at(-1).messages);
+  assert.doesNotMatch(lastGenReq, /<<<ARA/, "yeni sektör üretiminde büyük yakalama HTML'i yama kipine zorlanmamalı");
+  assert.match(lastGenReq, /YAKALANAN SAYFA TASARIM DNA'SI VE ŞABLON MİMARİSİ/);
+  assert.match(lastGenReq, /Font ağırlıkları: 400, 600, 700/);
+  assert.ok(lastGenReq.length < 40_000, "650 KB ham yakalama yerine özlü şablon ve DNA özeti gönderilmeli");
+
+  // 6) /api/ai/design <think> ve açıklama metni içindeki JSON önerisini hatasız ayrıştırır
+  const desRes = await fetch(base + "/api/ai/design", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ prompt: "Düğmeyi mor ve yuvarlak yap", tag: "button", label: "Başla", current: {}, designProfile, model: MODEL }),
+  });
+  assert.equal(desRes.status, 200);
+  const desJson = await desRes.json();
+  assert.equal(desJson.values.borderRadius, 20);
+  assert.equal(desJson.values.backgroundColor, "#635bff");
 });
+
+test("isWebReferenceConversion ve extractCapturedReferenceContext yakalanan siteden yeni ürün isteğini yerel düzenlemeden doğru ayırır", () => {
+  const capHtml = `<!doctype html><html><head><style data-gm-dna-tokens="1">:root{--renk-ana:#635bff}.hero{background:linear-gradient(135deg,#635bff,#ec4899)}</style></head><body><header><nav><a href="#a">Ürünler</a></nav></header><section class="hero"><h1>Finansal <span>Altyapı</span></h1></section><footer>© 2026</footer></body></html>`;
+  const body = { designProfile: { host: "stripe.com", roles: { primary: "#635bff" } } };
+
+  assert.equal(isWebReferenceConversion("Bu stilleri kullanarak emlak sitesi yap", capHtml, body), true);
+  assert.equal(isWebReferenceConversion("Bir turizm acentesi yap", capHtml, body), true);
+  assert.equal(isWebReferenceConversion("Uygulamayı emlak şirketi için müşteri listesi, görevler, raporlar ve yönetici paneli olsun", capHtml, body), true);
+  assert.equal(isWebReferenceConversion("Bu tasarımı bir emlak şirketinin işleri için Web yazılım projesinde kullancağız şimdi yazılımı uygula", capHtml, body), true);
+
+  // Yerel küçük düzenlemeler ve seçili öğe yamaları yama kipinde kalmalı
+  assert.equal(isWebReferenceConversion("Başlığın üst boşluğunu azalt", capHtml, body), false);
+  assert.equal(isWebReferenceConversion("CSS seçici: .hero\nSADECE bu öğeyi değiştir: emlak sitesi yap", capHtml, body), false);
+  assert.equal(isWebReferenceConversion("emlak sitesi yap", capHtml, { ...body, planTarget: { selector: ".hero" } }), false);
+
+  const excerpt = extractCapturedReferenceContext(capHtml);
+  assert.match(excerpt, /YAKALANAN REFERANS SİTENİN ŞABLON İSKELETİ/);
+  assert.match(excerpt, /linear-gradient\(135deg,#635bff,#ec4899\)/);
+  assert.match(excerpt, /Banner \/ Hero HTML yerleşim iskeleti/);
+});
+
