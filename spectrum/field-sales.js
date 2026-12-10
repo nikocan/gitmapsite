@@ -168,6 +168,17 @@
         rec.start();
       };
 
+      const recordQuoteAcceptance = async () => {
+        if (!deal?.quoteReview) return;
+        setBusy("quote");
+        try {
+          const r = await api("POST", `/api/field/deals/${deal.id}/quote-accept`, { key: deal.quoteReview.key });
+          setDeal(r.deal);
+          toast("Müşteri kabulü kaydedildi");
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
       const createQr = async (kind) => {
         if (!deal) return;
         setBusy("qr");
@@ -416,7 +427,11 @@
                       <div><span>Kalan Teslimat Bakiyesi</span><b>${tl(deal.balanceAmount)}</b></div>
                     </div>
                     <div class="fs-actions" style=${{ marginTop: "6px" }}>
-                      <button type="button" class="fs-btn primary" disabled=${busy === "qr"} onClick=${() => createQr("deposit")}>
+                      ${!customerMode && deal.quoteReview && html`
+                        <p role="status">${deal.quoteReview.approved ? "Güncel teklif merkezce onaylandı." : deal.quoteReview.accepted ? "Tek iç karar bekleniyor." : "Müşteri teklif kabulünü kaydedin."}</p>
+                        ${!deal.quoteReview.accepted && html`<button type="button" class="fs-btn" disabled=${busy === "quote" || deal.discountStatus === "pending"} onClick=${recordQuoteAcceptance}>Müşteri kabulünü kaydet</button>`}
+                      `}
+                      <button type="button" class="fs-btn primary" disabled=${busy === "qr" || (deal.quoteReview && !deal.quoteReview.approved)} onClick=${() => createQr("deposit")}>
                         <${Icon} n="card" s=${15}/> Ön Ödeme QR Kodu Oluştur
                       </button>
                     </div>
@@ -489,6 +504,7 @@
       const [data, setData] = useState(null);
       const [tab, setTab] = useState("radar");
       const [selectedDeal, setSelectedDeal] = useState(null);
+      const [quoteCosts, setQuoteCosts] = useState({});
       const [hqMsg, setHqMsg] = useState("");
       const [liveUrl, setLiveUrl] = useState("");
       const [newPass, setNewPass] = useState(null);
@@ -511,9 +527,29 @@
         try {
           const r = await api("GET", "/api/admin/field/deals/" + id);
           setSelectedDeal(r.deal);
+          setQuoteCosts({});
           setLiveUrl(r.deal.liveUrl || "");
           setTab("firsatlar");
         } catch (e) { toast(e.message); }
+      };
+
+      const costRows = [["ai", "Yapay zekâ"], ["field", "Saha ve yol"], ["development", "Geliştirme"],
+        ["depreciation", "Amortisman"], ["hosting", "Hosting ve lisans"], ["processing", "Ödeme gideri"], ["commission", "Komisyon"]];
+      const validCosts = costRows.every(([key]) => String(quoteCosts[key] ?? "").trim() !== "" &&
+        Number.isFinite(Number(quoteCosts[key])) && Number(quoteCosts[key]) >= 0 && Number(quoteCosts[key]) <= 5000000);
+      const costsInCents = validCosts ? Object.fromEntries(costRows.map(([key]) => [key, Math.round(Number(quoteCosts[key]) * 100)])) : null;
+      const sumCosts = costsInCents ? Object.values(costsInCents).reduce((sum, v) => sum + v, 0) : null;
+      const approveQuote = async (e) => {
+        e.preventDefault();
+        if (!selectedDeal?.quoteReview?.accepted || !costsInCents) return;
+        setBusy("quote-approve");
+        try {
+          const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/quote-approve`,
+            { key: selectedDeal.quoteReview.key, costs: costsInCents });
+          setSelectedDeal(r.deal);
+          toast("Tek iç karar kaydedildi");
+        } catch (err) { toast(err.message); }
+        finally { setBusy(""); }
       };
 
       const addRep = async (e) => {
@@ -649,6 +685,22 @@
                 <div><b>${selectedDeal.customerName}</b> <span class="fs-badge info">${selectedDeal.stageLabel}</span></div>
                 <small>Temsilci: ${selectedDeal.repCode} · Tahsilat: ${tl(selectedDeal.depositPaid + selectedDeal.balancePaid)} / ${tl(selectedDeal.totalAmount)}</small>
               </div>
+              ${selectedDeal.quoteReview && html`<section class="fs-panel" aria-label="Teklif kârlılığı ve merkez kararı">
+                <b>Teklif kârlılığı ve merkez kararı</b>
+                <p>KDV hariç teklif: ${tl(selectedDeal.netPrice)}</p>
+                ${selectedDeal.quoteReview.approved
+                  ? html`<p>Onaylandı · Maliyet ${tl(selectedDeal.quoteReview.totalCost)} · Kâr ${tl(selectedDeal.quoteReview.profit)} · Marj %${selectedDeal.quoteReview.margin}</p>`
+                  : !selectedDeal.quoteReview.accepted ? html`<p>Müşteri kabulü henüz kaydedilmedi.</p>`
+                  : html`<form onSubmit=${approveQuote}>
+                    ${costRows.map(([key, label]) => html`<label key=${key} class="fs-field">${label} (TL)
+                      <input class="fs-input" type="number" min="0" max="5000000" step="0.01" required value=${quoteCosts[key] ?? ""}
+                        onInput=${(e) => setQuoteCosts((prev) => ({ ...prev, [key]: e.target.value }))}/>
+                    </label>`)}
+                    <p role="status">${sumCosts === null ? "Tüm maliyet kalemlerini girin." :
+                      `Maliyet ${tl(sumCosts)} · Kâr ${tl(selectedDeal.netPrice - sumCosts)} · Marj %${Math.round((selectedDeal.netPrice - sumCosts) / selectedDeal.netPrice * 10000) / 100}`}</p>
+                    <button type="submit" class="fs-btn primary" disabled=${!validCosts || busy === "quote-approve"}>Bu teklif sürümünü onayla</button>
+                  </form>`}
+              </section>`}
               <form style=${{ display: "flex", gap: "8px" }} onSubmit=${pushLive}>
                 <input class="fs-input" aria-label="Canlı ürün adresi" value=${liveUrl} onInput=${(e) => setLiveUrl(e.target.value)} placeholder="Tamamlanan canlı adres (https://musteri.com)"/>
                 <button type="submit" class="fs-btn success">iPad’e Teslime Hazır Gönder</button>

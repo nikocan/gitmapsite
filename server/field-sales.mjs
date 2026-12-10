@@ -307,6 +307,18 @@ export function registerFieldSales({
       created TEXT DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS field_events_time ON field_events(id);
+    CREATE TABLE IF NOT EXISTS field_quote_review (
+      deal_id TEXT PRIMARY KEY REFERENCES field_deals(id) ON DELETE CASCADE,
+      accepted_key TEXT,
+      approved_key TEXT,
+      approved_by TEXT,
+      approved_at TEXT,
+      costs_json TEXT
+    );
+    CREATE TABLE IF NOT EXISTS field_deposit_quote (
+      payment_id TEXT PRIMARY KEY REFERENCES field_payments(id) ON DELETE CASCADE,
+      quote_key TEXT NOT NULL
+    );
   `);
 
   const q = (sql) => db.prepare(sql);
@@ -398,6 +410,38 @@ export function registerFieldSales({
     };
   }
 
+  const quoteReviewOn = process.env.GITMAPP_FIELD_QUOTE_REVIEW === "1";
+  const costsKeys = ["ai", "field", "development", "depreciation", "hosting", "processing", "commission"];
+  const reviewRow = (id) => q("SELECT * FROM field_quote_review WHERE deal_id=?").get(id);
+  const quoteKey = (d) => crypto.createHash("sha256").update(JSON.stringify([
+    d.id, d.customer_name, d.brief, d.target_kind, d.package_id, d.list_price, d.discount_pct,
+    d.discount_status, d.discount_requested_pct, d.net_price, d.vat_rate, d.total_amount, d.deposit_amount,
+  ])).digest("hex");
+  const openDeposit = (id) => q("SELECT * FROM field_payments WHERE deal_id=? AND kind='deposit' AND status IN ('pending','notified','paid') ORDER BY rowid DESC LIMIT 1").get(id);
+  const depositBinding = (id) => q("SELECT quote_key FROM field_deposit_quote WHERE payment_id=?").get(id);
+  function requireReview(d, p = null) {
+    const review = reviewRow(d.id);
+    if (!review || (p && p.kind !== "deposit")) return;
+    const key = quoteKey(d);
+    need(d.stage !== "iptal" && review.accepted_key === key && review.approved_key === key
+      && (!p || (depositBinding(p.id)?.quote_key === key && p.amount === d.deposit_amount)),
+      409, "Bu teklif sürümü için geçerli müşteri kabulü ve merkez kararı gerekli.");
+  }
+  function reviewView(d, showCosts) {
+    const review = reviewRow(d.id);
+    if (!review) return undefined;
+    const key = quoteKey(d);
+    const approved = review.approved_key === key;
+    const costs = approved && showCosts && review.costs_json ? JSON.parse(review.costs_json) : null;
+    const totalCost = costs ? costsKeys.reduce((n, k) => n + costs[k], 0) : null;
+    return { key, accepted: review.accepted_key === key, approved, approvedAt: approved ? review.approved_at : null,
+      ...(totalCost === null ? {} : { totalCost, profit: d.net_price - totalCost,
+        margin: Math.round((d.net_price - totalCost) / d.net_price * 10000) / 100 }) };
+  }
+  function clearReview(id) {
+    q("UPDATE field_quote_review SET accepted_key=NULL, approved_key=NULL, approved_by=NULL, approved_at=NULL, costs_json=NULL WHERE deal_id=?").run(id);
+  }
+
   function dealSummary(d) {
     const rep = q("SELECT r.code, r.territory, u.name FROM field_reps r JOIN users u ON u.id=r.user_id WHERE r.user_id=?").get(d.rep_id);
     const pendingPay = q("SELECT COUNT(*) n FROM field_payments WHERE deal_id=? AND status IN ('pending','notified')").get(d.id).n;
@@ -418,7 +462,7 @@ export function registerFieldSales({
     };
   }
 
-  function dealDetail(d, { includeInternal = true } = {}) {
+  function dealDetail(d, { includeInternal = true, showCosts = false } = {}) {
     const payments = q("SELECT * FROM field_payments WHERE deal_id=? ORDER BY created DESC").all(d.id).map((p, idx) => paymentView(p, idx < 2 && ["pending", "notified"].includes(p.status)));
     const invoices = q("SELECT * FROM field_invoices WHERE deal_id=? ORDER BY issued_at DESC").all(d.id).map(invoiceView);
     const msgSql = includeInternal
@@ -441,8 +485,9 @@ export function registerFieldSales({
       deliveryCode: includeInternal ? d.delivery_code : undefined,
       deliverySignedBy: d.delivery_signed_by, deliverySignedAt: d.delivery_signed_at, deliveryChecklist: checklist,
       payments, invoices, messages, events,
-      havale: billing?.havale ? billing.havale() : null,
-      cardOn: billing?.cardOn ? billing.cardOn() : false,
+      quoteReview: reviewView(d, showCosts),
+      havale: !reviewRow(d.id) && billing?.havale ? billing.havale() : null,
+      cardOn: !reviewRow(d.id) && billing?.cardOn ? billing.cardOn() : false,
     };
   }
 
@@ -455,6 +500,7 @@ export function registerFieldSales({
       need(["pending", "notified"].includes(p.status), 400, "Yalnızca bekleyen veya bildirilen ödeme onaylanabilir.");
       const d = q("SELECT * FROM field_deals WHERE id=?").get(p.deal_id);
       need(d, 404, "Bağlı müşteri kaydı bulunamadı.");
+      requireReview(d, p);
 
       const paidAt = nowSql();
       q("UPDATE field_payments SET status='paid', paid_at=?, confirmed_by=?, reference=COALESCE(NULLIF(?,''), reference), stripe_intent=COALESCE(?, stripe_intent) WHERE id=? AND status IN ('pending','notified')")
@@ -594,6 +640,7 @@ export function registerFieldSales({
     const publicToken = tok(16);
     const color = /^#[0-9a-f]{3,6}$/i.test(String(body.brandColors || "")) ? String(body.brandColors) : "#0f4c81";
 
+    tx(() => {
     q(`INSERT INTO field_deals(
       id, rep_id, customer_name, contact_name, phone, email, sector, target_kind, brief, brand_colors,
       stage, package_id, package_title, list_price, discount_pct, discount_status, discount_requested_pct,
@@ -605,6 +652,8 @@ export function registerFieldSales({
       fin.listPrice, 0, "none", 0, fin.netPrice, fin.vatRate, fin.vatAmount, fin.totalAmount,
       fin.depositPct, fin.depositAmount, fin.balanceAmount, deliveryCode, publicToken, nowSql(), nowSql()
     );
+    if (quoteReviewOn) q("INSERT INTO field_quote_review(deal_id) VALUES(?)").run(id);
+    });
 
     q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
       .run(id, user.id, "dot", "shared", `${customerName} görüşmesi hazır. Müşterinin isteklerini yazabilir veya konuşarak anında canlı demo oluşturabilirsin.`);
@@ -617,6 +666,21 @@ export function registerFieldSales({
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
     return { deal: dealDetail(d, { includeInternal: true }) };
+  });
+
+  route("POST", "/api/field/deals/:id/quote-accept", ({ user, params, body }) => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const review = reviewRow(d.id);
+    const key = quoteKey(d);
+    need(review && body.key === key && d.stage !== "iptal" && d.net_price > 0
+      && d.deposit_amount > 0 && d.discount_status !== "pending", 409, "Yalnız güncel, fiyatı kesinleşmiş teklif kabul edilebilir.");
+    if (review.accepted_key !== key) tx(() => {
+      clearReview(d.id);
+      q("UPDATE field_quote_review SET accepted_key=? WHERE deal_id=?").run(key, d.id);
+      addEvent(d.id, d.rep_id, user, "quote_customer_acceptance_recorded", "Temsilci müşterinin teklif kabulünü kaydetti.");
+    });
+    return { deal: dealDetail(d) };
   });
 
   route("PATCH", "/api/field/deals/:id", ({ user, params, body }) => {
@@ -649,7 +713,12 @@ export function registerFieldSales({
     let discountPct = d.discount_pct, discountStatus = d.discount_status, discountRequestedPct = d.discount_requested_pct;
     if (body.discountPct != null) {
       const reqDisc = clampInt(body.discountPct, 0, 50, 0);
-      if (reqDisc <= rep.max_discount_pct || isAdmin(user)) {
+      if (reviewRow(d.id)) {
+        // Sınırı aşan indirim ayrı onaya gitmez: aynı teklif, tek merkez kararında değerlendirilir.
+        discountPct = reqDisc;
+        discountStatus = reqDisc > 0 ? "quote_review" : "none";
+        discountRequestedPct = reqDisc;
+      } else if (reqDisc <= rep.max_discount_pct || isAdmin(user)) {
         discountPct = reqDisc;
         discountStatus = reqDisc > 0 ? "approved" : "none";
         discountRequestedPct = reqDisc;
@@ -671,6 +740,12 @@ export function registerFieldSales({
       stage = body.stage;
     }
 
+    const after = { ...d, customer_name: customerName, brief, target_kind: targetKind, package_id: packageId,
+      list_price: fin.listPrice, discount_pct: discountPct, discount_status: discountStatus,
+      discount_requested_pct: discountRequestedPct, net_price: fin.netPrice, total_amount: fin.totalAmount, deposit_amount: fin.depositAmount };
+    const changedQuote = Boolean(reviewRow(d.id)) && quoteKey(after) !== quoteKey(d);
+    need(!changedQuote || !openDeposit(d.id), 409, "Aktif ön ödeme varken teklif değiştirilemez.");
+    tx(() => {
     q(`UPDATE field_deals SET
       customer_name=?, contact_name=?, phone=?, email=?, sector=?, target_kind=?, brief=?, brand_colors=?,
       stage=?, package_id=?, package_title=?, list_price=?, discount_pct=?, discount_status=?, discount_requested_pct=?,
@@ -681,6 +756,8 @@ export function registerFieldSales({
       fin.netPrice, fin.vatAmount, fin.totalAmount, fin.depositPct, fin.depositAmount,
       Math.max(0, fin.totalAmount - (d.deposit_paid || 0) - (d.balance_paid || 0)), nowSql(), d.id
     );
+    if (changedQuote) clearReview(d.id);
+    });
 
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   });
@@ -780,6 +857,19 @@ export function registerFieldSales({
     const d = ownDeal(user, params.id);
     need(d.stage !== "iptal", 409, "İptal edilmiş dosyada ödeme oluşturulamaz.");
     const kind = body.kind === "balance" ? "balance" : "deposit";
+    const reviewed = Boolean(reviewRow(d.id));
+    if (reviewed && kind === "deposit") {
+      requireReview(d);
+      const prior = openDeposit(d.id);
+      if (prior) {
+        need(prior.status !== "paid", 409, "Bu teklif için ön ödeme zaten alındı.");
+        requireReview(d, prior);
+        return { payment: paymentView(prior, true), havale: null, cardOn: false, deal: dealDetail(d) };
+      }
+    } else if (reviewed) {
+      need(d.deposit_paid >= d.deposit_amount && ["teslim_edildi", "tamamlandi"].includes(d.stage),
+        409, "Teslim ve doğrulanmış ön ödeme olmadan bakiye bağlantısı açılmaz.");
+    }
     const remainingTotal = Math.max(0, d.total_amount - (d.deposit_paid || 0) - (d.balance_paid || 0));
     need(remainingTotal > 0, 400, "Bu dosyanın kalan tahsilat tutarı yok.");
 
@@ -795,8 +885,13 @@ export function registerFieldSales({
     const pid = "FP" + Date.now().toString(36).toUpperCase().slice(-5) + crypto.randomBytes(2).toString("hex").toUpperCase();
     const qrToken = tok(16);
     const ref = `GMS-${pid}`;
-    q("INSERT INTO field_payments(id, deal_id, kind, amount, method, status, reference, qr_token, note) VALUES(?,?,?,?,?,?,?,?,?)")
-      .run(pid, d.id, kind, amount, "qr", "pending", ref, qrToken, clip(body.note, 200));
+    tx(() => {
+      q("INSERT INTO field_payments(id, deal_id, kind, amount, method, status, reference, qr_token, note) VALUES(?,?,?,?,?,?,?,?,?)")
+        .run(pid, d.id, kind, amount, "qr", "pending", ref, qrToken, clip(body.note, 200));
+      if (reviewed && kind === "deposit") {
+        q("INSERT INTO field_deposit_quote(payment_id, quote_key) VALUES(?,?)").run(pid, quoteKey(d));
+      }
+    });
 
     if (kind === "deposit" && ["kesif", "demo"].includes(d.stage)) {
       q("UPDATE field_deals SET stage='teklif', updated=? WHERE id=?").run(nowSql(), d.id);
@@ -809,8 +904,8 @@ export function registerFieldSales({
     const p = q("SELECT * FROM field_payments WHERE id=?").get(pid);
     return {
       payment: paymentView(p, true),
-      havale: billing?.havale ? billing.havale() : null,
-      cardOn: billing?.cardOn ? billing.cardOn() : false,
+      havale: !reviewed && billing?.havale ? billing.havale() : null,
+      cardOn: !reviewed && billing?.cardOn ? billing.cardOn() : false,
       deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
     };
   });
@@ -1054,9 +1149,31 @@ export function registerFieldSales({
   });
 
   // Merkez indirim onayı / reddi
+  route("POST", "/api/admin/field/deals/:id/quote-approve", ({ user, params, body }) => {
+    need(isAdmin(user), 403, "Bu kararı yalnız merkez yetkilisi verebilir.");
+    const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
+    need(d, 404, "Müşteri kaydı bulunamadı.");
+    const review = reviewRow(d.id);
+    const key = quoteKey(d);
+    need(review && body.key === key && review.accepted_key === key && d.stage !== "iptal"
+      && d.discount_status !== "pending" && d.net_price > 0, 409, "Güncel teklif ve müşteri kabulü gerekli.");
+    if (review.approved_key === key) return { deal: dealDetail(d, { showCosts: true }) };
+    const input = body.costs;
+    need(input && costsKeys.every((k) => Number.isSafeInteger(input[k]) && input[k] >= 0 && input[k] <= 500000000),
+      400, "Tüm maliyet kalemleri tamsayı kuruş olarak girilmeli; bilinmeyen kalem bırakılmamalı.");
+    const costs = Object.fromEntries(costsKeys.map((k) => [k, input[k]]));
+    tx(() => {
+      q("UPDATE field_quote_review SET approved_key=?, approved_by=?, approved_at=?, costs_json=? WHERE deal_id=?")
+        .run(key, user.id, nowSql(), JSON.stringify(costs), d.id);
+      addEvent(d.id, d.rep_id, user, "quote_review_approved", "Güncel teklif için iç karar kaydedildi.");
+    });
+    return { deal: dealDetail(d, { showCosts: true }) };
+  });
+
   route("POST", "/api/admin/field/deals/:id/discount", ({ user, params, body }) => {
     const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
     need(d, 404, "Müşteri kaydı bulunamadı.");
+    need(!reviewRow(d.id), 409, "İndirim bu dosyada tek teklif kararıyla değerlendirilir.");
     need(d.discount_status === "pending", 400, "Bekleyen indirim talebi yok.");
     const approve = !!body.approve;
     const nextDisc = approve ? clampInt(body.approvedPct ?? d.discount_requested_pct, 0, 50, d.discount_requested_pct) : d.discount_pct;
@@ -1074,6 +1191,10 @@ export function registerFieldSales({
   route("POST", "/api/admin/field/deals/:id/push-live", ({ user, params, body }) => {
     const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
     need(d, 404, "Müşteri kaydı bulunamadı.");
+    if (reviewRow(d.id)) {
+      requireReview(d);
+      need(d.deposit_paid >= d.deposit_amount && d.deposit_amount > 0, 409, "Ön ödeme doğrulanmadan teslim bağlantısı gönderilemez.");
+    }
     const liveUrl = clip(body.liveUrl, 300);
     need(/^https?:\/\/[^\s]{4,}$/i.test(liveUrl), 400, "Geçerli bir canlı adres (https://...) girin.");
     const nextStage = ["tamamlandi", "teslim_edildi"].includes(d.stage) ? d.stage : "teslim_hazir";
@@ -1101,6 +1222,7 @@ export function registerFieldSales({
     const p = q("SELECT * FROM field_payments WHERE id=?").get(params.pid);
     need(p, 404, "Ödeme kaydı bulunamadı.");
     need(p.status !== "void", 409, "Bu ödeme zaten iptal edilmiş.");
+    need(!depositBinding(p.id) || (p.status === "pending" && !p.stripe_session), 409, "Bildirilen veya sağlayıcıya geçen ön ödeme finans incelemesi gerektirir.");
     const reason = clip(body.reason, 200) || "Merkez iptali";
     tx(() => {
       const wasPaid = p.status === "paid";
@@ -1179,6 +1301,12 @@ export function registerFieldSales({
     const p = payByToken(params.token);
     if (!p) return publicHtml(res, 404, `<!doctype html><meta charset="utf-8"><title>Geçersiz Bağlantı</title><body style="font-family:system-ui;max-width:480px;margin:48px auto;padding:0 18px"><h1>Ödeme bağlantısı bulunamadı</h1><p>Lütfen saha temsilcinizden güncel QR kodu isteyin.</p></body>`);
     const d = q("SELECT * FROM field_deals WHERE id=?").get(p.deal_id);
+    if (reviewRow(p.deal_id)) {
+      if (p.status === "void") return publicHtml(res, 409, "<h1>Bu deneme bağlantısı geçerli değil</h1>");
+      try { requireReview(d, p); } catch { return publicHtml(res, 409, "<h1>Bu deneme bağlantısı geçerli değil</h1>"); }
+      const kind = p.kind === "deposit" ? "Ön Ödeme" : "Bakiye";
+      return publicHtml(res, 200, `<!doctype html><meta charset="utf-8"><h1>${esc(d.customer_name)} · ${kind}</h1><p>Dev denemesi. Gerçek ödeme alınmaz.</p>`);
+    }
     const settings = readSettings();
     const hv = billing?.havale ? billing.havale() : null;
     const card = billing?.cardOn ? billing.cardOn() : false;
@@ -1241,6 +1369,7 @@ export function registerFieldSales({
       res.writeHead(303, { Location: `${cfg.api}/api/field/pay/${p.qr_token}` });
       res.end(); return null;
     }
+    if (reviewRow(p.deal_id)) return publicHtml(res, 409, "<h1>Bu Dev bağlantısı gerçek ödeme kabul etmez</h1>");
     if (body.method === "stripe" && billing?.cardOn && billing.cardOn()) {
       const ses = await billing.stripe("POST", "/checkout/sessions", {
         mode: "payment",

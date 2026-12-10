@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Saha Satış Dev teklif onayı (v6.98.1)
+
+- **Nerede?** Mevcut Saha ve Merkez ekranları. [Dev kılavuzu](docs/SAHA_SATIS_DEV_ENTEGRASYON.md).
+- **Ne yapar?** Deneme teklif sürümü, maliyet ve tek karar. Gerçek tahsilat yok.
+- **Testler:** `node --test server/field-sales.test.mjs server/saha-pilot-fixture.test.mjs`.
+
 ## Dot 3B Uzamsal Beyin Birleşimi (Mail, Envanter & Sunum, Dot Fabrikası) ve SLA Gözcüsü (v6.98.0)
 
 - **Nerede?** Arayüzde `spectrum/dot-spatial.js`, `spectrum/dot-spatial.css`, `spectrum/dot-call.js`, `index.html` (`DotCall` → `DotSpatialStage`, `gm:dot-spatial-window`); sunucuda `server/dot-workspace.mjs` (`POST /api/admin/dot/ops-scan`, genişletilmiş `GET /api/admin/dot/inventory`).

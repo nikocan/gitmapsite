@@ -27,11 +27,12 @@ test("anlık saha demosu müşteri markasını güvenli kaçışla üretir", () 
   assert.ok(!html.includes("Diş <Klinik>"));
 });
 
-test("uçtan uca saha operasyonu: yetki matrisi, 10 temsilci izolasyonu, canlı Dot demo, indirim onayı, 2 aşamalı QR ödeme, teslimat, fatura ve uzaktan oturum iptali", async (t) => {
+for (const gated of [false, true]) test(`uçtan uca saha operasyonu (${gated ? "teklif sürümü onayı" : "mevcut akış"})`, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-field-"));
   const env = {
     ...process.env, PORT: "0", DB_PATH: join(dir, "db"),
     ADMIN_EMAIL: "merkez@example.test", SECRET: randomBytes(32).toString("hex"),
+    GITMAPP_FIELD_QUOTE_REVIEW: gated ? "1" : "0", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "",
     GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", CORE_FIRST_SCAN_MS: "3600000", FLEET_FIRST_MS: "3600000",
   };
   const adminPw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
@@ -104,23 +105,68 @@ test("uçtan uca saha operasyonu: yetki matrisi, 10 temsilci izolasyonu, canlı 
   // 5) İndirim tavanı (%10) aşımı → %15 istek Merkez onayına düşer, sonra Merkez onaylar
   const discReq = await req("PATCH", `field/deals/${dealId}`, { discountPct: 15 }, rep1);
   assert.equal(discReq.status, 200);
-  assert.equal(discReq.deal.discountStatus, "pending");
-  assert.equal(discReq.deal.discountPct, 0);
+  assert.equal(discReq.deal.discountStatus, gated ? "quote_review" : "pending");
+  assert.equal(discReq.deal.discountPct, gated ? 15 : 0);
 
   const discApprove = await req("POST", `admin/field/deals/${dealId}/discount`, { approve: true, approvedPct: 15 }, admin);
-  assert.equal(discApprove.status, 200);
-  assert.equal(discApprove.deal.discountStatus, "approved");
-  assert.equal(discApprove.deal.discountPct, 15);
+  assert.equal(discApprove.status, gated ? 409 : 200);
+  if (!gated) {
+    assert.equal(discApprove.deal.discountStatus, "approved");
+    assert.equal(discApprove.deal.discountPct, 15);
+  }
+
+  if (gated) {
+    const dealPath = `field/deals/${dealId}`;
+    const decision = `admin/field/deals/${dealId}/quote-approve`;
+    const acceptance = `${dealPath}/quote-accept`;
+    const costs = { ai: 5000, field: 10000, development: 20000, depreciation: 5000,
+      hosting: 2000, processing: 1000, commission: 2000 };
+    const k = discReq.deal.quoteReview.key;
+    assert.equal((await req("POST", `${dealPath}/qr`, { kind: "deposit" }, rep1)).status, 409);
+    assert.equal((await req("POST", decision, { key: k, costs }, admin)).status, 409);
+    assert.equal((await req("POST", acceptance, { key: k }, rep2)).status, 404);
+    assert.equal((await req("POST", acceptance, { key: k }, rep1)).status, 200);
+    assert.equal((await req("POST", decision, { key: k, costs }, rep1)).status, 403);
+    assert.equal((await req("POST", decision, { key: k, costs: { ...costs, ai: null } }, admin)).status, 400);
+    const approval = await req("POST", decision, { key: k, costs }, admin);
+    assert.equal(approval.status, 200);
+    assert.equal(approval.deal.quoteReview.totalCost, 45000);
+    assert.equal(approval.deal.quoteReview.profit, approval.deal.netPrice - 45000);
+    assert.equal((await req("GET", dealPath, null, rep1)).deal.quoteReview.totalCost, undefined);
+    const changed = await req("PATCH", dealPath, { brief: "Revize kapsam: randevu ve katalog" }, rep1);
+    assert.notEqual(changed.deal.quoteReview.key, k);
+    assert.equal(changed.deal.quoteReview.approved, false);
+    assert.equal((await req("POST", acceptance, { key: k }, rep1)).status, 409);
+    assert.equal((await req("POST", `${dealPath}/qr`, { kind: "deposit" }, rep1)).status, 409);
+    const current = changed.deal.quoteReview.key;
+    assert.equal((await req("POST", acceptance, { key: current }, rep1)).status, 200);
+    assert.equal((await req("POST", decision, { key: current, costs }, admin)).status, 200);
+    assert.equal((await req("POST", `admin/field/deals/${dealId}/push-live`, { liveUrl: "https://demo.example.test" }, admin)).status, 409);
+    const superseded = await req("POST", `${dealPath}/qr`, { kind: "deposit" }, rep1);
+    assert.equal(superseded.status, 200);
+    assert.equal((await req("POST", `admin/field/payments/${superseded.payment.id}/void`, {}, admin)).status, 200);
+    assert.equal((await req("POST", `admin/field/payments/${superseded.payment.id}/confirm`, {}, admin)).status, 400);
+  }
 
   // 6) Aşama 1: Ön Ödeme QR oluşturma → Müşteri public QR sayfası → FAST bildirimi → Merkez onayı
   const depQr = await req("POST", `field/deals/${dealId}/qr`, { kind: "deposit" }, rep1);
   assert.equal(depQr.status, 200);
   assert.match(depQr.payment.qrSvg, /^<svg /);
+  if (gated) {
+    const repeated = await req("POST", `field/deals/${dealId}/qr`, { kind: "deposit" }, rep1);
+    assert.equal(repeated.payment.id, depQr.payment.id);
+    assert.equal((await req("PATCH", `field/deals/${dealId}`, { brief: "Onaydan sonra değiştir" }, rep1)).status, 409);
+  }
   const payPage = await fetch(`${base}/api/field/pay/${depQr.payment.qrToken}`);
   assert.equal(payPage.status, 200);
   const payHtml = await payPage.text();
   assert.match(payHtml, /Anadolu Diş Kliniği/);
   assert.match(payHtml, /Ön Ödeme/);
+  if (gated) {
+    assert.match(payHtml, /Gerçek ödeme alınmaz/);
+    const realCheckout = await req("POST", `field/pay/${depQr.payment.qrToken}/checkout`, { method: "stripe" });
+    assert.equal(realCheckout.status, 409);
+  }
 
   const repReport = await req("POST", `field/deals/${dealId}/payments/${depQr.payment.id}/report`, { method: "havale", reference: "FAST-9988" }, rep1);
   assert.equal(repReport.status, 200);
@@ -134,6 +180,11 @@ test("uçtan uca saha operasyonu: yetki matrisi, 10 temsilci izolasyonu, canlı 
   assert.equal(depConfirm.deal.stage, "on_odeme_alindi");
   assert.ok(depConfirm.deal.orderId, "Ön ödeme sonrası Siparişler kaydı otomatik açılmalı");
   assert.equal(depConfirm.deal.depositPaid, depQr.payment.amount);
+  if (gated) {
+    const repeatConfirm = await req("POST", `admin/field/payments/${depQr.payment.id}/confirm`, {}, admin);
+    assert.equal(repeatConfirm.alreadyPaid, true);
+    assert.equal(repeatConfirm.deal.orderId, depConfirm.deal.orderId);
+  }
 
   // 7) Merkez canlı ürün adresini temsilcinin iPad'ine iter ve iç not gönderir
   const pushLive = await req("POST", `admin/field/deals/${dealId}/push-live`, { liveUrl: "https://anadoludis.gitmapp.com" }, admin);
