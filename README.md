@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Sıfırdan Yayına Uçtan Uca Proje Orkestratörü ve Gemini 404 Kurtarma (v6.96.0)
+
+- **Nerede?** Sunucuda `server/dot-brain.mjs`, `server/dot.mjs`, `server/server.mjs` (`usable` + 404 aynı sağlayıcı model kurtarma); arayüzde `spectrum/dot.js`, `spectrum/dot-bridge.js`, `spectrum/dot.css`, `spectrum/tokens.css` ve `index.html` (`dotStudio`).
+- **Ne yapar?** Dot artık "Yeni çalışma" (`#ana`) ekranındayken bile sesli veya yazılı komutla sıfırdan yeni uygulama/web sitesi/oyun başlatır (`yeni_proje_baslat`), eski Stüdyo oturum kilidi hatasını ortadan kaldırır, sayfa/proje değişimlerini ses bağlantısını kesmeden canlı izler, `⚡ Auto` kipinde güvenli geliştirme adımlarını anında yürütür, `✓ Onaylı` kipinde sesli "Onay verdim / Başlat" (`onayla_ve_baslat`) ile bekleyen görevi çalıştırır, 5 aşamalı proje çubuğu (Fikir → Üretim → Önizle → Kontrol → Yayın) ve gerçek Kod Ajanı hata nedeni sunar. Google Gemini'deki `gemini-decision-1` gibi sohbet dışı modeller filtrelenir ve 404 model hatasında sağlıklı modele otomatik geçilir.
+- **Testler.** `node --test server/dot-brain.test.mjs server/dot.test.mjs server/failover.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Saha Satış & Canlı Dot Demo, Dot Fabrikası (Zero-UI) ve Global Kurumsal Ekosistem (v6.95.0)
 
 - **Nerede?**

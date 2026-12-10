@@ -214,7 +214,7 @@ const PROVIDERS = {
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
 const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
-const usable = (id) => !/embed|whisper|tts|dall|image|audio|moderation|transcribe|realtime|rerank|vision-preview/i.test(id);
+const usable = (id) => !/embed|whisper|tts|dall|image|imagen|veo|audio|moderation|transcribe|realtime|rerank|vision-preview|decision|aqa|bison|gecko|robotics|lyria|computer-use/i.test(id);
 const routerGpt = (id) => /^openai\/(?:gpt-|chatgpt-|o\d)/i.test(id) && !id.includes(":");
 const modelCaches = {};
 // Yerel Anthropic yalnızca kendi model kimliklerini kabul eder; eski Ollama/router ayarları oraya gönderilmez.
@@ -483,6 +483,23 @@ async function postChat(rt, payload, signal) {
     for (const alt of ids.filter((x) => x !== body.model).slice(0, 3)) {
       const r2 = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify({ ...body, model: alt }) }, source, alt);
       if (r2.ok) { console.warn(new Date().toISOString(), "model yedeğe geçti:", body.model, "→", alt, "(", r.status, ")"); rt.model = alt; return r2; }
+    }
+  }
+  // Kullanıcı sağlayıcıları (ör. Google Gemini): 404 model bulunamadı / generateContent desteklemiyor hatasında sağlıklı modele otomatik geç
+  if (rt.provider !== "gitmapp" && r.status === 404 && !rt.noFallback && !signal?.aborted) {
+    let ids = []; try { ids = await listModels(rt.provider, rt.key); } catch { }
+    const preferred = rt.provider === "gemini"
+      ? ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", ...ids]
+      : ids;
+    const alts = [...new Set(preferred)].filter((x) => x && x !== body.model && usable(x)).slice(0, 3);
+    for (const alt of alts) {
+      const r2 = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify({ ...body, model: alt }) }, source, alt);
+      if (r2.ok) {
+        console.warn(new Date().toISOString(), "sağlayıcı modeli yedeğe geçti:", rt.provider + "/" + body.model, "→", alt);
+        rt.swapped = { from: String(body.model).slice(0, 80), to: alt };
+        rt.model = alt;
+        return r2;
+      }
     }
   }
   let bad400 = false; if (r.status === 400) { const t = await r.clone().text(); bad400 = !/image|vision|multimodal/i.test(t); if (bad400) console.warn(new Date().toISOString(), "400:", rt.model, providerReason(t)); }

@@ -4285,8 +4285,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot-bridge.js?v=6.94.0"></script>
-<script src="spectrum/dot.js?v=6.94.0"></script>
+<script src="spectrum/dot-bridge.js?v=6.96.0"></script>
+<script src="spectrum/dot.js?v=6.96.0"></script>
 <script src="spectrum/field-sales.js?v=6.95.0"></script>
 <script src="spectrum/dot-factory.js?v=6.95.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -4322,15 +4322,16 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.95.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.96.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.95.0";
+const VERSION="6.96.0";
 const CHANGELOG=[
+ {v:"6.96.0",date:"2026-12-10",items:["Dot sıfırdan yayına uçtan uca proje orkestratörüne dönüştürüldü: “Yeni çalışma” ekranındayken bile sesli veya yazılı komutla yeni proje başlatır (yeni_proje_baslat), “Onayla ve Stüdyo’ya gönder” düğmesindeki eski oturum kilidi hatası giderildi ve canlı ekran/proje değişimleri ses görüşmesini koparmadan Dot’a anlık senkronlanır","Sesli Realtime Dot araç seti genişletildi: ⚡ Auto kipinde güvenli üretim ve gezinme adımlarını anında başlatır, ✓ Onaylı kipinde kullanıcı “Onay verdim / Başlat” dediğinde bekleyen görevi sesle doğrudan çalıştırır (onayla_ve_baslat), 5 aşamalı proje çubuğu (Fikir → Üretim → Önizle → Kontrol → Yayın) ve gerçek Kod Ajanı hata nedeni görünümü eklendi","Google Gemini ve kullanıcı sağlayıcılarında desteklenmeyen modellerin (ör. gemini-decision-1 404 hatası) seçilmesi filtrelendi ve 404 model hatalarında aynı sağlayıcının sağlıklı sohbet modeline otomatik kurtarma eklendi","Koyu tema kullanıcı sohbet balonu (#1d283d) gözü yormayan yüksek kontrastlı arduvaz tona yumuşatıldı ve kalan #020661 yedek değerleri temizlendi"]},
  {v:"6.95.0",date:"2026-12-10",items:["10 Kişilik Saha Satış, Canlı Dot Demo ve Merkez Senkron Sistemi (#saha ve #saha-merkez) eklendi: her saha temsilcisi kendi izole iPad oturumunda müşteri görüşmesi açar, canlı Dot ile interaktif demo üretir, tek dokunuşlu Müşteri Sunum Modu’yla şirket içi notları gizleyerek sunum yapar ve Merkez Komuta tüm süreci birebir senkron izler","İki Aşamalı Yerinde QR Ödeme, Dijital Teslim Onayı ve Resmi Faturalandırma (server/qr-svg.mjs, server/field-sales.mjs) eklendi: sıfır bağımlılıklı ISO/IEC 18004 QR SVG üreticisiyle ön ödeme QR’ı (Stripe/FAST), 6 haneli dijital teslim kabulü, sıralı UBL-TR hazır fatura (GMF) ve yerinde bakiye QR tahsilatı otomatik Siparişler ve Müşteri Portföyüne işlenir","Dot Fabrikası (#dot-fabrika, server/dot-factory.mjs) eklendi: kullanıcılar kendi uzman Dot asistanlarını (Yönetici & E-Posta, CRM, ERP, Saha, Kişisel) üretebilir, tasarım yapmadan konuşarak anlık ERP/CRM modülleri kurup veri kayıpsız öz-evrimle (v1→v2→v3) büyütebilir ve riskli eylemleri zorunlu İnsan Onayı kalkanıyla güvenceye alabilir","Global Kurumsal Gitmapp Ekosistem Sitesi (kurumsal/index.html ve #ekosistem) eklendi: TR/EN çift dilli tanıtım, etkileşimli Konuş→Modül simülatörü, 4 adımlı öğretici rehber, özel mimari görseller ve güvenlik katmanı belgelendi"]},
  {v:"6.94.0",date:"2026-12-10",items:["Dot konuşma penceresi baştan sona yenilendi: dar 220px mesaj kutusu ferah tam esnek akışa çevrildi, sağa tam boy sabitleme (dock), yüksek kontrastlı Dot/Sen balon ayrımı, canlı ses halkası, ⚡ Auto / ✓ Onaylı kip anahtarı ve sistem durum şeridi eklendi","Dot Orkestrasyon Çekirdeği (server/dot-brain.mjs) eklendi: Dot artık Gitmapp’in tüm özellikleri, bağlantıları, 70+ becerisi, şablonları, yayın durumu ve aktif ekranı hakkında canlı teknik bilgiye sahip; teknik, açıklayıcı veya öğretici tonda yanıt verir ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam eder","Dot Etkileşimli İmleç Köprüsü (spectrum/dot-bridge.js) ve Canlı Site Doğrulama (POST /api/admin/dot/verify-live) eklendi: Dot sayfalar arasında görünür imleçle gezebilir, öğeleri vurgulayabilir, Canlıya Al çekmecesini açabilir ve yayındaki https:// adreslerinin HTTP/SSL sağlığını doğrulayabilir","Koyu temadaki sert elektrik-lacivert kullanıcı sohbet balonu (#020661) Gemini obsidyen yüzeyiyle uyumlu, gözü yormayan derin safir (#162454) tona yumuşatıldı"]},
  {v:"6.93.3",date:"2026-12-10",items:["Dot ses bağlantısında erişilebilen diğer kayıtlı OpenAI anahtarlarını ve Realtime modellerini dener","Ses bağlantısı kesildiğinde hata nedeni ve tarayıcı sesi seçeneği görünür. Aynı adlı Kod Ajanı projeleri depo ve dal bilgileriyle ayrılır"]},
@@ -12756,7 +12757,7 @@ function Assistant({context}){
  async function send(e){e.preventDefault();const text=t.trim();if(!text||busy)return;const m=[...msgs,{role:"user",content:text}];setMsgs(m);setT("");setBusy(true);
   try{const j=await api("POST","/api/ai/assist",{messages:m.slice(1),context});setMsgs([...m,{role:"assistant",content:j.reply}])}catch(er){setMsgs([...m,{role:"assistant",content:"⚠️ "+er.message}])}setBusy(false)}
  return html`<div style=${{display:"flex",flexDirection:"column",height:"100%",minHeight:300}}><b style=${{marginBottom:8}}><${Icon} n="bot" s=${16}/> Yayın Asistanı</b>
-  <div style=${{flex:1,overflow:"auto",display:"flex",flexDirection:"column",gap:7}}>${msgs.map(m=>html`<div style=${{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:m.role==="user"?"84%":"92%",background:m.role==="user"?"var(--conversation-user,#020661)":"var(--fill1)",color:m.role==="user"?"var(--conversation-user-ink,#ffffff)":"var(--txt)",padding:m.role==="user"?"11px 15px":"7px 10px",borderRadius:m.role==="user"?18:10,fontSize:14,lineHeight:1.55,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>${m.content}</div>`)}${busy&&html`<div style=${{color:"var(--mut)",fontSize:12}}>yazıyor…</div>`}<div ref=${end}></div></div>
+  <div style=${{flex:1,overflow:"auto",display:"flex",flexDirection:"column",gap:7}}>${msgs.map(m=>html`<div style=${{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:m.role==="user"?"84%":"92%",background:m.role==="user"?"var(--conversation-user,#1d283d)":"var(--fill1)",color:m.role==="user"?"var(--conversation-user-ink,#eef3ff)":"var(--txt)",padding:m.role==="user"?"11px 15px":"7px 10px",borderRadius:m.role==="user"?18:10,fontSize:14,lineHeight:1.55,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>${m.content}</div>`)}${busy&&html`<div style=${{color:"var(--mut)",fontSize:12}}>yazıyor…</div>`}<div ref=${end}></div></div>
   <div style=${{display:"flex",gap:5,flexWrap:"wrap",margin:"8px 0"}}>${["Alan adı nedir?","GitHub'a neden kaydetmeliyim?","Telefona nasıl yüklerim?"].map(x=>html`<span class="chip" style=${{fontSize:11}} onClick=${()=>setT(x)}>${x}</span>`)}</div>
   <form onSubmit=${send} style=${{display:"flex",gap:6}}><input class="in" style=${{flex:1}} placeholder="Sorunu yaz…" value=${t} onInput=${e=>setT(e.target.value)}/><button class="btn" disabled=${busy}>➤</button></form></div>`;
 }
@@ -18985,10 +18986,29 @@ function App(){
  });
  const dotStudio={
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
-   return {id:studio.dotSession,title:studio.baslik||"Açık çalışma"};},
-  run:(id,text)=>cpStudio({t:"yap",metin:text},()=>dotStudio.current()?.id===id),
-  status:id=>dotStudio.current()?.id!==id?"Stüdyo oturumu değişti":
-   window.__gmStudio?.calisiyor?"Stüdyo çalışıyor":"Stüdyo yeni istek alabilir"
+   return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
+  describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
+   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastError:visibleErr||null};},
+  startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean)return {error:"Proje fikri boş olamaz."};
+   const k=["app","site","game"].includes(kind)?kind:"app";
+   if(template){const q=template.toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
+   const ok=startTemplate({prompt:clean,kind:k});
+   return ok?{ok:true,status:"started",message:"Yeni proje Stüdyo’da başlatıldı."}:{error:"Yeni proje oturumu açılamadı."};},
+  run:(id,text,opts={})=>{const cur=dotStudio.current();
+   if(!cur)return Promise.resolve(dotStudio.startNew({prompt:text,kind:opts.kind||"app"}));
+   return cpStudio({t:"yap",metin:text},()=>true);},
+  configure:async action=>{const act=String(action||"");
+   if(act==="yayin_hazirla"){if(window.GitmappDotBridge)await window.GitmappDotBridge.runActions([{type:"open_publish_drawer",label:"Canlıya Al çekmecesi açılıyor"}]);return {state:"acildi",message:"Canlıya Al çekmecesi açıldı; son yayın onayı sende."}}
+   if(viewRef.current!=="studio"){setView("studio");await wait(450)}
+   const st=window.__gmStudio;
+   if(act==="onizleme_ac"){st?.openWorkspace?.();return {state:"acildi",message:"Canlı önizleme açıldı."}}
+   if(act==="tasarim_ac"){st?.openDesign?.();return {state:"acildi",message:"Tasarım alanı açıldı."}}
+   if(act==="kod_ac"){st?.openView?.("code");return {state:"acildi",message:"Kod görünümü açıldı."}}
+   if(act==="kontrol_et"){await cpStudio({t:"kontrol"},()=>true);return {state:"tamam",message:"Proje kontrolü başlatıldı."}}
+   if(act==="kaydet"){await cpStudio({t:"kaydet"},()=>true);return {state:"tamam",message:"Proje kaydediliyor."}}
+   return {error:"Bilinmeyen Stüdyo eylemi."};},
+  status:id=>{const d=dotStudio.describe();if(!d.studioOpen)return "Şu an "+d.viewTitle+" ekranındasın; yeni_proje_baslat ile sıfırdan proje başlatabilirsin.";
+   return d.busy?"Stüdyo şu an üretiyor":d.hasDocument?"Stüdyo önizlemesi hazır, yeni değişiklik alabilir":"Stüdyo yeni istek alabilir";}
  };
  const connectorWork=async(provider,prompt,promptOnly=false,capability)=>{
   if(!workspaceReady)throw new Error("Çalışma alanın hazırlanıyor. Biraz sonra tekrar dene.");
