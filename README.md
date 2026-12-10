@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot: Gözle → Teşhis → Onar → Doğrula (v6.94.3)
+
+- **Nerede?** Stüdyo köprüsü `index.html` (`runActivity` → `gm:studio-run` olayı, `window.__gmStudio.lastRun/son/retryLast`, `dotStudio.live/retry`); Dot paneli `spectrum/dot.js`; Dot beyni `server/dot-brain.mjs` (`sanitizeStudioState`, `DOT_GROUNDING_RULES`, `studio_retry`/`approve_proposal` eylemleri); ses araçları `server/dot.mjs` (`studyo_yeniden_dene`, `oneriyi_onayla`); plan kurtarma `server/prompts.mjs` (`completeTodoObjects`, `agentTodosWithRecovery`) ve `POST /api/ai/todos`.
+- **Ne yapar?** Stüdyo her işin sonucunu (hata mesajı ve HTTP kodu dahil) Dot'a bildirir. Dot hatayı sorulmadan açıklar; Auto kipte geçici hatalarda son işi en çok iki kez yeniden dener; kredi/anahtar/yetki hatalarında denemez. Yazılı sohbette Stüdyo'nun canlı durumu ve son mesajları bağlama girer; Dot durum uydurmaz. Plan çıkarma bozuk/yarım JSON'da adımları kurtarır, bir kez onarır, olmazsa tek adımlı plana düşer (ek kredi yok). Auto kipte Stüdyo önerisi 5 sn sonra gönderilir; sesle onay desteklenir. Yayın, birleştirme, ödeme ve hesap işlemleri değişmeden insan onayındadır.
+- **Testler.** `node --test server/agent-todos.test.mjs server/dot-brain.test.mjs server/dot.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## MCP Sunucu Merkezi, Canva/Higgsfield Akışı ve UX Denetimi (v6.94.2)
 
 - **Nerede?** Sunucuda `server/mcp-connections.mjs` (`GET/POST/PUT/DELETE /api/mcp/servers`, `POST /api/mcp/servers/:id/test`, `POST /api/mcp/servers/:id/call`, `promptContextForUser`) ve `server/server.mjs` (`GET /api/media/canva/designs`, `/api/ai/generate` MCP bağlam enjeksiyonu); arayüzde `catalog/connector-host.js` / `catalog/connector-center.css`, `spectrum/touch-gestures.{js,css}`, `spectrum/mobile-workspace.css`, `spectrum/magic-prompt.js`, `spectrum/design-canvas.js`, `spectrum/studio-flow-stage.js`, `spectrum/antigravity-flow.js`, `spectrum/envato-showcase.css`, `index.html` ve `kilavuz/`.

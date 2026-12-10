@@ -90,13 +90,14 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   const parsed = JSON.parse(options.body.get("session"));
   assert.equal(parsed.audio.input.transcription.language, "tr");
   assert.equal(parsed.audio.input.turn_detection.interrupt_response, true);
-  assert.deepEqual(parsed.tools.map(tool => tool.name), ["kod_oner", "kod_durumu", "hatirlatma_ekle"]);
+  assert.deepEqual(parsed.tools.map(tool => tool.name), ["kod_oner", "kod_durumu", "oneriyi_onayla", "hatirlatma_ekle"]);
   assert.match(parsed.instructions, /Europe\/Istanbul/);
+  assert.match(parsed.instructions, /tahmin etme/);
 
   await startVoice({ studio: "current-app/current-chat" });
   options = f.requests[1].options;
   assert.deepEqual(JSON.parse(options.body.get("session")).tools.map(tool => tool.name),
-    ["studyo_oner", "studyo_durumu", "hatirlatma_ekle"]);
+    ["studyo_oner", "studyo_durumu", "studyo_yeniden_dene", "oneriyi_onayla", "hatirlatma_ekle"]);
   await startVoice();
   assert.deepEqual(JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name), ["hatirlatma_ekle"]);
   await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 });

@@ -4308,7 +4308,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.94.0"></script>
-<script src="spectrum/dot.js?v=6.94.0"></script>
+<script src="spectrum/dot.js?v=6.94.3"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.94.2"></script>
@@ -4347,8 +4347,15 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.94.2";
+const VERSION="6.94.3";
 const CHANGELOG=[
+ {v:"6.94.3",date:"2026-12-10",items:[
+  "Dot artık Stüdyo'yu görüyor: her işin sonucu, gerçek hata mesajı ve kodu Dot'a anında bildirilir. Dot hatayı sen sormadan açıklar; durum uydurmaz, bilmediğini söyler.",
+  "Kendi kendini onarma: Auto kipte plan okunamadı, zaman aşımı veya geçici sunucu hatası olduğunda Dot son işi en çok iki kez kendisi yeniden dener. Kredi, anahtar ve yetki hatalarında yeniden denemez, nedenini söyler.",
+  "“Yapılacaklar listesi çıkarılamadı” hatası giderildi: model bozuk veya yarım plan döndürürse sunucu tamamlanmış adımları kurtarır, gerekirse bir kez onarım ister, yine olmazsa tek adımlı plana düşer. Ek kredi alınmaz.",
+  "Auto kipte Dot'un Stüdyo önerisi 5 saniye sonra kendiliğinden gönderilir (düzenlersen veya Vazgeç dersen bekler). Sesle “onayladım” demek artık kartı onaylar.",
+  "Dot, “bunu hatırlat” gibi göndermeleri Stüdyo'daki son mesajlardan anlar."
+ ]},
  {v:"6.94.2",date:"2026-12-10",items:[
   "Gerçek MCP Sunucu Merkezi eklendi (Bağlantılar › MCP Sunucuları): Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP ve özel HTTPS MCP sunucularını şifreli token ile tek tıkla bağla, canlı araç keşfi (tools/list) ile test et ve Stüdyo yapay zekâ akışına otomatik aktar.",
   "Canva ve Higgsfield uçtan uca tasarım akışı güçlendirildi: Canva hesabındaki mevcut tasarımları doğrudan listeleyip seçebilir, üretilen görsel ve videoları tek tıkla Projeye, Tasarım Sahnesi'ne (taşınabilir kart olarak) veya AI Yerleştirme istemine aktarabilirsin.",
@@ -10921,7 +10928,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(kind==="plan"&&plan){const items=update(plan.items),text=studioPlanText(items);if(text.length>STUDIO_PLAN_LIMIT){toast("Plan en fazla 6000 karakter olabilir.");return}savePlan({...plan,items,text});}
   if(kind==="todo"&&todo?.awaiting){saveTodo({...todo,items:update(todo.items)});}
   track("studio_analysis_edit",{category:"studio",meta:{kind,action:next?"save":"remove"}});closeItem();
- }const lastRetry=useRef(null);const streamClock=useRef(null);
+ }const lastRetry=useRef(null);const lastRunRef=useRef(null);const streamClock=useRef(null);
  const [live,setLive]=useState("");const liveRef=useRef("");const codeEnd=useRef(null);
  const focusReply=st.msgs.findLast(m=>m.role==="assistant"),lastFocusReply=useRef({scene:sceneKey,message:focusReply});
  useEffect(()=>{const previous=lastFocusReply.current;lastFocusReply.current={scene:sceneKey,message:focusReply};if(previous.scene===sceneKey&&focused&&!focusHistoryOpen.current&&focusReply&&focusReply!==previous.message&&!focusReply.log?.running)setFocusUnread(true)},[sceneKey,focusReply,focused]);
@@ -11172,7 +11179,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const request=userText?[{role:"user",content:userText,imgs,scope:requestScope}]:[];
   setSt(s=>({...s,developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(s,userText||req?.text,kind),msgs:[...s.msgs,...request,{role:"assistant",id,log,retry:legacyRetry}]}));
   setBusy(true);setT0(start);liveRef.current="";setLive("");
-  const finish=(patch,content,err)=>setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err}:m)}));
+  // v6.94.3 — Her işin sonucu (hata mesajı ve kodu dahil) Dot'a bildirilir; Dot tahmin yürütmez, gerçek durumu görür.
+  const reportRun=run=>{lastRunRef.current={kind,task:String(task||userText||req?.text||"").slice(0,160),at:Date.now(),...run};dispatchEvent(new CustomEvent("gm:studio-run",{detail:{session:window.__gmStudio?.dotSession||null,run:lastRunRef.current}}))};
+  reportRun({status:"running"});
+  const finish=(patch,content,err)=>{setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err}:m)}));
+   const retry=lastRetry.current?.id===id?lastRetry.current:null;
+   reportRun({status:patch.error?"error":patch.stopped?"stopped":patch.pending?"pending":patch.asked?"asked":"ok",error:patch.error?String(content||"").slice(0,300):null,code:Number.isInteger(patch.code)?patch.code:null,retryable:!!retry?.retryable,canRetry:!!retry?.run})};
   const record=(key)=>{
    log.last=Date.now();streamClock.current.last=log.last;
    log.cancelling=!!controller.cancelRequested;
@@ -11238,7 +11250,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     if(lastRetry.current?.id===id)lastRetry.current.retryable=temporary.includes(Number(error.status))||temporary.includes(statuses.at(-1));
     const asked=String(message).match(/^Model kod yerine şunu yazdı: «([\s\S]*?)»/);
     if(asked){finish({asked:true,execution:error.execution||log.execution,res:{summary:asked[1].slice(0,600)}},asked[1]+"\n\nYanıtını yaz, isteğinle birlikte modele geri göndereyim.",false);return null}
-    finish({error:true,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
+    finish({error:true,code:Number(error.status)||null,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
     failAuth(error);
    }
    return null;
@@ -11657,7 +11669,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const studioTabs=[["preview","Önizleme"],["web","Web"],["design","Tasarım"],["code","Kod"]];
  const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
  const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else revealOutput(nextId);return nextLabel};
- window.__gmStudio={scope,dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -19058,9 +19070,14 @@ function App(){
  const dotStudio={
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
    return {id:studio.dotSession,title:studio.baslik||"Açık çalışma"};},
-  run:(id,text)=>cpStudio({t:"yap",metin:text},()=>dotStudio.current()?.id===id),
+  // v6.94.3 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner
+  run:(id,text)=>cpStudio({t:"yap",metin:text},()=>dotStudio.current()?.id===id).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
+  retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):
+   (window.__gmStudio?.retryLast?.()||Promise.resolve(false)).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
+  live:id=>{const studio=window.__gmStudio;if(dotStudio.current()?.id!==id)return null;
+   return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[]};},
   status:id=>dotStudio.current()?.id!==id?"Stüdyo oturumu değişti":
-   window.__gmStudio?.calisiyor?"Stüdyo çalışıyor":"Stüdyo yeni istek alabilir"
+   window.__gmStudio?.calisiyor?"Stüdyo çalışıyor":window.__gmStudio?.lastRun?.status==="error"?"Son iş hata verdi":"Stüdyo yeni istek alabilir"
  };
  const connectorWork=async(provider,prompt,promptOnly=false,capability)=>{
   if(!workspaceReady)throw new Error("Çalışma alanın hazırlanıyor. Biraz sonra tekrar dene.");

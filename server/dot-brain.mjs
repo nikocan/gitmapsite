@@ -85,6 +85,34 @@ export function searchDotSkills(query, limit = 6) {
   }));
 }
 
+const clip = (value, max) => String(value ?? "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+const RUN_STATES = ["ok", "error", "stopped", "pending", "asked", "running"];
+
+// İstemcinin bildirdiği Stüdyo canlı durumu: yalnız izinli alanlar, kısa metin; talimat değil veri olarak kullanılır.
+export function sanitizeStudioState(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const out = {};
+  if (typeof raw.busy === "boolean") out.busy = raw.busy;
+  const run = raw.lastRun;
+  if (run && typeof run === "object" && RUN_STATES.includes(run.status)) {
+    out.lastRun = {
+      status: run.status,
+      kind: clip(run.kind, 24) || null,
+      task: clip(run.task, 160) || null,
+      error: run.status === "error" ? clip(run.error, 300) || null : null,
+      code: Number.isInteger(run.code) && run.code >= 100 && run.code < 600 ? run.code : null,
+      retryable: run.retryable === true,
+      secondsAgo: Number.isFinite(run.at) ? Math.max(0, Math.round((Date.now() - run.at) / 1000)) : null
+    };
+  }
+  if (Array.isArray(raw.recent)) {
+    out.recent = raw.recent.slice(-4).map(item => item && typeof item === "object"
+      ? { role: item.role === "user" ? "user" : "assistant", text: clip(item.text, 280) } : null)
+      .filter(item => item?.text);
+  }
+  return out;
+}
+
 export function buildDotSystemContext({
   db,
   user,
@@ -94,7 +122,8 @@ export function buildDotSystemContext({
   screen = "",
   lastError = "",
   policy = "auto",
-  query = ""
+  query = "",
+  pendingProposal = false
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -118,8 +147,9 @@ export function buildDotSystemContext({
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     project: project ? { title: project.title, repo: project.repo || null, status: work?.status || null, step: work?.step || "" } : null,
-    studio: studio ? { active: true, title: typeof studio === "object" ? studio.title || "Stüdyo" : "Stüdyo" } : null,
+    studio: studio ? { active: true, title: typeof studio === "object" ? studio.title || "Stüdyo" : "Stüdyo", ...sanitizeStudioState(typeof studio === "object" ? studio.live : null) } : null,
     lastError: lastError ? String(lastError).slice(0, 300) : null,
+    pendingProposal: pendingProposal === true,
     capabilities: {
       appsCount: safeCount("SELECT COUNT(*) n FROM apps WHERE owner_id=?", uid),
       agentProjectsCount: safeCount("SELECT COUNT(*) n FROM agent_projects"),
@@ -147,7 +177,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     "Kullanıcının ihtiyacına göre tonunu otomatik uyarla: hata ayıklama ve mimaride teknik, durum özetlerinde açıklayıcı, 'nasıl yapılır' sorularında adım adım öğretici ol.",
     "Bir kesinti veya model hatası (lastError) görürsen nedenini sade dille açıkla, yedek model/parçalı adım öner ve çözüme yönlendir.",
     `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${execPolicy.summary}`,
-    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay kartı/çekmecesi öner."
+    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay kartı/çekmecesi öner.",
+    ...DOT_GROUNDING_RULES
   ];
 
   if (channel === "voice") {
@@ -158,7 +189,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       project
         ? "Açık proje (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio
-          ? "Kullanıcı Stüdyo oturumunda. Üretim/düzenleme için studyo_oner, durum için studyo_durumu, ekran açmak için ekran_ac kullanabilirsin."
+          ? "Kullanıcı Stüdyo oturumunda. Üretim/düzenleme için studyo_oner, durum ve son hata için studyo_durumu, son başarısız işi yeniden başlatmak için studyo_yeniden_dene, ekrandaki öneriyi kullanıcı sözle onaylarsa oneriyi_onayla kullan."
           : "Genel çalışma alanındasın; gerektiğinde ekran_ac ile ilgili sayfayı gösterebilirsin."
     ].join("\n");
   }
@@ -170,9 +201,19 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Son mesajda açıkça canlıya alma / Hostinger VPS yayını isteniyorsa proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Son mesajda açıkça hatırlatma isteniyorsa ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
     'Kullanıcı bir ekranı açmanı, göstermeni veya sayfalar arasında gezinmeni isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|yonetim|yapay-zeka|guncel","label":"kısa açıklama"} veya {"type":"highlight","selector":".wh-pub","label":"açıklama"} veya {"type":"open_publish_drawer","label":"Canlıya Al açılıyor"}.',
+    'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle. Kullanıcı ekranda bekleyen öneriyi (pendingProposal: true) onaylıyorsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }
+
+// v6.94.3 — Dot durum uydurmaz: yalnız canlı bağlama ve araç sonuçlarına dayanır, hatayı gerçek mesajıyla açıklar.
+export const DOT_GROUNDING_RULES = Object.freeze([
+  "Durumu bilmiyorsan tahmin etme. Stüdyo ve Kod Ajanı durumunu yalnız canlı bağlamdaki studio.busy, studio.lastRun, project.status alanlarından ve araç sonuçlarından söyle. Bu bilgi yoksa 'bunu göremiyorum' de; olası nedenleri sıralayıp uydurma.",
+  "studio.lastRun.status 'error' ise gerçek hata mesajını (error, code) kullanıcı sormadan, sade dille ve tek cümlede açıkla. Plan/JSON okunamadı, zaman aşımı, 5xx veya retryable hatalarda son işi yeniden denemeyi kendin başlat. 401, 402, 403, kredi veya anahtar hatalarında yeniden deneme; nedenini ve ilgili ekranı göster.",
+  "'Bunu', 'şunu', 'az önceki' gibi göndermeleri sohbet geçmişinden ve studio.recent içinden çöz. Yine belirsizse en olası yorumu söyleyip onu kullanıp kullanmayacağını sor.",
+  "Kullanıcı 'onayladım' dediğinde ekranda bekleyen öneri yoksa işin başladığını varsayma; studio.busy ve studio.lastRun'a göre gerçek durumu söyle.",
+  "Yetkin olmayan bir şeyi isterse 'yapamam' deyip bırakma: yapabildiğin en yakın adımı (yeniden deneme, başka model, ilgili ekranı açma, görevi küçültme) hemen öner veya uygula."
+]);
 
 function sanitizeUiActions(rawActions) {
   if (!Array.isArray(rawActions)) return [];
@@ -189,6 +230,10 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "open_publish_drawer", label: label || "Canlıya Al çekmecesi açılıyor" });
     } else if (act.type === "fill_studio_prompt" && typeof act.text === "string" && act.text.trim().length >= 4) {
       out.push({ type: "fill_studio_prompt", text: act.text.trim().slice(0, 2000), label: label || "İstem hazırlanıyor" });
+    } else if (act.type === "studio_retry") {
+      out.push({ type: "studio_retry", label: label || "Son iş yeniden deneniyor" });
+    } else if (act.type === "approve_proposal") {
+      out.push({ type: "approve_proposal", label: label || "Öneri onaylandı" });
     }
   }
   return out;
