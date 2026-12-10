@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Stüdyo ve Asistan Çalışma Günlüğü, Web Araştırması ve Proje Alanı (v6.97.0)
+
+- **Nerede?** Sunucuda `server/flow-research.mjs`, `server/web-reference.mjs`, `server/builtin-skills/antigravity-akis/SKILL.md`; arayüzde `spectrum/work-journal.js`, `spectrum/work-journal.css`, `index.html` (`WorkJournal`, `ToolGuide`, `ResearchSources`, `FlowImages`) ve kılavuz `docs/calisma-gunlugu/README.md`.
+- **Ne yapar?** Stüdyo ve Asistan akışlarında son altı adımı, işin durumunu ve geçen süreyi canlı çalışma günlüğünde gösterir. `/araştır` komutu veya `+ → Web araştırması` ile kaynak arar, kaynakları proje alanına kaydedip yönetmeyi sağlar ve Stüdyo görsellerini çerçevesiz önizleme/düzenleme akışıyla sunar.
+- **Testler.** `node --test server/flow-research.test.mjs server/web-reference.test.mjs tools/acceptance/v6940-work-journal.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Dot Sıfırdan Yayına Uçtan Uca Proje Orkestratörü ve Gemini 404 Kurtarma (v6.96.0)
 
 - **Nerede?** Sunucuda `server/dot-brain.mjs`, `server/dot.mjs`, `server/server.mjs` (`usable` + 404 aynı sağlayıcı model kurtarma); arayüzde `spectrum/dot.js`, `spectrum/dot-bridge.js`, `spectrum/dot.css`, `spectrum/tokens.css` ve `index.html` (`dotStudio`).
