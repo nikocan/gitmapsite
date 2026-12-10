@@ -1,5 +1,17 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot: Gözle → Teşhis → Onar → Doğrula (v6.103.0)
+
+- **Nerede?** Stüdyo köprüsü `index.html` (`runActivity` → `gm:studio-run` olayı, `window.__gmStudio.lastRun/son/retryLast`, `dotStudio.live/retry`); Dot paneli `spectrum/dot.js`; Dot beyni `server/dot-brain.mjs` (`sanitizeStudioState`, `DOT_GROUNDING_RULES`, `studio_retry`/`approve_proposal` eylemleri); ses araçları `server/dot.mjs` (`studyo_yeniden_dene`, `oneriyi_onayla`); plan kurtarma `server/prompts.mjs` (`completeTodoObjects`, `agentTodosWithRecovery`) ve `POST /api/ai/todos`.
+- **Ne yapar?** Stüdyo her işin sonucunu (hata mesajı ve HTTP kodu dahil) Dot'a bildirir. Dot hatayı sorulmadan açıklar; Auto kipte geçici hatalarda son işi en çok iki kez yeniden dener; kredi/anahtar/yetki hatalarında denemez. Yazılı sohbette Stüdyo'nun canlı durumu ve son mesajları bağlama girer; Dot durum uydurmaz. Plan çıkarma bozuk/yarım JSON'da adımları kurtarır, bir kez onarır, olmazsa tek adımlı plana düşer (ek kredi yok). Auto kipte Stüdyo önerisi 5 sn sonra gönderilir; sesle onay desteklenir. Yayın, birleştirme, ödeme ve hesap işlemleri değişmeden insan onayındadır.
+- **Testler.** `node --test server/agent-todos.test.mjs server/dot-brain.test.mjs server/dot.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## GitHub Depo Hattı, Amaç Odaklı Planlama, Gelişmiş Yapılacaklar ve Masaüstü/Bağdaştırıcı Teslimi (v6.102.0)
+
+- **Nerede?** Sunucuda `server/repo-pipeline.mjs` (`POST /api/repo-pipeline/analyze`, `POST /api/repo-pipeline/connector-inject`, `POST /api/repo-pipeline/desktop-package`, `GET/PUT /api/repo-pipeline/saved`), `server/prompts.mjs` (`parseAgentTodos`), kayıt noktası `server/server.mjs`; arayüzde `spectrum/repo-pipeline.js`, `spectrum/repo-pipeline.css` (`EnhancedTodoBoard`, `LiveFlowNarrator`, `RepoPipelineWorkbench`, sıfır bağımlılıklı `createZipBlob`), `spectrum/antigravity-workbench.js` (`WorkspaceOriginStrip`) ve `index.html`.
+- **Ne yapar?** Kullanıcı bağlı GitHub depolarından seçim yapıp aktif depo ve dal bilgisini her zaman ekranda görür; klasör dağılımı, bağımlılıklar, güvenlik/lisans kontrolleri ve canlı önizlemeyi inceledikten sonra çalışmanın amacını (**Tasarım Odaklı**, **Geliştirme Odaklı** veya **Uçtan Uca Teslim**) belirleyerek adım adım plan oluşturur. Ekrandaki yenilenen **Yapılacaklar** panosu çalışırken de gizlenmeden canlı ilerleme çubuğu, "Şu an yapılıyor" anlatım şeridi, adım ekleme/sıralama/atlama/tek adım çalıştırma ve hızlı bağdaştırıcı çipleri sunar; adımlar sunucuda kalıcı senkronize edilir. Geliştirmeden önce veya sonra Supabase yayınlanabilir (publishable/anon) bağlantısı güvenle uygulamaya eklenir (`service_role` ve gizli anahtarlar sunucu tarafında engellenir), Bulut / Hostinger VPS + SSL ile yayınlanır ya da sıfır bağımlılıklı `.zip` paketleyiciyle bilgisayarda yerleşik **Electron**, **Tauri**, **Kurulumlu PWA** veya **Çevrimdışı Tek Dosya** uygulamasına dönüştürülür. **Canlı Akış Anlatıcısı** her adımda ne yapıldığını sade Türkçe ile akışta bildirir.
+- **Testler.** `node --test server/repo-pipeline.test.mjs server/agent-todos.test.mjs tools/acceptance/v6970-repo-pipeline.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve kural kapısı `node tools/rules-check.mjs`.
+
 ## Birleşik Sohbet İçi Çalışma Alanı ve Dot UX Yenilemesi (v6.101.0)
 
 - **Nerede?** Arayüzde `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/antigravity-dna.css` ve `index.html` (`emptyStageGuide`, `studio-room-start`, `.ws-msgs`).

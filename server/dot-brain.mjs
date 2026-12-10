@@ -93,6 +93,34 @@ export function searchDotSkills(query, limit = 6) {
   }));
 }
 
+const clip = (value, max) => String(value ?? "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+const RUN_STATES = ["ok", "error", "stopped", "pending", "asked", "running"];
+
+// İstemcinin bildirdiği Stüdyo canlı durumu: yalnız izinli alanlar, kısa metin; talimat değil veri olarak kullanılır.
+export function sanitizeStudioState(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const out = {};
+  if (typeof raw.busy === "boolean") out.busy = raw.busy;
+  const run = raw.lastRun;
+  if (run && typeof run === "object" && RUN_STATES.includes(run.status)) {
+    out.lastRun = {
+      status: run.status,
+      kind: clip(run.kind, 24) || null,
+      task: clip(run.task, 160) || null,
+      error: run.status === "error" ? clip(run.error, 300) || null : null,
+      code: Number.isInteger(run.code) && run.code >= 100 && run.code < 600 ? run.code : null,
+      retryable: run.retryable === true,
+      secondsAgo: Number.isFinite(run.at) ? Math.max(0, Math.round((Date.now() - run.at) / 1000)) : null
+    };
+  }
+  if (Array.isArray(raw.recent)) {
+    out.recent = raw.recent.slice(-4).map(item => item && typeof item === "object"
+      ? { role: item.role === "user" ? "user" : "assistant", text: clip(item.text, 280) } : null)
+      .filter(item => item?.text);
+  }
+  return out;
+}
+
 export function buildDotSystemContext({
   db,
   user,
@@ -103,7 +131,8 @@ export function buildDotSystemContext({
   liveScreen = null,
   lastError = "",
   policy = "auto",
-  query = ""
+  query = "",
+  pendingProposal = false
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -141,8 +170,9 @@ export function buildDotSystemContext({
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     liveScreen: safeLive,
     project: project ? { title: project.title, repo: project.repo || null, status: work?.status || null, step: work?.step || "", error: work?.error || null } : null,
-    studio: studio ? { active: true, title: typeof studio === "object" ? studio.title || "Stüdyo" : "Stüdyo" } : null,
+    studio: studio ? { active: true, title: typeof studio === "object" ? studio.title || "Stüdyo" : "Stüdyo", ...sanitizeStudioState(typeof studio === "object" ? studio.live : null) } : null,
     lastError: (lastError || safeLive?.lastError || work?.error) ? String(lastError || safeLive?.lastError || work?.error).slice(0, 300) : null,
+    pendingProposal: pendingProposal === true,
     capabilities: {
       appsCount: safeCount("SELECT COUNT(*) n FROM apps WHERE owner_id=?", uid),
       agentProjectsCount: safeCount("SELECT COUNT(*) n FROM agent_projects"),
@@ -168,9 +198,10 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
   const coreIdentity = [
     "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
-    "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error) somut nedeni açıkla ve hemen eyleme geç.",
-    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat ile hemen çalıştır."}`,
-    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay çekmecesini aç."
+    "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
+    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
+    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay çekmecesini aç.",
+    ...DOT_GROUNDING_RULES
   ];
 
   if (channel === "voice") {
@@ -178,13 +209,13 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
-      "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat aracını çağır.",
-      "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu aracını çağırıp gerçek durumu oku.",
+      "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
+      "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
       project
         ? "Açık Kod Ajanı projesi (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio
-          ? "Açık Stüdyo oturumu var. Değişiklik için studyo_oner, sıfırdan yeni proje için yeni_proje_baslat, önizleme/kontrol/yayın için studyo_ayar kullan."
+          ? "Açık Stüdyo oturumu var. Değişiklik için studyo_oner, sıfırdan yeni proje için yeni_proje_baslat, durum ve son hata için studyo_durumu, son başarısız işi yeniden başlatmak için studyo_yeniden_dene, ekrandaki öneriyi sözle onaylamak için oneriyi_onayla, önizleme/kontrol/yayın için studyo_ayar kullan."
           : "Şu an genel/ana ekrandasın ('Yeni çalışma'). Kullanıcı bir fikir söylediğinde doğrudan yeni_proje_baslat ile sıfırdan Stüdyo projesini başlatabilirsin."
     ].join("\n");
   }
@@ -194,7 +225,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"uiActions":[]}.',
     'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje olmasa bile!) proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy ve Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
     'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
-    'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} ekle.',
+    'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
+    'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle.',
     'Kullanıcı önizleme, tasarım, kod, kontrol veya kaydetme isterse uiActions içine {"type":"studio_control","action":"onizleme_ac|tasarim_ac|kod_ac|kontrol_et|kaydet|yayin_hazirla","label":"kısa açıklama"} ekle.',
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
@@ -204,6 +236,15 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }
+
+// v6.103.0 — Dot durum uydurmaz: yalnız canlı bağlama ve araç sonuçlarına dayanır, hatayı gerçek mesajıyla açıklar.
+export const DOT_GROUNDING_RULES = Object.freeze([
+  "Durumu bilmiyorsan tahmin etme. Stüdyo ve Kod Ajanı durumunu yalnız canlı bağlamdaki studio.busy, studio.lastRun, project.status alanlarından ve araç sonuçlarından söyle. Bu bilgi yoksa 'bunu göremiyorum' de; olası nedenleri sıralayıp uydurma.",
+  "studio.lastRun.status 'error' ise gerçek hata mesajını (error, code) kullanıcı sormadan, sade dille ve tek cümlede açıkla. Plan/JSON okunamadı, zaman aşımı, 5xx veya retryable hatalarda son işi yeniden denemeyi kendin başlat. 401, 402, 403, kredi veya anahtar hatalarında yeniden deneme; nedenini ve ilgili ekranı göster.",
+  "'Bunu', 'şunu', 'az önceki' gibi göndermeleri sohbet geçmişinden ve studio.recent içinden çöz. Yine belirsizse en olası yorumu söyleyip onu kullanıp kullanmayacağını sor.",
+  "Kullanıcı 'onayladım' dediğinde ekranda bekleyen öneri yoksa işin başladığını varsayma; studio.busy ve studio.lastRun'a göre gerçek durumu söyle.",
+  "Yetkin olmayan bir şeyi isterse 'yapamam' deyip bırakma: yapabildiğin en yakın adımı (yeniden deneme, başka model, ilgili ekranı açma, görevi küçültme) hemen öner veya uygula."
+]);
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
@@ -223,6 +264,10 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "open_publish_drawer", label: label || "Canlıya Al çekmecesi açılıyor" });
     } else if (act.type === "fill_studio_prompt" && typeof act.text === "string" && act.text.trim().length >= 4) {
       out.push({ type: "fill_studio_prompt", text: act.text.trim().slice(0, 2000), label: label || "İstem hazırlanıyor" });
+    } else if (act.type === "studio_retry") {
+      out.push({ type: "studio_retry", label: label || "Son iş yeniden deneniyor" });
+    } else if (act.type === "approve_proposal") {
+      out.push({ type: "approve_proposal", label: label || "Öneri onaylandı" });
     } else if (act.type === "start_new_project" && typeof act.prompt === "string" && act.prompt.trim().length >= 8) {
       const kind = ["app", "site", "game"].includes(act.kind) ? act.kind : "app";
       out.push({ type: "start_new_project", kind, prompt: act.prompt.trim().slice(0, 4000), label: label || "Yeni proje başlatılıyor" });

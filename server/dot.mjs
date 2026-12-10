@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
 import {
+  DOT_GROUNDING_RULES,
   buildDotSystemContext,
   buildDotSovereignPrompt,
   parseSovereignReply,
@@ -23,7 +24,9 @@ const baseInstructions = [
   "Kullanıcı geliştirmeni istediğinde kapsamı netleştir. Açık bir proje varsa kod_oner aracına tek başına anlaşılır bir görev özeti ver.",
   "Kod önerisi sadece ekranda onay bekler. Kullanıcı onaylayana kadar işe başladığını söyleme. Aktif bir işe ek istek gelirse yine kod_oner kullan.",
   "Bir işin durumunu sorarsa ve proje açıksa kod_durumu kullan. Aracın döndürdüğü durumu esas al. Yayın, birleştirme, hesap ve ödeme işlemi yapamazsın.",
-  "Kullanıcı açıkça hatırlatma istiyorsa, tarih ve saat kesinleştiğinde hatirlatma_ekle aracını kullan. Saat belirsizse sor. Başarılı kayıt dönmeden kaydettiğini söyleme."
+  "Kullanıcı açıkça hatırlatma istiyorsa, tarih ve saat kesinleştiğinde hatirlatma_ekle aracını kullan. Saat belirsizse sor. Başarılı kayıt dönmeden kaydettiğini söyleme.",
+  "Kullanıcı ekrandaki öneriyi sözle onaylarsa ('onayladım', 'evet başla') oneriyi_onayla aracını kullan; araç sonucu gelmeden işin başladığını söyleme.",
+  ...DOT_GROUNDING_RULES
 ].join("\n");
 const workspaceInstructions = [
   "Gelen kutusu, notlar, uygulama envanteri, 3B Uzamsal Beyin pencereleri, SLA gözcüsü ve interaktif Dot Sahnesi araçlarına erişimin var.",
@@ -228,8 +231,10 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         tool("kod_durumu", "Açık projede Dot ile başlatılan kod işinin güncel durumunu okur.")
       ] : studio ? [
         tool("studyo_oner", "Açık Stüdyo oturumuna gönderilecek üretim isteği için kullanıcıya onay kartı gösterir.", { text: string("Stüdyo ajanı için açık görev metni") }),
-        tool("studyo_durumu", "Açık Stüdyo oturumunun güncel durumunu okur.")
+        tool("studyo_durumu", "Açık Stüdyo oturumunun güncel durumunu, son işin sonucunu, gerçek hata mesajını ve son mesajları okur."),
+        tool("studyo_yeniden_dene", "Stüdyo'da hata veren son işi aynı istekle yeniden başlatır. Kredi, anahtar veya yetki hatalarında kullanma.")
       ] : []),
+      ...(project || studio ? [tool("oneriyi_onayla", "Ekranda bekleyen öneri kartını kullanıcının sözlü onayıyla onaylar ve işi başlatır.")] : []),
       tool("hatirlatma_ekle", "Kullanıcının istediği tek seferlik hatırlatmayı kaydeder.", {
         title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
         at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
@@ -422,13 +427,14 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         db,
         user,
         project,
-        studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80) } : null,
+        studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80), live: body.studioState } : null,
         work,
         screen: String(body.screen || ""),
         liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
         lastError: String(body.lastError || ""),
         policy: String(body.policy || "auto"),
-        query: text
+        query: text,
+        pendingProposal: body.pendingProposal === true
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }
