@@ -4283,7 +4283,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.101.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.104.2">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.101.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4302,18 +4302,18 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
-<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.104.2">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
-<script src="spectrum/dot-stage.js?v=6.95.0"></script>
+<script src="spectrum/dot-stage.js?v=6.104.2"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/right-web-panel.js?v=6.104.1"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.103.0"></script>
+<script src="spectrum/dot.js?v=6.104.2"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -4353,7 +4353,7 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.104.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.104.2"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4362,8 +4362,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.104.1";
+const VERSION="6.104.2";
 const CHANGELOG=[
+ {v:"6.104.2",date:"2026-12-10",items:[
+  "Dot sağ sohbet paneli baştan sona düzenlendi: proje aşamaları (Fikir, Üretim, Önizle, Kontrol, Yayın) sohbet alanını kapatmayan, katlanabilir ve yönlendirici tek satırlık yatay akış rayına taşındı; beceri ve bağlantı rozetleri akış başlığıyla tek satırda birleştirildi.",
+  "Dot sohbet deneyimi yenilendi: boş ekran için 4 hızlı başlangıç kartı, mesaj saatleri ve tek tıkla kopyalama, canlı 'Yanıt hazırlanıyor…' göstergesi, sınırlı görev/onay tepsisi, çok satırlı otomatik büyüyen yazma alanı, taşmayan tek satırlı alt araç çubuğu ve doğru panelR sabitleme ikonu eklendi.",
+  "Dot Sahnesi sağa sabitlenen Dot panelinin arkasında kalmayacak biçimde hizalandı; .gm-dot-stage kuralı modal kapsamına izole edildi ve Mail Kutusu üst araç çubuğu, IMAP/SMTP alan etiketleri ile boş durum kutuları kırpılmadan görünecek şekilde yenilendi."
+ ]},
  {v:"6.104.1",date:"2026-12-10",items:["Web Önizleme’den referans seçtiğinde isteği düzenleyebilir veya üretimi doğrudan başlatabilirsin. Referans, açık projenin sürüm geçmişini koruyarak istek kutusuna eklenir. Mobilde görsel, proje amacı ve üretim düğmeleri tek akışta açılır.","Stüdyo ve Kod Ajanı uygun tasarım becerilerini göreve ekler. Çalışma günlüğü son altı adımı, seçilen tasarım yönünü, uygulanan becerileri ve kontrol bulgularını gösterir. Dosya kontrolleri ile önizleme ölçümü ayrı görünür."]},
  {v:"6.104.0",date:"2026-12-10",items:["Web Önizleme’de bağlantı tıklama, geri/ileri ve yönlendirme takibi onarıldı. Dar ekranda adres çubuğu kendi satırında açılır.","Tasarım seç ile tek bir görseli veya bölümü yakala. Ekran görüntüsü de ekleyebilir, proje amacını yazıp görseli ve isteğini birlikte Stüdyo’ya aktarabilirsin. İsteği gönderdiğinde referansın tasarım dilinden özgün bir site veya uygulama üretilir."]},
  {v:"6.103.3",date:"2026-12-10",items:["Saha Satış Stüdyosu’nun Dev akışında müşteri kabulü ve merkezin kârlılık kararı aynı teklif sürümüne bağlandı. Deneme ön ödemesi ve dijital teslim mevcut Saha ve Merkez ekranlarından izlenebiliyor."]},

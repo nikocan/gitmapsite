@@ -10,6 +10,7 @@
   const query = (project, studio) => "?project=" + encodeURIComponent(project || "") + (studio ? "&studio=" + encodeURIComponent(studio) : "");
   const openDot = (project, trigger) => dispatchEvent(new CustomEvent("gm:dot-open", { detail: { project, trigger } }));
   const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
+  const fmtTime = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const closeVoice = connection => {
     if (!connection) return;
     clearTimeout(connection.timeout);
@@ -34,6 +35,7 @@
 
     function DotHost({ user, studio, openCall }) {
       const [open, setOpen] = useState(false);
+      const [docked, setDocked] = useState(() => { try { return localStorage.getItem("gmDotDocked") === "1"; } catch { return false; } });
       const [projects, setProjects] = useState(null);
       const [project, setProject] = useState("");
       const [studioSession, setStudioSession] = useState(null);
@@ -48,6 +50,12 @@
       const stageContextRef = useRef(null);
       const voiceBridge = useRef({ announceNotice: null, sendContext: null, startVoice: null });
       const seenNotices = useRef(new Set());
+
+      const toggleDocked = () => setDocked(prev => {
+        const next = !prev;
+        try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {}
+        return next;
+      });
 
       const dismiss = () => {
         setOpen(false);
@@ -287,6 +295,7 @@
           focusId=${stage.focusId}
           command=${stage.command}
           voiceStatus=${voiceStatus}
+          dotDocked=${open && docked}
           onClose=${() => setStage(s => ({ ...s, open: false }))}
           onOpenDot=${() => setOpen(true)}
           onNoticeCreated=${n => pushNotice(n)}
@@ -297,11 +306,12 @@
         />`}
         ${open && html`<${DotPanel} key=${user.id + ":" + (project || "live")} project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
+          docked=${docked} toggleDocked=${toggleDocked} stageOpen=${stage.open}
           stageApi=${stageApi} openCall=${() => { dismiss(); openCall(); }}/>`}
       `;
     }
 
-    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi }) {
+    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, docked, toggleDocked, stageOpen }) {
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
@@ -310,8 +320,9 @@
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
       const [voiceFailed, setVoiceFailed] = useState(false);
-      const [docked, setDocked] = useState(() => { try { return localStorage.getItem("gmDotDocked") === "1"; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
+      const [flowOpen, setFlowOpen] = useState(() => { try { return localStorage.getItem("gmDotFlow") !== "0"; } catch { return true; } });
+      const [copiedId, setCopiedId] = useState("");
       const [sysCtx, setSysCtx] = useState(null);
       useEffect(() => {
         const rootEl = document.documentElement;
@@ -324,7 +335,7 @@
         };
       }, [docked]);
       const [liveCheck, setLiveCheck] = useState(null);
-      const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
+      const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null), composerRef = useRef(null);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
       const followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
@@ -342,8 +353,8 @@
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
       const pushAvailable = device.notifySupported() && "PushManager" in window;
       const context = { project, studio: studio?.id, studioTitle: studio?.title };
-      const toggleDocked = () => setDocked(prev => { const next = !prev; try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {} return next; });
       const togglePolicy = () => setPolicy(prev => { const next = prev === "auto" ? "approved" : "auto"; try { localStorage.setItem("gmDotPolicy", next); } catch {} return next; });
+      const toggleFlow = () => setFlowOpen(prev => { const next = !prev; try { localStorage.setItem("gmDotFlow", next ? "1" : "0"); } catch {} return next; });
       const request = (method, path, body, signal = lifetime.current?.signal) => api(method, endpoint + path, body, signal);
       const mergeMessages = items => {
         const previous = latestMessages.current;
@@ -955,9 +966,8 @@
           if (!lifetime.current?.signal.aborted) setPending(null);
         }
       }
-      const sendText = async event => {
-        event.preventDefault();
-        const text = draft.trim();
+      const submitText = async rawText => {
+        const text = String(rawText || "").trim();
         if (!text) return;
         followLog.current = true;
         await action("chat", async () => {
@@ -1016,7 +1026,21 @@
             }
           }
           setDraft(current => current.trim() === text ? "" : current);
+          if (composerRef.current) composerRef.current.style.height = "auto";
         });
+      };
+      const sendText = async event => {
+        event.preventDefault();
+        await submitText(draft);
+      };
+      const copyMessage = async item => {
+        try {
+          await navigator.clipboard.writeText(item.text || "");
+          setCopiedId(item.id);
+          setTimeout(() => setCopiedId(cur => cur === item.id ? "" : cur), 1600);
+        } catch {
+          setNotice("Mesaj panoya kopyalanamadı.");
+        }
       };
       const approveStudio = (pending = proposalRef.current) => {
         if (!pending) return;
@@ -1195,163 +1219,337 @@
       const showBrowserVoice = browserVoice && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
       const current = snapshot?.work;
       const projectName = studio?.title || projects?.find(item => item.id === project)?.title || "Proje";
-      const phase = { closed: "Hazır · Yazabilir veya konuşabilirsin", connecting: "Ses bağlanıyor…", ready: "Canlı ses aktif · Konuşabilirsin", listening: "Seni dinliyor…", speaking: "Dot yanıtlıyor…" };
+      const phase = { closed: "Hazır", connecting: "Ses bağlanıyor…", ready: "Canlı ses açık", listening: "Seni dinliyor…", speaking: "Dot yanıtlıyor…" };
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
+      const flowSteps = [
+        { n: 1, label: "Fikir", hint: "Ana sayfaya dön veya yeni bir fikir başlat", available: true },
+        { n: 2, label: "Üretim", hint: draft.trim().length >= 8 ? "Yazdığın istekle Stüdyo üretimini başlat" : "Stüdyo çalışma alanını aç", available: true },
+        { n: 3, label: "Önizle", hint: liveScreen?.hasDocument ? "Canlı önizlemeyi aç" : "Önizleme için önce bir proje çıktısı üret", available: !!liveScreen?.hasDocument },
+        { n: 4, label: "Kontrol", hint: liveScreen?.hasDocument ? "Çıktıyı otomatik kontrol et" : lastLive ? "Canlı yayındaki adresi doğrula" : "Kontrol için Stüdyo çıktısı veya canlı adres gerekir", available: !!(liveScreen?.hasDocument || lastLive) },
+        { n: 5, label: "Yayın", hint: liveScreen?.hasDocument || liveScreen?.studioOpen ? "Canlıya Al çekmecesini aç" : "Yayın ayarlarına geç", available: true }
+      ];
+      const activeStep = flowSteps.find(s => s.n === stageIdx) || flowSteps[0];
+      const reminderCount = snapshot?.reminders?.length || 0;
       const runStageAction = stage => {
-        if (stage === 1) location.hash = "#ana";
-        else if (stage === 2) {
-          if (draft.trim().length >= 8) runStudioTaskNow(draft.trim(), "app", !studioBridge.current());
-          else location.hash = "#studio";
-        } else if (stage === 3) studioBridge.configure?.("onizleme_ac");
-        else if (stage === 4) studioBridge.configure?.("kontrol_et");
-        else if (stage === 5) studioBridge.configure?.("yayin_hazirla");
+        setError("");
+        if (stage === 1) {
+          location.hash = "#ana";
+          setNotice("Fikir ve başlangıç ekranına geçildi.");
+        } else if (stage === 2) {
+          if (draft.trim().length >= 8) {
+            runStudioTaskNow(draft.trim(), "app", !studioBridge.current());
+          } else {
+            location.hash = "#studio";
+            setNotice("Stüdyo açık — ne üretmek istediğini aşağıya yazabilir veya konuşabilirsin.");
+            composerRef.current?.focus();
+          }
+        } else if (stage === 3) {
+          if (liveScreen?.hasDocument) {
+            studioBridge.configure?.("onizleme_ac");
+            setNotice("Canlı önizleme açıldı.");
+          } else {
+            setNotice("Önizleme için önce Stüdyo’da bir ekran üretmen gerekiyor.");
+            composerRef.current?.focus();
+          }
+        } else if (stage === 4) {
+          if (liveScreen?.hasDocument) {
+            studioBridge.configure?.("kontrol_et");
+            setNotice("Stüdyo kontrolü başlatıldı.");
+          } else if (lastLive) {
+            runLiveVerify();
+          } else {
+            setNotice("Kontrol için açık bir Stüdyo çıktısı veya canlı adres gerekiyor.");
+          }
+        } else if (stage === 5) {
+          if (liveScreen?.hasDocument || liveScreen?.studioOpen) {
+            studioBridge.configure?.("yayin_hazirla");
+            setNotice("Canlıya Al çekmecesi açıldı; son yayın onayı sende.");
+          } else {
+            location.hash = "#yayin";
+            setNotice("Yayın ayarlarına geçildi.");
+          }
+        }
+      };
+      const hasTrayCards = !!(liveCheck || current?.status || proposal || remindersOpen);
+      const handleComposerInput = event => {
+        const el = event.target;
+        setDraft(el.value);
+        el.style.height = "auto";
+        el.style.height = Math.min(el.scrollHeight, 108) + "px";
+      };
+      const handleComposerKeyDown = event => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          if (!pending && status !== "connecting" && draft.trim()) submitText(draft);
+        }
+      };
+      const triggerTaskProposal = () => {
+        const text = draft.trim();
+        if (text.length < 8) return;
+        if (policy === "auto" && !project) runStudioTaskNow(text, "app", !studioBridge.current());
+        else setProposal({ id: crypto.randomUUID(), kind: !project && !studioBridge.current() ? "new_project" : "work", targetKind: "app", text });
       };
       return html`<aside role="dialog" aria-modal="false" aria-label="Dot çalışma asistanı" class=${"gm-dot" + (docked ? " is-docked" : "")} ref=${panel} tabindex="-1"
         onKeyDown=${event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}>
         <header class="gm-dot-head">
           <span class=${"gm-dot-mark" + (ready ? " is-live" : "")} aria-hidden="true"><${Icon} n=${ready ? "mic" : "sparkles"} s=${17}/></span>
           <div class="gm-dot-heading">
-            <h2>Dot</h2>
-            <p role="status">${muted ? "Mikrofon sessizde" : phase[status]}</p>
+            <div class="gm-dot-title-row">
+              <h2>Dot</h2>
+              <span class=${"gm-dot-status-badge" + (ready ? " is-live" : pending ? " is-busy" : "")} role="status">
+                <i aria-hidden="true"></i>
+                ${muted ? "Sessizde" : pending === "chat" ? "Yanıtlıyor…" : phase[status]}
+              </span>
+            </div>
           </div>
-          <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("ozet")} title="Dot Sahnesi ve interaktif sunum">Sahne</button>
-          <button type="button" class="gm-dot-policy" data-policy=${policy} onClick=${togglePolicy}
-            title=${policy === "auto" ? "Auto mod: güvenli yeni proje, tasarım ve gezinme adımlarını anında başlatır; yayın ve hesap işlemleri her zaman onaylıdır" : "Onaylı mod: her görevden önce onay ister (sesle 'Onay verdim' diyebilirsin)"}>
-            ${policy === "auto" ? "⚡ Auto" : "✓ Onaylı"}
-          </button>
-          <button type="button" class="btn g s" onClick=${toggleDocked} aria-label=${docked ? "Dot penceresini küçült" : "Dot penceresini sağa sabitle"} title=${docked ? "Yüzen pencereye dön" : "Sağa sabitle"}>
-            <${Icon} n=${docked ? "minimize" : "maximize"} s=${15}/>
-          </button>
-          <button type="button" class="btn g s" onClick=${close} aria-label="Dot’u kapat"><${Icon} n="x" s=${16}/></button>
+          <div class="gm-dot-head-acts">
+            <button type="button" class=${"btn g s gm-dot-head-btn" + (stageOpen ? " is-on" : "")} aria-pressed=${!!stageOpen}
+              onClick=${() => stageApi?.openStage("ozet")} title="Dot Sahnesi: Mail, Notlar, Envanter ve Sunum">
+              <${Icon} n="layers" s=${14}/> Sahne
+            </button>
+            <button type="button" class="gm-dot-policy" data-policy=${policy} onClick=${togglePolicy}
+              title=${policy === "auto" ? "Auto mod: güvenli yeni proje, tasarım ve gezinme adımlarını anında başlatır; yayın ve hesap işlemleri her zaman onaylıdır" : "Onaylı mod: her görevden önce onay ister (sesle 'Onay verdim' diyebilirsin)"}>
+              <${Icon} n=${policy === "auto" ? "zap" : "check"} s=${12}/> ${policy === "auto" ? "Auto" : "Onaylı"}
+            </button>
+            <button type="button" class="btn g s gm-dot-icon-btn" onClick=${toggleDocked} aria-pressed=${!!docked}
+              aria-label=${docked ? "Yüzen pencereye dön" : "Sağ panele sabitle"} title=${docked ? "Yüzen pencereye dön" : "Sağ panele sabitle"}>
+              <${Icon} n="panelR" s=${15}/>
+            </button>
+            <button type="button" class="btn g s gm-dot-icon-btn" onClick=${close} aria-label="Dot’u kapat" title="Dot’u kapat">
+              <${Icon} n="x" s=${15}/>
+            </button>
+          </div>
         </header>
-        <div class="gm-dot-realtime-controls">
-          <select class="in" aria-label="Kod projesi" value=${project} disabled=${pending || !projects} onChange=${event => setProject(event.target.value)}>
-            <option value="">${studio ? studio.title + " · Stüdyo" : (liveScreen?.viewTitle ? liveScreen.viewTitle + " · Yeni proje" : "Yeni proje · Stüdyo")}</option>${projectOptions.map((item, index) => html`<option key=${item.id} value=${item.id}>${projectLabels[index]}${projectLabels.indexOf(projectLabels[index]) !== projectLabels.lastIndexOf(projectLabels[index]) ? " · " + item.id.slice(-6) : ""}</option>`)}
-          </select>
-          ${status === "closed"
-            ? html`<button type="button" class="btn g s gm-dot-voice-btn" disabled=${!snapshot?.voice || !voiceAvailable} onClick=${startVoice} aria-label="Sesli görüşmeyi başlat"><${Icon} n="mic" s=${15}/> Ses</button>`
-            : html`<button type="button" class="btn g s gm-dot-voice-btn is-live" onClick=${() => stopVoice()} aria-label="Sesli görüşmeyi kapat"><${Icon} n="mic" s=${15}/> Kapat</button>`}
-          ${ready && html`<button type="button" class="btn g s" aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} onClick=${toggleMute}><${Icon} n=${muted ? "volumeX" : "volume"} s=${15}/></button>`}
+
+        <div class="gm-dot-context">
+          <div class="gm-dot-realtime-controls">
+            <select class="in" aria-label="Aktif çalışma veya kod projesi" value=${project} disabled=${pending || !projects} onChange=${event => setProject(event.target.value)}>
+              <option value="">${studio ? studio.title + " · Stüdyo" : (liveScreen?.viewTitle ? liveScreen.viewTitle + " · Yeni proje" : "Yeni proje · Stüdyo")}</option>${projectOptions.map((item, index) => html`<option key=${item.id} value=${item.id}>${projectLabels[index]}${projectLabels.indexOf(projectLabels[index]) !== projectLabels.lastIndexOf(projectLabels[index]) ? " · " + item.id.slice(-6) : ""}</option>`)}
+            </select>
+            ${status === "closed"
+              ? html`<button type="button" class="btn g s gm-dot-voice-btn" disabled=${!snapshot?.voice || !voiceAvailable} onClick=${startVoice} aria-label="Sesli görüşmeyi başlat" title="Canlı sesli görüşmeyi başlat"><${Icon} n="mic" s=${14}/> Ses</button>`
+              : html`<button type="button" class="btn g s gm-dot-voice-btn is-live" onClick=${() => stopVoice()} aria-label="Sesli görüşmeyi kapat"><${Icon} n="mic" s=${14}/> Kapat</button>`}
+            ${ready && html`<button type="button" class="btn g s gm-dot-icon-btn" aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} onClick=${toggleMute}><${Icon} n=${muted ? "volumeX" : "volume"} s=${15}/></button>`}
+          </div>
+
+          <section class="gm-dot-flow" aria-label="Proje akışı ve sistem durumu">
+            <div class="gm-dot-flow-bar">
+              <button type="button" class="gm-dot-flow-toggle" aria-expanded=${flowOpen} onClick=${toggleFlow}
+                title="Proje aşama çubuğunu göster veya gizle">
+                <span class="gm-dot-flow-dot" aria-hidden="true"></span>
+                <span>Aşama ${stageIdx}/5 · <b>${activeStep.label}</b></span>
+                <${Icon} n="chevDown" s=${13} style=${{ transform: flowOpen ? "rotate(180deg)" : "none", transition: "transform .18s ease" }}/>
+              </button>
+              <div class="gm-dot-meta-chips" aria-label="Bağlı yetenekler">
+                ${sysCtx && html`<span class="gm-dot-chip" title="Aktif beceri kataloğu">${sysCtx.capabilities.skillsCatalogCount}+ beceri</span>`}
+                ${conn?.github && html`<span class="gm-dot-chip is-ok" title="GitHub bağlantısı aktif">GitHub</span>`}
+                ${conn?.hostinger && html`<span class="gm-dot-chip is-ok" title="Hostinger yayın bağlantısı aktif">Hostinger</span>`}
+                ${lastLive && html`<a class="gm-dot-chip is-link" href=${lastLive} target="_blank" rel="noopener noreferrer" title="Yayındaki siteyi yeni sekmede aç">Canlı ↗</a>`}
+              </div>
+            </div>
+            ${flowOpen && html`<nav class="gm-dot-flow-rail" aria-label="Uçtan uca proje aşamaları">
+              ${flowSteps.map(step => {
+                const isDone = stageIdx > step.n;
+                const isOn = stageIdx === step.n;
+                return html`<button type="button" key=${step.n}
+                  class=${"gm-dot-step" + (isOn ? " is-on" : isDone ? " is-done" : "") + (!step.available ? " is-muted" : "")}
+                  aria-current=${isOn ? "step" : undefined}
+                  title=${step.hint}
+                  onClick=${() => runStageAction(step.n)}>
+                  <span class="gm-dot-step-idx" aria-hidden="true">${isDone ? html`<${Icon} n="check" s=${10}/>` : step.n}</span>
+                  <span class="gm-dot-step-lbl">${step.label}</span>
+                </button>`;
+              })}
+            </nav>`}
+          </section>
         </div>
-        <nav class="gm-dot-stages" aria-label="Uçtan uca proje aşamaları">
-          ${[[1, "1. Fikir"], [2, "2. Üretim"], [3, "3. Önizle"], [4, "4. Kontrol"], [5, "5. Yayın"]].map(([n, l]) => html`<button type="button" key=${n}
-            class=${"gm-dot-step" + (stageIdx === n ? " on" : stageIdx > n ? " done" : "")}
-            aria-current=${stageIdx === n ? "step" : undefined}
-            onClick=${() => runStageAction(n)}>${l}</button>`)}
-        </nav>
-        ${sysCtx && html`<div class="gm-dot-status-strip" aria-label="Dot sistem bilgisi">
-          <span class="gm-dot-pill">${liveScreen?.viewTitle || "Stüdyo"}</span>
-          <span class="gm-dot-pill">${sysCtx.capabilities.skillsCatalogCount}+ beceri</span>
-          ${conn?.github && html`<span class="gm-dot-pill">GitHub ✓</span>`}
-          ${conn?.hostinger && html`<span class="gm-dot-pill">Hostinger ✓</span>`}
-          ${lastLive && html`<a class="gm-dot-pill" href=${lastLive} target="_blank" rel="noopener noreferrer">Canlı ↗</a>`}
-        </div>`}
+
         <audio ref=${audio} autoplay playsinline></audio>
-        ${unlockAudio && html`<button type="button" class="btn g s" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
+        ${unlockAudio && html`<div class="gm-dot-banner"><button type="button" class="btn g s" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button></div>`}
         ${snapshot && (!snapshot.voice || !voiceAvailable) && html`<p class="gm-dot-realtime-note">${!voiceAvailable ? "Bu cihazda mikrofon kullanılamıyor. Yazılı sohbetle devam edebilirsin." : "Sesli görüşme için OpenAI Realtime anahtarı gerekir; yazılı sohbet aktif."}</p>`}
         ${(error || hostError) && html`<p class="gm-dot-alert" role="alert">${error || hostError}</p>`}
-        ${showBrowserVoice && html`<div class="gm-dot-realtime-note"><button type="button" class="btn g s" onClick=${openCall}>Tarayıcı sesine geç</button></div>`}
-        ${notice && html`<p class="gm-dot-realtime-note" role="status">${notice}</p>`}
+        ${showBrowserVoice && html`<div class="gm-dot-banner"><button type="button" class="btn g s" onClick=${openCall}>Tarayıcı sesine geç</button></div>`}
+        ${notice && html`<div class="gm-dot-notice" role="status">
+          <span>${notice}</span>
+          <button type="button" class="gm-dot-notice-x" aria-label="Bilgi mesajını kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${13}/></button>
+        </div>`}
+
         <div class="gm-dot-body">
           <div class="gm-dot-log" ref=${log} role="log" aria-label="Dot sohbeti" tabindex="0" onScroll=${event => {
             const el = event.currentTarget;
             followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
           }}>
-            ${!messages.length && html`<p class="gm-dot-realtime-note">Merhaba! Sıfırdan uygulama/site kurmak, açık projeyi geliştirmek, maillerini özetlemek, not almak, envanteri sunum olarak açmak veya yayına hazırlamak için konuşabilir ya da yazabilirsin.</p>`}
-            ${messages.map(item => html`<div key=${item.id} class=${"gm-dot-msg " + item.role} aria-live=${item.final ? undefined : "off"}>
-              <b>${item.role === "user" ? "Sen" : "Dot"}</b>
+            ${!messages.length && !pending && html`<section class="gm-dot-welcome" aria-label="Dot hızlı başlangıç">
+              <div class="gm-dot-welcome-head">
+                <span class="gm-dot-welcome-orb" aria-hidden="true"><${Icon} n="sparkles" s=${18}/></span>
+                <div>
+                  <h3>Nasıl yardımcı olayım?</h3>
+                  <p>Fikrini uygulamaya dönüştür, açık projeni geliştir, maillerini özetle veya sunum hazırla.</p>
+                </div>
+              </div>
+              <div class="gm-dot-starters">
+                <button type="button" class="gm-dot-starter" onClick=${() => {
+                  setDraft("Yeni bir web uygulaması oluştur: ");
+                  composerRef.current?.focus();
+                }}>
+                  <span class="gm-dot-starter-ic" aria-hidden="true"><${Icon} n="rocket" s=${15}/></span>
+                  <div>
+                    <strong>Yeni proje başlat</strong>
+                    <small>Fikrini çalışan site veya uygulamaya çevir</small>
+                  </div>
+                </button>
+                <button type="button" class="gm-dot-starter" onClick=${() => submitText("Acil maillerimi ve bugünün kısa özetini getir.")}>
+                  <span class="gm-dot-starter-ic" aria-hidden="true"><${Icon} n="mail" s=${15}/></span>
+                  <div>
+                    <strong>Mail & günlük özet</strong>
+                    <small>Acil ve önemli e-postaları anında tara</small>
+                  </div>
+                </button>
+                <button type="button" class="gm-dot-starter" onClick=${() => stageApi?.openStage("ozet")}>
+                  <span class="gm-dot-starter-ic" aria-hidden="true"><${Icon} n="layers" s=${15}/></span>
+                  <div>
+                    <strong>Sahne & envanter</strong>
+                    <small>Projeler, notlar ve slayt sunumunu aç</small>
+                  </div>
+                </button>
+                <button type="button" class="gm-dot-starter" onClick=${runLiveVerify}>
+                  <span class="gm-dot-starter-ic" aria-hidden="true"><${Icon} n="globe" s=${15}/></span>
+                  <div>
+                    <strong>Canlı site kontrolü</strong>
+                    <small>Yayındaki adresin HTTP ve SSL sağlığını test et</small>
+                  </div>
+                </button>
+              </div>
+            </section>`}
+
+            ${messages.map(item => html`<article key=${item.id} class=${"gm-dot-msg " + item.role} aria-live=${item.final ? undefined : "off"}>
+              <header class="gm-dot-msg-head">
+                <div class="gm-dot-msg-who">
+                  <b>${item.role === "user" ? "Sen" : "Dot"}</b>
+                  ${item.channel === "voice" && html`<span class="gm-dot-msg-tag">Sesli</span>`}
+                </div>
+                <div class="gm-dot-msg-tools">
+                  ${item.at && html`<time datetime=${new Date(item.at).toISOString()}>${fmtTime.format(item.at)}</time>`}
+                  ${item.role !== "user" && item.text && html`<button type="button" class="gm-dot-msg-copy"
+                    aria-label=${copiedId === item.id ? "Mesaj kopyalandı" : "Mesajı kopyala"}
+                    title=${copiedId === item.id ? "Kopyalandı" : "Kopyala"}
+                    onClick=${() => copyMessage(item)}>
+                    <${Icon} n=${copiedId === item.id ? "check" : "copy"} s=${12}/>
+                  </button>`}
+                </div>
+              </header>
               <p>${item.text}</p>
-              ${item.uiActions?.length > 0 && html`<div class="gm-dot-msg-meta">${item.uiActions.map((a, idx) => html`<span key=${idx} class="gm-dot-pill">🧭 ${a.label}</span>`)}</div>`}
-              ${item.failoverNote && html`<div class="gm-dot-msg-meta"><span class="gm-dot-pill">⚡ Yedek modelle devam edildi</span></div>`}
-            </div>`)}
+              ${item.uiActions?.length > 0 && html`<div class="gm-dot-msg-meta">${item.uiActions.map((a, idx) => html`<span key=${idx} class="gm-dot-pill"><${Icon} n="compass" s=${11}/> ${a.label}</span>`)}</div>`}
+              ${item.failoverNote && html`<div class="gm-dot-msg-meta"><span class="gm-dot-pill"><${Icon} n="zap" s=${11}/> Yedek modelle devam edildi</span></div>`}
+            </article>`)}
+
+            ${pending === "chat" && html`<div class="gm-dot-msg assistant gm-dot-typing" role="status" aria-live="polite">
+              <header class="gm-dot-msg-head"><div class="gm-dot-msg-who"><b>Dot</b></div></header>
+              <div class="gm-dot-dots" aria-label="Dot yanıt hazırlıyor">
+                <span></span><span></span><span></span>
+                <small>Yanıt hazırlanıyor…</small>
+              </div>
+            </div>`}
           </div>
-          ${liveCheck && html`<section class="gm-dot-work" aria-label="Canlı site doğrulaması">
-            <header><b>${liveCheck.ok ? "✓ Canlı Doğrulandı" : "! Canlı Kontrol Uyarısı"}</b><button type="button" class="btn g s" onClick=${() => setLiveCheck(null)}>Kapat</button></header>
-            <p>${liveCheck.summary || liveCheck.error}</p>
-            ${liveCheck.url && html`<a href=${liveCheck.url} target="_blank" rel="noopener noreferrer">${liveCheck.url}</a>`}
-          </section>`}
-          ${current?.status && html`<section class="gm-dot-work" aria-label="Kod işi">
-            <header><b>${labels[current.status]}</b>${active(current.status) && html`<button type="button" class="btn g s" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}>Durdur</button>`}</header>
-            <p>${current.title}</p>${current.step && html`<small>${current.step}</small>`}
-            ${current.error && html`<div class="gm-dot-work-err" role="alert">Neden: ${current.error}</div>`}
-            ${current.pr && html`<a href=${current.pr.url} target="_blank" rel="noopener noreferrer">PR #${current.pr.number} · Değişiklikleri incele</a>`}
-            ${current.files.length > 0 && html`<details><summary>Değişen dosyalar</summary><ul>${current.files.map(file => html`<li key=${typeof file === "string" ? file : file.path}>${typeof file === "string" ? file : file.path}</li>`)}</ul></details>`}
-            ${current.questions?.length > 0 && html`<${Questions} key=${current.runId} qs=${current.questions} busy=${!!pending || current.cancelRequested}
-              onSend=${answers => action("answer", async () => setWork(await request("POST", "/work/answer", { project, run: current.runId, answers })))}/>`}
-            ${current.queued && html`<div class="gm-dot-queue"><small>${current.queued.error || "Sıradaki istek"} · ${current.queued.text}</small>
-              <button type="button" class="btn g s" disabled=${pending} onClick=${() => action("queue", async () => {
-                await request("DELETE", "/work/queue/" + current.queued.id + query(project));
-                await load();
-              })}>Kaldır</button></div>`}
-          </section>`}
-          ${proposal?.kind === "reminder" && html`<section class="gm-dot-work" aria-label="Hatırlatma önerisi">
-            <b>${proposal.title}</b>
-            <time datetime=${proposal.at}>${date.format(Date.parse(proposal.at))}</time>
-            <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending} onClick=${() => approveReminder()}>Hatırlatmayı kaydet</button>
-              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
-          </section>`}
-          ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work" aria-label="E-posta gönderim onayı">
-            <b>E-posta Taslağı · Onay Bekliyor</b>
-            <input class="in" aria-label="Onaylanacak alıcı" value=${proposal.to || ""} onInput=${e => setProposal({ ...proposal, to: e.target.value })}/>
-            <input class="in" aria-label="Onaylanacak konu" value=${proposal.subject || ""} onInput=${e => setProposal({ ...proposal, subject: e.target.value })}/>
-            <textarea class="in" aria-label="Onaylanacak e-posta metni" rows="3" value=${proposal.body || ""} onInput=${e => setProposal({ ...proposal, body: e.target.value })}></textarea>
-            <div class="gm-dot-actions">
-              <button type="button" class="btn s" disabled=${pending} onClick=${approveMailDraft}>Onayla ve Gönder</button>
-              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
-            </div>
-          </section>`}
-          ${proposal?.kind === "note" && html`<section class="gm-dot-work" aria-label="Not önerisi">
-            <b>Not · ${proposal.title}</b>
-            <p>${proposal.body}</p>
-            <div class="gm-dot-actions">
-              <button type="button" class="btn s" disabled=${pending} onClick=${approveNote}>Notlara kaydet</button>
-              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
-            </div>
-          </section>`}
-          ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && html`<section class="gm-dot-work" aria-label="Görev isteğini onayla">
-            <b>${proposal.kind === "new_project" ? "Yeni Stüdyo Projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
-            <textarea class="in" aria-label="Onaylanacak görev isteği" rows="2" maxlength="4000" value=${proposal.text}
-              onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
-            ${countdown > 0 && html`<small role="status">Auto kip: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen veya Vazgeç dersen beklerim.</small>`}
-            <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending || proposal.text.trim().length < 8}
-              onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni Projeyi Başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
-              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
-          </section>`}
-          ${remindersOpen && html`<section class="gm-dot-work" aria-label="Hatırlatmalar">
-            <header><b>Hatırlatmalar</b><button type="button" class="btn g s" onClick=${() => setRemindersOpen(false)}>Kapat</button></header>
-            <div class="gm-dot-actions"><button type="button" class="btn g s" onClick=${() => setManual(!manual)} aria-expanded=${manual}>Hatırlatma ekle</button>
-              <button type="button" class="btn g s" disabled=${pending || pushAvailable && !pushSetup} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
-                ${pushSetup?.subscribed ? "Telefon bildirimlerini kapat" : pushAvailable && !pushSetup ? "Bildirim hazırlanıyor…" : "Telefon bildirimlerini aç"}
-              </button></div>
-            ${manual && html`<form class="gm-dot-reminder" onSubmit=${saveReminder}>
-              <input class="in" aria-label="Hatırlatma metni" placeholder="Ne hatırlatayım?" minlength="2" maxlength="240" required value=${title} onInput=${event => setTitle(event.target.value)}/>
-              <input class="in" type="datetime-local" aria-label="Hatırlatma tarihi ve saati" required value=${when} onInput=${event => setWhen(event.target.value)}/>
-              <button class="btn s" disabled=${pending}>Kaydet</button>
-            </form>`}
-            ${snapshot?.reminders.length ? html`<ul class="gm-dot-reminders">${snapshot.reminders.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1">
-              <div><b>${item.title}</b><small>${date.format(item.due)}${item.projectTitle ? " · " + item.projectTitle : ""}${item.state === "due" ? " · Zamanı geldi" : ""}</small></div>
-              <button type="button" class="btn g s" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}>Kaldır</button>
-            </li>`)}</ul>` : html`<small>Henüz hatırlatma yok.</small>`}
-          </section>`}
+
+          ${hasTrayCards && html`<div class="gm-dot-tray">
+            ${liveCheck && html`<section class="gm-dot-work" aria-label="Canlı site doğrulaması">
+              <header><b>${liveCheck.ok ? "✓ Canlı Doğrulandı" : "! Canlı Kontrol Uyarısı"}</b><button type="button" class="btn g s" onClick=${() => setLiveCheck(null)}>Kapat</button></header>
+              <p>${liveCheck.summary || liveCheck.error}</p>
+              ${liveCheck.url && html`<a href=${liveCheck.url} target="_blank" rel="noopener noreferrer">${liveCheck.url}</a>`}
+            </section>`}
+            ${current?.status && html`<section class="gm-dot-work" aria-label="Kod işi">
+              <header><b>${labels[current.status]}</b>${active(current.status) && html`<button type="button" class="btn g s" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}>Durdur</button>`}</header>
+              <p>${current.title}</p>${current.step && html`<small>${current.step}</small>`}
+              ${current.error && html`<div class="gm-dot-work-err" role="alert">Neden: ${current.error}</div>`}
+              ${current.pr && html`<a href=${current.pr.url} target="_blank" rel="noopener noreferrer">PR #${current.pr.number} · Değişiklikleri incele</a>`}
+              ${current.files.length > 0 && html`<details><summary>Değişen dosyalar</summary><ul>${current.files.map(file => html`<li key=${typeof file === "string" ? file : file.path}>${typeof file === "string" ? file : file.path}</li>`)}</ul></details>`}
+              ${current.questions?.length > 0 && html`<${Questions} key=${current.runId} qs=${current.questions} busy=${!!pending || current.cancelRequested}
+                onSend=${answers => action("answer", async () => setWork(await request("POST", "/work/answer", { project, run: current.runId, answers })))}/>`}
+              ${current.queued && html`<div class="gm-dot-queue"><small>${current.queued.error || "Sıradaki istek"} · ${current.queued.text}</small>
+                <button type="button" class="btn g s" disabled=${pending} onClick=${() => action("queue", async () => {
+                  await request("DELETE", "/work/queue/" + current.queued.id + query(project));
+                  await load();
+                })}>Kaldır</button></div>`}
+            </section>`}
+            ${proposal?.kind === "reminder" && html`<section class="gm-dot-work is-approval" aria-label="Hatırlatma önerisi">
+              <b>${proposal.title}</b>
+              <time datetime=${proposal.at}>${date.format(Date.parse(proposal.at))}</time>
+              <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending} onClick=${() => approveReminder()}>Hatırlatmayı kaydet</button>
+                <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
+            </section>`}
+            ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work is-approval" aria-label="E-posta gönderim onayı">
+              <b>E-posta Taslağı · Onay Bekliyor</b>
+              <input class="in" aria-label="Onaylanacak alıcı" value=${proposal.to || ""} onInput=${e => setProposal({ ...proposal, to: e.target.value })}/>
+              <input class="in" aria-label="Onaylanacak konu" value=${proposal.subject || ""} onInput=${e => setProposal({ ...proposal, subject: e.target.value })}/>
+              <textarea class="in" aria-label="Onaylanacak e-posta metni" rows="3" value=${proposal.body || ""} onInput=${e => setProposal({ ...proposal, body: e.target.value })}></textarea>
+              <div class="gm-dot-actions">
+                <button type="button" class="btn s" disabled=${pending} onClick=${approveMailDraft}>Onayla ve Gönder</button>
+                <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+              </div>
+            </section>`}
+            ${proposal?.kind === "note" && html`<section class="gm-dot-work is-approval" aria-label="Not önerisi">
+              <b>Not · ${proposal.title}</b>
+              <p>${proposal.body}</p>
+              <div class="gm-dot-actions">
+                <button type="button" class="btn s" disabled=${pending} onClick=${approveNote}>Notlara kaydet</button>
+                <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+              </div>
+            </section>`}
+            ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && html`<section class="gm-dot-work is-approval" aria-label="Görev isteğini onayla">
+              <b>${proposal.kind === "new_project" ? "Yeni Stüdyo Projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
+              <textarea class="in" aria-label="Onaylanacak görev isteği" rows="2" maxlength="4000" value=${proposal.text}
+                onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
+              ${countdown > 0 && html`<small role="status">Auto kip: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen veya Vazgeç dersen beklerim.</small>`}
+              <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending || proposal.text.trim().length < 8}
+                onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni Projeyi Başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
+                <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
+            </section>`}
+            ${remindersOpen && html`<section class="gm-dot-work" aria-label="Hatırlatmalar">
+              <header><b>Hatırlatmalar (${reminderCount})</b><button type="button" class="btn g s" onClick=${() => setRemindersOpen(false)}>Kapat</button></header>
+              <div class="gm-dot-actions"><button type="button" class="btn g s" onClick=${() => setManual(!manual)} aria-expanded=${manual}>Hatırlatma ekle</button>
+                <button type="button" class="btn g s" disabled=${pending || pushAvailable && !pushSetup} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
+                  ${pushSetup?.subscribed ? "Telefon bildirimlerini kapat" : pushAvailable && !pushSetup ? "Bildirim hazırlanıyor…" : "Telefon bildirimlerini aç"}
+                </button></div>
+              ${manual && html`<form class="gm-dot-reminder" onSubmit=${saveReminder}>
+                <input class="in" aria-label="Hatırlatma metni" placeholder="Ne hatırlatayım?" minlength="2" maxlength="240" required value=${title} onInput=${event => setTitle(event.target.value)}/>
+                <input class="in" type="datetime-local" aria-label="Hatırlatma tarihi ve saati" required value=${when} onInput=${event => setWhen(event.target.value)}/>
+                <button class="btn s" disabled=${pending}>Kaydet</button>
+              </form>`}
+              ${snapshot?.reminders.length ? html`<ul class="gm-dot-reminders">${snapshot.reminders.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1">
+                <div><b>${item.title}</b><small>${date.format(item.due)}${item.projectTitle ? " · " + item.projectTitle : ""}${item.state === "due" ? " · Zamanı geldi" : ""}</small></div>
+                <button type="button" class="btn g s" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}>Kaldır</button>
+              </li>`)}</ul>` : html`<small>Henüz hatırlatma yok.</small>`}
+            </section>`}
+          </div>`}
         </div>
+
         <footer class="gm-dot-realtime-footer">
           <form class="gm-dot-composer" onSubmit=${sendText}>
-            <input class="in" aria-label="Dot’a mesaj" placeholder="Fikrini söyle, yeni proje başlat veya görev ver…" maxlength="4000" value=${draft} onInput=${event => setDraft(event.target.value)}/>
-            <button type="submit" class="btn s" disabled=${pending || status === "connecting" || !draft.trim()}>Gönder</button>
+            <textarea ref=${composerRef} class="in" rows="1" aria-label="Dot’a mesaj"
+              placeholder="Fikrini yaz, görev ver veya soru sor…"
+              maxlength="4000" value=${draft} onInput=${handleComposerInput} onKeyDown=${handleComposerKeyDown}></textarea>
+            <div class="gm-dot-composer-acts">
+              ${draft.trim().length >= 8 && html`<button type="button" class="btn g s gm-dot-task-btn" disabled=${!!pending}
+                title=${project ? "Bu metni doğrudan Kod Ajanı görevi olarak hazırla" : "Bu metni doğrudan Stüdyo üretimine gönder"}
+                onClick=${triggerTaskProposal}>
+                <${Icon} n="code" s=${13}/> ${project ? "Kod görevi" : studio ? "Stüdyo" : "Başlat"}
+              </button>`}
+              <button type="submit" class="btn s gm-dot-send-btn" disabled=${pending || status === "connecting" || !draft.trim()}>
+                <${Icon} n="send" s=${14}/> <span>${pending === "chat" ? "…" : "Gönder"}</span>
+              </button>
+            </div>
           </form>
-          <div class="gm-dot-footer-tools">
-            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("mail")}><${Icon} n="mail" s=${14}/> Mail</button>
-            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("notlar")}><${Icon} n="edit" s=${14}/> Notlar</button>
-            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("sunum")}><${Icon} n="layers" s=${14}/> Sunum</button>
-            <button type="button" class="btn g s" aria-expanded=${remindersOpen} onClick=${() => setRemindersOpen(!remindersOpen)}><${Icon} n="bell" s=${14}/> Hatırlatmalar</button>
-            <button type="button" class="btn g s" disabled=${!!pending} onClick=${runLiveVerify}><${Icon} n="globe" s=${14}/> Canlı Kontrol</button>
-            <button type="button" class="btn g s" disabled=${pending || draft.trim().length < 8}
-              onClick=${() => {
-                if (policy === "auto" && !project) runStudioTaskNow(draft.trim(), "app", !studioBridge.current());
-                else setProposal({ id: crypto.randomUUID(), kind: !project && !studioBridge.current() ? "new_project" : "work", targetKind: "app", text: draft.trim() });
-              }}><${Icon} n="code" s=${14}/> ${project ? "Kod görevi" : studio ? "Stüdyo’ya ver" : "Yeni proje başlat"}</button>
+          <div class="gm-dot-footer-tools" role="toolbar" aria-label="Hızlı araçlar">
+            <button type="button" class="gm-dot-tool" onClick=${() => stageApi?.openStage("mail")}><${Icon} n="mail" s=${13}/><span>Mail</span></button>
+            <button type="button" class="gm-dot-tool" onClick=${() => stageApi?.openStage("notlar")}><${Icon} n="edit" s=${13}/><span>Notlar</span></button>
+            <button type="button" class="gm-dot-tool" onClick=${() => stageApi?.openStage("sunum")}><${Icon} n="layers" s=${13}/><span>Sunum</span></button>
+            <button type="button" class=${"gm-dot-tool" + (remindersOpen ? " is-on" : "")} aria-expanded=${remindersOpen} onClick=${() => setRemindersOpen(!remindersOpen)}>
+              <${Icon} n="bell" s=${13}/><span>Hatırlatma</span>${reminderCount > 0 && html`<b class="gm-dot-tool-badge">${reminderCount}</b>`}
+            </button>
+            <button type="button" class="gm-dot-tool" disabled=${!!pending} onClick=${runLiveVerify}><${Icon} n="globe" s=${13}/><span>Kontrol</span></button>
           </div>
         </footer>
       </aside>`;

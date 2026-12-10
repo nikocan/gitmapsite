@@ -16,9 +16,9 @@ test("Dot stepper uses .gm-dot-step instead of colliding .gm-dot-stage", () => {
   /class=\$\{"gm-dot-stage"/,
   "dot.js stepper buttons must not reuse .gm-dot-stage from dot-stage.css"
  );
- assert.match(dotJs, /aria-current=\$\{stageIdx\s*===\s*n\s*\?\s*"step"\s*:\s*undefined\}/, "active stepper button should expose aria-current=step");
- assert.match(dotCss, /\.gm-dot-step\s*\{[\s\S]*?height:\s*30px;/, "dot.css must lock .gm-dot-step height to a single compact row");
- assert.match(dotCss, /\.gm-dot-stages\s*\{[\s\S]*?flex:\s*none;/, ".gm-dot-stages must not flex-grow over the Dot log");
+ assert.match(dotJs, /aria-current=\$\{(?:stageIdx\s*===\s*n|isOn)\s*\?\s*"step"\s*:\s*undefined\}/, "active stepper button should expose aria-current=step");
+ assert.match(dotCss, /\.gm-dot-step\s*\{[\s\S]*?(?:min-)?height:\s*30px;/, "dot.css must lock .gm-dot-step height to a single compact row");
+ assert.match(dotCss, /\.gm-dot-(?:stages|flow)\s*\{[\s\S]*?flex:\s*none;/, "Dot flow rail must not flex-grow over the Dot log");
 });
 
 test("Docked Dot reserves non-overlapping split width and auto-collapses tablet sidebar", () => {
