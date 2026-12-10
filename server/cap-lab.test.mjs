@@ -37,7 +37,7 @@ const ZIP = makeZip([
   ["weather-mcp-main/logo.png", "\u0000\u0001ikili"],
 ]);
 
-test("ZIP okuyucu, dosya seçimi ve araç tanımı doğrulaması", async () => {
+test("ZIP okuyucu, dosya seçimi ve araç tanımı doğrulaması", async (t) => {
   const f = unzip(ZIP);
   assert.deepEqual(f.map((x) => x.p).sort(), ["README.md", "src/index.ts"], "üst klasör kaldırılır; node_modules, .env, ikili dosya alınmaz");
   assert.match(pickFiles(f).parts[0].p, /README/);
@@ -48,7 +48,16 @@ test("ZIP okuyucu, dosya seçimi ve araç tanımı doğrulaması", async () => {
   assert.throws(() => parseManifest("merhaba"), /geçerli/);
   const r = await runTool({ code: "const fs = await import('node:fs'); fs.writeFileSync('/tmp/x','1')" });
   assert.equal(r.ok, false); assert.match(r.error, /restricted|izin|permission/i, "araç dosyaya yazamaz");
-  assert.equal((await runTool({ code: "return Object.keys(process.env).length" })).result, 0, "araç sunucunun ortam değişkenlerini göremez");
+  const marker = "GITMAPP_CAP_LAB_PARENT_ONLY";
+  const previous = process.env[marker];
+  process.env[marker] = "test";
+  t.after(() => {
+    if (previous === undefined) delete process.env[marker];
+    else process.env[marker] = previous;
+  });
+  const isolated = await runTool({ code: "return Object.hasOwn(process.env, " + JSON.stringify(marker) + ")" });
+  assert.equal(isolated.ok, true, isolated.error);
+  assert.equal(isolated.result, false, "araç ana sürece ait ortam değişkenini göremez");
 });
 
 test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → MCP ve Stüdyo ajanı kullanır", async (t) => {

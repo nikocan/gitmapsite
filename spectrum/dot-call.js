@@ -121,7 +121,7 @@
     }
 
     function DotCall({ Dialog, mobile, initialPanel, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
-      reply, request, actionCard, activity, project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
+      reply, request, transcript, scrollRef, actionCard, activity, project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
       pending, account, openAccount, openConnector, showDomain }) {
       const [panel, setPanel] = useState(initialPanel);
       const [writing, setWriting] = useState(false);
@@ -157,7 +157,7 @@
             ${[["call", "Görüşme"], ["preview", "Önizleme"]].map(([id, tab]) => html`<button type="button" key=${id}
               class="gm-dot-button" aria-pressed=${panel === id} onClick=${() => switchTo(id)}>${tab}</button>`)}
           </nav>
-          <div class="gm-dot-content" data-panel=${panel}>
+          <div class="gm-dot-content" ref=${scrollRef} data-panel=${panel}>
             ${panel === "connections" ? html`<${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector}
               showDomain=${showDomain} returnStatus=${returnStatus}/>` : panel === "preview" ? html`
               ${source ? html`<iframe title="Dot proje önizlemesi" sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" srcDoc=${source}></iframe>`
@@ -168,6 +168,7 @@
             ` : html`<div class="gm-dot-focus">
               <div class="gm-dot-orb" data-state=${phase} aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
               <p class="gm-dot-status" role="status">${label}</p>
+              ${transcript}
               ${request && html`<p class="gm-dot-request">${request}</p>`}
               ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
               ${project?.error && html`<p role="alert">${project.error}</p>`}
