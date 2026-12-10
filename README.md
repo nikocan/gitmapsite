@@ -1,11 +1,18 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sohbet içi bağlantılar ve gezinti (v6.93.2)
+
+- **Nerede?** Asistan, Stüdyo ve Dot sohbeti. Kartlar ve gezinti `spectrum/conversation-tools.js` ve `spectrum/conversation-tools.css` içinde.
+- **Ne yapar?** “OpenAI API anahtarı ekle”, “Canva’yı bağla” veya “GitHub bağlı mı?” gibi doğrudan istekler ilgili hesap kartını açar. OAuth ile verilen izin sonrasında aynı sohbete dönülür. Kartlarda mevcut anahtarı doğrulama, hesap durumunu yenileme, Drive’dan dosya seçme ve web bağlantısını açma işlemleri bulunur. Sohbet dizini mesaj ve yanıt önizlemesiyle ilgili mesaja gider.
+- **Testler.** `node --test tools/acceptance/v6932-conversation-tools.test.mjs`. Playwright ve yerel React/htm varlıklarıyla `GIT8_CDN_DIR=<varlık klasörü> node tools/acceptance/v6932-conversation-tools.mjs` masaüstü ve telefon akışlarını sınar. `GIT8_CHROMIUM` tarayıcı yolunu, `GIT8_SCREEN_DIR` ekran görüntüsü konumunu ayarlar.
+
 ## Dot görüşmesi
 
 - **Nerede?** Telefonda veya dokunmatik tablette kök adres, alt menüde **Dot** ya da masaüstünde üst çubuktaki kulaklık düğmesi. Doğrudan adres `/#dot`.
 - **Ne yapar?** Türkçe mikrofon, sesli yanıt, yazı, Stüdyo üretimi, çalışma durumu ve etkileşimli önizleme aynı görüşmede açılır. Mikrofonda tarayıcı konuşma tanıma, sesli çıktıda mevcut Gitmapp ses motoru kullanılır. Yayın düğmesi mevcut Hostinger/Gitmapp yayın onayına geçer. Bağlantılar ekranı GitHub, Hostinger ve Supabase hesabını denetler ve alan adı sorgular.
 - **Supabase kurulumu.** Supabase OAuth uygulamasını `projects:read` ve `secrets:read` kapsamlarıyla ve mümkünse proje kapsamıyla yapılandır. Ortama `SUPABASE_OAUTH_CLIENT_ID` ve `SUPABASE_OAUTH_CLIENT_SECRET` ekle. Yönlendirme adresi `API_URL/api/dot/supabase/callback` olmalıdır. Kullanıcı ilk izni Dot → Bağlantılar üzerinden verir. Süresi dolan erişim oturumu sunucuda yenilenir. Hostinger yayın çekmecesinden bağlı proje seçilince URL ve yayınlanabilir anahtar getirilir.
 - **Testler.** `node --test server/dot-supabase.test.mjs server/hostinger-deploy.test.mjs` ve mevcut Playwright/Chromium ile `node tools/acceptance/v6930-dot-call.mjs`.
+
 
 ## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.92.0)
 
