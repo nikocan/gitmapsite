@@ -303,11 +303,24 @@ export function parseAgentTodos(text) {
   }
   if (!Array.isArray(rows)) return [];
   const todos = [];
-  for (const row of rows.slice(0, 6)) {
+  const VALID_PHASE = new Set(["inspect", "design", "develop", "connect", "verify", "deliver"]);
+  const VALID_TRACK = new Set(["design", "development", "connector", "delivery"]);
+  for (const row of rows.slice(0, 8)) {
     const title = row?.baslik ?? row?.başlık ?? row?.title;
     const detail = row?.detay ?? row?.detail ?? title;
     if (typeof title !== "string" || !title.trim() || typeof detail !== "string") return [];
-    todos.push({title:title.trim().slice(0, 80), detail:detail.trim().slice(0, 400)});
+    const item = { title: title.trim().slice(0, 80), detail: detail.trim().slice(0, 400) };
+    const phase = String(row?.faz ?? row?.phase ?? "").trim().toLowerCase();
+    const track = String(row?.alan ?? row?.track ?? "").trim().toLowerCase();
+    const narration = row?.anlatim ?? row?.anlatım ?? row?.narration;
+    const doneCriteria = row?.kabul ?? row?.doneCriteria;
+    const connector = String(row?.baglanti ?? row?.bağlantı ?? row?.connector ?? "").trim().toLowerCase();
+    if (VALID_PHASE.has(phase)) item.phase = phase;
+    if (VALID_TRACK.has(track)) item.track = track;
+    if (typeof narration === "string" && narration.trim()) item.narration = narration.trim().slice(0, 200);
+    if (typeof doneCriteria === "string" && doneCriteria.trim()) item.doneCriteria = doneCriteria.trim().slice(0, 200);
+    if (["github", "supabase", "hostinger", "cloud", "desktop"].includes(connector)) item.connector = connector;
+    todos.push(item);
   }
   return todos;
 }

@@ -52,6 +52,7 @@ import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
+import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -1664,22 +1665,33 @@ route("POST", "/api/ai/review", async (ctx) => {
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
 });
-// Ajan modu: işi Claude Code gibi yapılacaklar listesine böler
+// Ajan modu: işi Claude Code gibi amaç odaklı yapılacaklar listesine böler
 route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const prompt = str(body.prompt, 4000, "İstek", true); const kind = kindOf(body.kind);
+  const purpose = ["design", "development", "full_delivery"].includes(body.purpose) ? body.purpose : "auto";
+  const repoHint = typeof body.repo === "string" && body.repo.trim() ? body.repo.trim().slice(0, 140) : "";
+  const deliveryTarget = ["web_cloud", "vps_domain", "desktop_app", "pwa_local"].includes(body.deliveryTarget) ? body.deliveryTarget : "";
+  const purposeRule = purpose === "design"
+    ? " AMAÇ: TASARIM ODAKLI (görsel hiyerarşi, tipografi, renk, mobil uyum ve UX kalitesi; mevcut işlevleri bozma)."
+    : purpose === "development"
+      ? " AMAÇ: GELİŞTİRME ODAKLI (mimari, özellikler, veri akışı, hata giderme ve bağdaştırıcılar)."
+      : purpose === "full_delivery"
+        ? " AMAÇ: UÇTAN UCA TESLİM (analiz → tasarım/geliştirme → bağdaştırıcı/doğrulama → yayın/masaüstü hazırlığı)."
+        : "";
+  const ctxRule = (repoHint ? ` AKTİF DEPO: ${repoHint}.` : "") + (deliveryTarget ? ` TESLİM HEDEFİ: ${deliveryTarget}.` : "");
   const refConversion = Boolean(body.designProfile) && isWebReferenceConversion(prompt, "data-gm-dna-tokens=\"1\"", body);
   const cur = !!body.has_html && !refConversion;
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
   observeStudio(rt, body.model, "tasks");
   const expertise = projectExpertise(body, kind, cur);
   const signal = responseSignal(res);
-  const { text, usage } = await chatWith(rt, [{ role: "system", content: DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-5 adımlık bir YAPILACAKLAR LİSTESİNE böl. İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)"}]` + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }], 1500, signal).catch(error => { throw studioError(error, rt); });
+  const { text, usage } = await chatWith(rt, [{ role: "system", content: DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-6 adımlık bir YAPILACAKLAR LİSTESİNE böl.${purposeRule}${ctxRule} İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)","alan":"design|development|connector|delivery","faz":"inspect|design|develop|connect|verify|deliver","anlatim":"akışta kullanıcıya gösterilecek tek cümlelik şimdiki zaman açıklama","kabul":"gözlenebilir bitiş ölçütü"}]` + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }], 1800, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
   const todos = parseAgentTodos(text);
   need(todos.length, 502, "Yapılacaklar listesi çıkarılamadı, tekrar deneyin");
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
-  return { todos, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  return { todos, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
@@ -2878,6 +2890,7 @@ const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) r
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
 registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey });
+registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;
