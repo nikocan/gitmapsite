@@ -15,15 +15,30 @@ self.addEventListener("fetch", event => {
   )));
 });
 
+self.addEventListener("push", event => {
+  let message;
+  try { message = event.data?.json(); } catch { return; }
+  if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
+  const scope = self.registration.scope;
+  event.waitUntil(self.registration.showNotification("Dot hatırlatması", {
+    body: "Bir hatırlatmanın zamanı geldi.", tag: "dot-" + message.id,
+    icon: new URL("pwa/icon-192.png", scope).href, badge: new URL("pwa/icon-maskable-192.png", scope).href,
+    data: { url: new URL("#kod-ajani?dot=" + encodeURIComponent(message.id), scope).href }
+  }));
+});
+
 // v5.64: Bildirime dokunulunca açık Gitmapp penceresine geçilir; yoksa yeni pencere açılır.
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || self.registration.scope, self.registration.scope);
   if (target.origin !== self.location.origin) return;
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async list => {
     for (const client of list) {
       if (new URL(client.url).origin === target.origin && "focus" in client) {
-        if ("navigate" in client && client.url !== target.href) client.navigate(target.href).catch(() => {});
+        if ("navigate" in client && client.url !== target.href) {
+          const navigated = await client.navigate(target.href).catch(() => null);
+          if (navigated) return navigated.focus();
+        }
         return client.focus();
       }
     }

@@ -4,6 +4,7 @@ from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from urllib.parse import unquote, urlsplit
 import atexit
 import json
 import os
@@ -14,6 +15,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def send_head(self):
+        parts = Path(unquote(urlsplit(self.path).path)).parts
+        if any(part == ".git" or part.startswith(".env") for part in parts):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
     def log_message(self, *args):
         pass
 

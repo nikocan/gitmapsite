@@ -1,0 +1,331 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { createECDH, randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { registerDot } from "./dot.mjs";
+
+const admin = { id: "admin-01", email: "admin@example.test", email_verified: 1 };
+const other = { id: "other-01", email: "other@example.test", email_verified: 1 };
+const project = { id: "project-01", title: "Vitrin", repo: "demo/vitrin" };
+const start = Date.parse("2026-12-08T12:00:00+03:00");
+
+function fixture(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+  `);
+  for (const user of [admin, other]) db.prepare("INSERT INTO users VALUES(?,?,?)").run(user.id, user.email, user.email_verified);
+  db.prepare("INSERT INTO agent_projects VALUES(?,?)").run(project.id, project.title);
+  const routes = new Map(), sessions = new Map(), actions = [], requests = [];
+  let now = start, enabled = true, voiceStatus = 201, nextPushStatus = 201;
+  let reply = async history => "Yanıt: " + history.at(-1).content;
+  const need = (condition, code, message) => {
+    if (!condition) throw Object.assign(new Error(message), { code });
+  };
+  const work = registerDot({
+    db, need, route: (method, path, action) => routes.set(method + " " + path, action),
+    key: () => enabled ? "test-platform-key" : "", model: () => "gpt-realtime-2.1", interval: 0,
+    clock: () => now, isAdmin: user => !!user?.email_verified, encKey: value => "encrypted:" + value,
+    decKey: value => value.slice(10), chatDot: (_, history) => reply(history),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      return String(url).includes("api.openai.com")
+        ? new Response(voiceStatus === 201 ? "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" : "private details", { status: voiceStatus })
+        : new Response(null, { status: nextPushStatus });
+    },
+    codeAgent: {
+      project: id => id === project.id ? project : null,
+      sessions: {
+        create(p, text, options) {
+          const id = "session-" + (sessions.size + 1);
+          const session = { id, status: "calisiyor", title: text, current: { id: "run-" + (actions.length + 1), task: text } };
+          actions.push({ id, p, text, options });
+          sessions.set(id, session);
+          return session;
+        },
+        message(p, id, text, options) {
+          actions.push({ id, p, text, options });
+          const session = sessions.get(id);
+          session.status = "calisiyor";
+          session.current = { id: "run-" + actions.length, task: text };
+          return session;
+        },
+        view(_p, id) { return sessions.get(id); },
+        answer(_p, id, answers) { sessions.get(id).status = "calisiyor"; actions.push({ id, answers }); },
+        stop(_p, id) { sessions.get(id).cancelRequested = true; }
+      }
+    }
+  });
+  const call = (method, path, { user = admin, body = {}, search = "", params = {} } = {}) =>
+    routes.get(method + " /api/admin/dot" + path)({ user, body, params, url: new URL("http://localhost/" + search) });
+  return { db, call, actions, sessions, requests, tick: work.tick,
+    advance: seconds => { now += seconds * 1000; }, disableVoice: () => { enabled = false; },
+    voiceStatus: status => { voiceStatus = status; }, pushStatus: status => { nextPushStatus = status; },
+    setChat: handler => { reply = handler; } };
+}
+
+test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız açık bağlam araçları seçilir", async t => {
+  const f = fixture(t);
+  const startVoice = body => f.call("POST", "/voice", {
+    body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", zone: "Europe/Istanbul", ...body }
+  });
+  const reply = await startVoice({ project: project.id });
+  assert.match(reply.sdp, /^v=0/);
+  assert.deepEqual(Object.keys(reply), ["sdp"]);
+  let { url, options } = f.requests[0];
+  assert.equal(url, "https://api.openai.com/v1/realtime/calls");
+  assert.equal(options.headers.Authorization, "Bearer test-platform-key");
+  assert.doesNotMatch(options.headers["OpenAI-Safety-Identifier"], /admin-01/);
+  const parsed = JSON.parse(options.body.get("session"));
+  assert.equal(parsed.audio.input.transcription.language, "tr");
+  assert.equal(parsed.audio.input.turn_detection.interrupt_response, true);
+  assert.deepEqual(parsed.tools.map(tool => tool.name), ["kod_oner", "kod_durumu", "hatirlatma_ekle"]);
+  assert.match(parsed.instructions, /Europe\/Istanbul/);
+
+  await startVoice({ studio: "current-app/current-chat" });
+  options = f.requests[1].options;
+  assert.deepEqual(JSON.parse(options.body.get("session")).tools.map(tool => tool.name),
+    ["studyo_oner", "studyo_durumu", "hatirlatma_ekle"]);
+  await startVoice();
+  assert.deepEqual(JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name), ["hatirlatma_ekle"]);
+  await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 });
+  f.voiceStatus(401);
+  await assert.rejects(startVoice(), error => error.code === 502 && !error.message.includes("private details"));
+  f.disableVoice();
+  await assert.rejects(startVoice(), { code: 503 });
+});
+
+test("Yazı ve ses aynı proje geçmişini kullanır, tekrarlar ve başka oturumlar karışmaz", async t => {
+  const f = fixture(t);
+  const body = { project: project.id, id: "message-001", text: "Giriş ekranı", role: "user", channel: "voice", at: start };
+  f.call("POST", "/messages", { body });
+  f.call("POST", "/messages", { body });
+  const answer = await f.call("POST", "/chat", { body: { project: project.id, id: "typed-001", text: "Mobilde olsun" } });
+  assert.equal(answer.text, "Yanıt: Mobilde olsun");
+  assert.deepEqual(f.call("GET", "/state", { search: "?project=" + project.id }).messages.map(m => m.text),
+    ["Giriş ekranı", "Mobilde olsun", "Yanıt: Mobilde olsun"]);
+  assert.deepEqual(f.call("GET", "/state", { search: "?project=" + project.id, user: other }).messages, []);
+  f.call("POST", "/messages", { body: { ...body, project: "", studio: "app/chat-one" } });
+  assert.equal(f.call("GET", "/state", { search: "?studio=app/chat-one" }).messages.length, 1);
+  assert.equal(f.call("GET", "/state", { search: "?studio=app/chat-two" }).messages.length, 0);
+});
+
+test("Yazılı sohbet yalnız geçerli öneri üretir ve geciken tekrarları aynı yanıtla karşılar", async t => {
+  const f = fixture(t);
+  const work = { kind: "work", text: "Mobil vitrin ekranını düzenle" };
+  const reply = proposal => JSON.stringify({ reply: "İsteği hazırladım.", proposal });
+  let called = 0, finish;
+  f.setChat(history => {
+    called++;
+    assert.equal(history.at(-1).content, "Vitrini düzenle");
+    assert.match(history[0].content, /Europe\/Istanbul/);
+    return new Promise(resolve => { finish = resolve; });
+  });
+  const body = { project: project.id, id: "text-proposal-1", text: "Vitrini düzenle", zone: "Europe/Istanbul" };
+  const a = f.call("POST", "/chat", { body });
+  const b = f.call("POST", "/chat", { body });
+  assert.equal(called, 1);
+  finish(reply(work));
+  const result = await a;
+  assert.deepEqual(await b, result);
+  assert.deepEqual(await f.call("POST", "/chat", { body }), result);
+  assert.deepEqual(result.proposal, work);
+  assert.equal(f.actions.length, 0);
+  await assert.rejects(f.call("POST", "/chat", { body: { ...body, text: "Yeni istek" } }), { code: 409 });
+
+  const ask = (id, projectContext = {}) => f.call("POST", "/chat", { body: { id, text: "Bir işlem yap", ...projectContext } });
+  f.setChat(async () => reply(work));
+  assert.equal((await ask("text-proposal-2")).proposal, undefined);
+  assert.deepEqual((await ask("text-proposal-3", { studio: "demo/studio" })).proposal, work);
+  f.setChat(async () => reply({ kind: "publish", text: "Projeyi yayınla" }));
+  assert.equal((await ask("text-proposal-4", { project: project.id })).proposal, undefined);
+
+  const reminder = { kind: "reminder", title: "Vitrini incele", at: "2026-12-08T12:05:00+03:00" };
+  f.setChat(async () => reply(reminder));
+  assert.deepEqual((await ask("text-proposal-5")).proposal, reminder);
+  assert.deepEqual(f.call("GET", "/state").reminders, []);
+  f.setChat(async () => reply({ ...reminder, at: "2026-12-08T11:05:00+03:00" }));
+  assert.equal((await ask("text-proposal-6")).proposal, undefined);
+});
+
+test("Onaylı ek istek sonraki çalıştırmada aynı oturumu kullanır, soru ve durdurma güncel işe bağlıdır", async t => {
+  const f = fixture(t);
+  const body = { project: project.id, id: "request-001", text: "Giriş ekranını düzenle" };
+  const first = f.call("POST", "/work", { body });
+  assert.equal(first.status, "calisiyor");
+  f.call("POST", "/work", { body });
+  assert.equal(f.actions.length, 1);
+  assert.deepEqual(f.actions[0].options, { source: "dot", workflows: false });
+
+  const next = { ...body, id: "request-002", text: "Mobil görünüm de uyumlu olsun" };
+  assert.equal(f.call("POST", "/work", { body: next }).queued.status, "queued");
+  await f.tick();
+  assert.equal(f.actions.length, 1);
+
+  const session = f.sessions.get(first.id);
+  session.status = "soru";
+  session.current.questions = [{ question: "Düğme nerede?" }];
+  assert.throws(() => f.call("POST", "/work/answer", { body: { ...body, run: "wrong-run" } }), { code: 409 });
+  f.call("POST", "/work/answer", { body: { ...body, run: first.runId, answers: { "Düğme nerede?": "Formda", extra: "ignored" } } });
+  assert.deepEqual(f.actions.at(-1).answers, { "Düğme nerede?": "Formda" });
+
+  session.status = "hazir";
+  await f.tick();
+  const continuation = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(continuation.id, first.id);
+  assert.notEqual(continuation.runId, first.runId);
+  assert.equal(continuation.queued, null);
+  assert.equal(f.actions.at(-1).text, next.text);
+  assert.deepEqual(f.actions.at(-1).options, { workflows: false });
+
+  const last = { ...body, id: "request-003", text: "Bu istek durdurulabilsin" };
+  f.call("POST", "/work", { body: last });
+  assert.equal(f.call("POST", "/work/stop", { body: { ...body, run: continuation.runId } }).cancelRequested, true);
+  session.status = "durduruldu";
+  await f.tick();
+  assert.notEqual(f.actions.at(-1).text, last.text);
+  assert.throws(() => f.call("POST", "/work/stop", { body: { ...body, run: continuation.runId } }), { code: 409 });
+});
+
+test("Hatırlatma yerel saat farkını korur ve cihaz teslimini yeniden dener", async t => {
+  const f = fixture(t);
+  assert.throws(() => f.call("POST", "/reminders", {
+    body: { id: "reminder-000", title: "Saat eksik", at: "2026-12-08T12:00" }
+  }), { code: 400 });
+  assert.throws(() => f.call("POST", "/reminders", {
+    body: { id: "reminder-000", title: "Geçersiz gün", at: "2027-02-30T12:00:00+03:00" }
+  }), { code: 400 });
+  const input = { project: project.id, id: "reminder-001", title: "PR’ı incele", at: "2026-12-08T12:01:00+03:00" };
+  const result = f.call("POST", "/reminders", { body: input });
+  assert.equal(result.due, start + 60000);
+  assert.deepEqual(f.call("POST", "/reminders", { body: input }), result);
+
+  const receiver = createECDH("prime256v1");
+  receiver.generateKeys();
+  f.call("POST", "/push", { body: { endpoint: "https://fcm.googleapis.com/fcm/send/demo", keys: {
+    p256dh: receiver.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url")
+  } } });
+  const publicKey = f.call("GET", "/push").publicKey;
+  assert.equal(f.call("GET", "/push").publicKey, publicKey);
+  await f.tick();
+  assert.equal(f.requests.length, 0);
+  f.advance(60);
+  f.pushStatus(503);
+  await f.tick();
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.call("GET", "/state").reminders[0].state, "due");
+  assert.deepEqual(f.call("GET", "/state", { user: other }).reminders, []);
+
+  f.advance(60);
+  f.pushStatus(201);
+  await f.tick();
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.db.prepare("SELECT count(*) AS n FROM dot_push_queue").get().n, 0);
+  assert.match(f.requests.at(-1).options.headers.Authorization, /vapid t=/);
+  assert.ok(!f.requests.at(-1).options.body.includes(Buffer.from(input.title)));
+
+  const insert = f.db.prepare("INSERT INTO dot_reminders(user_id,project_id,id,title,due) VALUES(?,?,?,?,?)");
+  for (let index = 0; index < 40; index++) insert.run(admin.id, project.id, "scheduled-" + index, "Plan", start + 120000);
+  assert.equal(f.call("GET", "/state").reminders.some(reminder => reminder.id === input.id), false);
+  const linked = { search: "?reminder=" + input.id };
+  assert.equal(f.call("GET", "/state", linked).reminders[0].id, input.id);
+  assert.deepEqual(f.call("GET", "/state", { ...linked, user: other }).reminders, []);
+  f.call("DELETE", "/reminders/:id", { search: "?project=" + project.id, params: { id: input.id } });
+  assert.equal(f.call("GET", "/state", linked).reminders.some(reminder => reminder.id === input.id), false);
+});
+
+test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sınırında tutar", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "gitmapp-dot-"));
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: admin.email,
+    SECRET: randomBytes(32).toString("hex"), OPENAI_API_KEY: "", AI_KEY: "",
+    AI_BASE: "https://router.hostinger.com/v1", TEST_PROVIDER_BASE: "", DOT_POLL_MS: "0" };
+  const provider = join(dir, "openai-fixture.mjs");
+  writeFileSync(provider, `
+    const original = globalThis.fetch;
+    const sources = { "Bearer personal-openai-fixture": 4301, "Bearer primary-openai-fixture": 4302,
+      "Bearer platform-openai-fixture": 4303, "Bearer other-user-openai-fixture": 4304 };
+    globalThis.fetch = (input, options) => {
+      const url = new URL(input);
+      if (url.origin !== "https://api.openai.com") return original(input, options);
+      const source = sources[new Headers(options?.headers).get("Authorization")];
+      if (!source) return Promise.resolve(new Response(null, { status: 401 }));
+      if (url.pathname.endsWith("/models")) return Promise.resolve(Response.json({ data: [{ id: "gpt-4.1-mini" }] }));
+      if (url.pathname.endsWith("/chat/completions")) return Promise.resolve(Response.json({
+        model: "gpt-4.1-mini", choices: [{ message: { content: "Mevcut bağlantı: " + source }, finish_reason: "stop" }]
+      }));
+      if (url.pathname.endsWith("/realtime/calls")) {
+        return Promise.resolve(new Response("v=0\\r\\nm=audio " + source + " UDP/TLS/RTP/SAVPF 111", { status: 201 }));
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+  `);
+  const server = new URL("./server.mjs", import.meta.url).pathname;
+  const password = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
+  const child = spawn(process.execPath, ["--import", provider, server], { env, stdio: ["ignore", "pipe", "inherit"] });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = once(child, "exit");
+      child.kill();
+      await exited;
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const port = await Promise.race([once(child.stdout, "data").then(([data]) => data.toString().match(/API :(\d+)/)[1]),
+    once(child, "exit").then(() => { throw new Error("API başlamadı"); })]);
+  const api = (path, { method = "GET", body, token } = {}) => fetch("http://127.0.0.1:" + port + "/api/" + path, {
+    method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body && JSON.stringify(body)
+  });
+  const member = await (await api("auth/register", {
+    method: "POST", body: { email: "member@example.test", name: "Üye", password: randomBytes(16).toString("hex") }
+  })).json();
+  const loggedIn = await (await api("auth/login", { method: "POST", body: { email: admin.email, password } })).json();
+  assert.equal((await api("admin/dot/state")).status, 401);
+  assert.equal((await api("admin/dot/state", { token: member.token })).status, 403);
+  const state = await api("admin/dot/state", { token: loggedIn.token });
+  assert.equal(state.status, 200);
+  assert.equal((await state.json()).voice, false);
+  const token = loggedIn.token;
+  const callDot = (route, body) => api("admin/dot/" + route, { method: "POST", token, body });
+  const voice = () => callDot("voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" });
+  const setPlatform = (name, value) => api("admin/ai", { method: "PUT", token, body: { name, value } });
+  const assertSource = async number => {
+    const response = await voice();
+    assert.equal(response.status, 200);
+    assert.match((await response.json()).sdp, new RegExp("m=audio " + number + " "));
+  };
+  assert.equal((await voice()).status, 503);
+  assert.equal((await api("keys/openai", { method: "PUT", token: member.token,
+    body: { key: "other-user-openai-fixture" } })).status, 200);
+  assert.equal((await voice()).status, 503);
+
+  assert.equal((await setPlatform("AI_KEY", "primary-openai-fixture")).status, 200);
+  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com.example.test/v1")).status, 200);
+  assert.equal((await voice()).status, 503);
+
+  assert.equal((await api("keys/openai", { method: "PUT", token, body: { key: "personal-openai-fixture" } })).status, 200);
+  assert.equal((await (await api("admin/dot/state", { token })).json()).voice, true);
+  await assertSource(4301);
+
+  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com/v1")).status, 200);
+  await assertSource(4302);
+  assert.equal((await setPlatform("OPENAI_API_KEY", "platform-openai-fixture")).status, 200);
+  await assertSource(4303);
+
+  assert.equal((await setPlatform("OPENAI_API_KEY", "")).status, 200);
+  assert.equal((await setPlatform("AI_KEY", "")).status, 200);
+  const answer = await callDot("chat", { id: "message-reuse-1", text: "Mevcut anahtar kullanılıyor mu?" });
+  assert.equal(answer.status, 200);
+  assert.equal((await answer.json()).text, "Mevcut bağlantı: 4301");
+  assert.equal((await api("keys/openai", { method: "DELETE", token })).status, 200);
+  assert.equal((await voice()).status, 503);
+});

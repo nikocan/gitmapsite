@@ -11,3 +11,6 @@ validation/screens/v6282/*.jpg
 validation/screens/v6282/*.png
 validation/ui-6.27.7/*.jpg
 validation/ui-6.27.8/*.jpg
+
+# Local development credentials.
+/.env.local

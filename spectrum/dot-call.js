@@ -122,7 +122,7 @@
 
     function DotCall({ Dialog, mobile, initialPanel, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
       reply, request, actionCard, activity, project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
-      pending, account, openAccount, openConnector, showDomain }) {
+      pending, account, openAccount, openConnector, showDomain, openRealtime }) {
       const [panel, setPanel] = useState(initialPanel);
       const [writing, setWriting] = useState(false);
       const textInput = useRef(null);
@@ -174,6 +174,7 @@
               ${activity}
               ${actionCard}
               ${onBuild && html`<button type="button" class="gm-dot-button" disabled=${pending || project?.busy} onClick=${onBuild}>Bu istekle geliştir</button>`}
+              ${openRealtime && html`<button type="button" class="gm-dot-button" onClick=${openRealtime}><${Icon} n="bell" s=${17}/> Canlı ses ve hatırlatmalar</button>`}
               ${!canHear && html`<p class="gm-dot-note">Bu tarayıcıda ses girişi kullanılamıyor. Yazarak devam edebilirsin.</p>`}
             </div>`}
           </div>

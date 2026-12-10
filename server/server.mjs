@@ -29,6 +29,7 @@ import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designVa
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
+import { registerDot } from "./dot.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
@@ -2719,6 +2720,27 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
     need(ids.includes(model) || routerGpt(model) && (await platformGpt()).some(item => item.id === model), 404, "Ajan modeli katalogda bulunamadı. Yeni bir model seç.");
   },
   costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
+function dotOpenAIKey(user) {
+  if (E.OPENAI_API_KEY) return E.OPENAI_API_KEY;
+  if (CFG.aiKey && /^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase)) return CFG.aiKey;
+  const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='openai'").get(user.id);
+  if (!row) return "";
+  try { return decKey(row.enc); } catch { return ""; }
+}
+registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
+  key: dotOpenAIKey, model: () => E.DOT_REALTIME_MODEL || "gpt-realtime-2.1",
+  chatDot: async (user, messages) => {
+    useAi("dot:" + user.id, 120, false);
+    const key = CFG.aiKey ? "" : dotOpenAIKey(user);
+    need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
+    const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
+      provider: "openai", base: PROVIDERS.openai.base(), key,
+      model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
+    }, messages, 700);
+    return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+  },
+  interval: E.DOT_POLL_MS === "0" ? 0 : Math.max(1000, Number(E.DOT_POLL_MS) || 10000)
+});
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () => !!CFG.aiKey });
