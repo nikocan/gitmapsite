@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import net from "node:net";
 import dns from "node:dns/promises";
 import { sendMail, layout } from "./mail.mjs";
+import { registerDotSupabase } from "./dot-supabase.mjs";
 
 const PROVIDERS = new Set(["hostinger", "custom_ssh", "custom_ftp", "cpanel", "vps", "github_pages"]);
 const MAIL_PROVIDERS = new Set(["hostinger", "custom_smtp", "yandex", "google_workspace", "zoho", "resend"]);
@@ -161,6 +162,11 @@ export function registerHostingWorkspace({
   db, route, need, encKey, decKey, readKey, base, siteUrl = "https://gitmapp.com",
   fetchFn = fetch, probeTcp = tcpProbe, mailSender = sendMail, allowLocal = false, mailOutbox = ""
 }) {
+  registerDotSupabase({
+    db, route, need, encKey, decKey, site: siteUrl,
+    api: process.env.API_URL || "https://api.gitmapp.com",
+    clientId: process.env.SUPABASE_OAUTH_CLIENT_ID, clientSecret: process.env.SUPABASE_OAUTH_CLIENT_SECRET,
+  });
   db.exec(`CREATE TABLE IF NOT EXISTS user_servers(
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,

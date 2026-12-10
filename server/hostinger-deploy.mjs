@@ -105,11 +105,21 @@ function parseExtraEnv(raw) {
 function mergeEnv(body, saved = {}) {
   const env = { ...saved };
   if (body.supabaseUrl !== undefined) {
-    const u = String(body.supabaseUrl || "").trim();
-    if (u) env.NEXT_PUBLIC_SUPABASE_URL = u.slice(0, 400);
+    const url = String(body.supabaseUrl || "").trim().slice(0, 400);
+    if (url !== (env.NEXT_PUBLIC_SUPABASE_URL || "")) {
+      delete env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      delete env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      delete env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+    if (url) env.NEXT_PUBLIC_SUPABASE_URL = url;
     else delete env.NEXT_PUBLIC_SUPABASE_URL;
   }
-  if (body.supabaseAnonKey) env.NEXT_PUBLIC_SUPABASE_ANON_KEY = String(body.supabaseAnonKey).trim().slice(0, 1200);
+  if (body.supabaseAnonKey) {
+    const key = String(body.supabaseAnonKey).trim().slice(0, 1200);
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = key;
+    if (key.startsWith("sb_publishable_")) env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = key;
+    else delete env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  }
   if (body.supabaseServiceKey) env.SUPABASE_SERVICE_ROLE_KEY = String(body.supabaseServiceKey).trim().slice(0, 1200);
   Object.assign(env, parseExtraEnv(body.extraEnv));
   return env;
