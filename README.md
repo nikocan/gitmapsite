@@ -1,5 +1,12 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot görüşmesi
+
+- **Nerede?** Telefonda veya dokunmatik tablette kök adres, alt menüde **Dot** ya da masaüstünde üst çubuktaki kulaklık düğmesi. Doğrudan adres `/#dot`.
+- **Ne yapar?** Türkçe mikrofon, sesli yanıt, yazı, Stüdyo üretimi, çalışma durumu ve etkileşimli önizleme aynı görüşmede açılır. Mikrofonda tarayıcı konuşma tanıma, sesli çıktıda mevcut Gitmapp ses motoru kullanılır. Yayın düğmesi mevcut Hostinger/Gitmapp yayın onayına geçer. Bağlantılar ekranı GitHub, Hostinger ve Supabase hesabını denetler ve alan adı sorgular.
+- **Supabase kurulumu.** Supabase OAuth uygulamasını `projects:read` ve `secrets:read` kapsamlarıyla ve mümkünse proje kapsamıyla yapılandır. Ortama `SUPABASE_OAUTH_CLIENT_ID` ve `SUPABASE_OAUTH_CLIENT_SECRET` ekle. Yönlendirme adresi `API_URL/api/dot/supabase/callback` olmalıdır. Kullanıcı ilk izni Dot → Bağlantılar üzerinden verir. Süresi dolan erişim oturumu sunucuda yenilenir. Hostinger yayın çekmecesinden bağlı proje seçilince URL ve yayınlanabilir anahtar getirilir.
+- **Testler.** `node --test server/dot-supabase.test.mjs server/hostinger-deploy.test.mjs` ve mevcut Playwright/Chromium ile `node tools/acceptance/v6930-dot-call.mjs`.
+
 ## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.92.0)
 
 Antigravity 2.0 görsel sadeliği, Claude Code teknik esnekliği, ilk giriş istemi altında ferah mimari nefes boşluğuyla açılan **UI/UX Gelişmiş Uygulama Keşfet Vitrini** (`AppUiUxDiscoveryHub`), 10 açık kaynak mimari becerisi (`SignuDoc`, `Perspective`, `pstack Poteto-Mode`, `AgentScope`, `Appwrite`, `OLake`, `PentAGI`, `OpenSandbox`, `MyGo`, `Arnis`), 6 Antigravity ajan model profili (`Carbon`, `Neon`, `Pro`, `Flash`, `Hydrogen`, `Claude Code Sonnet`), 12 ödüllü web tasarım yeteneği (`DESIGN.md`, Anti-AI-Slop, Kinetik UI, 60fps 3B Sahne), Awwwards `/jüri` 10.0 puanlama motoru ve 3'lü Denetmen hattı.

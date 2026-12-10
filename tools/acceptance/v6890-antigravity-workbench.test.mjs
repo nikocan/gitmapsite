@@ -295,7 +295,7 @@ test("v6.89.2 index.html, CSS dosyaları ve README.md tam entegredir, ilk giriş
   const discCss = read("spectrum/antigravity-discovery-hub.css");
   const readme = read("README.md");
 
-  assert.match(html, /const VERSION="6\.92\.0";/);
+  assert.match(html, /\{v:"6\.92\.0",date:/);
   assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.92\.0/);
   assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.92\.0/);
   assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.92\.0/);
