@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Birleşik Sohbet İçi Çalışma Alanı ve Dot UX Yenilemesi (v6.101.0)
+
+- **Nerede?** Arayüzde `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/antigravity-dna.css` ve `index.html` (`emptyStageGuide`, `studio-room-start`, `.ws-msgs`).
+- **Ne yapar?** (1) Dot panelindeki 5 aşama adımının (`1. Fikir`…`5. Yayın`) `dot-stage.css` ile sınıf çakışması (`.gm-dot-stage` → `.gm-dot-step`) giderildi; aşamalar tek satır kilitlendiği için Dot sohbet akışı ve ses/yazı alanı artık ekranda tam görünür. (2) Dot sağa sabitlendiğinde (`data-gm-dot-docked="1"`) çalışma alanının üstünü örtmek yerine gerçek bölünmüş düzen (`padding-inline-end`) ayırır ve `gm:right-panel-state` olayıyla tablette sol kenar çubuğunu otomatik 56px ikon şeridine daraltır. (3) Stüdyo istem kutusundaki araçlar `@container promptbox` ile dar görünümde birbirinin üstüne binmeden sığar. (4) Boş Stüdyo ekranlarında kör beyaz alan yerine 5 aşama çubuğu, 3 hedef kartı (`Uygulama / Web Sitesi / Oyun`) ve hızlı başlangıç önerileri sunulur.
+- **Testler.** `node --test server/unified-workspace-ux.test.mjs server/dot.test.mjs server/dot-brain.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Sıradaki Mesajlar (Queued Messages) Kuyruğu — Stüdyo & Asistan (v6.100.0)
 
 - **Nerede?** Arayüzde `spectrum/antigravity-flow.js` (`QueuedMessagesDock`, `normalizeQueueList`, `enqueueItem`, `updateQueueItem`, `removeQueueItem`, `reorderQueueItem`, `serializeQueueForStorage`), `spectrum/antigravity-flow.css` ve `index.html` (`Workspace` Stüdyo ve `CopilotThread` Asistan sohbeti).
