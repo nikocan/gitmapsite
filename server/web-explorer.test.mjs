@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import test from "node:test";
 import http from "node:http";
@@ -90,6 +91,70 @@ test("buildLiveProxyPage CSS'i gömer, tracker ve frame-buster betiklerini temiz
   assert.match(live.html, /clip-mode/);
   assert.match(live.html, /type:\s*"clip"/);
   assert.match(live.html, /data-gm-clip-ui/);
+});
+
+test("önizleme köprüsü çalışıyor ve şablon görseli seçimi bağlantıyı açmadan piksellerin adresini gönderiyor", async () => {
+  const live = await buildLiveProxyPage(SAMPLE_HTML, "https://nova.example.com/", { get: mockFetcher({}) });
+  const script = live.html.match(/<script data-gm-explorer-bridge="1">([\s\S]*?)<\/script>/)[1];
+  const onWindow = {}, onDocument = {}, messages = [];
+  const parent = { postMessage: message => messages.push(message) };
+  const document = {
+    readyState: "loading",
+    documentElement: { style: {} },
+    baseURI: "https://nova.example.com/",
+    addEventListener: (name, fn) => { onDocument[name] = fn; }
+  };
+  const window = { addEventListener: (name, fn) => { onWindow[name] = fn; } };
+  const css = {
+    display: "block", backgroundImage: "none", backgroundColor: "rgb(48, 40, 90)", color: "rgb(255, 255, 255)",
+    fontFamily: "Inter, sans-serif", fontSize: "16px", fontWeight: "600", lineHeight: "20px", gap: "8px", borderRadius: "12px"
+  };
+  vm.runInNewContext(script, { window, document, parent, URL, setTimeout() {}, getComputedStyle: () => css });
+
+  const a = { getAttribute: () => "/galeri", innerText: "Galeri" };
+  onDocument.click({ target: { closest: () => a }, preventDefault() {}, stopPropagation() {} });
+  assert.equal(messages.at(-1).type, "nav");
+  assert.equal(messages.at(-1).url, "https://nova.example.com/galeri");
+
+  const image = {
+    tagName: "IMG", alt: "Mobil uygulama", currentSrc: "https://cdn.example.com/shot.webp",
+    closest: () => image, matches: tag => tag === "img", querySelector: () => null, querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ width: 320, height: 220 })
+  };
+  onWindow.message({ source: parent, data: { gm: "explorer-cmd", cmd: "reference-mode", on: true } });
+  let blocked = false;
+  onWindow.click({ target: image, preventDefault() { blocked = true; }, stopImmediatePropagation() {} });
+  assert.equal(blocked, true);
+  assert.equal(messages.at(-1).type, "reference");
+  assert.equal(messages.at(-1).imageUrl, image.currentSrc);
+  assert.equal(messages.at(-1).width, 320);
+  assert.equal(messages.at(-1).font, "Inter, sans-serif");
+  assert.equal(messages.at(-1).colors[0], "#30285a");
+  assert.equal(document.documentElement.style.cursor, "");
+});
+
+test("referans görseli herkese açık raster veriyle sınırlı ve hesap girişi gerektiriyor", async () => {
+  const routes = new Map();
+  const raster = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8/5+hnoEIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC", "base64");
+  registerWebExplorer({
+    get: mockFetcher({
+      "https://cdn.example.com/shot.png": { body: raster, type: "image/png" },
+      "https://cdn.example.com/page": { body: SAMPLE_HTML },
+      "https://cdn.example.com/shot.svg": { body: "<svg xmlns='http://www.w3.org/2000/svg'></svg>" }
+    }),
+    route: (method, path, fn) => routes.set(method + " " + path, fn),
+    need: (condition, status, message) => { if (!condition) throw Object.assign(new Error(message), { status }); }
+  });
+  const route = routes.get("POST /api/explorer/reference-image");
+  const url = "https://cdn.example.com/shot.png";
+  const user = { id: "u1" };
+  await assert.rejects(route({ body: { url } }), { status: 401 });
+  await assert.rejects(route({ user, body: { url: "http://127.0.0.1/image.png" } }), { status: 400 });
+  for (const bad of ["page", "shot.svg"]) {
+    await assert.rejects(route({ user, body: { url: "https://cdn.example.com/" + bad } }), { status: 422 });
+  }
+  const reference = await route({ user, body: { url } });
+  assert.equal(reference.data, "data:image/png;base64," + raster.toString("base64"));
 });
 
 test("capturePage Tasarım DNA'sını, SVG sprite'ları, güvenli UI betiklerini ve bölümleri çıkarır", async () => {

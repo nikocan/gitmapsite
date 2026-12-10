@@ -4281,7 +4281,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.88.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.101.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.101.0">
@@ -4310,7 +4310,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
-<script src="spectrum/right-web-panel.js?v=6.88.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.104.1"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.103.0"></script>
@@ -4320,8 +4320,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.100.0"></script>
-<script src="spectrum/work-journal.js?v=6.97.0"></script>
-<link rel="stylesheet" href="spectrum/work-journal.css?v=6.97.0">
+<script src="spectrum/work-journal.js?v=6.104.1"></script>
+<link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4344,16 +4344,16 @@ const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.
 const {DotCall}=window.GitmappDotCall({React,html,Icon:props=>React.createElement(Icon,props),api:(...args)=>api(...args)});
 const {FieldSalesWorkspace,AdminFieldCenter}=window.GitmappFieldSales({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DotFactoryPage,EcosystemShowcasePage}=window.GitmappDotFactory({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
-const {EnhancedTodoBoard,LiveFlowNarrator,RepoPipelineWorkbench}=window.GitmappRepoPipeline({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),apiStream:(...a)=>apiStream(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),withStoreShim:h=>withStoreShim(h)});
+const {EnhancedTodoBoard,RepoPipelineWorkbench}=window.GitmappRepoPipeline({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),apiStream:(...a)=>apiStream(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),withStoreShim:h=>withStoreShim(h)});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {AntigravityFlowFeed,RunningTaskDock,QueuedMessagesDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS,normalizeQueueList,serializeQueueForStorage,enqueueItem,updateQueueItem,removeQueueItem,reorderQueueItem}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
-const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
+const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.103.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.104.1"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4362,8 +4362,10 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.103.3";
+const VERSION="6.104.1";
 const CHANGELOG=[
+ {v:"6.104.1",date:"2026-12-10",items:["Web Önizleme’den referans seçtiğinde isteği düzenleyebilir veya üretimi doğrudan başlatabilirsin. Referans, açık projenin sürüm geçmişini koruyarak istek kutusuna eklenir. Mobilde görsel, proje amacı ve üretim düğmeleri tek akışta açılır.","Stüdyo ve Kod Ajanı uygun tasarım becerilerini göreve ekler. Çalışma günlüğü son altı adımı, seçilen tasarım yönünü, uygulanan becerileri ve kontrol bulgularını gösterir. Dosya kontrolleri ile önizleme ölçümü ayrı görünür."]},
+ {v:"6.104.0",date:"2026-12-10",items:["Web Önizleme’de bağlantı tıklama, geri/ileri ve yönlendirme takibi onarıldı. Dar ekranda adres çubuğu kendi satırında açılır.","Tasarım seç ile tek bir görseli veya bölümü yakala. Ekran görüntüsü de ekleyebilir, proje amacını yazıp görseli ve isteğini birlikte Stüdyo’ya aktarabilirsin. İsteği gönderdiğinde referansın tasarım dilinden özgün bir site veya uygulama üretilir."]},
  {v:"6.103.3",date:"2026-12-10",items:["Saha Satış Stüdyosu’nun Dev akışında müşteri kabulü ve merkezin kârlılık kararı aynı teklif sürümüne bağlandı. Deneme ön ödemesi ve dijital teslim mevcut Saha ve Merkez ekranlarından izlenebiliyor."]},
  {v:"6.103.1",date:"2026-12-10",items:["Üretilen sayfalarda ham JavaScript kodunun ekrana metin olarak sızması sunucu ve önizleme kapılarında yakalanıp kredisiz otomatik onarım hattına bağlandı; yanıtı finish_reason=stop ile yarıda kesen sağlayıcılarda da otomatik tamamlama ve /api/ai/review yanıt bütçesi etkinleştirildi.","Yeni sekmede aç (about:blank) önizlemesi ve yayındaki uygulamalar (serveApp) artık localStorage yedeği, güvenli bağlantı yönlendirmesi ve kırık harici görsel SVG korumasıyla çalışır; 404 veren harici görsellerde kırık ikon gösterilmez.","Tireli tasarım temalarının (atelier-ada, istanbul-noir, kinetik-kobalt, spatial-zumrut, isvicre-brut) tema çözücüde eşleşmeme, pano adının (“Parkurlar”) uygulama adına sızma ve kısa sektör istemlerinde (“emlak sitesi”) sektör algılamama sorunları giderildi."]},
  {v:"6.103.0",date:"2026-12-10",items:[
@@ -7498,7 +7500,10 @@ function studioStage(log={}){
  if(log.kind==="chat")return [events.includes("receiving")?"output":"wait",events.includes("receiving")?"Yanıt yazılıyor":"Yanıt hazırlanıyor"];
  if(events.includes("saving"))return ["saving","Dala kaydediliyor"];
  if(events.includes("processing"))return ["processing",log.kind==="review"?"Kontrol sonucu hazırlanıyor":"Önizleme hazırlanıyor"];
- if(events.includes("receiving"))return ["output",log.kind==="review"?"Düzeltilen kod alınıyor":"Kod alınıyor"];
+ if(events.includes("receiving"))return ["output",log.kind==="review"?"Düzeltilen kod alınıyor":
+  events.includes("scripts")?"Sayfa etkileşimlerinin kodu alınıyor":
+  events.includes("styles")?"Görsel stil ve mobil düzen alınıyor":
+  events.includes("structure")?"Sayfa bölümleri ve yerleşim alınıyor":"Kod alınıyor"];
  if(log.kind==="plan")return ["wait","Yapım planı bekleniyor"];
  if(log.kind==="agent")return ["wait","Yapılacaklar listesi bekleniyor"];
  if(events.includes("connected")||log.execution?.actual)return ["wait","İlk yanıt bekleniyor"];
@@ -7546,7 +7551,8 @@ function showActivity(event){
  if(/^model-\d+$/.test(key))return false;
  if(event.tool==="repository")return true;
  if(key==="tool-selection"&&event.status==="completed")return false;
- return !["context","model-connection","generation","outcome"].includes(key);
+ if(key==="generation")return event.status==="running";
+ return !["context","model-connection","outcome"].includes(key);
 }
 const activityIcon=tool=>({model:"cpu",generation:"code",repository:"gitmappAgent",list:"folder",read:"file",grep:"search",edit:"edit",write:"file",run_script:"code",run_workflow:"play",checks:"shield",code:"code",check:"shield",validation:"shield",save:"branch",git:"branch",github:"github",connector:"plug",design:"palette",search:"search"}[tool]||"plug");
 function currentActivity(events=[]){
@@ -7635,8 +7641,11 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=i
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <${LiveFlowNarrator} log=${log} stageLabel=${label} activeStepText=${activeStep?.text||""} purpose=${log.purpose||log.workspace?.purpose||""} todoProgress=${log.todoProgress||null}/>
-  <${WorkJournal} entries=${(log.activities||[]).filter(showActivity)} elapsed=${elapsed} running=${log.running} stopped=${log.stopped} failed=${failed&&!log.pending&&!log.stopped} phase=${log.pending||log.cancelling||log.phase==="reconnecting"?"waiting":log.running?({searching:"searching",continuing:"continuing",saving:"saving",processing:"checking",output:"progressing"}[stage]||(activeStep?undefined:"thinking")):state==="waiting"||state==="plan"?"waiting":undefined} label=${log.running?activeStep?.text||label:studioStatus(log)}/>
+  <${WorkJournal} entries=${(log.activities||[]).filter(showActivity)} elapsed=${elapsed} running=${log.running}
+   stopped=${log.stopped} failed=${failed&&!log.pending&&!log.stopped}
+   context=${[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · ")}
+   phase=${log.pending||log.cancelling||log.phase==="reconnecting"?"waiting":log.running?(activeStep?.tool==="validation"?"checking":({searching:"searching",continuing:"continuing",saving:"saving",processing:"checking",output:"progressing"}[stage]||(activeStep?undefined:"thinking"))):state==="waiting"||state==="plan"?"waiting":undefined}
+   label=${log.running?(activeStep?.tool==="generation"&&stage==="output"?label:activeStep?.text||label):studioStatus(log)}/>
   <div hidden=${!isOpen||log.kind==="research"}><${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/></div>
   ${log.kind!=="research"&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>İşlem ayrıntıları <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
   ${!log.running&&html`<${ConversationVerification} verification=${log.verification}/>`}
@@ -8541,19 +8550,20 @@ function DesignStrip({kind,sector,theme,setTheme,openGallery,compact,custom}){
 const hex2=(r,g,b)=>"#"+[r,g,b].map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,"0")).join("");
 const lum=(h)=>{const n=parseInt(h.slice(1),16);const [r,g,b]=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
 const satOf=h=>{const n=parseInt(h.slice(1),16);const r=n>>16&255,g=n>>8&255,b=n&255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx?(mx-mn)/mx:0};
-function loadImg(file){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{ok(i);URL.revokeObjectURL(u)};i.onerror=()=>bad(new Error("Görsel açılamadı"));i.src=u})}
-function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
+function loadImg(file){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{ok(i);URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);bad(new Error("Görsel açılamadı"))};i.src=u})}
+function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
 function paletteOf(img){
- const W=72,H=Math.max(1,Math.round(72*img.height/img.width));const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+ const W=72,H=Math.max(1,Math.min(144,Math.round(72*img.height/img.width)));const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
  const b={};let sat=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const r=d[i],g=d[i+1],bl=d[i+2];const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);sat+=mx?(mx-mn)/mx:0;n++;const k=(r>>4)+","+(g>>4)+","+(bl>>4);const o=b[k]||(b[k]={n:0,r:0,g:0,b:0});o.n++;o.r+=r;o.g+=g;o.b+=bl}
  const cols=Object.values(b).map(o=>({n:o.n,h:hex2(o.r/o.n,o.g/o.n,o.b/o.n)})).sort((a,c)=>c.n-a.n);const out=[];
  for(const c of cols){const p=parseInt(c.h.slice(1),16);if(out.every(o=>{const q=parseInt(o.h.slice(1),16);return Math.abs((p>>16&255)-(q>>16&255))+Math.abs((p>>8&255)-(q>>8&255))+Math.abs((p&255)-(q&255))>70}))out.push(c);if(out.length>=6)break}
  return {colors:out.map(c=>c.h),sat:n?sat/n:0};
 }
-async function prepImage(file){
+async function prepImage(file,fullSize=1024){
  if(!/^image\/(jpeg|png|webp|gif|heic|heif)/i.test(file.type||"image/jpeg"))throw new Error(file.name+": desteklenmeyen dosya türü");
  const img=await loadImg(file);const pal=paletteOf(img);
- return {id:Math.random().toString(36).slice(2),name:file.name,full:shrink(img,1024,.74),small:shrink(img,640,.78),thumb:shrink(img,120,.7),pal:pal.colors,role:"ref",w:img.width,h:img.height};
+ const full=shrink(img,fullSize,.74);
+ return {id:Math.random().toString(36).slice(2),name:file.name,full:full.length<=700000?full:shrink(img,1024,.66),small:shrink(img,640,.78),thumb:shrink(img,120,.7),pal:pal.colors,role:"ref",w:img.width,h:img.height};
 }
 const ROLES={ref:["sparkles","Referans","Ne için eklediğini isteğinden anlar"],layout:["pen","Yerleşim çizimi","Ekran düzenini birebir takip eder"],style:["palette","Stil / renk","Renkleri ve havayı alır"],content:["image","İçerik görseli","Uygulamanın içinde gösterilir"]};
 function themeFromPalette(cols){
@@ -11154,7 +11164,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!templateKey)return markup;
   return markup.replace(STORE_SHIM,()=>STORE_SHIM+templatePreviewStorage(templateKey,scope,persist?initialTemplateState:LS.get(templateStateKey,null)));
  };
+ const pendingWebReference=useRef(null);
+ useEffect(()=>{
+  const task=pendingWebReference.current;
+  if(!task)return;
+  pendingWebReference.current=null;
+  if(task.epoch===epoch.current&&task.prompt===input&&!detachRef.current)genRef.current?.(task.prompt,"hizli");
+ });
  useEffect(()=>{if(incoming){
+  if(incoming.referenceDraft){acceptWebReference(incoming);clearIncoming();return}
   const source=incoming.draftId&&incoming.assets?{html:incoming.html,assets:incoming.assets}:studioSource(incoming.html);
   const {openDesign:wantDesign,openWorkspace,templatePrompt,previewDevice,autoRunPrompt,...project}=incoming;
   if(switchProject({...project,...source})===false){clearIncoming();return}
@@ -11238,9 +11256,36 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function openWebReference(){
   revealOutput("web");
   track("preview_tool",{query:"web-reference"});
-  requestAnimationFrame(()=>document.querySelector('.studio-web-slot input[aria-label="Web adresi girin"]')?.focus({preventScroll:true}));
+  requestAnimationFrame(()=>document.querySelector('.studio-web-slot input[aria-label="Web adresi"]')?.focus({preventScroll:true}));
+ }
+ function acceptWebReference(payload){
+  if(busy||todo?.running||sceneWorking||abortRef.current){toast("Süren iş bitince tasarım referansını ekleyebilirsin.");return false}
+  if(payload.referenceImage&&atts.length>=3){toast("Referans eklemek için önce taslaktaki görsellerden birini kaldır.");return false}
+  const hasProject=!!(st.html||st.appId||st.gitContext||st.msgs.length);
+  const hasDraft=!!(input.trim()||atts.length||flowRefs.length||plan||todo||notes.length);
+  const prompt=hasProject
+   ? "Bu referansı açık projeye uygula. Çalışan sayfaları, verileri ve işlevleri koru. Yalnızca istenen tasarım değişikliklerini yap.\n\n"+(payload.adaptPrompt||payload.templatePrompt)
+   : payload.templatePrompt;
+  if(!hasProject){
+   setPrefs(p=>({...p,kind:payload.kind}));
+   prefsRef.current={...prefsRef.current,kind:payload.kind};
+   setStage(payload.previewDevice);
+  }
+  setSt(s=>({...s,composerMode:"build",title:s.title||payload.title,source:hasProject?s.source:"visual-reference"}));
+  setInput([input.trim(),prompt].filter(Boolean).join("\n\n"));
+  if(payload.referenceImage)setAtts(previous=>[...previous,payload.referenceImage]);
+  if(outputTab==="web")revealOutput("preview");
+  if(focused)setFocusChatOpen(true);
+  track("preview_tool",{query:"explorer-reference-to-studio",meta:{image:!!payload.referenceImage,existing:hasProject}});
+  if(payload.autoRunPrompt&&!hasDraft)pendingWebReference.current={epoch:epoch.current,prompt};
+  else{
+   toast(payload.autoRunPrompt?"Referans taslağa eklendi · İsteği gözden geçirip gönder":"Referans eklendi · İsteği düzenleyip gönder");
+   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}));
+  }
+  return true;
  }
  async function handleStudioWebImport(payload){
+  if(payload?.referenceDraft)return acceptWebReference(payload);
   if(!payload?.html)return;
   if(busy||todo?.running){toast("Süren iş bitince web tasarımını içeri alabilirsin.");return}
   let nextAppId=st.appId;
@@ -11298,7 +11343,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(current.provider!=="gitmapp")return current.model||undefined;
   return (current.autoModel?pickModel(primaryModels,"dengeli")?.id:null)||current.model||md.default||undefined;
  };
- const aiBody=(request="")=>({businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,projectContext:{...proje,...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&prefsRef.current.autoKind!==false,provider:prefsRef.current.provider,model:selectedModel(),modelLocked:!prefsRef.current.autoModel&&!!prefsRef.current.model});
+ const aiBody=(request="")=>({businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,projectContext:{...proje,...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&st.source==="visual-reference"||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:prefsRef.current.provider,model:selectedModel(),modelLocked:!prefsRef.current.autoModel&&!!prefsRef.current.model});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
  const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(e.status===402)go&&go("hesabim")};
@@ -11920,7 +11965,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const studioTabs=[["preview","Önizleme"],["web","Web"],["design","Tasarım"],["code","Kod"]];
  const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
  const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else revealOutput(nextId);return nextLabel};
- window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],acceptWebReference,closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -12571,8 +12616,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
     }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
   ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}
-  ${!m.err&&m.log?.res?.supervisor&&html`<${SupervisorScorecard} report=${m.log.res.supervisor} onFix=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`}
-  ${!m.err&&(m.jury||m.log?.res?.supervisor?.jury)&&html`<${AwwwardsJuryCard} jury=${m.jury||m.log.res.supervisor.jury} onApplyMove=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`}
+  ${!m.err&&m.log?.res?.supervisor&&html`<details class="gm-flow-guide"><summary>Tasarım değerlendirmesi</summary><${SupervisorScorecard} report=${m.log.res.supervisor} onFix=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
+  ${!m.err&&(m.jury||m.log?.res?.supervisor?.jury)&&html`<details class="gm-flow-guide"><summary>Görsel kalite puanı</summary><${AwwwardsJuryCard} jury=${m.jury||m.log.res.supervisor.jury} onApplyMove=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
   ${m.log?.kind!=="chat"&&m.log?.kind!=="research"&&m.log?.running&&streamClock.current?.id===m.id&&live&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
   ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
  </article>`;
@@ -16453,13 +16498,15 @@ function CodeAgent({toast,auth,models}){
     ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
-     <${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/>
+     <${WorkJournal} entries=${activities.filter(showActivity)} running=${running&&!run.cancelRequested}
+      stopped=${run.status==="cancelled"} failed=${["failed","gave_up","deploy_failed"].includes(result?.status)}
+      phase=${waiting||run.cancelRequested||result?.status==="waiting_ci"?"waiting":undefined} label=${statusLabel||KA_ST[run.status]?.[0]}/>
      ${statusLabel&&(running||waiting?html`<${RunningTaskDock} statusRole=${true} tasks=${activities.filter(e=>e.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"code"}))} label=${statusLabel} command=${activeStep?.meta?.command||activeStep?.detail||statusLabel} metaText=${(activeStep?.meta?.command||activeStep?.detail)&&((activeStep?.meta?.command||activeStep?.detail)!==statusLabel)?statusLabel:""} cancelling=${!!run.cancelRequested||busy==="cancel"} onStop=${cancel}/>`:html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`)}
      ${!result&&!statusLabel&&html`<${ConversationWorkStatus} label=${KA_ST[run.status]?.[0]||"Çalışma kaydı açılıyor"} icon="clock" running=${false}/>`}
      ${run.status==="waiting"&&run.questions&&html`<${KaQuestions} qs=${run.questions} busy=${busy==="ans"||!!run.cancelRequested} onSend=${answer}/>`}
      ${result&&html`<div class=${"ka-result "+(KA_ST[run.status]?.[1]||"")}><b>${{deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${(result.error||result.reason)&&html`<span>${result.error||result.reason}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}<${ConversationVerification} verification=${result.verification}/>${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
      ${result?.expertise&&html`<details class="ka-debug"><summary>Uzmanlık kaynakları · ${result.expertise.selection===false?"Kapalı":result.expertise.skills.length+" beceri"}</summary><ul>${result.expertise.skills.map(skill=>html`<li key=${skill.id}>${/^https:\/\//.test(skill.source)?html`<a href=${skill.source} target="_blank" rel="noopener">${skill.id}</a>`:skill.id}${skill.research.length>0&&html` · ${skill.research.length} incelenmiş kaynak`}</li>`)}</ul>${result.expertise.omitted.length>0&&html`<p>Bütçeye sığmayanlar: ${result.expertise.omitted.join(", ")}</p>`}</details>`}
-     ${grouped.some(e=>["group","say","step","answers"].includes(e.t))&&html`<details class="ka-debug"><summary>İşlem günlüğü</summary><div class="ka-flow">${grouped.map((e,i)=>e.t==="group"?html`<${KaGroup} key=${i} g=${e}/>`:e.t==="say"?html`<p key=${i} class="ka-say">${e.text}</p>`:e.t==="step"?html`<div key=${i} class=${"ka-line ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${14}/><span>${e.text}</span>${e.detail&&/^https?:/.test(e.detail)?html`<a href=${e.detail} target="_blank" rel="noopener">Aç</a>`:e.detail?html`<details><summary>Günlük</summary><pre>${e.detail}</pre></details>`:""}</div>`:e.t==="answers"?html`<div key=${i} class="ka-line"><${Icon} n="check" s=${14}/><span>Yanıtların · ${Object.values(e.answers).join(" · ")}</span></div>`:null)}</div></details>`}
+     ${(activities.length>0||grouped.some(e=>["group","say","step","answers"].includes(e.t)))&&html`<details class="ka-debug"><summary>İşlem ayrıntıları</summary><${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/><div class="ka-flow">${grouped.map((e,i)=>e.t==="group"?html`<${KaGroup} key=${i} g=${e}/>`:e.t==="say"?html`<p key=${i} class="ka-say">${e.text}</p>`:e.t==="step"?html`<div key=${i} class=${"ka-line ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${14}/><span>${e.text}</span>${e.detail&&/^https?:/.test(e.detail)?html`<a href=${e.detail} target="_blank" rel="noopener">Aç</a>`:e.detail?html`<details><summary>Günlük</summary><pre>${e.detail}</pre></details>`:""}</div>`:e.t==="answers"?html`<div key=${i} class="ka-line"><${Icon} n="check" s=${14}/><span>Yanıtların · ${Object.values(e.answers).join(" · ")}</span></div>`:null)}</div></details>`}
     </div>`}
     ${runs.length>0&&html`<details class="ka-hist"><summary>Son çalıştırmalar</summary>${runs.slice(0,8).map(r=>html`<button key=${r.id} class="ka-h" disabled=${running||waiting||!!busy} onClick=${()=>openRun(r)}><em class=${"ka-st "+(KA_ST[r.status]?.[1]||"")}>${KA_ST[r.status]?.[0]||r.status}</em><span>${r.task}</span><small>${r.source==="oti"?"Oti · ":""}${r.created}</small></button>`)}</details>`}
    </div>
@@ -19753,7 +19800,16 @@ function App(){
    <button type="button" class="ag-right-trigger" aria-expanded=${anyRightOpen} aria-label=${anyRightOpen?"Önizleme panelini kapat":"Önizleme ve Web panelini aç"} title=${anyRightOpen?"Önizleme panelini kapat (Ctrl/⌘+Shift+B)":"Önizleme, Canlı Web, Tasarım ve Kod panelini aç (Ctrl/⌘+Shift+B)"} onClick=${toggleUnifiedRightPanel}><svg class="gm-sp-ico" viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false"><rect class="gm-sp-frame" x="2.25" y="3.5" width="19.5" height="17" rx="4.25" stroke="currentColor" stroke-width="1.5"/><rect class="gm-sp-pane" x="14.75" y="5" width="5.5" height="14" rx="2.25"/><line class="gm-sp-div" x1="14.25" y1="4.5" x2="14.25" y2="19.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><g class="gm-sp-dir"><path d="M11.6 12H7.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.6 9.2L6.8 12L9.6 14.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Önizleme</span>${!anyRightOpen&&(workspaceContext?.hasDocument||(window.__gmStudio?.getMedia?.()?.length>0))&&html`<i class="ag-rp-ready-dot" aria-hidden="true"></i>`}</button>
   </header>`})()}
   <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} panelIntent=${panelIntent} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
-   const ticket=beginProjectChange();if(ticket===null)return;
+   if(payload.referenceDraft){
+    if(viewRef.current==="studio"){
+     if(window.__gmStudio?.acceptWebReference?.(payload)!==true)return false;
+    }else{
+     setIncoming(payload);setView("studio");
+    }
+    setRightWebOpen(false);setCur(null);setCp(false);
+    return true;
+   }
+   const ticket=beginProjectChange();if(ticket===null)return false;
    const active=()=>projectActive(ticket);
    let appId;
    if(payload.saveToAccount&&auth.user){

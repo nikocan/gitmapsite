@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { ALL_SKILLS, HUNT_TERMS, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
 import { detectLeakedCode, inspectScripts, scriptErrors } from "./quality.mjs";
+import { hasDesignIntent } from "./design-intelligence.mjs";
 
 export const normalizeTr = (value) =>
   String(value ?? "")
@@ -493,6 +494,7 @@ export function analyzePromptIntent({
   existing = false,
   explicitSkills = [],
   executionPolicy = "auto",
+  visualReference = false,
 } = {}) {
   const policy = normalizeExecutionPolicy(executionPolicy);
   const { mentions, skillHints, contextFlags } = extractPromptMentions(prompt);
@@ -624,10 +626,10 @@ export function analyzePromptIntent({
     if (/\b(kinetik|hareketli|scroll|kaydirma|parallax|marquee|react bits|oil motion|manyetik|spot isigi|animasyonlu)\b/.test(normAll)) {
       pushAuto("tasarim-kinetik-hareket");
     }
-    if (!existing && (targetKind === "site" || contextFlags.includes("jury") || /\b(awwwards|odullu|editoryal|anti slop|impeccable|hallmark|luks portfolyo|vitrin sitesi)\b/.test(normAll))) {
+    if (!existing && (targetKind === "site" || visualReference || contextFlags.includes("jury") || /\b(awwwards|odullu|editoryal|anti slop|impeccable|hallmark|luks portfolyo|vitrin sitesi)\b/.test(normAll))) {
       pushAuto("tasarim-awwwards-estetik");
       pushAuto("kalite-design-md");
-    } else if (existing && /\b(design md|tasarim dili|taste|oncesi sonrasi|impeccable)\b/.test(normAll)) {
+    } else if (existing && (hasDesignIntent(normPrompt) || /\b(design md|tasarim dili|taste|oncesi sonrasi|impeccable)\b/.test(normAll))) {
       pushAuto("kalite-design-md");
     }
     if (!existing && /\b(tckn|vkn|vergi|iban|fatura|kdv|plaka|bordro|kira|tahsilat|odeme|taksit|kimlik|ucret)\b/.test(normAll)) {
@@ -671,6 +673,7 @@ export function analyzePromptIntent({
     blueprintLines.push(`- UI/UX tasarım yönü (${uxArchetype.name}): ${uxArchetype.guidance}`);
   }
   const autoSelected = autoDetectedSkills.slice(0, finalAutoIds.length);
+  const appliedAutoSkills = [];
   if (!chosenIds.length && autoSelected.length) {
     let budget = 3600;
     const blocks = [];
@@ -679,6 +682,7 @@ export function analyzePromptIntent({
       const chunk = `### ${sk.name} (${sk.id})\n${sk.body}`;
       if (chunk.length > budget) continue;
       blocks.push(chunk);
+      appliedAutoSkills.push({ id: sk.id, name: sk.name });
       budget -= chunk.length;
     }
     if (blocks.length) {
@@ -710,11 +714,11 @@ export function analyzePromptIntent({
     gameBlueprint: gameBlueprint ? { id: gameBlueprint.id, name: gameBlueprint.name } : null,
     autoSkills: autoDetectedSkills.slice(0, finalAutoIds.length).map((s) => ({ id: s.id, name: s.name, kind: s.kind })),
     effectiveSkillIds,
+    appliedAutoSkills,
     blueprintPrompt: blueprintLines.join("\n"),
     supervisorHeadline: [
       targetKind === "game" ? gameBlueprint?.name : matchedSector?.name || uxArchetype?.name || "Uygulama Mimarisi",
-      finalAutoIds.length ? `${finalAutoIds.length} uzmanlık becerisi` : null,
-      `Düşünme: ${{ low: "Düşük", medium: "Orta", high: "Yüksek", max: "En yüksek" }[recommendedEffort]}`,
+      appliedAutoSkills.length ? `${appliedAutoSkills.length} otomatik beceri` : null,
     ].filter(Boolean).join(" · "),
   };
 }

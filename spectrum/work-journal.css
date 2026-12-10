@@ -3,7 +3,7 @@
 .gm-journal header,.gm-flow-sources header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gm-journal header{padding-block:4px}
 .gm-journal time,.gm-flow-sources header small{margin-inline-start:auto;color:var(--spectrum-muted,var(--label2));font-variant-numeric:tabular-nums}
-.gm-journal ol,.gm-flow-sources ul{list-style:none;padding:0;margin:4px 0}
+.gm-journal ol,.gm-journal-decisions ul,.gm-flow-sources ul{list-style:none;padding:0;margin:4px 0}
 .gm-journal li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;padding:3px 0;color:var(--spectrum-muted,var(--label2))}
 .gm-journal li>svg{margin-top:2px}
 .gm-journal li b{margin-inline-end:4px;font-weight:600;color:var(--spectrum-text,var(--tx))}
@@ -32,3 +32,7 @@
 .gm-flow-sources button:disabled,.gm-flow-images figcaption button:disabled{color:var(--spectrum-muted,var(--label2));cursor:default}
 .gm-flow-sources button:focus-visible,.gm-flow-images button:focus-visible,.gm-flow-guide summary:focus-visible,.gm-journal summary:focus-visible:focus-visible{outline:2px solid var(--spectrum-accent,currentColor);outline-offset:2px}
 .gm-flow-tools{padding:0 0 8px}
+
+.gm-journal-context{color:var(--spectrum-muted,var(--label2));overflow-wrap:anywhere;font-size:12px}
+.gm-journal-decisions{color:var(--spectrum-muted,var(--label2));font-size:13px}
+.gm-journal-decisions li{padding-block:6px}

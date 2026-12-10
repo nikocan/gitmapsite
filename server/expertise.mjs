@@ -1,12 +1,28 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { DESIGN_PACKAGE, hasDesignSector, normalize, recommendDesign, requestedDesignStyle } from "./design-intelligence.mjs";
+import { DESIGN_PACKAGE, hasDesignIntent, hasDesignSector, normalize, recommendDesign, requestedDesignStyle } from "./design-intelligence.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("./expertise/catalog.json", import.meta.url), "utf8"));
 const packages = new Map(catalog.packages.map(p => [p.id, p]));
 const layers = Object.entries(catalog.layers);
 const documentLimit = 2 * 1024 * 1024;
 const matches = (text, terms) => terms.filter(term => (" " + text + " ").includes(" " + normalize(term))).length;
+
+export function describeExpertise(context) {
+  const skills = (context.skills || []).map(skill => {
+    const [pack, layer] = skill.id.split("/");
+    const label = catalog.layers[layer]?.name;
+    return pack === DESIGN_PACKAGE ? label || skill.id : [packages.get(pack)?.name, label].filter(Boolean).join(" · ") || skill.id;
+  });
+  return [...new Set(skills)];
+}
+
+export function announceDesignPlan(feed, plan) {
+  if (!plan) return;
+  const detail = [plan.sector?.name, ...plan.components.slice(0, 3)].filter(Boolean).join(" · ");
+  feed.emit("design-direction", { kind: "tool", tool: "design", phase: "explore", status: "completed",
+    text: plan.style.name, detail });
+}
 
 function plainText(text, html) {
   if (html) {
@@ -198,7 +214,7 @@ export function registerExpertise({ db, route, need, fetcher = fetch }) {
     const ranked = rows.map(row => ({ row, score: matches(normalize(row.guidance), terms) })).sort((a,b) => b.score-a.score);
     return { ...node, evidence: catalog.sources[node.source], additions: ranked.slice(0, 2).map(x => x.row) };
   }
-  function resolve({prompt = "", goal = "", selection, budget = 4800, kind} = {}, { output, manifest, existing } = {}) {
+  function resolve({prompt = "", goal = "", selection, budget = 4800, kind} = {}, { output, manifest, existing, visualReference = false } = {}) {
     need(Number.isInteger(budget) && budget >= 256 && budget <= 16000, 400, "Bağlam sınırı 256–16000 karakter olmalı.");
     const request = normalize(String(prompt).slice(0, 4000));
     const projectGoal = normalize(String(goal).slice(0, 2400));
@@ -207,14 +223,14 @@ export function registerExpertise({ db, route, need, fetcher = fetch }) {
     let roots;
     if (selection === false) roots = [];
     else if (selection == null || selection === "auto") {
-      const designRequest = explicitStyle || (!existing && output === "standalone-html" &&
+      const designRequest = explicitStyle || hasDesignIntent(request) || visualReference || (!existing && output === "standalone-html" &&
         (kind === "site" || kind === "game" || hasDesignSector(domain)));
       let relevant = layers.filter(([,spec]) => matches(request, spec.terms)).map(([id]) => id);
       if (!relevant.length) relevant = ["architecture", "interface"];
       roots = [...packages.values()].flatMap(pack => {
         const design = pack.id === DESIGN_PACKAGE;
         if (!matches(domain, pack.terms) && !(design && designRequest)) return [];
-        const packLayers = design && designRequest ? ["interface", ...relevant] : relevant;
+        const packLayers = design && designRequest ? ["interface", "testing", ...relevant] : relevant;
         return packLayers.map(layer => pack.id + "/" + layer);
       });
     } else {
@@ -234,7 +250,7 @@ export function registerExpertise({ db, route, need, fetcher = fetch }) {
       for (const node of pending) used.set(node.id, node);
     }
     const recommendation = used.has(`${DESIGN_PACKAGE}/interface`) && recommendDesign({
-      prompt: request, goal: projectGoal, kind, output, manifest, existing, explicitStyle
+      prompt: request, goal: projectGoal, kind, output, manifest, existing, explicitStyle, visualReference
     });
     const designPlan = recommendation && text.length + recommendation.text.length <= budget ? recommendation.plan : null;
     if (designPlan) text += recommendation.text;

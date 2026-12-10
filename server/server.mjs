@@ -18,7 +18,7 @@ import { registerRadar } from "./radar.mjs";
 import { registerStoreSales } from "./store-sales.mjs";
 import { registerPayments } from "./payments.mjs";
 import { registerOutreach } from "./outreach.mjs";
-import { registerExpertise } from "./expertise.mjs";
+import { announceDesignPlan, describeExpertise, registerExpertise } from "./expertise.mjs";
 import { registerSkills } from "./skills.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
@@ -842,10 +842,11 @@ function projectExpertise(body, kind, existing) {
   const settings = body.settings || {};
   const selected = settings.expertise ?? (settings.skillFocus || settings.skills?.length ? false : "auto");
   const result = EXPERTISE.resolve({ prompt: body.prompt, goal: body.projectContext?.goal, selection: selected, kind },
-    { output: "standalone-html", existing });
+    { output: "standalone-html", existing, visualReference: settings.visualReference === true && !existing });
   if (!result.text && !result.omitted.length) return {};
   return {
     text: result.text,
+    labels: describeExpertise(result),
     receipt: {
       skills: result.skills.map(s => ({ id: s.id, source: s.evidence.url,
         research: s.additions.map(a => ({ id: a.id, source: a.url, digest: a.digest })) })),
@@ -1544,6 +1545,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
     existing: Boolean(cur),
     explicitSkills: body.settings?.skills,
     executionPolicy: body.settings?.executionPolicy,
+    visualReference: body.settings?.visualReference === true && !cur,
   });
   const kind = (!body.kind || body.kindAuto === true) && !cur ? agIntent.kind : kindOf(body.kind);
   const rt = await resolveRoute(user, body, req, "build");
@@ -1560,7 +1562,9 @@ route("POST", "/api/ai/generate", async (ctx) => {
   const approved = plan ? "\n\nKullanıcının onayladığı son plan (ilk istek değiştirildiyse bu kapsam geçerlidir; çıkarılan adımları geri ekleme):\n" + plan : "";
   const scope = target ? "\n\nSeçili öğe (proje verisi; düzenlemeyi bu öğe ve istenen yakın çevresiyle sınırla): " + JSON.stringify(target) : "";
   const opts = runOpts(rt, body, user); // önce kullanıcının ayrıntı ayarı; aşağıdaki alt sınırlar bunu düşüremez
-  const agDirective = antigravityBehaviorPrompt(rt.antigravityProfileDef, rt.reasoningEffort) + (body.settings?.antigravityBlueprint === false ? "" : agIntent.blueprintPrompt);
+  const blueprintEnabled = body.settings?.antigravityBlueprint !== false;
+  const agDirective = antigravityBehaviorPrompt(rt.antigravityProfileDef, rt.reasoningEffort) + (blueprintEnabled ? agIntent.blueprintPrompt : "");
+  const autoSkills = blueprintEnabled ? agIntent.appliedAutoSkills : [];
   rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu" || Boolean(rt.antigravityProfile), cur: refConversion ? "" : (prepared ? prepared.html : cur), patch, kind });
   rt.autoContinue = !patch;
   const mcpCtx = user ? mcpConnections.promptContextForUser(user.id) : "";
@@ -1575,20 +1579,33 @@ route("POST", "/api/ai/generate", async (ctx) => {
     : (cur ? "İstenen değişiklik: " : "Fikir: ");
   messages.push({ role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prior + taskLead + prompt + approved + scope, img) });
   rt.prepare = async () => {
-    activity(rt, "supervisor-plan", "Mimari Denetmen: " + agIntent.supervisorHeadline, "completed", "validation", { phase: "explore", detail: rt.antigravityProfile?.name || rt.model });
+    if (body.settings?.visualReference === true && !cur) {
+      const hasImage = img.parts.length > 0;
+      activity(rt, "reference-input", hasImage ? "Görsel referans üretim isteğine eklendi." : "Tasarım referansı istemdeki açıklamalarla eklendi.",
+        "completed", "design", { phase: "explore", detail: hasImage ? "Yerleşim, görsel düzen ve tipografi tasarıma yön verecek." : "Üretim metinle sağlanan tasarım bilgilerini kullanacak." });
+    }
+    announceDesignPlan(activityFeed(rt), expertise.receipt?.designPlan);
+    const selected = autoSkills.map(skill => skill.name);
+    const labels = selected.length ? selected : expertise.labels || [];
+    if (labels.length) activity(rt, "design-skills", "Göreve uygun beceriler üretime eklendi.", "completed", "expertise", { phase: "explore", detail: labels.slice(0, 6).join(" · ") });
+    if (selected.length && expertise.labels?.length) activity(rt, "design-expertise", "Kontrol ve uygulama kılavuzları eklendi.", "completed", "expertise",
+      { phase: "explore", detail: expertise.labels.slice(0, 6).join(" · ") });
     if (refConversion) activity(rt, "html-context", "Yakalanan sitenin şablon yapısı, banner yerleşimi, renk/gradyan/font DNA'sı ve hareket mekanikleri yeni tasarım için ayrıştırıldı.", "completed", "context", { phase: "explore", detail: "Şablon ve Tasarım DNA aktarımı" });
     else if (prepared?.compacted) activity(rt, "html-context", `Büyük HTML dosyası (~${Math.round(prepared.originalLength / 1000)} KB → ~${Math.round(prepared.sentLength / 1000)} KB) model bağlamına uyarlandı.`, "completed", "context", { phase: "explore", detail: "Kayıpsız bağlam uyarlama" });
     const capx = body.caps === false ? null : await capContext(user, rt, plan || prompt);
     if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
   };
   const fin = async ({ text, model, usage, finish }) => {
+    activity(rt, "design-checks", "Belge, etkileşim kodu ve arayüz işaretleri kontrol ediliyor.", "running", "validation", { phase: "verify" });
     const rawOut = patch ? extractEdit(text, cur, { model, finish }, prepared) : extractHtml(text, { model, finish });
     if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders);
     const healed = ((cur && !refConversion) || body.settings?.autoHeal === false) ? { html: rawOut.html, healed: [] } : healArtifactMarkup(rawOut.html, { kind });
     rawOut.html = healed.html;
     const out = await repairScripts(rt, rawOut);
     const supervisor = auditArtifactWithSupervisors(out.html, { kind, blueprint: agIntent, healed: healed.healed });
-    activity(rt, "supervisor-audit", supervisor.summary, supervisor.passed ? "completed" : "failed", "validation", { phase: "verify", detail: `${supervisor.score}/100 · ${supervisor.grade}` });
+    const findings = supervisor.supervisors.flatMap(item => item.checks).filter(check => check.status !== "passed");
+    activity(rt, "design-checks", findings.length ? "Dosya kontrolünde " + findings.length + " bulgu var." : "Dosya kontrolleri tamamlandı.",
+      supervisor.passed ? "completed" : "failed", "validation", { phase: "verify", detail: findings.map(check => check.label).slice(0, 4).join(" · ") || "Belge yapısı, kod ve erişilebilirlik işaretleri tarandı." });
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);
