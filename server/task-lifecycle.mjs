@@ -50,7 +50,7 @@ export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now
   };
   return {
     runId, emit,
-    snapshot: () => [...items.values()],
+    snapshot: () => [...items.values()].sort((a, b) => a.seq - b.seq),
     connect(fn) { sink = fn; },
     finish(status, text) {
       for (const item of [...items.values()]) if (item.status === "running") {
