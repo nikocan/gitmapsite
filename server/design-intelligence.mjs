@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 export const normalize = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/[^a-z0-9]+/g, " ").trim();
 export const DESIGN_PACKAGE = "design-intelligence";
+export const hasDesignIntent = value => /\b(?:ui ux|ux ui|ui tasarimi|ux tasarimi|arayuz(?:u|un)? (?:tasarim\w*|gelistir\w*|iyilestir\w*|yenile\w*)|kullanici deneyimi|tasarim dili|gorsel hiyerarsi|mobil uyum|erisebilirlik|tipografi|responsive|accessibility|design review)\b/.test(normalize(value));
 
 const { groups } = JSON.parse(readFileSync(new URL("../catalog/sector-taxonomy.json", import.meta.url), "utf8"));
 const sectorNames = new Map(groups.flatMap(group => group.sectors.map(({ id, name }) => [id, name])));
@@ -113,9 +114,10 @@ const componentsByKind = {
   game: ["oyun sahnesi", "oyun durumu göstergesi", "duraklat ve yeniden başlat denetimleri"]
 };
 
-export function recommendDesign({ prompt, goal, kind, output, manifest, existing, explicitStyle }) {
-  // Existing edits get a visual recommendation only when the current request names a design direction.
-  if (existing && !explicitStyle) return null;
+export function recommendDesign({ prompt, goal, kind, output, manifest, existing, explicitStyle, visualReference = false }) {
+  const preserve = !!existing && !explicitStyle;
+  if (preserve && !hasDesignIntent(prompt)) return null;
+  const useReference = visualReference && !existing && !explicitStyle;
   const target = outputKind(kind, prompt, goal);
   const sector = target === "game" ? null : rankedMatch(prompt, sectors) ?? rankedMatch(goal, sectors);
   const fallbackStyle = (existing ? null : requestedDesignStyle(goal)) ??
@@ -123,11 +125,14 @@ export function recommendDesign({ prompt, goal, kind, output, manifest, existing
   const rejectedStyle = rankedMatch(prompt, styles, { style: true, negated: true });
   const neutral = { id: "neutral", name: "Sade görsel yön", guidance: "İçerik ve ana eylemi okunaklı tipografi, belirgin hiyerarşi ve düzenli boşlukla öne çıkar." };
   const simple = /\b(?:minimalist|minimal tasarim|sade tasarim|sade gorunum)\b/.test(prompt);
-  const style = explicitStyle ?? (simple || rejectedStyle?.id === fallbackStyle.id ? neutral : fallbackStyle);
+  const adaptive = preserve
+    ? { id: "preserve", name: "Mevcut tasarım dili", guidance: "Mevcut bileşenler, yazı, renk ve içerik düzenine dayan. Kullanıcının istediği yerleşim ve etkileşim sorunlarını hedefle." }
+    : { id: "reference", name: "Görsel referanstan özgün tasarım", guidance: "Referansın kompozisyonunu ve tipografi hiyerarşisini yorumla. Kullanıcının ürün amacı ve özgün içeriğiyle yeni ekranlar tasarla." };
+  const style = explicitStyle ?? (preserve || useReference ? adaptive : simple || rejectedStyle?.id === fallbackStyle.id ? neutral : fallbackStyle);
   const technologyId = chooseTechnology({ output, style: style.id, target, manifest });
   const technology = technologyCatalog[technologyId];
   const components = existing ? [] : sector?.[target === "site" ? "site" : "app"] ?? componentsByKind[target];
-  const template = !existing && sector ? `${sector.id}-${target === "site" ? "web" : target === "business" ? "premium" : "mobile"}` : null;
+  const template = !existing && !useReference && sector ? `${sector.id}-${target === "site" ? "web" : target === "business" ? "premium" : "mobile"}` : null;
   const plan = { target, style: { id: style.id, name: style.name }, technology: { id: technologyId, name: technology.name },
     sector: sector ? { id: sector.id, name: sectorNames.get(sector.id) } : null, template, components: [...components] };
   const text = [

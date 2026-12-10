@@ -1,5 +1,5 @@
 /* Gitmapp v6.86.0 — Birleşik Açılır Önizleme (Sayfa + Uygulama + Görsel), Canlı Web Gezgini & Sihirli Yakala Sahnesi */
-window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast }) {
+window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast, prepareImage }) {
   const { useState, useEffect, useRef, useMemo } = React;
 
   const WEB_BOOKMARKS_KEY = "gm_web_bookmarks_v1";
@@ -16,16 +16,37 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
   const normalizeUrl = (raw) => {
     const s = String(raw || "").trim();
-    if (!s) return "";
-    if (/^https?:\/\//i.test(s)) return s;
-    if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s) || /^127\.0\.0\.1(:\d+)?/i.test(s) || /^localhost(:\d+)?/i.test(s)) return "https://" + s;
-    return "";
+    if (!s || /\s/.test(s)) return "";
+    try {
+      const url = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+      if (url.username || url.password || (!url.hostname.includes(".") && url.hostname !== "localhost")) return "";
+      if (!/^https?:\/\//i.test(s) && !/^[^/:?#]+(?::\d+)?(?:[/?#]|$)/u.test(s)) return "";
+      return url.href;
+    } catch { return ""; }
   };
+
+  function referenceObservations(selection) {
+    if (!selection) return [];
+    const read = (value, limit = 60) => typeof value === "string"
+      ? value.replace(/[^\p{L}\p{N}\s.,%#()/+-]/gu, "").trim().slice(0, limit) : "";
+    const positive = (n) => Number.isInteger(n) && n > 0 && n <= 10000 ? n : 0;
+    const width = positive(selection.width), height = positive(selection.height);
+    const colors = Array.isArray(selection.colors) ? selection.colors.slice(0, 6).filter(c => /^#[0-9a-f]{6}$/i.test(c)) : [];
+    const font = [read(selection.font, 100), read(selection.fontSize), read(selection.weight), read(selection.lineHeight)].filter(Boolean);
+    const layout = [read(selection.layout, 120), read(selection.gap), read(selection.radius)].filter(Boolean);
+    return [
+      width && height ? `Seçim: ${width} × ${height} px` : "",
+      colors.length ? "HTML renkleri: " + colors.join(", ") : "",
+      font.length ? "HTML tipografisi (aile, boyut, ağırlık, satır yüksekliği): " + font.join(" · ") : "",
+      layout.length ? "HTML yerleşimi (düzen, boşluk, köşe): " + layout.join(" · ") : "",
+      selection.table ? `Tablo: ${positive(selection.table.rows)} satır, ${positive(selection.table.headers)} başlık hücresi` : ""
+    ].filter(Boolean);
+  }
 
   const bmUid = () => "bm_" + Math.random().toString(36).slice(2, 10);
 
   const sameWebUrl = (a, b) => {
-    const clean = (v) => normalizeUrl(v).replace(/\/+$/, "").toLowerCase();
+    const clean = (v) => normalizeUrl(v).replace(/\/+$/, "");
     const ca = clean(a);
     return !!ca && ca === clean(b);
   };
@@ -209,14 +230,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     const [typedUrl, setTypedUrl] = useState(() => readWebBookmarks()[0]?.url || "");
     const [activeUrl, setActiveUrl] = useState("");
-    const [history, setHistory] = useState([]);
-    const [histIdx, setHistIdx] = useState(-1);
+    const [{ entries: history, index: histIdx }, setNavigation] = useState({ entries: [], index: -1 });
     const [recentUrls, setRecentUrls] = useState(() => {
       const list = readStorageJson("gmRightWebRecent", []);
       return Array.isArray(list) ? list.filter((x) => x && x.url).slice(0, 6) : [];
     });
 
-    const [device, setDevice] = useState("desktop"); // "desktop" | "mobile"
+    const [device, setDevice] = useState(() => window.matchMedia("(max-width: 600px)").matches ? "mobile" : "desktop");
     const [embedFallback, setEmbedFallback] = useState(false);
     const [embedReloadKey, setEmbedReloadKey] = useState(0);
     const [stageSize, setStageSize] = useState({ width: 520, height: 560 });
@@ -225,6 +245,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [error, setError] = useState("");
     const [errorStatus, setErrorStatus] = useState(0);
     const [livePage, setLivePage] = useState(null);
+    const [referencePicking, setReferencePicking] = useState(false);
+    const [reference, setReference] = useState(null);
+    const [referenceGoal, setReferenceGoal] = useState("");
+    const [referenceKind, setReferenceKind] = useState("app");
+    const referenceTask = useRef(null);
+    const referenceDialog = useRef(null);
 
     // Sihirli Yakala & Çoklu Sayfa Sırası
     const [capturing, setCapturing] = useState(false);
@@ -259,7 +285,54 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       };
     }, []);
 
-    useEffect(() => () => { abortRef.current?.abort(); }, []);
+    useEffect(() => () => {
+      abortRef.current?.abort();
+      referenceTask.current?.abort();
+      const snap = pendingSnapRef.current;
+      if (snap) { clearTimeout(snap.timer); snap.resolve(null); }
+    }, []);
+
+    const referenceOpen = !!reference;
+    useEffect(() => {
+      if (!referenceOpen) return;
+      const dialog = referenceDialog.current;
+      if (!dialog) return;
+      const previous = document.activeElement;
+      dialog.focus({ preventScroll: true });
+      return () => {
+        if (previous?.isConnected && (!document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement))) {
+          previous.focus({ preventScroll: true });
+        }
+      };
+    }, [referenceOpen]);
+
+    function keepReferenceFocus(event) {
+      if (event.key !== "Tab") return;
+      const dialog = referenceDialog.current;
+      if (!dialog) return;
+      const controls = [...dialog.querySelectorAll("button:not(:disabled),input:not(:disabled),select,textarea")];
+      const first = controls[0], last = controls.at(-1);
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+
+    useEffect(() => {
+      if (!reference && !referencePicking) return;
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          if (reference) closeReference();
+          else changeReferencePicking(false);
+        }
+      };
+      addEventListener("keydown", onKey);
+      return () => removeEventListener("keydown", onKey);
+    }, [reference, referencePicking]);
 
     useEffect(() => {
       const el = stageRef.current;
@@ -295,10 +368,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const onMsg = (ev) => {
         const d = ev.data;
         if (!d || d.gm !== "explorer") return;
-        if (liveFrameRef.current && ev.source !== liveFrameRef.current.contentWindow) return;
+        if (!liveFrameRef.current || ev.source !== liveFrameRef.current.contentWindow) return;
         if (d.type === "ready") {
           if (d.title) setLivePage((prev) => (prev ? { ...prev, title: d.title } : prev));
-        } else if (d.type === "nav" && d.url) {
+          if (referencePicking) changeReferencePicking(true);
+        } else if (d.type === "reference" && referencePicking) {
+          changeReferencePicking(false);
+          openReference(d);
+        } else if (d.type === "reference-cancel" && referencePicking) {
+          changeReferencePicking(false);
+        } else if (d.type === "nav" && d.url && !referencePicking) {
           loadPage(d.url, true);
         } else if (d.type === "snapshot" && pendingSnapRef.current && d.requestId === pendingSnapRef.current.id) {
           const { resolve, timer } = pendingSnapRef.current;
@@ -309,7 +388,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       };
       addEventListener("message", onMsg);
       return () => removeEventListener("message", onMsg);
-    }, [device, histIdx]);
+    }, [device, referencePicking]);
 
     const currentWebUrl = normalizeUrl(activeUrl || typedUrl);
     const activeBookmark = useMemo(
@@ -396,54 +475,56 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       });
     }
 
-    async function loadPage(raw, pushHist = true, forceDevice = null, useEmbed = false) {
+    async function loadPage(raw, pushHist = true, forceDevice = null, useEmbed = false, destination = null) {
       const url = normalizeUrl(raw);
       if (!url) { setError("Geçerli bir web adresi girin (ör. stripe.com)."); setErrorStatus(0); return; }
+      abortRef.current?.abort();
+      abortRef.current = null;
+      changeReferencePicking(false);
       const dev = forceDevice || device;
       setTypedUrl(url);
       setActiveUrl(url);
       setError("");
       setErrorStatus(0);
       setEmbedFallback(useEmbed);
-      if (pushHist) {
-        setHistory((prev) => {
-          const head = prev.slice(0, histIdx + 1);
-          if (head[head.length - 1] === url) {
-            setHistIdx(head.length - 1);
-            return head;
-          }
-          const next = [...head, url].slice(-20);
-          setHistIdx(next.length - 1);
-          return next;
+      setLivePage(null);
+      if (pushHist || destination !== null) {
+        setNavigation(({ entries, index }) => {
+          if (destination !== null) return { entries, index: destination };
+          if (entries[index] === url) return { entries, index };
+          const next = [...entries.slice(0, index + 1), url].slice(-20);
+          return { entries: next, index: next.length - 1 };
         });
       }
       if (useEmbed) {
+        setBusy(false);
         setEmbedReloadKey((k) => k + 1);
         pushRecent(url, shortHost(url));
         return;
       }
-      abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setBusy(true);
       try {
-        const apiDev = dev === "mobile" ? "mobile" : "desktop";
-        const res = await api("POST", "/api/explorer/live", { url, device: apiDev }, ctrl.signal);
+        const res = await api("POST", "/api/explorer/live", { url, device: dev }, ctrl.signal);
         if (abortRef.current !== ctrl) return;
-        const p = res?.page || null;
+        const p = res?.page;
+        if (!p?.html) throw new Error("Web sayfası yüklenemedi.");
+        const finalUrl = normalizeUrl(p.finalUrl) || url;
         setLivePage(p);
-        if (p?.finalUrl) { setTypedUrl(p.finalUrl); setActiveUrl(p.finalUrl); }
-        pushRecent(p?.finalUrl || url, p?.title || shortHost(url));
+        setTypedUrl(finalUrl);
+        setActiveUrl(finalUrl);
+        setNavigation(({ entries, index }) => ({
+          entries: entries.map((entry, i) => i === index && entry === url ? finalUrl : entry),
+          index
+        }));
+        pushRecent(finalUrl, p.title || shortHost(url));
       } catch (err) {
         if (!ctrl.signal.aborted && abortRef.current === ctrl) {
-          setLivePage(null);
           setErrorStatus(err.status || 0);
-          if (err.status === 401) {
-            setError("Web sayfalarını canlı gezmek ve Sihirli Yakala'yı kullanmak için giriş yapın.");
-            openAuth?.("Web gezgini ve Sihirli Yakala için giriş yapın.");
-          } else {
-            setError(err.message || "Sayfa açılamadı. Doğrudan çerçevede veya yeni sekmede deneyebilirsin.");
-          }
+          setError(err.status === 401
+            ? "Giriş yaparak panelde gezinebilir ve tasarım seçebilirsin. Doğrudan görünümü de açabilirsin."
+            : err.message || "Sayfa yüklenemedi.");
         }
       } finally {
         if (abortRef.current === ctrl) { abortRef.current = null; setBusy(false); }
@@ -463,9 +544,92 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const navHistory = (delta) => {
       const next = histIdx + delta;
       if (next < 0 || next >= history.length) return;
-      setHistIdx(next);
-      loadPage(history[next], false, device, embedFallback);
+      loadPage(history[next], false, device, false, next);
     };
+
+    function changeReferencePicking(on) {
+      setReferencePicking(on);
+      liveFrameRef.current?.contentWindow?.postMessage({ gm: "explorer-cmd", cmd: "reference-mode", on }, "*");
+    }
+
+    function closeReference() {
+      referenceTask.current?.abort();
+      referenceTask.current = null;
+      setReference(null);
+    }
+
+    async function loadReferenceImage(file, url = "") {
+      referenceTask.current?.abort();
+      const task = new AbortController();
+      referenceTask.current = task;
+      setReference(prev => prev && { ...prev, pending: true, error: "" });
+      try {
+        if (!file) {
+          const result = await api("POST", "/api/explorer/reference-image", { url }, task.signal);
+          if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(result?.data || "")) throw new Error("Görsel alınamadı.");
+          const blob = await (await fetch(result.data, { signal: task.signal })).blob();
+          file = new File([blob], "Web tasarım referansı", { type: blob.type });
+        }
+        if (file.size > 12_000_000) throw new Error("12 MB altında bir ekran görüntüsü seç.");
+        const image = await prepareImage(file);
+        if (referenceTask.current === task) setReference(prev => prev && { ...prev, image, pending: false });
+      } catch (err) {
+        if (referenceTask.current === task) setReference(prev => prev && {
+          ...prev, pending: false, error: err.message || "Görsel açılamadı."
+        });
+      } finally {
+        if (referenceTask.current === task) referenceTask.current = null;
+      }
+    }
+
+    function openReference(selection = null) {
+      referenceTask.current?.abort();
+      setReferenceGoal("");
+      setReferenceKind("app");
+      setReference({
+        observations: referenceObservations(selection),
+        label: typeof selection?.label === "string" ? selection.label.slice(0, 72) : "",
+        image: null, pending: false, error: ""
+      });
+      const imageUrl = /^https?:\/\//i.test(selection?.imageUrl || "") ? normalizeUrl(selection.imageUrl) : "";
+      if (imageUrl) loadReferenceImage(null, imageUrl);
+    }
+
+    async function deliverReference(event) {
+      event.preventDefault();
+      const goal = referenceGoal.trim();
+      if (!goal || !reference || reference.pending || savingStudio || !onImportToStudio) return;
+      if (!reference.image && !reference.observations.length) return;
+      const autoRunPrompt = event.nativeEvent?.submitter?.value === "build";
+      const kind = referenceKind;
+      const type = kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const evidence = reference.image
+        ? "Ekli görseldeki ekranları, renk dağılımını, tipografi hiyerarşisini, hizalamayı, boşlukları, görsel alanlarını, kartları ve varsa tablo, form ya da gezinmeyi incele. Görsel birden çok ekran gösteriyorsa akışı ayır. Pikselden kesin okunamayan fontu uygun bir alternatifle karşıla. Görseli çıktı içine yerleştirme."
+        : "Seçilen öğenin aşağıdaki ölçümlerini tasarım ipucu olarak değerlendir.";
+      const details = [evidence, reference.image ? "" : reference.observations.join("\n"),
+        "Kaynaktaki marka ve içerikleri yeniden kullanma. Görünen kontrolleri kullanıcı akışına uygun çalıştır."
+      ].filter(Boolean).join("\n\n");
+      setSavingStudio(true);
+      try {
+        const result = await onImportToStudio({
+          referenceDraft: true,
+          autoRunPrompt,
+          referenceImage: reference.image,
+          title: goal.slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          templatePrompt: `Şu amaç için çalışan, düzenlenebilir ve mobil uyumlu ${type} geliştir: ${goal}\n\n${details}`,
+          adaptPrompt: `İstenen tasarım değişikliği: ${goal}\n\n${details}`
+        });
+        if (result === false) return;
+        closeReference();
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err.message || "Referans Stüdyo’ya alınamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
 
     function requestLiveSnapshot() {
       return new Promise((resolve) => {
@@ -722,6 +886,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       `;
     };
 
+    const referenceDisabled = !reference || reference.pending || savingStudio || !referenceGoal.trim() || (!reference.image && !reference.observations.length);
+
     return html`
       <div class=${"ag-web-explorer" + (embedded ? " embedded" : "")}>
         <div class="ag-chrome-head">
@@ -736,13 +902,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi"}>
                 <${Icon} n=${/^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
               </span>
-              <input type="text" inputMode="url" spellCheck="false" autoCapitalize="none" autoCorrect="off" aria-label="Web adresi" placeholder="Web adresi yaz (örn. linear.app)" value=${typedUrl} onInput=${(e) => setTypedUrl(e.target.value)}/>
+              <input type="text" inputMode="url" spellCheck="false" autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="go" aria-label="Web adresi" placeholder="Web adresi yaz (örn. linear.app)" value=${typedUrl} onInput=${(e) => setTypedUrl(e.target.value)}/>
               <button type="button" class="ag-chrome-star" data-saved=${!!activeBookmark} aria-pressed=${!!activeBookmark} aria-label=${activeBookmark ? "Yer imini düzenle veya kaldır" : "Yer imlerine ekle"} title=${activeBookmark ? "Sık kullanılanı düzenle" : "Yer imlerine ekle"} onClick=${toggleCurrentBookmark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill=${activeBookmark ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                 </svg>
               </button>
-              <button type="submit" class="ag-chrome-go" disabled=${busy || !typedUrl.trim()} aria-label="Web adresine git" title="Git">
+              <button type="submit" class="ag-chrome-go" disabled=${!typedUrl.trim()} aria-label="Web adresine git" title="Git">
                 <${Icon} n="arrowRight" s=${13}/>
               </button>
             </div>
@@ -755,14 +921,14 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               }}>
                 <${Icon} n=${device === "mobile" ? "phone" : "monitor"} s=${15}/>
               </button>
-              <button type="button" class="ag-chrome-btn" disabled=${capturing || !activeUrl} aria-label="Bu sayfayı çoklu sayfa sırasına ekle" title="Çoklu sayfa birleştirme sırasına ekle" onClick=${() => magicCapture({ addToQueueOnly: true })}>
+              <button type="button" class="ag-chrome-btn" disabled=${busy || capturing || referencePicking || !activeUrl} aria-label="Bu sayfayı çoklu sayfa sırasına ekle" title="Çoklu sayfa birleştirme sırasına ekle" onClick=${() => magicCapture({ addToQueueOnly: true })}>
                 <${Icon} n="plus" s=${14}/>
               </button>
               <button
                 type="button"
                 class="ag-magic-btn"
                 data-active=${capturing}
-                disabled=${capturing || !activeUrl}
+                disabled=${busy || capturing || referencePicking || !activeUrl}
                 aria-busy=${capturing}
                 aria-label="Sihirli Yakala ile sayfayı Tasarım Alanı ve Stüdyo'ya al"
                 title="Sayfayı baştan sona tüm bölümleri ve stilleriyle yakala"
@@ -832,6 +998,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
         </div>
 
+        <div class="ag-reference-bar">
+          <button type="button" class="ag-web-chip" aria-pressed=${referencePicking} disabled=${!livePage || busy || capturing || embedFallback}
+            onClick=${() => changeReferencePicking(!referencePicking)}><${Icon} n="cursor" s=${14}/> Tasarım seç</button>
+          <button type="button" class="ag-web-chip" onClick=${() => { changeReferencePicking(false); openReference(); }}><${Icon} n="image" s=${14}/> Ekran görüntüsü ekle</button>
+          ${referencePicking && html`<span role="status">Sayfada bir görsele veya bölüme dokun.</span>`}
+        </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
 
         <div class="ag-web-stage" ref=${stageRef}>
@@ -859,7 +1031,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 class="ag-web-frame"
                 src=${activeUrl}
                 title="Doğrudan web sayfası görünümü"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                sandbox="allow-scripts allow-forms allow-popups"
                 referrerPolicy="no-referrer"
               ></iframe>
             `) : livePage ? renderFrameBox(html`
@@ -904,7 +1076,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               ${(livePage.gradients || []).length > 0 && html`<span class="ag-dna-tag">Gradyan</span>`}
               ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
             </div>
-            <button type="button" class="btn s ag-live-use-btn" disabled=${capturing} onClick=${() => magicCapture({ addToQueueOnly: false })}>
+            <button type="button" class="btn s ag-live-use-btn" disabled=${busy || capturing || referencePicking} onClick=${() => magicCapture({ addToQueueOnly: false })}>
               <${Icon} n="sparkles" s=${13}/>
               <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
             </button>
@@ -923,6 +1095,56 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <button type="button" class="btn s" disabled=${bundling} onClick=${bundleQueueAndOpen}>
               <${Icon} n="layers" s=${13}/> ${bundling ? "Birleştiriliyor…" : "Birleştir & Tasarla"}
             </button>
+          </div>
+        `}
+
+        ${reference && html`
+          <div class="ag-cap-backdrop ag-reference-backdrop" onClick=${e => { if (e.target === e.currentTarget) closeReference(); }}>
+            <form class="ag-reference-dialog" role="dialog" aria-modal="true" aria-label="Tasarım referansı" tabIndex="-1" ref=${referenceDialog} onKeyDown=${keepReferenceFocus} onSubmit=${deliverReference}>
+              <header>
+                <strong>Referanstan tasarla</strong>
+                <button type="button" class="ag-chrome-btn" aria-label="Referansı kapat" onClick=${closeReference}><${Icon} n="x" s=${16}/></button>
+              </header>
+              <div class="ag-reference-content">
+              <div class="ag-reference-source">
+              ${reference.pending && html`<p role="status">Görsel hazırlanıyor…</p>`}
+              ${reference.image && html`
+                <img src=${reference.image.full} alt=${reference.label || "Seçilen tasarım referansı"} />
+                <div class="ag-live-swatches" aria-label="Görselden çıkarılan renkler">
+                  ${reference.image.pal.map(color => html`<i class="ag-mini-swatch" key=${color} style=${{ background: color }} title=${color}></i>`)}
+                </div>
+              `}
+              ${reference.error && html`<p role="alert">${reference.error}</p>`}
+              ${!reference.image && reference.observations.length > 0 && html`
+                <ul>${reference.observations.map(line => html`<li key=${line}>${line}</li>`)}</ul>
+              `}
+              ${!reference.image && !reference.pending && !reference.observations.length && html`<p>Bir tasarım ekranı veya galeri görseli ekle.</p>`}
+              <label>${reference.image ? "Görseli değiştir" : "Ekran görüntüsü"}
+                <input type="file" aria-label="Ekran görüntüsü" accept="image/png,image/jpeg,image/webp" onChange=${e => {
+                  const file = e.currentTarget.files?.[0];
+                  e.currentTarget.value = "";
+                  if (file) loadReferenceImage(file);
+                }}/>
+              </label>
+              </div>
+              <div class="ag-reference-brief">
+              <label>Proje türü
+                <select aria-label="Proje türü" value=${referenceKind} onChange=${e => setReferenceKind(e.currentTarget.value)}>
+                  <option value="app">Uygulama</option><option value="site">Web sitesi</option>
+                </select>
+              </label>
+              <label>Ne yapmak istiyorsun?
+                <textarea rows="2" required maxLength="600" aria-label="Ne yapmak istiyorsun?" value=${referenceGoal} onInput=${e => setReferenceGoal(e.currentTarget.value)}
+                  placeholder="Örn. Randevu ve ödeme akışı olan bir kuaför uygulaması"></textarea>
+              </label>
+              <p class="ag-reference-guide">Açık bir projen varsa referans o projenin isteğine eklenir. Stüdyo becerileri ve kontrol sonuçlarını çalışma günlüğünde gösterir.</p>
+              </div>
+              </div>
+              <footer class="ag-reference-actions">
+                <button type="submit" name="action" value="draft" class="btn g s" disabled=${referenceDisabled}>İsteği düzenle</button>
+                <button type="submit" name="action" value="build" class="btn s" disabled=${referenceDisabled}><${Icon} n="sparkles" s=${15}/> Üretimi başlat</button>
+              </footer>
+            </form>
           </div>
         `}
 

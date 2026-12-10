@@ -90,6 +90,20 @@ test("gerçek bağlantı beklenirken etkinlik gelir; dosya sonucu tarayıcı tes
   assert.ok(connection[1].event.seq > connection[0].event.seq);
 });
 
+test("görsel referansın becerileri model çağrısından önce ve belge kontrolü sonuçta görünür", async t => {
+  const f = await fixture(t);
+  const s = await f.open({ prompt: "Referansa göre randevu uygulaması üret", kind: "app", settings: { visualReference: true } });
+  await s.finished;
+  const activities = s.events.filter(e => e.t === "activity").map(e => e.event);
+  const find = id => activities.find(e => e.id.endsWith(":" + id));
+  assert.ok(find("reference-input"));
+  assert.equal(find("design-direction").text, "Görsel referanstan özgün tasarım");
+  assert.ok(find("design-skills").seq < find("model-connection").seq);
+  assert.match(f.seen[0].messages.map(m => m.content).join("\n"), /Görsel referanstan özgün tasarım/);
+  assert.deepEqual(activities.filter(e => e.id.endsWith(":design-checks")).map(e => e.status), ["running", "completed"]);
+  assert.equal(s.events.find(e => e.t === "done").verification.checks.find(c => c.id === "runtime").status, "not_run");
+});
+
 test("kısmi otomatik onarım kalan sözdizimi hatalarını başarılı göstermez", async t => {
   const broken = PAGE.replace("const ready = true;", "const first = ;").replace("</body>", "<script>const second = ;</script></body>");
   const f = await fixture(t, [broken, "<<<ARA\nconst first = ;\n===\nconst first = true;\n>>>YAZ"]);

@@ -60,14 +60,19 @@
     return sources;
   }
 
+  const isDesignDecision = item => /:(?:design-direction|design-skills|design-expertise)$/.test(item?.id || "");
+  function designDecisions(entries) {
+    return (entries || []).filter(item => item?.status === "completed" && item.text && isDesignDecision(item));
+  }
+
   function journalRows(entries, { running, stopped, failed, phase, label }) {
-    const previous = (entries || []).filter(item => item?.text && item.status !== "running");
+    const previous = (entries || []).filter(item => item?.text && item.status !== "running" && !isDesignDecision(item));
     const latest = running && entries?.findLast(item => item?.status === "running");
     const rows = previous.map(item => ({
       id: item.id, text: item.text, detail: item.detail && !item.text.includes(item.detail) ? item.detail : "",
       state: { completed: "completed", failed: "failed", cancelled: "stopped", waiting: "waiting" }[item.status] || "progressing",
     }));
-    if (label) rows.push({ id: "current", text: label, state: stopped ? "stopped" : failed ? "failed" : phase || (
+    if (label) rows.push({ id: "current", text: label, detail: latest?.text === label ? latest.detail : "", state: stopped ? "stopped" : failed ? "failed" : phase || (
       latest?.tool === "search" ? "searching" :
       ["read", "grep", "list", "repository"].includes(latest?.tool) ? "reading" :
       ["check", "checks", "validation"].includes(latest?.tool) ? "checking" :
@@ -77,11 +82,13 @@
   }
 
   function makeComponents({ html, Icon }) {
-    function WorkJournal({ entries, running, stopped, failed, phase, label, elapsed, children }) {
+    function WorkJournal({ entries, running, stopped, failed, phase, label, elapsed, context, children }) {
       const rows = journalRows(entries, { running, stopped, failed, phase, label });
-      if (!rows.length) return null;
+      const decisions = designDecisions(entries);
+      if (!rows.length && !decisions.length) return null;
       return html`<section class="gm-journal" aria-label="Çalışma günlüğü">
         <header><${Icon} n="list" s=${15}/><strong>Çalışma günlüğü</strong>
+          ${context && html`<small class="gm-journal-context">${context}</small>`}
           ${Number.isFinite(elapsed) && html`<time aria-label="Geçen süre">${elapsed >= 60 ? Math.floor(elapsed / 60) + " dk " : ""}${elapsed % 60} sn</time>`}
         </header>
         <ol>
@@ -96,6 +103,15 @@
             </li>`;
           })}
         </ol>
+        ${decisions.length > 0 && html`
+          <details class="gm-journal-decisions">
+            <summary>Tasarım kararları ve beceriler</summary>
+            <ul>${decisions.map(item => html`<li key=${item.id}>
+              <${Icon} n=${item.tool === "design" ? "palette" : "brain"} s=${14}/>
+              <span><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</span>
+            </li>`)}</ul>
+          </details>
+        `}
         ${children}
       </section>`;
     }
@@ -152,5 +168,5 @@
     return { WorkJournal, ToolGuide, ResearchSources, FlowImages };
   }
 
-  global.GitmappWorkJournal = { makeComponents, journalRows, researchQuery, cleanSources, imageLink, webLink };
+  global.GitmappWorkJournal = { makeComponents, journalRows, designDecisions, researchQuery, cleanSources, imageLink, webLink };
 })(typeof window !== "undefined" ? window : globalThis);

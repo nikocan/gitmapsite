@@ -46,3 +46,14 @@ test("teknoloji önerisi bildirilen paketleri ve gerçek çıktı biçimini izle
   assert.equal(design("Liquid Glass mobil uygulama", { manifest, output:"standalone-html" }).plan.technology.id, "browser-css");
   assert.equal(design("Holografik web sitesi").plan.technology.id, "browser-css");
 });
+
+test("görsel referans kendi yönünü korur ve UI/UX düzeltmesi mevcut tasarıma dayanır", () => {
+  const brief = design("Kuaför için randevu ekranı", { kind: "app", output: "standalone-html", visualReference: true });
+  assert.equal(brief.plan.style.id, "reference");
+  assert.equal(brief.plan.template, null);
+  assert.match(brief.text, /kompozisyonunu ve tipografi/);
+  const ux = design("Web panelinde UI/UX geliştirmesini yap", { kind: "site", existing: true, goal: "Sinematik otel sitesi" });
+  assert.equal(ux.plan.style.id, "preserve");
+  assert.deepEqual(ux.plan.components, []);
+  assert.match(ux.text, /Mevcut bileşenler/);
+});

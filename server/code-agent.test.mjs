@@ -208,7 +208,8 @@ test("Kod Ajanı tasarım önerisini depo bağımlılıklarına göre seçer ve 
   const { resolve } = registerExpertise({ db, route: () => {}, need: (ok, code, reason) => assert.ok(ok, reason) });
   const gh = fakeGh({ "package.json": JSON.stringify({ dependencies: { react: "^19", motion: "^12" } }) });
   let messages;
-  const result = await runAgent({ task: "Restoran için Liquid Glass web sitesi", project: base, gh, emit: () => {},
+  const events = [];
+  const result = await runAgent({ task: "Restoran için Liquid Glass web sitesi", project: base, gh, emit: event => events.push(event),
     ask: async () => ({}), resolveExpertise: resolve, llm: async input => {
       messages = structuredClone(input);
       return JSON.stringify({ action: { type: "give_up", reason: "Test" } });
@@ -216,4 +217,7 @@ test("Kod Ajanı tasarım önerisini depo bağımlılıklarına göre seçer ve 
   assert.equal(result.expertise.designPlan.technology.id, "motion");
   assert.equal(result.expertise.designPlan.template, "96-web");
   assert.match(messages.find(item => item.content.includes("Tasarım önerisi")).content, /Mevcut Motion API/);
+  const activity = events.filter(event => event.t === "activity").map(item => item.event);
+  assert.equal(activity.find(item => item.id.endsWith(":design-direction")).text, "Liquid Experience");
+  assert.ok(activity.find(item => item.id.endsWith(":design-skills")).seq < activity.find(item => item.id.endsWith(":model-0")).seq);
 });

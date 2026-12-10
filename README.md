@@ -875,6 +875,8 @@ Sağda açılan Web Paneli (`Ctrl/⌘+Shift+B`) › Canlı Web sekmesi. Arayüz 
 
 Herkese açık bir web sitesini SSRF korumalı sunucu vekiliyle (`POST /api/explorer/live`) sağ Explorer içinde canlı açar; tıklanan alt sayfaları gezinme köprüsüyle takip eder. Sihirli Yakala (`POST /api/explorer/capture`) çerçevede renkli ışık süzmesiyle sayfanın HTML, gömülü CSS, yazı tipi, `@keyframes` efekt, güvenli UI script, buton, SVG ikon ve yerelleştirilmiş görsellerini çıkarır; mobil uyumluluğu ölçer ve gerekirse tek tıkla mobil uyumluya çevirir. Renk paleti, stil, bölüm ve ikonlar seçici olarak incelenip doğrudan kaydedilerek Stüdyo'ya ve yapay zekâ tasarım bağlamına (`designProfile`) aktarılır; gezilen sayfalar `POST /api/explorer/bundle` ile tek dosyada çalışan çok-sayfalı proje olarak birleştirilebilir.
 
+**Tek tasarım referansı:** Canlı Web’de **Tasarım seç** ile bir galeri görseline veya sayfa bölümüne dokun. Galeri görselinin piksel verisi ya da seçilen HTML bölümünün ölçümleri alınır. Ekran görüntüsü ayrıca dosyadan eklenebilir. Proje türünü ve amacını yaz. **Üretimi başlat** ile Stüdyo’da çalışmayı başlatabilir veya **İsteği düzenle** ile taslağı açabilirsin. Görsel destekli model referansı inceleyerek özgün, düzenlenebilir bir tasarım üretir. Çalışma günlüğündeki **Tasarım kararları ve beceriler** bölümü üretime eklenen tasarım yönünü ve becerileri gösterir. Dosya bulgularını çalışma günlüğünden ve gerçek önizleme ölçümünü Tasarım denetimi bölümünden açabilirsin. Referans açık projenin isteğine eklenir ve sürüm geçmişi korunur. Gönderilmemiş bir istek veya ek varsa önce taslağı gözden geçirebilirsin.
+
 ### Testler
 
 `node --test server/web-explorer.test.mjs server/design-policy.test.mjs` ve `node tools/rules-check.mjs`.

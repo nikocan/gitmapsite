@@ -217,3 +217,11 @@ test("registerAntigravityAgent uç noktaları çalışır ve boş istemde 400 d�
     /gerekli/
   );
 });
+
+test("görsel referans için gerçekten isteme eklenen otomatik beceriler raporlanır", () => {
+  const result = analyzePromptIntent({ prompt: "Görselden randevu uygulaması üret", kind: "app", visualReference: true });
+  assert.ok(result.appliedAutoSkills.some(skill => skill.id === "kalite-design-md"));
+  assert.ok(result.appliedAutoSkills.every(skill => result.blueprintPrompt.includes("### " + skill.name + " (" + skill.id + ")")));
+  const manual = analyzePromptIntent({ prompt: "Emlak sitesi", kind: "site", explicitSkills: ["kalite-temiz-mimari"] });
+  assert.deepEqual(manual.appliedAutoSkills, []);
+});

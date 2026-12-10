@@ -619,7 +619,7 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
 
 // ---------- Canlı Önizleme Köprü Betiği (iframe içinde çalışır, origin: null) ----------
 function explorerBridgeScript(pageUrl) {
-  const safeUrl = JSON.stringify(String(pageUrl || ""));
+  const safeUrl = JSON.stringify(String(pageUrl || "")).replace(/</g, "\\u003c");
   return `<script data-gm-explorer-bridge="1">
 (function(){
   if (window.__gmExplorerBridge) return;
@@ -775,6 +775,7 @@ function explorerBridgeScript(pageUrl) {
 
   // ---------- Etkileşimli Bölüm / Alan Kesici (Beyaz Tasarım Sahnesi için) ----------
   var clipActive = false;
+  var referenceActive = false;
   var clipOverlay = null;
   var clipBadge = null;
   var lastHover = null;
@@ -835,7 +836,7 @@ function explorerBridgeScript(pageUrl) {
     while (cur && cur.nodeType === 1) {
       try {
         var bg = getComputedStyle(cur).backgroundColor;
-        var m = bg && bg.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
+        var m = bg && bg.match(/^rgba?\\(\\s*(\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\s*\\)/i);
         if (m && (m[4] === undefined || parseFloat(m[4]) > 0.08)) {
           var hx = toHex(bg);
           if (hx) return hx;
@@ -878,7 +879,7 @@ function explorerBridgeScript(pageUrl) {
         var im = imgs[i];
         im.removeAttribute("loading");
         var ds = im.getAttribute("data-src") || im.getAttribute("data-lazy-src") || im.getAttribute("data-original");
-        if (ds && (!im.getAttribute("src") || /^data:image\/(gif|svg)/i.test(im.getAttribute("src") || ""))) im.setAttribute("src", ds);
+        if (ds && (!im.getAttribute("src") || /^data:image\\/(gif|svg)/i.test(im.getAttribute("src") || ""))) im.setAttribute("src", ds);
         var dss = im.getAttribute("data-srcset");
         if (dss && !im.getAttribute("srcset")) im.setAttribute("srcset", dss);
       }
@@ -886,14 +887,57 @@ function explorerBridgeScript(pageUrl) {
       for (var b = 0; b < bgs.length; b++) {
         var bel = bgs[b];
         var bgUrl = bel.getAttribute("data-bg") || bel.getAttribute("data-background") || bel.getAttribute("data-background-image");
-        if (bgUrl && !bel.style.backgroundImage) bel.style.backgroundImage = "url(\"" + bgUrl.replace(/"/g, "") + "\")";
+        if (bgUrl && !bel.style.backgroundImage) bel.style.backgroundImage = "url(" + JSON.stringify(bgUrl) + ")";
       }
     } catch(e){}
   }
 
+  function referenceTarget(e){
+    var el = e.target;
+    var tag = el && el.closest ? el.closest("img,table,[role=table],[role=grid]") : null;
+    var below = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [];
+    return tag || below.find(function(node){ return node.matches("img"); }) || pickClipTarget(el);
+  }
+  function sendReference(target){
+    var img = target.matches("img") ? target : target.querySelector("picture img,img");
+    var r = target.getBoundingClientRect();
+    var style = getComputedStyle(target);
+    var textNode = target.querySelector("h1,h2,h3,th,p") || target;
+    var type = getComputedStyle(textNode);
+    var table = target.matches("table,[role=table],[role=grid]") ? target : target.querySelector("table,[role=table],[role=grid]");
+    var layout = style.display;
+    if (style.display.includes("grid")) layout += " / " + style.gridTemplateColumns;
+    if (style.display.includes("flex")) layout += " / " + style.flexDirection;
+    var imgUrl = img && (img.currentSrc || img.src);
+    if (!imgUrl && style.backgroundImage.startsWith('url("') && style.backgroundImage.endsWith('")')) {
+      imgUrl = style.backgroundImage.slice(5, -2);
+    }
+    send({
+      type: "reference",
+      label: ((img && img.alt) || target.getAttribute("aria-label") || target.tagName.toLowerCase()).slice(0, 72),
+      imageUrl: typeof imgUrl === "string" && imgUrl.length <= 2000 && /^https?:/i.test(imgUrl) ? imgUrl : "",
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+      font: type.fontFamily.slice(0, 100),
+      fontSize: type.fontSize,
+      weight: type.fontWeight,
+      lineHeight: type.lineHeight,
+      colors: extractClipColors(target),
+      layout: layout.slice(0, 120),
+      gap: style.gap,
+      radius: style.borderRadius,
+      table: table ? { rows: table.querySelectorAll("tr,[role=row]").length, headers: table.querySelectorAll("th,[role=columnheader]").length } : null
+    });
+  }
+  function stopReference(){
+    referenceActive = false;
+    document.documentElement.style.cursor = "";
+    hideClipOverlay();
+  }
+
   document.addEventListener("pointermove", function(e){
-    if (!clipActive) return;
-    var target = pickClipTarget(e.target);
+    if (!clipActive && !referenceActive) return;
+    var target = referenceActive ? referenceTarget(e) : pickClipTarget(e.target);
     if (!target) { hideClipOverlay(); return; }
     lastHover = target;
     ensureClipOverlay();
@@ -908,6 +952,24 @@ function explorerBridgeScript(pageUrl) {
   }, true);
 
   // Tıklanan bağlantıları yakala veya clipActive ise seçili bölümü üst pencereye gönder
+  window.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && referenceActive) {
+      stopReference();
+      send({ type: "reference-cancel" });
+    }
+  });
+  window.addEventListener("click", function(e){
+    if (referenceActive) {
+      var reference = referenceTarget(e);
+      if (!reference) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      stopReference();
+      sendReference(reference);
+      return;
+    }
+  }, true);
+
   document.addEventListener("click", function(e){
     if (clipActive) {
       var target = pickClipTarget(e.target) || lastHover;
@@ -976,7 +1038,7 @@ function explorerBridgeScript(pageUrl) {
     var raw = (a.getAttribute("href") || "").trim();
     if (!raw || raw.startsWith("#") || /^(javascript|mailto|tel):/i.test(raw)) return;
     try {
-      var targetUrl = new URL(raw, PAGE_URL);
+      var targetUrl = new URL(raw, document.baseURI);
       if (targetUrl.protocol !== "http:" && targetUrl.protocol !== "https:") return;
       e.preventDefault();
       e.stopPropagation();
@@ -986,7 +1048,13 @@ function explorerBridgeScript(pageUrl) {
 
   window.addEventListener("message", function(ev){
     var d = ev.data;
-    if (!d || d.gm !== "explorer-cmd") return;
+    if (ev.source !== parent || !d || d.gm !== "explorer-cmd") return;
+    if (d.cmd === "reference-mode") {
+      if (!d.on) { stopReference(); return; }
+      referenceActive = true;
+      document.documentElement.style.cursor = "crosshair";
+      return;
+    }
     if (d.cmd === "clip-mode") {
       clipActive = !!d.on;
       document.documentElement.style.cursor = clipActive ? "crosshair" : "";
@@ -1036,18 +1104,19 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   const links = [...rawHtml.matchAll(/<link\b[^>]*>/gi)].map((m) => ({ raw: m[0], a: attrs(m[0]) }));
   const cssSheets = new Map();
   let cssTotal = 0;
+  const cssBudget = AbortSignal.timeout(7000);
   for (const l of links.filter((x) => /stylesheet/i.test(x.a.rel || "") && x.a.href).slice(0, LIMITS.cssFiles)) {
     const cu = absUrl(l.a.href, base);
     if (!cu || cu.startsWith("data:") || !publicUrl(cu, undefined, allowLocal)) continue;
     try {
-      const res = await get(cu, { max: LIMITS.css, accept: "text/css,*/*;q=0.5", signal: AbortSignal.timeout(7000) });
+      const res = await get(cu, { max: LIMITS.css, accept: "text/css,*/*;q=0.5", signal: cssBudget });
       if (res.status < 400 && cssTotal + res.buf.length <= LIMITS.css * 3) {
         let cssText = res.buf.toString("utf8");
         // 1 seviye @import çözümü
         for (const imp of extractCssImports(cssText, res.url).slice(0, 4)) {
           if (!publicUrl(imp.url, undefined, allowLocal)) continue;
           try {
-            const ir = await get(imp.url, { max: 400_000, accept: "text/css", signal: AbortSignal.timeout(4000) });
+            const ir = await get(imp.url, { max: 400_000, accept: "text/css", signal: cssBudget });
             if (ir.status < 400) cssText = cssText.replace(imp.raw, rewriteCssUrls(ir.buf.toString("utf8"), ir.url));
           } catch {}
         }
@@ -1103,7 +1172,7 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   if (/<head\b[^>]*>/i.test(h)) h = h.replace(/<head\b[^>]*>/i, (m) => m + baseInsert);
   else h = baseInsert + h;
 
-  if (/<\/body>/i.test(h)) h = h.replace(/<\/body>/i, bridge + "</body>");
+  if (/<\/body>/i.test(h)) h = h.replace(/<\/body>/i, () => bridge + "</body>");
   else h += bridge;
 
   const cssAll = [
@@ -1944,13 +2013,13 @@ export function registerWebExplorer({
   route("POST", "/api/explorer/live", async ({ user, body }) => {
     need(user, 401, "Canlı web ekranını açmak için giriş yap.");
     const target = normalizeTarget(body?.url);
-    const device = body?.device === "mobile" ? "mobile" : "desktop";
+    const userAgent = body?.device === "mobile" ? MOBILE_UA : DESKTOP_UA;
     checkRate(user, 40);
     active++;
     try {
       let res;
       try {
-        res = await baseGet(target, { max: LIMITS.html, accept: "text/html,application/xhtml+xml", signal: AbortSignal.timeout(12000) });
+        res = await baseGet(target, { max: LIMITS.html, accept: "text/html,application/xhtml+xml", userAgent, signal: AbortSignal.timeout(12000) });
       } catch (err) {
         need(false, err.code === "EPRIVATE" ? 400 : 422,
           err.code === "EPRIVATE"
@@ -1961,6 +2030,32 @@ export function registerWebExplorer({
       need(publicUrl(res.url, undefined, allowLocal), 422, "Yönlendirilen adres canlı web panelinde açılamadı.");
       const live = await buildLiveProxyPage(res.buf.toString("utf8"), res.url, { get: baseGet, allowLocal });
       return { page: live };
+    } finally {
+      active--;
+    }
+  });
+
+  // Yalnızca seçilen raster görseli al. Referans bir proje varlığı olarak kaydedilmez.
+  route("POST", "/api/explorer/reference-image", async ({ user, body }) => {
+    need(user, 401, "Web görselini almak için giriş yap.");
+    const target = publicUrl(body?.url, undefined, allowLocal);
+    need(target, 400, "Herkese açık bir görsel adresi gerekli.");
+    checkRate(user, 30);
+    active++;
+    try {
+      const res = await baseGet(target, {
+        max: LIMITS.assetBytes,
+        accept: "image/webp,image/png,image/jpeg,image/gif",
+        signal: AbortSignal.timeout(8000),
+      });
+      const image = res.status === 200 ? sniff(res.buf) : null;
+      need(image && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(image.mime)
+        && image.w > 0 && image.h > 0 && image.w * image.h <= 24_000_000,
+      422, "Görsel açılamadı. Bunun yerine ekran görüntüsü ekleyebilirsin.");
+      return { data: `data:${image.mime};base64,${res.buf.toString("base64")}` };
+    } catch (err) {
+      if (err.status) throw err;
+      need(false, err.code === "EPRIVATE" ? 400 : 422, "Görsel alınamadı. Bunun yerine ekran görüntüsü ekleyebilirsin.");
     } finally {
       active--;
     }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "../../spectrum/work-journal.js";
 
-const { journalRows, researchQuery, cleanSources, imageLink } = globalThis.GitmappWorkJournal;
+const { journalRows, designDecisions, researchQuery, cleanSources, imageLink } = globalThis.GitmappWorkJournal;
 
 test("work journal shows only the latest six actual events, including the active step", () => {
   const events = Array.from({ length: 8 }, (_, i) => ({
@@ -34,4 +34,17 @@ test("result normalization discards unsafe links, credentials and duplicates", (
   ]), [{ url: "https://example.org/", title: "Source", snippet: "" }]);
   assert.equal(imageLink("data:image/svg+xml,<svg></svg>"), "");
   assert.equal(imageLink("data:image/png;base64,AAAA"), "data:image/png;base64,AAAA");
+});
+
+test("tasarım kararları altı satırlık günlüğü doldurmadan incelemeye açık kalır", () => {
+  const entries = [
+    { id: "run:reference-input", status: "completed", text: "Görsel referans eklendi" },
+    { id: "run:design-direction", status: "completed", text: "Mevcut tasarım dili" },
+    { id: "run:design-skills", status: "completed", text: "Üretime eklenen beceriler" },
+    { id: "run:design-checks", status: "running", tool: "validation", text: "Dosya kontrol ediliyor" },
+  ];
+  assert.deepEqual(designDecisions(entries).map(item => item.id), ["run:design-direction", "run:design-skills"]);
+  const rows = journalRows(entries, { running: true, label: "Dosya kontrol ediliyor" });
+  assert.deepEqual(rows.map(item => item.id), ["run:reference-input", "current"]);
+  assert.equal(rows.at(-1).state, "checking");
 });
