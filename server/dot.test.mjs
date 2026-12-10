@@ -404,7 +404,7 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
     CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
   `);
   db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
-  const routes = new Map(), requests = [], dueFired = [];
+  const routes = new Map(), requests = [], dueFired = [], slaSweeps = [];
   let now = start;
   const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code }); };
   const work = registerDot({
@@ -414,6 +414,8 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
     capabilities: { workspace: true, mail: true },
     getInventorySummary: () => ({ projects: 3, prs: 2 }),
     onReminderDue: rem => dueFired.push(rem),
+    onSlaSweep: at => slaSweeps.push(at),
+    slaInterval: 600000,
     chatDot: async () => JSON.stringify({
       reply: "Mail kutusunu açtım ve taslağı hazırladım.",
       stage: { view: "mail", title: "Gelen Kutusu" },
@@ -428,7 +430,7 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
   const call = (m, p, body = {}) => routes.get(m + " /api/admin/dot" + p)({ user: admin, body, params: {}, url: new URL("http://localhost/") });
   await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" });
   const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
-  for (const name of ["hatirlatma_ekle", "mail_kutusu_getir", "mail_oku", "mail_yanit_taslagi", "not_kaydet", "uygulama_envanteri", "sahne_goster", "bildirim_islem"]) {
+  for (const name of ["hatirlatma_ekle", "mail_kutusu_getir", "mail_oku", "mail_yanit_taslagi", "not_kaydet", "uygulama_envanteri", "sahne_goster", "bildirim_islem", "uzamsal_pencere_ac", "sla_tara"]) {
     assert.ok(tools.includes(name), "Araç eksik: " + name);
   }
   const chatRes = await call("POST", "/chat", { id: "ws-chat-001", text: "Mailleri göster ve Ayşe'ye yanıt yaz" });
@@ -441,10 +443,19 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
   await work.tick();
   assert.equal(dueFired.length, 1);
   assert.equal(dueFired[0].title, "Toplantı");
+  assert.equal(slaSweeps.length, 1);
+
+  // slaInterval dolmadan tekrar tetiklenmez; dolunca tekrar çalışır
+  now += 60000;
+  await work.tick();
+  assert.equal(slaSweeps.length, 1);
+  now += 600000;
+  await work.tick();
+  assert.equal(slaSweeps.length, 2);
 
   await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "ana" });
   const orchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
-  for (const name of ["ekran_durumu", "yeni_proje_baslat", "onayla_ve_baslat", "mail_kutusu_getir", "not_kaydet", "sahne_goster"]) {
+  for (const name of ["ekran_durumu", "yeni_proje_baslat", "onayla_ve_baslat", "mail_kutusu_getir", "not_kaydet", "sahne_goster", "uzamsal_pencere_ac", "sla_tara"]) {
     assert.ok(orchTools.includes(name), "Orkestratör + çalışma alanı aracı eksik: " + name);
   }
 });

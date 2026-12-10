@@ -718,6 +718,32 @@
           if (id) await stageApi?.dismissNotice({ id }, act);
           return { state: "tamamlandi", bildirim_id: id, islem: act };
         }
+        if (item.name === "uzamsal_pencere_ac") {
+          const winId = String(args?.pencere || "").trim();
+          const focus = !!args?.odakla;
+          if (!["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"].includes(winId)) {
+            return { error: "Geçerli bir 3B pencere adı belirt (mail, stage, factory, design, skills, mcp, code, preview)." };
+          }
+          if (window.GitmappDotBridge) {
+            await window.GitmappDotBridge.runActions([{ type: "open_spatial_window", window: winId, focus, label: winId + " 3B penceresi açılıyor" }]);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: winId, focus } }));
+          }
+          return { state: "acildi", pencere: winId, odakla: focus };
+        }
+        if (item.name === "sla_tara") {
+          const res = await request("POST", "/ops-scan", {});
+          if (res?.summary) setNotice(res.summary);
+          if ((res?.alerts || []).length > 0) {
+            window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: "stage", focus: false } }));
+          }
+          return {
+            ozet: res?.summary || "SLA taraması tamamlandı.",
+            uyariSayisi: (res?.alerts || []).length,
+            yeniBildirim: res?.emittedCount || 0,
+            sayilar: res?.counts || {}
+          };
+        }
         return { error: "Bu işlem bu oturumda kullanılamıyor." };
       }
       async function onVoiceEvent(connection, message) {
@@ -907,7 +933,12 @@
               window.GitmappDotBridge.runActions(uiActions, null, {
                 startNewProject: act => { handledStart = true; return runStudioTaskNow(act.prompt, act.kind || "app", true); },
                 studioControl: act => studioBridge.configure?.(act.action),
-                approvePending: () => executePendingProposal()
+                approvePending: () => executePendingProposal(),
+                runOpsScan: async () => {
+                  const res = await request("POST", "/ops-scan", {});
+                  if (res?.summary) setNotice(res.summary);
+                  return res;
+                }
               });
             }
             if (suggested && !(handledStart && suggested.kind === "new_project")) {

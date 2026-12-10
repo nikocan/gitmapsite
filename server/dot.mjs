@@ -26,11 +26,13 @@ const baseInstructions = [
   "Kullanıcı açıkça hatırlatma istiyorsa, tarih ve saat kesinleştiğinde hatirlatma_ekle aracını kullan. Saat belirsizse sor. Başarılı kayıt dönmeden kaydettiğini söyleme."
 ].join("\n");
 const workspaceInstructions = [
-  "Gelen kutusu, notlar, uygulama envanteri ve interaktif Dot Sahnesi araçlarına erişimin var.",
+  "Gelen kutusu, notlar, uygulama envanteri, 3B Uzamsal Beyin pencereleri, SLA gözcüsü ve interaktif Dot Sahnesi araçlarına erişimin var.",
   "Kullanıcı e-postalarını sorduğunda mail_kutusu_getir veya mail_oku kullan; acil, önemli ve özet başlıklarıyla kısaca sun ve sahne_goster ile mail kutusunu aç.",
   "Kullanıcı yanıt yazmak veya yeni mail göndermek istediğinde mail_yanit_taslagi aracını kullan. Gönderim her zaman ekranda kullanıcı onayı bekler; onaylanmadan gönderildiğini söyleme.",
   "Kullanıcı not almak istediğinde not_kaydet kullan; kayıtlı notları sorarsa notlari_getir kullan.",
   "Kullanıcı uygulamada kaç belge, ekran, web sayfası, istatistik, iş, PR, bağlantı/connector, beceri, şablon veya sunum olduğunu sorduğunda uygulama_envanteri aracını çağır ve sahne_goster ile ekranda tasarımsal, interaktif olarak sun.",
+  "Kullanıcı mailleri, envanter/sunumu, Dot Fabrikasını, tasarımı, becerileri, MCP bağlantılarını veya canlı önizlemeyi 3B uzamsal sahnede açmak istediğinde uzamsal_pencere_ac aracını çağır.",
+  "Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri sorduğunda sla_tara aracını çağırıp sonucu kısaca seslendir.",
   "Ekrana bir 3D bildirim geldiğinde veya ekranda bir sunum/mail açıkken, kullanıcının sesli yönlendirmesiyle aynı öğe üzerinden devam et (yanıt yaz, hatırlat, not al, sonraki slayta geç veya sahneyi güncelle)."
 ].join("\n");
 const baseTextInstructions = [
@@ -157,7 +159,12 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       tool("bildirim_islem", "Ekrandaki 3D bildirimi kapatır veya işlendi olarak işaretler.", {
         bildirim_id: string("Bildirim kimliği"),
         islem: string("İşlem: dismissed, acted veya read")
-      }, ["bildirim_id", "islem"])
+      }, ["bildirim_id", "islem"]),
+      optTool("uzamsal_pencere_ac", "Dot 3B Uzamsal Beyin sahnesinde ilgili yüzen 3B pencereyi açar veya odak büyütür.", {
+        pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Açılacak 3B pencere: mail, stage, factory, design, skills, mcp, code veya preview" },
+        odakla: { type: "boolean", description: "True ise pencereyi merkez odak görünümüne büyütür" }
+      }, ["pencere"]),
+      optTool("sla_tara", "Kritik Core Agent bulguları, bekleyen Dot Fabrikası İnsan Onayları, acil e-postalar ve 48 saati aşan talepler için operasyon/SLA taraması çalıştırır ve 3B bildirim üretir.", {}, [])
     );
   }
   if (orchestrate) {
@@ -254,7 +261,7 @@ function voiceFailure(status, raw) {
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
-  capabilities = null, onReminderDue = null, getInventorySummary = null }) {
+  capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000 }) {
   const q = sql => db.prepare(sql);
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_threads (
@@ -684,12 +691,17 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }
 
   let polling = false;
+  let lastSlaSweep = 0;
   async function tick() {
     if (polling) return;
     polling = true;
     try {
       continueWork();
       const now = clock();
+      if (typeof onSlaSweep === "function" && slaInterval > 0 && (!lastSlaSweep || now - lastSlaSweep >= slaInterval)) {
+        lastSlaSweep = now;
+        try { await onSlaSweep(now); } catch { }
+      }
       let newlyDue = [];
       tx(() => {
         newlyDue = q(`SELECT user_id,project_id,id,title,due FROM dot_reminders

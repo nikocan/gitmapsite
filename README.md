@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Sesli Komut → 3B Uzamsal Pencere Köprüsü ve Arka Plan SLA Gözcüsü (v6.99.0)
+
+- **Nerede?** Sunucuda `server/dot.mjs` (`uzamsal_pencere_ac`, `sla_tara`, `onSlaSweep` arka plan tarayıcısı), `server/dot-brain.mjs` (`open_spatial_window`, `run_ops_scan`) ve `server/server.mjs`; arayüzde `spectrum/dot.js`, `spectrum/dot-bridge.js` ve `spectrum/dot-spatial.js` (`gm:dot-spatial-window` + odak büyütme).
+- **Ne yapar?** Dot'a sesle veya yazılı sohbetle "maillerimi 3B sahnede aç", "Dot Fabrikası onaylarını göster" veya "SLA taraması yap" dendiğinde ilgili 3B yüzen pencere anında açılıp istenirse odak görünümüne büyütülür. Sunucu tarafındaki zamanlayıcı (`onSlaSweep`, varsayılan 15 dk aralık) kritik Core Agent bulgularını, bekleyen Dot Fabrikası İnsan Onaylarını, acil e-postaları ve 48 saati aşan müşteri taleplerini yinelenmeden 3B süzülen Dot bildirimi olarak SSE akışına iletir.
+- **Testler.** `node --test server/dot.test.mjs server/dot-brain.test.mjs server/dot-spatial.test.mjs server/dot-workspace.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Dot 3B Uzamsal Beyin Birleşimi (Mail, Envanter & Sunum, Dot Fabrikası) ve SLA Gözcüsü (v6.98.0)
 
 - **Nerede?** Arayüzde `spectrum/dot-spatial.js`, `spectrum/dot-spatial.css`, `spectrum/dot-call.js`, `index.html` (`DotCall` → `DotSpatialStage`, `gm:dot-spatial-window`); sunucuda `server/dot-workspace.mjs` (`POST /api/admin/dot/ops-scan`, genişletilmiş `GET /api/admin/dot/inventory`).
