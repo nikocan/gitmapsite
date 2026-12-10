@@ -313,6 +313,16 @@
       const [docked, setDocked] = useState(() => { try { return localStorage.getItem("gmDotDocked") === "1"; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
       const [sysCtx, setSysCtx] = useState(null);
+      useEffect(() => {
+        const rootEl = document.documentElement;
+        if (docked) rootEl.dataset.gmDotDocked = "1";
+        else delete rootEl.dataset.gmDotDocked;
+        try { window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: docked, source: "dot" } })); } catch {}
+        return () => {
+          delete rootEl.dataset.gmDotDocked;
+          try { window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: false, source: "dot" } })); } catch {}
+        };
+      }, [docked]);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
@@ -1110,7 +1120,8 @@
         </div>
         <nav class="gm-dot-stages" aria-label="Uçtan uca proje aşamaları">
           ${[[1, "1. Fikir"], [2, "2. Üretim"], [3, "3. Önizle"], [4, "4. Kontrol"], [5, "5. Yayın"]].map(([n, l]) => html`<button type="button" key=${n}
-            class=${"gm-dot-stage" + (stageIdx === n ? " on" : stageIdx > n ? " done" : "")}
+            class=${"gm-dot-step" + (stageIdx === n ? " on" : stageIdx > n ? " done" : "")}
+            aria-current=${stageIdx === n ? "step" : undefined}
             onClick=${() => runStageAction(n)}>${l}</button>`)}
         </nav>
         ${sysCtx && html`<div class="gm-dot-status-strip" aria-label="Dot sistem bilgisi">

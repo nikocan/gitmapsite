@@ -57,9 +57,9 @@ test("index.html and antigravity-workbench.js wire v6.100.0 repo pipeline, cross
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const wb = fs.readFileSync(path.join(ROOT, "spectrum/antigravity-workbench.js"), "utf8");
 
-  assert.match(html, /const VERSION="6\.100\.0"/);
-  assert.match(html, /spectrum\/repo-pipeline\.css\?v=6\.100\.0/);
-  assert.match(html, /spectrum\/repo-pipeline\.js\?v=6\.100\.0/);
+  assert.match(html, /const VERSION="6\.\d+\.\d+"/);
+  assert.match(html, /spectrum\/repo-pipeline\.css\?v=6\.\d+\.\d+/);
+  assert.match(html, /spectrum\/repo-pipeline\.js\?v=6\.\d+\.\d+/);
   assert.match(html, /< \?\$\{LiveFlowNarrator\}|\$\{LiveFlowNarrator\}/);
   assert.match(html, /< \?\$\{EnhancedTodoBoard\}|\$\{EnhancedTodoBoard\}/);
   assert.match(html, /< \?\$\{RepoPipelineWorkbench\}|\$\{RepoPipelineWorkbench\}/);

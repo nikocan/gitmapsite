@@ -216,6 +216,163 @@
     return { chars, estTokens, ttftSec, tokPerSec, tier, tierLabel };
   }
 
+  const QUEUE_MODE_LABELS = Object.freeze({
+    build: "",
+    chat: "Sohbet",
+    plan: "Planla",
+    design: "Tasarım",
+    agent: "Ajan",
+    task: "Görev",
+    fleet: "Yönlendirme",
+    synth: "Sentez"
+  });
+
+  function makeQueueId() {
+    try {
+      if (global.crypto && typeof global.crypto.randomUUID === "function") {
+        return "q_" + global.crypto.randomUUID().slice(0, 12);
+      }
+    } catch {}
+    return "q_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function normalizeQueueAttachments(rawAtts) {
+    if (!Array.isArray(rawAtts)) return [];
+    const out = [];
+    for (const a of rawAtts.slice(0, 6)) {
+      if (!a || typeof a !== "object") continue;
+      const kind = a.kind === "file" ? "file" : "img";
+      const thumb = typeof a.thumb === "string" ? a.thumb : (typeof a.small === "string" ? a.small : "");
+      const item = {
+        id: String(a.id || makeQueueId()),
+        kind,
+        name: String(a.name || (kind === "img" ? "Görsel" : "Dosya")).slice(0, 120)
+      };
+      if (thumb) item.thumb = thumb;
+      if (typeof a.role === "string" && a.role) item.role = a.role;
+      if (typeof a.small === "string" && a.small) item.small = a.small;
+      if (typeof a.full === "string" && a.full) item.full = a.full;
+      if (typeof a.data === "string" && a.data) item.data = a.data;
+      if (typeof a.text === "string" && a.text) item.text = a.text;
+      if (Array.isArray(a.pal)) item.pal = a.pal.slice(0, 8);
+      out.push(item);
+    }
+    return out;
+  }
+
+  function normalizeQueueItem(raw) {
+    if (typeof raw === "string") {
+      const text = raw.trim();
+      if (!text) return null;
+      return {
+        id: makeQueueId(),
+        text,
+        mode: "build",
+        attachments: [],
+        quote: "",
+        target: null,
+        meta: null,
+        createdAt: Date.now()
+      };
+    }
+    if (!raw || typeof raw !== "object") return null;
+    const text = String(raw.text || "").trim();
+    const attachments = normalizeQueueAttachments(raw.attachments);
+    const quote = typeof raw.quote === "string" ? raw.quote.trim().slice(0, 1000) : "";
+    if (!text && !attachments.length && !quote) return null;
+    const mode = typeof raw.mode === "string" && Object.hasOwn(QUEUE_MODE_LABELS, raw.mode) ? raw.mode : "build";
+    return {
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : makeQueueId(),
+      text,
+      mode,
+      attachments,
+      quote,
+      target: raw.target && typeof raw.target === "object" ? raw.target : null,
+      meta: raw.meta && typeof raw.meta === "object" ? raw.meta : null,
+      createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now()
+    };
+  }
+
+  function normalizeQueueList(rawList, maxItems = 10) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    const limit = Math.max(1, Number(maxItems) || 10);
+    for (const entry of rawList) {
+      const item = normalizeQueueItem(entry);
+      if (!item) continue;
+      if (seen.has(item.id)) item.id = makeQueueId();
+      seen.add(item.id);
+      out.push(item);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  function serializeQueueForStorage(list) {
+    const items = normalizeQueueList(list, 10);
+    return items.map((item) => ({
+      id: item.id,
+      text: item.text.slice(0, 6000),
+      mode: item.mode,
+      quote: item.quote ? item.quote.slice(0, 600) : "",
+      target: item.target || null,
+      meta: item.meta || null,
+      createdAt: item.createdAt,
+      attachments: (item.attachments || []).map((a) => {
+        const slim = { id: a.id, kind: a.kind, name: a.name };
+        if (a.role) slim.role = a.role;
+        if (a.pal) slim.pal = a.pal;
+        if (a.thumb && a.thumb.length <= 28000) slim.thumb = a.thumb;
+        if (a.small && a.small.length <= 65000) slim.small = a.small;
+        if (a.data && a.data.length <= 65000) slim.data = a.data;
+        if (a.text && a.text.length <= 12000) slim.text = a.text;
+        return slim;
+      })
+    }));
+  }
+
+  function enqueueItem(list, rawItem, maxItems = 10) {
+    const current = normalizeQueueList(list, maxItems);
+    const next = normalizeQueueItem(rawItem);
+    if (!next) return current;
+    const limit = Math.max(1, Number(maxItems) || 10);
+    return [...current, next].slice(-limit);
+  }
+
+  function updateQueueItem(list, id, patch) {
+    const current = normalizeQueueList(list, 20);
+    return current.map((item) => {
+      if (item.id !== id) return item;
+      const merged = normalizeQueueItem({ ...item, ...(patch || {}), id: item.id });
+      return merged || item;
+    });
+  }
+
+  function removeQueueItem(list, id) {
+    const current = normalizeQueueList(list, 20);
+    return current.filter((item) => item.id !== id);
+  }
+
+  function promoteQueueItem(list, id) {
+    const current = normalizeQueueList(list, 20);
+    const idx = current.findIndex((item) => item.id === id);
+    if (idx <= 0) return current;
+    return [current[idx], ...current.slice(0, idx), ...current.slice(idx + 1)];
+  }
+
+  function reorderQueueItem(list, id, delta) {
+    const current = normalizeQueueList(list, 20);
+    const idx = current.findIndex((item) => item.id === id);
+    if (idx < 0) return current;
+    const target = Math.max(0, Math.min(current.length - 1, idx + (delta < 0 ? -1 : 1)));
+    if (target === idx) return current;
+    const copy = [...current];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    return copy;
+  }
+
   function GitmappAntigravityFlow({ React, html, Icon }) {
     const { useState, useEffect, useMemo } = React;
 
@@ -443,17 +600,154 @@
       </div>`;
     }
 
+    function QueuedMessagesDock({
+      items = [],
+      busy = false,
+      paused = false,
+      pauseReason = "",
+      title = "Sıradaki Mesajlar",
+      hint = "",
+      onSendNow = null,
+      onEdit = null,
+      onLoadToComposer = null,
+      onRemove = null,
+      onMove = null,
+      onTogglePause = null,
+      onClear = null
+    }) {
+      const list = useMemo(() => normalizeQueueList(items, 10), [items]);
+      const [collapsed, setCollapsed] = useState(false);
+      const [editingId, setEditingId] = useState(null);
+      const [draft, setDraft] = useState("");
+
+      useEffect(() => {
+        if (editingId && !list.some((item) => item.id === editingId)) {
+          setEditingId(null);
+          setDraft("");
+        }
+      }, [editingId, list]);
+
+      if (!list.length) return null;
+
+      const statusText = paused
+        ? (pauseReason || "Sıra duraklatıldı · devam etmek için başlat")
+        : (hint || (busy ? "Ajan çalışmayı bitirince gönderilir" : "Birazdan otomatik gönderiliyor"));
+
+      const beginEdit = (item) => {
+        setCollapsed(false);
+        setEditingId(item.id);
+        setDraft(item.text || "");
+      };
+
+      const cancelEdit = () => {
+        setEditingId(null);
+        setDraft("");
+      };
+
+      const commitEdit = (item) => {
+        const nextText = String(draft || "").trim();
+        if (!nextText && !(item.attachments && item.attachments.length) && !item.quote) return;
+        onEdit && onEdit(item.id, nextText);
+        setEditingId(null);
+        setDraft("");
+      };
+
+      return html`<section class=${"ag-queue-dock" + (paused ? " is-paused" : "") + (collapsed ? " is-collapsed" : "")} aria-label=${title}>
+        <div class="ag-queue-head">
+          <button type="button" class="ag-queue-head-toggle" aria-expanded=${!collapsed} onClick=${() => setCollapsed((v) => !v)}>
+            <span class="ag-queue-title">${title}</span>
+            <span class="ag-queue-badge" aria-label=${list.length + " bekleyen mesaj"}>${list.length}</span>
+            <span class="ag-queue-hint">${statusText}</span>
+            <span class="ag-queue-spacer"></span>
+            <${Icon} n=${collapsed ? "chevUp" : "chevDown"} s=${14}/>
+          </button>
+          ${onTogglePause && html`<button type="button" class=${"ag-queue-head-btn" + (paused ? " is-resume" : "")} aria-label=${paused ? "Sırayı sürdür" : "Sırayı duraklat"} title=${paused ? "Sırayı sürdür" : "Sırayı duraklat"} onClick=${onTogglePause}>
+            <${Icon} n=${paused ? "play" : "pause"} s=${12}/>
+            <span>${paused ? "Devam et" : "Duraklat"}</span>
+          </button>`}
+          ${onClear && list.length > 1 && html`<button type="button" class="ag-queue-head-btn ag-queue-clear" aria-label="Tüm sırayı temizle" title="Tüm sırayı temizle" onClick=${onClear}>
+            <span>Temizle</span>
+          </button>`}
+        </div>
+        ${!collapsed && html`<div class="ag-queue-list" role="list">
+          ${list.map((item, idx) => {
+            const isEditing = editingId === item.id;
+            const modeTag = QUEUE_MODE_LABELS[item.mode] || "";
+            const imgs = (item.attachments || []).filter((a) => a.kind !== "file");
+            const files = (item.attachments || []).filter((a) => a.kind === "file");
+            const previewText = item.text || (imgs.length ? "Ekli görsel" : files.length ? files[0].name : item.quote || "Sıradaki istek");
+
+            return html`<div key=${item.id} class=${"ag-queue-item" + (isEditing ? " is-editing" : "")} role="listitem">
+              ${isEditing ? html`<div class="ag-queue-edit-wrap">
+                <textarea
+                  class="ag-queue-edit-input"
+                  rows="2"
+                  aria-label="Sıradaki mesajı düzenle"
+                  value=${draft}
+                  onInput=${(e) => setDraft(e.target.value)}
+                  onKeyDown=${(e) => {
+                    if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+                    else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent?.isComposing) { e.preventDefault(); commitEdit(item); }
+                  }}
+                ></textarea>
+                <div class="ag-queue-edit-bar">
+                  <button type="button" class="ag-queue-pill-btn primary" onClick=${() => commitEdit(item)}>Kaydet</button>
+                  <button type="button" class="ag-queue-pill-btn" onClick=${cancelEdit}>Vazgeç</button>
+                  ${onLoadToComposer && html`<button type="button" class="ag-queue-pill-btn" onClick=${() => { cancelEdit(); onLoadToComposer(item); }}>İstem kutusuna al</button>`}
+                </div>
+              </div>` : html`
+                <div class="ag-queue-item-main" onClick=${() => onEdit && beginEdit(item)} title=${previewText}>
+                  ${(imgs.length > 0 || files.length > 0) && html`<div class="ag-queue-thumbs" aria-label="Ekler">
+                    ${imgs.slice(0, 3).map((img, j) => html`<span key=${img.id || j} class="ag-queue-thumb" title=${img.name || "Görsel"}>
+                      ${img.thumb ? html`<img src=${img.thumb} alt=${img.name || "Ekli görsel"}/>` : html`<${Icon} n="image" s=${13}/>`}
+                    </span>`)}
+                    ${files.slice(0, 2).map((f, j) => html`<span key=${f.id || j} class="ag-queue-thumb is-file" title=${f.name || "Dosya"}>
+                      <${Icon} n="file" s=${13}/>
+                    </span>`)}
+                    ${(imgs.length + files.length) > 5 && html`<span class="ag-queue-thumb-more">+${imgs.length + files.length - 5}</span>`}
+                  </div>`}
+                  <div class="ag-queue-copy">
+                    ${(modeTag || item.quote) && html`<span class="ag-queue-tags">
+                      ${modeTag && html`<span class="ag-queue-mode">${modeTag}</span>`}
+                      ${item.quote && html`<span class="ag-queue-quote-tag">Alıntı</span>`}
+                    </span>`}
+                    <span class="ag-queue-text">${previewText}</span>
+                  </div>
+                </div>
+                <div class="ag-queue-actions" role="group" aria-label="Sıradaki mesaj işlemleri">
+                  ${onMove && list.length > 1 && idx > 0 && html`<button type="button" class="ag-queue-act" aria-label="Üste taşı" title="Sırada üste taşı" onClick=${() => onMove(item.id, -1)}><${Icon} n="arrowUp" s=${14}/></button>`}
+                  ${onSendNow && html`<button type="button" class="ag-queue-act is-send" aria-label=${busy ? "Mevcut işi durdurup hemen gönder" : "Hemen gönder"} title=${busy ? "Öne al ve hemen gönder" : "Hemen gönder"} onClick=${() => onSendNow(item)}><${Icon} n="arrowRight" s=${15}/></button>`}
+                  ${onEdit && html`<button type="button" class="ag-queue-act" aria-label="Sıradaki mesajı düzenle" title="Düzenle" onClick=${() => beginEdit(item)}><${Icon} n="pen" s=${14}/></button>`}
+                  ${onRemove && html`<button type="button" class="ag-queue-act is-del" aria-label="Sıradan sil" title="Sil" onClick=${() => onRemove(item.id)}><${Icon} n="trash" s=${14}/></button>`}
+                </div>
+              `}
+            </div>`;
+          })}
+        </div>`}
+      </section>`;
+    }
+
     return {
       AntigravityFlowFeed,
       FlowStageTelemetry,
       RunningTaskDock,
+      QueuedMessagesDock,
       classifyStepActor,
       computeModelVelocity,
       formatFlowDuration,
       groupActivityTimeline,
       supportsReasoningModel,
       reasoningEffortsFor,
-      REASONING_EFFORT_LABELS
+      REASONING_EFFORT_LABELS,
+      QUEUE_MODE_LABELS,
+      normalizeQueueItem,
+      normalizeQueueList,
+      serializeQueueForStorage,
+      enqueueItem,
+      updateQueueItem,
+      removeQueueItem,
+      promoteQueueItem,
+      reorderQueueItem
     };
   }
 
@@ -464,6 +758,15 @@
   GitmappAntigravityFlow.supportsReasoningModel = supportsReasoningModel;
   GitmappAntigravityFlow.reasoningEffortsFor = reasoningEffortsFor;
   GitmappAntigravityFlow.REASONING_EFFORT_LABELS = REASONING_EFFORT_LABELS;
+  GitmappAntigravityFlow.QUEUE_MODE_LABELS = QUEUE_MODE_LABELS;
+  GitmappAntigravityFlow.normalizeQueueItem = normalizeQueueItem;
+  GitmappAntigravityFlow.normalizeQueueList = normalizeQueueList;
+  GitmappAntigravityFlow.serializeQueueForStorage = serializeQueueForStorage;
+  GitmappAntigravityFlow.enqueueItem = enqueueItem;
+  GitmappAntigravityFlow.updateQueueItem = updateQueueItem;
+  GitmappAntigravityFlow.removeQueueItem = removeQueueItem;
+  GitmappAntigravityFlow.promoteQueueItem = promoteQueueItem;
+  GitmappAntigravityFlow.reorderQueueItem = reorderQueueItem;
 
   global.GitmappAntigravityFlow = GitmappAntigravityFlow;
 })(typeof window !== "undefined" ? window : globalThis);

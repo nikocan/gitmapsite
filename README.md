@@ -1,10 +1,22 @@
 # Gitmapsite — Uygulama Dünyası
 
-## GitHub Depo Hattı, Amaç Odaklı Planlama, Gelişmiş Yapılacaklar ve Masaüstü/Bağdaştırıcı Teslimi (v6.100.0)
+## GitHub Depo Hattı, Amaç Odaklı Planlama, Gelişmiş Yapılacaklar ve Masaüstü/Bağdaştırıcı Teslimi (v6.102.0)
 
 - **Nerede?** Sunucuda `server/repo-pipeline.mjs` (`POST /api/repo-pipeline/analyze`, `POST /api/repo-pipeline/connector-inject`, `POST /api/repo-pipeline/desktop-package`, `GET/PUT /api/repo-pipeline/saved`), `server/prompts.mjs` (`parseAgentTodos`), kayıt noktası `server/server.mjs`; arayüzde `spectrum/repo-pipeline.js`, `spectrum/repo-pipeline.css` (`EnhancedTodoBoard`, `LiveFlowNarrator`, `RepoPipelineWorkbench`, sıfır bağımlılıklı `createZipBlob`), `spectrum/antigravity-workbench.js` (`WorkspaceOriginStrip`) ve `index.html`.
 - **Ne yapar?** Kullanıcı bağlı GitHub depolarından seçim yapıp aktif depo ve dal bilgisini her zaman ekranda görür; klasör dağılımı, bağımlılıklar, güvenlik/lisans kontrolleri ve canlı önizlemeyi inceledikten sonra çalışmanın amacını (**Tasarım Odaklı**, **Geliştirme Odaklı** veya **Uçtan Uca Teslim**) belirleyerek adım adım plan oluşturur. Ekrandaki yenilenen **Yapılacaklar** panosu çalışırken de gizlenmeden canlı ilerleme çubuğu, "Şu an yapılıyor" anlatım şeridi, adım ekleme/sıralama/atlama/tek adım çalıştırma ve hızlı bağdaştırıcı çipleri sunar; adımlar sunucuda kalıcı senkronize edilir. Geliştirmeden önce veya sonra Supabase yayınlanabilir (publishable/anon) bağlantısı güvenle uygulamaya eklenir (`service_role` ve gizli anahtarlar sunucu tarafında engellenir), Bulut / Hostinger VPS + SSL ile yayınlanır ya da sıfır bağımlılıklı `.zip` paketleyiciyle bilgisayarda yerleşik **Electron**, **Tauri**, **Kurulumlu PWA** veya **Çevrimdışı Tek Dosya** uygulamasına dönüştürülür. **Canlı Akış Anlatıcısı** her adımda ne yapıldığını sade Türkçe ile akışta bildirir.
 - **Testler.** `node --test server/repo-pipeline.test.mjs server/agent-todos.test.mjs tools/acceptance/v6970-repo-pipeline.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve kural kapısı `node tools/rules-check.mjs`.
+
+## Birleşik Sohbet İçi Çalışma Alanı ve Dot UX Yenilemesi (v6.101.0)
+
+- **Nerede?** Arayüzde `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/antigravity-dna.css` ve `index.html` (`emptyStageGuide`, `studio-room-start`, `.ws-msgs`).
+- **Ne yapar?** (1) Dot panelindeki 5 aşama adımının (`1. Fikir`…`5. Yayın`) `dot-stage.css` ile sınıf çakışması (`.gm-dot-stage` → `.gm-dot-step`) giderildi; aşamalar tek satır kilitlendiği için Dot sohbet akışı ve ses/yazı alanı artık ekranda tam görünür. (2) Dot sağa sabitlendiğinde (`data-gm-dot-docked="1"`) çalışma alanının üstünü örtmek yerine gerçek bölünmüş düzen (`padding-inline-end`) ayırır ve `gm:right-panel-state` olayıyla tablette sol kenar çubuğunu otomatik 56px ikon şeridine daraltır. (3) Stüdyo istem kutusundaki araçlar `@container promptbox` ile dar görünümde birbirinin üstüne binmeden sığar. (4) Boş Stüdyo ekranlarında kör beyaz alan yerine 5 aşama çubuğu, 3 hedef kartı (`Uygulama / Web Sitesi / Oyun`) ve hızlı başlangıç önerileri sunulur.
+- **Testler.** `node --test server/unified-workspace-ux.test.mjs server/dot.test.mjs server/dot-brain.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Sıradaki Mesajlar (Queued Messages) Kuyruğu — Stüdyo & Asistan (v6.100.0)
+
+- **Nerede?** Arayüzde `spectrum/antigravity-flow.js` (`QueuedMessagesDock`, `normalizeQueueList`, `enqueueItem`, `updateQueueItem`, `removeQueueItem`, `reorderQueueItem`, `serializeQueueForStorage`), `spectrum/antigravity-flow.css` ve `index.html` (`Workspace` Stüdyo ve `CopilotThread` Asistan sohbeti).
+- **Ne yapar?** Stüdyo veya Asistan yanıt üretirken yazılan yeni istemleri kaybolmadan istem kutusunun hemen üzerinde açılır/kapanır **Sıradaki Mesajlar** rıhtımına alır. Kullanıcı sıradaki mesajları satır içinde düzenleyebilir, üste taşıyabilir, mevcut işi durdurup hemen gönderebilir, sırayı duraklatıp sürdürebilir, istem kutusuna geri alabilir veya silebilir; mevcut iş bitince sıradaki öğeler otomatik gönderilir.
+- **Testler.** `node --test server/antigravity-queue.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
 
 ## Dot Sesli Komut → 3B Uzamsal Pencere Köprüsü ve Arka Plan SLA Gözcüsü (v6.99.0)
 
