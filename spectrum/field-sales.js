@@ -504,6 +504,17 @@
       const [data, setData] = useState(null);
       const [tab, setTab] = useState("radar");
       const [selectedDeal, setSelectedDeal] = useState(null);
+      const [detailUpdatedAt, setDetailUpdatedAt] = useState(null);
+      const [detailStale, setDetailStale] = useState(false);
+      const selectedId = useRef(null);
+      const detailEpoch = useRef(0);
+      const captureDetail = (deal) => {
+        if (!deal || selectedId.current !== deal.id) return;
+        detailEpoch.current++;
+        setSelectedDeal(deal);
+        setDetailUpdatedAt(Date.now());
+        setDetailStale(false);
+      };
       const [quoteCosts, setQuoteCosts] = useState({});
       const [hqMsg, setHqMsg] = useState("");
       const [liveUrl, setLiveUrl] = useState("");
@@ -524,14 +535,43 @@
       }, []);
 
       const inspectDeal = async (id) => {
+        selectedId.current = id;
+        const epoch = ++detailEpoch.current;
         try {
           const r = await api("GET", "/api/admin/field/deals/" + id);
-          setSelectedDeal(r.deal);
+          if (selectedId.current !== id || detailEpoch.current !== epoch) return;
+          captureDetail(r.deal);
           setQuoteCosts({});
           setLiveUrl(r.deal.liveUrl || "");
           setTab("firsatlar");
-        } catch (e) { toast(e.message); }
+        } catch (e) {
+          if (selectedId.current === id && detailEpoch.current === epoch) {
+            selectedId.current = null;
+            setSelectedDeal(null);
+            toast(e.message);
+          }
+        }
       };
+
+      const activeDetailId = selectedDeal?.id;
+      useEffect(() => {
+        if (!activeDetailId) return;
+        let stopped = false;
+        let pending = false;
+        const refreshDetail = async () => {
+          if (stopped || pending || selectedId.current !== activeDetailId) return;
+          pending = true;
+          const epoch = detailEpoch.current;
+          try {
+            const r = await api("GET", "/api/admin/field/deals/" + activeDetailId);
+            if (!stopped && detailEpoch.current === epoch) captureDetail(r.deal);
+          } catch {
+            if (!stopped && selectedId.current === activeDetailId && detailEpoch.current === epoch) setDetailStale(true);
+          } finally { pending = false; }
+        };
+        const timer = setInterval(refreshDetail, 5000);
+        return () => { stopped = true; clearInterval(timer); };
+      }, [activeDetailId]);
 
       const costRows = [["ai", "Yapay zekâ"], ["field", "Saha ve yol"], ["development", "Geliştirme"],
         ["depreciation", "Amortisman"], ["hosting", "Hosting ve lisans"], ["processing", "Ödeme gideri"], ["commission", "Komisyon"]];
@@ -546,7 +586,7 @@
         try {
           const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/quote-approve`,
             { key: selectedDeal.quoteReview.key, costs: costsInCents });
-          setSelectedDeal(r.deal);
+          captureDetail(r.deal);
           toast("Tek iç karar kaydedildi");
         } catch (err) { toast(err.message); }
         finally { setBusy(""); }
@@ -579,7 +619,7 @@
         if (!selectedDeal || !hqMsg.trim()) return;
         try {
           const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/message`, { text: hqMsg.trim(), visibility: "internal" });
-          setSelectedDeal(r.deal);
+          captureDetail(r.deal);
           setHqMsg("");
           toast("iPad ekranına Merkez mesajı iletildi");
         } catch (ex) { toast(ex.message); }
@@ -590,7 +630,7 @@
         if (!selectedDeal || !liveUrl.trim()) return;
         try {
           const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/push-live`, { liveUrl: liveUrl.trim() });
-          setSelectedDeal(r.deal);
+          captureDetail(r.deal);
           toast("Canlı ürün adresi temsilcinin iPad’ine aktarıldı");
           await load();
         } catch (ex) { toast(ex.message); }
@@ -610,7 +650,7 @@
           const r = await api("POST", `/api/admin/field/payments/${pid}/confirm`, {});
           toast("Ödeme onaylandı ve Sipariş/Portföy senkronlandı");
           await load();
-          if (selectedDeal?.id === r.deal?.id) setSelectedDeal(r.deal);
+          captureDetail(r.deal);
         } catch (ex) { toast(ex.message); }
       };
 
@@ -684,6 +724,8 @@
               <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
                 <div><b>${selectedDeal.customerName}</b> <span class="fs-badge info">${selectedDeal.stageLabel}</span></div>
                 <small>Temsilci: ${selectedDeal.repCode} · Tahsilat: ${tl(selectedDeal.depositPaid + selectedDeal.balancePaid)} / ${tl(selectedDeal.totalAmount)}</small>
+                <small>${detailStale ? "Bağlantı kesildi · Son kayıt gösteriliyor" : "İş görünümü · 5 saniyede bir kontrol"}
+                  ${detailUpdatedAt ? " · " + new Date(detailUpdatedAt).toLocaleTimeString("tr-TR") : ""}</small>
               </div>
               ${selectedDeal.quoteReview && html`<section class="fs-panel" aria-label="Teklif kârlılığı ve merkez kararı">
                 <b>Teklif kârlılığı ve merkez kararı</b>

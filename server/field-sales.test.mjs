@@ -101,6 +101,17 @@ for (const gated of [false, true]) test(`uçtan uca saha operasyonu (${gated ? "
   assert.equal(dotRes.demoUpdated, true);
   assert.equal(dotRes.demoVersion, 1);
   assert.match(dotRes.deal.demoHtml, /Anadolu Diş Kliniği/);
+  const centerBefore = await req("GET", `admin/field/deals/${dealId}`, null, admin);
+  assert.equal(centerBefore.deal.demoVersion, dotRes.deal.demoVersion);
+  const updatedDemo = await req("POST", `field/deals/${dealId}/dot`, {
+    message: "Menüye soğuk kahve ekle", generateDemo: true, customerMode: true,
+  }, rep1);
+  assert.equal(updatedDemo.status, 200);
+  const centerAfter = await req("GET", `admin/field/deals/${dealId}`, null, admin);
+  assert.equal(centerAfter.deal.id, dealId);
+  assert.equal(centerAfter.deal.demoVersion, centerBefore.deal.demoVersion + 1);
+  assert.equal(centerAfter.deal.demoHtml, updatedDemo.deal.demoHtml);
+  assert.equal((await req("GET", `field/deals/${dealId}`, null, rep2)).status, 404);
 
   // 5) İndirim tavanı (%10) aşımı → %15 istek Merkez onayına düşer, sonra Merkez onaylar
   const discReq = await req("PATCH", `field/deals/${dealId}`, { discountPct: 15 }, rep1);
