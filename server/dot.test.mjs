@@ -371,3 +371,53 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await api("keys/openai", { method: "DELETE", token })).status, 200);
   assert.equal((await voice()).status, 503);
 });
+
+test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, sahne/taslak önerileri ve hatırlatma bildirimi çalışır", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  const routes = new Map(), requests = [], dueFired = [];
+  let now = start;
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code }); };
+  const work = registerDot({
+    db, need, route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: () => ["key-1"], model: () => "gpt-realtime-2.1", interval: 0,
+    clock: () => now, isAdmin: () => true, encKey: v => "e:" + v, decKey: v => v.slice(2),
+    capabilities: { workspace: true, mail: true },
+    getInventorySummary: () => ({ projects: 3, prs: 2 }),
+    onReminderDue: rem => dueFired.push(rem),
+    chatDot: async () => JSON.stringify({
+      reply: "Mail kutusunu açtım ve taslağı hazırladım.",
+      stage: { view: "mail", title: "Gelen Kutusu" },
+      proposal: { kind: "mail_draft", to: "ayse@ornek.com", subject: "Yanıt", body: "Hemen dönüş yapıyorum." }
+    }),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
+    },
+    codeAgent: { project: () => null, sessions: {} }
+  });
+  const call = (m, p, body = {}) => routes.get(m + " /api/admin/dot" + p)({ user: admin, body, params: {}, url: new URL("http://localhost/") });
+  await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" });
+  const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
+  for (const name of ["hatirlatma_ekle", "mail_kutusu_getir", "mail_oku", "mail_yanit_taslagi", "not_kaydet", "uygulama_envanteri", "sahne_goster", "bildirim_islem"]) {
+    assert.ok(tools.includes(name), "Araç eksik: " + name);
+  }
+  const chatRes = await call("POST", "/chat", { id: "ws-chat-001", text: "Mailleri göster ve Ayşe'ye yanıt yaz" });
+  assert.equal(chatRes.stage.view, "mail");
+  assert.equal(chatRes.proposal.kind, "mail_draft");
+  assert.equal(chatRes.proposal.to, "ayse@ornek.com");
+
+  call("POST", "/reminders", { id: "rem-due-001", title: "Toplantı", at: "2026-12-08T12:01:00+03:00" });
+  now += 90000;
+  await work.tick();
+  assert.equal(dueFired.length, 1);
+  assert.equal(dueFired[0].title, "Toplantı");
+});
+

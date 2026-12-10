@@ -4279,11 +4279,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.93.2">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.94.0">
 <script src="spectrum/dot-call.js?v=6.93.2"></script>
+<script src="spectrum/dot-stage.js?v=6.94.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot.js?v=6.93.3"></script>
+<script src="spectrum/dot.js?v=6.94.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
@@ -4322,8 +4324,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.93.3";
+const VERSION="6.94.0";
 const CHANGELOG=[
+ {v:"6.94.0",date:"2026-12-10",items:["Dot Mail Kutusu eklendi: Gmail OAuth ve IMAP/SMTP (Hostinger vb.) bağlantısıyla gelen e-postalar Özet, Acil ve Önemli bölümlerinde şifreli saklanır; Dot postaları okuyup özetler, yanıt taslağı hazırlar ve onayınla gönderir.","3B süzülen Dot bildirimleri ve SSE canlı akışı eklendi: acil mailler, hatırlatmalar ve günlük iş özetleri ekrana 3B süzülerek gelir, Boşluk veya Esc ile kapanır; ses açıksa Dot bildirimi anında algılayıp yanıt, hatırlatma veya not kaydı için sorar.","Dot Sahnesi, Notlar ve Canlı Uygulama Envanteri eklendi: belgeler, ekranlar, web sayfaları, PR'lar, istatistikler, bağlantılar, beceriler ve şablonlar anında tasarımsal özet veya interaktif slayt sunumu olarak açılır ve sesli komutlarla yönetilir."]},
  {v:"6.93.3",date:"2026-12-10",items:["Dot ses bağlantısında erişilebilen diğer kayıtlı OpenAI anahtarlarını ve Realtime modellerini dener","Ses bağlantısı kesildiğinde hata nedeni ve tarayıcı sesi seçeneği görünür. Aynı adlı Kod Ajanı projeleri depo ve dal bilgileriyle ayrılır"]},
  {v:"6.93.2",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
  {v:"6.93.1",date:"2026-12-10",items:["Dot görüşmesinden yöneticiye özel Realtime ses ve hatırlatmalar paneli açılabilir","Stüdyo ve Kod Ajanı istekleri yazılı sohbette de onaylanabilir. Ses bağlantısı kesildiğinde uygun istekler yazılı sohbetten devam eder"]},
@@ -15987,6 +15990,8 @@ function KaQuestions({qs,onSend,busy}){const[ans,setAns]=useState({});const[othe
  <button class="btn" disabled=${!ready||busy} onClick=${()=>onSend(ans)}><${Icon} n="send" s=${14}/> Yanıtla</button></div>`}
 const {DotHost,DotButton}=window.GitmappDot({
  React,html,Icon:props=>React.createElement(Icon,props),api,Questions:KaQuestions,device:GMD,
+ apiBase:API,getToken:()=>TOK.get(),templates:TEMPLATE_LIB,
+ onNavigate:v=>{location.hash="#"+String(v||"ana")},
  onEvent:action=>track("help_click",{category:"dot",query:action})
 });
 function CodeAgent({toast,auth,models}){
