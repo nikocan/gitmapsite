@@ -48,7 +48,8 @@ try {
 
     // 1. Etkinlik: proje güncellemeleri en yeni üstte; sohbet yanıtı listede yok.
     const tabs = page.getByRole("tablist", { name: "Çalışma görünümleri" });
-    await tabs.getByRole("tab", { name: "Etkinlik", exact: true }).click();
+    await page.locator('#studio-workspace-pane summary[aria-label="Diğer görünümler ve araçlar"]').click();
+    await page.locator("#studio-workspace-pane").getByRole("button", { name: "Proje alanı", exact: true }).click();
     const pane = page.locator("#studio-activity-output");
     const list = pane.getByRole("list", { name: "Proje güncellemeleri" });
     await list.waitFor();
@@ -79,7 +80,7 @@ try {
     // 3. “Tümü” paneli kapatıp Etkinlik sekmesine döner.
     await panel.getByRole("button", { name: "Tümü", exact: true }).click();
     await panel.waitFor({ state: "detached" });
-    assert.equal(await tabs.getByRole("tab", { name: "Etkinlik", exact: true }).getAttribute("aria-selected"), "true");
+    assert.equal(await tabs.getByRole("tab", { name: "Proje alanı", exact: true }).getAttribute("aria-selected"), "true");
 
     assert.deepEqual(errors, []);
     console.log(device + " passed");

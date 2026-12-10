@@ -157,7 +157,8 @@ try {
       await page.keyboard.press("Shift+Tab");
       assert.ok(await edit.evaluate(button => button.matches(":focus-visible") && getComputedStyle(button).outlineWidth === "2px"));
       await edit.click();
-      await tabs.getByRole("tab", { name: "Etkinlik", exact: true }).click();
+      await page.locator('#studio-workspace-pane summary[aria-label="Diğer görünümler ve araçlar"]').click();
+      await page.locator("#studio-workspace-pane").getByRole("button", { name: "Proje alanı", exact: true }).click();
       const updates = pane.getByRole("list", { name: "Proje güncellemeleri" });
       for (const [state, label] of [["plan", "Plan hazır"], ["done", "Tamamlandı"], ["failed", "Hata"], ["waiting", "Kontrol bekliyor"]]) {
         await updates.locator('[data-work-state="' + state + '"]').getByText(label, { exact: true }).waitFor();

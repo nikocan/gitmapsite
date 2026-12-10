@@ -1,0 +1,156 @@
+(function (global) {
+  "use strict";
+
+  const tools = [
+    ["search", "Web araştırması", "Arama sonuçlarını bağlantılarıyla getirir. Güncel bilgi, resmi doküman veya örnek ararken kullan."],
+    ["studioPreview", "Önizleme", "Oluşan siteyi veya uygulamayı çalıştırır. Düzeni ve etkileşimleri kontrol etmek için aç."],
+    ["palette", "Tasarım", "Önizlemedeki bölümleri ve stilleri görsel olarak düzenlemeni sağlar."],
+    ["image", "Görsel Atölyesi", "Görseli tam boy incele, düzenle veya proje medyasına kaydet."],
+    ["code", "Kod", "Üretilen HTML, CSS ve JavaScript'i incele. Bir değişikliğin nasıl yapıldığını buradan öğrenebilirsin."],
+    ["folder", "Proje alanı", "Çalışmanın önizlemesini, görsellerini ve kaydettiğin kaynakları bir arada gör."],
+  ];
+
+  const states = {
+    thinking: ["Düşünüyor", "cpu"],
+    working: ["Çalışıyor", "sparkles"],
+    searching: ["Arıyor", "search"],
+    reading: ["İnceliyor", "file"],
+    progressing: ["İlerliyor", "arrowRight"],
+    continuing: ["Devam ediyor", "refresh"],
+    checking: ["Kontrol ediyor", "shield"],
+    saving: ["Kaydediyor", "save"],
+    waiting: ["Bekliyor", "clock"],
+    completed: ["Tamamlandı", "check"],
+    stopped: ["Durduruldu", "stop"],
+    failed: ["Sorun oluştu", "alert"],
+  };
+
+  function researchQuery(text) {
+    const value = String(text || "").trim();
+    const command = /^\/(?:araştır|arastir)(?:\s+|$)/iu.exec(value);
+    if (command) return value.slice(command[0].length).trim();
+    const explicit = /^(?:web(?:'de|’de|de)?|internet(?:te|ten)?)\s+(?:araştır|arastir|ara)(?:[\s:]+|$)/iu.exec(value);
+    if (explicit) return value.slice(explicit[0].length).trim();
+    const request = /^(.*?)\s+(?:web(?:'de|’de|de)|internette|internetten)\s+(?:araştır|arastir|ara)(?:[.!?]+)?$/iu.exec(value);
+    return request ? request[1].trim() : null;
+  }
+
+  function webLink(raw) {
+    if (typeof raw !== "string" || raw.length > 2000) return "";
+    try {
+      const url = new URL(raw);
+      return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : "";
+    } catch { return ""; }
+  }
+
+  function imageLink(raw) {
+    return typeof raw === "string" && /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(raw) ? raw : webLink(raw);
+  }
+
+  function cleanSources(value, limit = 6) {
+    const seen = new Set();
+    const sources = [];
+    for (const item of Array.isArray(value) ? value : []) {
+      const url = webLink(item?.url);
+      if (!url || seen.has(url) || typeof item.title !== "string" || !item.title.trim()) continue;
+      seen.add(url);
+      sources.push({ url, title: item.title.trim().slice(0, 180), snippet: String(item.snippet || "").slice(0, 320) });
+      if (sources.length >= limit) break;
+    }
+    return sources;
+  }
+
+  function journalRows(entries, { running, stopped, failed, phase, label }) {
+    const previous = (entries || []).filter(item => item?.text && item.status !== "running");
+    const latest = running && entries?.findLast(item => item?.status === "running");
+    const rows = previous.map(item => ({
+      id: item.id, text: item.text, detail: item.detail && !item.text.includes(item.detail) ? item.detail : "",
+      state: { completed: "completed", failed: "failed", cancelled: "stopped", waiting: "waiting" }[item.status] || "progressing",
+    }));
+    if (label) rows.push({ id: "current", text: label, state: stopped ? "stopped" : failed ? "failed" : phase || (
+      latest?.tool === "search" ? "searching" :
+      ["read", "grep", "list", "repository"].includes(latest?.tool) ? "reading" :
+      ["check", "checks", "validation"].includes(latest?.tool) ? "checking" :
+      running ? "working" : "completed"
+    ) });
+    return rows.slice(-6);
+  }
+
+  function makeComponents({ html, Icon }) {
+    function WorkJournal({ entries, running, stopped, failed, phase, label, elapsed, children }) {
+      const rows = journalRows(entries, { running, stopped, failed, phase, label });
+      if (!rows.length) return null;
+      return html`<section class="gm-journal" aria-label="Çalışma günlüğü">
+        <header><${Icon} n="list" s=${15}/><strong>Çalışma günlüğü</strong>
+          ${Number.isFinite(elapsed) && html`<time aria-label="Geçen süre">${elapsed >= 60 ? Math.floor(elapsed / 60) + " dk " : ""}${elapsed % 60} sn</time>`}
+        </header>
+        <ol>
+          ${rows.map(row => {
+            const [title, icon] = states[row.state];
+            const current = row.id === "current";
+            return html`<li key=${row.id} data-state=${row.state} data-active=${current && running ? "true" : undefined}>
+              <${Icon} n=${icon} s=${14}/>
+              <span role=${current ? "status" : undefined}><b>${title}</b> <span>${row.text}</span>
+                ${row.detail && html`<small>${row.detail}</small>`}
+              </span>
+            </li>`;
+          })}
+        </ol>
+        ${children}
+      </section>`;
+    }
+
+    function ToolGuide({ entries: selected = tools.map(item => item[0]), summary = "Hangi araç ne işe yarar?" }) {
+      return html`<details class="gm-flow-guide"><summary>${summary}</summary><dl>
+        ${tools.filter(([id]) => selected.includes(id)).map(([id, name, detail]) =>
+          html`<div key=${id}><dt><${Icon} n=${id} s=${14}/>${name}</dt><dd>${detail}</dd></div>`)}
+      </dl></details>`;
+    }
+
+    function ResearchSources({ result, onSave, onRemove, saved = [], heading = "Kaynaklar" }) {
+      if (!result) return null;
+      const sources = cleanSources(result.sources, onRemove ? 30 : 6);
+      return html`<section class="gm-flow-sources" aria-label=${heading}>
+        <header><h3>${heading}</h3>${result.provider && html`<small>${result.provider}</small>`}</header>
+        ${sources.length ? html`<ul>${sources.map(source => {
+          const stored = saved.some(item => item.url === source.url);
+          return html`<li key=${source.url}><div>
+            <a href=${source.url} target="_blank" rel="noopener noreferrer">${source.title}</a>
+            <small>${new URL(source.url).hostname}</small>
+            ${source.snippet && html`<p>${source.snippet}</p>`}
+          </div>
+          ${onRemove && html`<button type="button" aria-label=${source.title + " kaydını kaldır"} onClick=${() => onRemove(source)}>Kaldır</button>`}
+          ${onSave && html`<button type="button" aria-label=${source.title + (stored ? " kaydedildi" : " kaydet")} disabled=${stored} onClick=${() => onSave(source)}>${stored ? "Kaydedildi" : "Kaydet"}</button>`}
+          </li>`;
+        })}</ul>` : html`<p>Bu sorguda kaynak bulunamadı. Daha kısa bir terimle tekrar ara.</p>`}
+        ${result.provider && html`<${ToolGuide} entries=${["search"]} summary="Web araştırması nasıl çalışır?"/>`}
+      </section>`;
+    }
+
+    function FlowImages({ items, title, onPreview, onDesign, onSave, onShare, onDownload, saved }) {
+      const images = (items || []).filter(item => item && (!item.type || item.type === "image") && imageLink(item.url));
+      if (!images.length) return null;
+      return html`<section class="gm-flow-images" aria-label="Üretilen görseller">
+        ${images.map((item, i) => {
+          const isSaved = saved.some(image => image.url === item.url);
+          const label = item.name || title || "Üretilen görsel";
+          return html`<figure key=${item.url + i}>
+            <button class="gm-flow-image-preview" type="button" aria-label=${label + " önizle"} onClick=${() => onPreview(item)}>
+              <img src=${imageLink(item.thumb) || imageLink(item.url)} alt=${label} loading="lazy"/>
+            </button>
+            <figcaption><span>${label}</span><div role="group" aria-label="Görsel işlemleri">
+              <button type="button" onClick=${() => onDesign(item)}>Tasarımda aç</button>
+              <button type="button" disabled=${isSaved} onClick=${() => onSave(item)}>${isSaved ? "Kaydedildi" : "Kaydet"}</button>
+              ${onShare && html`<button type="button" onClick=${() => onShare(item)}>Paylaş</button>`}
+              <button type="button" onClick=${() => onDownload(item)}>İndir</button>
+            </div></figcaption>
+          </figure>`;
+        })}
+      </section>`;
+    }
+
+    return { WorkJournal, ToolGuide, ResearchSources, FlowImages };
+  }
+
+  global.GitmappWorkJournal = { makeComponents, journalRows, researchQuery, cleanSources, imageLink, webLink };
+})(typeof window !== "undefined" ? window : globalThis);
