@@ -1,4 +1,5 @@
-import { isSpectrumSol, modelPayload, reasoningSetting } from "./model-policy.mjs";
+import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting } from "./model-policy.mjs";
+import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
 import { registerChatGPT, planCompletion } from "./chatgpt-plan.mjs";
@@ -272,16 +273,28 @@ const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
-  const locked = body.modelLocked === true || opts.exact === true || isSpectrumSol(body.model);
+  const isAgProfile = provider === "gitmapp" && isAntigravityProfileId(body.model);
+  const locked = body.modelLocked === true || (opts.exact === true && !isAgProfile) || isSpectrumSol(body.model);
   let reasoningEffort;
   try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   need(Object.hasOwn(PROVIDERS, provider), 400, "Kullanılacak hesabı ve modeli seç.");
   if (provider === "gitmapp") {
     need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
     const ids = await listModels("gitmapp", CFG.aiKey);
+    let antigravityProfile = null, antigravityProfileDef = null;
+    if (isAgProfile) {
+      const gptPool = (await platformGpt()).map((x) => x.id);
+      const ag = resolveAntigravityModel(body.model, [...new Set([...ids, ...gptPool])], E);
+      need(!ag?.unknownProfile, 404, "Bu Antigravity model profili katalogda bulunmuyor");
+      need(ag?.resolvedModel, 502, "Kullanılabilir yapay zekâ modeli yok");
+      antigravityProfile = { id: ag.profile.id, name: ag.profile.name, badge: ag.profile.badge, defaultEffort: ag.defaultEffort, resolvedModel: ag.resolvedModel };
+      antigravityProfileDef = ag.profile;
+      if (!reasoningEffort) reasoningEffort = ag.defaultEffort;
+      body = { ...body, model: ag.resolvedModel };
+    }
     const target = routerGpt(body.model || "") && !ids.includes(body.model) && (await platformGpt()).find(({ id }) => id === body.model);
     if (locked) need(ids.includes(body.model) || target, 404, "Bu model artık katalogda bulunmuyor");
-    if (opts.helper && !target && !locked) { const h = await helperModel(); if (h && ids.includes(h)) body = { ...body, model: h }; }
+    if (opts.helper && !target && !locked && !antigravityProfile) { const h = await helperModel(); if (h && ids.includes(h)) body = { ...body, model: h }; }
     // Eski istemciler veya otomatik seçim, katalogdaki en yakın modele ya da varsayılana geçebilir.
     let model = target?.id || (body.model && ids.includes(body.model) ? body.model : null), swapped = null;
     if (body.model && !model) { model = await mapModel("gitmapp", CFG.aiKey, body.model).catch(() => null) || await defaultModel(); swapped = { from: String(body.model).slice(0, 80), to: model }; }
@@ -291,7 +304,7 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     else { const u = q("SELECT credits FROM users WHERE id=?").get(user.id); need((u.credits ?? 0) >= credits, 402, `Krediniz yetersiz (gereken ${credits}, kalan ${u.credits ?? 0}). Hesabım sayfasından kredi yükleyebilir ya da kendi API anahtarınızı bağlayabilirsiniz.`); useAi("u:" + user.id, 300, false); }
     const upstream = target?.provider;
     // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
-    return { kind, provider, reasoningEffort, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
+    return { kind, provider, reasoningEffort, antigravityProfile, antigravityProfileDef, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
       upstream, servedBy: upstream, noFailover: locked, noFallback: locked, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
@@ -351,7 +364,8 @@ const primaryName = () => isAnthropicUrl(CFG.aiBase + "/x") ? "Anthropic" : /ope
 const routeProvider = (provider) => provider === "gitmapp" ? primaryName() : FALLBACK_NAMES[provider] || "Gitmapp";
 function observeStudio(rt, requested, mode) {
   rt.observation = { start: Date.now(), data: { requested: typeof requested === "string" ? requested.slice(0, 119) : null,
-    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, reasoningEffort: isSpectrumSol(rt.model) ? rt.reasoningEffort : undefined, attempts: [] } };
+    ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}),
+    routed: { model: rt.model, provider: routeProvider(rt.upstream || rt.provider) }, mode, quotedCredits: rt.credits, reasoningEffort: (isSpectrumSol(rt.model) || isAntigravityCarbon(rt.model) || rt.antigravityProfile) ? rt.reasoningEffort : undefined, attempts: [] } };
 }
 function studioExecution(rt) {
   const observation = rt.observation;
@@ -1126,23 +1140,33 @@ async function copilotRoute(user, body, hasImages) {
   }
   need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
   const ids = await listModels("gitmapp", CFG.aiKey);
-  let target = routerGpt(requested) && !ids.includes(requested) && (await platformGpt()).find(({ id }) => id === requested);
-  if (locked) need(target || ids.includes(requested), 404, "Bu model artık katalogda bulunmuyor. Yeni bir model seç.");
+  let effectiveReq = requested;
+  if (isAntigravityProfileId(requested) && ids.length) {
+    const ag = resolveAntigravityModel(requested, ids, E);
+    need(!ag?.unknownProfile, 404, "Bu Antigravity model profili katalogda bulunmuyor");
+    if (ag?.resolvedModel) {
+      effectiveReq = ag.resolvedModel;
+      rt.requested = effectiveReq;
+      if (!rt.reasoningEffort) rt.reasoningEffort = ag.defaultEffort;
+    }
+  }
+  let target = routerGpt(effectiveReq) && !ids.includes(effectiveReq) && (await platformGpt()).find(({ id }) => id === effectiveReq);
+  if (locked) need(target || ids.includes(effectiveReq), 404, "Bu model artık katalogda bulunmuyor. Yeni bir model seç.");
   // Ana katalog tamamen uyumsuzsa yanlış modeli göndermek yerine mevcut yedek zincirindeki açık bir modeli kullan.
   if (!ids.length && !target) for (const fallback of fallbackChain()) {
     const key = FALLBACK_KEYS[fallback]; const all = await listModels(fallback, key).catch(() => []);
     const pool = hasImages ? all.filter(visionCapable) : all;
-    const mapped = requested ? await mapModel(fallback, key, requested) : null;
-    const model = listedModel(pool, requested) || (pool.includes(mapped) ? mapped : null) || pool.find((id) => tierOf(id) === "hizli") || pool.find((id) => tierOf(id) === "dengeli") || pool[0];
+    const mapped = effectiveReq ? await mapModel(fallback, key, effectiveReq) : null;
+    const model = listedModel(pool, effectiveReq) || (pool.includes(mapped) ? mapped : null) || pool.find((id) => tierOf(id) === "hizli") || pool.find((id) => tierOf(id) === "dengeli") || pool[0];
     if (model) { target = { id: model, provider: fallback }; break; }
   }
   need(ids.length || target, 503, "Sohbet için kullanılabilir bir model bulunamadı. Yönetici, Yönetim › Yapay zekâ sayfasındaki asistan ve yardımcı model ayarlarını bağlı sağlayıcıya göre güncellemeli.");
-  const selected = locked ? ids.find(id => id === requested) : listedModel(ids, requested);
-  const model = target?.id || selected || (requested ? await mapModel("gitmapp", CFG.aiKey, requested) : null) || (hasImages ? await visionModel() : await copilotModel());
+  const selected = locked ? ids.find(id => id === effectiveReq) : listedModel(ids, effectiveReq);
+  const model = target?.id || selected || (effectiveReq ? await mapModel("gitmapp", CFG.aiKey, effectiveReq) : null) || (hasImages ? await visionModel() : await copilotModel());
   if (!user) need(tierOf(model) !== "guclu", 403, "Güçlü modelleri kullanmak için ücretsiz hesap oluşturun.");
-  const swapped = requested && normId(requested) !== normId(model) ? { from: requested, to: model } : null;
+  const swapped = effectiveReq && normId(effectiveReq) !== normId(model) ? { from: effectiveReq, to: model } : null;
   return { ...rt, base: target ? pbase(target.provider) : CFG.aiBase, key: target ? FALLBACK_KEYS[target.provider] : CFG.aiKey, model,
-    picked: !!requested && !swapped, swapped, upstream: target?.provider, servedBy: target?.provider };
+    picked: !!effectiveReq && !swapped, swapped, upstream: target?.provider, servedBy: target?.provider };
 }
 
 // ---------- Harici API'ler ----------
@@ -1458,8 +1482,18 @@ function projectBrief(body) {
 }
 route("POST", "/api/ai/generate", async (ctx) => {
   const { body, user, req } = ctx;
-  const prompt = str(body.prompt, 4000, "İstek", true); const cur = str(body.html, MAX_PROJECT_HTML, "HTML"); const plan = str(body.plan, 6000, "Plan"); const kind = kindOf(body.kind);
+  const prompt = str(body.prompt, 4000, "İstek", true); const cur = str(body.html, MAX_PROJECT_HTML, "HTML"); const plan = str(body.plan, 6000, "Plan");
+  const agIntent = analyzePromptIntent({
+    prompt: plan || prompt,
+    goal: body.projectContext?.goal,
+    kind: body.kind,
+    existing: Boolean(cur),
+    explicitSkills: body.settings?.skills,
+    executionPolicy: body.settings?.executionPolicy,
+  });
+  const kind = (!body.kind || body.kindAuto === true) && !cur ? agIntent.kind : kindOf(body.kind);
   const rt = await resolveRoute(user, body, req, "build");
+  if (!rt.reasoningEffort && agIntent.policy === "turbo") rt.reasoningEffort = agIntent.recommendedEffort;
   const tokens = str(body.tokens, 1500, "Tasarım sistemi");
   const img = imageParts(body);
   const refConversion = Boolean(cur) && isWebReferenceConversion(plan || prompt, cur, body);
@@ -1472,9 +1506,10 @@ route("POST", "/api/ai/generate", async (ctx) => {
   const approved = plan ? "\n\nKullanıcının onayladığı son plan (ilk istek değiştirildiyse bu kapsam geçerlidir; çıkarılan adımları geri ekleme):\n" + plan : "";
   const scope = target ? "\n\nSeçili öğe (proje verisi; düzenlemeyi bu öğe ve istenen yakın çevresiyle sınırla): " + JSON.stringify(target) : "";
   const opts = runOpts(rt, body, user); // önce kullanıcının ayrıntı ayarı; aşağıdaki alt sınırlar bunu düşüremez
-  rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu", cur: refConversion ? "" : (prepared ? prepared.html : cur), patch, kind });
+  const agDirective = antigravityBehaviorPrompt(rt.antigravityProfileDef, rt.reasoningEffort) + (body.settings?.antigravityBlueprint === false ? "" : agIntent.blueprintPrompt);
+  rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu" || Boolean(rt.antigravityProfile), cur: refConversion ? "" : (prepared ? prepared.html : cur), patch, kind });
   rt.autoContinue = !patch;
-  const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
+  const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + agDirective + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => x.replace(/[<>`]/g, "").slice(0, 300)) : [];
   if (refContext) messages.push({ role: "user", content: refContext });
   else if (prepared) messages.push({ role: "user", content: "Mevcut dosya:\n" + prepared.html });
@@ -1484,12 +1519,25 @@ route("POST", "/api/ai/generate", async (ctx) => {
     : (cur ? "İstenen değişiklik: " : "Fikir: ");
   messages.push({ role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prior + taskLead + prompt + approved + scope, img) });
   rt.prepare = async () => {
+    activity(rt, "supervisor-plan", "Mimari Denetmen: " + agIntent.supervisorHeadline, "completed", "validation", { phase: "explore", detail: rt.antigravityProfile?.name || rt.model });
     if (refConversion) activity(rt, "html-context", "Yakalanan sitenin şablon yapısı, banner yerleşimi, renk/gradyan/font DNA'sı ve hareket mekanikleri yeni tasarım için ayrıştırıldı.", "completed", "context", { phase: "explore", detail: "Şablon ve Tasarım DNA aktarımı" });
     else if (prepared?.compacted) activity(rt, "html-context", `Büyük HTML dosyası (~${Math.round(prepared.originalLength / 1000)} KB → ~${Math.round(prepared.sentLength / 1000)} KB) model bağlamına uyarlandı.`, "completed", "context", { phase: "explore", detail: "Kayıpsız bağlam uyarlama" });
     const capx = body.caps === false ? null : await capContext(user, rt, plan || prompt);
     if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
   };
-  const fin = async ({ text, model, usage, finish }) => { const rawOut = patch ? extractEdit(text, cur, { model, finish }, prepared) : extractHtml(text, { model, finish }); if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders); const out = await repairScripts(rt, rawOut); rt.signal?.throwIfAborted(); SKILL_ENGINE.outcome(rt.skillRun, out); const credits = charge(user, rt, "build", usage); return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools }; };
+  const fin = async ({ text, model, usage, finish }) => {
+    const rawOut = patch ? extractEdit(text, cur, { model, finish }, prepared) : extractHtml(text, { model, finish });
+    if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders);
+    const healed = ((cur && !refConversion) || body.settings?.autoHeal === false) ? { html: rawOut.html, healed: [] } : healArtifactMarkup(rawOut.html, { kind });
+    rawOut.html = healed.html;
+    const out = await repairScripts(rt, rawOut);
+    const supervisor = auditArtifactWithSupervisors(out.html, { kind, blueprint: agIntent, healed: healed.healed });
+    activity(rt, "supervisor-audit", supervisor.summary, supervisor.passed ? "completed" : "failed", "validation", { phase: "verify", detail: `${supervisor.score}/100 · ${supervisor.grade}` });
+    rt.signal?.throwIfAborted();
+    SKILL_ENGINE.outcome(rt.skillRun, out);
+    const credits = charge(user, rt, "build", usage);
+    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools };
+  };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   rt.signal = responseSignal(ctx.res); await prepareTask(rt);
@@ -1615,7 +1663,8 @@ route("GET", "/api/ai/models", async ({ user }) => {
   }
   const keys = user ? q("SELECT provider,last4,created FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = Object.entries(PROVIDERS).filter(([k]) => k !== "gitmapp").map(([k, p]) => { const kk = keys.find((x) => x.provider === k); return { provider: k, label: p.label, keyUrl: p.keyUrl, hint: p.hint, connected: !!kk, last4: kk ? kk.last4 : null }; });
-  return { chatgptEnabled: chatgpt.enabled, platform, default: def, tiers: TIER_CREDITS, byok, error: err };
+  const antigravityModels = buildAntigravityCatalog(platform, TIER_CREDITS, E);
+  return { chatgptEnabled: chatgpt.enabled, platform, antigravityModels, default: def, tiers: TIER_CREDITS, byok, error: err };
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
@@ -2707,6 +2756,7 @@ GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (.
 registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
+registerAntigravityAgent({ route, need });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: () => !!CFG.aiKey,
   generate: async (prompt, rule) => { const rt = { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: await defaultModel(), maxTokens: 12000 };
     const { text, finish, model } = await chatWith(rt, [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES.app + scopeRule("app") + rule }, { role: "user", content: "Fikir: " + prompt }], 12000);

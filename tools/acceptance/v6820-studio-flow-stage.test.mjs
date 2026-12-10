@@ -10,10 +10,10 @@ test("v6.82.0 Stüdyo Akış Sahnesi (Envato yatay vitrin, sürükle-bırak ve A
   const sfsJs = read("spectrum/studio-flow-stage.js");
   const sfsCss = read("spectrum/studio-flow-stage.css");
 
-  assert.match(html, /const VERSION="6\.8[2-9]\.\d+";/);
+  assert.match(html, /const VERSION="6\.(8[2-9]|9\d)\.\d+";/);
   assert.match(html, /\{v:"6\.82\.0",date:"2026-12-07"/);
-  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.8[2-9]\.\d+"/);
-  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.8[2-9]\.\d+"/);
+  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.(8[2-9]|9\d)\.\d+"/);
+  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.(8[2-9]|9\d)\.\d+"/);
 
   // gemini-harmony.css en sonda kalmalı
   const sfsCssPos = html.indexOf("spectrum/studio-flow-stage.css");

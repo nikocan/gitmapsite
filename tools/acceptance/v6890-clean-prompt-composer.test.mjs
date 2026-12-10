@@ -34,7 +34,7 @@ test("v6.89.0 tek çerçeveli sade prompt mimarisi ve Antigravity tarzı altta Y
   const composerCss = read("catalog/prompt-composer.css");
 
   // 1. Sürüm, önbellek sorguları ve Türkçe CHANGELOG
-  assert.match(html, /const VERSION="6\.89\.0"/);
+  assert.match(html, /const VERSION="6\.(?:89|9\d)\.\d+"/);
   assert.match(html, /\{v:"6\.89\.0",date:"2026-12-09"/);
   assert.match(html, /spectrum\/workspace-context-bar\.css\?v=6\.89\.0/);
   assert.match(html, /spectrum\/antigravity-dna\.css\?v=6\.89\.0/);

@@ -11,7 +11,7 @@ test("v6.91.0 Web Yakalama tüm şablon, banner, renk/gradyan, font ağırlığ�
   const rwpCss = read("spectrum/right-web-panel.css");
 
   // 1. Sürüm ve CHANGELOG
-  assert.match(html, /const VERSION="6\.91\.0"/);
+  assert.match(html, /const VERSION="6\.(?:9[1-9])\.\d+"/);
   assert.match(html, /\{v:"6\.91\.0",date:"2026-12-09"/);
 
   // 2. RightWebPanel: toDesignProfile tüm derin DNA alanlarını taşır ve sektör hızlı şablonlarını sunar

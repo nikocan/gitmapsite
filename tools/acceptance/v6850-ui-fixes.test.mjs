@@ -19,7 +19,7 @@ test("v6.85.0 önizleme açılır menüsü, Rehber kontrastı, Sunucu sekmeleri,
   const wrJs = read("spectrum/web-reference.js");
 
   // 1. Sürüm ve CHANGELOG
-  assert.match(html, /const VERSION="6\.8[5-9]\.\d+"/);
+  assert.match(html, /const VERSION="6\.(8[5-9]|9\d)\.\d+"/);
   assert.match(html, /\{v:"6\.85\.0"/);
 
   // 2. Önizleme ⋯ menüsü düğmeleri 38px'e sıkışmamalı (IMG_1375)

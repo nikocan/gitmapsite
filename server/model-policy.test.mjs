@@ -39,3 +39,14 @@ test("Gemini, OpenAI o/GPT-5 and DeepSeek R1 support reasoning effort with safe 
   assert.equal(o3.reasoning_effort, "high");
   assert.equal(o3.max_completion_tokens, 10000);
 });
+test("Antigravity Gemini 4 Carbon preserves max effort while Gemini 4 Flash/Pro clamp to standard efforts", () => {
+  for (const id of ["antigravity/gemini-4-carbon", "antigravity/gemini-4-pro", "antigravity/gemini-4-flash"]) {
+    assert.equal(supportsReasoningEffort(id), true, id);
+  }
+  const carbonOr = modelPayload("gitmapp", "https://openrouter.ai/api/v1", { model: "antigravity/gemini-4-carbon", max_tokens: 24000 }, "max");
+  assert.deepEqual(carbonOr.reasoning, { effort: "max" });
+  const flashGem = modelPayload("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", { model: "antigravity/gemini-4-flash", max_tokens: 12000 }, "max");
+  assert.equal(flashGem.model, "gemini-4-flash");
+  assert.equal(flashGem.reasoning_effort, "high");
+});
+

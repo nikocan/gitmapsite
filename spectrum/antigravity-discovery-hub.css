@@ -1,0 +1,635 @@
+/* Gitmapp v6.89.2 — İlk Giriş Prompt Altı Ferah Boşluk & UI/UX Gelişmiş Keşfet + 10 Açık Kaynak Beceri Vitrini */
+/* Not: Kullanıcı önizleme yalıtımı için çıplak iframe seçicisi kullanılmaz (.ag-disc-preview-frame kullanılır). */
+
+/* 1. İlk girişte (HomePage) prompt alt tarafında gözü dinlendiren ferah mimari boşluk */
+.home-reference.spectrum-home > .home-reference-hero {
+  padding-bottom: clamp(32px, 5.2vh, 58px);
+  margin-bottom: clamp(22px, 3.6vh, 42px);
+  border-bottom: 1px solid color-mix(in srgb, var(--home-line, rgba(148, 163, 184, 0.16)) 65%, transparent);
+}
+
+/* 2. Ana Keşfet Hub Kapsayıcısı */
+.ag-disc-hub {
+  --agd-bg: color-mix(in srgb, var(--spectrum-surface, #13161f) 92%, #0b0e15);
+  --agd-card: color-mix(in srgb, var(--spectrum-raised, #191e2b) 94%, #0f131d);
+  --agd-line: color-mix(in srgb, var(--spectrum-border, rgba(148, 163, 184, 0.18)) 92%, transparent);
+  --agd-ink: var(--spectrum-ink, #f1f5f9);
+  --agd-muted: var(--spectrum-muted, #94a3b8);
+  --agd-accent: var(--ag-shell-accent, var(--spectrum-accent, #5b9bf8));
+  position: relative;
+  margin: 24px 0 32px;
+  padding: clamp(18px, 2.5vw, 28px);
+  border-radius: 24px;
+  border: 1px solid var(--agd-line);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--agd-accent) 10%, transparent), transparent 46%),
+    radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.08), transparent 44%),
+    var(--agd-bg);
+  color: var(--agd-ink);
+}
+
+:root[data-spectrum="light"] .ag-disc-hub {
+  --agd-bg: #f8fafd;
+  --agd-card: #ffffff;
+  --agd-line: rgba(15, 23, 42, 0.11);
+  --agd-ink: #0f172a;
+  --agd-muted: #475569;
+}
+
+.ag-disc-hub.is-store {
+  margin-top: 16px;
+}
+
+/* Başlık ve Üst Kontroller */
+.ag-disc-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ag-disc-title-wrap {
+  max-width: 720px;
+}
+
+.ag-disc-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.ag-disc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--agd-accent) 16%, transparent);
+  color: var(--agd-accent);
+  border: 1px solid color-mix(in srgb, var(--agd-accent) 36%, transparent);
+}
+
+.ag-disc-badge.is-emerald {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+:root[data-spectrum="light"] .ag-disc-badge.is-emerald {
+  color: #047857;
+}
+
+.ag-disc-title-wrap h2 {
+  margin: 0 0 6px;
+  font-size: clamp(21px, 2.3vw, 29px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--agd-ink);
+}
+
+.ag-disc-title-wrap h2 span {
+  color: var(--agd-accent);
+}
+
+.ag-disc-title-wrap p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--agd-muted);
+}
+
+.ag-disc-hd-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 3. İnteraktif Beceri Birleştirici & pstack Poteto-Mode Laboratuvarı */
+.ag-poteto-lab {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--agd-accent) 30%, var(--agd-line));
+  background: color-mix(in srgb, var(--agd-card) 92%, transparent);
+  display: grid;
+  gap: 14px;
+}
+
+.ag-poteto-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ag-poteto-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-poteto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.16);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+:root[data-spectrum="light"] .ag-poteto-pill {
+  color: #5b21b6;
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.ag-poteto-modes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ag-poteto-mode-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--agd-line);
+  background: transparent;
+  color: var(--agd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.ag-poteto-mode-btn:hover {
+  color: var(--agd-ink);
+  border-color: color-mix(in srgb, var(--agd-accent) 45%, var(--agd-line));
+}
+
+.ag-poteto-mode-btn.on {
+  background: color-mix(in srgb, var(--agd-accent) 18%, transparent);
+  color: var(--agd-ink);
+  border-color: var(--agd-accent);
+}
+
+.ag-poteto-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ag-skill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-bg);
+  color: var(--agd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.ag-skill-toggle i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  display: inline-block;
+}
+
+.ag-skill-toggle.on {
+  background: color-mix(in srgb, var(--agd-accent) 15%, var(--agd-card));
+  color: var(--agd-ink);
+  border-color: var(--agd-accent);
+}
+
+.ag-poteto-recipe {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--agd-bg);
+  border: 1px solid var(--agd-line);
+}
+
+.ag-poteto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ag-poteto-steps strong {
+  font-size: 13px;
+  color: var(--agd-ink);
+}
+
+.ag-poteto-steps small {
+  font-size: 12px;
+  color: var(--agd-muted);
+  line-height: 1.45;
+}
+
+.ag-poteto-cta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 4. Kategori Sekmeleri & Arama */
+.ag-disc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ag-disc-cats {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ag-disc-cat {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-card);
+  color: var(--agd-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.ag-disc-cat:hover {
+  color: var(--agd-ink);
+}
+
+.ag-disc-cat.on {
+  background: var(--agd-accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+:root[data-spectrum="dark"] .ag-disc-cat.on {
+  color: #081120;
+  font-weight: 700;
+}
+
+.ag-disc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-card);
+}
+
+.ag-disc-search input {
+  border: 0;
+  background: transparent;
+  color: var(--agd-ink);
+  font-size: 13px;
+  width: 100%;
+  outline: none;
+}
+
+/* 5. Görsel UI/UX Uygulama Kartları Izgarası */
+.ag-disc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
+  gap: 16px;
+}
+
+.ag-disc-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-card);
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ag-disc-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--card-tone, var(--agd-accent)) 52%, var(--agd-line));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+/* Kart Üstü Canlı Mini-UI Görsel Ekranı */
+.ag-disc-screen {
+  position: relative;
+  height: 164px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--card-tone, #38bdf8) 26%, transparent), transparent 58%),
+    linear-gradient(160deg, #0d121c, #141b29);
+  color: #f1f5f9;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ag-disc-screen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.ag-disc-repo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+}
+
+.ag-disc-lic {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Mini UI Mock Bileşenleri */
+.ag-mini-ui {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(8px);
+}
+
+.ag-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.ag-mini-tag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--card-tone, #38bdf8) 24%, rgba(15, 23, 42, 0.8));
+  color: #ffffff;
+}
+
+.ag-mini-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  align-items: end;
+  height: 28px;
+}
+
+.ag-mini-bars i {
+  display: block;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--card-tone, #38bdf8), rgba(56, 189, 248, 0.25));
+}
+
+.ag-mini-nodes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.ag-mini-nodes span {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+}
+
+.ag-mini-nodes em {
+  font-style: normal;
+  color: var(--card-tone, #38bdf8);
+  font-size: 11px;
+}
+
+/* Kart Gövdesi */
+.ag-disc-body {
+  padding: 14px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.ag-disc-body h3 {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.3;
+  color: var(--agd-ink);
+}
+
+.ag-disc-body p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: var(--agd-muted);
+  flex: 1;
+}
+
+.ag-disc-modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ag-disc-modules span {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--agd-ink) 6%, transparent);
+  color: var(--agd-muted);
+}
+
+.ag-disc-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.ag-disc-actions .btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.ag-disc-combine-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--agd-line);
+  background: transparent;
+  color: var(--agd-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ag-disc-combine-btn.on {
+  border-color: var(--agd-accent);
+  color: var(--agd-accent);
+  background: color-mix(in srgb, var(--agd-accent) 12%, transparent);
+}
+
+/* 6. Canlı Etkileşimli Uygulama Önizleme Modalı */
+.ag-disc-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(6, 9, 15, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2vw, 24px);
+}
+
+.ag-disc-modal {
+  width: min(1180px, 100%);
+  height: min(86vh, 840px);
+  border-radius: 22px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-bg);
+  color: var(--agd-ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+.ag-disc-modal-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--agd-line);
+  background: var(--agd-card);
+}
+
+.ag-disc-modal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ag-disc-modal-meta strong {
+  font-size: 15px;
+}
+
+.ag-disc-modal-meta small {
+  font-size: 12px;
+  color: var(--agd-muted);
+}
+
+.ag-disc-modal-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-disc-modal-stage {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: #090c12;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.ag-disc-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #0f172a;
+  transition: max-width 200ms ease;
+}
+
+.ag-disc-modal-stage.is-tablet .ag-disc-preview-frame {
+  max-width: 780px;
+}
+
+.ag-disc-modal-stage.is-mobile .ag-disc-preview-frame {
+  max-width: 400px;
+}
+
+@media (max-width: 780px) {
+  .ag-poteto-recipe {
+    grid-template-columns: 1fr;
+  }
+  .ag-disc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-disc-card,
+  .ag-disc-cat,
+  .ag-poteto-mode-btn,
+  .ag-skill-toggle,
+  .ag-disc-preview-frame {
+    transition: none !important;
+  }
+}

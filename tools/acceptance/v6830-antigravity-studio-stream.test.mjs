@@ -11,10 +11,10 @@ test("v6.83.0 Antigravity Stüdyo Akışı: sıkışma/çakışma önleme, rAF t
   const sfsCss = read("spectrum/studio-flow-stage.css");
 
   // Sürüm, değişiklik günlüğü ve önbellek sorguları
-  assert.match(html, /const VERSION="6\.8[3-9]\.\d+";/);
+  assert.match(html, /const VERSION="6\.(8[3-9]|9\d)\.\d+";/);
   assert.match(html, /\{v:"6\.83\.0",date:"2026-12-07"/);
-  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.8[3-9]\.\d+"/);
-  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.8[3-9]\.\d+"/);
+  assert.match(html, /href="spectrum\/studio-flow-stage\.css\?v=6\.(8[3-9]|9\d)\.\d+"/);
+  assert.match(html, /src="spectrum\/studio-flow-stage\.js\?v=6\.(8[3-9]|9\d)\.\d+"/);
 
   assert.doesNotMatch(html, /<\$\{StudioFlowStage\}\s+variant="inline"/);
 
