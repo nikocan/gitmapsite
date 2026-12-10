@@ -128,6 +128,22 @@ test("healArtifactMarkup ve 3'lü Denetmen (Supervisors) kırık görseli/viewpo
   const broken = auditArtifactWithSupervisors(`<!DOCTYPE html><html><head><title>X</title></head><body><script>function ( {</script></body></html>`, { kind: "app" });
   assert.equal(broken.passed, false);
   assert.equal(broken.supervisors.find((s) => s.id === "engineering").status, "failed");
+
+  // Harici https:// görseller de 404 koruması almalı, data: URI'lere dokunulmamalı
+  const extImgs = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Emlak</title></head><body><img src="https://images.unsplash.com/photo-404" alt="Ev"><img src="data:image/svg+xml,<svg/>" alt="Logo"></body></html>`;
+  const healedExt = healArtifactMarkup(extImgs, { kind: "site" });
+  assert.equal((healedExt.html.match(/onerror="/g) || []).length, 1);
+
+  // Gövdeye sızan ham JavaScript (<script> olmadan) 3'lü Denetmen'den geçememeli
+  const leakedSite = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parkurlar Emlak</title></head><body><main><h1>Parkurlar Emlak</h1></main><footer>© 2026</footer>const root = document.documentElement; const themeToggle = document.getElementById('themeToggle'); themeToggle.addEventListener('click', function(){ localStorage.setItem('parkurlar_theme', 'light'); }); })();</body></html>`;
+  const leakAudit = auditArtifactWithSupervisors(leakedSite, { kind: "site" });
+  assert.equal(leakAudit.passed, false);
+  assert.equal(leakAudit.supervisors.find((s) => s.id === "engineering").status, "failed");
+
+  // Kısa emlak istemi sektörü doğru algılamalı
+  const realEstate = analyzePromptIntent({ prompt: "emlak sitesi yap", kind: "site" });
+  assert.ok(realEstate.sector, "Kısa emlak istemi sektör algılamalı");
+  assert.match(realEstate.sector.name, /Emlak|Gayrimenkul/i);
 });
 
 test("registerAntigravityAgent uç noktaları çalışır ve boş istemde 400 döner", () => {

@@ -4353,7 +4353,7 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.103.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.103.1"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4362,8 +4362,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.103.0";
+const VERSION="6.103.1";
 const CHANGELOG=[
+ {v:"6.103.1",date:"2026-12-10",items:["Üretilen sayfalarda ham JavaScript kodunun ekrana metin olarak sızması sunucu ve önizleme kapılarında yakalanıp kredisiz otomatik onarım hattına bağlandı; yanıtı finish_reason=stop ile yarıda kesen sağlayıcılarda da otomatik tamamlama ve /api/ai/review yanıt bütçesi etkinleştirildi.","Yeni sekmede aç (about:blank) önizlemesi ve yayındaki uygulamalar (serveApp) artık localStorage yedeği, güvenli bağlantı yönlendirmesi ve kırık harici görsel SVG korumasıyla çalışır; 404 veren harici görsellerde kırık ikon gösterilmez.","Tireli tasarım temalarının (atelier-ada, istanbul-noir, kinetik-kobalt, spatial-zumrut, isvicre-brut) tema çözücüde eşleşmeme, pano adının (“Parkurlar”) uygulama adına sızma ve kısa sektör istemlerinde (“emlak sitesi”) sektör algılamama sorunları giderildi."]},
  {v:"6.103.0",date:"2026-12-10",items:[
   "Dot artık Stüdyo'yu görüyor (Gözle → Teşhis → Onar → Doğrula): her işin sonucu, gerçek hata mesajı ve kodu Dot'a anında bildirilir. Dot hatayı sen sormadan açıklar; durum uydurmaz, bilmediğini söyler.",
   "Kendi kendini onarma: Auto kipte plan okunamadı, zaman aşımı veya geçici sunucu hatası olduğunda Dot son işi en çok iki kez kendisi yeniden dener. Kredi, anahtar ve yetki hatalarında yeniden denemez, nedenini söyler.",
@@ -7815,8 +7816,10 @@ function makeBoard(spec,screen,layout,color){
   name:title+" · "+base.name,tag:compositions[layout]};
 }
 function boardAt(spec,n){
- const variant=(n*37+spec.index*13)%300;
- return makeBoard(spec,Math.floor(variant/60),Math.floor(variant/12)%5,variant%12);
+ const count=spec.preferred.length;
+ const total=25*count;
+ const variant=(n*37+spec.index*13)%total;
+ return makeBoard(spec,Math.floor(variant/(5*count)),Math.floor(variant/count)%5,variant%count);
 }
 function lookupDesign(id){
  if(String(id).endsWith("-koyu")&&!String(id).startsWith("pk-")){
@@ -7825,11 +7828,13 @@ function lookupDesign(id){
  }
  if(designIndex.has(id))return designIndex.get(id);
  if(String(id).startsWith("pk-"))return lookupPanel(id);
- const match=/^([a-z]+)-([0-4])-([0-4])-([a-z]+)$/.exec(id);
+ const match=/^([a-z]+)-([0-4])-([0-4])-([a-z][a-z0-9-]*)$/.exec(id);
  if(!match)return;
  const [,sector,screen,layout,base]=match,spec=boardSpecs.find(s=>s.sector.id===sector);
  if(!spec||!designIndex.has(base))return;
- const color=(spec.preferred.indexOf(base)-Number(screen)-Number(layout)+12)%12;
+ const count=spec.preferred.length,idx=spec.preferred.indexOf(base);
+ if(idx<0)return;
+ const color=((idx-Number(screen)-Number(layout))%count+count)%count;
  return makeBoard(spec,Number(screen),Number(layout),color);
 }
 const DEFAULT_TH=["material","cam","minimal"];
@@ -7965,7 +7970,9 @@ function tasteSuggest(text,d=TASTE.get()){
 // Pano ekran düzeni yalnızca aynı sektördeki projelere gider; oyunlara hiç gitmez.
 function designPayload(t,kind,sector){
  if(!t)return t;
- const base=t.sector?designIndex.get(t.id.replace(/-koyu$/,"").split("-").pop()):t;
+ const baseId=String(t.id||"").replace(/-koyu$/,"").replace(/^[a-z]+-[0-4]-[0-4]-/,"");
+ const base=t.sector?(designIndex.get(baseId)||t):t;
+ const cleanName=String((base||t).name||"").replace(/^[^·]+·\s*/,"").trim()||"Özgün Tema";
  const own=t.sector===sector||(kind==="game"&&t.sector==="oyun");
  const profile=catalogProfile(t,t.sector||sector);
  const mode=t.previewMode||"light";
@@ -7977,8 +7984,9 @@ function designPayload(t,kind,sector){
  ].join(", ")).join(" / ");
  const typography=catalogHeading(t)==="Georgia,serif"?" Başlıklarda Georgia, gövde metninde "+t.font+" kullan.":"";
  const blueprint=t.blueprint||(t.sector&&own?"Dört ekran: "+screens+". Hedef kullanıcılar: "+profile.audience+". "+profile.setup+"."+typography:undefined);
- const style=(base||t).style+(t.dash?"":" Her iki görünüm için erişilebilir açık ve koyu renk paleti, tema geçiş düğmesi ve kalıcı tercih ekle."+ (mode==="dark"?" Başlangıç görünümü koyu.":""));
- return {id:t.id,name:(base||t).name,font:t.font,radius:t.r,palette,style,...(blueprint?{blueprint}: {})};
+ const themeHint=t.dash?"":(mode==="dark"?" Başlangıç görünümü koyu; tema geçişi eklersen açık ve koyu modun her ikisinde de tüm metin/soluk/kenarlık renklerini en az 4.5:1 kontrastla tanımla.":" Tema geçişi istenirse açık ve koyu modun her ikisinde de tüm metin/soluk/kenarlık renklerini en az 4.5:1 kontrastla tanımla.");
+ const style=(base||t).style+themeHint;
+ return {id:t.id,name:cleanName,font:t.font,radius:t.r,palette,style,...(blueprint?{blueprint}: {})};
 }
 
 // Tema önizlemesi (telefon ya da tarayıcı çerçevesi)
@@ -9040,8 +9048,10 @@ function inspectPreviewQuality(revision){
    if(!el)return false;
    if(uncertain.has(el))return uncertain.get(el);
    const css=style(el);
+   const bgColor=rgb(css.backgroundColor);
+   const transparentBlur=css.backdropFilter&&css.backdropFilter!=="none"&&(!bgColor||bgColor[3]<0.5);
    const result=+css.opacity!==1||css.mixBlendMode!=="normal"||css.filter!=="none"||
-    (css.backdropFilter&&css.backdropFilter!=="none")||uncertainLayer(el.parentElement);
+    transparentBlur||uncertainLayer(el.parentElement);
    uncertain.set(el,result);
    return result;
   }
@@ -9152,9 +9162,10 @@ function htmlGuard(next,prev,ask,allowFreshRebuild=false){const h=stripInternal(
  const sh=htmlShape(h);if(!sh.closed)return {ok:false,why:"yanıt yarıda kesilmiş (sayfa kapanış etiketleri yok)",html:h};
  if(!sh.balanced)return {ok:false,why:"kod yapısı bozuk (kapanmamış betik ya da stil bloğu)",html:h};
  let doc;try{doc=new DOMParser().parseFromString(h,"text/html")}catch(e){return {ok:true,html:h}}
- const b=doc.body;if(b){const c=b.cloneNode(true);c.querySelectorAll("script,style,noscript,template").forEach(x=>x.remove());const txt=c.textContent||"";
-  const code=(txt.match(/=>|addEventListener\(|document\.querySelector|function\s*\(|\}\);|const\s+\w+\s*=/g)||[]).length;
-  if(code>=6&&code*25>txt.replace(/\s+/g,"").length*0.08)return {ok:false,why:"kod sayfaya yazı olarak sızmış",html:h};
+ const b=doc.body;if(b){const c=b.cloneNode(true);c.querySelectorAll("script,style,pre,code,noscript,template,svg").forEach(x=>x.remove());const txt=c.textContent||"";
+  const code=(txt.match(/\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=|document\.(?:getElementById|querySelector|querySelectorAll|documentElement|createElement)\b|window\.addEventListener\b|\.(?:addEventListener|setAttribute)\s*\(|localStorage\.(?:get|set|remove)Item\s*\(|\bfunction\s*[A-Za-z_$]?[\w$]*\s*\([^)]{0,80}\)\s*\{|\}\s*\)\s*\(\s*\)\s*;|\}\s*\)\s*;|=>\s*\{/g)||[]).length;
+  const hasDomOrIife=/document\.(?:getElementById|querySelector|documentElement)|addEventListener\s*\(|\}\s*\)\s*\(\s*\)\s*;|localStorage\.(?:get|set)Item/.test(txt);
+  if(code>=5||(code>=3&&hasDomOrIife&&code*24>txt.replace(/\s+/g,"").length*0.04))return {ok:false,why:"kod sayfaya yazı olarak sızmış",html:h};
   if(!b.querySelector("*")&&txt.trim().length<20&&!/<script/i.test(h))return {ok:false,why:"ekran boş görünüyor",html:h}}
  const freshFromCapture=(allowFreshRebuild||/data-gm-(?:dna-tokens|fullpage|rehydrate|multipage-router)=/i.test(prev||"")||isWholeProjectBuildAsk(ask))&&isWholeProjectBuildAsk(ask)&&h.length>=1600;
  if(!freshFromCapture&&prev&&prev.length>8000&&h.length<prev.length*0.35&&!/sadeleştir|kısalt|baştan|sıfırdan|yeniden yaz|kaldır|sil|temizle/i.test(ask||""))return {ok:false,why:"sayfanın büyük kısmı silinmiş ("+Math.round(prev.length/1024)+" KB → "+Math.round(h.length/1024)+" KB)",html:h};
@@ -11871,7 +11882,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   // dinleme başladığındaki metnin üstüne güncel dökümü yazıyoruz, böylece cümle tekrar etmez
   const base=input.trim()?input.replace(/\s+$/,"")+" ":"";
   r.onstart=()=>{if(recRef.current===r)setListening(true)};r.onresult=e=>{if(recRef.current===r)setInput(base+speechText(e.results))};r.onend=()=>{if(recRef.current===r){recRef.current=null;setListening(false)}};r.onerror=e=>{if(recRef.current!==r)return;setListening(false);toast(e.error==="not-allowed"?"Mikrofon izni verilmedi. İsteğini yazabilirsin.":"Ses alınamadı. İsteğini yazabilir veya yeniden deneyebilirsin.");document.querySelector("textarea.gta")?.focus()};try{r.start()}catch{recRef.current=null;setListening(false);toast("Mikrofon açılamadı. İsteğini yazabilirsin.");document.querySelector("textarea.gta")?.focus()}}
- function openTab(){const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}w.opener=null;w.document.title=st.title||"Önizleme";w.document.body.style.margin="0";const f=w.document.createElement("iframe");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");f.style.cssText="border:0;position:fixed;inset:0;width:100%;height:100%;display:block";f.title="Önizleme";f.srcdoc=frameDoc(resolve(st.html),CLIPBOARD_FEEDBACK_SCRIPT);w.document.body.appendChild(f);interactionPulse(frameRef.current,"open")}
+ function openTab(){const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}w.opener=null;w.document.title=st.title||"Önizleme";w.document.body.style.margin="0";const f=w.document.createElement("iframe");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");f.style.cssText="border:0;position:fixed;inset:0;width:100%;height:100%;display:block";f.title="Önizleme";f.srcdoc=frameDoc(preview(st.html),CLIPBOARD_FEEDBACK_SCRIPT);w.document.body.appendChild(f);interactionPulse(frameRef.current,"open")}
  function reset(){if(!sure){setSure(true);setTimeout(()=>setSure(false),3000);return}if(switchProject(blank)===false)return;setInput("");setTodo(null);setAtts([]);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setSure(false);setPlan(null)}
  // Asistan köprüsü: yan paneldeki asistanın istediği adımları imleçle yapar
  useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="u"){e.preventDefault();fileRef.current&&fileRef.current.click()}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[]);

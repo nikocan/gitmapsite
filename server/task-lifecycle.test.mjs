@@ -59,18 +59,22 @@ test("tüm sözdizimi hataları sayılır, tanı metni sınırlıdır ve sonuç 
   assert.match(result.verification.checks.find(c => c.id === "script-syntax").detail, /^5 sözdizimi hatası/);
 });
 
-test("kesilen belge, kapanmayan betik ve uygulanmayan yama hazır sayılamaz", () => {
+test("kesilen belge, kapanmayan betik, gövdeye sızan ham JS ve uygulanmayan yama hazır sayılamaz", () => {
+  const leaked = '<!doctype html><html><head><title>Emlak</title></head><body><h1>İlanlar</h1>const root = document.documentElement; const btn = document.getElementById("t"); btn.addEventListener("click", function(){ localStorage.setItem("k","v"); }); })();</body></html>';
   for (const out of [
     { html: PAGE.replace("</html>", "") },
     { html: PAGE, truncated: true },
     { html: PAGE.replace("</script>", "") },
     { html: PAGE.replace("<script>const x = 1;</script>", "<style>body{") },
+    { html: leaked },
     { html: PAGE, unappliedPatches: 1 },
   ]) {
     const result = artifactVerification(out);
     assert.equal(result.outcome, "needs_attention");
     assert.ok(result.verification.checks.some(c => c.status === "failed"));
   }
+  const leakCheck = artifactVerification({ html: leaked }).verification.checks.find(c => c.id === "leaked-code");
+  assert.equal(leakCheck?.status, "failed");
 });
 
 test("modelin kontrol iddiası gerçek sunucu doğrulamasıyla değiştirilir", () => {

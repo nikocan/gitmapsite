@@ -226,3 +226,29 @@ test("projenin geliştirme amacı kaydedilir, yeniden açılır ve boyutu sını
   await f.api("PUT", "/api/apps/" + app.id, { meta: { developmentGoal: { invalid: true } } });
   assert.equal((await f.api("GET", "/api/apps/" + app.id)).app.meta.developmentGoal, app.meta.developmentGoal);
 });
+
+test("gövdeye sızan ham JS kredisiz otomatik onarım tetikler ve temiz belge döndürür", async t => {
+  const leaked = '<!doctype html><html><head><title>Emlak</title></head><body><main><h1>İlanlar</h1></main>const root = document.documentElement; const btn = document.getElementById("t"); btn.addEventListener("click", function(){ localStorage.setItem("k","v"); }); })();</body></html>';
+  const fixed = '<!doctype html><html><head><title>Emlak</title></head><body><main><h1>İlanlar</h1></main><script>(function(){const root = document.documentElement; const btn = document.getElementById("t"); if(btn) btn.addEventListener("click", function(){ localStorage.setItem("k","v"); }); })();</script></body></html>';
+  const f = await fixture(t, [leaked, fixed]);
+  const s = await f.open(); await s.finished;
+  const done = s.events.find(e => e.t === "done");
+  assert.ok(done, JSON.stringify(s.events));
+  assert.equal(f.seen.length, 2, "sızan JS için otomatik onarım çağrısı yapılmalı");
+  assert.equal(done.autoFixed, 1);
+  assert.equal(done.outcome, "ready_for_review");
+  assert.match(done.html, /<script>\(function\(\)/);
+});
+
+test("sağlayıcı finish_reason=stop ile HTML'i yarıda keserse devam ettirme otomatik tamamlar", async t => {
+  const part1 = "<!doctype html><html><head><title>Emlak</title></head><body><main><h1>İlanlar</h1>" + "<p>İlan satırı</p>".repeat(25);
+  const part2 = "<script>const ready = true;</script></main></body></html>";
+  const f = await fixture(t, [part1, part2]);
+  const s = await f.open(); await s.finished;
+  const done = s.events.find(e => e.t === "done");
+  assert.ok(done, JSON.stringify(s.events));
+  assert.equal(f.seen.length, 2, "eksik </html> olan stop yanıtı tamamlatılmalı");
+  assert.equal(done.outcome, "ready_for_review");
+  assert.match(done.html, /<\/html>$/);
+});
+

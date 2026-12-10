@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { inspectScripts } from "./quality.mjs";
+import { detectLeakedCode, inspectDocumentTags, inspectScripts } from "./quality.mjs";
 
 const META_KEYS = ["branch", "base", "pr", "sha", "repo", "workflow", "command", "url", "filesCount"];
 function sanitizeMeta(raw) {
@@ -65,11 +65,12 @@ export function createActivityFeed({ runId = crypto.randomUUID(), now = Date.now
 // Compilation is a static check, never proof that the UI works in a browser.
 export function artifactVerification(out) {
   const audit = inspectScripts(out.html);
-  const html = String(out.html || "").replace(/<!--[\s\S]*?-->/g, "");
-  const balanced = ["script", "style"].every(tag => (html.match(new RegExp("<" + tag + "\\b", "gi")) || []).length === (html.match(new RegExp("</" + tag + "\\s*>", "gi")) || []).length);
-  const complete = !out.truncated && /<\/html\s*>/i.test(html) && balanced;
+  const tags = inspectDocumentTags(out.html);
+  const leak = detectLeakedCode(out.html);
+  const complete = !out.truncated && tags.hasCloseHtml && tags.balanced;
   const checks = [
     { id: "document", label: "Dosya bütünlüğü", status: complete ? "passed" : "failed", detail: complete ? "HTML, betik ve stil kapanışları mevcut." : "HTML, betik veya stil kapanışı eksik; model yanıtı da yarıda kesilmiş olabilir." },
+    ...(leak.leaked ? [{ id: "leaked-code", label: "Kod sızıntısı denetimi", status: "failed", detail: "Sayfa gövdesinde <script> etiketi dışında ham JavaScript kodu tespit edildi." }] : []),
     { id: "script-syntax", label: "JavaScript sözdizimi", status: audit.errorCount ? "failed" : audit.checked ? "passed" : "not_run",
       detail: audit.errorCount ? `${audit.errorCount} sözdizimi hatası: ` + audit.errors.map(e => e.message).join(" · ") : audit.checked ? `${audit.checked} satır içi betik çalıştırılmadan derlendi.` : "Kontrol edilebilen satır içi JavaScript yok." },
     ...(audit.skipped ? [{ id: "external-scripts", label: "Harici ve modül betikleri", status: "not_run", detail: `${audit.skipped} betik bu sözdizimi kontrolünün kapsamı dışında.` }] : []),

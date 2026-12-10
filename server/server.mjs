@@ -10,8 +10,8 @@ const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { extractCapturedReferenceContext, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { registerReleases } from "./releases.mjs";
-import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
-import { scriptErrors, inspectScripts } from "./quality.mjs";
+import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
+import { detectLeakedCode, inspectDocumentTags, inspectScripts, scriptErrors } from "./quality.mjs";
 import { createActivityFeed, verifiedArtifact } from "./task-lifecycle.mjs";
 import { sendMail, layout } from "./mail.mjs";
 import { registerRadar } from "./radar.mjs";
@@ -643,10 +643,14 @@ export const isPatchText = (t) => /<<<\s*ARA/.test(t);
 export const isFullDoc = (t) => !isPatchText(t) && /<!DOCTYPE html|<html/i.test(t);
 export const patchCut = (t) => isPatchText(t) && t.lastIndexOf("<<<") > t.search(/>>>\s*YAZ(?![\s\S]*>>>\s*YAZ)/);
 export function needsMore(rt, t, finish) {
-  if (!t.trim() || !/^(length|max_tokens)$/.test(finish || "")) return null;
-  if (isPatchText(t)) return patchCut(t) ? "patch" : null;
-  if (/<\/html>/i.test(t)) return null;
-  return rt.autoContinue || isFullDoc(t) ? "html" : null;
+  if (!t.trim()) return null;
+  const hitLimit = /^(length|max_tokens)$/.test(finish || "");
+  if (isPatchText(t)) return hitLimit && patchCut(t) ? "patch" : null;
+  if (/<\/html\s*>/i.test(t)) return null;
+  if (hitLimit) return rt.autoContinue || isFullDoc(t) ? "html" : null;
+  // Bazı sağlayıcılar yanıtı yarıda kesmesine rağmen finish_reason="stop"/null döndürür.
+  if (rt.autoContinue && isFullDoc(t) && /<body\b/i.test(t) && t.length >= 300) return "html";
+  return null;
 }
 async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = () => false) {
   for (let k = 0, kind; k < 3 && (kind = needsMore(rt, out.text, out.finish)) && !signal.aborted && !gone(); k++) {
@@ -656,6 +660,7 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
     const next = await (await streamChatWith(rt, more, (d) => { add += d; }, signal))();
     add = String(add || next.text || "").replace(/^```(?:html)?\s*/i, "");
     for (let n = Math.min(300, out.text.length, add.length); n >= 20; n--) if (out.text.endsWith(add.slice(0, n))) { add = add.slice(n); break; }
+    if (!add.trim()) break;
     out.text += add; onDelta(add); out.finish = next.finish;
     if (next.usage && out.usage) out.usage = { ...out.usage, total_tokens: (out.usage.total_tokens || 0) + (next.usage.total_tokens || 0) };
   }
@@ -948,23 +953,36 @@ function findLoose(hay, needle) {
   }
   return null;
 }
-// Sözdizimi hatası varsa kullanıcıya göstermeden bir kez onarır (ek kredi düşmez). Onarım başarısızsa ilk sonuç döner.
+// Sözdizimi hatası, gövdeye sızan ham JS veya dengesiz etiket varsa kullanıcıya göstermeden bir kez onarır (ek kredi düşmez).
 async function repairScripts(rt, out) {
   rt.signal?.throwIfAborted();
-  activity(rt, "script-check", "Satır içi JavaScript sözdizimini kontrol ediyorum.", "running", "check", { phase: "verify", detail: "JS sözdizimi denetimi" });
+  activity(rt, "script-check", "Satır içi JavaScript sözdizimini ve belge bütünlüğünü kontrol ediyorum.", "running", "check", { phase: "verify", detail: "JS ve yapı denetimi" });
   const audit = inspectScripts(out.html), errs = audit.errors;
-  if (!errs.length) {
-    activity(rt, "script-check", audit.checked ? "Sözdizimi kontrolünde hata bulunmadı. Tarayıcı çalıştırması yapılmadı." : "Kontrol edilebilen satır içi JavaScript yok; tarayıcı testi yapılmadı.", audit.checked ? "completed" : "waiting", "check", { phase: "verify", detail: audit.checked ? `${audit.checked} betik denetlendi` : "Satır içi betik yok" });
+  const leak = detectLeakedCode(out.html);
+  const tags = inspectDocumentTags(out.html);
+  const structuralIssues = (leak.leaked ? 1 : 0) + (!tags.balanced ? 1 : 0);
+  const initialTotal = audit.errorCount + structuralIssues;
+  if (initialTotal === 0) {
+    activity(rt, "script-check", audit.checked ? "Sözdizimi ve yapı kontrolünde hata bulunmadı. Tarayıcı çalıştırması yapılmadı." : "Kontrol edilebilen satır içi JavaScript yok; tarayıcı testi yapılmadı.", audit.checked ? "completed" : "waiting", "check", { phase: "verify", detail: audit.checked ? `${audit.checked} betik denetlendi` : "Satır içi betik yok" });
     return verifiedArtifact(out);
   }
-  activity(rt, "script-check", `${audit.errorCount} sözdizimi hatası bulundu.`, "failed", "check", { phase: "verify", detail: `${audit.errorCount} sözdizimi hatası` });
-  activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan sözdizimi hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
+  const summaryParts = [];
+  if (audit.errorCount) summaryParts.push(`${audit.errorCount} sözdizimi hatası`);
+  if (leak.leaked) summaryParts.push("gövdeye sızan ham JS kodu");
+  if (!tags.balanced) summaryParts.push("kapanmamış script/style etiketi");
+  const summaryLabel = summaryParts.join(", ");
+  activity(rt, "script-check", `${summaryLabel} bulundu.`, "failed", "check", { phase: "verify", detail: summaryLabel });
+  activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan kod/etiket hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
   try {
-    const r2 = { ...rt, maxTokens: 6000, autoContinue: false };
+    const r2 = { ...rt, maxTokens: 8000, autoContinue: false };
     const prep = prepareHtmlForModel(out.html, { model: rt.model, mode: "build" });
-    const ask = "Bu dosyadaki <script> içinde JavaScript SÖZDİZİMİ hatası var, sayfa hiç çalışmıyor:\n" + errs.map((e) => "- " + e.message + " (dosyanın yaklaşık " + e.line + ". satırı)\n  Çevresi:\n" + e.snippet).join("\n") + "\nYalnızca bu hata(lar)ı düzelt (ör. kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Başka hiçbir şeyi değiştirme.";
-    activity(rt, "script-repair", "Bulunan sözdizimi hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: "Otomatik sözdizimi onarımı" });
-    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 6000, rt.signal);
+    const issueLines = [];
+    for (const e of errs) issueLines.push(`- JS sözdizimi hatası: ${e.message} (yaklaşık ${e.line}. satır)\n  Çevresi:\n${e.snippet}`);
+    if (leak.leaked) issueLines.push(`- Sayfa gövdesinde <script> etiketi DIŞINDA ham JavaScript kodu metin olarak sızmış (ekranda yazı gibi görünüyor). Bu kodu uygun <script>...</script> etiketi içine al veya eksik açılış etiketini ekle.\n  Örnek parça: ${leak.snippet}`);
+    if (!tags.balanced) issueLines.push(`- Dengesiz etiketler var (<script>: ${tags.scriptOpen} açılış / ${tags.scriptClose} kapanış, <style>: ${tags.styleOpen} açılış / ${tags.styleClose} kapanış). Eksik açılış/kapanış etiketlerini tamamla.`);
+    const ask = "Bu HTML dosyasında sayfanın çalışmasını bozan kritik kod/etiket hataları var:\n" + issueLines.join("\n") + "\nYalnızca bu hata(lar)ı düzelt (eksik <script>/<style> etiketi, kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Görsel tasarımı ve mevcut özellikleri bozma.";
+    activity(rt, "script-repair", "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: "Otomatik kod onarımı" });
+    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null, missed = 0;
     if (/<<<\s*ARA/.test(text)) {
@@ -975,16 +993,20 @@ async function repairScripts(rt, out) {
     else if (/<!DOCTYPE html|<html/i.test(text)) { try { html = restoreHtmlPlaceholders(extractHtml(text, {}).html, prep.placeholders); } catch {} }
     if (html) {
       const remaining = inspectScripts(html);
-      if (remaining.errorCount < audit.errorCount) {
-        activity(rt, "script-repair", remaining.errorCount ? "Bazı sözdizimi hataları düzeltildi; kalan hatalar sonuçta gösteriliyor." : "Sözdizimi hataları düzeltildi; yeni dosya tekrar kontrol edildi.", remaining.errorCount ? "failed" : "completed", "check", { phase: "verify", detail: remaining.errorCount ? `${remaining.errorCount} hata kaldı` : "Sözdizimi temiz" });
-        return verifiedArtifact({ ...out, html, autoFixed: audit.errorCount - remaining.errorCount,
+      const remainingLeak = detectLeakedCode(html);
+      const remainingTags = inspectDocumentTags(html);
+      const remainingTotal = remaining.errorCount + (remainingLeak.leaked ? 1 : 0) + (!remainingTags.balanced ? 1 : 0);
+      if (remainingTotal < initialTotal) {
+        const fixedCount = initialTotal - remainingTotal;
+        activity(rt, "script-repair", remainingTotal ? "Bazı hatalar düzeltildi; kalan hatalar sonuçta gösteriliyor." : "Kod ve etiket hataları düzeltildi; yeni dosya tekrar kontrol edildi.", remainingTotal ? "failed" : "completed", "check", { phase: "verify", detail: remainingTotal ? `${remainingTotal} hata kaldı` : "Sözdizimi ve yapı temiz" });
+        return verifiedArtifact({ ...out, html, autoFixed: fixedCount,
           ...(missed ? { unappliedPatches: (out.unappliedPatches || 0) + missed } : {}),
           ...(remaining.errorCount ? { scriptErrors: remaining.errors.map(e => e.message) } : {}) });
       }
     }
   } catch (e) { rt.signal?.throwIfAborted(); console.warn(new Date().toISOString(), "otomatik onarım başarısız:", e.message); }
   activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
-  return verifiedArtifact({ ...out, scriptErrors: errs.map(e => e.message) });
+  return verifiedArtifact({ ...out, ...(errs.length ? { scriptErrors: errs.map(e => e.message) } : {}) });
 }
 function applyPatches(cur, text) {
   const re = /<<<\s*ARA[^\n]*\n([\s\S]*?)\n={3,}[^\n]*\n([\s\S]*?)\n?>>>\s*YAZ/g;
@@ -1238,8 +1260,9 @@ function serveApp(req, res, url) {
   const badge = `<a href="${CFG.site}/#magaza" target="_blank" style="position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0b0f17;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85">⚡ Gitmapp ile yapıldı</a>`;
   let html = fromRadar(a) ? radarRelease.release(a.id)?.html : REL.liveHtml(a);
   if (!html) { res.writeHead(404); return res.end(); }
+  const imgGuard = `<script data-gm-img-fb>(function(){addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.gmFb)return;t.dataset.gmFb=1;var a=(t.getAttribute("alt")||"Görsel").replace(/[<>&"]/g,"").slice(0,40);t.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1e293b'/><stop offset='1' stop-color='#334155'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><text x='400' y='260' font-family='sans-serif' font-size='28' fill='#e2e8f0' text-anchor='middle'>"+a+"</text></svg>");t.style.objectFit="cover"},true);})();</script>`;
   const aiLib = "<script>" + gmaiLib(publishedTransport(slug)) + "</script>"; // v6.1 — Gitmapp Yapay Zekâ
-  html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + dbLib + aiLib + "</head>") : inject + dbLib + aiLib + html;
+  html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + imgGuard + dbLib + aiLib + "</head>") : inject + imgGuard + dbLib + aiLib + html;
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>") : html + badge;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache" });
   res.end(html);
@@ -1655,13 +1678,22 @@ route("POST", "/api/ai/review", async (ctx) => {
   const html = str(body.html, MAX_PROJECT_HTML, "HTML", true); const kind = kindOf(body.kind);
   const rt = await resolveRoute(user, body, req, "review");
   const prepared = prepareHtmlForModel(html, { model: rt.model, mode: "review" });
+  rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu" || Boolean(rt.antigravityProfile), cur: prepared.html, patch: prepared.compacted, kind });
+  rt.autoContinue = !prepared.compacted;
   observeStudio(rt, body.model, "review");
   const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + businessSkillInstructions(body.businessSkillIds) + userRule(ctx.user, false, kind) + "\nŞimdi bir KOD İNCELEMECİSİSİN: verilen dosyadaki hataları, çalışmayan butonları, eksik doğrulamaları, mobil görünüm sorunlarını ve erişilebilirlik eksiklerini bul ve DÜZELT. ÖZET yorumunda ilk cümlede kaç sorun bulup düzelttiğini söyle, sonra sorunları madde madde (kullanıcının anlayacağı dille) yaz; Kontrol satırında düzeltemediğin ya da emin olmadığın bir şey varsa belirt." + (prepared.compacted ? PATCH_RULE + prepared.note : "") }, { role: "user", content: projectBrief(body) + prepared.html }];
-  const fin = async ({ text, model, usage, finish }) => { const rawOut = prepared.compacted ? extractEdit(text, html, { model, finish }, prepared) : extractHtml(text, { model, finish }); const out = await repairScripts(rt, rawOut); rt.signal?.throwIfAborted(); const credits = charge(user, rt, "review", usage); return { ...out, model, provider: rt.provider, spent: rt.credits, credits, swapped: rt.swapped || undefined }; };
+  const fin = async ({ text, model, usage, finish }) => {
+    const rawOut = prepared.compacted ? extractEdit(text, html, { model, finish }, prepared) : extractHtml(text, { model, finish });
+    rawOut.html = healArtifactMarkup(rawOut.html, { kind }).html;
+    const out = await repairScripts(rt, rawOut);
+    rt.signal?.throwIfAborted();
+    const credits = charge(user, rt, "review", usage);
+    return { ...out, model, provider: rt.provider, spent: rt.credits, credits, swapped: rt.swapped || undefined };
+  };
   if (body.stream === true && body.job === true && ctx.user) return aiJob(ctx, rt, messages, fin, "review", "Kontrol et ve düzelt");
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   rt.signal = responseSignal(ctx.res); await prepareTask(rt);
-  const out = await chatWith(rt, messages, 12000, rt.signal).catch(error => { throw studioError(error, rt); });
+  const out = await chatWith(rt, messages, rt.maxTokens, rt.signal).catch(error => { throw studioError(error, rt); });
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
 });

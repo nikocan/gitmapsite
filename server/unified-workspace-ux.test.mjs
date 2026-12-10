@@ -47,8 +47,11 @@ test("Studio prompt composer uses container queries to prevent action pill overl
 test("Empty Studio renders goal cards and starter guide without blank void", () => {
  const html = read("index.html");
 
- assert.match(html, /const VERSION="6\.\d+\.\d+";/, "index.html VERSION must be a valid 6.x semver");
- assert.match(html, /\{v:"6\.101\.0",/, "CHANGELOG must preserve the 6.101.0 entry");
+ const vMatch = html.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
+ assert.ok(vMatch, "index.html VERSION must be defined");
+ const [maj, min, pat] = vMatch.slice(1).map(Number);
+ assert.ok(maj > 6 || (maj === 6 && (min > 101 || (min === 101 && pat >= 0))), "index.html VERSION must be >= 6.101.0");
+ assert.match(html, /\{v:"6\.101\.0",/, "CHANGELOG must retain v6.101.0 release notes");
  assert.match(html, /const emptyStageGuide=\(compact=false\)=>/, "emptyStageGuide helper must be defined in Studio");
  assert.match(html, /\$\{emptyStageGuide\(true\)\}/, "studio-room-start must render compact emptyStageGuide");
  assert.match(
