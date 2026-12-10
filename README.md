@@ -1,6 +1,6 @@
 # Gitmapsite — Uygulama Dünyası
 
-## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.91.0)
+## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.92.0)
 
 Antigravity 2.0 görsel sadeliği, Claude Code teknik esnekliği, ilk giriş istemi altında ferah mimari nefes boşluğuyla açılan **UI/UX Gelişmiş Uygulama Keşfet Vitrini** (`AppUiUxDiscoveryHub`), 10 açık kaynak mimari becerisi (`SignuDoc`, `Perspective`, `pstack Poteto-Mode`, `AgentScope`, `Appwrite`, `OLake`, `PentAGI`, `OpenSandbox`, `MyGo`, `Arnis`), 6 Antigravity ajan model profili (`Carbon`, `Neon`, `Pro`, `Flash`, `Hydrogen`, `Claude Code Sonnet`), 12 ödüllü web tasarım yeteneği (`DESIGN.md`, Anti-AI-Slop, Kinetik UI, 60fps 3B Sahne), Awwwards `/jüri` 10.0 puanlama motoru ve 3'lü Denetmen hattı.
 

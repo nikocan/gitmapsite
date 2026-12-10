@@ -295,13 +295,13 @@ test("v6.89.2 index.html, CSS dosyaları ve README.md tam entegredir, ilk giriş
   const discCss = read("spectrum/antigravity-discovery-hub.css");
   const readme = read("README.md");
 
-  assert.match(html, /const VERSION="6\.91\.0";/);
-  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.91\.0/);
-  assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.91\.0/);
-  assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.91\.0/);
-  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.91\.0/);
-  assert.match(html, /spectrum\/antigravity-award-showcase\.js\?v=6\.91\.0/);
-  assert.match(html, /spectrum\/antigravity-discovery-hub\.js\?v=6\.91\.0/);
+  assert.match(html, /const VERSION="6\.92\.0";/);
+  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-award-showcase\.js\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-discovery-hub\.js\?v=6\.92\.0/);
   assert.match(html, /<\$\{AppUiUxDiscoveryHub\}[\s\S]*?variant="home"/);
   assert.match(html, /<\$\{AppUiUxDiscoveryHub\}[\s\S]*?variant="store"/);
   assert.match(html, /<\$\{AwardWebShowcase\}/);
@@ -325,7 +325,7 @@ test("v6.89.2 index.html, CSS dosyaları ve README.md tam entegredir, ilk giriş
   assert.doesNotMatch(awNoComments, /\biframe\b/);
   assert.doesNotMatch(discNoComments, /\biframe\b/);
 
-  assert.match(readme, /v6\.91\.0/);
+  assert.match(readme, /v6\.92\.0/);
   assert.match(readme, /\/api\/ai\/jury/);
   assert.match(readme, /\/api\/ai\/poteto-route/);
 });
