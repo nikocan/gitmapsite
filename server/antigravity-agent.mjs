@@ -4,7 +4,7 @@
 // yürütme kipleri (Onaylı / Otomatik / Turbo) para, ödeme, hesap, veritabanı ve canlı yayın insan onayını aşmaz.
 import { readFileSync } from "node:fs";
 import { ALL_SKILLS, HUNT_TERMS, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
-import { inspectScripts, scriptErrors } from "./quality.mjs";
+import { detectLeakedCode, inspectScripts, scriptErrors } from "./quality.mjs";
 
 export const normalizeTr = (value) =>
   String(value ?? "")
@@ -23,15 +23,19 @@ export const normalizeTr = (value) =>
 const taxonomy = JSON.parse(readFileSync(new URL("../catalog/sector-taxonomy.json", import.meta.url), "utf8"));
 const TAXONOMY_SECTORS = taxonomy.groups.flatMap((group) =>
   group.sectors.map((sector) => {
+    const phrase = normalizeTr(sector.name);
+    const stop = STOP_WORDS();
+    const nameTokens = [...new Set(phrase.split(" ").filter((w) => w.length >= 4 && !stop.has(w)))];
     const rawTokens = [sector.name, ...(sector.specialties || [])].map(normalizeTr).join(" ");
-    const tokens = [...new Set(rawTokens.split(" ").filter((w) => w.length >= 4 && !STOP_WORDS().has(w)))];
+    const tokens = [...new Set(rawTokens.split(" ").filter((w) => w.length >= 4 && !stop.has(w)))];
     return {
       id: sector.id,
       groupId: group.id,
       groupName: group.name,
       name: sector.name,
       specialties: sector.specialties || [],
-      phrase: normalizeTr(sector.name),
+      phrase,
+      nameTokens,
       specialtyPhrases: (sector.specialties || []).map(normalizeTr).filter((p) => p.length >= 5),
       tokens,
     };
@@ -512,9 +516,10 @@ export function analyzePromptIntent({
       for (const sp of sec.specialtyPhrases) {
         if (padded.includes(" " + sp + " ")) sc += 8;
       }
+      const primary = new Set(sec.nameTokens || []);
       for (const tok of sec.tokens) {
-        if (wordsSet.has(tok)) sc += 2;
-        else if (tok.length >= 5 && words.some((w) => w.startsWith(tok) || tok.startsWith(w))) sc += 1;
+        if (wordsSet.has(tok)) sc += primary.has(tok) ? 4 : 2;
+        else if (tok.length >= 5 && words.some((w) => w.startsWith(tok) || tok.startsWith(w))) sc += primary.has(tok) ? 2 : 1;
       }
       if (sc > bestSectorScore && sc >= 4) {
         bestSectorScore = sc;
@@ -736,20 +741,20 @@ export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
     healed.push("Mobil duyarlılık için eksik viewport etiketi eklendi");
   }
 
-  // 2. Kırık göreli <img> kaynaklarına (./img.png, images/a.jpg) güvenli SVG yedek ve eksik alt metni ekle
+  // 2. Kırık göreli veya 404 verebilen harici <img> kaynaklarına güvenli SVG yedek ve eksik alt metni ekle
   let fixedImgs = 0;
   html = html.replace(/<img\b([^>]*)>/gi, (full, attrs) => {
     const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
     if (!srcMatch) return full;
     const src = srcMatch[1].trim();
-    const validExternal = /^(?:https?:\/\/|data:|blob:|\{\{IMG_\d+\}\}|\/api\/)/i.test(src);
+    const inlineSafe = /^(?:data:|blob:|\{\{IMG_\d+\}\})/i.test(src);
     let nextAttrs = attrs;
     let touched = false;
     if (!/\balt\s*=/i.test(nextAttrs)) {
       nextAttrs += ' alt="Görsel"';
       touched = true;
     }
-    if (!validExternal && !/\bonerror\s*=/i.test(nextAttrs)) {
+    if (!inlineSafe && !/\bonerror\s*=/i.test(nextAttrs)) {
       nextAttrs += ` onerror="${FALLBACK_IMG_ONERROR}"`;
       touched = true;
     }
@@ -769,6 +774,7 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
   const html = String(rawHtml || "");
   const cleanHtml = html.replace(/<!--[\s\S]*?-->/g, "");
   const scriptAudit = inspectScripts(html);
+  const leakAudit = detectLeakedCode(html);
 
   // 1. Mimari & Kapsam Denetmeni
   const hasDoctypeAndClose = /<!doctype\s+html/i.test(cleanHtml) && /<\/html\s*>/i.test(cleanHtml);
@@ -828,6 +834,14 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
         ? `${scriptAudit.checked} satır içi betik hatasız derlendi.`
         : `${scriptAudit.errorCount} sözdizimi hatası bulundu.`,
     },
+    ...(leakAudit.leaked
+      ? [{
+          id: "leaked-code",
+          label: "Sayfaya sızan ham kod taraması",
+          status: "failed",
+          detail: "Sayfa gövdesinde <script> etiketi dışında ham JavaScript kodu tespit edildi.",
+        }]
+      : []),
     {
       id: "completeness",
       label: "Uçtan uca işlev tamlığı (TODO / yer tutucu taraması)",
@@ -858,7 +872,7 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
   const allChecks = [...archChecks, ...engChecks, ...uxChecks];
   let score = 100;
   for (const ch of allChecks) {
-    if (ch.status === "failed") score -= ch.id === "security" || ch.id === "syntax" || ch.id === "structure" ? 30 : 18;
+    if (ch.status === "failed") score -= ch.id === "security" || ch.id === "syntax" || ch.id === "structure" || ch.id === "leaked-code" ? 30 : 18;
     else if (ch.status === "warn") score -= 6;
   }
   if (cleanHtml.length < 600) score -= 20;
