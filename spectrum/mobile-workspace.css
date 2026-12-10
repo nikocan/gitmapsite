@@ -106,19 +106,25 @@
   .studio-phone-settings .ccf .ccpop{max-width:calc(100vw - 16px)}
   html.kb-open .studio-phone-settings:not([open]){display:none}
   .app.work-shell .view-in .home-reference-composer{
-    display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:2px;
+    display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px 44px;align-items:center;gap:2px;
     padding:4px 6px;border-radius:18px;
   }
   .home-reference-composer > .home-reference-files{grid-column:1/-1}
   .home-reference-composer > .home-reference-field{grid-column:2;grid-row:2;min-width:0}
   .home-reference-composer :is(.home-reference-composer-bar,.home-reference-tools,.home-reference-submit){display:contents}
   .home-reference-composer .home-reference-tools > .composer-more{grid-column:1;grid-row:2}
-  .home-reference-composer .home-reference-tools > button:not([aria-label="Görsel ekle"]){grid-column:3;grid-row:2}
-  .home-reference-composer .home-reference-submit > .home-reference-send{grid-column:4;grid-row:2}
-  .app.work-shell .view-in .home-reference-composer :is(.home-reference-icon,.home-reference-send,.composer-more>summary,.home-reference-model){
-    min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border:0;box-shadow:none;justify-content:center;
+  .home-reference-composer .home-reference-tools > .home-reference-model{grid-column:3;grid-row:2}
+  .home-reference-composer .home-reference-submit > .home-reference-icon{grid-column:4;grid-row:2}
+  .home-reference-composer .home-reference-submit > .home-reference-send{grid-column:5;grid-row:2}
+  .app.work-shell .view-in .home-reference-composer :is(.home-reference-icon,.home-reference-send,.composer-more>summary){
+    min-width:40px;width:40px;height:40px;min-height:40px;padding:0;border:0;box-shadow:none;justify-content:center;
   }
-  .app.work-shell .view-in .home-reference-composer .home-reference-model,
+  .app.work-shell .view-in .home-reference-composer .home-reference-model{
+    display:inline-flex;align-items:center;gap:3px;min-height:36px;height:36px;max-width:118px;padding:0 8px;
+    border-radius:999px;border:1px solid var(--spectrum-line);background:var(--spectrum-raised);color:var(--spectrum-text);
+    font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none;
+  }
+  .app.work-shell .view-in .home-reference-composer .home-reference-model span{overflow:hidden;text-overflow:ellipsis}
   .app.work-shell .view-in .home-reference-composer .home-reference-tools > button[aria-label="Görsel ekle"]{display:none}
   .app.work-shell.home-reference-shell .work-bar > .work-mobile{color:var(--home-ink)}
   .app.work-shell.home-reference-shell .work-bar .guest-auth .btn.g{color:var(--home-muted)}

@@ -19,8 +19,11 @@
     connection.peer?.close();
   };
 
-  window.GitmappDot = function ({ React, html, Icon, api, Questions, device, onEvent }) {
+  window.GitmappDot = function ({ React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
     const { useEffect, useRef, useState } = React;
+    const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
+    const DotFloatingNotice = stageMod?.DotFloatingNotice;
+    const DotStage = stageMod?.DotStage;
 
     function DotButton({ project, compact = false }) {
       return html`<button type="button" class=${compact ? "composer-mic gm-dot-launch" : "btn ghost gm-dot-launch"}
@@ -37,11 +40,104 @@
       const [liveScreen, setLiveScreen] = useState(null);
       const [reminder, setReminder] = useState("");
       const [error, setError] = useState("");
+      const [notices, setNotices] = useState([]);
+      const [stage, setStage] = useState({ open: false, view: "ozet", focusId: "", command: null });
+      const [voiceStatus, setVoiceStatus] = useState("closed");
+      const [talkNotice, setTalkNotice] = useState(null);
       const trigger = useRef(null);
+      const stageContextRef = useRef(null);
+      const voiceBridge = useRef({ announceNotice: null, sendContext: null, startVoice: null });
+      const seenNotices = useRef(new Set());
+
       const dismiss = () => {
         setOpen(false);
         trigger.current?.focus();
       };
+
+      const pushNotice = item => {
+        if (!item?.id || seenNotices.current.has(item.id)) return;
+        seenNotices.current.add(item.id);
+        setNotices(prev => [item, ...prev.filter(n => n.id !== item.id)].slice(0, 12));
+        if (voiceBridge.current.announceNotice) {
+          voiceBridge.current.announceNotice(item);
+        }
+      };
+
+      const openStage = (view = "ozet", opts = {}) => {
+        setStage({
+          open: true,
+          view: view || "ozet",
+          focusId: opts.focusId || "",
+          command: opts.action || opts.draftPrefill || opts.topic ? {
+            nonce: Date.now() + Math.random(),
+            view: view || "ozet",
+            action: opts.action || "",
+            topic: opts.topic || "",
+            draftPrefill: opts.draftPrefill || null
+          } : null
+        });
+      };
+
+      const dismissNotice = async (notice, status = "dismissed") => {
+        if (!notice?.id) return;
+        setNotices(prev => prev.filter(n => n.id !== notice.id));
+        try { await api("POST", endpoint + "/notices/" + encodeURIComponent(notice.id) + "/ack", { status }); } catch { }
+      };
+
+      const handleNoticeAction = async (notice, actionId) => {
+        if (!notice) return;
+        if (actionId === "save_note") {
+          try {
+            await api("POST", endpoint + "/notes", {
+              title: notice.title,
+              body: notice.summary + (notice.detail ? "\n\n" + notice.detail : ""),
+              tags: [notice.kind || "bildirim"],
+              refKind: notice.refKind || "notice",
+              refId: notice.refId || notice.id
+            });
+          } catch { }
+          await dismissNotice(notice, "acted");
+          openStage("notlar", { action: "yenile" });
+          return;
+        }
+        if (actionId === "reply_mail" && notice.refId) {
+          await dismissNotice(notice, "acted");
+          try {
+            const msg = (await api("GET", endpoint + "/mail/messages/" + encodeURIComponent(notice.refId))).message;
+            openStage("mail", {
+              focusId: msg.id,
+              draftPrefill: {
+                to: msg.from,
+                subject: /^re:/i.test(msg.subject) ? msg.subject : "Re: " + msg.subject,
+                body: "",
+                replyToId: msg.id
+              }
+            });
+          } catch {
+            openStage("mail");
+          }
+          return;
+        }
+        if (actionId === "remind") {
+          await dismissNotice(notice, "acted");
+          setTalkNotice({ ...notice, preset: "Bu bildirimi bana ne zaman hatırlatmanı istersin? (" + notice.title + ")" });
+          setOpen(true);
+          return;
+        }
+        await dismissNotice(notice, "read");
+        if (notice.kind === "mail" || actionId === "open_mail") openStage("mail", { focusId: notice.refId || "" });
+        else if (notice.kind === "reminder" || actionId === "open_reminders") openStage("notlar");
+        else openStage("ozet");
+      };
+
+      const handleNoticeTalk = notice => {
+        setTalkNotice(notice);
+        setOpen(true);
+        if (voiceBridge.current.announceNotice && voiceStatus !== "closed") {
+          voiceBridge.current.announceNotice(notice);
+        }
+      };
+
       useEffect(() => {
         const reveal = event => {
           if (event.detail?.project !== undefined) setProject(event.detail.project || "");
@@ -52,9 +148,16 @@
           setOpen(true);
           onEvent?.("open");
         };
+        const openStageEv = event => openStage(event.detail?.view || "ozet", event.detail || {});
         const fromNotification = () => {
           const hash = location.hash.slice(1);
           const params = new URLSearchParams(hash.split("?")[1] || "");
+          const mailReturn = params.get("dotMail");
+          if (mailReturn) {
+            params.delete("dotMail");
+            history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
+            openStage("mail", { action: "yenile" });
+          }
           const id = params.get("dot");
           if (!id || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) return;
           trigger.current = null;
@@ -64,13 +167,73 @@
           history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
         };
         addEventListener("gm:dot-open", reveal);
+        addEventListener("gm:dot-stage", openStageEv);
         addEventListener("hashchange", fromNotification);
         fromNotification();
         return () => {
           removeEventListener("gm:dot-open", reveal);
+          removeEventListener("gm:dot-stage", openStageEv);
           removeEventListener("hashchange", fromNotification);
         };
       }, []);
+
+      // Proaktif 3B bildirim akışı (SSE + ilk okunmamış yükleme)
+      useEffect(() => {
+        const ctrl = new AbortController();
+        let retryTimer = null;
+        api("GET", endpoint + "/notices", undefined, ctrl.signal).then(res => {
+          if (ctrl.signal.aborted) return;
+          const list = res?.notices || [];
+          for (const item of list) seenNotices.current.add(item.id);
+          if (list.length) setNotices(list.slice(0, 6));
+        }).catch(() => {});
+
+        const connectStream = async () => {
+          if (ctrl.signal.aborted) return;
+          try {
+            const tok = typeof getToken === "function" ? getToken() : "";
+            const response = await fetch((apiBase || "") + endpoint + "/events", {
+              headers: { Accept: "text/event-stream", ...(tok ? { Authorization: "Bearer " + tok } : {}) },
+              signal: ctrl.signal
+            });
+            if (!response.ok || !response.body) throw new Error("SSE");
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = "", evName = "";
+            while (!ctrl.signal.aborted) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += decoder.decode(value, { stream: true });
+              let sep;
+              while ((sep = buf.indexOf("\n\n")) >= 0) {
+                const block = buf.slice(0, sep);
+                buf = buf.slice(sep + 2);
+                evName = "";
+                let dataStr = "";
+                for (const line of block.split(/\r?\n/)) {
+                  if (line.startsWith("event:")) evName = line.slice(6).trim();
+                  else if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+                }
+                if (evName === "notice" && dataStr) {
+                  try { pushNotice(JSON.parse(dataStr)); } catch { }
+                } else if (evName === "notice_ack" && dataStr) {
+                  try {
+                    const ack = JSON.parse(dataStr);
+                    if (ack?.id) setNotices(prev => prev.filter(n => n.id !== ack.id));
+                  } catch { }
+                }
+              }
+            }
+          } catch { /* yeniden dene */ }
+          if (!ctrl.signal.aborted) retryTimer = setTimeout(connectStream, 12000);
+        };
+        connectStream();
+        return () => {
+          clearTimeout(retryTimer);
+          ctrl.abort();
+        };
+      }, [user.id]);
+
       useEffect(() => {
         if (!open) return;
         const syncLive = () => {
@@ -97,13 +260,48 @@
         }).catch(error => { if (!request.signal.aborted) setError(error.message); });
         return () => request.abort();
       }, [open]);
-      if (!open) return null;
-      return html`<${DotPanel} key=${user.id + ":" + (project || "live")} project=${project} projects=${projects}
-        studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
-        openCall=${() => { dismiss(); openCall(); }}/>`;
+      const activeNotice = notices[0] || null;
+      const stageApi = {
+        openStage,
+        stageContextRef,
+        activeNotice,
+        dismissNotice,
+        voiceBridge,
+        onVoiceStatus: setVoiceStatus,
+        talkNotice,
+        clearTalkNotice: () => setTalkNotice(null),
+        templateCount: Array.isArray(templates) ? templates.length : 0
+      };
+
+      return html`
+        ${DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
+          notice=${activeNotice}
+          voiceOpen=${voiceStatus !== "closed"}
+          onDismiss=${dismissNotice}
+          onAction=${handleNoticeAction}
+          onTalk=${handleNoticeTalk}
+        />`}
+        ${DotStage && html`<${DotStage}
+          open=${stage.open}
+          initialView=${stage.view}
+          focusId=${stage.focusId}
+          command=${stage.command}
+          voiceStatus=${voiceStatus}
+          onClose=${() => setStage(s => ({ ...s, open: false }))}
+          onOpenDot=${() => setOpen(true)}
+          onNoticeCreated=${n => pushNotice(n)}
+          onContextChange=${ctx => {
+            stageContextRef.current = ctx;
+            voiceBridge.current.sendContext?.(ctx);
+          }}
+        />`}
+        ${open && html`<${DotPanel} key=${user.id + ":" + (project || studioSession?.id || "live")} project=${project} projects=${projects}
+          studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
+          stageApi=${stageApi} openCall=${() => { dismiss(); openCall(); }}/>`}
+      `;
     }
 
-    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall }) {
+    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi }) {
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
@@ -263,6 +461,46 @@
           instructions: "Dot olarak Gitmapp’ten gelen şu durum bilgisini kısa ve doğal Türkçeyle kullanıcıya ilet: " + connection.announcement
         } })) connection.announcement = null;
       }
+      function announceNotice(item) {
+        const connection = voice.current;
+        if (!item || connection?.channel?.readyState !== "open") return;
+        send(connection, { type: "conversation.item.create", item: {
+          type: "message", role: "user", content: [{
+            type: "input_text",
+            text: `[Ekrana 3B bildirim geldi · id=${item.id} · tur=${item.kind} · oncelik=${item.priority}] Başlık: ${item.title}. Özet: ${item.summary}`
+          }]
+        } });
+        connection.announcement = `Ekrana yeni bir bildirim geldi: ${item.title}. ${item.summary}. Kullanıcıya kısa özet verip ne yapmak istediğini sor: yanıt taslağı yazayım mı, hatırlatayım mı yoksa notlarına mı kaydedeyim?`;
+        flushAnnouncement(connection);
+      }
+      function sendScreenContext(ctx) {
+        const connection = voice.current;
+        if (!ctx || connection?.channel?.readyState !== "open") return;
+        send(connection, { type: "conversation.item.create", item: {
+          type: "message", role: "user", content: [{
+            type: "input_text",
+            text: `[Ekran bağlamı güncellendi] Görünüm: ${ctx.view}${ctx.title ? " · Başlık: " + ctx.title : ""}${ctx.selectedId ? " · Seçili öğe: " + ctx.selectedId : ""}${ctx.slideIndex != null ? " · Slayt #" + (ctx.slideIndex + 1) + (ctx.slideTitle ? " (" + ctx.slideTitle + ")" : "") : ""}`
+          }]
+        } });
+      }
+      useEffect(() => {
+        stageApi?.onVoiceStatus?.(status);
+        if (stageApi?.voiceBridge) {
+          stageApi.voiceBridge.current = { announceNotice, sendContext: sendScreenContext };
+        }
+        return () => {
+          if (stageApi?.voiceBridge) stageApi.voiceBridge.current = { announceNotice: null, sendContext: null };
+        };
+      }, [status]);
+      useEffect(() => {
+        const item = stageApi?.talkNotice;
+        if (!item) return;
+        if (item.preset) setDraft(item.preset);
+        else setNotice("Aktif bildirim: " + item.title + " — sesle veya yazarak ne yapmak istediğini söyle.");
+        if (voice.current?.channel?.readyState === "open") announceNotice(item);
+        else if (snapshot?.voice && voiceAvailable && status === "closed") startVoice();
+        stageApi.clearTalkNotice?.();
+      }, [stageApi?.talkNotice?.id, snapshot?.voice]);
       function stopVoice(message = "") {
         const connection = voice.current;
         voice.current = null;
@@ -415,6 +653,63 @@
           setRemindersOpen(true);
           load().catch(() => {});
           return { state: "kaydedildi", title: result.title, at: date.format(result.due) };
+        }
+        if (item.name === "mail_kutusu_getir") {
+          const folder = String(args?.klasor || "ozet");
+          const qStr = args?.arama ? "&q=" + encodeURIComponent(args.arama) : "";
+          const data = await request("GET", "/mail/inbox?folder=" + encodeURIComponent(folder) + qStr);
+          stageApi?.openStage("mail", { action: "yenile" });
+          return {
+            brifing: data.briefing,
+            ozet: data.summary,
+            postalar: (data.messages || []).slice(0, 8).map(m => ({ id: m.id, gonderen: m.from, konu: m.subject, kategori: m.category, ozet: m.summary || m.snippet, okunmadi: m.unread }))
+          };
+        }
+        if (item.name === "mail_oku") {
+          const data = await request("GET", "/mail/messages/" + encodeURIComponent(String(args?.id || "")));
+          stageApi?.openStage("mail", { focusId: data.message.id });
+          return { id: data.message.id, gonderen: data.message.from, konu: data.message.subject, kategori: data.message.category, ozet: data.message.summary, icerik: String(data.message.body || "").slice(0, 1800) };
+        }
+        if (item.name === "mail_yanit_taslagi") {
+          const created = await request("POST", "/mail/drafts", {
+            to: args?.alici, subject: args?.konu, body: args?.icerik, replyToId: args?.yanitlanan_id || ""
+          });
+          setProposal({ kind: "mail_draft", id: created.draft.id, to: created.draft.to, subject: created.draft.subject, body: created.draft.body });
+          stageApi?.openStage("mail", { draftPrefill: created.draft });
+          return { state: "onay_bekliyor", id: created.draft.id, message: "E-posta taslağı ekranda onay bekliyor." };
+        }
+        if (item.name === "not_kaydet") {
+          const created = await request("POST", "/notes", { title: args?.baslik, body: args?.icerik, tags: args?.etiketler || "" });
+          stageApi?.openStage("notlar", { action: "yenile" });
+          return { state: "kaydedildi", id: created.note.id, baslik: created.note.title };
+        }
+        if (item.name === "notlari_getir") {
+          const qs = args?.arama ? "?q=" + encodeURIComponent(args.arama) : "";
+          const data = await request("GET", "/notes" + qs);
+          stageApi?.openStage("notlar");
+          return { toplam: (data.notes || []).length, notlar: (data.notes || []).slice(0, 8).map(n => ({ id: n.id, baslik: n.title, icerik: n.body.slice(0, 200), etiketler: n.tags })) };
+        }
+        if (item.name === "uygulama_envanteri") {
+          const scope = String(args?.kapsam || "all");
+          const data = await request("GET", "/inventory?scope=" + encodeURIComponent(scope));
+          stageApi?.openStage(scope === "mail" ? "mail" : scope === "all" ? "ozet" : "envanter", { action: "yenile" });
+          return {
+            sayilar: { ...data.counts, sablonKatalogu: (stageApi?.templateCount || 0) + (data.counts?.templateSources || 0) },
+            projeler: (data.projects?.items || []).slice(0, 6).map(p => ({ ad: p.title, tur: p.kind, yayinda: p.published })),
+            prlar: (data.work?.prs || []).slice(0, 6).map(pr => ({ no: pr.number, baslik: pr.title, durum: pr.status })),
+            baglantilar: (data.connectors || []).map(c => ({ ad: c.name, bagli: c.connected }))
+          };
+        }
+        if (item.name === "sahne_goster") {
+          const view = String(args?.gorunum || "ozet");
+          stageApi?.openStage(view, { focusId: args?.odak_id || "", action: args?.komut || "", topic: args?.baslik || "" });
+          return { state: "acildi", gorunum: view, komut: args?.komut || "" };
+        }
+        if (item.name === "bildirim_islem") {
+          const id = String(args?.bildirim_id || stageApi?.activeNotice?.id || "");
+          const act = String(args?.islem || "dismissed");
+          if (id) await stageApi?.dismissNotice({ id }, act);
+          return { state: "tamamlandi", bildirim_id: id, islem: act };
         }
         return { error: "Bu işlem bu oturumda kullanılamıyor." };
       }
@@ -589,12 +884,17 @@
           if (!sentToVoice) {
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const desc = studioBridge.describe ? studioBridge.describe() : null;
-            const screen = desc?.view || (location.hash || "#ana").replace(/^#/, "").split(/[/?]/)[0] || "ana";
-            const { proposal: suggested, uiActions, failoverNote, ...reply } = await request("POST", "/chat", {
-              ...entry, ...context, zone, policy, screen, liveScreen: desc, lastError: desc?.lastError || error || ""
+            const screen = desc?.view || (location.hash || "#studio").replace(/^#/, "").split(/[/?]/)[0] || "studio";
+            const { proposal: suggested, uiActions, failoverNote, stage: stageDirective, ...reply } = await request("POST", "/chat", {
+              ...entry, ...context, zone, policy, screen, liveScreen: desc, lastError: desc?.lastError || error || "",
+              stageContext: stageApi?.stageContextRef?.current || undefined,
+              activeNotice: stageApi?.activeNotice || undefined
             });
             mergeMessages([entry, { ...reply, uiActions, failoverNote, final: true }]);
             if (failoverNote) setNotice(failoverNote);
+            if (stageDirective?.view) {
+              stageApi?.openStage(stageDirective.view, { topic: stageDirective.topic || stageDirective.title || "" });
+            }
             let handledStart = false;
             if (Array.isArray(uiActions) && uiActions.length && window.GitmappDotBridge) {
               window.GitmappDotBridge.runActions(uiActions, null, {
@@ -635,6 +935,26 @@
         setRemindersOpen(true);
         await load();
         setNotice("Hatırlatma kaydedildi.");
+      });
+      const approveMailDraft = () => action("mail-send", async () => {
+        let draftId = proposal.id;
+        if (!draftId || !String(draftId).startsWith("mdrf_")) {
+          const created = await request("POST", "/mail/drafts", { to: proposal.to, subject: proposal.subject, body: proposal.body });
+          draftId = created.draft.id;
+        } else {
+          await request("PATCH", "/mail/drafts/" + encodeURIComponent(draftId), { to: proposal.to, subject: proposal.subject, body: proposal.body });
+        }
+        await request("POST", "/mail/drafts/" + encodeURIComponent(draftId) + "/send", {});
+        setProposal(null);
+        stageApi?.openStage("mail", { action: "yenile" });
+        setNotice("E-posta onaylı olarak gönderildi.");
+        announce("E-posta gönderildi.");
+      });
+      const approveNote = () => action("note", async () => {
+        await request("POST", "/notes", { title: proposal.title, body: proposal.body });
+        setProposal(null);
+        stageApi?.openStage("notlar", { action: "yenile" });
+        setNotice("Not kaydedildi.");
       });
       const subscribe = () => action("push", async () => {
         if (!pushAvailable) throw new Error(device.ios ? "iPhone’da Gitmapp’i ana ekrana ekleyip oradan aç." : "Bu tarayıcı telefon bildirimlerini desteklemiyor.");
@@ -731,6 +1051,7 @@
             <h2>Dot</h2>
             <p role="status">${muted ? "Mikrofon sessizde" : phase[status]}</p>
           </div>
+          <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("ozet")} title="Dot Sahnesi ve interaktif sunum">Sahne</button>
           <button type="button" class="gm-dot-policy" data-policy=${policy} onClick=${togglePolicy}
             title=${policy === "auto" ? "Auto mod: güvenli yeni proje, tasarım ve gezinme adımlarını anında başlatır; yayın ve hesap işlemleri her zaman onaylıdır" : "Onaylı mod: her görevden önce onay ister (sesle 'Onay verdim' diyebilirsin)"}>
             ${policy === "auto" ? "⚡ Auto" : "✓ Onaylı"}
@@ -772,7 +1093,7 @@
             const el = event.currentTarget;
             followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
           }}>
-            ${!messages.length && html`<p class="gm-dot-realtime-note">Merhaba! Sıfırdan yeni uygulama/site kurmak, açık projeyi geliştirmek, hataları çözmek veya yayına hazırlamak için konuşabilir ya da yazabilirsin.</p>`}
+            ${!messages.length && html`<p class="gm-dot-realtime-note">Merhaba! Sıfırdan uygulama/site kurmak, açık projeyi geliştirmek, maillerini özetlemek, not almak, envanteri sunum olarak açmak veya yayına hazırlamak için konuşabilir ya da yazabilirsin.</p>`}
             ${messages.map(item => html`<div key=${item.id} class=${"gm-dot-msg " + item.role} aria-live=${item.final ? undefined : "off"}>
               <b>${item.role === "user" ? "Sen" : "Dot"}</b>
               <p>${item.text}</p>
@@ -805,7 +1126,25 @@
             <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending} onClick=${approveReminder}>Hatırlatmayı kaydet</button>
               <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
           </section>`}
-          ${proposal && proposal.kind !== "reminder" && html`<section class="gm-dot-work" aria-label="Görev isteğini onayla">
+          ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work" aria-label="E-posta gönderim onayı">
+            <b>E-posta Taslağı · Onay Bekliyor</b>
+            <input class="in" aria-label="Onaylanacak alıcı" value=${proposal.to || ""} onInput=${e => setProposal({ ...proposal, to: e.target.value })}/>
+            <input class="in" aria-label="Onaylanacak konu" value=${proposal.subject || ""} onInput=${e => setProposal({ ...proposal, subject: e.target.value })}/>
+            <textarea class="in" aria-label="Onaylanacak e-posta metni" rows="3" value=${proposal.body || ""} onInput=${e => setProposal({ ...proposal, body: e.target.value })}></textarea>
+            <div class="gm-dot-actions">
+              <button type="button" class="btn s" disabled=${pending} onClick=${approveMailDraft}>Onayla ve Gönder</button>
+              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+            </div>
+          </section>`}
+          ${proposal?.kind === "note" && html`<section class="gm-dot-work" aria-label="Not önerisi">
+            <b>Not · ${proposal.title}</b>
+            <p>${proposal.body}</p>
+            <div class="gm-dot-actions">
+              <button type="button" class="btn s" disabled=${pending} onClick=${approveNote}>Notlara kaydet</button>
+              <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+            </div>
+          </section>`}
+          ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && html`<section class="gm-dot-work" aria-label="Görev isteğini onayla">
             <b>${proposal.kind === "new_project" ? "Yeni Stüdyo Projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
             <textarea class="in" aria-label="Onaylanacak görev isteği" rows="2" maxlength="4000" value=${proposal.text}
               onInput=${event => setProposal({ ...proposal, text: event.target.value })}></textarea>
@@ -836,6 +1175,9 @@
             <button type="submit" class="btn s" disabled=${pending || status === "connecting" || !draft.trim()}>Gönder</button>
           </form>
           <div class="gm-dot-footer-tools">
+            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("mail")}><${Icon} n="mail" s=${14}/> Mail</button>
+            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("notlar")}><${Icon} n="edit" s=${14}/> Notlar</button>
+            <button type="button" class="btn g s" onClick=${() => stageApi?.openStage("sunum")}><${Icon} n="layers" s=${14}/> Sunum</button>
             <button type="button" class="btn g s" aria-expanded=${remindersOpen} onClick=${() => setRemindersOpen(!remindersOpen)}><${Icon} n="bell" s=${14}/> Hatırlatmalar</button>
             <button type="button" class="btn g s" disabled=${!!pending} onClick=${runLiveVerify}><${Icon} n="globe" s=${14}/> Canlı Kontrol</button>
             <button type="button" class="btn g s" disabled=${pending || draft.trim().length < 8}

@@ -97,37 +97,59 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
       return () => removeEventListener("keydown", onKey);
     }, [fullscreen, setMode]);
 
+    const dragCleanupRef = useRef(null);
+    useEffect(() => () => { dragCleanupRef.current?.(); }, []);
+
     function startShellDrag(e) {
-      if (e.target.closest("button,input,textarea,select,a")) return;
+      if (!e.isPrimary || e.button !== 0 || e.target.closest("button,input,textarea,select,a")) return;
       const el = shellRef.current;
       if (!el) return;
       e.preventDefault();
       try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
       window.GitmappGestures?.setGlobalDrag?.(true);
       const rect = el.getBoundingClientRect();
-      const offX = e.clientX - rect.left;
-      const offY = e.clientY - rect.top;
+      const startLeft = rect.left;
+      const startTop = rect.top;
+      const offX = e.clientX - startLeft;
+      const offY = e.clientY - startTop;
       setDragging(true);
-      setDragPos({ x: rect.left, y: rect.top, w: rect.width });
+      setDragPos({ x: startLeft, y: startTop, w: rect.width });
       let latestZone = "float";
-      let latestX = rect.left;
-      let latestY = rect.top;
+      let latestX = startLeft;
+      let latestY = startTop;
+      let rafId = 0;
+      let active = true;
+
+      const applyTransform = () => {
+        rafId = 0;
+        if (!active || !shellRef.current) return;
+        shellRef.current.style.transform = `translate3d(${Math.round(latestX - startLeft)}px,${Math.round(latestY - startTop)}px,0)`;
+      };
 
       const move = (ev) => {
+        if (!active || ev.pointerId !== e.pointerId) return;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const w = Math.min(rect.width, vw - 16);
         const h = Math.min(rect.height, vh - 16);
         latestX = clamp(ev.clientX - offX, 8, Math.max(8, vw - w - 8));
         latestY = clamp(ev.clientY - offY, 8, Math.max(8, vh - Math.min(h, 96) - 8));
-        setDragPos({ x: latestX, y: latestY, w: rect.width });
-        latestZone = detectZone(ev.clientX, ev.clientY, vw, vh);
-        setPreviewZone(latestZone);
+        if (!rafId) rafId = requestAnimationFrame(applyTransform);
+        const nextZone = detectZone(ev.clientX, ev.clientY, vw, vh);
+        if (nextZone !== latestZone) {
+          latestZone = nextZone;
+          setPreviewZone(nextZone);
+        }
       };
-      const up = () => {
+      const up = (ev) => {
+        if (!active || (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId)) return;
+        active = false;
+        if (rafId) cancelAnimationFrame(rafId);
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        dragCleanupRef.current = null;
+        if (shellRef.current) shellRef.current.style.transform = "";
         window.GitmappGestures?.setGlobalDrag?.(false);
         setDragging(false);
         setDragPos(null);
@@ -137,39 +159,59 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
           setFloatPos({ x: Math.round(latestX), y: Math.round(latestY) });
         }
       };
+      dragCleanupRef.current = () => up();
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
       addEventListener("pointercancel", up);
     }
 
     function startOrbPointer(e) {
+      if (!e.isPrimary || e.button !== 0) return;
       e.preventDefault();
       const el = orbRef.current;
       if (!el) return;
       try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
       window.GitmappGestures?.setGlobalDrag?.(true);
       const rect = el.getBoundingClientRect();
+      const startLeft = rect.left;
+      const startTop = rect.top;
       const startX = e.clientX;
       const startY = e.clientY;
-      const offX = startX - rect.left;
-      const offY = startY - rect.top;
+      const offX = startX - startLeft;
+      const offY = startY - startTop;
       let moved = false;
-      let curX = rect.left;
-      let curY = rect.top;
+      let curX = startLeft;
+      let curY = startTop;
+      let rafId = 0;
+      let active = true;
+
+      const applyOrb = () => {
+        rafId = 0;
+        if (!active || !orbRef.current) return;
+        orbRef.current.style.transform = `translate3d(${Math.round(curX - startLeft)}px,${Math.round(curY - startTop)}px,0)`;
+      };
 
       const move = (ev) => {
+        if (!active || ev.pointerId !== e.pointerId) return;
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) moved = true;
         if (!moved) return;
         curX = clamp(ev.clientX - offX, 8, Math.max(8, window.innerWidth - rect.width - 8));
         curY = clamp(ev.clientY - offY, 8, Math.max(8, window.innerHeight - rect.height - 8));
-        setOrbPos({ x: Math.round(curX), y: Math.round(curY) });
+        if (!rafId) rafId = requestAnimationFrame(applyOrb);
       };
-      const up = () => {
+      const up = (ev) => {
+        if (!active || (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId)) return;
+        active = false;
+        if (rafId) cancelAnimationFrame(rafId);
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        dragCleanupRef.current = null;
+        if (orbRef.current) orbRef.current.style.transform = "";
         window.GitmappGestures?.setGlobalDrag?.(false);
-        if (!moved) {
+        if (moved) {
+          setOrbPos({ x: Math.round(curX), y: Math.round(curY) });
+        } else {
           const cx = rect.left + rect.width / 2;
           const cy = rect.top + rect.height / 2;
           const zone = detectZone(cx, cy, window.innerWidth, window.innerHeight);
@@ -185,6 +227,7 @@ window.GitmappMagicPrompt = function ({ React, html, Icon }) {
           setTimeout(() => document.querySelector(".gm-mp-shell textarea.gta")?.focus({ preventScroll: true }), 40);
         }
       };
+      dragCleanupRef.current = () => up();
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
       addEventListener("pointercancel", up);
