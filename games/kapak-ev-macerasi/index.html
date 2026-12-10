@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>Kapak'ın Ev Macerası</title>
+<meta name="description" content="Masa üstünde geçen küçük bir platform oyunu: laptoptan rampaya çık, kupanın üstüne tırman, dinozordan kaç, motosiklete bin. Gitmapp'in ilk oyun prototipi.">
+<meta name="theme-color" content="#2b6fff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kapak">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<style>
+:root{color-scheme:dark;--sky:#2b6fff;--sky2:#6fa0ff;--sun:#ffc93c;--ink:#10131a;--paper:#ffffff;--tom:#d7381f;--green:#3e9d57;--desk:#e9b77a;--desk2:#d79d5a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1430;color:#fff;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:800}
+#hud .pill{background:rgba(16,19,26,.55);backdrop-filter:blur(4px);border-radius:99px;padding:6px 14px;font-size:14px;letter-spacing:.2px}
+#msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#msg h1{margin:0 0 6px;font-size:clamp(20px,5vw,30px)}
+#msg p{margin:0;opacity:.9;font-size:14px}
+#controls{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);left:32px;top:32px;transition:left .06s,top .06s}
+#btns{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.btn{min-width:64px;min-height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(43,111,255,.55);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;line-height:1.1;cursor:pointer}
+.btn:active{background:rgba(43,111,255,.85)}
+.btn.mount{background:rgba(255,201,60,.65);color:#10131a}
+#pause{position:absolute;top:max(10px,env(safe-area-inset-top));right:14px;min-width:40px;min-height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(16,19,26,.55);color:#fff;font-size:16px;pointer-events:auto}
+#overlay{position:absolute;inset:0;background:rgba(10,14,28,.88);display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;gap:14px}
+#overlay.show{display:flex}
+#overlay h2{margin:0;font-size:24px}
+#overlay p{margin:0;max-width:320px;color:#c7d0e6}
+#overlay button{min-height:44px;padding:0 26px;border-radius:99px;border:0;background:var(--sun);color:#10131a;font-weight:800;font-size:15px;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="stage">
+<canvas id="c" role="img" aria-label="Kapak'ın masa üstü macerası oyun alanı"></canvas>
+<div id="hud">
+<span class="pill" id="scoreEl">⭐ 0 / 0</span>
+<span class="pill" id="livesEl">❤️ 3</span>
+</div>
+<div id="msg"></div>
+<button id="pause" aria-label="Duraklat">⏸</button>
+<div id="controls">
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div id="btns">
+<button class="btn mount" id="mountBtn" type="button">Bin / İn</button>
+<button class="btn" id="jumpBtn" type="button" aria-label="Zıpla">ZIPLA</button>
+</div>
+</div>
+<div id="overlay" role="dialog" aria-label="Oyun durumu">
+<h2 id="ovTitle">Kapak'ın Ev Macerası</h2>
+<p id="ovText">Masadaki yıldızları topla, dinozordan sakın, motosiklete binip hızlan. Sol taraftaki çubukla yürü, ZIPLA ile atla.</p>
+<button id="ovBtn">Başla</button>
+</div>
+</div>
+</div>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById("c"), ctx=cv.getContext("2d");
+var scoreEl=document.getElementById("scoreEl"), livesEl=document.getElementById("livesEl"), msgEl=document.getElementById("msg");
+var overlay=document.getElementById("overlay"), ovTitle=document.getElementById("ovTitle"), ovText=document.getElementById("ovText"), ovBtn=document.getElementById("ovBtn");
+var W=960,H=540,scale=1;
+function fit(){
+  var r=cv.parentElement.getBoundingClientRect();
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  scale=Math.min(r.width/W,r.height/H);
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,(r.width-W*scale)/2*dpr,(r.height-H*scale)/2*dpr);
+}
+addEventListener("resize",fit); addEventListener("orientationchange",fit);
+
+/* ---- Sahne: "masa" seviyesi, araştırma sayfasındaki rollere göre ---- */
+var GRAV=1800, GROUND_Y=460;
+var platforms=[ // x,y,w,h, tip: walk | ramp | mug
+ {x:0,y:GROUND_Y,w:W,h:80,t:"floor"},
+ {x:60,y:380,w:150,h:18,t:"walk",label:"Klavye"},
+ {x:230,y:330,w:40,h:150,t:"ramp",label:"Laptop"}, // sol taraf rampa gibi davranılır (eğik görünüm, düz üst)
+ {x:260,y:300,w:140,h:20,t:"walk",label:"Laptop ekranı"},
+ {x:470,y:260,w:90,h:20,t:"walk",label:"Kupa"},
+ {x:620,y:200,w:160,h:16,t:"walk",label:"Raf"}
+];
+var coins=[
+ {x:95,y:350,got:false},{x:300,y:270,got:false},{x:500,y:230,got:false},
+ {x:660,y:170,got:false},{x:720,y:170,got:false},{x:780,y:170,got:false}
+];
+var dino={x:300,y:0,w:36,h:30,min:260,max:420,dir:1,speed:70,alive:true};
+dino.y=platforms[1].y-dino.h;
+var bike={x:650,y:0,w:48,h:30};
+bike.y=platforms[5].y-bike.h;
+
+var player={x:30,y:GROUND_Y-40,w:26,h:40,vx:0,vy:0,onGround:false,facing:1,riding:false,invuln:0};
+var state="ready"; // ready | play | win | dead | paused
+var score=0, lives=3, total=coins.length;
+var camX=0;
+
+function resetLevel(){
+  player.x=30; player.y=GROUND_Y-40; player.vx=0; player.vy=0; player.riding=false; player.invuln=1.2;
+  coins.forEach(function(c){c.got=false}); score=0; lives=3; dino.alive=true; dino.x=300; dino.dir=1;
+  updateHud();
+}
+function updateHud(){
+  scoreEl.textContent="⭐ "+score+" / "+total;
+  livesEl.textContent="❤️ "+Math.max(0,lives);
+}
+
+/* ---- Girdi ---- */
+var keys={};
+addEventListener("keydown",function(e){
+  keys[e.key]=true;
+  if(e.key===" "||e.key==="ArrowUp") doJump();
+  if(e.key==="p"||e.key==="P") togglePause();
+  if(e.key==="m"||e.key==="M") toggleMount();
+});
+addEventListener("keyup",function(e){keys[e.key]=false});
+
+var stick=document.getElementById("stick"), knob=document.getElementById("knob");
+var stickActive=false, stickVal=0, stickId=null;
+function stickFromEvent(e){
+  var r=stick.getBoundingClientRect();
+  var cx=r.left+r.width/2, dx=e.clientX-cx;
+  var max=r.width/2-26;
+  dx=Math.max(-max,Math.min(max,dx));
+  knob.style.left=(32+dx)+"px";
+  stickVal=dx/max;
+}
+stick.addEventListener("pointerdown",function(e){stickActive=true;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickFromEvent(e)});
+stick.addEventListener("pointermove",function(e){if(stickActive&&e.pointerId===stickId)stickFromEvent(e)});
+function stickEnd(e){if(e.pointerId===stickId){stickActive=false;stickVal=0;knob.style.left="32px";knob.style.top="32px"}}
+stick.addEventListener("pointerup",stickEnd); stick.addEventListener("pointercancel",stickEnd);
+
+function doJump(){
+  if(state!=="play"||player.riding)return; // binekteyken zıplama yok, yalnız hızlı sürüş
+  if(player.onGround){player.vy=-760;player.onGround=false}
+}
+function toggleMount(){
+  if(state!=="play")return;
+  if(player.riding){player.riding=false;player.x=bike.x-10;return}
+  var near=Math.abs((player.x+player.w/2)-(bike.x+bike.w/2))<70 && Math.abs(player.y-bike.y)<60;
+  if(near){player.riding=true;player.x=bike.x+10;player.vy=0}
+}
+document.getElementById("jumpBtn").addEventListener("pointerdown",function(e){e.preventDefault();doJump()});
+document.getElementById("mountBtn").addEventListener("pointerdown",function(e){e.preventDefault();toggleMount()});
+document.getElementById("pause").addEventListener("click",togglePause);
+ovBtn.addEventListener("click",function(){
+  if(state==="ready"){start()}
+  else {resetLevel();start()}
+});
+
+function togglePause(){
+  if(state==="play"){state="paused";showOverlay("Duraklatıldı","Devam etmek için düğmeye bas.","Devam et")}
+  else if(state==="paused"){hideOverlay();state="play"}
+}
+function showOverlay(t,txt,btn){ovTitle.textContent=t;ovText.textContent=txt;ovBtn.textContent=btn;overlay.classList.add("show")}
+function hideOverlay(){overlay.classList.remove("show")}
+function start(){state="play";hideOverlay();msgEl.textContent=""}
+
+/* ---- Fizik ---- */
+function aabb(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+
+var last=0;
+function step(ts){
+  requestAnimationFrame(step);
+  if(!last)last=ts; var dt=Math.min(.033,(ts-last)/1000); last=ts;
+  if(state!=="play"){ draw(); return; }
+
+  var dir=0;
+  if(keys.ArrowLeft||keys.a) dir=-1;
+  if(keys.ArrowRight||keys.d) dir=1;
+  if(Math.abs(stickVal)>.18) dir=stickVal;
+  var speed=player.riding?340:190;
+  player.vx=dir*speed;
+  if(dir!==0)player.facing=dir>0?1:-1;
+
+  if(player.riding){
+    bike.x+=player.vx*dt;
+    bike.x=Math.max(0,Math.min(W-bike.w,bike.x));
+    player.x=bike.x+10; player.y=bike.y-6;
+  } else {
+    player.vy+=GRAV*dt;
+    player.x+=player.vx*dt;
+    player.y+=player.vy*dt;
+    player.onGround=false;
+    for(var i=0;i<platforms.length;i++){
+      var p=platforms[i];
+      var feet={x:player.x+4,y:player.y+player.h,w:player.w-8,h:6};
+      if(player.vy>=0 && feet.x<p.x+p.w && feet.x+feet.w>p.x && feet.y<p.y+p.h && feet.y+feet.h>p.y && player.y+player.h-player.vy*dt<=p.y+6){
+        player.y=p.y-player.h; player.vy=0; player.onGround=true;
+      }
+    }
+    if(player.x<0)player.x=0; if(player.x+player.w>W)player.x=W-player.w;
+    if(player.y>H+100){ hit(); player.x=30; player.y=GROUND_Y-40; player.vy=0; }
+  }
+
+  if(player.invuln>0)player.invuln-=dt;
+
+  // dinozor devriyesi
+  if(dino.alive){
+    dino.x+=dino.dir*dino.speed*dt;
+    if(dino.x<dino.min){dino.x=dino.min;dino.dir=1}
+    if(dino.x+dino.w>dino.max){dino.x=dino.max-dino.w;dino.dir=-1}
+    if(!player.riding && player.invuln<=0 && aabb(player,dino)) hit();
+  }
+
+  // paralar
+  coins.forEach(function(c){
+    if(c.got)return;
+    var cb={x:c.x-10,y:c.y-10,w:20,h:20};
+    if(aabb(player,cb)){c.got=true;score++;updateHud();}
+  });
+  if(score>=total && state==="play"){
+    state="win";
+    showOverlay("Seviyeyi tamamladın! 🎉","Bütün yıldızları topladın. Tekrar oynamak ister misin?","Tekrar oyna");
+  }
+
+  camX=Math.max(0,Math.min(player.x-W*0.4,0));
+  draw();
+}
+function hit(){
+  if(player.invuln>0)return;
+  lives--; player.invuln=1.4; updateHud();
+  if(lives<=0){
+    state="dead";
+    showOverlay("Bu sefer olmadı","Dinozor seni yakaladı. Tekrar denemek ister misin?","Yeniden başla");
+  }
+}
+
+/* ---- Çizim ---- */
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#1c3a8f"); g.addColorStop(1,"#0b1430");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  // desk (floor)
+  ctx.fillStyle="#e9b77a";
+  ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  ctx.fillStyle="#d79d5a";
+  ctx.fillRect(0,GROUND_Y,W,10);
+
+  // platforms
+  platforms.forEach(function(p){
+    if(p.t==="floor")return;
+    ctx.fillStyle = p.t==="ramp" ? "#7fb1ff" : "#3a4357";
+    roundRect(p.x,p.y,p.w,p.h,6); ctx.fill();
+    if(p.label){
+      ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font="bold 11px system-ui"; ctx.textAlign="center";
+      ctx.fillText(p.label,p.x+p.w/2,p.y-6);
+    }
+  });
+
+  // coins
+  coins.forEach(function(c){
+    if(c.got)return;
+    ctx.save(); ctx.translate(c.x,c.y+Math.sin(performance.now()/300+c.x)*4);
+    ctx.fillStyle="#ffc93c"; ctx.beginPath();
+    for(var i=0;i<5;i++){ var a=-Math.PI/2+i*2*Math.PI/5; var a2=a+Math.PI/5;
+      ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10); ctx.lineTo(Math.cos(a2)*4,Math.sin(a2)*4);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  });
+
+  // dinozor
+  if(dino.alive){
+    ctx.save(); ctx.translate(dino.x+dino.w/2,dino.y+dino.h/2); ctx.scale(dino.dir,1);
+    ctx.fillStyle="#3e9d57";
+    roundRect(-dino.w/2,-dino.h/2,dino.w,dino.h,8); ctx.fill();
+    ctx.fillStyle="#10131a"; ctx.beginPath(); ctx.arc(dino.w*0.28,-dino.h*0.12,2.4,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  // motosiklet
+  ctx.save(); ctx.translate(bike.x,bike.y);
+  ctx.strokeStyle="#10131a"; ctx.lineWidth=4; ctx.fillStyle="#1a1f2b";
+  roundRect(4,6,bike.w-8,bike.h-14,6); ctx.fill();
+  ctx.beginPath(); ctx.arc(10,bike.h,9,0,7); ctx.arc(bike.w-10,bike.h,9,0,7); ctx.stroke();
+  ctx.restore();
+
+  // Kapak (oyuncu)
+  ctx.save(); ctx.translate(player.x+player.w/2,player.y+player.h/2);
+  if(player.invuln>0 && Math.floor(performance.now()/90)%2===0) ctx.globalAlpha=.4;
+  ctx.scale(player.facing,1);
+  ctx.fillStyle="#fff"; roundRect(-player.w/2+3,-6,player.w-6,player.h/2+6,8); ctx.fill();
+  ctx.fillStyle="#ffc93c"; ctx.beginPath();
+  ctx.moveTo(-player.w/2-2,-player.h/2+10); ctx.lineTo(player.w/2+2,-player.h/2+10); ctx.lineTo(0,-player.h/2-8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="#c89400"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-player.w/2-2,-player.h/2+10); ctx.lineTo(player.w/2+2,-player.h/2+10); ctx.stroke();
+  ctx.fillStyle="#10131a";
+  ctx.beginPath(); ctx.arc(3,-player.h/2+20,2,0,7); ctx.fill();
+  ctx.restore();
+}
+resetLevel();
+fit();
+overlay.classList.add("show");
+requestAnimationFrame(step);
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
