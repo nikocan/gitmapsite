@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot 3B Uzamsal Beyin Birleşimi (Mail, Envanter & Sunum, Dot Fabrikası) ve SLA Gözcüsü (v6.98.0)
+
+- **Nerede?** Arayüzde `spectrum/dot-spatial.js`, `spectrum/dot-spatial.css`, `spectrum/dot-call.js`, `index.html` (`DotCall` → `DotSpatialStage`, `gm:dot-spatial-window`); sunucuda `server/dot-workspace.mjs` (`POST /api/admin/dot/ops-scan`, genişletilmiş `GET /api/admin/dot/inventory`).
+- **Ne yapar?** Dot 3B Uzamsal Beyin sahnesini 8 birleşik 3B yüzen pencereye genişletir: **Mail Kutusu** (Acil/Önemli/Okunmamış klasörleri, canlı özetleme ve Tam Ekran Sahne geçişi), **Envanter & Sunum** (canlı KPI kartları, hızlı not kaydı, tek tıkla interaktif sunum ve SLA taraması) ve **Dot Fabrikası** (uzman Dot'lara anlık komut ve İnsan Onayı kalkanı kararları) merkezdeki 3B çekirdeğe ışıklı bağlantı hatlarıyla bağlanır. `POST /api/admin/dot/ops-scan` kritik Core Agent bulgularını, bekleyen Dot Fabrikası onaylarını, acil e-postaları ve 48 saati aşan talepleri yinelenmeden 3B süzülen Dot bildirimi olarak SSE akışına iletir.
+- **Testler.** `node --test server/dot-spatial.test.mjs server/dot-workspace.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Stüdyo ve Asistan Çalışma Günlüğü, Web Araştırması ve Proje Alanı (v6.97.0)
 
 - **Nerede?** Sunucuda `server/flow-research.mjs`, `server/web-reference.mjs`, `server/builtin-skills/antigravity-akis/SKILL.md`; arayüzde `spectrum/work-journal.js`, `spectrum/work-journal.css`, `index.html` (`WorkJournal`, `ToolGuide`, `ResearchSources`, `FlowImages`) ve kılavuz `docs/calisma-gunlugu/README.md`.

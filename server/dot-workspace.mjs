@@ -293,7 +293,7 @@ export function registerDotWorkspace({
       ? (safeGet("SELECT COUNT(*) AS n FROM figma_items WHERE user_id=?", uid)?.n || 0)
       : 0;
 
-    // 8. Hatırlatmalar & Bildirimler & Mail özeti
+    // 8. Hatırlatmalar, Bildirimler, Mail, Dot Fabrikası & Operasyon SLA özeti
     const reminders = hasTable("dot_reminders")
       ? safeAll("SELECT id,project_id AS project,title,due,state FROM dot_reminders WHERE user_id=? AND state!='cancelled' ORDER BY (state='scheduled') DESC, due ASC LIMIT 40", uid)
       : [];
@@ -301,6 +301,19 @@ export function registerDotWorkspace({
     const mail = typeof mailSummary === "function" ? mailSummary(uid) : {
       connected: false, accounts: 0, total: 0, unread: 0, urgent: 0, important: 0, drafts: 0, sent: 0
     };
+    const dotAgents = hasTable("dot_agents")
+      ? safeAll("SELECT id,name,role_title,category,accent,active,version FROM dot_agents WHERE owner_id=? ORDER BY updated DESC LIMIT 20", uid)
+      : [];
+    const dotModulesCount = hasTable("dot_modules")
+      ? (safeGet("SELECT COUNT(*) AS n FROM dot_modules WHERE owner_id=?", uid)?.n || 0)
+      : 0;
+    const dotPendingApprovals = hasTable("dot_factory_approvals")
+      ? safeAll("SELECT id,agent_id,kind,summary,created FROM dot_factory_approvals WHERE owner_id=? AND status='pending' ORDER BY created DESC LIMIT 20", uid)
+      : [];
+    const criticalFindings = openFindings.filter(f => /^(kritik|yuksek|yüksek|critical|high)$/i.test(String(f.level || "")));
+    const overdueOrders = hasTable("orders")
+      ? safeAll("SELECT id,status,created FROM orders WHERE status='Yeni talep' AND datetime(created) <= datetime('now','-48 hours') ORDER BY created ASC LIMIT 20")
+      : [];
 
     const counts = {
       documents: reports.length + notes.length + presentations.length + projectNotesCount,
@@ -325,7 +338,13 @@ export function registerDotWorkspace({
       mailUnread: mail.unread || 0,
       mailUrgent: mail.urgent || 0,
       mailImportant: mail.important || 0,
-      mailDrafts: mail.drafts || 0
+      mailDrafts: mail.drafts || 0,
+      dotAgents: dotAgents.length,
+      dotModules: dotModulesCount,
+      dotPendingApprovals: dotPendingApprovals.length,
+      openFindings: openFindings.length,
+      criticalFindings: criticalFindings.length,
+      overdueOrders: overdueOrders.length
     };
 
     return {
@@ -335,13 +354,14 @@ export function registerDotWorkspace({
       ...(want("apps") || want("projeler") ? { projects: { summary: projectCounts, items: projects.slice(0, 24) } } : {}),
       ...(want("docs") || want("belgeler") ? { documents: { reports: reports.slice(0, 20), notes: notes.slice(0, 24), presentations: presentations.slice(0, 16), projectNotesCount } } : {}),
       ...(want("work") || want("isler") ? { work: { agentProjects: agentProjects.slice(0, 20), prs: prs.slice(0, 20), runs: runs.slice(0, 20), queued: dotWorks.filter(w => w.status === "queued") } } : {}),
-      ...(want("stats") || want("istatistik") ? { stats: { credits: userRow.credits ?? 0, usage: usageTotals, events7d: eventTotals, openFindings } } : {}),
+      ...(want("stats") || want("istatistik") ? { stats: { credits: userRow.credits ?? 0, usage: usageTotals, events7d: eventTotals, openFindings, criticalFindings, overdueOrders } } : {}),
       ...(want("connectors") || want("baglantilar") ? { connectors } : {}),
       ...(want("skills") || want("beceriler") ? { skills: { platform: platformSkills.slice(0, 40), custom: customSkills } } : {}),
       ...(want("templates") || want("sablonlar") ? { templates: { depoSites: depoSites.slice(0, 20), figmaCount } } : {}),
       ...(want("reminders") || want("hatirlatmalar") ? { reminders } : {}),
       ...(want("notices") || want("bildirimler") ? { unreadNotices } : {}),
-      ...(want("mail") ? { mail } : {})
+      ...(want("mail") ? { mail } : {}),
+      ...(want("factory") || want("fabrika") ? { factory: { agents: dotAgents, modulesCount: dotModulesCount, pendingApprovals: dotPendingApprovals } } : {})
     };
   }
 
@@ -358,11 +378,11 @@ export function registerDotWorkspace({
           { label: "Proje & Ekran", value: String(c.projects), note: `${c.webPages} web · ${c.apps} uygulama · ${c.published} yayında` },
           { label: "Belge & Not", value: String(c.documents), note: `${c.reports} rapor · ${c.notes} not · ${c.presentations} sunum` },
           { label: "PR & İşler", value: String(c.prs), note: `${c.works} toplam geliştirme kaydı` },
-          { label: "Mail & Uyarı", value: String(c.mailUrgent + c.remindersDue), note: `${c.mailUrgent} acil mail · ${c.remindersDue} vadesi gelen` }
+          { label: "Mail & Operasyon", value: String(c.mailUrgent + c.remindersDue + c.dotPendingApprovals + c.criticalFindings), note: `${c.mailUrgent} acil mail · ${c.dotPendingApprovals} Dot onayı · ${c.criticalFindings} kritik SLA` }
         ],
         bullets: [
           `${c.connectorsConnected}/${c.connectorsTotal} bağlantı aktif durumda.`,
-          `${c.skills} beceri (${c.customSkills} özel tasarım becerisi) kullanıma hazır.`,
+          `${c.skills} beceri (${c.customSkills} özel tasarım becerisi) ve ${c.dotAgents} uzman Dot asistanı hazır.`,
           c.mailUnread > 0 ? `Gelen kutusunda ${c.mailUnread} okunmamış e-posta (${c.mailUrgent} acil) bekliyor.` : "Gelen kutusunda okunmamış acil e-posta görünmüyor."
         ]
       },
@@ -390,7 +410,7 @@ export function registerDotWorkspace({
         })),
         bullets: [
           `Son 7 günde ${inv.stats?.events7d?.views || 0} ekran görüntüleme ve ${inv.stats?.events7d?.errors || 0} arayüz hatası kaydedildi.`,
-          `Açık Core Agent bulgusu: ${(inv.stats?.openFindings || []).length}.`
+          `Açık Core Agent bulgusu: ${(inv.stats?.openFindings || []).length} (${c.criticalFindings} kritik/yüksek) · 48s+ bekleyen talep: ${c.overdueOrders}.`
         ]
       },
       {
@@ -404,7 +424,7 @@ export function registerDotWorkspace({
           detail: conn.detail || ""
         })),
         bullets: [
-          `Yayınlanan platform becerisi: ${(inv.skills?.platform || []).length}, özel tasarım becerisi: ${c.customSkills}.`,
+          `Yayınlanan platform becerisi: ${(inv.skills?.platform || []).length}, özel tasarım becerisi: ${c.customSkills}, Dot Fabrikası: ${c.dotAgents} asistan / ${c.dotModules} modül.`,
           `Kayıtlı notlar: ${c.notes}, bekleyen hatırlatıcılar: ${c.remindersPending}.`
         ]
       }
@@ -418,10 +438,13 @@ export function registerDotWorkspace({
     const parts = [];
     if (c.mailUrgent > 0) parts.push(`${c.mailUrgent} acil e-posta`);
     else if (c.mailUnread > 0) parts.push(`${c.mailUnread} okunmamış e-posta`);
+    if (c.dotPendingApprovals > 0) parts.push(`${c.dotPendingApprovals} Dot Fabrikası onayı`);
+    if (c.criticalFindings > 0) parts.push(`${c.criticalFindings} kritik Core bulgusu`);
+    else if ((inv.stats?.openFindings || []).length > 0) parts.push(`${inv.stats.openFindings.length} açık Core bulgusu`);
+    if (c.overdueOrders > 0) parts.push(`${c.overdueOrders} 48s+ bekleyen talep`);
     if (c.remindersDue > 0) parts.push(`${c.remindersDue} zamanı gelen hatırlatma`);
     else if (c.remindersPending > 0) parts.push(`${c.remindersPending} planlı hatırlatma`);
     if (c.prs > 0) parts.push(`${c.prs} PR`);
-    if ((inv.stats?.openFindings || []).length > 0) parts.push(`${inv.stats.openFindings.length} açık Core bulgusu`);
     const summary = parts.length
       ? `Bugün öne çıkanlar: ${parts.join(", ")}. Toplam ${c.projects} proje, ${c.documents} belge/not ve ${c.skills} beceri hazır.`
       : `Günlük durum sakin: ${c.projects} proje, ${c.documents} belge/not ve ${c.connectorsConnected} aktif bağlantı hazır.`;
@@ -429,10 +452,10 @@ export function registerDotWorkspace({
     return emitNotice(user.id, {
       id: `daily_${dayKey}_${randomUUID().slice(0, 6)}`,
       kind: "daily",
-      priority: c.mailUrgent > 0 || c.remindersDue > 0 ? "important" : "normal",
+      priority: c.mailUrgent > 0 || c.remindersDue > 0 || c.criticalFindings > 0 || c.dotPendingApprovals > 0 ? "important" : "normal",
       title: "Günlük Dot Özeti",
       summary,
-      detail: `Projeler: ${c.projects} · Belgeler/Notlar: ${c.documents} · PR: ${c.prs} · Bağlantılar: ${c.connectorsConnected}/${c.connectorsTotal}`,
+      detail: `Projeler: ${c.projects} · Belgeler/Notlar: ${c.documents} · PR: ${c.prs} · Dot Onayı: ${c.dotPendingApprovals} · Bağlantılar: ${c.connectorsConnected}/${c.connectorsTotal}`,
       refKind: "stage",
       refId: "ozet",
       actions: [
@@ -441,6 +464,95 @@ export function registerDotWorkspace({
         { id: "save_note", label: "Not al" }
       ]
     });
+  }
+
+  function scanOperationalSla(user) {
+    const inv = buildInventory(user, "all");
+    const c = inv.counts;
+    const now = clock();
+    const dayKey = new Date(now).toISOString().slice(0, 10).replace(/-/g, "");
+    const alerts = [];
+    let newlyEmitted = 0;
+
+    const pushOnce = (payload) => {
+      const existed = !!q("SELECT 1 FROM dot_notices WHERE id=? AND user_id=?").get(payload.id, user.id);
+      const notice = emitNotice(user.id, payload);
+      if (notice) {
+        if (!existed) newlyEmitted++;
+        alerts.push(notice);
+      }
+    };
+
+    for (const f of (inv.stats?.criticalFindings || []).slice(0, 3)) {
+      pushOnce({
+        id: `sla_core_${dayKey}_${String(f.id).replace(/[^A-Za-z0-9_-]/g, "")}`,
+        kind: "core",
+        priority: "urgent",
+        title: `SLA Kritik Bulgu · ${cleanText(f.title, 80)}`,
+        summary: `Core Agent açık kritik bulgu (${f.rule || "denetim"}) hemen inceleme bekliyor.`,
+        detail: `Seviye: ${f.level || "kritik"} · Kural: ${f.rule || "-"}`,
+        refKind: "stage",
+        refId: "envanter",
+        actions: [{ id: "open_stage", label: "Envanteri aç" }, { id: "save_note", label: "Not al" }]
+      });
+    }
+
+    for (const ap of (inv.factory?.pendingApprovals || []).slice(0, 3)) {
+      pushOnce({
+        id: `sla_fac_${dayKey}_${String(ap.id).replace(/[^A-Za-z0-9_-]/g, "")}`,
+        kind: "system",
+        priority: "important",
+        title: `Dot Fabrikası Onay Bekliyor`,
+        summary: cleanText(ap.summary || "Riskli işlem İnsan Onayı kalkanında bekliyor.", 240),
+        detail: `İşlem türü: ${ap.kind || "onay"}`,
+        refKind: "factory",
+        refId: String(ap.id),
+        actions: [{ id: "open_stage", label: "İncele" }, { id: "save_note", label: "Not al" }]
+      });
+    }
+
+    if (c.mailUrgent > 0) {
+      pushOnce({
+        id: `sla_mail_${dayKey}`,
+        kind: "mail",
+        priority: "urgent",
+        title: `${c.mailUrgent} Acil E-posta Bekliyor`,
+        summary: `Gelen kutusunda yanıt veya özet bekleyen ${c.mailUrgent} acil (${c.mailUnread} okunmamış) e-posta var.`,
+        detail: `Taslaklar: ${c.mailDrafts}`,
+        refKind: "mail",
+        refId: "acil",
+        actions: [{ id: "open_mail", label: "Mailleri aç" }, { id: "reply_mail", label: "Yanıt taslağı" }]
+      });
+    }
+
+    if (c.overdueOrders > 0) {
+      pushOnce({
+        id: `sla_ord_${dayKey}`,
+        kind: "work",
+        priority: "important",
+        title: `${c.overdueOrders} Talep 48 Saati Aştı`,
+        summary: `48 saatten uzun süredir 'Yeni talep' durumunda bekleyen ${c.overdueOrders} müşteri talebi SLA uyarısına düştü.`,
+        detail: "Yönetim › Siparişler ekranından önceliklendirilebilir.",
+        refKind: "stage",
+        refId: "envanter",
+        actions: [{ id: "open_stage", label: "Özet aç" }, { id: "save_note", label: "Takip notu" }]
+      });
+    }
+
+    return {
+      scannedAt: now,
+      alerts,
+      emittedCount: newlyEmitted,
+      counts: {
+        criticalFindings: c.criticalFindings,
+        dotPendingApprovals: c.dotPendingApprovals,
+        mailUrgent: c.mailUrgent,
+        overdueOrders: c.overdueOrders
+      },
+      summary: alerts.length
+        ? `${alerts.length} operasyon/SLA uyarısı tespit edildi (${newlyEmitted} yeni 3B bildirim gönderildi).`
+        : "SLA ve operasyon taraması temiz: acil bulgu, bekleyen onay veya gecikmiş talep yok."
+    };
   }
 
   // ---- Routes ----
@@ -604,11 +716,14 @@ export function registerDotWorkspace({
     return { ok: true };
   });
 
+  route("POST", prefix + "/ops-scan", ({ user }) => scanOperationalSla(user));
+
   return {
     emitNotice,
     buildInventory,
     buildDailyBriefing,
     buildDailySlides,
+    scanOperationalSla,
     broadcast
   };
 }

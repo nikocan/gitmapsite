@@ -123,6 +123,39 @@ test("İnteraktif sunum canlı envanterden üretilir, kaydedilir ve listelenir",
   assert.equal(f.call("GET", "/presentations").presentations.length, 0);
 });
 
+test("Operasyon ve SLA taraması (ops-scan) kritik bulgu, Dot Fabrikası onayı, acil mail ve geciken talepleri 3B bildirime çevirir ve tekrarlamaz", t => {
+  const f = makeFixture(t);
+  f.db.exec(`
+    CREATE TABLE dot_agents(id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, role_title TEXT, category TEXT, accent TEXT, active INT, version INT, updated INT);
+    CREATE TABLE dot_modules(id TEXT PRIMARY KEY, owner_id TEXT);
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, status TEXT, created INT);
+    CREATE TABLE orders(id TEXT PRIMARY KEY, user_id TEXT, created TEXT, status TEXT, data TEXT);
+  `);
+  f.db.prepare("INSERT INTO dot_agents VALUES('DA1',?,'Finans Dot','ERP','erp','#f59e0b',1,1,100)").run(admin.id);
+  f.db.prepare("INSERT INTO dot_modules VALUES('DM1',?)").run(admin.id);
+  f.db.prepare("INSERT INTO dot_factory_approvals VALUES('AP1',?,'DA1','email_send','Müşteriye teklif maili gönder','pending',100)").run(admin.id);
+  f.db.prepare("INSERT INTO core_findings(level,title,rule,status) VALUES('kritik','TLS süresi yaklaşıyor','ssl','acik')").run();
+  f.db.prepare("INSERT INTO orders VALUES('ord-1',?,datetime('now','-72 hours'),'Yeni talep','{}')").run(admin.id);
+
+  const inv = f.call("GET", "/inventory");
+  assert.equal(inv.counts.dotAgents, 1);
+  assert.equal(inv.counts.dotModules, 1);
+  assert.equal(inv.counts.dotPendingApprovals, 1);
+  assert.equal(inv.counts.criticalFindings, 1);
+  assert.equal(inv.counts.overdueOrders, 1);
+
+  const first = f.call("POST", "/ops-scan");
+  assert.equal(first.alerts.length, 4);
+  assert.equal(first.emittedCount, 4);
+  assert.equal(first.counts.criticalFindings, 1);
+  assert.equal(first.counts.dotPendingApprovals, 1);
+
+  // Aynı gün tekrar tarandığında aynı uyarılar tekrar oluşturulmaz (dedupe)
+  const second = f.call("POST", "/ops-scan");
+  assert.equal(second.alerts.length, 4);
+  assert.equal(second.emittedCount, 0);
+});
+
 test("Dot Workspace uç noktaları yetki kapısını (401 girişsiz / 403 üye / 200 yönetici) korur", async t => {
   const dir = mkdtempSync(join(tmpdir(), "gm-dot-ws-"));
   const dbPath = join(dir, "test.db");
