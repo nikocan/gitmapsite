@@ -4278,8 +4278,10 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<link rel="stylesheet" href="spectrum/dot-call.css?v=6.93.2">
-<script src="spectrum/dot-call.js?v=6.93.2"></script>
+<link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
+<link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.94.1">
+<script src="spectrum/dot-spatial.js?v=6.94.1"></script>
+<script src="spectrum/dot-call.js?v=6.94.1"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
@@ -4323,8 +4325,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.94.0";
+const VERSION="6.94.1";
 const CHANGELOG=[
+ {v:"6.94.1",date:"2026-12-10",items:["Dot ekranı tam ekran 3B Uzamsal Beyin sahnesiyle yenilendi: merkezdeki animasyonlu Dot çekirdeğinden Tasarım, Beceriler, MCP & Bağlantılar, İnşa Akışı ve Canlı Önizleme pencereleri ışıklı bağlantı hatlarıyla köşelere yayılır.","Yüzen 3B pencereleri parmak veya fareyle ekranın istediğin yerine serbestçe sürükleyebilir, sabitleyebilir, kapatabilir veya Köşelere yay ile tek dokunuşta düzenleyebilirsin; işi biten pencereler sabitlenmediyse otomatik merkeze çekilir.","3B uzamsal yapay zekâ çekirdeği ve yüzen pencereler (tasarim-uzamsal-beyin-sahnesi, @uzamsal) beceri kataloğuna eklendi."]},
  {v:"6.94.0",date:"2026-12-10",items:["Dot konuşma penceresi baştan sona yenilendi: dar 220px mesaj kutusu ferah tam esnek akışa çevrildi, sağa tam boy sabitleme (dock), yüksek kontrastlı Dot/Sen balon ayrımı, canlı ses halkası, ⚡ Auto / ✓ Onaylı kip anahtarı ve sistem durum şeridi eklendi","Dot Orkestrasyon Çekirdeği (server/dot-brain.mjs) eklendi: Dot artık Gitmapp’in tüm özellikleri, bağlantıları, 70+ becerisi, şablonları, yayın durumu ve aktif ekranı hakkında canlı teknik bilgiye sahip; teknik, açıklayıcı veya öğretici tonda yanıt verir ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam eder","Dot Etkileşimli İmleç Köprüsü (spectrum/dot-bridge.js) ve Canlı Site Doğrulama (POST /api/admin/dot/verify-live) eklendi: Dot sayfalar arasında görünür imleçle gezebilir, öğeleri vurgulayabilir, Canlıya Al çekmecesini açabilir ve yayındaki https:// adreslerinin HTTP/SSL sağlığını doğrulayabilir","Koyu temadaki sert elektrik-lacivert kullanıcı sohbet balonu (#020661) Gemini obsidyen yüzeyiyle uyumlu, gözü yormayan derin safir (#162454) tona yumuşatıldı"]},
  {v:"6.93.3",date:"2026-12-10",items:["Dot ses bağlantısında erişilebilen diğer kayıtlı OpenAI anahtarlarını ve Realtime modellerini dener","Ses bağlantısı kesildiğinde hata nedeni ve tarayıcı sesi seçeneği görünür. Aynı adlı Kod Ajanı projeleri depo ve dal bilgileriyle ayrılır"]},
  {v:"6.93.2",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
@@ -17198,6 +17201,9 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    transcript=${transcript} scrollRef=${chatScrollRef} reply=${busy?cpParse(live).body:!showTranscript&&recent?.role==="assistant"?recent.content:""} request=${interim||(!showTranscript&&latestUser?.content)}
    activity=${html`<${ConversationActivity} events=${busy?liveActivities:recent?.activities||[]} running=${busy}/>
      <${ConversationVerification} verification=${recent?.verification}/>`}
+   rawActivities=${busy?liveActivities:recent?.activities||[]}
+   activeSkills=${window.__gmStudio?.conversationSkillIds||[]}
+   capTools=${recent?.tools||[]}
    actionCard=${!busy&&latestProposal>=0&&msgs[latestProposal]?.acts?actCard(msgs[latestProposal],latestProposal):null}
    readPreview=${()=>ctx().studyo.getPreviewHtml?.()||""} text=${t} setText=${setT} send=${()=>{stopListen();send()}}
    onBuild=${directPrompt&&(t.trim()||!recent?.tool)&&!msgs[latestProposal]?.st?.some(state=>["wait","ask","run"].includes(state))?()=>dotAction({t:"dotBuild",metin:directPrompt}):null}
