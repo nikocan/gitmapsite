@@ -565,7 +565,10 @@
       appId = null,
       title = "",
       hasHtml = false,
+      purpose = "",
       onOpenRepoPicker,
+      onOpenRepoPipeline,
+      onOpenDeliveryHub,
       onOpenAwardShowcase,
       onRunJury
     }) {
@@ -575,8 +578,9 @@
           ? `Gitmapp Bulut · ${title || "Kayıtlı Proje"}`
           : `Yerel Taslak${title ? " · " + title : ""}`;
       const originIcon = repo ? "github" : appId ? "cloud" : "folder";
+      const purposeText = purpose === "design" ? "Tasarım" : purpose === "development" ? "Geliştirme" : purpose === "full_delivery" ? "Tam Teslim" : "";
 
-      return html`<div class="ag-origin-strip" role="group" aria-label="Aktif depo ve ödüllü tasarım araçları">
+      return html`<div class="ag-origin-strip" role="group" aria-label="Aktif depo, amaç ve teslim araçları">
         <button
           type="button"
           class=${"ag-origin-pill" + (repo ? " is-github" : appId ? " is-cloud" : " is-local")}
@@ -586,9 +590,22 @@
         >
           <${Icon} n=${originIcon} s=${12}/>
           <span>${originText}</span>
-          ${!repo && html`<em class="ag-origin-bind">GitHub Bağla</em>`}
+          ${purposeText && html`<em class="ag-origin-bind">${purposeText}</em>`}
+          ${!repo && !purposeText && html`<em class="ag-origin-bind">GitHub Seç</em>`}
         </button>
         <div class="ag-origin-actions">
+          ${onOpenRepoPipeline && html`
+            <button type="button" class="ag-origin-act" onClick=${onOpenRepoPipeline} title="GitHub deposunu incele, canlı önizle ve tasarım/geliştirme adımlarını planla">
+              <${Icon} n="compass" s=${12}/>
+              <span>Depo & Plan</span>
+            </button>
+          `}
+          ${onOpenDeliveryHub && html`
+            <button type="button" class="ag-origin-act" onClick=${onOpenDeliveryHub} title="Supabase bağdaştırıcısı, canlı yayın ve yerleşik masaüstü uygulama paketi (.zip)">
+              <${Icon} n="plug" s=${12}/>
+              <span>Bağlantılar & Masaüstü</span>
+            </button>
+          `}
           ${onOpenAwardShowcase && html`
             <button type="button" class="ag-origin-act is-award" onClick=${onOpenAwardShowcase} title="Hareketli ödüllü web sunumu, Ajan vs Dil Modeli rehberi ve gerçek örnekler">
               <${Icon} n="sparkles" s=${12}/>
