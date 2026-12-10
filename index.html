@@ -4283,7 +4283,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot.js?v=6.93.1"></script>
+<script src="spectrum/dot.js?v=6.93.3"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
@@ -4322,8 +4322,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.93.2";
+const VERSION="6.93.3";
 const CHANGELOG=[
+ {v:"6.93.3",date:"2026-12-10",items:["Dot ses bağlantısında erişilebilen diğer kayıtlı OpenAI anahtarlarını ve Realtime modellerini dener","Ses bağlantısı kesildiğinde hata nedeni ve tarayıcı sesi seçeneği görünür. Aynı adlı Kod Ajanı projeleri depo ve dal bilgileriyle ayrılır"]},
  {v:"6.93.2",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
  {v:"6.93.1",date:"2026-12-10",items:["Dot görüşmesinden yöneticiye özel Realtime ses ve hatırlatmalar paneli açılabilir","Stüdyo ve Kod Ajanı istekleri yazılı sohbette de onaylanabilir. Ses bağlantısı kesildiğinde uygun istekler yazılı sohbetten devam eder"]},
  {v:"6.93.0",date:"2026-12-10",items:["Dot telefon ve tabletlerde sade bir görüşme ekranı açar; Türkçe konuşabilir veya yazabilir, önerilen Stüdyo adımlarını uygulayabilir ve çıktıyı aynı ekranda önizleyebilirsin.","Dot Bağlantılar alanı GitHub, Supabase ve Hostinger durumunu yeniden denetler. Yapılandırılmış Supabase OAuth oturumu gerektiğinde yenilenir; izin verilen bir proje Hostinger yayın ayarlarına seçilebilir.","Dot'tan yayın ayarlarına geçebilir ve müsait alan adlarını sorgulayabilirsin. Yayın ayarlarında hedefi kontrol edip işlemi başlatırsın."]},
@@ -19390,7 +19391,7 @@ function App(){
   ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
-  ${auth.user?.admin&&html`<${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio}/>`}
+  ${auth.user?.admin&&html`<${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio} openCall=${()=>openDot()}/>`}
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

@@ -29,7 +29,7 @@
       </button>`;
     }
 
-    function DotHost({ user, studio }) {
+    function DotHost({ user, studio, openCall }) {
       const [open, setOpen] = useState(false);
       const [projects, setProjects] = useState(null);
       const [project, setProject] = useState("");
@@ -81,10 +81,11 @@
       }, [open]);
       if (!open) return null;
       return html`<${DotPanel} key=${user.id + ":" + (project || studioSession?.id || "")} project=${project} projects=${projects}
-        studio=${project ? null : studioSession} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}/>`;
+        studio=${project ? null : studioSession} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
+        openCall=${() => { dismiss(); openCall(); }}/>`;
     }
 
-    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, studioBridge }) {
+    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, studioBridge, openCall }) {
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
@@ -92,6 +93,7 @@
       const [manual, setManual] = useState(false), [title, setTitle] = useState(""), [when, setWhen] = useState("");
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
+      const [voiceFailed, setVoiceFailed] = useState(false);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
@@ -240,7 +242,10 @@
         setStatus("closed");
         setMuted(false);
         setUnlockAudio(false);
-        if (message) setError(message);
+        if (message) {
+          setVoiceFailed(true);
+          setError(message);
+        }
       }
       const saveMessage = async message => {
         mergeMessages([message]);
@@ -372,6 +377,7 @@
             }
             connection.stream.getAudioTracks().forEach(track => { track.enabled = true; });
             setStatus("ready");
+            setVoiceFailed(false);
             onEvent?.("connected");
           };
           channel.onclose = () => {
@@ -385,7 +391,7 @@
           }, 18000);
           const offer = await peer.createOffer();
           await peer.setLocalDescription(offer);
-          const result = await request("POST", "/voice", { ...context, sdp: offer.sdp, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }, connection.abort.signal);
+          const result = await request("POST", "/voice", { ...context, sdp: peer.localDescription?.sdp || offer.sdp, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }, connection.abort.signal);
           if (voice.current === connection) await peer.setRemoteDescription({ type: "answer", sdp: result.sdp });
         } catch (error) {
           if (voice.current !== connection) return;
@@ -531,6 +537,11 @@
         await request("DELETE", "/reminders/" + encodeURIComponent(item.id) + query(item.project));
         await load();
       });
+      const projectOptions = projects || [];
+      const projectLabels = projectOptions.map(item => projectOptions.some(other => other.id !== item.id && other.title === item.title)
+        ? [item.title, item.repo, item.branch].filter(Boolean).join(" · ") : item.title);
+      const browserVoice = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      const showBrowserVoice = browserVoice && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
       const current = snapshot?.work;
       const projectName = studio?.title || projects?.find(item => item.id === project)?.title || "Proje";
       const phase = { closed: "Mikrofon kapalı", connecting: "Bağlanıyor…", ready: "Konuşabilirsin", listening: "Dinliyor", speaking: "Dot konuşuyor" };
@@ -543,7 +554,7 @@
         </header>
         <div class="gm-dot-realtime-controls">
           <select class="in" aria-label="Kod projesi" value=${project} disabled=${pending || !projects} onChange=${event => setProject(event.target.value)}>
-            <option value="">${studio ? studio.title + " · Stüdyo" : "Genel sohbet"}</option>${(projects || []).map(item => html`<option key=${item.id} value=${item.id}>${item.title}</option>`)}
+            <option value="">${studio ? studio.title + " · Stüdyo" : "Genel sohbet"}</option>${projectOptions.map((item, index) => html`<option key=${item.id} value=${item.id}>${projectLabels[index]}${projectLabels.indexOf(projectLabels[index]) !== projectLabels.lastIndexOf(projectLabels[index]) ? " · " + item.id.slice(-6) : ""}</option>`)}
           </select>
           ${status === "closed" ? html`<button type="button" class="btn s" disabled=${!snapshot?.voice || !voiceAvailable} onClick=${startVoice}>Sesi aç</button>`
             : html`<button type="button" class="btn g s" onClick=${() => stopVoice()}>Sesi kapat</button>`}
@@ -553,6 +564,7 @@
         ${unlockAudio && html`<button type="button" class="btn g s" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
         ${snapshot && (!snapshot.voice || !voiceAvailable) && html`<p class="gm-dot-realtime-note">${!voiceAvailable ? "Bu cihazda mikrofon kullanılamıyor. Yazılı sohbeti kullanabilirsin." : "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor."}</p>`}
         ${(error || hostError) && html`<p class="gm-dot-alert" role="alert">${error || hostError}</p>`}
+        ${showBrowserVoice && html`<div class="gm-dot-realtime-note"><button type="button" class="btn g s" onClick=${openCall}>Tarayıcı sesine geç</button></div>`}
         ${notice && html`<p class="gm-dot-realtime-note" role="status">${notice}</p>`}
         <div class="gm-dot-body">
           <div class="gm-dot-log" ref=${log} role="log" aria-label="Dot sohbeti" tabindex="0" onScroll=${event => {

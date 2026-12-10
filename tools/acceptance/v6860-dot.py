@@ -5,12 +5,12 @@ from browser_support import BASE_URL, ROOT, setup, sync_playwright
 from playwright.sync_api import expect
 
 fixture = (ROOT / "tools/acceptance/v6280-fixture.js").read_text().replace(
-    'const version="6.28.0"', 'const version="6.93.1"'
+    'const version="6.28.0"', 'const version="6.93.3"'
 )
 fixture += r"""
 (() => {
   const next = window.fetch.bind(window);
-  const json = value => new Response(JSON.stringify(value), {headers: {"Content-Type": "application/json"}});
+  const json = (value, status = 200) => new Response(JSON.stringify(value), {status, headers: {"Content-Type": "application/json"}});
   const state = window.dotQA = {messages: [], reminders: [], actions: [], wire: [], status: null, studio: "", pushRegistered: false};
   const pushManager = {
     async getSubscription(){return state.subscription || null;},
@@ -32,6 +32,10 @@ fixture += r"""
   window.fetch = async (input, options={}) => {
     const url = new URL(input, location.href), method = options.method || "GET";
     const body = JSON.parse(options.body || "{}");
+    if (url.pathname === "/api/agent/projects") return json({projects: [
+      {id: "preview-project", title: "Forma · Örnek proje", repo: "ornek/forma", branch: "main", workflows: []},
+      {id: "preview-project-alt", title: "Forma · Örnek proje", repo: "ornek/forma", branch: "develop", workflows: []}
+    ]});
     if (url.pathname === "/api/automations") return json({rules: [], messages: []});
     if (url.pathname.endsWith("/agent/runs/run-01")) return json({id: "run-01", status: state.status === "hazir" ? "done" : "running", events: [], total: 0});
     if (url.pathname === "/api/ai/generate") {
@@ -50,6 +54,7 @@ fixture += r"""
       messages: state.messages.filter(item => (item.studio || "") === (url.searchParams.get("studio") || ""))});
     if (path === "/voice") {
       state.studio = body.studio || "";
+      if (state.rejectVoice) return json({error: "OpenAI projesinin API kotası doldu."}, 429);
       return json({sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111"});
     }
     if (path === "/messages") {
@@ -128,6 +133,8 @@ with sync_playwright() as engine:
         launch.click()
         panel = page.get_by_role("dialog", name="Dot çalışma asistanı")
         expect(panel.get_by_role("combobox", name="Kod projesi")).to_have_value("preview-project")
+        expect(panel.get_by_role("option", name="Forma · Örnek proje · ornek/forma · main")).to_have_count(1)
+        expect(panel.get_by_role("option", name="Forma · Örnek proje · ornek/forma · develop")).to_have_count(1)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert panel.bounding_box()["width"] <= width
         text = panel.get_by_role("textbox", name="Dot’a mesaj")
@@ -205,6 +212,13 @@ with sync_playwright() as engine:
             expect(page.get_by_text("Mobil vitrin hazır", exact=True).first).to_be_visible()
             expect(panel.get_by_text("Stüdyo yanıtı akışta hazır.")).to_be_visible()
             assert page.evaluate("dotQA.wire.some(event => event.response?.instructions?.includes('Stüdyo yanıtı akışta hazır'))")
+            panel.get_by_role("button", name="Sesi kapat").click()
+            page.evaluate("dotQA.rejectVoice = true")
+            panel.get_by_role("button", name="Sesi aç").click()
+            expect(panel.get_by_role("alert")).to_have_text("OpenAI projesinin API kotası doldu.")
+            panel.get_by_role("button", name="Tarayıcı sesine geç").click()
+            expect(panel).not_to_be_visible()
+            expect(page.get_by_role("dialog", name="Dot", exact=True).get_by_role("button", name="Konuş", exact=True)).to_be_enabled()
 
         assert not errors, errors
         browser.close()

@@ -94,7 +94,27 @@ function realtimeDot({ project, studio = false, zone, now = Date.now(), model = 
   };
 }
 
-export function registerDot({ db, route, need, codeAgent, key, model, isAdmin, encKey, decKey,
+function voiceFailure(status, raw) {
+  let error;
+  try { error = JSON.parse(raw)?.error; } catch { }
+  const fail = (message, retry, code = 502) => ({ message, retry, code });
+  if (status === 401) return fail("OpenAI kayıtlı ses anahtarını reddetti. Yönetim → Yapay Zekâ veya Hesabım → API anahtarlarım bölümündeki OpenAI bağlantısını kontrol et.", "key");
+  if ([400, 403, 404].includes(status) && (["model_not_found", "model_not_available", "unsupported_model"].includes(error?.code) || ["model", "session.model"].includes(error?.param))) {
+    return fail("OpenAI projesinde Dot’un Realtime ses modellerine erişim yok. OpenAI Platform’da projenin model erişimini kontrol et.", "model");
+  }
+  if (status === 403) return fail("OpenAI projesi Realtime oturumu açmaya izin vermiyor. Anahtarın Realtime yetkisini kontrol et.", "key");
+  if (status === 429 && [error?.code, error?.type].includes("insufficient_quota")) {
+    return fail("OpenAI projesinin API kotası doldu. OpenAI Platform’da fatura ve kullanım sınırlarını kontrol et.", null, 429);
+  }
+  if (status === 429) return fail("OpenAI ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", null, 429);
+  if ([400, 422].includes(status)) {
+    const reference = error?.param === "sdp" ? "Tarayıcının ses bağlantısını" : "Dot’un ses oturumu ayarlarını";
+    return fail("OpenAI " + reference + " kabul etmedi. Tarayıcı sesiyle devam edebilirsin.");
+  }
+  return fail("OpenAI ses hizmeti şu an yanıt veremiyor. Biraz sonra tekrar dene.");
+}
+
+export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
   chatDot, clock = Date.now, fetchImpl = fetch, interval = 10000 }) {
   const q = sql => db.prepare(sql);
   db.exec(`
@@ -209,7 +229,7 @@ export function registerDot({ db, route, need, codeAgent, key, model, isAdmin, e
     const pid = threadKey(project, url.searchParams.get("studio"));
     const focused = url.searchParams.get("reminder") || "";
     return {
-      messages: messages(user.id, pid), work: workView(user.id, project), voice: !!key(user),
+      messages: messages(user.id, pid), work: workView(user.id, project), voice: keys(user).length > 0,
       reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
         FROM dot_reminders r LEFT JOIN agent_projects p ON p.id=r.project_id WHERE r.user_id=? AND r.state!='cancelled'
         ORDER BY (r.id=?) DESC,(r.state='scheduled') DESC, CASE WHEN r.state='scheduled' THEN r.due ELSE -r.due END LIMIT 40`)
@@ -264,35 +284,48 @@ export function registerDot({ db, route, need, codeAgent, key, model, isAdmin, e
   });
 
   route("POST", prefix + "/voice", async ({ user, body, res }) => {
-    const apiKey = key(user);
-    need(apiKey, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
+    const credentials = keys(user);
+    need(credentials.length, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
     const project = projectFor(body.project);
     const sdp = body.sdp;
     need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
     const now = clock();
+    const context = { project, studio: !!threadKey(project, body.studio), zone: zoneOf(body.zone), now };
     const day = Math.floor(now / 86400000);
     const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
       ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
       WHERE day!=excluded.day OR count<40`).run(user.id, day);
     need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
-    const fd = new FormData();
-    fd.set("sdp", sdp);
-    fd.set("session", JSON.stringify(realtimeDot({ project, studio: !!threadKey(project, body.studio), zone: zoneOf(body.zone), now, model: model() })));
-    let response;
-    try {
-      response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
-        method: "POST", headers: { Authorization: "Bearer " + apiKey,
-          "OpenAI-Safety-Identifier": createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex") },
-        body: fd, redirect: "error", signal: AbortSignal.timeout(12000)
-      });
-    } catch { need(false, 502, "Ses hizmetine ulaşılamadı. Tekrar dene."); }
-    const answer = await response.text().catch(() => "");
-    need(response.ok, response.status === 429 ? 429 : 502, response.status === 429
-      ? "Ses hizmetinin kullanım sınırına ulaşıldı. Biraz sonra tekrar dene."
-      : "OpenAI ses oturumunu açamadı. Gitmapp’e bağlı OpenAI anahtarının Realtime erişimini kontrol et.");
-    need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
-    res?.setHeader("Cache-Control", "no-store");
-    return { sdp: answer };
+    const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
+    const signal = AbortSignal.timeout(12000);
+    const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
+    let failure;
+    for (const credential of credentials) {
+      for (const selectedModel of models) {
+        const fd = new FormData();
+        fd.set("sdp", sdp);
+        fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
+        let response, answer;
+        try {
+          response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
+            method: "POST", headers: { Authorization: "Bearer " + credential, "OpenAI-Safety-Identifier": safetyId },
+            body: fd, redirect: "error", signal
+          });
+          answer = await response.text();
+        } catch {
+          need(false, 502, "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
+        }
+        if (response.ok) {
+          need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
+          res?.setHeader("Cache-Control", "no-store");
+          return { sdp: answer };
+        }
+        failure = voiceFailure(response.status, answer);
+        if (!failure.retry) need(false, failure.code, failure.message);
+        if (failure.retry === "key") break;
+      }
+    }
+    need(false, failure.code, failure.message);
   });
 
   route("POST", prefix + "/work", ({ user, body }) => {

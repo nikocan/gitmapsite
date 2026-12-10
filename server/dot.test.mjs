@@ -26,20 +26,21 @@ function fixture(t) {
   for (const user of [admin, other]) db.prepare("INSERT INTO users VALUES(?,?,?)").run(user.id, user.email, user.email_verified);
   db.prepare("INSERT INTO agent_projects VALUES(?,?)").run(project.id, project.title);
   const routes = new Map(), sessions = new Map(), actions = [], requests = [];
-  let now = start, enabled = true, voiceStatus = 201, nextPushStatus = 201;
+  let now = start, voiceKeys = ["test-platform-key"], voiceStatus = 201, nextPushStatus = 201;
+  let voiceResponse = () => new Response(voiceStatus === 201 ? "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" : "private details", { status: voiceStatus });
   let reply = async history => "Yanıt: " + history.at(-1).content;
   const need = (condition, code, message) => {
     if (!condition) throw Object.assign(new Error(message), { code });
   };
   const work = registerDot({
     db, need, route: (method, path, action) => routes.set(method + " " + path, action),
-    key: () => enabled ? "test-platform-key" : "", model: () => "gpt-realtime-2.1", interval: 0,
+    keys: () => voiceKeys, model: () => "gpt-realtime-2.1", interval: 0,
     clock: () => now, isAdmin: user => !!user?.email_verified, encKey: value => "encrypted:" + value,
     decKey: value => value.slice(10), chatDot: (_, history) => reply(history),
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options });
       return String(url).includes("api.openai.com")
-        ? new Response(voiceStatus === 201 ? "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" : "private details", { status: voiceStatus })
+        ? voiceResponse(options)
         : new Response(null, { status: nextPushStatus });
     },
     codeAgent: {
@@ -68,7 +69,8 @@ function fixture(t) {
   const call = (method, path, { user = admin, body = {}, search = "", params = {} } = {}) =>
     routes.get(method + " /api/admin/dot" + path)({ user, body, params, url: new URL("http://localhost/" + search) });
   return { db, call, actions, sessions, requests, tick: work.tick,
-    advance: seconds => { now += seconds * 1000; }, disableVoice: () => { enabled = false; },
+    advance: seconds => { now += seconds * 1000; }, disableVoice: () => { voiceKeys = []; },
+    setVoice: (credentials, handler) => { voiceKeys = credentials; voiceResponse = handler; },
     voiceStatus: status => { voiceStatus = status; }, pushStatus: status => { nextPushStatus = status; },
     setChat: handler => { reply = handler; } };
 }
@@ -102,6 +104,46 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   await assert.rejects(startVoice(), error => error.code === 502 && !error.message.includes("private details"));
   f.disableVoice();
   await assert.rejects(startVoice(), { code: 503 });
+});
+
+test("Realtime reddedilen anahtarı atlar ve erişilebilir ses modelini seçer", async t => {
+  const f = fixture(t);
+  const called = [];
+  f.setVoice(["rejected-fixture", "allowed-fixture"], options => {
+    const model = JSON.parse(options.body.get("session")).model;
+    const credential = options.headers.Authorization;
+    called.push([credential, model, options.signal]);
+    if (credential === "Bearer rejected-fixture") return Response.json({ error: { code: "invalid_api_key" } }, { status: 401 });
+    if (model === "gpt-realtime-2.1") return Response.json({ error: { code: "model_not_found" } }, { status: 404 });
+    return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111");
+  });
+  const response = await f.call("POST", "/voice", { body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" } });
+  assert.match(response.sdp, /^v=0/);
+  assert.deepEqual(called.map(([credential, model]) => [credential, model]), [
+    ["Bearer rejected-fixture", "gpt-realtime-2.1"],
+    ["Bearer allowed-fixture", "gpt-realtime-2.1"],
+    ["Bearer allowed-fixture", "gpt-realtime"]
+  ]);
+  assert.ok(called.every(attempt => attempt[2] === called[0][2]));
+  assert.equal(f.db.prepare("SELECT count FROM dot_voice_starts WHERE user_id=?").get(admin.id).count, 1);
+});
+
+test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istekleri tekrarlamaz", async t => {
+  const f = fixture(t);
+  const credentials = ["first-fixture", "second-fixture"];
+  const startVoice = () => f.call("POST", "/voice", { body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" } });
+  for (const [status, error, code, message] of [
+    [429, { code: "insufficient_quota" }, 429, /API kotası/],
+    [429, { code: "rate_limit_exceeded" }, 429, /isteği sınırına/],
+    [400, { param: "sdp" }, 502, /Tarayıcının ses bağlantısını/],
+    [400, { param: "session.audio" }, 502, /Dot’un ses oturumu ayarlarını/],
+    [503, {}, 502, /şu an yanıt veremiyor/]
+  ]) {
+    f.requests.length = 0;
+    f.setVoice(credentials, () => Response.json({ error: { ...error, message: "private upstream detail" } }, { status }));
+    await assert.rejects(startVoice(), failure => failure.code === code && message.test(failure.message) && !failure.message.includes("private"));
+    assert.equal(f.requests.length, 1);
+  }
 });
 
 test("Yazı ve ses aynı proje geçmişini kullanır, tekrarlar ve başka oturumlar karışmaz", async t => {

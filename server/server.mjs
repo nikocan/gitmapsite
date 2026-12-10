@@ -2720,18 +2720,18 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
     need(ids.includes(model) || routerGpt(model) && (await platformGpt()).some(item => item.id === model), 404, "Ajan modeli katalogda bulunamadı. Yeni bir model seç.");
   },
   costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
-function dotOpenAIKey(user) {
-  if (E.OPENAI_API_KEY) return E.OPENAI_API_KEY;
-  if (CFG.aiKey && /^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase)) return CFG.aiKey;
+function dotOpenAIKeys(user) {
+  const keys = [E.OPENAI_API_KEY];
+  if (/^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase)) keys.push(CFG.aiKey);
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='openai'").get(user.id);
-  if (!row) return "";
-  try { return decKey(row.enc); } catch { return ""; }
+  if (row) { try { keys.push(decKey(row.enc)); } catch { } }
+  return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
-  key: dotOpenAIKey, model: () => E.DOT_REALTIME_MODEL || "gpt-realtime-2.1",
+  keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   chatDot: async (user, messages) => {
     useAi("dot:" + user.id, 120, false);
-    const key = CFG.aiKey ? "" : dotOpenAIKey(user);
+    const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
     need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
     const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
       provider: "openai", base: PROVIDERS.openai.base(), key,
