@@ -847,40 +847,66 @@
  margin:0!important;
 }
 
+/* v6.89.0 — Her zaman tek tablo: dış kapsayıcılarda çerçeve/arka plan yok */
+.app.work-shell :is(.gm-composer-shell, form.gbox.prompt-shell, .kodajan .ka-prompt.workspace-prompt) {
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ padding:0!important;
+}
+
 .app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor, .home-reference-composer, .ka-prompt .prompt-editor, .ns-compose.prompt-editor) {
  background:var(--spectrum-panel)!important;
  border:1px solid var(--spectrum-line)!important;
- border-radius:16px!important;
- box-shadow:none;
+ border-radius:20px!important;
+ box-shadow:var(--spectrum-surface-shadow);
  transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
 }
 .app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor, .home-reference-composer, .ka-prompt .prompt-editor, .ns-compose.prompt-editor):focus-within {
  border-color:color-mix(in srgb,var(--spectrum-focus) 72%,var(--spectrum-line))!important;
- box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 14%,transparent);
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 14%,transparent),var(--spectrum-surface-shadow);
 }
 
-/* 2-Row Compact Grid: Textarea spans full top row; "+" sits inline on bottom-left beside model/mic/send (~78px total!) */
+/* Antigravity / Claude Code / ChatGPT 2-Row Compact Grid: Textarea spans full top row; quiet tools sit on bottom row */
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
-.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor {
+.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor,
+.app.work-shell .cp .cp-box.prompt-editor {
  display:grid!important;
  grid-template-columns:auto minmax(0,1fr)!important;
  grid-template-rows:auto auto!important;
  align-items:center!important;
- gap:4px 8px!important;
- padding:10px 12px 7px!important;
+ gap:6px 6px!important;
+ padding:12px 14px 9px!important;
+ min-height:0!important;
 }
-.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
-.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
-.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor > .ghw {
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head),
+.app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) {
+ grid-template-rows:auto auto auto!important;
+}
+.app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp .cp-box.prompt-editor) > .prompt-in-head {
+ grid-column:1 / -1!important;
+ grid-row:1!important;
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:6px;
+ min-width:0;
+ padding-bottom:2px;
+}
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .ghw,
+.app.work-shell .cp .cp-box.prompt-editor > textarea {
  grid-column:1 / -1!important;
  grid-row:1!important;
  width:100%!important;
  min-width:0!important;
 }
-.app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools,
-.app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools,
-.app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools {
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .ghw,
+.app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) > textarea {
+ grid-row:2!important;
+}
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools,
+.app.work-shell .cp .cp-box.prompt-editor > .composer-more {
  grid-column:1!important;
  grid-row:2!important;
  display:inline-flex!important;
@@ -889,21 +915,68 @@
  margin:0!important;
  padding:0!important;
 }
-.app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools > details > summary {
- width:32px!important;
- min-width:32px!important;
- height:32px!important;
- min-height:32px!important;
- padding:0!important;
- border-radius:9px!important;
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .studio-composer-tools,
+.app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) > .composer-more {
+ grid-row:3!important;
 }
-@media(pointer:coarse) {
- .app.work-shell :is(.ws-in,.studio-start) .studio-composer-tools > details > summary {
-  width:36px!important;
-  min-width:36px!important;
-  height:36px!important;
-  min-height:36px!important;
- }
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools > details.attachment-menu > summary,
+.app.work-shell .cp .cp-box.prompt-editor > details.attachment-menu > summary {
+ width:36px!important;
+ min-width:36px!important;
+ height:36px!important;
+ min-height:36px!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:10px!important;
+ background:transparent;
+ color:var(--spectrum-muted);
+ transition:background-color 140ms ease,color 140ms ease;
+}
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools > details.attachment-menu:is(:hover,[open]) > summary,
+.app.work-shell .cp .cp-box.prompt-editor > details.attachment-menu:is(:hover,[open]) > summary {
+ background:var(--spectrum-raised);
+ color:var(--spectrum-text);
+}
+/* Compact inline RequestMode pill (Sohbet / Planla / Geliştir) inside bottom toolbar */
+.app.work-shell .studio-composer-tools .prompt-mode-pill {
+ display:inline-flex;
+ align-items:center;
+ min-width:0;
+}
+.app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
+ display:inline-flex!important;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ width:auto!important;
+ min-width:36px!important;
+ height:36px!important;
+ min-height:36px!important;
+ padding:0 10px!important;
+ border:0!important;
+ border-radius:10px!important;
+ background:transparent;
+ color:var(--spectrum-muted);
+ font:550 12.5px/1.1 var(--font-ui,system-ui);
+ white-space:nowrap;
+ cursor:pointer;
+ transition:background-color 140ms ease,color 140ms ease;
+}
+.app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill:is(:hover,[open]) > summary {
+ background:var(--spectrum-raised);
+ color:var(--spectrum-text);
+}
+.app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary svg:first-child {
+ color:var(--spectrum-accent);
+ flex:none;
+}
+.app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary svg:last-child {
+ opacity:.72;
+ flex:none;
+}
+.app.work-shell details.composer-more.align-left[open] > .composer-menu {
+ left:0!important;
+ right:auto!important;
 }
 .app.work-shell .design-composer form.gbox.prompt-shell textarea.gta,
 .app.work-shell .design-composer form.gbox.prompt-shell textarea.prompt-one-line,
@@ -912,31 +985,39 @@
 .app.work-shell .studio-start form.gbox.prompt-shell textarea.gta,
 .app.work-shell .studio-start form.gbox.prompt-shell textarea.prompt-one-line,
 .app.work-shell .cp .cp-box.prompt-editor textarea {
- min-height:28px!important;
- height:auto;
- max-height:150px!important;
- line-height:1.45!important;
- font-size:14px!important;
- padding:2px 2px!important;
+ min-height:44px!important;
+ height:auto!important;
+ max-height:168px!important;
+ line-height:1.5!important;
+ font-size:15.5px!important;
+ padding:2px 4px!important;
+ border:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
  white-space:pre-wrap!important;
  overflow-wrap:break-word!important;
  word-break:break-word!important;
  resize:none!important;
 }
 .app.work-shell .studio-start form.gbox.prompt-shell textarea.gta {
- min-height:46px!important;
- font-size:15px!important;
+ min-height:48px!important;
+ font-size:16px!important;
 }
 .app.work-shell .design-composer form.gbox.prompt-shell .prompt-editor-actions,
 .app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions,
-.app.work-shell .studio-start form.gbox.prompt-shell .prompt-editor-actions {
+.app.work-shell .studio-start form.gbox.prompt-shell .prompt-editor-actions,
+.app.work-shell .cp .cp-box.prompt-editor .prompt-editor-actions {
  grid-column:2!important;
  grid-row:2!important;
  width:100%!important;
- min-height:32px!important;
- justify-content:space-between;
+ min-height:36px!important;
+ justify-content:flex-end;
  align-items:center;
  gap:4px!important;
+}
+.app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions,
+.app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions {
+ grid-row:3!important;
 }
 .gm-start-meta-row {
  display:flex;
@@ -988,7 +1069,10 @@
  transform:translateY(1px);
 }
 /* Fix top work-bar collision (IMG_1291: #studio-utilities .ws-head collapsed to 0px due to container-type:inline-size) */
-.app.work-shell .work-bar {
+.app.work-shell .work-bar,
+.app.work-shell:is(.studio-shell,.chat-workspace) .main > .work-bar {
+ display:flex!important;
+ align-items:center!important;
  flex-wrap:nowrap!important;
  min-width:0;
  gap:6px!important;
@@ -1037,46 +1121,14 @@
  flex:none!important;
  flex-shrink:0!important;
 }
-/* Compact Chat (.cp-box) & Home (.home-reference-composer) composers sitewide */
-.app.work-shell .cp .cp-box.prompt-editor {
- display:grid!important;
- grid-template-columns:auto minmax(0,1fr)!important;
- grid-template-rows:auto auto!important;
- align-items:center!important;
- gap:3px 6px!important;
- padding:7px 10px 5px!important;
-}
-.app.work-shell .cp .cp-box.prompt-editor > textarea {
- grid-column:1 / -1!important;
- grid-row:1!important;
- width:100%!important;
-}
-.app.work-shell .cp .cp-box.prompt-editor > .composer-actions {
- grid-column:1!important;
- grid-row:2!important;
-}
-.app.work-shell .cp .cp-box.prompt-editor > .prompt-editor-actions {
- grid-column:2!important;
- grid-row:2!important;
- min-height:30px!important;
- justify-content:space-between;
-}
-.app.work-shell .home-reference-composer {
- padding:10px 12px 8px!important;
- gap:6px!important;
-}
-.app.work-shell .home-reference-composer textarea {
- min-height:40px!important;
- max-height:150px!important;
-}
 .app.work-shell .design-composer .prompt-editor .prompt-model button > span {
  max-width:20ch!important;
 }
 .app.work-shell :is(.gsend.prompt-submit,.cp-send.prompt-submit) {
- width:32px!important;
- min-width:32px!important;
- height:32px!important;
- min-height:32px!important;
+ width:36px!important;
+ min-width:36px!important;
+ height:36px!important;
+ min-height:36px!important;
  background:var(--prompt-send-fill)!important;
  color:var(--prompt-send-ink)!important;
  border-radius:999px!important;
@@ -1753,7 +1805,19 @@
 
 
 
+/* v6.89.0 — Antigravity tarzı altta ve temiz Yeni Çalışma & Yeni Sohbet ekranları */
+.app.work-shell.studio-shell .main > .view-in:has(.studio-room-start) {
+ display:flex;
+ flex-direction:column;
+ flex:1 1 0%;
+ min-height:0;
+ overflow-y:auto;
+}
 .app.work-shell .hero.studio-start.sx {
+ flex:1 1 0%;
+ min-height:0;
+ display:flex;
+ flex-direction:column;
  width:100%;
  max-width:none;
  margin:0;
@@ -1761,36 +1825,199 @@
 }
 .studio-room-start {
  box-sizing:border-box;
- width:min(100%,1000px);
- min-height:calc(var(--app-h) - 100px);
+ flex:1 1 0%;
+ width:min(100%,860px);
+ min-height:0;
  margin-inline:auto;
- padding:12px clamp(8px,3vw,40px) max(12px,var(--safe-b));
+ padding:12px clamp(12px,3vw,28px) calc(14px + var(--safe-b,0px));
  display:flex;
  flex-direction:column;
+ justify-content:space-between;
  align-items:stretch;
- gap:8px;
+ gap:12px;
 }
 .studio-room-welcome {
- flex:1;
+ flex:1 1 auto;
  display:grid;
  align-content:center;
  justify-items:center;
  gap:16px;
  padding-block:24px;
+ text-align:center;
 }
 .studio-room-welcome h1 {
  margin:0;
+ font-family:var(--font-ui,Inter,system-ui);
  font-size:clamp(24px,3vw,36px);
  line-height:1.2;
  font-weight:450;
  letter-spacing:-.035em;
  color:var(--spectrum-text);
 }
-.studio-room-start .studio-start-shell {width:100%;max-width:none;box-sizing:border-box}
+.studio-room-start .studio-start-shell {
+ flex:none;
+ width:min(100%,820px);
+ max-width:100%;
+ margin-inline:auto;
+ box-sizing:border-box;
+}
+.studio-room-start .sx-status {margin:0}
+
+/* Sohbet / Yeni Sohbet: Antigravity gibi karşılama ortada, sade tek prompt kutusu her zaman altta */
+.app.work-shell.chat-workspace .main > .cp,
+.app.work-shell.chat-workspace .main > .cp:has(.cp-hello) {
+ position:relative;
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:space-between!important;
+ flex:1 1 0%!important;
+ min-height:0!important;
+ width:100%!important;
+ max-width:none!important;
+ height:auto!important;
+ margin:0!important;
+ overflow:hidden!important;
+}
+.app.work-shell.chat-workspace .cp .cp-msgs,
+.app.work-shell.chat-workspace .cp:has(.cp-hello) .cp-msgs {
+ flex:1 1 0%!important;
+ min-height:0!important;
+ overflow-y:auto!important;
+ display:flex!important;
+ flex-direction:column!important;
+ margin-top:0!important;
+}
+.app.work-shell.chat-workspace .cp .cp-hello {
+ margin:auto!important;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:16px;
+ padding:24px 16px;
+ text-align:center;
+}
+.studio-room-welcome > .gm-squirrel,
+.app.work-shell.chat-workspace .cp .cp-hello > .gm-squirrel {
+ border-radius:50%;
+ background:var(--ambient-base,#16171a);
+ flex:none;
+}
+.app.work-shell.chat-workspace .cp .cp-hello h1 {
+ margin:0!important;
+ font-family:var(--font-ui,Inter,system-ui)!important;
+ font-size:clamp(24px,3vw,36px)!important;
+ line-height:1.2!important;
+ font-weight:450!important;
+ letter-spacing:-.035em!important;
+ color:var(--spectrum-text)!important;
+}
+.app.work-shell.chat-workspace .cp .cp-in {
+ flex:none!important;
+ box-sizing:border-box!important;
+ width:min(100%,840px)!important;
+ margin-inline:auto!important;
+ padding:6px clamp(12px,3vw,28px) calc(14px + var(--safe-b,0px))!important;
+}
+
 .app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
-.app.work-shell .studio-start form.gbox.prompt-shell textarea.gta {
- min-height:48px!important;
+.app.work-shell .studio-start form.gbox.prompt-shell textarea.gta,
+.app.work-shell .cp .cp-box.prompt-editor textarea {
+ min-height:46px!important;
  overflow-y:auto!important;
  font-size:16px!important;
 }
-.studio-room-start .sx-status {margin:0}
+
+/* Mobil ve dar ekranlarda tek çerçeveli 2 satırlı prompt düzenini koru */
+@media (max-width:820px) {
+ .app.work-shell .view-in .home-reference-composer {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:6px!important;
+  padding:12px 12px 9px!important;
+  border-radius:18px!important;
+ }
+ .app.work-shell .view-in .home-reference-composer > .home-reference-field {
+  width:100%;
+  min-width:0;
+ }
+ .app.work-shell .view-in .home-reference-composer .home-reference-composer-bar {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:4px!important;
+  margin-top:2px!important;
+ }
+ .app.work-shell .view-in .home-reference-composer :is(.home-reference-tools,.home-reference-submit) {
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+ }
+ .app.work-shell .view-in .home-reference-composer :is(.home-reference-icon,.composer-more>summary) {
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+ }
+ .app.work-shell .view-in .home-reference-composer .home-reference-model {
+  display:inline-flex!important;
+  width:auto!important;
+  min-width:0!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0 8px!important;
+ }
+ .app.work-shell .view-in .home-reference-composer .home-reference-send {
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+ }
+ .app.work-shell .studio-focus .canvas-composer .gin.prompt-editor,
+ .app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
+ .app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor,
+ .app.work-shell .cp .cp-box.prompt-editor {
+  padding:10px 11px 8px!important;
+  gap:4px 4px!important;
+ }
+}
+@media (max-width:480px) {
+ .app.work-shell:is(.studio-shell,.chat-workspace) .main > .work-bar {
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:4px!important;
+  padding:6px 8px!important;
+  min-height:52px!important;
+ }
+ .app.work-shell:is(.studio-shell,.chat-workspace) .work-bar > .workspace-sections {
+  width:auto!important;
+  flex:0 0 auto!important;
+  justify-content:flex-start!important;
+ }
+ .app.work-shell:is(.studio-shell,.chat-workspace) .work-bar .workspace-sections .workspace-assistant-button,
+ .app.work-shell .work-bar:has(.gm-wcb-header) > .work-new,
+ .app.work-shell .work-bar .gm-wcb-header :is(.ag-ctx-branch,.gm-wcb-srv-pill) {
+  display:none!important;
+ }
+ .app.work-shell .work-bar .ag-ctx-strip.gm-wcb-header {
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:calc(100vw - 220px)!important;
+ }
+ .app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
+  padding:0 7px!important;
+  font-size:12px!important;
+ }
+ .app.work-shell .prompt-editor .prompt-editor-actions .prompt-model button,
+ .app.work-shell .prompt-shell .prompt-editor .prompt-model .compact-model-choice {
+  padding-inline:6px!important;
+  font-size:12px!important;
+ }
+ .app.work-shell .prompt-editor .prompt-editor-actions .prompt-model button span,
+ .app.work-shell .home-reference-model span {
+  max-width:11ch!important;
+ }
+}

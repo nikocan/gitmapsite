@@ -1,6 +1,6 @@
 # Gitmapsite — Uygulama Dünyası
 
-## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.89.2)
+## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.91.0)
 
 Antigravity 2.0 görsel sadeliği, Claude Code teknik esnekliği, ilk giriş istemi altında ferah mimari nefes boşluğuyla açılan **UI/UX Gelişmiş Uygulama Keşfet Vitrini** (`AppUiUxDiscoveryHub`), 10 açık kaynak mimari becerisi (`SignuDoc`, `Perspective`, `pstack Poteto-Mode`, `AgentScope`, `Appwrite`, `OLake`, `PentAGI`, `OpenSandbox`, `MyGo`, `Arnis`), 6 Antigravity ajan model profili (`Carbon`, `Neon`, `Pro`, `Flash`, `Hydrogen`, `Claude Code Sonnet`), 12 ödüllü web tasarım yeteneği (`DESIGN.md`, Anti-AI-Slop, Kinetik UI, 60fps 3B Sahne), Awwwards `/jüri` 10.0 puanlama motoru ve 3'lü Denetmen hattı.
 
@@ -844,3 +844,21 @@ Uygulama genelindeki eski sıcak/çamurlu gri sızıntılarını (`--workspace-f
 ### Testler
 
 `node --test tools/acceptance/v6760-gemini-harmony.test.mjs tools/acceptance/v6630-antigravity-dna.test.mjs tools/acceptance/v6740-code-server-workspace.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Hostinger VPS Otomatik Deploy, Domain ve SSL Sistemi (6.90.0)
+
+### Nerede
+
+- **VPS Kurulum Betiği:** `scripts/setup-hostinger-vps.sh` (Docker, Docker Compose, Caddy ve systemd üzerinde çalışan `/opt/gitmapp-agent/server.js` kurulumu).
+- **Sunucu Modülü:** `server/hostinger-deploy.mjs` (`POST /api/deploy/hostinger`, `GET/PUT /api/deploy/hostinger/config`, `GET /api/deploy/hostinger/script`).
+- **Arayüz Bileşeni:** `index.html` (`PublishDrawer` çekmecesi ve Stüdyo sağ üstteki **Canlıya Al** düğmesi).
+
+### Ne yapar
+
+Gitmapp'in ürettiği projeleri tek tıkla kullanıcının Ubuntu tabanlı Hostinger VPS sunucusuna otomatik olarak yayınlar, alan adını bağlar ve Caddy üzerinden sıfır ayar ile Let's Encrypt SSL sertifikası alır. Kullanıcı **Canlıya Al (Publish)** çekmecesinde Hostinger VPS IP adresi, Agent URL / Webhook Secret, alan adı ve Supabase `.env` bilgilerini girer (sırlar `encKey`/`decKey` ile şifreli saklanır); Hostinger DNS Zone için tek gerekli `A Kaydı -> VPS IP` bilgisini görür. **Yayınlamayı Başlat** tıklandığında önce proje GitHub'a aktarılır, ardından HMAC-SHA256 imzalı istekle VPS ajanı tetiklenir ve Docker build + Caddy SSL adımları canlı SSE loglarıyla gösterilerek tıklanabilir `https://{domain}` bağlantısı sunulur.
+
+### Testler
+
+`node --test server/hostinger-deploy.test.mjs` ve `node tools/rules-check.mjs`.
+

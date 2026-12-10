@@ -1,28 +1,23 @@
-/* Gitmapp v6.77.0 — Antigravity × Codex Bağlam Geçiş Çubuğu (Başlangıç Prompt Üstü + Üst Pencere Ekmek Kırıntısı) */
+/* Gitmapp v6.89.0 — Tek-Çerçeveli Sade Prompt Mimarisi & Üst Pencere Bağlam Çubuğu */
 
-/* 1. Dış Çift-Katmanlı Prompt Kabuğu (IMG_1326 & IMG_1328 referansı) */
+/* 1. Şeffaf Prompt Yerleşim Kapsayıcısı (dış ikinci çerçeve yok — her zaman tek tablo) */
 .gm-composer-shell {
   position:relative;
-  max-width:860px;
+  width:100%;
+  max-width:840px;
   margin-inline:auto;
-  padding:4px;
-  border:1px solid var(--spectrum-line);
-  border-radius:26px;
-  background:var(--spectrum-raised);
-  transition:border-color var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
-}
-.gm-composer-shell:focus-within {
-  border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line));
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
 }
 .gm-composer-shell > .home-reference-composer {
   margin:0;
   max-width:none;
-  border-radius:22px;
-  box-shadow:none;
 }
 .gm-composer-shell.studio-start-shell {
   width:min(100%,820px);
-  border-radius:22px;
 }
 .gm-composer-shell.studio-start-shell > .gm-start-clean-prompt {
   width:100%;
@@ -127,8 +122,8 @@
 }
 .gm-wcb-hbtn svg {flex:none;opacity:.85}
 .gm-wcb-header .ag-ctx-branch {
-  min-height:30px;
-  padding:0 8px;
+  min-height:36px;
+  padding:0 9px;
   gap:4px;
   font-size:11.5px;
 }
@@ -136,8 +131,8 @@
   display:inline-flex;
   align-items:center;
   gap:5px;
-  min-height:30px;
-  padding:0 8px;
+  min-height:36px;
+  padding:0 10px;
   border:1px solid var(--spectrum-line);
   border-radius:999px;
   background:var(--spectrum-raised);
@@ -437,16 +432,20 @@
   .gm-wcb-srv-pill span,
   .gm-wcb-mini span,
   .gm-wcb-header .ag-ctx-live span {display:none}
-  .gm-wcb-srv-pill {padding:0;width:32px;justify-content:center}
+  .gm-wcb-srv-pill {padding:0;width:36px;justify-content:center}
 }
 @media(max-width:720px) {
   .app.work-shell .work-bar .ag-ctx-strip.gm-wcb-header {
     display:inline-flex!important;
+    flex:0 1 auto;
+    min-width:0;
     max-width:calc(100vw - 148px);
     padding:2px 4px;
   }
   .gm-wcb-header .ag-ctx-sep,
   .gm-wcb-header .gm-wcb-hbtn.proj {display:none}
+  .app.work-shell.home-reference-shell .work-bar .gm-wcb-header :is(.ag-ctx-branch,.gm-wcb-srv-pill) {display:none}
+  .app.work-shell.home-reference-shell .work-bar .ag-ctx-strip.gm-wcb-header {max-width:calc(100vw - 230px)}
   .gm-wcb-composer {flex-wrap:wrap;padding:4px 6px 6px}
   .gm-wcb-btn {max-width:46vw;padding:0 8px}
   .gm-wcb-pop {

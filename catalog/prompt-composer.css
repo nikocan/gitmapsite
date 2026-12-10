@@ -141,7 +141,7 @@
  border-color:transparent;background:var(--spectrum-button-selected);color:var(--spectrum-button-ink);
 }
 .prompt-context .studio-request-modes button {min-width:36px;min-height:36px;border-radius:8px}
-.ns-compose-context {display:flex;align-items:center;gap:7px;min-width:0;color:var(--clean-muted);font-size:12px}
+.ns-compose-context {display:flex;align-items:center;gap:7px;min-width:0;margin:8px 2px 4px;padding:0;border:0;background:transparent;color:var(--clean-muted);font-size:12px}
 .ns-compose-context :is(b,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ns-compose-context svg {flex:none;vertical-align:middle;margin-inline-end:2px}
 .ns .ns-foot {justify-content:flex-end}

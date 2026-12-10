@@ -44,6 +44,7 @@ import { registerReports } from "./reports.mjs";
 import { registerGovernance } from "./governance.mjs";
 import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
+import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -2666,6 +2667,13 @@ route("POST", "/api/apps/:id/github", async ({ user, params }) => {
   const okPages = pages.ok || pages.status === 409; const pagesUrl = `https://${login}.github.io/${name}/`;
   q("UPDATE apps SET github_repo=?, pages_url=? WHERE id=?").run(`https://github.com/${login}/${name}`, okPages ? pagesUrl : null, a.id);
   return { repo: `https://github.com/${login}/${name}`, pages_url: okPages ? pagesUrl : null, pages_note: okPages ? null : "GitHub Pages otomatik açılamadı; depo Ayarlar → Pages'ten açılabilir." };
+});
+registerHostingerDeploy({
+  db, route, need, ownApp, ghApi, slugify, encKey, decKey,
+  requireApproval: (a) => radarRelease.requireApproval(a),
+  appHost: CFG.appHost,
+  allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
+  scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
 
 // Mağaza
