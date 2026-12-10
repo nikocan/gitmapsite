@@ -256,3 +256,46 @@ test("v6.13 son çare: seçilen GPT modelinin bütün sağlayıcıları düşers
   assert.deepEqual({ requested: me.usage[0].requested, model: me.usage[0].model, served: me.usage[0].served }, { requested: "openai/gpt-6.2", model: "claude-sonnet-5-5", served: "ana" });
   assert.deepEqual(me.summary.truth, { picked: 1, same: 0 });
 });
+
+test("v6.97.1 Gemini: sohbet dışı modeller (gemini-decision-1 vb.) elenir ve 404 model hatasında aynı sağlayıcıda gemini-2.5-flash ile kurtarılır", async (t) => {
+  const primary = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "claude-sonnet-5-5" }] }] : [200, { choices: [{ message: { content: "ana" } }] }]);
+  const gemini = await fake((url, body) => {
+    if (url.endsWith("/models")) {
+      return [200, { data: [{ id: "models/gemini-decision-1" }, { id: "models/imagen-3.0-generate-002" }, { id: "models/gemini-2.5-flash" }, { id: "models/gemini-2.5-pro" }] }];
+    }
+    if (body.model === "gemini-decision-1") {
+      return [404, { error: { message: "models/gemini-decision-1 is not found for API version v1beta, or is not supported for generateContent." } }];
+    }
+    return [200, { model: body.model, choices: [{ message: { content: "gemini kurtardı" }, finish_reason: "stop" }], usage: { total_tokens: 9 } }];
+  });
+  t.after(() => { primary.close(); gemini.close(); });
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODEL: "claude-sonnet-5-5", TEST_PROVIDER_BASE: gemini.base });
+  const base = "http://127.0.0.1:" + port;
+  const { token } = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "gem@example.test", password: "sifre-12345" }) })).json();
+  const saveKey = await fetch(base + "/api/keys/gemini", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ key: "AIzaSy-test-key-1234567890" }) });
+  assert.equal(saveKey.status, 200, await saveKey.clone().text());
+  const modelsRes = await (await fetch(base + "/api/keys/gemini/models", { headers: { Authorization: "Bearer " + token } })).json();
+  const gemModels = (modelsRes.models || []).map(m => m.id);
+  assert.ok(!gemModels.some(id => /decision|imagen/i.test(id)), "Sohbet dışı Gemini modelleri elenmeli: " + JSON.stringify(gemModels));
+  assert.ok(gemModels.includes("gemini-2.5-flash"), "Sağlıklı Gemini sohbet modeli görünmeli: " + JSON.stringify(gemModels));
+
+  const res = await fetch(base + "/api/ai/copilot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ provider: "gemini", model: "gemini-decision-1", messages: [{ role: "user", content: "merhaba" }] })
+  });
+  const data = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(data));
+  assert.equal(data.reply, "gemini kurtardı");
+
+  gemini.seen.length = 0;
+  const planRes = await fetch(base + "/api/ai/plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ provider: "gemini", model: "gemini-decision-1", prompt: "kahve dükkanı uygulaması" })
+  });
+  assert.equal(planRes.status, 200, await planRes.clone().text());
+  const calledModels = gemini.seen.filter(x => x.url.endsWith("/chat/completions")).map(x => x.body.model);
+  assert.deepEqual(calledModels, ["gemini-decision-1", "gemini-2.5-flash"]);
+});
+

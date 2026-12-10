@@ -872,8 +872,10 @@
 .app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .cp .cp-box.prompt-editor {
+ container-type:inline-size;
+ container-name:promptbox;
  display:grid!important;
- grid-template-columns:auto minmax(0,1fr)!important;
+ grid-template-columns:minmax(0,auto) minmax(0,1fr)!important;
  grid-template-rows:auto auto!important;
  align-items:center!important;
  gap:6px 6px!important;
@@ -912,6 +914,8 @@
  display:inline-flex!important;
  align-items:center!important;
  gap:4px!important;
+ min-width:0!important;
+ max-width:100%!important;
  margin:0!important;
  padding:0!important;
 }
@@ -1010,7 +1014,11 @@
  grid-column:2!important;
  grid-row:2!important;
  width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
  min-height:36px!important;
+ display:flex!important;
+ flex-wrap:wrap!important;
  justify-content:flex-end;
  align-items:center;
  gap:4px!important;
@@ -1018,6 +1026,157 @@
 .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions,
 .app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions {
  grid-row:3!important;
+}
+@container promptbox (max-width: 470px) {
+ .app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
+  padding:0 7px!important;
+  font-size:12px!important;
+ }
+ .app.work-shell .prompt-editor-actions .ag-policy-pill,
+ .app.work-shell .prompt-editor-actions .prompt-model button {
+  max-width:116px;
+  padding-inline:8px!important;
+  font-size:12px!important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+ }
+}
+@container promptbox (max-width: 380px) {
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor {
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools {
+  grid-column:1 / -1!important;
+  justify-content:flex-start;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .prompt-editor-actions {
+  grid-column:1 / -1!important;
+  grid-row:3!important;
+  justify-content:flex-end;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions {
+  grid-row:4!important;
+ }
+}
+
+/* Birleşik Stüdyo Hızlı Başlangıç Sahnesi (boş beyaz ekran yerine 3 hedef + 5 adım) */
+.gm-ws-empty-stage {
+ margin:auto;
+ width:min(100%, 620px);
+ padding:clamp(14px, 3vh, 28px) 8px;
+ display:grid;
+ gap:16px;
+ text-align:center;
+}
+.gm-ws-empty-head {
+ display:grid;
+ justify-items:center;
+ gap:6px;
+}
+.gm-ws-empty-head h2 {
+ margin:0;
+ font-size:clamp(19px, 2.4vw, 24px);
+ font-weight:700;
+ letter-spacing:-.025em;
+ color:var(--spectrum-text, var(--txt));
+}
+.gm-ws-empty-head p {
+ margin:0;
+ font-size:13px;
+ line-height:1.5;
+ color:var(--spectrum-muted, var(--mut));
+ max-width:46ch;
+}
+.gm-ws-steps-bar {
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:6px;
+}
+.gm-ws-steps-bar span {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ height:26px;
+ padding:0 10px;
+ border-radius:999px;
+ border:1px solid var(--spectrum-line, var(--line));
+ background:var(--spectrum-panel, var(--card));
+ color:var(--spectrum-muted, var(--mut));
+ font-size:11.5px;
+ font-weight:600;
+}
+.gm-ws-steps-bar span.is-current {
+ border-color:color-mix(in srgb, var(--spectrum-accent, var(--acc)) 58%, var(--spectrum-line, var(--line)));
+ background:color-mix(in srgb, var(--spectrum-accent, var(--acc)) 14%, var(--spectrum-panel, var(--card)));
+ color:var(--spectrum-text, var(--txt));
+}
+.gm-ws-goal-grid {
+ display:grid;
+ grid-template-columns:repeat(3, minmax(0, 1fr));
+ gap:8px;
+ text-align:left;
+}
+.gm-ws-goal-card {
+ display:grid;
+ gap:4px;
+ padding:12px;
+ min-height:76px;
+ border-radius:14px;
+ border:1px solid var(--spectrum-line, var(--line));
+ background:var(--spectrum-panel, var(--card));
+ color:var(--spectrum-text, var(--txt));
+ cursor:pointer;
+ transition:border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+.gm-ws-goal-card:hover {
+ border-color:color-mix(in srgb, var(--spectrum-accent, var(--acc)) 55%, var(--spectrum-line, var(--line)));
+ transform:translateY(-1px);
+}
+.gm-ws-goal-card[aria-pressed="true"] {
+ border-color:var(--spectrum-accent, var(--acc));
+ background:color-mix(in srgb, var(--spectrum-accent, var(--acc)) 12%, var(--spectrum-panel, var(--card)));
+}
+.gm-ws-goal-card strong {
+ display:flex;
+ align-items:center;
+ gap:6px;
+ font-size:13px;
+ font-weight:650;
+}
+.gm-ws-goal-card small {
+ font-size:11.5px;
+ line-height:1.35;
+ color:var(--spectrum-muted, var(--mut));
+}
+.gm-ws-starters {
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:6px;
+}
+.gm-ws-starter-btn {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ min-height:36px;
+ padding:6px 12px;
+ border-radius:999px;
+ border:1px solid var(--spectrum-line, var(--line));
+ background:var(--spectrum-panel, var(--card));
+ color:var(--spectrum-text, var(--txt));
+ font-size:12px;
+ font-weight:500;
+ cursor:pointer;
+ transition:border-color 140ms ease, background-color 140ms ease;
+}
+.gm-ws-starter-btn:hover {
+ border-color:var(--spectrum-accent, var(--acc));
+ background:var(--spectrum-raised, var(--fill1));
+}
+@media (max-width: 560px) {
+ .gm-ws-goal-grid { grid-template-columns:1fr; }
 }
 .gm-start-meta-row {
  display:flex;

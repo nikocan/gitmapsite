@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import assert from "node:assert/strict";
 import http from "node:http";
 import test from "node:test";
@@ -27,20 +28,22 @@ test("web referansı başlıkları, güvenli bağlantıları ve kontrol adların
 });
 
 function fixture(fetch) {
-  let handler;
+  const handlers = new Map();
   let time = 100;
   registerWebReference({
     route: (method,path,action) => {
       assert.equal(method,"POST");
-      assert.equal(path,"/api/studio/web-reference");
-      handler = action;
+      handlers.set(path, action);
     },
     need: (condition,status,message) => { if (!condition) throw Object.assign(new Error(message),{status}); },
     get: fetch,
-    now: () => time
+    now: () => time,
+    searchKey: "",
+    searchFetch: async () => Response.json({query:{search:[]}})
   });
   return {
-    read: (url, user = {id:"reader"}) => handler({user,body:{url}}),
+    read: (url, user = {id:"reader"}) => handlers.get("/api/studio/web-reference")({user,body:{url}}),
+    search: () => handlers.get("/api/research/web")({body:{query:"İstanbul"},res:new EventEmitter()}),
     advance: () => { time += 60_001; }
   };
 }
@@ -112,3 +115,12 @@ test("makeFetcher truncate:true büyük HTML yanıtını EBIG yerine max baytta 
 });
 
 
+
+
+test("web search is registered with a bounded guest budget and recovers next minute", async () => {
+  const feature = fixture(() => { throw new Error("Reference fetch should not run"); });
+  for (let i = 0; i < 12; i++) assert.equal((await feature.search()).provider, "Türkçe Vikipedi");
+  await assert.rejects(feature.search(), {status:429});
+  feature.advance();
+  assert.equal((await feature.search()).provider, "Türkçe Vikipedi");
+});

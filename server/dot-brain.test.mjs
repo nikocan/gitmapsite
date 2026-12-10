@@ -103,3 +103,50 @@ test("searchDotSkills ve buildDotSovereignPrompt Türkçe beceri eşleşmesi ve 
   assert.match(prompt, /CLAUDE\.md/);
   assert.match(prompt, /uiActions/);
 });
+
+test("v6.96.0: ana ekrandan yeni_proje önerisi, studio_control/approve_pending eylemleri ve liveScreen hata bağlamı ayrıştırılır", () => {
+  const ctx = buildDotSystemContext({
+    db: null,
+    user: { id: "u1" },
+    screen: "ana",
+    liveScreen: { view: "studio", title: "Nova CRM", kind: "app", model: "gemini-2.5-flash", hasDocument: true, lastError: "404 model bulunamadı" }
+  });
+  assert.equal(ctx.liveScreen.title, "Nova CRM");
+  assert.match(ctx.lastError, /404/);
+
+  const raw = JSON.stringify({
+    reply: "Diş kliniği randevu uygulamasını Stüdyo'da sıfırdan başlatıyorum.",
+    tone: "aciklayici",
+    proposal: { kind: "new_project", targetKind: "app", text: "Diş kliniği için online randevu ve tedavi takibi uygulaması oluştur." },
+    uiActions: [
+      { type: "start_new_project", kind: "app", prompt: "Diş kliniği için online randevu uygulaması oluştur.", label: "Yeni proje başlatılıyor" },
+      { type: "studio_control", action: "onizleme_ac", label: "Önizleme açılıyor" },
+      { type: "studio_control", action: "illegal_action", label: "Engellenmeli" },
+      { type: "approve_pending", label: "Onay çalıştırılıyor" }
+    ]
+  });
+  // canWork=false olsa bile (Yeni çalışma / #ana ekranı) new_project önerisi kabul edilmeli
+  const parsed = parseSovereignReply(raw, { canWork: false });
+  assert.equal(parsed.proposal.kind, "new_project");
+  assert.equal(parsed.proposal.targetKind, "app");
+  assert.equal(parsed.uiActions.length, 3);
+  assert.deepEqual(parsed.uiActions.map((a) => a.type), ["start_new_project", "studio_control", "approve_pending"]);
+});
+
+test("v6.99.0: open_spatial_window ve run_ops_scan eylemleri güvenli pencere filtresiyle ayrıştırılır", () => {
+  const raw = JSON.stringify({
+    reply: "3B Mail Kutusu penceresini açıp SLA taramasını başlatıyorum.",
+    tone: "aciklayici",
+    proposal: null,
+    uiActions: [
+      { type: "open_spatial_window", window: "mail", focus: true, label: "3B Mail açılıyor" },
+      { type: "open_spatial_window", window: "evil_window", focus: false, label: "Engellenmeli" },
+      { type: "run_ops_scan", label: "SLA taranıyor" }
+    ]
+  });
+  const parsed = parseSovereignReply(raw, { canWork: false });
+  assert.equal(parsed.uiActions.length, 2);
+  assert.deepEqual(parsed.uiActions[0], { type: "open_spatial_window", window: "mail", focus: true, label: "3B Mail açılıyor" });
+  assert.deepEqual(parsed.uiActions[1], { type: "run_ops_scan", label: "SLA taranıyor" });
+});
+

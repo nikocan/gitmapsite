@@ -1,6 +1,7 @@
 // Read one public page as inert structured data for the Studio reference panel.
 import { BlockList, isIP } from "node:net";
 import { attrs, decode, makeFetcher, theme } from "./depo.mjs";
+import { registerFlowResearch } from "./flow-research.mjs";
 
 const webAccept = "text/html,application/xhtml+xml";
 const blocked = new BlockList();
@@ -19,7 +20,7 @@ function isPrivate(address) {
   return family !== 6 || !globalV6.check(address,"ipv6") || blocked.check(address,"ipv6");
 }
 
-function publicUrl(raw, base) {
+export function publicUrl(raw, base) {
   if (typeof raw !== "string" || !raw.trim() || raw.length > 2000) return null;
   try {
     const url = new URL(raw.trim(),base);
@@ -129,21 +130,29 @@ export function readReference(source, fetchedUrl) {
     palette:palette.palette.slice(0,6).map(c => c.hex),fonts:palette.fonts.slice(0,3).map(f => f.name)};
 }
 
-export function registerWebReference({route,need,get=fetchPage,now=Date.now}) {
+export function registerWebReference({route,need,get=fetchPage,now=Date.now,searchKey=process.env.BRAVE_SEARCH_API_KEY,searchFetch=fetch}) {
   let windowStart = 0, active = 0;
   const counts = new Map();
+  function reserve(key, max) {
+    const time = now();
+    if (!windowStart || time - windowStart >= 60000) { counts.clear(); windowStart = time; }
+    const count = counts.get(key)||0;
+    need(active < 12 && count < max && (counts.has(key)||counts.size < 1000),429,"Web paneli şu anda yoğun. Bir dakika sonra tekrar dene.");
+    counts.set(key,count+1);
+    active++;
+    return () => { active--; };
+  }
+
+  registerFlowResearch({ route, need, publicUrl, braveKey: searchKey, fetcher: searchFetch,
+    reserve: user => reserve(user ? "search:" + user.id : "search:guest", user ? 8 : 12) });
+
   route("POST","/api/studio/web-reference", async ({user,body}) => {
     need(user,401,"Web referansı açmak için giriş yap.");
     const raw = typeof body?.url === "string" ? body.url.trim() : "";
     const target = publicUrl(raw && !/^[a-z][a-z+.-]*:\/\//i.test(raw) ? "https://"+raw : raw);
     need(target,400,"Herkese açık bir web sitesi adresi gir.");
     target.hash = "";
-    const time = now();
-    if (!windowStart || time - windowStart >= 60000) { counts.clear(); windowStart = time; }
-    const count = counts.get(user.id)||0;
-    need(active < 12 && count < 8 && (counts.has(user.id)||counts.size < 1000),429,"Web paneli şu anda yoğun. Bir dakika sonra tekrar dene.");
-    counts.set(user.id,count+1);
-    active++;
+    const release = reserve("reference:" + user.id, 8);
     try {
       let result;
       try {
@@ -159,7 +168,7 @@ export function registerWebReference({route,need,get=fetchPage,now=Date.now}) {
       need(publicUrl(result.url),422,"Sayfanın son adresi web panelinde açılamadı.");
       return {page:readReference(result.buf.toString("utf8"),result.url)};
     } finally {
-      active--;
+      release();
     }
   });
 }

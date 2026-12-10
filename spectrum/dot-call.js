@@ -121,13 +121,13 @@
     }
 
     const spatialApi = typeof window !== "undefined" && typeof window.GitmappDotSpatial === "function"
-      ? window.GitmappDotSpatial({ React, html, Icon })
+      ? window.GitmappDotSpatial({ React, html, Icon, api })
       : null;
 
     function DotCall({ Dialog, mobile, initialPanel, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
       reply, request, transcript, scrollRef, actionCard, activity, rawActivities, activeSkills, capTools,
       project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
-      pending, account, openAccount, openConnector, showDomain, openRealtime }) {
+      pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory }) {
       const [panel, setPanel] = useState(initialPanel);
       const [writing, setWriting] = useState(false);
       const textInput = useRef(null);
@@ -193,6 +193,10 @@
             onPublish=${onPublish}
             onBuild=${onBuild}
             openRealtime=${openRealtime}
+            openStage=${openStage}
+            openFactory=${openFactory}
+            account=${account}
+            isAdmin=${isAdmin}
             pending=${pending}
             canHear=${canHear}
             scrollRef=${scrollRef}

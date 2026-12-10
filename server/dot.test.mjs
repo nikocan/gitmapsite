@@ -100,11 +100,33 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
     ["studyo_oner", "studyo_durumu", "studyo_yeniden_dene", "oneriyi_onayla", "hatirlatma_ekle"]);
   await startVoice();
   assert.deepEqual(JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name), ["hatirlatma_ekle"]);
-  await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 });
+  assert.equal((await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 })), undefined);
   f.voiceStatus(401);
   await assert.rejects(startVoice(), error => error.code === 502 && !error.message.includes("private details"));
   f.disableVoice();
   await assert.rejects(startVoice(), { code: 503 });
+});
+
+test("v6.96.0: orchestrate=true ses oturumu uçtan uca proje, ekran durumu ve sesli onay araçlarını açar; workView hata nedenini iletir", async t => {
+  const f = fixture(t);
+  await f.call("POST", "/voice", {
+    body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", zone: "Europe/Istanbul", orchestrate: true, policy: "auto", screen: "ana" }
+  });
+  const parsed = JSON.parse(f.requests[0].options.body.get("session"));
+  const names = parsed.tools.map(item => item.name);
+  for (const requiredTool of ["ekran_durumu", "yeni_proje_baslat", "studyo_oner", "studyo_durumu", "studyo_ayar", "onayla_ve_baslat", "ekran_ac", "hatirlatma_ekle"]) {
+    assert.ok(names.includes(requiredTool), `Eksik sesli araç: ${requiredTool}`);
+  }
+  assert.match(parsed.instructions, /yeni_proje_baslat/);
+  assert.match(parsed.instructions, /onayla_ve_baslat/);
+
+  // Kod Ajanı hata mesajı workView üzerinden okunabilmeli
+  await f.call("POST", "/work", { body: { project: project.id, id: "work-err-1", text: "Arama filtresi ekle ve test et" } });
+  const sess = [...f.sessions.values()][0];
+  sess.status = "sorun";
+  sess.current.error = "Test komutu 1 koduyla başarısız oldu";
+  const w = await f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.error, "Test komutu 1 koduyla başarısız oldu");
 });
 
 test("Realtime reddedilen anahtarı atlar ve erişilebilir ses modelini seçer", async t => {
@@ -372,3 +394,71 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await api("keys/openai", { method: "DELETE", token })).status, 200);
   assert.equal((await voice()).status, 503);
 });
+
+test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, sahne/taslak önerileri ve hatırlatma bildirimi çalışır", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  const routes = new Map(), requests = [], dueFired = [], slaSweeps = [];
+  let now = start;
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code }); };
+  const work = registerDot({
+    db, need, route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: () => ["key-1"], model: () => "gpt-realtime-2.1", interval: 0,
+    clock: () => now, isAdmin: () => true, encKey: v => "e:" + v, decKey: v => v.slice(2),
+    capabilities: { workspace: true, mail: true },
+    getInventorySummary: () => ({ projects: 3, prs: 2 }),
+    onReminderDue: rem => dueFired.push(rem),
+    onSlaSweep: at => slaSweeps.push(at),
+    slaInterval: 600000,
+    chatDot: async () => JSON.stringify({
+      reply: "Mail kutusunu açtım ve taslağı hazırladım.",
+      stage: { view: "mail", title: "Gelen Kutusu" },
+      proposal: { kind: "mail_draft", to: "ayse@ornek.com", subject: "Yanıt", body: "Hemen dönüş yapıyorum." }
+    }),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
+    },
+    codeAgent: { project: () => null, sessions: {} }
+  });
+  const call = (m, p, body = {}) => routes.get(m + " /api/admin/dot" + p)({ user: admin, body, params: {}, url: new URL("http://localhost/") });
+  await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" });
+  const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
+  for (const name of ["hatirlatma_ekle", "mail_kutusu_getir", "mail_oku", "mail_yanit_taslagi", "not_kaydet", "uygulama_envanteri", "sahne_goster", "bildirim_islem", "uzamsal_pencere_ac", "sla_tara"]) {
+    assert.ok(tools.includes(name), "Araç eksik: " + name);
+  }
+  const chatRes = await call("POST", "/chat", { id: "ws-chat-001", text: "Mailleri göster ve Ayşe'ye yanıt yaz" });
+  assert.equal(chatRes.stage.view, "mail");
+  assert.equal(chatRes.proposal.kind, "mail_draft");
+  assert.equal(chatRes.proposal.to, "ayse@ornek.com");
+
+  call("POST", "/reminders", { id: "rem-due-001", title: "Toplantı", at: "2026-12-08T12:01:00+03:00" });
+  now += 90000;
+  await work.tick();
+  assert.equal(dueFired.length, 1);
+  assert.equal(dueFired[0].title, "Toplantı");
+  assert.equal(slaSweeps.length, 1);
+
+  // slaInterval dolmadan tekrar tetiklenmez; dolunca tekrar çalışır
+  now += 60000;
+  await work.tick();
+  assert.equal(slaSweeps.length, 1);
+  now += 600000;
+  await work.tick();
+  assert.equal(slaSweeps.length, 2);
+
+  await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "ana" });
+  const orchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
+  for (const name of ["ekran_durumu", "yeni_proje_baslat", "onayla_ve_baslat", "mail_kutusu_getir", "not_kaydet", "sahne_goster", "uzamsal_pencere_ac", "sla_tara"]) {
+    assert.ok(orchTools.includes(name), "Orkestratör + çalışma alanı aracı eksik: " + name);
+  }
+});
+
+

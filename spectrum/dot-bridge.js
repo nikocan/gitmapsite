@@ -69,7 +69,7 @@
     await wait(reduced ? 80 : 420);
   }
 
-  async function runActions(actions, onStep) {
+  async function runActions(actions, onStep, handlers = {}) {
     if (!Array.isArray(actions) || !actions.length) return;
     stop();
     const run = { aborted: false };
@@ -88,6 +88,35 @@
           if (barText) barText.textContent = "Dot › " + label;
           location.hash = "#" + act.view;
           await wait(360);
+        } else if (act.type === "start_new_project" && typeof handlers.startNewProject === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          await handlers.startNewProject(act);
+          await wait(360);
+        } else if (act.type === "studio_control" && typeof handlers.studioControl === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          await handlers.studioControl(act);
+          await wait(320);
+        } else if (act.type === "approve_pending" && typeof handlers.approvePending === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          await handlers.approvePending(act);
+          await wait(240);
+        } else if (act.type === "open_spatial_window" && act.window) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          if (!document.querySelector(".gm-dot-spatial")) {
+            location.hash = "#dot";
+            await wait(420);
+          }
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus } }));
+          await wait(260);
+        } else if (act.type === "run_ops_scan" && typeof handlers.runOpsScan === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          await handlers.runOpsScan(act);
+          await wait(260);
         } else if (act.type === "open_publish_drawer") {
           const pubBtn = document.querySelector(".ws-head .wh-pub");
           if (pubBtn && !pubBtn.disabled) {

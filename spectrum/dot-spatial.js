@@ -63,6 +63,39 @@
       w: 360,
       h: 340,
       defaultPinned: true
+    },
+    {
+      id: "mail",
+      title: "Mail Kutusu",
+      subtitle: "Özet, acil ve önemli e-postalar",
+      icon: "mail",
+      slot: "left-center",
+      accent: "#38bdf8",
+      w: 336,
+      h: 320,
+      defaultPinned: true
+    },
+    {
+      id: "stage",
+      title: "Envanter & Sunum",
+      subtitle: "Belgeler, PR'lar, notlar ve SLA",
+      icon: "layers",
+      slot: "top-center",
+      accent: "#34d399",
+      w: 356,
+      h: 306,
+      defaultPinned: true
+    },
+    {
+      id: "factory",
+      title: "Dot Fabrikası",
+      subtitle: "Uzman Dot'lar ve İnsan Onayı",
+      icon: "bolt",
+      slot: "bottom-center",
+      accent: "#f59e0b",
+      w: 336,
+      h: 306,
+      defaultPinned: true
     }
   ]);
 
@@ -77,6 +110,27 @@
     const phase = String(event?.phase || "").toLowerCase();
     const text = String(event?.text || event?.title || event?.detail || "").toLowerCase();
 
+    if (
+      ["mail", "inbox", "gmail", "imap", "smtp", "dot_mail"].includes(tool) ||
+      phase === "mail" ||
+      /(e-?posta|mail kutusu|gmail|imap|smtp|gelen kutu|yan[ıi]t tasla[ğg][ıi])/.test(text)
+    ) {
+      return "mail";
+    }
+    if (
+      ["stage", "inventory", "presentation", "notes", "sla", "ops"].includes(tool) ||
+      phase === "stage" ||
+      /(envanter|slayt|sunum|dot sahne|sla|operasyon tarama|g[üu]nl[üu]k brifing)/.test(text)
+    ) {
+      return "stage";
+    }
+    if (
+      ["factory", "dot_factory", "dot_agent", "erp", "crm", "approval"].includes(tool) ||
+      phase === "factory" ||
+      /(dot fabrika|uzman dot|zero-ui|insan onay[ıi]|dot_factory|erp mod[üu]l)/.test(text)
+    ) {
+      return "factory";
+    }
     if (
       tool === "design" ||
       phase === "design" ||
@@ -109,7 +163,7 @@
   }
 
   /**
-   * Gerçek Dot/Stüdyo olay akışını 5 uzamsal pencereye sınıflandırır.
+   * Gerçek Dot/Stüdyo olay akışını 8 uzamsal pencereye sınıflandırır.
    * Saf fonksiyon: Node testlerinde doğrudan sınanır.
    */
   function classifyTelemetry(events, context = {}) {
@@ -119,13 +173,17 @@
     const activeSkills = Array.isArray(context.activeSkills) ? context.activeSkills.filter(Boolean) : [];
     const capTools = Array.isArray(context.capTools) ? context.capTools.filter(Boolean) : [];
     const hasActionCard = !!context.hasActionCard;
+    const workspace = context.workspace || null;
 
     const buckets = {
       design: { status: "idle", progress: 0, items: [], summary: "Tasarım adımı bekleniyor" },
       skills: { status: "idle", progress: 0, items: [], summary: "Henüz beceri devreye girmedi" },
       mcp: { status: "idle", progress: 0, items: [], summary: "Bağlantılar ve MCP hazır" },
       code: { status: "idle", progress: 0, items: [], summary: "İnşa akışı beklemede" },
-      preview: { status: "idle", progress: 0, items: [], summary: "Önizleme proje hazır olduğunda açılır" }
+      preview: { status: "idle", progress: 0, items: [], summary: "Önizleme proje hazır olduğunda açılır" },
+      mail: { status: "idle", progress: 0, items: [], summary: "Mail kutusu hazır" },
+      stage: { status: "idle", progress: 0, items: [], summary: "Canlı envanter ve sunum hazır" },
+      factory: { status: "idle", progress: 0, items: [], summary: "Uzman Dot asistanları hazır" }
     };
 
     for (const ev of list) {
@@ -173,7 +231,7 @@
     }
 
     // Derive status + progress for each bucket
-    for (const id of ["design", "skills", "mcp", "code"]) {
+    for (const id of ["design", "skills", "mcp", "code", "mail", "stage", "factory"]) {
       const b = buckets[id];
       if (b.items.length) {
         const runningCount = b.items.filter((x) => x.status === "running").length;
@@ -192,6 +250,33 @@
           b.progress = 100;
           b.summary = doneCount + " adım tamamlandı";
         }
+      }
+    }
+
+    // Live workspace / mail / factory signals
+    if (workspace) {
+      if (workspace.mailUrgent > 0 && buckets.mail.status === "idle") {
+        buckets.mail.status = "active";
+        buckets.mail.progress = 100;
+        buckets.mail.summary = `${workspace.mailUrgent} acil · ${workspace.mailUnread || workspace.mailUrgent} okunmamış`;
+      } else if (workspace.mailUnread > 0 && buckets.mail.status === "idle") {
+        buckets.mail.status = "done";
+        buckets.mail.progress = 100;
+        buckets.mail.summary = `${workspace.mailUnread} okunmamış e-posta`;
+      }
+      if (workspace.criticalFindings > 0 && buckets.stage.status === "idle") {
+        buckets.stage.status = "error";
+        buckets.stage.progress = 100;
+        buckets.stage.summary = `${workspace.criticalFindings} kritik SLA uyarısı`;
+      } else if (workspace.projects > 0 && buckets.stage.status === "idle") {
+        buckets.stage.summary = `${workspace.projects} proje · ${workspace.documents || 0} belge`;
+      }
+      if (workspace.pendingApprovals > 0 && buckets.factory.status === "idle") {
+        buckets.factory.status = "active";
+        buckets.factory.progress = 100;
+        buckets.factory.summary = `${workspace.pendingApprovals} İnsan Onayı bekliyor`;
+      } else if (workspace.dotAgents > 0 && buckets.factory.status === "idle") {
+        buckets.factory.summary = `${workspace.dotAgents} uzman Dot aktif`;
       }
     }
 
@@ -252,8 +337,8 @@
     if (isNarrow) {
       const margin = 12;
       const w = Math.max(240, Math.min(def.w, vw - margin * 2));
-      const h = id === "preview"
-        ? clamp(Math.round(availH * 0.78), 220, availH)
+      const h = id === "preview" || id === "mail" || id === "stage" || id === "factory"
+        ? clamp(Math.round(availH * 0.76), 220, availH)
         : clamp(Math.round(availH * 0.62), 188, Math.min(340, availH));
       const x = Math.round((vw - w) / 2);
       const y = Math.round(topSafe + Math.max(0, (availH - h) / 2));
@@ -264,18 +349,33 @@
     const maxColW = Math.max(248, Math.floor((vw - padX * 2 - 260) / 2));
     const w = Math.min(def.w, maxColW);
     const halfH = Math.max(176, Math.floor((availH - 16) / 2));
+    const tallWindow = id === "preview" || id === "mail" || id === "stage" || id === "factory";
     const h = id === "preview"
       ? clamp(def.h, 240, Math.min(440, availH))
-      : clamp(def.h, 176, Math.min(280, halfH));
+      : tallWindow
+        ? clamp(def.h, 210, Math.min(340, availH))
+        : clamp(def.h, 176, Math.min(280, halfH));
 
     const slots = {
       "top-left": { x: padX, y: topSafe },
       "top-right": { x: vw - w - padX, y: topSafe },
       "bottom-left": { x: padX, y: Math.max(topSafe + 16, vh - bottomSafe - h) },
       "bottom-right": { x: vw - w - padX, y: Math.max(topSafe + 16, vh - bottomSafe - h) },
+      "left-center": {
+        x: padX,
+        y: Math.round(topSafe + Math.max(0, (availH - h) / 2))
+      },
       "right-center": {
         x: Math.max(padX, vw - w - padX),
         y: Math.round(topSafe + Math.max(0, (availH - h) / 2))
+      },
+      "top-center": {
+        x: Math.round((vw - w) / 2),
+        y: topSafe
+      },
+      "bottom-center": {
+        x: Math.round((vw - w) / 2),
+        y: Math.max(topSafe + 16, vh - bottomSafe - h)
       }
     };
 
@@ -309,7 +409,10 @@
       const box = computeSlotLayout(def.id, viewport, mobile);
       const openInitially =
         (initialPanel === "connections" && def.id === "mcp") ||
-        (initialPanel === "preview" && def.id === "preview");
+        (initialPanel === "preview" && def.id === "preview") ||
+        (initialPanel === "mail" && def.id === "mail") ||
+        (initialPanel === "stage" && def.id === "stage") ||
+        (initialPanel === "factory" && def.id === "factory");
       map[def.id] = {
         id: def.id,
         open: openInitially,
@@ -428,7 +531,116 @@
     }))
   );
 
-  function createDotSpatial({ React, html, Icon }) {
+  const ZERO_AUDIO = Object.freeze({
+    level: 0,
+    bass: 0,
+    mid: 0,
+    treble: 0,
+    bands: Object.freeze([0, 0, 0, 0, 0])
+  });
+
+  /**
+   * AnalyserNode.getByteFrequencyData çıktısından (0..255) normalize [0..1]
+   * çok bantlı ses enerjisi (level, bass, mid, treble ve 5 görsel bant) hesaplar.
+   */
+  function computeAudioEnergy(bins) {
+    if (!bins || !bins.length) return ZERO_AUDIO;
+    const len = bins.length;
+    const bandAvg = (startFrac, endFrac) => {
+      const start = Math.max(0, Math.floor(len * startFrac));
+      const end = Math.max(start + 1, Math.min(len, Math.ceil(len * endFrac)));
+      let sum = 0;
+      for (let i = start; i < end; i++) {
+        const v = Number(bins[i]) || 0;
+        sum += clamp(v, 0, 255);
+      }
+      return clamp(sum / ((end - start) * 255), 0, 1);
+    };
+
+    const bass = bandAvg(0.0, 0.14);
+    const mid = bandAvg(0.14, 0.48);
+    const treble = bandAvg(0.48, 0.92);
+    const level = clamp(bass * 0.34 + mid * 0.46 + treble * 0.2, 0, 1);
+    const bands = [
+      bandAvg(0.0, 0.1),
+      bandAvg(0.1, 0.24),
+      bandAvg(0.24, 0.42),
+      bandAvg(0.42, 0.65),
+      bandAvg(0.65, 0.92)
+    ];
+    return { level, bass, mid, treble, bands };
+  }
+
+  /**
+   * Mikrofon veya mevcut MediaStream için WebAudio AnalyserNode bağlantısı kurar.
+   * İzin reddedilir veya tarayıcı desteklemezse hata fırlatmadan null döner.
+   */
+  async function createVoiceAnalyser(opts = {}) {
+    const AudioCtx = opts.AudioContextCtor || root.AudioContext || root.webkitAudioContext;
+    const mediaDevices = opts.mediaDevices || root.navigator?.mediaDevices;
+    if (!AudioCtx) return null;
+
+    let stream = opts.stream || null;
+    let ownsStream = false;
+    if (!stream) {
+      if (!mediaDevices?.getUserMedia) return null;
+      try {
+        stream = await mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        ownsStream = true;
+      } catch {
+        return null;
+      }
+    }
+
+    let audioCtx = null;
+    let source = null;
+    let analyser = null;
+    try {
+      audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        await audioCtx.resume().catch(() => {});
+      }
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source = audioCtx.createMediaStreamSource(stream);
+      source.connect(analyser);
+    } catch {
+      if (ownsStream) stream?.getTracks?.().forEach((tr) => tr.stop());
+      try { audioCtx?.close?.(); } catch {}
+      return null;
+    }
+
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    let stopped = false;
+
+    return {
+      analyser,
+      sample() {
+        if (stopped) return ZERO_AUDIO;
+        try {
+          analyser.getByteFrequencyData(freqData);
+          return computeAudioEnergy(freqData);
+        } catch {
+          return ZERO_AUDIO;
+        }
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        try { source?.disconnect?.(); } catch {}
+        try { analyser?.disconnect?.(); } catch {}
+        if (ownsStream) {
+          try { stream?.getTracks?.().forEach((tr) => tr.stop()); } catch {}
+        }
+        try { audioCtx?.close?.(); } catch {}
+      }
+    };
+  }
+
+  function createDotSpatial({ React, html, Icon, api }) {
     const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
     function DotSpatialStage({
@@ -436,6 +648,7 @@
       initialPanel,
       phase,
       voice,
+      audioStream,
       label,
       project,
       transcript,
@@ -452,6 +665,10 @@
       onPublish,
       onBuild,
       openRealtime,
+      openStage,
+      openFactory,
+      account,
+      isAdmin,
       pending,
       canHear,
       scrollRef,
@@ -461,8 +678,26 @@
     }) {
       const stageRef = useRef(null);
       const canvasRef = useRef(null);
+      const orbRef = useRef(null);
+      const analyserRef = useRef(null);
       const pointerRef = useRef({ nx: 0, ny: 0 });
       const retractTimers = useRef(new Map());
+      const [audioLive, setAudioLive] = useState(false);
+      const [nbPrompt, setNbPrompt] = useState("");
+      const [nbModel, setNbModel] = useState("nano-banana");
+      const [nbAspect, setNbAspect] = useState("16:9");
+      const [nbBusy, setNbBusy] = useState(false);
+      const [nbError, setNbError] = useState("");
+      const [nbImages, setNbImages] = useState([]);
+
+      // Unified 3D Mail / Envanter-Sunum / Dot Fabrikası live state
+      const [mailFolder, setMailFolder] = useState("all");
+      const [mailData, setMailData] = useState({ messages: [], summary: null, loading: false, syncing: false, error: "", activeId: null, detailSummary: "" });
+      const [invData, setInvData] = useState({ counts: null, notes: [], loading: false, busy: "", error: "", statusMsg: "" });
+      const [quickNote, setQuickNote] = useState("");
+      const [factoryData, setFactoryData] = useState({ agents: [], approvals: [], summary: null, loading: false, busy: "", error: "", activeAgentId: "", reply: "" });
+      const [factoryCmd, setFactoryCmd] = useState("");
+
       const [viewport, setViewport] = useState(() => ({
         width: typeof window !== "undefined" ? window.innerWidth : 1280,
         height: typeof window !== "undefined" ? window.innerHeight : 800
@@ -475,10 +710,213 @@
       const winMapRef = useRef(winMap);
       winMapRef.current = winMap;
 
-      const telemetry = useMemo(
-        () => classifyTelemetry(rawActivities, { project, phase, activeSkills, capTools, hasActionCard: !!actionCard }),
-        [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard]
-      );
+      const workspaceTelemetry = useMemo(() => ({
+        mailUrgent: mailData.summary?.urgent ?? invData.counts?.mailUrgent ?? 0,
+        mailUnread: mailData.summary?.unread ?? invData.counts?.mailUnread ?? 0,
+        pendingApprovals: factoryData.summary?.pendingApprovals ?? invData.counts?.dotPendingApprovals ?? 0,
+        dotAgents: factoryData.summary?.agents ?? invData.counts?.dotAgents ?? 0,
+        criticalFindings: invData.counts?.criticalFindings ?? 0,
+        projects: invData.counts?.projects ?? 0,
+        documents: invData.counts?.documents ?? 0
+      }), [mailData.summary, invData.counts, factoryData.summary]);
+
+      const telemetry = useMemo(() => {
+        const base = classifyTelemetry(rawActivities, {
+          project,
+          phase,
+          activeSkills,
+          capTools,
+          hasActionCard: !!actionCard,
+          workspace: workspaceTelemetry
+        });
+        if (nbBusy) {
+          base.design = {
+            ...base.design,
+            status: "active",
+            progress: 64,
+            summary: "Nano Banana görsel üretiyor…"
+          };
+        } else if (nbImages.length && base.design.status === "idle") {
+          base.design = {
+            ...base.design,
+            status: "done",
+            progress: 100,
+            summary: nbImages.length + " Nano Banana görseli hazır"
+          };
+        }
+        return base;
+      }, [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard, nbBusy, nbImages.length, workspaceTelemetry]);
+
+      const loadMail = useCallback(async (folder = mailFolder) => {
+        if (!api || !isAdmin) return;
+        setMailData((prev) => ({ ...prev, loading: true, error: "" }));
+        try {
+          const res = await api("GET", `/api/admin/dot/mail/inbox?folder=${encodeURIComponent(folder)}&limit=12`);
+          setMailData((prev) => ({
+            ...prev,
+            messages: res?.messages || [],
+            summary: res?.summary || prev.summary,
+            loading: false,
+            error: ""
+          }));
+        } catch (err) {
+          setMailData((prev) => ({ ...prev, loading: false, error: err?.message || "Mail kutusu yüklenemedi." }));
+        }
+      }, [api, isAdmin, mailFolder]);
+
+      const syncMailNow = useCallback(async () => {
+        if (!api || !isAdmin || mailData.syncing) return;
+        setMailData((prev) => ({ ...prev, syncing: true, error: "" }));
+        try {
+          await api("POST", "/api/admin/dot/mail/sync", {});
+          await loadMail(mailFolder);
+        } catch (err) {
+          setMailData((prev) => ({ ...prev, error: err?.message || "E-posta eşitlemesi başarısız." }));
+        } finally {
+          setMailData((prev) => ({ ...prev, syncing: false }));
+        }
+      }, [api, isAdmin, mailData.syncing, loadMail, mailFolder]);
+
+      const summarizeMailItem = useCallback(async (msg) => {
+        if (!api || !isAdmin || !msg?.id) return;
+        setMailData((prev) => ({ ...prev, activeId: msg.id, detailSummary: "Özetleniyor…" }));
+        try {
+          const res = await api("POST", `/api/admin/dot/mail/messages/${encodeURIComponent(msg.id)}/summarize`, {});
+          setMailData((prev) => ({
+            ...prev,
+            detailSummary: res?.summary || msg.summary || msg.snippet || "Özet hazır."
+          }));
+        } catch (err) {
+          setMailData((prev) => ({ ...prev, detailSummary: err?.message || "Özet alınamadı." }));
+        }
+      }, [api, isAdmin]);
+
+      const loadInventory = useCallback(async () => {
+        if (!api || !isAdmin) return;
+        setInvData((prev) => ({ ...prev, loading: true, error: "" }));
+        try {
+          const res = await api("GET", "/api/admin/dot/inventory?scope=all");
+          setInvData((prev) => ({
+            ...prev,
+            counts: res?.counts || null,
+            notes: res?.documents?.notes || [],
+            loading: false,
+            error: ""
+          }));
+        } catch (err) {
+          setInvData((prev) => ({ ...prev, loading: false, error: err?.message || "Envanter alınamadı." }));
+        }
+      }, [api, isAdmin]);
+
+      const saveQuickNote = useCallback(async (event) => {
+        event?.preventDefault?.();
+        const body = quickNote.trim();
+        if (!api || !isAdmin || body.length < 2) return;
+        setInvData((prev) => ({ ...prev, busy: "note", error: "", statusMsg: "" }));
+        try {
+          await api("POST", "/api/admin/dot/notes", {
+            title: body.slice(0, 64),
+            body,
+            tags: ["uzamsal"]
+          });
+          setQuickNote("");
+          setInvData((prev) => ({ ...prev, busy: "", statusMsg: "Not kaydedildi." }));
+          loadInventory();
+        } catch (err) {
+          setInvData((prev) => ({ ...prev, busy: "", error: err?.message || "Not kaydedilemedi." }));
+        }
+      }, [api, isAdmin, quickNote, loadInventory]);
+
+      const runOpsScan = useCallback(async () => {
+        if (!api || !isAdmin) return;
+        setInvData((prev) => ({ ...prev, busy: "scan", error: "", statusMsg: "" }));
+        try {
+          const res = await api("POST", "/api/admin/dot/ops-scan", {});
+          setInvData((prev) => ({ ...prev, busy: "", statusMsg: res?.summary || "Operasyon taraması tamamlandı." }));
+          loadInventory();
+        } catch (err) {
+          setInvData((prev) => ({ ...prev, busy: "", error: err?.message || "Tarama başarısız." }));
+        }
+      }, [api, isAdmin, loadInventory]);
+
+      const generateStageDeck = useCallback(async () => {
+        if (!api || !isAdmin) return;
+        setInvData((prev) => ({ ...prev, busy: "deck", error: "", statusMsg: "" }));
+        try {
+          await api("POST", "/api/admin/dot/presentations/generate", { topic: "Canlı Yönetici Özeti", theme: "editorial" });
+          setInvData((prev) => ({ ...prev, busy: "", statusMsg: "Sunum hazırlandı." }));
+          if (typeof openStage === "function") openStage("sunum");
+          else if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("gm:dot-stage", { detail: { view: "sunum" } }));
+        } catch (err) {
+          setInvData((prev) => ({ ...prev, busy: "", error: err?.message || "Sunum üretilemedi." }));
+        }
+      }, [api, isAdmin, openStage]);
+
+      const loadFactory = useCallback(async () => {
+        if (!api || !account) return;
+        setFactoryData((prev) => ({ ...prev, loading: true, error: "" }));
+        try {
+          const res = await api("GET", "/api/dot-factory/state");
+          const agents = res?.agents || [];
+          setFactoryData((prev) => ({
+            ...prev,
+            agents,
+            approvals: res?.approvals || [],
+            summary: res?.summary || null,
+            activeAgentId: prev.activeAgentId && agents.some((a) => a.id === prev.activeAgentId) ? prev.activeAgentId : (agents[0]?.id || ""),
+            loading: false,
+            error: ""
+          }));
+        } catch (err) {
+          setFactoryData((prev) => ({ ...prev, loading: false, error: err?.message || "Dot Fabrikası yüklenemedi." }));
+        }
+      }, [api, account]);
+
+      const decideFactoryApproval = useCallback(async (approvalId, decision) => {
+        if (!api || !account || !approvalId) return;
+        setFactoryData((prev) => ({ ...prev, busy: approvalId, error: "" }));
+        try {
+          await api("POST", `/api/dot-factory/approvals/${encodeURIComponent(approvalId)}/decide`, { decision });
+          await loadFactory();
+        } catch (err) {
+          setFactoryData((prev) => ({ ...prev, error: err?.message || "Onay işlenemedi." }));
+        } finally {
+          setFactoryData((prev) => ({ ...prev, busy: "" }));
+        }
+      }, [api, account, loadFactory]);
+
+      const speakToFactoryAgent = useCallback(async (event) => {
+        event?.preventDefault?.();
+        const text = factoryCmd.trim();
+        const aid = factoryData.activeAgentId;
+        if (!api || !account || !aid || text.length < 2) return;
+        setFactoryData((prev) => ({ ...prev, busy: "speak", error: "" }));
+        try {
+          const res = await api("POST", `/api/dot-factory/agents/${encodeURIComponent(aid)}/speak`, { text });
+          setFactoryCmd("");
+          setFactoryData((prev) => ({
+            ...prev,
+            busy: "",
+            reply: res?.reply || res?.message || "Komut işlendi."
+          }));
+          loadFactory();
+        } catch (err) {
+          setFactoryData((prev) => ({ ...prev, busy: "", error: err?.message || "Komut iletilemedi." }));
+        }
+      }, [api, account, factoryCmd, factoryData.activeAgentId, loadFactory]);
+
+      // Lazy-load window data when a unified 3D window opens
+      useEffect(() => {
+        if (winMap.mail?.open && !winMap.mail?.retracting && isAdmin) loadMail(mailFolder);
+      }, [winMap.mail?.open, mailFolder, isAdmin, loadMail]);
+
+      useEffect(() => {
+        if (winMap.stage?.open && !winMap.stage?.retracting && isAdmin) loadInventory();
+      }, [winMap.stage?.open, isAdmin, loadInventory]);
+
+      useEffect(() => {
+        if (winMap.factory?.open && !winMap.factory?.retracting && account) loadFactory();
+      }, [winMap.factory?.open, account, loadFactory]);
       const telemetryRef = useRef(telemetry);
       telemetryRef.current = telemetry;
 
@@ -486,6 +924,79 @@
       phaseRef.current = phase;
       const busyRef = useRef(!!project?.busy);
       busyRef.current = !!project?.busy;
+
+      const generateNanoBanana = useCallback(async (event) => {
+        event?.preventDefault?.();
+        if (nbBusy || !api) return;
+        const prompt = nbPrompt.trim();
+        if (prompt.length < 3) {
+          setNbError("Üretilecek görseli kısaca tarif et.");
+          return;
+        }
+        setNbBusy(true);
+        setNbError("");
+        try {
+          const result = await api("POST", "/api/media/gemini-image", {
+            prompt,
+            model: nbModel,
+            aspect: nbAspect,
+            style: "3d"
+          });
+          const created = (result?.images || []).map((img, idx) => ({
+            id: Date.now() + "-" + idx,
+            data: img.data,
+            mimeType: img.mimeType,
+            label: result.label || "Nano Banana",
+            aspect: result.aspect || nbAspect,
+            prompt
+          }));
+          if (created.length) {
+            setNbImages((prev) => [...created, ...prev].slice(0, 6));
+            setNbPrompt("");
+          }
+        } catch (err) {
+          setNbError(err?.message || "Nano Banana görsel üretimi tamamlanamadı.");
+        } finally {
+          setNbBusy(false);
+        }
+      }, [api, nbBusy, nbPrompt, nbModel, nbAspect]);
+
+      // Live WebAudio AnalyserNode lifecycle: connects on voice/listening/audioStream and cleanly tears down
+      useEffect(() => {
+        const shouldListen = !!(audioStream || voice || phase === "listening");
+        if (!shouldListen) {
+          if (analyserRef.current) {
+            analyserRef.current.stop();
+            analyserRef.current = null;
+          }
+          setAudioLive(false);
+          return;
+        }
+        let cancelled = false;
+        let handle = null;
+        const onPageHide = () => {
+          handle?.stop?.();
+          if (analyserRef.current === handle) analyserRef.current = null;
+          setAudioLive(false);
+        };
+        if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
+        createVoiceAnalyser({ stream: audioStream || null }).then((created) => {
+          if (cancelled) {
+            created?.stop?.();
+            return;
+          }
+          handle = created;
+          analyserRef.current = created;
+          setAudioLive(!!created);
+        });
+        return () => {
+          cancelled = true;
+          if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
+          handle?.stop?.();
+          if (analyserRef.current && analyserRef.current === handle) analyserRef.current = null;
+          setAudioLive(false);
+        };
+      }, [voice, phase === "listening", audioStream]);
 
       // Measure stage dimensions accurately
       useEffect(() => {
@@ -609,6 +1120,21 @@
         if (cur?.open && !cur.retracting) closeWindow(id);
         else openWindow(id, true);
       }, [closeWindow, openWindow]);
+
+      useEffect(() => {
+        if (typeof window === "undefined") return;
+        const onSpatialCmd = (event) => {
+          const detail = event?.detail || {};
+          const target = String(detail.id || "").trim();
+          if (!WINDOW_BY_ID[target]) return;
+          openWindow(target, true);
+          if (detail.focus) {
+            setTimeout(() => toggleFocus(target), 60);
+          }
+        };
+        window.addEventListener("gm:dot-spatial-window", onSpatialCmd);
+        return () => window.removeEventListener("gm:dot-spatial-window", onSpatialCmd);
+      }, [openWindow, toggleFocus]);
 
       const togglePin = useCallback((id) => {
         const timer = retractTimers.current.get(id);
@@ -742,25 +1268,30 @@
           const activePhase = phaseRef.current;
           const isBusy = busyRef.current || activePhase === "working";
           const isSpeaking = activePhase === "speaking" || activePhase === "listening";
-          const energy = isBusy ? 1.45 : isSpeaking ? 1.3 : 0.85;
+          const audio = analyserRef.current ? analyserRef.current.sample() : ZERO_AUDIO;
+          const hasLiveAudio = audio.level > 0.015;
+          const energy = (isBusy ? 1.45 : isSpeaking ? 1.3 : 0.85) + audio.level * 1.45;
 
           const cx = width / 2 + pointerRef.current.nx * 12;
           const cy = height * (width < 760 ? 0.42 : 0.46) + pointerRef.current.ny * 10;
-          const baseRadius = (width < 760 ? 52 : 70) + (reduced ? 0 : Math.sin(t * 2.1) * 3.2 * energy);
+          const baseRadius = (width < 760 ? 52 : 70)
+            + (reduced ? 0 : Math.sin(t * 2.1) * 3.2 * energy)
+            + (reduced ? 0 : audio.bass * 18);
 
-          const primaryColor = isBusy ? "#60a5fa" : isSpeaking ? "#6ee7b7" : "#7dd3fc";
+          const primaryColor = isBusy ? "#60a5fa" : isSpeaking || hasLiveAudio ? "#6ee7b7" : "#7dd3fc";
           const secondaryColor = isBusy ? "#c084fc" : "#34d399";
 
-          // 1. Atmospheric halo around Dot brain
-          const halo = ctx.createRadialGradient(cx, cy, baseRadius * 0.15, cx, cy, baseRadius * 2.8);
+          // 1. Atmospheric halo around Dot brain (reacts to live audio level)
+          const haloRadius = baseRadius * (2.8 + audio.bass * 0.65);
+          const halo = ctx.createRadialGradient(cx, cy, baseRadius * 0.15, cx, cy, haloRadius);
           halo.addColorStop(0, primaryColor);
           halo.addColorStop(0.42, secondaryColor);
           halo.addColorStop(1, "transparent");
           ctx.save();
-          ctx.globalAlpha = isBusy || isSpeaking ? 0.24 : 0.14;
+          ctx.globalAlpha = clamp((isBusy || isSpeaking ? 0.24 : 0.14) + audio.level * 0.28, 0.12, 0.52);
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(cx, cy, baseRadius * 2.8, 0, Math.PI * 2);
+          ctx.arc(cx, cy, haloRadius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
@@ -768,14 +1299,41 @@
           for (let r = 0; r < 3; r++) {
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.rotate((reduced ? 0 : t * (0.14 + r * 0.06) * (r % 2 === 0 ? 1 : -1)) + r * 0.85);
+            const speedBoost = 1 + audio.treble * 0.9;
+            ctx.rotate((reduced ? 0 : t * (0.14 + r * 0.06) * speedBoost * (r % 2 === 0 ? 1 : -1)) + r * 0.85);
             ctx.scale(1, 0.34 + r * 0.14);
             ctx.beginPath();
-            ctx.arc(0, 0, baseRadius * (1.28 + r * 0.27), 0, Math.PI * 2);
+            ctx.arc(0, 0, baseRadius * (1.28 + r * 0.27 + audio.mid * 0.09), 0, Math.PI * 2);
             ctx.strokeStyle = r === 1 ? secondaryColor : primaryColor;
-            ctx.globalAlpha = 0.28 - r * 0.05;
-            ctx.lineWidth = 1;
+            ctx.globalAlpha = clamp(0.28 - r * 0.05 + audio.level * 0.24, 0.12, 0.65);
+            ctx.lineWidth = 1 + audio.level * 0.7;
             ctx.stroke();
+            ctx.restore();
+          }
+
+          // 2b. Live radial frequency spectrum ring driven by WebAudio AnalyserNode
+          if (hasLiveAudio && !reduced) {
+            const ticks = 32;
+            const ringInner = baseRadius * 1.12;
+            ctx.save();
+            ctx.strokeStyle = primaryColor;
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = "round";
+            for (let i = 0; i < ticks; i++) {
+              const bandIdx = i % audio.bands.length;
+              const bandVal = audio.bands[bandIdx];
+              const angle = (i / ticks) * Math.PI * 2 + t * 0.25;
+              const spike = 4 + bandVal * 26 + audio.mid * 8;
+              const x1 = cx + Math.cos(angle) * ringInner;
+              const y1 = cy + Math.sin(angle) * ringInner;
+              const x2 = cx + Math.cos(angle) * (ringInner + spike);
+              const y2 = cy + Math.sin(angle) * (ringInner + spike);
+              ctx.globalAlpha = 0.25 + bandVal * 0.65;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
@@ -832,8 +1390,9 @@
           const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
           const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
-          const projected = SPHERE_NODES.map((pt) => {
-            const wave = reduced ? 1 : 1 + Math.sin(t * 3.1 + pt.seed) * 0.055 * energy;
+          const projected = SPHERE_NODES.map((pt, idx) => {
+            const bandBoost = audio.bands[idx % audio.bands.length] * 0.24;
+            const wave = reduced ? 1 : 1 + Math.sin(t * 3.1 + pt.seed) * (0.055 * energy + audio.mid * 0.08) + bandBoost;
             const x0 = pt.x * wave;
             const y0 = pt.y * wave;
             const z0 = pt.z * wave;
@@ -860,7 +1419,7 @@
               const b = projected[j];
               const dist = Math.hypot(a.x - b.x, a.y - b.y);
               if (dist < baseRadius * 0.52) {
-                ctx.globalAlpha = (1 - dist / (baseRadius * 0.52)) * 0.26;
+                ctx.globalAlpha = (1 - dist / (baseRadius * 0.52)) * (0.26 + audio.mid * 0.24);
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
                 ctx.lineTo(b.x, b.y);
@@ -878,7 +1437,7 @@
             ctx.fillStyle = depth > 0.58 ? primaryColor : secondaryColor;
             ctx.globalAlpha = 0.16 + depth * 0.78;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, (1.15 + depth * 1.8) * p.scale, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, (1.15 + depth * 1.8 + audio.treble * 0.7) * p.scale, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
@@ -887,16 +1446,33 @@
           if (!reduced) {
             for (let i = 0; i < AMBIENT_ORBIT.length; i++) {
               const sp = AMBIENT_ORBIT[i];
-              const a = sp.angle + t * sp.speed;
-              const px = cx + Math.cos(a) * sp.radius;
-              const py = cy + Math.sin(a) * sp.radius * 0.56;
+              const a = sp.angle + t * sp.speed * (1 + audio.treble * 1.2);
+              const px = cx + Math.cos(a) * (sp.radius + audio.bass * 16);
+              const py = cy + Math.sin(a) * (sp.radius + audio.bass * 16) * 0.56;
               ctx.save();
               ctx.fillStyle = i % 2 === 0 ? primaryColor : secondaryColor;
-              ctx.globalAlpha = 0.22 + Math.sin(t * 2 + i) * 0.14;
+              ctx.globalAlpha = clamp(0.22 + Math.sin(t * 2 + i) * 0.14 + audio.treble * 0.35, 0.1, 0.9);
               ctx.beginPath();
-              ctx.arc(px, py, sp.size, 0, Math.PI * 2);
+              ctx.arc(px, py, sp.size + audio.treble * 0.8, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
+            }
+          }
+
+          // 6. Sync central orb voice bars directly with WebAudio frequency bands (no React re-render)
+          const orbEl = orbRef.current;
+          if (orbEl && !reduced) {
+            const bars = orbEl.children;
+            if (hasLiveAudio) {
+              for (let i = 0; i < bars.length; i++) {
+                const v = audio.bands[i % audio.bands.length];
+                const scaleY = 0.45 + v * 1.45;
+                bars[i].style.transform = `scaleY(${scaleY.toFixed(2)})`;
+              }
+            } else {
+              for (let i = 0; i < bars.length; i++) {
+                if (bars[i].style.transform) bars[i].style.transform = "";
+              }
             }
           }
         }
@@ -1014,6 +1590,152 @@
           </div>`;
         }
 
+        if (id === "mail") {
+          const sum = mailData.summary;
+          const activeMsg = mailData.messages.find((m) => m.id === mailData.activeId) || null;
+          const openFullMail = (focusId) => {
+            if (typeof openStage === "function") openStage("mail", focusId || null);
+            else if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("gm:dot-stage", { detail: { view: "mail", focusId: focusId || null } }));
+          };
+          if (!isAdmin) {
+            return html`<div class="gm-sp-stack">
+              <p class="gm-sp-muted">Dot Mail Kutusu yönetici hesabı gerektirir. Yönetici olarak giriş yaptığında Gmail ve IMAP/SMTP kutun burada 3B pencere olarak açılır.</p>
+            </div>`;
+          }
+          return html`<div class="gm-sp-stack">
+            <div class="gm-sp-toolbar">
+              <div class="gm-sp-pills" role="group" aria-label="Mail klasörleri">
+                ${[["all", "Tümü"], ["acil", "Acil"], ["onemli", "Önemli"], ["okunmamis", "Okunmamış"]].map(([key, txt]) => html`
+                  <button type="button" key=${key} class="gm-sp-pill" aria-pressed=${mailFolder === key} onClick=${() => setMailFolder(key)}>${txt}</button>
+                `)}
+              </div>
+              <div class="gm-sp-btn-row">
+                <button type="button" class="gm-sp-mini-btn" disabled=${mailData.syncing} onClick=${syncMailNow}>${mailData.syncing ? "Eşitleniyor…" : "Eşitle"}</button>
+                <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => openFullMail(activeMsg?.id)}>Tam Ekran</button>
+              </div>
+            </div>
+            ${sum && html`<div class="gm-sp-kpi-row">
+              <span><strong>${sum.unread || 0}</strong> okunmamış</span>
+              <span><strong>${sum.urgent || 0}</strong> acil</span>
+              <span><strong>${sum.drafts || 0}</strong> taslak</span>
+            </div>`}
+            ${mailData.error && html`<p class="gm-sp-nb-err" role="alert">${mailData.error}</p>`}
+            ${mailData.loading ? html`<p class="gm-sp-muted">Mailler yükleniyor…</p>`
+              : mailData.messages.length ? html`<ul class="gm-sp-list">
+                ${mailData.messages.slice(0, 8).map((msg) => html`<li key=${msg.id} class=${"gm-sp-mail-item" + (msg.id === mailData.activeId ? " is-active" : "") + (msg.unread ? " is-unread" : "")}>
+                  <button type="button" class="gm-sp-mail-btn" onClick=${() => summarizeMailItem(msg)}>
+                    <div class="gm-sp-mail-top">
+                      <b>${msg.senderName || msg.senderEmail || "Gönderen"}</b>
+                      ${msg.category === "acil" && html`<span class="gm-sp-tag is-urgent">Acil</span>`}
+                      ${msg.category === "onemli" && html`<span class="gm-sp-tag is-imp">Önemli</span>`}
+                    </div>
+                    <span class="gm-sp-mail-subj">${msg.subject || "(Konu yok)"}</span>
+                    <small>${msg.summary || msg.snippet || ""}</small>
+                  </button>
+                </li>`)}
+              </ul>`
+              : html`<p class="gm-sp-muted">Bu klasörde e-posta yok. Gmail veya IMAP/SMTP bağlamak için Tam Ekran düğmesini kullan.</p>`}
+            ${activeMsg && html`<div class="gm-sp-detail-box">
+              <strong>${activeMsg.subject}</strong>
+              <p>${mailData.detailSummary || activeMsg.summary || activeMsg.snippet}</p>
+              <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => openFullMail(activeMsg.id)}>Yanıtla / Aç</button>
+            </div>`}
+          </div>`;
+        }
+
+        if (id === "stage") {
+          const c = invData.counts;
+          const openFullStage = (view = "ozet") => {
+            if (typeof openStage === "function") openStage(view);
+            else if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("gm:dot-stage", { detail: { view } }));
+          };
+          if (!isAdmin) {
+            return html`<div class="gm-sp-stack">
+              <p class="gm-sp-muted">Canlı Envanter ve Dot Sunum Sahnesi yönetici hesabı gerektirir.</p>
+            </div>`;
+          }
+          return html`<div class="gm-sp-stack">
+            <div class="gm-sp-btn-row">
+              <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${invData.busy === "deck"} onClick=${generateStageDeck}>${invData.busy === "deck" ? "Hazırlanıyor…" : "Sunum Oluştur"}</button>
+              <button type="button" class="gm-sp-mini-btn" disabled=${invData.busy === "scan"} onClick=${runOpsScan}>${invData.busy === "scan" ? "Taranıyor…" : "SLA Tara"}</button>
+              <button type="button" class="gm-sp-mini-btn" onClick=${() => openFullStage("envanter")}>Tam Sahne</button>
+            </div>
+            ${invData.statusMsg && html`<p class="gm-sp-ok" role="status">${invData.statusMsg}</p>`}
+            ${invData.error && html`<p class="gm-sp-nb-err" role="alert">${invData.error}</p>`}
+            ${invData.loading && !c ? html`<p class="gm-sp-muted">Canlı envanter yükleniyor…</p>` : c && html`
+              <div class="gm-sp-kpi-grid">
+                <div><b>${c.projects}</b><span>Proje (${c.published} yayında)</span></div>
+                <div><b>${c.documents}</b><span>Belge & Not</span></div>
+                <div><b>${c.prs}</b><span>PR · ${c.works} iş</span></div>
+                <div><b>${c.skills}</b><span>Beceri</span></div>
+                <div><b>${c.connectorsConnected}/${c.connectorsTotal}</b><span>Bağlantı</span></div>
+                <div><b>${c.criticalFindings + c.overdueOrders}</b><span>SLA / Bulgu</span></div>
+              </div>
+            `}
+            <form class="gm-sp-inline-form" onSubmit=${saveQuickNote}>
+              <input class="gm-sp-nb-input" aria-label="Hızlı Dot notu" value=${quickNote}
+                onChange=${(e) => setQuickNote(e.target.value)} placeholder="Hızlı not ekle…" maxLength="500"/>
+              <button type="submit" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${invData.busy === "note" || quickNote.trim().length < 2}>Kaydet</button>
+            </form>
+            ${invData.notes.length > 0 && html`<ul class="gm-sp-feed">
+              ${invData.notes.slice(0, 3).map((n) => html`<li key=${n.id} data-st="done">
+                <span class="gm-sp-feed-dot" aria-hidden="true"></span>
+                <div><b>${n.title}</b><small>${n.body}</small></div>
+              </li>`)}
+            </ul>`}
+          </div>`;
+        }
+
+        if (id === "factory") {
+          const sum = factoryData.summary;
+          if (!account) {
+            return html`<div class="gm-sp-stack">
+              <p class="gm-sp-muted">Dot Fabrikası asistanlarını ve İnsan Onayı kalkanını görmek için giriş yap.</p>
+            </div>`;
+          }
+          return html`<div class="gm-sp-stack">
+            <div class="gm-sp-toolbar">
+              ${sum && html`<div class="gm-sp-kpi-row">
+                <span><strong>${sum.agents || 0}</strong> Dot</span>
+                <span><strong>${sum.modules || 0}</strong> modül</span>
+                <span><strong>${sum.pendingApprovals || 0}</strong> onay</span>
+              </div>`}
+              <div class="gm-sp-btn-row">
+                <button type="button" class="gm-sp-mini-btn" onClick=${loadFactory}>Yenile</button>
+                <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => {
+                  if (typeof openFactory === "function") openFactory();
+                  else if (typeof location !== "undefined") { close?.(); location.hash = "#dot-fabrika"; }
+                }}>Fabrikayı Aç</button>
+              </div>
+            </div>
+            ${factoryData.error && html`<p class="gm-sp-nb-err" role="alert">${factoryData.error}</p>`}
+            ${factoryData.approvals.length > 0 && html`<div class="gm-sp-approvals">
+              <strong class="gm-sp-subhead">İnsan Onayı Kalkanı (${factoryData.approvals.length})</strong>
+              ${factoryData.approvals.slice(0, 3).map((ap) => html`<div key=${ap.id} class="gm-sp-approval-card">
+                <div><b>${ap.agentName || "Uzman Dot"}</b><small>${ap.summary}</small></div>
+                <div class="gm-sp-btn-row">
+                  <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${factoryData.busy === ap.id} onClick=${() => decideFactoryApproval(ap.id, "approve")}>Onayla</button>
+                  <button type="button" class="gm-sp-mini-btn" disabled=${factoryData.busy === ap.id} onClick=${() => decideFactoryApproval(ap.id, "reject")}>Reddet</button>
+                </div>
+              </div>`)}
+            </div>`}
+            ${factoryData.agents.length > 0 ? html`
+              <form class="gm-sp-nb" onSubmit=${speakToFactoryAgent}>
+                <select class="gm-sp-nb-select" aria-label="Uzman Dot seç" value=${factoryData.activeAgentId}
+                  onChange=${(e) => setFactoryData((prev) => ({ ...prev, activeAgentId: e.target.value }))}>
+                  ${factoryData.agents.map((ag) => html`<option key=${ag.id} value=${ag.id}>${ag.name} · ${ag.roleTitle || ag.category}</option>`)}
+                </select>
+                <div class="gm-sp-inline-form">
+                  <input class="gm-sp-nb-input" aria-label="Uzman Dot komutu" value=${factoryCmd}
+                    onChange=${(e) => setFactoryCmd(e.target.value)} placeholder="Örn. günlük kasa özetini göster…" maxLength="600"/>
+                  <button type="submit" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${factoryData.busy === "speak" || factoryCmd.trim().length < 2}>Gönder</button>
+                </div>
+                ${factoryData.reply && html`<p class="gm-sp-ok" role="status">${factoryData.reply}</p>`}
+              </form>
+            ` : html`<p class="gm-sp-muted">${factoryData.loading ? "Uzman Dot'lar yükleniyor…" : "Henüz uzman Dot oluşturmadın. Fabrikayı Aç ile saniyeler içinde ilk ERP/CRM Dot'unu kurabilirsin."}</p>`}
+          </div>`;
+        }
+
         if (id === "skills") {
           return html`<div class="gm-sp-stack">
             ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
@@ -1025,7 +1747,7 @@
           </div>`;
         }
 
-        // design window
+        // design window (includes live Nano Banana / Gemini Image generator)
         return html`<div class="gm-sp-stack">
           ${project?.title && html`<div class="gm-sp-meta-row"><span>Aktif proje</span><strong>${project.title}</strong></div>`}
           ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
@@ -1034,6 +1756,39 @@
               <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
             </li>`)}
           </ul>` : html`<p class="gm-sp-muted">${tel.summary}</p>`}
+          ${api && html`<form class="gm-sp-nb" onSubmit=${generateNanoBanana}>
+            <div class="gm-sp-nb-head">
+              <${Icon} n="image" s=${14}/>
+              <strong>Nano Banana · Görsel Üret</strong>
+            </div>
+            <input class="gm-sp-nb-input" aria-label="Nano Banana görsel tarifi" value=${nbPrompt}
+              onChange=${(e) => setNbPrompt(e.target.value)} placeholder="Örn. cam efektli 3B ürün sahnesi…" maxLength="1000"/>
+            <div class="gm-sp-nb-row">
+              <select class="gm-sp-nb-select" aria-label="Nano Banana modeli" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
+                <option value="nano-banana">Nano Banana</option>
+                <option value="nano-banana-pro">Nano Banana Pro</option>
+              </select>
+              <select class="gm-sp-nb-select" aria-label="Görsel en-boy oranı" value=${nbAspect} onChange=${(e) => setNbAspect(e.target.value)}>
+                <option value="16:9">16:9</option>
+                <option value="1:1">1:1</option>
+                <option value="9:16">9:16</option>
+                <option value="4:3">4:3</option>
+              </select>
+              <button type="submit" class="gm-dot-button gm-dot-primary gm-sp-nb-go" disabled=${nbBusy || nbPrompt.trim().length < 3}>
+                ${nbBusy ? "Üretiliyor…" : "Üret"}
+              </button>
+            </div>
+            ${nbError && html`<p class="gm-sp-nb-err" role="alert">${nbError}</p>`}
+            ${nbImages.length > 0 && html`<div class="gm-sp-nb-gallery">
+              ${nbImages.map((img) => html`<figure key=${img.id} class="gm-sp-nb-card">
+                <img src=${img.data} alt=${img.prompt}/>
+                <figcaption>
+                  <span>${img.label} · ${img.aspect}</span>
+                  <a href=${img.data} download=${"nano-banana-" + img.id + ".png"} aria-label="Üretilen görseli indir">İndir</a>
+                </figcaption>
+              </figure>`)}
+            </div>`}
+          </form>`}
         </div>`;
       }
 
@@ -1074,21 +1829,27 @@
           ${SPATIAL_WINDOWS.filter((d) => d.id !== "preview").map((def) => {
             const isOpen = !!(winMap[def.id]?.open && !winMap[def.id]?.retracting);
             const st = telemetry[def.id]?.status || "idle";
+            const badgeCount = def.id === "mail" ? (workspaceTelemetry.mailUrgent || workspaceTelemetry.mailUnread)
+              : def.id === "factory" ? workspaceTelemetry.pendingApprovals
+              : def.id === "stage" ? workspaceTelemetry.criticalFindings
+              : 0;
             return html`<button type="button" key=${def.id} class="gm-dot-button gm-sp-chip" data-state=${st}
               aria-pressed=${isOpen} onClick=${() => toggleWindow(def.id)}>
               <span class="gm-sp-chip-dot" style=${{ background: def.accent }} aria-hidden="true"></span>
               <${Icon} n=${def.icon} s=${14}/>
               <span>${def.title}</span>
+              ${badgeCount > 0 && html`<span class="gm-sp-chip-badge">${badgeCount}</span>`}
             </button>`;
           })}
         </nav>
 
         <div class=${"gm-dot-content gm-sp-center" + (focusedId ? " is-receded" : "")} ref=${scrollRef} data-panel=${hasPreviewOpen ? "preview" : hasMcpOpen ? "connections" : "call"}>
           <div class="gm-dot-focus gm-sp-focus">
-            <div class="gm-dot-orb gm-sp-orb" data-state=${project?.busy ? "working" : phase} aria-hidden="true">
+            <div class="gm-dot-orb gm-sp-orb" ref=${orbRef} data-state=${project?.busy ? "working" : phase} data-audio-live=${audioLive ? "1" : "0"} aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i>
             </div>
             <p class="gm-dot-status" role="status">${label}</p>
+            ${audioLive && html`<span class="gm-sp-audio-pill" aria-hidden="true">Canlı ses frekansı</span>`}
             ${transcript}
             ${request && html`<p class="gm-dot-request">${request}</p>`}
             ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
@@ -1123,6 +1884,9 @@
               zIndex: win.z,
               transform: `translate3d(${tx}px, ${ty}px, ${tz}px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${sc})`
             };
+            const expandLabel = def.id === "preview"
+              ? (isFocused ? "Canlı önizlemeyi küçült" : "Canlı önizlemeyi büyüt")
+              : (def.title + (isFocused ? " penceresini küçült" : " penceresini büyüt"));
             return html`<section key=${def.id}
               class=${"gm-sp-win" + (isDragging ? " is-dragging" : " is-smooth") + (win.retracting ? " is-retracting" : "") + (isFocused ? " is-focused" : "")}
               data-win=${def.id}
@@ -1140,10 +1904,10 @@
                   </div>
                 </div>
                 <div class="gm-sp-win-tools">
-                  ${def.id === "preview" && html`<button type="button" class="gm-sp-win-btn"
-                    aria-label=${isFocused ? "Canlı önizlemeyi küçült" : "Canlı önizlemeyi büyüt"}
+                  <button type="button" class="gm-sp-win-btn"
+                    aria-label=${expandLabel}
                     aria-pressed=${isFocused}
-                    onClick=${() => toggleFocus(def.id)}><${Icon} n="expand" s=${14}/></button>`}
+                    onClick=${() => toggleFocus(def.id)}><${Icon} n="expand" s=${14}/></button>
                   <button type="button" class="gm-sp-win-btn"
                     aria-label=${def.title + " penceresini sabitle"}
                     aria-pressed=${win.pinned}
@@ -1172,7 +1936,9 @@
       computeSlotLayout,
       clampWindowPos,
       createInitialWindowState,
-      syncWindowsWithTelemetry
+      syncWindowsWithTelemetry,
+      computeAudioEnergy,
+      createVoiceAnalyser
     };
   }
 
@@ -1182,6 +1948,8 @@
     computeSlotLayout,
     clampWindowPos,
     createInitialWindowState,
-    syncWindowsWithTelemetry
+    syncWindowsWithTelemetry,
+    computeAudioEnergy,
+    createVoiceAnalyser
   });
 })(typeof window !== "undefined" ? window : globalThis);

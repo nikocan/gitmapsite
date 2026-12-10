@@ -14,12 +14,12 @@ const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
 const workStates = ["acik", "hazir", "test", "durduruldu", "sorun"];
 const ID = /^[A-Za-z0-9_-]{8,128}$/;
-const tool = (name, description, properties = {}) => ({
+const tool = (name, description, properties = {}, required = Object.keys(properties)) => ({
   type: "function", name, description,
-  parameters: { type: "object", properties, required: Object.keys(properties), additionalProperties: false }
+  parameters: { type: "object", properties, required, additionalProperties: false }
 });
 const string = description => ({ type: "string", description });
-const instructions = [
+const baseInstructions = [
   "Sen Dot, Gitmapp'in sesli çalışma asistanısın. Doğal ve kısa Türkçe konuş, kullanıcıya sen diye hitap et.",
   "Kullanıcı geliştirmeni istediğinde kapsamı netleştir. Açık bir proje varsa kod_oner aracına tek başına anlaşılır bir görev özeti ver.",
   "Kod önerisi sadece ekranda onay bekler. Kullanıcı onaylayana kadar işe başladığını söyleme. Aktif bir işe ek istek gelirse yine kod_oner kullan.",
@@ -28,12 +28,27 @@ const instructions = [
   "Kullanıcı ekrandaki öneriyi sözle onaylarsa ('onayladım', 'evet başla') oneriyi_onayla aracını kullan; araç sonucu gelmeden işin başladığını söyleme.",
   ...DOT_GROUNDING_RULES
 ].join("\n");
-const textInstructions = [
+const workspaceInstructions = [
+  "Gelen kutusu, notlar, uygulama envanteri, 3B Uzamsal Beyin pencereleri, SLA gözcüsü ve interaktif Dot Sahnesi araçlarına erişimin var.",
+  "Kullanıcı e-postalarını sorduğunda mail_kutusu_getir veya mail_oku kullan; acil, önemli ve özet başlıklarıyla kısaca sun ve sahne_goster ile mail kutusunu aç.",
+  "Kullanıcı yanıt yazmak veya yeni mail göndermek istediğinde mail_yanit_taslagi aracını kullan. Gönderim her zaman ekranda kullanıcı onayı bekler; onaylanmadan gönderildiğini söyleme.",
+  "Kullanıcı not almak istediğinde not_kaydet kullan; kayıtlı notları sorarsa notlari_getir kullan.",
+  "Kullanıcı uygulamada kaç belge, ekran, web sayfası, istatistik, iş, PR, bağlantı/connector, beceri, şablon veya sunum olduğunu sorduğunda uygulama_envanteri aracını çağır ve sahne_goster ile ekranda tasarımsal, interaktif olarak sun.",
+  "Kullanıcı mailleri, envanter/sunumu, Dot Fabrikasını, tasarımı, becerileri, MCP bağlantılarını veya canlı önizlemeyi 3B uzamsal sahnede açmak istediğinde uzamsal_pencere_ac aracını çağır.",
+  "Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri sorduğunda sla_tara aracını çağırıp sonucu kısaca seslendir.",
+  "Ekrana bir 3D bildirim geldiğinde veya ekranda bir sunum/mail açıkken, kullanıcının sesli yönlendirmesiyle aynı öğe üzerinden devam et (yanıt yaz, hatırlat, not al, sonraki slayta geç veya sahneyi güncelle)."
+].join("\n");
+const baseTextInstructions = [
   "Sen Dot, Gitmapp çalışma asistanısın. Kısa ve doğal Türkçe yaz.",
   "Yanıtını yalnız bir JSON nesnesi olarak ver: {\"reply\":\"yanıt\",\"proposal\":null}.",
   "Son kullanıcı mesajında açıkça üretim ya da değişiklik isteniyorsa ve bir proje veya Stüdyo oturumu açıksa proposal alanına {\"kind\":\"work\",\"text\":\"görev özeti\"} koy.",
   "Son kullanıcı mesajında açıkça hatırlatma isteniyorsa ve tarih ile saat kesinleştiyse proposal alanına {\"kind\":\"reminder\",\"title\":\"hatırlatma\",\"at\":\"saat farkı içeren ISO 8601 tarih\"} koy. Belirsiz saat için soru sor.",
   "Öneri ekranda onay bekler. İşe başladığını veya hatırlatmayı kaydettiğini söyleme. Yayın, birleştirme, hesap ve ödeme eylemi önerme. Çalışma durumunu verilen bağlamdan yanıtla."
+].join("\n");
+const workspaceTextInstructions = [
+  "Eğer kullanıcı e-posta taslağı istiyorsa proposal alanına {\"kind\":\"mail_draft\",\"to\":\"alici@ornek.com\",\"subject\":\"konu\",\"body\":\"mesaj\"} koyabilirsin (onay bekler).",
+  "Eğer kullanıcı not kaydetmek istiyorsa proposal alanına {\"kind\":\"note\",\"title\":\"başlık\",\"body\":\"içerik\"} koyabilirsin.",
+  "Eğer kullanıcı mailleri, notları, hatırlatıcıları, uygulama envanterini (belge/ekran/PR/connector/beceri/şablon) veya sunumu ekranda görmek istiyorsa JSON içine isteğe bağlı \"stage\":{\"view\":\"ozet|mail|notlar|envanter|sunum\",\"title\":\"başlık\",\"topic\":\"konu\"} alanı ekle."
 ].join("\n");
 
 function zoneOf(value) {
@@ -55,30 +70,151 @@ const dotTime = (zone, now) => new Intl.DateTimeFormat("tr-TR", {
   timeZone: zone, dateStyle: "full", timeStyle: "long", hourCycle: "h23"
 }).format(now) + " (" + zone + ")";
 
-function parseTextReply(value, canWork, now) {
+const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
+
+function parseTextReply(value, canWork, now, allowWorkspace = false) {
   let parsed;
   try { parsed = JSON.parse(value.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "")); }
   catch { return { text: value }; }
   if (typeof parsed?.reply !== "string" || !parsed.reply.trim()) return { text: "Yanıt alınamadı. Mesajı yeniden gönderebilirsin." };
   const text = parsed.reply.trim();
+  const out = { text };
+  if (allowWorkspace && parsed.stage && STAGE_VIEWS.has(parsed.stage.view)) {
+    out.stage = {
+      view: parsed.stage.view,
+      title: typeof parsed.stage.title === "string" ? parsed.stage.title.trim().slice(0, 140) : "",
+      topic: typeof parsed.stage.topic === "string" ? parsed.stage.topic.trim().slice(0, 140) : ""
+    };
+  }
   const proposal = parsed.proposal;
   if (proposal?.kind === "work" && canWork && typeof proposal.text === "string" && proposal.text.trim().length >= 8) {
-    return { text, proposal: { kind: "work", text: proposal.text.trim().slice(0, 4000) } };
+    return { ...out, proposal: { kind: "work", text: proposal.text.trim().slice(0, 4000) } };
   }
   if (proposal?.kind === "reminder" && typeof proposal.title === "string") {
     const title = proposal.title.trim();
     const due = reminderTime(proposal.at);
     if (title.length >= 2 && title.length <= 240 && due > now && due < now + 366 * 86400000) {
-      return { text, proposal: { kind: "reminder", title, at: proposal.at } };
+      return { ...out, proposal: { kind: "reminder", title, at: proposal.at } };
     }
   }
-  return { text };
+  if (allowWorkspace && proposal?.kind === "mail_draft" && typeof proposal.to === "string" && typeof proposal.subject === "string" && typeof proposal.body === "string") {
+    const to = proposal.to.trim().slice(0, 200);
+    const subject = proposal.subject.trim().slice(0, 240);
+    const body = proposal.body.trim().slice(0, 8000);
+    if (/@/.test(to) && subject.length >= 1 && body.length >= 2) {
+      return { ...out, proposal: { kind: "mail_draft", to, subject, body } };
+    }
+  }
+  if (allowWorkspace && proposal?.kind === "note" && (typeof proposal.title === "string" || typeof proposal.body === "string")) {
+    const title = String(proposal.title || "").trim().slice(0, 180);
+    const body = String(proposal.body || title).trim().slice(0, 4000);
+    if (title.length >= 1 || body.length >= 2) {
+      return { ...out, proposal: { kind: "note", title: title || body.slice(0, 60), body } };
+    }
+  }
+  return out;
 }
 
-function realtimeDot({ project, studio = false, zone, now = Date.now(), model = "gpt-realtime-2.1" }) {
+const optTool = (name, description, properties = {}, required = []) => ({
+  type: "function", name, description,
+  parameters: { type: "object", properties, required, additionalProperties: false }
+});
+
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false }) {
+  const timing = dotTime(zone, now);
+  const extraTools = [];
+  if (mail) {
+    extraTools.push(
+      tool("mail_kutusu_getir", "Kullanıcının gelen kutusunu okur ve özet, acil veya önemli e-postaları getirir.", {
+        klasor: string("Klasör: ozet, acil, onemli, tumu veya gonderilenler"),
+        arama: string("İsteğe bağlı arama kelimesi")
+      }, ["klasor"]),
+      tool("mail_oku", "Belirli bir e-postanın tam içeriğini okur.", {
+        id: string("E-posta kimliği")
+      }),
+      tool("mail_yanit_taslagi", "E-posta yanıtı veya yeni e-posta taslağı oluşturur ve ekranda kullanıcı onayına sunar. Onaysız göndermez.", {
+        alici: string("Alıcı e-posta adresi"),
+        konu: string("E-posta konusu"),
+        icerik: string("E-posta gövde metni"),
+        yanitlanan_id: string("Yanıtlanan e-posta kimliği, yeni e-posta için boş bırakılabilir")
+      }, ["alici", "konu", "icerik"])
+    );
+  }
+  if (workspace) {
+    extraTools.push(
+      tool("not_kaydet", "Kullanıcının Dot notlarına yeni bir not kaydeder.", {
+        baslik: string("Kısa not başlığı"),
+        icerik: string("Not içeriği"),
+        etiketler: string("Virgülle ayrılmış isteğe bağlı etiketler")
+      }, ["baslik", "icerik"]),
+      tool("notlari_getir", "Kullanıcının kayıtlı notlarını listeler veya arar.", {
+        arama: string("İsteğe bağlı arama metni")
+      }, []),
+      tool("uygulama_envanteri", "Uygulamadaki belgeler, ekranlar, web sayfaları, istatistikler, işler, PR'lar, bağlantılar, beceriler ve şablonların güncel sayı ve listesini okur.", {
+        kapsam: string("Kapsam: all, apps, docs, work, stats, connectors, skills, templates, mail veya reminders")
+      }, ["kapsam"]),
+      tool("sahne_goster", "Dot Sahnesi'ni ekranda tasarımsal, interaktif bir sunum veya çalışma görünümü olarak açar ya da günceller.", {
+        gorunum: string("Görünüm: ozet, mail, notlar, envanter, sunum"),
+        baslik: string("Sahne başlığı"),
+        odak_id: string("Varsa odaklanılacak mail, not, proje veya slayt kimliği"),
+        komut: string("Varsa slayt/sahne komutu: sonraki_slayt, onceki_slayt, sunum_uret, yenile")
+      }, ["gorunum"]),
+      tool("bildirim_islem", "Ekrandaki 3D bildirimi kapatır veya işlendi olarak işaretler.", {
+        bildirim_id: string("Bildirim kimliği"),
+        islem: string("İşlem: dismissed, acted veya read")
+      }, ["bildirim_id", "islem"]),
+      optTool("uzamsal_pencere_ac", "Dot 3B Uzamsal Beyin sahnesinde ilgili yüzen 3B pencereyi açar veya odak büyütür.", {
+        pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Açılacak 3B pencere: mail, stage, factory, design, skills, mcp, code veya preview" },
+        odakla: { type: "boolean", description: "True ise pencereyi merkez odak görünümüne büyütür" }
+      }, ["pencere"]),
+      optTool("sla_tara", "Kritik Core Agent bulguları, bekleyen Dot Fabrikası İnsan Onayları, acil e-postalar ve 48 saati aşan talepler için operasyon/SLA taraması çalıştırır ve 3B bildirim üretir.", {}, [])
+    );
+  }
+  if (orchestrate) {
+    return {
+      type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 900,
+      instructions: buildDotSovereignPrompt({ channel: "voice", timing, policy, project, studio }) +
+        (workspace || mail ? "\n" + workspaceInstructions : "") +
+        "\nAktif ekran: " + String(screen || "ana") + ".",
+      audio: {
+        input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
+          noise_reduction: { type: "near_field" },
+          turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
+        output: { voice: "marin" }
+      },
+      tool_choice: "auto",
+      tools: [
+        tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, seçili modeli ve varsa son hatayı canlı okur."),
+        optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
+          text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
+          kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
+          template: string("İsteğe bağlı hazır şablon adı veya kimliği")
+        }, ["text"]),
+        tool("studyo_oner", "Açık Stüdyo projesinde üretim veya değişiklik yapar; açık Stüdyo yoksa yeni proje başlatır.", { text: string("Stüdyo için net görev metni") }),
+        tool("studyo_durumu", "Açık Stüdyo oturumunun güncel çalışma durumunu, önizleme hazır mı bilgisini ve son hatayı okur."),
+        optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
+          action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
+        }, ["action"]),
+        tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
+        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı görünür Dot imleciyle açar.", {
+          view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim"),
+          label: string("Kısa Türkçe açıklama")
+        }, ["view"]),
+        ...(project ? [
+          tool("kod_oner", "Açık Kod Ajanı deposunda yeni görev veya ek istek başlatır.", { text: string("Kod Ajanı için açık görev metni") }),
+          tool("kod_durumu", "Açık Kod Ajanı işinin durumunu ve varsa gerçek hata nedenini okur.")
+        ] : []),
+        tool("hatirlatma_ekle", "Kullanıcının istediği tek seferlik hatırlatmayı kaydeder.", {
+          title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
+          at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
+        }),
+        ...extraTools
+      ]
+    };
+  }
   return {
     type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 800,
-    instructions: instructions + "\nŞu an: " + dotTime(zone, now) + ". " +
+    instructions: baseInstructions + (workspace || mail ? "\n" + workspaceInstructions : "") + "\nŞu an: " + timing + ". " +
       (project ? "Açık proje (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio ? "Kullanıcı Stüdyo oturumunda. Bir uygulama, site veya oyun üretmek ya da düzenlemek istediğinde studyo_oner aracını kullan. Stüdyo durumunu studyo_durumu ile öğren."
         : "Kod işi için kullanıcı önce ekrandan proje seçmeli."),
@@ -102,7 +238,8 @@ function realtimeDot({ project, studio = false, zone, now = Date.now(), model = 
       tool("hatirlatma_ekle", "Kullanıcının istediği tek seferlik hatırlatmayı kaydeder.", {
         title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
         at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
-      })
+      }),
+      ...extraTools
     ]
   };
 }
@@ -128,7 +265,8 @@ function voiceFailure(status, raw) {
 }
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
-  chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000 }) {
+  chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
+  capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000 }) {
   const q = sql => db.prepare(sql);
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_threads (
@@ -226,9 +364,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const cur = session?.current;
     const events = cur?.events || [];
     const activity = events.findLast(e => e.t === "activity" && e.event?.kind !== "thinking")?.event;
+    const errEvent = events.findLast(e => e.t === "error" || e.event?.kind === "error");
+    const errText = cur?.error || errEvent?.text || errEvent?.message || errEvent?.event?.text || "";
     return {
       id: session?.id || null, runId: cur?.id || null, title: cur?.task || session?.title || "", status: session?.status || null,
-      step: activity?.text?.slice(0, 240) || "", pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
+      step: activity?.text?.slice(0, 240) || "", error: errText ? String(errText).slice(0, 320) : "",
+      pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
       questions: cur?.questions || null, cancelRequested: !!session?.cancelRequested,
       queued: project ? queued(uid, project.id) : null
     };
@@ -281,6 +422,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const pendingReply = (async () => {
       const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
       const work = project ? workView(user.id, project) : null;
+      const allowWorkspace = !!(capabilities?.workspace || capabilities?.mail);
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -288,11 +430,31 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80), live: body.studioState } : null,
         work,
         screen: String(body.screen || ""),
+        liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
         lastError: String(body.lastError || ""),
         policy: String(body.policy || "auto"),
         query: text,
         pendingProposal: body.pendingProposal === true
       });
+      if (allowWorkspace && typeof getInventorySummary === "function") {
+        try { sysContext.inventory = getInventorySummary(user); } catch { }
+      }
+      if (allowWorkspace && body.stageContext && typeof body.stageContext === "object") {
+        sysContext.dotStage = {
+          view: String(body.stageContext.view || "").slice(0, 40),
+          title: String(body.stageContext.title || "").slice(0, 120),
+          selectedId: String(body.stageContext.selectedId || "").slice(0, 80),
+          slideIndex: Number.isInteger(body.stageContext.slideIndex) ? body.stageContext.slideIndex : undefined
+        };
+      }
+      if (allowWorkspace && body.activeNotice && typeof body.activeNotice === "object") {
+        sysContext.activeNotice = {
+          id: String(body.activeNotice.id || "").slice(0, 80),
+          kind: String(body.activeNotice.kind || "").slice(0, 32),
+          title: String(body.activeNotice.title || "").slice(0, 120),
+          summary: String(body.activeNotice.summary || "").slice(0, 240)
+        };
+      }
       const timing = dotTime(zoneOf(body.zone), clock());
       const systemPrompt = buildDotSovereignPrompt({
         channel: "text",
@@ -301,18 +463,19 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         policy: String(body.policy || "auto"),
         project,
         studio: !!body.studio
-      });
+      }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
       const { raw: result, failoverNote } = await runDotChatWithFailover({
         user,
         messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
         primaryChat: chatDot,
         fallbackChat: fallbackChatDot
       });
-      const answer = parseSovereignReply(result, { canWork: !!(project || body.studio), now: clock(), reminderTime });
+      const answer = parseSovereignReply(result, { canWork: !!(project || body.studio), now: clock(), reminderTime, allowWorkspace });
       const extra = {
         tone: answer.tone,
         ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
-        ...(failoverNote ? { failoverNote } : {})
+        ...(failoverNote ? { failoverNote } : {}),
+        ...(answer.stage ? { stage: answer.stage } : {})
       };
       return tx(() => {
         const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
@@ -360,7 +523,17 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const sdp = body.sdp;
     need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
     const now = clock();
-    const context = { project, studio: !!threadKey(project, body.studio), zone: zoneOf(body.zone), now };
+    const context = {
+      project,
+      studio: !!threadKey(project, body.studio),
+      orchestrate: body.orchestrate === true,
+      policy: String(body.policy || "auto"),
+      screen: String(body.screen || "ana"),
+      zone: zoneOf(body.zone),
+      now,
+      workspace: !!capabilities?.workspace,
+      mail: !!capabilities?.mail
+    };
     const day = Math.floor(now / 86400000);
     const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
       ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
@@ -524,18 +697,31 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }
 
   let polling = false;
+  let lastSlaSweep = 0;
   async function tick() {
     if (polling) return;
     polling = true;
     try {
       continueWork();
       const now = clock();
+      if (typeof onSlaSweep === "function" && slaInterval > 0 && (!lastSlaSweep || now - lastSlaSweep >= slaInterval)) {
+        lastSlaSweep = now;
+        try { await onSlaSweep(now); } catch { }
+      }
+      let newlyDue = [];
       tx(() => {
+        newlyDue = q(`SELECT user_id,project_id,id,title,due FROM dot_reminders
+          WHERE state='scheduled' AND due<=? AND due>?`).all(now, now - 86400000);
         q(`INSERT OR IGNORE INTO dot_push_queue(user_id,project_id,id,endpoint,next)
           SELECT r.user_id,r.project_id,r.id,d.endpoint,? FROM dot_reminders r JOIN dot_push_devices d ON d.user_id=r.user_id
           WHERE r.state='scheduled' AND r.due<=? AND r.due>?`).run(now, now, now - 86400000);
         q("UPDATE dot_reminders SET state='due' WHERE state='scheduled' AND due<=?").run(now);
       });
+      if (typeof onReminderDue === "function") {
+        for (const rem of newlyDue) {
+          try { onReminderDue(rem); } catch { }
+        }
+      }
       const jobs = q(`SELECT j.*,d.keys,u.email,u.email_verified,r.due FROM dot_push_queue j
         JOIN dot_push_devices d ON d.endpoint=j.endpoint AND d.user_id=j.user_id JOIN users u ON u.id=j.user_id
         JOIN dot_reminders r ON r.user_id=j.user_id AND r.project_id=j.project_id AND r.id=j.id

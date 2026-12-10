@@ -30,6 +30,8 @@ import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
+import { registerDotWorkspace } from "./dot-workspace.mjs";
+import { registerDotMail } from "./dot-mail.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
@@ -38,6 +40,7 @@ import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
+import { registerGeminiImageRoutes } from "./gemini-image.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -47,6 +50,9 @@ import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
 import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
+import { registerFieldSales } from "./field-sales.mjs";
+import { registerDotFactory } from "./dot-factory.mjs";
+import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -147,7 +153,8 @@ const isAdmin = (u) => !!u && !!CFG.admin && u.email.toLowerCase() === CFG.admin
 const jsonObj = (t) => { try { const v = JSON.parse(t || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 const keyLast4 = (id, prov) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider=?").get(id, prov)?.last4 || null; } catch { return null; } };
 const hostingerLast4 = (id) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider='hostinger'").get(id)?.last4 || null; } catch { return null; } };
-const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
+let fieldSales = null;
+const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), fieldRep: fieldSales?.repInfo ? fieldSales.repInfo(u) : null, credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
 // Kullanıcının Ayarlar > Profil'de yazdıkları: her yapay zekâ isteğine veri olarak eklenir; güvenlik kurallarını değiştiremez
 const PROFILE_ROLES = ["Restoran ve kafe", "Sağlık ve klinik", "Eğitim", "E-ticaret ve mağaza", "Emlak", "Hizmet işletmesi", "Pazarlama ve ajans", "Yazılım ve teknoloji", "Finans", "Öğrenci", "Diğer"];
 function userRule(user, before = false, kind = null) {
@@ -212,7 +219,7 @@ const PROVIDERS = {
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
 const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
-const usable = (id) => !/embed|whisper|tts|dall|image|audio|moderation|transcribe|realtime|rerank|vision-preview/i.test(id);
+const usable = (id) => !/embed|whisper|tts|dall|image|imagen|veo|audio|moderation|transcribe|realtime|rerank|vision-preview|decision|aqa|bison|gecko|robotics|lyria|computer-use/i.test(id);
 const routerGpt = (id) => /^openai\/(?:gpt-|chatgpt-|o\d)/i.test(id) && !id.includes(":");
 const modelCaches = {};
 // Yerel Anthropic yalnızca kendi model kimliklerini kabul eder; eski Ollama/router ayarları oraya gönderilmez.
@@ -481,6 +488,23 @@ async function postChat(rt, payload, signal) {
     for (const alt of ids.filter((x) => x !== body.model).slice(0, 3)) {
       const r2 = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify({ ...body, model: alt }) }, source, alt);
       if (r2.ok) { console.warn(new Date().toISOString(), "model yedeğe geçti:", body.model, "→", alt, "(", r.status, ")"); rt.model = alt; return r2; }
+    }
+  }
+  // Kullanıcı sağlayıcıları (ör. Google Gemini): 404 model bulunamadı / generateContent desteklemiyor hatasında sağlıklı modele otomatik geç
+  if (rt.provider !== "gitmapp" && r.status === 404 && !rt.noFallback && !signal?.aborted) {
+    let ids = []; try { ids = await listModels(rt.provider, rt.key); } catch { }
+    const preferred = rt.provider === "gemini"
+      ? ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", ...ids]
+      : ids;
+    const alts = [...new Set(preferred)].filter((x) => x && x !== body.model && usable(x)).slice(0, 3);
+    for (const alt of alts) {
+      const r2 = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify({ ...body, model: alt }) }, source, alt);
+      if (r2.ok) {
+        console.warn(new Date().toISOString(), "sağlayıcı modeli yedeğe geçti:", rt.provider + "/" + body.model, "→", alt);
+        rt.swapped = { from: String(body.model).slice(0, 80), to: alt };
+        rt.model = alt;
+        return r2;
+      }
     }
   }
   let bad400 = false; if (r.status === 400) { const t = await r.clone().text(); bad400 = !/image|vision|multimodal/i.test(t); if (bad400) console.warn(new Date().toISOString(), "400:", rt.model, providerReason(t)); }
@@ -1136,9 +1160,14 @@ async function copilotRoute(user, body, hasImages) {
     need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
     need(requested, 400, "Model seçin");
     const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const ids = await listModels(provider, key);
-    const model = (locked || provider === "lmstudio") ? ids.find(id => id === requested) : listedModel(ids, requested);
+    let model = (locked || provider === "lmstudio") ? ids.find(id => id === requested) : listedModel(ids, requested);
+    let swapped = null;
+    if (!model && !locked && provider === "gemini" && !usable(requested) && ids.length) {
+      model = ids.find(id => /^gemini-2\.5-flash$/i.test(id)) || ids[0];
+      swapped = { from: requested, to: model };
+    }
     need(model, 404, "Seçili sohbet modeli artık bu sağlayıcıda bulunmuyor. Model listesinden başka bir model seç.");
-    return { ...rt, base: pbase(provider), key, model };
+    return { ...rt, base: pbase(provider), key, model, ...(swapped ? { swapped } : {}) };
   }
   need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
   const ids = await listModels("gitmapp", CFG.aiKey);
@@ -1636,27 +1665,38 @@ route("POST", "/api/ai/review", async (ctx) => {
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
 });
-// Ajan modu: işi Claude Code gibi yapılacaklar listesine böler
+// Ajan modu: işi Claude Code gibi amaç odaklı yapılacaklar listesine böler
 route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const prompt = str(body.prompt, 4000, "İstek", true); const kind = kindOf(body.kind);
+  const purpose = ["design", "development", "full_delivery"].includes(body.purpose) ? body.purpose : "auto";
+  const repoHint = typeof body.repo === "string" && body.repo.trim() ? body.repo.trim().slice(0, 140) : "";
+  const deliveryTarget = ["web_cloud", "vps_domain", "desktop_app", "pwa_local"].includes(body.deliveryTarget) ? body.deliveryTarget : "";
+  const purposeRule = purpose === "design"
+    ? " AMAÇ: TASARIM ODAKLI (görsel hiyerarşi, tipografi, renk, mobil uyum ve UX kalitesi; mevcut işlevleri bozma)."
+    : purpose === "development"
+      ? " AMAÇ: GELİŞTİRME ODAKLI (mimari, özellikler, veri akışı, hata giderme ve bağdaştırıcılar)."
+      : purpose === "full_delivery"
+        ? " AMAÇ: UÇTAN UCA TESLİM (analiz → tasarım/geliştirme → bağdaştırıcı/doğrulama → yayın/masaüstü hazırlığı)."
+        : "";
+  const ctxRule = (repoHint ? ` AKTİF DEPO: ${repoHint}.` : "") + (deliveryTarget ? ` TESLİM HEDEFİ: ${deliveryTarget}.` : "");
   const refConversion = Boolean(body.designProfile) && isWebReferenceConversion(prompt, "data-gm-dna-tokens=\"1\"", body);
   const cur = !!body.has_html && !refConversion;
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
   observeStudio(rt, body.model, "tasks");
   const expertise = projectExpertise(body, kind, cur);
   const signal = responseSignal(res);
-  const system = DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-5 adımlık bir YAPILACAKLAR LİSTESİNE böl. İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)"}]` + extraInstructionRule(body.settings?.instructions);
+  const system = DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-6 adımlık bir YAPILACAKLAR LİSTESİNE böl.${purposeRule}${ctxRule} İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)","alan":"design|development|connector|delivery","faz":"inspect|design|develop|connect|verify|deliver","anlatim":"akışta kullanıcıya gösterilecek tek cümlelik şimdiki zaman açıklama","kabul":"gözlenebilir bitiş ölçütü"}]` + extraInstructionRule(body.settings?.instructions);
   const messages = [{ role: "system", content: system }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }];
   const { text, usage } = await chatWith(rt, messages, 2200, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
-  // v6.94.3 — Plan okunamazsa üretimi durdurma: bir kez onar, olmazsa tek adımlı plana düş (ek ücret yok)
+  // v6.103.0 — Plan okunamazsa üretimi durdurma: bir kez onar, olmazsa tek adımlı plana düş (ek ücret yok)
   const { todos, recovery } = await agentTodosWithRecovery(text, async () =>
     (await chatWith(rt, [...messages, { role: "assistant", content: String(text || "").slice(0, 6000) }, { role: "user", content: AGENT_TODOS_REPAIR }], 1200, signal)).text);
   if (signal.aborted || res.destroyed) return null;
   if (recovery) console.warn("Ajan planı toparlandı:", recovery, rt.model);
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
-  return { todos, recovery, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
@@ -1773,6 +1813,11 @@ route("GET", "/api/media/higgsfield/:id", async ({ user, params }) => {
   return { status: j.status, url, kind: j.video?.url ? "video" : "image", error: j.error || null };
 });
 route("POST", "/api/media/higgsfield/:id/cancel", async ({ user, params }) => { need(user, 401, "Giriş yapın"); need(/^[\w-]{8,80}$/.test(params.id), 400, "Geçersiz iş"); await hfFetch(hfKey(user), "/requests/" + params.id + "/cancel", { method: "POST" }).catch(() => null); return { ok: true }; });
+registerGeminiImageRoutes({
+  route, need, str, q, decKey, useAi,
+  getPlatformKey: () => FALLBACK_KEYS.gemini || "",
+  getBaseUrl: () => E.TEST_GEMINI_IMAGE_BASE || (E.TEST_CONN_BASE ? E.TEST_CONN_BASE + "/gemini" : "https://generativelanguage.googleapis.com")
+});
 // Üretilen görseli uygulamaya gömülebilir veri adresine çevirir (sağlayıcı adresleri birkaç gün sonra silinir)
 route("POST", "/api/media/fetch", async ({ user, body }) => {
   need(user, 401, "Giriş yapın"); const url = String(body.url || "");
@@ -2755,19 +2800,32 @@ function dotOpenAIKeys(user) {
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
+const dotChatFn = async (user, messages) => {
+  useAi("dot:" + user.id, 120, false);
+  const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
+  need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
+  const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
+    provider: "openai", base: PROVIDERS.openai.base(), key,
+    model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
+  }, messages, 700);
+  return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+};
+let dotMailRef = null;
+const dotWorkspace = registerDotWorkspace({
+  db, route, need, codeAgent, chatDot: dotChatFn,
+  mailSummary: uid => dotMailRef?.summaryFor(uid) || { connected: false, accounts: 0, total: 0, unread: 0, urgent: 0, important: 0, drafts: 0, sent: 0 }
+});
+dotMailRef = registerDotMail({
+  db, route, need, encKey, decKey, site: CFG.site, api: CFG.api,
+  googleClientId: CFG.google.id, googleClientSecret: CFG.google.secret,
+  emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
+  chatDot: dotChatFn,
+  allowLocal: E.DOT_MAIL_ALLOW_LOCAL === "1"
+});
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
-  chatDot: async (user, messages) => {
-    useAi("dot:" + user.id, 120, false);
-    const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
-    need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
-    const out = CFG.aiKey ? await chat(messages, 900) : await chatWith({
-      provider: "openai", base: PROVIDERS.openai.base(), key,
-      model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
-    }, messages, 900);
-    return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
-  },
+  chatDot: dotChatFn,
   fallbackChatDot: async (user, messages) => {
     const key = dotOpenAIKeys(user)[0];
     if (key) {
@@ -2782,6 +2840,27 @@ registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
       if (out?.text?.trim()) return out.text.trim();
     }
     return "";
+  },
+  capabilities: { workspace: true, mail: true },
+  getInventorySummary: user => dotWorkspace.buildInventory(user, "all").counts,
+  onReminderDue: rem => dotWorkspace.emitNotice(rem.user_id, {
+    id: "nrem_" + rem.id,
+    kind: "reminder",
+    priority: "urgent",
+    title: "Dot Hatırlatması",
+    summary: rem.title,
+    refKind: "reminder",
+    refId: rem.id,
+    actions: [
+      { id: "open_reminders", label: "Hatırlatmalara git" },
+      { id: "save_note", label: "Notlara kaydet" }
+    ]
+  }),
+  onSlaSweep: () => {
+    const admins = db.prepare("SELECT id,email,email_verified FROM users WHERE email_verified=1 LIMIT 50").all().filter(u => isAdmin(u));
+    for (const adm of admins) {
+      try { dotWorkspace.scanOperationalSla(adm); } catch { }
+    }
   },
   interval: E.DOT_POLL_MS === "0" ? 0 : Math.max(1000, Number(E.DOT_POLL_MS) || 10000)
 });
@@ -2814,6 +2893,9 @@ registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, 
 // v6.19 Müşteri portföyü: sözleşme, tahsilat, bakiye ve yapay zekâ harcaması (USD fiyatı cost_rates'ten, TL'ye güncel kurla)
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
+fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
+registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey });
+registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
 let GOV = null;
