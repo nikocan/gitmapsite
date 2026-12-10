@@ -4283,8 +4283,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.88.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.89.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.101.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.101.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4312,7 +4312,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.99.0"></script>
+<script src="spectrum/dot.js?v=6.101.0"></script>
 <script src="spectrum/field-sales.js?v=6.96.0"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -4350,7 +4350,7 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.100.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.101.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4359,8 +4359,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.100.0";
+const VERSION="6.101.0";
 const CHANGELOG=[
+ {v:"6.101.0",date:"2026-12-10",items:["Dot çalışma panelindeki 5 aşamalı süreç çubuğunun (.gm-dot-stage → .gm-dot-step) sunum modalıyla çakışarak tüm sohbeti ekran dışına itmesi giderildi; 5 adım tek satır 30px çubukta sabitlendi.","Sağa sabitlenen Dot paneli artık çalışma alanının üstüne binip başlığı kesmez: iPad ve masaüstünde çalışma alanı yan yana otomatik yerleşir, tablet genişliğinde sol menü otomatik 56px ikon şeridine daralarak ferah alan açar.","Stüdyo istem kutusuna container-query (@container promptbox) koruması eklendi: dar ve bölünmüş ekranlarda Geliştir, Otomatik, Model ve ses düğmeleri asla üst üste binmez.","Boş Stüdyo çalışma ekranındaki beyaz boşluk yerine 5 adımlı süreç şeridi, 3 net hedef kartı (Uygulama · Web Sitesi · Oyun) ve tek dokunuşlu başlangıç fikirleri eklendi."]},
  {v:"6.100.0",date:"2026-12-10",items:["Stüdyo ve Asistan sohbetine Sıradaki Mesajlar (QueuedMessagesDock) kuyruğu eklendi: yanıt veya üretim sürerken yeni istemlerini kaybolmadan sıraya ekleyebilir, satır içinde düzenleyebilir, üste taşıyabilir, mevcut işi durdurup hemen gönderebilir, sırayı duraklatıp sürdürebilir veya temizleyebilirsin.","Sıra motoru eski taslakları geriye dönük korur, ek görsel/dosyaları ve kip etiketlerini taşır, localStorage boyut sınırlarını güvenle denetler ve açık iş bitince sıradaki istemleri otomatik olarak yürütür."]},
  {v:"6.99.0",date:"2026-12-10",items:["Sesli ve yazılı Dot komutları doğrudan 3B Uzamsal Beyin pencerelerine bağlandı (uzamsal_pencere_ac / open_spatial_window): Dot'a sesle veya yazıyla 'maillerimi 3B sahnede aç', 'Dot Fabrikası onaylarını göster' ya da 'envanteri büyüt' dediğinde ilgili 3B yüzen pencere anında açılıp odaklanır.","Sesli SLA taraması (sla_tara / run_ops_scan) ve otomatik 15 dakikalık arka plan SLA gözcüsü eklendi: kritik Core Agent bulguları, bekleyen Dot Fabrikası İnsan Onayları, acil e-postalar ve 48 saati aşan talepler otomatik taranıp yinelenmeden 3B süzülen Dot bildirimi olarak SSE akışına iletilir."]},
  {v:"6.98.0",date:"2026-12-10",items:["Dot 3B Uzamsal Beyin sahnesi 8 birleşik yüzen 3B pencereye genişletildi: Mail Kutusu (Acil/Önemli/Özet filtreleme ve anlık özetleme), Envanter & Sunum (canlı KPI kartları, hızlı not kaydı ve tek tıkla interaktif sunum) ve Dot Fabrikası (uzman Dot komutu ve İnsan Onayı kalkanı) artık merkezdeki 3B Dot çekirdeğine ışıklı bağlantı hatlarıyla doğrudan bağlı.","Proaktif Operasyon & SLA Gözcüsü (POST /api/admin/dot/ops-scan) eklendi: kritik Core Agent bulguları, bekleyen Dot Fabrikası onayları, acil e-postalar ve 48 saati aşan talepler tek tıkla taranıp yinelenmeden 3B süzülen Dot bildirimi olarak ekrana aktarılır.","Tüm 3B çalışma pencerelerine odak büyütme/küçültme, canlı uyarı sayaç rozetleri ve sesli/olay tabanlı pencere açma köprüsü (gm:dot-spatial-window) eklendi."]},
@@ -12573,6 +12574,34 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const [gtRequest,setGtRequest]=useState(0),[gtAlerts,setGtAlerts]=useState(0);
  const gtPanel=html`<${GitmappGT} openEngineering=${()=>go("muhendis")} key=${scope} request=${gtRequest} onAlerts=${setGtAlerts} appId=${st.appId} aiBody=${aiBody} source=${st.html?resolve(st.html):""} errors=${currentQa?.errors||[]} busy=${busy} buildGT=${brief=>build(brief,null,"GT geliştirmesi")}/>`;
  const awardModal=()=>awardOpen&&html`<div class="ag-award-modal-bg" role="dialog" aria-modal="true" aria-label="Ödüllü Web Tasarımı ve Canlı Örnekler" onClick=${()=>setAwardOpen(false)}><div class="ag-award-modal is-showcase" onClick=${e=>e.stopPropagation()}><${AwardWebShowcase} variant="modal" activeRepo=${st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||""} activeProjectTitle=${st.title||""} ShellAccentPicker=${ShellAccentPicker} onClose=${()=>setAwardOpen(false)} onSelectRepo=${()=>{setAwardOpen(false);dispatchEvent(new CustomEvent("gm:newsess",{detail:{kind:"depo"}}))}} onOpenExampleInStudio=${ex=>{setAwardOpen(false);if(st.html)setVersions(v=>[...v.slice(-9),st.html]);setPrefs(p=>({...p,kind:"site",theme:ex.theme||p.theme}));prefsRef.current={...prefsRef.current,kind:"site"};setSt(s=>({...s,html:ex.html,title:ex.title,promptSkills:ex.promptSkills||s.promptSkills,composerMode:"build"}));revealOutput("preview");toast(ex.title+" Stüdyo'ya yüklendi · düzenleyebilir veya /juri ile puanlayabilirsin")}} onUsePrompt=${(p,k,sk)=>{setAwardOpen(false);setPrefs(pr=>({...pr,kind:k||"site"}));prefsRef.current={...prefsRef.current,kind:k||"site"};if(Array.isArray(sk)&&sk.length)setSt(s=>({...s,promptSkills:[...new Set([...(s.promptSkills||[]),...sk])].slice(0,6),composerMode:"build"}));setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></div></div>`;
+ const emptyStageGuide=(compact=false)=>{
+  const activeKind=START_CHIPS[prefs.kind]?prefs.kind:"app";
+  const goals=[
+   ["app","appWindow","Uygulama","Randevu, CRM, pano, müşteri portalı veya dahili araç"],
+   ["site","globe","Web Sitesi","Kurumsal vitrin, tanıtım, portfolyo veya satış sayfası"],
+   ["game","gamepad","Oyun","Arcade, bilgi yarışması, bulmaca veya platform oyunu"]
+  ];
+  const starters=(START_CHIPS[activeKind]||START_CHIPS.app).slice(0,3);
+  const pickGoal=k=>{setPrefs(p=>({...p,kind:k}));prefsRef.current={...prefsRef.current,kind:k}};
+  const pickStarter=p=>{setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
+  return html`<div class="gm-ws-empty-stage" aria-label="Hızlı başlangıç ve proje akışı">
+   ${!compact&&html`<div class="gm-ws-empty-head">
+    <h2>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Birlikte ne üretelim?"}</h2>
+    <p>Hedefini seç veya aşağıya yaz; sohbet, Dot ve canlı önizleme aynı çalışma alanında çakışmadan ilerler.</p>
+   </div>`}
+   <div class="gm-ws-steps-bar" aria-label="Proje yaşam döngüsü">
+    <span class="is-current">1. Fikir</span><span>2. Üretim</span><span>3. Önizle</span><span>4. Kontrol</span><span>5. Yayın</span>
+   </div>
+   <div class="gm-ws-goal-grid" role="group" aria-label="Proje türü seçimi">
+    ${goals.map(([k,ic,title,desc])=>html`<button type="button" key=${k} class="gm-ws-goal-card" aria-pressed=${activeKind===k?"true":"false"} onClick=${()=>pickGoal(k)}>
+     <strong><${Icon} n=${ic} s=${15}/>${title}</strong>
+     <small>${desc}</small>
+    </button>`)}
+   </div>
+   <div class="gm-ws-starters" role="group" aria-label="Hızlı başlangıç örnekleri">
+    ${starters.map(([ic,lbl,promptText])=>html`<button type="button" key=${lbl} class="gm-ws-starter-btn" onClick=${()=>pickStarter(promptText)}><${Icon} n=${ic} s=${13}/><span>${lbl}</span></button>`)}
+   </div>
+  </div>`};
  const hasWork=todo||paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){
   return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
@@ -12583,6 +12612,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ${escCard()}${prompt(true)}
     </div>
    </div>
+   ${emptyStageGuide(true)}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Sunucuya yeniden bağlanılıyor${window.__gmNetErr?" ("+window.__gmNetErr+")":""}; yazmaya devam edebilirsin, bağlanınca gönderdiğin istek kendiliğinden başlar.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
  </div>`}
@@ -12677,7 +12707,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <div ref=${measureLayout} style=${{"--studio-pane-width":paneValue+"%"}} class=${"ws-grid studio-grid studio-inline"+(paneOpen?" with-output":"")+(busy||todo||plan||st.msgs.at(-1)?.tool?" with-task":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
     <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
-     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${branchBar()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
+     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${branchBar()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw" role="status"><b>Yeni çalışma · ${st.title||"bu proje"}</b>
       <p class="nw-base"><${Icon} n="branch" s=${14}/><span>${g?.name?html`Başlangıç: <strong>${g.from?"“"+scShort(g.fromTitle||g.from,40)+"” çalışmasının üzerinden":g.base===g.name?"“"+g.name+"” sürümü":"ana sürüm ("+(g.base||"main")+")"}</strong>${g.head?" · "+g.head.slice(0,7):""}. Değişiklikler “${g.name}” dalına kaydedilir; ${g.base||"ana sürüm"} sen birleştirene kadar değişmez.`:"Dosyalar ve sürümler aynı; sohbet tertemiz başladı."}</span></p>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
