@@ -2753,7 +2753,23 @@ dotMailRef = registerDotMail({
 });
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   chatDot: dotChatFn,
+  fallbackChatDot: async (user, messages) => {
+    const key = dotOpenAIKeys(user)[0];
+    if (key) {
+      const out = await chatWith({
+        provider: "openai", base: PROVIDERS.openai.base(), key,
+        model: E.DOT_FALLBACK_MODEL || "gpt-4o-mini"
+      }, messages, 900);
+      if (out?.text?.trim()) return out.text.trim();
+    }
+    if (CFG.aiKey) {
+      const out = await chat(messages, 700);
+      if (out?.text?.trim()) return out.text.trim();
+    }
+    return "";
+  },
   capabilities: { workspace: true, mail: true },
   getInventorySummary: user => dotWorkspace.buildInventory(user, "all").counts,
   onReminderDue: rem => dotWorkspace.emitNotice(rem.user_id, {

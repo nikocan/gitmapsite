@@ -1,0 +1,140 @@
+(function () {
+  "use strict";
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let activeRun = null;
+
+  function ensureOverlays() {
+    let cursor = document.getElementById("gm-dot-cursor");
+    if (!cursor) {
+      cursor = document.createElement("div");
+      cursor.id = "gm-dot-cursor";
+      cursor.className = "gm-dot-cursor";
+      cursor.setAttribute("aria-hidden", "true");
+      cursor.innerHTML = '<span class="gm-dot-cursor-dot"></span><span class="gm-dot-cursor-tag"></span>';
+      document.body.appendChild(cursor);
+    }
+    let bar = document.getElementById("gm-dot-control-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "gm-dot-control-bar";
+      bar.className = "gm-dot-control-bar";
+      bar.setAttribute("role", "status");
+      bar.innerHTML = '<span class="gm-dot-control-pulse" aria-hidden="true"></span><span class="gm-dot-control-text">Dot çalışıyor…</span><button type="button" class="btn g s" id="gm-dot-control-stop">Durdur</button>';
+      document.body.appendChild(bar);
+      bar.querySelector("#gm-dot-control-stop")?.addEventListener("click", () => stop());
+    }
+    return { cursor, bar };
+  }
+
+  function clearHighlight() {
+    document.querySelectorAll(".gm-dot-target-ring").forEach((el) => el.classList.remove("gm-dot-target-ring"));
+  }
+
+  function hideOverlays() {
+    clearHighlight();
+    const cursor = document.getElementById("gm-dot-cursor");
+    const bar = document.getElementById("gm-dot-control-bar");
+    if (cursor) cursor.classList.remove("on");
+    if (bar) bar.classList.remove("on");
+  }
+
+  function stop() {
+    if (activeRun) activeRun.aborted = true;
+    activeRun = null;
+    hideOverlays();
+  }
+
+  async function moveCursorTo(el, label, run) {
+    const { cursor, bar } = ensureOverlays();
+    const tag = cursor.querySelector(".gm-dot-cursor-tag");
+    const barText = bar.querySelector(".gm-dot-control-text");
+    if (tag) tag.textContent = label || "Dot";
+    if (barText) barText.textContent = "Dot › " + (label || "Ekranda ilerliyor");
+    bar.classList.add("on");
+    if (!el) return;
+
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "nearest" });
+    await wait(reduced ? 40 : 240);
+    if (run.aborted) return;
+
+    const r = el.getBoundingClientRect();
+    const x = Math.max(16, Math.min(window.innerWidth - 32, r.left + Math.min(r.width * 0.5, 140)));
+    const y = Math.max(16, Math.min(window.innerHeight - 32, r.top + Math.min(r.height * 0.5, 36)));
+    cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+    cursor.classList.add("on");
+    clearHighlight();
+    el.classList.add("gm-dot-target-ring");
+    await wait(reduced ? 80 : 420);
+  }
+
+  async function runActions(actions, onStep) {
+    if (!Array.isArray(actions) || !actions.length) return;
+    stop();
+    const run = { aborted: false };
+    activeRun = run;
+    const { bar } = ensureOverlays();
+    bar.classList.add("on");
+
+    try {
+      for (const act of actions) {
+        if (run.aborted) break;
+        const label = act.label || "İşlem";
+        if (typeof onStep === "function") onStep(act);
+
+        if (act.type === "navigate" && act.view) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          location.hash = "#" + act.view;
+          await wait(360);
+        } else if (act.type === "open_publish_drawer") {
+          const pubBtn = document.querySelector(".ws-head .wh-pub");
+          if (pubBtn && !pubBtn.disabled) {
+            await moveCursorTo(pubBtn, label, run);
+            if (!run.aborted) pubBtn.click();
+          } else {
+            location.hash = "#studio";
+            await wait(360);
+            const retryBtn = document.querySelector(".ws-head .wh-pub");
+            if (retryBtn && !retryBtn.disabled) {
+              await moveCursorTo(retryBtn, label, run);
+              if (!run.aborted) retryBtn.click();
+            }
+          }
+          await wait(300);
+        } else if ((act.type === "highlight" || act.type === "click") && act.selector) {
+          let el = null;
+          try { el = document.querySelector(act.selector); } catch {}
+          if (el) {
+            await moveCursorTo(el, label, run);
+            if (!run.aborted && act.type === "click" && typeof el.click === "function") {
+              el.click();
+              await wait(240);
+            }
+          }
+        } else if (act.type === "fill_studio_prompt" && act.text) {
+          const ta = document.querySelector("textarea.gta");
+          if (ta) {
+            await moveCursorTo(ta, label, run);
+            if (!run.aborted) {
+              const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+              if (setter) setter.call(ta, act.text);
+              else ta.value = act.text;
+              ta.dispatchEvent(new Event("input", { bubbles: true }));
+              ta.focus({ preventScroll: true });
+            }
+          }
+        }
+      }
+      await wait(700);
+    } finally {
+      if (activeRun === run) {
+        activeRun = null;
+        hideOverlays();
+      }
+    }
+  }
+
+  window.GitmappDotBridge = { runActions, stop };
+})();

@@ -4261,7 +4261,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=1">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.88.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.93.1">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4279,13 +4279,14 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.93.2">
-<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.94.0">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <script src="spectrum/dot-call.js?v=6.93.2"></script>
-<script src="spectrum/dot-stage.js?v=6.94.0"></script>
+<script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.80.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot.js?v=6.94.0"></script>
+<script src="spectrum/dot-bridge.js?v=6.94.0"></script>
+<script src="spectrum/dot.js?v=6.95.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.77.0"></script>
@@ -4324,9 +4325,10 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.94.0";
+const VERSION="6.95.0";
 const CHANGELOG=[
- {v:"6.94.0",date:"2026-12-10",items:["Dot Mail Kutusu eklendi: Gmail OAuth ve IMAP/SMTP (Hostinger vb.) bağlantısıyla gelen e-postalar Özet, Acil ve Önemli bölümlerinde şifreli saklanır; Dot postaları okuyup özetler, yanıt taslağı hazırlar ve onayınla gönderir.","3B süzülen Dot bildirimleri ve SSE canlı akışı eklendi: acil mailler, hatırlatmalar ve günlük iş özetleri ekrana 3B süzülerek gelir, Boşluk veya Esc ile kapanır; ses açıksa Dot bildirimi anında algılayıp yanıt, hatırlatma veya not kaydı için sorar.","Dot Sahnesi, Notlar ve Canlı Uygulama Envanteri eklendi: belgeler, ekranlar, web sayfaları, PR'lar, istatistikler, bağlantılar, beceriler ve şablonlar anında tasarımsal özet veya interaktif slayt sunumu olarak açılır ve sesli komutlarla yönetilir."]},
+ {v:"6.95.0",date:"2026-12-10",items:["Dot Mail Kutusu eklendi: Gmail OAuth ve IMAP/SMTP (Hostinger vb.) bağlantısıyla gelen e-postalar Özet, Acil ve Önemli bölümlerinde şifreli saklanır; Dot postaları okuyup özetler, yanıt taslağı hazırlar ve onayınla gönderir.","3B süzülen Dot bildirimleri ve SSE canlı akışı eklendi: acil mailler, hatırlatmalar ve günlük iş özetleri ekrana 3B süzülerek gelir, Boşluk veya Esc ile kapanır; ses açıksa Dot bildirimi anında algılayıp yanıt, hatırlatma veya not kaydı için sorar.","Dot Sahnesi, Notlar ve Canlı Uygulama Envanteri eklendi: belgeler, ekranlar, web sayfaları, PR'lar, istatistikler, bağlantılar, beceriler ve şablonlar anında tasarımsal özet veya interaktif slayt sunumu olarak açılır ve sesli komutlarla yönetilir."]},
+ {v:"6.94.0",date:"2026-12-10",items:["Dot konuşma penceresi baştan sona yenilendi: dar 220px mesaj kutusu ferah tam esnek akışa çevrildi, sağa tam boy sabitleme (dock), yüksek kontrastlı Dot/Sen balon ayrımı, canlı ses halkası, ⚡ Auto / ✓ Onaylı kip anahtarı ve sistem durum şeridi eklendi","Dot Orkestrasyon Çekirdeği (server/dot-brain.mjs) eklendi: Dot artık Gitmapp’in tüm özellikleri, bağlantıları, 70+ becerisi, şablonları, yayın durumu ve aktif ekranı hakkında canlı teknik bilgiye sahip; teknik, açıklayıcı veya öğretici tonda yanıt verir ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam eder","Dot Etkileşimli İmleç Köprüsü (spectrum/dot-bridge.js) ve Canlı Site Doğrulama (POST /api/admin/dot/verify-live) eklendi: Dot sayfalar arasında görünür imleçle gezebilir, öğeleri vurgulayabilir, Canlıya Al çekmecesini açabilir ve yayındaki https:// adreslerinin HTTP/SSL sağlığını doğrulayabilir","Koyu temadaki sert elektrik-lacivert kullanıcı sohbet balonu (#020661) Gemini obsidyen yüzeyiyle uyumlu, gözü yormayan derin safir (#162454) tona yumuşatıldı"]},
  {v:"6.93.3",date:"2026-12-10",items:["Dot ses bağlantısında erişilebilen diğer kayıtlı OpenAI anahtarlarını ve Realtime modellerini dener","Ses bağlantısı kesildiğinde hata nedeni ve tarayıcı sesi seçeneği görünür. Aynı adlı Kod Ajanı projeleri depo ve dal bilgileriyle ayrılır"]},
  {v:"6.93.2",date:"2026-12-10",items:["Asistan, Stüdyo ve Dot, bağlantı isteklerini konuşmada açılır işlem kartlarıyla karşılıyor. Hesap durumunu gör, anahtarı doğrula, hizmeti yetkilendir veya web bağlantısını aç.","Sohbet akışındaki gezinti işaretleri mesaj ve yanıt önizlemesi gösteriyor. Bağlantı bekleyen konuşmalar Geçmiş’te işaretleniyor."]},
  {v:"6.93.1",date:"2026-12-10",items:["Dot görüşmesinden yöneticiye özel Realtime ses ve hatırlatmalar paneli açılabilir","Stüdyo ve Kod Ajanı istekleri yazılı sohbette de onaylanabilir. Ses bağlantısı kesildiğinde uygun istekler yazılı sohbetten devam eder"]},

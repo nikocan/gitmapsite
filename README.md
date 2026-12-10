@@ -323,7 +323,7 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Gitmapp araç kapsülü (v6.9):** Nerede: `GitmappDock`, `dockSet`, `useFindBar` (index.html), Stüdyo ve Kod Ajanı'nda `document.body`'ye portal ile açılır. Ne yapar: cam, kayan göstergeli, sürüklenebilir kapsül — Kullanım (`/api/me/usage`: kredi, bugün/7/30 gün, kaç gün yeter), Etkinlik (sayfanın `dockSet` ile verdiği çıktılar + `/api/ai/jobs`), “⋯” (sayfa işleri + Yeni oturum, Oturumda bul [CSS Custom Highlight], Bağlantıyı kopyala, Güncellemeler). ⌘1/⌘2/⌘F, Esc; köşe `gms_dockCorner`, açık panel `?panel=`. Olay: `dock_move`. Testler: `tools/acceptance/v620.mjs` (ekranlar `validation/screens/v620`).
 - **Kreatör › Kurgu (v6.10):** Nerede: `CrKurgu`, `crDraw`, `CR_KURGU` (index.html); sunucu `POST /api/media/blob` (stüdyonun ürettiği medyayı aynı kökenden verir) ve `POST /api/ai/tts`. Ne yapar: senaryodan sahne sahne kurgu; böl, birleştir, sırala, çoğalt, sil; sahne ya da toplu seslendirme; altyazı ve müzik; tuval + MediaRecorder ile tarayıcıda tek videoda birleştirip MP4/WebM indirme. Olaylar: `kurgu_kur`, `kurgu_bol`, `kurgu_birlestir`, `kurgu_ses`, `kurgu_disa`. Testler: `server/creator.test.mjs`, `tools/acceptance/v6100.mjs` (ekranlar `validation/screens/v6100`).
 - Testler: `node --test server/code-agent.test.mjs`; tarayıcıda `node tools/acceptance/v620.mjs` (sahte GitHub `TEST_GH_API`, sahte yapay zekâ; internetsiz ortamda `GMS_CDN_DIR`).
-## Dot sesli çalışma asistanı, Mail Kutusu ve Sahne (v6.94.0)
+## Dot sesli çalışma asistanı, Mail Kutusu ve Sahne (v6.95.0)
 
 - **Nerede.** Yönetici hesabıyla Dot görüşmesindeki **Canlı ses ve hatırlatmalar** düğmesi, Kod Ajanı/Stüdyo/Git8’deki **Dot ile konuş** düğmesi ve Dot içindeki **Sahne / Mail / Notlar / Sunum** düğmeleri. Arayüz `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/dot-stage.js` ve `spectrum/dot-stage.css`; sunucu `server/dot.mjs`, `server/dot-workspace.mjs`, `server/dot-mail.mjs` ve Web Push `server/dot-push.mjs`.
 - **Ne yapar.** Sesi OpenAI Realtime’a WebRTC ile bağlar ve yazılı sohbeti aynı proje veya Stüdyo oturumunda saklar. **Dot Mail (`server/dot-mail.mjs`)** Gmail OAuth2 REST API veya bağımlılıksız `node:tls` IMAP/SMTP (Hostinger/kurumsal hesaplar ve kayıtlı `user_mail_configs` aktarımı) ile gelen e-postaları şifreli saklar; Özet, Acil ve Önemli bölümlerine ayırır; özetler, yanıt taslağı hazırlar ve kullanıcı onayıyla gönderir. **Dot Çalışma Alanı ve Sahne (`server/dot-workspace.mjs`, `spectrum/dot-stage.js`)** canlı uygulama envanterini (belge, ekran, web sayfası, PR, istatistik, bağlantı/connector, beceri, şablon, sunum), kullanıcı notlarını, interaktif slayt sunumlarını ve SSE üzerinden gelen 3B süzülen bildirimleri (`Space`/`Esc` ile kapanır; ses açıksa Dot algılayıp ne yapılacağını sorar) yönetir.
@@ -882,4 +882,21 @@ Gitmapp'in ürettiği projeleri tek tıkla kullanıcının Ubuntu tabanlı Hosti
 ### Testler
 
 `node --test server/hostinger-deploy.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Dot Orkestrasyon Çekirdeği, Etkileşimli İmleç ve Yenilenen Arayüz (6.94.0)
+
+### Nerede
+
+- **Orkestrasyon Çekirdeği:** `server/dot-brain.mjs` (`buildDotSystemContext`, `buildDotSovereignPrompt`, `parseSovereignReply`, `runDotChatWithFailover`, `verifyLiveUrl`, `DOT_TOOL_CATALOG`) ve `server/dot.mjs` (`GET /api/admin/dot/context`, `POST /api/admin/dot/verify-live`, yükseltilmiş `POST /api/admin/dot/chat`).
+- **Etkileşimli İmleç Köprüsü & Arayüz:** `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/tokens.css`.
+
+### Ne yapar
+
+Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri, şablonlar, yayın durumu ve aktif ekran) bağlar; teknik, açıklayıcı veya öğretici tonda yanıt üretmesini ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam etmesini sağlar. Etkileşimli İmleç Köprüsü (`GitmappDotBridge`) Dot'un sayfalar arasında görünür imleçle gezinmesine, öğeleri vurgulamasına ve insan onaylı Canlıya Al çekmecesini açmasına olanak tanır; `verify-live` ile yayındaki `https://` adreslerinin HTTP/SSL sağlığı doğrulanır. Dot penceresi ferah esnek mesaj akışı, sağa tam boy sabitleme (dock), yüksek kontrastlı balon ayrımı ve `⚡ Auto / ✓ Onaylı` kip anahtarıyla yenilenmiştir.
+
+### Testler
+
+`node --test server/dot-brain.test.mjs server/dot.test.mjs` ve `node tools/rules-check.mjs`.
+
 
