@@ -110,7 +110,13 @@ function parseTextReply(value, canWork, now, allowWorkspace = false) {
   return out;
 }
 
-function realtimeDot({ project, studio = false, zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false }) {
+const optTool = (name, description, properties = {}, required = []) => ({
+  type: "function", name, description,
+  parameters: { type: "object", properties, required, additionalProperties: false }
+});
+
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false }) {
+  const timing = dotTime(zone, now);
   const extraTools = [];
   if (mail) {
     extraTools.push(
@@ -154,9 +160,51 @@ function realtimeDot({ project, studio = false, zone, now = Date.now(), model = 
       }, ["bildirim_id", "islem"])
     );
   }
+  if (orchestrate) {
+    return {
+      type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 900,
+      instructions: buildDotSovereignPrompt({ channel: "voice", timing, policy, project, studio }) +
+        (workspace || mail ? "\n" + workspaceInstructions : "") +
+        "\nAktif ekran: " + String(screen || "ana") + ".",
+      audio: {
+        input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
+          noise_reduction: { type: "near_field" },
+          turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
+        output: { voice: "marin" }
+      },
+      tool_choice: "auto",
+      tools: [
+        tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, seçili modeli ve varsa son hatayı canlı okur."),
+        optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
+          text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
+          kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
+          template: string("İsteğe bağlı hazır şablon adı veya kimliği")
+        }, ["text"]),
+        tool("studyo_oner", "Açık Stüdyo projesinde üretim veya değişiklik yapar; açık Stüdyo yoksa yeni proje başlatır.", { text: string("Stüdyo için net görev metni") }),
+        tool("studyo_durumu", "Açık Stüdyo oturumunun güncel çalışma durumunu, önizleme hazır mı bilgisini ve son hatayı okur."),
+        optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
+          action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
+        }, ["action"]),
+        tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
+        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı görünür Dot imleciyle açar.", {
+          view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim"),
+          label: string("Kısa Türkçe açıklama")
+        }, ["view"]),
+        ...(project ? [
+          tool("kod_oner", "Açık Kod Ajanı deposunda yeni görev veya ek istek başlatır.", { text: string("Kod Ajanı için açık görev metni") }),
+          tool("kod_durumu", "Açık Kod Ajanı işinin durumunu ve varsa gerçek hata nedenini okur.")
+        ] : []),
+        tool("hatirlatma_ekle", "Kullanıcının istediği tek seferlik hatırlatmayı kaydeder.", {
+          title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
+          at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
+        }),
+        ...extraTools
+      ]
+    };
+  }
   return {
     type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 800,
-    instructions: baseInstructions + (workspace || mail ? "\n" + workspaceInstructions : "") + "\nŞu an: " + dotTime(zone, now) + ". " +
+    instructions: baseInstructions + (workspace || mail ? "\n" + workspaceInstructions : "") + "\nŞu an: " + timing + ". " +
       (project ? "Açık proje (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio ? "Kullanıcı Stüdyo oturumunda. Bir uygulama, site veya oyun üretmek ya da düzenlemek istediğinde studyo_oner aracını kullan. Stüdyo durumunu studyo_durumu ile öğren."
         : "Kod işi için kullanıcı önce ekrandan proje seçmeli."),
@@ -304,9 +352,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const cur = session?.current;
     const events = cur?.events || [];
     const activity = events.findLast(e => e.t === "activity" && e.event?.kind !== "thinking")?.event;
+    const errEvent = events.findLast(e => e.t === "error" || e.event?.kind === "error");
+    const errText = cur?.error || errEvent?.text || errEvent?.message || errEvent?.event?.text || "";
     return {
       id: session?.id || null, runId: cur?.id || null, title: cur?.task || session?.title || "", status: session?.status || null,
-      step: activity?.text?.slice(0, 240) || "", pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
+      step: activity?.text?.slice(0, 240) || "", error: errText ? String(errText).slice(0, 320) : "",
+      pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
       questions: cur?.questions || null, cancelRequested: !!session?.cancelRequested,
       queued: project ? queued(uid, project.id) : null
     };
@@ -367,6 +418,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80) } : null,
         work,
         screen: String(body.screen || ""),
+        liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
         lastError: String(body.lastError || ""),
         policy: String(body.policy || "auto"),
         query: text
@@ -461,6 +513,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const context = {
       project,
       studio: !!threadKey(project, body.studio),
+      orchestrate: body.orchestrate === true,
+      policy: String(body.policy || "auto"),
+      screen: String(body.screen || "ana"),
       zone: zoneOf(body.zone),
       now,
       workspace: !!capabilities?.workspace,

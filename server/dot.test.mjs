@@ -99,11 +99,33 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
     ["studyo_oner", "studyo_durumu", "hatirlatma_ekle"]);
   await startVoice();
   assert.deepEqual(JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name), ["hatirlatma_ekle"]);
-  await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 });
+  assert.equal((await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 })), undefined);
   f.voiceStatus(401);
   await assert.rejects(startVoice(), error => error.code === 502 && !error.message.includes("private details"));
   f.disableVoice();
   await assert.rejects(startVoice(), { code: 503 });
+});
+
+test("v6.96.0: orchestrate=true ses oturumu uçtan uca proje, ekran durumu ve sesli onay araçlarını açar; workView hata nedenini iletir", async t => {
+  const f = fixture(t);
+  await f.call("POST", "/voice", {
+    body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", zone: "Europe/Istanbul", orchestrate: true, policy: "auto", screen: "ana" }
+  });
+  const parsed = JSON.parse(f.requests[0].options.body.get("session"));
+  const names = parsed.tools.map(item => item.name);
+  for (const requiredTool of ["ekran_durumu", "yeni_proje_baslat", "studyo_oner", "studyo_durumu", "studyo_ayar", "onayla_ve_baslat", "ekran_ac", "hatirlatma_ekle"]) {
+    assert.ok(names.includes(requiredTool), `Eksik sesli araç: ${requiredTool}`);
+  }
+  assert.match(parsed.instructions, /yeni_proje_baslat/);
+  assert.match(parsed.instructions, /onayla_ve_baslat/);
+
+  // Kod Ajanı hata mesajı workView üzerinden okunabilmeli
+  await f.call("POST", "/work", { body: { project: project.id, id: "work-err-1", text: "Arama filtresi ekle ve test et" } });
+  const sess = [...f.sessions.values()][0];
+  sess.status = "sorun";
+  sess.current.error = "Test komutu 1 koduyla başarısız oldu";
+  const w = await f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.error, "Test komutu 1 koduyla başarısız oldu");
 });
 
 test("Realtime reddedilen anahtarı atlar ve erişilebilir ses modelini seçer", async t => {

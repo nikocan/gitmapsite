@@ -78,17 +78,28 @@
 }
 .gm-dot-msg.user{
  align-self:flex-end;max-width:82%;
- background:var(--conversation-user,#162454);color:var(--conversation-user-ink,#f1f5ff);
- border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);
+ background:var(--conversation-user,#1d283d);color:var(--conversation-user-ink,#eef3ff);
+ border:1px solid color-mix(in srgb,var(--line) 75%,var(--acc) 25%);
  border-radius:16px 6px 16px 16px
 }
 .gm-dot-msg b{display:block;font-size:11px;font-weight:650;letter-spacing:.02em;opacity:.75;margin-bottom:3px}
 .gm-dot-msg p,.gm-dot-work p{margin:0;white-space:pre-wrap}
 .gm-dot-msg-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.gm-dot-stages{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px 14px;
+ border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);background:color-mix(in srgb,var(--bg) 50%,transparent)
+}
+.gm-dot-stage{
+ border:1px solid var(--line);background:var(--fill1);color:var(--mut);border-radius:8px;
+ padding:5px 4px;font-size:11px;font-weight:600;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px
+}
+.gm-dot-stage.on{border-color:color-mix(in srgb,var(--acc) 65%,var(--line));color:var(--txt);background:color-mix(in srgb,var(--acc) 14%,var(--fill1))}
+.gm-dot-stage.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--txt)}
 .gm-dot-work{
  flex:none;display:grid;gap:7px;padding:10px 12px;background:var(--card,var(--fill1));
  border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere;font-size:13px
 }
+.gm-dot-work-err{padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--warn) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));font-size:12px;color:var(--txt)}
 .gm-dot-work header> :first-child,.gm-dot-queue> :first-child{flex:1}
 .gm-dot-work small{font-size:12px;color:var(--mut)}
 .gm-dot-work textarea{resize:vertical;width:100%}

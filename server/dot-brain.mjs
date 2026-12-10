@@ -19,16 +19,24 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   yonetim: "Yönetim",
   "yapay-zeka": "Yapay Zekâ Sağlayıcıları",
   maliyetler: "Maliyetler",
+  saha: "Saha Satış Stüdyosu",
+  "saha-merkez": "Saha Merkez Komuta",
+  "dot-fabrika": "Dot Fabrikası",
+  ekosistem: "Gitmapp Kurumsal Ekosistem",
   guncel: "Güncellemeler"
 });
 
 export const DOT_TOOL_CATALOG = Object.freeze([
+  { name: "ekran_durumu", risk: 0, auto: true, summary: "Açık sayfa, aktif Stüdyo/depo projesi, seçili model ve ekrandaki son hatayı canlı okur." },
   { name: "sistem_durumu", risk: 0, auto: true, summary: "Bağlantılar, modeller, beceriler, MCP ve yayın durumunu okur." },
   { name: "beceri_ve_sablon_ara", risk: 0, auto: true, summary: "Hedefe uygun Gitmapp becerilerini ve şablonlarını bulur." },
   { name: "canli_kontrol", risk: 0, auto: true, summary: "Yayındaki https:// adresinin durumunu, SSL ve temel sağlığını doğrular." },
   { name: "ekran_ac", risk: 1, auto: true, summary: "İlgili Gitmapp ekranını görünür Dot imleciyle açar." },
   { name: "imlec_goster", risk: 1, auto: true, summary: "Ekrandaki bir öğeyi Dot imleciyle gösterir ve açıklar." },
-  { name: "studyo_oner", risk: 2, auto: true, summary: "Stüdyo'da tasarım/uygulama üretim veya düzenleme görevi başlatır." },
+  { name: "yeni_proje_baslat", risk: 2, auto: true, summary: "Sıfırdan yeni uygulama, web sitesi veya oyun oturumu açıp ilk çalışan sürümü Stüdyo'da üretir." },
+  { name: "studyo_oner", risk: 2, auto: true, summary: "Açık Stüdyo oturumunda tasarım/uygulama üretim veya değişiklik görevini yürütür." },
+  { name: "studyo_ayar", risk: 2, auto: true, summary: "Stüdyo önizleme, tasarım, kod, kontrol, kaydetme ve şablon adımlarını yönetir." },
+  { name: "onayla_ve_baslat", risk: 2, auto: true, summary: "Ekranda bekleyen görev önerisini sesli veya yazılı onayla hemen başlatır." },
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
@@ -92,6 +100,7 @@ export function buildDotSystemContext({
   studio = null,
   work = null,
   screen = "",
+  liveScreen = null,
   lastError = "",
   policy = "auto",
   query = ""
@@ -114,12 +123,26 @@ export function buildDotSystemContext({
     uid
   );
 
+  const safeLive = liveScreen && typeof liveScreen === "object"
+    ? {
+        view: String(liveScreen.view || screen || "ana").slice(0, 40),
+        title: String(liveScreen.title || "").slice(0, 100) || null,
+        kind: ["app", "site", "game"].includes(liveScreen.kind) ? liveScreen.kind : null,
+        mode: String(liveScreen.mode || "").slice(0, 30) || null,
+        model: String(liveScreen.model || "").slice(0, 80) || null,
+        hasDocument: !!liveScreen.hasDocument,
+        busy: !!liveScreen.busy,
+        lastError: liveScreen.lastError ? String(liveScreen.lastError).slice(0, 260) : null
+      }
+    : null;
+
   return {
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
-    project: project ? { title: project.title, repo: project.repo || null, status: work?.status || null, step: work?.step || "" } : null,
+    liveScreen: safeLive,
+    project: project ? { title: project.title, repo: project.repo || null, status: work?.status || null, step: work?.step || "", error: work?.error || null } : null,
     studio: studio ? { active: true, title: typeof studio === "object" ? studio.title || "Stüdyo" : "Stüdyo" } : null,
-    lastError: lastError ? String(lastError).slice(0, 300) : null,
+    lastError: (lastError || safeLive?.lastError || work?.error) ? String(lastError || safeLive?.lastError || work?.error).slice(0, 300) : null,
     capabilities: {
       appsCount: safeCount("SELECT COUNT(*) n FROM apps WHERE owner_id=?", uid),
       agentProjectsCount: safeCount("SELECT COUNT(*) n FROM agent_projects"),
@@ -141,38 +164,46 @@ export function buildDotSystemContext({
 
 export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false }) {
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
+  const isAuto = execPolicy.id === "auto";
   const coreIdentity = [
-    "Sen Dot'sun — Gitmapp'in kalbi, beyni ve birincil orkestratör asistanısın. Doğal, net ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
-    "Gitmapp'in tüm özelliklerine, kullanımına, dil modellerine, bağlantılara (GitHub, Hostinger VPS, Supabase, Canva, Google), MCP/Yetenek Atölyesi'ne, 70+ beceriye, şablonlara, Stüdyo ve Kod Ajanı süreçlerine, Hostinger VPS + Caddy SSL yayınına ve canlı URL doğrulamasına tam hâkimsin.",
-    "Kullanıcının ihtiyacına göre tonunu otomatik uyarla: hata ayıklama ve mimaride teknik, durum özetlerinde açıklayıcı, 'nasıl yapılır' sorularında adım adım öğretici ol.",
-    "Bir kesinti veya model hatası (lastError) görürsen nedenini sade dille açıkla, yedek model/parçalı adım öner ve çözüme yönlendir.",
-    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${execPolicy.summary}`,
-    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay kartı/çekmecesi öner."
+    "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
+    "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
+    "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error) somut nedeni açıkla ve hemen eyleme geç.",
+    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat ile hemen çalıştır."}`,
+    "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay çekmecesini aç."
   ];
 
   if (channel === "voice") {
     return [
       ...coreIdentity,
-      "Sesli görüşmedesin: yanıtların kısa, akıcı ve kolay dinlenir olsun.",
+      "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
+      "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
+      "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat aracını çağır.",
+      "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
       project
-        ? "Açık proje (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
+        ? "Açık Kod Ajanı projesi (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio
-          ? "Kullanıcı Stüdyo oturumunda. Üretim/düzenleme için studyo_oner, durum için studyo_durumu, ekran açmak için ekran_ac kullanabilirsin."
-          : "Genel çalışma alanındasın; gerektiğinde ekran_ac ile ilgili sayfayı gösterebilirsin."
+          ? "Açık Stüdyo oturumu var. Değişiklik için studyo_oner, sıfırdan yeni proje için yeni_proje_baslat, önizleme/kontrol/yayın için studyo_ayar kullan."
+          : "Şu an genel/ana ekrandasın ('Yeni çalışma'). Kullanıcı bir fikir söylediğinde doğrudan yeni_proje_baslat ile sıfırdan Stüdyo projesini başlatabilirsin."
     ].join("\n");
   }
 
   return [
     ...coreIdentity,
     'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"uiActions":[]}.',
-    'Son mesajda açıkça üretim/değişiklik isteniyorsa ve proje veya Stüdyo açıksa proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
-    'Son mesajda açıkça canlıya alma / Hostinger VPS yayını isteniyorsa proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
-    'Son mesajda açıkça hatırlatma isteniyorsa ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
-    'Kullanıcı bir ekranı açmanı, göstermeni veya sayfalar arasında gezinmeni isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|yonetim|yapay-zeka|guncel","label":"kısa açıklama"} veya {"type":"highlight","selector":".wh-pub","label":"açıklama"} veya {"type":"open_publish_drawer","label":"Canlıya Al açılıyor"}.',
+    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje olmasa bile!) proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy ve Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
+    'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
+    'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} ekle.',
+    'Kullanıcı önizleme, tasarım, kod, kontrol veya kaydetme isterse uiActions içine {"type":"studio_control","action":"onizleme_ac|tasarim_ac|kod_ac|kontrol_et|kaydet|yayin_hazirla","label":"kısa açıklama"} ekle.',
+    'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
+    'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
+    'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }
+
+const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 
 function sanitizeUiActions(rawActions) {
   if (!Array.isArray(rawActions)) return [];
@@ -189,6 +220,13 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "open_publish_drawer", label: label || "Canlıya Al çekmecesi açılıyor" });
     } else if (act.type === "fill_studio_prompt" && typeof act.text === "string" && act.text.trim().length >= 4) {
       out.push({ type: "fill_studio_prompt", text: act.text.trim().slice(0, 2000), label: label || "İstem hazırlanıyor" });
+    } else if (act.type === "start_new_project" && typeof act.prompt === "string" && act.prompt.trim().length >= 8) {
+      const kind = ["app", "site", "game"].includes(act.kind) ? act.kind : "app";
+      out.push({ type: "start_new_project", kind, prompt: act.prompt.trim().slice(0, 4000), label: label || "Yeni proje başlatılıyor" });
+    } else if (act.type === "studio_control" && typeof act.action === "string" && SAFE_STUDIO_ACTIONS.has(act.action)) {
+      out.push({ type: "studio_control", action: act.action, label: label || "Stüdyo adımı uygulanıyor" });
+    } else if (act.type === "approve_pending") {
+      out.push({ type: "approve_pending", label: label || "Bekleyen görev başlatılıyor" });
     }
   }
   return out;
@@ -218,7 +256,10 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   const p = parsed.proposal;
   let proposal = null;
 
-  if (p?.kind === "work" && canWork && typeof p.text === "string" && p.text.trim().length >= 8) {
+  if (p?.kind === "new_project" && typeof p.text === "string" && p.text.trim().length >= 8) {
+    const targetKind = ["app", "site", "game"].includes(p.targetKind) ? p.targetKind : "app";
+    proposal = { kind: "new_project", targetKind, text: p.text.trim().slice(0, 4000) };
+  } else if (p?.kind === "work" && canWork && typeof p.text === "string" && p.text.trim().length >= 8) {
     proposal = { kind: "work", text: p.text.trim().slice(0, 4000) };
   } else if (p?.kind === "reminder" && typeof p.title === "string" && typeof reminderTime === "function") {
     const title = p.title.trim();
