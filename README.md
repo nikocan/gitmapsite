@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot 3B Uzamsal Beyin Sahnesi (v6.94.1)
+
+- **Nerede?** Dot görüşme ekranı (`/#dot`, alt menü **Dot** veya üst çubuktaki Dot düğmesi). Arayüz modülü `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css`, görüşme köprüsü `spectrum/dot-call.js`, uzamsal tasarım becerisi `server/skills-catalog.mjs` (`tasarim-uzamsal-beyin-sahnesi`) ve `@uzamsal` yönlendirmesi `server/antigravity-agent.mjs`.
+- **Ne yapar?** Dot açıldığında tam ekran 3B prosedürel çekirdek (`<canvas>`) ve aktif pencerelere uzanan canlı ışık akışlı bağlantı eğrileri çalışır. Tasarım, Beceriler, MCP & Bağlantılar, İnşa Akışı ve Canlı Önizleme pencereleri merkezdeki Dot çekirdeğinden doğup köşelere yayılır; parmak veya fareyle serbestçe sürüklenip sıralanabilir, sabitlenebilir, büyütülebilir veya kapatılabilir. Çalışan pencereler hafif kenar ışıltısıyla ekranda kalır, işi bitenler sabitlenmediyse otomatik merkeze geri çekilir.
+- **Testler.** `node --test server/dot-spatial.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs`, kural kapısı `node tools/rules-check.mjs` ve Playwright ile `node tools/acceptance/v6930-dot-call.mjs`.
+
 ## Sohbet içi bağlantılar ve gezinti (v6.93.2)
 
 - **Nerede?** Asistan, Stüdyo ve Dot sohbeti. Kartlar ve gezinti `spectrum/conversation-tools.js` ve `spectrum/conversation-tools.css` içinde.

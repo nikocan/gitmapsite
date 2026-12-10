@@ -1,0 +1,1187 @@
+/* Gitmapp v6.94.0 — Dot 3B Uzamsal Beyin Sahnesi (Spatial AI Hub)
+ * - Merkezde 3B prosedürel Dot yapay zekâ çekirdeği ve aktif pencerelere akan canlı sinir hatları (<canvas>)
+ * - Merkezden doğup köşelere yayılan, parmak/fare ile serbestçe sürüklenebilen 3B yüzen iş pencereleri
+ * - Tasarım, Beceriler, MCP & Bağlantılar, İnşa Akışı ve Canlı Site Önizleme modülleri
+ * - İşi biten pencerelerin merkeze geri çekilmesi (sabitleme ve kapatma kontrolüyle)
+ * - Dış bağımlılık yok; React 18 + htm ve Node testlerinde doğrudan çalışır.
+ */
+(function (root) {
+  "use strict";
+
+  const SPATIAL_WINDOWS = Object.freeze([
+    {
+      id: "design",
+      title: "Tasarım",
+      subtitle: "Renk, yerleşim ve bileşenler",
+      icon: "palette",
+      slot: "top-left",
+      accent: "#60a5fa",
+      w: 284,
+      h: 224,
+      defaultPinned: false
+    },
+    {
+      id: "skills",
+      title: "Beceriler",
+      subtitle: "Devreye giren ajan yöntemleri",
+      icon: "sparkles",
+      slot: "top-right",
+      accent: "#c084fc",
+      w: 284,
+      h: 224,
+      defaultPinned: false
+    },
+    {
+      id: "mcp",
+      title: "MCP & Bağlantılar",
+      subtitle: "GitHub, Supabase, Hostinger ve araçlar",
+      icon: "plug",
+      slot: "bottom-left",
+      accent: "#fbbf24",
+      w: 316,
+      h: 268,
+      defaultPinned: false
+    },
+    {
+      id: "code",
+      title: "İnşa Akışı",
+      subtitle: "Canlı adımlar ve kontroller",
+      icon: "code",
+      slot: "bottom-right",
+      accent: "#f472b6",
+      w: 316,
+      h: 248,
+      defaultPinned: false
+    },
+    {
+      id: "preview",
+      title: "Canlı Önizleme",
+      subtitle: "Etkileşimli çalışan çıktı",
+      icon: "monitor",
+      slot: "right-center",
+      accent: "#6ee7b7",
+      w: 360,
+      h: 340,
+      defaultPinned: true
+    }
+  ]);
+
+  const WINDOW_BY_ID = Object.freeze(Object.fromEntries(SPATIAL_WINDOWS.map((w) => [w.id, w])));
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function eventBucket(event) {
+    const tool = String(event?.tool || "").toLowerCase();
+    const phase = String(event?.phase || "").toLowerCase();
+    const text = String(event?.text || event?.title || event?.detail || "").toLowerCase();
+
+    if (
+      tool === "design" ||
+      phase === "design" ||
+      /(tasar[ıi]m|palet|renk|tipografi|tema|stil|layout|yerle[şs]im|css|bile[şs]en|dna)/.test(text)
+    ) {
+      return "design";
+    }
+    if (
+      tool === "skill" ||
+      tool === "skills" ||
+      phase === "skill" ||
+      /(beceri|skill|yöntem|şablon|sablon|poteto|jüri|juri)/.test(text)
+    ) {
+      return "skills";
+    }
+    if (
+      ["connector", "github", "mcp", "search", "web", "domain", "supabase", "hostinger", "higgsfield", "canva", "drive"].includes(tool) ||
+      /(mcp|ba[ğg]lant[ıi]|connector|github|supabase|hostinger|canva|higgsfield|nano banana|g[öo]rsel|alan ad[ıi]|domain|drive|api)/.test(text)
+    ) {
+      return "mcp";
+    }
+    if (
+      tool === "preview" ||
+      phase === "preview" ||
+      /(önizleme|onizleme|yayın|yayin|canlı site|canli site)/.test(text)
+    ) {
+      return "preview";
+    }
+    return "code";
+  }
+
+  /**
+   * Gerçek Dot/Stüdyo olay akışını 5 uzamsal pencereye sınıflandırır.
+   * Saf fonksiyon: Node testlerinde doğrudan sınanır.
+   */
+  function classifyTelemetry(events, context = {}) {
+    const list = Array.isArray(events) ? events.filter(Boolean) : [];
+    const project = context.project || null;
+    const phase = String(context.phase || "idle");
+    const activeSkills = Array.isArray(context.activeSkills) ? context.activeSkills.filter(Boolean) : [];
+    const capTools = Array.isArray(context.capTools) ? context.capTools.filter(Boolean) : [];
+    const hasActionCard = !!context.hasActionCard;
+
+    const buckets = {
+      design: { status: "idle", progress: 0, items: [], summary: "Tasarım adımı bekleniyor" },
+      skills: { status: "idle", progress: 0, items: [], summary: "Henüz beceri devreye girmedi" },
+      mcp: { status: "idle", progress: 0, items: [], summary: "Bağlantılar ve MCP hazır" },
+      code: { status: "idle", progress: 0, items: [], summary: "İnşa akışı beklemede" },
+      preview: { status: "idle", progress: 0, items: [], summary: "Önizleme proje hazır olduğunda açılır" }
+    };
+
+    for (const ev of list) {
+      const id = eventBucket(ev);
+      const bucket = buckets[id];
+      const status = ev.status === "running" ? "running" : ev.status === "error" || ev.status === "failed" ? "error" : "done";
+      bucket.items.push({
+        id: ev.id || ev.seq || (id + "-" + bucket.items.length),
+        text: String(ev.text || ev.title || ev.tool || "İşlem"),
+        detail: ev.detail ? String(ev.detail) : "",
+        tool: ev.tool ? String(ev.tool) : "",
+        status
+      });
+    }
+
+    // Active skill pills
+    if (activeSkills.length) {
+      for (const skillId of activeSkills) {
+        if (!buckets.skills.items.some((item) => item.text === skillId)) {
+          buckets.skills.items.push({
+            id: "skill-" + skillId,
+            text: String(skillId),
+            detail: "Aktif beceri",
+            tool: "skill",
+            status: project?.busy || phase === "working" ? "running" : "done"
+          });
+        }
+      }
+    }
+
+    // Cap / MCP tools invoked in reply
+    if (capTools.length) {
+      for (const toolName of capTools) {
+        const label = typeof toolName === "string" ? toolName : (toolName?.name || toolName?.id || "Araç");
+        if (!buckets.mcp.items.some((item) => item.text === label)) {
+          buckets.mcp.items.push({
+            id: "cap-" + label,
+            text: String(label),
+            detail: "Kullanılan araç",
+            tool: "mcp",
+            status: phase === "working" ? "running" : "done"
+          });
+        }
+      }
+    }
+
+    // Derive status + progress for each bucket
+    for (const id of ["design", "skills", "mcp", "code"]) {
+      const b = buckets[id];
+      if (b.items.length) {
+        const runningCount = b.items.filter((x) => x.status === "running").length;
+        const doneCount = b.items.filter((x) => x.status === "done").length;
+        const errCount = b.items.filter((x) => x.status === "error").length;
+        if (runningCount > 0) {
+          b.status = "active";
+          b.progress = clamp(Math.round(((doneCount + 0.45 * runningCount) / b.items.length) * 100), 18, 92);
+          b.summary = b.items.find((x) => x.status === "running")?.text || "Çalışıyor…";
+        } else if (errCount > 0) {
+          b.status = "error";
+          b.progress = 100;
+          b.summary = b.items.find((x) => x.status === "error")?.text || "Kontrol gerekiyor";
+        } else {
+          b.status = "done";
+          b.progress = 100;
+          b.summary = doneCount + " adım tamamlandı";
+        }
+      }
+    }
+
+    // Build & actionCard live signals
+    if (project?.busy) {
+      if (buckets.code.status === "idle") {
+        buckets.code.status = "active";
+        buckets.code.progress = 48;
+        buckets.code.summary = "Proje bileşenleri inşa ediliyor…";
+      }
+      if (buckets.design.status === "idle") {
+        buckets.design.status = "active";
+        buckets.design.progress = 38;
+        buckets.design.summary = "Arayüz ve stil hazırlanıyor…";
+      }
+      buckets.preview.status = "active";
+      buckets.preview.progress = project?.hasDocument ? 76 : 36;
+      buckets.preview.summary = "Canlı çıktı güncelleniyor…";
+    } else if (project?.error) {
+      buckets.preview.status = "error";
+      buckets.preview.progress = 100;
+      buckets.preview.summary = String(project.error);
+    } else if (project?.hasDocument) {
+      buckets.preview.status = "done";
+      buckets.preview.progress = 100;
+      buckets.preview.summary = project.title ? project.title + " · Canlı hazır" : "Canlı önizleme hazır";
+    }
+
+    if (hasActionCard && buckets.code.status === "idle") {
+      buckets.code.status = "active";
+      buckets.code.progress = 60;
+      buckets.code.summary = "Onaylanacak adımlar hazır";
+    }
+
+    if (phase === "working" && buckets.code.status === "idle" && !project?.busy) {
+      buckets.code.status = "active";
+      buckets.code.progress = 32;
+      buckets.code.summary = "Dot yanıtı ve adımları hazırlıyor…";
+    }
+
+    return buckets;
+  }
+
+  /**
+   * Ekran ölçüsüne göre her pencerenin köşe / yörünge koordinatlarını hesaplar.
+   * Dar mobilde yatay taşma olmadan güvenli alana sığdırır.
+   */
+  function computeSlotLayout(id, viewport, mobile) {
+    const def = WINDOW_BY_ID[id] || SPATIAL_WINDOWS[0];
+    const vw = Math.max(320, Number(viewport?.width) || 1280);
+    const vh = Math.max(460, Number(viewport?.height) || 800);
+    const isNarrow = mobile || vw < 760;
+
+    const topSafe = isNarrow ? 104 : 74;
+    const bottomSafe = isNarrow ? 156 : 138;
+    const availH = Math.max(180, vh - topSafe - bottomSafe);
+
+    if (isNarrow) {
+      const margin = 12;
+      const w = Math.max(240, Math.min(def.w, vw - margin * 2));
+      const h = id === "preview"
+        ? clamp(Math.round(availH * 0.78), 220, availH)
+        : clamp(Math.round(availH * 0.62), 188, Math.min(340, availH));
+      const x = Math.round((vw - w) / 2);
+      const y = Math.round(topSafe + Math.max(0, (availH - h) / 2));
+      return { x, y, w, h };
+    }
+
+    const padX = clamp(Math.round(vw * 0.022), 16, 30);
+    const maxColW = Math.max(248, Math.floor((vw - padX * 2 - 260) / 2));
+    const w = Math.min(def.w, maxColW);
+    const halfH = Math.max(176, Math.floor((availH - 16) / 2));
+    const h = id === "preview"
+      ? clamp(def.h, 240, Math.min(440, availH))
+      : clamp(def.h, 176, Math.min(280, halfH));
+
+    const slots = {
+      "top-left": { x: padX, y: topSafe },
+      "top-right": { x: vw - w - padX, y: topSafe },
+      "bottom-left": { x: padX, y: Math.max(topSafe + 16, vh - bottomSafe - h) },
+      "bottom-right": { x: vw - w - padX, y: Math.max(topSafe + 16, vh - bottomSafe - h) },
+      "right-center": {
+        x: Math.max(padX, vw - w - padX),
+        y: Math.round(topSafe + Math.max(0, (availH - h) / 2))
+      }
+    };
+
+    const pos = slots[def.slot] || { x: padX, y: topSafe };
+    return {
+      x: Math.round(clamp(pos.x, padX, Math.max(padX, vw - w - padX))),
+      y: Math.round(clamp(pos.y, topSafe, Math.max(topSafe, vh - bottomSafe - h))),
+      w: Math.round(w),
+      h: Math.round(h)
+    };
+  }
+
+  function clampWindowPos(x, y, w, h, viewport, mobile) {
+    const vw = Math.max(320, Number(viewport?.width) || 1280);
+    const vh = Math.max(460, Number(viewport?.height) || 800);
+    const margin = mobile || vw < 760 ? 10 : 12;
+    const topMin = mobile || vw < 760 ? 96 : 68;
+    const bottomReserve = mobile || vw < 760 ? 148 : 130;
+    const maxX = Math.max(margin, vw - w - margin);
+    const maxY = Math.max(topMin, vh - bottomReserve - h);
+    return {
+      x: Math.round(clamp(x, margin, maxX)),
+      y: Math.round(clamp(y, topMin, maxY))
+    };
+  }
+
+  function createInitialWindowState(initialPanel, viewport, mobile) {
+    const map = {};
+    let z = 30;
+    for (const def of SPATIAL_WINDOWS) {
+      const box = computeSlotLayout(def.id, viewport, mobile);
+      const openInitially =
+        (initialPanel === "connections" && def.id === "mcp") ||
+        (initialPanel === "preview" && def.id === "preview");
+      map[def.id] = {
+        id: def.id,
+        open: openInitially,
+        retracting: false,
+        pinned: !!def.defaultPinned || openInitially,
+        manual: openInitially,
+        dismissed: false,
+        touched: false,
+        x: box.x,
+        y: box.y,
+        w: box.w,
+        h: box.h,
+        z: openInitially ? ++z : 20,
+        lastStatus: "idle"
+      };
+    }
+    return map;
+  }
+
+  /**
+   * Durum makinesi geçişi (Statechart):
+   * - Yeni aktif olan işler merkezden otomatik açılır (kullanıcı elle kapatmadıysa).
+   * - İşi biten pencereler (autoRetract && !pinned && !manual) retract adayı olarak işaretlenir.
+   * - Çalışan pencereler ekranda kalır.
+   */
+  function syncWindowsWithTelemetry(prev, telemetry, opts = {}) {
+    const autoRetract = opts.autoRetract !== false;
+    const mobile = !!opts.mobile;
+    const viewport = opts.viewport || { width: 1280, height: 800 };
+    const next = {};
+    const toRetract = [];
+    let maxZ = 30;
+    for (const key of Object.keys(prev)) maxZ = Math.max(maxZ, prev[key]?.z || 30);
+
+    let changed = false;
+    for (const def of SPATIAL_WINDOWS) {
+      const id = def.id;
+      const cur = prev[id];
+      const tel = telemetry[id] || { status: "idle" };
+      if (!cur) continue;
+
+      let item = cur;
+      const becameActive = tel.status === "active" && cur.lastStatus !== "active";
+      const becameDone = tel.status === "done" && cur.lastStatus === "active";
+
+      // Reset dismissal when a brand-new active run starts
+      if (becameActive) {
+        const box = cur.touched ? { x: cur.x, y: cur.y, w: cur.w, h: cur.h } : computeSlotLayout(id, viewport, mobile);
+        item = {
+          ...cur,
+          open: true,
+          retracting: false,
+          dismissed: false,
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: box.h,
+          z: ++maxZ,
+          lastStatus: tel.status
+        };
+        changed = true;
+      } else if (id === "preview" && tel.status === "done" && cur.lastStatus === "active" && !cur.dismissed) {
+        const box = cur.touched ? { x: cur.x, y: cur.y, w: cur.w, h: cur.h } : computeSlotLayout(id, viewport, mobile);
+        item = {
+          ...cur,
+          open: true,
+          retracting: false,
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: box.h,
+          z: ++maxZ,
+          lastStatus: tel.status
+        };
+        changed = true;
+      } else if (cur.lastStatus !== tel.status) {
+        item = { ...cur, lastStatus: tel.status };
+        changed = true;
+      }
+
+      if (becameDone && autoRetract && !item.pinned && !item.manual && item.open) {
+        toRetract.push(id);
+      }
+
+      next[id] = item;
+    }
+
+    return { state: changed ? next : prev, changed, toRetract };
+  }
+
+  // Fibonacci 3D neural sphere geometry (generated once)
+  const SPHERE_NODES = (() => {
+    const nodes = [];
+    const count = 96;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (i / (count - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = golden * i;
+      nodes.push({
+        x: Math.cos(theta) * r,
+        y,
+        z: Math.sin(theta) * r,
+        seed: (i * 1.618) % (Math.PI * 2)
+      });
+    }
+    return Object.freeze(nodes);
+  })();
+
+  const AMBIENT_ORBIT = Object.freeze(
+    Array.from({ length: 28 }, (_, i) => ({
+      angle: (i / 28) * Math.PI * 2,
+      radius: 96 + (i % 7) * 26,
+      speed: (0.09 + (i % 5) * 0.035) * (i % 2 === 0 ? 1 : -1),
+      size: 1.1 + (i % 3) * 0.55
+    }))
+  );
+
+  function createDotSpatial({ React, html, Icon }) {
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    function DotSpatialStage({
+      mobile,
+      initialPanel,
+      phase,
+      voice,
+      label,
+      project,
+      transcript,
+      request,
+      reply,
+      activity,
+      actionCard,
+      rawActivities,
+      activeSkills,
+      capTools,
+      previewSource,
+      connectionsNode,
+      onVerify,
+      onPublish,
+      onBuild,
+      openRealtime,
+      pending,
+      canHear,
+      scrollRef,
+      close,
+      headerExtra,
+      footerNode
+    }) {
+      const stageRef = useRef(null);
+      const canvasRef = useRef(null);
+      const pointerRef = useRef({ nx: 0, ny: 0 });
+      const retractTimers = useRef(new Map());
+      const [viewport, setViewport] = useState(() => ({
+        width: typeof window !== "undefined" ? window.innerWidth : 1280,
+        height: typeof window !== "undefined" ? window.innerHeight : 800
+      }));
+      const [autoRetract, setAutoRetract] = useState(true);
+      const [focusedId, setFocusedId] = useState(null);
+      const [tiltMap, setTiltMap] = useState({});
+      const [draggingId, setDraggingId] = useState(null);
+      const [winMap, setWinMap] = useState(() => createInitialWindowState(initialPanel, viewport, mobile));
+      const winMapRef = useRef(winMap);
+      winMapRef.current = winMap;
+
+      const telemetry = useMemo(
+        () => classifyTelemetry(rawActivities, { project, phase, activeSkills, capTools, hasActionCard: !!actionCard }),
+        [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard]
+      );
+      const telemetryRef = useRef(telemetry);
+      telemetryRef.current = telemetry;
+
+      const phaseRef = useRef(phase);
+      phaseRef.current = phase;
+      const busyRef = useRef(!!project?.busy);
+      busyRef.current = !!project?.busy;
+
+      // Measure stage dimensions accurately
+      useEffect(() => {
+        const update = () => {
+          const el = stageRef.current;
+          const width = el?.clientWidth || window.innerWidth;
+          const height = el?.clientHeight || window.innerHeight;
+          setViewport((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+        };
+        update();
+        window.addEventListener("resize", update);
+        const ro = typeof ResizeObserver === "function" && stageRef.current ? new ResizeObserver(update) : null;
+        if (ro && stageRef.current) ro.observe(stageRef.current);
+        return () => {
+          window.removeEventListener("resize", update);
+          ro?.disconnect();
+        };
+      }, []);
+
+      // Keep untouched windows aligned on viewport changes
+      useEffect(() => {
+        setWinMap((prev) => {
+          let changed = false;
+          const next = { ...prev };
+          for (const def of SPATIAL_WINDOWS) {
+            const cur = prev[def.id];
+            if (!cur) continue;
+            if (focusedId === def.id) {
+              const isNarrow = mobile || viewport.width < 760;
+              const fw = Math.min(isNarrow ? viewport.width - 20 : 680, viewport.width - 24);
+              const fh = Math.max(240, viewport.height - (isNarrow ? 250 : 210));
+              const fx = Math.round((viewport.width - fw) / 2);
+              const fy = Math.round(isNarrow ? 104 : 74);
+              if (cur.x !== fx || cur.y !== fy || cur.w !== fw || cur.h !== fh) {
+                next[def.id] = { ...cur, x: fx, y: fy, w: fw, h: fh };
+                changed = true;
+              }
+            } else if (!cur.touched) {
+              const box = computeSlotLayout(def.id, viewport, mobile);
+              if (cur.x !== box.x || cur.y !== box.y || cur.w !== box.w || cur.h !== box.h) {
+                next[def.id] = { ...cur, ...box };
+                changed = true;
+              }
+            } else {
+              const clamped = clampWindowPos(cur.x, cur.y, cur.w, cur.h, viewport, mobile);
+              if (cur.x !== clamped.x || cur.y !== clamped.y) {
+                next[def.id] = { ...cur, ...clamped };
+                changed = true;
+              }
+            }
+          }
+          return changed ? next : prev;
+        });
+      }, [viewport.width, viewport.height, mobile, focusedId]);
+
+      const closeWindow = useCallback((id) => {
+        const timer = retractTimers.current.get(id);
+        if (timer) {
+          clearTimeout(timer);
+          retractTimers.current.delete(id);
+        }
+        setFocusedId((cur) => (cur === id ? null : cur));
+        setWinMap((prev) => {
+          const cur = prev[id];
+          if (!cur || !cur.open) return prev;
+          return { ...prev, [id]: { ...cur, retracting: true, manual: false, dismissed: true } };
+        });
+        const hideTimer = setTimeout(() => {
+          setWinMap((prev) => {
+            const cur = prev[id];
+            if (!cur || !cur.retracting) return prev;
+            return { ...prev, [id]: { ...cur, open: false, retracting: false } };
+          });
+          retractTimers.current.delete("hide-" + id);
+        }, 320);
+        retractTimers.current.set("hide-" + id, hideTimer);
+      }, []);
+
+      const openWindow = useCallback((id, asManual = true) => {
+        const existingTimer = retractTimers.current.get(id);
+        if (existingTimer) {
+          clearTimeout(existingTimer);
+          retractTimers.current.delete(id);
+        }
+        const hideTimer = retractTimers.current.get("hide-" + id);
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          retractTimers.current.delete("hide-" + id);
+        }
+        setWinMap((prev) => {
+          let maxZ = 30;
+          for (const key of Object.keys(prev)) maxZ = Math.max(maxZ, prev[key]?.z || 30);
+          const cur = prev[id];
+          if (!cur) return prev;
+          const isNarrow = mobile || viewport.width < 760;
+          const box = cur.touched ? { x: cur.x, y: cur.y, w: cur.w, h: cur.h } : computeSlotLayout(id, viewport, mobile);
+          const next = { ...prev };
+          // On narrow phone screens, avoid stacking multiple opaque floating windows on top of each other
+          if (isNarrow) {
+            for (const other of SPATIAL_WINDOWS) {
+              if (other.id !== id && next[other.id]?.open) {
+                next[other.id] = { ...next[other.id], open: false, retracting: false, manual: false };
+              }
+            }
+          }
+          next[id] = {
+            ...cur,
+            ...box,
+            open: true,
+            retracting: false,
+            manual: asManual ? true : cur.manual,
+            dismissed: false,
+            z: ++maxZ
+          };
+          return next;
+        });
+      }, [mobile, viewport]);
+
+      const toggleWindow = useCallback((id) => {
+        const cur = winMapRef.current[id];
+        if (cur?.open && !cur.retracting) closeWindow(id);
+        else openWindow(id, true);
+      }, [closeWindow, openWindow]);
+
+      const togglePin = useCallback((id) => {
+        const timer = retractTimers.current.get(id);
+        if (timer) {
+          clearTimeout(timer);
+          retractTimers.current.delete(id);
+        }
+        setWinMap((prev) => {
+          const cur = prev[id];
+          if (!cur) return prev;
+          return { ...prev, [id]: { ...cur, pinned: !cur.pinned } };
+        });
+      }, []);
+
+      const toggleFocus = useCallback((id) => {
+        setFocusedId((prevFocused) => {
+          const nextFocused = prevFocused === id ? null : id;
+          setWinMap((prev) => {
+            const cur = prev[id];
+            if (!cur) return prev;
+            let maxZ = 30;
+            for (const key of Object.keys(prev)) maxZ = Math.max(maxZ, prev[key]?.z || 30);
+            if (nextFocused === id) {
+              const isNarrow = mobile || viewport.width < 760;
+              const fw = Math.min(isNarrow ? viewport.width - 20 : 700, viewport.width - 24);
+              const fh = Math.max(250, viewport.height - (isNarrow ? 250 : 206));
+              return {
+                ...prev,
+                [id]: {
+                  ...cur,
+                  savedBox: { x: cur.x, y: cur.y, w: cur.w, h: cur.h, touched: cur.touched },
+                  x: Math.round((viewport.width - fw) / 2),
+                  y: Math.round(isNarrow ? 104 : 74),
+                  w: fw,
+                  h: fh,
+                  open: true,
+                  retracting: false,
+                  touched: true,
+                  z: ++maxZ
+                }
+              };
+            }
+            const back = cur.savedBox || { ...computeSlotLayout(id, viewport, mobile), touched: false };
+            return {
+              ...prev,
+              [id]: { ...cur, x: back.x, y: back.y, w: back.w, h: back.h, touched: !!back.touched, savedBox: null }
+            };
+          });
+          return nextFocused;
+        });
+      }, [mobile, viewport]);
+
+      const arrangeCorners = useCallback(() => {
+        setFocusedId(null);
+        setWinMap((prev) => {
+          const next = { ...prev };
+          for (const def of SPATIAL_WINDOWS) {
+            const cur = prev[def.id];
+            if (!cur) continue;
+            const box = computeSlotLayout(def.id, viewport, mobile);
+            next[def.id] = { ...cur, ...box, touched: false, savedBox: null };
+          }
+          return next;
+        });
+      }, [viewport, mobile]);
+
+      const bringToFront = useCallback((id) => {
+        setWinMap((prev) => {
+          let maxZ = 30;
+          for (const key of Object.keys(prev)) maxZ = Math.max(maxZ, prev[key]?.z || 30);
+          const cur = prev[id];
+          if (!cur || cur.z >= maxZ) return prev;
+          return { ...prev, [id]: { ...cur, z: maxZ + 1 } };
+        });
+      }, []);
+
+      // Sync window lifecycle with real live telemetry
+      useEffect(() => {
+        const result = syncWindowsWithTelemetry(winMapRef.current, telemetry, { autoRetract, mobile, viewport });
+        if (result.changed) setWinMap(result.state);
+        for (const id of result.toRetract) {
+          if (retractTimers.current.has(id)) continue;
+          const t = setTimeout(() => {
+            retractTimers.current.delete(id);
+            const latest = winMapRef.current[id];
+            const tel = telemetryRef.current[id];
+            if (latest && latest.open && !latest.pinned && !latest.manual && tel?.status === "done") {
+              closeWindow(id);
+            }
+          }, 3400);
+          retractTimers.current.set(id, t);
+        }
+      }, [telemetry, autoRetract, mobile, viewport, closeWindow]);
+
+      // Clean up timers on unmount
+      useEffect(() => {
+        return () => {
+          for (const timer of retractTimers.current.values()) clearTimeout(timer);
+          retractTimers.current.clear();
+        };
+      }, []);
+
+      // 3D Procedural Dot Brain + Live Glowing Neural Conduits Canvas Loop
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        let raf = 0;
+        const start = performance.now();
+        const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function draw(now) {
+          raf = requestAnimationFrame(draw);
+          if (document.hidden) return;
+
+          const width = stageRef.current?.clientWidth || window.innerWidth;
+          const height = stageRef.current?.clientHeight || window.innerHeight;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const cw = Math.round(width * dpr);
+          const ch = Math.round(height * dpr);
+          if (canvas.width !== cw || canvas.height !== ch) {
+            canvas.width = cw;
+            canvas.height = ch;
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+
+          const t = (now - start) * 0.001;
+          const activePhase = phaseRef.current;
+          const isBusy = busyRef.current || activePhase === "working";
+          const isSpeaking = activePhase === "speaking" || activePhase === "listening";
+          const energy = isBusy ? 1.45 : isSpeaking ? 1.3 : 0.85;
+
+          const cx = width / 2 + pointerRef.current.nx * 12;
+          const cy = height * (width < 760 ? 0.42 : 0.46) + pointerRef.current.ny * 10;
+          const baseRadius = (width < 760 ? 52 : 70) + (reduced ? 0 : Math.sin(t * 2.1) * 3.2 * energy);
+
+          const primaryColor = isBusy ? "#60a5fa" : isSpeaking ? "#6ee7b7" : "#7dd3fc";
+          const secondaryColor = isBusy ? "#c084fc" : "#34d399";
+
+          // 1. Atmospheric halo around Dot brain
+          const halo = ctx.createRadialGradient(cx, cy, baseRadius * 0.15, cx, cy, baseRadius * 2.8);
+          halo.addColorStop(0, primaryColor);
+          halo.addColorStop(0.42, secondaryColor);
+          halo.addColorStop(1, "transparent");
+          ctx.save();
+          ctx.globalAlpha = isBusy || isSpeaking ? 0.24 : 0.14;
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseRadius * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2. Crisp modern 3D tilted orbital hairline rings
+          for (let r = 0; r < 3; r++) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((reduced ? 0 : t * (0.14 + r * 0.06) * (r % 2 === 0 ? 1 : -1)) + r * 0.85);
+            ctx.scale(1, 0.34 + r * 0.14);
+            ctx.beginPath();
+            ctx.arc(0, 0, baseRadius * (1.28 + r * 0.27), 0, Math.PI * 2);
+            ctx.strokeStyle = r === 1 ? secondaryColor : primaryColor;
+            ctx.globalAlpha = 0.28 - r * 0.05;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Dynamic curved neural conduits to every open 3D window
+          const currentWins = winMapRef.current;
+          const currentTel = telemetryRef.current;
+          for (const def of SPATIAL_WINDOWS) {
+            const win = currentWins[def.id];
+            if (!win || !win.open || win.retracting) continue;
+            const wx = win.x + win.w / 2;
+            const wy = win.y + win.h / 2;
+            const st = currentTel[def.id]?.status || "idle";
+            const isActive = st === "active";
+            const strokeColor = st === "done" ? "#6ee7b7" : st === "error" ? "#fb7185" : def.accent;
+
+            const mx = (cx + wx) / 2;
+            const my = (cy + wy) / 2 + (wx < cx ? -28 : 28);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(mx, my, wx, wy);
+            ctx.strokeStyle = strokeColor;
+            ctx.globalAlpha = isActive ? 0.68 : 0.28;
+            ctx.lineWidth = isActive ? 1.8 : 1.1;
+            if (!isActive) ctx.setLineDash([5, 6]);
+            ctx.stroke();
+
+            // Traveling energy pulses from Dot center to active window
+            if (isActive && !reduced) {
+              ctx.setLineDash([]);
+              for (let p = 0; p < 2; p++) {
+                const u = (t * 0.68 + p * 0.5) % 1;
+                const inv = 1 - u;
+                const px = inv * inv * cx + 2 * inv * u * mx + u * u * wx;
+                const py = inv * inv * cy + 2 * inv * u * my + u * u * wy;
+                ctx.fillStyle = strokeColor;
+                ctx.globalAlpha = 0.95;
+                ctx.beginPath();
+                ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 0.3;
+                ctx.beginPath();
+                ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            ctx.restore();
+          }
+
+          // 4. 3D Rotating Fibonacci Neural Core
+          const rotY = reduced ? 0.35 : t * 0.34 * energy + pointerRef.current.nx * 0.55;
+          const rotX = reduced ? 0.2 : Math.sin(t * 0.32) * 0.24 + pointerRef.current.ny * 0.45;
+          const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+          const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+          const projected = SPHERE_NODES.map((pt) => {
+            const wave = reduced ? 1 : 1 + Math.sin(t * 3.1 + pt.seed) * 0.055 * energy;
+            const x0 = pt.x * wave;
+            const y0 = pt.y * wave;
+            const z0 = pt.z * wave;
+            const x1 = x0 * cosY - z0 * sinY;
+            const z1 = x0 * sinY + z0 * cosY;
+            const y2 = y0 * cosX - z1 * sinX;
+            const z2 = y0 * sinX + z1 * cosX;
+            const persp = 250 / (250 - z2 * baseRadius);
+            return {
+              x: cx + x1 * baseRadius * persp,
+              y: cy + y2 * baseRadius * persp,
+              z: z2,
+              scale: persp
+            };
+          });
+
+          ctx.save();
+          ctx.strokeStyle = primaryColor;
+          ctx.lineWidth = 0.7;
+          for (let i = 0; i < projected.length; i += 2) {
+            const a = projected[i];
+            if (a.z < -0.1) continue;
+            for (let j = i + 1; j < Math.min(i + 8, projected.length); j++) {
+              const b = projected[j];
+              const dist = Math.hypot(a.x - b.x, a.y - b.y);
+              if (dist < baseRadius * 0.52) {
+                ctx.globalAlpha = (1 - dist / (baseRadius * 0.52)) * 0.26;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.restore();
+
+          projected.sort((a, b) => a.z - b.z);
+          for (let i = 0; i < projected.length; i++) {
+            const p = projected[i];
+            const depth = (p.z + 1) / 2;
+            ctx.save();
+            ctx.fillStyle = depth > 0.58 ? primaryColor : secondaryColor;
+            ctx.globalAlpha = 0.16 + depth * 0.78;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, (1.15 + depth * 1.8) * p.scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 5. Ambient orbiting light particles
+          if (!reduced) {
+            for (let i = 0; i < AMBIENT_ORBIT.length; i++) {
+              const sp = AMBIENT_ORBIT[i];
+              const a = sp.angle + t * sp.speed;
+              const px = cx + Math.cos(a) * sp.radius;
+              const py = cy + Math.sin(a) * sp.radius * 0.56;
+              ctx.save();
+              ctx.fillStyle = i % 2 === 0 ? primaryColor : secondaryColor;
+              ctx.globalAlpha = 0.22 + Math.sin(t * 2 + i) * 0.14;
+              ctx.beginPath();
+              ctx.arc(px, py, sp.size, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        raf = requestAnimationFrame(draw);
+        return () => cancelAnimationFrame(raf);
+      }, []);
+
+      // Pointer drag handler for any 3D floating window (with TouchGestures iframe shield)
+      const startWindowDrag = useCallback((id, event) => {
+        if (event.target.closest("button, input, textarea, select, a")) return;
+        const win = winMapRef.current[id];
+        if (!win) return;
+        event.preventDefault();
+        const handle = event.currentTarget;
+        handle.setPointerCapture?.(event.pointerId);
+        bringToFront(id);
+        setDraggingId(id);
+        root.GitmappTouch?.setGlobalDrag?.(true);
+
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const origX = win.x;
+        const origY = win.y;
+        let lastX = startX;
+        let lastY = startY;
+
+        const onMove = (ev) => {
+          if (ev.pointerId !== event.pointerId) return;
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          const vx = ev.clientX - lastX;
+          const vy = ev.clientY - lastY;
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+
+          const clamped = clampWindowPos(origX + dx, origY + dy, win.w, win.h, viewport, mobile);
+          setWinMap((prev) => {
+            const cur = prev[id];
+            if (!cur) return prev;
+            return { ...prev, [id]: { ...cur, x: clamped.x, y: clamped.y, touched: true } };
+          });
+          setTiltMap((prev) => ({
+            ...prev,
+            [id]: { rx: clamp(-vy * 0.42, -10, 10), ry: clamp(vx * 0.45, -12, 12) }
+          }));
+        };
+
+        const onEnd = (ev) => {
+          if (ev.pointerId !== event.pointerId) return;
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onEnd);
+          handle.removeEventListener("pointercancel", onEnd);
+          setDraggingId(null);
+          setTiltMap((prev) => ({ ...prev, [id]: { rx: 0, ry: 0 } }));
+          root.GitmappTouch?.setGlobalDrag?.(false);
+        };
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onEnd);
+        handle.addEventListener("pointercancel", onEnd);
+      }, [bringToFront, viewport, mobile]);
+
+      const onStagePointerMove = useCallback((event) => {
+        const w = Math.max(1, viewport.width);
+        const h = Math.max(1, viewport.height);
+        pointerRef.current = {
+          nx: (event.clientX / w - 0.5) * 2,
+          ny: (event.clientY / h - 0.5) * 2
+        };
+      }, [viewport.width, viewport.height]);
+
+      const openCount = SPATIAL_WINDOWS.filter((d) => winMap[d.id]?.open && !winMap[d.id]?.retracting).length;
+      const hasPreviewOpen = !!(winMap.preview?.open && !winMap.preview?.retracting);
+      const hasMcpOpen = !!(winMap.mcp?.open && !winMap.mcp?.retracting);
+
+      function renderWindowBody(id) {
+        const tel = telemetry[id] || { status: "idle", items: [], summary: "" };
+        if (id === "preview") {
+          return html`<div class="gm-sp-preview-wrap">
+            ${previewSource
+              ? html`<iframe title="Dot proje önizlemesi" sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" srcDoc=${previewSource}></iframe>`
+              : html`<p class="gm-dot-empty">${project?.busy ? "Proje hazırlanıyor…" : "Önizleme proje hazır olduğunda açılır."}</p>`}
+            ${!!project?.hasDocument && html`<div class="gm-dot-preview-actions">
+              <button type="button" class="gm-dot-button" disabled=${pending || project?.busy} onClick=${onVerify}>Kontrol et</button>
+              <button type="button" class="gm-dot-button gm-dot-primary" disabled=${pending || project?.busy} onClick=${onPublish}>Yayınla</button>
+            </div>`}
+            ${project?.error && html`<p role="alert">${project.error}</p>`}
+          </div>`;
+        }
+
+        if (id === "mcp") {
+          return html`<div class="gm-sp-stack">
+            ${tel.items.length > 0 && html`<ul class="gm-sp-feed">
+              ${tel.items.slice(-6).map((item) => html`<li key=${item.id} data-st=${item.status}>
+                <span class="gm-sp-feed-dot" aria-hidden="true"></span>
+                <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
+              </li>`)}
+            </ul>`}
+            ${connectionsNode}
+          </div>`;
+        }
+
+        if (id === "code") {
+          return html`<div class="gm-sp-stack">
+            ${tel.items.length > 0 && html`<ul class="gm-sp-feed">
+              ${tel.items.slice(-8).map((item) => html`<li key=${item.id} data-st=${item.status}>
+                <span class="gm-sp-feed-dot" aria-hidden="true"></span>
+                <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
+              </li>`)}
+            </ul>`}
+            ${activity}
+            ${actionCard}
+            ${!tel.items.length && !actionCard && html`<p class="gm-sp-muted">${tel.summary}</p>`}
+          </div>`;
+        }
+
+        if (id === "skills") {
+          return html`<div class="gm-sp-stack">
+            ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
+              ${tel.items.map((item) => html`<li key=${item.id} data-st=${item.status}>
+                <span class="gm-sp-feed-dot" aria-hidden="true"></span>
+                <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
+              </li>`)}
+            </ul>` : html`<p class="gm-sp-muted">Dot bir görev başlattığında devreye giren beceriler burada canlı görünür.</p>`}
+          </div>`;
+        }
+
+        // design window
+        return html`<div class="gm-sp-stack">
+          ${project?.title && html`<div class="gm-sp-meta-row"><span>Aktif proje</span><strong>${project.title}</strong></div>`}
+          ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
+            ${tel.items.slice(-6).map((item) => html`<li key=${item.id} data-st=${item.status}>
+              <span class="gm-sp-feed-dot" aria-hidden="true"></span>
+              <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
+            </li>`)}
+          </ul>` : html`<p class="gm-sp-muted">${tel.summary}</p>`}
+        </div>`;
+      }
+
+      return html`<section class="gm-dot-shell gm-dot-spatial" ref=${stageRef} onPointerMove=${onStagePointerMove}>
+        <div class="gm-sp-grid" aria-hidden="true"></div>
+        <canvas class="gm-sp-canvas" ref=${canvasRef} aria-hidden="true"></canvas>
+
+        <header class="gm-dot-header gm-sp-header">
+          <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Dot'u kapat" onClick=${close}><${Icon} n="x" s=${20}/></button>
+          <div class="gm-sp-brand">
+            <strong>Dot</strong>
+            ${project?.title && html`<small title=${project.title}>${project.title}</small>`}
+          </div>
+          <div class="gm-sp-header-actions">
+            ${openCount > 0 && html`<button type="button" class="gm-dot-button gm-sp-compact-btn" aria-label="Pencereleri köşelere yay" onClick=${arrangeCorners} title="Pencereleri köşelere dengeli yay">
+              <${Icon} n="grid" s=${15}/> <span>Köşelere yay</span>
+            </button>`}
+            <button type="button" class="gm-dot-button gm-sp-compact-btn" aria-label=${autoRetract ? "İşi biten pencereleri gizle" : "Tüm pencereleri ekranda tut"} aria-pressed=${autoRetract}
+              onClick=${() => setAutoRetract((v) => !v)} title="İşi biten pencereleri otomatik gizle">
+              <${Icon} n="eye" s=${15}/> <span>${autoRetract ? "Biteni gizle" : "Hepsini tut"}</span>
+            </button>
+            <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Bağlantılar" aria-pressed=${hasMcpOpen}
+              onClick=${() => toggleWindow("mcp")}><${Icon} n="plug" s=${20}/></button>
+            ${headerExtra}
+          </div>
+        </header>
+
+        <nav class="gm-dot-nav gm-sp-nav" aria-label="Dot görünümleri">
+          <button type="button" class="gm-dot-button" aria-pressed=${!hasPreviewOpen && !hasMcpOpen}
+            onClick=${() => {
+              setFocusedId(null);
+              for (const d of SPATIAL_WINDOWS) {
+                if (winMapRef.current[d.id]?.open) closeWindow(d.id);
+              }
+            }}>Görüşme</button>
+          <button type="button" class="gm-dot-button" aria-pressed=${hasPreviewOpen}
+            onClick=${() => toggleWindow("preview")}>Önizleme</button>
+          ${SPATIAL_WINDOWS.filter((d) => d.id !== "preview").map((def) => {
+            const isOpen = !!(winMap[def.id]?.open && !winMap[def.id]?.retracting);
+            const st = telemetry[def.id]?.status || "idle";
+            return html`<button type="button" key=${def.id} class="gm-dot-button gm-sp-chip" data-state=${st}
+              aria-pressed=${isOpen} onClick=${() => toggleWindow(def.id)}>
+              <span class="gm-sp-chip-dot" style=${{ background: def.accent }} aria-hidden="true"></span>
+              <${Icon} n=${def.icon} s=${14}/>
+              <span>${def.title}</span>
+            </button>`;
+          })}
+        </nav>
+
+        <div class=${"gm-dot-content gm-sp-center" + (focusedId ? " is-receded" : "")} ref=${scrollRef} data-panel=${hasPreviewOpen ? "preview" : hasMcpOpen ? "connections" : "call"}>
+          <div class="gm-dot-focus gm-sp-focus">
+            <div class="gm-dot-orb gm-sp-orb" data-state=${project?.busy ? "working" : phase} aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <p class="gm-dot-status" role="status">${label}</p>
+            ${transcript}
+            ${request && html`<p class="gm-dot-request">${request}</p>`}
+            ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
+            ${project?.error && !hasPreviewOpen && html`<p role="alert">${project.error}</p>`}
+            ${!(winMap.code?.open && !winMap.code?.retracting) && html`${activity}${actionCard}`}
+            <div class="gm-sp-cta-row">
+              ${onBuild && html`<button type="button" class="gm-dot-button gm-dot-primary" disabled=${pending || project?.busy} onClick=${onBuild}>Bu istekle geliştir</button>`}
+              ${openRealtime && html`<button type="button" class="gm-dot-button" onClick=${openRealtime}><${Icon} n="bell" s=${16}/> Canlı ses ve hatırlatmalar</button>`}
+            </div>
+            ${!canHear && html`<p class="gm-dot-note">Bu tarayıcıda ses girişi kullanılamıyor. Yazarak devam edebilirsin.</p>`}
+          </div>
+        </div>
+
+        <div class="gm-sp-windows" aria-label="Dot 3B çalışma pencereleri">
+          ${SPATIAL_WINDOWS.map((def) => {
+            const win = winMap[def.id];
+            if (!win || !win.open) return null;
+            const tel = telemetry[def.id] || { status: "idle", progress: 0, summary: def.subtitle };
+            const tilt = tiltMap[def.id] || { rx: 0, ry: 0 };
+            const isDragging = draggingId === def.id;
+            const isFocused = focusedId === def.id;
+            const cx = viewport.width / 2 - win.w / 2;
+            const cy = viewport.height * 0.46 - win.h / 2;
+            const tx = win.retracting ? cx : win.x;
+            const ty = win.retracting ? cy : win.y;
+            const tz = isDragging ? 44 : isFocused ? 36 : tel.status === "active" ? 18 : 0;
+            const sc = win.retracting ? 0.22 : 1;
+            const style = {
+              "--sp-accent": def.accent,
+              width: win.w + "px",
+              height: win.h + "px",
+              zIndex: win.z,
+              transform: `translate3d(${tx}px, ${ty}px, ${tz}px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${sc})`
+            };
+            return html`<section key=${def.id}
+              class=${"gm-sp-win" + (isDragging ? " is-dragging" : " is-smooth") + (win.retracting ? " is-retracting" : "") + (isFocused ? " is-focused" : "")}
+              data-win=${def.id}
+              data-state=${tel.status}
+              style=${style}
+              aria-label=${def.title}
+              onPointerDown=${() => bringToFront(def.id)}>
+              <header class="gm-sp-win-head" onPointerDown=${(e) => startWindowDrag(def.id, e)}>
+                <div class="gm-sp-win-title">
+                  <span class="gm-sp-win-led" aria-hidden="true"></span>
+                  <${Icon} n=${def.icon} s=${15}/>
+                  <div>
+                    <strong>${def.title}</strong>
+                    <small>${tel.status === "done" ? "Tamamlandı" : tel.summary || def.subtitle}</small>
+                  </div>
+                </div>
+                <div class="gm-sp-win-tools">
+                  ${def.id === "preview" && html`<button type="button" class="gm-sp-win-btn"
+                    aria-label=${isFocused ? "Canlı önizlemeyi küçült" : "Canlı önizlemeyi büyüt"}
+                    aria-pressed=${isFocused}
+                    onClick=${() => toggleFocus(def.id)}><${Icon} n="expand" s=${14}/></button>`}
+                  <button type="button" class="gm-sp-win-btn"
+                    aria-label=${def.title + " penceresini sabitle"}
+                    aria-pressed=${win.pinned}
+                    onClick=${() => togglePin(def.id)}><${Icon} n="pin" s=${14}/></button>
+                  <button type="button" class="gm-sp-win-btn"
+                    aria-label=${def.title + " penceresini kapat"}
+                    onClick=${() => closeWindow(def.id)}><${Icon} n="x" s=${15}/></button>
+                </div>
+              </header>
+              <div class="gm-sp-win-bar" aria-hidden="true">
+                <span style=${{ width: (tel.progress || (tel.status === "done" ? 100 : 0)) + "%" }}></span>
+              </div>
+              <div class="gm-sp-win-body">${renderWindowBody(def.id)}</div>
+            </section>`;
+          })}
+        </div>
+
+        ${footerNode}
+      </section>`;
+    }
+
+    return {
+      DotSpatialStage,
+      SPATIAL_WINDOWS,
+      classifyTelemetry,
+      computeSlotLayout,
+      clampWindowPos,
+      createInitialWindowState,
+      syncWindowsWithTelemetry
+    };
+  }
+
+  root.GitmappDotSpatial = Object.assign(createDotSpatial, {
+    SPATIAL_WINDOWS,
+    classifyTelemetry,
+    computeSlotLayout,
+    clampWindowPos,
+    createInitialWindowState,
+    syncWindowsWithTelemetry
+  });
+})(typeof window !== "undefined" ? window : globalThis);
