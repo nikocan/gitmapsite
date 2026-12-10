@@ -133,3 +133,20 @@ test("v6.96.0: ana ekrandan yeni_proje önerisi, studio_control/approve_pending 
   assert.deepEqual(parsed.uiActions.map((a) => a.type), ["start_new_project", "studio_control", "approve_pending"]);
 });
 
+test("v6.99.0: open_spatial_window ve run_ops_scan eylemleri güvenli pencere filtresiyle ayrıştırılır", () => {
+  const raw = JSON.stringify({
+    reply: "3B Mail Kutusu penceresini açıp SLA taramasını başlatıyorum.",
+    tone: "aciklayici",
+    proposal: null,
+    uiActions: [
+      { type: "open_spatial_window", window: "mail", focus: true, label: "3B Mail açılıyor" },
+      { type: "open_spatial_window", window: "evil_window", focus: false, label: "Engellenmeli" },
+      { type: "run_ops_scan", label: "SLA taranıyor" }
+    ]
+  });
+  const parsed = parseSovereignReply(raw, { canWork: false });
+  assert.equal(parsed.uiActions.length, 2);
+  assert.deepEqual(parsed.uiActions[0], { type: "open_spatial_window", window: "mail", focus: true, label: "3B Mail açılıyor" });
+  assert.deepEqual(parsed.uiActions[1], { type: "run_ops_scan", label: "SLA taranıyor" });
+});
+

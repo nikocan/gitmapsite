@@ -1128,10 +1128,13 @@
           const target = String(detail.id || "").trim();
           if (!WINDOW_BY_ID[target]) return;
           openWindow(target, true);
+          if (detail.focus) {
+            setTimeout(() => toggleFocus(target), 60);
+          }
         };
         window.addEventListener("gm:dot-spatial-window", onSpatialCmd);
         return () => window.removeEventListener("gm:dot-spatial-window", onSpatialCmd);
-      }, [openWindow]);
+      }, [openWindow, toggleFocus]);
 
       const togglePin = useCallback((id) => {
         const timer = retractTimers.current.get(id);

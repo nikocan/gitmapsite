@@ -199,11 +199,14 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
     'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
+    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"label":"kısa açıklama"} ekle.',
+    'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
+const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
 
 function sanitizeUiActions(rawActions) {
   if (!Array.isArray(rawActions)) return [];
@@ -227,6 +230,10 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "studio_control", action: act.action, label: label || "Stüdyo adımı uygulanıyor" });
     } else if (act.type === "approve_pending") {
       out.push({ type: "approve_pending", label: label || "Bekleyen görev başlatılıyor" });
+    } else if (act.type === "open_spatial_window" && typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window)) {
+      out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, label: label || "3B uzamsal pencere açılıyor" });
+    } else if (act.type === "run_ops_scan") {
+      out.push({ type: "run_ops_scan", label: label || "Operasyon ve SLA taraması yapılıyor" });
     }
   }
   return out;

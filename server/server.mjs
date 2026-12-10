@@ -2839,6 +2839,12 @@ registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
       { id: "save_note", label: "Notlara kaydet" }
     ]
   }),
+  onSlaSweep: () => {
+    const admins = db.prepare("SELECT id,email,email_verified FROM users WHERE email_verified=1 LIMIT 50").all().filter(u => isAdmin(u));
+    for (const adm of admins) {
+      try { dotWorkspace.scanOperationalSla(adm); } catch { }
+    }
+  },
   interval: E.DOT_POLL_MS === "0" ? 0 : Math.max(1000, Number(E.DOT_POLL_MS) || 10000)
 });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)
