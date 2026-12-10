@@ -19,7 +19,7 @@
           </div>
           <div style=${{ fontSize: "28px", fontWeight: 800, letterSpacing: "-.03em" }}>${tl(payment.amount)}</div>
           <div style=${{ fontSize: "13px", color: "var(--muted)" }}>
-            Müşteri telefon kamerasıyla QR kodu okutarak Kredi Kartı veya FAST/Havale ile anında ödeme yapabilir.
+            ${payment.sandbox ? "Bu QR deneme ödemesi içindir." : "Müşteri QR kodunu okutarak kart veya FAST/Havale ile ödeme yapabilir."}
           </div>
           <div class="fs-summary-rows" style=${{ fontSize: "13px" }}>
             <div><span>Referans</span><code>${payment.reference}</code></div>
@@ -28,7 +28,7 @@
           </div>
           <div class="fs-actions">
             <a class="fs-btn sm" href=${payment.payUrl} target="_blank" rel="noopener noreferrer">
-              <${Icon} n="globe" s=${14}/> Müşteri Ödeme Sayfasını Aç
+              <${Icon} n="globe" s=${14}/> ${payment.sandbox ? "Deneme Ödeme Sayfasını Aç" : "Müşteri Ödeme Sayfasını Aç"}
             </a>
             <button type="button" class="fs-btn sm" onClick=${() => {
               navigator.clipboard?.writeText(payment.payUrl).then(() => toast("Ödeme bağlantısı kopyalandı"));
@@ -51,7 +51,7 @@
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
       const [err, setErr] = useState("");
-      const [activeQr, setActiveQr] = useState(null);
+      const [shownQr, setActiveQr] = useState(null);
       const [syncState, setSyncState] = useState("Hazır");
       const lastEventRef = useRef(0);
 
@@ -66,7 +66,7 @@
             const det = await api("GET", "/api/field/deals/" + targetId);
             setDeal(det.deal);
             const openPay = det.deal.payments?.find((p) => ["pending", "notified"].includes(p.status));
-            if (openPay?.qrSvg) setActiveQr(openPay);
+            setActiveQr(openPay?.qrSvg ? openPay : null);
           }
         } catch (e) {
           setErr(e.message || "Saha oturumu yüklenemedi.");
@@ -118,6 +118,7 @@
         try {
           const r = await api("POST", "/api/field/deals", f);
           setDeal(r.deal);
+          setActiveQr(null);
           setDeals((prev) => [r.deal, ...prev]);
           setNewOpen(false);
           setStep(2);
@@ -168,6 +169,17 @@
         rec.start();
       };
 
+      const recordQuoteAcceptance = async () => {
+        if (!deal?.quoteReview) return;
+        setBusy("quote");
+        try {
+          const r = await api("POST", `/api/field/deals/${deal.id}/quote-accept`, { key: deal.quoteReview.key });
+          setDeal(r.deal);
+          toast("Müşteri kabulü kaydedildi");
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
       const createQr = async (kind) => {
         if (!deal) return;
         setBusy("qr");
@@ -187,7 +199,7 @@
           const r = await api("POST", `/api/field/deals/${deal.id}/payments/${pid}/report`, { method });
           setActiveQr(r.payment);
           setDeal(r.deal);
-          toast("Tahsilat bildirimi Merkez onayına iletildi");
+          toast(r.payment.sandbox ? "Deneme bildirimi merkeze iletildi" : "Tahsilat bildirimi Merkez onayına iletildi");
         } catch (ex) { toast(ex.message); }
         finally { setBusy(""); }
       };
@@ -241,6 +253,12 @@
 
       const visibleMsgs = (deal?.messages || []).filter((m) => !customerMode || m.visibility === "shared");
       const activeInvoice = deal?.invoices?.find((i) => i.status !== "void") || null;
+      const currentPayment = deal?.payments?.find((p) => p.id === shownQr?.id);
+      const activeQr = currentPayment && currentPayment.status !== "void"
+        ? { ...shownQr, ...currentPayment } : null;
+      const quoteLocked = Boolean(deal?.quoteReview && (deal.depositPaid > 0
+        || deal.payments?.some((p) => p.kind === "deposit" && ["pending", "notified"].includes(p.status))));
+      const canDeliver = !deal?.quoteReview || Boolean(deal.liveUrl && deal.depositPaid >= deal.depositAmount);
 
       return html`<section class=${"fs-wrap" + (customerMode ? " is-customer" : "")} aria-label="Saha Satış ve Canlı Dot Stüdyosu">
         <header class="fs-topbar">
@@ -305,6 +323,7 @@
               <p style=${{ color: "var(--muted)" }}>Müşteri yanında iPad üzerinden 5 adımda canlı Dot demosu, ön ödeme QR kodu, dijital teslim ve yerinde fatura + bakiye QR akışını yönetin.</p>
               <div><button type="button" class="fs-btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${15}/> İlk Müşteri Görüşmesini Başlat</button></div>
             </div>` : html`
+              ${deal.quoteReview && html`<small role="status">Deneme fırsatı · Gerçek ödeme alınmaz.</small>`}
               <nav class="fs-steps" aria-label="Saha satış adımları">
                 ${[
                   [1, "Keşif & İstek"],
@@ -329,9 +348,9 @@
                   <div class="fs-field"><label for="ed-contact">Yetkili</label><input id="ed-contact" class="fs-input" defaultValue=${deal.contactName} onBlur=${(e) => updateDeal({ contactName: e.target.value })}/></div>
                   <div class="fs-field"><label for="ed-phone">Telefon</label><input id="ed-phone" class="fs-input" defaultValue=${deal.phone} onBlur=${(e) => updateDeal({ phone: e.target.value })}/></div>
                   <div class="fs-field"><label for="ed-email">E-posta</label><input id="ed-email" class="fs-input" defaultValue=${deal.email} onBlur=${(e) => updateDeal({ email: e.target.value })}/></div>
-                  <div class="fs-field"><label for="ed-color">Marka Rengi</label><input id="ed-color" class="fs-input" type="color" value=${deal.brandColors || "#0f4c81"} onChange=${(e) => updateDeal({ brandColors: e.target.value }, "Marka rengi güncellendi")}/></div>
+                  <div class="fs-field"><label for="ed-color">Marka Rengi</label><input id="ed-color" class="fs-input" type="color" disabled=${quoteLocked} value=${deal.brandColors || "#0f4c81"} onChange=${(e) => updateDeal({ brandColors: e.target.value }, "Marka rengi güncellendi")}/></div>
                 </div>
-                <div class="fs-field"><label for="ed-brief">Müşteri İstek Özeti</label><textarea id="ed-brief" class="fs-textarea" defaultValue=${deal.brief} onBlur=${(e) => updateDeal({ brief: e.target.value }, "İstek kaydedildi")}></textarea></div>
+                <div class="fs-field"><label for="ed-brief">Müşteri İstek Özeti</label><textarea id="ed-brief" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.brief} onBlur=${(e) => updateDeal({ brief: e.target.value }, "İstek kaydedildi")}></textarea></div>
               </section>`}
 
               ${step === 2 && html`<section class="fs-split" aria-label="Canlı Dot ve İnteraktif Demo">
@@ -386,25 +405,26 @@
                     <b>Paket ve Ön Ödeme Yapılandırması</b>
                     <div class="fs-field">
                       <label for="q-pack">Paket Seçimi</label>
-                      <select id="q-pack" class="fs-select" value=${deal.packageId} disabled=${customerMode} onChange=${(e) => updateDeal({ packageId: e.target.value }, "Paket güncellendi")}>
+                      <select id="q-pack" class="fs-select" value=${deal.packageId} disabled=${customerMode || quoteLocked || !!busy} onChange=${(e) => updateDeal({ packageId: e.target.value }, "Paket güncellendi")}>
                         ${me.packs.map((p) => html`<option key=${p.id} value=${p.id}>${p.title} — ${tl(p.price)} + KDV</option>`)}
                       </select>
                     </div>
                     ${!customerMode && html`<div class="fs-grid2">
                       <div class="fs-field">
-                        <label for="q-disc">İndirim % (Tavanınız: %${me.rep.maxDiscountPct})</label>
-                        <input id="q-disc" class="fs-input" type="number" min="0" max="50" defaultValue=${deal.discountPct} onBlur=${(e) => updateDeal({ discountPct: +e.target.value }, "İndirim güncellendi")}/>
+                        <label for="q-disc">${deal.quoteReview ? "İndirim % · Merkez teklif kararı" : `İndirim % (Tavanınız: %${me.rep.maxDiscountPct})`}</label>
+                        <input id="q-disc" class="fs-input" disabled=${quoteLocked} type="number" min="0" max="50" defaultValue=${deal.discountPct} onBlur=${(e) => updateDeal({ discountPct: +e.target.value }, "İndirim güncellendi")}/>
                       </div>
                       <div class="fs-field">
                         <label for="q-dep">Ön Ödeme Oranı %</label>
-                        <input id="q-dep" class="fs-input" type="number" min="10" max="100" defaultValue=${deal.depositPct} onBlur=${(e) => updateDeal({ depositPct: +e.target.value }, "Ön ödeme oranı güncellendi")}/>
+                        <input id="q-dep" class="fs-input" disabled=${quoteLocked} type="number" min="10" max="100" defaultValue=${deal.depositPct} onBlur=${(e) => updateDeal({ depositPct: +e.target.value }, "Ön ödeme oranı güncellendi")}/>
                       </div>
                     </div>`}
                     ${!customerMode && deal.discountStatus === "pending" && html`<div class="fs-badge warn">Merkez onayı bekleniyor: %${deal.discountRequestedPct} özel indirim talebi</div>`}
                   </div>
 
                   <div class="fs-panel" style=${{ background: "var(--bg)" }}>
-                    <b>Teklif Özeti</b>
+                    <b>Teklif Özeti${deal.quoteReview ? ` · Sürüm ${deal.quoteReview.revision}` : ""}</b>
+                    ${deal.quoteReview && deal.brief && html`<p>${deal.brief}</p>`}
                     <div class="fs-summary-rows">
                       <div><span>Liste Tutarı</span><span>${tl(deal.listPrice)}</span></div>
                       ${deal.discountPct > 0 && html`<div><span>İndirim (%${deal.discountPct})</span><span>− ${tl(deal.listPrice - deal.netPrice)}</span></div>`}
@@ -416,18 +436,24 @@
                       <div><span>Kalan Teslimat Bakiyesi</span><b>${tl(deal.balanceAmount)}</b></div>
                     </div>
                     <div class="fs-actions" style=${{ marginTop: "6px" }}>
-                      <button type="button" class="fs-btn primary" disabled=${busy === "qr"} onClick=${() => createQr("deposit")}>
+                      ${!customerMode && deal.quoteReview && html`
+                        <p role="status">${deal.quoteReview.approved ? "Güncel teklif merkezce onaylandı." : deal.quoteReview.accepted ? "Merkez onayı bekleniyor." : "Müşteri teklif kabulünü kaydedin."}</p>
+                        ${!deal.quoteReview.accepted && html`<button type="button" class="fs-btn" disabled=${!!busy} onClick=${recordQuoteAcceptance}>Müşteri kabulünü kaydet</button>`}
+                      `}
+                      <button type="button" class="fs-btn primary" disabled=${!!busy || (deal.quoteReview && (!deal.quoteReview.approved || deal.depositPaid >= deal.depositAmount))} onClick=${() => createQr("deposit")}>
                         <${Icon} n="card" s=${15}/> Ön Ödeme QR Kodu Oluştur
                       </button>
                     </div>
                   </div>
                 </div>
 
-                ${activeQr && html`<${QrBlock} payment=${activeQr} havale=${deal.havale}/>`}
+                ${activeQr?.kind === "deposit" && html`<${QrBlock} payment=${activeQr} havale=${deal.havale}/>`}
 
-                ${!customerMode && activeQr && activeQr.status === "pending" && html`<div class="fs-actions">
-                  <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "havale")}>FAST / Havale Alındı · Merkeze Bildir</button>
-                  <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "pos")}>POS / Kart Slip Alındı · Merkeze Bildir</button>
+                ${!customerMode && activeQr?.kind === "deposit" && activeQr.status === "pending" && html`<div class="fs-actions">
+                  ${activeQr.sandbox
+                    ? html`<button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "qr")}>Deneme ön ödemesini bildir</button>`
+                    : html`<button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "havale")}>FAST / Havale Alındı · Merkeze Bildir</button>
+                        <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "pos")}>POS / Kart Slip Alındı · Merkeze Bildir</button>`}
                 </div>`}
               </section>`}
 
@@ -435,7 +461,9 @@
                 <b>Tam Teslimat ve Müşteri Dijital Kabulü</b>
                 ${deal.liveUrl ? html`<div class="fs-panel" style=${{ background: "var(--bg)" }}>
                   <div><b>Canlı Yayın Adresi Hazır:</b> <a href=${deal.liveUrl} target="_blank" rel="noopener noreferrer">${deal.liveUrl}</a></div>
-                </div>` : html`<p style=${{ color: "var(--muted)", margin: 0 }}>Merkez üretimi tamamlayıp canlı adresi iPad’inize gönderdiğinde burada otomatik görünür. Ön ödeme onaylandıysa mevcut sürümü de teslim edebilirsiniz.</p>`}
+                </div>` : html`<p style=${{ color: "var(--muted)", margin: 0 }}>${deal.quoteReview
+                  ? "Ön ödeme onaylandıktan sonra merkezin paylaşacağı teslim bağlantısı burada görünür."
+                  : "Merkez üretimi tamamlayıp canlı adresi iPad’inize gönderdiğinde burada otomatik görünür. Ön ödeme onaylandıysa mevcut sürümü de teslim edebilirsiniz."}</p>`}
                 ${deal.deliverySignedAt ? html`<div class="fs-badge ok">Teslimat Onaylandı ✓ · ${deal.deliverySignedBy} · ${deal.deliverySignedAt}</div>` : html`
                   <form class="fs-grid2" onSubmit=${submitDelivery}>
                     <div class="fs-field"><label for="dl-name">Teslim Alan Yetkili Ad Soyad *</label><input id="dl-name" class="fs-input" name="signedBy" required defaultValue=${deal.contactName}/></div>
@@ -443,20 +471,20 @@
                       <label for="dl-code">6 Haneli Dijital Teslim Kodu ${!customerMode && deal.deliveryCode ? `(Kod: ${deal.deliveryCode})` : ""}</label>
                       <input id="dl-code" class="fs-input" name="deliveryCode" required placeholder="6 haneli onay kodu" maxLength="6"/>
                     </div>
-                    <div class="fs-actions"><button type="submit" class="fs-btn success" disabled=${busy === "deliver"}>Teslimatı Dijital Onayla ve Faturalandırmaya Geç</button></div>
+                    <div class="fs-actions"><button type="submit" class="fs-btn success" disabled=${busy === "deliver" || !canDeliver}>Teslimatı Dijital Onayla ve Faturalandırmaya Geç</button></div>
                   </form>
                 `}
               </section>`}
 
               ${step === 5 && html`<section class="fs-panel" aria-label="Faturalandırma ve Yerinde Bakiye QR">
-                <b>Resmi Faturalandırma ve Yerinde Bakiye QR Ödeme</b>
+                <b>${deal.quoteReview ? "Deneme faturası ve bakiye QR" : "Resmi Faturalandırma ve Yerinde Bakiye QR Ödeme"}</b>
                 ${!activeInvoice ? html`<form class="fs-grid2" onSubmit=${submitInvoice}>
                   <div class="fs-field"><label for="inv-title">Fatura Unvanı / Ad Soyad *</label><input id="inv-title" class="fs-input" name="customerTitle" required defaultValue=${deal.customerName}/></div>
                   <div class="fs-field"><label for="inv-tax">VKN (10 hane) veya TCKN (11 hane) *</label><input id="inv-tax" class="fs-input" name="taxNo" required pattern="[0-9]{10,11}" placeholder="1234567890"/></div>
                   <div class="fs-field"><label for="inv-off">Vergi Dairesi</label><input id="inv-off" class="fs-input" name="taxOffice" placeholder="Örn. Kadıköy"/></div>
                   <div class="fs-field"><label for="inv-mail">Fatura E-posta</label><input id="inv-mail" class="fs-input" type="email" name="email" defaultValue=${deal.email}/></div>
                   <div class="fs-field" style=${{ gridColumn: "1 / -1" }}><label for="inv-addr">Fatura Adresi</label><input id="inv-addr" class="fs-input" name="address" placeholder="İlçe / İl tam fatura adresi"/></div>
-                  <div class="fs-actions"><button type="submit" class="fs-btn primary" disabled=${busy === "inv"}>Faturayı Kes ve Yerinde Bakiye QR Oluştur</button></div>
+                  <div class="fs-actions"><button type="submit" class="fs-btn primary" disabled=${busy === "inv" || (deal.quoteReview && !deal.deliverySignedAt)}>${deal.quoteReview ? "Deneme faturası ve QR oluştur" : "Faturayı Kes ve Yerinde Bakiye QR Oluştur"}</button></div>
                 </form>` : html`<div class="fs-panel" style=${{ background: "var(--bg)" }}>
                   <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
                     <div><b>Fatura No: ${activeInvoice.invoiceNo}</b> · <span class=${"fs-badge " + (activeInvoice.status === "paid" ? "ok" : "info")}>${activeInvoice.status === "paid" ? "Tahsil Edildi ✓" : "Kesildi"}</span></div>
@@ -474,8 +502,10 @@
                 </div>`}
                 ${activeQr && activeQr.kind === "balance" && html`<${QrBlock} payment=${activeQr} havale=${deal.havale}/>`}
                 ${!customerMode && activeQr && activeQr.kind === "balance" && activeQr.status === "pending" && html`<div class="fs-actions">
-                  <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "havale")}>Bakiye FAST / Havale Bildir</button>
-                  <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "pos")}>Bakiye POS / Kart Bildir</button>
+                  ${activeQr.sandbox
+                    ? html`<button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "qr")}>Deneme bakiyesini bildir</button>`
+                    : html`<button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "havale")}>Bakiye FAST / Havale Bildir</button>
+                        <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "pos")}>Bakiye POS / Kart Bildir</button>`}
                 </div>`}
               </section>`}
             `}
@@ -489,6 +519,18 @@
       const [data, setData] = useState(null);
       const [tab, setTab] = useState("radar");
       const [selectedDeal, setSelectedDeal] = useState(null);
+      const [detailUpdatedAt, setDetailUpdatedAt] = useState(null);
+      const [detailStale, setDetailStale] = useState(false);
+      const selectedId = useRef(null);
+      const detailEpoch = useRef(0);
+      const captureDetail = (deal) => {
+        if (!deal || selectedId.current !== deal.id) return;
+        detailEpoch.current++;
+        setSelectedDeal(deal);
+        setDetailUpdatedAt(Date.now());
+        setDetailStale(false);
+      };
+      const [costDraft, setCostDraft] = useState(null);
       const [hqMsg, setHqMsg] = useState("");
       const [liveUrl, setLiveUrl] = useState("");
       const [newPass, setNewPass] = useState(null);
@@ -508,12 +550,69 @@
       }, []);
 
       const inspectDeal = async (id) => {
+        const switchingDeal = selectedId.current !== id;
+        selectedId.current = id;
+        const epoch = ++detailEpoch.current;
+        if (switchingDeal) {
+          setSelectedDeal(null);
+          setCostDraft(null);
+          setLiveUrl("");
+          setHqMsg("");
+        }
         try {
           const r = await api("GET", "/api/admin/field/deals/" + id);
-          setSelectedDeal(r.deal);
-          setLiveUrl(r.deal.liveUrl || "");
+          if (selectedId.current !== id || detailEpoch.current !== epoch) return;
+          captureDetail(r.deal);
+          if (switchingDeal) setLiveUrl(r.deal.liveUrl || "");
           setTab("firsatlar");
-        } catch (e) { toast(e.message); }
+        } catch (e) {
+          if (selectedId.current === id && detailEpoch.current === epoch) {
+            selectedId.current = null;
+            setSelectedDeal(null);
+            toast(e.message);
+          }
+        }
+      };
+
+      const activeDetailId = selectedDeal?.id;
+      useEffect(() => {
+        if (!activeDetailId) return;
+        let stopped = false;
+        let pending = false;
+        const refreshDetail = async () => {
+          if (stopped || pending || selectedId.current !== activeDetailId) return;
+          pending = true;
+          const epoch = detailEpoch.current;
+          try {
+            const r = await api("GET", "/api/admin/field/deals/" + activeDetailId);
+            if (!stopped && detailEpoch.current === epoch) captureDetail(r.deal);
+          } catch {
+            if (!stopped && selectedId.current === activeDetailId && detailEpoch.current === epoch) setDetailStale(true);
+          } finally { pending = false; }
+        };
+        const timer = setInterval(refreshDetail, 5000);
+        return () => { stopped = true; clearInterval(timer); };
+      }, [activeDetailId]);
+
+      const costRows = [["ai", "Yapay zekâ"], ["field", "Saha ve yol"], ["development", "Geliştirme"],
+        ["depreciation", "Amortisman"], ["hosting", "Hosting ve lisans"], ["processing", "Ödeme gideri"], ["commission", "Komisyon"]];
+      const selectedQuoteKey = selectedDeal?.quoteReview?.key;
+      const quoteCosts = costDraft?.key === selectedQuoteKey ? costDraft?.values || {} : {};
+      const validCosts = costRows.every(([key]) => String(quoteCosts[key] ?? "").trim() !== "" &&
+        Number.isFinite(Number(quoteCosts[key])) && Number(quoteCosts[key]) >= 0 && Number(quoteCosts[key]) <= 5000000);
+      const costsInCents = validCosts ? Object.fromEntries(costRows.map(([key]) => [key, Math.round(Number(quoteCosts[key]) * 100)])) : null;
+      const sumCosts = costsInCents ? Object.values(costsInCents).reduce((sum, v) => sum + v, 0) : null;
+      const approveQuote = async (e) => {
+        e.preventDefault();
+        if (detailStale || !selectedDeal?.quoteReview?.accepted || !costsInCents) return;
+        setBusy("quote-approve");
+        try {
+          const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/quote-approve`,
+            { key: selectedDeal.quoteReview.key, costs: costsInCents });
+          captureDetail(r.deal);
+          toast("Tek iç karar kaydedildi");
+        } catch (err) { toast(err.message); }
+        finally { setBusy(""); }
       };
 
       const addRep = async (e) => {
@@ -543,7 +642,7 @@
         if (!selectedDeal || !hqMsg.trim()) return;
         try {
           const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/message`, { text: hqMsg.trim(), visibility: "internal" });
-          setSelectedDeal(r.deal);
+          captureDetail(r.deal);
           setHqMsg("");
           toast("iPad ekranına Merkez mesajı iletildi");
         } catch (ex) { toast(ex.message); }
@@ -554,7 +653,7 @@
         if (!selectedDeal || !liveUrl.trim()) return;
         try {
           const r = await api("POST", `/api/admin/field/deals/${selectedDeal.id}/push-live`, { liveUrl: liveUrl.trim() });
-          setSelectedDeal(r.deal);
+          captureDetail(r.deal);
           toast("Canlı ürün adresi temsilcinin iPad’ine aktarıldı");
           await load();
         } catch (ex) { toast(ex.message); }
@@ -574,7 +673,7 @@
           const r = await api("POST", `/api/admin/field/payments/${pid}/confirm`, {});
           toast("Ödeme onaylandı ve Sipariş/Portföy senkronlandı");
           await load();
-          if (selectedDeal?.id === r.deal?.id) setSelectedDeal(r.deal);
+          captureDetail(r.deal);
         } catch (ex) { toast(ex.message); }
       };
 
@@ -648,10 +747,32 @@
               <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
                 <div><b>${selectedDeal.customerName}</b> <span class="fs-badge info">${selectedDeal.stageLabel}</span></div>
                 <small>Temsilci: ${selectedDeal.repCode} · Tahsilat: ${tl(selectedDeal.depositPaid + selectedDeal.balancePaid)} / ${tl(selectedDeal.totalAmount)}</small>
+                <small>${detailStale ? "Bağlantı kesildi · Son kayıt gösteriliyor" : "İş görünümü · 5 saniyede bir kontrol"}
+                  ${detailUpdatedAt ? " · " + new Date(detailUpdatedAt).toLocaleTimeString("tr-TR") : ""}</small>
               </div>
+              ${selectedDeal.quoteReview && html`<section class="fs-panel" aria-label="Teklif kârlılığı ve merkez kararı">
+                <b>Teklif kârlılığı ve merkez kararı</b>
+                <p>Sürüm ${selectedDeal.quoteReview.revision} · KDV hariç ${tl(selectedDeal.netPrice)}${selectedDeal.discountPct ? ` · %${selectedDeal.discountPct} indirim` : ""}</p>
+                ${selectedDeal.brief && html`<p>${selectedDeal.brief}</p>`}
+                ${selectedDeal.quoteReview.approved
+                  ? html`<p>Onaylandı · Maliyet ${tl(selectedDeal.quoteReview.totalCost)} · Kâr ${tl(selectedDeal.quoteReview.profit)} · Marj %${selectedDeal.quoteReview.margin}</p>`
+                  : !selectedDeal.quoteReview.accepted ? html`<p>Müşteri kabulü henüz kaydedilmedi.</p>`
+                  : html`<form onSubmit=${approveQuote}>
+                    ${costRows.map(([key, label]) => html`<label key=${key} class="fs-field">${label} (TL)
+                      <input class="fs-input" type="number" min="0" max="5000000" step="0.01" required value=${quoteCosts[key] ?? ""}
+                        aria-label=${label + " (TL)"} onInput=${(e) => {
+                          const value = e.target.value;
+                          setCostDraft({ key: selectedQuoteKey, values: { ...quoteCosts, [key]: value } });
+                        }}/>
+                    </label>`)}
+                    <p role="status">${sumCosts === null ? "Tüm maliyet kalemlerini girin." :
+                      `Maliyet ${tl(sumCosts)} · Kâr ${tl(selectedDeal.netPrice - sumCosts)} · Marj %${Math.round((selectedDeal.netPrice - sumCosts) / selectedDeal.netPrice * 10000) / 100}`}</p>
+                    <button type="submit" class="fs-btn primary" disabled=${detailStale || !validCosts || busy === "quote-approve"}>Bu teklif sürümünü onayla</button>
+                  </form>`}
+              </section>`}
               <form style=${{ display: "flex", gap: "8px" }} onSubmit=${pushLive}>
                 <input class="fs-input" aria-label="Canlı ürün adresi" value=${liveUrl} onInput=${(e) => setLiveUrl(e.target.value)} placeholder="Tamamlanan canlı adres (https://musteri.com)"/>
-                <button type="submit" class="fs-btn success">iPad’e Teslime Hazır Gönder</button>
+                <button type="submit" class="fs-btn success" disabled=${selectedDeal.quoteReview && selectedDeal.depositPaid < selectedDeal.depositAmount}>iPad’e Teslime Hazır Gönder</button>
               </form>
               <form style=${{ display: "flex", gap: "8px" }} onSubmit=${sendHqMessage}>
                 <input class="fs-input" aria-label="Temsilciye dahili merkez mesajı" value=${hqMsg} onInput=${(e) => setHqMsg(e.target.value)} placeholder="Temsilciye dahili not gönder (Müşteri Modunda gizli)…"/>
@@ -670,12 +791,18 @@
             <b>Bekleyen Tahsilatlar (QR / FAST / POS)</b>
             ${data.pendingPayments.length ? data.pendingPayments.map((p) => html`<div key=${p.id} class="fs-panel" style=${{ background: "var(--bg)" }}>
               <div style=${{ display: "flex", justifyContent: "space-between" }}><b>${p.customerName} · ${p.kindLabel}</b><b>${tl(p.amount)}</b></div>
-              <small style=${{ color: "var(--muted)" }}>${p.method.toUpperCase()} · Ref: ${p.reference} · ${p.status === "notified" ? "Bildirim geldi" : "Ödeme bekleniyor"}</small>
-              <div class="fs-actions"><button type="button" class="fs-btn success sm" onClick=${() => confirmPay(p.id)}>Tahsilatı Kesin Onayla</button></div>
+              <small style=${{ color: "var(--muted)" }}>${p.sandbox ? "Deneme QR" : p.method.toUpperCase()} · Ref: ${p.reference} · ${p.status === "notified" ? "Bildirim geldi" : "Ödeme bekleniyor"}</small>
+              <div class="fs-actions"><button type="button" class="fs-btn success sm" disabled=${p.sandbox && p.status !== "notified"} onClick=${() => confirmPay(p.id)}>${p.sandbox ? "Deneme tahsilatını onayla" : "Tahsilatı Kesin Onayla"}</button></div>
             </div>`) : html`<p style=${{ color: "var(--muted)" }}>Onay bekleyen tahsilat yok.</p>`}
           </div>
 
           <div class="fs-panel">
+            ${data.pendingQuotes?.length ? html`<div class="fs-deal-list">
+              <b>Merkez kararı bekleyen teklifler</b>
+              ${data.pendingQuotes.map((d) => html`<button type="button" class="fs-deal-card" key=${d.id} onClick=${() => inspectDeal(d.id)}>
+                <b>${d.customerName} · Sürüm ${d.revision}</b><small>${tl(d.netPrice)} + KDV</small>
+              </button>`)}
+            </div>` : null}
             <b>Özel İndirim Onay Talepleri</b>
             ${data.pendingDiscounts.length ? data.pendingDiscounts.map((d) => html`<div key=${d.id} class="fs-panel" style=${{ background: "var(--bg)" }}>
               <b>${d.customerName} (${d.repCode})</b>
