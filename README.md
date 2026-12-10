@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sıradaki Mesajlar (Queued Messages) Kuyruğu — Stüdyo & Asistan (v6.100.0)
+
+- **Nerede?** Arayüzde `spectrum/antigravity-flow.js` (`QueuedMessagesDock`, `normalizeQueueList`, `enqueueItem`, `updateQueueItem`, `removeQueueItem`, `reorderQueueItem`, `serializeQueueForStorage`), `spectrum/antigravity-flow.css` ve `index.html` (`Workspace` Stüdyo ve `CopilotThread` Asistan sohbeti).
+- **Ne yapar?** Stüdyo veya Asistan yanıt üretirken yazılan yeni istemleri kaybolmadan istem kutusunun hemen üzerinde açılır/kapanır **Sıradaki Mesajlar** rıhtımına alır. Kullanıcı sıradaki mesajları satır içinde düzenleyebilir, üste taşıyabilir, mevcut işi durdurup hemen gönderebilir, sırayı duraklatıp sürdürebilir, istem kutusuna geri alabilir veya silebilir; mevcut iş bitince sıradaki öğeler otomatik gönderilir.
+- **Testler.** `node --test server/antigravity-queue.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Dot Sesli Komut → 3B Uzamsal Pencere Köprüsü ve Arka Plan SLA Gözcüsü (v6.99.0)
 
 - **Nerede?** Sunucuda `server/dot.mjs` (`uzamsal_pencere_ac`, `sla_tara`, `onSlaSweep` arka plan tarayıcısı), `server/dot-brain.mjs` (`open_spatial_window`, `run_ops_scan`) ve `server/server.mjs`; arayüzde `spectrum/dot.js`, `spectrum/dot-bridge.js` ve `spectrum/dot-spatial.js` (`gm:dot-spatial-window` + odak büyütme).
