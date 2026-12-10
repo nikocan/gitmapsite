@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot: Gözle → Teşhis → Onar → Doğrula (v6.103.0)
+
+- **Nerede?** Stüdyo köprüsü `index.html` (`runActivity` → `gm:studio-run` olayı, `window.__gmStudio.lastRun/son/retryLast`, `dotStudio.live/retry`); Dot paneli `spectrum/dot.js`; Dot beyni `server/dot-brain.mjs` (`sanitizeStudioState`, `DOT_GROUNDING_RULES`, `studio_retry`/`approve_proposal` eylemleri); ses araçları `server/dot.mjs` (`studyo_yeniden_dene`, `oneriyi_onayla`); plan kurtarma `server/prompts.mjs` (`completeTodoObjects`, `agentTodosWithRecovery`) ve `POST /api/ai/todos`.
+- **Ne yapar?** Stüdyo her işin sonucunu (hata mesajı ve HTTP kodu dahil) Dot'a bildirir. Dot hatayı sorulmadan açıklar; Auto kipte geçici hatalarda son işi en çok iki kez yeniden dener; kredi/anahtar/yetki hatalarında denemez. Yazılı sohbette Stüdyo'nun canlı durumu ve son mesajları bağlama girer; Dot durum uydurmaz. Plan çıkarma bozuk/yarım JSON'da adımları kurtarır, bir kez onarır, olmazsa tek adımlı plana düşer (ek kredi yok). Auto kipte Stüdyo önerisi 5 sn sonra gönderilir; sesle onay desteklenir. Yayın, birleştirme, ödeme ve hesap işlemleri değişmeden insan onayındadır.
+- **Testler.** `node --test server/agent-todos.test.mjs server/dot-brain.test.mjs server/dot.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## GitHub Depo Hattı, Amaç Odaklı Planlama, Gelişmiş Yapılacaklar ve Masaüstü/Bağdaştırıcı Teslimi (v6.102.0)
 
 - **Nerede?** Sunucuda `server/repo-pipeline.mjs` (`POST /api/repo-pipeline/analyze`, `POST /api/repo-pipeline/connector-inject`, `POST /api/repo-pipeline/desktop-package`, `GET/PUT /api/repo-pipeline/saved`), `server/prompts.mjs` (`parseAgentTodos`), kayıt noktası `server/server.mjs`; arayüzde `spectrum/repo-pipeline.js`, `spectrum/repo-pipeline.css` (`EnhancedTodoBoard`, `LiveFlowNarrator`, `RepoPipelineWorkbench`, sıfır bağımlılıklı `createZipBlob`), `spectrum/antigravity-workbench.js` (`WorkspaceOriginStrip`) ve `index.html`.

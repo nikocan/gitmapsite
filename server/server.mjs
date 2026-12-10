@@ -10,7 +10,7 @@ const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { extractCapturedReferenceContext, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { registerReleases } from "./releases.mjs";
-import { extractJsonObject, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
+import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { scriptErrors, inspectScripts } from "./quality.mjs";
 import { createActivityFeed, verifiedArtifact } from "./task-lifecycle.mjs";
 import { sendMail, layout } from "./mail.mjs";
@@ -1685,13 +1685,18 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   observeStudio(rt, body.model, "tasks");
   const expertise = projectExpertise(body, kind, cur);
   const signal = responseSignal(res);
-  const { text, usage } = await chatWith(rt, [{ role: "system", content: DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-6 adımlık bir YAPILACAKLAR LİSTESİNE böl.${purposeRule}${ctxRule} İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)","alan":"design|development|connector|delivery","faz":"inspect|design|develop|connect|verify|deliver","anlatim":"akışta kullanıcıya gösterilecek tek cümlelik şimdiki zaman açıklama","kabul":"gözlenebilir bitiş ölçütü"}]` + extraInstructionRule(body.settings?.instructions) }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }], 1800, signal).catch(error => { throw studioError(error, rt); });
+  const system = DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-6 adımlık bir YAPILACAKLAR LİSTESİNE böl.${purposeRule}${ctxRule} İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)","alan":"design|development|connector|delivery","faz":"inspect|design|develop|connect|verify|deliver","anlatim":"akışta kullanıcıya gösterilecek tek cümlelik şimdiki zaman açıklama","kabul":"gözlenebilir bitiş ölçütü"}]` + extraInstructionRule(body.settings?.instructions);
+  const messages = [{ role: "system", content: system }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }];
+  const { text, usage } = await chatWith(rt, messages, 2200, signal).catch(error => { throw studioError(error, rt); });
   if (signal.aborted || res.destroyed) return null;
-  const todos = parseAgentTodos(text);
-  need(todos.length, 502, "Yapılacaklar listesi çıkarılamadı, tekrar deneyin");
+  // v6.103.0 — Plan okunamazsa üretimi durdurma: bir kez onar, olmazsa tek adımlı plana düş (ek ücret yok)
+  const { todos, recovery } = await agentTodosWithRecovery(text, async () =>
+    (await chatWith(rt, [...messages, { role: "assistant", content: String(text || "").slice(0, 6000) }, { role: "user", content: AGENT_TODOS_REPAIR }], 1200, signal)).text);
+  if (signal.aborted || res.destroyed) return null;
+  if (recovery) console.warn("Ajan planı toparlandı:", recovery, rt.model);
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
-  return { todos, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {

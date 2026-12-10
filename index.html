@@ -4313,7 +4313,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.101.0"></script>
+<script src="spectrum/dot.js?v=6.103.0"></script>
 <script src="spectrum/field-sales.js?v=6.96.0"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -4353,7 +4353,7 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.102.0"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.103.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4362,8 +4362,14 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.102.0";
+const VERSION="6.103.0";
 const CHANGELOG=[
+ {v:"6.103.0",date:"2026-12-10",items:[
+  "Dot artık Stüdyo'yu görüyor (Gözle → Teşhis → Onar → Doğrula): her işin sonucu, gerçek hata mesajı ve kodu Dot'a anında bildirilir. Dot hatayı sen sormadan açıklar; durum uydurmaz, bilmediğini söyler.",
+  "Kendi kendini onarma: Auto kipte plan okunamadı, zaman aşımı veya geçici sunucu hatası olduğunda Dot son işi en çok iki kez kendisi yeniden dener. Kredi, anahtar ve yetki hatalarında yeniden denemez, nedenini söyler.",
+  "“Yapılacaklar listesi çıkarılamadı” hatası giderildi: model bozuk veya yarım plan döndürürse sunucu tamamlanmış adımları kurtarır, gerekirse bir kez onarım ister, yine olmazsa tek adımlı plana düşer. Ek kredi alınmaz.",
+  "Auto kipte Dot'un Stüdyo önerisi 5 saniye sonra kendiliğinden gönderilir (düzenlersen veya Vazgeç dersen bekler). Sesle “onayladım” demek artık kartı onaylar; Dot “bunu hatırlat” gibi göndermeleri Stüdyo'daki son mesajlardan anlar."
+ ]},
  {v:"6.102.0",date:"2026-12-10",items:[
   "GitHub Depo, Amaç Planlama ve Uçtan Uca Teslim Hattı (/hat, server/repo-pipeline.mjs, spectrum/repo-pipeline.js) eklendi: bağlı GitHub depolarından seçim yap, aktif repo ve dalı her zaman ekranda gör, klasör dağılımı/bağımlılık/güvenlik denetimleriyle canlı önizlemeyi incele ve amacına göre (Tasarım Odaklı, Geliştirme Odaklı veya Tam Teslim) adım adım planla",
   "Ekrandaki Yapılacaklar panosu (EnhancedTodoBoard) baştan sona yenilendi: çalışırken liste gizlenmeden canlı ilerleme çubuğu ve 'Şu an yapılıyor' anlatım şeridiyle görünür; adım ekleme, sıralama (yukarı/aşağı), atlama, tek adımı çalıştırma, amaç değiştirme, sunucuda kalıcı senkronizasyon, hızlı bağdaştırıcı çipleri ve bitişte tek tıkla Canlıya Al / Supabase / Masaüstü teslim çubuğu eklendi",
@@ -11054,7 +11060,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(kind==="plan"&&plan){const items=update(plan.items),text=studioPlanText(items);if(text.length>STUDIO_PLAN_LIMIT){toast("Plan en fazla 6000 karakter olabilir.");return}savePlan({...plan,items,text});}
   if(kind==="todo"&&todo&&!todo.running){saveTodo({...todo,items:update(todo.items)});}
   track("studio_analysis_edit",{category:"studio",meta:{kind,action:next?"save":"remove"}});closeItem();
- }const lastRetry=useRef(null);const streamClock=useRef(null);
+ }const lastRetry=useRef(null);const lastRunRef=useRef(null);const streamClock=useRef(null);
  const [live,setLive]=useState("");const liveRef=useRef("");const codeEnd=useRef(null);
  const focusReply=st.msgs.findLast(m=>m.role==="assistant"),lastFocusReply=useRef({scene:sceneKey,message:focusReply});
  useEffect(()=>{const previous=lastFocusReply.current;lastFocusReply.current={scene:sceneKey,message:focusReply};if(previous.scene===sceneKey&&focused&&!focusHistoryOpen.current&&focusReply&&focusReply!==previous.message&&!focusReply.log?.running)setFocusUnread(true)},[sceneKey,focusReply,focused]);
@@ -11308,7 +11314,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const request=userText?[{role:"user",content:userText,imgs,scope:requestScope}]:[];
   setSt(s=>({...s,developmentGoal:kind==="research"?s.developmentGoal:window.GM_DEVELOPMENT_CONTEXT.rememberGoal(s,userText||req?.text,kind),msgs:[...s.msgs,...request,{role:"assistant",id,log,retry:legacyRetry}]}));
   setBusy(true);setT0(start);liveRef.current="";setLive("");
-  const finish=(patch,content,err)=>setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err,...(patch.research?{research:patch.research}:{})}:m)}));
+  // v6.103.0 — Her işin sonucu (hata mesajı ve kodu dahil) Dot'a bildirilir; Dot tahmin yürütmez, gerçek durumu görür.
+  const reportRun=run=>{lastRunRef.current={kind,task:String(task||userText||req?.text||"").slice(0,160),at:Date.now(),...run};dispatchEvent(new CustomEvent("gm:studio-run",{detail:{session:window.__gmStudio?.dotSession||null,run:lastRunRef.current}}))};
+  reportRun({status:"running"});
+  const finish=(patch,content,err)=>{setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err,...(patch.research?{research:patch.research}:{})}:m)}));
+   const retry=lastRetry.current?.id===id?lastRetry.current:null;
+   reportRun({status:patch.error?"error":patch.stopped?"stopped":patch.pending?"pending":patch.asked?"asked":"ok",error:patch.error?String(content||"").slice(0,300):null,code:Number.isInteger(patch.code)?patch.code:null,retryable:!!retry?.retryable,canRetry:!!retry?.run})};
   const record=(key)=>{
    log.last=Date.now();streamClock.current.last=log.last;
    log.cancelling=!!controller.cancelRequested;
@@ -11378,7 +11389,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     if(lastRetry.current?.id===id)lastRetry.current.retryable=temporary.includes(Number(error.status))||temporary.includes(statuses.at(-1));
     const asked=String(message).match(/^Model kod yerine şunu yazdı: «([\s\S]*?)»/);
     if(asked){finish({asked:true,execution:error.execution||log.execution,res:{summary:asked[1].slice(0,600)}},asked[1]+"\n\nYanıtını yaz, isteğinle birlikte modele geri göndereyim.",false);return null}
-    finish({error:true,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
+    finish({error:true,code:Number(error.status)||null,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
     failAuth(error);
    }
    return null;
@@ -11897,7 +11908,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const studioTabs=[["preview","Önizleme"],["web","Web"],["design","Tasarım"],["code","Kod"]];
  const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
  const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else revealOutput(nextId);return nextLabel};
- window.__gmStudio={scope,dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -19399,15 +19410,20 @@ function App(){
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
    return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
   describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
-   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastError:visibleErr||null};},
+   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
   startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean)return {error:"Proje fikri boş olamaz."};
    const k=["app","site","game"].includes(kind)?kind:"app";
    if(template){const q=template.toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
    const ok=startTemplate({prompt:clean,kind:k});
    return ok?{ok:true,status:"started",message:"Yeni proje Stüdyo’da başlatıldı."}:{error:"Yeni proje oturumu açılamadı."};},
+  // v6.103.0 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner; açık oturum yoksa yeni proje başlatır
   run:(id,text,opts={})=>{const cur=dotStudio.current();
    if(!cur)return Promise.resolve(dotStudio.startNew({prompt:text,kind:opts.kind||"app"}));
-   return cpStudio({t:"yap",metin:text},()=>true);},
+   return cpStudio({t:"yap",metin:text},()=>true).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null});},
+  retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):
+   (window.__gmStudio?.retryLast?.()||Promise.resolve(false)).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
+  live:id=>{const studio=window.__gmStudio;if(dotStudio.current()?.id!==id)return null;
+   return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[]};},
   configure:async action=>{const act=String(action||"");
    if(act==="yayin_hazirla"){if(window.GitmappDotBridge)await window.GitmappDotBridge.runActions([{type:"open_publish_drawer",label:"Canlıya Al çekmecesi açılıyor"}]);return {state:"acildi",message:"Canlıya Al çekmecesi açıldı; son yayın onayı sende."}}
    if(viewRef.current!=="studio"){setView("studio");await wait(450)}
@@ -19419,7 +19435,7 @@ function App(){
    if(act==="kaydet"){await cpStudio({t:"kaydet"},()=>true);return {state:"tamam",message:"Proje kaydediliyor."}}
    return {error:"Bilinmeyen Stüdyo eylemi."};},
   status:id=>{const d=dotStudio.describe();if(!d.studioOpen)return "Şu an "+d.viewTitle+" ekranındasın; yeni_proje_baslat ile sıfırdan proje başlatabilirsin.";
-   return d.busy?"Stüdyo şu an üretiyor":d.hasDocument?"Stüdyo önizlemesi hazır, yeni değişiklik alabilir":"Stüdyo yeni istek alabilir";}
+   return d.busy?"Stüdyo şu an üretiyor":d.lastRun?.status==="error"?"Son iş hata verdi":d.hasDocument?"Stüdyo önizlemesi hazır, yeni değişiklik alabilir":"Stüdyo yeni istek alabilir";}
  };
  const connectorWork=async(provider,prompt,promptOnly=false,capability)=>{
   if(!workspaceReady)throw new Error("Çalışma alanın hazırlanıyor. Biraz sonra tekrar dene.");

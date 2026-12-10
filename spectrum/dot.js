@@ -329,8 +329,11 @@
       const inputTimes = useRef(new Map());
       const followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
       const sentStudioProposals = useRef(new Set());
-      const proposalRef = useRef(null); proposalRef.current = proposal;
-      const policyRef = useRef(policy); policyRef.current = policy;
+      // v6.103.0 — Gözle → Teşhis → Onar → Doğrula + canlı ekran senkronu ref'leri
+      const proposalRef = useRef(null), policyRef = useRef(policy), recovery = useRef({ attempts: 0, timer: null });
+      const [countdown, setCountdown] = useState(0);
+      proposalRef.current = proposal;
+      policyRef.current = policy;
       const studioRef = useRef(studio); studioRef.current = studio;
       const liveScreenRef = useRef(liveScreen); liveScreenRef.current = liveScreen;
       const lastVoiceScreenKey = useRef("");
@@ -444,6 +447,33 @@
         const element = log.current;
         if (element && followLog.current) element.scrollTop = element.scrollHeight;
       }, [messages]);
+      // Gözle: Stüdyo her işin sonucunu bildirir; Dot hatayı sorulmadan gerçek mesajıyla söyler ve uygunsa kendisi yeniden dener.
+      const studioRunHandler = useRef(null);
+      useEffect(() => {
+        if (!studio) return;
+        const listener = event => studioRunHandler.current?.(event.detail || {});
+        addEventListener("gm:studio-run", listener);
+        return () => {
+          removeEventListener("gm:studio-run", listener);
+          clearTimeout(recovery.current.timer);
+        };
+      }, [studio?.id]);
+      // Auto kipte Stüdyo önerisi 5 sn sonra kendiliğinden gönderilir; düzenleme veya Vazgeç bunu durdurur.
+      const approveRef = useRef(null);
+      useEffect(() => {
+        const pending = proposalRef.current;
+        if (!studio || !pending || pending.kind === "reminder" || pending.edited || policy !== "auto") { setCountdown(0); return; }
+        let left = 5;
+        setCountdown(left);
+        const timer = setInterval(() => {
+          left--;
+          if (left > 0) { setCountdown(left); return; }
+          clearInterval(timer);
+          setCountdown(0);
+          if (proposalRef.current?.id === pending.id && !proposalRef.current.edited) approveRef.current?.(proposalRef.current);
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [proposal?.id, proposal?.edited, policy, studio?.id]);
 
       function send(connection, event) {
         if (connection?.channel?.readyState !== "open") return false;
@@ -662,8 +692,26 @@
             questions: (result.questions || []).map(question => question.question).slice(0, 3) };
         }
         if (item.name === "studyo_durumu") {
+          const curStudio = studioRef.current;
+          const live = curStudio ? studioBridge.live?.(curStudio.id) : null;
           const desc = studioBridge.describe ? studioBridge.describe() : null;
-          return { state: studioBridge.status(studioRef.current?.id), screen: desc };
+          return { state: studioBridge.status(curStudio?.id), busy: !!live?.busy, lastRun: live?.lastRun || null, recent: live?.recent || [], screen: desc };
+        }
+        if (item.name === "studyo_yeniden_dene") {
+          const curStudio = studioRef.current;
+          if (!curStudio) return { error: "Açık bir Stüdyo oturumu yok." };
+          const live = studioBridge.live?.(curStudio.id);
+          if (live?.busy) return { state: "Stüdyo zaten çalışıyor" };
+          if (!retryAllowed(live?.lastRun)) return { error: live?.lastRun?.status === "error" ? "Bu hata yeniden denemeyle çözülmez: " + (live.lastRun.error || "") : "Yeniden denenecek başarısız bir iş yok." };
+          void retryStudio("Sesli istekle");
+          return { state: "yeniden_deneniyor" };
+        }
+        if (item.name === "oneriyi_onayla") {
+          const pending = proposalRef.current;
+          if (!pending) return { error: "Ekranda bekleyen bir öneri yok." };
+          if (pending.kind === "mail_draft") return { state: "insan_onayi_gerekli", message: "E-posta gönderimi için ekrandaki 'Onayla ve Gönder' düğmesine dokunmalısın." };
+          approveCurrent(pending);
+          return { state: "onaylandi", kind: pending.kind || "work" };
         }
         if (item.name === "hatirlatma_ekle") {
           const result = await request("POST", "/reminders", { ...context, id: item.call_id, title: args?.title, at: args?.at });
@@ -928,8 +976,11 @@
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const desc = studioBridge.describe ? studioBridge.describe() : null;
             const screen = desc?.view || (location.hash || "#ana").replace(/^#/, "").split(/[/?]/)[0] || "ana";
+            const curStudio = studioRef.current;
+            const studioState = curStudio ? studioBridge.live?.(curStudio.id) || null : null;
             const { proposal: suggested, uiActions, failoverNote, stage: stageDirective, ...reply } = await request("POST", "/chat", {
-              ...entry, ...context, zone, policy, screen, liveScreen: desc, lastError: desc?.lastError || error || "",
+              ...entry, ...context, zone, policy, screen, liveScreen: desc, studioState,
+              pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             });
@@ -938,9 +989,18 @@
             if (stageDirective?.view) {
               stageApi?.openStage(stageDirective.view, { topic: stageDirective.topic || stageDirective.title || "" });
             }
+            const actions = Array.isArray(uiActions) ? uiActions : [];
+            const pendingBefore = proposalRef.current;
             let handledStart = false;
-            if (Array.isArray(uiActions) && uiActions.length && window.GitmappDotBridge) {
-              window.GitmappDotBridge.runActions(uiActions, null, {
+            if (actions.some(a => a.type === "approve_proposal") && pendingBefore && pendingBefore.kind !== "mail_draft") {
+              approveCurrent(pendingBefore);
+            }
+            if (actions.some(a => a.type === "studio_retry") && curStudio && retryAllowed(studioState?.lastRun) && !studioState?.busy) {
+              void retryStudio("Dot kararıyla");
+            }
+            const screenActions = actions.filter(a => !["approve_proposal", "studio_retry"].includes(a.type));
+            if (screenActions.length && window.GitmappDotBridge) {
+              window.GitmappDotBridge.runActions(screenActions, null, {
                 startNewProject: act => { handledStart = true; return runStudioTaskNow(act.prompt, act.kind || "app", true); },
                 studioControl: act => studioBridge.configure?.(act.action),
                 approvePending: () => executePendingProposal(),
@@ -951,33 +1011,90 @@
                 }
               });
             }
-            if (suggested && !(handledStart && suggested.kind === "new_project")) {
+            if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
           }
           setDraft(current => current.trim() === text ? "" : current);
         });
       };
-      const approveStudio = () => {
-        const text = proposal.text.trim();
-        if (sentStudioProposals.current.has(proposal.id)) return;
-        sentStudioProposals.current.add(proposal.id);
-        const isNew = proposal.kind === "new_project" || !studioBridge.current();
-        const kind = proposal.targetKind || "app";
-        const template = proposal.template || "";
+      const approveStudio = (pending = proposalRef.current) => {
+        if (!pending) return;
+        setCountdown(0);
+        const target = pending;
+        recovery.current.attempts = 0;
+        const text = target.text.trim();
+        if (sentStudioProposals.current.has(target.id)) return;
+        sentStudioProposals.current.add(target.id);
+        const isNew = target.kind === "new_project" || !studioBridge.current();
+        const kind = target.targetKind || "app";
+        const template = target.template || "";
         setProposal(null);
         if (draft.trim() === text) setDraft("");
         runStudioTaskNow(text, kind, isNew, template);
       };
-      const approve = () => (!project || proposal?.kind === "new_project") ? approveStudio() : action("work", async () => {
-        const result = await request("POST", "/work", { ...proposal, project });
+      // Kredi, anahtar ve yetki hataları yeniden denemeyle çözülmez; Dot bunları kendisi tekrar etmez.
+      const retryAllowed = run => run?.status === "error" && run.canRetry !== false && ![401, 402, 403].includes(run.code) &&
+        !/kredi|bakiye|anahtar|yetki|giriş yap|oturum/i.test(run.error || "");
+      const retryStudio = async reason => {
+        const curStudio = studioRef.current;
+        if (!curStudio || studioBridge.current()?.id !== curStudio.id || !studioBridge.retry) return false;
+        recovery.current.attempts++;
+        const note = reason + " son iş yeniden deneniyor (" + recovery.current.attempts + "/2).";
+        setNotice(note);
+        announce(note);
+        const result = await studioBridge.retry(curStudio.id).catch(() => null);
+        return result?.ok !== false && !!result;
+      };
+      approveRef.current = approveStudio;
+      studioRunHandler.current = ({ session, run }) => {
+        const curStudio = studioRef.current;
+        if (!curStudio || !run || session !== curStudio.id) return;
+        const say = text => {
+          void saveMessage({ id: crypto.randomUUID(), role: "assistant", channel: "text", text, at: Date.now(), final: true });
+          announce(text);
+        };
+        if (run.status === "error") {
+          const canRetry = retryAllowed(run);
+          const auto = canRetry && policyRef.current === "auto" && recovery.current.attempts < 2;
+          const reason = "Stüdyo'daki son iş hata verdi" + (run.code ? " (" + run.code + ")" : "") + ": " + (run.error || "neden bildirilmedi") + ".";
+          say(reason + (auto ? " Kendim yeniden deniyorum."
+            : !canRetry ? " Bu hata yeniden denemeyle çözülmez; ilgili ayarı (kredi, anahtar veya yetki) kontrol etmen gerekiyor."
+            : recovery.current.attempts >= 2 ? " İki deneme de olmadı. İsteği küçültmeyi ya da başka bir model seçmeyi öneririm."
+            : " İstersen 'yeniden dene' yaz, hemen başlatayım."));
+          if (auto) {
+            clearTimeout(recovery.current.timer);
+            recovery.current.timer = setTimeout(() => { void retryStudio("Hata algılandı,"); }, 1500);
+          }
+        } else if (run.status === "ok" && recovery.current.attempts > 0) {
+          recovery.current.attempts = 0;
+          setNotice("Yeniden deneme başarılı.");
+          say("Yeniden deneme başarılı, Stüdyo işi tamamladı. Sonucu önizlemede görebilirsin.");
+        } else if (run.status === "ok" && run.kind === "agent") {
+          say("Yapılacaklar listesi hazır. Stüdyo'da listeyi kontrol edip “Geliştirmeyi başlat” dediğinde üretim başlar.");
+        }
+      };
+      const approveCurrent = pending => {
+        if (!pending) return;
+        if (pending.kind === "reminder") approveReminder(pending);
+        else if (pending.kind === "note") approveNote();
+        else if (pending.kind === "mail_draft") setNotice("E-posta gönderimi için 'Onayla ve Gönder' düğmesine dokun.");
+        else if (!project || pending.kind === "new_project") approveStudio(pending);
+        else approveWork(pending);
+      };
+      const approveWork = (pending = proposalRef.current) => action("work", async () => {
+        const target = pending;
+        if (!target) return;
+        const result = await request("POST", "/work", { ...target, project });
         setWork(result);
-        if (draft.trim() === proposal.text) setDraft("");
+        if (draft.trim() === target.text) setDraft("");
         setProposal(null);
         setNotice(result.queued ? "Ek istek, mevcut işin ardından aynı dala alınacak." : "İstek Kod Ajanı’na gönderildi.");
       });
-      const approveReminder = () => action("reminder", async () => {
-        const { id, title, at } = proposal;
+      const approve = () => (!project || proposal?.kind === "new_project") ? approveStudio(proposal) : approveWork(proposal);
+      const approveReminder = (pending = proposalRef.current) => action("reminder", async () => {
+        if (!pending) return;
+        const { id, title, at } = pending;
         await request("POST", "/reminders", { ...context, id, title, at });
         setProposal(null);
         setRemindersOpen(true);
@@ -1172,7 +1289,7 @@
           ${proposal?.kind === "reminder" && html`<section class="gm-dot-work" aria-label="Hatırlatma önerisi">
             <b>${proposal.title}</b>
             <time datetime=${proposal.at}>${date.format(Date.parse(proposal.at))}</time>
-            <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending} onClick=${approveReminder}>Hatırlatmayı kaydet</button>
+            <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending} onClick=${() => approveReminder()}>Hatırlatmayı kaydet</button>
               <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
           </section>`}
           ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work" aria-label="E-posta gönderim onayı">
@@ -1196,7 +1313,8 @@
           ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && html`<section class="gm-dot-work" aria-label="Görev isteğini onayla">
             <b>${proposal.kind === "new_project" ? "Yeni Stüdyo Projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
             <textarea class="in" aria-label="Onaylanacak görev isteği" rows="2" maxlength="4000" value=${proposal.text}
-              onInput=${event => setProposal({ ...proposal, text: event.target.value })}></textarea>
+              onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
+            ${countdown > 0 && html`<small role="status">Auto kip: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen veya Vazgeç dersen beklerim.</small>`}
             <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${pending || proposal.text.trim().length < 8}
               onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni Projeyi Başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
               <button type="button" class="btn g s" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>

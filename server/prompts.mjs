@@ -283,6 +283,27 @@ export function studioPlanReview(data) {
   };
 }
 
+// Yarım kalan (ör. token sınırında kesilen) JSON dizisindeki tamamlanmış nesneleri sırayla döndürür.
+export function completeTodoObjects(text) {
+  const out = [];
+  let depth = 0, from = -1, quoted = false, escaped = false;
+  for (let i = 0; i < text.length && out.length < 8; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === "\"") quoted = false;
+      continue;
+    }
+    if (ch === "\"") quoted = true;
+    else if (ch === "{") { if (depth++ === 0) from = i; }
+    else if (ch === "}" && depth > 0 && --depth === 0) {
+      try { out.push(JSON.parse(text.slice(from, i + 1))); } catch { }
+    }
+  }
+  return out;
+}
+
 // Parse the complete agent plan before it can be charged or executed.
 export function parseAgentTodos(text) {
   const raw = String(text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
@@ -293,7 +314,9 @@ export function parseAgentTodos(text) {
     rows = Array.isArray(value) ? value : value?.todos;
   } catch {
     if (start >= 0 && raw.lastIndexOf("]") > start) {
-      try { rows = JSON.parse(raw.slice(start, raw.lastIndexOf("]") + 1)); } catch { return []; }
+      try { rows = JSON.parse(raw.slice(start, raw.lastIndexOf("]") + 1)); } catch { rows = completeTodoObjects(raw.slice(start)); }
+    } else if (start >= 0) {
+      rows = completeTodoObjects(raw.slice(start));
     } else if (/[[\]{}]|^\s*"(?:baslik|başlık|title|detay|detail)"\s*:/im.test(raw)) {
       return [];
     } else {
@@ -323,4 +346,20 @@ export function parseAgentTodos(text) {
     todos.push(item);
   }
   return todos;
+}
+
+// Plan okunamazsa üretimi durdurmak yerine sırayla toparlar: (1) yanıtı oku, (2) modelden bir kez
+// yalnız JSON iste, (3) yine olmazsa isteğin tamamını kapsayan tek adımlı plana düş.
+export const AGENT_TODOS_REPAIR = "Önceki yanıtın geçerli JSON değildi veya yarım kaldı. Açıklama yazma; yalnız şu biçimde, en çok 4 maddelik kısa bir JSON dizisi döndür: [{\"baslik\":\"en fazla 8 kelime\",\"detay\":\"tek cümle\"}]";
+export const AGENT_TODOS_FALLBACK = Object.freeze({ title: "İlk sürümü kur", detail: "İsteğin tamamını kapsayan, tek başına kullanılabilir ilk sürümü eksiksiz kur." });
+export async function agentTodosWithRecovery(text, repair) {
+  let todos = parseAgentTodos(text);
+  if (todos.length) return { todos, recovery: null };
+  try {
+    todos = parseAgentTodos(await repair());
+    if (todos.length) return { todos, recovery: "repaired" };
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+  }
+  return { todos: [{ ...AGENT_TODOS_FALLBACK }], recovery: "single" };
 }
