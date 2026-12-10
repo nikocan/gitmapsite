@@ -273,10 +273,13 @@
             ? (dur ? `${dur} · durduruldu` : "Durduruldu")
             : (dur ? `${dur} çalışıldı` : `${count} adım tamamlandı`);
       const countBadge = count > 1 ? ` · ${count} adım` : "";
+      const actors = [...new Set(group.steps.map((s) => classifyStepActor(s).label))].slice(0, 3);
+      const lastText = String(group.steps.at(-1)?.text || "").trim().slice(0, 72);
+      const summaryPreview = !open && lastText ? ` · ${actors.join(" → ")}: ${lastText}` : "";
 
       return html`<div class="ag-flow-work" data-state=${group.status} data-open=${open ? "true" : "false"}>
         <button type="button" class="ag-flow-work-btn" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
-          <span class=${group.running ? "shimmer" : ""}>${summaryLabel}${countBadge}</span>
+          <span class=${group.running ? "shimmer" : ""}>${summaryLabel}${countBadge}${summaryPreview && html`<small class="ag-flow-summary-preview">${summaryPreview}</small>`}</span>
           <${Icon} n=${open ? "chevDown" : "chevRight"} s=${13}/>
         </button>
         ${open && html`<div class="ag-flow-work-list">

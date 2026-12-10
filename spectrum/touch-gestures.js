@@ -8,9 +8,9 @@
 (function (root) {
   "use strict";
 
-  const EDGE_PX = 34;
-  const SWIPE_THRESHOLD = 54;
-  const TWO_FINGER_SWIPE_PX = 64;
+  const EDGE_PX = 40;
+  const SWIPE_THRESHOLD = 52;
+  const TWO_FINGER_SWIPE_PX = 60;
   const PINCH_LOCK_PX = 26;
 
   function clamp(v, min, max) {
@@ -39,6 +39,14 @@
       if (dragDepth === 0) doc.documentElement.classList.remove("gm-dragging");
     }
   }
+  function resetGlobalDrag() {
+    dragDepth = 0;
+    root.document?.documentElement?.classList?.remove("gm-dragging");
+  }
+  root.addEventListener?.("blur", resetGlobalDrag);
+  root.document?.addEventListener?.("visibilitychange", () => {
+    if (root.document.hidden) resetGlobalDrag();
+  });
 
   function classifyTwoFinger(start, cur) {
     const dx = cur.mx - start.mx;
@@ -80,7 +88,7 @@
   function canScrollHorizontally(target, dx) {
     let el = target instanceof Element ? target : target?.parentElement;
     while (el && el !== root.document?.body) {
-      if (el.matches?.('input[type="range"],[role="slider"],.ag-resize-handle,.ag-side-resize,.studio-resizer,.ds-inspector-resize')) {
+      if (el.matches?.('input[type="range"],[role="slider"],.ag-resize-handle,.ag-side-resize,.studio-resizer,.ds-inspector-resize,.gm-dc-viewport')) {
         return true;
       }
       const style = root.getComputedStyle?.(el);
@@ -152,11 +160,20 @@
         sheet.style.removeProperty("transform");
         sheet.classList.remove("gm-swiping");
       }
+      const sheetBg = doc.querySelector(".sheet-bg");
+      if (sheetBg) sheetBg.style.removeProperty("opacity");
+      const sideNav = doc.getElementById("workspace-navigation");
+      if (sideNav) {
+        sideNav.style.removeProperty("transform");
+        sideNav.classList.remove("gm-swiping");
+      }
       const rightPanel = doc.querySelector(".ag-right-panel.open");
       if (rightPanel) {
         rightPanel.style.removeProperty("transform");
         rightPanel.classList.remove("gm-swiping");
       }
+      const rightBg = doc.querySelector(".ag-rp-backdrop");
+      if (rightBg) rightBg.style.removeProperty("opacity");
     }
 
     let one = null;
@@ -197,6 +214,7 @@
       const inDesktopSide = !!target?.closest?.("#workspace-navigation");
       const inRightPanel = !!target?.closest?.(".ag-right-panel");
       const inInspector = !!target?.closest?.("#scene-inspector");
+      const inBottomBar = !!target?.closest?.(".bnav");
       const inInput = !!target?.closest?.("input,textarea,select,[contenteditable=true]");
       const inManualControl = !!target?.closest?.(
         ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button"
@@ -211,6 +229,9 @@
         mode = "close-right";
       } else if (inInspector && callbacks.isInspectorOpen?.()) {
         mode = "close-inspector";
+      } else if (inBottomBar) {
+        // iPhone-style single-finger swipe on bottom bar to switch pages smoothly with one hand
+        mode = "bar-page-swipe";
       } else if (t.clientX <= EDGE_PX && callbacks.isLeftClosed?.()) {
         mode = "edge-left";
       } else if (t.clientX >= vw - EDGE_PX) {
@@ -267,7 +288,6 @@
 
       if (!one.active) {
         if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.1) {
-          // On narrow screens Design Inspector is stacked vertically: allow swipe-down on head to close!
           if (one.mode === "close-inspector" && dy > 20 && one.target?.closest?.(".ds-panel-head")) {
             one.active = true;
             one.vertical = true;
@@ -288,28 +308,45 @@
         }
       }
 
-      if (one.mode === "edge-left" && dx > 0) {
-        const p = clamp(dx / 110, 0, 1);
+      if (one.mode === "bar-page-swipe" && Math.abs(dx) > 22) {
+        const dir = dx < 0 ? 1 : -1;
+        const preview = callbacks.peekPage?.(dir);
+        if (preview) showHud(dir > 0 ? `${preview} →` : `← ${preview}`, "Sayfa geçişi · bırak");
+      } else if (one.mode === "edge-left" && dx > 0) {
+        const p = clamp(dx / 108, 0, 1);
         edgeLeft.dataset.on = "1";
         edgeLeft.style.setProperty("--ep-p", p.toFixed(3));
-        edgeLeft.querySelector(".gm-ep-txt").textContent = p >= 0.5 ? "Bırak · Menü" : "Menü";
+        edgeLeft.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? "Bırak · Menü" : "Menü";
       } else if (one.mode === "edge-right" && dx < 0) {
-        const p = clamp(-dx / 110, 0, 1);
+        const p = clamp(-dx / 108, 0, 1);
         const label = callbacks.rightEdgeLabel?.() || "Panel";
         edgeRight.dataset.on = "1";
         edgeRight.style.setProperty("--ep-p", p.toFixed(3));
-        edgeRight.querySelector(".gm-ep-txt").textContent = p >= 0.5 ? "Bırak · " + label : label;
+        edgeRight.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? "Bırak · " + label : label;
       } else if (one.mode === "close-left" && dx < 0 && !reduced()) {
         const sheet = doc.getElementById("mobile-navigation");
         if (sheet) {
+          const w = Math.max(180, sheet.offsetWidth || 300);
           sheet.classList.add("gm-swiping");
-          sheet.style.transform = `translateX(${Math.max(-sheet.offsetWidth, dx)}px)`;
+          sheet.style.transform = `translate3d(${Math.max(-w, dx)}px,0,0)`;
+          const bg = doc.querySelector(".sheet-bg");
+          if (bg) bg.style.opacity = String(clamp(1 - Math.abs(dx) / (w * 1.15), 0.18, 1));
+        } else {
+          const sideNav = doc.getElementById("workspace-navigation");
+          if (sideNav) {
+            const w = Math.max(180, sideNav.offsetWidth || 260);
+            sideNav.classList.add("gm-swiping");
+            sideNav.style.transform = `translate3d(${Math.max(-w * 0.45, dx * 0.6)}px,0,0)`;
+          }
         }
       } else if (one.mode === "close-right" && dx > 0 && !reduced()) {
         const rp = doc.querySelector(".ag-right-panel.open");
         if (rp) {
+          const w = Math.max(240, rp.offsetWidth || 360);
           rp.classList.add("gm-swiping");
-          rp.style.transform = `translateX(${Math.min(rp.offsetWidth, dx)}px)`;
+          rp.style.transform = `translate3d(${Math.min(w, dx)}px,0,0)`;
+          const bg = doc.querySelector(".ag-rp-backdrop");
+          if (bg) bg.style.opacity = String(clamp(1 - dx / (w * 1.15), 0.18, 1));
         }
       }
     }
@@ -346,23 +383,31 @@
 
       if (!g.active) return;
 
-      if (g.mode === "edge-left" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 34 && vx > 0.35))) {
+      if (g.mode === "bar-page-swipe" && (Math.abs(g.dx) >= 48 || (Math.abs(g.dx) >= 28 && Math.abs(vx) > 0.35))) {
+        const dir = g.dx < 0 ? 1 : -1;
+        const switched = callbacks.switchPage?.(dir);
+        if (switched) {
+          haptic(10);
+          showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "Alt çubuk kaydırma");
+          callbacks.track?.("gesture", { query: "bar-page:" + (dir > 0 ? "next" : "prev") });
+        }
+      } else if (g.mode === "edge-left" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
         haptic(8);
         callbacks.openLeft?.();
         callbacks.track?.("gesture", { query: "edge-open-left" });
-      } else if (g.mode === "close-left" && (g.dx <= -SWIPE_THRESHOLD || (g.dx <= -34 && vx < -0.35))) {
+      } else if (g.mode === "close-left" && (g.dx <= -SWIPE_THRESHOLD || (g.dx <= -32 && vx < -0.32))) {
         haptic(6);
         callbacks.closeLeft?.();
         callbacks.track?.("gesture", { query: "swipe-close-left" });
-      } else if (g.mode === "edge-right" && (g.dx <= -SWIPE_THRESHOLD || (g.dx <= -34 && vx < -0.35))) {
+      } else if (g.mode === "edge-right" && (g.dx <= -SWIPE_THRESHOLD || (g.dx <= -32 && vx < -0.32))) {
         haptic(8);
         callbacks.openRightEdge?.();
         callbacks.track?.("gesture", { query: "edge-open-right" });
-      } else if (g.mode === "close-right" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 34 && vx > 0.35))) {
+      } else if (g.mode === "close-right" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
         haptic(6);
         callbacks.closeRight?.();
         callbacks.track?.("gesture", { query: "swipe-close-right" });
-      } else if (g.mode === "close-inspector" && ((g.vertical && g.dy >= 52) || (!g.vertical && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 34 && vx > 0.35))))) {
+      } else if (g.mode === "close-inspector" && ((g.vertical && g.dy >= 52) || (!g.vertical && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))))) {
         haptic(6);
         callbacks.closeDesignInspector?.();
         callbacks.track?.("gesture", { query: "swipe-close-inspector" });
@@ -375,7 +420,7 @@
       hideEdges();
     }
 
-    // Keyboard equivalent for two-finger page switching & panel controls
+    // Keyboard equivalent for page switching & panel controls
     function onKeyDown(e) {
       if (e.defaultPrevented || !e.altKey || !e.shiftKey) return;
       if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;

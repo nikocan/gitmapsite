@@ -225,10 +225,12 @@
 .gm-ev-phone-hero {
  padding:9px;
  border-radius:12px;
- background:linear-gradient(135deg,var(--ev-primary),var(--ev-accent));
+ background-color:color-mix(in srgb,var(--ev-primary) 64%,#0b1020);
+ background-image:linear-gradient(135deg,color-mix(in srgb,var(--ev-primary) 72%,#0b1020),color-mix(in srgb,var(--ev-accent) 66%,#0b1020));
  color:#ffffff;
+ text-shadow:0 1px 2px rgba(0,0,0,.32);
 }
-.gm-ev-phone-hero small {display:block;font-size:8.5px;opacity:.88}
+.gm-ev-phone-hero small {display:block;font-size:8.5px;opacity:.92}
 .gm-ev-phone-hero strong {display:block;margin-top:3px;font:750 14px/1.1 var(--font-ui,system-ui);letter-spacing:-.02em}
 .gm-ev-phone-chips {
  display:flex;
