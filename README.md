@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Ada Kahve Saha Satış Dev provası (v6.97.2)
+
+- Nerede: `projects/saha-pilot/index.html`, `server/saha-pilot-fixture.mjs`.
+- Ne yapar: kurgusal demo, teklif, tek iç karar ve deneme ön ödeme; gerçek tahsilat yok.
+- Testler: `node --test server/saha-pilot-fixture.test.mjs`. [Entegrasyon notu](docs/SAHA_SATIS_DEV_ENTEGRASYON.md).
+
 ## Stüdyo ve Asistan Çalışma Günlüğü, Web Araştırması ve Proje Alanı (v6.97.0)
 
 - **Nerede?** Sunucuda `server/flow-research.mjs`, `server/web-reference.mjs`, `server/builtin-skills/antigravity-akis/SKILL.md`; arayüzde `spectrum/work-journal.js`, `spectrum/work-journal.css`, `index.html` (`WorkJournal`, `ToolGuide`, `ResearchSources`, `FlowImages`) ve kılavuz `docs/calisma-gunlugu/README.md`.
