@@ -295,7 +295,7 @@
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} key=${user.id + ":" + (project || studioSession?.id || "live")} project=${project} projects=${projects}
+        ${open && html`<${DotPanel} key=${user.id + ":" + (project || "live")} project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
           stageApi=${stageApi} openCall=${() => { dismiss(); openCall(); }}/>`}
       `;
@@ -567,8 +567,15 @@
           await approveReminder();
           return { state: "kaydedildi", message: "Hatırlatma kaydedildi." };
         }
+        if (p.kind === "note") {
+          await approveNote();
+          return { state: "kaydedildi", message: "Not kaydedildi." };
+        }
+        if (p.kind === "mail_draft") {
+          return { state: "onay_gerekli", message: "E-posta gönderimi güvenlik gereği ekrandaki 'Onayla ve Gönder' düğmesiyle onaylanır." };
+        }
         if (p.kind === "new_project" || !project) {
-          const text = p.text.trim();
+          const text = String(p.text || "").trim();
           setProposal(null);
           if (draft.trim() === text) setDraft("");
           return runStudioTaskNow(text, p.targetKind || "app", p.kind === "new_project", p.template || "");
@@ -884,7 +891,7 @@
           if (!sentToVoice) {
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const desc = studioBridge.describe ? studioBridge.describe() : null;
-            const screen = desc?.view || (location.hash || "#studio").replace(/^#/, "").split(/[/?]/)[0] || "studio";
+            const screen = desc?.view || (location.hash || "#ana").replace(/^#/, "").split(/[/?]/)[0] || "ana";
             const { proposal: suggested, uiActions, failoverNote, stage: stageDirective, ...reply } = await request("POST", "/chat", {
               ...entry, ...context, zone, policy, screen, liveScreen: desc, lastError: desc?.lastError || error || "",
               stageContext: stageApi?.stageContextRef?.current || undefined,

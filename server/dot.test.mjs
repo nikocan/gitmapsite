@@ -441,5 +441,12 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
   await work.tick();
   assert.equal(dueFired.length, 1);
   assert.equal(dueFired[0].title, "Toplantı");
+
+  await call("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "ana" });
+  const orchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
+  for (const name of ["ekran_durumu", "yeni_proje_baslat", "onayla_ve_baslat", "mail_kutusu_getir", "not_kaydet", "sahne_goster"]) {
+    assert.ok(orchTools.includes(name), "Orkestratör + çalışma alanı aracı eksik: " + name);
+  }
 });
+
 

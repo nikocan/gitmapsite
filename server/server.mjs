@@ -1159,9 +1159,14 @@ async function copilotRoute(user, body, hasImages) {
     need(row, 412, PROVIDERS[provider].label + " bağlantısı bulunamadı. Hesabım sayfasından yeniden bağla.");
     need(requested, 400, "Model seçin");
     const key = provider === "chatgpt" ? await chatgpt.access(user.id) : decKey(row.enc); const ids = await listModels(provider, key);
-    const model = (locked || provider === "lmstudio") ? ids.find(id => id === requested) : listedModel(ids, requested);
+    let model = (locked || provider === "lmstudio") ? ids.find(id => id === requested) : listedModel(ids, requested);
+    let swapped = null;
+    if (!model && !locked && provider === "gemini" && !usable(requested) && ids.length) {
+      model = ids.find(id => /^gemini-2\.5-flash$/i.test(id)) || ids[0];
+      swapped = { from: requested, to: model };
+    }
     need(model, 404, "Seçili sohbet modeli artık bu sağlayıcıda bulunmuyor. Model listesinden başka bir model seç.");
-    return { ...rt, base: pbase(provider), key, model };
+    return { ...rt, base: pbase(provider), key, model, ...(swapped ? { swapped } : {}) };
   }
   need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
   const ids = await listModels("gitmapp", CFG.aiKey);
