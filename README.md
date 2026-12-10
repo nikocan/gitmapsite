@@ -1,5 +1,16 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Saha Satış & Canlı Dot Demo, Dot Fabrikası (Zero-UI) ve Global Kurumsal Ekosistem (v6.95.0)
+
+- **Nerede?**
+  - **Saha Satış & Merkez Komuta:** Sunucuda `server/field-sales.mjs`, sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici `server/qr-svg.mjs`, kayıt noktası `server/server.mjs`; arayüzde `spectrum/field-sales.js`, `spectrum/field-sales.css` (`#saha` iPad Saha Stüdyosu ve `#saha-merkez` Merkez Komuta).
+  - **Dot Fabrikası & Zero-UI Motoru:** Sunucuda `server/dot-factory.mjs`, arayüzde `spectrum/dot-factory.js`, `spectrum/dot-factory.css` (`#dot-fabrika` ve `#ekosistem`).
+  - **Global Kurumsal Tanıtım Sitesi ve Planlar:** Çift dilli (TR/EN) kurumsal vitrin `kurumsal/index.html`, görseller `brand/ecosystem/dot-ecosystem-hero.jpg` ve `brand/ecosystem/field-ipad-flow.jpg`, iş modeli ve teknik mimari belgeleri `docs/SAHA_OPERASYON_PLANI.md` ve `docs/DOT_EKOSISTEM_MIMARISI.md`.
+- **Ne yapar?**
+  - **10 Kişilik Saha Operasyonu:** Merkez yöneticisi 10+ saha temsilcisine izole iPad oturumu açar, bölge ve indirim tavanı tanımlar, gerekirse `session_version++` ile oturumu anında kapatır. Temsilci müşteri yanında 5 adımda (Keşif → Canlı Dot & Demo → Teklif & Ön Ödeme QR → Dijital Teslim Onayı → Sıralı GMF Fatura & Yerinde Bakiye QR) çalışır. Tek dokunuşlu **Müşteri Sunum Modu** şirket içi Merkez notlarını ve komisyonları gizler. Kesin tahsilat onayı yalnız doğrulanmış Stripe veya Merkez yöneticisiyle yapılır; ön ödemede otomatik `orders`, bakiyede otomatik `portfolio_collections` senkronu çalışır.
+  - **Dot Fabrikası (Kendini Geliştiren Asistanlar):** Kullanıcılar kendi uzman Dot’larını (Yönetici & E-Posta, CRM, ERP, Saha, Kişisel, Güvenlik) üretebilir; tasarım yapmadan konuşarak yeni modüller kurar, geçmiş veriyi silmeden modül şemasını büyütür (`v1 → v2 → v3`), e-postaları özetler ve yalnızca istediği KPI/tablo kartını anında ekrana getirir. Dışa e-posta, ödeme ve veri silme işlemleri kapatılamaz İnsan Onayı kalkanına düşer.
+- **Testler.** `node --test server/qr-svg.test.mjs server/field-sales.test.mjs server/dot-factory.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve kural kapısı `node tools/rules-check.mjs`.
+
 ## Sohbet içi bağlantılar ve gezinti (v6.93.2)
 
 - **Nerede?** Asistan, Stüdyo ve Dot sohbeti. Kartlar ve gezinti `spectrum/conversation-tools.js` ve `spectrum/conversation-tools.css` içinde.

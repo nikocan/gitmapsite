@@ -19,6 +19,10 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   yonetim: "Yönetim",
   "yapay-zeka": "Yapay Zekâ Sağlayıcıları",
   maliyetler: "Maliyetler",
+  saha: "Saha Satış Stüdyosu",
+  "saha-merkez": "Saha Merkez Komuta",
+  "dot-fabrika": "Dot Fabrikası",
+  ekosistem: "Gitmapp Kurumsal Ekosistem",
   guncel: "Güncellemeler"
 });
 
