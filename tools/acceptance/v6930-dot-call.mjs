@@ -126,7 +126,7 @@ try {
   assert.equal(await desktopDot.count(), 0);
   await desktop.page.getByRole("button", { name: "Dot'u aç" }).click();
   await desktopDot.waitFor();
-  assert.ok((await desktopDot.boundingBox()).width <= 620);
+  assert.ok((await desktopDot.boundingBox()).width >= 1200);
   await desktop.page.keyboard.press("Escape");
   await desktopDot.waitFor({ state: "detached" });
   assert.deepEqual(errors, []);

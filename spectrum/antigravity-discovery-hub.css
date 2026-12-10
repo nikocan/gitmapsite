@@ -353,7 +353,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background:
+  background-color: #0d121c;
+  background-image:
     radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--card-tone, #38bdf8) 26%, transparent), transparent 58%),
     linear-gradient(160deg, #0d121c, #141b29);
   color: #f1f5f9;

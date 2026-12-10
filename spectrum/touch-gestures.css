@@ -376,10 +376,54 @@ html.gm-dragging {
   min-height:36px;
   padding:0;
  }
- /* Ensure mobile right web panel has clean top/side swipe affordance */
+ /* iPhone-standard >=36px accessible touch targets on work-bar & right-panel controls */
+ .app.work-shell .work-bar > .work-mobile,
+ .app.work-shell .work-bar .workspace-assistant-button,
+ .app.work-shell .work-bar .tb-toggle,
+ .app.work-shell .work-bar .gm-dot-trigger,
+ .app.work-shell .work-bar .ag-right-trigger {
+  min-width:36px!important;
+  min-height:36px!important;
+ }
+ .app.work-shell .work-bar .workspace-mode-segments > .workspace-mode-button {
+  min-height:36px!important;
+  height:36px!important;
+ }
+ .ag-right-panel .ag-rp-head :is(button, .ag-rp-tab, .ag-rp-icon-btn, .ag-rp-close),
+ .vbar .ib,
+ .upd-bar .ib,
+ button.ib,
+ .model-test-btn {
+  min-width:36px!important;
+  min-height:36px!important;
+ }
+ .byok-card a,
+ .acc-byok a,
+ .byok a {
+  display:inline-flex!important;
+  align-items:center;
+  min-height:36px!important;
+ }
+ /* Ensure mobile right web panel has clean top/side swipe affordance & iOS spring */
  .ag-right-panel {
   border-radius:16px 0 0 16px;
+  transition:transform 280ms cubic-bezier(.32,.72,0,1),width 160ms cubic-bezier(.32,.72,0,1);
  }
+}
+
+#mobile-navigation,
+#workspace-navigation {
+ transition:transform 280ms cubic-bezier(.32,.72,0,1),width 160ms cubic-bezier(.32,.72,0,1);
+}
+#workspace-navigation.gm-swiping {
+ transition:none!important;
+}
+
+/* Reasoning & action summary preview on collapsed Antigravity work groups */
+.ag-flow-summary-preview {
+ color:var(--spectrum-muted);
+ font-weight:450;
+ font-size:.9em;
 }
 
 /* Subtle touch-drag affordance hint in mobile drawer */
@@ -405,6 +449,7 @@ html.gm-dragging {
  .gm-edge-pill,
  .gm-gesture-hud,
  #mobile-navigation,
+ #workspace-navigation,
  .ag-right-panel {
   transition:none!important;
  }

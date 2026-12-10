@@ -665,6 +665,41 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       };
     }, [addImageFiles, selectedIds, items, undo, redo, pushHistory, duplicateItems, zoomBy]);
 
+    // Canva, Higgsfield ve MCP çıktılarının doğrudan Tasarım Sahnesi'ne taşınabilir kart olarak eklenmesi
+    useEffect(() => {
+      const addAssetCard = (asset) => {
+        if (!asset?.url) return;
+        pushHistory();
+        const center = viewportCenterWorld();
+        const w = 320, h = 240;
+        const id = uid();
+        setItems((prev) => [
+          ...prev,
+          {
+            id,
+            kind: "image",
+            title: String(asset.name || (asset.src ? asset.src + " tasarımı" : "Tasarım görseli")).slice(0, 44),
+            x: Math.round(center.x - w / 2),
+            y: Math.round(center.y - h / 2),
+            w,
+            h,
+            dataUrl: asset.url,
+            colors: Array.isArray(asset.colors) ? asset.colors : []
+          }
+        ]);
+        setSelectedIds([id]);
+        toast && toast((asset.src ? asset.src + " çıktısı" : "Tasarım") + " Tasarım Sahnesi'ne eklendi");
+      };
+      if (window.__gmPendingCanvasAsset) {
+        const queued = window.__gmPendingCanvasAsset;
+        window.__gmPendingCanvasAsset = null;
+        addAssetCard(queued);
+      }
+      const onAsset = (ev) => addAssetCard(ev?.detail);
+      addEventListener("gm:canvas-add-asset", onAsset);
+      return () => removeEventListener("gm:canvas-add-asset", onAsset);
+    }, [pushHistory, viewportCenterWorld, toast]);
+
     // Sağ Canlı Web Önizleme köprüsünden gelen "clip" ve "nav" mesajlarını dinle
     useEffect(() => {
       const onMsg = (ev) => {
@@ -1221,8 +1256,9 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       }
     }
 
-    // Kart sürükleme + Figma manyetik hizalama + bağlı pinleri birlikte taşıma
+    // Kart sürükleme + Figma manyetik hizalama + bağlı pinleri birlikte taşıma (iframe korumalı, 60fps rAF)
     function startItemDrag(e, item) {
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
       if (e.target.closest("button,input,textarea")) return;
       if (tool === "comment") {
         e.preventDefault();
@@ -1234,6 +1270,8 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       if (tool !== "select") return;
       e.preventDefault();
       e.stopPropagation();
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+      window.GitmappGestures?.setGlobalDrag?.(true);
       const nextSel = e.shiftKey
         ? (selectedIds.includes(item.id) ? selectedIds : [...selectedIds, item.id])
         : (selectedIds.includes(item.id) ? selectedIds : [item.id]);
@@ -1245,11 +1283,16 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
       const snapPins = pins.map((p) => ({ ...p }));
       const others = snapItems.filter((it) => !selSet.has(it.id));
       let moved = false;
+      let rafId = 0;
+      let lastEv = null;
+      let active = true;
 
-      const move = (ev) => {
+      const commitFrame = () => {
+        rafId = 0;
+        if (!active || !lastEv) return;
         const z = camRef.current.z;
-        let dx = (ev.clientX - startX) / z;
-        let dy = (ev.clientY - startY) / z;
+        let dx = (lastEv.clientX - startX) / z;
+        let dy = (lastEv.clientY - startY) / z;
         if (!moved && Math.hypot(dx, dy) > 2) {
           moved = true;
           pushHistory();
@@ -1270,10 +1313,20 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
         setItems(snapItems.map((it) => selSet.has(it.id) ? { ...it, x: Math.round(it.x + dx), y: Math.round(it.y + dy) } : it));
         setPins(snapPins.map((p) => selSet.has(p.itemId) ? { ...p, x: Math.round(p.x + dx), y: Math.round(p.y + dy) } : p));
       };
-      const up = () => {
+
+      const move = (ev) => {
+        if (!active || ev.pointerId !== e.pointerId) return;
+        lastEv = ev;
+        if (!rafId) rafId = requestAnimationFrame(commitFrame);
+      };
+      const up = (ev) => {
+        if (!active || (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId)) return;
+        active = false;
+        if (rafId) { cancelAnimationFrame(rafId); commitFrame(); }
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        window.GitmappGestures?.setGlobalDrag?.(false);
         setGuides({ x: null, y: null });
       };
       addEventListener("pointermove", move);
@@ -1282,21 +1335,36 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
     }
 
     function startItemResize(e, item) {
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
       e.preventDefault();
       e.stopPropagation();
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+      window.GitmappGestures?.setGlobalDrag?.(true);
       pushHistory();
       const startX = e.clientX, startY = e.clientY;
       const sw = item.w, sh = item.h;
-      const move = (ev) => {
+      let rafId = 0, lastEv = null, active = true;
+      const applySize = () => {
+        rafId = 0;
+        if (!active || !lastEv) return;
         const z = camRef.current.z;
-        const nw = Math.max(150, Math.round(sw + (ev.clientX - startX) / z));
-        const nh = Math.max(100, Math.round(sh + (ev.clientY - startY) / z));
+        const nw = Math.max(150, Math.round(sw + (lastEv.clientX - startX) / z));
+        const nh = Math.max(100, Math.round(sh + (lastEv.clientY - startY) / z));
         setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, w: nw, h: nh } : it));
       };
-      const up = () => {
+      const move = (ev) => {
+        if (!active || ev.pointerId !== e.pointerId) return;
+        lastEv = ev;
+        if (!rafId) rafId = requestAnimationFrame(applySize);
+      };
+      const up = (ev) => {
+        if (!active || (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId)) return;
+        active = false;
+        if (rafId) { cancelAnimationFrame(rafId); applySize(); }
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
+        window.GitmappGestures?.setGlobalDrag?.(false);
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
