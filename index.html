@@ -4301,9 +4301,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
-<link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.94.1">
-<script src="spectrum/dot-spatial.js?v=6.94.1"></script>
-<script src="spectrum/dot-call.js?v=6.94.1"></script>
+<link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.94.3">
+<script src="spectrum/dot-spatial.js?v=6.94.3"></script>
+<script src="spectrum/dot-call.js?v=6.94.3"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
@@ -4347,8 +4347,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.94.2";
+const VERSION="6.94.3";
 const CHANGELOG=[
+ {v:"6.94.3",date:"2026-12-10",items:["Nano Banana (Google Gemini Image) görsel üretim ucu (/api/media/gemini-image ve /api/media/gemini-image/models) eklendi: Nano Banana ve Nano Banana Pro modelleriyle hem kullanıcı Gemini anahtarıyla (0 kredi) hem platform anahtarıyla doğrudan görsel üretilebilir; Dot Tasarım 3B penceresinde canlı görsel üretim ve indirme paneli yer alır.","Dot 3B Uzamsal Beyin çekirdeğine canlı WebAudio AnalyserNode ses frekans bağlantısı eklendi: konuşurken 3B nöral küre, dairesel frekans spektrum halkası, yörünge parçacıkları ve merkez ses çubukları gerçek mikrofon frekanslarına anlık tepki verir."]},
  {v:"6.94.2",date:"2026-12-10",items:[
   "Gerçek MCP Sunucu Merkezi eklendi (Bağlantılar › MCP Sunucuları): Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP ve özel HTTPS MCP sunucularını şifreli token ile tek tıkla bağla, canlı araç keşfi (tools/list) ile test et ve Stüdyo yapay zekâ akışına otomatik aktar.",
   "Canva ve Higgsfield uçtan uca tasarım akışı güçlendirildi: Canva hesabındaki mevcut tasarımları doğrudan listeleyip seçebilir, üretilen görsel ve videoları tek tıkla Projeye, Tasarım Sahnesi'ne (taşınabilir kart olarak) veya AI Yerleştirme istemine aktarabilirsin.",
