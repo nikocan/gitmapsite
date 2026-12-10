@@ -1,0 +1,68 @@
+/* Dot Fabrikası (Kendini Geliştiren Asistanlar & Zero-UI) ve Kurumsal Ekosistem (v6.95.0) */
+.df-wrap{
+  max-width:1360px;margin:0 auto;padding:18px 20px calc(32px + var(--safe-b,0px));
+  display:flex;flex-direction:column;gap:18px;color:var(--txt);
+}
+.df-hero{
+  display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:center;
+  padding:22px 24px;border-radius:16px;border:1px solid var(--line);background:var(--surf);
+}
+.df-hero h1{margin:6px 0 8px;font-size:clamp(22px,2.8vw,30px);letter-spacing:-.03em;line-height:1.15}
+.df-hero p{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.55}
+.df-hero-img{
+  width:100%;border-radius:12px;border:1px solid var(--line);display:block;object-fit:cover;aspect-ratio:16/9;
+}
+.df-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.df-card{
+  border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:16px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.df-card h3{margin:0;font-size:15.5px;letter-spacing:-.01em}
+.df-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.df-examples{display:flex;flex-direction:column;gap:6px}
+.df-ex-pill{
+  text-align:left;padding:8px 11px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg);color:var(--txt);font:12.5px/1.35 inherit;cursor:pointer;
+}
+.df-ex-pill:hover{border-color:#2563eb}
+.df-stage{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(320px,1.15fr);gap:14px;align-items:start}
+.df-surface{
+  border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:18px;
+  display:flex;flex-direction:column;gap:14px;min-height:460px;
+}
+.df-surface-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.df-orb{
+  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;flex-shrink:0;
+  box-shadow:0 0 0 4px rgba(37,99,235,.16);
+}
+.df-orb.is-live{animation:dfPulse 1.5s infinite}
+@keyframes dfPulse{0%,100%{box-shadow:0 0 0 4px rgba(37,99,235,.22)}50%{box-shadow:0 0 0 11px rgba(16,185,129,.2)}}
+.df-rec-list{display:flex;flex-direction:column;gap:8px;max-height:290px;overflow:auto}
+.df-rec-item{
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;
+}
+.df-rec-item.hl{border-color:#047857;box-shadow:0 0 0 2px rgba(16,185,129,.22)}
+.df-guard-box{
+  padding:16px;border-radius:12px;border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.1);
+  display:flex;flex-direction:column;gap:10px;
+}
+.df-toggle-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13.5px;
+}
+.df-arch-layer{
+  display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;align-items:center;
+  padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg);
+}
+@media (max-width:1120px){
+  .df-stage{grid-template-columns:1fr}
+  .df-hero{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .df-arch-layer{grid-template-columns:1fr}
+  .df-wrap{padding:12px 12px calc(24px + var(--safe-b,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  .df-orb.is-live{animation:none}
+}

@@ -1,11 +1,59 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Stüdyo ve Asistan Çalışma Günlüğü, Web Araştırması ve Proje Alanı (v6.97.0)
+
+- **Nerede?** Sunucuda `server/flow-research.mjs`, `server/web-reference.mjs`, `server/builtin-skills/antigravity-akis/SKILL.md`; arayüzde `spectrum/work-journal.js`, `spectrum/work-journal.css`, `index.html` (`WorkJournal`, `ToolGuide`, `ResearchSources`, `FlowImages`) ve kılavuz `docs/calisma-gunlugu/README.md`.
+- **Ne yapar?** Stüdyo ve Asistan akışlarında son altı adımı, işin durumunu ve geçen süreyi canlı çalışma günlüğünde gösterir. `/araştır` komutu veya `+ → Web araştırması` ile kaynak arar, kaynakları proje alanına kaydedip yönetmeyi sağlar ve Stüdyo görsellerini çerçevesiz önizleme/düzenleme akışıyla sunar.
+- **Testler.** `node --test server/flow-research.test.mjs server/web-reference.test.mjs tools/acceptance/v6940-work-journal.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Dot Sıfırdan Yayına Uçtan Uca Proje Orkestratörü ve Gemini 404 Kurtarma (v6.96.0)
+
+- **Nerede?** Sunucuda `server/dot-brain.mjs`, `server/dot.mjs`, `server/server.mjs` (`usable` + 404 aynı sağlayıcı model kurtarma); arayüzde `spectrum/dot.js`, `spectrum/dot-bridge.js`, `spectrum/dot.css`, `spectrum/tokens.css` ve `index.html` (`dotStudio`).
+- **Ne yapar?** Dot artık "Yeni çalışma" (`#ana`) ekranındayken bile sesli veya yazılı komutla sıfırdan yeni uygulama/web sitesi/oyun başlatır (`yeni_proje_baslat`), eski Stüdyo oturum kilidi hatasını ortadan kaldırır, sayfa/proje değişimlerini ses bağlantısını kesmeden canlı izler, `⚡ Auto` kipinde güvenli geliştirme adımlarını anında yürütür, `✓ Onaylı` kipinde sesli "Onay verdim / Başlat" (`onayla_ve_baslat`) ile bekleyen görevi çalıştırır, 5 aşamalı proje çubuğu (Fikir → Üretim → Önizle → Kontrol → Yayın) ve gerçek Kod Ajanı hata nedeni sunar. Google Gemini'deki `gemini-decision-1` gibi sohbet dışı modeller filtrelenir ve 404 model hatasında sağlıklı modele otomatik geçilir.
+- **Testler.** `node --test server/dot-brain.test.mjs server/dot.test.mjs server/failover.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Saha Satış & Canlı Dot Demo, Dot Fabrikası (Zero-UI) ve Global Kurumsal Ekosistem (v6.96.0)
+
+- **Nerede?**
+  - **Saha Satış & Merkez Komuta:** Sunucuda `server/field-sales.mjs`, sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici `server/qr-svg.mjs`, kayıt noktası `server/server.mjs`; arayüzde `spectrum/field-sales.js`, `spectrum/field-sales.css` (`#saha` iPad Saha Stüdyosu ve `#saha-merkez` Merkez Komuta).
+  - **Dot Fabrikası & Zero-UI Motoru:** Sunucuda `server/dot-factory.mjs`, arayüzde `spectrum/dot-factory.js`, `spectrum/dot-factory.css` (`#dot-fabrika` ve `#ekosistem`).
+  - **Global Kurumsal Tanıtım Sitesi ve Planlar:** Çift dilli (TR/EN) kurumsal vitrin `kurumsal/index.html`, görseller `brand/ecosystem/dot-ecosystem-hero.jpg` ve `brand/ecosystem/field-ipad-flow.jpg`, iş modeli ve teknik mimari belgeleri `docs/SAHA_OPERASYON_PLANI.md` ve `docs/DOT_EKOSISTEM_MIMARISI.md`.
+- **Ne yapar?**
+  - **10 Kişilik Saha Operasyonu:** Merkez yöneticisi 10+ saha temsilcisine izole iPad oturumu açar, bölge ve indirim tavanı tanımlar, gerekirse `session_version++` ile oturumu anında kapatır. Temsilci müşteri yanında 5 adımda (Keşif → Canlı Dot & Demo → Teklif & Ön Ödeme QR → Dijital Teslim Onayı → Sıralı GMF Fatura & Yerinde Bakiye QR) çalışır. Tek dokunuşlu **Müşteri Sunum Modu** şirket içi Merkez notlarını ve komisyonları gizler. Kesin tahsilat onayı yalnız doğrulanmış Stripe veya Merkez yöneticisiyle yapılır; ön ödemede otomatik `orders`, bakiyede otomatik `portfolio_collections` senkronu çalışır.
+  - **Dot Fabrikası (Kendini Geliştiren Asistanlar):** Kullanıcılar kendi uzman Dot’larını (Yönetici & E-Posta, CRM, ERP, Saha, Kişisel, Güvenlik) üretebilir; tasarım yapmadan konuşarak yeni modüller kurar, geçmiş veriyi silmeden modül şemasını büyütür (`v1 → v2 → v3`), e-postaları özetler ve yalnızca istediği KPI/tablo kartını anında ekrana getirir. Dışa e-posta, ödeme ve veri silme işlemleri kapatılamaz İnsan Onayı kalkanına düşer.
+- **Testler.** `node --test server/qr-svg.test.mjs server/field-sales.test.mjs server/dot-factory.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve kural kapısı `node tools/rules-check.mjs`.
+
+## Nano Banana (Gemini Image) ve WebAudio Canlı Ses Frekans Motoru (v6.94.3)
+
+- **Nerede?** Sunucuda `server/gemini-image.mjs` (`POST /api/media/gemini-image`, `GET /api/media/gemini-image/models`) ve `server/server.mjs`; arayüzde `spectrum/dot-spatial.js` (`computeAudioEnergy`, `createVoiceAnalyser`, Dot Tasarım 3B penceresi içi Nano Banana paneli), `spectrum/dot-spatial.css` ve `spectrum/dot-call.js`.
+- **Ne yapar?** Nano Banana (`gemini-2.5-flash-image`) ve Nano Banana Pro (`gemini-3-pro-image-preview`) modelleriyle doğrudan görsel üretir; kullanıcının kayıtlı Google Gemini anahtarı varsa 0 krediyle, yoksa sunucudaki `GEMINI_API_KEY` ile yalnızca başarılı üretimde kredi düşerek çalışır. Dot 3B sahnesinde WebAudio `AnalyserNode` mikrofon frekanslarını 60 FPS okuyarak 3B çekirdeği, dairesel spektrum halkasını ve merkez ses çubuklarını canlı sesine göre hareketlendirir; oturum kapanınca mikrofon izi ve `AudioContext` temizce sonlandırılır.
+- **Testler.** `node --test server/gemini-image.test.mjs server/dot-spatial.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## MCP Sunucu Merkezi, Canva/Higgsfield Akışı ve UX Denetimi (v6.94.2)
+
+- **Nerede?** Sunucuda `server/mcp-connections.mjs` (`GET/POST/PUT/DELETE /api/mcp/servers`, `POST /api/mcp/servers/:id/test`, `POST /api/mcp/servers/:id/call`, `promptContextForUser`) ve `server/server.mjs` (`GET /api/media/canva/designs`, `/api/ai/generate` MCP bağlam enjeksiyonu); arayüzde `catalog/connector-host.js` / `catalog/connector-center.css`, `spectrum/touch-gestures.{js,css}`, `spectrum/mobile-workspace.css`, `spectrum/magic-prompt.js`, `spectrum/design-canvas.js`, `spectrum/studio-flow-stage.js`, `spectrum/antigravity-flow.js`, `spectrum/envato-showcase.css`, `index.html` ve `kilavuz/`.
+- **Ne yapar?** Kullanıcı bazlı şifreli token (`encKey`/`decKey`) ve SSRF korumalı HTTPS doğrulamasıyla Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP veya özel MCP sunucularını tek tıkla bağlar, canlı JSON-RPC 2.0 / SSE `initialize`, `tools/list` ve `tools/call` çağrılarını yürütür ve etkin MCP araç özetlerini Stüdyo yapay zekâ bağlamına aktarır. Canva mevcut tasarımları listeler; Canva/Higgsfield görsel ve videoları Projeye, Tasarım Sahnesi’ne (taşınabilir kart) veya AI yerleştirme akışına tek tıkla bağlar. Masaüstü ve iPhone/mobilde tek dokunuşla dil modeli seçimi, Çalışma ↔ Sohbet eşzamanlı durum şeridi, akıl yürütme adımı özetleri, 1:1 parmak takipli sağ/sol paneller, 60fps `translate3d` taşınabilir kartlar, WCAG AA kontrast ve açık/koyu tema destekli profesyonel Kullanım Kılavuzu (`kilavuz/`) sunar.
+- **Testler.** `node --test server/mcp-connections.test.mjs server/workspace-connectors.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
+## Dot 3B Uzamsal Beyin Sahnesi (v6.94.1)
+
+- **Nerede?** Dot görüşme ekranı (`/#dot`, alt menü **Dot** veya üst çubuktaki Dot düğmesi). Arayüz modülü `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css`, görüşme köprüsü `spectrum/dot-call.js`, uzamsal tasarım becerisi `server/skills-catalog.mjs` (`tasarim-uzamsal-beyin-sahnesi`) ve `@uzamsal` yönlendirmesi `server/antigravity-agent.mjs`.
+- **Ne yapar?** Dot açıldığında tam ekran 3B prosedürel çekirdek (`<canvas>`) ve aktif pencerelere uzanan canlı ışık akışlı bağlantı eğrileri çalışır. Tasarım, Beceriler, MCP & Bağlantılar, İnşa Akışı ve Canlı Önizleme pencereleri merkezdeki Dot çekirdeğinden doğup köşelere yayılır; parmak veya fareyle serbestçe sürüklenip sıralanabilir, sabitlenebilir, büyütülebilir veya kapatılabilir. Çalışan pencereler hafif kenar ışıltısıyla ekranda kalır, işi bitenler sabitlenmediyse otomatik merkeze geri çekilir.
+- **Testler.** `node --test server/dot-spatial.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs`, kural kapısı `node tools/rules-check.mjs` ve Playwright ile `node tools/acceptance/v6930-dot-call.mjs`.
+
+## Sohbet içi bağlantılar ve gezinti (v6.93.2)
+
+- **Nerede?** Asistan, Stüdyo ve Dot sohbeti. Kartlar ve gezinti `spectrum/conversation-tools.js` ve `spectrum/conversation-tools.css` içinde.
+- **Ne yapar?** “OpenAI API anahtarı ekle”, “Canva’yı bağla” veya “GitHub bağlı mı?” gibi doğrudan istekler ilgili hesap kartını açar. OAuth ile verilen izin sonrasında aynı sohbete dönülür. Kartlarda mevcut anahtarı doğrulama, hesap durumunu yenileme, Drive’dan dosya seçme ve web bağlantısını açma işlemleri bulunur. Sohbet dizini mesaj ve yanıt önizlemesiyle ilgili mesaja gider.
+- **Testler.** `node --test tools/acceptance/v6932-conversation-tools.test.mjs`. Playwright ve yerel React/htm varlıklarıyla `GIT8_CDN_DIR=<varlık klasörü> node tools/acceptance/v6932-conversation-tools.mjs` masaüstü ve telefon akışlarını sınar. `GIT8_CHROMIUM` tarayıcı yolunu, `GIT8_SCREEN_DIR` ekran görüntüsü konumunu ayarlar.
+
 ## Dot görüşmesi
 
 - **Nerede?** Telefonda veya dokunmatik tablette kök adres, alt menüde **Dot** ya da masaüstünde üst çubuktaki kulaklık düğmesi. Doğrudan adres `/#dot`.
 - **Ne yapar?** Türkçe mikrofon, sesli yanıt, yazı, Stüdyo üretimi, çalışma durumu ve etkileşimli önizleme aynı görüşmede açılır. Mikrofonda tarayıcı konuşma tanıma, sesli çıktıda mevcut Gitmapp ses motoru kullanılır. Yayın düğmesi mevcut Hostinger/Gitmapp yayın onayına geçer. Bağlantılar ekranı GitHub, Hostinger ve Supabase hesabını denetler ve alan adı sorgular.
 - **Supabase kurulumu.** Supabase OAuth uygulamasını `projects:read` ve `secrets:read` kapsamlarıyla ve mümkünse proje kapsamıyla yapılandır. Ortama `SUPABASE_OAUTH_CLIENT_ID` ve `SUPABASE_OAUTH_CLIENT_SECRET` ekle. Yönlendirme adresi `API_URL/api/dot/supabase/callback` olmalıdır. Kullanıcı ilk izni Dot → Bağlantılar üzerinden verir. Süresi dolan erişim oturumu sunucuda yenilenir. Hostinger yayın çekmecesinden bağlı proje seçilince URL ve yayınlanabilir anahtar getirilir.
 - **Testler.** `node --test server/dot-supabase.test.mjs server/hostinger-deploy.test.mjs` ve mevcut Playwright/Chromium ile `node tools/acceptance/v6930-dot-call.mjs`.
+
 
 ## Antigravity Keşfet UI/UX Vitrini, 10 Açık Kaynak Mimari & pstack Poteto-Mode Becerileri, Ödüllü Web ve 3'lü Denetmen (v6.92.0)
 
@@ -316,6 +364,13 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Gitmapp araç kapsülü (v6.9):** Nerede: `GitmappDock`, `dockSet`, `useFindBar` (index.html), Stüdyo ve Kod Ajanı'nda `document.body`'ye portal ile açılır. Ne yapar: cam, kayan göstergeli, sürüklenebilir kapsül — Kullanım (`/api/me/usage`: kredi, bugün/7/30 gün, kaç gün yeter), Etkinlik (sayfanın `dockSet` ile verdiği çıktılar + `/api/ai/jobs`), “⋯” (sayfa işleri + Yeni oturum, Oturumda bul [CSS Custom Highlight], Bağlantıyı kopyala, Güncellemeler). ⌘1/⌘2/⌘F, Esc; köşe `gms_dockCorner`, açık panel `?panel=`. Olay: `dock_move`. Testler: `tools/acceptance/v620.mjs` (ekranlar `validation/screens/v620`).
 - **Kreatör › Kurgu (v6.10):** Nerede: `CrKurgu`, `crDraw`, `CR_KURGU` (index.html); sunucu `POST /api/media/blob` (stüdyonun ürettiği medyayı aynı kökenden verir) ve `POST /api/ai/tts`. Ne yapar: senaryodan sahne sahne kurgu; böl, birleştir, sırala, çoğalt, sil; sahne ya da toplu seslendirme; altyazı ve müzik; tuval + MediaRecorder ile tarayıcıda tek videoda birleştirip MP4/WebM indirme. Olaylar: `kurgu_kur`, `kurgu_bol`, `kurgu_birlestir`, `kurgu_ses`, `kurgu_disa`. Testler: `server/creator.test.mjs`, `tools/acceptance/v6100.mjs` (ekranlar `validation/screens/v6100`).
 - Testler: `node --test server/code-agent.test.mjs`; tarayıcıda `node tools/acceptance/v620.mjs` (sahte GitHub `TEST_GH_API`, sahte yapay zekâ; internetsiz ortamda `GMS_CDN_DIR`).
+## Dot sesli çalışma asistanı, Mail Kutusu ve Sahne (v6.95.0)
+
+- **Nerede.** Yönetici hesabıyla Dot görüşmesindeki **Canlı ses ve hatırlatmalar** düğmesi, Kod Ajanı/Stüdyo/Git8’deki **Dot ile konuş** düğmesi ve Dot içindeki **Sahne / Mail / Notlar / Sunum** düğmeleri. Arayüz `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/dot-stage.js` ve `spectrum/dot-stage.css`; sunucu `server/dot.mjs`, `server/dot-workspace.mjs`, `server/dot-mail.mjs` ve Web Push `server/dot-push.mjs`.
+- **Ne yapar.** Sesi OpenAI Realtime’a WebRTC ile bağlar ve yazılı sohbeti aynı proje veya Stüdyo oturumunda saklar. **Dot Mail (`server/dot-mail.mjs`)** Gmail OAuth2 REST API veya bağımlılıksız `node:tls` IMAP/SMTP (Hostinger/kurumsal hesaplar ve kayıtlı `user_mail_configs` aktarımı) ile gelen e-postaları şifreli saklar; Özet, Acil ve Önemli bölümlerine ayırır; özetler, yanıt taslağı hazırlar ve kullanıcı onayıyla gönderir. **Dot Çalışma Alanı ve Sahne (`server/dot-workspace.mjs`, `spectrum/dot-stage.js`)** canlı uygulama envanterini (belge, ekran, web sayfası, PR, istatistik, bağlantı/connector, beceri, şablon, sunum), kullanıcı notlarını, interaktif slayt sunumlarını ve SSE üzerinden gelen 3B süzülen bildirimleri (`Space`/`Esc` ile kapanır; ses açıksa Dot algılayıp ne yapılacağını sorar) yönetir.
+- **Kurulum.** Ses için Dot sırasıyla Yönetim → Yapay Zekâ’daki veya sunucudaki mevcut `OPENAI_API_KEY` değerini, ana sağlayıcı doğrudan OpenAI ise mevcut ana sağlayıcı anahtarını ve Hesabım → API anahtarlarım’daki kendi OpenAI anahtarını kullanır. Gmail OAuth için `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` (callback: `/api/dot/mail/gmail/callback`) kullanılır; kurumsal posta için IMAP/SMTP bilgileri doğrudan Dot Mail Kutusu’ndan veya mevcut Sunucu Mail ayarından bağlanır. İsteğe bağlı `DOT_REALTIME_MODEL` ve `DOT_TEXT_MODEL` model seçer.
+- **Testler.** `node --test server/dot*.test.mjs` (`server/dot.test.mjs`, `server/dot-workspace.test.mjs`, `server/dot-mail.test.mjs`, `server/dot-push.test.mjs`, `server/dot-supabase.test.mjs`) ve `python3 tools/acceptance/v6860-dot.py`. Testler gerçek hesap veya API kredisi kullanmadan oturum yetkisini (401/403/200), şifreli depolamayı, yerel mock IMAP + Gmail OAuth akışını, onaylı e-posta gönderimini, SSE 3B bildirimleri, canlı envanteri ve slayt sunum üretimini denetler.
+
 ## Core agent (v6.3)
 
 - **Nerede:** Yönetim merkezi (`#yonetim`). Sunucu modülü `server/core-agent.mjs`, testler `server/core-agent.test.mjs` ve `tools/acceptance/v630.mjs`.
@@ -868,4 +923,21 @@ Gitmapp'in ürettiği projeleri tek tıkla kullanıcının Ubuntu tabanlı Hosti
 ### Testler
 
 `node --test server/hostinger-deploy.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Dot Orkestrasyon Çekirdeği, Etkileşimli İmleç ve Yenilenen Arayüz (6.94.0)
+
+### Nerede
+
+- **Orkestrasyon Çekirdeği:** `server/dot-brain.mjs` (`buildDotSystemContext`, `buildDotSovereignPrompt`, `parseSovereignReply`, `runDotChatWithFailover`, `verifyLiveUrl`, `DOT_TOOL_CATALOG`) ve `server/dot.mjs` (`GET /api/admin/dot/context`, `POST /api/admin/dot/verify-live`, yükseltilmiş `POST /api/admin/dot/chat`).
+- **Etkileşimli İmleç Köprüsü & Arayüz:** `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/tokens.css`.
+
+### Ne yapar
+
+Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri, şablonlar, yayın durumu ve aktif ekran) bağlar; teknik, açıklayıcı veya öğretici tonda yanıt üretmesini ve birincil dil modeli kesilirse yedek modele otomatik geçerek kesintisiz devam etmesini sağlar. Etkileşimli İmleç Köprüsü (`GitmappDotBridge`) Dot'un sayfalar arasında görünür imleçle gezinmesine, öğeleri vurgulamasına ve insan onaylı Canlıya Al çekmecesini açmasına olanak tanır; `verify-live` ile yayındaki `https://` adreslerinin HTTP/SSL sağlığı doğrulanır. Dot penceresi ferah esnek mesaj akışı, sağa tam boy sabitleme (dock), yüksek kontrastlı balon ayrımı ve `⚡ Auto / ✓ Onaylı` kip anahtarıyla yenilenmiştir.
+
+### Testler
+
+`node --test server/dot-brain.test.mjs server/dot.test.mjs` ve `node tools/rules-check.mjs`.
+
 

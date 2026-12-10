@@ -684,7 +684,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   const notesOf = (sid) => q("SELECT id, author, by, text, created FROM agent_session_notes WHERE session_id=? ORDER BY id").all(sid);
   const sessionRow = (id) => { const x = q("SELECT * FROM agent_sessions WHERE id=?").get(String(id)); need(x, 404, "Geliştirme oturumu bulunamadı"); return x; };
   const sessionTask = (sess, text) => {
-    const prev = q("SELECT task, result FROM agent_runs WHERE session_id=? ORDER BY created").all(sess.id);
+    const prev = q("SELECT task, result FROM agent_runs WHERE session_id=? ORDER BY created,rowid").all(sess.id);
     const ctx = sess.page ? `Kullanıcı bu isteği uygulamanın şu sayfasındayken yazdı: ${sess.page}.` : "";
     const notes = notesOf(sess.id).slice(-10).map((n) => `- (${n.author === "merkez" ? "merkez" : "uygulama yöneticisi"}) ${clip(n.text, 400)}`);
     const noteBlock = notes.length ? `Bu geliştirme için bırakılan notlar (uy):\n${notes.join("\n")}` : "";
@@ -779,7 +779,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     return { models: [...new Set(runs.map((r) => r.model).filter(Boolean))], tokens: runs.reduce((a, r) => a + (+r.tokens || 0), 0), credits: Math.round(runs.reduce((a, r) => a + (+r.credits || 0), 0) * 100) / 100, usd: Math.round(usd * 10000) / 10000, runs: runs.length };
   }
   function sessionView(sid, after = 0) {
-    const x = sessionRow(sid); const runs = q("SELECT * FROM agent_runs WHERE session_id=? ORDER BY created").all(x.id);
+    const x = sessionRow(sid); const runs = q("SELECT * FROM agent_runs WHERE session_id=? ORDER BY created,rowid").all(x.id);
     const last = runs[runs.length - 1]; const cur = last ? runPub(last, after) : null; const res = cur?.result || null;
     let state = x.status;
     if (!["yayinlaniyor", "birlestirildi", "yayinda", "yayin_hatasi", "kapali"].includes(state)) state = !cur ? "acik" : cur.status === "running" ? "calisiyor" : cur.status === "waiting" ? "soru" : res?.status === "pr_ready" ? "hazir" : res?.status === "waiting_ci" ? "test" : cur.status === "cancelled" ? "durduruldu" : ["failed", "interrupted"].includes(cur.status) ? "sorun" : x.pr_number ? "hazir" : "acik";

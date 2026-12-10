@@ -3,13 +3,31 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kullanım kılavuzu · Gitmapp</title>
 <link rel="stylesheet" href="../brand/design-system/tokens.css">
-<link rel="stylesheet" href="kilavuz.css">
-<script src="arama.js" defer></script>
-</head><body><header><a href="../">← Gitmapp</a><h1>Kullanım kılavuzu</h1>
-<p>Bir konu seçerek işlem adımlarına ve teknik bilgilere ulaş.</p></header>
+<link rel="stylesheet" href="kilavuz.css?v=6.94.2">
+<script src="arama.js?v=6.94.2" defer></script>
+</head><body>
+<header class="kv-topbar">
+ <div class="kv-top-left">
+  <a class="kv-back" href="../">← Gitmapp</a>
+  <span class="kv-brand-title">Kullanım Kılavuzu</span>
+  <span class="kv-ver">v6.94.2</span>
+ </div>
+ <div class="kv-top-right">
+  <button type="button" class="kv-btn kv-toc-toggle" id="kv-toc-toggle" aria-controls="konular" aria-expanded="false">İçindekiler</button>
+  <button type="button" class="kv-btn" id="kv-theme-btn" aria-pressed="false">Açık tema</button>
+ </div>
+</header>
+<div class="kv-shell">
 <nav id="konular" aria-label="İçindekiler"><h2>İçindekiler</h2>
-<div id="arama" hidden><label for="konu-ara">Kılavuzda ara</label> <input type="search" id="konu-ara" placeholder="Örneğin: randevu, kredi, dal"><span role="status" id="sonuc"></span></div>
-<h3>Başlangıç ve proje geliştirme</h3><ul>
+<div id="arama" hidden><label for="konu-ara">Kılavuzda ara</label><input type="search" id="konu-ara" placeholder="Örneğin: MCP, Canva, model, parmak, dal"><span role="status" id="sonuc"></span></div>
+<h3>Yeni · MCP, Tasarım ve Akış</h3><ul data-cat="mcp">
+<li><a href="#mcp-tasarim">MCP Sunucuları, Canva ve Higgsfield Akışı</a></li>
+<li><a href="#calisma-sohbet">Çalışma ↔ Sohbet Eşzamanlılık ve Akıl Yürütme</a></li>
+<li><a href="#parmak-hareketleri">Parmak Hareketleri ve iPhone/iPad Panelleri</a></li>
+<li><a href="#tasinabilir-kartlar">Taşınabilir Kartlar ve Tasarım Sahnesi</a></li>
+<li><a href="#dot">Dot Sesli Asistan</a></li>
+</ul>
+<h3>Başlangıç ve proje geliştirme</h3><ul data-cat="baslangic">
 <li><a href="#ana">İlk çalışmanı başlat</a></li>
 <li><a href="#oturum">Kayıt, giriş ve hesap kurtarma</a></li>
 <li><a href="#dallar">Dallar, sürüm geçmişi ve birleştirme</a></li>
@@ -29,23 +47,25 @@
 <li><a href="#akademi">Akademi ve anlatımlı turlar</a></li>
 <li><a href="#guncel">Güncellemeler</a></li>
 </ul>
-<h3>Keşfet ve tasarım araçları</h3><ul>
+<h3>Keşfet ve tasarım araçları</h3><ul data-cat="kesfet">
 <li><a href="#magaza">Keşfet ve Oyunlar</a></li>
 <li><a href="#detay">Mağazada uygulama ayrıntısı</a></li>
 <li><a href="#sablonlar">Şablonlar</a></li>
 <li><a href="#temalar">Temalar</a></li>
 <li><a href="#ui-kitler">UI Kitler</a></li>
 <li><a href="#elementler">Elementler</a></li>
+<li><a href="#efektler">Efektler ve Mikro Etkileşimler</a></li>
+<li><a href="#tasarim-kutuphanesi">Tasarım Kütüphanesi</a></li>
 <li><a href="#beceriler">Beceriler ve sektör kurulum planları</a></li>
 <li><a href="#figma">Figma Kütüphanesi</a></li>
 <li><a href="#depo">Depo · Bir sitenin görsellerini kullan</a></li>
 <li><a href="#araclar">Araçlar ve beceriler</a></li>
-<li><a href="#baglantilar">Bağlantılar</a></li>
+<li><a href="#baglantilar">Bağlantılar ve MCP Merkezi</a></li>
 <li><a href="#bagdastiricilar">Bağdaştırıcılar</a></li>
 <li><a href="#sektor">Sektör kataloğu</a></li>
 <li><a href="#mobil">Mobil tasarım seçkisi</a></li>
 </ul>
-<h3>Üretim, otomasyon ve hizmet talepleri</h3><ul>
+<h3>Üretim, otomasyon ve hizmet talepleri</h3><ul data-cat="otomasyon">
 <li><a href="#kreator">Kreatör Stüdyosu</a></li>
 <li><a href="#otomasyon">Git8 otomasyonları</a></li>
 <li><a href="#eylem">Eylem merkezi</a></li>
@@ -57,7 +77,7 @@
 <li><a href="#olustur">Bize Yaptır · Teklif oluştur</a></li>
 <li><a href="#siparislerim">Taleplerim</a></li>
 </ul>
-<h3>Yönetim merkezi · Yönetici hesabı gerekir</h3><ul>
+<h3>Yönetim merkezi · Yönetici hesabı gerekir</h3><ul data-cat="yonetim">
 <li><a href="#yonetim">Yönetim merkezi ve Core agent</a></li>
 <li><a href="#portfoy">Müşteri portföyü</a></li>
 <li><a href="#filo">Ajan filosu, geliştirme ve yetkiler</a></li>
@@ -83,8 +103,73 @@
 <li><a href="#kuyruk">Yapım Kuyruğu</a></li>
 <li><a href="#ayar">Ayarlar · İşletme ve fiyatlar</a></li>
 </ul>
-</nav><main>
-<section><h2>Başlangıç ve proje geliştirme</h2>
+</nav>
+<main class="kv-main">
+<div class="kv-hero">
+ <h1>Gitmapp Kullanım Kılavuzu</h1>
+ <p>Uygulama, web sitesi ve oyun üretiminin her adımı; dil modeli seçimi, Canva ve Higgsfield MCP tasarım köprüleri, eşzamanlı Çalışma ↔ Sohbet akışı, parmak hareketleri ve yayın süreçleri tek yerde.</p>
+ <div class="kv-quick-grid">
+  <a class="kv-quick-card" href="#modeller"><strong>Dil Modeli Seçimi</strong><span>Hızlı, Dengeli, Güçlü ve Akıl Yürüten modeller arasında tek dokunuşla geç.</span></a>
+  <a class="kv-quick-card" href="#mcp-tasarim"><strong>MCP, Canva &amp; Higgsfield</strong><span>MCP sunucularını tek tıkla bağla, tasarımları doğrudan Stüdyo ve Sahneye al.</span></a>
+  <a class="kv-quick-card" href="#calisma-sohbet"><strong>Çalışma ↔ Sohbet Akışı</strong><span>Canlı durum şeridi ve adım adım akıl yürütme özetleriyle süreci izle.</span></a>
+  <a class="kv-quick-card" href="#parmak-hareketleri"><strong>Parmak Hareketleri &amp; Kartlar</strong><span>iPhone standartında sağ/sol panel sürükleme ve 60fps taşınabilir kartlar.</span></a>
+ </div>
+</div>
+
+<div class="kv-cats" role="group" aria-label="Bölüm filtresi">
+ <button type="button" class="kv-cat-btn" data-cat="all" aria-pressed="true">Tüm konular</button>
+ <button type="button" class="kv-cat-btn" data-cat="mcp" aria-pressed="false">MCP &amp; Akış</button>
+ <button type="button" class="kv-cat-btn" data-cat="baslangic" aria-pressed="false">Başlangıç &amp; Stüdyo</button>
+ <button type="button" class="kv-cat-btn" data-cat="kesfet" aria-pressed="false">Keşfet &amp; Tasarım</button>
+ <button type="button" class="kv-cat-btn" data-cat="otomasyon" aria-pressed="false">Modeller &amp; Otomasyon</button>
+ <button type="button" class="kv-cat-btn" data-cat="yonetim" aria-pressed="false">Yönetim</button>
+</div>
+
+<div class="kv-table-wrap" aria-label="Klavye ve dokunma kısayolları">
+ <table class="kv-table">
+  <thead><tr><th>Kısayol / Hareket</th><th>Ne yapar?</th></tr></thead>
+  <tbody>
+   <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Hızlı arama: proje, sayfa, şablon, beceri ve komutlara anında git</td></tr>
+   <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>B</kbd> · Sol kenardan sağa kaydır</td><td>Sol menüyü aç veya daralt (iPhone/iPad’de 1:1 parmak takibi)</td></tr>
+   <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> · Sağ kenardan sola kaydır</td><td>Sağ canlı önizleme / web / kod panelini aç veya kapat</td></tr>
+   <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd></td><td>Eşzamanlı Sohbet / Asistan penceresini aç veya Çalışmaya dön</td></tr>
+   <tr><td>Alt menüde parmakla sola/sağa kaydır</td><td>Mobilde Ana Sayfa, Çalışma, Projeler, Keşfet ve Dot arasında tek elle geç</td></tr>
+  </tbody>
+ </table>
+</div>
+
+<section data-cat="mcp"><h2>MCP Sunucuları, Tasarım Akışı ve Eşzamanlı Çalışma</h2>
+<article id="mcp-tasarim"><h3>MCP Sunucuları, Canva ve Higgsfield Tasarım Akışı <span class="kv-badge-new">v6.94.2</span></h3><ol>
+<li>Sol menüden <b>Bağlantılar</b> ekranını aç. Üstte yer alan <b>MCP Sunucuları ve Tasarım Köprüleri</b> bölümünde Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP veya özel bir HTTPS MCP sunucusu için hazır şablon düğmesine tıkla.</li>
+<li>Sunucu adresini ve gerekiyorsa Bearer / API anahtarını girip <b>Kaydet ve test et</b> de. Anahtar sunucuda şifreli saklanır; Gitmapp gerçek <code>initialize</code> ve <code>tools/list</code> JSON-RPC el sıkışmasını çalıştırıp kullanılabilir araçları listeler.</li>
+<li>Canva veya Higgsfield’da görsel/video ürettiğinde ya da Canva’daki <b>Mevcut tasarımlarım</b> listesinden bir tasarım seçip PNG olarak dışa aktardığında üç doğrudan akış sunulur: <b>Sahneye / Projeye Ekle</b>, <b>Tasarım Sahnesine Al</b> (taşınabilir kart olarak) veya <b>AI ile Sayfaya Yerleştir</b>.</li>
+</ol><h4>Teknik bilgi</h4><p>Etkin durumdaki tüm MCP sunucularının araç özeti Stüdyo yapay zekâ bağlamına otomatik eklenir. Sunucu tarafı SSRF koruması yalnız herkese açık <code>https://</code> MCP uç noktalarına izin verir; token değerleri hiçbir yanıtta düz metin olarak dönmez.</p><p>İlgili konular · <a href="#baglantilar">Bağlantılar ve MCP Merkezi</a> · <a href="#tasinabilir-kartlar">Taşınabilir Kartlar ve Tasarım Sahnesi</a></p><a href="../#baglantilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+
+<article id="calisma-sohbet"><h3>Çalışma ↔ Sohbet Eşzamanlılık ve Akıl Yürütme Özetleri <span class="kv-badge-new">v6.94.2</span></h3><ol>
+<li>Stüdyo’da bir proje açıkken <b>Sohbet</b> (<kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>) görünümüne geçtiğinde üstteki <b>Eşzamanlı Durum Şeridi</b> aktif proje adını, çalışma dalını ve Stüdyo’nun canlı çalışıp çalışmadığını anlık gösterir.</li>
+<li>Her yapay zekâ yanıtı ve üretim adımında <b>Akıl Yürütme ve Çalışma Günlüğü</b> (ör. <i>“12 sn çalışıldı · 4 adım”</i>) hangi araçların çağrıldığını, nelerin değiştiğini ve son adım özetini tek bakışta gösterir; dokunarak tüm adımları açıp kapatabilirsin.</li>
+<li>Sohbette aldığın kararları tek tıkla <b>Çalışmaya geç</b>, <b>Prompta dönüştür</b> veya <b>Geliştirmeye başla</b> ile aynı proje kapsamına aktar; proje taslağı, seçili dil modeli ve dal bilgisi sıfırlanmaz.</li>
+</ol><h4>Teknik bilgi</h4><p>Çalışma ve Sohbet aynı oturum kapsamını (<code>scope</code>) paylaşır. Üretim sürerken sohbete geçersen üst şeritte canlı gösterge aktif kalır ve iş tamamlandığında çıktı Stüdyo’da hazır bekler.</p><p>İlgili konular · <a href="#studio">Stüdyo · Geliştir</a> · <a href="#asistan">Asistan ve sesli rehber</a></p><a href="../#studio">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+
+<article id="parmak-hareketleri"><h3>Parmak Hareketleri ve iPhone/iPad Panelleri <span class="kv-badge-new">v6.94.2</span></h3><ol>
+<li><b>Sol menü:</b> Ekranın sol kenarından (40 px şerit) sağa doğru parmağını kaydır; menü parmağını 1:1 takip ederek açılır, sola ittiğinde yaylanma hissiyle kapanır.</li>
+<li><b>Sağ canlı panel:</b> Sağ kenardan sola kaydırarak Önizleme, Kod, Web ve Sunucu panelini aç; sağa iterek kapat.</li>
+<li><b>Alt gezinti şeridiyle sayfa geçişi:</b> Telefonda alt çubuk (Ana Sayfa · Çalışma · Projeler · Keşfet · Dot) üzerinde parmağını sola/sağa kaydırarak tek elle sayfalar arasında geç.</li>
+</ol><h4>Teknik bilgi</h4><p>Tüm dokunmatik kontroller mobilde en az 36×36 px dokunma hedefini korur. Yatay kaydırılabilir kart şeritleri ve Tasarım Sahnesi tuvali parmak hareketi çakışmalarından yalıtılmıştır; sistemin <i>Hareketi Azalt</i> tercihi açıksa yay animasyonları sadeleşir.</p><a href="#konular">İçindekilere dön</a></article>
+
+<article id="tasinabilir-kartlar"><h3>Taşınabilir Kartlar, Sihirli Prompt ve Tasarım Sahnesi <span class="kv-badge-new">v6.94.2</span></h3><ol>
+<li><b>Tasarım Sahnesi kartları:</b> Canva, Higgsfield veya görsel yükleme ile sahneye eklenen kartları başlığından tutup serbestçe taşıyabilir, köşe tutamacından orantılı boyutlandırabilirsin.</li>
+<li><b>Sihirli Prompt ve Yüzen Araçlar:</b> Stüdyo’daki yüzen Sihirli Prompt çubuğunu, Gitmapp araç kapsülünü, Pilot dal kartını ve Rehber düğmesini ekranın istediğin köşesine sürükleyip bırakabilirsin; konumların tarayıcıda hatırlanır.</li>
+<li><b>Akış Vitrini sürükle-bırak:</b> Masaüstünde kartı doğrudan, mobilde sürükleme tutamacıyla istem kutusuna bırakarak şablon veya görsel referansı ekleyebilirsin.</li>
+</ol><h4>Teknik bilgi</h4><p>Tüm taşınabilir kartlar <code>requestAnimationFrame</code> ve GPU hızlandırmalı <code>translate3d</code> kullanır; sürükleme sırasında arka plandaki <code>iframe</code> katmanları işaretçi yakalamasını bozmaz ve pencere odağı kaybedilse bile kilitli kalmaz.</p><a href="#konular">İçindekilere dön</a></article>
+
+<article id="dot"><h3>Dot Sesli Asistan</h3><ol>
+<li>Telefonda alt çubuktaki <b>Dot</b> sekmesinden veya masaüstünde üst çubuktaki kulaklık simgesinden Dot görüşmesini aç.</li>
+<li>Türkçe konuşarak veya yazarak yeni proje başlat, mevcut Stüdyo çalışmasını güncelle ya da GitHub / Hostinger / Supabase bağlantını kontrol et.</li>
+</ol><h4>Teknik bilgi</h4><p>Ses bağlantısı kesildiğinde hata nedeni açıkça gösterilir ve aynı görüşmeden yazılı sohbet veya tarayıcı sesiyle kesintisiz devam edebilirsin.</p><a href="../#dot">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</section>
+
+<section data-cat="baslangic"><h2>Başlangıç ve proje geliştirme</h2>
 <article id="ana"><h3>İlk çalışmanı başlat</h3><ol>
 <li>Fikrini bir cümleyle yaz. Kimin kullanacağını ve ilk ekranda hangi işi tamamlayacağını belirt.</li>
 <li>Hazır bir öneriyle de başlayabilirsin. Stüdyo açıldığında isteği kontrol edip üretime gönder.</li>
@@ -160,7 +245,7 @@
 <li>Yeni sürüm bildirimi geldiğinde devam eden Stüdyo işini tamamla, ardından güncellemeyi uygula.</li>
 </ol><h4>Teknik bilgi</h4><p>Bildirim açık sürüm ile sunucunun bildirdiği sürümü karşılaştırır. Üretim sürerken sayfayı yenilemek işi kesebilir.</p><a href="../#guncel">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 </section>
-<section><h2>Keşfet ve tasarım araçları</h2>
+<section data-cat="kesfet"><h2>Keşfet ve tasarım araçları</h2>
 <article id="magaza"><h3>Keşfet ve Oyunlar</h3><ol>
 <li>Keşfet’i açıp kategori veya arama ile sonuçları daralt. Menüde Oyunlar’ı seçmek oyun kategorisini açar.</li>
 <li>Bir kartı seçerek uygulama ayrıntısına git. Listeye döndüğünde filtreleri değiştirerek benzer uygulamaları karşılaştır.</li>
@@ -185,8 +270,16 @@
 <li>Kütüphaneden kullanacağın bileşeni seç. Açık ve koyu zeminde görünümünü kontrol et.</li>
 <li>Kodu almak için Kopyala’yı, kayıtlı çalışmana taşımak için Projeme ekle’yi seç. Tek başına düzenlemek için Stüdyo’da aç.</li>
 </ol><h4>Teknik bilgi</h4><p>Kopyalama panoya yazar. Projeye ekleme işleminde hedef projeyi seçmen gerekir.</p><a href="../#elementler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="efektler"><h3>Efektler ve Mikro Etkileşimler</h3><ol>
+<li>Keşfet altındaki Efektler sekmesini aç; geçiş, kart parlama, kaydırma ve mikro etkileşim örneklerini canlı dene.</li>
+<li>Beğendiğin efekti kopyalayıp Stüdyo’daki mevcut projene tek tıkla uygula.</li>
+</ol><h4>Teknik bilgi</h4><p>Tüm efektler <code>prefers-reduced-motion</code> tercihini izler; hareket azaltma açık cihazlarda sadeleştirilir.</p><a href="../#efektler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<article id="tasarim-kutuphanesi"><h3>Tasarım Kütüphanesi</h3><ol>
+<li>Tipografi eşleşmelerini, renk rollerini ve sayfa düzeni bloklarını açık/koyu zeminde incele.</li>
+<li>Seçtiğin tasarım sistemini Stüdyo’da referans olarak aç ve kendi sektörüne uyarla.</li>
+</ol><h4>Teknik bilgi</h4><p>Tasarım Kütüphanesi kabuk stilini zorla aktarmaz; seçtiğin palet ve tipografi yalnız hedef projene uygulanır.</p><a href="../#tasarim-kutuphanesi">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="beceriler"><h3>Beceriler ve sektör kurulum planları</h3><ol>
-<li>İş koluna uygun becerinin ayrıntısını aç. Önerilen ekranlar, veri modeli ve iş kurallarını incele.</li>
+<li>Sol menüden <b>Beceriler</b>’i aç. İş koluna uygun becerinin ayrıntısını incele; önerilen ekranlar, veri modeli ve iş kurallarını gör.</li>
 <li>“Nasıl kullanılır” adımlarını izle. Beceriyi yükle veya “Bununla uygulama yap” ile örnek verili üretime başla.</li>
 </ol><h4>Teknik bilgi</h4><p>Yüklenen beceri Stüdyo üretimine talimat sağlar. Sektör planını Stüdyo’ya taşıdığında göndermeden önce isteği düzenleyebilirsin.</p><p>İlgili konular · <a href="#planlar">Bir sektör için kurulum planı hazırlama</a></p><a href="../#beceriler">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="figma"><h3>Figma Kütüphanesi</h3><ol>
@@ -201,16 +294,16 @@
 <li>Sol menüden veya mesaj kutusundaki artı düğmesinden Araçlar ve beceriler’i aç. Araç adıyla ara veya Tasarım, Bağlantı ve Üretim kategorilerinden birini seç.</li>
 <li>Eklentiler ile servis bağlantılarını yönet. Bağdaştırıcılar ile bağlantı türünü seç. Beceriler ile projede kullanacağın işlevleri bul.</li>
 </ol><a href="../#araclar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
-<article id="baglantilar"><h3>Bağlantılar</h3><ol>
-<li>Sol menüden Bağlantılar’ı aç. GitHub, Google, Canva, Higgsfield veya Hostinger kartını seç; hesabın durumunu ve kullanılabilir işlemleri incele.</li>
-<li>Bağla veya Yeniden bağla ile hesabını yetkilendir. Durumu yenile, yalnız kontrol isteği gönderir; üretim veya hesap bağlama işlemini tekrarlamaz.</li>
-<li>Canva ve Higgsfield’da Çalışma alanında aç ile aracına geç. Çıktıyı projene ve Görsel Atölyesi’ne al. Yarım kalan iş varsa İşi kontrol et aynı işten devam eder.</li>
+<article id="baglantilar"><h3>Bağlantılar ve MCP Merkezi</h3><ol>
+<li>Sol menüden <b>Bağlantılar</b>’ı aç. GitHub, Google, Canva, Higgsfield ve Hostinger hesap kartlarını tek bakışta yönet; <b>Bağla</b> veya <b>Durumu yenile</b> ile gerçek yetki durumunu gör.</li>
+<li>Sayfanın üstündeki <b>MCP Sunucuları ve Tasarım Köprüleri</b> alanında Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP veya özel bir HTTPS MCP sunucusunu şifreli token ile ekle, <b>Test et</b> ile canlı araç listesini doğrula.</li>
+<li>Canva ve Higgsfield’da <b>Çalışma alanında aç</b> ile araca geç; mevcut Canva tasarımlarını listele veya yeni görsel/video üret, çıktıyı tek tıkla Projeye, Tasarım Sahnesi’ne veya AI yerleştirme akışına aktar.</li>
 <li>Eklentileri aç ile ödeme, randevu, mesajlaşma ve veri ayarlarını projene ekle. Git8 hesabındaki mevcut ve yeni projeleri kapsar; otomasyon kurallarını Git8 ekranından seç.</li>
-</ol><h4>Erişim kapsamı</h4><p>Google ile giriş, Drive, Gmail veya Takvim erişimi vermez. Bir anahtarın kaydedilmiş olması üretim yetkisinin doğrulandığı anlamına gelmez. Ücretli işlemler ve kullanılamayan yetenekler kartın ayrıntılarında belirtilir. Pencereyi kapatmak sağlayıcıdaki üretimi iptal etmez; kimliği alınamayan iş yeni bir istekle otomatik tekrarlanmaz.</p><a href="../#baglantilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+</ol><h4>Erişim kapsamı</h4><p>MCP anahtarları ve sağlayıcı token’ları sunucuda şifreli saklanır, hiçbir zaman tarayıcıya geri gönderilmez. Google ile giriş, Drive/Gmail erişimi vermez. Pencereyi kapatmak sağlayıcıdaki üretimi iptal etmez; yarım kalan iş “İşi kontrol et” ile aynı kimlikten sürdürülür.</p><p>İlgili konular · <a href="#mcp-tasarim">MCP Sunucuları, Canva ve Higgsfield Akışı</a></p><a href="../#baglantilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="bagdastiricilar"><h3>Bağdaştırıcılar</h3><ol>
-<li>Bir hesap kartı seç. Bağlantılar merkezinden hesap erişimini ve gerçek durumunu yönet.</li>
-<li>Özel API, MCP sunucusu veya kayıt defteri tanımlarını uygulama eklentilerinden kaydet. Kaydettikten sonra adresi ve açıklamayı kontrol et.</li>
-</ol><h4>Teknik bilgi</h4><p>Özel tanımlar bu tarayıcıda tutulur. Adres kaydetmek hesabı yetkilendirmez; MCP tanımı tek başına çalışan araç bağlantısı oluşturmaz. Gizli anahtarı bu tanım alanlarına yazma.</p><a href="../#bagdastiricilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<li>Bir hesap kartı seç. Bağlantılar merkezinden hesap erişimini, gerçek durumunu ve sunucu taraflı MCP bağlantılarını yönet.</li>
+<li>Herkese açık API tanımlarını uygulama eklentilerinden kaydet; gizli API anahtarı veya Bearer token gerektiren MCP sunucularını Bağlantılar › MCP Sunucuları üzerinden şifreli ekle.</li>
+</ol><h4>Teknik bilgi</h4><p>Tarayıcıda tutulan özel API tanımları herkese açık uç noktalar içindir; gizli anahtar içeren tüm MCP ve sağlayıcı bağlantıları sunucuda şifreli saklanır.</p><a href="../#bagdastiricilar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="sektor"><h3>Sektör kataloğu</h3><ol>
 <li>Sektör ve tasarım biçimi seç. Canlı önizlemede örnek bir kayıt oluşturarak akışı dene.</li>
 <li>“Stüdyo’da taslak aç” ile tasarımı taşı. Hazırlanan istekte işletme bilgilerini doldurup Gönder’e bas.</li>
@@ -220,7 +313,7 @@
 <li>Telefonda kullanacağın akışı örnek üzerinde dene. Başka bir konsept seçmek için galeriye dön.</li>
 </ol><h4>Teknik bilgi</h4><p>Seçilen konsept sayfa adresindeki app parametresiyle açılır. Bu adresi paylaşarak aynı tasarımı gösterebilirsin.</p><a href="../catalog/mobile-concepts/">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 </section>
-<section><h2>Üretim, otomasyon ve hizmet talepleri</h2>
+<section data-cat="otomasyon"><h2>Üretim, otomasyon ve hizmet talepleri</h2>
 <article id="kreator"><h3>Kreatör Stüdyosu</h3><ol>
 <li>Marka profilini doldur. Sahneler’de içeriğin konusunu ve hedef platformu seçip üretilen metinleri gözden geçir.</li>
 <li>Kurguda sahnele ile senaryoyu aç. Sahneyi böl, sırala veya seslendir. Altyazı ve müziği kontrol edip videoyu dışa aktar.</li>
@@ -235,9 +328,10 @@
 <li>İlgili işe geç. Git8 bildirimini incelediğinde Okundu’yu seç. Beklediğin olay görünmüyorsa Git8 kuralını aç.</li>
 </ol><h4>Teknik bilgi</h4><p>Git8 bildirimleri hesapla ilişkilidir. Bir bildirimi okundu olarak işaretlemek alttaki proje işlemini gerçekleştirmez.</p><a href="../#eylem">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="modeller"><h3>Dil modelleri</h3><ol>
-<li>Model listesini açıp yapacağın işe uygun modeli incele. Hızlı bir taslak ve ayrıntılı geliştirme için seçenekleri karşılaştır.</li>
-<li>Stüdyo’da model seçiciyi aç. Üretimden sonra Hesabım içindeki Kullanım geçmişi’nden kullanılan modeli ve krediyi kontrol et.</li>
-</ol><h4>Teknik bilgi</h4><p>Kullanılabilir modeller platformun sağlayıcı yapılandırmasına, işlem maliyeti model sınıfına bağlıdır.</p><a href="../#modeller">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
+<li>Sol menüden <b>Dil Modelleri</b> ekranını aç veya hem masaüstünde hem telefonda Ana Sayfa, Stüdyo ve Sohbet istem kutusundaki model düğmesine dokun.</li>
+<li><b>Tümü, Hızlı, Dengeli, Güçlü</b> ve <b>Akıl Yürüten</b> süzgeçleriyle ihtiyacına uygun modeli bul, istersen <b>Test et</b> ile yanıt süresini doğrula ve <b>Stüdyo’da bu modelle başla</b> ile anında çalışmaya geç.</li>
+<li>Üretimden sonra Hesabım › Kullanım geçmişi’nden kullanılan modeli ve kredi harcamasını izle.</li>
+</ol><h4>Teknik bilgi</h4><p>Platformun varsayılan modellerine ek olarak Hesabım ekranından kendi OpenAI, Anthropic, Google Gemini veya LM Studio Cloud API anahtarlarını şifreli bağlayıp aynı model seçicide kullanabilirsin. Akıl yürütme destekli modellerde düşünme düzeyi (Düşük / Orta / Yüksek / Maksimum) ayarlanabilir.</p><a href="../#modeller">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 <article id="muhendis"><h3>Geliştirici atölyesi · Oracle ve SAP</h3><ol>
 <li>Oracle veya SAP sekmesini seç. Kod dosyanı içe aktar ya da metni yapıştır. Hata günlüğünü ve istediğin sonucu ekle.</li>
 <li>Önerilen değişikliği mevcut kodla karşılaştır. Uygun bulduğun düzenlemeyi al ve taslağını kaydet.</li>
@@ -263,7 +357,7 @@
 <li>Başka cihazdan takip için Sipariş sorgula’ya numarayı ve başvurudaki telefon veya e-postayı gir. Teslim adresi eklendiyse açıp sonucu incele.</li>
 </ol><h4>Teknik bilgi</h4><p>Sorgulama iki bilginin eşleşmesini gerektirir. Kayıt bulunamadığında numarayı ve başvuruda kullandığın iletişim bilgisini kontrol et.</p><a href="../#siparislerim">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 </section>
-<section><h2>Yönetim merkezi · Yönetici hesabı gerekir</h2>
+<section data-cat="yonetim"><h2>Yönetim merkezi · Yönetici hesabı gerekir</h2>
 <article id="yonetim"><h3>Yönetim merkezi ve Core agent</h3><ol>
 <li>Hesap menüsünden Yönetici görünümüne geç. Core agent’ta açık bir bulguyu seçip “Neden görüyorum?” ile etkilenen kayıtları incele.</li>
 <li>“Neye bakıyor” sekmesinden kuralın kaynağını ve son kontrolünü doğrula. Önerilen işi uygula, ertele veya ilgili işlem sayfasına geç. Ardından karar kaydını kontrol et.</li>
@@ -363,4 +457,4 @@
 <li>Paket, mobil, bakım, barındırma ve yapay zekâ bedellerini kontrol et. Fiyatları kaydedip Bize Yaptır formunda yeni bir teklifin özetini incele.</li>
 </ol><h4>Teknik bilgi</h4><p>İşletme ve fiyat ayarları sunucuda saklanır. WhatsApp numarası tanımlıysa müşteri talep gönderdiğinde özet hazır mesaj olarak açılabilir.</p><a href="../#ayar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 </section>
-</main></body></html>
+</main></div></body></html>

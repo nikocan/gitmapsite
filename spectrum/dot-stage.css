@@ -1,0 +1,182 @@
+/* Dot 3D Süzülen Bildirimler ve İnteraktif Sunum Sahnesi (v6.94.0) */
+.gm-dot-float-wrap{
+  position:fixed;z-index:460;top:calc(16px + env(safe-area-inset-top,0px));inset-inline:0;
+  display:flex;justify-content:center;padding:0 16px;pointer-events:none;
+  perspective:1200px;
+}
+.gm-dot-float{
+  pointer-events:auto;width:min(540px,100%);
+  display:grid;gap:10px;padding:14px 16px;border-radius:20px;
+  color:var(--txt);background:var(--spectrum-panel,var(--bg));
+  border:1px solid var(--line);
+  box-shadow:0 24px 64px rgba(0,0,0,.38),0 2px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  transform-origin:50% 0%;
+  animation:gmDotGlide3D .52s cubic-bezier(.16,1,.3,1) both;
+  transition:transform .24s ease,box-shadow .24s ease;
+}
+.gm-dot-float:hover{
+  transform:translate3d(0,2px,14px) rotateX(1.5deg);
+  box-shadow:0 30px 72px rgba(0,0,0,.44),0 4px 14px rgba(0,0,0,.22);
+}
+.gm-dot-float.is-urgent{border-color:color-mix(in srgb,var(--bad,#e5484d) 65%,var(--line))}
+.gm-dot-float.is-important{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+@keyframes gmDotGlide3D{
+  0%{opacity:0;transform:translate3d(0,-34px,-90px) rotateX(22deg) scale(.92)}
+  60%{opacity:1;transform:translate3d(0,4px,12px) rotateX(-2deg) scale(1.01)}
+  100%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .gm-dot-float{animation:gmDotFade .18s ease both;transition:none}
+  .gm-dot-float:hover{transform:none}
+  @keyframes gmDotFade{from{opacity:0}to{opacity:1}}
+}
+.gm-dot-float-top{display:flex;align-items:center;gap:8px;min-width:0}
+.gm-dot-float-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+  background:var(--fill1);border:1px solid var(--line);color:var(--txt);flex:none;
+}
+.gm-dot-float.is-urgent .gm-dot-float-pill{background:color-mix(in srgb,var(--bad,#e5484d) 18%,var(--fill1));border-color:color-mix(in srgb,var(--bad,#e5484d) 55%,var(--line))}
+.gm-dot-float.is-important .gm-dot-float-pill{background:color-mix(in srgb,var(--acc) 16%,var(--fill1));border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.gm-dot-float-title{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-dot-float-kbd{
+  font-size:11px;padding:3px 7px;border-radius:8px;background:var(--fill1);
+  border:1px solid var(--line);color:var(--label2,var(--txt));flex:none;
+}
+.gm-dot-float-summary{margin:0;font-size:13.5px;line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
+.gm-dot-float-ask{
+  margin:0;font-size:12.5px;color:var(--label2,var(--txt));display:flex;align-items:center;gap:6px;
+}
+.gm-dot-float-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.gm-dot-float-actions .btn{min-height:36px;padding:0 11px;font-size:12.5px}
+
+/* Dot İnteraktif Sunum ve Çalışma Sahnesi */
+.gm-dot-stage-bg{
+  position:fixed;inset:0;z-index:405;display:grid;place-items:center;
+  padding:16px 16px calc(16px + var(--safe-b,0px));
+  background:rgba(6,8,14,.56);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.gm-dot-stage{
+  width:min(1160px,100%);height:min(820px,calc(var(--app-h) - 32px - var(--safe-b,0px)));
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);min-width:0;min-height:0;
+  color:var(--txt);background:var(--spectrum-panel,var(--bg));
+  border:1px solid var(--line);border-radius:22px;overflow:hidden;
+  box-shadow:0 28px 90px rgba(0,0,0,.45);
+}
+.gm-dot-stage-head{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;
+  border-bottom:1px solid var(--line);min-width:0;flex-wrap:wrap;
+}
+.gm-dot-stage-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.gm-dot-stage-brand h2{margin:0;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-dot-stage-brand small{display:block;font-size:12px;color:var(--label2,var(--txt));opacity:.85}
+.gm-dot-stage-head-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gm-dot-stage-nav{
+  display:flex;align-items:center;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);
+  overflow-x:auto;scrollbar-width:none;
+}
+.gm-dot-stage-nav::-webkit-scrollbar{display:none}
+.gm-dot-stage-tab{
+  display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:11px;
+  border:1px solid transparent;background:transparent;color:var(--txt);font-size:13px;font-weight:600;
+  cursor:pointer;white-space:nowrap;flex:none;
+}
+.gm-dot-stage-tab:hover{background:var(--fill1)}
+.gm-dot-stage-tab[aria-selected="true"]{
+  background:var(--fill1);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));
+}
+.gm-dot-stage-tab b{
+  font-size:11px;padding:1px 6px;border-radius:999px;background:var(--fill2,var(--fill1));border:1px solid var(--line);
+}
+.gm-dot-stage-tab b.urgent{background:color-mix(in srgb,var(--bad,#e5484d) 22%,var(--fill1));border-color:color-mix(in srgb,var(--bad,#e5484d) 55%,var(--line))}
+.gm-dot-stage-body{
+  overflow:auto;padding:16px;display:grid;gap:14px;align-content:start;min-height:0;min-width:0;
+}
+
+/* KPI ve kart ızgaraları */
+.gm-dot-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.gm-dot-kpi{
+  text-align:left;padding:13px 14px;border-radius:16px;border:1px solid var(--line);
+  background:var(--fill1);color:var(--txt);display:grid;gap:4px;cursor:pointer;
+  transition:border-color .16s ease,transform .16s ease;
+}
+.gm-dot-kpi:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));transform:translateY(-1px)}
+.gm-dot-kpi span{font-size:12px;color:var(--label2,var(--txt));opacity:.85}
+.gm-dot-kpi strong{font-size:24px;line-height:1.15;letter-spacing:-.02em}
+.gm-dot-kpi small{font-size:11.5px;color:var(--label2,var(--txt));opacity:.8}
+
+.gm-dot-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.gm-dot-card{
+  display:grid;gap:6px;padding:13px;border-radius:15px;border:1px solid var(--line);
+  background:var(--fill1);min-width:0;align-content:start;
+}
+.gm-dot-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.gm-dot-card h3{margin:0;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.gm-dot-card p{margin:0;font-size:13px;line-height:1.45;color:var(--label2,var(--txt));overflow-wrap:anywhere}
+.gm-dot-badge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;
+  border:1px solid var(--line);background:var(--bg);color:var(--txt);flex:none;
+}
+.gm-dot-badge.ok{border-color:color-mix(in srgb,var(--ok,#2fb344) 55%,var(--line))}
+.gm-dot-badge.urgent{border-color:color-mix(in srgb,var(--bad,#e5484d) 65%,var(--line))}
+.gm-dot-badge.important{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+
+/* Mail Kutusu (Gmail tarzı) */
+.gm-dot-mail-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.gm-dot-mail-folders{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:220px}
+.gm-dot-mail-search{flex:1 1 200px;max-width:300px}
+.gm-dot-mail-split{
+  display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px;min-height:420px;
+}
+.gm-dot-mail-list{
+  display:grid;gap:6px;align-content:start;max-height:540px;overflow:auto;
+  padding-right:4px;
+}
+.gm-dot-mail-row{
+  text-align:left;padding:11px 12px;border-radius:14px;border:1px solid var(--line);
+  background:var(--fill1);color:var(--txt);display:grid;gap:4px;cursor:pointer;min-width:0;
+}
+.gm-dot-mail-row.is-active{border-color:color-mix(in srgb,var(--acc) 70%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--fill1))}
+.gm-dot-mail-row.is-unread strong{font-weight:800}
+.gm-dot-mail-row-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.gm-dot-mail-row strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-dot-mail-row p{margin:0;font-size:12.5px;color:var(--label2,var(--txt));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gm-dot-mail-detail{
+  border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--fill1);
+  display:grid;gap:12px;align-content:start;min-width:0;
+}
+.gm-dot-mail-body{
+  margin:0;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);
+  font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;
+}
+.gm-dot-mail-form{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--fill1)}
+.gm-dot-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+
+/* Slayt Sunumu Sahnesi */
+.gm-dot-slide-frame{
+  border:1px solid var(--line);border-radius:20px;padding:22px;
+  background:linear-gradient(155deg,var(--fill1),var(--bg));
+  display:grid;gap:16px;min-height:360px;align-content:start;
+}
+.gm-dot-slide-head{display:grid;gap:6px}
+.gm-dot-slide-head h3{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+.gm-dot-slide-head p{margin:0;font-size:14px;color:var(--label2,var(--txt))}
+.gm-dot-slide-bullets{margin:0;padding-left:18px;display:grid;gap:7px;font-size:14px;line-height:1.5}
+.gm-dot-slide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gm-dot-slide-dots{display:flex;align-items:center;gap:6px}
+.gm-dot-slide-dot{
+  width:10px;height:10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--fill1);cursor:pointer;padding:0;
+}
+.gm-dot-slide-dot[aria-current="true"]{width:26px;background:var(--acc);border-color:var(--acc)}
+
+/* Notlar & Hatırlatmalar */
+.gm-dot-split-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+
+@media(max-width:860px){
+  .gm-dot-mail-split{grid-template-columns:1fr}
+  .gm-dot-stage{height:calc(var(--app-h) - 16px - var(--safe-b,0px));border-radius:16px}
+  .gm-dot-stage-bg{padding:8px 8px calc(8px + var(--safe-b,0px))}
+  .gm-dot-slide-head h3{font-size:20px}
+}

@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import {
+  buildDotSystemContext,
+  buildDotSovereignPrompt,
+  parseSovereignReply,
+  runDotChatWithFailover,
+  verifyLiveUrl,
+  searchDotSkills,
+  DOT_TOOL_CATALOG
+} from "./dot-brain.mjs";
+
+test("buildDotSystemContext canlı sistem özetini sır sızdırmadan üretir", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE apps (id TEXT PRIMARY KEY, owner_id TEXT);
+    CREATE TABLE agent_projects (id TEXT PRIMARY KEY);
+    CREATE TABLE user_keys (user_id TEXT, provider TEXT, enc TEXT);
+    CREATE TABLE hostinger_deploy_runs (id TEXT PRIMARY KEY, user_id TEXT, domain TEXT, status TEXT, live_url TEXT, error TEXT, created TEXT, finished TEXT);
+  `);
+  db.prepare("INSERT INTO apps VALUES ('a1','u1'),('a2','u1')").run();
+  db.prepare("INSERT INTO user_keys VALUES ('u1','openai','ENC:secret')").run();
+  db.prepare("INSERT INTO hostinger_deploy_runs VALUES ('r1','u1','kafem.com','ok','https://kafem.com',NULL,'2026-12-10','2026-12-10')").run();
+
+  const ctx = buildDotSystemContext({
+    db,
+    user: { id: "u1", github_token: "tok", hostinger_token: "htok" },
+    screen: "studio",
+    policy: "auto",
+    query: "e-ticaret ödeme tasarımı"
+  });
+
+  assert.equal(ctx.policy.id, "auto");
+  assert.equal(ctx.capabilities.appsCount, 2);
+  assert.equal(ctx.capabilities.connectors.github, true);
+  assert.equal(ctx.capabilities.connectors.hostinger, true);
+  assert.deepEqual(ctx.capabilities.connectors.customProviders, ["openai"]);
+  assert.equal(ctx.capabilities.lastHostingerDeploy.liveUrl, "https://kafem.com");
+  assert.ok(ctx.capabilities.skillsCatalogCount > 10);
+  assert.ok(!JSON.stringify(ctx).includes("ENC:secret"));
+  assert.ok(!JSON.stringify(ctx).includes("htok"));
+});
+
+test("parseSovereignReply geçerli uiActions ve proposal nesnelerini ayrıştırır, tehlikeli seçicileri eler", () => {
+  const raw = JSON.stringify({
+    reply: "Bağlantılar ekranını açıyorum ve Hostinger VPS yayın çekmecesini hazırlıyorum.",
+    tone: "ogretici",
+    proposal: { kind: "publish", domain: "https://Kafem.com/test" },
+    uiActions: [
+      { type: "navigate", view: "baglantilar", label: "Bağlantılar açılıyor" },
+      { type: "navigate", view: "javascript:alert(1)", label: "kötü" },
+      { type: "highlight", selector: ".wh-pub", label: "Canlıya Al düğmesi" },
+      { type: "highlight", selector: "<script>evil()</script>", label: "kötü" },
+      { type: "open_publish_drawer", label: "Yayın çekmecesi" }
+    ]
+  });
+
+  const out = parseSovereignReply(raw, { canWork: true });
+  assert.equal(out.tone, "ogretici");
+  assert.equal(out.proposal, undefined);
+  assert.equal(out.uiActions.length, 3);
+  assert.deepEqual(out.uiActions.map((a) => a.type), ["navigate", "highlight", "open_publish_drawer"]);
+});
+
+test("runDotChatWithFailover birincil model kesilince yedek modele geçip şeffaf not döner", async () => {
+  const res = await runDotChatWithFailover({
+    user: { id: "u1" },
+    messages: [{ role: "user", content: "Durum nedir?" }],
+    primaryChat: async () => { throw new Error("HTTP 429 rate limit"); },
+    fallbackChat: async () => JSON.stringify({ reply: "Sistem sağlıklı, devam edebiliriz.", tone: "aciklayici", proposal: null, uiActions: [] })
+  });
+
+  assert.match(res.failoverNote, /yedek modelle kesintisiz devam edildi/i);
+  assert.match(res.raw, /Sistem sağlıklı/);
+});
+
+test("verifyLiveUrl SSRF koruması uygular ve canlı HTTPS siteyi doğrular", async () => {
+  const blocked = await verifyLiveUrl("http://127.0.0.1:8787", { allowLocal: false });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /SSRF/i);
+
+  const okRes = await verifyLiveUrl("uygulamam.com", {
+    allowLocal: true,
+    fetchImpl: async (url) => ({
+      ok: true,
+      status: 200,
+      url,
+      text: async () => "<!doctype html><html><head><title>Kafem Canlı</title></head><body>Merhaba</body></html>"
+    })
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.https, true);
+  assert.equal(okRes.title, "Kafem Canlı");
+  assert.match(okRes.summary, /SSL aktif/);
+});
+
+test("searchDotSkills ve buildDotSovereignPrompt Türkçe beceri eşleşmesi ve onay sınırlarını taşır", () => {
+  const skills = searchDotSkills("tasarım ui", 4);
+  assert.ok(skills.length > 0);
+  assert.ok(DOT_TOOL_CATALOG.some((t) => t.name === "yayin_hazirla" && t.auto === false));
+  const prompt = buildDotSovereignPrompt({ channel: "text", timing: "10 Aralık 2026", context: { screen: "studio" }, policy: "auto" });
+  assert.match(prompt, /CLAUDE\.md/);
+  assert.match(prompt, /uiActions/);
+});
+
+test("v6.96.0: ana ekrandan yeni_proje önerisi, studio_control/approve_pending eylemleri ve liveScreen hata bağlamı ayrıştırılır", () => {
+  const ctx = buildDotSystemContext({
+    db: null,
+    user: { id: "u1" },
+    screen: "ana",
+    liveScreen: { view: "studio", title: "Nova CRM", kind: "app", model: "gemini-2.5-flash", hasDocument: true, lastError: "404 model bulunamadı" }
+  });
+  assert.equal(ctx.liveScreen.title, "Nova CRM");
+  assert.match(ctx.lastError, /404/);
+
+  const raw = JSON.stringify({
+    reply: "Diş kliniği randevu uygulamasını Stüdyo'da sıfırdan başlatıyorum.",
+    tone: "aciklayici",
+    proposal: { kind: "new_project", targetKind: "app", text: "Diş kliniği için online randevu ve tedavi takibi uygulaması oluştur." },
+    uiActions: [
+      { type: "start_new_project", kind: "app", prompt: "Diş kliniği için online randevu uygulaması oluştur.", label: "Yeni proje başlatılıyor" },
+      { type: "studio_control", action: "onizleme_ac", label: "Önizleme açılıyor" },
+      { type: "studio_control", action: "illegal_action", label: "Engellenmeli" },
+      { type: "approve_pending", label: "Onay çalıştırılıyor" }
+    ]
+  });
+  // canWork=false olsa bile (Yeni çalışma / #ana ekranı) new_project önerisi kabul edilmeli
+  const parsed = parseSovereignReply(raw, { canWork: false });
+  assert.equal(parsed.proposal.kind, "new_project");
+  assert.equal(parsed.proposal.targetKind, "app");
+  assert.equal(parsed.uiActions.length, 3);
+  assert.deepEqual(parsed.uiActions.map((a) => a.type), ["start_new_project", "studio_control", "approve_pending"]);
+});
+

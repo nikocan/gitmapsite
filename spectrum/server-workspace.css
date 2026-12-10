@@ -356,8 +356,8 @@
 .gm-sw-ai-msg.user {
   align-self: flex-end;
   max-width: 84%;
-  background: var(--conversation-user, #020661);
-  color: var(--conversation-user-ink, #ffffff);
+  background: var(--conversation-user, #1d283d);
+  color: var(--conversation-user-ink, #eef3ff);
   border: 0;
   border-radius: 18px;
   padding: 11px 15px;

@@ -435,6 +435,7 @@ export function extractPromptMentions(rawPrompt) {
     else if (/^(voxel|arnis|harita3b)\b/.test(low)) skillHints.push("plan-harita-voxel-dunya");
     else if (/^(masaustu|mygo|yerel)\b/.test(low)) skillHints.push("tasarim-yerel-masaustu-kabuk");
     else if (/^(3b|3d|threejs|webgl|blender|blueprint)\b/.test(low)) skillHints.push("tasarim-3b-sahne");
+    else if (/^(uzamsal|spatial|beyin|dot3b)\b/.test(low)) skillHints.push("tasarim-uzamsal-beyin-sahnesi");
     else if (/^(hareket|kinetik|motion|animasyon)\b/.test(low)) skillHints.push("tasarim-kinetik-hareket");
     else if (/^(design md|design|taste|estetik)\b/.test(low)) skillHints.push("kalite-design-md");
     else if (/^(oyun|game)\b/.test(low)) contextFlags.add("game");
