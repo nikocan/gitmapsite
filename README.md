@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Nano Banana (Gemini Image) ve WebAudio Canlı Ses Frekans Motoru (v6.94.3)
+
+- **Nerede?** Sunucuda `server/gemini-image.mjs` (`POST /api/media/gemini-image`, `GET /api/media/gemini-image/models`) ve `server/server.mjs`; arayüzde `spectrum/dot-spatial.js` (`computeAudioEnergy`, `createVoiceAnalyser`, Dot Tasarım 3B penceresi içi Nano Banana paneli), `spectrum/dot-spatial.css` ve `spectrum/dot-call.js`.
+- **Ne yapar?** Nano Banana (`gemini-2.5-flash-image`) ve Nano Banana Pro (`gemini-3-pro-image-preview`) modelleriyle doğrudan görsel üretir; kullanıcının kayıtlı Google Gemini anahtarı varsa 0 krediyle, yoksa sunucudaki `GEMINI_API_KEY` ile yalnızca başarılı üretimde kredi düşerek çalışır. Dot 3B sahnesinde WebAudio `AnalyserNode` mikrofon frekanslarını 60 FPS okuyarak 3B çekirdeği, dairesel spektrum halkasını ve merkez ses çubuklarını canlı sesine göre hareketlendirir; oturum kapanınca mikrofon izi ve `AudioContext` temizce sonlandırılır.
+- **Testler.** `node --test server/gemini-image.test.mjs server/dot-spatial.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## MCP Sunucu Merkezi, Canva/Higgsfield Akışı ve UX Denetimi (v6.94.2)
 
 - **Nerede?** Sunucuda `server/mcp-connections.mjs` (`GET/POST/PUT/DELETE /api/mcp/servers`, `POST /api/mcp/servers/:id/test`, `POST /api/mcp/servers/:id/call`, `promptContextForUser`) ve `server/server.mjs` (`GET /api/media/canva/designs`, `/api/ai/generate` MCP bağlam enjeksiyonu); arayüzde `catalog/connector-host.js` / `catalog/connector-center.css`, `spectrum/touch-gestures.{js,css}`, `spectrum/mobile-workspace.css`, `spectrum/magic-prompt.js`, `spectrum/design-canvas.js`, `spectrum/studio-flow-stage.js`, `spectrum/antigravity-flow.js`, `spectrum/envato-showcase.css`, `index.html` ve `kilavuz/`.

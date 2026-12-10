@@ -142,3 +142,62 @@ test("tasarim-uzamsal-beyin-sahnesi becerisi katalogda ve @uzamsal ipucuyla eşl
     "@uzamsal bahsetmesi uzamsal beyin sahnesi becerisini öne çıkarmalı"
   );
 });
+
+test("WebAudio AnalyserNode ses frekans hesaplayıcısı ve yaşam döngüsü doğru çalışır", async () => {
+  const { computeAudioEnergy, createVoiceAnalyser } = loadSpatial();
+
+  const silent = computeAudioEnergy(new Uint8Array(64));
+  assert.equal(silent.level, 0);
+  assert.equal(silent.bass, 0);
+  assert.equal(silent.bands.length, 5);
+
+  const vocalBins = new Uint8Array(64);
+  for (let i = 10; i < 30; i++) vocalBins[i] = 204; // orta frekans (insan sesi)
+  const vocal = computeAudioEnergy(vocalBins);
+  assert.ok(vocal.mid > 0.6, "orta frekans bandı yüksek olmalı");
+  assert.ok(vocal.level > 0.25);
+
+  // Sahte AudioContext + MediaStream ile AnalyserNode bağlantısı ve temiz kapatma
+  let trackStopped = false;
+  let disconnected = false;
+  let closed = false;
+  const fakeStream = {
+    getTracks: () => [{ stop: () => { trackStopped = true; } }]
+  };
+  class FakeAudioContext {
+    constructor() { this.state = "running"; }
+    createAnalyser() {
+      return {
+        fftSize: 0,
+        smoothingTimeConstant: 0,
+        frequencyBinCount: 64,
+        getByteFrequencyData(arr) { arr.fill(128); },
+        disconnect() { disconnected = true; }
+      };
+    }
+    createMediaStreamSource() {
+      return { connect() {}, disconnect() {} };
+    }
+    close() { closed = true; }
+  }
+
+  const handle = await createVoiceAnalyser({
+    AudioContextCtor: FakeAudioContext,
+    mediaDevices: { getUserMedia: async () => fakeStream }
+  });
+  assert.ok(handle, "AnalyserNode bağlantısı kurulmalı");
+  const sample = handle.sample();
+  assert.ok(sample.level > 0.45 && sample.level < 0.55);
+  handle.stop();
+  assert.equal(trackStopped, true, "mikrofon izi durdurulmalı");
+  assert.equal(disconnected, true, "analyser bağlantısı koparılmalı");
+  assert.equal(closed, true, "AudioContext kapatılmalı");
+  assert.equal(handle.sample().level, 0, "durdurulduktan sonra sıfır enerji dönmeli");
+
+  // Mikrofon izni reddedilirse sessizce null döner
+  const denied = await createVoiceAnalyser({
+    AudioContextCtor: FakeAudioContext,
+    mediaDevices: { getUserMedia: async () => { throw new Error("Permission denied"); } }
+  });
+  assert.equal(denied, null);
+});

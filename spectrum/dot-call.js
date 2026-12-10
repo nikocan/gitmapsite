@@ -121,7 +121,7 @@
     }
 
     const spatialApi = typeof window !== "undefined" && typeof window.GitmappDotSpatial === "function"
-      ? window.GitmappDotSpatial({ React, html, Icon })
+      ? window.GitmappDotSpatial({ React, html, Icon, api })
       : null;
 
     function DotCall({ Dialog, mobile, initialPanel, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,

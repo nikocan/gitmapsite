@@ -40,6 +40,7 @@ import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
+import { registerGeminiImageRoutes } from "./gemini-image.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -1770,6 +1771,11 @@ route("GET", "/api/media/higgsfield/:id", async ({ user, params }) => {
   return { status: j.status, url, kind: j.video?.url ? "video" : "image", error: j.error || null };
 });
 route("POST", "/api/media/higgsfield/:id/cancel", async ({ user, params }) => { need(user, 401, "Giriş yapın"); need(/^[\w-]{8,80}$/.test(params.id), 400, "Geçersiz iş"); await hfFetch(hfKey(user), "/requests/" + params.id + "/cancel", { method: "POST" }).catch(() => null); return { ok: true }; });
+registerGeminiImageRoutes({
+  route, need, str, q, decKey, useAi,
+  getPlatformKey: () => FALLBACK_KEYS.gemini || "",
+  getBaseUrl: () => E.TEST_GEMINI_IMAGE_BASE || (E.TEST_CONN_BASE ? E.TEST_CONN_BASE + "/gemini" : "https://generativelanguage.googleapis.com")
+});
 // Üretilen görseli uygulamaya gömülebilir veri adresine çevirir (sağlayıcı adresleri birkaç gün sonra silinir)
 route("POST", "/api/media/fetch", async ({ user, body }) => {
   need(user, 401, "Giriş yapın"); const url = String(body.url || "");

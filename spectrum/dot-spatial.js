@@ -428,7 +428,116 @@
     }))
   );
 
-  function createDotSpatial({ React, html, Icon }) {
+  const ZERO_AUDIO = Object.freeze({
+    level: 0,
+    bass: 0,
+    mid: 0,
+    treble: 0,
+    bands: Object.freeze([0, 0, 0, 0, 0])
+  });
+
+  /**
+   * AnalyserNode.getByteFrequencyData çıktısından (0..255) normalize [0..1]
+   * çok bantlı ses enerjisi (level, bass, mid, treble ve 5 görsel bant) hesaplar.
+   */
+  function computeAudioEnergy(bins) {
+    if (!bins || !bins.length) return ZERO_AUDIO;
+    const len = bins.length;
+    const bandAvg = (startFrac, endFrac) => {
+      const start = Math.max(0, Math.floor(len * startFrac));
+      const end = Math.max(start + 1, Math.min(len, Math.ceil(len * endFrac)));
+      let sum = 0;
+      for (let i = start; i < end; i++) {
+        const v = Number(bins[i]) || 0;
+        sum += clamp(v, 0, 255);
+      }
+      return clamp(sum / ((end - start) * 255), 0, 1);
+    };
+
+    const bass = bandAvg(0.0, 0.14);
+    const mid = bandAvg(0.14, 0.48);
+    const treble = bandAvg(0.48, 0.92);
+    const level = clamp(bass * 0.34 + mid * 0.46 + treble * 0.2, 0, 1);
+    const bands = [
+      bandAvg(0.0, 0.1),
+      bandAvg(0.1, 0.24),
+      bandAvg(0.24, 0.42),
+      bandAvg(0.42, 0.65),
+      bandAvg(0.65, 0.92)
+    ];
+    return { level, bass, mid, treble, bands };
+  }
+
+  /**
+   * Mikrofon veya mevcut MediaStream için WebAudio AnalyserNode bağlantısı kurar.
+   * İzin reddedilir veya tarayıcı desteklemezse hata fırlatmadan null döner.
+   */
+  async function createVoiceAnalyser(opts = {}) {
+    const AudioCtx = opts.AudioContextCtor || root.AudioContext || root.webkitAudioContext;
+    const mediaDevices = opts.mediaDevices || root.navigator?.mediaDevices;
+    if (!AudioCtx) return null;
+
+    let stream = opts.stream || null;
+    let ownsStream = false;
+    if (!stream) {
+      if (!mediaDevices?.getUserMedia) return null;
+      try {
+        stream = await mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        ownsStream = true;
+      } catch {
+        return null;
+      }
+    }
+
+    let audioCtx = null;
+    let source = null;
+    let analyser = null;
+    try {
+      audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        await audioCtx.resume().catch(() => {});
+      }
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source = audioCtx.createMediaStreamSource(stream);
+      source.connect(analyser);
+    } catch {
+      if (ownsStream) stream?.getTracks?.().forEach((tr) => tr.stop());
+      try { audioCtx?.close?.(); } catch {}
+      return null;
+    }
+
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    let stopped = false;
+
+    return {
+      analyser,
+      sample() {
+        if (stopped) return ZERO_AUDIO;
+        try {
+          analyser.getByteFrequencyData(freqData);
+          return computeAudioEnergy(freqData);
+        } catch {
+          return ZERO_AUDIO;
+        }
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        try { source?.disconnect?.(); } catch {}
+        try { analyser?.disconnect?.(); } catch {}
+        if (ownsStream) {
+          try { stream?.getTracks?.().forEach((tr) => tr.stop()); } catch {}
+        }
+        try { audioCtx?.close?.(); } catch {}
+      }
+    };
+  }
+
+  function createDotSpatial({ React, html, Icon, api }) {
     const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
     function DotSpatialStage({
@@ -436,6 +545,7 @@
       initialPanel,
       phase,
       voice,
+      audioStream,
       label,
       project,
       transcript,
@@ -461,8 +571,17 @@
     }) {
       const stageRef = useRef(null);
       const canvasRef = useRef(null);
+      const orbRef = useRef(null);
+      const analyserRef = useRef(null);
       const pointerRef = useRef({ nx: 0, ny: 0 });
       const retractTimers = useRef(new Map());
+      const [audioLive, setAudioLive] = useState(false);
+      const [nbPrompt, setNbPrompt] = useState("");
+      const [nbModel, setNbModel] = useState("nano-banana");
+      const [nbAspect, setNbAspect] = useState("16:9");
+      const [nbBusy, setNbBusy] = useState(false);
+      const [nbError, setNbError] = useState("");
+      const [nbImages, setNbImages] = useState([]);
       const [viewport, setViewport] = useState(() => ({
         width: typeof window !== "undefined" ? window.innerWidth : 1280,
         height: typeof window !== "undefined" ? window.innerHeight : 800
@@ -475,10 +594,25 @@
       const winMapRef = useRef(winMap);
       winMapRef.current = winMap;
 
-      const telemetry = useMemo(
-        () => classifyTelemetry(rawActivities, { project, phase, activeSkills, capTools, hasActionCard: !!actionCard }),
-        [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard]
-      );
+      const telemetry = useMemo(() => {
+        const base = classifyTelemetry(rawActivities, { project, phase, activeSkills, capTools, hasActionCard: !!actionCard });
+        if (nbBusy) {
+          base.design = {
+            ...base.design,
+            status: "active",
+            progress: 64,
+            summary: "Nano Banana görsel üretiyor…"
+          };
+        } else if (nbImages.length && base.design.status === "idle") {
+          base.design = {
+            ...base.design,
+            status: "done",
+            progress: 100,
+            summary: nbImages.length + " Nano Banana görseli hazır"
+          };
+        }
+        return base;
+      }, [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard, nbBusy, nbImages.length]);
       const telemetryRef = useRef(telemetry);
       telemetryRef.current = telemetry;
 
@@ -486,6 +620,79 @@
       phaseRef.current = phase;
       const busyRef = useRef(!!project?.busy);
       busyRef.current = !!project?.busy;
+
+      const generateNanoBanana = useCallback(async (event) => {
+        event?.preventDefault?.();
+        if (nbBusy || !api) return;
+        const prompt = nbPrompt.trim();
+        if (prompt.length < 3) {
+          setNbError("Üretilecek görseli kısaca tarif et.");
+          return;
+        }
+        setNbBusy(true);
+        setNbError("");
+        try {
+          const result = await api("POST", "/api/media/gemini-image", {
+            prompt,
+            model: nbModel,
+            aspect: nbAspect,
+            style: "3d"
+          });
+          const created = (result?.images || []).map((img, idx) => ({
+            id: Date.now() + "-" + idx,
+            data: img.data,
+            mimeType: img.mimeType,
+            label: result.label || "Nano Banana",
+            aspect: result.aspect || nbAspect,
+            prompt
+          }));
+          if (created.length) {
+            setNbImages((prev) => [...created, ...prev].slice(0, 6));
+            setNbPrompt("");
+          }
+        } catch (err) {
+          setNbError(err?.message || "Nano Banana görsel üretimi tamamlanamadı.");
+        } finally {
+          setNbBusy(false);
+        }
+      }, [api, nbBusy, nbPrompt, nbModel, nbAspect]);
+
+      // Live WebAudio AnalyserNode lifecycle: connects on voice/listening/audioStream and cleanly tears down
+      useEffect(() => {
+        const shouldListen = !!(audioStream || voice || phase === "listening");
+        if (!shouldListen) {
+          if (analyserRef.current) {
+            analyserRef.current.stop();
+            analyserRef.current = null;
+          }
+          setAudioLive(false);
+          return;
+        }
+        let cancelled = false;
+        let handle = null;
+        const onPageHide = () => {
+          handle?.stop?.();
+          if (analyserRef.current === handle) analyserRef.current = null;
+          setAudioLive(false);
+        };
+        if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
+        createVoiceAnalyser({ stream: audioStream || null }).then((created) => {
+          if (cancelled) {
+            created?.stop?.();
+            return;
+          }
+          handle = created;
+          analyserRef.current = created;
+          setAudioLive(!!created);
+        });
+        return () => {
+          cancelled = true;
+          if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
+          handle?.stop?.();
+          if (analyserRef.current && analyserRef.current === handle) analyserRef.current = null;
+          setAudioLive(false);
+        };
+      }, [voice, phase === "listening", audioStream]);
 
       // Measure stage dimensions accurately
       useEffect(() => {
@@ -742,25 +949,30 @@
           const activePhase = phaseRef.current;
           const isBusy = busyRef.current || activePhase === "working";
           const isSpeaking = activePhase === "speaking" || activePhase === "listening";
-          const energy = isBusy ? 1.45 : isSpeaking ? 1.3 : 0.85;
+          const audio = analyserRef.current ? analyserRef.current.sample() : ZERO_AUDIO;
+          const hasLiveAudio = audio.level > 0.015;
+          const energy = (isBusy ? 1.45 : isSpeaking ? 1.3 : 0.85) + audio.level * 1.45;
 
           const cx = width / 2 + pointerRef.current.nx * 12;
           const cy = height * (width < 760 ? 0.42 : 0.46) + pointerRef.current.ny * 10;
-          const baseRadius = (width < 760 ? 52 : 70) + (reduced ? 0 : Math.sin(t * 2.1) * 3.2 * energy);
+          const baseRadius = (width < 760 ? 52 : 70)
+            + (reduced ? 0 : Math.sin(t * 2.1) * 3.2 * energy)
+            + (reduced ? 0 : audio.bass * 18);
 
-          const primaryColor = isBusy ? "#60a5fa" : isSpeaking ? "#6ee7b7" : "#7dd3fc";
+          const primaryColor = isBusy ? "#60a5fa" : isSpeaking || hasLiveAudio ? "#6ee7b7" : "#7dd3fc";
           const secondaryColor = isBusy ? "#c084fc" : "#34d399";
 
-          // 1. Atmospheric halo around Dot brain
-          const halo = ctx.createRadialGradient(cx, cy, baseRadius * 0.15, cx, cy, baseRadius * 2.8);
+          // 1. Atmospheric halo around Dot brain (reacts to live audio level)
+          const haloRadius = baseRadius * (2.8 + audio.bass * 0.65);
+          const halo = ctx.createRadialGradient(cx, cy, baseRadius * 0.15, cx, cy, haloRadius);
           halo.addColorStop(0, primaryColor);
           halo.addColorStop(0.42, secondaryColor);
           halo.addColorStop(1, "transparent");
           ctx.save();
-          ctx.globalAlpha = isBusy || isSpeaking ? 0.24 : 0.14;
+          ctx.globalAlpha = clamp((isBusy || isSpeaking ? 0.24 : 0.14) + audio.level * 0.28, 0.12, 0.52);
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(cx, cy, baseRadius * 2.8, 0, Math.PI * 2);
+          ctx.arc(cx, cy, haloRadius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
@@ -768,14 +980,41 @@
           for (let r = 0; r < 3; r++) {
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.rotate((reduced ? 0 : t * (0.14 + r * 0.06) * (r % 2 === 0 ? 1 : -1)) + r * 0.85);
+            const speedBoost = 1 + audio.treble * 0.9;
+            ctx.rotate((reduced ? 0 : t * (0.14 + r * 0.06) * speedBoost * (r % 2 === 0 ? 1 : -1)) + r * 0.85);
             ctx.scale(1, 0.34 + r * 0.14);
             ctx.beginPath();
-            ctx.arc(0, 0, baseRadius * (1.28 + r * 0.27), 0, Math.PI * 2);
+            ctx.arc(0, 0, baseRadius * (1.28 + r * 0.27 + audio.mid * 0.09), 0, Math.PI * 2);
             ctx.strokeStyle = r === 1 ? secondaryColor : primaryColor;
-            ctx.globalAlpha = 0.28 - r * 0.05;
-            ctx.lineWidth = 1;
+            ctx.globalAlpha = clamp(0.28 - r * 0.05 + audio.level * 0.24, 0.12, 0.65);
+            ctx.lineWidth = 1 + audio.level * 0.7;
             ctx.stroke();
+            ctx.restore();
+          }
+
+          // 2b. Live radial frequency spectrum ring driven by WebAudio AnalyserNode
+          if (hasLiveAudio && !reduced) {
+            const ticks = 32;
+            const ringInner = baseRadius * 1.12;
+            ctx.save();
+            ctx.strokeStyle = primaryColor;
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = "round";
+            for (let i = 0; i < ticks; i++) {
+              const bandIdx = i % audio.bands.length;
+              const bandVal = audio.bands[bandIdx];
+              const angle = (i / ticks) * Math.PI * 2 + t * 0.25;
+              const spike = 4 + bandVal * 26 + audio.mid * 8;
+              const x1 = cx + Math.cos(angle) * ringInner;
+              const y1 = cy + Math.sin(angle) * ringInner;
+              const x2 = cx + Math.cos(angle) * (ringInner + spike);
+              const y2 = cy + Math.sin(angle) * (ringInner + spike);
+              ctx.globalAlpha = 0.25 + bandVal * 0.65;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
@@ -832,8 +1071,9 @@
           const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
           const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
-          const projected = SPHERE_NODES.map((pt) => {
-            const wave = reduced ? 1 : 1 + Math.sin(t * 3.1 + pt.seed) * 0.055 * energy;
+          const projected = SPHERE_NODES.map((pt, idx) => {
+            const bandBoost = audio.bands[idx % audio.bands.length] * 0.24;
+            const wave = reduced ? 1 : 1 + Math.sin(t * 3.1 + pt.seed) * (0.055 * energy + audio.mid * 0.08) + bandBoost;
             const x0 = pt.x * wave;
             const y0 = pt.y * wave;
             const z0 = pt.z * wave;
@@ -860,7 +1100,7 @@
               const b = projected[j];
               const dist = Math.hypot(a.x - b.x, a.y - b.y);
               if (dist < baseRadius * 0.52) {
-                ctx.globalAlpha = (1 - dist / (baseRadius * 0.52)) * 0.26;
+                ctx.globalAlpha = (1 - dist / (baseRadius * 0.52)) * (0.26 + audio.mid * 0.24);
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
                 ctx.lineTo(b.x, b.y);
@@ -878,7 +1118,7 @@
             ctx.fillStyle = depth > 0.58 ? primaryColor : secondaryColor;
             ctx.globalAlpha = 0.16 + depth * 0.78;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, (1.15 + depth * 1.8) * p.scale, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, (1.15 + depth * 1.8 + audio.treble * 0.7) * p.scale, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
@@ -887,16 +1127,33 @@
           if (!reduced) {
             for (let i = 0; i < AMBIENT_ORBIT.length; i++) {
               const sp = AMBIENT_ORBIT[i];
-              const a = sp.angle + t * sp.speed;
-              const px = cx + Math.cos(a) * sp.radius;
-              const py = cy + Math.sin(a) * sp.radius * 0.56;
+              const a = sp.angle + t * sp.speed * (1 + audio.treble * 1.2);
+              const px = cx + Math.cos(a) * (sp.radius + audio.bass * 16);
+              const py = cy + Math.sin(a) * (sp.radius + audio.bass * 16) * 0.56;
               ctx.save();
               ctx.fillStyle = i % 2 === 0 ? primaryColor : secondaryColor;
-              ctx.globalAlpha = 0.22 + Math.sin(t * 2 + i) * 0.14;
+              ctx.globalAlpha = clamp(0.22 + Math.sin(t * 2 + i) * 0.14 + audio.treble * 0.35, 0.1, 0.9);
               ctx.beginPath();
-              ctx.arc(px, py, sp.size, 0, Math.PI * 2);
+              ctx.arc(px, py, sp.size + audio.treble * 0.8, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
+            }
+          }
+
+          // 6. Sync central orb voice bars directly with WebAudio frequency bands (no React re-render)
+          const orbEl = orbRef.current;
+          if (orbEl && !reduced) {
+            const bars = orbEl.children;
+            if (hasLiveAudio) {
+              for (let i = 0; i < bars.length; i++) {
+                const v = audio.bands[i % audio.bands.length];
+                const scaleY = 0.45 + v * 1.45;
+                bars[i].style.transform = `scaleY(${scaleY.toFixed(2)})`;
+              }
+            } else {
+              for (let i = 0; i < bars.length; i++) {
+                if (bars[i].style.transform) bars[i].style.transform = "";
+              }
             }
           }
         }
@@ -1025,7 +1282,7 @@
           </div>`;
         }
 
-        // design window
+        // design window (includes live Nano Banana / Gemini Image generator)
         return html`<div class="gm-sp-stack">
           ${project?.title && html`<div class="gm-sp-meta-row"><span>Aktif proje</span><strong>${project.title}</strong></div>`}
           ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
@@ -1034,6 +1291,39 @@
               <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
             </li>`)}
           </ul>` : html`<p class="gm-sp-muted">${tel.summary}</p>`}
+          ${api && html`<form class="gm-sp-nb" onSubmit=${generateNanoBanana}>
+            <div class="gm-sp-nb-head">
+              <${Icon} n="image" s=${14}/>
+              <strong>Nano Banana · Görsel Üret</strong>
+            </div>
+            <input class="gm-sp-nb-input" aria-label="Nano Banana görsel tarifi" value=${nbPrompt}
+              onChange=${(e) => setNbPrompt(e.target.value)} placeholder="Örn. cam efektli 3B ürün sahnesi…" maxLength="1000"/>
+            <div class="gm-sp-nb-row">
+              <select class="gm-sp-nb-select" aria-label="Nano Banana modeli" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
+                <option value="nano-banana">Nano Banana</option>
+                <option value="nano-banana-pro">Nano Banana Pro</option>
+              </select>
+              <select class="gm-sp-nb-select" aria-label="Görsel en-boy oranı" value=${nbAspect} onChange=${(e) => setNbAspect(e.target.value)}>
+                <option value="16:9">16:9</option>
+                <option value="1:1">1:1</option>
+                <option value="9:16">9:16</option>
+                <option value="4:3">4:3</option>
+              </select>
+              <button type="submit" class="gm-dot-button gm-dot-primary gm-sp-nb-go" disabled=${nbBusy || nbPrompt.trim().length < 3}>
+                ${nbBusy ? "Üretiliyor…" : "Üret"}
+              </button>
+            </div>
+            ${nbError && html`<p class="gm-sp-nb-err" role="alert">${nbError}</p>`}
+            ${nbImages.length > 0 && html`<div class="gm-sp-nb-gallery">
+              ${nbImages.map((img) => html`<figure key=${img.id} class="gm-sp-nb-card">
+                <img src=${img.data} alt=${img.prompt}/>
+                <figcaption>
+                  <span>${img.label} · ${img.aspect}</span>
+                  <a href=${img.data} download=${"nano-banana-" + img.id + ".png"} aria-label="Üretilen görseli indir">İndir</a>
+                </figcaption>
+              </figure>`)}
+            </div>`}
+          </form>`}
         </div>`;
       }
 
@@ -1085,10 +1375,11 @@
 
         <div class=${"gm-dot-content gm-sp-center" + (focusedId ? " is-receded" : "")} ref=${scrollRef} data-panel=${hasPreviewOpen ? "preview" : hasMcpOpen ? "connections" : "call"}>
           <div class="gm-dot-focus gm-sp-focus">
-            <div class="gm-dot-orb gm-sp-orb" data-state=${project?.busy ? "working" : phase} aria-hidden="true">
+            <div class="gm-dot-orb gm-sp-orb" ref=${orbRef} data-state=${project?.busy ? "working" : phase} data-audio-live=${audioLive ? "1" : "0"} aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i>
             </div>
             <p class="gm-dot-status" role="status">${label}</p>
+            ${audioLive && html`<span class="gm-sp-audio-pill" aria-hidden="true">Canlı ses frekansı</span>`}
             ${transcript}
             ${request && html`<p class="gm-dot-request">${request}</p>`}
             ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
@@ -1172,7 +1463,9 @@
       computeSlotLayout,
       clampWindowPos,
       createInitialWindowState,
-      syncWindowsWithTelemetry
+      syncWindowsWithTelemetry,
+      computeAudioEnergy,
+      createVoiceAnalyser
     };
   }
 
@@ -1182,6 +1475,8 @@
     computeSlotLayout,
     clampWindowPos,
     createInitialWindowState,
-    syncWindowsWithTelemetry
+    syncWindowsWithTelemetry,
+    computeAudioEnergy,
+    createVoiceAnalyser
   });
 })(typeof window !== "undefined" ? window : globalThis);
