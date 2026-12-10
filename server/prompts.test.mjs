@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { connRules, connUse, scopeRule, profileRelevant, KIND_RULES, GEN_SYSTEM, parseStudioPlan, studioPlanTarget } from "./prompts.mjs";
+import { connRules, connUse, extractJsonObject, scopeRule, profileRelevant, KIND_RULES, GEN_SYSTEM, parseStudioPlan, studioPlanTarget } from "./prompts.mjs";
 
 test("Stüdyo yalnızca plan, kullanıcıya açık kararlar ve netleştirme sorusunu alır", () => {
   const output = parseStudioPlan(JSON.stringify({plan:"1. Gezinmeyi sadeleştir",summary:"Mobil gezinme",reasoning:"iç hesaplama",decisions:[{title:"Tek sütun",reason:"Dar ekranda takip kolay"}],
@@ -14,6 +14,12 @@ test("Stüdyo yalnızca plan, kullanıcıya açık kararlar ve netleştirme soru
   assert.deepEqual(parseStudioPlan("1. İlk adım\n2. Son adım"),{plan:"1. İlk adım\n2. Son adım"});
   assert.equal(parseStudioPlan(JSON.stringify({reply:"Kararı açıklıyorum."})).review.reply,"Kararı açıklıyorum.");
   assert.equal(studioPlanTarget({selector:"#hero",snippet:"x".repeat(2000)}).snippet.length,1600);
+
+  // Düşünme (<think>) bloğu, ön açıklama metni ve dizi biçimli plan desteği
+  const withThink = parseStudioPlan('<think>Yakalanan tasarım analiz ediliyor...</think>\nİşte emlak uygulaması planı:\n```json\n{"plan":["Üst menü ve özet kartları","Müşteri listesi ve görevler","Raporlar ve yönetici paneli"],"summary":"Emlak yönetimi"}\n```');
+  assert.equal(withThink.plan, "1. Üst menü ve özet kartları\n2. Müşteri listesi ve görevler\n3. Raporlar ve yönetici paneli");
+  assert.equal(withThink.review.summary, "Emlak yönetimi");
+  assert.deepEqual(extractJsonObject('<think>stil</think>Öneri: {"borderRadius":16,"backgroundColor":"#2563eb"}'), { borderRadius: 16, backgroundColor: "#2563eb" });
 });
 
 const list = [

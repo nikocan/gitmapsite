@@ -306,3 +306,80 @@ export function restoreHtmlPlaceholders(html, placeholders) {
   }
   return out;
 }
+
+export function isCapturedWebHtml(html = "", body = null) {
+  const h = String(html || "");
+  if (body?.designProfile && typeof body.designProfile === "object" && !Array.isArray(body.designProfile)) return true;
+  const src = body?.projectContext?.kaynak || body?.projectContext?.source || "";
+  if (typeof src === "string" && /^web:/i.test(src.trim())) return true;
+  return /data-gm-(?:dna-tokens|fullpage|rehydrate|multipage-router)=/i.test(h);
+}
+
+const TARGETED_EDIT_RE = /CSS\s*seçici:|SADECE\s+bu\s+öğeyi/i;
+const REF_STYLE_TRANSFER_RE = /(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|yapıyı|özellikleri|web\s+tasarımını)/iu;
+const FULL_CONVERT_RE = /(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye)\s*(?:çevir|dönüştür|uyarla)|Tasarım\s+Alanı['’]nda\s+düzenlediğim\s+bu\s+tasarımı/iu;
+const PRODUCT_BUILD_RE = /(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+paneli|crm|erp|dashboard|portal[ıi]?|platformu?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullancağız|kullanacağız)/iu;
+const SECTOR_DOMAIN_RE = /(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|tatil|klinik|diş|hastane|restoran|kafe|e-?ticaret|mağaza|lojistik|sigorta|hukuk|avukat|mimarlık|inşaat|okul|akademi|kurs|spor\s*salonu|güzellik|kuaför|oto\s*galeri|kiralama|müşteri\s+listesi|görevler\s*,?\s*raporlar|randevu\s+sistemi|rezervasyon)/iu;
+const BUILD_VERB_RE = /\b(?:yap|yapın|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|olsun|kullanacağız|kullancağız)\b/iu;
+
+export function isWebReferenceConversion(prompt = "", html = "", body = null) {
+  if (!html || !isCapturedWebHtml(html, body)) return false;
+  if (body?.planTarget) return false;
+  const text = String(prompt || "").trim();
+  if (!text || TARGETED_EDIT_RE.test(text)) return false;
+  if (FULL_CONVERT_RE.test(text)) return true;
+  if (REF_STYLE_TRANSFER_RE.test(text) && BUILD_VERB_RE.test(text)) return true;
+  if (PRODUCT_BUILD_RE.test(text)) return true;
+  if (SECTOR_DOMAIN_RE.test(text) && BUILD_VERB_RE.test(text)) return true;
+  return false;
+}
+
+export function extractCapturedReferenceContext(html = "") {
+  const raw = String(html || "");
+  if (!raw) return "";
+  const outline = extractSectionOutline(raw);
+
+  // 1) CSS değişkenleri, gradyanlar, gölgeler ve animasyon kuralları özeti
+  const styleBlocks = [...raw.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
+  const allCss = styleBlocks.join("\n");
+  const rootVars = (allCss.match(/:root\s*\{[^}]{10,2200}\}/i) || [""])[0].replace(/\s+/g, " ").trim();
+  const gradients = [...new Set([...allCss.matchAll(/(?:linear|radial|conic)-gradient\([^;}{]{10,220}\)/gi)].map((m) => m[0].replace(/\s+/g, " ").trim()))].slice(0, 5);
+  const keyframes = [...new Set([...allCss.matchAll(/@(?:-webkit-)?keyframes\s+[a-zA-Z0-9_-]+\s*\{(?:[^{}]|\{[^{}]*\})*\}/gi)].map((m) => m[0].replace(/\s+/g, " ").trim().slice(0, 260)))].slice(0, 4);
+
+  // 2) Üst menü ve kapak (hero) iskeleti (uzun SVG/veri/metinlerden arındırılmış yapısal örnek)
+  const cleanSkeleton = (snippet, limit = 1800) =>
+    String(snippet || "")
+      .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<svg\b([^>]*)>[\s\S]*?<\/svg>/gi, "<svg$1><!-- ikon --></svg>")
+      .replace(/data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/gi, "...")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, limit);
+
+  const headerMatch = (raw.match(/<(?:header|nav)\b[\s\S]{8,8000}?<\/(?:header|nav)>/i) || [""])[0];
+  const heroMatch = (raw.match(/<section\b[\s\S]{0,16000}?<h1\b[\s\S]{4,16000}?<\/section>/i) || [""])[0];
+
+  const parts = [
+    "YAKALANAN REFERANS SİTENİN ŞABLON İSKELETİ VE STİL ÖZETİ (yalnızca şablon yapısını, banner/hero yerleşimini, renk/gradyanları, font ağırlıklarını, düğme/kart/ikon dilini ve hareket mekaniklerini BİREBİR örnek almak içindir; referans sitenin kendi marka adını ve metinlerini yeni ürüne kopyalama):",
+  ];
+  if (outline.length) {
+    parts.push(`- Sayfa baştan sona bölüm sırası (${outline.length} bölüm): ${outline.join(" | ")}`);
+  }
+  if (rootVars) {
+    parts.push(`- Çıkarılan CSS değişkenleri: ${rootVars.slice(0, 1400)}`);
+  }
+  if (gradients.length) {
+    parts.push(`- Örnek CSS gradyanları: ${gradients.join(" ; ")}`);
+  }
+  if (keyframes.length) {
+    parts.push(`- Örnek @keyframes hareketleri: ${keyframes.join(" ")}`);
+  }
+  if (headerMatch) {
+    parts.push(`- Üst menü HTML yerleşim iskeleti: ${cleanSkeleton(headerMatch, 1100)}`);
+  }
+  if (heroMatch) {
+    parts.push(`- Banner / Hero HTML yerleşim iskeleti: ${cleanSkeleton(heroMatch, 1800)}`);
+  }
+  return parts.join("\n");
+}
+

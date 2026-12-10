@@ -80,21 +80,84 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
   };
 
-  const toDesignProfile = (dna, overrides) => {
+  const toDesignProfile = (dna, overrides, selectedSections = null) => {
     if (!dna) return null;
     const roles = { ...(dna.palette?.roles || {}), ...(overrides || {}) };
+    const layout = dna.layout ? { ...dna.layout } : undefined;
+    if (layout && Array.isArray(selectedSections) && selectedSections.length) {
+      layout.sectionFlow = selectedSections.slice(0, 14);
+    }
     return {
       host: dna.host || "",
       roles,
       palette: (dna.palette?.colors || []).map((c) => c.hex).slice(0, 14),
+      gradients: (dna.palette?.gradients || []).slice(0, 5),
       fonts: (dna.typography?.fonts || []).map((f) => f.name).slice(0, 4),
+      fontLinks: (dna.typography?.fontLinks || []).slice(0, 3),
+      typography: {
+        weights: (dna.typography?.weights || []).slice(0, 7),
+        ...(dna.typography?.scale || {})
+      },
       avgRadius: dna.styles?.avgRadius,
+      radiusProfile: dna.styles?.radiusProfile,
       glass: !!dna.styles?.glass,
+      angledDividers: !!dna.styles?.angledDividers,
+      shadows: (dna.styles?.shadows || []).slice(0, 3),
+      buttons: (dna.buttons || []).slice(0, 3),
+      layout,
+      graphics: dna.graphics || undefined,
       mobileReady: !!dna.mobile?.mobileReady,
       effects: (dna.effects?.keyframes || []).slice(0, 12),
+      interactions: (dna.effects?.interactions || []).slice(0, 10),
+      libraries: (dna.effects?.libraries || []).slice(0, 8),
       features: (dna.features || []).slice(0, 10)
     };
   };
+
+  const CAPTURE_SECTOR_PRESETS = [
+    {
+      id: "turizm",
+      label: "Turizm acentesi",
+      kind: "site",
+      title: "Turizm & Seyahat Acentesi",
+      goal: "Turizm acentesi web sitesi yap: destinasyon ve tur arama/filtreleme barı, öne çıkan tatil ve kültür turu paketleri, erken rezervasyon kampanya kartları, tur detay penceresi, müşteri yorumları ve hızlı rezervasyon talebi olsun."
+    },
+    {
+      id: "emlak-site",
+      label: "Emlak sitesi",
+      kind: "site",
+      title: "Emlak & Portföy Vitrini",
+      goal: "Emlak web sitesi yap: satılık/kiralık ve şehir/fiyat/oda filtreli arama alanı, öne çıkan gayrimenkul ilan kartları, ilan detay ve fotoğraf inceleme penceresi, bölge istatistikleri ve uzman danışmanlar bölümü olsun."
+    },
+    {
+      id: "emlak-app",
+      label: "Emlak yönetim paneli",
+      kind: "app",
+      title: "Emlak Yönetim Uygulaması",
+      goal: "Emlak şirketi yönetim uygulaması yap: müşteri listesi ve talep takibi, portföy/ilan yönetimi, danışman görevleri, satış/kira raporları ve yönetici özet paneli olsun."
+    },
+    {
+      id: "klinik",
+      label: "Klinik & Randevu",
+      kind: "site",
+      title: "Klinik & Online Randevu",
+      goal: "Klinik ve sağlık merkezi sitesi yap: uzmanlık alanları, hekim kadrosu, tedavi paketleri, hasta yorumları, sık sorulan sorular ve çalışan online randevu oluşturma akışı olsun."
+    },
+    {
+      id: "restoran",
+      label: "Restoran & Menü",
+      kind: "site",
+      title: "Restoran & Dijital Menü",
+      goal: "Restoran ve kafe web sitesi yap: imza lezzetler vitrini, kategori filtreli etkileşimli menü, sepet/masa rezervasyonu ve çalışma saatleri olsun."
+    },
+    {
+      id: "kurumsal",
+      label: "Kurumsal / SaaS",
+      kind: "site",
+      title: "Kurumsal Teknoloji & Ürün",
+      goal: "Modern kurumsal ürün ve yazılım tanıtım sitesi yap: etkileşimli özellik vitrini, canlı metrik/çözüm kartları, paket karşılaştırma tablosu, referanslar ve SSS bölümü olsun."
+    }
+  ];
 
   const doCopy = (val, msg) => {
     if (copyText) return copyText(val, toast || (() => {}), msg || "Kopyalandı");
@@ -538,14 +601,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     //           | "convert-site" (Stüdyo'da Ajanla Web Sayfasına Uyarla)
     //           | "studio" (Stüdyo Önizleme + Sohbet)
     //           | "add-page" (Mevcut projeye yeni ekran olarak ekle)
-    async function deliverCapture(actionMode) {
+    async function deliverCapture(actionMode, presetOverride = null) {
       if (!captureModal?.capture || savingStudio) return;
       const cap = captureModal.capture;
       const htmlDoc = previewHtml || cap.html;
-      const designProfile = toDesignProfile(cap.dna, capColors);
-      const title = (projTitle || cap.title || cap.dna?.host || "Web Tasarımı").trim().slice(0, 80);
-      const sectionNames = capSecList
-        .filter((s) => !capSections.length || capSections.includes(s.id))
+      const activeSecs = capSecList.filter((s) => !capSections.length || capSections.includes(s.id));
+      const selectedFlow = activeSecs.map((s, idx) => `${idx + 1}. ${s.kind}${s.name && s.name !== s.kind ? ` (${s.name})` : ""}`);
+      const designProfile = toDesignProfile(cap.dna, capColors, selectedFlow);
+      const title = (presetOverride?.title || projTitle || cap.title || cap.dna?.host || "Web Tasarımı").trim().slice(0, 80);
+      const sectionNames = activeSecs
         .map((s, idx) => `${idx + 1}. ${s.name || s.kind}`)
         .slice(0, 24)
         .join(", ");
@@ -565,16 +629,28 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         return;
       }
 
-      const customNote = projGoal.trim();
+      const dna = cap.dna || {};
+      const fontSummary = (dna.typography?.fonts || []).slice(0, 2).map((f) => f.name).join(" / ");
+      const weightSummary = (dna.typography?.weights || []).join(", ");
+      const heroSummary = dna.layout?.heroLayout === "split" ? "iki sütunlu banner yerleşimini" : dna.layout?.heroLayout === "centered" ? "ortalı vitrin banner yerleşimini" : "kapak yerleşimini";
+      const dnaBrief = [
+        heroSummary,
+        "renk ve gradyan paletini",
+        fontSummary ? `${fontSummary} yazı tipini${weightSummary ? ` (${weightSummary} font ağırlıklarıyla)` : ""}` : "tipografi ve font ağırlıklarını",
+        "kart, düğme, SVG ikon ve grafik dilini",
+        "kaydırma/hover hareketlerini ve etkileşimli script davranışlarını"
+      ].join(", ");
+
+      const customNote = (presetOverride?.goal || projGoal || "").trim();
       const autoPrompt =
         actionMode === "convert-app"
           ? (customNote
-              ? `Bu yakalanan tasarımın görsel dilini, renk paletini ve sayfanın sonuna kadarki tüm bölümlerini (${sectionNames || "tüm bölümler"}) koruyarak çalışan etkileşimli bir uygulamaya çevir: ${customNote}`
-              : `Yakalanan “${title}” tasarımının renk paletini, tipografisini ve sayfanın en başından en sonuna kadarki tüm bölümlerini (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}) koruyarak etkileşimli, durum yönetimli, tam çalışır bir uygulamaya çevir.`)
+              ? `Yakalanan referans sitenin ${dnaBrief} birebir kullanarak şu etkileşimli uygulamayı tasarla ve çalışır hâle getir: ${customNote}`
+              : `Yakalanan “${title}” tasarımının ${dnaBrief} ve sayfanın tüm bölümlerini (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}) koruyarak etkileşimli, durum yönetimli, tam çalışır Türkçe bir uygulamaya çevir.`)
           : actionMode === "convert-site"
           ? (customNote
-              ? `Bu yakalanan web tasarımını sayfanın sonuna kadar (${sectionNames || "tüm bölümler"}) koruyarak şu hedefe göre tam çalışır web sayfasına uyarla: ${customNote}`
-              : `Yakalanan “${title}” tasarımını sayfanın en başından en alt footer bölümüne kadar (${sectionNames || "tüm bölümler"}) hiçbir bölümü atlamadan temiz, mobil uyumlu ve tam çalışır Türkçe web sayfasına uyarla.`)
+              ? `Yakalanan referans sitenin şablon yapısını (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}), ${dnaBrief} birebir kullanarak şu web sitesini eksiksiz tasarla: ${customNote}`
+              : `Yakalanan “${title}” tasarımının şablon yapısını (${sectionNames || "tüm bölümler"}) ve ${dnaBrief} en üst menüden en alt footer bölümüne kadar koruyarak temiz, mobil uyumlu ve tam çalışır Türkçe web sayfasına uyarla.`)
           : customNote;
 
       setSavingStudio(true);
@@ -815,6 +891,26 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           </div>
         </div>
 
+        ${livePage && !embedFallback && html`
+          <div class="ag-live-dna-bar" role="region" aria-label="Önizlemedeki sitenin incelenen tasarım özellikleri">
+            <div class="ag-live-dna-info">
+              <div class="ag-live-swatches" aria-label="Algılanan renkler">
+                ${(livePage.colors || []).slice(0, 6).map((hx) => html`
+                  <i key=${hx} class="ag-mini-swatch" style=${{ background: hx }} title=${hx}></i>
+                `)}
+              </div>
+              ${(livePage.fonts || [])[0] && html`<span class="ag-dna-tag">${livePage.fonts[0]}${(livePage.weights || []).length ? ` · ${livePage.weights.slice(0, 4).join("/")}` : ""}</span>`}
+              ${livePage.layout?.heroLayout && html`<span class="ag-dna-tag">${livePage.layout.heroLayout === "split" ? "İki Sütunlu Banner" : livePage.layout.heroLayout === "centered" ? "Ortalı Banner" : "Editoryal Kapak"}</span>`}
+              ${(livePage.gradients || []).length > 0 && html`<span class="ag-dna-tag">Gradyan</span>`}
+              ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
+            </div>
+            <button type="button" class="btn s ag-live-use-btn" disabled=${capturing} onClick=${() => magicCapture({ addToQueueOnly: false })}>
+              <${Icon} n="sparkles" s=${13}/>
+              <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
+            </button>
+          </div>
+        `}
+
         ${queue.length > 0 && html`
           <div class="ag-queue-bar" aria-label="Sıralı yakalanan sayfalar">
             <span class="ag-live-badge">${queue.length} sayfa sırada</span>
@@ -868,14 +964,95 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
                 <div class="ag-cap-inspect-col">
                   <div class="ag-cap-scroll">
+                    <div class="ag-dna-card ag-dna-blueprint-card">
+                      <h4>1. Bu Sitenin Şablonu ve Tüm Özellikleriyle Kendi Siteni / Uygulamanı Yap</h4>
+                      <p class="ag-dna-sub">Önizlemedeki sitenin şablon yapısı, banner yerleşimi, renk ve gradyanları, font ağırlıkları, ikon/grafik stili ve hareketleri incelendi:</p>
+
+                      ${capDna && html`
+                        <div class="ag-dna-matrix" aria-label="İncelenen tasarım ayrıntıları">
+                          <div class="ag-dna-row">
+                            <b>Şablon & Banner</b>
+                            <span>${[
+                              capDna.layout?.headerSticky ? (capDna.layout?.headerGlass ? "Yapışkan Cam Menü" : "Yapışkan Üst Menü") : "Üst Menü",
+                              capDna.layout?.heroLayout === "split" ? "İki Sütunlu Banner" : capDna.layout?.heroLayout === "centered" ? "Ortalı Vitrin Banner" : "Editoryal Kapak",
+                              capDna.layout?.twoToneHeading && "Çift Tonlu Başlık",
+                              capDna.layout?.hasLogoStrip && "Marka/Güven Şeridi",
+                              capDna.layout?.gridStyle,
+                              `${capSecList.length || 1} Bölüm`
+                            ].filter(Boolean).join(" · ")}</span>
+                          </div>
+                          <div class="ag-dna-row">
+                            <b>Font & Ağırlık</b>
+                            <span>${[
+                              (capDna.typography?.fonts || []).slice(0, 2).map((f) => f.name).join(" + ") || "Sistem Yazı Tipi",
+                              (capDna.typography?.weights || []).length ? `Ağırlık: ${capDna.typography.weights.join(", ")}` : "",
+                              capDna.typography?.scale?.h1Size ? `H1: ${capDna.typography.scale.h1Size}` : "",
+                              `Köşe: ~${capDna.styles?.avgRadius ?? 12}px (${capDna.styles?.radiusProfile || "Dengeli"})`
+                            ].filter(Boolean).join(" · ")}</span>
+                          </div>
+                          <div class="ag-dna-row">
+                            <b>İkon & Grafikler</b>
+                            <span>${[
+                              ...(capDna.graphics?.patterns || []).slice(0, 4),
+                              capDna.icons?.length ? `${capDna.icons.length} SVG İkon` : ""
+                            ].filter(Boolean).join(" · ") || "Temiz vektör ikonlar ve kart yüzeyleri"}</span>
+                          </div>
+                          <div class="ag-dna-row">
+                            <b>Script & Hareket</b>
+                            <span>${[
+                              ...(capDna.effects?.interactions || []).slice(0, 3),
+                              ...(capDna.effects?.libraries || []).slice(0, 3)
+                            ].filter(Boolean).join(" · ") || "Yumuşak geçiş ve etkileşimli bileşenler"}</span>
+                          </div>
+                        </div>
+                      `}
+
+                      <div class="ag-preset-wrap">
+                        <span class="ag-preset-lbl">Hızlı fikir seç (aynı şablon ve özelliklerle kurar):</span>
+                        <div class="ag-preset-chips" role="group" aria-label="Örnek sektör fikirleri">
+                          ${CAPTURE_SECTOR_PRESETS.map((pr) => html`
+                            <button
+                              key=${pr.id}
+                              type="button"
+                              class=${"ag-web-chip" + (projGoal === pr.goal ? " on" : "")}
+                              aria-pressed=${projGoal === pr.goal}
+                              onClick=${() => { setProjGoal(pr.goal); setProjTitle(pr.title); }}
+                            >
+                              ${pr.label}
+                            </button>
+                          `)}
+                        </div>
+                      </div>
+
+                      <label class="ag-cap-field">
+                        <span>Ne yapmak istiyorsun? (Kendi sektörünü veya özelliklerini yaz)</span>
+                        <textarea rows="3" aria-label="Yapay zekâ dönüşüm talimatı" maxLength=${1200} placeholder="Örn: Bu sitenin şablonu, renkleri, banner yerleşimi, font ağırlıkları, ikon ve hareketleriyle bir turizm acentesi sitesi yap veya emlak şirketi yönetim uygulaması yap…" value=${projGoal} onInput=${(e) => setProjGoal(e.target.value)}></textarea>
+                      </label>
+
+                      <div class="ag-cap-action-stack">
+                        <button type="button" class="btn ag-cap-primary-cta" style=${{ marginTop: 0 }} disabled=${savingStudio} onClick=${() => deliverCapture("convert-site")}>
+                          <${Icon} n="globe" s=${15}/>
+                          <span>Web Sayfasına Çevir / Uyarla (Stüdyo Ajanı)</span>
+                        </button>
+                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverCapture("convert-app")}>
+                          <${Icon} n="phone" s=${14}/>
+                          <span>Uygulamaya Çevir (Stüdyo Ajanı)</span>
+                        </button>
+                        <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => deliverCapture("studio")}>
+                          <${Icon} n="sparkles" s=${14}/>
+                          <span>Stüdyo Önizlemede Aç (Sohbetle Çalış)</span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div class="ag-dna-card">
-                      <h4>1. Aynı Tasarımda Doğrudan Değişiklik Yap</h4>
+                      <h4>2. Renkleri Özelleştir veya Aynı Tasarımda Düzenle</h4>
                       <label class="ag-cap-field">
                         <span>Çalışma adı</span>
                         <input type="text" aria-label="Proje adı" maxLength=${80} value=${projTitle} onInput=${(e) => setProjTitle(e.target.value)}/>
                       </label>
                       <div class="ag-dna-roles" style=${{ marginTop: 4 }}>
-                        ${[["primary", "Ana"], ["accent", "Vurgu"], ["background", "Zemin"], ["text", "Metin"]].map(([k, lbl]) => {
+                        ${[["primary", "Ana"], ["accent", "Vurgu"], ["background", "Zemin"], ["surface", "Yüzey"], ["text", "Metin"]].map(([k, lbl]) => {
                           const val = /^#[0-9a-f]{6}$/i.test(capColors[k] || "") ? capColors[k] : "#4f8cff";
                           return html`
                             <label key=${k} class="ag-dna-role">
@@ -886,32 +1063,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           `;
                         })}
                       </div>
-                      <button type="button" class="btn ag-cap-primary-cta" disabled=${savingStudio} onClick=${() => deliverCapture("design")}>
-                        <${Icon} n="palette" s=${16}/>
+                      ${(capDna?.palette?.gradients || []).length > 0 && html`
+                        <div class="ag-grad-strip" aria-label="Algılanan gradyanlar">
+                          ${capDna.palette.gradients.slice(0, 3).map((g, idx) => html`
+                            <span key=${idx} class="ag-grad-pill" style=${{ background: g }} title=${g}>Gradyan ${idx + 1}</span>
+                          `)}
+                        </div>
+                      `}
+                      <button type="button" class="btn g s" style=${{ width: "100%", justifyContent: "center", minHeight: "38px", marginTop: "6px" }} disabled=${savingStudio} onClick=${() => deliverCapture("design")}>
+                        <${Icon} n="palette" s=${15}/>
                         <span>${savingStudio ? "Hazırlanıyor…" : "Tasarım Alanı’na Al · Aynı Tasarımda Düzenle"}</span>
                       </button>
-                    </div>
-
-                    <div class="ag-dna-card">
-                      <h4>2. Stüdyo’ya Aktar · Ajan veya Dil Modeliyle Dönüştür</h4>
-                      <label class="ag-cap-field">
-                        <span>Ajan / dil modeli ne yapsın? (İsteğe bağlı)</span>
-                        <textarea rows="2" aria-label="Yapay zekâ dönüşüm talimatı" maxLength=${1200} placeholder="Ör: Kendi markama uyarla, Türkçe yap, sayfanın sonuna kadar tüm bölümleri koruyup sipariş/randevu akışı ekle…" value=${projGoal} onInput=${(e) => setProjGoal(e.target.value)}></textarea>
-                      </label>
-                      <div class="ag-cap-action-stack">
-                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverCapture("convert-app")}>
-                          <${Icon} n="phone" s=${14}/>
-                          <span>Uygulamaya Çevir (Stüdyo Ajanı)</span>
-                        </button>
-                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverCapture("convert-site")}>
-                          <${Icon} n="globe" s=${14}/>
-                          <span>Web Sayfasına Çevir / Uyarla (Stüdyo Ajanı)</span>
-                        </button>
-                        <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => deliverCapture("studio")}>
-                          <${Icon} n="sparkles" s=${14}/>
-                          <span>Stüdyo Önizlemede Aç (Sohbetle Çalış)</span>
-                        </button>
-                      </div>
                     </div>
 
                     ${capSecList.length > 1 && html`

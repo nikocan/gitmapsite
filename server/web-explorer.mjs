@@ -101,6 +101,184 @@ function extractCssImports(css, base) {
   return urls;
 }
 
+// ---------- CSS tipografi ve yerleşim yardımcıları ----------
+function pickCssBlockProp(css, selectorRe, propRe) {
+  const m = css.match(selectorRe);
+  if (!m) return "";
+  const pm = m[1].match(propRe);
+  return pm ? pm[1].trim() : "";
+}
+
+function extractFontWeights(css, fontLinks, liveScale) {
+  const set = new Set();
+  const addW = (w) => {
+    const raw = String(w || "").trim().toLowerCase();
+    const num = raw === "normal" || raw === "regular" ? 400
+      : raw === "medium" ? 500
+      : raw === "semibold" || raw === "demibold" ? 600
+      : raw === "bold" ? 700
+      : raw === "extrabold" || raw === "heavy" ? 800
+      : raw === "black" ? 900
+      : raw === "light" ? 300
+      : Number(raw);
+    if (Number.isInteger(num) && num >= 100 && num <= 900 && num % 100 === 0) set.add(num);
+  };
+  for (const fl of fontLinks) {
+    for (const m of fl.matchAll(/(?:wght@|:)([0-9;,]+)/gi)) {
+      for (const part of m[1].split(/[;,]/)) addW(part);
+    }
+  }
+  for (const m of css.matchAll(/font-weight\s*:\s*([0-9]{3}|bold|semibold|medium|normal|light|extrabold|black)\b/gi)) {
+    addW(m[1]);
+  }
+  if (liveScale && typeof liveScale === "object") {
+    for (const k of ["bodyWeight", "h1Weight", "h2Weight", "navWeight", "buttonWeight"]) addW(liveScale[k]);
+  }
+  if (!set.size) { set.add(400); set.add(600); set.add(700); }
+  return [...set].sort((a, b) => a - b).slice(0, 7);
+}
+
+function inspectTemplateAndBanner(html, css, sections, liveMeta) {
+  const liveLayout = liveMeta?.layout && typeof liveMeta.layout === "object" ? liveMeta.layout : {};
+  const stickyHeader = Boolean(liveLayout.headerSticky) || /(?:header|nav|\.navbar|\.topbar|\.site-header)[^{]{0,80}\{[^}]{0,360}position\s*:\s*(?:sticky|fixed)/i.test(css) || /<(?:header|nav)\b[^>]*class=["'][^"']*\b(?:sticky|fixed)\b/i.test(html);
+  const headerGlass = Boolean(liveLayout.headerGlass) || /(?:header|nav|\.navbar|\.topbar)[^{]{0,80}\{[^}]{0,420}backdrop-filter\s*:\s*blur/i.test(css) || /<(?:header|nav)\b[^>]*class=["'][^"']*\bbackdrop-blur/i.test(html);
+
+  const headerSec = sections.find((s) => s.tag === "header" || s.tag === "nav");
+  const headerHtml = headerSec?.html || (html.match(/<(?:header|nav)\b[\s\S]{0,12000}?<\/(?:header|nav)>/i) || [""])[0];
+  const navLinkCount = Math.min(20, (headerHtml.match(/<a\b/gi) || []).length);
+  const headerCtaCount = Math.min(6, (headerHtml.match(/<(?:button)\b|<a\b[^>]*class=["'][^"']*(?:btn|button|cta|rounded-full|bg-)/gi) || []).length);
+
+  const heroSec = sections.find((s) => s.kind === "Kapak (Hero)") || sections.find((s) => /<h1\b/i.test(s.html || ""));
+  const heroHtml = heroSec?.html || (html.match(/<section\b[\s\S]{0,20000}?<h1\b[\s\S]{0,20000}?<\/section>/i) || [html.slice(0, 25000)])[0];
+  const h1Match = heroHtml.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  const h1Inner = h1Match ? h1Match[1] : "";
+  const twoToneHeading = Boolean(liveLayout.twoToneHeading) || /<(?:span|strong|em|mark|b)\b[^>]*>/i.test(h1Inner) || /background-clip\s*:\s*text|-webkit-background-clip\s*:\s*text/i.test(css);
+  const beforeH1 = h1Match ? heroHtml.slice(0, h1Match.index) : "";
+  const hasEyebrow = Boolean(liveLayout.hasEyebrow) || /<(?:span|div|p|a)\b[^>]*class=["'][^"']*(?:badge|pill|eyebrow|kicker|tag|chip|label|eyebrow)[^"']*["']/i.test(beforeH1);
+  const heroCtaCount = liveLayout.heroCtaCount || Math.min(4, (heroHtml.match(/<(?:button)\b|<a\b[^>]*class=["'][^"']*(?:btn|button|cta|primary|secondary|inline-flex)/gi) || []).length);
+
+  const hasSplitGrid = Boolean(liveLayout.heroLayout === "split") || (
+    /(?:grid-cols-2|lg:grid-cols-2|md:grid-cols-2|grid-template-columns|hero-split|two-col|col-lg-6|flex-row)/i.test(heroHtml) ||
+    (/<(?:img|svg|canvas|video|picture)\b/i.test(heroHtml) && !/text-center|align-items:\s*center[^;]*text-align:\s*center/i.test(heroHtml.slice(0, 800)))
+  );
+  const isCenteredHero = Boolean(liveLayout.heroLayout === "centered") || (!hasSplitGrid && /text-center|text-align\s*:\s*center/i.test(heroHtml.slice(0, 1800)));
+  const heroLayout = liveLayout.heroLayout || (hasSplitGrid ? "split" : isCenteredHero ? "centered" : "editorial");
+
+  const angledDividers = /skewY\s*\(|skew\s*\(|clip-path\s*:\s*polygon\(/i.test(css + "\n" + heroHtml);
+  const heroVisual =
+    /<canvas\b/i.test(heroHtml) || (/gradient/i.test(css) && angledDividers) ? "Diyagonal Ağ Gradyanı / Canvas Sahnesi"
+    : /<video\b/i.test(heroHtml) ? "Video Arka Plan / Vitrin"
+    : (heroHtml.match(/<svg\b/gi) || []).length >= 2 ? "Özel SVG Grafik / Arayüz Diyagramı"
+    : /<img\b/i.test(heroHtml) ? "Görsel & Ürün Önizleme Kartı"
+    : /linear-gradient|radial-gradient|conic-gradient/i.test(css) ? "Çok Katmanlı Renk Gradyanı"
+    : "Tipografi Odaklı Minimal Vitrin";
+
+  const hasLogoStrip = Boolean(liveLayout.hasLogoStrip) ||
+    sections.some((s) => s.kind === "Marka / Güven şeridi") ||
+    /(?:logo-?(?:cloud|strip|grid|bar|wall|list)|trusted-by|partners|clients|brands)/i.test(html.slice(0, 90000));
+
+  const maxWidths = [...css.matchAll(/max-width\s*:\s*(1[0-4]\d{2}px|(?:6[4-9]|7\d|8\d|90)rem)/gi)].map((m) => m[1]);
+  const containerWidth = liveLayout.containerWidth || maxWidths[0] || (/\bmax-w-7xl\b/.test(html) ? "1280px" : /\bmax-w-6xl\b/.test(html) ? "1152px" : "1200px");
+
+  const has4Col = /grid-cols-4|repeat\(\s*4\b|col-lg-3/i.test(html + "\n" + css);
+  const has3Col = /grid-cols-3|repeat\(\s*3\b|col-lg-4|minmax\(\s*2[4-9]0px/i.test(html + "\n" + css);
+  const hasBento = /col-span-2|row-span-2|grid-area|bento/i.test(html + "\n" + css);
+  const gridStyle = hasBento ? "Bento & Asimetrik Kart Izgarası" : has4Col ? "3–4 Sütunlu Kart Izgarası" : has3Col ? "3 Sütunlu Kart Izgarası" : "2 Sütunlu Esnek Izgara";
+
+  const sectionFlow = sections.slice(0, 14).map((s, i) => {
+    const hints = [];
+    if (s.kind === "Üst menü") {
+      if (stickyHeader) hints.push("yapışkan");
+      if (headerGlass) hints.push("cam bulanıklıklı");
+    } else if (s.kind === "Kapak (Hero)") {
+      hints.push(heroLayout === "split" ? "iki sütunlu" : heroLayout === "centered" ? "ortalı" : "editoryal");
+      if (twoToneHeading) hints.push("çift tonlu başlık");
+      if (heroCtaCount >= 2) hints.push("çift CTA");
+      hints.push(heroVisual);
+    } else {
+      if (s.cards >= 2) hints.push(`${s.cards} kart`);
+      if (s.hasForm) hints.push("form");
+      if (s.hasMedia) hints.push("görsel/grafik");
+    }
+    const cleanName = String(s.name && s.name !== s.kind ? s.name : "").slice(0, 34);
+    return `${i + 1}. ${s.kind}${cleanName ? ` (${cleanName})` : ""}${hints.length ? ` [${hints.join(", ")}]` : ""}`;
+  });
+
+  return {
+    headerSticky: stickyHeader,
+    headerGlass,
+    navLinkCount,
+    headerCtaCount,
+    heroLayout,
+    hasEyebrow,
+    twoToneHeading,
+    heroCtaCount,
+    heroVisual,
+    hasLogoStrip,
+    angledDividers,
+    containerWidth,
+    gridStyle,
+    sectionCount: sections.length,
+    sectionFlow,
+  };
+}
+
+// ---------- Bölüm Çıkarıcı (Erken tanım: Tasarım DNA şablon mimarisinde de kullanılır) ----------
+function extractSections(html) {
+  const body = (html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, html])[1];
+  const found = [];
+  for (const tag of ["header", "nav", "section", "main", "article", "footer", "aside", "form"]) {
+    for (const b of blocks(body, tag)) {
+      // <main> içinde çok sayıda <section> varsa dış <main> tüm sayfayı tek blok diye yutmasın
+      if (tag === "main" && (b.html.match(/<section\b/gi) || []).length >= 2) continue;
+      found.push({ ...b, tag });
+    }
+  }
+  found.sort((a, b) => a.start - b.start || b.end - a.end);
+  const sections = [];
+  let last = -1;
+  let seenHero = false;
+  for (const b of found) {
+    if (b.start < last) continue;
+    last = b.end;
+    if (b.html.length < 30 || b.html.length > 450_000) continue;
+    const a = attrs((b.html.match(/^<[^>]+>/) || [""])[0]);
+    const heading = cleanText((b.html.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i) || [])[1] || "", 60);
+    const low = b.html.slice(0, 3500).toLowerCase();
+    const svgOrImgCount = (b.html.match(/<(?:svg|img)\b/gi) || []).length;
+    const cardCount = Math.min(16, (b.html.match(/<(?:article|li)\b|class=["'][^"']*\b(?:card|feature|item|plan|tier|step|box|tile)\b/gi) || []).length);
+    const hasForm = /<form\b|<input\b[^>]*type=["'](?:email|text|tel|search)/i.test(b.html);
+    const hasMedia = /<(?:img|svg|canvas|video|picture)\b/i.test(b.html);
+    let kind =
+      b.tag === "header" || b.tag === "nav" ? "Üst menü"
+      : b.tag === "footer" ? "Alt bilgi"
+      : (!seenHero && (/<h1\b/i.test(b.html) || /hero|banner|cover|kapak|masthead/.test(low.slice(0, 700)))) ? "Kapak (Hero)"
+      : (!heading && svgOrImgCount >= 4 && b.html.length < 28000) || /logo-?(?:cloud|strip|grid|bar)|trusted|partner|client|markalar/.test(low.slice(0, 900)) ? "Marka / Güven şeridi"
+      : /fiyat|pricing|paket|plan\b|tarife/.test(low) ? "Fiyatlandırma"
+      : hasForm || /iletisim|iletişim|contact|rezervasyon|randevu/.test(low) ? "Form / İletişim"
+      : /testimonial|yorum|review|musteri|müşteri/.test(low) ? "Yorumlar"
+      : /sss|faq|sikca|sıkça/.test(low) ? "SSS"
+      : /stat|metric|counter|rakam|%/i.test(low.slice(0, 900)) && /\b\d+[+%kKmM]\b/.test(b.html) ? "İstatistik / Metrikler"
+      : cardCount >= 3 ? "Özellik / Kart Izgarası"
+      : /cta|call-to-action|hemen başla|get started/.test(low.slice(0, 900)) ? "Eylem Çağrısı (CTA)"
+      : "Bölüm";
+    if (kind === "Kapak (Hero)") seenHero = true;
+    sections.push({
+      id: "sec-" + (sections.length + 1),
+      tag: b.tag,
+      kind,
+      name: heading || a.id || String(a.class || "").split(/\s+/)[0] || kind,
+      bytes: b.html.length,
+      cards: cardCount,
+      hasForm,
+      hasMedia,
+      html: b.html,
+    });
+    if (sections.length >= 64) break;
+  }
+  return sections;
+}
+
 // ---------- Tasarım DNA Çıkarımı ----------
 export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
   const html = String(rawHtml || "");
@@ -130,23 +308,34 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
     if (isHex(c.text)) baseTheme.roles.text = c.text.toLowerCase();
     if (isHex(c.primary)) baseTheme.roles.primary = c.primary.toLowerCase();
     if (isHex(c.accent)) baseTheme.roles.accent = c.accent.toLowerCase();
+    if (isHex(c.muted)) baseTheme.roles.muted = c.muted.toLowerCase();
   }
-  const surface = liveMeta?.computedColors?.surface || baseTheme.vars["--surface"] || baseTheme.vars["--card"] || baseTheme.vars["--bg-secondary"] || baseTheme.roles.background;
+  const rawSurface = liveMeta?.computedColors?.surface || baseTheme.vars["--surface"] || baseTheme.vars["--card"] || baseTheme.vars["--bg-secondary"] || baseTheme.roles.background;
+  const surface = /^#[0-9a-f]{6}$/i.test(String(rawSurface || "")) ? String(rawSurface).toLowerCase() : baseTheme.roles.background;
   const border = liveMeta?.computedColors?.border || baseTheme.vars["--border"] || baseTheme.vars["--line"] || "rgba(128,128,128,0.22)";
   const roles = { ...baseTheme.roles, surface, border };
 
-  // Gradyanlar
+  // Gradyanlar (banner, buton, arka plan ağ gradyanları)
   const gradients = [];
   const seenGrad = new Set();
-  for (const m of css.matchAll(/(?:linear|radial|conic)-gradient\([^;}{]{10,220}\)/gi)) {
+  for (const m of css.matchAll(/(?:linear|radial|conic)-gradient\([^;}{]{10,240}\)/gi)) {
     const g = m[0].replace(/\s+/g, " ").trim();
     if (!seenGrad.has(g) && gradients.length < 10) {
       seenGrad.add(g);
       gradients.push(g);
     }
   }
+  if (Array.isArray(liveMeta?.gradients)) {
+    for (const g of liveMeta.gradients) {
+      const cleanG = String(g || "").replace(/\s+/g, " ").trim();
+      if (/^(?:linear|radial|conic)-gradient\(/i.test(cleanG) && !seenGrad.has(cleanG) && gradients.length < 10) {
+        seenGrad.add(cleanG);
+        gradients.unshift(cleanG);
+      }
+    }
+  }
 
-  // Yazı tipleri (CSS + Google Fonts + canlı)
+  // Yazı tipleri + Font ağırlıkları + Tipografi ölçeği
   const fontMap = new Map(baseTheme.fonts.map((f) => [f.name, f.n]));
   for (const fl of fontLinks) {
     for (const m of fl.matchAll(/family=([A-Za-z0-9+_-]+)/g)) {
@@ -163,6 +352,20 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
     }
   }
   const fonts = [...fontMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, n]) => ({ name, n }));
+  const liveScale = liveMeta?.typographyScale && typeof liveMeta.typographyScale === "object" ? liveMeta.typographyScale : {};
+  const weights = extractFontWeights(css, fontLinks, liveScale);
+  const typographyScale = {
+    h1Size: liveScale.h1Size || pickCssBlockProp(css, /\bh1\s*\{([^}]{1,400})\}/i, /font-size\s*:\s*([^;}{]+)/i) || "",
+    h1Weight: liveScale.h1Weight || pickCssBlockProp(css, /\bh1\s*\{([^}]{1,400})\}/i, /font-weight\s*:\s*([^;}{]+)/i) || String(weights.at(-1) || 700),
+    h1LineHeight: liveScale.h1LineHeight || pickCssBlockProp(css, /\bh1\s*\{([^}]{1,400})\}/i, /line-height\s*:\s*([^;}{]+)/i) || "",
+    h1LetterSpacing: liveScale.h1LetterSpacing || pickCssBlockProp(css, /\bh1\s*\{([^}]{1,400})\}/i, /letter-spacing\s*:\s*([^;}{]+)/i) || "",
+    h2Size: liveScale.h2Size || pickCssBlockProp(css, /\bh2\s*\{([^}]{1,400})\}/i, /font-size\s*:\s*([^;}{]+)/i) || "",
+    h2Weight: liveScale.h2Weight || pickCssBlockProp(css, /\bh2\s*\{([^}]{1,400})\}/i, /font-weight\s*:\s*([^;}{]+)/i) || "",
+    bodySize: liveScale.bodySize || pickCssBlockProp(css, /\bbody\s*\{([^}]{1,400})\}/i, /font-size\s*:\s*([^;}{]+)/i) || "16px",
+    bodyWeight: liveScale.bodyWeight || pickCssBlockProp(css, /\bbody\s*\{([^}]{1,400})\}/i, /font-weight\s*:\s*([^;}{]+)/i) || "400",
+    bodyLineHeight: liveScale.bodyLineHeight || pickCssBlockProp(css, /\bbody\s*\{([^}]{1,400})\}/i, /line-height\s*:\s*([^;}{]+)/i) || "1.6",
+    buttonWeight: liveScale.buttonWeight || "600",
+  };
 
   // Köşe yuvarlaklıkları, gölgeler, cam efekti
   const radiiCount = new Map();
@@ -188,7 +391,7 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
   }
   const glassValues = [...css.matchAll(/backdrop-filter\s*:\s*([^;}{]{4,80})/gi)].map((m) => m[1].trim()).filter((v) => !/^none$/i.test(v));
 
-  // Animasyonlar ve efektler
+  // Animasyonlar, geçiş eğrileri ve etkileşim/hareket mekanikleri
   const keyframes = [];
   const seenKf = new Set();
   for (const m of css.matchAll(/@(?:-webkit-)?keyframes\s+([a-zA-Z0-9_-]{2,50})/gi)) {
@@ -198,30 +401,36 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
       keyframes.push(name);
     }
   }
+  const easings = [...new Set([...css.matchAll(/cubic-bezier\([^)]{5,48}\)/gi)].map((m) => m[0].replace(/\s+/g, "")))].slice(0, 4);
   const transitions = (css.match(/transition\s*:/gi) || []).length;
   const hoverCount = (css.match(/:hover\b/gi) || []).length;
   const hasMediaQueries = /@media\s*\([^)]*(?:max-width|min-width)/i.test(css);
 
   // Kütüphane ve ikon font tespiti
-  const libSource = html.slice(0, 200_000) + "\n" + css.slice(0, 60_000);
+  const libSource = html.slice(0, 220_000) + "\n" + css.slice(0, 80_000);
   const libraries = [];
   for (const [label, re] of [
     ["Tailwind CSS", /tailwind|--tw-ring-|--tw-translate-/i],
     ["Bootstrap", /bootstrap|\.btn-primary|\.container-fluid/i],
     ["GSAP", /gsap|ScrollTrigger/i],
+    ["Framer Motion", /framer-motion|data-projection-id/i],
     ["Swiper", /swiper/i],
     ["AOS Animasyon", /data-aos|aos\.css/i],
     ["Lottie", /lottie/i],
+    ["Lenis / Yumuşak Kaydırma", /lenis|locomotive-scroll/i],
     ["Three.js / WebGL", /three(\.min)?\.js|<canvas/i],
+    ["Chart / Veri Grafiği", /chart(\.min)?\.js|recharts|apexcharts|d3\./i],
+    ["Alpine / HTMX", /x-data=|hx-get=|alpinejs/i],
     ["Font Awesome", /font-?awesome|\bfa-[a-z]/i],
     ["Lucide / Feather İkon", /lucide|feather-icons/i],
+    ["Heroicons / Phosphor", /heroicons|phosphor/i],
     ["Material İkon", /material-icons|material-symbols/i],
     ["Tabler İkon", /tabler-icons|\bti-[a-z]/i],
   ]) {
     if (re.test(libSource)) libraries.push(label);
   }
 
-  // Buton örnekleri (HTML + canlı meta)
+  // Buton örnekleri (HTML + canlı meta: ok ikonu, ağırlık, hap/köşe şekli dahil)
   const buttons = [];
   const seenBtn = new Set();
   if (Array.isArray(liveMeta?.buttons) && liveMeta.buttons.length) {
@@ -235,35 +444,48 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
         color: String(b.color || "#ffffff").slice(0, 40),
         radius: String(b.radius || avgRadius + "px").slice(0, 24),
         border: String(b.border || "none").slice(0, 60),
+        weight: String(b.weight || typographyScale.buttonWeight || "600").slice(0, 12),
+        hasArrow: Boolean(b.hasArrow) || /[›→↗>]/.test(label),
       });
     }
   }
   if (!buttons.length) {
-    for (const m of html.matchAll(/<(button|a)\b([^>]*)>([\s\S]{1,160}?)<\/\1>/gi)) {
+    for (const m of html.matchAll(/<(button|a)\b([^>]*)>([\s\S]{1,220}?)<\/\1>/gi)) {
       const a = attrs("<" + m[1] + " " + m[2] + ">");
-      if (m[1].toLowerCase() === "a" && !/btn|button|cta|primary|action/i.test(a.class || "")) continue;
+      if (m[1].toLowerCase() === "a" && !/btn|button|cta|primary|action|rounded-full/i.test(a.class || "")) continue;
       const label = cleanText(m[3], 36);
       if (!label || seenBtn.has(label.toLowerCase())) continue;
       seenBtn.add(label.toLowerCase());
+      const isSecondary = /secondary|outline|ghost|light/i.test(a.class || "");
+      const isPill = /rounded-full|pill/i.test(a.class || "");
       buttons.push({
         label,
-        bg: /secondary|outline|ghost/i.test(a.class || "") ? "transparent" : roles.primary,
-        color: /secondary|outline|ghost/i.test(a.class || "") ? roles.text : "#ffffff",
-        radius: avgRadius + "px",
-        border: /secondary|outline/i.test(a.class || "") ? `1px solid ${roles.primary}` : "none",
+        bg: isSecondary ? "transparent" : roles.primary,
+        color: isSecondary ? roles.text : "#ffffff",
+        radius: isPill ? "999px" : avgRadius + "px",
+        border: isSecondary ? `1px solid ${roles.primary}` : "none",
+        weight: typographyScale.buttonWeight || "600",
+        hasArrow: /[›→↗>]/.test(label) || /<svg\b|arrow|chevron/i.test(m[3]),
       });
       if (buttons.length >= 6) break;
     }
   }
 
-  // Satır içi SVG ikonlar
+  // Satır içi SVG ikonlar ve ikon/grafik stili analizi
   const icons = [];
   const seenSvg = new Set();
+  let strokeIcons = 0;
+  let filledIcons = 0;
+  const strokeWidths = new Map();
   for (const b of blocks(html, "svg")) {
     if (b.html.length < 40 || b.html.length > 16_000) continue;
     const key = b.html.replace(/\s+/g, " ").slice(0, 180);
     if (seenSvg.has(key)) continue;
     seenSvg.add(key);
+    if (/stroke\s*=\s*["'](?!none)/i.test(b.html)) strokeIcons++;
+    else filledIcons++;
+    const sw = (b.html.match(/stroke-width\s*=\s*["']([0-9.]+)["']/i) || [])[1];
+    if (sw) strokeWidths.set(sw, (strokeWidths.get(sw) || 0) + 1);
     const a = attrs((b.html.match(/<svg\b[^>]*>/i) || [""])[0]);
     const safeSvg = b.html
       .replace(/<script\b[\s\S]*?<\/script>/gi, "")
@@ -277,7 +499,30 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
     if (icons.length >= 24) break;
   }
 
-  // Etkileşimli özellik tespiti
+  // Şablon ve banner yerleşim mimarisi
+  const sectionsForDna = extractSections(html);
+  const layout = inspectTemplateAndBanner(html, css, sectionsForDna, liveMeta);
+
+  const iconStyle = strokeIcons > 0 && filledIcons > 0 && Math.abs(strokeIcons - filledIcons) <= 3
+    ? "duotone"
+    : strokeIcons >= filledIcons ? "stroke" : "filled";
+  const dominantStrokeWidth = [...strokeWidths.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "1.75";
+  const iconLibrary = libraries.find((l) => /İkon|Awesome|Heroicons/i.test(l)) || (icons.length ? "Özel Satır İçi SVG" : "Temiz Çizgisel SVG");
+
+  const graphicPatterns = [];
+  const addGraphic = (g) => { if (!graphicPatterns.includes(g)) graphicPatterns.push(g); };
+  if (gradients.length > 0) addGraphic(layout.angledDividers ? "Diyagonal / Ağ Gradyan Sahnesi" : "Çok Renkli Gradyan Yüzeyler");
+  if (glassValues.length > 0) addGraphic("Buzlu Cam Kartlar (Backdrop Blur)");
+  if (icons.length > 0) addGraphic(iconStyle === "stroke" ? `Çizgisel SVG İkonlar (${dominantStrokeWidth}px)` : iconStyle === "duotone" ? "Çift Tonlu SVG İkonlar" : "Dolgulu Vektör İkonlar");
+  if (buttons.some((b) => b.hasArrow)) addGraphic("Ok İkonlu (› / →) Eylem Düğmeleri");
+  if (layout.hasLogoStrip) addGraphic("Marka / Referans Logo Şeridi");
+  if (layout.angledDividers) addGraphic("Eğik (Diyagonal) Bölüm Kesimleri");
+  if (/<canvas\b/i.test(html)) addGraphic("Canlı Canvas / Grafik Sahnesi");
+  if (/chart|sparkline|polyline|<rect\b[^>]*height=/i.test(html)) addGraphic("Veri & İstatistik Grafik Kartları");
+  if (shadows.length > 0) addGraphic("Katmanlı Yüzen Kart Gölgeleri");
+  if (layout.hasEyebrow) addGraphic("Üst Vurgu Rozeti (Eyebrow Pill)");
+
+  // Etkileşimli özellikler ve script/hareket mekanikleri
   const features = [];
   const addFeat = (name) => { if (!features.includes(name)) features.push(name); };
   if (/<nav\b|hamburger|menu-toggle|mobile-menu|drawer/i.test(html)) addFeat("Gezinme / Mobil menü");
@@ -290,6 +535,21 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
   if (/dark-mode|theme-toggle|data-theme|prefers-color-scheme/i.test(libSource)) addFeat("Açık / Koyu tema");
   if (keyframes.length > 0 || /data-aos|scroll-reveal|IntersectionObserver/i.test(libSource)) addFeat("Animasyon & Efektler");
   if (/<canvas\b|<video\b/i.test(html)) addFeat("Medya / Canvas");
+
+  const interactions = [];
+  const addInteraction = (name) => { if (!interactions.includes(name)) interactions.push(name); };
+  if (layout.headerSticky) addInteraction("Kaydırmada Sabitlenen Üst Menü");
+  if (/IntersectionObserver|data-aos|scroll-reveal|ScrollTrigger|animate-fade/i.test(libSource) || keyframes.length > 0) {
+    addInteraction("Kaydırdıkça Beliren Bölümler (Scroll Reveal)");
+  }
+  if (hoverCount > 0 || /translateY\(-|scale\(1\.0/i.test(css)) addInteraction("Hover Kart Yükselmesi & Yumuşak Geçiş");
+  if (buttons.some((b) => b.hasArrow)) addInteraction("Buton Üzerinde İleri Kayan Ok Hareketi");
+  if (features.includes("Sekmeler")) addInteraction("Anlık Sekme / Görünüm Değiştirici");
+  if (features.includes("Akordeon / SSS")) addInteraction("Açılır/Kapanır Akordeon Geçişi");
+  if (features.includes("Slider / Karusel")) addInteraction("Kaydırmalı Vitrin / Karusel");
+  if (/requestAnimationFrame|<canvas\b/i.test(libSource)) addInteraction("Canlı Arka Plan / Grafik Döngüsü");
+  if (/countup|data-count|data-target/i.test(libSource)) addInteraction("Canlı Sayı / İstatistik Sayacı");
+  if (!interactions.length && transitions > 0) addInteraction("Yumuşak Mikro Etkileşim Geçişleri");
 
   // Mobil uyumluluk değerlendirmesi
   const hasViewportMeta = /width\s*=\s*device-width/i.test(viewportMeta);
@@ -311,7 +571,8 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
     typography: {
       fonts,
       fontLinks,
-      scale: liveMeta?.typographyScale || null,
+      weights,
+      scale: typographyScale,
     },
     styles: {
       radii,
@@ -322,13 +583,24 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
       glassValues: glassValues.slice(0, 4),
       hasGrid: /display\s*:\s*grid/i.test(css),
       hasFlex: /display\s*:\s*flex/i.test(css),
-      stickyHeader: /position\s*:\s*sticky/i.test(css),
+      stickyHeader: layout.headerSticky,
+      angledDividers: layout.angledDividers,
+    },
+    layout,
+    graphics: {
+      iconStyle,
+      strokeWidth: dominantStrokeWidth,
+      iconLibrary,
+      iconCount: icons.length,
+      patterns: graphicPatterns,
     },
     effects: {
       keyframes,
+      easings,
       transitions,
       hoverCount,
       libraries,
+      interactions,
     },
     buttons,
     icons,
@@ -378,9 +650,19 @@ function explorerBridgeScript(pageUrl) {
     var bs = body ? getComputedStyle(body) : null;
     var h1 = document.querySelector("h1");
     var h1s = h1 ? getComputedStyle(h1) : null;
+    var h2 = document.querySelector("h2");
+    var h2s = h2 ? getComputedStyle(h2) : null;
+    var navLink = document.querySelector("header a, nav a");
+    var navs = navLink ? getComputedStyle(navLink) : null;
+    var headerEl = document.querySelector("header, nav");
+    var hs = headerEl ? getComputedStyle(headerEl) : null;
+    var cardEl = document.querySelector("article, [class*='card' i], section > div > div");
+    var cs = cardEl ? getComputedStyle(cardEl) : null;
+    var mutedEl = document.querySelector("h1 + p, section p");
+    var ms = mutedEl ? getComputedStyle(mutedEl) : null;
     var buttons = [];
     var seen = new Set();
-    var btns = document.querySelectorAll("button, a[class*='btn' i], a[class*='button' i], input[type='submit']");
+    var btns = document.querySelectorAll("button, a[class*='btn' i], a[class*='button' i], a[class*='cta' i], input[type='submit']");
     for (var i = 0; i < btns.length && buttons.length < 8; i++) {
       var el = btns[i];
       var lbl = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().slice(0, 40);
@@ -392,6 +674,8 @@ function explorerBridgeScript(pageUrl) {
         bg: toHex(st.backgroundColor) || st.backgroundColor,
         color: toHex(st.color) || st.color,
         radius: st.borderRadius,
+        weight: st.fontWeight || "",
+        hasArrow: /[›→↗>]/.test(lbl) || !!el.querySelector("svg"),
         border: st.borderWidth !== "0px" ? (st.borderWidth + " " + st.borderStyle + " " + st.borderColor) : "none"
       });
     }
@@ -399,6 +683,38 @@ function explorerBridgeScript(pageUrl) {
     if (bs && bs.fontFamily) fonts.push(bs.fontFamily.split(",")[0].replace(/['"]/g, "").trim());
     if (h1s && h1s.fontFamily) fonts.push(h1s.fontFamily.split(",")[0].replace(/['"]/g, "").trim());
     var primaryBtn = buttons.find(function(b){ return /^#[0-9a-f]{6}$/i.test(b.bg) && b.bg !== "#ffffff" && b.bg !== "#000000"; });
+    var gradients = [];
+    try {
+      var gradNodes = document.querySelectorAll("header, section, main, [class*='hero' i], [class*='gradient' i], [class*='banner' i]");
+      for (var gi = 0; gi < gradNodes.length && gi < 20 && gradients.length < 5; gi++) {
+        var bgi = getComputedStyle(gradNodes[gi]).backgroundImage || "";
+        if (/gradient\\(/i.test(bgi) && gradients.indexOf(bgi) < 0) gradients.push(bgi.slice(0, 240));
+      }
+    } catch(e){}
+    var heroLayout = "";
+    var twoToneHeading = false;
+    var hasEyebrow = false;
+    var hasLogoStrip = false;
+    try {
+      if (h1) {
+        var h1Spans = h1.querySelectorAll("span, strong, em");
+        for (var si = 0; si < h1Spans.length; si++) {
+          if (toHex(getComputedStyle(h1Spans[si]).color) !== toHex(h1s.color)) { twoToneHeading = true; break; }
+        }
+        var heroRoot = h1.closest("section, header, main") || h1.parentElement;
+        if (heroRoot) {
+          var hr = heroRoot.getBoundingClientRect();
+          var h1r = h1.getBoundingClientRect();
+          if (hr.width > 720 && h1r.width < hr.width * 0.68 && Math.abs((h1r.left + h1r.width / 2) - (hr.left + hr.width / 2)) > 80) {
+            heroLayout = "split";
+          } else if (h1s && h1s.textAlign === "center") {
+            heroLayout = "centered";
+          }
+          if (h1.previousElementSibling && (h1.previousElementSibling.innerText || "").trim().length < 60) hasEyebrow = true;
+        }
+      }
+      hasLogoStrip = !!document.querySelector("[class*='logo' i] svg, [class*='partner' i], [class*='client' i], [class*='brand' i]");
+    } catch(e){}
     var computedCss = "";
     try {
       for (var s = 0; s < document.styleSheets.length; s++) {
@@ -418,15 +734,33 @@ function explorerBridgeScript(pageUrl) {
       mobile: measureMobile(),
       computedColors: {
         background: bs ? toHex(bs.backgroundColor) : "",
+        surface: cs ? toHex(cs.backgroundColor) : "",
         text: bs ? toHex(bs.color) : "",
+        muted: ms ? toHex(ms.color) : "",
         primary: primaryBtn ? primaryBtn.bg : ""
       },
+      gradients: gradients,
       fonts: fonts.filter(Boolean),
       typographyScale: {
         bodySize: bs ? bs.fontSize : "",
+        bodyWeight: bs ? bs.fontWeight : "",
         bodyLineHeight: bs ? bs.lineHeight : "",
         h1Size: h1s ? h1s.fontSize : "",
-        h1Weight: h1s ? h1s.fontWeight : ""
+        h1Weight: h1s ? h1s.fontWeight : "",
+        h1LineHeight: h1s ? h1s.lineHeight : "",
+        h1LetterSpacing: h1s ? h1s.letterSpacing : "",
+        h2Size: h2s ? h2s.fontSize : "",
+        h2Weight: h2s ? h2s.fontWeight : "",
+        navWeight: navs ? navs.fontWeight : "",
+        buttonWeight: primaryBtn ? primaryBtn.weight : ""
+      },
+      layout: {
+        headerSticky: !!(hs && (hs.position === "sticky" || hs.position === "fixed")),
+        headerGlass: !!(hs && hs.backdropFilter && hs.backdropFilter !== "none"),
+        heroLayout: heroLayout,
+        twoToneHeading: twoToneHeading,
+        hasEyebrow: hasEyebrow,
+        hasLogoStrip: hasLogoStrip
       },
       buttons: buttons,
       computedCss: computedCss
@@ -787,6 +1121,15 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
     palette: dna.palette.roles,
     colors: (dna.palette.colors || []).map((c) => c.hex).slice(0, 10),
     fonts: dna.typography.fonts.map((f) => f.name),
+    weights: dna.typography.weights,
+    gradients: (dna.palette.gradients || []).slice(0, 4),
+    layout: dna.layout,
+    graphics: dna.graphics,
+    effects: {
+      libraries: dna.effects.libraries,
+      interactions: dna.effects.interactions,
+      keyframes: dna.effects.keyframes.slice(0, 10),
+    },
   };
 }
 
@@ -895,45 +1238,6 @@ table{display:block;max-width:100%;overflow-x:auto}
   h2{font-size:clamp(22px,5.6vw,32px)!important}
 }
 </style>`;
-
-// ---------- Bölüm Çıkarıcı ----------
-function extractSections(html) {
-  const body = (html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [, html])[1];
-  const found = [];
-  for (const tag of ["header", "nav", "section", "main", "article", "footer", "aside", "form"]) {
-    for (const b of blocks(body, tag)) found.push({ ...b, tag });
-  }
-  found.sort((a, b) => a.start - b.start || b.end - a.end);
-  const sections = [];
-  let last = -1;
-  for (const b of found) {
-    if (b.start < last) continue;
-    last = b.end;
-    if (b.html.length < 30 || b.html.length > 450_000) continue;
-    const a = attrs((b.html.match(/^<[^>]+>/) || [""])[0]);
-    const heading = cleanText((b.html.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i) || [])[1] || "", 60);
-    const low = b.html.slice(0, 3000).toLowerCase();
-    const kind =
-      b.tag === "header" || b.tag === "nav" ? "Üst menü"
-      : b.tag === "footer" ? "Alt bilgi"
-      : /hero|banner|cover|kapak|masthead/.test(low.slice(0, 600)) ? "Kapak (Hero)"
-      : /fiyat|pricing|paket|plan\b/.test(low) ? "Fiyatlandırma"
-      : /<form\b|iletisim|iletişim|contact/.test(low) ? "Form / İletişim"
-      : /testimonial|yorum|review/.test(low) ? "Yorumlar"
-      : /sss|faq/.test(low) ? "SSS"
-      : "Bölüm";
-    sections.push({
-      id: "sec-" + (sections.length + 1),
-      tag: b.tag,
-      kind,
-      name: heading || a.id || String(a.class || "").split(/\s+/)[0] || kind,
-      bytes: b.html.length,
-      html: b.html,
-    });
-    if (sections.length >= 64) break;
-  }
-  return sections;
-}
 
 // ---------- SVG Sprite Çözücü (<use href="sprite.svg#id">) ----------
 async function inlineSvgSprites(html, base, { get, allowLocal }) {

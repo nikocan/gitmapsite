@@ -4306,8 +4306,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.90.0";
+const VERSION="6.91.0";
 const CHANGELOG=[
+ {v:"6.91.0",date:"2026-12-09",items:["Canlı Web Gezgini ve Sihirli Yakala derin tasarım inceleme motoruyla güçlendirildi: yakalanan web sitesinin şablon ve bölüm akışı, üst menü ve banner (hero) yerleşimi, renk rolleri ve gradyanları, font ailesi ve font ağırlıkları (400–800), kart/gölge/düğme dili, SVG ikon/grafik stili ve kaydırma/hover hareketleri tüm ayrıntılarıyla çıkarılır","Yakalanan sitenin tüm görsel ve yapısal özelliklerini kullanarak kendi sektöründe (ör. turizm acentesi sitesi, emlak ilan sitesi, emlak yönetim paneli, klinik, restoran, kurumsal ürün) yeni site veya uygulama üretme akışı eklendi: yakalama penceresinde ve Stüdyo Tasarım DNA çekmecesinde incelenen özellik matrisi ve tek tıkla sektör şablonları sunulur","Büyük yakalanan referans sayfalardan yeni site veya uygulama üretirken yama kipine takılma, çıktı boyutu korumasının yeni üretimi reddetmesi, Tasarım Alanı açıkken tüm proje kurma istemlerinin tek öğe yamasına düşmesi ve Planlı mod JSON ayrıştırma hataları giderildi"]},
  {v:"6.90.0",date:"2026-12-09",items:["Hostinger VPS otomatik yayınlama ve alan adı + SSL bağlama sistemi eklendi: Stüdyo sağ üstteki Canlıya Al (Publish) düğmesiyle açılan çekmeceden VPS IP, Webhook Secret/Agent URL, alan adı ve Supabase .env bilgilerini girip tek tıkla canlıya alabilirsin","Canlı build ve yayın akışı eklendi: GitHub deposuna otomatik aktarım → Hostinger VPS üzerinde Docker build ve konteyner başlatma → Caddy ile otomatik Let’s Encrypt SSL sertifikası ve tıklanabilir https:// alan adı bağlantısı gerçek zamanlı loglarla gösterilir","Ubuntu tabanlı Hostinger VPS sunucuları için tek komutluk kurulum betiği (scripts/setup-hostinger-vps.sh) eklendi: Docker, Docker Compose, Caddy ve systemd üzerinde çalışan GitHub Webhook/Deploy ajanını otomatik kurar"]},
  {v:"6.89.0",date:"2026-12-09",items:["İstem (prompt) alanı tüm ekranlarda Antigravity, Claude Code ve ChatGPT çizgisinde tek çerçeveli, sade ve ferah yapıya kavuşturuldu: istem kutusunun üstündeki çift satırlı kalabalık şeritler ve iç içe geçmiş çift çerçeve görünümü tamamen kaldırıldı","Depo, proje, dal ve sunucu geçişleri istem kutusunun üstünü daraltmak yerine her zaman üst pencere çubuğunda tek satırda durur; İstek türü (Geliştir, Planla, Sohbet) seçici ise istem kutusunun alt araç satırına (+ ve dil modelinin yanına) kompakt olarak alındı","Yeni çalışma ve Sohbet açılış ekranları sadeleştirildi: istem kutusunun altındaki kalabalık keşfet kartları kaldırılarak istem alanı her zaman ekranın altında, hizalı ve temiz duracak biçimde sabitlendi","Kod Ajanı ve Yeni çalışma pencerelerindeki istem alanlarında da dış çerçeve tekrarları kaldırılarak çevredeki açıklama metinlerinin kutu dışında sade görünmesi sağlandı"]},
  {v:"6.88.0",date:"2026-12-08",items:["Kafa karıştıran bağımsız Tasarım Sahnesi (Fikir Tahtası), çift yan panel savaşı ve eski metin tabanlı Web Referansı kaldırıldı: tüm ekranlarda tek tutarlı Önizleme, Canlı Web Gezgini, Tasarım Alanı ve Stüdyo akışı birleştirildi","Birleşik açılır Önizleme alanı önceliklendirildi: hazırlanan web sayfası, uygulama, canlı üretim taslağı veya üretilen/yüklenen görseller ayrı panellere dağılmadan doğrudan aynı Önizleme sahnesinde görüntülenir","Canlı Web Gezgini ve Sihirli Yakala baştan sona güçlendirildi: Geri/İleri/Yenile gezintisiyle istediğin sitede dolaşıp Sihirli Yakala’ya bastığında sayfanın en altındaki altbilgiye (footer) kadar tüm bölümler ve tembel (lazy) görseller uyandırılarak eksiksiz yakalanır","Sihirli Yakala’daki 4 sekmeli karmaşık pencere tek ekranlı net aktarıma indirgendi: tek tıkla ‘Tasarım Alanı’na Al · Aynı Tasarımda Düzenle’ veya Stüdyo Ajanı ile doğrudan ‘Uygulamaya Çevir’ / ‘Web Sayfasına Uyarla’ seçilebilir","Tasarım Alanı sayfanın sonuna kadar düzenleme ve ajan dönüşümüyle yenilendi: karmaşık satır içi başlık ve düğme metinleri düzenlenebilir hâle getirildi, seçili bölümler için Yukarı/Aşağı taşıma, Çoğaltma ve Silme eklendi, gereksiz Fikir Tahtası ve VS Code MCP alanları temizlendi ve dil modeline sayfanın baştan sona bölüm haritası aktarıldı"]},
@@ -9009,7 +9010,10 @@ function stripInternal(h){h=String(h||"");if(!GM_INTERNAL.test(h))return h;
  return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,m=>GM_INTERNAL.test(m)?"":m).replace(/<style\b[^>]*data-gm-qa[^>]*>[\s\S]*?<\/style>/gi,"").replace(/\sdata-gms-(?:hover|selected)(?:="[^"]*")?/g,"")}
 function htmlShape(h){const t=String(h||"").trim(),c=(re)=>(t.match(re)||[]).length;
  return {closed:/<\/html>\s*$/i.test(t)||/<\/body>\s*(<\/html>)?\s*$/i.test(t),balanced:c(/<script\b/gi)===c(/<\/script>/gi)&&c(/<style\b/gi)===c(/<\/style>/gi)&&c(/<textarea\b/gi)===c(/<\/textarea>/gi)&&c(/<!--/g)<=c(/-->/g)}}
-function htmlGuard(next,prev,ask){const h=stripInternal(next);if(!h||h.trim().length<200)return {ok:false,why:"yanıt boş ya da çok kısa geldi"};
+const WHOLE_PROJECT_ASK_RE=/(?:(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye)\s*(?:çevir|dönüştür|uyarla)|(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|özellikleri)[\s\S]{0,180}\b(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|kullanacağız|kullancağız|olsun)\b|(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|crm|erp|dashboard|portal[ıi]?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullanacağız|kullancağız)|(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|klinik|hastane|restoran|kafe|e-?ticaret|mağaza|sigorta|hukuk|okul|kurs|spor\s*salonu|güzellik|oto\s*galeri|kiralama)[\s\S]{0,160}\b(?:sitesi|uygulaması|uygulamayı|paneli|yazılımı|yap|oluştur|tasarla|kur|hazırla|olsun)\b)/iu;
+const isWholeProjectBuildAsk=t=>WHOLE_PROJECT_ASK_RE.test(String(t||"").trim())&&!/^CSS\s*seçici:/i.test(String(t||"").trim());
+function inferCapturedTargetKind(t){const s=String(t||"").trim();if(!s)return null;if(/(?:web\s*(?:sitesi|sayfası)\s*(?:yap|oluştur|tasarla|kur|hazırla)|web\s*sayfasına\s*(?:çevir|uyarla)|(?:emlak|turiz[mn]|acente(?:si)?|otel|klinik|restoran|kurumsal)\s*sitesi)/iu.test(s)&&!/(?:yönetici\s+paneli|yönetim\s+paneli|müşteri\s+listesi)/iu.test(s))return "site";if(/(?:yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|görevler\s*,?\s*raporlar|crm|erp|dashboard|web\s*yazılım[ıi]?|uygulamaya\s*çevir|\buygulama(?:sı|yı)?\b[\s\S]{0,120}\b(?:yap|olsun|kur|tasarla|uygula)\b)/iu.test(s))return "app";return null}
+function htmlGuard(next,prev,ask,allowFreshRebuild=false){const h=stripInternal(next);if(!h||h.trim().length<200)return {ok:false,why:"yanıt boş ya da çok kısa geldi"};
  const sh=htmlShape(h);if(!sh.closed)return {ok:false,why:"yanıt yarıda kesilmiş (sayfa kapanış etiketleri yok)",html:h};
  if(!sh.balanced)return {ok:false,why:"kod yapısı bozuk (kapanmamış betik ya da stil bloğu)",html:h};
  let doc;try{doc=new DOMParser().parseFromString(h,"text/html")}catch(e){return {ok:true,html:h}}
@@ -9017,7 +9021,8 @@ function htmlGuard(next,prev,ask){const h=stripInternal(next);if(!h||h.trim().le
   const code=(txt.match(/=>|addEventListener\(|document\.querySelector|function\s*\(|\}\);|const\s+\w+\s*=/g)||[]).length;
   if(code>=6&&code*25>txt.replace(/\s+/g,"").length*0.08)return {ok:false,why:"kod sayfaya yazı olarak sızmış",html:h};
   if(!b.querySelector("*")&&txt.trim().length<20&&!/<script/i.test(h))return {ok:false,why:"ekran boş görünüyor",html:h}}
- if(prev&&prev.length>8000&&h.length<prev.length*0.35&&!/sadeleştir|kısalt|baştan|sıfırdan|yeniden yaz|kaldır|sil|temizle/i.test(ask||""))return {ok:false,why:"sayfanın büyük kısmı silinmiş ("+Math.round(prev.length/1024)+" KB → "+Math.round(h.length/1024)+" KB)",html:h};
+ const freshFromCapture=(allowFreshRebuild||/data-gm-(?:dna-tokens|fullpage|rehydrate|multipage-router)=/i.test(prev||"")||isWholeProjectBuildAsk(ask))&&isWholeProjectBuildAsk(ask)&&h.length>=1600;
+ if(!freshFromCapture&&prev&&prev.length>8000&&h.length<prev.length*0.35&&!/sadeleştir|kısalt|baştan|sıfırdan|yeniden yaz|kaldır|sil|temizle/i.test(ask||""))return {ok:false,why:"sayfanın büyük kısmı silinmiş ("+Math.round(prev.length/1024)+" KB → "+Math.round(h.length/1024)+" KB)",html:h};
  return {ok:true,html:h}}
 // Önizleme: bozuk belgeye eklenen yardımcı betikler yazı olarak görünmesin
 const _norm={k:"",v:""};
@@ -9311,7 +9316,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  function exit(){close()}
  useEffect(()=>{
    const planTarget=target?{selector:target.path.map(p=>p.id?p.tag+"#"+CSS.escape(p.id):p.tag+":nth-of-type("+p.index+")").join(" > "),label:String(target.label||target.tag).slice(0,100),snippet:String(target.original||"").slice(0,1600)}:null;
-   stateRef.current={canLeave,planTarget,openProperties:()=>{post({gm:"design-sections"});setInspector(true)},closeProperties:()=>setInspector(false),toggleProperties:()=>setInspector(v=>!v),isInspectorOpen:()=>inspector,context:{cihaz:device,kaydedilmemis:changed||pending,calisiyor:asking,
+   stateRef.current={canLeave,planTarget,commitAndExit:()=>{finish();return true},openProperties:()=>{post({gm:"design-sections"});setInspector(true)},closeProperties:()=>setInspector(false),toggleProperties:()=>setInspector(v=>!v),isInspectorOpen:()=>inspector,context:{cihaz:device,kaydedilmemis:changed||pending,calisiyor:asking,
      secili:target?{etiket:target.tag,metin:String(values.text??target.label).slice(0,200),ozellikler:values,yol:target.path}:null}};
    return ()=>{stateRef.current=null};
  });
@@ -10909,6 +10914,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(switchProject({...project,...source})===false){clearIncoming();return}
   proposedTitle.current="";if(TPL_DEVICES.some(([device])=>device===previewDevice))setStage(previewDevice);
   setInput(templatePrompt||"");setAtts([]);setPreviewSurface("auto");setDesignOpen(wantDesign===true);
+  if(project.designProfile&&!wantDesign&&!autoRunPrompt)setDnaOpen(true);
   if(wantDesign===true){setOutputTab("design");setFullScreen(matchMedia("(max-width:820px)").matches);setWorkspaceOpen(true);setSceneSmall(false)}
   else if(openWorkspace&&(source.html||autoRunPrompt))resumeOutput();
   const nextKind=incoming.kind||prefsRef.current.kind;
@@ -10994,6 +11000,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    toast("Yakalanan sayfa Tasarım Alanı’na alındı · aynı tasarımda düzenleyebilirsin");
    return;
   }
+  if(payload.designProfile&&!payload.autoRunPrompt)setDnaOpen(true);
   revealOutput("preview");
   toast(payload.autoRunPrompt?"Tasarım alındı · Stüdyo Ajanı çalışmaya başlıyor":"Tasarım Önizleme sahnesine alındı");
   if(payload.autoRunPrompt&&payload.templatePrompt){
@@ -11227,6 +11234,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!text&&atts.length)text=atts.some(a=>a.role==="layout")?"Bu çizimdeki yerleşimi çalışan bir uygulamaya çevir.":"Bu görsellere uygun bir uygulama tasarla.";if(!text)return;
   followChat.current=true;setChatAway(false);
   if(text.startsWith("/")){updateDraft("");return slash(text)}
+  if((st.designProfile||/^web:/i.test(st.source||""))&&isWholeProjectBuildAsk(text)){const inferred=inferCapturedTargetKind(text);if(inferred&&inferred!==prefsRef.current.kind){setPrefs(p=>({...p,kind:inferred}));prefsRef.current={...prefsRef.current,kind:inferred}}}
   const ctx=intentContext(mode);let it=promptIntent(text,ctx);
   if(it.k==="refine"||(it.k==="chat"&&plan&&atts.length)){
    if(!API_ON){toast("Planı düzenlemek için sunucuya bağlanmayı bekle.");return false}
@@ -11288,7 +11296,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   lastBuildOutcome.current=null;
   if(im.assets&&Object.keys(im.assets).length)setSt(s=>({...s,assets:{...(s.assets||{}),...im.assets}}));if(im.custom)setSt(s=>({...s,custom:im.custom}));
   setPreviewSurface("page");if(!phone&&!paneOpen&&!editing)revealOutput("preview");
-   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text);if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
+   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
  async function approvePlan(){
@@ -11565,10 +11573,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(!ensureModel())return;
    setInput("");return askStudio(text,takeImages(),false,editing?sceneState.current?.context?.secili:null);
   }
-  if(requestMode==="plan"||plan||PLAN_REQUEST.test(text))return gen(undefined,requestMode==="plan"?"planli":undefined,editing?sceneState.current?.planTarget:null);
+  if(requestMode==="plan"||plan||PLAN_REQUEST.test(text)){const whole=isWholeProjectBuildAsk(text),tgt=editing&&!whole?sceneState.current?.planTarget:null;if(editing&&whole){sceneState.current?.commitAndExit?.();revealOutput("preview")}return gen(undefined,requestMode==="plan"?"planli":undefined,tgt)}
   if(editing){
    if(!text||sceneWorking)return;
    if(!ensureModel())return;
+   if(isWholeProjectBuildAsk(text)){sceneState.current?.commitAndExit?.();revealOutput("preview");return gen(text)}
    if(sceneCommand.current?.(text))setInput("");else toast("Öğeyi seç ve isteğini yeniden gönder.");
    return;
   }
@@ -12463,13 +12472,25 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>
     <div class="ag-dna-swatches">
      ${[...new Set([...Object.values(st.designProfile.roles||{}),...(st.designProfile.palette||[])])].filter(c=>/^#[0-9a-f]{6}$/i.test(c||"")).slice(0,12).map(hex=>html`<button key=${hex} type="button" class="ag-dna-swatch" title=${hex+" kopyala"} onClick=${()=>copyText(hex,toast,hex+" kopyalandı")}><i style=${{background:hex}}></i>${hex}</button>`)}
+     ${(st.designProfile.gradients||[]).slice(0,2).map((gr,idx)=>html`<span key=${"gr-"+idx} class="ag-grad-pill" style=${{background:gr}} title=${gr}>Gradyan ${idx+1}</span>`)}
     </div>
     <div class="ag-dna-tags">
-     ${(st.designProfile.fonts||[]).map(f=>html`<span key=${f} class="ag-dna-tag">Yazı: ${f}</span>`)}
+     ${(st.designProfile.fonts||[]).map(f=>html`<span key=${f} class="ag-dna-tag">Font: ${f}</span>`)}
+     ${(st.designProfile.typography?.weights||[]).length>0&&html`<span class="ag-dna-tag">Ağırlık: ${st.designProfile.typography.weights.join(", ")}</span>`}
+     ${st.designProfile.layout?.heroLayout&&html`<span class="ag-dna-tag">Banner: ${st.designProfile.layout.heroLayout==="split"?"İki sütunlu":st.designProfile.layout.heroLayout==="centered"?"Ortalı vitrin":"Editoryal"}</span>`}
+     ${st.designProfile.layout?.gridStyle&&html`<span class="ag-dna-tag">${st.designProfile.layout.gridStyle}</span>`}
      ${st.designProfile.avgRadius!=null&&html`<span class="ag-dna-tag">Köşe: ~${st.designProfile.avgRadius}px</span>`}
      ${st.designProfile.glass&&html`<span class="ag-dna-tag">Cam efekti</span>`}
-     ${(st.designProfile.effects||[]).slice(0,5).map(e=>html`<span key=${e} class="ag-dna-tag">Efekt: ${e}</span>`)}
-     ${(st.designProfile.features||[]).slice(0,5).map(ft=>html`<span key=${ft} class="ag-dna-tag">${ft}</span>`)}
+     ${(st.designProfile.graphics?.patterns||[]).slice(0,3).map(pt=>html`<span key=${pt} class="ag-dna-tag">${pt}</span>`)}
+     ${(st.designProfile.interactions||st.designProfile.effects||[]).slice(0,4).map(e=>html`<span key=${e} class="ag-dna-tag">Hareket: ${e}</span>`)}
+     ${(st.designProfile.features||[]).slice(0,4).map(ft=>html`<span key=${ft} class="ag-dna-tag">${ft}</span>`)}
+    </div>
+    <div class="ag-preset-chips" role="group" aria-label="Bu tasarımla hızlı üret">
+     ${[
+      ["Turizm acentesi yap","site","Bu sitenin şablonunu, banner yerleşimini, renk ve gradyanlarını, font ağırlıklarını, ikon ve hareketlerini birebir kullanarak tur paketleri, destinasyon arama barı ve rezervasyon talebi olan bir turizm acentesi web sitesi yap."],
+      ["Emlak sitesi yap","site","Bu sitenin şablonunu, banner yerleşimini, renklerini, font ağırlıklarını, kart, ikon ve animasyon stilini birebir kullanarak satılık/kiralık filtreli ilan vitrini ve ilan detay penceresi olan bir emlak web sitesi yap."],
+      ["Emlak yönetim paneli yap","app","Bu sitenin renk paletini, gradyanlarını, font ve font ağırlıklarını, düğme, kart, ikon ve geçiş efektlerini birebir kullanarak emlak şirketi için müşteri listesi, görevler, raporlar ve yönetici paneli uygulaması yap."]
+     ].map(([lbl,knd,ask])=>html`<button key=${lbl} type="button" class="ag-web-chip" disabled=${busy} onClick=${()=>{setPrefs(p=>({...p,kind:knd}));prefsRef.current={...prefsRef.current,kind:knd};setInput(ask);setTimeout(()=>genRef.current?.(ask),40)}}><${Icon} n="sparkles" s=${11}/> ${lbl}</button>`)}
     </div>
    </div>`}
    <section class="studio-stage" id="studio-output" hidden=${!paneOpen||!["preview","code","diff"].includes(outputTab)} ref=${stageRef} tabindex="-1" role="tabpanel" aria-labelledby=${code?"studio-tab-code":"studio-tab-preview"}>
