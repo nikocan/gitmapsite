@@ -44,6 +44,7 @@ import { registerAgentHub } from "./agent-hub.mjs";
 import { registerReports } from "./reports.mjs";
 import { registerGovernance } from "./governance.mjs";
 import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
+import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
@@ -1510,7 +1511,9 @@ route("POST", "/api/ai/generate", async (ctx) => {
   const agDirective = antigravityBehaviorPrompt(rt.antigravityProfileDef, rt.reasoningEffort) + (body.settings?.antigravityBlueprint === false ? "" : agIntent.blueprintPrompt);
   rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu" || Boolean(rt.antigravityProfile), cur: refConversion ? "" : (prepared ? prepared.html : cur), patch, kind });
   rt.autoContinue = !patch;
-  const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + agDirective + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
+  const mcpCtx = user ? mcpConnections.promptContextForUser(user.id) : "";
+  const mcpRule = mcpCtx ? "\n- Kullanıcının bağlı ve etkin MCP sunucuları (tasarım ve medya akışlarında bu kaynakları gözet):\n" + mcpCtx : "";
+  const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + mcpRule + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + agDirective + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => x.replace(/[<>`]/g, "").slice(0, 300)) : [];
   if (refContext) messages.push({ role: "user", content: refContext });
   else if (prepared) messages.push({ role: "user", content: "Mevcut dosya:\n" + prepared.html });
@@ -1845,6 +1848,22 @@ async function canvaFetch(user, path, opt = {}) {
   if (!r.ok) workspaceConnectors.invalidate(user.id);
   need(r.ok, r.status === 401 ? 400 : r.status === 429 ? 429 : 502, r.status === 401 ? "Canva oturumu sona erdi; yeniden bağla" : r.status === 403 ? "Canva bu işlem için izin vermedi; bağlantı izinlerini kontrol et" : r.status === 429 ? "Canva istek sınırına ulaştı; biraz sonra tekrar dene" : "Canva isteği tamamlanamadı; biraz sonra tekrar dene"); return j;
 }
+route("GET", "/api/media/canva/designs", async ({ user, url }) => {
+  need(user, 401, "Giriş yapın");
+  const qStr = (url.searchParams.get("query") || "").trim().slice(0, 80);
+  const qs = new URLSearchParams({ sort_by: "modified_descending" });
+  if (qStr) qs.set("query", qStr);
+  const j = await canvaFetch(user, "/designs?" + qs.toString());
+  const items = (Array.isArray(j.items) ? j.items : []).slice(0, 20).map(d => ({
+    id: d.id,
+    title: String(d.title || "Canva tasarımı").slice(0, 120),
+    edit_url: d.urls?.edit_url || "",
+    view_url: d.urls?.view_url || "",
+    thumb: d.thumbnail?.url || "",
+    updated: d.updated_at || null
+  })).filter(d => d.id);
+  return { items };
+});
 route("POST", "/api/media/canva/design", async ({ user, body }) => {
   need(user, 401, "Giriş yapın");
   const w = Math.round(+body.width), h = Math.round(+body.height); need(w >= 40 && h >= 40 && w <= 8000 && h <= 8000 && w * h <= 25000000, 400, "Geçersiz boyut");
@@ -1879,6 +1898,10 @@ const workspaceConnectors = registerWorkspaceConnectors({
   configuration: () => ({ githubOAuth: !!(CFG.gh.id && CFG.gh.secret), googleOAuth: !!(CFG.google.id && CFG.google.secret), canvaOAuth: !!(CFG.canva.id && CFG.canva.secret), domainLookup: !!CFG.hostingerToken }),
   base: CONN_BASE,
   probe: (url, headers) => fetch(url, { headers: { Accept: "application/json", "User-Agent": "gitmapp", ...headers }, signal: AbortSignal.timeout(8000) }).catch(() => null),
+});
+const mcpConnections = registerMcpConnections({
+  db, route, need, encKey, decKey,
+  allowLocal: !!E.TEST_MCP_BASE
 });
 registerHostingWorkspace({
   db, route, need, encKey, decKey,

@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## MCP Sunucu Merkezi, Canva/Higgsfield Akışı ve UX Denetimi (v6.94.2)
+
+- **Nerede?** Sunucuda `server/mcp-connections.mjs` (`GET/POST/PUT/DELETE /api/mcp/servers`, `POST /api/mcp/servers/:id/test`, `POST /api/mcp/servers/:id/call`, `promptContextForUser`) ve `server/server.mjs` (`GET /api/media/canva/designs`, `/api/ai/generate` MCP bağlam enjeksiyonu); arayüzde `catalog/connector-host.js` / `catalog/connector-center.css`, `spectrum/touch-gestures.{js,css}`, `spectrum/mobile-workspace.css`, `spectrum/magic-prompt.js`, `spectrum/design-canvas.js`, `spectrum/studio-flow-stage.js`, `spectrum/antigravity-flow.js`, `spectrum/envato-showcase.css`, `index.html` ve `kilavuz/`.
+- **Ne yapar?** Kullanıcı bazlı şifreli token (`encKey`/`decKey`) ve SSRF korumalı HTTPS doğrulamasıyla Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP veya özel MCP sunucularını tek tıkla bağlar, canlı JSON-RPC 2.0 / SSE `initialize`, `tools/list` ve `tools/call` çağrılarını yürütür ve etkin MCP araç özetlerini Stüdyo yapay zekâ bağlamına aktarır. Canva mevcut tasarımları listeler; Canva/Higgsfield görsel ve videoları Projeye, Tasarım Sahnesi’ne (taşınabilir kart) veya AI yerleştirme akışına tek tıkla bağlar. Masaüstü ve iPhone/mobilde tek dokunuşla dil modeli seçimi, Çalışma ↔ Sohbet eşzamanlı durum şeridi, akıl yürütme adımı özetleri, 1:1 parmak takipli sağ/sol paneller, 60fps `translate3d` taşınabilir kartlar, WCAG AA kontrast ve açık/koyu tema destekli profesyonel Kullanım Kılavuzu (`kilavuz/`) sunar.
+- **Testler.** `node --test server/mcp-connections.test.mjs server/workspace-connectors.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Dot 3B Uzamsal Beyin Sahnesi (v6.94.1)
 
 - **Nerede?** Dot görüşme ekranı (`/#dot`, alt menü **Dot** veya üst çubuktaki Dot düğmesi). Arayüz modülü `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css`, görüşme köprüsü `spectrum/dot-call.js`, uzamsal tasarım becerisi `server/skills-catalog.mjs` (`tasarim-uzamsal-beyin-sahnesi`) ve `@uzamsal` yönlendirmesi `server/antigravity-agent.mjs`.

@@ -1143,19 +1143,22 @@
         global.GitmappGestures?.setGlobalDrag?.(false);
       };
 
-      // Touch & Pointer Drag-Handle to Prompt Box (works on mobile & tablet where HTML5 DnD isn't supported!)
+      // Touch & Pointer Drag-Handle to Prompt Box (60fps GPU translate3d, zero per-pixel React re-renders)
       const startTouchDragToPrompt = (e, card) => {
+        if (!e.isPrimary) return;
         e.stopPropagation();
         e.preventDefault();
         const payload = buildFlowCardPayload(card, { visualDesc, promptText });
         if (!payload) return;
         const doc = global.document;
         if (!doc) return;
+        try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
         setDraggingId(card.id);
         setTouchGhost({ title: card.title, cat: CATEGORY_META[card.category]?.short || "Şablon", color: card.palette?.primary || "#8ab4f8", x: e.clientX, y: e.clientY, over: false });
         doc.documentElement.classList.add("gm-sfs-dragging-prompt");
         global.GitmappGestures?.setGlobalDrag?.(true);
 
+        let curX = e.clientX, curY = e.clientY, wasOver = false, rafId = 0, active = true;
         const isOverPrompt = (x, y) => {
           const targets = doc.querySelectorAll(".prompt-shell, .gbox, .home-reference-composer");
           for (const el of targets) {
@@ -1166,14 +1169,32 @@
           }
           return false;
         };
+        const paintGhost = () => {
+          rafId = 0;
+          if (!active) return;
+          const ghostEl = doc.querySelector(".gm-sfs-touch-ghost");
+          if (ghostEl) {
+            ghostEl.style.left = curX + "px";
+            ghostEl.style.top = curY + "px";
+          }
+        };
 
         const onMove = (ev) => {
-          const over = isOverPrompt(ev.clientX, ev.clientY);
-          setTouchGhost((g) => (g ? { ...g, x: ev.clientX, y: ev.clientY, over } : null));
-          doc.querySelectorAll(".prompt-shell, .home-reference-composer").forEach((el) => el.classList.toggle("gm-flow-drop-active", over));
+          if (!active || ev.pointerId !== e.pointerId) return;
+          curX = ev.clientX; curY = ev.clientY;
+          if (!rafId) rafId = requestAnimationFrame(paintGhost);
+          const over = isOverPrompt(curX, curY);
+          if (over !== wasOver) {
+            wasOver = over;
+            setTouchGhost((g) => (g ? { ...g, x: curX, y: curY, over } : null));
+            doc.querySelectorAll(".prompt-shell, .home-reference-composer").forEach((el) => el.classList.toggle("gm-flow-drop-active", over));
+          }
         };
 
         const onUp = (ev) => {
+          if (!active || (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId)) return;
+          active = false;
+          if (rafId) cancelAnimationFrame(rafId);
           global.removeEventListener("pointermove", onMove);
           global.removeEventListener("pointerup", onUp);
           global.removeEventListener("pointercancel", onUp);
@@ -1182,7 +1203,7 @@
           doc.documentElement.classList.remove("gm-sfs-dragging-prompt");
           doc.querySelectorAll(".prompt-shell, .home-reference-composer").forEach((el) => el.classList.remove("gm-flow-drop-active"));
           global.GitmappGestures?.setGlobalDrag?.(false);
-          if (isOverPrompt(ev.clientX, ev.clientY)) {
+          if (ev && isOverPrompt(ev.clientX, ev.clientY)) {
             deliverCardToPrompt(card, "touch-drop");
             try {
               global.dispatchEvent(new CustomEvent(FLOW_DROP_EVENT, { detail: payload }));
