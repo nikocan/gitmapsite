@@ -30,6 +30,8 @@ import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
+import { registerDotWorkspace } from "./dot-workspace.mjs";
+import { registerDotMail } from "./dot-mail.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
@@ -2756,19 +2758,32 @@ function dotOpenAIKeys(user) {
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
+const dotChatFn = async (user, messages) => {
+  useAi("dot:" + user.id, 120, false);
+  const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
+  need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
+  const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
+    provider: "openai", base: PROVIDERS.openai.base(), key,
+    model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
+  }, messages, 700);
+  return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+};
+let dotMailRef = null;
+const dotWorkspace = registerDotWorkspace({
+  db, route, need, codeAgent, chatDot: dotChatFn,
+  mailSummary: uid => dotMailRef?.summaryFor(uid) || { connected: false, accounts: 0, total: 0, unread: 0, urgent: 0, important: 0, drafts: 0, sent: 0 }
+});
+dotMailRef = registerDotMail({
+  db, route, need, encKey, decKey, site: CFG.site, api: CFG.api,
+  googleClientId: CFG.google.id, googleClientSecret: CFG.google.secret,
+  emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
+  chatDot: dotChatFn,
+  allowLocal: E.DOT_MAIL_ALLOW_LOCAL === "1"
+});
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
-  chatDot: async (user, messages) => {
-    useAi("dot:" + user.id, 120, false);
-    const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
-    need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
-    const out = CFG.aiKey ? await chat(messages, 900) : await chatWith({
-      provider: "openai", base: PROVIDERS.openai.base(), key,
-      model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
-    }, messages, 900);
-    return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
-  },
+  chatDot: dotChatFn,
   fallbackChatDot: async (user, messages) => {
     const key = dotOpenAIKeys(user)[0];
     if (key) {
@@ -2784,6 +2799,21 @@ registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
     }
     return "";
   },
+  capabilities: { workspace: true, mail: true },
+  getInventorySummary: user => dotWorkspace.buildInventory(user, "all").counts,
+  onReminderDue: rem => dotWorkspace.emitNotice(rem.user_id, {
+    id: "nrem_" + rem.id,
+    kind: "reminder",
+    priority: "urgent",
+    title: "Dot Hatırlatması",
+    summary: rem.title,
+    refKind: "reminder",
+    refId: rem.id,
+    actions: [
+      { id: "open_reminders", label: "Hatırlatmalara git" },
+      { id: "save_note", label: "Notlara kaydet" }
+    ]
+  }),
   interval: E.DOT_POLL_MS === "0" ? 0 : Math.max(1000, Number(E.DOT_POLL_MS) || 10000)
 });
 // v6.0 — Elementler kitaplığı (bağlantıdan element alma) ve beceri içe aktarma (SKILL.md → Topluluk becerileri)

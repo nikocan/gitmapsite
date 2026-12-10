@@ -4302,13 +4302,15 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.94.3">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <script src="spectrum/dot-spatial.js?v=6.94.3"></script>
 <script src="spectrum/dot-call.js?v=6.94.3"></script>
+<script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/right-web-panel.js?v=6.88.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.94.0"></script>
-<script src="spectrum/dot.js?v=6.94.0"></script>
+<script src="spectrum/dot.js?v=6.95.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.94.2"></script>
@@ -4340,15 +4342,16 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.94.2"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.95.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.94.3";
+const VERSION="6.95.0";
 const CHANGELOG=[
+ {v:"6.95.0",date:"2026-12-10",items:["Dot Mail Kutusu eklendi: Gmail OAuth ve IMAP/SMTP (Hostinger vb.) bağlantısıyla gelen e-postalar Özet, Acil ve Önemli bölümlerinde şifreli saklanır; Dot postaları okuyup özetler, yanıt taslağı hazırlar ve onayınla gönderir.","3B süzülen Dot bildirimleri ve SSE canlı akışı eklendi: acil mailler, hatırlatmalar ve günlük iş özetleri ekrana 3B süzülerek gelir, Boşluk veya Esc ile kapanır; ses açıksa Dot bildirimi anında algılayıp yanıt, hatırlatma veya not kaydı için sorar.","Dot Sahnesi, Notlar ve Canlı Uygulama Envanteri eklendi: belgeler, ekranlar, web sayfaları, PR'lar, istatistikler, bağlantılar, beceriler ve şablonlar anında tasarımsal özet veya interaktif slayt sunumu olarak açılır ve sesli komutlarla yönetilir."]},
  {v:"6.94.3",date:"2026-12-10",items:["Nano Banana (Google Gemini Image) görsel üretim ucu (/api/media/gemini-image ve /api/media/gemini-image/models) eklendi: Nano Banana ve Nano Banana Pro modelleriyle hem kullanıcı Gemini anahtarıyla (0 kredi) hem platform anahtarıyla doğrudan görsel üretilebilir; Dot Tasarım 3B penceresinde canlı görsel üretim ve indirme paneli yer alır.","Dot 3B Uzamsal Beyin çekirdeğine canlı WebAudio AnalyserNode ses frekans bağlantısı eklendi: konuşurken 3B nöral küre, dairesel frekans spektrum halkası, yörünge parçacıkları ve merkez ses çubukları gerçek mikrofon frekanslarına anlık tepki verir."]},
  {v:"6.94.2",date:"2026-12-10",items:[
   "Gerçek MCP Sunucu Merkezi eklendi (Bağlantılar › MCP Sunucuları): Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP ve özel HTTPS MCP sunucularını şifreli token ile tek tıkla bağla, canlı araç keşfi (tools/list) ile test et ve Stüdyo yapay zekâ akışına otomatik aktar.",
@@ -16052,6 +16055,8 @@ function KaQuestions({qs,onSend,busy}){const[ans,setAns]=useState({});const[othe
  <button class="btn" disabled=${!ready||busy} onClick=${()=>onSend(ans)}><${Icon} n="send" s=${14}/> Yanıtla</button></div>`}
 const {DotHost,DotButton}=window.GitmappDot({
  React,html,Icon:props=>React.createElement(Icon,props),api,Questions:KaQuestions,device:GMD,
+ apiBase:API,getToken:()=>TOK.get(),templates:TEMPLATE_LIB,
+ onNavigate:v=>{location.hash="#"+String(v||"ana")},
  onEvent:action=>track("help_click",{category:"dot",query:action})
 });
 function CodeAgent({toast,auth,models}){

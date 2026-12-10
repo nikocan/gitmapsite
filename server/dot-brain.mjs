@@ -194,7 +194,9 @@ function sanitizeUiActions(rawActions) {
   return out;
 }
 
-export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime } = {}) {
+const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
+
+export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false } = {}) {
   const raw = String(value || "").trim();
   let parsed;
   try {
@@ -208,6 +210,11 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   const text = parsed.reply.trim();
   const tone = ["teknik", "aciklayici", "ogretici"].includes(parsed.tone) ? parsed.tone : "aciklayici";
   const uiActions = sanitizeUiActions(parsed.uiActions);
+  const stage = allowWorkspace && parsed.stage && STAGE_VIEWS.has(parsed.stage.view) ? {
+    view: parsed.stage.view,
+    title: typeof parsed.stage.title === "string" ? parsed.stage.title.trim().slice(0, 140) : "",
+    topic: typeof parsed.stage.topic === "string" ? parsed.stage.topic.trim().slice(0, 140) : ""
+  } : null;
   const p = parsed.proposal;
   let proposal = null;
 
@@ -219,9 +226,22 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     if (title.length >= 2 && title.length <= 240 && due > now && due < now + 366 * 86400000) {
       proposal = { kind: "reminder", title, at: p.at };
     }
+  } else if (allowWorkspace && p?.kind === "mail_draft" && typeof p.to === "string" && typeof p.subject === "string" && typeof p.body === "string") {
+    const to = p.to.trim().slice(0, 200);
+    const subject = p.subject.trim().slice(0, 240);
+    const body = p.body.trim().slice(0, 8000);
+    if (/@/.test(to) && subject.length >= 1 && body.length >= 2) {
+      proposal = { kind: "mail_draft", to, subject, body };
+    }
+  } else if (allowWorkspace && p?.kind === "note" && (typeof p.title === "string" || typeof p.body === "string")) {
+    const title = String(p.title || "").trim().slice(0, 180);
+    const body = String(p.body || title).trim().slice(0, 4000);
+    if (title.length >= 1 || body.length >= 2) {
+      proposal = { kind: "note", title: title || body.slice(0, 60), body };
+    }
   }
 
-  return { text, tone, uiActions, ...(proposal ? { proposal } : {}) };
+  return { text, tone, uiActions, ...(proposal ? { proposal } : {}), ...(stage ? { stage } : {}) };
 }
 
 export async function runDotChatWithFailover({ user, messages, primaryChat, fallbackChat }) {
