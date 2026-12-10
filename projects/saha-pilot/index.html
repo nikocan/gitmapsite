@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ada Kahve · Saha Satış Provası</title>
+<style>
+:root{color-scheme:light;--ink:#192536;--muted:#51616e;--paper:#f4f4ed;--line:#d9ded5;--green:#21624f;font:17px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}main{max-width:1050px;margin:auto;padding:clamp(20px,5vw,58px)}
+.kicker,small{color:var(--muted)}h1{font-size:clamp(2rem,6vw,3.6rem);margin:4px 0}h2{margin-top:0}p{max-width:62ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:#fff;border:1px solid var(--line);padding:23px;border-radius:18px;min-width:0}
+button{font:inherit;background:var(--green);color:white;border:0;border-radius:10px;padding:10px 15px;margin:4px 4px 4px 0;cursor:pointer;min-height:44px}
+button:disabled{opacity:.45;cursor:default}button.secondary{color:var(--green);background:#e8f1ea}button:focus-visible{outline:3px solid #9b4b00;outline-offset:3px}
+#status{min-height:2rem;color:var(--green);font-weight:650}li{padding:4px 0}output{font-weight:650}.preview{border-left:4px solid #57a280;padding-left:14px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<p class="kicker">GITMAPP / DEV PROVASI</p>
+<h1>Saha Satış Stüdyosu</h1>
+<p>Ada Kahve için kurgusal çalışma. Aynı işte temsilci ve merkez görünümünü deneyin. Bu ekran mikrofon açmaz, müşteri verisi göndermez ve ödeme almaz.</p>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="grid">
+<section class="panel" aria-labelledby="rep-title">
+<h2 id="rep-title">Saha · Merve</h2>
+<p>Öneri: Ada Kahve için QR menü göster. Müşteri ihtiyacı: menüyü telefonundan görebilmek.</p>
+<button type="button" id="add">“Menüye soğuk kahve ekle”</button>
+<button type="button" id="offer">500 TL örnek teklif oluştur</button>
+<button type="button" id="accept">Müşteri kabulünü canlandır</button>
+<div class="preview"><h3>Ada Kahve önizlemesi</h3><small id="draft"></small><ul id="menu"></ul></div>
+</section>
+<section class="panel" aria-labelledby="admin-title">
+<h2 id="admin-title">Merkez · Aynı iş</h2>
+<p>Durum: <output id="stage"></output></p>
+<p>Önizleme sürümü: <output id="revision"></output></p>
+<ul id="center-menu"></ul>
+<p id="profit"></p>
+<button type="button" id="approve">Tek iç onayı ver</button>
+<button type="button" id="paid">150 TL deneme ön ödemesini doğrula</button>
+<p><small>Roller bu sayfada yalnız canlandırılır; gerçek kimlik ve ekip erişimi bağlı değildir.</small></p>
+</section>
+</div>
+<p><button type="button" class="secondary" id="reset">Provayı sıfırla</button></p>
+</main>
+<script type="module">
+import {createFixture,readFixture,transition} from '../../server/saha-pilot-fixture.mjs';
+const key='gitmapp-saha-ada-prova-v1';
+const rep={team:'istanbul-pilot',id:'merve-demo',role:'rep'};
+const manager={team:'istanbul-pilot',id:'merkez-demo',role:'manager'};
+const $=id=>document.getElementById(id);
+const stages={demo:'Ücretsiz demo',quote:'Teklif müşteriyi bekliyor',needs_decision:'Tek iç karar bekleniyor',needs_deposit:'Deneme ön ödemesi bekleniyor',ready:'Ücretli geliştirmeye hazır (deneme)'};
+const lira=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2});
+let state=createFixture();
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.deal===state.deal && Array.isArray(saved.menu) && Array.isArray(saved.events) && stages[saved.stage])state=saved;}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
+function showList(id,list){$(id).replaceChildren(...list.map(value=>{const li=document.createElement('li');li.textContent=value;return li;}));}
+function render(){
+ const a=readFixture(state,rep), b=readFixture(state,manager);
+ showList('menu',a.menu);showList('center-menu',b.menu);
+ $('draft').textContent='Taslak: '+a.draft;
+ $('stage').textContent=stages[b.stage];
+ $('revision').textContent=String(b.revision);
+ const q=b.quote;
+ $('profit').textContent=q ? 'Teklif '+lira.format(q.price/100)+' / maliyet '+lira.format(q.metrics.cost/100)+' / kâr '+lira.format(q.metrics.profit/100)+' / marj %'+q.metrics.margin : 'Kârlılık kartı için örnek teklif oluştur.';
+ $('add').disabled=a.stage!=='demo'||a.menu.includes('Soğuk kahve');
+ $('offer').disabled=a.stage==='ready';
+ $('accept').disabled=a.stage!=='quote';
+ $('approve').disabled=b.stage!=='needs_decision';
+ $('paid').disabled=b.stage!=='needs_deposit';
+}
+function act(actor,type,data,notice){try{
+ state=transition(state,actor,{id:'a-'+(state.revision+1),type,...data});
+ persist();render();$('status').textContent=notice;
+ }catch{$('status').textContent='Bu adım şu anda uygulanamıyor.';}}
+$('add').onclick=()=>act(rep,'menu-add',{label:'Soğuk kahve'},'Aynı Ada Kahve taslağı güncellendi.');
+$('offer').onclick=()=>act(rep,'quote',{price:50000,deposit:15000,costs:{ai:5000,field:10000,development:20000,depreciation:5000,hosting:2000,processing:1000,commission:2000}},'Örnek teklif hazır.');
+$('accept').onclick=()=>act(rep,'accept',{version:state.quote.version},'Örnek müşteri kabulü kaydedildi.');
+$('approve').onclick=()=>act(manager,'approve',{version:state.quote.version},'Tek iç karar kaydedildi.');
+$('paid').onclick=()=>act(manager,'fixture-deposit',{version:state.quote.version,amount:state.quote.deposit,verifiedFixture:true},'Deneme ön ödemesi doğrulandı. Gerçek tahsilat yapılmadı.');
+$('reset').onclick=()=>{state=createFixture();persist();render();$('status').textContent='Prova sıfırlandı.';};
+render();
+</script>
+</html>
