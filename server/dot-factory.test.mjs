@@ -113,4 +113,23 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.ok(state.summary.modules >= 3);
   assert.ok(state.audits.some((x) => x.kind === "self_evolve"));
   assert.ok(state.audits.some((x) => x.kind === "guard_blocked"));
+  // Normal kullanıcıya e-posta hesabı bilgisi dönmez
+  assert.deepEqual(state.mail, { available: false, accounts: [] });
+
+  // 8) Kopyalama: şema gelir, kayıtlar gelmez; başka kullanıcı kopyalayamaz/silemez
+  assert.equal((await req("POST", `dot-factory/agents/${agentId}/duplicate`, null, u2)).status, 404);
+  assert.equal((await req("DELETE", `dot-factory/agents/${agentId}`, null, u2)).status, 404);
+  const copy = await req("POST", `dot-factory/agents/${agentId}/duplicate`, null, u1);
+  assert.equal(copy.status, 200);
+  assert.match(copy.agent.name, /kopya/);
+  assert.equal(copy.agent.modules.length, state.agents.find((a) => a.id === agentId).modules.length);
+  assert.ok(copy.agent.modules.every((m) => m.recordCount === 0));
+
+  // 9) Silme: Dot, modülleri ve kayıtları birlikte gider; denetim izi kalır
+  const del = await req("DELETE", `dot-factory/agents/${copy.agent.id}`, null, u1);
+  assert.equal(del.ok, true);
+  const after = await req("GET", "dot-factory/state", null, u1);
+  assert.equal(after.summary.agents, 1);
+  assert.ok(after.audits.some((x) => x.kind === "agent_deleted"));
+  assert.ok(after.agents.some((a) => a.id === agentId), "orijinal Dot yerinde kalmalı");
 });

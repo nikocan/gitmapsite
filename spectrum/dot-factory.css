@@ -1,68 +1,261 @@
-/* Dot Fabrikası (Kendini Geliştiren Asistanlar & Zero-UI) ve Kurumsal Ekosistem (v6.95.0) */
+/* Dot Fabrikası ve Kurumsal Ekosistem (v6.95.0 → v6.112.0)
+   v6.112: sohbet ortada ve geniş, canlı ekran yan panelde. Düzen ekran genişliğine göre değil,
+   sayfanın kendi genişliğine göre (container query) değişir; böylece yan menü açıkken iPad'de sütunlar ezilmez.
+   Limon sarısı yalnız Gönder düğmesinde. Kalın sol vurgu çizgisi kullanılmaz. */
 .df-wrap{
+  /* Uygulamanın token köprüsünde --surf/--muted yok; sayfa içinde tanımlanır (fs-* bileşenleri de bunları kullanır) */
+  --surf:var(--card,var(--bg2,#fff));--muted:var(--mut,#64748b);--df-raised:var(--fill1,var(--surf));
+  container-type:inline-size;container-name:dfwrap;
   max-width:1360px;margin:0 auto;padding:18px 20px calc(32px + var(--safe-b,0px));
-  display:flex;flex-direction:column;gap:18px;color:var(--txt);
+  display:flex;flex-direction:column;gap:16px;color:var(--txt);
 }
+.df-muted{color:var(--muted)}
+.df-sm{font-size:12.5px}
+.df-note{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.df-center{text-align:center;padding:30px;align-items:center}
+.df-col{display:flex;flex-direction:column;gap:16px}
+.df-ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Başlık ---------- */
+.df-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.df-head h1{margin:0;font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.df-head p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
 .df-hero{
   display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:center;
   padding:22px 24px;border-radius:16px;border:1px solid var(--line);background:var(--surf);
 }
 .df-hero h1{margin:6px 0 8px;font-size:clamp(22px,2.8vw,30px);letter-spacing:-.03em;line-height:1.15}
 .df-hero p{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.55}
-.df-hero-img{
-  width:100%;border-radius:12px;border:1px solid var(--line);display:block;object-fit:cover;aspect-ratio:16/9;
+.df-hero-img{width:100%;border-radius:12px;border:1px solid var(--line);display:block;object-fit:cover;aspect-ratio:16/9}
+
+/* ---------- Sekmeler ---------- */
+.df-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surf);width:max-content;max-width:100%;overflow-x:auto}
+.df-tab{
+  min-height:36px;padding:0 14px;border-radius:9px;border:0;background:transparent;color:var(--muted);
+  font:600 13px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap
 }
-.df-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
-.df-card{
-  border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:16px;
-  display:flex;flex-direction:column;gap:10px;
-}
+.df-tab:hover{color:var(--txt)}
+.df-tab.on{background:var(--bg);color:var(--txt);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.df-tab:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.df-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;display:inline-grid;place-items:center;color:var(--txt)}
+.df-count.warn{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.45);color:#b45309}
+[data-theme="dark"] .df-count.warn{color:#fbbf24}
+
+/* ---------- Kartlar (şablonlar) ---------- */
+.df-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.df-card{border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:16px;display:flex;flex-direction:column;gap:10px}
+.df-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .df-card h3{margin:0;font-size:15.5px;letter-spacing:-.01em}
 .df-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
 .df-examples{display:flex;flex-direction:column;gap:6px}
-.df-ex-pill{
-  text-align:left;padding:8px 11px;border-radius:9px;border:1px solid var(--line);
-  background:var(--bg);color:var(--txt);font:12.5px/1.35 inherit;cursor:pointer;
+.df-ex-pill{text-align:left;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:12.5px/1.35 inherit}
+
+/* ---------- Sahne: liste | sohbet | canlı ekran ---------- */
+.df-stage{
+  display:grid;gap:14px;align-items:stretch;
+  grid-template-columns:232px minmax(0,1fr) minmax(300px,380px);
+  grid-template-areas:"list chat surface";
+  height:max(560px,calc(var(--app-h,100vh) - 230px));
 }
-.df-ex-pill:hover{border-color:#2563eb}
-.df-stage{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(320px,1.15fr);gap:14px;align-items:start}
-.df-surface{
-  border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:18px;
-  display:flex;flex-direction:column;gap:14px;min-height:460px;
+.df-list{grid-area:list}
+.df-chat{grid-area:chat}
+.df-surface{grid-area:surface}
+.df-list,.df-chat,.df-surface{
+  min-width:0;min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--surf);
+  display:flex;flex-direction:column;
 }
-.df-surface-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
-.df-orb{
-  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;flex-shrink:0;
-  box-shadow:0 0 0 4px rgba(37,99,235,.16);
+
+/* Liste */
+.df-list{padding:10px;gap:8px}
+.df-list-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0 6px;font-size:13.5px}
+.df-agent-list{display:flex;flex-direction:column;gap:4px;overflow:auto;min-height:0}
+.df-agent{position:relative;display:flex;align-items:stretch;border-radius:10px;border:1px solid transparent}
+.df-agent:hover{background:var(--bg)}
+.df-agent.on{background:var(--bg);border-color:var(--line)}
+.df-agent.off .df-agent-name{color:var(--muted)}
+.df-agent-main{
+  flex:1;min-width:0;text-align:left;padding:9px 4px 9px 10px;border:0;background:transparent;color:var(--txt);
+  cursor:pointer;display:flex;flex-direction:column;gap:3px;border-radius:10px;font:inherit
 }
+.df-agent-main:focus-visible,.df-agent-more:focus-visible,.df-icon-btn:focus-visible,.df-chip:focus-visible,.df-mod-tab:focus-visible,.df-send:focus-visible,.df-link-btn:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.df-agent-name{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;min-width:0}
+.df-agent-meta{color:var(--muted);font-size:11.5px;padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-agent-pending{margin-left:14px;align-self:flex-start}
+.df-status{width:7px;height:7px;border-radius:50%;background:#94a3b8;flex:none}
+.df-status.on{background:#10b981}
+.df-agent-more{
+  flex:none;width:36px;border:0;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer;
+  display:grid;place-items:center;opacity:.65
+}
+.df-agent:hover .df-agent-more,.df-agent.on .df-agent-more,.df-agent-more[aria-expanded="true"]{opacity:1}
+.df-agent-more:hover{color:var(--txt)}
+.df-agent-menu{
+  position:fixed;z-index:1000;top:0;left:0;width:260px;padding:5px;
+  border:1px solid var(--line);border-radius:12px;background:var(--df-raised);box-shadow:0 12px 32px rgba(4,7,15,.32);
+  display:flex;flex-direction:column
+}
+.df-agent-menu>button{
+  min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--txt);
+  font:500 13px/1 inherit;display:flex;align-items:center;gap:9px;cursor:pointer;text-align:left
+}
+.df-agent-menu>button:hover:not(:disabled),.df-agent-menu>button:focus-visible{background:var(--bg);outline:0}
+.df-agent-menu>button.danger{color:#b91c1c}
+[data-theme="dark"] .df-agent-menu>button.danger{color:#f87171}
+.df-confirm{padding:8px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.df-confirm p{margin:0;color:var(--muted);line-height:1.45}
+.df-rename{flex:1;padding:4px}
+.df-rename .fs-input{min-height:36px}
+
+/* Sohbet */
+.df-chat{overflow:hidden}
+.df-chat-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);min-width:0}
+.df-chat-title{display:flex;flex-direction:column;min-width:0;flex:1}
+.df-chat-title b{font-size:14.5px}
+.df-chat-title small{color:var(--muted);font-size:12px}
+.df-orb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;flex-shrink:0}
 .df-orb.is-live{animation:dfPulse 1.5s infinite}
-@keyframes dfPulse{0%,100%{box-shadow:0 0 0 4px rgba(37,99,235,.22)}50%{box-shadow:0 0 0 11px rgba(16,185,129,.2)}}
-.df-rec-list{display:flex;flex-direction:column;gap:8px;max-height:290px;overflow:auto}
+@keyframes dfPulse{0%,100%{box-shadow:0 0 0 3px rgba(16,185,129,.22)}50%{box-shadow:0 0 0 9px rgba(16,185,129,.14)}}
+.df-guard-inline{
+  margin:10px 14px 0;padding:10px 12px;border-radius:11px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.1);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px
+}
+.df-guard-inline>span:first-child{display:flex;align-items:center;gap:7px;min-width:0}
+.df-feed{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.df-msg{display:block;width:auto;height:auto;max-width:min(84%,620px);padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.df-msg small{display:block;font-size:11px;font-weight:600;opacity:.7;margin-bottom:2px}
+.df-msg.is-dot{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.df-msg.is-me{align-self:flex-end;background:#0f4c81;color:#fff;border-bottom-right-radius:6px}
+.df-typing{display:flex;gap:4px;padding:12px 14px}
+.df-typing span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:dfDot 1s infinite}
+.df-typing span:nth-child(2){animation-delay:.15s}.df-typing span:nth-child(3){animation-delay:.3s}
+@keyframes dfDot{0%,100%{opacity:.3}50%{opacity:1}}
+
+.df-chip-row{display:flex;gap:6px;padding:0 14px 8px;overflow-x:auto;scrollbar-width:none}
+.df-chip-row::-webkit-scrollbar{display:none}
+.df-chip-row.wrap{flex-wrap:wrap;overflow:visible;padding:0}
+.df-chip{
+  flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--txt);
+  font:500 12.5px/1 inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap
+}
+.df-chip-row.wrap .df-chip{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left;line-height:1.3;padding:8px 12px}
+.df-chip:hover:not(:disabled){border-color:var(--txt)}
+.df-chip:disabled{opacity:.5;cursor:not-allowed}
+
+.df-composer{
+  margin:0 14px;display:flex;align-items:flex-end;gap:6px;padding:8px 8px 8px 14px;
+  border:1px solid var(--line);border-radius:18px;background:var(--bg)
+}
+.df-composer:focus-within{border-color:color-mix(in srgb,var(--txt) 45%,var(--line))}
+.df-composer.is-live{border-color:#10b981}
+.df-composer textarea{
+  flex:1;min-width:0;min-height:36px;max-height:140px;resize:none;border:0;outline:0;background:transparent;color:var(--txt);
+  font:15px/1.45 inherit;padding:7px 0
+}
+.df-composer textarea,.df-composer textarea:focus,.df-composer textarea:focus-visible{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+.df-composer textarea::placeholder{color:var(--muted)}
+.df-composer-actions{display:flex;align-items:center;gap:4px;flex:none}
+.df-icon-btn{
+  width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center
+}
+.df-icon-btn:hover{background:var(--surf);color:var(--txt)}
+.df-icon-btn.live{background:rgba(16,185,129,.16);color:#047857}
+.df-send{
+  width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;
+  background:#e4ff3d;color:#111315;transition:transform .12s ease
+}
+.df-send:hover:not(:disabled){transform:scale(1.04)}
+.df-send:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.df-chat>.df-note{padding:6px 16px 12px}
+.df-paused{margin:0 14px 14px;padding:12px;border-radius:12px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+
+.df-link-btn{
+  border:0;background:transparent;color:#1d4ed8;font:600 12.5px/1 inherit;cursor:pointer;padding:8px 4px;
+  display:inline-flex;align-items:center;gap:6px;border-radius:8px;white-space:nowrap
+}
+[data-theme="dark"] .df-link-btn{color:#60a5fa}
+.df-link-btn:hover{text-decoration:underline}
+
+/* Canlı ekran */
+.df-surface{padding:14px;gap:12px;overflow:auto}
+.df-surface-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.df-surface-title{min-width:0}
+.df-surface-title small{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.df-surface-title h3{margin:2px 0 0;font-size:16px;letter-spacing:-.01em;line-height:1.3}
+.df-mod-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.df-mod-tabs::-webkit-scrollbar{display:none}
+.df-mod-tab{
+  flex:none;max-width:220px;min-height:40px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);
+  font:500 12.5px/1.2 inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;text-align:left
+}
+.df-mod-tab small{color:var(--muted);font-size:11px}
+.df-mod-tab.on{border-color:var(--txt)}
+.df-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.df-kpi{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:3px;min-width:0}
+.df-kpi small{font-size:11.5px;color:var(--muted);font-weight:600}
+.df-kpi strong{font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.df-empty{display:flex;flex-direction:column;gap:10px}
+.df-empty p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.df-rec-list{display:flex;flex-direction:column;gap:6px}
 .df-rec-item{
-  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
-  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;min-width:0
 }
+.df-rec-item>div,.df-rec-item>span:first-child{min-width:0;overflow-wrap:anywhere}
+.df-rec-item small{flex:none}
+.df-rec-btn{width:100%;font:inherit;text-align:left;cursor:pointer}
+.df-rec-btn:hover{border-color:var(--txt)}
 .df-rec-item.hl{border-color:#047857;box-shadow:0 0 0 2px rgba(16,185,129,.22)}
-.df-guard-box{
-  padding:16px;border-radius:12px;border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.1);
-  display:flex;flex-direction:column;gap:10px;
+.df-guard-box{padding:14px;border-radius:12px;border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.1);display:flex;flex-direction:column;gap:10px}
+.df-guard-box>b{display:flex;align-items:center;gap:7px}
+.df-activity{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.df-activity summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center;gap:6px}
+.df-activity[open] .df-rec-list{margin:6px 0}
+
+/* Güvenlik sekmesi */
+.df-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13.5px}
+.df-switch{flex:none;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--line);position:relative;cursor:pointer;padding:0}
+.df-switch span{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.df-switch.on{background:#047857;border-color:#047857}
+.df-switch.on span{transform:translateX(18px)}
+.df-switch:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+
+/* Kurumsal vitrin */
+.df-arch-layer{display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+
+/* ---------- Kapsayıcıya göre düzen ---------- */
+/* Orta genişlik (iPad, yan menü açık): liste üstte yatay şerit, altta sohbet + canlı ekran */
+@container dfwrap (max-width:1080px){
+  .df-stage{
+    grid-template-columns:minmax(0,1fr) clamp(260px,34%,340px);
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"list list" "chat surface";
+    height:max(600px,calc(var(--app-h,100vh) - 220px));
+  }
+  .df-list{flex-direction:row;align-items:center;padding:6px;overflow:visible}
+  .df-list-head b{display:none}
+  .df-list-head{order:2;padding:0}
+  .df-agent-list{flex-direction:row;overflow-x:auto;overflow-y:visible;flex:1;scrollbar-width:thin}
+  .df-agent{flex:none;max-width:260px}
+  .df-agent-meta{max-width:200px}
 }
-.df-toggle-row{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13.5px;
-}
-.df-arch-layer{
-  display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;align-items:center;
-  padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg);
-}
-@media (max-width:1120px){
-  .df-stage{grid-template-columns:1fr}
+/* Dar (telefon veya küçük pencere): her şey alt alta */
+@container dfwrap (max-width:720px){
+  .df-chat-head .fs-badge .df-badge-text{display:none}
+  .df-tab{padding:0 10px}
+  .df-stage{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"list" "chat" "surface";height:auto
+  }
+  .df-chat{height:min(640px,calc(var(--app-h,100vh) - 170px));min-height:440px}
+  .df-surface{overflow:visible}
+  .df-agent{max-width:230px}
   .df-hero{grid-template-columns:1fr}
-}
-@media (max-width:680px){
   .df-arch-layer{grid-template-columns:1fr}
-  .df-wrap{padding:12px 12px calc(24px + var(--safe-b,0px))}
+  .df-msg{display:block;width:auto;height:auto;max-width:92%}
 }
+@media (max-width:1120px){.df-hero{grid-template-columns:1fr}}
+@media (max-width:680px){.df-wrap{padding:12px 12px calc(24px + var(--safe-b,0px))}}
 @media (prefers-reduced-motion:reduce){
-  .df-orb.is-live{animation:none}
+  .df-orb.is-live,.df-typing span{animation:none}
+  .df-switch span,.df-send{transition:none}
 }
