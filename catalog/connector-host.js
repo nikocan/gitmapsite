@@ -90,6 +90,8 @@
           setKeyProvider(connector); return {refresh: false};
         }
         if (!["github", "google", "canva"].includes(id)) throw new Error("Bu hesap bağlantı türünü desteklemiyor.");
+        // v6.106.0: yönlendirmeli bağlantı da sağ paneldeki Bağlan sekmesinde, onay sayfası yan pencerede yürür.
+        if (global.GitmappConnectPane && (global.innerWidth || 0) >= 720) {global.dispatchEvent(new CustomEvent("gm:magic-panel", {detail: {tab: "connect", provider: id}})); onEvent?.("side_connect", {provider: id}); return {refresh: false};}
         const result = await api("POST", "/api/auth/link");
         if (!alive.current || owner !== account.current) return {refresh: false};
         LS.set("afterLink", "baglantilar");
