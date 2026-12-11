@@ -887,6 +887,20 @@ Herkese açık bir web sitesini SSRF korumalı sunucu vekiliyle (`POST /api/expl
 
 `node --test server/web-explorer.test.mjs server/design-policy.test.mjs` ve `node tools/rules-check.mjs`.
 
+## Sihirli Kesim (6.107.0)
+
+### Nerede
+
+Web Paneli › Canlı Web › **Tasarım seç**. Sayfadaki seçici ve sürükleme köprüsü `server/web-explorer.mjs` (`explorerBridgeScript`), parçaya çevirme motoru ve uç noktası `server/magic-cut.mjs`, arayüz `spectrum/right-web-panel.js` ve `spectrum/right-web-panel.css` dosyalarındadır.
+
+### Ne yapar
+
+Seçilen bölümün ağacını; hesaplanmış stilleri (tarayıcı varsayılanları ve ebeveynden gelen değerler ayıklanmış), `::before`/`::after`, kullanılan `@keyframes` ve `@font-face` kuralları, görsel ve satır içi SVG'lerle birlikte okur. `POST /api/magic-cut/part` bu ağacı kendi içinde çalışan, kapsamlı CSS'li tek bir HTML parçasına (`<section data-gm-part>`) çevirir. Yapay zekâ kullanmaz ve kredi düşmez. Üç mod vardır. **İlham** (varsayılan) düzeni, boşlukları ve hareketi taşır; metinleri, görselleri, logoyu ve fontu yer tutucuya çevirir. **Düzen** gri iskelet üretir. **Birebir** her şeyi taşır ama yalnız kullanıcının Core Sites'ta doğruladığı alan adlarında açılır (`GET /api/magic-cut/access`); şifre veya kart alanı olan bölümler birebir kopyalanamaz. Script, olay öznitelikleri, `javascript:` adresleri ve dış SVG bağlantıları atılır. Önizleme `sandbox=""` iframe'de çalışır. Bölüm tıklanınca sarı kesik çizgiyle kesilir ve önizleme kutusuna uçar; fareyle sürüklenip Stüdyo sahnesine bırakılırsa doğrudan sahneye düşer. **Sahneye al** parçayı Stüdyo önizlemesine yükler ve projeye uyarlama isteğini istem kutusuna yazar. Her kesim `magic_cuts` tablosuna kaynak alan adı, yol (sorgu dizesi olmadan), mod ve sonuçla kaydedilir.
+
+### Testler
+
+`node --test server/magic-cut.test.mjs server/web-explorer.test.mjs` ve `node tools/rules-check.mjs`.
+
 
 ## Büyük HTML Bağlam Uyarlama ve Önizleme Araç Çubuğu İyileştirmesi (6.84.0)
 

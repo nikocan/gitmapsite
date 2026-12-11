@@ -1250,3 +1250,32 @@
 @media(max-width:480px) {
  .ag-chrome-omnibox {order:-1;flex-basis:100%}
 }
+
+/* Sihirli Kesim (v6.107.0): seçilen bölümün çalışan parçası, kesim modu, sahneye sürükleme */
+.ag-mc {display:grid;gap:10px}
+.ag-mc-modes {display:inline-flex;gap:4px;padding:3px;border:1px solid var(--spectrum-line);border-radius:10px;justify-self:start}
+.ag-mc-mode {min-height:36px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--spectrum-text);font:inherit;font-size:13px;cursor:pointer}
+.ag-mc-mode[aria-pressed="true"] {background:var(--spectrum-accent,#f5b942);color:#1f2937;font-weight:600}
+.ag-mc-mode:disabled {opacity:.5;cursor:not-allowed}
+.ag-mc-mode:focus-visible,.ag-mc-stage:focus-visible {outline:2px solid var(--spectrum-accent,currentColor);outline-offset:2px}
+.ag-mc-preview {position:relative;min-height:220px;height:min(46vh,360px);border:1px dashed var(--spectrum-accent,#e0a800);border-radius:12px;overflow:hidden;background:#fff}
+.ag-mc-frame {display:block;width:100%;height:100%;border:0;background:#fff}
+.ag-mc-preview[data-busy="true"] .ag-mc-frame {opacity:.35}
+.ag-mc-status {position:absolute;inset:auto 12px 12px 12px;margin:0;padding:8px 12px;border-radius:8px;background:rgba(17,24,39,.86);color:#fff;font-size:13px}
+.ag-mc-meta {margin:0;font-size:12.5px;color:var(--spectrum-muted,inherit)}
+.ag-mc-stage {margin-inline-end:auto}
+.ag-mc-ghost {position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;transform-origin:0 0;box-sizing:border-box;
+ display:flex;align-items:flex-start;padding:8px 10px;border:2px dashed #e0a800;border-radius:12px;background:rgba(245,197,24,.16);
+ color:#1f2937;font:600 12px/1.3 Inter,system-ui,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;transition:background-color .15s ease,border-color .15s ease}
+.ag-mc-ghost.fly {padding:0;color:transparent}
+.ag-mc-ghost.ready {border-style:solid;background:rgba(245,197,24,.28)}
+.ag-mc-ghost.landing {border-style:solid;animation:ag-mc-pulse 900ms ease-in-out infinite}
+@keyframes ag-mc-pulse {50% {background:rgba(245,197,24,.4)}}
+.ag-mc-shield {position:fixed;inset:0;z-index:2147482999;cursor:grabbing;touch-action:none;background:transparent}
+.ag-mc-drophint {position:fixed;left:50%;bottom:calc(20px + var(--safe-b,0px));z-index:2147483001;transform:translateX(-50%);
+ max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;background:#111827;color:#fff;font:500 13px/1.3 Inter,system-ui,sans-serif;pointer-events:none}
+.ag-mc-drophint.ready {background:#e0a800;color:#111827}
+body.ag-mc-dragging,body.ag-mc-dragging * {cursor:grabbing!important;user-select:none}
+@media (prefers-reduced-motion:reduce) {.ag-mc-ghost {transition:none}.ag-mc-ghost.landing {animation:none}}
+@media (max-width:640px) {.ag-mc-modes {justify-self:stretch}.ag-mc-mode {flex:1}.ag-mc-preview {height:min(40vh,300px)}}

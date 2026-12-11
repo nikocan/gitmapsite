@@ -53,6 +53,7 @@ import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
+import { registerMagicCut } from "./magic-cut.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -2818,6 +2819,7 @@ const billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
 registerWebExplorer({ db, route, need, dir: E.EXPLORER_DIR || path.join(path.dirname(path.resolve(CFG.db)), "explorer"), allowLocal: E.EXPLORER_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
+registerMagicCut({ db, route, need, rid });
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
 CAPS = registerCapLab({ db, route, need, isAdmin, rid, ghInspect, repoSource, resolveRoute, chatWith, charge, encKey, decKey });

@@ -4281,7 +4281,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.106.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
@@ -4312,7 +4312,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.106.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.107.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
@@ -4364,8 +4364,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.106.0";
+const VERSION="6.107.0";
 const CHANGELOG=[
+ {v:"6.107.0",date:"2026-12-11",items:["Sihirli Kesim geldi: Web Önizleme’de Tasarım seç ile bir bölüme dokunduğunda bölüm sarı kesik çizgiyle kesilir ve ekranında çalışan bir parça olarak açılır. Parçada düzen, boşluklar, renk geçişleri ve hareketler korunur. ↑/↓ ile üst veya alt öğeye geçip Enter ile seçebilirsin.","Bölümü fareyle tutup sayfanın dışına, Stüdyo sahnesine sürükleyip bırakırsan doğrudan sahneye düşer. Sahneye al düğmesi de aynı işi yapar ve projene uyarlama isteğini istem kutusuna yazar.","Üç kesim modu var: İlham düzeni getirir, metin, görsel, logo ve fontu senin projen için boş bırakır. Düzen yalnız gri iskelet verir. Birebir yalnız Core Agent › Siteler’de sahipliğini doğruladığın kendi alan adlarında açılır. Şifre ve kart alanları kopyalanmaz.","Sihirli Kesim yapay zekâ kullanmaz ve kredi düşmez. Projeye uyarlama isteğini gönderdiğinde normal Stüdyo üretimi gibi ücretlendirilir."]},
  {v:"6.106.0",date:"2026-12-11",items:["Yeni Bağlan sekmesi: sağ panelde Hostinger, GitHub, Google, Canva ve Higgsfield bağlantısı adım adım ilerler. Sohbetin solda kalır; sağlayıcı sayfası ekranın sağına yerleşen ayrı bir pencerede açılır, giriş ve doğrulamayı sen yaparsın.","Hostinger, Higgsfield ve istersen GitHub için anahtarı panele yapıştırınca bağlantı hemen doğrulanır. GitHub, Google ve Canva’da “… ile bağlan”a basınca onay penceresi açılır; izni onaylayınca pencere kendiliğinden kapanır ve panel “Bağlı” olur.","Bağlantılar sayfasındaki “Bağla” artık sayfadan ayrılmadan bu paneli açar; pencereden döndüğünde bağlantı durumu kendiliğinden yenilenir. Kısayol: ⌘/Ctrl + Shift + B."]},
  {v:"6.105.0",date:"2026-12-11",items:["Dot çalışma paneli baştan tasarlandı: renkler sadeleşti, her şey kendi koyu/açık paletinde net okunuyor; limon sarısı yalnız Gönder düğmesinde, şu anki adımda ve Auto işaretinde kullanılıyor.","Kalabalık azaldı: Sahne, sağa sabitleme ve canlı site kontrolü üstteki ⋯ menüsüne; Mail, Notlar, Sunum, Hatırlatmalar ve kod görevi yazma alanındaki + menüsüne taşındı. Beceri/GitHub etiketleri ve kalıcı bildirim satırı kaldırıldı; bağlam bilgisi ⋯ menüsünde, bildirimler birkaç saniye sonra kendiliğinden kapanıyor.","5 aşama artık renkli düğmeler yerine ince bir ilerleme çizgisi: tamamlanan, şu anki ve sıradaki adım tek bakışta görülüyor; dokununca yine ilgili adımı açar.","Sohbet Claude tarzına geçti: Dot’un yanıtları balonsuz düz metin, senin mesajların yumuşak gri balonda; boş ekranda dört hazır öneri var.","Yazma alanı büyüdü: çok satırlı yazabilir, Enter ile gönderip Shift+Enter ile yeni satır açabilirsin; mikrofon ve Gönder aynı satırda.","Hatırlatmalar sohbetin üstüne binmek yerine alttan açılan ayrı bir sayfada; zamanı gelenler vurgulanıyor. Telefonda panel alttan tam sayfa açılıyor, dokunma alanları 40 px."]},
  {v:"6.104.1",date:"2026-12-10",items:["Web Önizleme’den referans seçtiğinde isteği düzenleyebilir veya üretimi doğrudan başlatabilirsin. Referans, açık projenin sürüm geçmişini koruyarak istek kutusuna eklenir. Mobilde görsel, proje amacı ve üretim düğmeleri tek akışta açılır.","Stüdyo ve Kod Ajanı uygun tasarım becerilerini göreve ekler. Çalışma günlüğü son altı adımı, seçilen tasarım yönünü, uygulanan becerileri ve kontrol bulgularını gösterir. Dosya kontrolleri ile önizleme ölçümü ayrı görünür."]},

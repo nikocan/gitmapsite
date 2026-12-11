@@ -898,7 +898,8 @@ function explorerBridgeScript(pageUrl) {
     var below = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [];
     return tag || below.find(function(node){ return node.matches("img"); }) || pickClipTarget(el);
   }
-  function sendReference(target){
+  function sendReference(target, extra){
+    extra = extra || {};
     var img = target.matches("img") ? target : target.querySelector("picture img,img");
     var r = target.getBoundingClientRect();
     var style = getComputedStyle(target);
@@ -912,8 +913,15 @@ function explorerBridgeScript(pageUrl) {
     if (!imgUrl && style.backgroundImage.startsWith('url("') && style.backgroundImage.endsWith('")')) {
       imgUrl = style.backgroundImage.slice(5, -2);
     }
-    send({
+    var cut = buildCut(target);
+    if (!extra.dragged) { try { mcCutEffect(target); } catch(e){} }
+    var payload = {
       type: "reference",
+      cut: cut && !cut.tooBig ? cut : null,
+      cutTooBig: !!(cut && cut.tooBig),
+      dragged: !!extra.dragged,
+      pageUrl: PAGE_URL,
+      rect: { x: r.left, y: r.top, w: r.width, h: r.height },
       label: ((img && img.alt) || target.getAttribute("aria-label") || target.tagName.toLowerCase()).slice(0, 72),
       imageUrl: typeof imgUrl === "string" && imgUrl.length <= 2000 && /^https?:/i.test(imgUrl) ? imgUrl : "",
       width: Math.round(r.width),
@@ -927,8 +935,337 @@ function explorerBridgeScript(pageUrl) {
       gap: style.gap,
       radius: style.borderRadius,
       table: table ? { rows: table.querySelectorAll("tr,[role=row]").length, headers: table.querySelectorAll("th,[role=columnheader]").length } : null
-    });
+    };
+    send(payload);
   }
+
+  // ---------- Sihirli Kesim: seçilen bölümün ağacı, hesaplanmış stilleri, sürükleme ve kesim efekti ----------
+  var MC_PROPS = ["display","position","top","right","bottom","left","z-index","float","clear","box-sizing","width","height",
+    "min-width","min-height","max-width","max-height","margin-top","margin-right","margin-bottom","margin-left",
+    "padding-top","padding-right","padding-bottom","padding-left","flex-direction","flex-wrap","justify-content","justify-items",
+    "align-items","align-content","align-self","justify-self","flex-grow","flex-shrink","flex-basis","order","row-gap","column-gap",
+    "grid-template-columns","grid-template-rows","grid-template-areas","grid-column","grid-row","grid-auto-flow","grid-auto-columns","grid-auto-rows",
+    "font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-transform",
+    "text-decoration-line","text-decoration-color","text-indent","text-overflow","text-shadow","white-space","word-break","color",
+    "background-color","background-image","background-size","background-position","background-repeat","background-clip",
+    "border-top-width","border-right-width","border-bottom-width","border-left-width","border-top-style","border-right-style",
+    "border-bottom-style","border-left-style","border-top-color","border-right-color","border-bottom-color","border-left-color",
+    "border-top-left-radius","border-top-right-radius","border-bottom-right-radius","border-bottom-left-radius",
+    "box-shadow","opacity","overflow-x","overflow-y","object-fit","object-position","aspect-ratio","transform","transform-origin",
+    "transition","animation-name","animation-duration","animation-timing-function","animation-iteration-count","animation-delay",
+    "animation-direction","animation-fill-mode","filter","backdrop-filter","list-style-type","cursor","vertical-align","visibility",
+    "clip-path","mix-blend-mode","fill","stroke","-webkit-background-clip","-webkit-text-fill-color","-webkit-line-clamp","-webkit-box-orient"];
+  var MC_INHERIT = {"color":1,"font-family":1,"font-size":1,"font-weight":1,"font-style":1,"line-height":1,"letter-spacing":1,
+    "text-align":1,"text-transform":1,"white-space":1,"word-break":1,"visibility":1,"cursor":1,"list-style-type":1,"text-indent":1,
+    "fill":1,"stroke":1,"-webkit-text-fill-color":1,"text-shadow":1};
+  var MC_PSEUDO = ["display","position","top","right","bottom","left","width","height","margin-top","margin-right","margin-bottom",
+    "margin-left","padding-top","padding-right","padding-bottom","padding-left","background-color","background-image","background-size",
+    "background-position","background-repeat","border-top-width","border-right-width","border-bottom-width","border-left-width",
+    "border-top-style","border-right-style","border-bottom-style","border-left-style","border-top-color","border-right-color",
+    "border-bottom-color","border-left-color","border-top-left-radius","border-top-right-radius","border-bottom-right-radius",
+    "border-bottom-left-radius","color","font-size","font-weight","line-height","transform","opacity","box-shadow","z-index"];
+  var MC_TRIVIAL = {"auto":1,"none":1,"normal":1,"0px":1,"rgba(0, 0, 0, 0)":1,"static":1,"visible":1,"0s":1};
+  var mcDefaults = {}, mcFrame = null, mcCount = 0, mcTrunc = false, mcAnims = {}, mcFamilies = {};
+  var mcSuppressClick = false, mcDrag = null;
+
+  function mcDefault(tag){
+    if (mcDefaults[tag]) return mcDefaults[tag];
+    var out = {};
+    try {
+      if (!mcFrame) {
+        mcFrame = document.createElement("iframe");
+        mcFrame.setAttribute("data-gm-clip-ui", "1");
+        mcFrame.setAttribute("aria-hidden", "true");
+        mcFrame.setAttribute("tabindex", "-1");
+        mcFrame.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;border:0;visibility:hidden;pointer-events:none";
+        document.documentElement.appendChild(mcFrame);
+      }
+      var d = mcFrame.contentDocument;
+      if (!d.body) { d.open(); d.write("<!doctype html><html><body></body></html>"); d.close(); }
+      var el = d.createElement(tag);
+      if (tag === "a") el.setAttribute("href", "#");
+      d.body.appendChild(el);
+      var cs = mcFrame.contentWindow.getComputedStyle(el);
+      for (var i = 0; i < MC_PROPS.length; i++) out[MC_PROPS[i]] = cs.getPropertyValue(MC_PROPS[i]);
+      el.remove();
+    } catch(e){}
+    mcDefaults[tag] = out;
+    return out;
+  }
+  function mcNum(v){ return parseFloat(v) || 0; }
+  function mcStyles(el, cs, parentCs, isRoot, rect, parentRect){
+    var tag = el.tagName.toLowerCase();
+    var def = mcDefault(tag);
+    var hasDef = !!def.display;
+    var out = {};
+    for (var i = 0; i < MC_PROPS.length; i++) {
+      var p = MC_PROPS[i], v = cs.getPropertyValue(p);
+      if (!v) continue;
+      if (MC_INHERIT[p] && !isRoot) {
+        if (parentCs && parentCs.getPropertyValue(p) === v) continue;
+      } else if (hasDef ? def[p] === v : MC_TRIVIAL[v]) continue;
+      out[p] = v;
+    }
+    var media = /^(img|svg|video|canvas|iframe|hr|input|textarea|select|button|picture)$/.test(tag);
+    if (isRoot) {
+      ["width","height","top","right","bottom","left","margin-top","margin-right","margin-bottom","margin-left","transform","float","grid-column","grid-row","align-self","justify-self","order","flex-grow","flex-shrink","flex-basis"].forEach(function(k){ delete out[k]; });
+      if (out.position === "absolute" || out.position === "fixed" || out.position === "sticky") delete out.position;
+    } else if (!media) {
+      var disp = cs.display || "";
+      if (disp === "inline") { delete out.width; delete out.height; }
+      else {
+        var pdisp = parentCs ? parentCs.display : "";
+        var pw = parentRect && parentCs ? parentRect.width - mcNum(parentCs.paddingLeft) - mcNum(parentCs.paddingRight) - mcNum(parentCs.borderLeftWidth) - mcNum(parentCs.borderRightWidth) : 0;
+        var abs = cs.position === "absolute" || cs.position === "fixed";
+        if (!abs && (Math.abs(rect.width - pw) < 2 || pdisp.indexOf("grid") >= 0 || (pdisp.indexOf("flex") >= 0 && mcNum(cs.flexGrow) > 0))) delete out.width;
+        var filled = el.children.length > 0 || (el.textContent || "").trim().length > 0;
+        if (filled && !abs && (cs.overflowY === "visible" || cs.overflowY === "") && cs.backgroundImage === "none") delete out.height;
+      }
+    }
+    if (out["animation-name"]) out["animation-name"].split(",").forEach(function(n){ n = n.trim(); if (n && n !== "none") mcAnims[n] = 1; });
+    if (cs.fontFamily) mcFamilies[cs.fontFamily.split(",")[0].replace(/["']/g, "").trim().toLowerCase()] = 1;
+    return out;
+  }
+  function mcPseudo(el, which){
+    try {
+      var ps = getComputedStyle(el, which);
+      var c = ps.getPropertyValue("content");
+      if (!c || c === "none" || c === "normal" || ps.display === "none") return null;
+      var out = { content: c };
+      for (var i = 0; i < MC_PSEUDO.length; i++) {
+        var v = ps.getPropertyValue(MC_PSEUDO[i]);
+        if (v && !MC_TRIVIAL[v]) out[MC_PSEUDO[i]] = v;
+      }
+      return out;
+    } catch(e){ return null; }
+  }
+  function mcIsLogo(el, rect){
+    var a = el.closest ? el.closest("a") : null;
+    var txt = [el.getAttribute("alt"), el.getAttribute("src"), el.getAttribute("class"), el.id, el.getAttribute("aria-label"),
+      a && a.getAttribute("aria-label"), a && a.getAttribute("class")].join(" ").toLowerCase();
+    if (/logo|brand|wordmark/.test(txt)) return true;
+    var head = el.closest ? el.closest("header,nav,[role=banner]") : null;
+    if (head && a) {
+      try { var u = new URL(a.getAttribute("href") || "", document.baseURI); if (u.pathname === "/" || u.pathname === "") return rect.width >= 24; } catch(e){}
+    }
+    return false;
+  }
+  function mcAttrs(el, tag){
+    var out = {}, keep = ["role","aria-label","aria-hidden","title","lang","dir"];
+    if (tag === "a") keep.push("target");
+    if (tag === "img") keep.push("alt","sizes","loading");
+    if (tag === "input") keep.push("type","placeholder","name","autocomplete");
+    if (tag === "textarea") keep.push("placeholder","name","rows");
+    if (tag === "button") keep.push("type");
+    if (tag === "th" || tag === "td") keep.push("colspan","rowspan","scope");
+    if (tag === "ol") keep.push("start");
+    for (var i = 0; i < keep.length; i++) { var v = el.getAttribute(keep[i]); if (v !== null) out[keep[i]] = String(v).slice(0, 400); }
+    if (tag === "a" && el.href) out.href = String(el.href).slice(0, 2000);
+    if (tag === "img") {
+      var src = el.currentSrc || el.src || "";
+      if (/^https?:/i.test(src) || /^data:image/i.test(src)) out.src = src.slice(0, 4000);
+      var set = el.getAttribute("srcset");
+      if (set) out.srcset = set.slice(0, 2000);
+    }
+    if (tag === "input" && (el.type === "checkbox" || el.type === "radio") && el.checked) out.checked = "checked";
+    return out;
+  }
+  function mcSvg(el, cs, rect){
+    var clone = el.cloneNode(true);
+    clone.setAttribute("width", String(Math.round(rect.width)));
+    clone.setAttribute("height", String(Math.round(rect.height)));
+    clone.style.color = cs.color;
+    var uses = clone.querySelectorAll("use");
+    for (var i = 0; i < uses.length; i++) {
+      var u = uses[i], href = u.getAttribute("href") || u.getAttribute("xlink:href") || "";
+      if (href.charAt(0) !== "#") continue;
+      var sym = document.getElementById(href.slice(1));
+      if (!sym) continue;
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.innerHTML = sym.innerHTML;
+      if (sym.getAttribute("viewBox") && !clone.getAttribute("viewBox")) clone.setAttribute("viewBox", sym.getAttribute("viewBox"));
+      u.parentNode.replaceChild(g, u);
+    }
+    return clone.outerHTML.slice(0, 60000);
+  }
+  function mcNode(el, depth, parentCs, parentRect){
+    if (el.nodeType !== 1) return null;
+    if (mcCount >= 1400 || depth > 44) { mcTrunc = true; return null; }
+    if (el.hasAttribute("data-gm-clip-ui") || el.hasAttribute("data-gm-explorer-bridge")) return null;
+    var tag = el.tagName.toLowerCase();
+    if (/^(script|style|noscript|template|link|meta|iframe|object|embed)$/.test(tag)) return null;
+    var cs = getComputedStyle(el);
+    if (cs.display === "none") return null;
+    var rect = el.getBoundingClientRect();
+    mcCount++;
+    var node = { t: tag, w: Math.round(rect.width), h: Math.round(rect.height) };
+    node.s = mcStyles(el, cs, parentCs, depth === 0, rect, parentRect);
+    if (tag === "svg") { node.raw = mcSvg(el, cs, rect); node.logo = mcIsLogo(el, rect); return node; }
+    node.a = mcAttrs(el, tag);
+    var be = mcPseudo(el, "::before"); if (be) node.be = be;
+    var af = mcPseudo(el, "::after"); if (af) node.af = af;
+    if (tag === "img") { node.logo = mcIsLogo(el, rect); return node; }
+    node.c = [];
+    var kids = el.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.nodeType === 3) {
+        var tx = (k.nodeValue || "").replace(/\\s+/g, " ");
+        if (tx.trim() || (tx && node.c.length)) node.c.push(tx.slice(0, 4000));
+      } else if (k.nodeType === 1) {
+        var ch = mcNode(k, depth + 1, cs, rect);
+        if (ch) node.c.push(ch);
+      }
+    }
+    return node;
+  }
+  function mcRules(){
+    var kf = [], ff = [];
+    try {
+      for (var s = 0; s < document.styleSheets.length; s++) {
+        var rules;
+        try { rules = document.styleSheets[s].cssRules; } catch(e){ continue; }
+        if (!rules) continue;
+        for (var r = 0; r < rules.length; r++) {
+          var rule = rules[r];
+          if (rule.type === 7 && mcAnims[rule.name] && kf.length < 40) kf.push(rule.cssText);
+          else if (rule.type === 5 && ff.length < 20) {
+            var fam = (rule.style.getPropertyValue("font-family") || "").replace(/["']/g, "").trim().toLowerCase();
+            if (mcFamilies[fam]) ff.push(rule.cssText);
+          }
+        }
+      }
+    } catch(e){}
+    return { keyframes: kf, fonts: ff };
+  }
+  function buildCut(target){
+    try {
+      mcCount = 0; mcTrunc = false; mcAnims = {}; mcFamilies = {};
+      var r = target.getBoundingClientRect();
+      var parent = target.parentElement;
+      var root = mcNode(target, 0, parent ? getComputedStyle(parent) : null, parent ? parent.getBoundingClientRect() : null);
+      if (!root) return null;
+      var rules = mcRules();
+      var bg = effectiveBg(target);
+      var cut = { v: 1, width: Math.round(r.width), height: Math.round(r.height), bg: bg, fg: effectiveFg(target, bg),
+        root: root, keyframes: rules.keyframes, fonts: rules.fonts, truncated: mcTrunc, nodes: mcCount };
+      if (JSON.stringify(cut).length > 3000000) return { tooBig: true, nodes: mcCount };
+      return cut;
+    } catch(e){ return null; }
+  }
+  function mcLabel(target){
+    var h = target.querySelector ? target.querySelector("h1,h2,h3,h4") : null;
+    var t = ((h && h.innerText) || target.getAttribute("aria-label") || target.tagName.toLowerCase()).replace(/\\s+/g, " ").trim();
+    return t.slice(0, 48);
+  }
+  function mcCutEffect(target){
+    ensureClipOverlay();
+    var r = target.getBoundingClientRect();
+    clipOverlay.style.display = "block";
+    clipOverlay.style.left = Math.max(0, r.left) + "px";
+    clipOverlay.style.top = Math.max(0, r.top) + "px";
+    clipOverlay.style.width = Math.max(24, r.width) + "px";
+    clipOverlay.style.height = Math.max(24, r.height) + "px";
+    clipOverlay.style.borderStyle = "dashed";
+    clipOverlay.style.borderColor = "#e0a800";
+    clipOverlay.style.background = "rgba(245,197,24,0.14)";
+    if (clipBadge) { clipBadge.style.background = "#1f2937"; clipBadge.textContent = "Kesiliyor ✂"; }
+    var reduce = false;
+    try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+    if (!reduce && clipOverlay.animate) {
+      try {
+        clipOverlay.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.02)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }],
+          { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+      } catch(e){}
+    }
+    setTimeout(function(){
+      hideClipOverlay();
+      if (clipOverlay) {
+        clipOverlay.style.borderStyle = "solid";
+        clipOverlay.style.borderColor = "#e0a800";
+        clipOverlay.style.background = "rgba(245,197,24,0.12)";
+      }
+    }, reduce ? 0 : 420);
+    return reduce ? 0 : 240;
+  }
+  function mcShowHover(target, hint){
+    if (!target) { hideClipOverlay(); return; }
+    lastHover = target;
+    ensureClipOverlay();
+    var r = target.getBoundingClientRect();
+    clipOverlay.style.display = "block";
+    clipOverlay.style.borderStyle = "solid";
+    clipOverlay.style.borderColor = "#e0a800";
+    clipOverlay.style.background = "rgba(245,197,24,0.12)";
+    clipOverlay.style.left = Math.max(0, r.left) + "px";
+    clipOverlay.style.top = Math.max(0, r.top) + "px";
+    clipOverlay.style.width = Math.max(24, r.width) + "px";
+    clipOverlay.style.height = Math.max(24, r.height) + "px";
+    if (clipBadge) {
+      clipBadge.style.background = "#1f2937";
+      clipBadge.textContent = "<" + target.tagName.toLowerCase() + "> · " + Math.round(r.width) + "×" + Math.round(r.height) + (hint ? " · " + hint : "");
+    }
+  }
+  window.addEventListener("keydown", function(e){
+    if (!referenceActive || !lastHover) return;
+    var next = null;
+    if (e.key === "ArrowUp") {
+      next = lastHover.parentElement;
+      if (next === document.body || next === document.documentElement) next = null;
+    } else if (e.key === "ArrowDown") {
+      var kids = lastHover.children;
+      for (var i = 0; i < kids.length; i++) { var kr = kids[i].getBoundingClientRect(); if (kr.width >= 24 && kr.height >= 16) { next = kids[i]; break; } }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      var picked = lastHover;
+      stopReference();
+      sendReference(picked, {});
+      return;
+    } else return;
+    e.preventDefault();
+    if (next) mcShowHover(next, "↑ üst · ↓ alt · Enter seç");
+  }, true);
+  document.addEventListener("pointerdown", function(e){
+    if (!referenceActive || e.pointerType !== "mouse" || e.button !== 0) return;
+    var t = referenceTarget(e);
+    if (t) { mcDrag = { target: t, x: e.clientX, y: e.clientY, on: false, id: e.pointerId }; e.preventDefault(); }
+  }, true);
+  document.addEventListener("pointermove", function(e){
+    if (!mcDrag) return;
+    if (!mcDrag.on) {
+      if (Math.abs(e.clientX - mcDrag.x) + Math.abs(e.clientY - mcDrag.y) < 8) return;
+      mcDrag.on = true;
+      try { document.documentElement.setPointerCapture(mcDrag.id); } catch(err){}
+      var r = mcDrag.target.getBoundingClientRect();
+      mcShowHover(mcDrag.target, "Sahneye sürükle");
+      send({ type: "cut-drag", phase: "start", x: e.clientX, y: e.clientY, label: mcLabel(mcDrag.target),
+        rect: { x: r.left, y: r.top, w: r.width, h: r.height }, vw: window.innerWidth });
+      return;
+    }
+    e.preventDefault();
+    send({ type: "cut-drag", phase: "move", x: e.clientX, y: e.clientY });
+  }, true);
+  function mcEndDrag(e, cancel){
+    var d = mcDrag;
+    mcDrag = null;
+    if (!d || !d.on) return;
+    mcSuppressClick = true;
+    setTimeout(function(){ mcSuppressClick = false; }, 400);
+    try { document.documentElement.releasePointerCapture(d.id); } catch(err){}
+    send({ type: "cut-drag", phase: cancel ? "cancel" : "end", x: e.clientX, y: e.clientY });
+    if (!cancel) { stopReference(); sendReference(d.target, { dragged: true }); }
+    else hideClipOverlay();
+  }
+  document.addEventListener("pointerup", function(e){ mcEndDrag(e, false); }, true);
+  document.addEventListener("pointercancel", function(e){ mcEndDrag(e, true); }, true);
+  document.addEventListener("dragstart", function(e){ if (referenceActive) e.preventDefault(); }, true);
+  window.addEventListener("click", function(e){
+    if (!mcSuppressClick) return;
+    mcSuppressClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
   function stopReference(){
     referenceActive = false;
     document.documentElement.style.cursor = "";
@@ -937,8 +1274,10 @@ function explorerBridgeScript(pageUrl) {
 
   document.addEventListener("pointermove", function(e){
     if (!clipActive && !referenceActive) return;
+    if (mcDrag && mcDrag.on) return;
     var target = referenceActive ? referenceTarget(e) : pickClipTarget(e.target);
     if (!target) { hideClipOverlay(); return; }
+    if (referenceActive) { mcShowHover(target, "Seç · sürükle · ↑ üst"); return; }
     lastHover = target;
     ensureClipOverlay();
     var r = target.getBoundingClientRect();
@@ -965,7 +1304,7 @@ function explorerBridgeScript(pageUrl) {
       e.preventDefault();
       e.stopImmediatePropagation();
       stopReference();
-      sendReference(reference);
+      sendReference(reference, {});
       return;
     }
   }, true);
@@ -1049,6 +1388,16 @@ function explorerBridgeScript(pageUrl) {
   window.addEventListener("message", function(ev){
     var d = ev.data;
     if (ev.source !== parent || !d || d.gm !== "explorer-cmd") return;
+    if (d.cmd === "cut-drop" || d.cmd === "cut-cancel") {
+      var dragged = mcDrag;
+      mcDrag = null;
+      if (!dragged || !dragged.on) return;
+      mcSuppressClick = true;
+      setTimeout(function(){ mcSuppressClick = false; }, 400);
+      if (d.cmd === "cut-drop") { stopReference(); sendReference(dragged.target, { dragged: true }); }
+      else hideClipOverlay();
+      return;
+    }
     if (d.cmd === "reference-mode") {
       if (!d.on) { stopReference(); return; }
       referenceActive = true;
