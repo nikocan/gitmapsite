@@ -1023,3 +1023,5 @@ Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri
 `node --test server/dot-brain.test.mjs server/dot.test.mjs` ve `node tools/rules-check.mjs`.
 
 
+
+Dot bağlantı tanısı (`server/dot-connection-diagnostics.mjs`), bağlantı ve sağlayıcı durumunu sınıflandırır. Gmail gelen kutusu okumasında kullanılır. Testler için `node --test server/dot-connection-diagnostics.test.mjs server/dot-mail.test.mjs` çalıştırılır.

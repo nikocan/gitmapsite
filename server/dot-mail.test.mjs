@@ -145,6 +145,7 @@ test("IMAP bağlantısı şifreli saklanır, senkronizasyon acil mailler için 3
 
 test("Gmail OAuth PKCE akışı ve Gmail API senkronizasyon + gönderim çalışır", async t => {
   const calls = [];
+  let listAttempts = 0;
   const f = makeFixture(t, {
     googleClientId: "gid-1",
     googleClientSecret: "gsec-1",
@@ -157,6 +158,7 @@ test("Gmail OAuth PKCE akışı ve Gmail API senkronizasyon + gönderim çalış
         return Response.json({ emailAddress: "boss@gmail.com" });
       }
       if (String(url).includes("/messages?maxResults=")) {
+        if (++listAttempts === 1) return new Response(null, { status: 503 });
         return Response.json({ messages: [{ id: "g1" }] });
       }
       if (String(url).includes("/messages/g1")) {
@@ -196,7 +198,8 @@ test("Gmail OAuth PKCE akışı ve Gmail API senkronizasyon + gönderim çalış
   const draft = f.call("POST", "/drafts", { body: { to: "musteri@ornek.com", subject: "Re: Teklif", body: "Teşekkürler!" } }).draft;
   const sent = await f.call("POST", "/drafts/:id/send", { params: { id: draft.id } });
   assert.equal(sent.ok, true);
-  assert.ok(calls.some(c => c.url.includes("/messages/send") && c.method === "POST"));
+  assert.equal(listAttempts, 2);
+  assert.equal(calls.filter(c => c.url.includes("/messages/send") && c.method === "POST").length, 1);
 });
 
 test("Dot Mail uç noktaları yetki kapısını (401 / 403 / 200) korur", async t => {
