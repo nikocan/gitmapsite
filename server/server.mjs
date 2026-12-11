@@ -1,5 +1,6 @@
-import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting } from "./model-policy.mjs";
+import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
+import { NEON_ORCHESTRATOR_ID, isNeonOrchestratorId, selectOrchestrationPlan, buildOrchestratorPlanMessages, formatOrchestratorBlueprintForExecutor, shouldEscalateRepair } from "./neon-orchestrator.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
 import { registerChatGPT, planCompletion } from "./chatgpt-plan.mjs";
@@ -220,7 +221,7 @@ const PROVIDERS = {
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
 const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
-const usable = (id) => !/embed|whisper|tts|dall|image|imagen|veo|audio|moderation|transcribe|realtime|rerank|vision-preview|decision|aqa|bison|gecko|robotics|lyria|computer-use/i.test(id);
+const usable = (id) => !/embed|whisper|tts|dall|image|imagen|veo|audio|moderation|transcribe|realtime|rerank|vision-preview|decision|aqa|bison|gecko|robotics|lyria|computer-use|nano-banana|banana|deep-research|learnlm|shieldgemma|medgemma|sora|flux|recraft|midjourney|stable-diffusion|babbage|davinci|native-audio|(?:^|[-/])live(?:[-/]|$)|search-api/i.test(id);
 const routerGpt = (id) => /^openai\/(?:gpt-|chatgpt-|o\d)/i.test(id) && !id.includes(":");
 const modelCaches = {};
 // Yerel Anthropic yalnızca kendi model kimliklerini kabul eder; eski Ollama/router ayarları oraya gönderilmez.
@@ -262,6 +263,7 @@ async function listModels(provider, key) {
   need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
   const j = await r.json();
   let ids = provider === "chatgpt" ? (j.models || []).filter(m => m.visibility === "list" && typeof m.slug === "string").map(m => m.slug) : (j.data || j.models || []).map((m) => String(m.id || m.name || "").replace(/^models\//, "")).filter((x) => x && usable(x));
+  if (provider === "gemini") ids = ids.filter((id) => !/^gemma-/i.test(id));
   ids = compatibleModels(ids, pbase(provider));
   // Ana sağlayıcı yüzlerce model listeliyorsa (OpenRouter) kullanıcıya yalnızca AI_MODELS'te seçilenler gösterilir
   if (provider === "gitmapp") ids = curateModels(ids);
@@ -284,23 +286,68 @@ const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
   const isAgProfile = provider === "gitmapp" && isAntigravityProfileId(body.model);
-  const locked = body.modelLocked === true || (opts.exact === true && !isAgProfile) || isSpectrumSol(body.model);
+  const locked = (body.modelLocked === true && !isAgProfile) || (opts.exact === true && !isAgProfile) || isSpectrumSol(body.model);
   let reasoningEffort;
   try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   need(Object.hasOwn(PROVIDERS, provider), 400, "Kullanılacak hesabı ve modeli seç.");
   if (provider === "gitmapp") {
     need(CFG.aiKey, 503, "Yapay zekâ henüz yapılandırılmadı (AI_KEY eksik)");
     const ids = await listModels("gitmapp", CFG.aiKey);
-    let antigravityProfile = null, antigravityProfileDef = null;
+    let antigravityProfile = null, antigravityProfileDef = null, orchestrator = null;
     if (isAgProfile) {
       const gptPool = (await platformGpt()).map((x) => x.id);
-      const ag = resolveAntigravityModel(body.model, [...new Set([...ids, ...gptPool])], E);
+      const poolIds = [...new Set([...ids, ...gptPool])];
+      const ag = resolveAntigravityModel(body.model, poolIds, E);
       need(!ag?.unknownProfile, 404, "Bu Antigravity model profili katalogda bulunmuyor");
       need(ag?.resolvedModel, 502, "Kullanılabilir yapay zekâ modeli yok");
-      antigravityProfile = { id: ag.profile.id, name: ag.profile.name, badge: ag.profile.badge, defaultEffort: ag.defaultEffort, resolvedModel: ag.resolvedModel };
       antigravityProfileDef = ag.profile;
-      if (!reasoningEffort) reasoningEffort = ag.defaultEffort;
-      body = { ...body, model: ag.resolvedModel };
+      let resolvedModel = ag.resolvedModel;
+      if (isNeonOrchestratorId(body.model)) {
+        const orchCtx = opts.orchestrationContext || {};
+        orchestrator = selectOrchestrationPlan({
+          availableIds: poolIds,
+          envOverrides: E,
+          operation: kind,
+          hasExistingHtml: Boolean(orchCtx.hasExistingHtml),
+          isPatch: Boolean(orchCtx.isPatch),
+          hasApprovedPlan: Boolean(orchCtx.hasApprovedPlan),
+          fromTodo: Boolean(orchCtx.fromTodo),
+          complexity: orchCtx.complexity || "moderate",
+          userEffort: reasoningEffort,
+          kind: orchCtx.kind || "app",
+          hasImages: Boolean(orchCtx.hasImages),
+          resolveProfile: resolveAntigravityModel,
+        });
+        if (orchestrator?.activeModel) resolvedModel = orchestrator.activeModel;
+        if (!reasoningEffort && orchestrator?.activeEffort) reasoningEffort = orchestrator.activeEffort;
+        if (orchestrator?.plannerModel) {
+          const pt = routerGpt(orchestrator.plannerModel) && !ids.includes(orchestrator.plannerModel) && (await platformGpt()).find(({ id }) => id === orchestrator.plannerModel);
+          orchestrator.plannerUpstream = pt?.provider || null;
+          orchestrator.plannerBase = pt ? pbase(pt.provider) : CFG.aiBase;
+          orchestrator.plannerKey = pt ? FALLBACK_KEYS[pt.provider] : CFG.aiKey;
+        }
+      } else if (!reasoningEffort) {
+        reasoningEffort = ag.defaultEffort;
+      }
+      antigravityProfile = {
+        id: ag.profile.id,
+        name: ag.profile.name,
+        badge: ag.profile.badge,
+        defaultEffort: ag.defaultEffort,
+        resolvedModel,
+        ...(orchestrator ? {
+          orchestration: {
+            mode: orchestrator.mode,
+            strategy: orchestrator.strategy,
+            planner: orchestrator.plannerModel,
+            executor: orchestrator.executorModel,
+            activeRole: orchestrator.activeRole,
+            badge: orchestrator.badge,
+            reason: orchestrator.reason,
+          }
+        } : {}),
+      };
+      body = { ...body, model: resolvedModel };
     }
     const target = routerGpt(body.model || "") && !ids.includes(body.model) && (await platformGpt()).find(({ id }) => id === body.model);
     if (locked) need(ids.includes(body.model) || target, 404, "Bu model artık katalogda bulunmuyor");
@@ -309,12 +356,12 @@ async function resolveRoute(user, body, req, kind, opts = {}) {
     let model = target?.id || (body.model && ids.includes(body.model) ? body.model : null), swapped = null;
     if (body.model && !model) { model = await mapModel("gitmapp", CFG.aiKey, body.model).catch(() => null) || await defaultModel(); swapped = { from: String(body.model).slice(0, 80), to: model }; }
     if (!model) model = await defaultModel(); const picked = !!body.model && !swapped;
-    const tier = tierOf(model); const factor = kind === "plan" ? 0.34 : 1; const credits = Math.max(1, Math.round(TIER_CREDITS[tier] * factor));
+    const tier = orchestrator?.creditTier || tierOf(model); const factor = kind === "plan" ? 0.34 : 1; const credits = Math.max(1, Math.round(TIER_CREDITS[tier] * factor));
     if (!user) { need(tier !== "guclu", 403, "Güçlü modelleri kullanmak için ücretsiz hesap oluşturun."); useAi("ip:" + clientIp(req), CFG.aiDailyAnon, true); }
     else { const u = q("SELECT credits FROM users WHERE id=?").get(user.id); need((u.credits ?? 0) >= credits, 402, `Krediniz yetersiz (gereken ${credits}, kalan ${u.credits ?? 0}). Hesabım sayfasından kredi yükleyebilir ya da kendi API anahtarınızı bağlayabilirsiniz.`); useAi("u:" + user.id, 300, false); }
     const upstream = target?.provider;
     // v6.13 — Seçilen GPT modeli yedek sağlayıcıda (OpenAI/OpenRouter) çalışır; o sağlayıcı bakiye/kota hatası verirse yedek zinciri devreye girer
-    return { kind, provider, reasoningEffort, antigravityProfile, antigravityProfileDef, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
+    return { kind, provider, reasoningEffort, antigravityProfile, antigravityProfileDef, orchestrator, base: upstream ? pbase(upstream) : CFG.aiBase, key: upstream ? FALLBACK_KEYS[upstream] : CFG.aiKey, model, picked, swapped,
       upstream, servedBy: upstream, noFailover: locked, noFallback: locked, credits: user ? credits : 0, uid: user?.id || null, requested: body.model ? String(body.model).slice(0, 119) : null };
   }
   need(user, 401, "Kendi anahtarınızı kullanmak için giriş yapın");
@@ -430,8 +477,8 @@ function cleanMessages(list) {
     .map((m) => Array.isArray(m.content) ? { ...m, content: m.content.filter((p) => p && (p.type !== "text" || String(p.text || "").trim())) } : m);
   return out.map((m, i) => m.role === "assistant" && typeof m.content === "string" ? { ...m, content: m.content.replace(/\s+$/, "") || "…" } : m);
 }
-// Sağlayıcının JSON hata gövdesinden okunur neden çıkar
-function providerReason(t) { let j = null; try { j = JSON.parse(t); } catch { } const m = j && (j.error?.message || j.message || (typeof j.error === "string" ? j.error : "")) || String(t || ""); return String(m).replace(/\s+/g, " ").trim().slice(0, 220); }
+// Sağlayıcının JSON hata gövdesinden okunur neden çıkar (Gemini dizi sarılı hataları da çözer)
+function providerReason(t) { let j = null; try { j = JSON.parse(t); } catch { } const obj = Array.isArray(j) ? j[0] : j; const m = obj && (obj.error?.message || obj.message || (typeof obj.error === "string" ? obj.error : "")) || String(t || ""); return String(m).replace(/\s+/g, " ").trim().slice(0, 220); }
 const FAILOVER_STATUS = (st) => st === 402 || st === 403 || st === 404 || st === 408 || st === 429 || st >= 500;
 async function postChat(rt, payload, signal) {
   const source = rt.upstream || rt.provider;
@@ -475,6 +522,8 @@ async function postChat(rt, payload, signal) {
   if (r.status === 402 && body.max_tokens) { const n = affordable(await r.clone().text(), body.max_tokens); if (n) { console.warn(new Date().toISOString(), "max_tokens bakiyeye göre düşürüldü:", body.max_tokens, "→", n); body.max_tokens = n; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(rt.provider === "gitmapp" ? withPromptCache("gitmapp", rt.base, body) : body) }); } }
   // Bazı modeller sıcaklık ayarını kabul etmez: ayarsız tekrar dene
   if (r.status === 400 && body.temperature != null) { const t = await r.clone().text(); if (/temperature/i.test(t)) { delete body.temperature; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
+  // Akıl yürütme düzeyi bu model/uç tarafından desteklenmiyorsa ayarsız tekrar dene
+  if (r.status === 400 && rt.reasoningEffort) { const t = await r.clone().text(); if (/(?:reasoning(?:_effort)?|thinking)[^.\n]{0,60}(?:unknown|unsupported|not supported|invalid|unrecognized)|(?:unknown|unrecognized|unsupported|invalid)\s+(?:name|field|parameter|argument|json)[^.\n]{0,45}(?:reasoning(?:_effort)?|thinking)/i.test(t)) { rt.reasoningEffort = undefined; delete body.reasoning; delete body.reasoning_effort; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
   // v5.95 — "max_tokens desteklenmiyor, max_completion_tokens kullan" (OpenAI GPT-5+/o-serisi; yönlendiriciler de aynen iletebilir)
   if (r.status === 400 && body.max_tokens != null) { const t = await r.clone().text(); if (/max_completion_tokens|'?max_tokens'?[^.]{0,40}(not supported|unsupported)/i.test(t)) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; delete body.temperature; r = await send(rt.base, { method: "POST", signal, headers, body: JSON.stringify(body) }); } }
   // v5.95 — Akış bu model/hesap için kapalıysa (ör. "organization must be verified to stream") akışsız tekrar dene; yanıt tek parça gelir
@@ -491,8 +540,9 @@ async function postChat(rt, payload, signal) {
       if (r2.ok) { console.warn(new Date().toISOString(), "model yedeğe geçti:", body.model, "→", alt, "(", r.status, ")"); rt.model = alt; return r2; }
     }
   }
-  // Kullanıcı sağlayıcıları (ör. Google Gemini): 404 model bulunamadı / generateContent desteklemiyor hatasında sağlıklı modele otomatik geç
-  if (rt.provider !== "gitmapp" && r.status === 404 && !rt.noFallback && !signal?.aborted) {
+  // Kullanıcı sağlayıcıları (ör. Google Gemini): 404 model bulunamadı veya sohbet desteklemeyen 400 hatasında sağlıklı modele otomatik geç
+  const unsupportedModel400 = rt.provider !== "gitmapp" && r.status === 400 && !rt.noFallback && !signal?.aborted && /not supported for generateContent|does not support|invalid model|not a chat model/i.test(await r.clone().text());
+  if (rt.provider !== "gitmapp" && (r.status === 404 || unsupportedModel400) && !rt.noFallback && !signal?.aborted) {
     let ids = []; try { ids = await listModels(rt.provider, rt.key); } catch { }
     const preferred = rt.provider === "gemini"
       ? ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", ...ids]
@@ -573,6 +623,13 @@ function aiErr(rt, status, t) {
     if (status === 402 || /insufficient_quota|insufficient credits|afford/i.test(String(t))) { const tried = (rt.tried || []).map((x) => x.p + (x.status ? " (" + x.status + ")" : " (atlandı)")).join(" → ");
       return `Gitmapp'in yapay zekâ sağlayıcısında (${primaryName()}) bakiye yetmedi (402)${/afford|fewer max_tokens/i.test(String(t)) ? "; bu kadar uzun yanıt için bakiye az" : ""}. Bu senin Gitmapp kredinle ilgili değil; kredin düşmedi.${tried ? " Denenenler: " + tried + "." : ""} Yönetici ${primaryName() === "OpenRouter" ? "openrouter.ai › Settings › Credits'ten kredi satın almalı (anahtardaki harcama limiti bakiye değildir)" : "sağlayıcı panelinden bakiye yüklemeli"} ya da Yönetim › Yapay zekâ'dan çalışan bir yedek anahtar eklemeli. Bu arada Hesabım'dan kendi API anahtarını bağlayarak devam edebilirsin`; }
     if (status === 429) return "Yapay zekâ şu an yoğun ya da kota doldu (429), biraz sonra tekrar deneyin" + tail;
+  }
+  if (rt.provider !== "gitmapp" && status === 429) {
+    const label = PROVIDERS[rt.provider]?.label || "Bağlı sağlayıcı";
+    const quota = /quota|billing|limit:\s*0|exceeded your current quota|insufficient_quota/i.test(String(t) + " " + why);
+    return quota
+      ? `${label} API kotan bu model için doldu veya ücretsiz planda kapalı (429). Tek tıkla Gitmapp kredisine (Neon Orkestratör) geçebilir ya da ${label} panelinden faturalandırma/kota ayarlarını kontrol edebilirsin.`
+      : `${label} istek hız sınırına ulaştı (429). Birkaç saniye bekleyip tekrar dene ya da Gitmapp kredisine (Neon Orkestratör) geç.`;
   }
   if (status === 402 || /insufficient_quota|insufficient credits/i.test(String(t))) return `${PROVIDERS[rt.provider]?.label || "Bağlı sağlayıcı"} API bakiyesi bu istek için yetersiz. Sağlayıcı panelinden bakiyeyi kontrol et veya Stüdyo’da başka bir model ya da Gitmapp kredisi seç.`;
   return (status === 401 || status === 403 ? "Anahtar reddedildi (" + status + ")" : "Yapay zekâ hatası (" + status + ")") + tail;
@@ -823,7 +880,8 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
 function charge(user, rt, kind, usage) {
   if (!user) return null;
   // v6.19.1 — Yedek zincir daha ucuz bir modele geçtiyse kullanıcı seçtiği pahalı modelin değil, çalışan modelin fiyatını öder
-  if (rt.provider === "gitmapp" && rt.credits) rt.credits = Math.min(rt.credits, Math.max(1, Math.round(TIER_CREDITS[tierOf(rt.model)] * (rt.kind === "plan" ? 0.34 : 1))));
+  const effTier = rt.orchestrator?.creditTier || tierOf(rt.model);
+  if (rt.provider === "gitmapp" && rt.credits) rt.credits = Math.min(rt.credits, Math.max(1, Math.round(TIER_CREDITS[effTier] * (rt.kind === "plan" ? 0.34 : 1))));
   if (rt.credits) { q("UPDATE users SET credits=credits-? WHERE id=?").run(rt.credits, user.id); q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(user.id, -rt.credits, kind + ":" + rt.model); }
   rt.chargedCredits = (rt.chargedCredits || 0) + (rt.credits || 0);
   const served = rt.provider === "gitmapp" ? rt.servedBy || "ana" : rt.provider;
@@ -976,14 +1034,27 @@ async function repairScripts(rt, out) {
   activity(rt, "script-check", `${summaryLabel} bulundu.`, "failed", "check", { phase: "verify", detail: summaryLabel });
   activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan kod/etiket hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
   try {
-    const r2 = { ...rt, maxTokens: 8000, autoContinue: false };
-    const prep = prepareHtmlForModel(out.html, { model: rt.model, mode: "build" });
+    const escalate = Boolean(rt.orchestrator?.plannerModel && shouldEscalateRepair({ errorCount: audit.errorCount, leaked: leak.leaked, unbalanced: !tags.balanced }));
+    const r2 = escalate
+      ? {
+          ...rt,
+          observation: null,
+          model: rt.orchestrator.plannerModel,
+          base: rt.orchestrator.plannerBase || rt.base,
+          key: rt.orchestrator.plannerKey || rt.key,
+          upstream: rt.orchestrator.plannerUpstream || undefined,
+          reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
+          maxTokens: 8000,
+          autoContinue: false,
+        }
+      : { ...rt, observation: null, maxTokens: 8000, autoContinue: false };
+    const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
     const issueLines = [];
     for (const e of errs) issueLines.push(`- JS sözdizimi hatası: ${e.message} (yaklaşık ${e.line}. satır)\n  Çevresi:\n${e.snippet}`);
     if (leak.leaked) issueLines.push(`- Sayfa gövdesinde <script> etiketi DIŞINDA ham JavaScript kodu metin olarak sızmış (ekranda yazı gibi görünüyor). Bu kodu uygun <script>...</script> etiketi içine al veya eksik açılış etiketini ekle.\n  Örnek parça: ${leak.snippet}`);
     if (!tags.balanced) issueLines.push(`- Dengesiz etiketler var (<script>: ${tags.scriptOpen} açılış / ${tags.scriptClose} kapanış, <style>: ${tags.styleOpen} açılış / ${tags.styleClose} kapanış). Eksik açılış/kapanış etiketlerini tamamla.`);
     const ask = "Bu HTML dosyasında sayfanın çalışmasını bozan kritik kod/etiket hataları var:\n" + issueLines.join("\n") + "\nYalnızca bu hata(lar)ı düzelt (eksik <script>/<style> etiketi, kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Görsel tasarımı ve mevcut özellikleri bozma.";
-    activity(rt, "script-repair", "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: "Otomatik kod onarımı" });
+    activity(rt, "script-repair", escalate ? "Neon Orkestratör kritik kod onarımını Planlayıcı (Neon) modeline yükseltti." : "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik kod onarımı" });
     const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null, missed = 0;
@@ -1174,7 +1245,8 @@ async function copilotRoute(user, body, hasImages) {
   const provider = body.provider || "gitmapp";
   need(Object.hasOwn(PROVIDERS, provider), 400, "Sağlayıcı seçimi geçersiz");
   const requested = typeof body.model === "string" ? body.model.trim().slice(0, 119) : "";
-  const locked = body.modelLocked === true || isSpectrumSol(requested);
+  const isAgProfile = provider === "gitmapp" && isAntigravityProfileId(requested);
+  const locked = !isAgProfile && (body.modelLocked === true || isSpectrumSol(requested));
   let reasoningEffort;
   try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   const rt = { provider, reasoningEffort, noFailover: locked, noFallback: locked, uid: user?.id || null, kind: "copilot", maxTokens: 1400, temperature: 0.6, credits: 0, requested: requested || null };
@@ -1197,12 +1269,31 @@ async function copilotRoute(user, body, hasImages) {
   const ids = await listModels("gitmapp", CFG.aiKey);
   let effectiveReq = requested;
   if (isAntigravityProfileId(requested) && ids.length) {
-    const ag = resolveAntigravityModel(requested, ids, E);
-    need(!ag?.unknownProfile, 404, "Bu Antigravity model profili katalogda bulunmuyor");
-    if (ag?.resolvedModel) {
-      effectiveReq = ag.resolvedModel;
-      rt.requested = effectiveReq;
-      if (!rt.reasoningEffort) rt.reasoningEffort = ag.defaultEffort;
+    const gptPool = (await platformGpt()).map((x) => x.id);
+    const poolIds = [...new Set([...ids, ...gptPool])];
+    if (isNeonOrchestratorId(requested)) {
+      const orch = selectOrchestrationPlan({
+        availableIds: poolIds,
+        envOverrides: E,
+        operation: "copilot",
+        userEffort: rt.reasoningEffort,
+        hasImages,
+        resolveProfile: resolveAntigravityModel,
+      });
+      if (orch?.activeModel) {
+        effectiveReq = orch.activeModel;
+        rt.requested = effectiveReq;
+        rt.orchestrator = orch;
+        if (!rt.reasoningEffort && orch.activeEffort) rt.reasoningEffort = orch.activeEffort;
+      }
+    } else {
+      const ag = resolveAntigravityModel(requested, poolIds, E);
+      need(!ag?.unknownProfile, 404, "Bu Antigravity model profili katalogda bulunmuyor");
+      if (ag?.resolvedModel) {
+        effectiveReq = ag.resolvedModel;
+        rt.requested = effectiveReq;
+        if (!rt.reasoningEffort) rt.reasoningEffort = ag.defaultEffort;
+      }
     }
   }
   let target = routerGpt(effectiveReq) && !ids.includes(effectiveReq) && (await platformGpt()).find(({ id }) => id === effectiveReq);
@@ -1549,12 +1640,22 @@ route("POST", "/api/ai/generate", async (ctx) => {
     visualReference: body.settings?.visualReference === true && !cur,
   });
   const kind = (!body.kind || body.kindAuto === true) && !cur ? agIntent.kind : kindOf(body.kind);
-  const rt = await resolveRoute(user, body, req, "build");
-  if (!rt.reasoningEffort && agIntent.policy === "turbo") rt.reasoningEffort = agIntent.recommendedEffort;
   const tokens = str(body.tokens, 1500, "Tasarım sistemi");
   const img = imageParts(body);
   const refConversion = Boolean(cur) && isWebReferenceConversion(plan || prompt, cur, body);
   const patch = Boolean(cur && cur.length >= PATCH_MIN && !refConversion);
+  const rt = await resolveRoute(user, body, req, "build", {
+    orchestrationContext: {
+      hasExistingHtml: Boolean(cur && !refConversion),
+      isPatch: patch,
+      hasApprovedPlan: Boolean(plan),
+      fromTodo: Boolean(body.orchestratorStep?.fromTodo),
+      complexity: agIntent.complexity,
+      kind,
+      hasImages: img.parts.length > 0,
+    },
+  });
+  if (!rt.reasoningEffort && agIntent.policy === "turbo") rt.reasoningEffort = agIntent.recommendedEffort;
   observeStudio(rt, body.model, patch ? "patch" : "html");
   const expertise = projectExpertise(plan ? { ...body, prompt: prompt.slice(0, 3999 - Math.min(plan.length, 2600)) + "\n" + plan.slice(0, 2600) } : body, kind, !refConversion && Boolean(cur));
   const target = cur && !refConversion ? studioPlanTarget(body.planTarget) : null;
@@ -1595,6 +1696,57 @@ route("POST", "/api/ai/generate", async (ctx) => {
     else if (prepared?.compacted) activity(rt, "html-context", `Büyük HTML dosyası (~${Math.round(prepared.originalLength / 1000)} KB → ~${Math.round(prepared.sentLength / 1000)} KB) model bağlamına uyarlandı.`, "completed", "context", { phase: "explore", detail: "Kayıpsız bağlam uyarlama" });
     const capx = body.caps === false ? null : await capContext(user, rt, plan || prompt);
     if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
+    if (rt.orchestrator?.runPlanPhase && rt.orchestrator.plannerModel) {
+      const orch = rt.orchestrator;
+      activity(rt, "orchestrator-plan", `Neon Planlayıcı (${orch.plannerModel}) mimari, çerçevesiz yüzey ve tipografi planını hazırlıyor.`, "running", "model", { phase: "explore", detail: orch.badge || "Plan: Neon → Yürütme: Hydrogen" });
+      try {
+        const planRt = {
+          ...rt,
+          observation: null,
+          model: orch.plannerModel,
+          base: orch.plannerBase || rt.base,
+          key: orch.plannerKey || rt.key,
+          upstream: orch.plannerUpstream || undefined,
+          reasoningEffort: orch.plannerEffort,
+          maxTokens: 900,
+          temperature: 0.4,
+          autoContinue: false,
+          credits: 0,
+          noFailover: false,
+          noFallback: false,
+        };
+        const designNote = [body.designProfile?.summary, body.designProfile?.mood, body.design?.style].filter(Boolean).join(" · ");
+        const planMessages = buildOrchestratorPlanMessages({ prompt: plan || prompt, kind, intent: agIntent, designNote });
+        const planOut = await chatWith(planRt, planMessages, 900, rt.signal);
+        rt.signal?.throwIfAborted();
+        const blueprintBlock = formatOrchestratorBlueprintForExecutor(planOut.text, {
+          plannerModel: orch.plannerModel,
+          executorModel: orch.executorModel,
+        });
+        if (blueprintBlock) messages[0].content += blueprintBlock;
+        if (rt.antigravityProfile) {
+          rt.antigravityProfile = {
+            ...rt.antigravityProfile,
+            orchestration: {
+              ...(rt.antigravityProfile.orchestration || {}),
+              planDone: true,
+              plannerCalls: 1,
+              executorCalls: 1,
+            },
+          };
+          if (rt.observation?.data) {
+            rt.observation.data.antigravityProfile = { ...rt.antigravityProfile };
+            rt.observation.publish?.(studioExecution(rt));
+          }
+        }
+        activity(rt, "orchestrator-plan", `Neon Planlayıcı mimari planı tamamladı; Hydrogen (${orch.executorModel}) uygulamayı yazıyor.`, "completed", "check", { phase: "explore", detail: "1. Faz tamamlandı" });
+      } catch (err) {
+        if (err?.name === "AbortError" || rt.signal?.aborted) throw err;
+        rt.signal?.throwIfAborted();
+        console.warn(new Date().toISOString(), "neon-orchestrator plan phase skipped:", err?.message || err);
+        activity(rt, "orchestrator-plan", "Neon planlama fazı atlandı; yürütücü model doğrudan üretime geçti.", "completed", "model", { phase: "explore", detail: "Doğrudan yürütme" });
+      }
+    }
   };
   const fin = async ({ text, model, usage, finish }) => {
     activity(rt, "design-checks", "Belge, etkileşim kodu ve arayüz işaretleri kontrol ediliyor.", "running", "validation", { phase: "verify" });
@@ -1668,7 +1820,7 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
   const refConversion = Boolean(cur) && isWebReferenceConversion(feedback || prompt, cur, body);
   const target = collaborative && cur && !refConversion ? studioPlanTarget(body.planTarget) : null;
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => chatText(x).replace(/[<>`]/g, "").slice(0, 300)).filter(Boolean) : [];
-  const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
+  const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length, orchestrationContext: { hasExistingHtml: Boolean(cur && !refConversion), kind } }); const img = imageParts(body);
   const prepared = cur && !refConversion ? prepareHtmlForModel(cur, { model: rt.model, mode: "plan", prompt: feedback || prompt, target }) : null;
   const refContext = refConversion ? extractCapturedReferenceContext(cur) : "";
   observeStudio(rt, body.model, "plan");
@@ -1694,7 +1846,7 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
 route("POST", "/api/ai/review", async (ctx) => {
   const { body, user, req } = ctx;
   const html = str(body.html, MAX_PROJECT_HTML, "HTML", true); const kind = kindOf(body.kind);
-  const rt = await resolveRoute(user, body, req, "review");
+  const rt = await resolveRoute(user, body, req, "review", { orchestrationContext: { hasExistingHtml: true, kind } });
   const prepared = prepareHtmlForModel(html, { model: rt.model, mode: "review" });
   rt.maxTokens = buildBudget(rt.maxTokens, { model: rt.model, strong: tierOf(rt.model) === "guclu" || Boolean(rt.antigravityProfile), cur: prepared.html, patch: prepared.compacted, kind });
   rt.autoContinue = !prepared.compacted;
@@ -1731,7 +1883,7 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const ctxRule = (repoHint ? ` AKTİF DEPO: ${repoHint}.` : "") + (deliveryTarget ? ` TESLİM HEDEFİ: ${deliveryTarget}.` : "");
   const refConversion = Boolean(body.designProfile) && isWebReferenceConversion(prompt, "data-gm-dna-tokens=\"1\"", body);
   const cur = !!body.has_html && !refConversion;
-  const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length }); const img = imageParts(body);
+  const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length, orchestrationContext: { hasExistingHtml: cur, kind } }); const img = imageParts(body);
   observeStudio(rt, body.model, "tasks");
   const expertise = projectExpertise(body, kind, cur);
   const signal = responseSignal(res);
@@ -1746,7 +1898,7 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   if (recovery) console.warn("Ajan planı toparlandı:", recovery, rt.model);
   const credits = charge(user, rt, "plan", usage);
   completeModel(rt);
-  return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[rt.orchestrator?.creditTier || tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
@@ -1763,7 +1915,7 @@ route("GET", "/api/ai/models", async ({ user }) => {
   const keys = user ? q("SELECT provider,last4,created FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = Object.entries(PROVIDERS).filter(([k]) => k !== "gitmapp").map(([k, p]) => { const kk = keys.find((x) => x.provider === k); return { provider: k, label: p.label, keyUrl: p.keyUrl, hint: p.hint, connected: !!kk, last4: kk ? kk.last4 : null }; });
   const antigravityModels = buildAntigravityCatalog(platform, TIER_CREDITS, E);
-  return { chatgptEnabled: chatgpt.enabled, platform, antigravityModels, default: def, tiers: TIER_CREDITS, byok, error: err };
+  return { chatgptEnabled: chatgpt.enabled, platform, antigravityModels, default: def, defaultProfile: NEON_ORCHESTRATOR_ID, tiers: TIER_CREDITS, byok, error: err };
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
@@ -1775,15 +1927,18 @@ route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   rt.noFallback = rt.noFailover = true;
   const viaOpenRouter = rt.upstream === "openrouter" || provider === "openrouter" || /openrouter\.ai/.test(rt.base);
   const lowReasoning = viaOpenRouter && /^openai\/gpt-6(?:[.-]|$)/i.test(model);
-  const response = await postChat(rt, { messages: [{ role: "user", content: "Reply with only OK." }], max_tokens: provider === "lmstudio" ? 1024 : lowReasoning ? 512 : 128,
+  const needReasoningBudget = lowReasoning || supportsReasoningEffort(rt.model);
+  if (needReasoningBudget && !rt.reasoningEffort) rt.reasoningEffort = "low";
+  const response = await postChat(rt, { messages: [{ role: "user", content: "Reply with only OK." }], max_tokens: provider === "lmstudio" ? 1024 : needReasoningBudget ? 512 : 128,
     ...(lowReasoning && { reasoning: { effort: "low" } }) }, AbortSignal.timeout(25000));
   const raw = await response.text();
-  if (!response.ok) return { ok: false, message: aiErr(rt, response.status, raw) };
+  if (!response.ok) return { ok: false, status: response.status, canFallbackToGitmapp: provider !== "gitmapp", message: aiErr(rt, response.status, raw) };
   const result = JSON.parse(raw);
   recordModelCost(rt, result.usage);
   const replied = !!String(partText(result.choices?.[0]?.message?.content)).trim();
   return { ok: replied, message: replied ? "Yanıt verdi" : "Model boş yanıt döndürdü", model: rt.model,
-    provider: routeProvider(rt.upstream || rt.provider), reportedModel: typeof result.model === "string" ? result.model.trim().slice(0, 160) : null };
+    provider: routeProvider(rt.upstream || rt.provider), reportedModel: typeof result.model === "string" ? result.model.trim().slice(0, 160) : null,
+    ...(rt.orchestrator ? { orchestration: { planner: rt.orchestrator.plannerModel, executor: rt.orchestrator.executorModel } } : {}) };
 });
 route("GET", "/api/keys/:prov/models", async ({ user, params }) => {
   need(user, 401, "Giriş yapın"); need(Object.hasOwn(PROVIDERS, params.prov) && params.prov !== "gitmapp", 404, "Sağlayıcı bulunamadı");

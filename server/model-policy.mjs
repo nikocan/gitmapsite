@@ -2,7 +2,7 @@
 export const SOL_EFFORTS = Object.freeze(["low", "medium", "high", "xhigh", "max"]);
 export const STANDARD_EFFORTS = Object.freeze(["low", "medium", "high"]);
 export const isSpectrumSol = model => /^(?:openai\/)?gpt-6\.2-sol$/i.test(String(model || ""));
-export const isAntigravityCarbon = model => /^(?:(?:google|antigravity)\/)?gemini-4-(?:carbon|neon)(?:[-.]|$)/i.test(String(model || ""));
+export const isAntigravityCarbon = model => /^(?:(?:google|antigravity)\/)?(?:gemini-4-(?:carbon|neon)|neon-orchestrator)(?:[-.]|$)/i.test(String(model || ""));
 const isOpenAiReasoning = model => /^(?:openai\/)?(?:gpt-[5-9]|o[1-9])(?![a-z])/i.test(String(model || ""));
 const isGeminiReasoning = model => /^(?:(?:google|antigravity)\/)?gemini-(?:2\.5|[3-9])(?![0-9])/i.test(String(model || ""));
 const isOpenReasoning = model => /(?:^|\/)(?:deepseek-r1|qwq)(?:[-.]|$)/i.test(String(model || ""));

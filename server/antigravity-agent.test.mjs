@@ -14,7 +14,7 @@ import {
 } from "./antigravity-agent.mjs";
 
 test("Antigravity model profilleri katalogdaki gerçek modellere şeffaf eşlenir ve bilinmeyen profili reddeder", () => {
-  assert.equal(ANTIGRAVITY_PROFILES.length, 6);
+  assert.equal(ANTIGRAVITY_PROFILES.length, 7);
   const catalog = [
     { id: "google/gemini-2.5-pro", tier: "guclu", credits: 8 },
     { id: "google/gemini-2.5-flash", tier: "hizli", credits: 1 },
@@ -48,10 +48,14 @@ test("Antigravity model profilleri katalogdaki gerçek modellere şeffaf eşleni
   assert.equal(resolveAntigravityModel("google/gemini-2.5-pro", ids), null);
 
   const built = buildAntigravityCatalog(catalog);
-  assert.equal(built.length, 6);
-  assert.equal(built[0].id, "antigravity/gemini-4-carbon");
-  assert.equal(built[0].available, true);
-  assert.equal(built[0].resolvedModel, "google/gemini-2.5-pro");
+  assert.equal(built.length, 7);
+  assert.equal(built[0].id, "antigravity/neon-orchestrator");
+  assert.equal(built[0].isDefault, true);
+  assert.equal(built[0].orchestrated, true);
+  assert.equal(built[0].credits, 3);
+  assert.equal(built[1].id, "antigravity/gemini-4-carbon");
+  assert.equal(built[1].available, true);
+  assert.equal(built[1].resolvedModel, "google/gemini-2.5-pro");
 });
 
 test("analyzePromptIntent sağlık, e-ticaret, mimarlık web sitesi ve oyun istemlerini doğru sektör, beceri ve arketiple algılar", () => {
@@ -161,7 +165,7 @@ test("registerAntigravityAgent uç noktaları çalışır ve boş istemde 400 d�
   assert.equal(normalizeExecutionPolicy("bilinmeyen"), "auto");
 
   const meta = routes.get("GET /api/ai/antigravity-profiles")({});
-  assert.equal(meta.profiles.length, 6);
+  assert.equal(meta.profiles.length, 7);
   assert.equal(meta.policies.length, 3);
 
   const analyzed = routes.get("POST /api/ai/analyze-prompt")({

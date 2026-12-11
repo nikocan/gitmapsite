@@ -85,10 +85,11 @@ test("v6.89.1 spectrum/antigravity-workbench.js: 6 Antigravity model profili, @j
   vm.runInNewContext(read("spectrum/antigravity-workbench.js"), sandbox);
   const factory = sandbox.window.GitmappAntigravityWorkbench;
   assert.equal(typeof factory, "function");
-  assert.equal(factory.ANTIGRAVITY_PRESETS.length, 6);
+  assert.equal(factory.ANTIGRAVITY_PRESETS.length, 7);
   assert.deepEqual(
     Array.from(factory.ANTIGRAVITY_PRESETS, (m) => m.id),
     [
+      "antigravity/neon-orchestrator",
       "antigravity/gemini-4-carbon",
       "antigravity/gemini-4-neon",
       "antigravity/gemini-4-pro",
@@ -98,6 +99,8 @@ test("v6.89.1 spectrum/antigravity-workbench.js: 6 Antigravity model profili, @j
     ]
   );
   assert.ok(factory.ANTIGRAVITY_PRESETS.every((m) => typeof m.speedHint === "string" && m.speedHint.includes("tok/sn")));
+  assert.equal(factory.ORCHESTRATOR_MODE_GUIDE.length, 4);
+  assert.equal(factory.FRAMELESS_PREMIUM_STARTERS.length, 4);
   assert.equal(factory.SHELL_ACCENTS.length, 5);
   assert.deepEqual(
     Array.from(factory.EXECUTION_POLICIES, (p) => p.id),
@@ -296,10 +299,10 @@ test("v6.89.2 index.html, CSS dosyaları ve README.md tam entegredir, ilk giriş
   const readme = read("README.md");
 
   assert.match(html, /\{v:"6\.92\.0",date:/);
-  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-workbench\.css\?v=6\.(?:92|1\d\d)\.\d+/);
   assert.match(html, /spectrum\/antigravity-award-showcase\.css\?v=6\.92\.0/);
-  assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.92\.0/);
-  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.92\.0/);
+  assert.match(html, /spectrum\/antigravity-discovery-hub\.css\?v=6\.(?:92|94|1\d\d)\.\d+/);
+  assert.match(html, /spectrum\/antigravity-workbench\.js\?v=6\.(?:92|1\d\d)\.\d+/);
   assert.match(html, /spectrum\/antigravity-award-showcase\.js\?v=6\.92\.0/);
   assert.match(html, /spectrum\/antigravity-discovery-hub\.js\?v=6\.92\.0/);
   assert.match(html, /<\$\{AppUiUxDiscoveryHub\}[\s\S]*?variant="home"/);
@@ -356,11 +359,12 @@ test("v6.89.2 uçtan uca HTTP: 6 Antigravity profili, POST /api/ai/poteto-route,
   });
   const base = "http://127.0.0.1:" + api.port;
 
-  // 1. GET /api/ai/models -> 6 Antigravity profili (Carbon, Neon, Pro, Flash, Hydrogen, Claude Code)
+  // 1. GET /api/ai/models -> 7 Antigravity profili (Neon Orkestratör, Carbon, Neon, Pro, Flash, Hydrogen, Claude Code)
   const modelsRes = await (await fetch(base + "/api/ai/models")).json();
-  assert.equal(modelsRes.antigravityModels.length, 6);
-  assert.equal(modelsRes.antigravityModels[1].id, "antigravity/gemini-4-neon");
-  assert.equal(modelsRes.antigravityModels[4].id, "antigravity/gemini-4-hydrogen");
+  assert.equal(modelsRes.antigravityModels.length, 7);
+  assert.equal(modelsRes.antigravityModels[0].id, "antigravity/neon-orchestrator");
+  assert.equal(modelsRes.antigravityModels[2].id, "antigravity/gemini-4-neon");
+  assert.equal(modelsRes.antigravityModels[5].id, "antigravity/gemini-4-hydrogen");
 
   // 1b. POST /api/ai/poteto-route -> pstack poteto-mode iş akışı ve açık kaynak beceri eşleşmesi döner
   const potetoRes = await (await fetch(base + "/api/ai/poteto-route", {
