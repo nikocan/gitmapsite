@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Full-Stack Planlama ve Veri Katmanı (v6.108.0)
+
+- **Nerede?** Sunucuda `server/fullstack.mjs` (`needsBackend`, `productFrame`, `FULLSTACK_PLAN_RULE`, `FULLSTACK_TODOS_RULE`, `FULLSTACK_GEN_RULE`, `extractSchema`, `schemaSummary`, `parseLayers`); bağlandığı uçlar `server/server.mjs` içinde `POST /api/ai/plan`, `POST /api/ai/todos` ve üretim ucu; görev ayrıştırma `server/prompts.mjs` `parseAgentTodos` (`katman` → `layers`). Arayüzde katman rozetleri `spectrum/repo-pipeline.js` + `spectrum/repo-pipeline.css` (`.trk-layer`). Örnek şema `docs/fullstack/influencer-marka-sema.sql`.
+- **Ne yapar?** Stüdyo uygulamaları “tek dosya HTML + localStorage” yerine full-stack planlar: plan roller, veri modeli, RLS yetki kuralları, Edge Function işleri, ekranlar ve kabul testleriyle yazılır; yapılacaklar dikey dilimlere bölünür ve her adım dokunduğu katmanları (Veritabanı, Giriş, Sunucu, Arayüz, Canlı, Dosya, Test, Yayın) taşır. Üretilen kod kalıcı veriye tek bir veri katmanından erişir: `window.GM_SUPABASE` ya da bağlı Supabase varsa gerçek tablolar ve giriş, yoksa aynı arayüzle çalışan önizleme deposu. Supabase için çalıştırılabilir şema `<script type="application/sql" id="gitmapp-schema">` içine gömülür. Site ve oyunlarda sunucu tarafı yalnız istek gerektirdiğinde açılır; “sadece ön yüz” isteği eski hafif yapıyı korur. Önizleme yine derleme gerektirmeden tek dosyada çalışır.
+- **Testler.** `node --test server/fullstack.test.mjs server/prompts.test.mjs server/agent-todos.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Yan Bağlantı Paneli (v6.106.0)
 
 - **Nerede?** Arayüzde `spectrum/connect-pane.js`, `spectrum/connect-pane.css`; sağ paneldeki **Bağlan** sekmesi `spectrum/right-web-panel.js`; açılış `catalog/connector-host.js` (`gm:magic-panel` → `{tab:"connect", provider}`) ve `index.html` (`openMagicPanel`, `gm:track`).
