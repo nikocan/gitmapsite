@@ -259,7 +259,8 @@ export const DOT_GROUNDING_RULES = Object.freeze([
   "studio.lastRun.status 'error' ise gerçek hata mesajını (error, code) kullanıcı sormadan, sade dille ve tek cümlede açıkla. Plan/JSON okunamadı, zaman aşımı, 5xx veya retryable hatalarda son işi yeniden denemeyi kendin başlat. 401, 402, 403, kredi veya anahtar hatalarında yeniden deneme; nedenini ve ilgili ekranı göster.",
   "'Bunu', 'şunu', 'az önceki' gibi göndermeleri sohbet geçmişinden ve studio.recent içinden çöz. Yine belirsizse en olası yorumu söyleyip onu kullanıp kullanmayacağını sor.",
   "Kullanıcı 'onayladım' dediğinde ekranda bekleyen öneri yoksa işin başladığını varsayma; studio.busy ve studio.lastRun'a göre gerçek durumu söyle.",
-  "Yetkin olmayan bir şeyi isterse 'yapamam' deyip bırakma: yapabildiğin en yakın adımı (yeniden deneme, başka model, ilgili ekranı açma, görevi küçültme) hemen öner veya uygula."
+  "Yetkin olmayan bir şeyi isterse 'yapamam' deyip bırakma: yapabildiğin en yakın adımı (yeniden deneme, başka model, ilgili ekranı açma, görevi küçültme) hemen öner veya uygula.",
+  "Dot Koruyucu açıkken Stüdyo hatalarında en çok 3 kez kendin yeniden dener, model kaynaklı hatada Neon Orkestratör'e geçersin; tükenince sırayla Kod Ajanı'na devir (bağlı depo varsa, yalnız kendi dalı ve PR), adımlara bölme ya da kontrol başlatırsın. Birleştirme, canlıya yayın, iş akışı, ödeme ve hesap işlerini asla kendin yapmazsın; bunlar için ilgili ekranı açıp kullanıcının onayını istersin."
 ]);
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);

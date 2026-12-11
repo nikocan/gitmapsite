@@ -1,5 +1,23 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Koruyucu — tükenince sonraki adım (v6.117.0)
+
+- **Nerede?** `spectrum/dot-guardian.js` (`escalation`, `handoffText`), `spectrum/dot.js` (`DotHost`: `escalate`, `runGuardStep`, “Dot Koruyucu sonraki adım” kartı), `spectrum/dot-stage.css` (`.gm-dot-float-wrap.is-bottom`), `index.html` (`dotStudio.escalationContext`, `dotStudio.split`; `__gmStudio.repo`, `sonIstek`, `chooseWorkMode`), `server/dot-brain.mjs` (`DOT_GROUNDING_RULES`).
+- **Ne yapar?** Koruyucu denemeleri tükenince sıradaki adımı başlatır: Stüdyo'nun deposu bir Kod Ajanı projesine bağlıysa `POST /api/admin/dot/work` ile işi devreder (kendi dalı + PR, `workflows: false`); değilse büyük isteği Ajan modunda adımlara böler ya da açık taslağı kontrol edip düzeltir. Auto kipte 10 sn geri sayım, Vazgeç ile durur; Onaylı kipte yalnız düğme. Birleştirme, yayın, iş akışı, ödeme ve hesap işi yapmaz. Olaylar `guardian_escalate_*`, `guardian_step_*`.
+- **Testler:** `node --test tools/acceptance/v6116-dot-guardian.test.mjs server/dot-recovery.test.mjs`; tarayıcı kabulü `tools/acceptance/v6117-dot-escalation.mjs` (ekranlar `validation/screens/v6117`).
+
+## Dot Koruyucu — panel kapalıyken otomatik müdahale (v6.116.0)
+
+- **Nerede?** Karar mantığı `spectrum/dot-guardian.js` (`GitmappDotGuardian.decide`, `enabled`, `setEnabled`); bağlantı `spectrum/dot.js` (`DotHost` içinde `gm:studio-run` dinleyicisi, panelde “Koruyucu” anahtarı); Stüdyo köprüsü `index.html` (`dotStudio.switchModel`, `dotStudio.retry`).
+- **Ne yapar?** Dot paneli kapalıyken de Stüdyo hatalarını izler. Auto kipte işi kendisi yeniden dener (en çok 3), model kaynaklı hatada ikinci denemede Gitmapp'te Neon Orkestratör'e (otomatik model) geçer; kendi anahtarında modele dokunmaz. Kredi, anahtar, yetki, oturum hatasında ve Onaylı kipte denemez, Dot'u açıp onay ister. Yayın, birleştirme, ödeme ve hesap işi yapmaz. Tercih cihazda `gm.dot.guardian` anahtarında; olaylar `help_click` (`dot` / `guardian_*`) ile izlenir.
+- **Testler:** `node --test tools/acceptance/v6116-dot-guardian.test.mjs`; tarayıcı kabulü `tools/acceptance/v6116-dot-guardian.mjs` (ekranlar `validation/screens/v6116`).
+
+## Kesintisiz üretim — boş yanıt kurtarma (v6.115.0)
+
+- **Nerede?** `server/model-rescue.mjs` (`rescueCandidates`, `modelDetail`), `server/server.mjs` (`rescueEmpty`; `aiJob`, `aiStream` ve akışsız üretimde), `index.html` (`STUDIO_EVENTS.rescue`, `studioStage`).
+- **Ne yapar?** Model boş yanıt dönerse işi durdurmaz: aynı modeli akıl yürütmesiz, sonra Neon planlayıcıyı, sonra ana varsayılan modeli dener (kendi anahtarında yalnız aynı model). Geçiş Çalışma panelinde ve Core agent günlüğünde (`model-rescue`) görünür; Neon Orkestratör ayrıntısında rol ve model birlikte yazılır.
+- **Testler:** `node --test server/model-rescue.test.mjs`.
+
 ## Neon Orkestratör, Model Sağlığı ve Çerçevesiz Premium Şablonlar (v6.112.0)
 
 - **Nerede?** `server/neon-orchestrator.mjs` (`selectOrchestrationPlan`, `buildOrchestratorPlanMessages`, `formatOrchestratorBlueprintForExecutor`, `shouldEscalateRepair`), `server/antigravity-agent.mjs`, `server/model-policy.mjs`, `server/server.mjs` (`resolveRoute`, `copilotRoute`, `repairScripts`, `/api/ai/generate|plan|review|todos|models|models/test`), `spectrum/antigravity-workbench.js|css` (`ORCHESTRATOR_MODE_GUIDE`, `FRAMELESS_PREMIUM_STARTERS`), `spectrum/antigravity-flow.js` (`FlowStageTelemetry`) ve `index.html`.
