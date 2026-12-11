@@ -1007,6 +1007,16 @@
  min-height:48px!important;
  font-size:16px!important;
 }
+/* v6.116: klavye açıkken (kısa ekran) Stüdyo ve Sohbet kutuları en çok ~3,5 satır büyür */
+@media (max-height:520px) {
+ .app.work-shell .design-composer form.gbox.prompt-shell textarea.gta,
+ .app.work-shell .design-composer form.gbox.prompt-shell textarea.prompt-one-line,
+ .app.work-shell .ws-in form.gbox.prompt-shell textarea.gta,
+ .app.work-shell .ws-in form.gbox.prompt-shell textarea.prompt-one-line,
+ .app.work-shell .studio-start form.gbox.prompt-shell textarea.gta,
+ .app.work-shell .studio-start form.gbox.prompt-shell textarea.prompt-one-line,
+ .app.work-shell .cp .cp-box.prompt-editor textarea {max-height:88px!important}
+}
 .app.work-shell .design-composer form.gbox.prompt-shell .prompt-editor-actions,
 .app.work-shell .ws-in form.gbox.prompt-shell .prompt-editor-actions,
 .app.work-shell .studio-start form.gbox.prompt-shell .prompt-editor-actions,

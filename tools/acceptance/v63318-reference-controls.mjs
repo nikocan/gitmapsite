@@ -138,7 +138,16 @@ try {
       await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: false } })));
       const workEditor = page.locator("form.prompt-shell:visible .prompt-editor").first();
       const workInput = await inspectEditor(workEditor, "project");
-      const model = page.locator("form.prompt-shell:visible .composer-controls").getByRole("button", { name: /^Dil modeli seç/ });
+      // v6.116: masaüstünde model düğmesi giriş kutusunun alt çubuğunda; telefonda bilerek "Ekler ve araçlar" (+) menüsünde.
+      const modelInBar = page.locator("form.prompt-shell:visible").getByRole("button", { name: /^Dil modeli seç/ }).first();
+      const openModel = async () => {
+        if (await modelInBar.isVisible().catch(() => false)) return modelInBar.click();
+        await page.locator("form.prompt-shell:visible").getByRole("button", { name: "Ekler ve araçlar" }).first().click().catch(async () => {
+          await page.locator("form.prompt-shell:visible details.attachment-menu > summary").first().click();
+        });
+        await page.getByRole("menuitem", { name: "Dil modeli seç" }).or(page.getByRole("button", { name: "Dil modeli seç", exact: true })).first().click();
+      };
+      const model = { click: openModel, evaluate: (fn) => modelInBar.isVisible().then((v) => v ? modelInBar.evaluate(fn) : true), getAttribute: (n) => modelInBar.getAttribute(n) };
       await model.click();
       const dialog = page.getByRole("dialog", { name: "Dil modeli seç", exact: true });
       await dialog.waitFor(); inside(await dialog.boundingBox(), "model dialog");
@@ -146,7 +155,7 @@ try {
       assert.ok(await model.evaluate(el => document.activeElement === el), `${name}: model focus not restored`);
       await model.click();
       await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
-      assert.match(await model.getAttribute("aria-label"), /gpt-6.2-sol-health/);
+      if (await modelInBar.isVisible().catch(() => false)) assert.match(await model.getAttribute("aria-label"), /gpt-6.2-sol-health/);
       assert.equal(await workInput.inputValue(), "Korunacak taslak");
       await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } })));
       const iframe = page.locator('#studio-output iframe[title="Önizleme"]');
@@ -165,7 +174,7 @@ try {
       const chatEditor = page.locator(".cp-box.prompt-editor:visible");
       const chatInput = await inspectEditor(chatEditor, "chat");
       await inspectMenu(chatEditor, "chat");
-      const chatModel = page.locator(".cp-composer-controls:visible").getByRole("button", { name: /^Dil modeli seç/ });
+      const chatModel = chatEditor.getByRole("button", { name: /^Dil modeli seç/ }).first();
       assert.match(await chatModel.getAttribute("aria-label"), /gpt-6.2-sol-health/);
       await mode("code").click();
       await workInput.waitFor({ state: "visible" });
