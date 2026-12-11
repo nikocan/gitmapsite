@@ -99,6 +99,19 @@ try {
     assert.equal(new Set(shapes.map((s) => s.svg)).size, KINDS.length, "her türün grafiği farklı olmalı");
     assert.equal(new Set(shapes.map((s) => s.color)).size, KINDS.length, "her türün rengi farklı olmalı");
 
+    // 3b) v6.115: Çalışan görev rıhtımı (Kod Ajanı / Stüdyo) da işlem türünün canlı glifini gösterir
+    const dockKind = await page.evaluate(() => {
+      const host = document.createElement("div"); document.body.appendChild(host);
+      const html = htm.bind(React.createElement);
+      const { RunningTaskDock } = GitmappAntigravityFlow({ React, html, Icon: () => null });
+      ReactDOM.flushSync(() => ReactDOM.createRoot(host).render(html`<${RunningTaskDock} tasks=${[{ id: "t", label: "Testler çalışıyor", tool: "test" }]} label="Testler"/>`));
+      const g = host.querySelector(".ag-task-dock-glyph .gm-fglyph");
+      const out = g ? g.dataset.kind + ":" + g.dataset.state : "";
+      host.remove();
+      return out;
+    });
+    assert.equal(dockKind, "check:running");
+
     // 4) Çalışma paneli: etiketli çubuk, büyük canlı glif, istatistikler, kenarsız kartlar
     await page.evaluate((run) => { document.getElementById("qa-trail")?.remove(); GitmappWorkPanel.store.publish({ ...run, startedAt: Date.now() - 64000 }); }, LIVE);
     if (width >= 960) {

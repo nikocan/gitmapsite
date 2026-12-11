@@ -211,6 +211,25 @@ export function parseTryKurus(text) {
   return whole * 100 + frac;
 }
 
+// v6.115: "Modülü geliştir: termin tarihi alanı ekle" → "Termin tarihi". Türkçe harfler kelime sınırında doğru ele alınır.
+export function parseFieldLabel(text) {
+  let t = String(text || "").trim();
+  const colon = t.indexOf(":");
+  if (colon >= 0) t = t.slice(colon + 1);
+  else t = t.replace(/^.*?(?:modülüne|modulune|modüle|module|modülü|modulu)\s+/iu, "");
+  const W = "(?<![\\p{L}\\p{N}])";
+  const E = "(?![\\p{L}\\p{N}])";
+  t = t
+    .replace(new RegExp(W + "(?:modülü|modulu|modülüne|modulune|modülü|bu|yeni|bir)" + E, "giu"), " ")
+    .replace(new RegExp(W + "(?:geliştir|gelistir|büyüt|buyut|ekleyerek|ekle|ekler misin|ekleyelim|olsun)" + E, "giu"), " ")
+    .replace(new RegExp(W + "(?:alanını|alanini|alanı|alani|alan|kolonunu|kolonu|kolon|sütununu|sütunu|sütun)" + E, "giu"), " ")
+    .replace(/[.,;!?"“”'’]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t) return "";
+  return t.charAt(0).toLocaleUpperCase("tr") + t.slice(1);
+}
+
 export function detectDotIntent(text) {
   const t = String(text || "").toLocaleLowerCase("tr");
   // Riskli eylemler: asla otonom yürütülmez → onay kartı
@@ -236,7 +255,18 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false }) {
+// v6.115: bağlı posta kutusundaki iletileri Dot özet kartı satırlarına çevirir (saf; testlenir).
+export function mailItemsFromInbox(rows = []) {
+  return (Array.isArray(rows) ? rows : []).filter(Boolean).slice(0, 12).map((m) => ({
+    subject: clip(m.subject || "(Konusuz e-posta)", 100),
+    from: clip(m.from || "Bilinmeyen gönderen", 60),
+    priority: m.category === "acil" ? "Acil" : m.category === "onemli" ? "Önemli" : "Normal",
+    summary: clip(m.summary || m.snippet || "", 160),
+    unread: !!m.unread,
+  }));
+}
+
+export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, mailInbox = null, mailSummary = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -308,6 +338,17 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       created TEXT DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS dot_factory_approvals_owner ON dot_factory_approvals(owner_id, status);
+    CREATE TABLE IF NOT EXISTS dot_module_versions (
+      module_id TEXT NOT NULL REFERENCES dot_modules(id) ON DELETE CASCADE,
+      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      schema_json TEXT NOT NULL DEFAULT '[]',
+      kpis_json TEXT NOT NULL DEFAULT '[]',
+      note TEXT DEFAULT '',
+      created TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (module_id, version)
+    );
     CREATE TABLE IF NOT EXISTS dot_factory_audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -320,6 +361,16 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
 
   const q = (sql) => db.prepare(sql);
   const jparse = (s, fb) => { try { return JSON.parse(s || ""); } catch { return fb; } };
+
+  // v6.115: her modül sürümünün şeması saklanır; geri alma yeni bir sürüm olarak eklenir, kayıtlar silinmez.
+  function snapshotModule(m, note = "") {
+    q(`INSERT OR IGNORE INTO dot_module_versions(module_id, owner_id, version, title, schema_json, kpis_json, note) VALUES(?,?,?,?,?,?,?)`)
+      .run(m.id, m.owner_id, m.version || 1, m.title, m.schema_json || "[]", m.kpis_json || "[]", clip(note, 140));
+  }
+  function versionsOf(moduleId) {
+    return q("SELECT version, schema_json, note, created FROM dot_module_versions WHERE module_id=? ORDER BY version DESC LIMIT 20").all(moduleId)
+      .map((v) => ({ version: v.version, fields: jparse(v.schema_json, []).map((f) => f.label), note: v.note, created: v.created }));
+  }
 
   function audit(ownerId, agentId, kind, summary) {
     q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
@@ -366,6 +417,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         id: r.id, moduleId: r.module_id, title: r.title, status: r.status,
         amountKurus: r.amount_kurus, data: jparse(r.data_json, {}), source: r.source, created: r.created, updated: r.updated,
       })),
+      versions: versionsOf(m.id),
       created: m.created, updated: m.updated,
     };
   }
@@ -375,6 +427,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const modViews = includeDetails ? mods.map(moduleView) : mods.map((m) => ({
       id: m.id, slug: m.slug, title: m.title, kind: m.kind, version: m.version,
       recordCount: q("SELECT COUNT(*) n FROM dot_records WHERE module_id=? AND archived=0").get(m.id).n,
+      versions: versionsOf(m.id),
     }));
     const pendingApprovals = q("SELECT * FROM dot_factory_approvals WHERE agent_id=? AND status='pending' ORDER BY created DESC").all(a.id)
       .map((p) => ({ id: p.id, kind: p.kind, summary: p.summary, payload: jparse(p.payload_json, {}), status: p.status, created: p.created }));
@@ -406,7 +459,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
        VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
       .run(id, ownerId, agentId, slug, cleanTitle, clip(kind, 20) || "custom", clip(description, 240), JSON.stringify(safeFields), JSON.stringify(safeKpis), nowSql(), nowSql());
-    return q("SELECT * FROM dot_modules WHERE id=?").get(id);
+    const created = q("SELECT * FROM dot_modules WHERE id=?").get(id);
+    snapshotModule(created, "İlk sürüm");
+    return created;
   }
 
   // ==================== UÇ NOKTALAR ====================
@@ -569,15 +624,16 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       need(perms.evolve_schema, 403, "Bu Dot için modül geliştirme yetkisi kapalı.");
       const target = mods[0] || createModuleInternal(user.id, a.id, { title: `${a.name} Modülü`, kind: "custom", fields: [] });
       const curFields = jparse(target.schema_json, []);
-      const rawField = text.replace(/.*?(modülüne|modulune|ekle|büyüt|geliştir)/i, "").replace(/\b(alanı|alani|alan|kolonu|sütunu|ekleyerek|modülü|geliştir|büyüt)\b/gi, "").trim();
-      const label = clip(rawField, 42) || `Yeni Ölçüm ${curFields.length + 1}`;
+      const label = clip(parseFieldLabel(text), 42) || `Yeni Ölçüm ${curFields.length + 1}`;
       const key = slugify(label).replace(/-/g, "_");
       const already = curFields.some((f) => f.key === key);
       if (!already) {
         curFields.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1), type: /tarih|termin/i.test(label) ? "date" : /tutar|fiyat|ücret/i.test(label) ? "currency" : /durum|öncelik/i.test(label) ? "status" : "text" });
       }
       const nextVer = (target.version || 1) + 1;
+      snapshotModule(target, "Önceki sürüm");
       q("UPDATE dot_modules SET schema_json=?, version=?, updated=? WHERE id=?").run(JSON.stringify(curFields), nextVer, nowSql(), target.id);
+      snapshotModule(q("SELECT * FROM dot_modules WHERE id=?").get(target.id), `+ ${label}`);
       q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
       audit(user.id, a.id, "self_evolve", `Modül büyütüldü: ${target.title} v${nextVer} (+${label})`);
       const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(target.id));
@@ -592,7 +648,17 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       });
       // Kullanıcı özel mail metinleri gönderdiyse veya sistemde (yöneticiyse) mail_log varsa özetle
       const items = [];
-      if (Array.isArray(body.mailSamples) && body.mailSamples.length) {
+      let fromInbox = false;
+      // Önce bağlı gerçek posta kutusu (yalnız yönetici hesabında açık; bkz. /api/admin/dot/mail)
+      if (isAdmin(user) && typeof mailInbox === "function") {
+        try {
+          const real = mailItemsFromInbox(mailInbox(user.id, 8));
+          if (real.length) { items.push(...real); fromInbox = true; }
+        } catch {}
+      }
+      if (fromInbox) {
+        // gerçek iletiler bulundu; aşağıdaki yedek kaynaklar atlanır
+      } else if (Array.isArray(body.mailSamples) && body.mailSamples.length) {
         for (const ms of body.mailSamples.slice(0, 6)) {
           items.push({ subject: clip(ms.subject || "E-posta", 100), from: clip(ms.from || "Dış Gönderen", 60), priority: /acil|ödeme|fatura|onay/i.test(String(ms.subject || "") + String(ms.body || "")) ? "Acil" : "Normal", summary: clip(ms.body || ms.subject, 160) });
         }
@@ -604,15 +670,21 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           }
         } catch {}
       }
-      const existingMailRecs = q("SELECT * FROM dot_records WHERE module_id=? AND archived=0 ORDER BY updated DESC LIMIT 6").all(mailMod.id);
+      const existingMailRecs = fromInbox ? [] : q("SELECT * FROM dot_records WHERE module_id=? AND archived=0 ORDER BY updated DESC LIMIT 6").all(mailMod.id);
       for (const r of existingMailRecs) {
         items.push({ subject: r.title, from: jparse(r.data_json, {}).gonderen || "Kayıtlı Posta", priority: r.status === "acil" ? "Acil" : "Normal", summary: jparse(r.data_json, {}).aksiyon || r.status });
       }
       const urgentCount = items.filter((x) => x.priority === "Acil").length;
-      reply = items.length
-        ? `${items.length} e-posta kaydını tarayıp özetledim (${urgentCount} acil öncelikli). Sadece bilmen gereken özet kartı ekranda.`
-        : `E-posta özetleme yüzeyin hazır. Mail bağladığında veya bir e-postayı buraya yapıştırdığında/okuduğunda acil maddeleri ve aksiyonları anında ayırıp ekrana getiririm.`;
-      surface = { kind: "mail_summary", moduleId: mailMod.id, title: "Canlı E-Posta Özeti", kpis: [{ label: "Taranan", value: String(items.length) }, { label: "Acil", value: String(urgentCount) }], items };
+      const importantCount = items.filter((x) => x.priority === "Önemli").length;
+      const box = fromInbox && typeof mailSummary === "function" ? (mailSummary(user.id) || null) : null;
+      reply = fromInbox
+        ? `Bağlı posta kutundaki son ${items.length} e-postayı özetledim: ${urgentCount} acil, ${importantCount} önemli.${box?.unread ? ` Kutuda ${box.unread} okunmamış e-posta var.` : ""} Özet kartı ekranda.`
+        : items.length
+          ? `${items.length} e-posta kaydını tarayıp özetledim (${urgentCount} acil öncelikli). Sadece bilmen gereken özet kartı ekranda.`
+          : `E-posta özetleme yüzeyin hazır. Mail bağladığında veya bir e-postayı buraya yapıştırdığında/okuduğunda acil maddeleri ve aksiyonları anında ayırıp ekrana getiririm.`;
+      surface = { kind: "mail_summary", source: fromInbox ? "inbox" : "records", moduleId: mailMod.id, title: fromInbox ? "Posta kutusu özeti" : "Canlı E-Posta Özeti",
+        kpis: [{ label: "Taranan", value: String(items.length) }, { label: "Acil", value: String(urgentCount) }, ...(fromInbox ? [{ label: "Önemli", value: String(importantCount) }] : [])], items };
+      audit(user.id, a.id, "mail_summarized", fromInbox ? `Bağlı kutudan ${items.length} e-posta özetlendi` : `E-posta kayıtları özetlendi (${items.length})`);
     } else if (intent.type === "add_record") {
       need(perms.write_records, 403, "Bu Dot için kayıt ekleme yetkisi kapalı.");
       const target = (body.moduleId && mods.find((m) => m.id === body.moduleId)) ||
@@ -667,8 +739,10 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         : { kind: "welcome", title: a.name, subtitle: a.role_title };
     }
 
+    // Posta kutusu içeriği şifreli saklanır; konuşma geçmişine düz metin olarak yazılmaz (yalnız sayılar kalır).
+    const stored = surface?.kind === "mail_summary" && surface.source === "inbox" ? { ...surface, items: [], redacted: true } : surface;
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
-      .run(user.id, a.id, "dot", channel, reply, JSON.stringify(surface));
+      .run(user.id, a.id, "dot", channel, reply, JSON.stringify(stored));
     q("UPDATE dot_agents SET updated=? WHERE id=?").run(nowSql(), a.id);
 
     return { reply, intent: intent.type, surface, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
@@ -706,6 +780,25 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const archived = body.archived !== undefined ? (body.archived ? 1 : 0) : r.archived;
     q("UPDATE dot_records SET status=?, archived=?, updated=? WHERE id=?").run(status, archived, nowSql(), r.id);
     return { ok: true, module: moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(r.module_id)) };
+  });
+
+  // v6.115: Modülü kayıtlı eski bir sürümün şemasına döndür. Yeni sürüm numarasıyla eklenir; kayıtlar ve verileri korunur.
+  route("POST", "/api/dot-factory/modules/:mid/restore", ({ user, params, body }) => {
+    need(user, 401, "Giriş yapın.");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(params.mid, user.id);
+    need(m, 404, "Modül bulunamadı.");
+    const want = Math.floor(Number(body.version));
+    need(Number.isFinite(want) && want >= 1 && want < m.version, 400, "Geri dönülecek sürüm şu anki sürümden eski olmalı.");
+    const snap = q("SELECT * FROM dot_module_versions WHERE module_id=? AND version=?").get(m.id, want);
+    need(snap, 404, `v${want} için kayıtlı şema yok. Sürüm geçmişi bu özellikten sonra yapılan değişiklikler için tutulur.`);
+    snapshotModule(m, "Geri almadan önce");
+    const nextVer = m.version + 1;
+    q("UPDATE dot_modules SET schema_json=?, kpis_json=?, version=?, updated=? WHERE id=?").run(snap.schema_json, snap.kpis_json, nextVer, nowSql(), m.id);
+    q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), m.agent_id);
+    const after = q("SELECT * FROM dot_modules WHERE id=?").get(m.id);
+    snapshotModule(after, `v${want} sürümüne dönüldü`);
+    audit(user.id, m.agent_id, "schema_restored", `Modül geri alındı: ${m.title} v${m.version} → v${want} şeması (yeni sürüm v${nextVer}, kayıtlar korundu)`);
+    return { module: moduleView(after), agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(m.agent_id), true) };
   });
 
   // İnsan onayı kararı (Riskli eylem güvenlik kapısı)

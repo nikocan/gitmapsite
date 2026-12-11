@@ -38,6 +38,7 @@
       const [menuPos, setMenuPos] = useState(null);
       const [confirmDel, setConfirmDel] = useState(null);
       const [renaming, setRenaming] = useState(null); // { id, value }
+      const [restoreAsk, setRestoreAsk] = useState(null); // { moduleId, version }
       const feedRef = useRef(null);
 
       const load = async (keepId, { keepSurface = false } = {}) => {
@@ -214,6 +215,17 @@
         finally { setBusy(""); }
       };
 
+      const restoreVersion = async (m, version) => {
+        setBusy("restore");
+        try {
+          const r = await api("POST", `/api/dot-factory/modules/${m.id}/restore`, { version });
+          toast(`${m.title}: v${version} yapısına dönüldü (yeni sürüm v${r.module.version})`);
+          setRestoreAsk(null);
+          await load(activeAgent.id, { keepSurface: true });
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
       const connectMail = async () => {
         try {
           const r = await api("POST", "/api/admin/dot/mail/gmail/authorize", {});
@@ -265,7 +277,22 @@
         if (surface?.kind === "history") {
           const rows = agentAudits.filter((x) => HISTORY_KINDS.includes(x.kind));
           return html`<div class="df-rec-list">
-            <p class="df-note">Şu anki sürüm: v${activeAgent.version}. Her yeni modül ve alan sürümü bir artırır; eski kayıtlar silinmez.</p>
+            <p class="df-note">Dot sürümü: v${activeAgent.version}. Her yeni modül ve alan sürümü bir artırır. Bir modülü eski yapısına döndürdüğünde kayıtların silinmez; dönüş yeni bir sürüm olarak eklenir.</p>
+            ${activeAgent.modules.map((m) => html`<div key=${m.id} class="df-ver">
+              <b>${m.title} <span class="df-muted">· şu an v${m.version}</span></b>
+              ${(m.versions || []).length ? (m.versions || []).map((v) => html`<div key=${v.version} class="df-ver-row">
+                <span class="fs-badge">v${v.version}</span>
+                <span class="df-ver-main"><span>${v.note || "Sürüm"}</span><small class="df-muted">${v.fields.length} alan${v.fields.length ? ": " + v.fields.slice(0, 4).join(", ") + (v.fields.length > 4 ? "…" : "") : ""} · ${ago(v.created)}</small></span>
+                ${v.version < m.version && (restoreAsk?.moduleId === m.id && restoreAsk.version === v.version
+                  ? html`<span class="df-ver-ask" role="alertdialog" aria-label=${`v${v.version} sürümüne dönmeyi onayla`}>
+                      <small>Alanlar v${v.version}'deki gibi olur, kayıtlar kalır.</small>
+                      <button type="button" class="fs-btn primary sm" disabled=${busy === "restore"} onClick=${() => restoreVersion(m, v.version)}>Dön</button>
+                      <button type="button" class="fs-btn sm" onClick=${() => setRestoreAsk(null)}>Vazgeç</button>
+                    </span>`
+                  : html`<button type="button" class="fs-btn sm" aria-label=${`${m.title} modülünü v${v.version} sürümüne döndür`} onClick=${() => setRestoreAsk({ moduleId: m.id, version: v.version })}><${Icon} n="undo" s=${14}/> Bu sürüme dön</button>`)}
+              </div>`) : html`<small class="df-muted">Bu modül için kayıtlı sürüm yok; geçmiş bundan sonraki değişikliklerde tutulur.</small>`}
+            </div>`)}
+            <b class="df-sm">Etkinlik</b>
             ${rows.length ? rows.map((au) => html`<div key=${au.id} class="df-rec-item">
               <span>${au.summary}</span><small class="df-muted">${ago(au.created)}</small>
             </div>`) : html`<p class="df-muted">Bu Dot için kayıtlı sürüm değişikliği yok.</p>`}
@@ -276,7 +303,11 @@
             ${surface.items.length ? surface.items.map((it, idx) => html`<div key=${idx} class="df-rec-item">
               <div><b>${it.subject}</b><div class="df-muted df-sm">${it.from} · ${it.summary}</div></div>
               <span class=${"fs-badge " + (it.priority === "Acil" ? "warn" : "info")}>${it.priority}</span>
-            </div>`) : html`<p class="df-muted">Özetlenecek e-posta yok.</p>`}
+            </div>`) : surface.redacted
+              ? html`<div class="df-empty"><p>E-postaların gizli kalsın diye bu özetin içeriği konuşma geçmişinde saklanmaz.</p>
+                  <div class="df-chip-row wrap"><button type="button" class="df-chip" disabled=${busy === "speak"} onClick=${() => speak("Bugünkü mailleri özetle")}>Yeniden özetle</button></div></div>`
+              : html`<p class="df-muted">Özetlenecek e-posta yok.</p>`}
+            ${surface.source === "inbox" && surface.items.length > 0 && html`<p class="df-note">Bağlı posta kutundan okundu. Dot yanıt göndermez; gönderim her zaman onayına gelir.</p>`}
           </div>`;
         }
         if (surface?.kind === "kpi_overview") {

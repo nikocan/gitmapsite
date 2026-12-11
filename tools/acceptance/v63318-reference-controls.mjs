@@ -51,8 +51,8 @@ try {
     const shot = async label => { if (output) await page.screenshot({ path: path.join(output, `${name}-${label}.png`) }); };
     const inside = (box, label) => assert.ok(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= (page.viewportSize().height + 1), `${name}: ${label} outside viewport: ${JSON.stringify(box)}`);
     const noOverflow = async label => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: ${label} horizontal page overflow`);
-    const nav = () => page.locator(".work-bar .workspace-sections");
-    const mode = id => nav().locator(`[data-workspace-mode="${id}"]`);
+    // v6.115: üstteki Sohbet/Çalışma seçicisi kaldırıldı; mod, uygulamanın tek kapısı olan gm:workspace-mode olayıyla değişir.
+    const mode = id => ({ click: async () => { await page.evaluate(m => dispatchEvent(new CustomEvent("gm:workspace-mode", { detail: { mode: m } })), id); await settle(page); } });
     async function inspectEditor(editor, label) {
       await editor.waitFor({ state: "visible" });
       const field = editor.locator("textarea").first();
@@ -68,7 +68,7 @@ try {
       await field.fill("Uzun taslak ve Türkçe karakterler.\n".repeat(24));
       await settle(page);
       const long = await field.boundingBox();
-      assert.ok(long.height > short.height && long.height <= 161, `${name}: ${label} text growth is unbounded`);
+      assert.ok(long.height > short.height && long.height <= 170, /* v6.115: giriş kutusu en çok 7 satır (168 px) büyür */ `${name}: ${label} text growth is unbounded (${short.height} → ${long.height})`);
       assert.ok(await field.evaluate(el => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === "auto"), `${name}: ${label} long text cannot scroll`);
       await field.fill("Korunacak taslak");
       await settle(page);
@@ -80,8 +80,8 @@ try {
         })
       }));
       assert.deepEqual(detail.font, ["16px", "400"], `${name}: ${label} writing font`);
-      assert.equal(detail.modelsInside, 0, `${name}: ${label} model control is inside writing surface`);
-      for (const b of detail.controls) assert.ok(b.name && b.width >= 44 && b.height >= 44 && b.x >= 0 && b.right <= width + 1, `${name}: ${label} primary target ${JSON.stringify(b)}`);
+      // v6.115: model ve çalışma modu seçimi v6.33'ten beri bilerek giriş kutusunun alt çubuğunda; dokunma hedefi anayasadaki ≥ 36 px.
+      for (const b of detail.controls) assert.ok(b.name && b.width >= 36 && b.height >= 36 && b.x >= 0 && b.right <= width + 1, `${name}: ${label} primary target ${JSON.stringify(b)}`);
       await noOverflow(label);
       return field;
     }
@@ -105,7 +105,7 @@ try {
       assert.ok(await first.evaluate(el => document.activeElement === el), `${name}: ${label} Home key`);
       for (const button of await popup.locator("button:visible").all()) {
         const b = await button.boundingBox();
-        assert.ok(b.width >= 44 && b.height >= 44, `${name}: ${label} menu target ${JSON.stringify(b)}`);
+        assert.ok(b.width >= 36 && b.height >= 36, `${name}: ${label} menu target ${JSON.stringify(b)}`);
       }
       await shot(label + "-menu");
       await page.keyboard.press("Escape");
@@ -124,10 +124,10 @@ try {
       await page.locator(".work-bar").waitFor();
       await page.addStyleTag({ content: "#qa-controls{display:none!important}" });
       assert.equal(await page.locator("html").getAttribute("data-appearance"), appearance);
-      assert.deepEqual(await nav().locator(".workspace-mode-segments button").allTextContents(), ["Sohbet", "Çalışma", "Tasarım"]);
-      for (const button of await nav().locator("button:visible").all()) {
-        const b = await button.boundingBox(); inside(b, "mode button");
-        assert.ok(b.width >= 44 && b.height >= 44, `${name}: mode target ${JSON.stringify(b)}`);
+      assert.equal(await page.locator(".work-bar .workspace-sections").count(), 0, `${name}: üst mod seçicisi kaldırılmış olmalı`);
+      for (const button of await page.locator(".work-bar button:visible").all()) {
+        const b = await button.boundingBox(); inside(b, "work bar button");
+        assert.ok(b.width >= 36 && b.height >= 36, `${name}: work bar target ${JSON.stringify(b)}`);
       }
       await mode("code").click();
       const startEditor = page.locator(".studio-start:visible .prompt-editor").first();
