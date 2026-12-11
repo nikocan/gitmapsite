@@ -2366,9 +2366,9 @@ button.adp-mini{color:inherit;text-align:left}
 .radar-hero-art i{position:absolute;top:var(--y);left:var(--x);width:6px;height:6px;border-radius:50%;background:#d5fd80;box-shadow:0 0 0 5px #c5ff4420,0 0 22px #dbff6380}
 .radar-hero-art i:nth-child(1){--x:72%;--y:27%}.radar-hero-art i:nth-child(2){--x:40%;--y:32%;scale:.7}.radar-hero-art i:nth-child(3){--x:63%;--y:60%;scale:.8}
 .radar-catalog .radar-search{grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:510px}
-.radar-search-field{display:flex;align-items:center;gap:10px;padding-left:13px;min-width:0;color:#b4c0a7;background:#131a13;border:1px solid #4c5941;border-radius:11px}
-.radar-search-field:focus-within{border-color:var(--radar-lime);outline:2px solid #d8fc6a45}
-.radar-search-field .in{border:0;background:transparent!important;padding-left:0;min-width:0;color:#f4f6ed;box-shadow:none!important}
+.radar-search-field{color:#b4c0a7}
+
+.radar-search-field .in{color:#f4f6ed}
 .radar-search-field .in::placeholder{color:#aab5a0}.radar-search-field .in:focus-visible{outline:0}
 .radar-catalog .radar-search>.btn:not([data-control-variant]){background:var(--radar-lime);color:#17220b;border:1px solid var(--radar-lime);border-radius:11px;padding-inline:clamp(14px,3cqw,32px);font-weight:720;min-height:43px;grid-column:auto}
 .radar-catalog .radar-search>.btn:not([data-control-variant]):hover:not(:disabled){background:#e8ffa4}
@@ -4245,7 +4245,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/design-library/library.css?v=6.59.0">
 <script src="catalog/design-library/library.js?v=6.60.0"></script>
 <script src="spectrum/discovery.js?v=1"></script>
-<script src="spectrum/sidebar.js?v=6.85.0"></script>
+<script src="spectrum/sidebar.js?v=6.110.0"></script>
 <script src="spectrum/workspace.js?v=1"></script>
 <script src="spectrum/element-tools.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
@@ -4272,7 +4272,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/components.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/sidebar.css?v=6.63.0">
+<link rel="stylesheet" href="spectrum/sidebar.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/workspace.css?v=6.89.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.63.0">
@@ -4295,7 +4295,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.100.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.89.0">
+<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.94.0">
@@ -4326,6 +4326,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/antigravity-flow.js?v=6.100.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
+<link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4368,8 +4369,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.109.0";
+const VERSION="6.110.0";
 const CHANGELOG=[
+ {v:"6.110.0",date:"2026-12-11",items:["Arama alanları sadeleşti: kutu içinde ikinci kutu görünmüyor. Yan menü, Keşfet, Ana sayfa, Şablonlar, Beceriler, Bağlantılar, Projeler ve yönetim aramaları ince çizgili tek bir yuvarlak alanda; büyüteç, yazı ve temizle düğmesi aynı hizada.","Tarayıcı kayıtlı e-postayı otomatik doldurduğunda yazının arkasında oluşan mavi-gri kutu artık görünmüyor. Odaklanınca alanın çevresinde yumuşak bir halka belirir."]},
  {v:"6.109.0",date:"2026-12-11",items:["Yeni Antigravity tarzı sade yüzeyler: kartlarda, alıntılarda, notlarda ve durum kutularında sol taraftaki kalın çizgi kaldırıldı. Yerine ince çizgi, hafif renk tonu ve yuvarlak köşe geldi; hiçbir ekran düğme gibi görünen kutu hissi vermiyor.","Çalışma panelindeki ‘Şu an’ kartı yenilendi: nefes alan durum noktası, akan metin parıltısı ve alttan geçen ince ışık işin sürdüğünü gösterir. Aşama adımları dikey çizgi yerine küçük noktalarla sıralanır. Hareketi azalt tercihinde animasyonlar durur.","Kod farkında eklenen ve silinen satırlar renkli zeminle, rapor notları ve sektör kartları ince çizgiyle gösterilir. Bu stil artık kalıcı tasarım tercihi; kural kapısı yeni kalın yan çizgiyi engeller."]},
  {v:"6.108.0",date:"2026-12-11",items:["Yeni Çalışma paneli: Sohbet, Stüdyo veya Kod Ajanı bir işe başladığında sağ panel kendiliğinden açılır ve yapılanları Anlama ve plan, İnceleme, Üretim, Kontrol, Kaydetme ve yayın aşamalarında açıklamalarıyla gösterir. İş bitince özet, değişen dosyalar ve çıktılar aynı yerde kalır.","Sohbet akışında uzun günlük yerine tek satırlık iz görünür; dokununca Çalışma paneli açılır. İstem alanı sade kalır. Önceki işleri panelin üstündeki listeden seçebilirsin.","Paneli otomatik açmak istemezsen Çalışma sekmesinin altındaki ‘İş başlayınca bu paneli otomatik aç’ seçeneğini kapat; tercih bu cihazda saklanır. Telefonda panel kendiliğinden açılmaz, izden açılır."]},
  {v:"6.107.0",date:"2026-12-11",items:["Sihirli Kesim geldi: Web Önizleme’de Tasarım seç ile bir bölüme dokunduğunda bölüm sarı kesik çizgiyle kesilir ve ekranında çalışan bir parça olarak açılır. Parçada düzen, boşluklar, renk geçişleri ve hareketler korunur. ↑/↓ ile üst veya alt öğeye geçip Enter ile seçebilirsin.","Bölümü fareyle tutup sayfanın dışına, Stüdyo sahnesine sürükleyip bırakırsan doğrudan sahneye düşer. Sahneye al düğmesi de aynı işi yapar ve projene uyarlama isteğini istem kutusuna yazar.","Üç kesim modu var: İlham düzeni getirir, metin, görsel, logo ve fontu senin projen için boş bırakır. Düzen yalnız gri iskelet verir. Birebir yalnız Core Agent › Siteler’de sahipliğini doğruladığın kendi alan adlarında açılır. Şifre ve kart alanları kopyalanmaz.","Sihirli Kesim yapay zekâ kullanmaz ve kredi düşmez. Projeye uyarlama isteğini gönderdiğinde normal Stüdyo üretimi gibi ücretlendirilir."]},

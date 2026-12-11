@@ -272,14 +272,15 @@
 }
 
 /* 7. Inputs, Search Bars, Selects, Segmented Controls, Tabs, Chips & Tags */
-:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q):not(.prompt-editor *):not(.home-reference-composer *),
-:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in):not(.prompt-editor *):not(.home-reference-composer *) {
+:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.tool-search,.erp-q):not(.prompt-editor *):not(.home-reference-composer *):not(:is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) *),
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in):not(.prompt-editor *):not(.home-reference-composer *):not(:is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) *) {
+ /* v6.110: arama kutularının içindeki alan boyanmaz (kutu içinde kutu yok); dış alanı spectrum/search-fields.css çizer */
  background:var(--spectrum-raised)!important;
  border:1px solid var(--spectrum-line)!important;
  color:var(--spectrum-text)!important;
 }
-:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q):not(.prompt-editor *):not(.home-reference-composer *):focus-within,
-:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(.in,input,select,textarea):focus:not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in):not(.prompt-editor *):not(.home-reference-composer *) {
+:root[data-spectrum] .work-shell :is(.in,.sbox,.conn-q,.tool-search,.erp-q):not(.prompt-editor *):not(.home-reference-composer *):not(:is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) *):focus-within,
+:root[data-spectrum] .work-shell:not(.studio-shell) .view-in :where(.in,input,select,textarea):focus:not([data-spectrum-owned] *):not(.gm-dc-root *):not(.gm-dc-title-in):not(.prompt-editor *):not(.home-reference-composer *):not(:is(.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) *) {
  border-color:var(--spectrum-focus)!important;
  box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 18%,transparent)!important;
 }

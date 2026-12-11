@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sade arama alanları (v6.110.0)
+
+- **Nerede?** `spectrum/search-fields.css` (yan menü, Keşfet, Radar, Ana sayfa vitrinleri, Şablonlar, Beceriler, Bağlantılar, proje listesi ve yönetim araması); eski iç kutu kuralı kaynağında daraltıldı: `spectrum/gemini-harmony.css` (bölüm 7), `spectrum/sidebar.css`, `index.html` (`.radar-search-field`); yan menü alanına `autocomplete="off"` (`spectrum/sidebar.js`).
+- **Ne yapar?** Arama kutusunu tek dış alan olarak çizer (ince çizgi, hafif ton, tam yuvarlak); içteki yazı alanının zemini, çerçevesi, odak halkası ve tarayıcının otomatik doldurma zemini kaldırılır. Odak, dış alanda yumuşak halka olarak görünür.
+- **Testler:** tarayıcı kabulü `tools/acceptance/v6110-search-fields.mjs` (her arama alanında iç zemin/çerçeve/halka = yok; ekranlar `validation/screens/v6110`).
+
 ## Antigravity sade yüzeyler (v6.109.0)
 
 - **Nerede?** Tokenlar `spectrum/tokens.css` (`--ag-surface`, `--ag-surface-strong`, `--ag-hairline`, `--ag-radius`); "Şu an" kartı `spectrum/work-panel.css|js`; dönüştürülen yüzeyler `index.html`, `spectrum/antigravity-dna.css`, `spectrum/code-workspace.css`, `catalog/conversation-format.css`, `catalog/corporate-ui.css`, `catalog/design-library/project.css`, `skills/core.css`, `server/reports.mjs`. Kayıt `docs/TASARIM-KARARLARI.md` ("Yan vurgu çizgisi yok"), kapı `tools/rules-check.mjs` (K2b `yan-cizgi`).
