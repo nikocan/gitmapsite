@@ -74,3 +74,16 @@ test("v6.113: işlem türü, bölümlü çubuk ve ilerleme yüzdesi", () => {
   const done = panelModel({ running: false, entries: [{ id: "1", tool: "plan", text: "p", status: "completed" }, { id: "2", tool: "checks", text: "c", status: "failed" }] });
   assert.deepEqual(segmentsOf(done).map((s) => s.state), ["done", "skipped", "skipped", "failed", "skipped"]);
 });
+
+test("v6.114: yapılacaklar görev çubuğu bölümleri ve ilerlemesi", () => {
+  const { taskSegmentsOf, taskProgress, taskKind } = globalThis.GitmappWorkPanel;
+  assert.equal(taskKind({ track: "design" }), "design");
+  assert.equal(taskKind({ track: "connector" }), "web");
+  assert.equal(taskKind({ phase: "deliver" }), "ship");
+  const tasks = [{ title: "Renkler", state: "done", track: "design" }, { title: "Form", state: "run" }, { title: "Eski", state: "skip" }, { title: "Yayın", state: "wait", track: "delivery" }];
+  const live = taskSegmentsOf(tasks, "running");
+  assert.deepEqual(live.map((x) => x.state), ["done", "running", "skipped", "pending"]);
+  assert.deepEqual(taskProgress(live), { done: 1, total: 3, current: live[1] });
+  assert.equal(taskSegmentsOf(tasks, "done")[1].state, "done", "iş bitince süren madde tamamlanmış sayılır");
+  assert.equal(taskSegmentsOf(tasks, "failed")[1].state, "failed");
+});

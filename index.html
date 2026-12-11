@@ -4282,11 +4282,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
-<link rel="stylesheet" href="spectrum/work-panel.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4294,7 +4294,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.112.0">
@@ -4307,24 +4307,24 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.114.0">
-<link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.115.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/work-panel.js?v=6.114.0"></script>
+<script src="spectrum/work-panel.js?v=6.115.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.114.0"></script>
-<script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
+<script src="spectrum/dot-factory.js?v=6.113.0"></script>
+<script src="spectrum/repo-pipeline.js?v=6.115.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.114.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.115.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4370,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.114.0";
+const VERSION="6.115.0";
 const CHANGELOG=[
+ {v:"6.115.0",date:"2026-12-11",items:["Stüdyo Yapılacaklar panosuna görev çubuğu geldi: her madde çubukta kendi bölümü olarak duruyor ve türünün renginde boyanıyor (tasarım pembe, geliştirme amber, bağlantı camgöbeği, yayın mercan). Biten madde dolu, süren maddede ışık akıyor ve bölümü biraz daha kalın; atlanan madde sönük.","Çubuktaki bir bölüme dokununca liste o maddeye kayıyor ve madde kısa süre parlıyor. Her bölümün üzerinde maddenin adı ve durumu yazıyor.","“Şu an yapılıyor” şeridinde maddenin türüne göre hareketli grafik ve adımın ne kadar süredir çalıştığı görünüyor. Pano ve maddeler sert çerçeve yerine yumuşak zeminle ayrılıyor, madde numaraları türünün renginde.","Yapılacaklardan çalışan bir adım sohbette de aynı çubukla görünüyor: başlıkta o an yapılan madde, yanında 2/5 gibi sayaç. Çalışma panelinde de Yapılacaklar bölümü maddeleri ve durumlarını listeliyor."]},
  {v:"6.114.0",date:"2026-12-11",items:["Canlı akış geldi: bir iş başladığında sohbette başlık, geçen süre ve beş bölümlü bir ilerleme çubuğu (Plan, İnceleme, Üretim, Kontrol, Yayın) görünüyor. Biten bölüm kendi renginde dolu, süren bölümde ışık akıyor, sıradakiler boş bekliyor.","Her işlem türünün kendi hareketli grafiği var: planlarken yörüngede dönen noktalar, dosya okurken tarayan çizgi, web araştırırken yayılan dalgalar, kod yazarken uzayan satırlar ve yanıp sönen imleç, tasarımda büyüyüp küçülen kareler, kontrolde dönen halka, yayında raydan kayan nokta. Yanında ne yaptığını söyleyen kısa bir etiket (Yazıyor, İnceliyor…) duruyor.","Canlı satıra dokununca son adımlar her biri kendi grafiğiyle sohbetin içinde açılıyor; sağ üstteki düğme işi Çalışma panelinde açıyor.","Çalışma paneli yenilendi: aşama adlarıyla bölümlü çubuk, “Şu an” kartında büyük canlı grafik ve yüzde, Adım/Dosya/Süre kutucukları, iş bitince aşamaların dağılımını gösteren renkli halka. Aşamalar ince bir hatla birbirine bağlanan renkli düğümlerle sıralanıyor; kartlarda sert kenar çizgisi yok.","Stüdyo akışındaki adım listeleri ve tablolar sadeleşti: dış çerçeve ve satır çizgileri kalktı, ayrım yumuşak zemin ve boşlukla yapılıyor, üzerine gelinen satır hafifçe renkleniyor.","Üstteki Sohbet/Çalışma seçicisi ve dar yan raydaki Sohbet düğmesi kaldırıldı: Claude Code’daki gibi konuşma ve iş tek akışta. Eski sohbetlerin sol menüdeki geçmişten açılmaya devam ediyor.","Hareketi azalt tercihinde tüm akış animasyonları duruyor."]},
  {v:"6.113.0",date:"2026-12-11",items:["Dot Fabrikası yeniden düzenlendi: Dot ile konuştuğun sohbet artık ortada ve geniş, canlı ekran yanında duruyor. iPad'de yan menü açıkken de sütunlar ezilmiyor; Dot listesi üstte yatay bir şeride dönüşüyor, telefonda her şey alt alta diziliyor.","Yazı alanı tek kutu oldu: mikrofon ve Gönder düğmesi kutunun içinde. Enter gönderir, Shift+Enter yeni satır açar. Mailleri özetle, KPI ölç ve Modülü büyüt gibi hızlı komutlar kutunun üstünde tek satırda.","Dot kartları sadeleşti: yanıltıcı v1/v2 rozeti kalktı. Kartta etkin/duraklatıldı noktası, modül ve kayıt sayısı, son işlem zamanı ve onay bekleyen işlem görünüyor. Aynı adlı Dot'lar · 1, · 2 diye ayrılıyor.","Her Dot'un ⋯ menüsü var: Yeniden adlandır, Duraklat/Etkinleştir, Kopyala (modüllerin yapısı kopyalanır, kayıtlar boş başlar), Sürüm geçmişi ve Sil. Silmeden önce kaç modül ve kaydın kalıcı olarak gideceği yazılıyor ve onayın isteniyor.","Canlı ekranda modüller üstte sekme olarak duruyor ve “0 kayıt” diye açıkça yazıyor. Boş modüldeki örnek cümlelere dokununca komut doğrudan çalışıyor. Altta açılan Son etkinlik bölümünde Dot'un yaptıkları listeleniyor; bir komutu düzenli çalıştırmak için Otomasyonlar'a geçebiliyorsun.","Onay bekleyen işlemler sohbetin üstünde Onayla/Reddet düğmeleriyle görünüyor. E-posta modülü olan Dot'ta hesabın bağlı olup olmadığı başlıkta yazıyor. Sekmeler kısaldı (Sahne, Şablonlar, Güvenlik) ve sayılar rozet olarak gösteriliyor; yazı alanının altında Dot işlemlerinin kredi harcamadığı belirtiliyor.","Konuşma balonlarının harf harf alt alta dökülmesine yol açan sınıf çakışması giderildi; sayfa artık panel ve metin renklerini uygulamanın kendi temasından alıyor."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
@@ -7660,7 +7661,7 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=i
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <${WorkTrail} run=${{id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries:(log.activities||[]).filter(showActivity),
+  <${WorkTrail} run=${{id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",tasks:log.tasks,entries:(log.activities||[]).filter(showActivity),
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
    context:[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
@@ -10599,7 +10600,7 @@ function TryTogether({appId,source="gitmapp",repo,into,cur,rel,toast,close,onHid
 // v5.89 — sohbeti hesaba yazmadan önce sadeleştir
 function chatSlim(msgs){return msgs.slice(-80).map(m=>{const o={role:m.role,content:String(m.content||"").slice(0,6000)};if(m.research)o.research={provider:m.research.provider,sources:cleanSources(m.research.sources)};if(m.id)o.id=m.id;if(m.scope)o.scope=m.scope;if(m.err)o.err=true;if(m.tool)o.tool=m.tool;
  if(m.retry)o.retry={kind:m.retry.kind,text:String(m.retry.text||"").slice(0,4000),shown:String(m.retry.shown||"").slice(0,600)};
- if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,model:l.model,provider:l.provider,requestedModel:l.requestedModel,execution:l.execution,job:l.job,kb:l.kb,spent:l.spent,running:!!l.running,pending:!!l.pending,rejected:!!l.rejected,asked:!!l.asked,answered:!!l.answered,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,activities:(l.activities||[]).reduce(upsertActivity,[]),verification:activityVerification(l.verification),previewAudit:l.previewAudit,outcome:l.outcome,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size,target:typeof l.req.target==="string"?l.req.target.slice(0,360):undefined,autoModel:l.req.autoModel,plan:typeof l.req.plan==="string"?l.req.plan.slice(0,STUDIO_PLAN_LIMIT):undefined}:undefined,res:l.res,commit:l.commit,task:l.task,agentStep:l.agentStep}}return o})}
+ if(m.log){const l=m.log;o.log={kind:l.kind,start:l.start,secs:l.secs,tasks:l.tasks,model:l.model,provider:l.provider,requestedModel:l.requestedModel,execution:l.execution,job:l.job,kb:l.kb,spent:l.spent,running:!!l.running,pending:!!l.pending,rejected:!!l.rejected,asked:!!l.asked,answered:!!l.answered,error:l.error,cut:l.cut,stopped:l.stopped,resumed:l.resumed,out:l.out,events:l.events,activities:(l.activities||[]).reduce(upsertActivity,[]),verification:activityVerification(l.verification),previewAudit:l.previewAudit,outcome:l.outcome,at:l.at,req:l.req?{text:String(l.req.text||"").slice(0,400),size:l.req.size,target:typeof l.req.target==="string"?l.req.target.slice(0,360):undefined,autoModel:l.req.autoModel,plan:typeof l.req.plan==="string"?l.req.plan.slice(0,STUDIO_PLAN_LIMIT):undefined}:undefined,res:l.res,commit:l.commit,task:l.task,agentStep:l.agentStep}}return o})}
 const conversationTools=window.GM_CONVERSATION_TOOLS;
 const conversationToolEvent=(event,id)=>track("navigation_menu",{query:"conversation_tool:"+event,category:id||"web"});
 const {Card:ConversationToolCard,Timeline:ConversationTimeline}=conversationTools.create({React,html,Icon,api,GhTokenForm,onEvent:conversationToolEvent});
@@ -11387,7 +11388,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const activePurpose=todo?.purpose||"";
   const activeTodoItems=(todo?.items||[]).filter(x=>!x.skipped&&x.state!=="skip");
   const todoProgress=agentStep&&activeTodoItems.length?{done:activeTodoItems.filter(x=>x.state==="done").length,total:activeTodoItems.length}:null;
-  const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),provider:prefsRef.current.provider,task,agentStep,purpose:activePurpose,todoProgress,job:job||undefined,workspace:{repo:activeRepoName,branch:gitTarget?.name||(activeRepoName?"main":""),purpose:activePurpose,isCloud:!!st.appId,title:st.title||""},speed:{chars:0,ttftMs:null,streamMs:0},req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
+  // v6.114: akıştaki görev çubuğu için yapılacakların anlık görüntüsü (yalnız başlık/durum/tür; ayrıntı yok)
+  const todoTasks=agentStep&&todo?.items?.length?todo.items.slice(0,24).map((x,i)=>({id:String(x.id||i),title:String(x.title||"").slice(0,90),track:x.track,phase:x.phase,skipped:!!x.skipped,state:i===agentStep.index?"run":x.state==="run"?"wait":x.state})):undefined;
+  const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),provider:prefsRef.current.provider,task,agentStep,purpose:activePurpose,todoProgress,tasks:todoTasks,job:job||undefined,workspace:{repo:activeRepoName,branch:gitTarget?.name||(activeRepoName?"main":""),purpose:activePurpose,isCloud:!!st.appId,title:st.title||""},speed:{chars:0,ttftMs:null,streamMs:0},req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   let lastSpeedFlush=0;
   streamClock.current={id,last:start};
   const requestScope=promptScope(userText||req?.text||task||"",st.html||"",st.title,prefs.kind);log.scope=requestScope;

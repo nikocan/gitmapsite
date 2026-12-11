@@ -712,3 +712,32 @@
   .gm-todo-live-dot { animation: none; }
   .gm-todo-progress-fill { transition: none; }
 }
+
+/* ---------- v6.114: Görev çubuğu ve sade pano ----------
+   Her yapılacak madde çubukta kendi renginde ayrı bir bölüm (tasarım pembe, geliştirme amber, bağlantı camgöbeği, yayın mercan).
+   Pano ve maddeler sert kenar çizgisi yerine yumuşak zeminle ayrılır; süren madde işlem renginde hafif ışık alır. */
+.gm-todo-board,.gm-todo-board.is-running,.gm-todo-board.is-done{border-color:transparent;background:var(--gm-flow-softer,rgba(255,255,255,.03));border-radius:18px;padding:14px 16px}
+.gm-todo-board.is-running{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--spectrum-accent,#8ab4f8) 12%,transparent)}
+.gm-todo-foot{border-top-color:transparent!important;padding-top:4px}
+.gm-tbar{gap:4px}
+.gm-tbar.is-pickable{gap:3px}
+.gm-tbar.is-pickable .gm-fseg{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;min-height:36px;cursor:pointer;border-radius:8px}
+.gm-tbar.is-pickable .gm-fseg>i{width:100%}
+.gm-tbar.is-pickable .gm-fseg:hover>i{filter:brightness(1.25);height:6px}
+.gm-tbar.is-pickable .gm-fseg:focus-visible{outline:2px solid var(--spectrum-focus,var(--spectrum-accent,#8ab4f8));outline-offset:1px}
+.gm-tbar .gm-fseg[data-state="pending"]>i{background:var(--gm-flow-soft,rgba(255,255,255,.07))}
+.gm-tbar .gm-fseg.is-current>i{height:6px}
+.gm-fseg>i{transition:height .18s ease}
+.gm-todo-live-strip{border:0;border-radius:14px;padding:10px 12px;background:radial-gradient(120% 180% at 0% 0%,color-mix(in srgb,var(--gk,var(--acc,#2563eb)) 16%,transparent),transparent 60%),var(--gm-flow-softer,rgba(255,255,255,.03))}
+.gm-todo-live-glyph{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;background:color-mix(in srgb,var(--gk,var(--acc,#2563eb)) 15%,transparent)}
+.gm-todo-live-time{font-variant-numeric:tabular-nums;color:var(--spectrum-text,var(--txt))}
+.gm-todo-item{border-color:transparent;background:transparent;border-radius:12px}
+.gm-todo-item:hover{background:var(--gm-flow-softer,rgba(255,255,255,.03))}
+.gm-todo-item.st-run{border-color:transparent;background:color-mix(in srgb,var(--gk,var(--acc,#2563eb)) 10%,transparent)}
+.gm-todo-item.st-err{border-color:transparent;background:color-mix(in srgb,var(--err,#ef4444) 10%,transparent)}
+.gm-todo-item[data-kind] .gm-todo-num{border-color:transparent;background:color-mix(in srgb,var(--gk) 16%,transparent);color:var(--gk)}
+.gm-todo-item.st-done[data-kind] .gm-todo-num{background:color-mix(in srgb,var(--gk) 75%,transparent);color:var(--spectrum-bg,#0e1015)}
+.gm-todo-item.is-flash{animation:gm-todo-flash 1.3s ease}
+@keyframes gm-todo-flash{0%,60%{background:color-mix(in srgb,var(--gk,var(--acc,#2563eb)) 22%,transparent)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.gm-todo-item.is-flash{animation:none;background:color-mix(in srgb,var(--gk,var(--acc,#2563eb)) 16%,transparent)}.gm-fseg>i{transition:none}}
+

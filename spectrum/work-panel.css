@@ -187,3 +187,19 @@
  .gm-fglyph[data-state="running"] .gl-run{transform:translateX(8px)}
  .gm-wp-shimmer{animation:none;-webkit-text-fill-color:currentColor;background:none}
 }
+
+/* ---------- v6.114: Yapılacaklar (görev çubuğu) ---------- */
+.gm-tbar{gap:4px}
+.gm-tbar .gm-fseg[data-state="pending"]>i{background:var(--gm-flow-soft)}
+.gm-tbar .gm-fseg.is-current>i{height:6px}
+.gm-trail-of{font-weight:600;color:var(--spectrum-text,#e8e8ec)}
+.gm-wp-tasks{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:var(--gm-flow-softer)}
+.gm-wp-tasks h3{margin:0;font-size:13px;display:flex;justify-content:space-between}
+.gm-wp-tasks h3 span{font-variant-numeric:tabular-nums;color:var(--spectrum-muted,#8e8e98);font-weight:600}
+.gm-wp-tasks ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.gm-wp-tasks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 6px;border-radius:9px;color:var(--spectrum-muted,#8e8e98)}
+.gm-wp-tasks li[data-state="running"]{background:color-mix(in srgb,var(--gk,var(--gk-build)) 12%,transparent);color:var(--spectrum-text,#e8e8ec);font-weight:550}
+.gm-wp-tasks li[data-state="done"] span{color:var(--spectrum-text,#e8e8ec)}
+.gm-wp-tasks li[data-state="skipped"] span{text-decoration:line-through;opacity:.6}
+.gm-wp-tasks li[data-state="failed"]{color:var(--spectrum-state-failed,#e06c75)}
+.gm-wp-tasks li small{font-size:11.5px}
