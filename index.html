@@ -4283,7 +4283,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.101.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.101.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4313,7 +4313,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/right-web-panel.js?v=6.104.1"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.103.0"></script>
+<script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -4362,8 +4362,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.104.1";
+const VERSION="6.105.0";
 const CHANGELOG=[
+ {v:"6.105.0",date:"2026-12-11",items:["Dot çalışma paneli baştan tasarlandı: renkler sadeleşti, her şey kendi koyu/açık paletinde net okunuyor; limon sarısı yalnız Gönder düğmesinde, şu anki adımda ve Auto işaretinde kullanılıyor.","Kalabalık azaldı: Sahne, sağa sabitleme ve canlı site kontrolü üstteki ⋯ menüsüne; Mail, Notlar, Sunum, Hatırlatmalar ve kod görevi yazma alanındaki + menüsüne taşındı. Beceri/GitHub etiketleri ve kalıcı bildirim satırı kaldırıldı; bağlam bilgisi ⋯ menüsünde, bildirimler birkaç saniye sonra kendiliğinden kapanıyor.","5 aşama artık renkli düğmeler yerine ince bir ilerleme çizgisi: tamamlanan, şu anki ve sıradaki adım tek bakışta görülüyor; dokununca yine ilgili adımı açar.","Sohbet Claude tarzına geçti: Dot’un yanıtları balonsuz düz metin, senin mesajların yumuşak gri balonda; boş ekranda dört hazır öneri var.","Yazma alanı büyüdü: çok satırlı yazabilir, Enter ile gönderip Shift+Enter ile yeni satır açabilirsin; mikrofon ve Gönder aynı satırda.","Hatırlatmalar sohbetin üstüne binmek yerine alttan açılan ayrı bir sayfada; zamanı gelenler vurgulanıyor. Telefonda panel alttan tam sayfa açılıyor, dokunma alanları 40 px."]},
  {v:"6.104.1",date:"2026-12-10",items:["Web Önizleme’den referans seçtiğinde isteği düzenleyebilir veya üretimi doğrudan başlatabilirsin. Referans, açık projenin sürüm geçmişini koruyarak istek kutusuna eklenir. Mobilde görsel, proje amacı ve üretim düğmeleri tek akışta açılır.","Stüdyo ve Kod Ajanı uygun tasarım becerilerini göreve ekler. Çalışma günlüğü son altı adımı, seçilen tasarım yönünü, uygulanan becerileri ve kontrol bulgularını gösterir. Dosya kontrolleri ile önizleme ölçümü ayrı görünür."]},
  {v:"6.104.0",date:"2026-12-10",items:["Web Önizleme’de bağlantı tıklama, geri/ileri ve yönlendirme takibi onarıldı. Dar ekranda adres çubuğu kendi satırında açılır.","Tasarım seç ile tek bir görseli veya bölümü yakala. Ekran görüntüsü de ekleyebilir, proje amacını yazıp görseli ve isteğini birlikte Stüdyo’ya aktarabilirsin. İsteği gönderdiğinde referansın tasarım dilinden özgün bir site veya uygulama üretilir."]},
  {v:"6.103.3",date:"2026-12-10",items:["Saha Satış Stüdyosu’nun Dev akışında müşteri kabulü ve merkezin kârlılık kararı aynı teklif sürümüne bağlandı. Deneme ön ödemesi ve dijital teslim mevcut Saha ve Merkez ekranlarından izlenebiliyor."]},
