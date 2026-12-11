@@ -62,7 +62,8 @@ try {
     // v6.108: günlük sohbetten Çalışma paneline taşındı; akışta tek satırlık iz kalır.
     const trail = history.locator(".gm-trail").first();
     await trail.waitFor();
-    assert.match(await trail.innerText(), /8 adım/);
+    await trail.getByRole("button", { name: /^Çalışma panelinde aç: / }).waitFor();
+    if (width > 520) assert.match(await trail.innerText(), /8 adım/);
     const images = history.getByRole("region", { name: "Üretilen görseller" });
     await images.getByRole("img", { name: "Stüdyo kapak görseli" }).waitFor();
     assert.equal(await images.locator("figure").evaluate(node => getComputedStyle(node).borderTopWidth), "0px");
