@@ -224,25 +224,6 @@ html.gm-dragging {
  overflow:auto;
 }
 
-/* 5. Free-Draggable Floating Panels Everywhere Across the Viewport */
-.et-panel {
- position:fixed!important;
- z-index:92!important;
- max-height:min(82vh,540px);
-}
-.et-head {
- cursor:grab;
- touch-action:none;
- user-select:none;
-}
-.et-head:active {
- cursor:grabbing;
-}
-.et-panel[data-dragging="true"] {
- transition:none!important;
- box-shadow:0 24px 64px -16px rgba(0,0,0,.65),0 0 0 1.5px color-mix(in srgb,var(--spectrum-accent) 55%,transparent);
-}
-
 .gm-mp-head,
 .gm-mp-orb {
  touch-action:none!important;

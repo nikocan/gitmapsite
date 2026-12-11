@@ -851,7 +851,7 @@ Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.m
 
 ### Nerede
 
-Stüdyo › Önizleme › Öğe seç ve Tasarım tuvali. Panel ve efektler `spectrum/element-tools.js` dosyasında.
+Stüdyo › Önizleme › Öğe seç ve Tasarım tuvali. Panel ve efektler `spectrum/element-tools.js`, görünüm `spectrum/element-tools.css` dosyasında (v6.108.0: tıklayınca açılır; taşı, boyutlandır, sağa sabitle; Stil/Hareket/Efekt sekmeleri).
 
 ### Ne yapar
 

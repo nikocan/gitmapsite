@@ -72,9 +72,10 @@ test("v6.72.0 tüm taşınabilir alanlar serbest ekran yerleşimini ve iframe s�
   assert.match(mpJs, /setGlobalDrag\?\.\(true\)/);
 
   // Öğe Düzenleyici: viewport fixed konum + başlık sürükleme + iframe koruma
-  assert.match(etJs, /class="et-head" title="Sürükleyerek ekranın herhangi bir yerine taşı"/);
+  // v6.108.0: başlığın tamamı tutma alanı; panel kendi stil dosyasında sabit konumlu
+  assert.match(etJs, /class="et-head" onPointerDown=\$\{event => begin\(event, "move"\)\}/);
   assert.match(etJs, /setGlobalDrag\?\.\(true\)/);
-  assert.match(css, /\.et-panel\s*\{\s*position:fixed!important/);
+  assert.match(read("spectrum/element-tools.css"), /\.et-panel\{[^}]*position:fixed/);
 
   // Sağ Web Paneli & StudioResizer dokunmatik genişletme + sürükleme koruması
   assert.match(rwJs, /gmRightPanelWidth/);

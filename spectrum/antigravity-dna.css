@@ -1561,12 +1561,6 @@
  background:var(--spectrum-panel);
  border-bottom:1px solid var(--spectrum-line);
 }
-.app.work-shell .et-panel {
- background:var(--spectrum-panel);
- border:1px solid var(--spectrum-line);
- border-radius:16px;
- box-shadow:var(--spectrum-shadow);
-}
 
 /* 9. Accessible high-contrast keyboard focus */
 .app.work-shell :is(button,a,summary,input,select,textarea):focus-visible {

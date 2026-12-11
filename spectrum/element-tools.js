@@ -194,8 +194,9 @@
       if (!el || el === hovered) return;
       clearHover();
       hovered = el;
+      // Hover only outlines. The panel opens on click, so moving the pointer
+      // towards an open panel never swaps or moves it.
       el.setAttribute("data-gm-tool-hover", "");
-      due = setTimeout(() => expose(el, false), 210);
     }, true);
     window.addEventListener("pointerout", event => {
       if (!event.relatedTarget || !subject(event.relatedTarget)) clearHover();
@@ -251,6 +252,8 @@
   window.GitmappElementTools = { kinds, groups, backgroundCrop, visualRules, bridge };
 })();
 
+/* Öğe denetçisi v2: tıklayınca açılır, taşınır, boyutlandırılır, sağa sabitlenir ve
+   yerini hatırlar. Sekmeler: Stil, Hareket, Efekt. */
 window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTarget }) {
   const { useEffect, useLayoutEffect, useRef, useState } = React;
   const { kinds, groups, backgroundCrop, visualRules } = window.GitmappElementTools;
@@ -302,217 +305,345 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     return { selection: enabled ? selection : null, pin, dismiss, preview };
   }
 
-  const surfaceFields = {
-    text: [["color", "Yazı rengi", "color"], ["fontSize", "Yazı boyutu", "number", 1, 96]],
-    box: [["backgroundColor", "Dolgu rengi", "color"], ["padding", "İç boşluk", "number", 0, 96], ["borderRadius", "Köşe", "number", 0, 96]],
-    media: [["opacity", "Opaklık", "number", 0, 1, .05], ["borderRadius", "Köşe", "number", 0, 96]]
+  // Konum, boyut, yerleşim ve açık sekme seçimler arasında ve sayfa yenilense de korunur.
+  const STORE = "gm.elementPanel.v2";
+  const MIN_W = 264, MAX_W = 560, MIN_H = 220, PAD = 8, SNAP = 36;
+  const defaults = { mode: "auto", x: PAD, y: PAD, w: 320, h: 0, dockW: 320, sheetH: 0, collapsed: false, tab: "style" };
+  function readLayout() {
+    try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") }; } catch { return { ...defaults }; }
+  }
+  function writeLayout(layout) {
+    try { localStorage.setItem(STORE, JSON.stringify(layout)); } catch {}
+  }
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
+  const isSheet = () => window.innerWidth < 720;
+
+  const fieldSets = {
+    text: [["color", "Yazı rengi", "color"], ["fontSize", "Yazı boyutu", "range", 8, 96, 1, "px"]],
+    box: [["backgroundColor", "Dolgu", "color"], ["padding", "İç boşluk", "range", 0, 96, 1, "px"], ["borderRadius", "Köşe yuvarlaklığı", "range", 0, 64, 1, "px"]],
+    media: [["opacity", "Opaklık", "range", 0, 1, .05, "%"], ["borderRadius", "Köşe yuvarlaklığı", "range", 0, 64, 1, "px"]],
+    gap: [["gap", "Öğe aralığı", "range", 0, 96, 1, "px"]]
   };
+  const tabOf = { textAlign: "style", flexDirection: "style", motionIn: "motion", motionHover: "motion", filter: "effect", objectFit: "effect", backgroundSize: "effect", boxShadow: "effect" };
+  const segmentNames = { left: "Sol", center: "Orta", right: "Sağ", row: "Yan yana", column: "Alt alta" };
+  const tabs = [["style", "Stil", "palette"], ["motion", "Hareket", "play"], ["effect", "Efekt", "sparkles"]];
+  const speeds = [[180, "Hızlı"], [420, "Dengeli"], [720, "Yavaş"], [1000, "Çok yavaş"]];
 
   function Panel({ frame, tools, saved, onApply, onDetails, onRequest, onImage }) {
-    const { target, locked, keyboard } = tools.selection;
+    const { target, keyboard } = tools.selection;
     const [type, icon] = kinds[target.kind];
-    const usesBackground = target.kind === "image" && !["img", "picture", "svg"].includes(target.tag);
-    const choices = usesBackground ? groups.image.map(item => item.key === "objectFit" ? backgroundCrop : item) : groups[target.kind].filter(item =>
-      item.key !== "objectFit" || ["img", "video"].includes(target.tag)
-    );
-    const [open, setOpen] = useState(choices[0].key);
-    const [draft, setDraft] = useState({});
-    const [notice, setNotice] = useState("");
-    const [request, setRequest] = useState("");
-    const [requestOpen, setRequestOpen] = useState(false);
-    const [timing, setTiming] = useState(null);
-    const [position, setPosition] = useState(null);
-    const windowRef = useRef(null), grip = useRef(null), drag = useRef(null), sample = useRef(null), sampleTimer = useRef(0);
     const kind = target.kind;
+    const usesBackground = kind === "image" && !["img", "picture", "svg"].includes(target.tag);
+    const choices = usesBackground ? groups.image.map(item => item.key === "objectFit" ? backgroundCrop : item) : groups[kind].filter(item =>
+      item.key !== "objectFit" || ["img", "video"].includes(target.tag));
     const isMedia = kind === "image" || kind === "video";
     const isText = kind === "text" || kind === "link";
-    const fields = isMedia ? surfaceFields.media : isText ? surfaceFields.text :
-      [...surfaceFields.box, ...(kind === "button" || kind === "field" ? surfaceFields.text : []),
-       ...(["form", "container", "section"].includes(kind) ? [["gap", "Öğe aralığı", "number", 0, 96]] : [])];
-    const current = { ...target.current, ...saved };
+    const fields = isMedia ? fieldSets.media : isText ? fieldSets.text :
+      [...fieldSets.box, ...(kind === "button" || kind === "field" ? fieldSets.text : []), ...(["form", "container", "section"].includes(kind) ? fieldSets.gap : [])];
+    const available = tabs.filter(([id]) => id === "style" ? fields.length || choices.some(c => tabOf[c.key] === "style") || target.leaf
+      : choices.some(c => tabOf[c.key] === id));
+
+    const layout = useRef(readLayout());
+    const [tab, setTabState] = useState(available.some(([id]) => id === layout.current.tab) ? layout.current.tab : available[0][0]);
+    const [mode, setMode] = useState(layout.current.mode);
+    const [collapsed, setCollapsed] = useState(layout.current.collapsed);
+    const [values, setValues] = useState({});
+    const [notice, setNotice] = useState("");
+    const [request, setRequest] = useState("");
+    const [timing, setTiming] = useState(null);
+    const [gesture, setGesture] = useState("");
+    const [snap, setSnap] = useState(false);
+    const panelRef = useRef(null), grip = useRef(null), action = useRef(null), sample = useRef(null), timers = useRef({});
+    const current = { ...target.current, ...saved, ...values };
     const speed = timing ?? saved?.motionMs ?? 420;
     const image = typeof target.image === "string" && /^(https?:\/\/|data:image\/(?:jpeg|png|webp|gif);base64,)/i.test(target.image) ? target.image : "";
     const thumbnail = image.startsWith("data:image/") || image.startsWith(location.origin + "/templates/art/") ? image : "";
-    const [dragging, setDragging] = useState(false);
-    function movePanel() {
-      const panel = windowRef.current, iframe = frame.current;
-      if (!panel || !iframe) return;
-      const vw = window.innerWidth, vh = window.innerHeight, pad = 8;
-      const view = iframe.getBoundingClientRect();
-      const r = target.rect, w = panel.offsetWidth, h = panel.offsetHeight;
-      const xScale = view.width / Math.max(1, r.viewWidth), yScale = view.height / Math.max(1, r.viewHeight);
-      const left = view.left + r.x * xScale, right = left + r.width * xScale;
-      const top = view.top + r.y * yScale, bottom = top + r.height * yScale;
-      const maxX = Math.max(pad, vw - w - pad);
-      const maxY = Math.max(pad, vh - h - pad);
-      const isNarrow = vw < w * 1.75;
-      const side = right + 12 <= maxX ? right + 12 : left - w - 12 >= pad ? left - w - 12 : null;
-      const x = side ?? maxX;
-      const y = side !== null && !isNarrow ? top : bottom + 12 <= maxY ? bottom + 12 :
-        top - h - 12 >= pad ? top - h - 12 : (top > vh / 2 ? pad : maxY);
-      panel.style.left = Math.min(maxX, Math.max(pad, position?.x ?? x)) + "px";
-      panel.style.top = Math.min(maxY, Math.max(pad, position?.y ?? y)) + "px";
+
+    function save(patch) {
+      Object.assign(layout.current, patch);
+      writeLayout(layout.current);
+    }
+    function frameBox() {
+      const view = frame.current?.getBoundingClientRect();
+      return view && view.width > 0 ? view : { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight };
+    }
+    // Paneli React yeniden çizimi olmadan yerleştirir; sürüklerken titreme olmaz.
+    function place() {
+      const panel = panelRef.current;
+      if (!panel || action.current) return;
+      const L = layout.current, vw = innerWidth, vh = innerHeight, style = panel.style;
+      const maxH = vh - PAD * 2;
+      panel.dataset.mode = isSheet() ? "sheet" : L.mode;
+      if (isSheet()) {
+        const h = L.collapsed ? null : clamp(L.sheetH || Math.round(vh * .52), MIN_H, vh * .86);
+        Object.assign(style, { left: PAD + "px", width: vw - PAD * 2 + "px", height: h ? h + "px" : "", maxHeight: maxH + "px" });
+        style.top = vh - (h ?? panel.offsetHeight) - PAD + "px";
+        return;
+      }
+      const view = frameBox();
+      if (L.mode === "dock" && view.width >= MIN_W + 160) {
+        const w = clamp(L.dockW, MIN_W, Math.min(MAX_W, view.width - 120));
+        const top = Math.max(PAD, view.top + PAD), bottom = Math.min(vh - PAD, view.bottom - PAD);
+        Object.assign(style, { width: w + "px", left: clamp(view.right - w - PAD, PAD, vw - w - PAD) + "px", top: top + "px",
+          height: L.collapsed ? "" : Math.max(MIN_H, bottom - top) + "px", maxHeight: maxH + "px" });
+        return;
+      }
+      const w = clamp(L.w, MIN_W, Math.min(MAX_W, vw - PAD * 2));
+      style.width = w + "px";
+      style.height = L.collapsed || !L.h ? "" : clamp(L.h, MIN_H, maxH) + "px";
+      style.maxHeight = (L.h ? maxH : Math.min(maxH, 520)) + "px";
+      const h = panel.offsetHeight;
+      let x = L.x, y = L.y;
+      if (L.mode !== "free") {
+        const r = target.rect;
+        const sx = view.width / Math.max(1, r.viewWidth), sy = view.height / Math.max(1, r.viewHeight);
+        const left = view.left + r.x * sx, right = left + r.width * sx, top = view.top + r.y * sy, bottom = top + r.height * sy;
+        const side = right + 12 + w <= vw - PAD ? right + 12 : left - w - 12 >= PAD ? left - w - 12 : null;
+        x = side ?? vw - w - PAD;
+        y = side !== null ? top : bottom + 12 + h <= vh - PAD ? bottom + 12 : top - h - 12;
+      }
+      style.left = clamp(x, PAD, vw - w - PAD) + "px";
+      style.top = clamp(y, PAD, vh - h - PAD) + "px";
     }
     useLayoutEffect(() => {
-      movePanel();
-      const observer = new ResizeObserver(movePanel);
-      observer.observe(windowRef.current);
+      place();
+      const observer = new ResizeObserver(() => place());
+      observer.observe(panelRef.current);
       if (frame.current) observer.observe(frame.current);
-      window.addEventListener("resize", movePanel);
-      window.addEventListener("scroll", movePanel, true);
-      return () => {
-        observer.disconnect();
-        window.removeEventListener("resize", movePanel);
-        window.removeEventListener("scroll", movePanel, true);
-      };
-    }, [position, target.rect, frame]);
-    useEffect(() => {
-      if (keyboard) grip.current?.focus({ preventScroll: true });
-    }, [keyboard]);
-    useEffect(() => () => {
-      clearTimeout(sampleTimer.current);
-      sample.current?.cancel();
-      tools.preview();
-    }, []);
+      addEventListener("resize", place);
+      addEventListener("scroll", place, true);
+      return () => { observer.disconnect(); removeEventListener("resize", place); removeEventListener("scroll", place, true); };
+    }, [target.rect, mode, collapsed, frame]);
+    useEffect(() => { if (keyboard) grip.current?.focus({ preventScroll: true }); }, [keyboard]);
+    useEffect(() => () => { Object.values(timers.current).forEach(clearTimeout); sample.current?.cancel(); tools.preview(); }, []);
 
-    function dragStart(event) {
+    function setTab(id) { stopPreview(); setTabState(id); save({ tab: id }); }
+    function changeMode(next) { save({ mode: next }); setMode(next); }
+    function toggleDock() {
+      tools.pin();
+      if (layout.current.mode === "dock") {
+        const box = panelRef.current.getBoundingClientRect();
+        save({ x: box.left - 24, y: box.top + 24, w: Math.min(layout.current.w, box.width) });
+        changeMode("free");
+      } else changeMode("dock");
+    }
+    function toggleCollapse() { save({ collapsed: !collapsed }); setCollapsed(!collapsed); }
+
+    // Tek işaretçi akışı: başlıktan sürükle, kenar ve köşeden boyutlandır.
+    function begin(event, kindOfGesture, edge = "") {
       if (event.button !== 0) return;
-      if (event.currentTarget.classList.contains("et-head") && event.target.closest("button") && !event.target.closest('[aria-label="Paneli taşı"]')) return;
+      if (kindOfGesture === "move" && event.target.closest("button,input,select,textarea,a")) return;
       event.preventDefault();
       tools.pin();
-      const panel = windowRef.current;
-      const box = panel.getBoundingClientRect();
-      drag.current = { x: event.clientX - box.left, y: event.clientY - box.top, id: event.pointerId };
-      setDragging(true);
+      stopPreview();
+      const panel = panelRef.current, box = panel.getBoundingClientRect();
+      if (kindOfGesture === "move" && layout.current.mode === "dock" && !isSheet()) {
+        const w = Math.min(layout.current.w, box.width);
+        panel.style.width = w + "px";
+        panel.style.height = layout.current.h ? layout.current.h + "px" : "";
+        panel.style.left = clamp(event.clientX - w / 2, PAD, innerWidth - w - PAD) + "px";
+      }
+      const start = panel.getBoundingClientRect();
+      action.current = { kind: kindOfGesture, edge, id: event.pointerId, x: event.clientX, y: event.clientY, box: start };
+      setGesture(kindOfGesture);
       window.GitmappGestures?.setGlobalDrag?.(true);
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
     }
-    function dragMove(event) {
-      if (!drag.current || drag.current.id !== event.pointerId) return;
-      const panel = windowRef.current;
-      const pad = 8;
-      const maxX = Math.max(pad, window.innerWidth - (panel?.offsetWidth || 320) - pad);
-      const maxY = Math.max(pad, window.innerHeight - (panel?.offsetHeight || 160) - pad);
-      setPosition({
-        x: Math.min(maxX, Math.max(pad, event.clientX - drag.current.x)),
-        y: Math.min(maxY, Math.max(pad, event.clientY - drag.current.y))
-      });
+    function track(event) {
+      const a = action.current;
+      if (!a || a.id !== event.pointerId) return;
+      const dx = event.clientX - a.x, dy = event.clientY - a.y;
+      // Tarayıcı işaretçi olaylarını zaten kare başına birleştirir; doğrudan yazmak
+      // bırakma anındaki konumun kaybolmasını önler.
+      {
+        const style = panelRef.current.style, b = a.box, vw = innerWidth, vh = innerHeight;
+        if (a.kind === "move") {
+          if (isSheet()) return;
+          const x = clamp(b.left + dx, PAD, vw - b.width - PAD), y = clamp(b.top + dy, PAD, vh - b.height - PAD);
+          style.left = x + "px"; style.top = y + "px";
+          a.x2 = x; a.y2 = y;
+          // Sabitleme yalnız imleç tuvalin ya da ekranın sağ kenarına değince önerilir.
+          const edge = Math.min(frameBox().right, vw);
+          const near = Math.abs(edge - event.clientX) < SNAP || vw - event.clientX < SNAP;
+          if (near !== a.snap) { a.snap = near; setSnap(near); }
+          return;
+        }
+        if (isSheet()) {
+          const h = clamp(b.height - dy, MIN_H, vh * .86);
+          style.height = h + "px"; style.top = vh - h - PAD + "px"; a.h = h;
+          return;
+        }
+        let { left, top, width, height } = b;
+        if (a.edge.includes("e")) width = clamp(b.width + dx, MIN_W, Math.min(MAX_W, vw - b.left - PAD));
+        if (a.edge.includes("w")) { width = clamp(b.width - dx, MIN_W, Math.min(MAX_W, b.right - PAD)); left = b.right - width; }
+        if (a.edge.includes("s")) height = clamp(b.height + dy, MIN_H, vh - b.top - PAD);
+        Object.assign(style, { left: left + "px", width: width + "px" });
+        if (a.edge.includes("s")) { style.height = height + "px"; style.maxHeight = vh - PAD * 2 + "px"; }
+        Object.assign(a, { x2: left, y2: top, w: width, h: a.edge.includes("s") ? height : a.h });
+      }
     }
-    function dragEnd() {
-      if (!drag.current) return;
-      drag.current = null;
-      setDragging(false);
+    function finish(event) {
+      const a = action.current;
+      if (!a || (event && a.id !== event.pointerId)) return;
+      action.current = null;
+      setGesture(""); setSnap(false);
       window.GitmappGestures?.setGlobalDrag?.(false);
+      if (a.kind === "move") {
+        if (a.snap) changeMode("dock");
+        else if (a.x2 !== undefined) { save({ x: a.x2, y: a.y2 }); changeMode("free"); }
+      } else if (isSheet()) { if (a.h) save({ sheetH: Math.round(a.h) }); }
+      else if (layout.current.mode === "dock") { if (a.w) save({ dockW: Math.round(a.w) }); }
+      else {
+        const patch = { mode: "free", x: a.x2 ?? a.box.left, y: a.y2 ?? a.box.top };
+        if (a.w) patch.w = Math.round(a.w);
+        if (a.h) patch.h = Math.round(a.h);
+        save(patch);
+        setMode("free");
+      }
+      place();
     }
     function keyMove(event) {
-      const offsets = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+      const step = event.shiftKey ? 48 : 16;
+      const offsets = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
       const offset = offsets[event.key];
-      if (!offset) return;
+      if (!offset || isSheet()) return;
       event.preventDefault();
       tools.pin();
-      const box = windowRef.current.getBoundingClientRect();
-      setPosition({ x: box.left + offset[0], y: box.top + offset[1] });
+      const box = panelRef.current.getBoundingClientRect();
+      save({ x: box.left + offset[0], y: box.top + offset[1], w: box.width });
+      if (layout.current.mode !== "free") changeMode("free"); else place();
     }
+
     function stopPreview() {
-      clearTimeout(sampleTimer.current);
+      clearTimeout(timers.current.sample);
       sample.current?.cancel();
+      sample.current = null;
       tools.preview();
     }
-    function play(event, key, value, explicit = false) {
-      if (event.pointerType === "touch" && !explicit) return;
+    function play(event, key, value) {
+      if (event.pointerType === "touch") return;
       stopPreview();
-      if (explicit) tools.pin();
       tools.preview(key, value, { motionMs: speed });
-      const example = event.currentTarget.closest(".et-option-row")?.querySelector(".et-example");
+      const example = event.currentTarget.querySelector(".et-example");
       sample.current = key.startsWith("motion") ? visual.animate(example, key, value, { motionMs: speed }) : null;
-      if (explicit) sampleTimer.current = setTimeout(stopPreview, Math.max(1600, speed * 2 + 100));
+    }
+    function flash(text) {
+      setNotice(text);
+      clearTimeout(timers.current.notice);
+      timers.current.notice = setTimeout(() => setNotice(""), 2600);
     }
     function apply(patch, label) {
       tools.pin();
       stopPreview();
-      if (onApply(target, patch) === false) return;
-      setNotice(label);
+      if (onApply(target, patch) === false) return false;
+      setValues(previous => ({ ...previous, ...patch }));
+      flash(label);
+      return true;
     }
     function close() {
-      if (windowRef.current.contains(document.activeElement)) frame.current?.focus();
+      if (panelRef.current.contains(document.activeElement)) frame.current?.focus();
       tools.dismiss();
     }
-    function setSection(key) {
-      stopPreview();
-      setOpen(open === key ? "" : key);
+    const chosen = (key, value) => value === (current[key] ?? (key.startsWith("motion") ? "none" : undefined));
+
+    function Segments({ group }) {
+      return html`<div class="et-block" key=${group.key}><span class="et-label">${group.label}</span>
+        <div class="et-seg" role="group" aria-label=${group.label}>${group.options.map(([value, name, description]) => html`<button type="button" key=${value}
+          aria-pressed=${chosen(group.key, value)} title=${description} onClick=${() => apply({ [group.key]: value }, name + " uygulandı")}
+          onPointerEnter=${event => event.pointerType !== "touch" && tools.preview(group.key, value)} onPointerLeave=${stopPreview}>${segmentNames[value] || name}</button>`)}</div></div>`;
     }
-    function chosen(key, value) {
-      return value === (current[key] ?? (key.startsWith("motion") ? "none" : undefined));
+    function Chips({ group }) {
+      const motion = group.key.startsWith("motion");
+      return html`<div class="et-block" key=${group.key}><span class="et-label">${group.label}</span>
+        <div class="et-chips" role="group" aria-label=${group.label}>${group.options.map(([value, name, description]) => html`<button type="button" key=${value}
+          class="et-chip" aria-pressed=${chosen(group.key, value)} title=${description}
+          onPointerEnter=${event => play(event, group.key, value)} onPointerLeave=${stopPreview} onFocus=${event => play(event, group.key, value)} onBlur=${stopPreview}
+          onClick=${() => apply(motion ? { [group.key]: value, motionMs: speed } : { [group.key]: value }, name + " uygulandı")}>
+          <span class="et-swatch" aria-hidden="true"><span class="et-example" style=${["boxShadow", "filter"].includes(group.key) ? { [group.key]: value } : null}>
+            ${thumbnail ? html`<img src=${thumbnail} alt="" referrerpolicy="no-referrer" style=${group.key === "objectFit" || group.key === "backgroundSize" ? { objectFit: value === "100% 100%" ? "fill" : value } : null}/>`
+              : html`<${Icon} n=${icon} s=${14}/>`}</span></span>
+          <span class="et-chip-name">${name}</span></button>`)}</div></div>`;
     }
-    return html`<section ref=${windowRef} class="et-panel" role="dialog" aria-label="Öğe düzenleyici"
-      data-locked=${locked} data-dragging=${dragging} onPointerEnter=${tools.pin} onFocus=${tools.pin}
+    function Field([key, label, inputType, min, max, step, unit]) {
+      if (inputType === "color") {
+        const value = /^#[a-f\d]{6}$/i.test(current[key]) ? current[key] : "#ffffff";
+        return html`<label class="et-row" key=${key}><span>${label}</span><span class="et-color"><input type="color" aria-label=${label} value=${value}
+          onInput=${event => tools.preview(key, event.target.value)} onChange=${event => apply({ [key]: event.target.value }, label + " güncellendi")}/><code>${value.toUpperCase()}</code></span></label>`;
+      }
+      const value = clamp(Number(current[key] ?? min), min, max);
+      const shown = unit === "%" ? Math.round(value * 100) + "%" : Math.round(value) + unit;
+      return html`<label class="et-row" key=${key}><span>${label}</span><span class="et-range"><input type="range" aria-label=${label} min=${min} max=${max} step=${step} value=${value}
+        onInput=${event => { const next = Number(event.target.value); setValues(previous => ({ ...previous, [key]: next })); tools.preview(key, next); }}
+        onChange=${event => apply({ [key]: Number(event.target.value) }, label + " güncellendi")}/><output>${shown}</output></span></label>`;
+    }
+    function TextField() {
+      const commit = event => {
+        const text = event.target.value;
+        if (text !== (target.current?.text ?? "") && text !== saved?.text) apply({ text }, "Metin güncellendi");
+      };
+      return html`<label class="et-row et-text"><span>Metin</span><input type="text" maxLength=${500} defaultValue=${current.text ?? ""}
+        onKeyDown=${event => { if (event.key === "Enter") { event.preventDefault(); commit(event); } }} onBlur=${commit}/></label>`;
+    }
+
+    const groupsFor = id => choices.filter(item => tabOf[item.key] === id);
+    const segmentKeys = ["textAlign", "flexDirection"];
+    const sheet = isSheet();
+    // Kapsayıcı (contain / container-type) içinde "fixed" kayar; panel her zaman sayfa kökünde çizilir.
+    const portal = node => window.ReactDOM?.createPortal ? window.ReactDOM.createPortal(node, document.body) : node;
+    return portal(html`<section ref=${panelRef} class="et-panel" role="dialog" aria-label=${"Öğe denetçisi: " + type}
+      data-mode=${sheet ? "sheet" : mode} data-collapsed=${collapsed} data-gesture=${gesture} data-snap=${snap}
+      onPointerEnter=${tools.pin} onFocus=${tools.pin}
       onKeyDown=${event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
-      <header class="et-head" title="Sürükleyerek ekranın herhangi bir yerine taşı"
-        onPointerDown=${dragStart} onPointerMove=${dragMove} onPointerUp=${dragEnd} onPointerCancel=${dragEnd} onLostPointerCapture=${dragEnd}>
-        <span class="et-kind-icon"><${Icon} n=${icon} s=${19}/></span>
-        <span class="et-title"><span>${type} <code>${"<" + target.tag + ">"}</code></span><strong title=${target.label}>${target.label === target.tag ? type : target.label || type}</strong></span>
-        <button type="button" class="et-icon" ref=${grip} aria-label="Paneli taşı" title="Sürükle veya ok tuşlarıyla taşı"
-          onKeyDown=${keyMove}><${Icon} n="move" s=${17}/></button>
-        <button type="button" class="et-icon" aria-label="Öğe düzenleyiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button>
+      ${sheet && html`<div class="et-sheet-grip" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "n")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}><i></i></div>`}
+      <header class="et-head" onPointerDown=${event => begin(event, "move")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}
+        onDoubleClick=${event => { if (!event.target.closest("button") && !sheet) toggleDock(); }}>
+        <span class="et-kind-icon" aria-hidden="true"><${Icon} n=${icon} s=${16}/></span>
+        <span class="et-title"><strong title=${target.label}>${target.label === target.tag ? type : target.label || type}</strong><span>${type} · <code>${target.tag}</code></span></span>
+        <span class="et-head-actions">
+          ${!sheet && html`<button type="button" class="et-icon" ref=${grip} aria-label="Paneli taşı" title="Başlıktan sürükle · ok tuşlarıyla taşı (Shift: hızlı)" onKeyDown=${keyMove}><${Icon} n="move" s=${15}/></button>
+          <button type="button" class="et-icon" aria-pressed=${mode === "dock"} aria-label=${mode === "dock" ? "Paneli serbest bırak" : "Paneli sağa sabitle"}
+            title=${mode === "dock" ? "Serbest pencere yap" : "Tuvalin sağına sabitle (başlığa çift tıkla)"} onClick=${toggleDock}><${Icon} n="panelR" s=${15}/></button>`}
+          <button type="button" class="et-icon" aria-expanded=${!collapsed} aria-label=${collapsed ? "Paneli genişlet" : "Paneli küçült"} onClick=${toggleCollapse}><${Icon} n=${collapsed ? "chevDown" : "minus"} s=${15}/></button>
+          <button type="button" class="et-icon" aria-label="Öğe denetçisini kapat" title="Kapat (Esc)" onClick=${close}><${Icon} n="x" s=${15}/></button>
+        </span>
       </header>
-      <div class="et-scroll" onPointerLeave=${stopPreview}>
-        ${choices.map(({ label, key, options }) => html`<div class="et-group" key=${key}>
-          <button type="button" class="et-toggle" aria-label=${label} aria-expanded=${open === key} onClick=${() => setSection(key)}>
-            <span>${label}${options.some(([v]) => chosen(key,v) && v !== "none") && html`<small>${options.find(([v]) => chosen(key,v))?.[1]}</small>`}</span><i aria-hidden="true"></i>
-          </button>
-          ${open === key && html`<div class="et-options" role="group" aria-label=${label}>
-            ${options.map(([value, name, description]) => html`<div class="et-option-row" key=${value}><button type="button" class="et-option"
-              aria-pressed=${chosen(key, value)} onPointerEnter=${event => play(event,key,value)} onPointerLeave=${stopPreview}
-              onFocus=${event => play(event,key,value)} onBlur=${stopPreview}
-              onClick=${() => apply(key.startsWith("motion") ? { [key]: value, motionMs: speed } : { [key]: value }, name + " uygulandı")}>
-              <span class="et-sample" aria-hidden="true"><span class="et-example" style=${key === "boxShadow" || key === "filter" || key === "textAlign" ? { [key]: value } : null}>
-                ${thumbnail ? html`<img src=${thumbnail} alt="" referrerpolicy="no-referrer" style=${key === "objectFit" || key === "backgroundSize" ? { objectFit: value === "100% 100%" ? "fill" : value } : null}/>` : html`<${Icon} n=${icon} s=${16}/>`}
-              </span></span><span class="et-option-copy"><strong>${name}</strong><span>${description}</span></span>
-              <span class="et-mark" aria-hidden="true"><${Icon} n=${chosen(key,value) ? "check" : "plus"} s=${14}/></span>
-            </button><button type="button" class="et-icon et-try" aria-label=${name + " efektini dene"} title="Tuvalde dene" onClick=${event => play(event,key,value,true)}><${Icon} n="play" s=${15}/></button></div>`)}
-            ${key.startsWith("motion") && html`<label class="et-speed">Süre
-              <select aria-label="Geçiş süresi" value=${speed} onChange=${event => {
-                const ms=Number(event.target.value);
+      ${!collapsed && html`
+        ${available.length > 1 && html`<div class="et-tabs" role="tablist" aria-label="Düzenleme bölümleri">${available.map(([id, label, glyph]) => html`<button type="button" key=${id}
+          role="tab" aria-selected=${tab === id} onClick=${() => setTab(id)}><${Icon} n=${glyph} s=${14}/><span>${label}</span></button>`)}</div>`}
+        <div class="et-body" role="tabpanel" onPointerLeave=${stopPreview}>
+          ${tab === "style" && html`
+            ${groupsFor("style").filter(g => segmentKeys.includes(g.key)).map(group => Segments({ group }))}
+            ${(fields.length > 0 || target.leaf) && html`<div class="et-block"><span class="et-label">Görünüm</span><div class="et-rows">
+              ${target.leaf && TextField()}
+              ${fields.map(Field)}</div></div>`}`}
+          ${tab === "motion" && html`
+            ${groupsFor("motion").map(group => Chips({ group }))}
+            <div class="et-block"><span class="et-label">Süre</span><div class="et-seg" role="group" aria-label="Geçiş süresi">${speeds.map(([ms, label]) => html`<button type="button" key=${ms}
+              aria-pressed=${speed === ms} title=${ms + " ms"} onClick=${() => {
                 setTiming(ms);
-                if (current[key] && current[key] !== "none") apply({ motionMs: ms }, "Geçiş süresi güncellendi");
-              }}>
-                ${[180, 420, 720, 1000].map((ms,i) => html`<option key=${ms} value=${ms}>${["Hızlı", "Dengeli", "Yavaş", "Çok yavaş"][i]} · ${ms} ms</option>`)}
-              </select></label>`}
-          </div>`}
-        </div>`)}
-        <div class="et-group">
-          <button type="button" class="et-toggle" aria-expanded=${open === "surface"} onClick=${() => setSection("surface")}><span>Görünüm ve içerik</span><i aria-hidden="true"></i></button>
-          ${open === "surface" && html`<form class="et-fields" onSubmit=${event => { event.preventDefault(); apply(draft, "Özellikler güncellendi"); setDraft({}); }}>
-            ${fields.map(([key,label,inputType,min,max,step]) => html`<label key=${key}>${label}<input aria-label=${label} type=${inputType} min=${min} max=${max} step=${step} required
-              value=${draft[key] ?? (inputType === "color" ? (/^#[a-f\d]{6}$/i.test(current[key]) ? current[key] : "#ffffff") : Math.min(max, Math.max(min, current[key] ?? min)))}
-              onChange=${event => {
-                if (!event.target.validity.valid) return;
-                const value = inputType === "number" ? Number(event.target.value) : event.target.value;
-                setDraft(previous => ({ ...previous, [key]: value }));
-                tools.preview(key,value);
-              }}/></label>`)}
-            ${target.leaf && html`<label class="et-wide">Metin<input type="text" maxLength=${500} value=${draft.text ?? current.text ?? ""} onChange=${event => {
-              const text=event.target.value;
-              setDraft(previous => ({ ...previous, text }));
-            }}/></label>`}
-            <button type="submit" class="et-primary et-wide" disabled=${!Object.keys(draft).length}>Özellikleri uygula</button>
-          </form>`}
+                if (["motionIn", "motionHover"].some(key => current[key] && current[key] !== "none")) apply({ motionMs: ms }, "Süre: " + label);
+              }}>${label}</button>`)}</div></div>`}
+          ${tab === "effect" && groupsFor("effect").map(group => Chips({ group }))}
         </div>
-        ${requestOpen && html`<form class="et-fields" onSubmit=${event => { event.preventDefault(); if (onRequest(target,request.trim()) !== false) close(); }}>
-          <label class="et-wide">Seçili öğe için istek<textarea rows="2" maxLength=${600} value=${request} onChange=${event => setRequest(event.target.value)} placeholder="Örneğin, kenarlara ışık ekle"/></label>
-          <button type="submit" class="et-primary et-wide" disabled=${!request.trim()}>İsteği hazırla</button>
-        </form>`}
-      </div>
-      <footer class="et-foot">
-        ${onDetails && html`<button type="button" onClick=${() => { if (onDetails(target) !== false) tools.dismiss(); }}><${Icon} n="sliders" s=${15}/> Özellikler</button>`}
-        ${onImage && image && html`<button type="button" onClick=${() => { onImage({ url:image,name:target.label }); tools.dismiss(); }}><${Icon} n="image" s=${15}/> Görseli düzenle</button>`}
-        ${onRequest && html`<button type="button" aria-expanded=${requestOpen} onClick=${() => {
-          setRequestOpen(!requestOpen);
-          if (!requestOpen) requestAnimationFrame(() => windowRef.current?.querySelector("textarea")?.focus());
-        }}><${Icon} n="sparkles" s=${15}/> İstek yaz</button>`}
-        <span class="et-status" role="status" aria-live="polite">${notice}</span>
-      </footer>
-    </section>`;
+        <footer class="et-foot">
+          ${onRequest && html`<form class="et-ask" onSubmit=${event => { event.preventDefault(); const text = request.trim(); if (text && onRequest(target, text) !== false) close(); }}>
+            <input type="text" aria-label="Seçili öğe için istek" maxLength=${600} placeholder="Bu öğe için ne değişsin?" value=${request} onInput=${event => setRequest(event.target.value)}/>
+            <button type="submit" class="et-send" aria-label="İsteği gönder" disabled=${!request.trim()}><${Icon} n="arrowUp" s=${15}/></button>
+          </form>`}
+          <div class="et-foot-row">
+            ${onDetails && html`<button type="button" class="et-link" onClick=${() => { if (onDetails(target) !== false) tools.dismiss(); }}><${Icon} n="sliders" s=${14}/> Tüm özellikler</button>`}
+            ${onImage && image && html`<button type="button" class="et-link" onClick=${() => { onImage({ url: image, name: target.label }); tools.dismiss(); }}><${Icon} n="image" s=${14}/> Görseli düzenle</button>`}
+            <span class="et-status" role="status" aria-live="polite">${notice}</span>
+          </div>
+        </footer>
+        ${!sheet && mode !== "dock" && html`
+          <span class="et-resize" data-edge="e" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "e")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}></span>
+          <span class="et-resize" data-edge="w" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "w")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}></span>
+          <span class="et-resize" data-edge="s" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "s")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}></span>
+          <span class="et-resize" data-edge="se" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "se")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}></span>`}
+        ${!sheet && mode === "dock" && html`<span class="et-resize" data-edge="w" aria-hidden="true" onPointerDown=${event => begin(event, "resize", "w")} onPointerMove=${track} onPointerUp=${finish} onPointerCancel=${finish}></span>`}
+      `}
+    </section>`);
   }
   return { Panel, useTarget };
 };

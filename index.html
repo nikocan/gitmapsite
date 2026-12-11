@@ -4247,7 +4247,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/discovery.js?v=1"></script>
 <script src="spectrum/sidebar.js?v=6.110.0"></script>
 <script src="spectrum/workspace.js?v=1"></script>
-<script src="spectrum/element-tools.js?v=1"></script>
+<script src="spectrum/element-tools.js?v=6.111.0"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.58.0"></script>
 <script src="catalog/connector-host.js?v=6.106.0"></script>
@@ -4273,7 +4273,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=6.110.0">
-<link rel="stylesheet" href="spectrum/workspace.css?v=6.89.0">
+<link rel="stylesheet" href="spectrum/workspace.css?v=6.111.0">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.63.0">
 <script src="spectrum/opening-field.js?v=6.61.0"></script>
@@ -4286,11 +4286,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.109.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.94.0">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.111.0">
+<link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.100.0">
@@ -4369,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.110.0";
+const VERSION="6.111.0";
 const CHANGELOG=[
+ {v:"6.111.0",date:"2026-12-11",items:["Öğe denetçisi baştan tasarlandı: panel artık yalnız bir öğeye tıklayınca açılıyor. İmleci panele götürürken yol üstündeki öğeler paneli değiştirmiyor, yerinden oynatmıyor; üzerine geldiğin öğe sadece çerçeveyle işaretleniyor.","Paneli başlığın herhangi bir yerinden tutup taşıyabilir, sağ, sol ve alt kenarından ya da sağ alt köşesinden boyutlandırabilirsin. Tuvalin sağ kenarına bırakınca ya da başlığa çift tıklayınca sağa sabitlenir; sabitken sol kenarından genişletebilirsin. Konum, boyut, sabitleme ve açık sekme hatırlanır, başka öğe seçince panel yerinde kalır.","Uzun açılır listeler yerine üç sekme var: Stil (hizalama, renk, yazı boyutu, boşluk ve köşeler kaydırıcıyla, anında uygulanır), Hareket (giriş ve imleç geçişleri, süre) ve Efekt (filtre, gölge, görsel yerleşimi). Seçeneklerin üzerine gelince sonucu tuvalde görürsün, tıklayınca uygulanır.","Öğe için isteğini panelin altındaki kutuya doğrudan yazıp gönderebilirsin. − düğmesi paneli başlığa küçültür. Telefonda panel alttan açılan, tutamağından yüksekliği ayarlanan bir sayfa olur."]},
  {v:"6.110.0",date:"2026-12-11",items:["Arama alanları sadeleşti: kutu içinde ikinci kutu görünmüyor. Yan menü, Keşfet, Ana sayfa, Şablonlar, Beceriler, Bağlantılar, Projeler ve yönetim aramaları ince çizgili tek bir yuvarlak alanda; büyüteç, yazı ve temizle düğmesi aynı hizada.","Tarayıcı kayıtlı e-postayı otomatik doldurduğunda yazının arkasında oluşan mavi-gri kutu artık görünmüyor. Odaklanınca alanın çevresinde yumuşak bir halka belirir."]},
  {v:"6.109.0",date:"2026-12-11",items:["Yeni Antigravity tarzı sade yüzeyler: kartlarda, alıntılarda, notlarda ve durum kutularında sol taraftaki kalın çizgi kaldırıldı. Yerine ince çizgi, hafif renk tonu ve yuvarlak köşe geldi; hiçbir ekran düğme gibi görünen kutu hissi vermiyor.","Çalışma panelindeki ‘Şu an’ kartı yenilendi: nefes alan durum noktası, akan metin parıltısı ve alttan geçen ince ışık işin sürdüğünü gösterir. Aşama adımları dikey çizgi yerine küçük noktalarla sıralanır. Hareketi azalt tercihinde animasyonlar durur.","Kod farkında eklenen ve silinen satırlar renkli zeminle, rapor notları ve sektör kartları ince çizgiyle gösterilir. Bu stil artık kalıcı tasarım tercihi; kural kapısı yeni kalın yan çizgiyi engeller."]},
  {v:"6.108.0",date:"2026-12-11",items:["Yeni Çalışma paneli: Sohbet, Stüdyo veya Kod Ajanı bir işe başladığında sağ panel kendiliğinden açılır ve yapılanları Anlama ve plan, İnceleme, Üretim, Kontrol, Kaydetme ve yayın aşamalarında açıklamalarıyla gösterir. İş bitince özet, değişen dosyalar ve çıktılar aynı yerde kalır.","Sohbet akışında uzun günlük yerine tek satırlık iz görünür; dokununca Çalışma paneli açılır. İstem alanı sade kalır. Önceki işleri panelin üstündeki listeden seçebilirsin.","Paneli otomatik açmak istemezsen Çalışma sekmesinin altındaki ‘İş başlayınca bu paneli otomatik aç’ seçeneğini kapat; tercih bu cihazda saklanır. Telefonda panel kendiliğinden açılmaz, izden açılır."]},
