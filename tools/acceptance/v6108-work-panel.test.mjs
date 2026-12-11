@@ -57,3 +57,20 @@ test("yeni iş seçilir, panel otomatik açılır; tercih kapalıyken açılmaz"
   assert.equal(store.snapshot().selected.id, "old");
   assert.ok(events.some((e) => e.type === "gm:magic-panel" && !e.detail.auto));
 });
+
+test("v6.113: işlem türü, bölümlü çubuk ve ilerleme yüzdesi", () => {
+  const { kindOf, segmentsOf, progressOf } = globalThis.GitmappWorkPanel;
+  assert.equal(kindOf({ tool: "web" }), "web");
+  assert.equal(kindOf({ tool: "image" }), "design");
+  assert.equal(kindOf({ tool: "read" }), "inspect");
+  assert.equal(kindOf({ tool: "git" }), "ship");
+  const live = panelModel({ running: true, entries: [
+    { id: "1", tool: "read", text: "okundu", status: "completed" },
+    { id: "2", tool: "edit", text: "yazılıyor", status: "running" },
+  ] });
+  assert.deepEqual(segmentsOf(live).map((s) => s.state), ["skipped", "done", "running", "pending", "pending"]);
+  assert.equal(progressOf(live), 38);
+  assert.deepEqual(segmentsOf(panelModel({ running: true, entries: [] })).map((s) => s.state), ["running", "pending", "pending", "pending", "pending"]);
+  const done = panelModel({ running: false, entries: [{ id: "1", tool: "plan", text: "p", status: "completed" }, { id: "2", tool: "checks", text: "c", status: "failed" }] });
+  assert.deepEqual(segmentsOf(done).map((s) => s.state), ["done", "skipped", "skipped", "failed", "skipped"]);
+});
