@@ -14,6 +14,12 @@
  background: var(--gemini-glow), var(--spectrum-bg) !important;
  padding: 0 !important;
 }
+/* v6.114 — sabitlenen sağ panel sohbetin üstüne binmesin: panel genişliği kadar yer ayrılır. */
+@media (min-width: 960px) {
+ :root[data-spectrum] .app.work-shell.ag-right-open > .main {
+  padding-inline-end: var(--ag-panel-dock-w, 8px) !important;
+ }
+}
 
 @media (min-width: 821px) {
  :root[data-spectrum] .app.work-shell > .main > :is(.view-in, .cp) {
@@ -629,6 +635,10 @@
  align-items: flex-end;
  gap: 8px;
  margin: 0 12px calc(12px + var(--safe-b)) !important;
+}
+/* v6.114 — Sohbet sayfasında yan boşluğu sohbet sütunu verir; kutu metinle aynı hizada. */
+:root[data-spectrum] .app.work-shell.chat-workspace .cp .cp-box.prompt-editor {
+ margin-inline: 0 !important;
 }
 
 :root[data-spectrum] .app.work-shell .cp .cp-box.prompt-editor > textarea {

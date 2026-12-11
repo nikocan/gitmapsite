@@ -2432,7 +2432,7 @@ route("POST", "/api/ai/copilot", async (ctx) => {
   messages.push(...msgs);
   let capx = null;
   rt.prepare = async () => { capx = chatOnly || body.caps === false ? null : await capContext(user, rt, String(msgs[msgs.length - 1].content?.[0]?.text ?? msgs[msgs.length - 1].content).slice(0, 3000)); if (capx) addText(messages[messages.length - 1], capx.note); };
-  const fin = ({ text, model }) => ({ reply: (chatOnly ? chatText(text).trim() || "Bu isteği sohbet içinde değerlendirebiliriz. Uygulamada değişiklik yapmak için Geliştir seçeneğini kullan." : String(text || "").trim()), model,
+  const fin = ({ text, model, finish }) => ({ ...(/^(length|max_tokens)$/.test(finish || "") ? { cut: true } : {}), reply: (chatOnly ? chatText(text).trim() || "Bu isteği sohbet içinde değerlendirebiliriz. Uygulamada değişiklik yapmak için Geliştir seçeneğini kullan." : String(text || "").trim()), model,
     ...(chatOnly ? { spent: 0 } : {}), provider: rt.servedBy || rt.upstream || rt.provider, swapped: rt.requested && normId(rt.requested) !== normId(model) ? { from: rt.requested, to: model } : rt.swapped || undefined, capTools: capx?.used });
   if (body.stream === true) return aiStream(ctx, rt, messages, fin, chatOnly ? chatDeltaFilter() : undefined);
   rt.signal = responseSignal(ctx.res); await prepareTask(rt);

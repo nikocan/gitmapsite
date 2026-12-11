@@ -4208,12 +4208,12 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
-<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.62.0">
+<link rel="stylesheet" href="catalog/conversation-shell.css?v=6.114.0">
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="catalog/connector-center.css?v=6.94.0">
-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.85.0">
+<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.114.0">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=6.61.2">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=6.58.0">
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.62.0">
@@ -4286,7 +4286,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4300,8 +4300,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.112.0">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
-<script src="spectrum/conversation-tools.js?v=6.93.2"></script>
+<link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.114.0">
+<script src="spectrum/conversation-tools.js?v=6.114.0"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
@@ -4314,8 +4314,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/work-panel.js?v=6.109.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.108.0"></script>
+<script src="spectrum/work-panel.js?v=6.114.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.114.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
@@ -4328,7 +4328,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.114.0">
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4367,14 +4367,15 @@ const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>R
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
 const {WorkTrail}=window.GitmappWorkPanel.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
-const plainResult=t=>String(t||"").replace(/```[\s\S]*?```/g,"").replace(/[#*_>`|]/g,"").replace(/\s+/g," ").trim().slice(0,260);
+const plainResult=t=>{const s=String(t||"").replace(/```[\s\S]*?```/g,"").replace(/[#*_>`|]/g,"").replace(/\s+/g," ").trim();if(s.length<=320)return s;const c=s.slice(0,320),e=Math.max(c.lastIndexOf(". "),c.lastIndexOf("! "),c.lastIndexOf("? "));return (e>120?c.slice(0,e+1):c.replace(/\s+\S*$/,""))+" …"};
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.113.0";
+const VERSION="6.114.0";
 const CHANGELOG=[
+ {v:"6.114.0",date:"2026-12-11",items:["Sağ paneli sabitlediğinde sohbet artık panelin altında kalmıyor: sohbet ve istem kutusu kalan alana sığıyor, sağdaki ve soldaki fazla boşluk azaldı (sohbet sütunu 920 piksele kadar genişliyor).","Uzun yanıt model sınırında kesilirse sessizce yarım kalmıyor: yanıtın altında “Yanıt uzunluk sınırında kesildi” notu ve tek tıkla “Devam et” düğmesi çıkıyor.","Adımlar panelindeki özet artık kelime ortasında kesilmiyor; cümle sonunda “…” ile bitiyor. Biten işin başlığı “değerlendiriliyor” yerine “değerlendirildi” yazıyor.","Yanıtın üstünde ham model kimliği (claude-opus-5-5) yerine okunur ad (Opus 5.5) görünüyor; “Yanıt hazır” yazısı iki kez tekrar etmiyor.","Sağ paneldeki “Çalışma” sekmesinin adı “Adımlar” oldu; üst menüdeki Çalışma ile karışmıyor. Sohbetin sağındaki gezinti düğmesi çerçevesiz ve sessiz, üzerine gelince “Sohbette gez” diye açıklıyor."]},
  {v:"6.113.0",date:"2026-12-11",items:["Gemini × Antigravity arayüz arınması: Çalışma Stüdyosu, Ana Sayfa, Sohbet ve Kod Ajanı istem kutularının etrafındaki sabit çubuklar, bağlam şeritleri, ipucu barları ve alt durum şeritleri kaldırıldı; tüm gelişmiş araçlar + menüsüne, mesaj akışına ve yeni üstten açılan çalışma menüsüne taşındı.","Açılıp kapanabilir kompakt sol şerit (56px ikon çubuğu varsayılan) ve tüm ekranlarda tekdüze tam Gemini kenar çubuğu eklendi; alttaki avatar düğmesiyle hesap ve görünüm menüsü tek noktadan yönetiliyor.","Üstten açılan Çalışma Menüsü (Alt+M / Menü düğmesi): Depo & dal seçimi, Stüdyo güç araçları (Depo & Plan, Bağlantılar & Masaüstü, Ödüllü Web & Sunum, /jüri Puanla, Denetmen Kipi, Hafıza, Beceriler), tüm ekranlar ve tema seçici tek açılır çekmecede toplandı."]},
  {v:"6.112.1",date:"2026-12-11",items:["Dot, Gmail gelen kutusunu okurken geçici sunucu hatasında bir kez daha dener."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
@@ -7468,7 +7469,7 @@ async function shareFlowImage(item,toast){
  const bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));
  return shareFlowFile(new File([bytes],title+"."+type.split("/")[1].replace("jpeg","jpg"),{type}),toast);
 }
-function clTopic(t,kind){t=String(t||"").replace(/\s+/g," ").trim();if(kind==="review")return "Kod kontrolü değerlendiriliyor";t=t.replace(/^Yapılacaklar listesindeki /,"");const sh=t.length>46?t.slice(0,44).replace(/\s\S*$/,"")+"…":t;return sh?"“"+sh+"” isteği değerlendiriliyor":"İstek değerlendiriliyor"}
+function clTopic(t,kind,done){t=String(t||"").replace(/\s+/g," ").trim();const verb=done?"değerlendirildi":"değerlendiriliyor";if(kind==="review")return "Kod kontrolü "+verb;t=t.replace(/^Yapılacaklar listesindeki /,"");const sh=t.length>46?t.slice(0,44).replace(/\s\S*$/,"")+"…":t;return sh?"“"+sh+"” isteği "+verb:"İstek "+verb}
 const clTime=s=>s>=60?Math.floor(s/60)+" dk "+(s%60)+" sn":s+" sn";
 function ClSpark({s=18}){return html`<span class="clspark" style=${{width:s,height:s}} aria-hidden="true"><svg viewBox="0 0 24 24" width=${s} height=${s}>${[0,45,90,135,180,225,270,315].map((a,i)=>html`<rect key=${a} class=${"r"+(i%4)} x="10.9" y="1.5" width="2.2" height="9" rx="1.1" transform=${"rotate("+a+" 12 12)"}/>`)}</svg></span>`}
 
@@ -17490,6 +17491,7 @@ function cpSessNote(account,scope,msgs,status,visible,awaitingTool){
 function replyFlowLabel(message){
  if(message.err)return message.partial?"Yanıt yarıda kaldı":"Yanıt alınamadı";
  if(message.stopped)return "Durduruldu";
+ if(message.cut)return "Yanıt kesildi";
  const states=Array.isArray(message.st)?message.st:[];
  for(const [state,label] of [["run","Adım uygulanıyor"],["failed","Adım başarısız"],["waiting_connection","Bağlantı bekleniyor"],["waiting_approval","Onay bekleniyor"],["queued","Sırada"],["ask","Onay bekleniyor"],["wait","Adım seçimi bekleniyor"]]){
   if(states.includes(state))return label;
@@ -17500,7 +17502,7 @@ function replyFlowLabel(message){
 }
 function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
-  ${model&&html`<b class="reply-model" title=${model}>${shortModel(model)}</b>`}
+  ${model&&html`<b class="reply-model" title=${shortModel(model)}>${prettyModel(model)}</b>`}
   <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
@@ -17753,7 +17755,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl,...(j?.cut===true?{cut:true}:{})};if(j?.cut===true)track("chat_reply_truncated",{query:String(msg.model||"")});
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
@@ -17843,10 +17845,10 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><${BrandMark} s=${40}/><h1>Nasıl yardımcı olabilirim?</h1></div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
-   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
+   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"","",true)||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":m.cut?"Yanıt uzunluk sınırında kesildi":"Adımları gör",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);toast("Neon Orkestratör (Gitmapp Kredisi) seçildi");setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>Neon Orkestratör (Gitmapp Kredisi) ile tekrar dene</button>`}
-   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
+   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>${m.cut&&html`<p class="cp-cut" role="note">Yanıt uzunluk sınırında kesildi.${mi===msgs.length-1&&!busy&&html` <button type="button" class="btn g s" onClick=${()=>send("Kaldığın yerden devam et.")}>Devam et</button>`}</p>`}`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
     ${run0&&html`<${WorkTrail} run=${{id:"cp:"+run0.t0,source:"Sohbet",title:run0.ttl||"Sohbet yanıtı",entries:liveActivities.filter(showActivity),running:true,label:livePhase,startedAt:run0.t0}}/>`}
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}

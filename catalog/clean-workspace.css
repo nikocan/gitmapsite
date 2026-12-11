@@ -481,7 +481,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
  --chat-message:var(--workspace-light-user);
  --chat-complete:var(--chat-day-complete)
 }
-.app.work-shell.chat-workspace{background:var(--chat-canvas);--conversation-width:840px}
+.app.work-shell.chat-workspace{background:var(--chat-canvas);--conversation-width:920px}
 .app.work-shell.chat-workspace>.side.cc-side,
 .app.work-shell.chat-workspace>.desktop-nav-rail,
 .app.work-shell.chat-workspace #mobile-navigation{background:var(--chat-navigation)!important}

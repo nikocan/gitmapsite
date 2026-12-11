@@ -162,11 +162,11 @@
       const [stateLabel, icon] = STATE[t.state];
       const sec = elapsedOf(run);
       return html`<div class="gm-trail" data-state=${t.state}>
-        <button type="button" class="gm-trail-btn" aria-label=${"Çalışma panelinde aç: " + t.label} onClick=${() => open(id)}>
+        <button type="button" class="gm-trail-btn" aria-label=${"Adımları aç: " + t.label} onClick=${() => open(id)}>
           <span class="gm-trail-ic" aria-hidden="true"><${Icon} n=${icon} s=${14}/></span>
           <span class="gm-trail-txt" role=${t.state === "running" ? "status" : undefined}><b>${stateLabel}</b> <span>${t.label}</span></span>
           <small>${[t.steps ? t.steps + " adım" : "", duration(sec)].filter(Boolean).join(" · ")}</small>
-          <span class="gm-trail-go">Çalışma paneli<${Icon} n="chevRight" s=${13}/></span>
+          <span class="gm-trail-go">Adımlar<${Icon} n="chevRight" s=${13}/></span>
         </button>
       </div>`;
     }
@@ -190,7 +190,7 @@
       const s = useStore();
       const run = s.selected;
       useTick(!!run?.running);
-      if (!run) return html`<section class="gm-wp gm-wp-empty" aria-label="Çalışma">
+      if (!run) return html`<section class="gm-wp gm-wp-empty" aria-label="Adımlar">
         <${Icon} n="list" s=${26}/>
         <h2>Yapılan işler burada görünür</h2>
         <p>Sohbet, Stüdyo veya Kod Ajanı'na bir iş verdiğinde adımlar, açıklamaları ve sonuç bu panelde akar. Sohbet alanın sade kalır.</p>
@@ -199,7 +199,7 @@
       const m = panelModel(run);
       const [stateLabel, stateIcon] = STATE[m.state];
       const sec = elapsedOf(run);
-      return html`<section class="gm-wp" aria-label="Çalışma" data-state=${m.state}>
+      return html`<section class="gm-wp" aria-label="Adımlar" data-state=${m.state}>
         ${s.runs.length > 1 && html`<label class="gm-wp-pick"><span>İş</span>
           <select class="in s" aria-label="Gösterilecek iş" value=${run.id} onChange=${(e) => select(e.target.value)}>
             ${s.runs.map((r) => html`<option key=${r.id} value=${r.id}>${(r.running ? "● " : "") + (r.source ? r.source + " · " : "") + (r.title || "İş")}</option>`)}

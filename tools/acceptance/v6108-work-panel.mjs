@@ -50,16 +50,16 @@ try {
     const trail = history.locator(".gm-trail").first();
     await trail.waitFor();
     assert.equal(await history.locator(".gm-journal").count(), 0, "eski günlük sohbette görünmemeli");
-    assert.match(await trail.getByRole("button").getAttribute("aria-label"), /^Çalışma panelinde aç: /);
+    assert.match(await trail.getByRole("button").getAttribute("aria-label"), /^Adımları aç: /);
     if (width > 520) assert.match(await trail.innerText(), /7 adım/);
 
     // İz sağ panelde Çalışma sekmesini açar
     await trail.getByRole("button").click();
     const panel = page.locator(".ag-right-panel.open");
     await panel.waitFor();
-    const work = panel.getByRole("region", { name: "Çalışma", exact: true });
+    const work = panel.getByRole("region", { name: "Adımlar", exact: true });
     await work.waitFor();
-    assert.equal(await panel.getByRole("tab", { name: "Çalışma" }).getAttribute("aria-selected"), "true");
+    assert.equal(await panel.getByRole("tab", { name: "Adımlar" }).getAttribute("aria-selected"), "true");
     for (const phase of ["Anlama ve plan", "İnceleme", "Üretim", "Kontrol"]) await work.getByText(phase, { exact: true }).waitFor();
     await work.getByText("7 adımda tamamlandı: 1 plan · 4 inceleme · 1 üretim · 1 kontrol.").waitFor();
     await work.getByRole("region", { name: "Değişen dosyalar" }).getByText("index.html").waitFor();
@@ -72,7 +72,7 @@ try {
     await page.evaluate(() => GitmappWorkPanel.store.publish({ id: "qa-live", source: "Kod Ajanı", title: "Ödeme sayfasına iyzico ekle", running: true, startedAt: Date.now(), label: "Dosyalar okunuyor",
       entries: [{ id: "l1", tool: "read", text: "server/payments.mjs okundu", status: "completed" }, { id: "l2", tool: "edit", text: "Ödeme formu yazılıyor", status: "running" }] }));
     if (width >= 960) {
-      const live = page.locator(".ag-right-panel.open").getByRole("region", { name: "Çalışma", exact: true });
+      const live = page.locator(".ag-right-panel.open").getByRole("region", { name: "Adımlar", exact: true });
       await live.getByText("Ödeme formu yazılıyor", { exact: true }).first().waitFor();
       await live.getByText("Şu an").waitFor();
       await page.screenshot({ path: path.join(shots, `live-${width}.png`) });

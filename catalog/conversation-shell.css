@@ -239,6 +239,7 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell .desktop-nav-rail{background:var(--workspace-sidebar);border:0;box-shadow:none}
 .work-shell .bnav{display:none!important}
 .chat-workspace .cp-msgs,.chat-workspace .cp-in{width:min(80%,960px);max-width:none;padding-inline:0}
+.chat-workspace .cp-cut{display:flex;align-items:center;gap:var(--space-8);margin:var(--space-8) 0 0;color:var(--txt2);font-size:13px}
 .chat-workspace .cp-msgs{gap:var(--space-32);padding-block:var(--space-32)}
 .chat-workspace .cp-in{padding-bottom:calc(var(--space-24) + var(--safe-b))}
 .chat-workspace .cp-box{min-height:110px}

@@ -91,7 +91,7 @@
 
 .chat-workspace .cp-msgs:has(> .gm-conversation-map),
 .work-shell .ws .ws-chat > .ws-msgs:has(> .gm-conversation-map) {
-  padding-inline-end: max(48px,calc((100% - min(80%,960px))/2)) !important;
+  padding-inline-end: max(48px,calc((100% - min(calc(100% - 48px),var(--conversation-width,920px)))/2)) !important;
 }
 .gm-conversation-map {
   position: sticky;
@@ -113,10 +113,12 @@
   margin-inline-start: auto;
   min-block-size: 36px;
   inline-size: 36px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--card);
-  color: var(--txt);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--txt2, var(--txt));
+  opacity: .55;
+  transition: opacity .16s ease, background-color .16s ease;
   cursor: pointer;
   list-style: none;
   font-size: .76rem;
@@ -215,3 +217,13 @@
 .gm-dot-transcript .gm-dot-request { align-self: end; overflow-wrap: anywhere; }
 .gm-dot-transcript .gm-dot-answer { max-width: 100%; overflow-wrap: anywhere; }
 .gm-dot-transcript .gm-tool-card { --card: var(--dot-background); --txt: var(--dot-text); --mut: var(--dot-muted); }
+
+/* v6.114 — Sohbet gezinti düğmesi çerçevesiz ve sessiz; üzerine gelince, odakta veya açıkken belirginleşir. */
+.gm-turn-index > summary:hover,
+.gm-turn-index > summary:focus-visible,
+.gm-turn-index[open] > summary {
+  opacity: 1;
+  background: color-mix(in srgb, var(--txt) 8%, transparent);
+  color: var(--txt);
+}
+@media (prefers-reduced-motion: reduce) { .gm-turn-index > summary { transition: none; } }

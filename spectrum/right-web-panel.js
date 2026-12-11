@@ -1992,8 +1992,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Önizleme ve Web sekmeleri">
-            ${WorkPanel && html`<button type="button" role="tab" title="Çalışma: yapılan işler ve açıklamaları" aria-label="Çalışma" aria-selected=${tab === "work"} onClick=${() => setTab("work")}>
-              <${Icon} n="list" s=${14}/><span class="ag-rp-tab-lbl">Çalışma</span>
+            ${WorkPanel && html`<button type="button" role="tab" title="Adımlar: yapılan işler ve açıklamaları" aria-label="Adımlar" aria-selected=${tab === "work"} onClick=${() => setTab("work")}>
+              <${Icon} n="list" s=${14}/><span class="ag-rp-tab-lbl">Adımlar</span>
               ${workBusy && tab !== "work" && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
             </button>`}
             <button type="button" role="tab" title="Önizleme (Sayfa ve Görsel)" aria-label="Önizleme" aria-selected=${tab === "output"} onClick=${() => setTab("output")}>

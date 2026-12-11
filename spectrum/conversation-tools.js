@@ -272,7 +272,7 @@
       }
       return html`<nav class="gm-conversation-map" aria-label="Sohbet akışı">
         <details ref=${disclosure} class="gm-turn-index">
-          <summary aria-label="Sohbet gezinti listesi" title="Sohbet akışı"><${Icon} n="list" s=${17}/></summary>
+          <summary aria-label="Sohbette gez: mesajlar arasında atla" title="Sohbette gez: mesajlar arasında atla"><${Icon} n="list" s=${17}/></summary>
           <div class="gm-turn-list">${items.map(item => button(item, false))}</div>
         </details>
         <div class="gm-turn-markers">${track.map(item => button(item, true))}</div>
