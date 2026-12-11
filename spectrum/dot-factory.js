@@ -7,7 +7,24 @@
     const { useState, useEffect } = React;
 
     // ==================== 1) DOT FABRİKASI (#dot-fabrika) ====================
+    // v6.112: sohbet ortada ve geniş, canlı ekran yanda; Dot kartlarında durum/menü; kapsayıcı genişliğine göre düzen.
+    const sqlDate = (s) => { const d = new Date(String(s || "").replace(" ", "T") + "Z"); return isNaN(d) ? null : d; };
+    const ago = (s) => {
+      const d = sqlDate(s); if (!d) return "";
+      const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+      if (m < 1) return "az önce";
+      if (m < 60) return `${m} dk önce`;
+      const h = Math.round(m / 60);
+      if (h < 24) return `${h} sa önce`;
+      const g = Math.round(h / 24);
+      return g < 30 ? `${g} gün önce` : d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+    };
+    const shortDate = (s) => sqlDate(s)?.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) || "";
+    const recordWord = (n) => `${n} kayıt`;
+    const HISTORY_KINDS = ["agent_created", "agent_duplicated", "module_created", "self_evolve"];
+
     function DotFactoryPage({ auth, openAuth }) {
+      const { useRef } = React;
       const [catalog, setCatalog] = useState(null);
       const [state, setState] = useState(null);
       const [tab, setTab] = useState("sahne");
@@ -17,8 +34,13 @@
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
       const [customOpen, setCustomOpen] = useState(false);
+      const [menuFor, setMenuFor] = useState(null);
+      const [menuPos, setMenuPos] = useState(null);
+      const [confirmDel, setConfirmDel] = useState(null);
+      const [renaming, setRenaming] = useState(null); // { id, value }
+      const feedRef = useRef(null);
 
-      const load = async (keepId) => {
+      const load = async (keepId, { keepSurface = false } = {}) => {
         try {
           const cat = await api("GET", "/api/dot-factory/catalog");
           setCatalog(cat);
@@ -28,9 +50,11 @@
             const target = st.agents.find((a) => a.id === (keepId || selectedId)) || st.agents[0];
             if (target) {
               setSelectedId(target.id);
-              const lastSurface = [...(target.turns || [])].reverse().find((t) => t.surface)?.surface || null;
-              if (lastSurface) setSurface(lastSurface);
-            }
+              if (!keepSurface) {
+                const lastSurface = [...(target.turns || [])].reverse().find((t) => t.surface)?.surface || null;
+                setSurface(lastSurface);
+              }
+            } else { setSelectedId(null); setSurface(null); }
           }
         } catch (e) { toast(e.message); }
       };
@@ -38,13 +62,44 @@
       useEffect(() => { load(); }, [auth?.user?.id]);
 
       const activeAgent = state?.agents?.find((a) => a.id === selectedId) || null;
+      const turnCount = activeAgent?.turns?.length || 0;
+
+      // Yeni mesajda konuşmayı en alta kaydır
+      useEffect(() => {
+        const el = feedRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      }, [selectedId, turnCount, busy]);
+
+      // Menü: dışarı tıklayınca veya Esc ile kapanır
+      useEffect(() => {
+        if (!menuFor) return undefined;
+        const onDown = (e) => { if (!e.target.closest?.(".df-agent-menu, .df-agent-more")) { setMenuFor(null); setConfirmDel(null); } };
+        const onKey = (e) => { if (e.key === "Escape") { setMenuFor(null); setConfirmDel(null); } };
+        const onMove = () => { setMenuFor(null); setConfirmDel(null); };
+        document.addEventListener("pointerdown", onDown);
+        document.addEventListener("keydown", onKey);
+        // Açılışı izleyen kaydırma (düğmenin görünüme getirilmesi) menüyü kapatmasın
+        const openedAt = Date.now();
+        const onScroll = (e) => { if (Date.now() - openedAt > 350 && !e.target?.closest?.(".df-agent-menu")) onMove(); };
+        window.addEventListener("resize", onMove);
+        window.addEventListener("scroll", onScroll, true);
+        return () => {
+          document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey);
+          window.removeEventListener("resize", onMove); window.removeEventListener("scroll", onScroll, true);
+        };
+      }, [menuFor]);
+
+      const selectAgent = (a) => {
+        setSelectedId(a.id);
+        setSurface([...(a.turns || [])].reverse().find((t) => t.surface)?.surface || null);
+      };
 
       const spawnFromBlueprint = async (bp) => {
         if (!auth?.user) { openAuth("Kendi Dot asistanını üretmek için giriş yap."); return; }
         setBusy(bp.id);
         try {
           const r = await api("POST", "/api/dot-factory/agents", { blueprintId: bp.id });
-          toast(`${r.agent.name} üretildi ve hazır`);
+          toast(`${r.agent.name} hazır`);
           setTab("sahne");
           await load(r.agent.id);
         } catch (e) { toast(e.message); }
@@ -60,7 +115,7 @@
           const r = await api("POST", "/api/dot-factory/agents", f);
           setCustomOpen(false);
           setTab("sahne");
-          toast(`${r.agent.name} üretildi`);
+          toast(`${r.agent.name} hazır`);
           await load(r.agent.id);
         } catch (ex) { toast(ex.message); }
         finally { setBusy(""); }
@@ -68,13 +123,13 @@
 
       const speak = async (msgText = null, channel = "text") => {
         const message = (msgText ?? draft).trim();
-        if (!activeAgent || !message) return;
+        if (!activeAgent || !message || busy === "speak") return;
         setBusy("speak");
         try {
           const r = await api("POST", `/api/dot-factory/agents/${activeAgent.id}/speak`, { message, channel });
           setSurface(r.surface);
           if (msgText === null) setDraft("");
-          await load(activeAgent.id);
+          await load(activeAgent.id, { keepSurface: true });
         } catch (ex) { toast(ex.message); }
         finally { setBusy(""); }
       };
@@ -99,7 +154,8 @@
         try {
           await api("POST", `/api/dot-factory/approvals/${aid}/decide`, { approve });
           toast(approve ? "İşlem onaylandı" : "İşlem reddedildi");
-          await load(activeAgent?.id);
+          if (surface?.approvalId === aid) setSurface(null);
+          await load(activeAgent?.id, { keepSurface: surface?.approvalId !== aid });
         } catch (ex) { toast(ex.message); }
       };
 
@@ -108,245 +164,442 @@
           const next = rec.status === "tamamlandi" ? "acik" : "tamamlandi";
           const r = await api("PATCH", `/api/dot-factory/records/${rec.id}`, { status: next });
           setSurface((prev) => prev ? { ...prev, kpis: r.module.kpis, records: r.module.records } : prev);
-          await load(activeAgent?.id);
+          await load(activeAgent?.id, { keepSurface: true });
         } catch (ex) { toast(ex.message); }
       };
 
-      const togglePerm = async (key) => {
-        if (!activeAgent) return;
-        const next = { ...activeAgent.permissions, [key]: !activeAgent.permissions[key] };
+      const patchAgent = async (agent, patch, okMsg) => {
         try {
-          await api("PATCH", `/api/dot-factory/agents/${activeAgent.id}`, { permissions: next });
-          toast("Güvenlik kalkanı güncellendi");
-          await load(activeAgent.id);
+          await api("PATCH", `/api/dot-factory/agents/${agent.id}`, patch);
+          if (okMsg) toast(okMsg);
+          await load(agent.id, { keepSurface: true });
         } catch (ex) { toast(ex.message); }
       };
+
+      const togglePerm = (key) => {
+        if (!activeAgent) return;
+        patchAgent(activeAgent, { permissions: { ...activeAgent.permissions, [key]: !activeAgent.permissions[key] } }, "İzin güncellendi");
+      };
+
+      const saveRename = async () => {
+        if (!renaming) return;
+        const agent = state?.agents?.find((a) => a.id === renaming.id);
+        const value = renaming.value.trim();
+        setRenaming(null);
+        if (!agent || !value || value === agent.name) return;
+        await patchAgent(agent, { name: value }, "Dot adı güncellendi");
+      };
+
+      const duplicateAgent = async (agent) => {
+        setMenuFor(null);
+        setBusy("dup");
+        try {
+          const r = await api("POST", `/api/dot-factory/agents/${agent.id}/duplicate`);
+          toast(`${r.agent.name} oluşturuldu`);
+          await load(r.agent.id);
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
+      const deleteAgent = async (agent) => {
+        setBusy("del");
+        try {
+          await api("DELETE", `/api/dot-factory/agents/${agent.id}`);
+          toast(`${agent.name} silindi`);
+          setMenuFor(null); setConfirmDel(null);
+          const next = state.agents.find((a) => a.id !== agent.id);
+          setSurface(null);
+          await load(next?.id);
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
+      const connectMail = async () => {
+        try {
+          const r = await api("POST", "/api/admin/dot/mail/gmail/authorize", {});
+          if (r?.url) location.assign(r.url);
+        } catch (ex) { toast(ex.message); }
+      };
+
+      const showHistory = (agent) => {
+        setMenuFor(null);
+        selectAgent(agent);
+        setSurface({ kind: "history", agentId: agent.id, title: `${agent.name} · Sürüm geçmişi` });
+      };
+
+      const openModule = (m) => setSurface({ kind: "module", moduleId: m.id, title: m.title, version: m.version, kpis: m.kpis, fields: m.fields, records: m.records });
+
+      // ---- türetilmiş veriler ----
+      const agents = state?.agents || [];
+      const nameCount = agents.reduce((acc, a) => { acc[a.name] = (acc[a.name] || 0) + 1; return acc; }, {});
+      // Aynı adlı Dot'lar oluşturulma sırasına göre numaralanır: "Yönetici & E-Posta Dot · 2"
+      const nameOrder = {};
+      [...agents].sort((x, y) => String(x.created).localeCompare(String(y.created)) || String(x.id).localeCompare(String(y.id)))
+        .forEach((a) => { if (nameCount[a.name] > 1) nameOrder[a.id] = Object.keys(nameOrder).filter((id) => agents.find((g) => g.id === id)?.name === a.name).length + 1; });
+      const blueprint = (catalog?.blueprints || []).find((b) => b.category === activeAgent?.category) || null;
+      const examples = blueprint?.voiceExamples || ["12.500 TL gider kaydet", "Yeni müşteri ekle", "Durumu ölç ve özetle"];
+      const hasMailModule = !!activeAgent?.modules?.some((m) => m.kind === "mail");
+      const quickActions = [
+        ...(hasMailModule ? [["Mailleri özetle", "Bugünkü mailleri özetle", "mail"]] : []),
+        ["KPI ölç", "Durumu ölç ve KPI özetini ekrana getir", "chart"],
+        ["Modülü büyüt", "Modülü geliştir: öncelik ve termin tarihi alanı ekle", "layers"],
+        ...examples.slice(0, 2).map((ex) => [ex, ex, "sparkles"]),
+      ];
+      const agentAudits = (state?.audits || []).filter((x) => x.agent_id === activeAgent?.id);
+      const currentModuleId = surface?.moduleId || (!surface || surface.kind === "welcome" ? activeAgent?.modules?.[0]?.id : null);
+      const shownRecords = surface?.records || (currentModuleId ? activeAgent?.modules?.find((m) => m.id === currentModuleId)?.records : null) || null;
+      const pendingTotal = state?.summary?.pendingApprovals || 0;
+
+      const surfaceBody = () => {
+        if (!activeAgent) return null;
+        if (surface?.kind === "approval") {
+          return html`<div class="df-guard-box" role="alert">
+            <b><${Icon} n="shield" s=${15}/> Onayın gerekiyor</b>
+            <div>${surface.summary}</div>
+            <div class="fs-actions">
+              <button type="button" class="fs-btn success sm" onClick=${() => decideApproval(surface.approvalId, true)}>Onayla</button>
+              <button type="button" class="fs-btn sm" onClick=${() => decideApproval(surface.approvalId, false)}>Reddet</button>
+            </div>
+          </div>`;
+        }
+        if (surface?.kind === "history") {
+          const rows = agentAudits.filter((x) => HISTORY_KINDS.includes(x.kind));
+          return html`<div class="df-rec-list">
+            <p class="df-note">Şu anki sürüm: v${activeAgent.version}. Her yeni modül ve alan sürümü bir artırır; eski kayıtlar silinmez.</p>
+            ${rows.length ? rows.map((au) => html`<div key=${au.id} class="df-rec-item">
+              <span>${au.summary}</span><small class="df-muted">${ago(au.created)}</small>
+            </div>`) : html`<p class="df-muted">Bu Dot için kayıtlı sürüm değişikliği yok.</p>`}
+          </div>`;
+        }
+        if (surface?.kind === "mail_summary") {
+          return html`<div class="df-rec-list">
+            ${surface.items.length ? surface.items.map((it, idx) => html`<div key=${idx} class="df-rec-item">
+              <div><b>${it.subject}</b><div class="df-muted df-sm">${it.from} · ${it.summary}</div></div>
+              <span class=${"fs-badge " + (it.priority === "Acil" ? "warn" : "info")}>${it.priority}</span>
+            </div>`) : html`<p class="df-muted">Özetlenecek e-posta yok.</p>`}
+          </div>`;
+        }
+        if (surface?.kind === "kpi_overview") {
+          return html`<div class="df-rec-list">
+            ${(surface.modules || []).map((m) => html`<button type="button" key=${m.id} class="df-rec-item df-rec-btn" onClick=${() => { const mod = activeAgent.modules.find((x) => x.id === m.id); if (mod) openModule(mod); }}>
+              <span><b>${m.title}</b><span class="df-muted df-sm"> · ${recordWord(m.recordCount)}, ${m.openCount} açık</span></span>
+              <${Icon} n="chevRight" s=${15}/>
+            </button>`)}
+          </div>`;
+        }
+        if (shownRecords && shownRecords.length) {
+          return html`<div class="df-rec-list">
+            ${shownRecords.map((r) => html`<div key=${r.id} class=${"df-rec-item" + (surface?.highlightId === r.id ? " hl" : "")}>
+              <div>
+                <b>${r.title}</b>
+                <div class="df-muted df-sm">${ago(r.created)}${r.amountKurus ? " · " + tl(r.amountKurus) : ""}</div>
+              </div>
+              <button type="button" class=${"fs-btn sm " + (r.status === "tamamlandi" ? "success" : "")} aria-pressed=${r.status === "tamamlandi"} onClick=${() => toggleRecordStatus(r)}>
+                ${r.status === "tamamlandi" ? html`<${Icon} n="check" s=${14}/> Tamamlandı` : "Tamamla"}
+              </button>
+            </div>`)}
+          </div>`;
+        }
+        return html`<div class="df-empty">
+          <p>Bu modülde henüz kayıt yok. Aşağıdakilerden birine dokun ya da kendi cümleni yaz.</p>
+          <div class="df-chip-row wrap">
+            ${examples.map((ex) => html`<button type="button" key=${ex} class="df-chip" disabled=${busy === "speak" || !activeAgent.active} onClick=${() => speak(ex)}>${ex}</button>`)}
+          </div>
+        </div>`;
+      };
+
+      const mailStatus = () => {
+        if (!hasMailModule) return null;
+        const m = state?.mail;
+        if (m?.available && m.accounts?.length) {
+          return html`<span class="fs-badge ok" title=${m.accounts.map((x) => x.email).join(", ")}><${Icon} n="mail" s=${12}/> ${m.accounts[0].email}${m.accounts.length > 1 ? ` +${m.accounts.length - 1}` : ""}</span>`;
+        }
+        if (m?.available) {
+          return html`<button type="button" class="df-link-btn" onClick=${connectMail}><${Icon} n="plug" s=${13}/> E-posta bağla</button>`;
+        }
+        return html`<span class="fs-badge" aria-label="E-posta bağlı değil" title="E-posta hesabı bağlama şu an yalnız yönetici hesabında açık. Dot, kaydettiğin e-posta notlarını özetler.">
+          <${Icon} n="mail" s=${12}/> <span class="df-badge-text">E-posta bağlı değil</span>
+        </span>`;
+      };
+
+      const agentCard = (a) => {
+        const records = a.modules.reduce((s, m) => s + (m.recordCount || 0), 0);
+        const pending = a.pendingApprovals?.length || 0;
+        const isOn = a.id === selectedId;
+        const dupSuffix = nameOrder[a.id] ? ` · ${nameOrder[a.id]}` : "";
+        return html`<div key=${a.id} class=${"df-agent" + (isOn ? " on" : "") + (a.active ? "" : " off")}>
+          ${renaming?.id === a.id
+            ? html`<form class="df-rename" onSubmit=${(e) => { e.preventDefault(); saveRename(); }}>
+                <input class="fs-input" aria-label="Dot adı" value=${renaming.value} autoFocus
+                  onInput=${(e) => setRenaming({ id: a.id, value: e.target.value })}
+                  onKeyDown=${(e) => { if (e.key === "Escape") setRenaming(null); }} onBlur=${saveRename}/>
+              </form>`
+            : html`<button type="button" class="df-agent-main" aria-current=${isOn ? "true" : undefined} title=${`${a.name} · ${shortDate(a.created)} tarihinde oluşturuldu · sürüm ${a.version}`} onClick=${() => selectAgent(a)}>
+                <span class="df-agent-name">
+                  <span class=${"df-status " + (a.active ? "on" : "")} aria-hidden="true"></span>
+                  <span class="df-ellipsis">${a.name}${dupSuffix}</span>
+                </span>
+                <small class="df-agent-meta">${a.modules.length} modül · ${recordWord(records)} · ${a.active ? ago(a.updated) : "Pasif"}</small>
+                ${pending > 0 && html`<span class="fs-badge warn df-agent-pending">${pending} onay bekliyor</span>`}
+              </button>`}
+          <button type="button" class="df-agent-more" aria-label=${`${a.name} seçenekleri`} aria-haspopup="menu" aria-expanded=${menuFor === a.id}
+            onClick=${(e) => {
+              setConfirmDel(null);
+              if (menuFor === a.id) { setMenuFor(null); return; }
+              // Menü sabit konumda açılır; yatay kaydırılan şeritte kesilmez
+              const r = e.currentTarget.getBoundingClientRect();
+              const w = Math.min(280, window.innerWidth - 16);
+              setMenuPos({ top: Math.min(r.bottom + 4, window.innerHeight - 260), left: Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)), width: w });
+              setMenuFor(a.id);
+            }}>
+            <${Icon} n="more" s=${16}/>
+          </button>
+          ${menuFor === a.id && html`<div class="df-agent-menu" role="menu" aria-label=${`${a.name} seçenekleri`} style=${menuPos ? { top: menuPos.top + "px", left: menuPos.left + "px", width: menuPos.width + "px" } : undefined}>
+            ${confirmDel === a.id ? html`<div class="df-confirm" role="alertdialog" aria-label="Silmeyi onayla">
+                <b>${a.name} silinsin mi?</b>
+                <p>${a.modules.length} modül ve ${recordWord(records)} kalıcı olarak silinir. Bu geri alınamaz.</p>
+                <div class="fs-actions">
+                  <button type="button" class="fs-btn danger sm" disabled=${busy === "del"} onClick=${() => deleteAgent(a)}>Kalıcı olarak sil</button>
+                  <button type="button" class="fs-btn sm" onClick=${() => setConfirmDel(null)}>Vazgeç</button>
+                </div>
+              </div>`
+            : html`
+              <button type="button" role="menuitem" onClick=${() => { setMenuFor(null); setRenaming({ id: a.id, value: a.name }); }}><${Icon} n="edit" s=${15}/> Yeniden adlandır</button>
+              <button type="button" role="menuitem" onClick=${() => { setMenuFor(null); patchAgent(a, { active: !a.active }, a.active ? "Dot duraklatıldı" : "Dot etkin"); }}><${Icon} n=${a.active ? "pause" : "play"} s=${15}/> ${a.active ? "Duraklat" : "Etkinleştir"}</button>
+              <button type="button" role="menuitem" disabled=${busy === "dup"} onClick=${() => duplicateAgent(a)}><${Icon} n="copy" s=${15}/> Kopyala</button>
+              <button type="button" role="menuitem" onClick=${() => showHistory(a)}><${Icon} n="history" s=${15}/> Sürüm geçmişi (v${a.version})</button>
+              <button type="button" role="menuitem" class="danger" onClick=${() => setConfirmDel(a.id)}><${Icon} n="trash" s=${15}/> Sil</button>
+            `}
+          </div>`}
+        </div>`;
+      };
+
+      const hasAgents = !!(auth?.user && agents.length);
 
       return html`<section class="df-wrap" aria-label="Dot Fabrikası">
-        <header class="df-hero">
+        ${hasAgents ? html`<header class="df-head">
           <div>
-            <span class="fs-badge info">Zero-UI · Kendini Geliştiren Yapay Zekâ Ekosistemi</span>
-            <h1>Kendi Dot Asistanlarını Üret, Konuşarak ERP/CRM Modüllerini Yaşa</h1>
-            <p>Tasarım ya da karmaşık menüler olmadan telefonda veya ekranda konuş: Dot arka planda veritabanını kursun, e-postaları özetlesin, kayıtları ölçsün, istediğinde kendi modülünü büyütsün ve riskli işlerde senden onay istesin.</p>
+            <h1>Dot Fabrikası</h1>
+            <p>Dot’una yaz ya da konuş; kayıtlar ve özetler yandaki ekrana gelir.</p>
+          </div>
+          <div class="fs-actions">
+            <button type="button" class="fs-btn sm" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${14}/> Nasıl çalışır</button>
+            <button type="button" class="fs-btn primary sm" onClick=${() => setCustomOpen((v) => !v)} aria-expanded=${customOpen}><${Icon} n="plus" s=${14}/> Yeni Dot</button>
+          </div>
+        </header>` : html`<header class="df-hero">
+          <div>
+            <span class="fs-badge info">Zero-UI · Konuşarak yönetilen asistanlar</span>
+            <h1>Kendi Dot asistanını üret, konuşarak yönet</h1>
+            <p>Menüye ihtiyaç yok: telefonda veya ekranda konuş. Dot arka planda modülünü kurar, e-postaları özetler, kayıtları ölçer ve riskli işlerde senden onay ister.</p>
             <div class="fs-actions">
-              <button type="button" class="fs-btn primary" onClick=${() => setCustomOpen((v) => !v)}><${Icon} n="plus" s=${15}/> Yeni Özel Dot Üret</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("rehber")}><${Icon} n="bookOpen" s=${15}/> Hazır Şablonlar & Rehber</button>
-              <button type="button" class="fs-btn" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${15}/> Kurumsal Tanıtım & Mimari</button>
+              <button type="button" class="fs-btn primary" onClick=${() => setCustomOpen((v) => !v)}><${Icon} n="plus" s=${15}/> Yeni Dot üret</button>
+              <button type="button" class="fs-btn" onClick=${() => setTab("rehber")}><${Icon} n="bookOpen" s=${15}/> Şablonlar</button>
+              <button type="button" class="fs-btn" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${15}/> Nasıl çalışır</button>
             </div>
           </div>
-          <img class="df-hero-img" src="brand/ecosystem/dot-ecosystem-hero.jpg" alt="Gitmapp Dot Ekosistem Mimarisi"/>
-        </header>
+          <img class="df-hero-img" src="brand/ecosystem/dot-ecosystem-hero.jpg" alt="Gitmapp Dot ekosistemi"/>
+        </header>`}
 
         ${customOpen && html`<form class="fs-panel" onSubmit=${spawnCustom}>
-          <b>Yeni Özel Dot Asistanı Tasarla</b>
+          <b>Yeni Dot tasarla</b>
           <div class="fs-grid2">
-            <div class="fs-field"><label for="df-name">Dot Adı *</label><input id="df-name" class="fs-input" name="name" required placeholder="Örn. Finans & Mail Asistanım"/></div>
-            <div class="fs-field"><label for="df-role">Görev Unvanı</label><input id="df-role" class="fs-input" name="roleTitle" placeholder="Örn. Günlük ERP, CRM ve Yönetici Asistanı"/></div>
-            <div class="fs-field"><label for="df-cat">Uzmanlık Alanı</label><select id="df-cat" class="fs-select" name="category">
-              <option value="yonetici">Yönetici & E-Posta</option>
-              <option value="crm">CRM & Müşteri İlişkisi</option>
-              <option value="erp">ERP & Finans / Stok</option>
-              <option value="saha">Saha Satış & Demo</option>
-              <option value="kisisel">Kişisel Asistan & Ölçüm</option>
-              <option value="ozel">Özel Modül Uzmanı</option>
+            <div class="fs-field"><label for="df-name">Dot adı *</label><input id="df-name" class="fs-input" name="name" required placeholder="Örn. Finans ve mail asistanım"/></div>
+            <div class="fs-field"><label for="df-role">Görevi</label><input id="df-role" class="fs-input" name="roleTitle" placeholder="Örn. Günlük ERP ve CRM asistanı"/></div>
+            <div class="fs-field"><label for="df-cat">Uzmanlık</label><select id="df-cat" class="fs-select" name="category">
+              <option value="yonetici">Yönetici ve e-posta</option>
+              <option value="crm">CRM ve müşteri</option>
+              <option value="erp">ERP, finans ve stok</option>
+              <option value="saha">Saha satış ve demo</option>
+              <option value="kisisel">Kişisel asistan ve ölçüm</option>
+              <option value="ozel">Özel modül</option>
             </select></div>
-            <div class="fs-field"><label for="df-acc">Vurgu Rengi</label><input id="df-acc" class="fs-input" type="color" name="accent" defaultValue="#2563eb"/></div>
+            <div class="fs-field"><label for="df-acc">Vurgu rengi</label><input id="df-acc" class="fs-input" type="color" name="accent" defaultValue="#2563eb"/></div>
           </div>
-          <div class="fs-field"><label for="df-per">Nasıl Davransın ve Neleri Yönetebilsin?</label><textarea id="df-per" class="fs-textarea" name="persona" placeholder="Örn. Gelen mailleri özetlesin, satış fırsatlarını kaydetsin, haftalık nakit akışını tek ekranda ölçsün…"></textarea></div>
+          <div class="fs-field"><label for="df-per">Nasıl davransın, neleri yönetsin?</label><textarea id="df-per" class="fs-textarea" name="persona" placeholder="Örn. Gelen mailleri özetlesin, satış fırsatlarını kaydetsin, haftalık nakit akışını ölçsün…"></textarea></div>
           <div class="fs-actions">
-            <button type="submit" class="fs-btn primary" disabled=${busy === "custom"}>Dot’u Üret ve Canlıya Al</button>
+            <button type="submit" class="fs-btn primary" disabled=${busy === "custom"}>Dot’u üret</button>
             <button type="button" class="fs-btn" onClick=${() => setCustomOpen(false)}>Vazgeç</button>
           </div>
         </form>`}
 
-        <nav class="fs-tabs" role="tablist" aria-label="Dot Fabrikası görünümleri">
+        <nav class="df-tabs" role="tablist" aria-label="Dot Fabrikası görünümleri">
           ${[
-            ["sahne", `Canlı Zero-UI Sahne (${state?.agents?.length || 0})`],
-            ["rehber", "Şablonlar & Öğretici Rehber (6)"],
-            ["guvenlik", `Güvenlik Kalkanı & Denetim (${state?.summary?.pendingApprovals || 0})`],
-          ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
+            ["sahne", "Sahne", agents.length || null, ""],
+            ["rehber", "Şablonlar", catalog?.blueprints?.length || null, ""],
+            ["guvenlik", "Güvenlik", pendingTotal || null, "warn"],
+          ].map(([k, l, n, tone]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"df-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>
+            ${l}${n ? html`<span class=${"df-count " + tone} aria-label=${tone ? `${n} onay bekliyor` : `${n}`}>${n}</span>` : null}
+          </button>`)}
         </nav>
 
         ${tab === "sahne" && html`
-          ${!auth?.user ? html`<div class="fs-panel" style=${{ textAlign: "center", padding: "30px" }}>
-            <h2>Kendi Dot Asistanlarını Üretmek İçin Giriş Yap</h2>
-            <p style=${{ color: "var(--muted)" }}>Ürettiğin tüm Dot’lar, dinamik ERP/CRM modüllerin ve kayıtların yalnızca senin hesabında şifreli ve izole saklanır.</p>
-            <div><button type="button" class="fs-btn primary" onClick=${() => openAuth("Dot Fabrikası için giriş yapın.")}>Giriş Yap / Başla</button></div>
-          </div>` : !state?.agents?.length ? html`<div class="fs-panel">
-            <b>İlk Dot’unu 1 Tıkla Üret</b>
-            <p style=${{ color: "var(--muted)", margin: 0 }}>Aşağıdaki hazır uzman şablonlardan birini seçerek saniyeler içinde konuşarak yönetilen ERP, CRM veya Kişisel Yönetici Dot’unu başlat.</p>
+          ${!auth?.user ? html`<div class="fs-panel df-center">
+            <h2>Dot üretmek için giriş yap</h2>
+            <p class="df-muted">Dot’ların, modüllerin ve kayıtların yalnız senin hesabında saklanır.</p>
+            <div><button type="button" class="fs-btn primary" onClick=${() => openAuth("Dot Fabrikası için giriş yapın.")}>Giriş yap</button></div>
+          </div>` : !agents.length ? html`<div class="fs-panel">
+            <b>İlk Dot’unu tek dokunuşla üret</b>
+            <p class="df-muted" style=${{ margin: 0 }}>Hazır bir şablon seç; Dot modülleriyle birlikte saniyeler içinde hazır olur.</p>
             <div class="df-grid3">
               ${(catalog?.blueprints || []).map((bp) => html`<article key=${bp.id} class="df-card">
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div class="df-card-top">
                   <h3>${bp.name}</h3>
                   <span class="fs-badge info">${bp.starterModules.length} modül</span>
                 </div>
                 <p>${bp.summary}</p>
-                <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu Dot’u Üret</button>
+                <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu Dot’u üret</button>
               </article>`)}
             </div>
           </div>` : html`<div class="df-stage">
-            <aside class="fs-panel" aria-label="Ürettiğim Dot asistanları">
-              <b>Dot Ekibim (${state.agents.length})</b>
-              <div class="fs-deal-list">
-                ${state.agents.map((a) => html`<button type="button" key=${a.id}
-                  class=${"fs-deal-card" + (a.id === selectedId ? " on" : "")}
-                  onClick=${() => {
-                    setSelectedId(a.id);
-                    const s = [...(a.turns || [])].reverse().find((t) => t.surface)?.surface || null;
-                    setSurface(s);
-                  }}>
-                  <b><span>${a.name}</span><span class="fs-badge">v${a.version}</span></b>
-                  <small>${a.roleTitle} · ${a.modules.length} modül</small>
-                </button>`)}
+            <aside class="df-list" aria-label="Dot’larım">
+              <div class="df-list-head">
+                <b>Dot’larım</b>
+                <button type="button" class="df-icon-btn" aria-label="Şablondan yeni Dot" title="Şablondan yeni Dot" onClick=${() => setTab("rehber")}><${Icon} n="plus" s=${16}/></button>
               </div>
-              <button type="button" class="fs-btn sm" onClick=${() => setTab("rehber")}><${Icon} n="plus" s=${14}/> Şablondan Yeni Dot</button>
+              <div class="df-agent-list">${agents.map(agentCard)}</div>
             </aside>
 
-            <section class="fs-panel" aria-label="Sesli ve yazılı Dot yönetimi">
-              <div style=${{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <span class=${"df-orb" + (listening ? " is-live" : "")} style=${{ background: activeAgent?.accent || "#2563eb" }} aria-hidden="true"><${Icon} n=${listening ? "mic" : "sparkles"} s=${19}/></span>
-                <div>
-                  <b>${activeAgent?.name}</b>
-                  <div style=${{ fontSize: "12.5px", color: "var(--muted)" }}>${activeAgent?.roleTitle}</div>
+            <section class="df-chat" aria-label="Dot ile konuşma">
+              <header class="df-chat-head">
+                <span class=${"df-orb" + (listening ? " is-live" : "")} style=${{ background: activeAgent?.accent || "#2563eb" }} aria-hidden="true"><${Icon} n=${listening ? "mic" : "sparkles"} s=${17}/></span>
+                <div class="df-chat-title">
+                  <b class="df-ellipsis">${activeAgent?.name}</b>
+                  <small class="df-ellipsis">${activeAgent?.roleTitle}</small>
                 </div>
-              </div>
-              <div class="fs-dot-feed" role="log" aria-label="Dot konuşması">
-                ${(activeAgent?.turns || []).map((t) => html`<div key=${t.id} class=${"fs-msg " + (t.role === "dot" ? "dot" : "rep")}>
-                  <small>${t.role === "dot" ? activeAgent.name : (t.channel === "voice" ? "Sen (Sesli)" : "Sen")}</small>
+                ${mailStatus()}
+              </header>
+
+              ${(activeAgent?.pendingApprovals || []).map((ap) => html`<div key=${ap.id} class="df-guard-inline" role="alert">
+                <span><${Icon} n="shield" s=${14}/> ${ap.summary}</span>
+                <span class="fs-actions">
+                  <button type="button" class="fs-btn success sm" onClick=${() => decideApproval(ap.id, true)}>Onayla</button>
+                  <button type="button" class="fs-btn sm" onClick=${() => decideApproval(ap.id, false)}>Reddet</button>
+                </span>
+              </div>`)}
+
+              <div class="df-feed" role="log" aria-live="polite" aria-label="Dot konuşması" ref=${feedRef}>
+                ${(activeAgent?.turns || []).map((t) => html`<div key=${t.id} class=${"df-msg " + (t.role === "dot" ? "is-dot" : "is-me")}>
+                  <small>${t.role === "dot" ? activeAgent.name : (t.channel === "voice" ? "Sen · sesli" : "Sen")}</small>
                   <div>${t.text}</div>
                 </div>`)}
+                ${busy === "speak" && html`<div class="df-msg is-dot df-typing" aria-label="Dot yanıtlıyor"><span></span><span></span><span></span></div>`}
               </div>
-              <div class="fs-actions">
-                <button type="button" class="fs-btn sm" disabled=${busy === "speak"} onClick=${() => speak("Bugünkü mailleri özetle")}>Mailleri Özetle</button>
-                <button type="button" class="fs-btn sm" disabled=${busy === "speak"} onClick=${() => speak("Durumu ölç ve KPI özetini ekrana getir")}>KPI Ölç</button>
-                <button type="button" class="fs-btn sm" disabled=${busy === "speak"} onClick=${() => speak("Modülü geliştir: öncelik ve termin tarihi alanı ekle")}>Modülü Büyüt</button>
-              </div>
-              <form style=${{ display: "flex", gap: "8px" }} onSubmit=${(e) => { e.preventDefault(); speak(); }}>
-                <input class="fs-input" aria-label="Dot’a komut veya kayıt söyle" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya yaz: “18.500 TL gider kaydet” / “Stok modülü kur”…"/>
-                <button type="button" class=${"fs-btn " + (listening ? "danger" : "")} aria-label="Sesli konuş" onClick=${startVoice}><${Icon} n="mic" s=${16}/></button>
-                <button type="submit" class="fs-btn primary" disabled=${busy === "speak" || !draft.trim()}>Uygula</button>
-              </form>
+
+              ${activeAgent && !activeAgent.active ? html`<div class="df-paused">
+                <span>Bu Dot duraklatıldı; komut almıyor.</span>
+                <button type="button" class="fs-btn sm" onClick=${() => patchAgent(activeAgent, { active: true }, "Dot etkin")}><${Icon} n="play" s=${14}/> Etkinleştir</button>
+              </div>` : html`
+                <div class="df-chip-row" role="group" aria-label="Hızlı komutlar">
+                  ${quickActions.map(([label, cmd, ic]) => html`<button type="button" key=${label} class="df-chip" disabled=${busy === "speak"} onClick=${() => speak(cmd)}><${Icon} n=${ic} s=${13}/> ${label}</button>`)}
+                </div>
+                <form class=${"df-composer" + (listening ? " is-live" : "")} onSubmit=${(e) => { e.preventDefault(); speak(); }}>
+                  <textarea aria-label="Dot’a komut yaz" rows=${Math.min(5, Math.max(1, draft.split("\n").length))} value=${draft}
+                    onInput=${(e) => setDraft(e.target.value)}
+                    onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); speak(); } }}
+                    placeholder=${listening ? "Dinliyorum…" : "Yaz ya da konuş: “18.500 TL gider kaydet”, “Stok modülü kur”"}></textarea>
+                  <div class="df-composer-actions">
+                    <button type="button" class=${"df-icon-btn" + (listening ? " live" : "")} aria-label=${listening ? "Dinlemeyi durdur" : "Sesli konuş"} aria-pressed=${listening} onClick=${startVoice}><${Icon} n="mic" s=${17}/></button>
+                    <button type="submit" class="df-send" aria-label="Gönder" disabled=${busy === "speak" || !draft.trim()}><${Icon} n="arrowUp" s=${17}/></button>
+                  </div>
+                </form>
+                <p class="df-note">Dot işlemleri kredi harcamaz. Para, dışarıya mesaj ve silme işleri önce onayına gelir.</p>
+              `}
             </section>
 
-            <section class="df-surface" aria-label="Zero-UI Anlık Canlı Yüzey">
+            <section class="df-surface" aria-label="Canlı ekran">
               <div class="df-surface-head">
-                <div>
-                  <span class="fs-badge ok">Anlık Zero-UI Ekranı</span>
-                  <h3 style=${{ margin: "6px 0 0" }}>${surface?.title || activeAgent?.modules?.[0]?.title || "Canlı Çalışma Yüzeyi"}</h3>
+                <div class="df-surface-title">
+                  <small class="df-muted">Canlı ekran</small>
+                  <h3>${surface?.title || activeAgent?.modules?.find((m) => m.id === currentModuleId)?.title || "Çalışma yüzeyi"}</h3>
                 </div>
-                ${surface?.version && html`<span class="fs-badge info">Şema v${surface.version}</span>`}
+                ${surface?.version && html`<span class="fs-badge info">v${surface.version}</span>`}
               </div>
 
-              ${surface?.kpis?.length > 0 && html`<div class="fs-kpis">
-                ${surface.kpis.map((k, i) => html`<div key=${i} class="fs-kpi"><small>${k.label}</small><strong>${k.value}</strong></div>`)}
+              ${activeAgent?.modules?.length > 0 && html`<div class="df-mod-tabs" role="tablist" aria-label="Modüller">
+                ${activeAgent.modules.map((m) => html`<button type="button" role="tab" key=${m.id} aria-selected=${currentModuleId === m.id} class=${"df-mod-tab" + (currentModuleId === m.id ? " on" : "")} onClick=${() => openModule(m)}>
+                  <span class="df-ellipsis">${m.title}</span><small>${recordWord(m.recordCount)}</small>
+                </button>`)}
               </div>`}
 
-              ${surface?.kind === "approval" && html`<div class="df-guard-box" role="alert">
-                <b><${Icon} n="shield" s=${15}/> Güvenlik Kalkanı · İnsan Onayı Gerekli</b>
-                <div>${surface.summary}</div>
-                <div class="fs-actions">
-                  <button type="button" class="fs-btn success sm" onClick=${() => decideApproval(surface.approvalId, true)}>Onayla</button>
-                  <button type="button" class="fs-btn danger sm" onClick=${() => decideApproval(surface.approvalId, false)}>Reddet</button>
-                </div>
+              ${surface?.kpis?.length > 0 && surface.kind !== "approval" && html`<div class="df-kpis">
+                ${surface.kpis.map((k, i) => html`<div key=${i} class="df-kpi"><small>${k.label}</small><strong>${k.value}</strong></div>`)}
               </div>`}
 
-              ${surface?.kind === "mail_summary" && html`<div class="df-rec-list">
-                ${surface.items.length ? surface.items.map((it, idx) => html`<div key=${idx} class="df-rec-item">
-                  <div><b>${it.subject}</b><div style=${{ fontSize: "12.5px", color: "var(--muted)" }}>${it.from} · ${it.summary}</div></div>
-                  <span class=${"fs-badge " + (it.priority === "Acil" ? "warn" : "info")}>${it.priority}</span>
-                </div>`) : html`<p style=${{ color: "var(--muted)" }}>Özetlenecek e-posta kaydı bekleniyor.</p>`}
-              </div>`}
+              ${surfaceBody()}
 
-              ${(surface?.records || activeAgent?.modules?.[0]?.records) && surface?.kind !== "mail_summary" && surface?.kind !== "approval" && html`
+              <details class="df-activity">
+                <summary>Son etkinlik ${agentAudits.length ? html`<span class="df-muted">(${agentAudits.length})</span>` : null}</summary>
                 <div class="df-rec-list">
-                  ${(surface?.records || activeAgent?.modules?.[0]?.records || []).length
-                    ? (surface?.records || activeAgent?.modules?.[0]?.records || []).map((r) => html`<div key=${r.id} class=${"df-rec-item" + (surface?.highlightId === r.id ? " hl" : "")}>
-                      <div>
-                        <b>${r.title}</b>
-                        <div style=${{ fontSize: "12px", color: "var(--muted)" }}>${r.created}${r.amountKurus ? " · " + tl(r.amountKurus) : ""}</div>
-                      </div>
-                      <button type="button" class=${"fs-btn sm " + (r.status === "tamamlandi" ? "success" : "")} onClick=${() => toggleRecordStatus(r)}>
-                        ${r.status === "tamamlandi" ? "Tamamlandı ✓" : "Tamamla"}
-                      </button>
-                    </div>`)
-                    : html`<p style=${{ color: "var(--muted)", fontSize: "13.5px" }}>Bu modülde henüz kayıt yok. Soldan konuşarak “12.500 TL gider kaydet” veya “Yeni müşteri ekle” demen yeterli.</p>`}
+                  ${agentAudits.slice(0, 8).map((au) => html`<div key=${au.id} class="df-rec-item"><span>${au.summary}</span><small class="df-muted">${ago(au.created)}</small></div>`)}
+                  ${!agentAudits.length && html`<p class="df-muted df-sm">Henüz etkinlik yok.</p>`}
                 </div>
-              `}
-
-              ${activeAgent?.modules?.length > 0 && html`<div style=${{ marginTop: "auto", paddingTop: "10px", borderTop: "1px solid var(--line)" }}>
-                <small style=${{ color: "var(--muted)", display: "block", marginBottom: "6px" }}>Bu Dot’un Arka Plandaki Modülleri (Tıkla & Ekrana Getir)</small>
-                <div class="fs-actions">
-                  ${activeAgent.modules.map((m) => html`<button type="button" key=${m.id} class="fs-btn sm" onClick=${() => setSurface({ kind: "module", moduleId: m.id, title: m.title, version: m.version, kpis: m.kpis, fields: m.fields, records: m.records })}>
-                    ${m.title} (v${m.version} · ${m.recordCount})
-                  </button>`)}
-                </div>
-              </div>`}
+                <button type="button" class="df-link-btn" onClick=${() => go("otomasyon")}><${Icon} n="automation" s=${13}/> Bir komutu düzenli çalıştır (Otomasyonlar)</button>
+              </details>
             </section>
           </div>`}
         `}
 
-        ${tab === "rehber" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        ${tab === "rehber" && html`<div class="df-col">
           <div class="fs-panel">
-            <b>4 Adımda Kendi Kendini Geliştiren Dot Ekosistemi Nasıl Kurulur?</b>
+            <b>Dot üç adımda kurulur</b>
             <div class="df-grid3">
-              <div class="df-card"><b>1. Uzman Dot Üret</b><p>Yönetici, CRM, ERP veya Saha için tek tıkla ayrı bir Dot oluştur. Her Dot kendi hafızasına ve izin kalkanına sahiptir.</p></div>
-              <div class="df-card"><b>2. Tasarımsız Konuşarak Yönet</b><p>Telefonda veya iPad’de konuş: “Mailleri özetle”, “35.000 TL fırsat kaydet” veya “Stok modülü kur”. Sadece istediğin kart ekrana gelir.</p></div>
-              <div class="df-card"><b>3. Öz-Evrimle Modülü Büyüt</b><p>İhtiyaç değiştikçe “Bu modüle vade tarihi alanı ekle” de. Dot mevcut kayıtlarını koruyarak şemasını v2, v3 diye büyütür.</p></div>
+              <div class="df-card"><b>1. Dot üret</b><p>Yönetici, CRM, ERP veya saha için tek dokunuşla ayrı bir Dot oluştur. Her Dot’un kendi hafızası ve izinleri vardır.</p></div>
+              <div class="df-card"><b>2. Konuşarak yönet</b><p>“Mailleri özetle”, “35.000 TL fırsat kaydet” veya “Stok modülü kur” de. Yalnız ihtiyacın olan kart ekrana gelir.</p></div>
+              <div class="df-card"><b>3. Modülü büyüt</b><p>“Bu modüle vade tarihi alanı ekle” de. Dot kayıtlarını koruyarak modülü v2, v3 diye büyütür.</p></div>
             </div>
           </div>
 
           <div class="df-grid3">
             ${(catalog?.blueprints || []).map((bp) => html`<article key=${bp.id} class="df-card">
-              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div class="df-card-top">
                 <h3>${bp.name}</h3>
-                <span class="fs-badge info">${bp.category.toUpperCase()}</span>
+                <span class="fs-badge">${bp.starterModules.length} modül</span>
               </div>
               <p>${bp.summary}</p>
               <div class="df-examples">
-                <small style=${{ color: "var(--muted)", fontWeight: 700 }}>Örnek Sesli Komutlar:</small>
+                <small class="df-muted"><b>Örnek komutlar</b></small>
                 ${bp.voiceExamples.map((ex, i) => html`<div key=${i} class="df-ex-pill">“${ex}”</div>`)}
               </div>
-              <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu Dot’u Üret ve Dene</button>
+              <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu Dot’u üret</button>
             </article>`)}
           </div>
         </div>`}
 
-        ${tab === "guvenlik" && html`<div class="fs-grid2">
+        ${tab === "guvenlik" && html`<div class="fs-grid2 df-sec">
           <div class="fs-panel">
-            <b>Aktif Dot Güvenlik Kalkanı ${activeAgent ? `(${activeAgent.name})` : ""}</b>
+            <b>İzinler ${activeAgent ? html`<span class="df-muted">· ${activeAgent.name}</span>` : ""}</b>
             ${activeAgent ? html`
               ${[
-                ["read_records", "Kayıtları Okuma ve Özetleme", false],
-                ["write_records", "Konuşarak Kayıt Ekleme / Güncelleme", false],
-                ["create_modules", "İhtiyaç Anında Yeni Modül Kurma", false],
-                ["evolve_schema", "Veri Kayıpsız Modül Büyütme (Öz-Evrim)", false],
-                ["summarize_mail", "E-Posta Özetleme ve Aksiyon Çıkarma", false],
-                ["require_approval_external", "Dışa E-Posta / Mesaj → Zorunlu İnsan Onayı", true],
-                ["require_approval_money", "Para / Ödeme / Havale → Zorunlu İnsan Onayı", true],
-                ["require_approval_archive", "Veri Kaldırma / Arşiv → Zorunlu İnsan Onayı", true],
+                ["read_records", "Kayıtları okuma ve özetleme", false],
+                ["write_records", "Konuşarak kayıt ekleme", false],
+                ["create_modules", "Yeni modül kurma", false],
+                ["evolve_schema", "Modülü kayıpsız büyütme", false],
+                ["summarize_mail", "E-posta özetleme", false],
+                ["require_approval_external", "Dışarıya e-posta / mesaj → onay şart", true],
+                ["require_approval_money", "Para / ödeme / havale → onay şart", true],
+                ["require_approval_archive", "Silme / arşiv → onay şart", true],
               ].map(([k, label, locked]) => html`<div key=${k} class="df-toggle-row">
                 <span>${label}</span>
                 ${locked
-                  ? html`<span class="fs-badge ok">Kilitli Koruma ✓</span>`
-                  : html`<button type="button" class=${"fs-btn sm " + (activeAgent.permissions[k] ? "success" : "")} onClick=${() => togglePerm(k)}>${activeAgent.permissions[k] ? "Açık" : "Kapalı"}</button>`}
+                  ? html`<span class="fs-badge ok"><${Icon} n="lock" s=${12}/> Her zaman açık</span>`
+                  : html`<button type="button" role="switch" aria-checked=${!!activeAgent.permissions[k]} aria-label=${label} class=${"df-switch" + (activeAgent.permissions[k] ? " on" : "")} onClick=${() => togglePerm(k)}><span></span></button>`}
               </div>`)}
-            ` : html`<p style=${{ color: "var(--muted)" }}>İzinleri görmek için önce bir Dot üretin.</p>`}
+            ` : html`<p class="df-muted">İzinleri görmek için önce bir Dot üret.</p>`}
           </div>
 
           <div class="fs-panel">
-            <b>Onay Bekleyen Riskli İşlemler & Denetim İzi</b>
-            ${(state?.approvals || []).map((ap) => html`<div key=${ap.id} class="df-guard-box">
-              <b>${ap.agentName} · ${ap.kind}</b>
+            <b>Onay bekleyenler ve denetim izi</b>
+            ${(state?.approvals || []).length ? (state.approvals).map((ap) => html`<div key=${ap.id} class="df-guard-box">
+              <b>${ap.agentName}</b>
               <div>${ap.summary}</div>
               <div class="fs-actions">
                 <button type="button" class="fs-btn success sm" onClick=${() => decideApproval(ap.id, true)}>Onayla</button>
-                <button type="button" class="fs-btn danger sm" onClick=${() => decideApproval(ap.id, false)}>Reddet</button>
+                <button type="button" class="fs-btn sm" onClick=${() => decideApproval(ap.id, false)}>Reddet</button>
               </div>
-            </div>`)}
+            </div>`) : html`<p class="df-muted df-sm">Onay bekleyen işlem yok.</p>`}
             <div class="df-rec-list">
               ${(state?.audits || []).map((au) => html`<div key=${au.id} class="df-rec-item">
-                <span>${au.summary}</span><small style=${{ color: "var(--muted)" }}>${au.created}</small>
+                <span>${au.summary}</span><small class="df-muted">${ago(au.created)}</small>
               </div>`)}
             </div>
           </div>

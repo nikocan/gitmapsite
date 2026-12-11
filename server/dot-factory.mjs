@@ -432,8 +432,16 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalModules = q("SELECT COUNT(*) n FROM dot_modules WHERE owner_id=?").get(user.id).n;
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
+    // E-posta bağlantı durumu: yalnız hesap sayısı ve adres; kimlik bilgisi asla dönmez.
+    let mail = { available: !!isAdmin(user), accounts: [] };
+    if (mail.available) {
+      try {
+        mail.accounts = q("SELECT provider, email, status FROM dot_mail_accounts WHERE user_id=? ORDER BY created DESC LIMIT 5").all(user.id)
+          .map((r) => ({ provider: r.provider, email: r.email, status: r.status }));
+      } catch { mail.accounts = []; }
+    }
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, mail,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -482,6 +490,33 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       .run(name, roleTitle, persona, JSON.stringify(perms), active, nowSql(), a.id);
     audit(user.id, a.id, "agent_updated", `Dot ayarları ve güvenlik izinleri güncellendi: ${name}`);
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
+  });
+
+  // Dot'u kopyala: modül şemaları ve izinler kopyalanır, kayıtlar ve konuşmalar kopyalanmaz.
+  route("POST", "/api/dot-factory/agents/:id/duplicate", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const id = "DA" + rid(8).toUpperCase();
+    const name = clip(`${a.name} (kopya)`, 80);
+    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, permissions_json, active, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,1,1,?,?)`)
+      .run(id, user.id, name, a.role_title, a.persona, a.category, a.icon, a.accent, a.permissions_json, nowSql(), nowSql());
+    for (const m of q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id)) {
+      createModuleInternal(user.id, id, { title: m.title, kind: m.kind, description: m.description, fields: jparse(m.schema_json, []), kpis: jparse(m.kpis_json, []) });
+    }
+    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
+      .run(user.id, id, "dot", "text", `${name} hazır. Modüllerin yapısı kopyalandı, kayıtlar boş başlıyor.`, "null");
+    audit(user.id, id, "agent_duplicated", `Dot kopyalandı: ${a.name} → ${name}`);
+    return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(id), true) };
+  });
+
+  // Dot'u sil: modülleri, kayıtları, konuşmaları ve bekleyen onayları birlikte kalıcı olarak silinir.
+  // Arayüz bunu yalnız açık onaydan sonra çağırır; denetim izine silme kaydı düşer.
+  route("DELETE", "/api/dot-factory/agents/:id", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const records = q("SELECT COUNT(*) n FROM dot_records WHERE agent_id=?").get(a.id).n;
+    q("DELETE FROM dot_agents WHERE id=? AND owner_id=?").run(a.id, user.id);
+    audit(user.id, a.id, "agent_deleted", `Dot silindi: ${a.name} (${records} kayıt ile birlikte)`);
+    return { ok: true, deleted: a.id, records };
   });
 
   // Zero-UI Sesli / Yazılı Konuşma → Anlık İşlem, Modül Kurulumu, Evrim, Mail Özeti ve Ekrana Kart Getirme
