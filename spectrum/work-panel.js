@@ -317,7 +317,7 @@
         <button type="button" class="gm-trail-row" aria-expanded=${open} aria-controls=${listId} onClick=${() => setOpen((v) => !v)}>
           <${FlowGlyph} kind=${kind} state=${glyphState} size=${18}/>
           <span class=${"gm-trail-txt" + (t.state === "running" ? " gm-wp-shimmer" : "")} role=${t.state === "running" ? "status" : undefined}>${t.label}</span>
-          <span class="gm-trail-verb" data-kind=${kindOf(cur || {})}>${verb}${t.state === "running" ? html`<i class="gm-dots" aria-hidden="true"><i></i><i></i><i></i></i>` : ""}</span>
+          ${verb !== t.label && html`<span class="gm-trail-verb" data-kind=${kindOf(cur || {})}>${verb}${t.state === "running" ? html`<i class="gm-dots" aria-hidden="true"><i></i><i></i><i></i></i>` : ""}</span>`}
           <${Icon} n=${open ? "chevDown" : "chevRight"} s=${14}/>
         </button>
         ${open && html`<ol class="gm-trail-steps" id=${listId}>

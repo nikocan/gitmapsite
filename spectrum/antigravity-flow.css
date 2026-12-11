@@ -835,3 +835,7 @@
     display: flex;
   }
 }
+
+/* v6.115: çalışan görev rıhtımında işlem türünün canlı glifi */
+.ag-task-dock-glyph { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; flex: none; background: color-mix(in srgb, var(--gk, var(--spectrum-accent, #8ab4f8)) 14%, transparent); }
+.ag-task-dock-item-ic .gm-fglyph { vertical-align: middle; }

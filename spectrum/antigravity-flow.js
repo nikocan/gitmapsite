@@ -591,7 +591,7 @@
       return html`<div class="ag-task-dock" role=${statusRole ? "status" : "region"} aria-label="Çalışan görevler">
         <div class="ag-task-dock-head">
           <button type="button" class="ag-task-dock-toggle" aria-expanded=${expanded} onClick=${() => setExpanded((v) => !v)}>
-            <span class="ag-task-dock-dot" aria-hidden="true"></span>
+            ${FlowGlyph ? html`<span class="ag-task-dock-glyph" aria-hidden="true"><${FlowGlyph} kind=${kindOfStep({ tool: primary.tool })} state=${cancelling ? "stopped" : "running"} size=${16}/></span>` : html`<span class="ag-task-dock-dot" aria-hidden="true"></span>`}
             <span class="ag-task-dock-count">${count} görev çalışıyor</span>
             ${timeStr && html`<time class="ag-task-dock-time">${timeStr}</time>`}
             ${metaText && html`<span class="ag-task-dock-meta">${metaText}</span>`}
@@ -607,7 +607,7 @@
         </div>
         ${expanded && html`<div class="ag-task-dock-list">
           ${activeTasks.map((task, idx) => html`<div key=${task.id || idx} class="ag-task-dock-item">
-            <span class="ag-task-dock-item-ic" aria-hidden="true"><${Icon} n=${iconForTool(task.tool)} s=${13}/></span>
+            <span class="ag-task-dock-item-ic" aria-hidden="true">${FlowGlyph ? html`<${FlowGlyph} kind=${kindOfStep({ tool: task.tool })} state="running" size=${14}/>` : html`<${Icon} n=${iconForTool(task.tool)} s=${13}/>`}</span>
             <span class="ag-task-dock-item-text">${task.label || task.command}</span>
             ${task.detail && task.detail !== task.label && html`<code class="ag-task-dock-item-det">${task.detail}</code>`}
           </div>`)}

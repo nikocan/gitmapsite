@@ -211,6 +211,14 @@
 .df-activity summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center;gap:6px}
 .df-activity[open] .df-rec-list{margin:6px 0}
 
+/* Sürüm geçmişi */
+.df-ver{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.df-ver>b{font-size:13.5px}
+.df-ver-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0}
+.df-ver-main{flex:1;min-width:140px;display:flex;flex-direction:column;font-size:13px}
+.df-ver-ask{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.df-ver-ask small{color:var(--muted);font-size:12px}
+
 /* Güvenlik sekmesi */
 .df-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13.5px}
 .df-switch{flex:none;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--line);position:relative;cursor:pointer;padding:0}

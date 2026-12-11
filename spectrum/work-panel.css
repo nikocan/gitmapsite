@@ -99,7 +99,7 @@
 .gm-trail-steps code,.gm-wp-files code{font-size:12px;padding:1px 6px;border-radius:6px;background:var(--gm-flow-soft);color:var(--spectrum-text,#e8e8ec)}
 .gm-trail-more button{min-height:36px;border:0;background:none;padding:0 4px;color:var(--spectrum-accent,#8ab4f8);font:600 12.5px/1 inherit;cursor:pointer}
 @keyframes gm-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-@media(max-width:520px){.gm-trail-meta>:first-child{display:none}.gm-trail-verb{display:none}}
+@media(max-width:520px){.gm-trail-meta>:first-child{display:none}.gm-trail[data-state="running"] .gm-trail-verb{display:none}}
 
 /* ---------- Çalışma paneli ---------- */
 .gm-wp{display:flex;flex-direction:column;gap:16px;padding:18px 18px calc(18px + var(--safe-b,0px));overflow:auto;height:100%;font-size:13.5px;line-height:1.5;color:var(--spectrum-text,var(--tx))}
