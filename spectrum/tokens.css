@@ -59,6 +59,11 @@
  --spectrum-enter:240ms;
  --spectrum-shadow:0 16px 40px -8px rgba(4,7,15,.62),0 0 0 1px rgba(255,255,255,.04) inset;
  --spectrum-surface-shadow:0 1px 2px rgba(4,7,15,.28);
+ /* v6.109 Antigravity sade yüzeyler: ince çizgi + hafif ton; kalın yan (sol) vurgu çizgisi kullanılmaz */
+ --ag-surface:color-mix(in srgb,var(--spectrum-text) 4%,transparent);
+ --ag-surface-strong:color-mix(in srgb,var(--spectrum-text) 7%,transparent);
+ --ag-hairline:color-mix(in srgb,var(--spectrum-text) 11%,transparent);
+ --ag-radius:12px;
 
  /* Composer, Conversation & Gemini Atmosphere */
  --prompt-send-fill:#a8c7fa;

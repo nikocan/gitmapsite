@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Antigravity sade yüzeyler (v6.109.0)
+
+- **Nerede?** Tokenlar `spectrum/tokens.css` (`--ag-surface`, `--ag-surface-strong`, `--ag-hairline`, `--ag-radius`); "Şu an" kartı `spectrum/work-panel.css|js`; dönüştürülen yüzeyler `index.html`, `spectrum/antigravity-dna.css`, `spectrum/code-workspace.css`, `catalog/conversation-format.css`, `catalog/corporate-ui.css`, `catalog/design-library/project.css`, `skills/core.css`, `server/reports.mjs`. Kayıt `docs/TASARIM-KARARLARI.md` ("Yan vurgu çizgisi yok"), kapı `tools/rules-check.mjs` (K2b `yan-cizgi`).
+- **Ne yapar?** Kabukta kart, alıntı, not ve durum yüzeylerindeki kalın sol çizgiyi kaldırır; ince çizgi, hafif ton ve 12 px köşe kullanır. Canlı iş nefes alan nokta, metin parıltısı ve alttan akan ince ışıkla gösterilir; `prefers-reduced-motion` ile durur. Kural kapısı kabukta yeni kalın sol çizgiyi hata sayar (üretilen proje şablonları ayrı kapsam).
+- **Testler:** `node --test server/rules-check.test.mjs`; tarayıcı kabulü `tools/acceptance/v6109-antigravity-surfaces.mjs` (ekranlar `validation/screens/v6109`).
+
 ## Çalışma paneli (v6.108.0)
 
 - **Nerede?** Arayüzde `spectrum/work-panel.js`, `spectrum/work-panel.css` (`WorkTrail`, `WorkPanelView`, `store`, `panelModel`); sağ paneldeki **Çalışma** sekmesi `spectrum/right-web-panel.js`; akışlara bağlantı `index.html` (`CopilotThread` sohbeti, Stüdyo `WorkLog`, `CodeAgent`; `openMagicPanel` → `{tab:"work", auto}`). Araştırma ve tasarım notu: `docs/ARASTIRMA-CALISMA-PANELI.md`.

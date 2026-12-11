@@ -80,3 +80,15 @@ test("depodaki anayasa ve mevcut sürüm kapıyla uyumlu", () => {
   const c = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
   for (const h of ["## 1. Amaç", "## 2. Temel işlemler", "## 3. Değerlendirme kapısı", "## 4. Ürün", "## 5. Tasarım", "## 6. Mühendislik"]) assert.ok(c.includes(h), h);
 });
+
+test("etkin tercih 'Yan vurgu çizgisi yok': kabukta kalın sol çizgi hata, ince çizgi ve proje şablonu serbest", () => {
+  const base = [idx(page("6.5.0"), page("6.6.0"))];
+  const bad = check({ files: [...base, { path: "spectrum/x.css", status: "M", before: "", after: "", added: [".now{border-inline-start:3px solid var(--acc)}"] }] });
+  assert.ok(ids(bad, "hata").includes("yan-cizgi"));
+  assert.ok(ids(check({ files: [...base, { path: "catalog/y.css", status: "M", before: "", after: "", added: [".q{border-left: 2px solid #fff}"] }] }), "hata").includes("yan-cizgi"));
+  assert.ok(ids(check({ files: [...base, { path: "spectrum/z.js", status: "M", before: "", after: "", added: ['style=${{borderLeft:"4px solid red"}}'] }] }), "hata").includes("yan-cizgi"));
+  const ok = check({ files: [...base,
+    { path: "spectrum/x.css", status: "M", before: "", after: "", added: [".now{border:1px solid var(--ag-hairline);background:var(--ag-surface)}", ".t{border-inline-start:1px solid var(--line)}"] },
+    { path: "templates/sectors/a/poster.html", status: "M", before: "", after: "", added: [".hero{border-left:6px solid var(--ac)}"] }] });
+  assert.ok(!ids(ok).includes("yan-cizgi"));
+});

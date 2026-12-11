@@ -215,8 +215,12 @@
         </header>
 
         ${m.state === "running" && html`<div class="gm-wp-now">
-          <small>Şu an</small><b>${m.current?.text || run.label || "Sıradaki adım hazırlanıyor"}</b>
-          ${m.current?.detail && m.current.detail !== m.current.text && html`<span>${m.current.detail}</span>`}
+          <span class="gm-wp-now-dot" aria-hidden="true"></span>
+          <div class="gm-wp-now-body">
+            <small>Şu an</small>
+            <b class="gm-wp-shimmer">${m.current?.text || run.label || "Sıradaki adım hazırlanıyor"}</b>
+            ${m.current?.detail && m.current.detail !== m.current.text && html`<span>${m.current.detail}</span>`}
+          </div>
         </div>`}
 
         ${m.state !== "running" && html`<div class="gm-wp-sum">

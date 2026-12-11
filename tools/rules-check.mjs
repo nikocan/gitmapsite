@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 export const RAW_COLORS = { "#e4ff3d": "var(--acc)", "#a3e635": "var(--acc2)", "#f4f4ef": "var(--txt)", "#767671": "var(--label3)", "#858580": "var(--label3)" };
 const SECRET = /(sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{20,})/;
 const VERSIONED = (p) => p === "index.html" || /^server\/(?!.*\.test\.mjs$).*\.mjs$/.test(p) || /^(catalog|skills|brand\/design-system)\/.*\.(js|css|json)$/.test(p);
+export const SIDE_ACCENT = /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px|border(?:Left|InlineStart)(?:Width)?\s*:\s*["']?[2-9]px/;
 const STYLE_FILE = (p) => /\.css$/.test(p) && !/^validation\//.test(p);
 
 export const version = (html) => (String(html || "").match(/const VERSION="(\d+\.\d+\.\d+)"/) || [])[1] || null;
@@ -46,6 +47,15 @@ export function check({ files, prBody = null }) {
     if (f.path.startsWith("brand/design-system/")) continue; // tokens.css değerleri tanımlar
     const b = isIndex ? styleOf(f.before) : f.before || "", a = isIndex ? styleOf(f.after) : f.after || "";
     for (const [hex, v] of Object.entries(RAW_COLORS)) { const n = count(a, hex) - count(b, hex); if (n > 0) add("tasarim-token", "bilgi", `${f.path}: ${n} yeni ${hex} kullanımı var. Bu değer Gitmapp kabuğunda paylaşılacaksa ${v} veya yeni bir token değerlendir. Üretilen proje kendi renklerini kullanabilir; bu öneri tasarımı kısıtlamaz.`); }
+  }
+  // K2b Etkin kalıcı tasarım tercihi "Yan vurgu çizgisi yok" (docs/TASARIM-KARARLARI.md, 2026-12-11, kullanıcı isteği).
+  // Kabukta kart/alıntı/not/durum için kalın sol (inline-start) çizgi eklenmez; yerine ince çizgi + hafif ton (--ag-surface, --ag-hairline).
+  // Üretilen projelerin (templates/, projects/) kendi tasarım kapsamı ayrıdır; denetlenmez. Tercih kaldırılırsa bu kural da aynı PR'da kaldırılır.
+  for (const f of files) {
+    if (f.status === "D" || /^(templates|projects|hazir_sablonlar|validation)\//.test(f.path) || /\.test\./.test(f.path)) continue;
+    if (!(f.path === "index.html" || /\.(css|js|mjs)$/.test(f.path))) continue;
+    if (/^server\/(magic-cut|web-explorer)\.mjs$/.test(f.path)) continue; // CSS özellik adları listesi, stil değil
+    for (const l of f.added || []) if (SIDE_ACCENT.test(l)) { add("yan-cizgi", "hata", `${f.path}: kalın sol vurgu çizgisi eklenmiş (${(l.match(SIDE_ACCENT) || [""])[0].trim()}). Etkin tasarım tercihi "Yan vurgu çizgisi yok": ince çizgi + hafif ton kullan (var(--ag-hairline), var(--ag-surface)).`); break; }
   }
   // K3 Sır
   // Testlerdeki sahte anahtar örnekleri sayılmaz (*.test.*); gerçek anahtar test dosyasına da yazılmaz.
