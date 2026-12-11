@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Yan Bağlantı Paneli (v6.106.0)
+
+- **Nerede?** Arayüzde `spectrum/connect-pane.js`, `spectrum/connect-pane.css`; sağ paneldeki **Bağlan** sekmesi `spectrum/right-web-panel.js`; açılış `catalog/connector-host.js` (`gm:magic-panel` → `{tab:"connect", provider}`) ve `index.html` (`openMagicPanel`, `gm:track`).
+- **Ne yapar?** Sohbet solda kalırken Hostinger, GitHub ve Higgsfield bağlantısını sağ panelde üç adımda yürütür. Sağlayıcı sayfaları çerçeve içinde açılmayı reddettiği için sayfa ekranın sağ yarısına yerleşen ayrı bir pencerede (`noopener`) açılır; giriş, insan doğrulaması ve şifre kullanıcıda kalır. Yapıştırılan anahtar mevcut `PUT /api/connect/*` uçlarıyla doğrulanır; pencereden dönünce `GET /api/me/connectors?provider=` ile durum yenilenir ve Bağlantılar sayfası `gm:connectors-changed` ile güncellenir. GitHub, Google ve Canva yönlendirmeli bağlantısı `POST /api/auth/link` + bağlantı uçlarının `target` adresiyle yan pencerede açılır (opener hemen kesilir); Gitmapp'e dönüşte (`#github-baglandi` vb.) `gm_side_oauth` işareti varsa pencere `gm-connect` BroadcastChannel ile panele haber verip kendini kapatır.
+- **Testler:** `node --test tools/acceptance/v61050-connect-pane.test.mjs`.
+
 ## Dot: Gözle → Teşhis → Onar → Doğrula (v6.103.0)
 
 - **Nerede?** Stüdyo köprüsü `index.html` (`runActivity` → `gm:studio-run` olayı, `window.__gmStudio.lastRun/son/retryLast`, `dotStudio.live/retry`); Dot paneli `spectrum/dot.js`; Dot beyni `server/dot-brain.mjs` (`sanitizeStudioState`, `DOT_GROUNDING_RULES`, `studio_retry`/`approve_proposal` eylemleri); ses araçları `server/dot.mjs` (`studyo_yeniden_dene`, `oneriyi_onayla`); plan kurtarma `server/prompts.mjs` (`completeTodoObjects`, `agentTodosWithRecovery`) ve `POST /api/ai/todos`.
