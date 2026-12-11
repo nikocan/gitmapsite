@@ -2437,7 +2437,7 @@ window.GitmappDesignCanvas = function ({ React, html, Icon, api, LS, toast, open
                 <iframe
                   ref=${webFrameRef}
                   title="Canlı Web Alan Seçici"
-                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  sandbox="allow-scripts allow-forms"
                   srcdoc=${webLiveDoc}
                   onLoad=${() => {
                     if (clipMode) webFrameRef.current?.contentWindow?.postMessage({ gm: "explorer-cmd", cmd: "clip-mode", on: true }, "*");
