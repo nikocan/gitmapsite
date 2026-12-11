@@ -1,0 +1,63 @@
+/* Gitmapp v6.110.0 — Sade arama alanları (Antigravity)
+ * Tek kutu: dış alan ince çizgi + hafif ton taşır; içteki yazı alanının zemini, çerçevesi ve köşesi yoktur.
+ * Tarayıcının otomatik doldurma zemini (mavi-gri kutu) bastırılır. Kalın yan çizgi yok. */
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) {
+ --gm-search-bg:var(--ag-surface,var(--spectrum-raised));
+ display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding-inline:12px 6px;
+ border:1px solid var(--ag-hairline,var(--spectrum-line))!important;border-radius:999px!important;
+ background:var(--gm-search-bg)!important;color:var(--spectrum-muted);box-shadow:none!important;
+ transition:border-color 150ms var(--spectrum-ease,ease),background-color 150ms var(--spectrum-ease,ease),box-shadow 150ms var(--spectrum-ease,ease);
+}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field):hover {
+ border-color:color-mix(in srgb,var(--spectrum-text,#fff) 18%,transparent)!important;
+}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field):focus-within {
+ --gm-search-bg:var(--ag-surface-strong,var(--spectrum-panel));
+ border-color:color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 60%,transparent)!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 16%,transparent)!important;
+ outline:0!important;
+}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) > svg {flex:none;color:var(--spectrum-muted)}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) :is(input,input.in) {
+ flex:1;width:100%;min-width:0;min-height:38px;margin:0!important;padding:0!important;
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;
+ color:var(--spectrum-text);font:inherit;font-size:13.5px;
+}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) input::placeholder {color:var(--spectrum-muted);opacity:1}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) input::-webkit-search-cancel-button {display:none}
+/* Otomatik doldurma: tarayıcının ikinci kutusunu gösterme */
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field,.adm-search) input:is(:-webkit-autofill,:autofill),
+input.adm-search:is(:-webkit-autofill,:autofill),
+input[type="search"]:is(:-webkit-autofill,:autofill) {
+ -webkit-text-fill-color:var(--spectrum-text)!important;caret-color:var(--spectrum-text);
+ -webkit-box-shadow:0 0 0 1000px var(--spectrum-panel) inset!important;box-shadow:0 0 0 1000px var(--spectrum-panel) inset!important;
+ transition:background-color 99999s ease 0s,color 99999s ease 0s;
+}
+:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) input:is(:-webkit-autofill,:autofill) {
+ -webkit-box-shadow:0 0 0 1000px color-mix(in srgb,var(--spectrum-panel) 100%,transparent) inset!important;
+}
+/* Temizle düğmesi: kutusuz, yuvarlak dokunma alanı */
+:is(.spectrum-side-search-field,.ks-field) > button:not(.ks-go) {
+ display:grid;place-items:center;flex:none;width:32px;height:32px;min-width:32px;padding:0;border:0!important;
+ border-radius:999px;background:transparent!important;color:var(--spectrum-muted);cursor:pointer;
+}
+:is(.spectrum-side-search-field,.ks-field) > button:not(.ks-go):hover {background:color-mix(in srgb,var(--spectrum-text,#fff) 8%,transparent)!important;color:var(--spectrum-text)}
+:is(.spectrum-side-search-field,.ks-field) > button:focus-visible {outline:2px solid var(--spectrum-focus,currentColor);outline-offset:1px}
+/* Yönetim araması: tek başına alan da aynı dil */
+input.adm-search {
+ border:1px solid var(--ag-hairline,var(--spectrum-line))!important;border-radius:999px!important;
+ background:var(--ag-surface,var(--spectrum-raised))!important;padding-inline:16px!important;min-height:40px;box-shadow:none!important;
+}
+input.adm-search:focus {border-color:color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 60%,transparent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 16%,transparent)!important;outline:0}
+@media(max-width:820px) {
+ :is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) :is(input,input.in) {font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){:is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field){transition:none}}
+/* Odak halkası yalnız dış alanda (erişilebilir: :focus-within halkası görünür kalır); iç alanın kendi halkası ikinci kutu yaratır */
+:is(.app.work-shell,body) :is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field) :is(input,input.in):is(:focus,:focus-visible) {
+ outline:0!important;box-shadow:none!important;border:0!important;
+}
+:is(.app.work-shell,body) :is(.spectrum-side-search-field,.radar-search-field,.ag-disc-search,.gm-sfs-search,.gm-envato-search,.pj-q,.skm-q,.skl-q,.gcc-search,.ks-field):has(input:focus-visible) {
+ border-color:var(--spectrum-focus,var(--spectrum-accent))!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 26%,transparent)!important;
+}

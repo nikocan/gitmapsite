@@ -28,3 +28,13 @@ Projeye ait tercih o projenin tasarım tercih dosyasında tutulur. Bir şablonun
 ## Etkin kalıcı tercihler
 
 Bu düzenlemede geçmiş stil kararları kendiliğinden etkin kalıcı tercihe dönüştürülmedi. Yeni bir kayıt ancak kullanıcı açıkça istediğinde, yukarıdaki kapsam ve kaynak bilgileriyle eklenir.
+
+### Yan vurgu çizgisi yok — Antigravity sade yüzeyler
+
+| Alan | Değer |
+| --- | --- |
+| Ad | Yan vurgu çizgisi yok |
+| Kapsam | Gitmapp kabuğu (Sohbet, Stüdyo, Kod Ajanı, paneller, yönetim ekranları) ve kabuğun ürettiği arayüz parçaları (`index.html`, `spectrum/`, `catalog/`, `skills/`, sunucu raporları). Üretilen projelerin kendi şablon dosyaları (`templates/`, `projects/`) ayrı kapsamdır. |
+| Tercih | Kart, alıntı, not, durum ve "Şu an" gibi yüzeylerde **kalın sol (inline-start) çizgi kullanılmaz**; düğme gibi görünen kutu hissi verilmez. Yerine Antigravity tarzı sade yüzey: 1 px ince çizgi (`--ag-hairline`), hafif ton (`--ag-surface`, `--ag-surface-strong`), 12 px köşe (`--ag-radius`), durum için küçük nokta/renk tonu, canlı işte nefes alan nokta, metin parıltısı ve alttan akan ince ışık. Fark satırları renkli zeminle gösterilir. |
+| Kaynak ve tarih | Kullanıcı isteği, 2026-12-11: "Şu an bölümündeki sol tarafta uzun çizgi var, buton gibi duruyor; bu stili tasarımdan tamamen çıkar, asla hiçbir yerde kullanma; Antigravity tarzı sade stiller oluştur." |
+| Durum | Etkin (v6.109.0). Kural kapısı K2b (`yan-cizgi`) kabukta yeni kalın sol çizgiyi hata sayar. Tercih kaldırılırsa kural da aynı PR'da kaldırılır. |

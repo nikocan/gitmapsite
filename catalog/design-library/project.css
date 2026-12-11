@@ -95,7 +95,7 @@ textarea{resize:vertical}
 .board-head,.ledger-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .board section{border-radius:12px;padding:13px;background:var(--surface);border:1px solid var(--line);min-height:245px}
-.board section>h2{font-size:16px;margin:0 0 10px;padding:4px 8px;border-left:4px solid #5b57bc}
+.board section>h2{font-size:16px;margin:0 0 10px;padding:4px 10px;border-radius:8px;background:color-mix(in srgb,#5b57bc 12%,transparent)}
 .board section:nth-child(2)>h2{border-color:#ad6227}
 .board section:nth-child(3)>h2{border-color:#317150}
 .board .items article{background:var(--base)}

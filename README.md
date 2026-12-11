@@ -1,5 +1,23 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sade arama alanları (v6.110.0)
+
+- **Nerede?** `spectrum/search-fields.css` (yan menü, Keşfet, Radar, Ana sayfa vitrinleri, Şablonlar, Beceriler, Bağlantılar, proje listesi ve yönetim araması); eski iç kutu kuralı kaynağında daraltıldı: `spectrum/gemini-harmony.css` (bölüm 7), `spectrum/sidebar.css`, `index.html` (`.radar-search-field`); yan menü alanına `autocomplete="off"` (`spectrum/sidebar.js`).
+- **Ne yapar?** Arama kutusunu tek dış alan olarak çizer (ince çizgi, hafif ton, tam yuvarlak); içteki yazı alanının zemini, çerçevesi, odak halkası ve tarayıcının otomatik doldurma zemini kaldırılır. Odak, dış alanda yumuşak halka olarak görünür.
+- **Testler:** tarayıcı kabulü `tools/acceptance/v6110-search-fields.mjs` (her arama alanında iç zemin/çerçeve/halka = yok; ekranlar `validation/screens/v6110`).
+
+## Antigravity sade yüzeyler (v6.109.0)
+
+- **Nerede?** Tokenlar `spectrum/tokens.css` (`--ag-surface`, `--ag-surface-strong`, `--ag-hairline`, `--ag-radius`); "Şu an" kartı `spectrum/work-panel.css|js`; dönüştürülen yüzeyler `index.html`, `spectrum/antigravity-dna.css`, `spectrum/code-workspace.css`, `catalog/conversation-format.css`, `catalog/corporate-ui.css`, `catalog/design-library/project.css`, `skills/core.css`, `server/reports.mjs`. Kayıt `docs/TASARIM-KARARLARI.md` ("Yan vurgu çizgisi yok"), kapı `tools/rules-check.mjs` (K2b `yan-cizgi`).
+- **Ne yapar?** Kabukta kart, alıntı, not ve durum yüzeylerindeki kalın sol çizgiyi kaldırır; ince çizgi, hafif ton ve 12 px köşe kullanır. Canlı iş nefes alan nokta, metin parıltısı ve alttan akan ince ışıkla gösterilir; `prefers-reduced-motion` ile durur. Kural kapısı kabukta yeni kalın sol çizgiyi hata sayar (üretilen proje şablonları ayrı kapsam).
+- **Testler:** `node --test server/rules-check.test.mjs`; tarayıcı kabulü `tools/acceptance/v6109-antigravity-surfaces.mjs` (ekranlar `validation/screens/v6109`).
+
+## Çalışma paneli (v6.108.0)
+
+- **Nerede?** Arayüzde `spectrum/work-panel.js`, `spectrum/work-panel.css` (`WorkTrail`, `WorkPanelView`, `store`, `panelModel`); sağ paneldeki **Çalışma** sekmesi `spectrum/right-web-panel.js`; akışlara bağlantı `index.html` (`CopilotThread` sohbeti, Stüdyo `WorkLog`, `CodeAgent`; `openMagicPanel` → `{tab:"work", auto}`). Araştırma ve tasarım notu: `docs/ARASTIRMA-CALISMA-PANELI.md`.
+- **Ne yapar?** Sohbet, Stüdyo ve Kod Ajanı her işi depoya yayınlar. Sohbette yalnız tek satırlık iz kalır; ayrıntılar sağ panelde Anlama ve plan · İnceleme · Üretim · Kontrol · Kaydetme ve yayın aşamalarında açıklamalarıyla, o anki adım, özet, değişen dosyalar ve çıktılarla akar. Yeni iş başlayınca panel masaüstünde (≥960 px) kendiliğinden açılır ve ≥1240 px'te sohbetin yanında sabit durur; açık başka bir sağ panel veya Stüdyo bölmesi varsa yerinden oynatılmaz, yalnız sekmede canlı nokta görünür. Tercih cihazda `gm.workPanel.auto` anahtarında; olaylar `gm:track` → `work_panel`.
+- **Testler:** `node --test tools/acceptance/v6108-work-panel.test.mjs`; tarayıcı kabulü `tools/acceptance/v6108-work-panel.mjs` (ekranlar `validation/screens/v6108`).
+
 ## Yan Bağlantı Paneli (v6.106.0)
 
 - **Nerede?** Arayüzde `spectrum/connect-pane.js`, `spectrum/connect-pane.css`; sağ paneldeki **Bağlan** sekmesi `spectrum/right-web-panel.js`; açılış `catalog/connector-host.js` (`gm:magic-panel` → `{tab:"connect", provider}`) ve `index.html` (`openMagicPanel`, `gm:track`).

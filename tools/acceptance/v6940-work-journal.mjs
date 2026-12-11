@@ -59,10 +59,11 @@ try {
     await page.locator(".work-bar").waitFor();
     await page.evaluate(() => GM_WORKSPACE_QA.open());
     const history = page.locator("#studio-chat-history");
-    const journal = history.locator(".gm-journal").first();
-    await journal.waitFor();
-    assert.equal(await journal.locator("li").count(), 6);
-    assert.ok(!(await journal.innerText()).includes("İncelenen dosya 0"));
+    // v6.108: günlük sohbetten Çalışma paneline taşındı; akışta tek satırlık iz kalır.
+    const trail = history.locator(".gm-trail").first();
+    await trail.waitFor();
+    await trail.getByRole("button", { name: /^Çalışma panelinde aç: / }).waitFor();
+    if (width > 520) assert.match(await trail.innerText(), /8 adım/);
     const images = history.getByRole("region", { name: "Üretilen görseller" });
     await images.getByRole("img", { name: "Stüdyo kapak görseli" }).waitFor();
     assert.equal(await images.locator("figure").evaluate(node => getComputedStyle(node).borderTopWidth), "0px");

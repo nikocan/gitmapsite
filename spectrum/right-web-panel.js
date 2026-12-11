@@ -1,6 +1,7 @@
 /* Gitmapp v6.86.0 — Birleşik Açılır Önizleme (Sayfa + Uygulama + Görsel), Canlı Web Gezgini & Sihirli Yakala Sahnesi */
 window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast, prepareImage }) {
   const { useState, useEffect, useRef, useMemo } = React;
+  const WorkPanel = window.GitmappWorkPanel ? window.GitmappWorkPanel.makeComponents({ React, html, Icon }) : null;
   const ConnectPane = window.GitmappConnectPane ? window.GitmappConnectPane({ React, html, Icon, api, track: (name, meta) => dispatchEvent(new CustomEvent("gm:track", { detail: { name, meta } })) }).ConnectPane : null;
 
   const WEB_BOOKMARKS_KEY = "gm_web_bookmarks_v1";
@@ -1619,7 +1620,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     onOpenStudioTab,
     go
   }) {
-    const [tab, setTab] = useState("output"); // "output" | "web" | "code" | "server" | "connect"
+    const [tab, setTab] = useState("output"); // "work" | "output" | "web" | "code" | "server" | "connect"
+    const workBusy = WorkPanel ? WorkPanel.useWorkBusy() : false;
     const [connectProvider, setConnectProvider] = useState("hostinger");
     const [serverSubTab, setServerSubTab] = useState("hosting");
     const [fullscreen, setFullscreen] = useState(false);
@@ -1685,11 +1687,14 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     const requestedW = wide ? Math.min(720, Math.round(viewportW * 0.5)) : width;
     const canDock = viewportW >= 1240;
-    const isDocked = !!(open && dockMode === "docked" && canDock && !fullscreen);
+    // Çalışma sekmesi sohbetin yanında sabit durur (Claude tarzı); kullanıcı iğne ile üzerine açmaya geçebilir.
+    const [workFloat, setWorkFloat] = useState(false);
+    const wantDock = tab === "work" ? !workFloat : dockMode === "docked";
+    const isDocked = !!(open && wantDock && canDock && !fullscreen);
 
     useEffect(() => {
       if (!panelIntent || !panelIntent.nonce) return;
-      if (panelIntent.tab && ["output", "web", "code", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      if (panelIntent.tab && ["work", "output", "web", "code", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
       if (panelIntent.provider) setConnectProvider(panelIntent.provider);
       if (panelIntent.outMode) setOutMode(panelIntent.outMode);
       if (panelIntent.serverTab) setServerSubTab(panelIntent.serverTab);
@@ -1854,6 +1859,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     }, [open, fullscreen, onClose]);
 
     function toggleDockMode() {
+      if (tab === "work") { setWorkFloat((v) => !v); return; }
       const next = dockMode === "docked" ? "overlay" : "docked";
       setDockMode(next);
       try { localStorage.setItem("gmRightPanelDock", next); } catch {}
@@ -1986,6 +1992,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Önizleme ve Web sekmeleri">
+            ${WorkPanel && html`<button type="button" role="tab" title="Çalışma: yapılan işler ve açıklamaları" aria-label="Çalışma" aria-selected=${tab === "work"} onClick=${() => setTab("work")}>
+              <${Icon} n="list" s=${14}/><span class="ag-rp-tab-lbl">Çalışma</span>
+              ${workBusy && tab !== "work" && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
+            </button>`}
             <button type="button" role="tab" title="Önizleme (Sayfa ve Görsel)" aria-label="Önizleme" aria-selected=${tab === "output"} onClick=${() => setTab("output")}>
               <${Icon} n="eye" s=${14}/><span class="ag-rp-tab-lbl">Önizleme</span>
               ${hasAnyPreview && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
@@ -2018,6 +2028,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         </header>
 
         <div class="ag-rp-body">
+          ${tab === "work" && WorkPanel && html`<${WorkPanel.WorkPanelView} onOpenTab=${(t) => { if (["output", "web", "code", "server", "connect"].includes(t)) setTab(t); else onOpenStudioTab?.(t); }}/>`}
           ${tab === "output" && html`
             <div class="ag-out-wrap">
               ${hasAnyPreview && html`

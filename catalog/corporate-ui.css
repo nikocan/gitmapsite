@@ -790,7 +790,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  margin: 0;
  padding: var(--space-8) var(--space-10);
  border-radius: var(--r-s);
- border-inline-start: 2px solid var(--clean-line);
+ border: 1px solid var(--ag-hairline, var(--clean-line));
  background: var(--clean-panel);
  font-size: 12px;
  line-height: 1.45;
