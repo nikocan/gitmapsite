@@ -31,3 +31,40 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           RULES_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: node tools/rules-check.mjs "$RULES_BASE" HEAD
+
+  # v6.116: Tarayıcı kabul testleri (kullanıcı onayıyla eklendi, 2026-12-11). Liste: tools/acceptance/ci-ui.mjs
+  ui:
+    name: Arayüz testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test araçlarını kur (kaydedilmez)
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.49.1 react@18.3.1 react-dom@18.3.1 htm@3.1.1
+      - name: Chromium'u kur
+        run: npx playwright install --with-deps chromium
+      - name: React ve htm dosyalarını hazırla (index.html'deki sabit sürümler)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cdn"
+          cp node_modules/react/umd/react.production.min.js node_modules/react-dom/umd/react-dom.production.min.js node_modules/htm/dist/htm.umd.js "$RUNNER_TEMP/cdn/"
+      - name: Kabul testleri
+        env:
+          GIT8_CDN_DIR: ${{ runner.temp }}/cdn
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
+        run: node tools/acceptance/ci-ui.mjs
+      - name: Ekran görüntüleri (test düşerse)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arayuz-ekranlari
+          path: validation/screens/
+          retention-days: 7
+

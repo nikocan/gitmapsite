@@ -4370,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.116.0";
+const VERSION="6.117.0";
 const CHANGELOG=[
+ {v:"6.117.0",date:"2026-12-11",items:["Ekler ve araçlar (+) menüsü artık dışarıya tıklayınca her zaman kapanıyor. Menü açılır açılmaz başka bir yere tıklandığında veya tıklanan düğme olayı durdurduğunda menü bazen açık kalıyordu.","Arayüz testleri artık her PR'da otomatik çalışıyor: yazı kutularının büyümesi, canlı akış, görev çubuğu, Dot Fabrikası, Çalışma paneli, sade yüzeyler, iş günlüğü ve giriş kutusu denetimleri masaüstü, tablet ve telefon boyutlarında deneniyor. Bir test düşerse ekran görüntüleri PR'a ek olarak konuyor."]},
  {v:"6.116.0",date:"2026-12-11",items:["Yazı kutuları artık Claude gibi büyüyor: Sohbet, Ana sayfa, Stüdyo, Kod Ajanı ve Yeni çalışma kutuları tek satırla başlıyor, yazdıkça en çok 7 satıra kadar uzuyor, sonra kendi içinde kayıyor. Önceden bir kural Sohbet kutusunu tek satıra kilitliyordu ve uzun mesajın tamamı görünmüyordu.","Telefonda klavye açıkken kutu en çok 3–4 satır büyüyor; konuşma ekranda görünür kalıyor.","Bu hatanın geri gelmemesi için iki koruma eklendi: her PR'da çalışan kural kapısı, yazı kutusunu tek satıra kilitleyen yeni bir stili hata sayıyor; bir tarayıcı testi de bütün yazı kutularını masaüstünde ve telefonda tek tek deniyor. Tercih Tasarım Kararları'na “Büyüyen yazı kutusu” olarak kaydedildi."]},
  {v:"6.115.0",date:"2026-12-11",items:["Dot “Mailleri özetle” artık bağlı Gmail veya IMAP posta kutundaki gerçek e-postaları okuyor: acil ve önemli olanları ayırıp başlık, gönderen ve kısa özetle kartta gösteriyor, okunmamış sayısını söylüyor. E-postaların gizli kalsın diye özetin içeriği konuşma geçmişine yazılmıyor; geçmişte yalnız sayılar kalıyor. Posta kutusu bağlama şimdilik yönetici hesabında açık.","Dot modüllerinde sürüm geri alma: ⋯ › Sürüm geçmişi'nde her modülün sürümleri, alanlarıyla birlikte listeleniyor. “Bu sürüme dön” deyip onayladığında modül o sürümün yapısına dönüyor; kayıtların silinmiyor ve dönüş yeni bir sürüm olarak ekleniyor.","“Modülü geliştir: termin tarihi alanı ekle” gibi komutlarda alan adı artık doğru çıkıyor (“Termin tarihi”). Önceden Türkçe harfler yüzünden “: termin tarihi ı ekle” gibi bozuk adlar oluşabiliyordu.","Canlı akış grafikleri Sohbet'e, Kod Ajanı'na ve çalışan görev rıhtımına da geldi: o an yapılan işin türüne göre hareketli grafik görünüyor.","Stüdyo'da bir iş sürerken Esc ile durdurma, köşedeki bildirim izni kartı açıkken çalışmıyordu; düzeltildi.","Biten iş satırında durum (Durduruldu, Tamamlandı) aynı metin iki kez yazılmıyor; telefonda da görünüyor."]},
  {v:"6.114.0",date:"2026-12-11",items:["Stüdyo Yapılacaklar panosuna görev çubuğu geldi: her madde çubukta kendi bölümü olarak duruyor ve türünün renginde boyanıyor (tasarım pembe, geliştirme amber, bağlantı camgöbeği, yayın mercan). Biten madde dolu, süren maddede ışık akıyor ve bölümü biraz daha kalın; atlanan madde sönük.","Çubuktaki bir bölüme dokununca liste o maddeye kayıyor ve madde kısa süre parlıyor. Her bölümün üzerinde maddenin adı ve durumu yazıyor.","“Şu an yapılıyor” şeridinde maddenin türüne göre hareketli grafik ve adımın ne kadar süredir çalıştığı görünüyor. Pano ve maddeler sert çerçeve yerine yumuşak zeminle ayrılıyor, madde numaraları türünün renginde.","Yapılacaklardan çalışan bir adım sohbette de aynı çubukla görünüyor: başlıkta o an yapılan madde, yanında 2/5 gibi sayaç. Çalışma panelinde de Yapılacaklar bölümü maddeleri ve durumlarını listeliyor."]},
@@ -10649,12 +10650,14 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   (last?items.at(-1):items[0])?.focus({preventScroll:true});
  });
  const canFloat=typeof HTMLElement.prototype.showPopover==="function";
+ // v6.116: dışarı tıklayınca kapanma yakalama aşamasında dinlenir; menü açılır açılmaz yapılan tıklama
+ // ve olayı durduran başka bir öğe menüyü açık bırakmaz.
+ // Dinleyici menü durumuna (React state) bağlı değil: details öğesinin gerçek "open" özelliğine bakar, yarış koşulu yok.
  useEffect(()=>{
-  if(!open||disabled)return;
-  const dismiss=event=>{if(!menu.current?.contains(event.target))menu.current.open=false;};
-  document.addEventListener("pointerdown",dismiss);
-  return()=>document.removeEventListener("pointerdown",dismiss);
- },[open,disabled]);
+  const dismiss=event=>{const el=menu.current;if(el&&el.open&&!el.contains(event.target))el.open=false;};
+  document.addEventListener("pointerdown",dismiss,true);
+  return()=>document.removeEventListener("pointerdown",dismiss,true);
+ },[]);
  React.useLayoutEffect(()=>{
   if(!open||disabled||!canFloat)return;
   const list=popup.current,trigger=menu.current.querySelector("summary");

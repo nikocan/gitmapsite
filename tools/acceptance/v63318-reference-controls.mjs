@@ -26,6 +26,12 @@ const cases = [
 const report = { version, passed: [], failures: [] };
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+// v6.116: durum değişikliğini anında değil, gerçekleşene kadar bekle (CI yükünde yarış koşulu olmasın).
+const until = async (page, fn, msg, ms = 6000) => {
+  const t0 = Date.now(); let last;
+  while (Date.now() - t0 < ms) { try { last = await fn(); if (last === true) return; } catch (e) { last = e.message; } await page.waitForTimeout(40); }
+  throw new Error(`${msg} (son durum: ${JSON.stringify(last)})`);
+};
 try {
   for (const [name, width, height, appearance] of cases) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, colorScheme: "dark", reducedMotion: "reduce" });
@@ -90,12 +96,13 @@ try {
       const trigger = menu.locator("summary").first();
       await trigger.focus();
       await trigger.press("ArrowDown");
-      await page.waitForFunction(() => document.querySelector("details.attachment-menu[open]"));
+      // Yalnız bu düzenleyicinin menüsü izlenir (sayfada gizli başka menüler de olabilir)
+      await until(page, () => menu.evaluate(el => el.open), `${name}: ${label} menu did not open`);
       const popup = menu.locator(":scope > div");
       await popup.waitFor({ state: "visible" });
       await settle(page);
       inside(await popup.boundingBox(), label + " menu");
-      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      await until(page, async () => (await trigger.getAttribute("aria-expanded")) === "true", `${name}: ${label} aria-expanded true`);
       assert.ok(await popup.evaluate(el => el.contains(document.activeElement)), `${name}: ${label} keyboard open did not focus options`);
       const first = popup.locator("button:not(:disabled)").first();
       const last = popup.locator("button:not(:disabled)").last();
@@ -109,21 +116,21 @@ try {
       }
       await shot(label + "-menu");
       await page.keyboard.press("Escape");
-      await page.waitForFunction(() => !document.querySelector("details.attachment-menu[open]"));
-      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      await until(page, () => menu.evaluate(el => !el.open), `${name}: ${label} Escape did not close`);
+      await until(page, async () => (await trigger.getAttribute("aria-expanded")) === "false", `${name}: ${label} aria-expanded false`);
       assert.ok(await trigger.evaluate(el => document.activeElement === el), `${name}: ${label} Escape did not restore focus`);
       await trigger.click();
       await popup.waitFor({ state: "visible" });
       // The menu may legitimately cover the textarea above its + anchor.
       // Click the viewport edge, which is outside the bounded popup.
       await page.mouse.click(width - 2, 2);
-      await page.waitForFunction(() => !document.querySelector("details.attachment-menu[open]"));
+      await until(page, () => menu.evaluate(el => !el.open), `${name}: ${label} outside click did not close`);
     }
     try {
       await page.goto(origin + "/#studio");
       await page.locator(".work-bar").waitFor();
       await page.addStyleTag({ content: "#qa-controls{display:none!important}" });
-      assert.equal(await page.locator("html").getAttribute("data-appearance"), appearance);
+      await until(page, async () => (await page.locator("html").getAttribute("data-appearance")) === appearance, `${name}: appearance ${appearance}`);
       assert.equal(await page.locator(".work-bar .workspace-sections").count(), 0, `${name}: üst mod seçicisi kaldırılmış olmalı`);
       for (const button of await page.locator(".work-bar button:visible").all()) {
         const b = await button.boundingBox(); inside(b, "work bar button");
@@ -133,7 +140,7 @@ try {
       const startEditor = page.locator(".studio-start:visible .prompt-editor").first();
       const startInput = await inspectEditor(startEditor, "start");
       await inspectMenu(startEditor, "start");
-      assert.equal(await startInput.inputValue(), "Korunacak taslak");
+      await until(page, async () => (await startInput.inputValue()) === "Korunacak taslak", `${name}: start draft kept`);
       await shot("work");
       await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: false } })));
       const workEditor = page.locator("form.prompt-shell:visible .prompt-editor").first();
@@ -156,7 +163,7 @@ try {
       await model.click();
       await dialog.locator('button[title="gpt-6.2-sol-health"]').click();
       if (await modelInBar.isVisible().catch(() => false)) assert.match(await model.getAttribute("aria-label"), /gpt-6.2-sol-health/);
-      assert.equal(await workInput.inputValue(), "Korunacak taslak");
+      await until(page, async () => (await workInput.inputValue()) === "Korunacak taslak", `${name}: project draft kept`);
       await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } })));
       const iframe = page.locator('#studio-output iframe[title="Önizleme"]');
       await iframe.waitFor();
@@ -179,7 +186,7 @@ try {
       await mode("code").click();
       await workInput.waitFor({ state: "visible" });
       await mode("chat").click();
-      assert.equal(await chatInput.inputValue(), "Korunacak taslak", `${name}: mode switch lost chat draft`);
+      await until(page, async () => (await chatInput.inputValue()) === "Korunacak taslak", `${name}: mode switch lost chat draft`);
       await shot("chat");
       if (name === "phone" || name === "small-phone") {
         await page.setViewportSize({ width, height: 375 });
@@ -194,11 +201,11 @@ try {
         const previewColor = await preview.evaluate(() => getComputedStyle(document.body).backgroundColor);
         await page.evaluate(() => GitmappAppearance.setPreference("system"));
         await page.emulateMedia({ colorScheme: "light" });
-        await page.waitForFunction(() => document.documentElement.dataset.appearance === "light");
+        await page.waitForFunction(() => document.documentElement.dataset.appearance === "light", null, { timeout: 15000 });
         assert.equal(await preview.evaluate(() => getComputedStyle(document.body).backgroundColor), previewColor, "Shell theme changed generated content");
         await page.emulateMedia({ colorScheme: "dark" });
-        await page.waitForFunction(() => document.documentElement.dataset.appearance === "dark");
-        assert.equal(await chatInput.inputValue(), "Korunacak taslak");
+        await page.waitForFunction(() => document.documentElement.dataset.appearance === "dark", null, { timeout: 15000 });
+        await until(page, async () => (await chatInput.inputValue()) === "Korunacak taslak", `${name}: chat draft after theme`);
       }
       await noOverflow("final");
       assert.deepEqual(errors, []);
