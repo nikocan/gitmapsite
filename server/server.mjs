@@ -1,5 +1,6 @@
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
+import { modelDetail, rescueCandidates } from "./model-rescue.mjs";
 import { NEON_ORCHESTRATOR_ID, isNeonOrchestratorId, selectOrchestrationPlan, buildOrchestratorPlanMessages, formatOrchestratorBlueprintForExecutor, shouldEscalateRepair } from "./neon-orchestrator.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
@@ -724,6 +725,38 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
   }
   return out;
 }
+// v6.113 — Kesintisiz üretim: model boş yanıt dönerse (çoğu kez akıl yürütme bütçesi tüm token'ları yer, bitiş: length)
+// iş durmaz; sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana varsayılan model denenir. Kredi yalnız sonuçta düşer.
+async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
+  if (String(out?.text || "").trim() || rt.chatOnly || rt.noRescue) return out;
+  const fallbackModel = rt.provider === "gitmapp" ? await defaultModel().catch(() => null) : null;
+  const from = rt.model;
+  for (const { c, why } of rescueCandidates(rt, out, { fallbackModel, base: CFG.aiBase, key: CFG.aiKey }).slice(0, 3)) {
+    if (signal?.aborted) break;
+    const prev = { model: rt.model, base: rt.base, key: rt.key, upstream: rt.upstream, servedBy: rt.servedBy, reasoningEffort: rt.reasoningEffort };
+    Object.assign(rt, c);
+    onPhase && onPhase();
+    activity(rt, "model-rescue", `${prev.model} boş yanıt döndü (bitiş: ${out.finish || "?"}); ${why}.`, "running", "model", { phase: "generate", detail: modelDetail(rt) });
+    try {
+      const next = await (await streamChatWith(rt, messages, onDelta, signal))();
+      await continueHtml(rt, messages, next, onDelta, signal);
+      if (String(next.text || "").trim()) {
+        if (rt.model !== from) rt.swapped = { from: String(from).slice(0, 80), to: rt.model };
+        console.warn(new Date().toISOString(), "boş yanıt kurtarıldı:", from, "→", rt.model, rt.reasoningEffort ? "" : "(akıl yürütmesiz)");
+        activity(rt, "model-rescue", `Üretim ${rt.model} ile kesintisiz sürdü.`, "completed", "check", { phase: "generate", detail: modelDetail(rt) });
+        try { coreAgent.log("otomatik", `Boş model yanıtı kurtarıldı: ${from} → ${rt.model}${rt.reasoningEffort ? "" : " (akıl yürütmesiz)"}`, "model-rescue"); } catch {}
+        return next;
+      }
+      out = next;
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      console.warn(new Date().toISOString(), "kurtarma denemesi başarısız:", rt.model, e?.message || e);
+    }
+    activity(rt, "model-rescue", `${rt.model} de yanıt vermedi; sıradaki model deneniyor.`, "failed", "model", { phase: "generate", detail: modelDetail(rt) });
+  }
+  try { coreAgent.log("otomatik", `Boş model yanıtı kurtarılamadı: ${from}; yedek modeller de yanıt vermedi`, "model-rescue"); } catch {}
+  return out;
+}
 // v5.20 — Bulut işleri: üretim tarayıcı bağlantısından bağımsız sürer; sayfa değişse ya da yenilense de biter, sonuç saklanır
 db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs(id TEXT PRIMARY KEY,user_id TEXT,kind TEXT,status TEXT,result TEXT,error TEXT,created INTEGER,finished INTEGER)`);
 try { db.exec("ALTER TABLE ai_jobs ADD COLUMN label TEXT"); } catch { /* v6.9: iş etiketi zaten var */ }
@@ -772,15 +805,16 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
       hooks?.start(j);
       activity(rt, "context", "İstek, açık proje ve seçili beceriler birlikte değerlendiriliyor.", "completed", "context", { phase: "explore", detail: rt.skillsUsed?.length ? `${rt.skillsUsed.length} beceri etkin` : "Proje bağlamı" });
       await prepareTask(rt);
-      activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
+      activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: modelDetail(rt) });
       const start = await streamChatWith(rt, messages, delta, ctl.signal);
-      activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
+      activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: modelDetail(rt) });
       phase("connected");
-      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
+      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) });
       const out = await start();
-      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: rt.model }); });
+      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: modelDetail(rt) }); });
+      Object.assign(out, await rescueEmpty(rt, messages, out, delta, ctl.signal, () => phase("rescue")));
       ctl.signal.throwIfAborted();
-      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: rt.model });
+      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: modelDetail(rt) });
       completeModel(rt); phase("processing");
       j.result = await finish(out);
       ctl.signal.throwIfAborted();
@@ -858,15 +892,16 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   try {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
-    activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: rt.model });
+    activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: modelDetail(rt) });
     const start = await streamChatWith(rt, messages, delta, signal);
-    activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: rt.model });
+    activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: modelDetail(rt) });
     ev({ t: "phase", phase: "connected" });
-    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model });
+    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) });
     const out = await start();
-    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: rt.model }); }, () => res.destroyed);
+    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) }); }, () => res.destroyed);
+    if (!rt.chatOnly) Object.assign(out, await rescueEmpty(rt, messages, out, delta, signal, () => ev({ t: "phase", phase: "rescue" })));
     signal.throwIfAborted(); delta("", true); completeModel(rt);
-    activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: rt.model }); ev({ t: "phase", phase: "processing" });
+    activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: modelDetail(rt) }); ev({ t: "phase", phase: "processing" });
     const result = await finish(out); signal.throwIfAborted();
     finishActivity(rt, result);
     ev({ t: "done", ...result, activities: feed.snapshot(), execution: studioExecution(rt) });
@@ -1767,7 +1802,8 @@ route("POST", "/api/ai/generate", async (ctx) => {
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
   rt.signal = responseSignal(ctx.res); await prepareTask(rt);
-  const out = await chatWith(rt, messages, 12000, rt.signal).catch(error => { throw studioError(error, rt); });
+  let out = await chatWith(rt, messages, 12000, rt.signal).catch(error => { throw studioError(error, rt); });
+  if (!String(out.text || "").trim()) out = await rescueEmpty(rt, messages, out, () => {}, rt.signal);
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
 });

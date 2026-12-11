@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Kesintisiz üretim — boş yanıt kurtarma (v6.113.0)
+
+- **Nerede?** `server/model-rescue.mjs` (`rescueCandidates`, `modelDetail`), `server/server.mjs` (`rescueEmpty`; `aiJob`, `aiStream` ve akışsız üretimde), `index.html` (`STUDIO_EVENTS.rescue`, `studioStage`).
+- **Ne yapar?** Model boş yanıt dönerse işi durdurmaz: aynı modeli akıl yürütmesiz, sonra Neon planlayıcıyı, sonra ana varsayılan modeli dener (kendi anahtarında yalnız aynı model). Geçiş Çalışma panelinde ve Core agent günlüğünde (`model-rescue`) görünür; Neon Orkestratör ayrıntısında rol ve model birlikte yazılır.
+- **Testler:** `node --test server/model-rescue.test.mjs`.
+
 ## Neon Orkestratör, Model Sağlığı ve Çerçevesiz Premium Şablonlar (v6.112.0)
 
 - **Nerede?** `server/neon-orchestrator.mjs` (`selectOrchestrationPlan`, `buildOrchestratorPlanMessages`, `formatOrchestratorBlueprintForExecutor`, `shouldEscalateRepair`), `server/antigravity-agent.mjs`, `server/model-policy.mjs`, `server/server.mjs` (`resolveRoute`, `copilotRoute`, `repairScripts`, `/api/ai/generate|plan|review|todos|models|models/test`), `spectrum/antigravity-workbench.js|css` (`ORCHESTRATOR_MODE_GUIDE`, `FRAMELESS_PREMIUM_STARTERS`), `spectrum/antigravity-flow.js` (`FlowStageTelemetry`) ve `index.html`.
