@@ -1,4 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { diagnoseConnection } from "./dot-connection-diagnostics.mjs";
+import { setTimeout as delay } from "node:timers/promises";
 import net from "node:net";
 import tls from "node:tls";
 import { buildMessage, smtpSend } from "./mail.mjs";
@@ -397,9 +399,16 @@ export function registerDotMail({
   async function fetchGmailMessages(account, cred, limit = 20) {
     const active = await refreshGmailToken(account, cred);
     const headers = { Authorization: "Bearer " + active.access, Accept: "application/json" };
-    const listRes = await fetcher(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(25, limit)}&labelIds=INBOX`, {
+    const readInbox = () => fetcher(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(25, limit)}&labelIds=INBOX`, {
       headers, signal: AbortSignal.timeout(12000)
     });
+    let listRes = await readInbox();
+    const diagnosis = diagnoseConnection({ connected: true, status: listRes.status });
+    if (diagnosis.automatic && listRes.status !== 429 && !listRes.headers.has("retry-after")) {
+      await listRes.body?.cancel();
+      await delay(250);
+      listRes = await readInbox();
+    }
     need(listRes.ok, listRes.status === 401 ? 412 : 502, listRes.status === 401 ? "Gmail yetkisi geçersiz; yeniden bağla." : "Gmail mesaj listesi alınamadı.");
     const listData = await listRes.json().catch(() => ({}));
     const refs = Array.isArray(listData?.messages) ? listData.messages.slice(0, limit) : [];

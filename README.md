@@ -1,18 +1,18 @@
 # Gitmapsite — Uygulama Dünyası
 
-## Dot Koruyucu — tükenince sonraki adım (v6.115.0)
+## Dot Koruyucu — tükenince sonraki adım (v6.117.0)
 
 - **Nerede?** `spectrum/dot-guardian.js` (`escalation`, `handoffText`), `spectrum/dot.js` (`DotHost`: `escalate`, `runGuardStep`, “Dot Koruyucu sonraki adım” kartı), `spectrum/dot-stage.css` (`.gm-dot-float-wrap.is-bottom`), `index.html` (`dotStudio.escalationContext`, `dotStudio.split`; `__gmStudio.repo`, `sonIstek`, `chooseWorkMode`), `server/dot-brain.mjs` (`DOT_GROUNDING_RULES`).
 - **Ne yapar?** Koruyucu denemeleri tükenince sıradaki adımı başlatır: Stüdyo'nun deposu bir Kod Ajanı projesine bağlıysa `POST /api/admin/dot/work` ile işi devreder (kendi dalı + PR, `workflows: false`); değilse büyük isteği Ajan modunda adımlara böler ya da açık taslağı kontrol edip düzeltir. Auto kipte 10 sn geri sayım, Vazgeç ile durur; Onaylı kipte yalnız düğme. Birleştirme, yayın, iş akışı, ödeme ve hesap işi yapmaz. Olaylar `guardian_escalate_*`, `guardian_step_*`.
-- **Testler:** `node --test tools/acceptance/v6114-dot-guardian.test.mjs server/dot-recovery.test.mjs`; tarayıcı kabulü `tools/acceptance/v6115-dot-escalation.mjs` (ekranlar `validation/screens/v6115`).
+- **Testler:** `node --test tools/acceptance/v6116-dot-guardian.test.mjs server/dot-recovery.test.mjs`; tarayıcı kabulü `tools/acceptance/v6117-dot-escalation.mjs` (ekranlar `validation/screens/v6117`).
 
-## Dot Koruyucu — panel kapalıyken otomatik müdahale (v6.114.0)
+## Dot Koruyucu — panel kapalıyken otomatik müdahale (v6.116.0)
 
 - **Nerede?** Karar mantığı `spectrum/dot-guardian.js` (`GitmappDotGuardian.decide`, `enabled`, `setEnabled`); bağlantı `spectrum/dot.js` (`DotHost` içinde `gm:studio-run` dinleyicisi, panelde “Koruyucu” anahtarı); Stüdyo köprüsü `index.html` (`dotStudio.switchModel`, `dotStudio.retry`).
 - **Ne yapar?** Dot paneli kapalıyken de Stüdyo hatalarını izler. Auto kipte işi kendisi yeniden dener (en çok 3), model kaynaklı hatada ikinci denemede Gitmapp'te Neon Orkestratör'e (otomatik model) geçer; kendi anahtarında modele dokunmaz. Kredi, anahtar, yetki, oturum hatasında ve Onaylı kipte denemez, Dot'u açıp onay ister. Yayın, birleştirme, ödeme ve hesap işi yapmaz. Tercih cihazda `gm.dot.guardian` anahtarında; olaylar `help_click` (`dot` / `guardian_*`) ile izlenir.
-- **Testler:** `node --test tools/acceptance/v6114-dot-guardian.test.mjs`; tarayıcı kabulü `tools/acceptance/v6114-dot-guardian.mjs` (ekranlar `validation/screens/v6114`).
+- **Testler:** `node --test tools/acceptance/v6116-dot-guardian.test.mjs`; tarayıcı kabulü `tools/acceptance/v6116-dot-guardian.mjs` (ekranlar `validation/screens/v6116`).
 
-## Kesintisiz üretim — boş yanıt kurtarma (v6.113.0)
+## Kesintisiz üretim — boş yanıt kurtarma (v6.115.0)
 
 - **Nerede?** `server/model-rescue.mjs` (`rescueCandidates`, `modelDetail`), `server/server.mjs` (`rescueEmpty`; `aiJob`, `aiStream` ve akışsız üretimde), `index.html` (`STUDIO_EVENTS.rescue`, `studioStage`).
 - **Ne yapar?** Model boş yanıt dönerse işi durdurmaz: aynı modeli akıl yürütmesiz, sonra Neon planlayıcıyı, sonra ana varsayılan modeli dener (kendi anahtarında yalnız aynı model). Geçiş Çalışma panelinde ve Core agent günlüğünde (`model-rescue`) görünür; Neon Orkestratör ayrıntısında rol ve model birlikte yazılır.
@@ -1041,3 +1041,5 @@ Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri
 `node --test server/dot-brain.test.mjs server/dot.test.mjs` ve `node tools/rules-check.mjs`.
 
 
+
+Dot bağlantı tanısı (`server/dot-connection-diagnostics.mjs`), bağlantı ve sağlayıcı durumunu sınıflandırır. Gmail gelen kutusu okumasında kullanılır. Testler için `node --test server/dot-connection-diagnostics.test.mjs server/dot-mail.test.mjs` çalıştırılır.

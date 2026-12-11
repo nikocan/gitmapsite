@@ -1,5 +1,5 @@
-// v6.115 Dot Koruyucu tükenince: sonraki adım kartı (devir / bölme / kontrol), Auto kipte geri sayım, Vazgeç ile durur.
-// Çalıştır: GIT8_CDN_DIR=<react/htm umd> GIT8_CHROMIUM=<chrome> node tools/acceptance/v6115-dot-escalation.mjs
+// v6.117 Dot Koruyucu tükenince: sonraki adım kartı (devir / bölme / kontrol), Auto kipte geri sayım, Vazgeç ile durur.
+// Çalıştır: GIT8_CDN_DIR=<react/htm umd> GIT8_CHROMIUM=<chrome> node tools/acceptance/v6117-dot-escalation.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://127.0.0.1:8797";
 const vendor = process.env.GIT8_CDN_DIR;
 assert.ok(vendor, "GIT8_CDN_DIR is required");
-const shots = path.join(root, "validation/screens/v6115");
+const shots = path.join(root, "validation/screens/v6117");
 fs.mkdirSync(shots, { recursive: true });
 const version = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8").replace('const version="6.28.0"', `const version="${version}"`);

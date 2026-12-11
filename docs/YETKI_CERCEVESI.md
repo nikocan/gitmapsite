@@ -65,7 +65,7 @@ Bir iş birden çok yetki gerektiriyorsa **en kısıtlayıcı kip** geçerlidir.
 8. **En az veri.** İstek gerekçesi ve iş özeti merkeze gider. Müşteri verisi, sipariş içeriği ve kişi adı gitmez.
 9. **Geçiş.** Yetki çerçevesinden önce kurulmuş projeler ilk açılışta en az yetkiye geçer: geliştirmesi açıksa Geliştirici, değilse Yalnız izleme.
 
-### 5.1 Dot Koruyucu (v6.114–v6.115)
+### 5.1 Dot Koruyucu (v6.116–v6.117)
 Dot Koruyucu, filo ajanı değil, yöneticinin kendi tarayıcısında çalışan "güvenli" otomasyondur. Panelden kapatılabilir (`gm.dot.guardian`).
 - **Kendisi yapar (Auto kip):** başarısız Stüdyo işini en çok 3 kez yeniden dener, model kaynaklı hatada Gitmapp'te Neon Orkestratör'e geçer. Tükenince 10 sn geri sayımla (Vazgeç ile durur) şunlardan birini başlatır: Kod Ajanı'na devir (yalnız Stüdyo deposuna bağlı projede; kendi dalı + PR, `workflows: false`), Ajan modunda adımlara bölme (liste onayla uygulanır) ya da açık taslağı kontrol.
 - **Onaylı kipte:** hiçbirini kendisi başlatmaz; düğme gösterir.

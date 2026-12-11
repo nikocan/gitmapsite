@@ -725,7 +725,7 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
   }
   return out;
 }
-// v6.113 — Kesintisiz üretim: model boş yanıt dönerse (çoğu kez akıl yürütme bütçesi tüm token'ları yer, bitiş: length)
+// v6.115 — Kesintisiz üretim: model boş yanıt dönerse (çoğu kez akıl yürütme bütçesi tüm token'ları yer, bitiş: length)
 // iş durmaz; sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana varsayılan model denenir. Kredi yalnız sonuçta düşer.
 async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
   if (String(out?.text || "").trim() || rt.chatOnly || rt.noRescue) return out;
@@ -3046,10 +3046,10 @@ const dotChatFn = async (user, messages) => {
   useAi("dot:" + user.id, 120, false);
   const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
   need(CFG.aiKey || key, 503, "Yazılı sohbet için Gitmapp’e bağlı bir yapay zekâ sağlayıcısı gerekiyor");
-  const out = CFG.aiKey ? await chat(messages, 700) : await chatWith({
+  const out = CFG.aiKey ? await chat(messages, 1400) : await chatWith({
     provider: "openai", base: PROVIDERS.openai.base(), key,
     model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
-  }, messages, 700);
+  }, messages, 1400);
   return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
 };
 let dotMailRef = null;
@@ -3074,11 +3074,11 @@ registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
       const out = await chatWith({
         provider: "openai", base: PROVIDERS.openai.base(), key,
         model: E.DOT_FALLBACK_MODEL || "gpt-4o-mini"
-      }, messages, 900);
+      }, messages, 1400);
       if (out?.text?.trim()) return out.text.trim();
     }
     if (CFG.aiKey) {
-      const out = await chat(messages, 700);
+      const out = await chat(messages, 1400);
       if (out?.text?.trim()) return out.text.trim();
     }
     return "";

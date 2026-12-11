@@ -16,6 +16,15 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   araclar: "Araç Takımı",
   "kod-ajani": "Kod Ajanı",
   depo: "Depo",
+  otomasyon: "Git8",
+  magaza: "Keşfet",
+  katalog: "Keşfet",
+  temalar: "Temalar",
+  modeller: "Dil Modelleri",
+  raporlar: "Çıktılar",
+  hesabim: "Hesabım",
+  paketler: "Paketler",
+  siparislerim: "Taleplerim",
   yonetim: "Yönetim",
   "yapay-zeka": "Yapay Zekâ Sağlayıcıları",
   maliyetler: "Maliyetler",
@@ -147,6 +156,9 @@ export function buildDotSystemContext({
   const uid = user?.id || "";
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
   const userProviders = safeAll("SELECT provider FROM user_keys WHERE user_id=?", uid).map((r) => r.provider);
+  const recentApps = safeAll("SELECT id, title FROM apps WHERE owner_id=? ORDER BY updated DESC, rowid DESC LIMIT 5", uid)
+    .map((r) => ({ id: String(r.id || ""), title: clip(r.title, 80) }))
+    .filter((r) => r.id && r.title);
   const lastDeploy = safeRow(
     "SELECT domain, status, live_url, error, finished FROM hostinger_deploy_runs WHERE user_id=? ORDER BY created DESC LIMIT 1",
     uid
@@ -175,6 +187,7 @@ export function buildDotSystemContext({
     pendingProposal: pendingProposal === true,
     capabilities: {
       appsCount: safeCount("SELECT COUNT(*) n FROM apps WHERE owner_id=?", uid),
+      recentApps,
       agentProjectsCount: safeCount("SELECT COUNT(*) n FROM agent_projects"),
       skillsCatalogCount: ALL_SKILLS.length,
       matchedSkills: searchDotSkills(query, 5),
@@ -198,6 +211,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
   const coreIdentity = [
     "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
+    "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
     `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
     "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay çekmecesini aç.",
@@ -222,15 +236,17 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
 
   return [
     ...coreIdentity,
-    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"uiActions":[]}.',
-    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje olmasa bile!) proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy ve Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
-    'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
+    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[]}.',
+    'Yanıt metni (reply) kısa ve taranabilir Türkçe olsun: en fazla 2 kısa paragraf veya en fazla 4 madde; başlık/vurgu için **kalın** kullanabilirsin.',
+    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
+    'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa (yalnız açık proje veya Stüdyo varken) proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
+    'Yanıtın sonuna kullanıcının tek dokunuşla seçebileceği en fazla 3 kısa devam/seçenek çipi ekle: "suggestions":["Kısa seçenek 1","Kısa seçenek 2"] (her biri en fazla 48 karakter).',
     'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
     'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle.',
     'Kullanıcı önizleme, tasarım, kod, kontrol veya kaydetme isterse uiActions içine {"type":"studio_control","action":"onizleme_ac|tasarim_ac|kod_ac|kontrol_et|kaydet|yayin_hazirla","label":"kısa açıklama"} ekle.',
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
-    'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
+    'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|otomasyon|magaza|temalar|modeller|raporlar|hesabim|paketler|siparislerim|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
     'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"label":"kısa açıklama"} ekle.',
     'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
@@ -285,14 +301,100 @@ function sanitizeUiActions(rawActions) {
   return out;
 }
 
+function extractJsonObject(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return null;
+  const unfenced = trimmed.replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
+  try {
+    const obj = JSON.parse(unfenced);
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+  } catch { }
+  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch) {
+    try {
+      const obj = JSON.parse(fenceMatch[1].trim());
+      if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+    } catch { }
+  }
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed[i] !== "{") continue;
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < trimmed.length; j++) {
+      const ch = trimmed[j];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === "\\") esc = true;
+        else if (ch === "\"") inStr = false;
+      } else {
+        if (ch === "\"") inStr = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            const slice = trimmed.slice(i, j + 1);
+            if (slice.includes("\"reply\"")) {
+              try {
+                const obj = JSON.parse(slice);
+                if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+              } catch { }
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function sanitizeBlueprint(rawBp) {
+  if (!rawBp || typeof rawBp !== "object" || Array.isArray(rawBp)) return null;
+  const title = clip(rawBp.title, 80);
+  const prompt = clip(rawBp.prompt, 4000);
+  if (title.length < 2 || prompt.length < 8) return null;
+  const kind = ["app", "site", "game"].includes(rawBp.kind) ? rawBp.kind : "app";
+  const platform = ["mobil", "web", "masaustu"].includes(rawBp.platform) ? rawBp.platform : "web";
+  const summary = clip(rawBp.summary, 240);
+  const modules = Array.isArray(rawBp.modules)
+    ? rawBp.modules.map((m) => clip(m, 40)).filter((m) => m.length >= 2).slice(0, 5)
+    : [];
+  const templateId = typeof rawBp.templateId === "string" && /^[a-z0-9_-]{1,64}$/i.test(rawBp.templateId.trim())
+    ? rawBp.templateId.trim()
+    : "";
+  return {
+    title,
+    kind,
+    platform,
+    summary,
+    modules,
+    ...(templateId ? { templateId } : {}),
+    prompt
+  };
+}
+
+function sanitizeSuggestions(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of rawList) {
+    if (out.length >= 3) break;
+    if (typeof item !== "string") continue;
+    const clean = clip(item, 56);
+    const key = clean.toLowerCase();
+    if (clean.length >= 2 && !seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
 const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
 
 export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false } = {}) {
   const raw = String(value || "").trim();
-  let parsed;
-  try {
-    parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gi, ""));
-  } catch {
+  const parsed = extractJsonObject(raw);
+  if (!parsed) {
     return { text: raw || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.", tone: "aciklayici", uiActions: [] };
   }
   if (typeof parsed?.reply !== "string" || !parsed.reply.trim()) {
@@ -301,6 +403,8 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   const text = parsed.reply.trim();
   const tone = ["teknik", "aciklayici", "ogretici"].includes(parsed.tone) ? parsed.tone : "aciklayici";
   const uiActions = sanitizeUiActions(parsed.uiActions);
+  const blueprint = sanitizeBlueprint(parsed.blueprint);
+  const suggestions = sanitizeSuggestions(parsed.suggestions);
   const stage = allowWorkspace && parsed.stage && STAGE_VIEWS.has(parsed.stage.view) ? {
     view: parsed.stage.view,
     title: typeof parsed.stage.title === "string" ? parsed.stage.title.trim().slice(0, 140) : "",
@@ -335,7 +439,15 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     }
   }
 
-  return { text, tone, uiActions, ...(proposal ? { proposal } : {}), ...(stage ? { stage } : {}) };
+  return {
+    text,
+    tone,
+    uiActions,
+    ...(proposal ? { proposal } : {}),
+    ...(blueprint ? { blueprint } : {}),
+    ...(suggestions.length ? { suggestions } : {}),
+    ...(stage ? { stage } : {})
+  };
 }
 
 export async function runDotChatWithFailover({ user, messages, primaryChat, fallbackChat }) {

@@ -8,7 +8,8 @@ import {
   runDotChatWithFailover,
   verifyLiveUrl,
   searchDotSkills,
-  DOT_TOOL_CATALOG
+  DOT_TOOL_CATALOG,
+  DOT_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 
 test("buildDotSystemContext canlı sistem özetini sır sızdırmadan üretir", () => {
@@ -148,5 +149,51 @@ test("v6.99.0: open_spatial_window ve run_ops_scan eylemleri güvenli pencere fi
   assert.equal(parsed.uiActions.length, 2);
   assert.deepEqual(parsed.uiActions[0], { type: "open_spatial_window", window: "mail", focus: true, label: "3B Mail açılıyor" });
   assert.deepEqual(parsed.uiActions[1], { type: "run_ops_scan", label: "SLA taranıyor" });
+});
+
+test("v6.114.0: genişletilmiş navigasyon görünümleri, pasif ret yasağı, düz metin sarılı JSON, blueprint ve suggestions ayrıştırması", () => {
+  assert.equal(DOT_NAVIGATION_VIEWS.otomasyon, "Git8");
+  assert.equal(DOT_NAVIGATION_VIEWS.temalar, "Temalar");
+  assert.equal(DOT_NAVIGATION_VIEWS.magaza, "Keşfet");
+
+  const prompt = buildDotSovereignPrompt({ channel: "text", timing: "11 Aralık 2026", context: { screen: "otomasyon" }, policy: "auto" });
+  assert.match(prompt, /ASLA 'şu an açık bir proje veya Stüdyo oturumu yok/);
+  assert.match(prompt, /blueprint/);
+  assert.match(prompt, /suggestions/);
+
+  // Model JSON dışında açıklama metni sarsa bile güvenli ayrıştırma çalışmalı
+  const wrapped = `İşte planın:\n\`\`\`json\n${JSON.stringify({
+    reply: "Harika! **Emlakçı Mobil** uygulamanı hazırladım.",
+    tone: "aciklayici",
+    proposal: { kind: "new_project", targetKind: "app", text: "Emlakçılar için portföy, müşteri takibi ve randevu planlama mobil uygulaması oluştur" },
+    blueprint: {
+      title: "Emlakçı <script>Portföy</script>",
+      kind: "app",
+      platform: "mobil",
+      summary: "Portföy, müşteri CRM ve randevu takibini birleştiren mobil uygulama.",
+      modules: ["Portföy & İlanlar", "Müşteri CRM", "Randevu Takvimi", "Fotoğraf Yükleme", "Notlar", "Fazla Modül"],
+      templateId: "akisoperasyon",
+      prompt: "Emlakçılar için portföy, müşteri takibi ve randevu planlama mobil uygulaması oluştur"
+    },
+    suggestions: ["Portföy odaklı olsun", "Portföy odaklı olsun", "Önce harita görünümü ekle", "<b>Müşteri CRM</b> öncelikli", "Dördüncü elenmeli"],
+    uiActions: [{ type: "navigate", view: "otomasyon", label: "Git8 açılıyor" }]
+  })}\n\`\`\`\nHazır olduğunda başlatabiliriz.`;
+
+  const out = parseSovereignReply(wrapped, { canWork: false });
+  assert.match(out.text, /Emlakçı Mobil/);
+  assert.equal(out.proposal.kind, "new_project");
+  assert.equal(out.blueprint.title, "Emlakçı scriptPortföy/script");
+  assert.equal(out.blueprint.platform, "mobil");
+  assert.equal(out.blueprint.templateId, "akisoperasyon");
+  assert.equal(out.blueprint.modules.length, 5);
+  assert.deepEqual(out.suggestions, ["Portföy odaklı olsun", "Önce harita görünümü ekle", "bMüşteri CRM/b öncelikli"]);
+  assert.deepEqual(out.uiActions, [{ type: "navigate", view: "otomasyon", label: "Git8 açılıyor" }]);
+
+  // canWork=false iken proposal.kind="work" hala engellenmeli
+  const blockedWork = parseSovereignReply(JSON.stringify({
+    reply: "Düzenliyorum",
+    proposal: { kind: "work", text: "Açık projeyi değiştir" }
+  }), { canWork: false });
+  assert.equal(blockedWork.proposal, undefined);
 });
 

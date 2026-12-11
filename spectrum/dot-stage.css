@@ -181,5 +181,5 @@
   .gm-dot-slide-head h3{font-size:20px}
 }
 
-/* v6.115.0 — Dot Koruyucu sonraki adım kartı: üstteki bildirimle çakışmasın diye altta durur */
+/* v6.117.0 — Dot Koruyucu sonraki adım kartı: üstteki bildirimle çakışmasın diye altta durur */
 .gm-dot-float-wrap.is-bottom{top:auto;bottom:calc(16px + var(--safe-b,0px))}

@@ -1,4 +1,4 @@
-// Dot Koruyucu (v6.114.0) — Dot paneli kapalıyken de Stüdyo işlerini izler ve hata olunca kendiliğinden devreye girer.
+// Dot Koruyucu (v6.116.0) — Dot paneli kapalıyken de Stüdyo işlerini izler ve hata olunca kendiliğinden devreye girer.
 // Saf karar mantığı: hangi hatada yeniden denenir, hangisinde model değiştirilir, hangisinde kullanıcı onayı istenir.
 // Yayın, birleştirme, ödeme, hesap ve kredi/anahtar işleri Koruyucu'nun kendi başına yapabileceği işler değildir.
 (function (root) {
@@ -42,7 +42,7 @@
     return { type: "retry", note: "Hata algılandı: " + reason + ". Dot Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }
 
-  // v6.115.0 — Denemeler tükenince sıradaki somut adım. Hepsi geri alınabilir: Kod Ajanı yalnız kendi dalına yazar ve PR açar
+  // v6.117.0 — Denemeler tükenince sıradaki somut adım. Hepsi geri alınabilir: Kod Ajanı yalnız kendi dalına yazar ve PR açar
   // (birleştirme, yayın, iş akışı değişikliği onaylı kalır); bölme yalnız adım listesi çıkarır; kontrol yalnız taslağı düzeltir.
   // ctx: { run, request, hasDocument, project: {id, repo, title}|null, auto }
   const COUNTDOWN = 10;

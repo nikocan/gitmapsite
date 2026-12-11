@@ -53,7 +53,7 @@ test("Empty Studio renders goal cards and starter guide without blank void", () 
  assert.ok(maj > 6 || (maj === 6 && (min > 101 || (min === 101 && pat >= 0))), "index.html VERSION must be >= 6.101.0");
  assert.match(html, /\{v:"6\.101\.0",/, "CHANGELOG must retain v6.101.0 release notes");
  assert.match(html, /const emptyStageGuide=\(compact=false\)=>/, "emptyStageGuide helper must be defined in Studio");
- assert.match(html, /\$\{emptyStageGuide\(true\)\}/, "studio-room-start must render compact emptyStageGuide");
+ assert.match(html, /class="gm-start-mode-pills"/, "studio-room-start must render clean Gemini start mode pills");
  assert.match(
   html,
   /\$\{!st\.msgs\.length&&!busy&&!st\.html&&!todo&&!plan&&emptyStageGuide\(false\)\}/,

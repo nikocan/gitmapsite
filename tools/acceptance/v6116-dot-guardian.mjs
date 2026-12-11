@@ -1,5 +1,5 @@
-// v6.114 Dot Koruyucu: Dot paneli kapalıyken Stüdyo hatasını görür, bildirir ve kendisi yeniden dener; insan kararı gereken hatada Dot'u açar.
-// Çalıştır: GIT8_CDN_DIR=<react/htm umd> GIT8_CHROMIUM=<chrome> node tools/acceptance/v6114-dot-guardian.mjs
+// v6.116 Dot Koruyucu: Dot paneli kapalıyken Stüdyo hatasını görür, bildirir ve kendisi yeniden dener; insan kararı gereken hatada Dot'u açar.
+// Çalıştır: GIT8_CDN_DIR=<react/htm umd> GIT8_CHROMIUM=<chrome> node tools/acceptance/v6116-dot-guardian.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://127.0.0.1:8796";
 const vendor = process.env.GIT8_CDN_DIR;
 assert.ok(vendor, "GIT8_CDN_DIR is required");
-const shots = path.join(root, "validation/screens/v6114");
+const shots = path.join(root, "validation/screens/v6116");
 fs.mkdirSync(shots, { recursive: true });
 const version = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8").replace('const version="6.28.0"', `const version="${version}"`);

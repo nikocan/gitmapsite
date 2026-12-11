@@ -51,7 +51,7 @@ test("açma/kapama cihazda saklanır, varsayılan açık", () => {
   assert.equal(G.enabled(storage), false);
 });
 
-test("v6.115 — tükenince sonraki adım: repo bağlıysa Kod Ajanı'na devir, değilse bölme ya da kontrol", () => {
+test("v6.117 — tükenince sonraki adım: repo bağlıysa Kod Ajanı'na devir, değilse bölme ya da kontrol", () => {
   const run = { ...empty };
   const hand = G.escalation({ run, request: "Kocari kuru fasulye için QR menü, iyzico ödeme ve mutfak paneli olan web yazılımı", project: { id: "p1", repo: "nikocan/kocari" }, auto: true });
   assert.equal(hand.kind, "handoff");
