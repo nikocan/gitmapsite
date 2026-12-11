@@ -356,6 +356,8 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   const loggedIn = await (await api("auth/login", { method: "POST", body: { email: admin.email, password } })).json();
   assert.equal((await api("admin/dot/state")).status, 401);
   assert.equal((await api("admin/dot/state", { token: member.token })).status, 403);
+  assert.equal((await api("admin/dot/messages", { method: "DELETE" })).status, 401);
+  assert.equal((await api("admin/dot/messages", { method: "DELETE", token: member.token })).status, 403);
   const state = await api("admin/dot/state", { token: loggedIn.token });
   assert.equal(state.status, 200);
   assert.equal((await state.json()).voice, false);
@@ -391,6 +393,8 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   const answer = await callDot("chat", { id: "message-reuse-1", text: "Mevcut anahtar kullanılıyor mu?" });
   assert.equal(answer.status, 200);
   assert.equal((await answer.json()).text, "Mevcut bağlantı: 4301");
+  assert.equal((await api("admin/dot/messages", { method: "DELETE", token })).status, 200);
+  assert.deepEqual((await (await api("admin/dot/state", { token })).json()).messages, []);
   assert.equal((await api("keys/openai", { method: "DELETE", token })).status, 200);
   assert.equal((await voice()).status, 503);
 });
@@ -459,6 +463,49 @@ test("Dot çalışma alanı ve mail yetenekleri açıkken Realtime araçları, s
   for (const name of ["ekran_durumu", "yeni_proje_baslat", "onayla_ve_baslat", "mail_kutusu_getir", "not_kaydet", "sahne_goster", "uzamsal_pencere_ac", "sla_tara"]) {
     assert.ok(orchTools.includes(name), "Orkestratör + çalışma alanı aracı eksik: " + name);
   }
+});
+
+test("v6.114.0: blueprint/suggestions meta bilgisi GET /state ile korunur ve DELETE /messages yalnız sohbeti temizler", async t => {
+  const f = fixture(t);
+  f.setChat(async () => JSON.stringify({
+    reply: "Emlakçılar için mobil uygulamanı planladım.",
+    tone: "aciklayici",
+    proposal: { kind: "new_project", targetKind: "app", text: "Emlakçılar için portföy ve müşteri takibi mobil uygulaması oluştur" },
+    blueprint: {
+      title: "Emlakçı Portföy",
+      kind: "app",
+      platform: "mobil",
+      summary: "Portföy, müşteri ve randevu yönetimi tek uygulamada.",
+      modules: ["Portföy", "Müşteri CRM", "Randevu"],
+      prompt: "Emlakçılar için portföy ve müşteri takibi mobil uygulaması oluştur"
+    },
+    suggestions: ["Portföy odaklı olsun", "Randevu takvimini öne al"],
+    uiActions: [{ type: "navigate", view: "otomasyon", label: "Git8 açılıyor" }]
+  }));
+
+  const chatRes = await f.call("POST", "/chat", { body: { id: "bp-chat-01", text: "mobil olacak emlakçılar için" } });
+  assert.equal(chatRes.blueprint.title, "Emlakçı Portföy");
+  assert.deepEqual(chatRes.suggestions, ["Portföy odaklı olsun", "Randevu takvimini öne al"]);
+
+  // Hatırlatma ekleyelim; DELETE /messages hatırlatmaları silmemeli
+  f.call("POST", "/reminders", { body: { id: "rem-keep-01", title: "Portföyü gözden geçir", at: "2026-12-09T10:00:00+03:00" } });
+
+  // GET /state yenilendiğinde blueprint, suggestions ve uiActions korunmalı
+  const state = f.call("GET", "/state");
+  assert.equal(state.messages.length, 2);
+  assert.equal(state.messages[1].blueprint.title, "Emlakçı Portföy");
+  assert.deepEqual(state.messages[1].suggestions, ["Portföy odaklı olsun", "Randevu takvimini öne al"]);
+  assert.equal(state.messages[1].uiActions[0].view, "otomasyon");
+
+  // Diğer kullanıcının sohbetine dokunmaz
+  await f.call("POST", "/messages", { user: other, body: { id: "other-msg-1", role: "user", channel: "text", text: "Diğer kullanıcı", at: start } });
+  const del = f.call("DELETE", "/messages");
+  assert.deepEqual(del, { ok: true });
+
+  const after = f.call("GET", "/state");
+  assert.equal(after.messages.length, 0);
+  assert.equal(after.reminders.length, 1);
+  assert.equal(f.call("GET", "/state", { user: other }).messages.length, 1);
 });
 
 
