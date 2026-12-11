@@ -256,7 +256,7 @@
 .app.work-shell :is(.cc-side,#mobile-navigation) .nav.on {
  background:var(--spectrum-button-selected)!important;
  color:var(--spectrum-text)!important;
- border-color:var(--spectrum-line)!important;
+ border-color:transparent!important; /* v6.115 çerçevesiz seçili satır */
  box-shadow:none!important;
  font-weight:560;
 }

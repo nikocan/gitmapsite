@@ -1958,7 +1958,7 @@ button.adp-mini{color:inherit;text-align:left}
 .ccpop-seg button{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:0;border-radius:6px;background:none;color:#a3a19a;font:inherit;font-size:12px;font-weight:500;cursor:pointer}.ccpop-seg button.on{background:#33332f;color:#faf9f5}
 @media(max-width:560px){.ccf{flex-wrap:wrap;row-gap:2px}.ccf-b>span{max-width:110px}.ccf .sp{flex-basis:0}.ccpop,.ccpop.r{position:fixed;left:12px;right:12px;bottom:84px;width:auto;max-width:none;min-width:0}}
 /* ===== v5.20 — Sol menü: Claude Code renk ve stili ===== */
-.side.cc-side{background:#1f1f1e!important;border-right:1px solid #2c2c2a!important;padding:10px 8px 8px!important;gap:0!important;backdrop-filter:none!important;font-feature-settings:"ss01"}
+.side.cc-side{background:#1f1f1e!important;border-right:0!important;padding:10px 8px 8px!important;gap:0!important;backdrop-filter:none!important;font-feature-settings:"ss01"}
 .cc-side .side-top{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 8px!important;padding:0 4px}
 .cc-side .side-top .logo{flex:1;min-width:0;padding:0 2px!important;gap:8px}
 .cc-tg{width:32px;height:32px;border:0;border-radius:8px;background:none;color:#a3a19a;display:grid;place-items:center;cursor:pointer;flex:none}.cc-tg:hover{background:#2b2b29;color:#faf9f5}.cc-tg svg{transform:scaleX(-1)}
@@ -3918,7 +3918,7 @@ body:has(.ws.workspace-open) .orb{display:none!important}
 /* Shared workspace navigation, conversation column and artifact inspector. */
 .app.work-shell{background:var(--bg);color:var(--txt)}
 .work-shell .ambient{display:none}
-.work-shell .cc-side{background:var(--bg2)!important;border-right:1px solid var(--line);box-shadow:none}
+.work-shell .cc-side{background:var(--bg2)!important;border-right:0;box-shadow:none}
 .work-shell .nav .tile{background:transparent!important;border:0;box-shadow:none}
 .work-shell .nav .tile svg{color:var(--txt)!important}
 .work-shell .nav.on{background:var(--fill2)!important;color:var(--txt)}
@@ -4268,7 +4268,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=6.39.3">
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.84.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=6.42.0">
-<link rel="stylesheet" href="spectrum/tokens.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/tokens.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/components.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/home.css?v=6.89.0">
@@ -4282,11 +4282,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
-<link rel="stylesheet" href="spectrum/work-panel.css?v=6.109.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4296,7 +4296,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.100.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
+<link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.112.0">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.94.0">
@@ -4328,7 +4328,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.115.0">
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4373,8 +4373,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.114.0";
+const VERSION="6.115.0";
 const CHANGELOG=[
+ {v:"6.115.0",date:"2026-12-11",items:["Yeni sıcak renkler: koyu temada mürdüm-siyah zemin ve lavanta vurgu, açık temada krem zemin. Durumlar nane (bitti), bal (bekliyor), mercan (hata) ve şeftali tonlarıyla gösteriliyor. Tüm yazılar en az 4.5:1 kontrastla okunuyor.","Çerçevesiz yüzeyler: sol menü, istem kutusu, Adımlar paneli, iş satırı, kartlar, çipler ve arama alanları artık ince çizgiyle değil, renk tonu ve boşlukla ayrılıyor. İstem kutusu yumuşak bir gölgeyle öne çıkıyor; tıklayınca lavanta bir halka beliriyor.","Seçili öğeler (menü satırı, kategori, beceri) lavanta tonla gösteriliyor; klavyeyle gezerken odak halkası görünür kalıyor.","Sağ panel sabitken üst çubuktaki Dot ve menü düğmeleri artık “Keşfet” sekmesinin üstüne binmiyor; dar alanda sekmeler yana kayıyor."]},
  {v:"6.114.0",date:"2026-12-11",items:["Sağ paneli sabitlediğinde sohbet artık panelin altında kalmıyor: sohbet ve istem kutusu kalan alana sığıyor, sağdaki ve soldaki fazla boşluk azaldı (sohbet sütunu 920 piksele kadar genişliyor).","Uzun yanıt model sınırında kesilirse sessizce yarım kalmıyor: yanıtın altında “Yanıt uzunluk sınırında kesildi” notu ve tek tıkla “Devam et” düğmesi çıkıyor.","Adımlar panelindeki özet artık kelime ortasında kesilmiyor; cümle sonunda “…” ile bitiyor. Biten işin başlığı “değerlendiriliyor” yerine “değerlendirildi” yazıyor.","Yanıtın üstünde ham model kimliği (claude-opus-5-5) yerine okunur ad (Opus 5.5) görünüyor; “Yanıt hazır” yazısı iki kez tekrar etmiyor.","Sağ paneldeki “Çalışma” sekmesinin adı “Adımlar” oldu; üst menüdeki Çalışma ile karışmıyor. Sohbetin sağındaki gezinti düğmesi çerçevesiz ve sessiz, üzerine gelince “Sohbette gez” diye açıklıyor."]},
  {v:"6.113.0",date:"2026-12-11",items:["Gemini × Antigravity arayüz arınması: Çalışma Stüdyosu, Ana Sayfa, Sohbet ve Kod Ajanı istem kutularının etrafındaki sabit çubuklar, bağlam şeritleri, ipucu barları ve alt durum şeritleri kaldırıldı; tüm gelişmiş araçlar + menüsüne, mesaj akışına ve yeni üstten açılan çalışma menüsüne taşındı.","Açılıp kapanabilir kompakt sol şerit (56px ikon çubuğu varsayılan) ve tüm ekranlarda tekdüze tam Gemini kenar çubuğu eklendi; alttaki avatar düğmesiyle hesap ve görünüm menüsü tek noktadan yönetiliyor.","Üstten açılan Çalışma Menüsü (Alt+M / Menü düğmesi): Depo & dal seçimi, Stüdyo güç araçları (Depo & Plan, Bağlantılar & Masaüstü, Ödüllü Web & Sunum, /jüri Puanla, Denetmen Kipi, Hafıza, Beceriler), tüm ekranlar ve tema seçici tek açılır çekmecede toplandı."]},
  {v:"6.112.1",date:"2026-12-11",items:["Dot, Gmail gelen kutusunu okurken geçici sunucu hatasında bir kez daha dener."]},

@@ -1,4 +1,6 @@
-/* Gitmapp v6.76.0 — Unified Google Gemini Premium Color System (Dark & Light).
+/* Gitmapp v6.115.0 — Sıcak ve sade renk sistemi (Koyu: mürdüm-siyah, Açık: krem; lavanta vurgu, şeftali/nane/bal/mercan durum renkleri).
+ * Ayrım çerçeveyle değil ton ve boşlukla yapılır (docs/TASARIM-KARARLARI.md › Çerçevesiz yüzeyler).
+ * Önceki: v6.76.0 — Unified Google Gemini Premium Color System (Dark & Light).
  * Cool sapphire-obsidian dark elevation ladder (#0e1015 -> #13161d -> #171b24 -> #1f2533 -> #272f40)
  * and crisp Gemini cloud-mist light elevation ladder (#f8fafd -> #f0f4f9 -> #ffffff -> #eef3fa -> #e3ebf6).
  * Bridges ALL legacy shell token families (--workspace-*, --clean-*, --bg/--card/--fill*, --chat-*, --dr-*)
@@ -9,48 +11,48 @@
 :root[data-spectrum]:not([data-spectrum="light"]),
 :root[data-spectrum="dark"][data-appearance] {
  /* Core Gemini Dark Elevation & Ink */
- --spectrum-bg:#131314;
- --spectrum-shell:#1e1f20;
- --spectrum-panel:#1e1f20;
- --spectrum-raised:#282a2c;
- --spectrum-hover:#303236;
- --spectrum-active:#393c41;
- --spectrum-text:#e3e3e3;
- --spectrum-muted:#c4c7c5;
- --spectrum-subtle:#9aa0a6;
- --spectrum-line:#333539;
- --spectrum-line-soft:#26282c;
- --spectrum-line-strong:#44474e;
+ --spectrum-bg:#15131a;
+ --spectrum-shell:#1b1820;
+ --spectrum-panel:#1f1b25;
+ --spectrum-raised:#28232f;
+ --spectrum-hover:#302a38;
+ --spectrum-active:#3a3343;
+ --spectrum-text:#f4eff7;
+ --spectrum-muted:#d2cadb;
+ --spectrum-subtle:#aaa1b6;
+ --spectrum-line:#2e2936;
+ --spectrum-line-soft:#231f29;
+ --spectrum-line-strong:#3f3848;
 
  /* Gemini Signature Accents */
- --spectrum-accent:#a8c7fa;
- --spectrum-blue:#a8c7fa;
- --spectrum-indigo:#a8c7fa;
- --spectrum-violet:#c4b5fd;
- --spectrum-cyan:#7dd3fc;
- --spectrum-emerald:#6dd58c;
- --spectrum-lime:#6dd58c;
+ --spectrum-accent:#b9adff;
+ --spectrum-blue:#a9c4ff;
+ --spectrum-indigo:#b9adff;
+ --spectrum-violet:#d2b8ff;
+ --spectrum-cyan:#8fd3f5;
+ --spectrum-emerald:#86dcab;
+ --spectrum-lime:#86dcab;
 
  /* Controls, Primary/Secondary Actions & Material 3 Tonal Selection */
- --spectrum-button-primary:#a8c7fa;
- --spectrum-button-primary-hover:#c2d9fc;
- --spectrum-button-secondary:#282a2c;
- --spectrum-button-secondary-hover:#333539;
- --spectrum-button-selected:rgba(168,199,250,.16);
- --spectrum-button-ink:#d2e3fc;
+ --spectrum-button-primary:#b9adff;
+ --spectrum-button-primary-hover:#cdc4ff;
+ --spectrum-button-secondary:#28232f;
+ --spectrum-button-secondary-hover:#302a38;
+ --spectrum-button-selected:rgba(185,173,255,.16);
+ --spectrum-button-ink:#ded8ff;
  --spectrum-action:var(--spectrum-button-primary);
- --spectrum-on-action:#062047;
- --spectrum-focus:#a8c7fa;
+ --spectrum-on-action:#1c1240;
+ --spectrum-focus:#b9adff;
  --gm-capsule-shadow:0 8px 32px rgba(0,0,0,.36),0 1px 0 rgba(255,255,255,.04) inset;
- --gm-focus-ring:rgba(168,199,250,.22);
+ --gm-focus-ring:rgba(185,173,255,.26);
 
  /* Semantic States */
- --spectrum-state-plan:#a8c7fa;
- --spectrum-state-running:#a8c7fa;
- --spectrum-state-waiting:#f6c465;
- --spectrum-state-done:#6dd58c;
- --spectrum-state-failed:#f28b82;
- --spectrum-state-stopped:#9aa0a6;
+ --spectrum-state-plan:#b9adff;
+ --spectrum-state-running:#b9adff;
+ --spectrum-state-waiting:#ffd27a;
+ --spectrum-state-done:#86dcab;
+ --spectrum-state-failed:#ff9a94;
+ --spectrum-state-stopped:#aaa1b6;
 
  /* Geometry, Motion & Depth */
  --spectrum-radius:16px;
@@ -64,30 +66,33 @@
  /* v6.109 Antigravity sade yüzeyler: ince çizgi + hafif ton; kalın yan (sol) vurgu çizgisi kullanılmaz */
  --ag-surface:color-mix(in srgb,var(--spectrum-text) 4%,transparent);
  --ag-surface-strong:color-mix(in srgb,var(--spectrum-text) 7%,transparent);
- --ag-hairline:color-mix(in srgb,var(--spectrum-text) 11%,transparent);
+ --ag-hairline:color-mix(in srgb,var(--spectrum-text) 7%,transparent);
+ --spectrum-warm:#ffb49a;
+ --spectrum-pink:#f3a6d3;
+ --gm-float-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 28px rgba(0,0,0,.22);
  --ag-radius:12px;
 
  /* Composer, Conversation & Gemini Atmosphere */
- --prompt-send-fill:#a8c7fa;
- --prompt-send-hover:#c2d9fc;
- --prompt-send-idle:#282a2c;
- --prompt-send-busy:#282a2c;
- --prompt-send-ink:#062047;
- --conversation-user:#1d283d;
- --conversation-user-ink:#eef3ff;
- --opening-floor:#131314;
- --opening-night-dot:#5f6368;
- --opening-night-accent:#a8c7fa;
- --opening-night-heat:#6dd58c;
- --opening-night-haze:rgba(168,199,250,.06);
- --opening-night-trace:rgba(227,227,227,.035);
- --opening-day-dot:#9aa0a6;
- --opening-day-accent:#0b57d0;
- --opening-day-heat:#147a44;
- --opening-day-haze:rgba(11,87,208,.05);
- --opening-day-trace:rgba(31,31,31,.03);
- --gemini-glow:radial-gradient(640px 320px at 50% -10%,rgba(168,199,250,.085),transparent 70%),radial-gradient(480px 260px at 86% 6%,rgba(125,211,252,.045),transparent 68%);
- --gemini-gradient:linear-gradient(135deg,#4285f4 0%,#a8c7fa 52%,#7dd3fc 100%);
+ --prompt-send-fill:#b9adff;
+ --prompt-send-hover:#cdc4ff;
+ --prompt-send-idle:#28232f;
+ --prompt-send-busy:#28232f;
+ --prompt-send-ink:#1c1240;
+ --conversation-user:#2c2636;
+ --conversation-user-ink:#f4eff7;
+ --opening-floor:#15131a;
+ --opening-night-dot:#6a6272;
+ --opening-night-accent:#b9adff;
+ --opening-night-heat:#ffb49a;
+ --opening-night-haze:rgba(185,173,255,.07);
+ --opening-night-trace:rgba(244,239,247,.035);
+ --opening-day-dot:#a69eaa;
+ --opening-day-accent:#5a45d4;
+ --opening-day-heat:#a8401f;
+ --opening-day-haze:rgba(90,69,212,.05);
+ --opening-day-trace:rgba(36,31,42,.03);
+ --gemini-glow:radial-gradient(640px 320px at 50% -10%,rgba(185,173,255,.09),transparent 70%),radial-gradient(480px 260px at 86% 6%,rgba(255,180,154,.05),transparent 68%);
+ --gemini-gradient:linear-gradient(135deg,#b9adff 0%,#f3a6d3 50%,#ffb49a 100%);
 
  /* Root Legacy Shell Token Bridge — Eliminates all warm/muddy brown-gray leaks app-wide */
  --bg:var(--spectrum-bg);
@@ -115,8 +120,8 @@
  --warn:var(--spectrum-state-waiting);
  --bad:var(--spectrum-state-failed);
  --link-color:var(--spectrum-accent);
- --link-night:#8ab4f8;
- --link-day:#1a68d6;
+ --link-night:#c6bcff;
+ --link-day:#4a37b8;
  --tag-bg:var(--spectrum-raised);
  --tag-line:var(--spectrum-line);
  --tag-txt:var(--spectrum-accent);
@@ -171,9 +176,9 @@
  --dr-card-hover:var(--spectrum-raised);
 
  --btn-primary-hover:var(--spectrum-button-primary-hover);
- --btn-danger-bg:#381a1f;
- --btn-danger-txt:#f8b4b0;
- --btn-danger-line:#6d2a33;
+ --btn-danger-bg:#3a1d22;
+ --btn-danger-txt:#ffb3ad;
+ --btn-danger-line:#6a2c34;
  color-scheme:dark;
 }
 
@@ -182,62 +187,65 @@
 :root[data-spectrum="light"][data-appearance],
 :root[data-spectrum="light"][data-appearance="light"] {
  /* Core Gemini Light Elevation & Ink */
- --spectrum-bg:#ffffff;
- --spectrum-shell:#f0f4f9;
+ --spectrum-bg:#fbf8f4;
+ --spectrum-shell:#f4eee8;
  --spectrum-panel:#ffffff;
- --spectrum-raised:#f4f7fc;
- --spectrum-hover:#e7eef8;
- --spectrum-active:#d3e3fd;
- --spectrum-text:#1f1f1f;
- --spectrum-muted:#444746;
- --spectrum-subtle:#5f6368;
- --spectrum-line:#dde3ea;
- --spectrum-line-soft:#eef2f6;
- --spectrum-line-strong:#c4c7c5;
+ --spectrum-raised:#f5f0ea;
+ --spectrum-hover:#ece5de;
+ --spectrum-active:#e5defa;
+ --spectrum-text:#241f2a;
+ --spectrum-muted:#4b4553;
+ --spectrum-subtle:#69626f;
+ --spectrum-line:#e8e0d8;
+ --spectrum-line-soft:#f1ebe5;
+ --spectrum-line-strong:#d4cbc2;
 
  /* Gemini Signature Accents (Light) */
- --spectrum-accent:#0b57d0;
- --spectrum-blue:#0b57d0;
- --spectrum-indigo:#0842a0;
- --spectrum-violet:#5b4bd6;
- --spectrum-cyan:#0369a1;
- --spectrum-emerald:#147a44;
- --spectrum-lime:#147a44;
+ --spectrum-accent:#5a45d4;
+ --spectrum-blue:#3d5fd0;
+ --spectrum-indigo:#4a37b8;
+ --spectrum-violet:#6b3fc4;
+ --spectrum-cyan:#0f6a8f;
+ --spectrum-emerald:#1d7348;
+ --spectrum-lime:#1d7348;
 
  /* Controls, Primary/Secondary Actions & Material 3 Tonal Selection */
- --spectrum-button-primary:#0b57d0;
- --spectrum-button-primary-hover:#0842a0;
- --spectrum-button-secondary:#f0f4f9;
- --spectrum-button-secondary-hover:#e3ebf6;
- --spectrum-button-selected:#d3e3fd;
- --spectrum-button-ink:#0842a0;
+ --spectrum-button-primary:#5a45d4;
+ --spectrum-button-primary-hover:#4a37b8;
+ --spectrum-button-secondary:#f4eee8;
+ --spectrum-button-secondary-hover:#ece5de;
+ --spectrum-button-selected:#e8e2fb;
+ --spectrum-button-ink:#4a37b8;
  --spectrum-action:var(--spectrum-button-primary);
  --spectrum-on-action:#ffffff;
- --spectrum-focus:#0b57d0;
+ --spectrum-focus:#5a45d4;
  --gm-capsule-shadow:0 4px 20px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04);
- --gm-focus-ring:rgba(11,87,208,.18);
+ --gm-focus-ring:rgba(90,69,212,.2);
 
  /* Semantic States (Light) */
- --spectrum-state-plan:#3730a3;
- --spectrum-state-running:#0b57d0;
- --spectrum-state-waiting:#a15206;
- --spectrum-state-done:#147a44;
- --spectrum-state-failed:#c5221f;
- --spectrum-state-stopped:#444746;
+ --spectrum-state-plan:#4a37b8;
+ --spectrum-state-running:#5a45d4;
+ --spectrum-state-waiting:#875600;
+ --spectrum-state-done:#1d7348;
+ --spectrum-state-failed:#bd3329;
+ --spectrum-state-stopped:#4b4553;
 
  /* Depth & Gemini Atmosphere (Light) */
- --spectrum-shadow:0 16px 40px -10px rgba(15,28,56,.14),0 2px 8px -2px rgba(15,28,56,.06);
- --spectrum-surface-shadow:0 1px 2px rgba(15,28,56,.04);
- --prompt-send-fill:#0b57d0;
- --prompt-send-hover:#0842a0;
- --prompt-send-idle:#e3ebf6;
- --prompt-send-busy:#0842a0;
+ --spectrum-shadow:0 16px 40px -10px rgba(60,40,30,.14),0 2px 8px -2px rgba(60,40,30,.06);
+ --spectrum-surface-shadow:0 1px 2px rgba(60,40,30,.04);
+ --spectrum-warm:#a8401f;
+ --spectrum-pink:#a33a7a;
+ --gm-float-shadow:0 1px 2px rgba(60,40,30,.06),0 10px 28px rgba(60,40,30,.08);
+ --prompt-send-fill:#5a45d4;
+ --prompt-send-hover:#4a37b8;
+ --prompt-send-idle:#ece5de;
+ --prompt-send-busy:#4a37b8;
  --prompt-send-ink:#ffffff;
- --conversation-user:#123499;
- --conversation-user-ink:#ffffff;
- --opening-floor:#ffffff;
- --gemini-glow:radial-gradient(760px 340px at 50% -12%,rgba(11,87,208,.06),transparent 70%),radial-gradient(540px 280px at 82% 8%,rgba(168,199,250,.14),transparent 68%);
- --gemini-gradient:linear-gradient(135deg,#0b57d0 0%,#3b82f6 55%,#0ea5e9 100%);
+ --conversation-user:#ece6f7;
+ --conversation-user-ink:#241f2a;
+ --opening-floor:#fbf8f4;
+ --gemini-glow:radial-gradient(760px 340px at 50% -12%,rgba(90,69,212,.06),transparent 70%),radial-gradient(540px 280px at 82% 8%,rgba(255,180,154,.14),transparent 68%);
+ --gemini-gradient:linear-gradient(135deg,#5a45d4 0%,#c2569a 52%,#e07a52 100%);
 
  /* Root Legacy Shell Token Bridge (Light) */
  --bg:var(--spectrum-bg);
@@ -319,8 +327,8 @@
  --dr-card-hover:var(--spectrum-raised);
 
  --btn-primary-hover:var(--spectrum-button-primary-hover);
- --btn-danger-bg:#fef2f2;
- --btn-danger-txt:#b91c1c;
- --btn-danger-line:#fecaca;
+ --btn-danger-bg:#fdf0ee;
+ --btn-danger-txt:#a92d24;
+ --btn-danger-line:#f5c9c3;
  color-scheme:light;
 }

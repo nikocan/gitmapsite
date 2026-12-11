@@ -1,6 +1,6 @@
-/* Gitmapp v6.109.0 (Antigravity sade yüzeyler) — Çalışma paneli: sohbette tek satır iz, sağ panelde adım adım açıklama */
+/* Gitmapp v6.115.0 (Çerçevesiz yüzeyler: ton ve boşlukla ayrım) — önceki: v6.109.0 — Çalışma paneli: sohbette tek satır iz, sağ panelde adım adım açıklama */
 .gm-trail{margin:6px 0 10px;max-width:100%;min-width:0}
-.gm-trail-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--spectrum-line,var(--line));border-radius:10px;background:transparent;color:var(--spectrum-muted,var(--label2));font:inherit;font-size:13px;text-align:start;cursor:pointer;min-width:0}
+.gm-trail-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 12px;border:0;border-radius:12px;background:var(--ag-surface,transparent);color:var(--spectrum-muted,var(--label2));font:inherit;font-size:13px;text-align:start;cursor:pointer;min-width:0}
 .gm-trail-btn:hover{background:var(--spectrum-hover,var(--spectrum-raised,rgba(255,255,255,.04)));color:var(--spectrum-text,var(--tx))}
 .gm-trail-btn:focus-visible{outline:2px solid var(--spectrum-focus,var(--spectrum-accent,currentColor));outline-offset:2px}
 .gm-trail-ic{display:inline-flex;flex:none;color:var(--spectrum-muted,var(--label2))}
@@ -23,16 +23,17 @@
 .gm-wp-pick select{flex:1;min-height:36px}
 .gm-wp-head h2{margin:2px 0 6px;font-size:18px;line-height:1.3;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
 .gm-wp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--spectrum-muted,var(--label2))}
-.gm-wp-src{padding:2px 8px;border-radius:999px;border:1px solid var(--spectrum-line,var(--line));font-weight:600;color:var(--spectrum-text,var(--tx))}
+.gm-wp-src{padding:2px 9px;border-radius:999px;border:0;background:var(--ag-surface-strong,transparent);font-weight:600;color:var(--spectrum-text,var(--tx))}
 .gm-wp-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--spectrum-muted,var(--label2));font-variant-numeric:tabular-nums}
-.gm-wp-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-weight:600;border:1px solid var(--spectrum-line,var(--line));color:var(--spectrum-text,var(--tx))}
-.gm-wp-pill[data-state="running"]{border-color:color-mix(in srgb,var(--spectrum-accent,var(--acc)) 45%,transparent);background:color-mix(in srgb,var(--spectrum-accent,var(--acc)) 12%,transparent)}
-.gm-wp-pill[data-state="failed"]{color:var(--danger,#e05b68);border-color:color-mix(in srgb,var(--danger,#e05b68) 45%,transparent)}
-.gm-wp-sum{padding:11px 14px 12px;border-radius:var(--ag-radius,12px);border:1px solid var(--ag-hairline,var(--spectrum-line));background:var(--ag-surface,transparent)}
+.gm-wp-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-weight:600;border:0;background:var(--ag-surface-strong,transparent);color:var(--spectrum-text,var(--tx))}
+.gm-wp-pill[data-state="running"]{background:color-mix(in srgb,var(--spectrum-accent,var(--acc)) 12%,transparent)}
+.gm-wp-pill[data-state="failed"]{color:var(--spectrum-state-failed,#e05b68);background:color-mix(in srgb,var(--spectrum-state-failed,#e05b68) 14%,transparent)}
+.gm-wp-pill[data-state="done"]{color:var(--spectrum-state-done,var(--tx));background:color-mix(in srgb,var(--spectrum-state-done,#4caf50) 13%,transparent)}
+.gm-wp-sum{padding:12px 14px 13px;border-radius:14px;border:0;background:var(--ag-surface,transparent)}
 .gm-wp-sum small{display:block;font-size:12px;font-weight:500;color:var(--spectrum-muted,var(--label2))}
 .gm-wp-sum p{margin:4px 0 0}
 /* "Şu an": Antigravity sade canlı durum — yan çizgi yok, düğme gibi kutu yok */
-.gm-wp-now{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;padding:11px 14px 12px;border-radius:var(--ag-radius,12px);border:1px solid var(--ag-hairline,var(--spectrum-line));background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--spectrum-accent,var(--acc)) 9%,transparent),transparent 60%),var(--ag-surface,transparent);overflow:hidden}
+.gm-wp-now{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px 13px;border-radius:14px;border:0;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--spectrum-accent,var(--acc)) 9%,transparent),transparent 60%),var(--ag-surface,transparent);overflow:hidden}
 .gm-wp-now::after{content:"";position:absolute;inset-inline:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--spectrum-accent,var(--acc)) 70%,transparent),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:gm-wp-sweep 2.2s cubic-bezier(.4,0,.2,1) infinite}
 .gm-wp-now-dot{position:relative;width:8px;height:8px;margin:6px 3px 0;border-radius:50%;background:var(--spectrum-accent,var(--acc))}
 .gm-wp-now-dot::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--spectrum-accent,var(--acc));opacity:.22;animation:gm-wp-breathe 1.8s ease-in-out infinite}
@@ -71,6 +72,6 @@
 .gm-wp-out code{font-size:12px;overflow-wrap:anywhere}
 .gm-wp-out a,.gm-wp-out button{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--spectrum-text,var(--tx));background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .gm-wp-muted{margin:0;color:var(--spectrum-muted,var(--label2))}
-.gm-wp-auto{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--spectrum-line,var(--line));font-size:12.5px;color:var(--spectrum-muted,var(--label2));min-height:36px;cursor:pointer}
+.gm-wp-auto{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:0;font-size:12.5px;color:var(--spectrum-muted,var(--label2));min-height:36px;cursor:pointer}
 .gm-wp-auto input{width:16px;height:16px;accent-color:var(--spectrum-accent,currentColor)}
 @media(prefers-reduced-motion:reduce){.gm-trail[data-state="running"] .gm-trail-ic,.gm-wp-now::after,.gm-wp-now-dot::before,.gm-wp-shimmer{animation:none}.gm-wp-shimmer{-webkit-text-fill-color:currentColor;background:none}}

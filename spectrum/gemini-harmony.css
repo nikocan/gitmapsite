@@ -88,7 +88,7 @@
 :root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav.on {
  background:var(--spectrum-button-selected)!important;
  color:var(--spectrum-button-ink)!important;
- border-color:color-mix(in srgb,var(--spectrum-accent) 26%,var(--spectrum-line))!important;
+ border-color:transparent!important; /* v6.115 çerçevesiz */
 }
 :root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .nav.on :is(span,.sess-t b,.rec-t) {
  color:var(--spectrum-button-ink)!important;

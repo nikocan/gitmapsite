@@ -2,7 +2,7 @@
 
 Kaynak: kullanıcı isteği ve Sohbet ekranı görüntüsü, 2026-12-11 (v6.113.0).
 Kapsam: Gitmapp **kabuğu** (Sohbet, Stüdyo, Çalışma paneli, sol menü, Dot, tüm sayfalar). Üretilen projeler ayrı kapsamdır; bu plan onlara uygulanmaz.
-Durum: **F1 tamam (v6.114.0)**, F2–F7 plan. Her faz ayrı PR, ayrı sürüm ve Güncellemeler notuyla gelir.
+Durum: **F1 (v6.114.0) ve F2 (v6.115.0) tamam**, F3–F7 plan. Her faz ayrı PR, ayrı sürüm ve Güncellemeler notuyla gelir.
 
 ---
 
@@ -167,7 +167,7 @@ Gezinme: Üst sekmeler ve "Menü" aynı işlevleri tekrarlamaz; "Menü" yalnız 
 | Faz | İçerik | Ölçüt |
 |---|---|---|
 | **F1 — Hatalar** ✅ v6.114.0 | D1, D3, D4, B1, B4, Y1, Y2 yapıldı; sabit panelin sohbeti örtmesi düzeltildi. D2’nin başlık kısmı ("değerlendirildi") yapıldı; sol menü ↔ panel tek durum kaynağı, D5 (Geçmiş rozetleri) ve B2 (Geliştirmeye başla düğmesi) F3/F5'e taşındı | `tools/acceptance/v6114-chat-fit.mjs`, `server/chat-cut.test.mjs` |
-| **F2 — Tokenlar ve çerçevesiz yüzey** | 2.1–2.4: renk, yazı, köşe, gölge tokenları; kabuk genelinde kenarlık temizliği | `ui-audit` kontrastı ≥ 4.5:1; açık/koyu ekran görüntüleri |
+| **F2 — Tokenlar ve çerçevesiz yüzey** ✅ v6.115.0 (renk, gölge, çerçevesiz kabuk; yazı ölçeği ve köşe değerleri F7 sayfa düzenleriyle) | 2.1–2.4: renk, yazı, köşe, gölge tokenları; kabuk genelinde kenarlık temizliği | `ui-audit` kontrastı ≥ 4.5:1; açık/koyu ekran görüntüleri |
 | **F3 — Sol menü ve ikon seti** | 1.4, B3, B5–B7, 2.5 | 8 px ızgara; tüm ikonlar tek setten |
 | **F4 — Hareket** | Bölüm 3 | Hareket azaltılmışta durur; 60 fps (Performance kaydı) |
 | **F5 — Stüdyo akışı** | Bölüm 4 | Bir iş baştan sona tek akışta okunur |

@@ -47,5 +47,5 @@ Bu düzenlemede geçmiş stil kararları kendiliğinden etkin kalıcı tercihe d
 | Kapsam | Gitmapp kabuğu (yukarıdaki "Yan vurgu çizgisi yok" ile aynı kapsam). Üretilen projeler ayrıdır. |
 | Tercih | Varsayılan olarak kart, panel, liste, düğme ve ikon çevresinde **çerçeve kullanılmaz**. Ayrım boşluk, yüzey tonu ve yalnız yüzen öğelerde yumuşak gölgeyle yapılır. İnce çizgi yalnız odaklanmış yazı alanı halkası, tablo satır ayırıcısı ve kod farkında, düşük tonla kalır. Bu kayıt "Yan vurgu çizgisi yok" kaydındaki "1 px ince çizgi (`--ag-hairline`)" önerisinin yerini alır; kalın sol çizgi yasağı sürer. Uygulama planı: `docs/TASARIM-YENILEME-PLANI.md`. |
 | Kaynak ve tarih | Kullanıcı isteği, 2026-12-11: "Daha yumuşak, sıcak; buton, ikon veya çerçeve fazla olmasın, her yerde çerçeve kullanma; bu çerçeve konusunu da kurallardan çıkaralım." |
-| Durum | Etkin (plan aşaması; kod F2 fazında uygulanır). |
+| Durum | Etkin (v6.115.0). Renkler `spectrum/tokens.css`; çerçevesiz kabuk kuralları `spectrum/gemini-purity.css` › "v6.115 Çerçevesiz yüzeyler". |
 

@@ -34,7 +34,8 @@
 :root[data-spectrum] .app.work-shell .main > .work-bar,
 :root[data-spectrum] .app.work-shell:is(.studio-shell, .chat-workspace, .home-reference-shell) .main > .work-bar {
  display: grid !important;
- grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+ /* v6.115 — yan gruplar sıkışmaz; dar alanda ortadaki sekmeler kayar, düğmeler sekmelerin üstüne binmez */
+ grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr) !important;
  width: 100% !important;
  align-items: center !important;
  gap: 12px !important;
@@ -46,7 +47,7 @@
  background: color-mix(in srgb, var(--spectrum-bg) 90%, transparent) !important;
  backdrop-filter: blur(14px);
  -webkit-backdrop-filter: blur(14px);
- border-bottom: 1px solid var(--spectrum-line-soft) !important;
+ border-bottom: 0 !important;
  box-shadow: none !important;
  z-index: 30;
 }
@@ -487,7 +488,7 @@
   flex-direction: column !important;
   overflow-x: hidden;
   background: var(--spectrum-shell) !important;
-  border-right: 1px solid var(--spectrum-line-soft) !important;
+  border-right: 0 !important; /* v6.115 çerçevesiz: ayrım ton farkıyla */
  }
  :root[data-spectrum] .app.work-shell.nav-compact {
   --shell-navigation-width: 56px !important;
@@ -499,7 +500,7 @@
  width: 56px !important;
  min-width: 56px !important;
  background: var(--spectrum-shell) !important;
- border-right: 1px solid var(--spectrum-line-soft) !important;
+ border-right: 0 !important;
  display: flex;
  flex-direction: column;
  align-items: center;
@@ -694,8 +695,8 @@
  min-height: 36px;
  padding: 0 16px;
  border-radius: 999px !important;
- border: 1px solid var(--spectrum-line-soft) !important;
- background: var(--spectrum-panel) !important;
+ border: 0 !important;
+ background: color-mix(in srgb, var(--spectrum-text) 6%, transparent) !important;
  color: var(--spectrum-muted) !important;
  font-size: 13.5px;
  font-weight: 500;
@@ -704,15 +705,13 @@
 }
 
 :root[data-spectrum] .app.work-shell .gm-start-mode-pills button:hover {
- background: var(--spectrum-hover) !important;
+ background: color-mix(in srgb, var(--spectrum-text) 11%, transparent) !important;
  color: var(--spectrum-text) !important;
- border-color: var(--spectrum-line) !important;
 }
 
 :root[data-spectrum] .app.work-shell .gm-start-mode-pills button.on {
  background: var(--spectrum-button-selected) !important;
  color: var(--spectrum-button-ink) !important;
- border-color: color-mix(in srgb, var(--spectrum-accent) 30%, transparent) !important;
  font-weight: 600;
 }
 
@@ -890,4 +889,120 @@
   animation: none !important;
   transition: none !important;
  }
+}
+
+/* ---------------- v6.115 Çerçevesiz yüzeyler (docs/TASARIM-KARARLARI.md) ----------------
+ * Kabukta ayrım çerçeveyle değil ton, boşluk ve yalnız yüzen öğelerde yumuşak gölgeyle yapılır.
+ * Odak halkası (:focus-visible / :focus-within) korunur; tablo ayırıcıları ve kod farkı bu bloğun dışındadır. */
+:root[data-spectrum] .app.work-shell :is(
+  .cc-side, .cc-newchat, .spectrum-side-search-field, .ag-proj-tree-children, .cc-side .nav.rec, .cc-side .side-foot, .cc-av,
+  .gm-top-menu-btn, .ag-right-trigger, .ag-rp-tabs, .ag-rp-ib, .ag-rp-head, .ag-effort-badge
+) {
+ border-color: transparent !important;
+ border-width: 0 !important;
+}
+:root[data-spectrum] .app.work-shell .ag-right-panel {
+ border: 0 !important;
+ box-shadow: var(--gm-float-shadow) !important;
+}
+:root[data-spectrum] .app.work-shell .ag-right-panel.docked {
+ box-shadow: none !important;
+}
+:root[data-spectrum] .app.work-shell :is(.cc-newchat, .spectrum-side-search-field) {
+ background: var(--spectrum-raised) !important;
+}
+:root[data-spectrum] .app.work-shell .cc-side .nav.rec.on,
+:root[data-spectrum] .app.work-shell .cc-side .nav.rec[aria-current] {
+ background: var(--spectrum-hover) !important;
+}
+:root[data-spectrum] .app.work-shell .gm-top-menu-btn,
+:root[data-spectrum] .app.work-shell .ag-right-trigger {
+ background: var(--spectrum-raised) !important;
+}
+/* İstem kutusu: çerçeve yok; yükseltilmiş ton + yumuşak gölge, odakta lavanta halka */
+:root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt) {
+ border-color: transparent !important;
+ background: var(--spectrum-panel) !important;
+ box-shadow: var(--gm-float-shadow) !important;
+}
+:root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt):focus-within {
+ border-color: transparent !important;
+ box-shadow: 0 0 0 3px var(--gm-focus-ring), var(--gm-float-shadow) !important;
+}
+/* Kullanıcı balonu: kenarlıksız, yumuşak köşe */
+:root[data-spectrum] .app.work-shell :is(.cp-u, .ws-msgs .u) {
+ border: 0 !important;
+ border-radius: 20px !important;
+}
+/* Kartlar ve bölümler: çerçeve yok, yüzey tonu */
+:root[data-spectrum] .app.work-shell :is(
+  .spectrum-collection-hero, .ag-reader-card, .ag-disc-hub, .ag-disc-card, .ag-poteto-lab, .ag-poteto-recipe,
+  .foryou, .taste-card, .seccard, .hero-banner, .mobile-promo, .mobile-promo-visual, .card, .tile-card
+) {
+ border-color: transparent !important;
+ border-width: 0 !important;
+}
+:root[data-spectrum] .app.work-shell :is(.ag-disc-card, .seccard, .ag-poteto-recipe, .taste-card) {
+ background: var(--spectrum-panel) !important;
+}
+/* İç ayırıcı çizgiler yerine boşluk */
+:root[data-spectrum] .app.work-shell :is(.cx-bottom, .arow-b, .shelf-h, .sk-row, .ag-disc-screen) {
+ border-color: transparent !important;
+}
+/* Çip, rozet, ikincil düğme ve arama alanları: çerçevesiz ton; seçili durum lavanta ton */
+:root[data-spectrum] .app.work-shell :is(
+  .chip, .btn.g, .ag-disc-badge, .ag-disc-repo-pill, .ag-poteto-pill, .ag-poteto-mode-btn, .ag-skill-toggle,
+  .ag-disc-cat, .ag-disc-combine-btn, .mobile-promo-main, .mobile-promo-secondary
+) {
+ border-color: transparent !important;
+ background-color: color-mix(in srgb, var(--spectrum-text) 6%, transparent) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.chip, .btn.g, .ag-poteto-mode-btn, .ag-skill-toggle, .ag-disc-cat, .ag-disc-combine-btn):hover {
+ background-color: color-mix(in srgb, var(--spectrum-text) 11%, transparent) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.ks-field, .ag-disc-search) {
+ border-color: transparent !important;
+ background-color: var(--spectrum-panel) !important;
+ box-shadow: var(--gm-float-shadow) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.chip.on, .ag-poteto-mode-btn.on, .ag-skill-toggle.on, .ag-disc-cat.on, .ag-disc-combine-btn.on, .nav.on) {
+ border-color: transparent !important;
+ background-color: var(--spectrum-button-selected) !important;
+ color: var(--spectrum-button-ink) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.ks-field, .ag-disc-search):focus-within {
+ box-shadow: 0 0 0 3px var(--gm-focus-ring), var(--gm-float-shadow) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.chip, .btn, .nav, button):focus-visible {
+ outline: 2px solid var(--spectrum-focus) !important;
+ outline-offset: 2px;
+}
+/* Ana Sayfa: hedef çipleri ve Stüdyo akış vitrini (gm-sfs) çerçevesiz */
+:root[data-spectrum] .app.work-shell :is(.gm-sfs-cat, .gm-sfs-toggle, .gm-sfs-idea-btn, .gm-sfs-drag-pill, .gm-sfs-cat-badge, .gm-sfs-metric-badge, .gm-sfs-agent-badge, .gm-sfs-pill-live, .gm-sfs-arrows) {
+ border-color: transparent !important;
+ background-color: color-mix(in srgb, var(--spectrum-text) 6%, transparent) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.gm-sfs-cat, .gm-sfs-toggle, .gm-sfs-idea-btn):hover {
+ background-color: color-mix(in srgb, var(--spectrum-text) 11%, transparent) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.gm-sfs-cat.on, .gm-sfs-cat[aria-pressed="true"]) {
+ background-color: var(--spectrum-button-selected) !important;
+ color: var(--spectrum-button-ink) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.gm-sfs, .gm-sfs-card, .ag-award-showcase) {
+ border-color: transparent !important;
+}
+:root[data-spectrum] .app.work-shell .gm-sfs-card {
+ background: var(--spectrum-panel) !important;
+}
+:root[data-spectrum] .app.work-shell :is(.gm-sfs-card-foot, .home-reference-hero) {
+ border-color: transparent !important;
+}
+:root[data-spectrum] .app.work-shell .gm-sfs-search {
+ border-color: transparent !important;
+ background-color: var(--spectrum-panel) !important;
+ box-shadow: var(--gm-float-shadow) !important;
+}
+:root[data-spectrum] .app.work-shell .gm-sfs-search:focus-within {
+ box-shadow: 0 0 0 3px var(--gm-focus-ring), var(--gm-float-shadow) !important;
 }
