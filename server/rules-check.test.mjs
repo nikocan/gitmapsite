@@ -92,3 +92,14 @@ test("etkin tercih 'Yan vurgu çizgisi yok': kabukta kalın sol çizgi hata, inc
     { path: "templates/sectors/a/poster.html", status: "M", before: "", after: "", added: [".hero{border-left:6px solid var(--ac)}"] }] });
   assert.ok(!ids(ok).includes("yan-cizgi"));
 });
+
+test("K2c: yazı kutusunu tek satıra kilitleyen yeni kural hata sayılır; kısa ekran medyası serbest", async () => {
+  const { check, lockedComposerRules } = await import("../tools/rules-check.mjs");
+  const bad = ".app.work-shell :is(.cp .cp-box textarea).prompt-one-line{height:44px!important;min-height:44px!important;max-height:44px!important}";
+  assert.deepEqual(lockedComposerRules(bad).map((x) => x.px), [44]);
+  const r = check({ files: [{ path: "spectrum/x.css", status: "M", before: "", after: bad, added: [bad] }] });
+  assert.ok(r.some((x) => x.id === "yazi-kutusu" && x.level === "hata"));
+  const ok = "@media (max-height:520px){.cp .cp-box textarea{max-height:88px!important}}\n.cp .cp-box textarea.prompt-one-line{max-height:168px!important}";
+  assert.deepEqual(lockedComposerRules(ok), []);
+  assert.ok(!check({ files: [{ path: "spectrum/x.css", status: "M", before: "", after: ok, added: ok.split("\n") }] }).some((x) => x.id === "yazi-kutusu"));
+});

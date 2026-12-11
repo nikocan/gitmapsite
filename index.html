@@ -4280,13 +4280,13 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="next-design/studio.css?v=6.62.0">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
-<link rel="stylesheet" href="spectrum/work-panel.css?v=6.116.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.116.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4294,7 +4294,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.116.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.112.0">
@@ -4307,24 +4307,24 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.116.0">
-<link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.115.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.117.0">
+<link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.116.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/work-panel.js?v=6.116.0"></script>
+<script src="spectrum/work-panel.js?v=6.117.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.116.0"></script>
-<script src="spectrum/repo-pipeline.js?v=6.115.0"></script>
+<script src="spectrum/dot-factory.js?v=6.117.0"></script>
+<script src="spectrum/repo-pipeline.js?v=6.116.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.116.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.117.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4370,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.116.0";
+const VERSION="6.117.0";
 const CHANGELOG=[
+ {v:"6.117.0",date:"2026-12-11",items:["Yazı kutuları artık Claude gibi büyüyor: Sohbet, Ana sayfa, Stüdyo, Kod Ajanı ve Yeni çalışma kutuları tek satırla başlıyor, yazdıkça en çok 7 satıra kadar uzuyor, sonra kendi içinde kayıyor. Önceden bir kural Sohbet kutusunu tek satıra kilitliyordu ve uzun mesajın tamamı görünmüyordu.","Telefonda klavye açıkken kutu en çok 3–4 satır büyüyor; konuşma ekranda görünür kalıyor.","Bu hatanın geri gelmemesi için iki koruma eklendi: her PR'da çalışan kural kapısı, yazı kutusunu tek satıra kilitleyen yeni bir stili hata sayıyor; bir tarayıcı testi de bütün yazı kutularını masaüstünde ve telefonda tek tek deniyor. Tercih Tasarım Kararları'na “Büyüyen yazı kutusu” olarak kaydedildi."]},
  {v:"6.116.0",date:"2026-12-11",items:["Dot “Mailleri özetle” artık bağlı Gmail veya IMAP posta kutundaki gerçek e-postaları okuyor: acil ve önemli olanları ayırıp başlık, gönderen ve kısa özetle kartta gösteriyor, okunmamış sayısını söylüyor. E-postaların gizli kalsın diye özetin içeriği konuşma geçmişine yazılmıyor; geçmişte yalnız sayılar kalıyor. Posta kutusu bağlama şimdilik yönetici hesabında açık.","Dot modüllerinde sürüm geri alma: ⋯ › Sürüm geçmişi'nde her modülün sürümleri, alanlarıyla birlikte listeleniyor. “Bu sürüme dön” deyip onayladığında modül o sürümün yapısına dönüyor; kayıtların silinmiyor ve dönüş yeni bir sürüm olarak ekleniyor.","“Modülü geliştir: termin tarihi alanı ekle” gibi komutlarda alan adı artık doğru çıkıyor (“Termin tarihi”). Önceden Türkçe harfler yüzünden “: termin tarihi ı ekle” gibi bozuk adlar oluşabiliyordu.","Canlı akış grafikleri Sohbet'e, Kod Ajanı'na ve çalışan görev rıhtımına da geldi: o an yapılan işin türüne göre hareketli grafik görünüyor.","Stüdyo'da bir iş sürerken Esc ile durdurma, köşedeki bildirim izni kartı açıkken çalışmıyordu; düzeltildi.","Biten iş satırında durum (Durduruldu, Tamamlandı) aynı metin iki kez yazılmıyor; telefonda da görünüyor."]},
  {v:"6.115.0",date:"2026-12-11",items:["Stüdyo Yapılacaklar panosuna görev çubuğu geldi: her madde çubukta kendi bölümü olarak duruyor ve türünün renginde boyanıyor (tasarım pembe, geliştirme amber, bağlantı camgöbeği, yayın mercan). Biten madde dolu, süren maddede ışık akıyor ve bölümü biraz daha kalın; atlanan madde sönük.","Çubuktaki bir bölüme dokununca liste o maddeye kayıyor ve madde kısa süre parlıyor. Her bölümün üzerinde maddenin adı ve durumu yazıyor.","“Şu an yapılıyor” şeridinde maddenin türüne göre hareketli grafik ve adımın ne kadar süredir çalıştığı görünüyor. Pano ve maddeler sert çerçeve yerine yumuşak zeminle ayrılıyor, madde numaraları türünün renginde.","Yapılacaklardan çalışan bir adım sohbette de aynı çubukla görünüyor: başlıkta o an yapılan madde, yanında 2/5 gibi sayaç. Çalışma panelinde de Yapılacaklar bölümü maddeleri ve durumlarını listeliyor."]},
  {v:"6.114.0",date:"2026-12-11",items:["Canlı akış geldi: bir iş başladığında sohbette başlık, geçen süre ve beş bölümlü bir ilerleme çubuğu (Plan, İnceleme, Üretim, Kontrol, Yayın) görünüyor. Biten bölüm kendi renginde dolu, süren bölümde ışık akıyor, sıradakiler boş bekliyor.","Her işlem türünün kendi hareketli grafiği var: planlarken yörüngede dönen noktalar, dosya okurken tarayan çizgi, web araştırırken yayılan dalgalar, kod yazarken uzayan satırlar ve yanıp sönen imleç, tasarımda büyüyüp küçülen kareler, kontrolde dönen halka, yayında raydan kayan nokta. Yanında ne yaptığını söyleyen kısa bir etiket (Yazıyor, İnceliyor…) duruyor.","Canlı satıra dokununca son adımlar her biri kendi grafiğiyle sohbetin içinde açılıyor; sağ üstteki düğme işi Çalışma panelinde açıyor.","Çalışma paneli yenilendi: aşama adlarıyla bölümlü çubuk, “Şu an” kartında büyük canlı grafik ve yüzde, Adım/Dosya/Süre kutucukları, iş bitince aşamaların dağılımını gösteren renkli halka. Aşamalar ince bir hatla birbirine bağlanan renkli düğümlerle sıralanıyor; kartlarda sert kenar çizgisi yok.","Stüdyo akışındaki adım listeleri ve tablolar sadeleşti: dış çerçeve ve satır çizgileri kalktı, ayrım yumuşak zemin ve boşlukla yapılıyor, üzerine gelinen satır hafifçe renkleniyor.","Üstteki Sohbet/Çalışma seçicisi ve dar yan raydaki Sohbet düğmesi kaldırıldı: Claude Code’daki gibi konuşma ve iş tek akışta. Eski sohbetlerin sol menüdeki geçmişten açılmaya devam ediyor.","Hareketi azalt tercihinde tüm akış animasyonları duruyor."]},
@@ -15518,7 +15519,7 @@ function ghostSmart(v,kind,edit){if(!v||v.length<2||v.startsWith("/")||v.length>
 function GhostTA({value,set,onKeyDown,className,kind,edit,complete=true,...rest}){
  const field=useRef(null);
  const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);
- useEffect(()=>{const el=field.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[value]);
+ useEffect(()=>{const el=field.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,innerHeight<=520?88:168)+"px"},[value]);
  const raw=!complete||off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};
@@ -17559,7 +17560,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   lastReply?.role==="assistant"&&actionsFinished?"done":"idle";
  useEffect(()=>{LS.set("cp:"+scope,msgs)},[scope,msgs]);
  useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible,awaitingTool)},[scope,msgs.length,sessionStatus,awaitingTool]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);useEffect(()=>{LS.set("cpSpeak",speakOn)},[speakOn]);
- useEffect(()=>{const el=taRef.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[t]);
+ useEffect(()=>{const el=taRef.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,innerHeight<=520?88:168)+"px"},[t]);
  useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
  function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
  function latestReply(){const list=endRef.current?.parentElement;followReply.current=true;setHasNewReply(false);if(list)list.scrollTo({top:list.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
@@ -18410,6 +18411,7 @@ function NewSession({close,chats,myApps,auth,initial={},onStart,openGh,openAuth}
  const [q,setQ]=useState(""),[text,setText]=useState(initial.text||"");
  const [useBranch,setUseBranch]=useState(last.branch!==false);const [bname,setBname]=useState("");
  const [gh,setGh]=useState(null);const taRef=useRef(null),qRef=useRef(null);
+ useEffect(()=>{const el=taRef.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,innerHeight<=520?88:168)+"px"},[text]);/* v6.116: yazdıkça büyür (en çok 7 satır) */
  useEffect(()=>{setTimeout(()=>(initial.kind==="depo"?qRef:taRef).current?.focus(),60)},[]);
  const [attempt,retryRepos]=useState(0),[repoName,setRepoName]=useState(""),[creating,setCreating]=useState(false),[createError,setCreateError]=useState("");
  useEffect(()=>{
@@ -18482,7 +18484,7 @@ function NewSession({close,chats,myApps,auth,initial={},onStart,openGh,openAuth}
   <div class="ns-modes" role="radiogroup" aria-label="Çalışma modu">${NS_MODES.map(([k,l,d,ic])=>html`<button type="button" role="radio" aria-checked=${mode===k} key=${k} data-m=${k} class=${"ns-mode"+(mode===k?" on":"")} onClick=${()=>setMode(k)}>${ic==="plan"?html`<${EcosystemIcon} name="plan" s=${16}/>`:html`<${Icon} n=${ic} s=${16}/>`}<span><b>${l}</b><small>${d}</small></span></button>`)}</div>
   <div class="ns-compose-context" aria-label="Çalışmanın hedefi"><${Icon} n=${env?.type==="github"?"github":"cloud"} s=${15}/><b title=${envLabel}>${envLabel}</b>${(branch||env?.default_branch)&&html`<span title=${branch||env.default_branch}><${Icon} n="branch" s=${14}/>${branch||env.default_branch}</span>`}${kind==="depo"&&env?.type==="github"&&html`<button type="button" class="btn g s" style=${{marginLeft:"auto"}} onClick=${()=>{const repo=env.full_name;close();dispatchEvent(new CustomEvent("gm:repo-pipeline",{detail:{tab:"repo",repo}}))}}><${Icon} n="compass" s=${13}/> Önizle & Amaç Planla</button>`}</div>
   <div class="ns-compose prompt-editor">
-   <textarea ref=${taRef} class="ns-ta prompt-one-line" rows="1" wrap="off" enterKeyHint="send" value=${text} onInput=${e=>setText(e.target.value.slice(0,4000))} onKeyDown=${key} placeholder=${mode==="planli"?"Ne planlayalım? Örn. randevu ve ödeme akışı olan kuaför uygulaması":"İlk mesaj (isteğe bağlı) · Enter ile başlat"} aria-label="İlk mesaj"></textarea>
+   <textarea ref=${taRef} class="ns-ta prompt-one-line" rows="1" wrap="soft" enterKeyHint="send" value=${text} onInput=${e=>setText(e.target.value.slice(0,4000))} onKeyDown=${key} placeholder=${mode==="planli"?"Ne planlayalım? Örn. randevu ve ödeme akışı olan kuaför uygulaması":"İlk mesaj (isteğe bağlı) · Enter ile başlat"} aria-label="İlk mesaj"></textarea>
    <${PromptControls} buttonClass="ns-go" sendLabel=${text.trim()?"Gönder":"Çalışmayı başlat"} disabled=${!ready} onSend=${go}/>
   </div>
   <div class="ns-foot"><button type="button" class="btn g s" onClick=${close}>Vazgeç</button></div>
