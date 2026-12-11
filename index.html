@@ -4282,11 +4282,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
-<link rel="stylesheet" href="spectrum/work-panel.css?v=6.109.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -4294,7 +4294,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.100.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.112.0">
@@ -4307,24 +4307,24 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/work-panel.js?v=6.109.0"></script>
+<script src="spectrum/work-panel.js?v=6.114.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.113.0"></script>
+<script src="spectrum/dot-factory.js?v=6.114.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.113.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.114.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4370,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.113.0";
+const VERSION="6.114.0";
 const CHANGELOG=[
+ {v:"6.114.0",date:"2026-12-11",items:["Canlı akış geldi: bir iş başladığında sohbette başlık, geçen süre ve beş bölümlü bir ilerleme çubuğu (Plan, İnceleme, Üretim, Kontrol, Yayın) görünüyor. Biten bölüm kendi renginde dolu, süren bölümde ışık akıyor, sıradakiler boş bekliyor.","Her işlem türünün kendi hareketli grafiği var: planlarken yörüngede dönen noktalar, dosya okurken tarayan çizgi, web araştırırken yayılan dalgalar, kod yazarken uzayan satırlar ve yanıp sönen imleç, tasarımda büyüyüp küçülen kareler, kontrolde dönen halka, yayında raydan kayan nokta. Yanında ne yaptığını söyleyen kısa bir etiket (Yazıyor, İnceliyor…) duruyor.","Canlı satıra dokununca son adımlar her biri kendi grafiğiyle sohbetin içinde açılıyor; sağ üstteki düğme işi Çalışma panelinde açıyor.","Çalışma paneli yenilendi: aşama adlarıyla bölümlü çubuk, “Şu an” kartında büyük canlı grafik ve yüzde, Adım/Dosya/Süre kutucukları, iş bitince aşamaların dağılımını gösteren renkli halka. Aşamalar ince bir hatla birbirine bağlanan renkli düğümlerle sıralanıyor; kartlarda sert kenar çizgisi yok.","Stüdyo akışındaki adım listeleri ve tablolar sadeleşti: dış çerçeve ve satır çizgileri kalktı, ayrım yumuşak zemin ve boşlukla yapılıyor, üzerine gelinen satır hafifçe renkleniyor.","Üstteki Sohbet/Çalışma seçicisi ve dar yan raydaki Sohbet düğmesi kaldırıldı: Claude Code’daki gibi konuşma ve iş tek akışta. Eski sohbetlerin sol menüdeki geçmişten açılmaya devam ediyor.","Hareketi azalt tercihinde tüm akış animasyonları duruyor."]},
  {v:"6.113.0",date:"2026-12-11",items:["Dot Fabrikası yeniden düzenlendi: Dot ile konuştuğun sohbet artık ortada ve geniş, canlı ekran yanında duruyor. iPad'de yan menü açıkken de sütunlar ezilmiyor; Dot listesi üstte yatay bir şeride dönüşüyor, telefonda her şey alt alta diziliyor.","Yazı alanı tek kutu oldu: mikrofon ve Gönder düğmesi kutunun içinde. Enter gönderir, Shift+Enter yeni satır açar. Mailleri özetle, KPI ölç ve Modülü büyüt gibi hızlı komutlar kutunun üstünde tek satırda.","Dot kartları sadeleşti: yanıltıcı v1/v2 rozeti kalktı. Kartta etkin/duraklatıldı noktası, modül ve kayıt sayısı, son işlem zamanı ve onay bekleyen işlem görünüyor. Aynı adlı Dot'lar · 1, · 2 diye ayrılıyor.","Her Dot'un ⋯ menüsü var: Yeniden adlandır, Duraklat/Etkinleştir, Kopyala (modüllerin yapısı kopyalanır, kayıtlar boş başlar), Sürüm geçmişi ve Sil. Silmeden önce kaç modül ve kaydın kalıcı olarak gideceği yazılıyor ve onayın isteniyor.","Canlı ekranda modüller üstte sekme olarak duruyor ve “0 kayıt” diye açıkça yazıyor. Boş modüldeki örnek cümlelere dokununca komut doğrudan çalışıyor. Altta açılan Son etkinlik bölümünde Dot'un yaptıkları listeleniyor; bir komutu düzenli çalıştırmak için Otomasyonlar'a geçebiliyorsun.","Onay bekleyen işlemler sohbetin üstünde Onayla/Reddet düğmeleriyle görünüyor. E-posta modülü olan Dot'ta hesabın bağlı olup olmadığı başlıkta yazıyor. Sekmeler kısaldı (Sahne, Şablonlar, Güvenlik) ve sayılar rozet olarak gösteriliyor; yazı alanının altında Dot işlemlerinin kredi harcamadığı belirtiliyor.","Konuşma balonlarının harf harf alt alta dökülmesine yol açan sınıf çakışması giderildi; sayfa artık panel ve metin renklerini uygulamanın kendi temasından alıyor."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
  {v:"6.111.0",date:"2026-12-11",items:["Öğe denetçisi baştan tasarlandı: panel artık yalnız bir öğeye tıklayınca açılıyor. İmleci panele götürürken yol üstündeki öğeler paneli değiştirmiyor, yerinden oynatmıyor; üzerine geldiğin öğe sadece çerçeveyle işaretleniyor.","Paneli başlığın herhangi bir yerinden tutup taşıyabilir, sağ, sol ve alt kenarından ya da sağ alt köşesinden boyutlandırabilirsin. Tuvalin sağ kenarına bırakınca ya da başlığa çift tıklayınca sağa sabitlenir; sabitken sol kenarından genişletebilirsin. Konum, boyut, sabitleme ve açık sekme hatırlanır, başka öğe seçince panel yerinde kalır.","Uzun açılır listeler yerine üç sekme var: Stil (hizalama, renk, yazı boyutu, boşluk ve köşeler kaydırıcıyla, anında uygulanır), Hareket (giriş ve imleç geçişleri, süre) ve Efekt (filtre, gölge, görsel yerleşimi). Seçeneklerin üzerine gelince sonucu tuvalde görürsün, tıklayınca uygulanır.","Öğe için isteğini panelin altındaki kutuya doğrudan yazıp gönderebilirsin. − düğmesi paneli başlığa küçültür. Telefonda panel alttan açılan, tutamağından yüksekliği ayarlanan bir sayfa olur."]},
@@ -19760,7 +19761,6 @@ function App(){
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu">${workspaceMark(true)}${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>${searchTrigger}
    ${mode==="musteri"&&html`<button type="button" class="cc-tg" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
    <button type="button" class="cc-tg" title="Projeler" aria-label="Projeler" aria-current=${view==="uygulamalarim"&&!cp?"page":undefined} onClick=${()=>navGo("uygulamalarim")}><${Icon} n="folder" s=${18}/></button>
-   <button type="button" class="cc-tg" title="Sohbet" aria-label="Sohbet" aria-pressed=${cp} onClick=${()=>setCp(!cp)}><${Icon} n="chat" s=${18}/></button>
    <button type="button" class="cc-tg" title="Araç takımı" aria-label="Araç takımı" aria-current=${view==="araclar"&&!cp?"page":undefined} onClick=${()=>navGo("araclar")}><${Icon} n="wrench" s=${18}/></button>`}
    <div class="ag-rail-foot"><button type="button" class="cc-tg" title="Ayarlar (⌘,)" aria-label="Ayarlar" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${18}/></button></div>
    <div class="ag-rail-resize" role="separator" aria-orientation="vertical" aria-label="Sol menüyü sağa çekerek aç" title="Sağa çekerek sol menüyü aç" onPointerDown=${e=>{
@@ -19876,7 +19876,7 @@ function App(){
    return html`<header class="work-bar" ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
    ${mode==="musteri"&&html`<button type="button" class="ib gm-dot-trigger" aria-label="Dot'u aç" title="Dot ile konuş" onClick=${()=>openDot()}><${Icon} n="headphones" s=${19}/></button>`}
-   ${!referenceHome&&html`<${WorkspaceModePicker} mode=${activeWorkspaceMode} onMode=${chooseWorkspaceMode}/>`}
+   ${/* v6.113: Sohbet/Çalışma seçicisi kaldırıldı — Claude Code gibi tek akış: konuşma ve iş aynı yerde */""}
    ${!cp&&html`<${WorkspaceContextBar}
     variant="header"
     auth=${auth}
