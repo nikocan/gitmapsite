@@ -1006,3 +1006,53 @@
 :root[data-spectrum] .app.work-shell .gm-sfs-search:focus-within {
  box-shadow: 0 0 0 3px var(--gm-focus-ring), var(--gm-float-shadow) !important;
 }
+
+/* ══ v6.116 Sol menü düzeni (F3) ══════════════════════════════════════
+   8 px ızgara: proje satırı 36 px, alt konuşma 32 px, bölümler arası 20 px.
+   Durum tek dilden: dönen 12 px halka = sürüyor, yeşil nokta = yeni sonuç,
+   sarı nokta = yanıt bekliyor, kutusuz mercan ikon = tamamlanamadı.
+   Kaynak (yayında / GitHub / hesapta) küçük renkli nokta; + ve sabitle yalnız
+   üzerine gelince veya klavye odağında görünür. */
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) :is(.cc-sess.hist,[data-nav-sec],.nav-group-content) {gap:2px}
+:root[data-spectrum] .app.work-shell .cc-side .nav-section-toggle {margin-top:20px!important;min-height:32px;padding-inline:10px!important}
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) .ag-proj-tree-node {display:flex;flex-direction:column;gap:2px}
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) .ag-proj-tree-node > .nav.rec:not(.sess) {min-height:36px;gap:2px}
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) .ag-proj-tree-node > .nav.rec:not(.sess) .rec-open {min-height:36px!important;padding:6px 8px 6px 10px!important}
+/* Alt konuşmalar: çizgisiz 12 px girinti, satır başında durum noktası */
+:root[data-spectrum] .app.work-shell .ag-proj-tree-children {margin:0 0 8px 12px!important;padding-left:0!important;border-left:0!important;gap:2px}
+:root[data-spectrum] .app.work-shell .ag-proj-thread {min-height:32px;padding:4px 8px 4px 10px;gap:8px;border-radius:10px;font-size:12.5px;justify-content:flex-start}
+:root[data-spectrum] .app.work-shell .ag-proj-thread .ag-pt-tx {flex:1 1 auto}
+:root[data-spectrum] .app.work-shell .ag-pt-dot {flex:none;width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--spectrum-subtle) 70%,transparent)}
+:root[data-spectrum] .app.work-shell .ag-pt-dot.run {background:var(--spectrum-state-running)}
+:root[data-spectrum] .app.work-shell .ag-pt-dot.wait {background:var(--spectrum-state-waiting)}
+:root[data-spectrum] .app.work-shell .ag-pt-dot.err {background:var(--spectrum-state-failed)}
+:root[data-spectrum] .app.work-shell .ag-pt-dot.done.unread {background:var(--spectrum-state-done);box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-state-done) 22%,transparent)}
+:root[data-spectrum] .app.work-shell .ag-pt-err {display:inline-grid;place-items:center;color:var(--spectrum-state-failed);flex:none}
+/* Kaynak noktası (bulut/küre/GitHub ikonu yerine) */
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) .nav.rec .rec-st.rec-src {display:inline-grid;place-items:center;width:20px;height:20px;opacity:1}
+:root[data-spectrum] .app.work-shell .rec-src > i {width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--spectrum-subtle) 60%,transparent)}
+:root[data-spectrum] .app.work-shell .rec-src.live > i {background:var(--spectrum-state-done)}
+:root[data-spectrum] .app.work-shell .rec-src.git > i {background:var(--spectrum-accent)}
+/* + ve sabitle yalnız gerektiğinde */
+@media(hover:hover) {
+ :root[data-spectrum] .app.work-shell .cc-side .ag-proj-tree-node > .nav.rec :is(.ag-proj-new-thread,.rec-pin:not(.on)) {opacity:0;transition:opacity var(--spectrum-fast,120ms) var(--spectrum-ease,ease)}
+ :root[data-spectrum] .app.work-shell .cc-side .ag-proj-tree-node > .nav.rec:is(:hover,:focus-within) :is(.ag-proj-new-thread,.rec-pin) {opacity:1}
+ :root[data-spectrum] .app.work-shell .cc-side .ag-proj-tree-node > .nav.rec:is(:hover,:focus-within) .rec-st.rec-src {display:none!important}
+}
+:root[data-spectrum] .app.work-shell .ag-proj-new-thread {border:0!important;width:28px;height:28px;min-width:28px;border-radius:8px}
+/* Sürüyor: 12 px dönen halka + ışıltılı yazı, çerçevesiz */
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-spin {display:inline-block;flex:none;width:12px!important;height:12px!important;border-width:1.75px;border-style:solid;border-radius:50%}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-running-label {border:0!important;background:transparent!important;padding:0!important;gap:6px;font-weight:550!important}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-running-label::before {content:none!important}
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-running-label .shimmer {--activity-ink:var(--spectrum-state-running)}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-spin {animation:none!important;border-color:var(--spectrum-state-running)!important;width:8px!important;height:8px!important;background:var(--spectrum-state-running)}
+}
+/* Tamamlanamadı: kutusuz mercan ikon */
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .hist .hrow .h-st.err {background:transparent!important;border-radius:0}
+:root[data-spectrum] .app.work-shell :is(.cc-side,#mobile-navigation) .nav.rec .rec-st.live.err {color:var(--spectrum-state-failed)!important;opacity:1!important}
+:root[data-spectrum] .app.work-shell .sess-dot.wait {background:var(--spectrum-state-waiting)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-state-waiting) 22%,transparent)!important}
+/* Geçmiş başlığındaki sayaçlar artık ne saydığını yazar */
+:root[data-spectrum] .app.work-shell :is(.cc-side,.side,#mobile-navigation) .sess-cnt {white-space:nowrap;width:auto!important;min-width:0!important;flex:none;display:inline-flex;align-items:center;gap:5px;height:20px;line-height:20px;padding:0 8px;margin-inline-start:6px;font-weight:550}
+/* Tek ikon seti: tüm arayüz ikonları 1.75 çizgi kalınlığında */
+:root[data-spectrum] svg.gm-icon:not([data-w]) {stroke-width:1.75!important}

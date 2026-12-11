@@ -33,5 +33,5 @@ test("v6.115 eski Gemini mavisi zeminleri kalmadı; kabuk çerçevesiz yüzey ka
   const purity = fs.readFileSync("spectrum/gemini-purity.css", "utf8");
   assert.match(purity, /v6\.115 Çerçevesiz yüzeyler/);
   assert.match(purity, /:focus-within \{\n border-color: transparent !important;\n box-shadow: 0 0 0 3px var\(--gm-focus-ring\)/, "istem kutusu odak halkası korunmalı");
-  assert.match(fs.readFileSync("index.html", "utf8"), /spectrum\/gemini-purity\.css\?v=6\.115\.0/);
+  assert.match(fs.readFileSync("index.html", "utf8"), /spectrum\/gemini-purity\.css\?v=6\.1(1[5-9]|[2-9]\d)\.\d+/);
 });
