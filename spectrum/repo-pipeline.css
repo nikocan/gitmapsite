@@ -249,6 +249,13 @@
   border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
   color: var(--mut);
 }
+/* v6.108.0 — Full-stack katman rozeti: sakin, yalnız kenarlık */
+.gm-todo-badge.trk-layer {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--txt);
+  border-style: dashed;
+}
 .gm-todo-badge.trk-design {
   border-color: color-mix(in srgb, #a855f7 45%, transparent);
   color: var(--txt);

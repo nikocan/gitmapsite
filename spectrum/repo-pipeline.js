@@ -18,6 +18,12 @@
     deliver: "Yayın"
   };
 
+  // v6.108.0 — Full-stack görev katmanları (sunucu: server/fullstack.mjs LAYER_LABELS)
+  const LAYER_LABEL = {
+    db: "Veritabanı", auth: "Giriş", api: "Sunucu", ui: "Arayüz",
+    realtime: "Canlı", storage: "Dosya", test: "Test", deploy: "Yayın"
+  };
+
   const PURPOSE_LIST = [
     { id: "design", label: "Tasarım Odaklı", shortLabel: "Tasarım", icon: "palette" },
     { id: "development", label: "Geliştirme Odaklı", shortLabel: "Geliştirme", icon: "code" },
@@ -328,6 +334,7 @@
                     <span class="gm-todo-step-title">${item.title}</span>
                     <span class=${"gm-todo-badge " + trk.cls}>${trk.label}${phaseLbl && phaseLbl !== trk.label ? " · " + phaseLbl : ""}</span>
                     ${item.connector && html`<span class="gm-todo-badge trk-connector">${item.connector}</span>`}
+                    ${Array.isArray(item.layers) && item.layers.filter((l) => LAYER_LABEL[l]).map((l) => html`<span key=${l} class="gm-todo-badge trk-layer" title=${"Katman: " + LAYER_LABEL[l]}>${LAYER_LABEL[l]}</span>`)}
                     ${Number.isFinite(item.durationSec) && html`<span class="gm-todo-badge">${item.durationSec} sn</span>`}
                   </div>
                   ${item.detail && item.detail !== item.title && html`<p class="gm-todo-detail">${item.detail}</p>`}

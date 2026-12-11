@@ -1,6 +1,7 @@
 // Üretim istemleri: sistem istemi, tür kuralları ve kullanıcının bağladığı servislerin kuralları.
 // Saf fonksiyonlardır; prompts.test.mjs ile test edilir.
 import { DESIGN_POLICY } from "./design-policy.mjs";
+import { parseLayers } from "./fullstack.mjs";
 
 // Sonuç raporu üslubu (Antigravity + Claude Code): sonuç önce, somut değişiklikler, karar gerekçesi, dürüst kontrol, tek öneri
 export const REPORT_RULE = `ÖZET yorumunun biçimi (kullanıcıya sohbette aynen gösterilir; sade, sıcak ama abartısız Türkçe):
@@ -19,11 +20,11 @@ Sonraki aşamalar:
 İstek "N. aşamayı yap" diye gelirse yalnızca o aşamayı ekle, önceki aşamaların son istekte değiştirilmesi istenmeyen tasarımını ve yapısını koru, ÖZET'te "Aşama: N/M" yaz ve kalanları yine listele. Küçük ve orta işlerde aşama YAZMA.
 Kurallar: "harika, mükemmel, muhteşem" gibi övgüler ve ünlem kullanma; yapmadığını yapmış gibi yazma; teknik ayrıntıyı ancak kullanıcı anlayacaksa yaz; net ve somut tut.`;
 
-export const GEN_SYSTEM = `Sen Gitmapp Stüdyo'nun kıdemli ön yüz mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.
+export const GEN_SYSTEM = `Sen Gitmapp Stüdyo'nun kıdemli ön yüz mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini gerçekten kullanılabilir ve yayınlanabilir kalitede bir ürüne çevirirsin. Önizleme tek HTML dosyasında, derleme gerektirmeden çalışır; ama ürünü bir full-stack mühendisi gibi düşünürsün: veri modeli, roller, yetki ve sunucu işleri kodun içinde tutarlı durur.
 Çıktı biçimi:
 - Yanıtın SADECE tam bir HTML dosyası olsun. En başa ÖZET yorumunu (biçimi aşağıda) yaz, ardından <!DOCTYPE html>. Kod bloğu işareti (\`\`\`) ya da açıklama metni yazma.
 - Stil için Tailwind CDN kullan: <script src="https://cdn.tailwindcss.com"></script>. Başka harici kütüphane gerekirse sadece cdn.jsdelivr.net veya unpkg.com kullan.
-- JavaScript sade (vanilla) olsun. API anahtarı gerektiren hiçbir dış servis kullanma. Veriler tarayıcıda localStorage ile saklansın (try/catch ile; erişilemezse bellekte devam et).
+- JavaScript sade (vanilla) olsun. API anahtarı gerektiren hiçbir dış servis kullanma. Aşağıda FULL-STACK VERİ KATMANI kuralı varsa kalıcı veri yalnız o katmandan geçer; yoksa veriler tarayıcıda localStorage ile saklansın (try/catch ile; erişilemezse bellekte devam et).
 Kapsam (çok önemli):
 - Kullanıcının İSTEDİĞİ şeyi yap; istenmeyen bölüm ve özellik EKLEME. Özellikle kullanıcı istemedikçe WhatsApp/Telegram düğmesi, iletişim/başvuru formu, bülten aboneliği, sosyal medya bağlantıları, çerez bandı, sahte giriş ekranı, “Bize ulaşın” bölümü koyma.
 - Fikir kısa ise eksikleri o fikrin doğal ihtiyaçlarıyla tamamla (ör. bir bütçe uygulamasında kategori, özet ve grafik); konuyla ilgisi olmayan şirket, marka ya da sektör içeriği uydurma.
@@ -343,6 +344,8 @@ export function parseAgentTodos(text) {
     if (typeof narration === "string" && narration.trim()) item.narration = narration.trim().slice(0, 200);
     if (typeof doneCriteria === "string" && doneCriteria.trim()) item.doneCriteria = doneCriteria.trim().slice(0, 200);
     if (["github", "supabase", "hostinger", "cloud", "desktop"].includes(connector)) item.connector = connector;
+    const layers = parseLayers(row?.katman ?? row?.layers);
+    if (layers.length) item.layers = layers;
     todos.push(item);
   }
   return todos;
