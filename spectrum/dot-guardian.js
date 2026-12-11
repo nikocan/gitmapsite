@@ -32,7 +32,7 @@
     const reason = (run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
     if (needsHuman(run) || run.canRetry === false) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
     if (!ctx.auto) return { type: "ask", note: "İş hata verdi: " + reason + ". Onaylı kiptesin; “yeniden dene” dersen hemen başlatırım.", state: st };
-    if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı: " + reason + ". İsteği küçültmeyi ya da başka bir yol seçmeyi birlikte konuşalım.", state: st };
+    if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı (model değişimi dahil): " + reason + ".", state: st };
     st.attempts++;
     const canSwitch = !st.switched && st.attempts >= 2 && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
     if (canSwitch) {
@@ -42,7 +42,40 @@
     return { type: "retry", note: "Hata algılandı: " + reason + ". Dot Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }
 
-  const api = { KEY, MAX_TRIES, enabled, setEnabled, decide, needsHuman, modelFault };
+  // v6.115.0 — Denemeler tükenince sıradaki somut adım. Hepsi geri alınabilir: Kod Ajanı yalnız kendi dalına yazar ve PR açar
+  // (birleştirme, yayın, iş akışı değişikliği onaylı kalır); bölme yalnız adım listesi çıkarır; kontrol yalnız taslağı düzeltir.
+  // ctx: { run, request, hasDocument, project: {id, repo, title}|null, auto }
+  const COUNTDOWN = 10;
+  function handoffText(run, request, project) {
+    const err = String(run?.error || "neden bildirilmedi").slice(0, 400);
+    const task = String(request || run?.task || "").slice(0, 2600);
+    return [
+      "Gitmapp Stüdyo'da bu iş " + MAX_TRIES + " denemede (model değişimi dahil) tamamlanamadı; Dot Koruyucu işi sana devrediyor.",
+      "Hata: " + err + (run?.code ? " (" + run.code + ")" : ""),
+      "İstek: " + (task || "(istek metni yok)"),
+      "Yapılacak: nedeni bul, " + (project?.repo || "projenin") + " deposunda kendi dalında düzelt, testleri çalıştır, CI sonucunu kontrol et ve PR aç.",
+      "Birleştirme, canlıya yayın ve .github/workflows değişikliği yapma; bunlar kullanıcının onayıyla yapılır."
+    ].join("\n");
+  }
+  function escalation(ctx = {}) {
+    const request = String(ctx.request || ctx.run?.task || "").trim();
+    const countdown = ctx.auto ? COUNTDOWN : 0;
+    if (ctx.project?.id) return {
+      kind: "handoff", label: "Kod Ajanı'na devret", countdown, text: handoffText(ctx.run, request, ctx.project),
+      note: "Kod Ajanı " + (ctx.project.repo || "projede") + " kendi dalında nedeni bulup düzeltecek, testleri çalıştırıp PR açacak. Birleştirme ve yayın senin onayınla."
+    };
+    if (!ctx.hasDocument && request.length >= 60) return {
+      kind: "split", label: "Adımlara bölüp yeniden başlat", countdown, text: request,
+      note: "İstek tek seferde üretilemeyecek kadar büyük görünüyor. Ajan modunda adımlara bölüyorum; listeyi onaylayınca sırayla uygulanır."
+    };
+    if (ctx.hasDocument) return {
+      kind: "review", label: "Kontrol et ve düzelt", countdown,
+      note: "Mevcut taslağı kontrol edip bulunan hataları düzeltiyorum; değişiklik sürüm geçmişinde geri alınabilir."
+    };
+    return null;
+  }
+
+  const api = { KEY, MAX_TRIES, COUNTDOWN, enabled, setEnabled, decide, needsHuman, modelFault, escalation, handoffText };
   root.GitmappDotGuardian = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

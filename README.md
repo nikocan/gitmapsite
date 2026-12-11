@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Koruyucu — tükenince sonraki adım (v6.115.0)
+
+- **Nerede?** `spectrum/dot-guardian.js` (`escalation`, `handoffText`), `spectrum/dot.js` (`DotHost`: `escalate`, `runGuardStep`, “Dot Koruyucu sonraki adım” kartı), `spectrum/dot-stage.css` (`.gm-dot-float-wrap.is-bottom`), `index.html` (`dotStudio.escalationContext`, `dotStudio.split`; `__gmStudio.repo`, `sonIstek`, `chooseWorkMode`), `server/dot-brain.mjs` (`DOT_GROUNDING_RULES`).
+- **Ne yapar?** Koruyucu denemeleri tükenince sıradaki adımı başlatır: Stüdyo'nun deposu bir Kod Ajanı projesine bağlıysa `POST /api/admin/dot/work` ile işi devreder (kendi dalı + PR, `workflows: false`); değilse büyük isteği Ajan modunda adımlara böler ya da açık taslağı kontrol edip düzeltir. Auto kipte 10 sn geri sayım, Vazgeç ile durur; Onaylı kipte yalnız düğme. Birleştirme, yayın, iş akışı, ödeme ve hesap işi yapmaz. Olaylar `guardian_escalate_*`, `guardian_step_*`.
+- **Testler:** `node --test tools/acceptance/v6114-dot-guardian.test.mjs server/dot-recovery.test.mjs`; tarayıcı kabulü `tools/acceptance/v6115-dot-escalation.mjs` (ekranlar `validation/screens/v6115`).
+
 ## Dot Koruyucu — panel kapalıyken otomatik müdahale (v6.114.0)
 
 - **Nerede?** Karar mantığı `spectrum/dot-guardian.js` (`GitmappDotGuardian.decide`, `enabled`, `setEnabled`); bağlantı `spectrum/dot.js` (`DotHost` içinde `gm:studio-run` dinleyicisi, panelde “Koruyucu” anahtarı); Stüdyo köprüsü `index.html` (`dotStudio.switchModel`, `dotStudio.retry`).

@@ -263,6 +263,7 @@
       // v6.114.0 — Dot Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
       // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
+      const [guardCard, setGuardCard] = useState(null);
       const studioLive = useRef(studio); studioLive.current = studio;
       useEffect(() => {
         const G = window.GitmappDotGuardian;
@@ -279,8 +280,9 @@
           if (d.type === "none") return;
           onEvent?.("guardian_" + d.type);
           if (d.type === "recovered") { say("Dot Koruyucu işi kurtardı", d.note, "normal"); return; }
-          if (d.type === "ask" || d.type === "exhausted") {
-            say(d.type === "ask" ? "Onayın gerekiyor" : "Dot yardım için hazır", d.note, "urgent");
+          if (d.type === "exhausted") { void escalate(run, d.note); return; }
+          if (d.type === "ask") {
+            say("Onayın gerekiyor", d.note, "urgent");
             setStudioSession(studio.current()); setLiveScreen(studio.describe() || null); setOpen(true);
             return;
           }
@@ -297,6 +299,71 @@
         addEventListener("gm:studio-run", onRun);
         return () => { removeEventListener("gm:studio-run", onRun); clearTimeout(guardian.current.timer); };
       }, [user.id]);
+      // v6.115.0 — Denemeler tükenince Dot sıradaki adımı kendisi başlatır: Kod Ajanı'na devir, adımlara bölme ya da kontrol.
+      // Auto kipte 10 sn geri sayım (Vazgeç ile durur); Onaylı kipte yalnız düğme. Birleştirme/yayın burada yok.
+      const escalate = async (run, note) => {
+        const G = window.GitmappDotGuardian, live = studioLive.current;
+        const ctx = live.escalationContext?.() || {};
+        let project = null;
+        if (ctx.repo) {
+          try { project = (await api("GET", "/api/agent/projects")).projects?.find(p => p.repo === ctx.repo) || null; } catch { }
+        }
+        let policy = "auto"; try { policy = localStorage.getItem("gmDotPolicy") || "auto"; } catch { }
+        const step = G.escalation({ run, request: ctx.request, hasDocument: ctx.hasDocument, project, auto: policy === "auto" });
+        onEvent?.("guardian_escalate_" + (step?.kind || "none"));
+        if (!step) {
+          pushNotice({ id: "guardian-" + Date.now().toString(36), kind: "guardian", priority: "urgent", title: "Dot yardım için hazır", summary: note + " İsteği küçültmeyi ya da başka bir yol seçmeyi birlikte konuşalım." });
+          setOpen(true);
+          return;
+        }
+        setGuardCard({ ...step, id: Date.now().toString(36), session: live.current()?.id || null, project, reason: note, left: step.countdown, state: "waiting" });
+      };
+      const runGuardStep = async card => {
+        const live = studioLive.current;
+        setGuardCard(c => c && c.id === card.id ? { ...c, state: "running", left: 0 } : c);
+        onEvent?.("guardian_step_" + card.kind);
+        try {
+          if (card.kind === "handoff") {
+            const id = "guard-" + card.id + Math.random().toString(36).slice(2, 8);
+            await api("POST", endpoint + "/work", { project: card.project.id, id, text: card.text });
+            setProject(card.project.id); setOpen(true);
+          } else if (card.kind === "split") {
+            if (live.current()?.id !== card.session) throw new Error("Stüdyo oturumu değişti.");
+            const r = await live.split?.(card.text);
+            if (!r || r.ok === false) throw new Error(r?.error || "Adımlara bölme başlatılamadı.");
+          } else if (card.kind === "review") {
+            await live.configure?.("kontrol_et");
+          }
+          setGuardCard(c => c && c.id === card.id ? { ...c, state: "done" } : c);
+          setTimeout(() => setGuardCard(c => c && c.id === card.id ? null : c), 6000);
+        } catch (error) {
+          setGuardCard(c => c && c.id === card.id ? { ...c, state: "failed", error: error?.message || "Başlatılamadı." } : c);
+        }
+      };
+      useEffect(() => {
+        if (!guardCard || guardCard.state !== "waiting" || !guardCard.countdown) return;
+        if (guardCard.left <= 0) { void runGuardStep(guardCard); return; }
+        const t = setTimeout(() => setGuardCard(c => c && c.id === guardCard.id && c.state === "waiting" ? { ...c, left: c.left - 1 } : c), 1000);
+        return () => clearTimeout(t);
+      }, [guardCard?.id, guardCard?.left, guardCard?.state]);
+      const guardianCard = guardCard && html`<div class="gm-dot-float-wrap is-bottom" role="region" aria-label="Dot Koruyucu sonraki adım">
+        <article class="gm-dot-float is-important gm-guard-card" aria-live="polite">
+          <div class="gm-dot-float-top">
+            <span class="gm-dot-float-pill"><${Icon} n="sparkles" s=${13}/> Koruyucu</span>
+            <span class="gm-dot-float-title">${guardCard.state === "done" ? "Başlatıldı" : guardCard.state === "failed" ? "Başlatılamadı" : guardCard.state === "running" ? "Başlatılıyor…" : guardCard.label}</span>
+            <button type="button" class="btn g s" aria-label="Kartı kapat" onClick=${() => setGuardCard(null)}><${Icon} n="x" s=${15}/></button>
+          </div>
+          <p class="gm-dot-float-summary">${guardCard.reason}</p>
+          <p class="gm-dot-float-summary">${guardCard.state === "failed" ? guardCard.error : guardCard.state === "done" ? (guardCard.kind === "handoff" ? "Kod Ajanı kendi dalında çalışıyor; ilerlemeyi ve PR'ı Dot panelinde görürsün. Birleştirme ve yayın yalnız senin onayınla." : guardCard.kind === "split" ? "Ajan modu adım listesini hazırlıyor; listeyi onaylayınca sırayla uygulanır." : "Kontrol başladı; sonucu Stüdyo'da göreceksin.") : guardCard.note}</p>
+          ${guardCard.state === "waiting" && html`<div class="gm-dot-float-actions">
+            <button type="button" class="btn s" onClick=${() => runGuardStep(guardCard)}>${guardCard.label}${guardCard.countdown ? " (" + guardCard.left + ")" : ""}</button>
+            <button type="button" class="btn g s" onClick=${() => { onEvent?.("guardian_step_cancel"); setGuardCard(null); }}>Vazgeç</button>
+          </div>`}
+          ${guardCard.state === "failed" && html`<div class="gm-dot-float-actions">
+            <button type="button" class="btn s" onClick=${() => { setGuardCard(null); setOpen(true); }}><${Icon} n="headphones" s=${14}/> Dot ile konuş</button>
+          </div>`}
+        </article>
+      </div>`;
       const activeNotice = notices[0] || null;
       const stageApi = {
         openStage,
@@ -318,6 +385,7 @@
           onAction=${handleNoticeAction}
           onTalk=${handleNoticeTalk}
         />`}
+        ${guardianCard}
         ${DotStage && html`<${DotStage}
           open=${stage.open}
           initialView=${stage.view}

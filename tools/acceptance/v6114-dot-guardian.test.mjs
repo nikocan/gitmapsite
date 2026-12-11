@@ -50,3 +50,18 @@ test("açma/kapama cihazda saklanır, varsayılan açık", () => {
   G.setEnabled(false, storage);
   assert.equal(G.enabled(storage), false);
 });
+
+test("v6.115 — tükenince sonraki adım: repo bağlıysa Kod Ajanı'na devir, değilse bölme ya da kontrol", () => {
+  const run = { ...empty };
+  const hand = G.escalation({ run, request: "Kocari kuru fasulye için QR menü, iyzico ödeme ve mutfak paneli olan web yazılımı", project: { id: "p1", repo: "nikocan/kocari" }, auto: true });
+  assert.equal(hand.kind, "handoff");
+  assert.equal(hand.countdown, G.COUNTDOWN);
+  assert.match(hand.text, /nikocan\/kocari/);
+  assert.match(hand.text, /Birleştirme, canlıya yayın ve \.github\/workflows değişikliği yapma/);
+  assert.ok(hand.text.length >= 8 && hand.text.length <= 4000);
+  const split = G.escalation({ run, request: "Kocari kuru fasulye için QR menü, iyzico ödeme ve mutfak paneli olan web yazılımı", hasDocument: false, auto: false });
+  assert.equal(split.kind, "split");
+  assert.equal(split.countdown, 0, "Onaylı kipte geri sayım yok");
+  assert.equal(G.escalation({ run, request: "başlık", hasDocument: true, auto: true }).kind, "review");
+  assert.equal(G.escalation({ run, request: "kısa", hasDocument: false }), null);
+});
