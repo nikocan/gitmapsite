@@ -15,7 +15,8 @@ Kök `CLAUDE.md` güvenlik, yetki, veri, yayın ve erişilebilirlik koşulların
 - Tema değişiminde kullanıcının açık seçimini koru. Sistem seçiliyse cihaz değişimini izle. Tuval veya panel geçişi iframe'i yeniden kurup formu, kaydırmayı, seçimi veya taslağı sıfırlamamalıdır.
 
 ## Kalıcı tercih
-- **Etkin:** "Yan vurgu çizgisi yok" (kabuk, 2026-12-11). Kartlarda, alıntılarda, notlarda ve durum kutularında kalın sol çizgi kullanma; ince çizgi + hafif ton (`--ag-hairline`, `--ag-surface`, `--ag-radius`) kullan. Ayrıntı ve kapsam: `docs/TASARIM-KARARLARI.md`.
+- **Etkin:** "Yan vurgu çizgisi yok" (kabuk, 2026-12-11). Kartlarda, alıntılarda, notlarda ve durum kutularında kalın sol çizgi kullanma; hafif ton (`--ag-surface`, `--ag-radius`) kullan.
+- **Etkin:** "Çerçevesiz yüzeyler" (kabuk, 2026-12-11). Varsayılan çerçeve yok; ayrım boşluk, ton ve yüzen öğede yumuşak gölgeyle. İnce çizgi yalnız odak halkası, tablo ayırıcısı ve kod farkında. Plan: `docs/TASARIM-YENILEME-PLANI.md`. Ayrıntı ve kapsam: `docs/TASARIM-KARARLARI.md`.
 - Bir görevde verilen stil isteği kendiliğinden anayasaya veya sonraki görevlerin zorunlu dersine yazılmaz.
 - Yalnız açık "kalıcı kaydet / anayasaya ekle" isteğinde ad, kapsam (kabuk/proje/sayfa/bileşen), kaynak isteği ve tarih ile düzenlenebilir kayıt oluştur. `docs/TASARIM-KARARLARI.md` veya projenin tasarım tercih dosyası kullanılır. Kullanıcı kaydı değiştirebilir veya kaldırabilir; güncel görevde farklı görünüm de isteyebilir.
 - Kapsamı bütün projelere genişletme. Kalıcı stil tercihi güvenlik, yetki veya yayın onayı vermez. Geçmiş uygulama kayıtları yalnız bağlamdır; aktif tercih değildir.
