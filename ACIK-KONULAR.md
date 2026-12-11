@@ -20,6 +20,8 @@ Yeni bir işe başlamadan önce bu listeye bak. İlgili bir konuya dokunulduğun
 - [ ] **Panel API yöntemi**: cPanel UAPI ve Plesk REST ile dosya/SSL/veritabanı yönetimi henüz bağlı değil; şu an yalnız tarama ve kurulum rehberi var. (v6.21)
 
 ## Geliştirici notları (tekrar etmesin)
+- Dış (üçüncü taraf) içerik gösteren iframe'de `allow-scripts` ve `allow-same-origin` birlikte kullanılmaz: `srcdoc` ana sayfanın kökenini devralır ve yabancı script oturum anahtarını okuyabilir. Köprü `postMessage` ile çalışır. (v6.107.0)
+- Sihirli Kesim parçasının CSS seçicisi kökün kendisini de kapsamalı (`:is([data-gm-part],[data-gm-part] *).sınıf`); yalnız alt öğe seçicisi kökün düzenini düşürür. (v6.107.0)
 - İstemcideki `api()` yanıtın en üst düzeyindeki `credits` alanını kullanıcı bakiyesi sayar (`crEvent`). Harcanan tutar için `spent` ya da `cost` kullan.
 - `htm` şablonlarında boş elemanlar kapalı yazılmalı: `<br/>`, `<input/>`, `<img/>`. `<br>` sayfayı bozar.
 - Yeni `GET /api/x/:id` rotası eklerken aynı önekteki sabit rotaları (`/api/x/usage` gibi) ondan önce kaydet.

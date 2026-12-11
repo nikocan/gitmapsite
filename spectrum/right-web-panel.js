@@ -252,6 +252,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [referenceKind, setReferenceKind] = useState("app");
     const referenceTask = useRef(null);
     const referenceDialog = useRef(null);
+    const cutTask = useRef(null);
+    const cutDrag = useRef(null);
+    const cutToStageRef = useRef(false);
 
     // Sihirli Yakala & Çoklu Sayfa Sırası
     const [capturing, setCapturing] = useState(false);
@@ -289,6 +292,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     useEffect(() => () => {
       abortRef.current?.abort();
       referenceTask.current?.abort();
+      cutTask.current?.abort();
+      endCutGhost(false);
       const snap = pendingSnapRef.current;
       if (snap) { clearTimeout(snap.timer); snap.resolve(null); }
     }, []);
@@ -373,9 +378,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         if (d.type === "ready") {
           if (d.title) setLivePage((prev) => (prev ? { ...prev, title: d.title } : prev));
           if (referencePicking) changeReferencePicking(true);
+        } else if (d.type === "cut-drag" && referencePicking) {
+          handleCutDrag(d);
         } else if (d.type === "reference" && referencePicking) {
           changeReferencePicking(false);
-          openReference(d);
+          if (d.dragged && cutToStageRef.current) {
+            cutToStageRef.current = false;
+            cutDirectToStage(d);
+          } else {
+            endCutGhost(false);
+            openReference(d);
+          }
         } else if (d.type === "reference-cancel" && referencePicking) {
           changeReferencePicking(false);
         } else if (d.type === "nav" && d.url && !referencePicking) {
@@ -556,6 +569,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     function closeReference() {
       referenceTask.current?.abort();
       referenceTask.current = null;
+      cutTask.current?.abort();
+      cutTask.current = null;
       setReference(null);
     }
 
@@ -587,11 +602,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       referenceTask.current?.abort();
       setReferenceGoal("");
       setReferenceKind("app");
+      const cut = selection?.cut && typeof selection.cut === "object" ? selection.cut : null;
+      const flyFrom = cut ? framePoint(selection.rect) : null;
       setReference({
         observations: referenceObservations(selection),
         label: typeof selection?.label === "string" ? selection.label.slice(0, 72) : "",
-        image: null, pending: false, error: ""
+        image: null, pending: false, error: "",
+        cut, pageUrl: typeof selection?.pageUrl === "string" ? selection.pageUrl : (activeUrl || ""),
+        cutTooBig: !!selection?.cutTooBig, mode: "ilham", part: null, partBusy: !!cut, partError: "", canExact: false,
+        flyFrom, flyId: cut ? Date.now() : 0
       });
+      if (cut) requestCutPart("ilham", cut, typeof selection?.pageUrl === "string" ? selection.pageUrl : (activeUrl || ""), selection?.label);
       const imageUrl = /^https?:\/\//i.test(selection?.imageUrl || "") ? normalizeUrl(selection.imageUrl) : "";
       if (imageUrl) loadReferenceImage(null, imageUrl);
     }
@@ -631,6 +652,210 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         setSavingStudio(false);
       }
     }
+
+    // ---------- Sihirli Kesim: seçilen bölümü çalışan parçaya çevir, sahneye uçur ----------
+    const reduceMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+
+    function framePoint(rect) {
+      const frame = liveFrameRef.current;
+      if (!frame || !rect) return null;
+      const fr = frame.getBoundingClientRect();
+      const sc = fr.width / (frame.offsetWidth || fr.width || 1);
+      return { x: fr.left + (Number(rect.x) || 0) * sc, y: fr.top + (Number(rect.y) || 0) * sc, w: Math.max(24, (Number(rect.w) || 0) * sc), h: Math.max(18, (Number(rect.h) || 0) * sc) };
+    }
+
+    function cutHost(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }
+
+    function cutPrompt(host, mode, goal) {
+      const from = host ? `${host} sayfasından` : "Web Önizleme’den";
+      const how = mode === "birebir" ? "birebir" : mode === "duzen" ? "düzen iskeleti olarak" : "ilham modunda (marka metni, görseli ve logosu olmadan)";
+      return `Bu bölüm Sihirli Kesim ile ${from} ${how} alındı. ${goal ? goal.trim() + ". " : ""}` +
+        "Metinleri ve görselleri projenin amacına uygun içerikle değiştir, düzeni, boşlukları ve etkileşimi koru, mobilde taşma olmasın, " +
+        "kökteki data-gm-part yapısını bozma. Düğmeleri ve bağlantıları kullanıcı akışına bağla.";
+    }
+
+    async function requestCutPart(mode, cut, pageUrl, label) {
+      cutTask.current?.abort();
+      const task = new AbortController();
+      cutTask.current = task;
+      setReference((prev) => prev && { ...prev, mode, partBusy: true, partError: "" });
+      try {
+        const res = await api("POST", "/api/magic-cut/part", { cut, mode, sourceUrl: pageUrl || "", title: label || "" }, task.signal);
+        if (cutTask.current !== task) return null;
+        setReference((prev) => prev && { ...prev, mode, part: res.part, canExact: !!res.canExact, partBusy: false, partError: "" });
+        return res.part;
+      } catch (err) {
+        if (cutTask.current === task) setReference((prev) => prev && { ...prev, partBusy: false, partError: err.message || "Bölüm parçaya çevrilemedi." });
+        return null;
+      } finally {
+        if (cutTask.current === task) cutTask.current = null;
+      }
+    }
+
+    async function cutToStage() {
+      const part = reference?.part;
+      if (!part || reference.partBusy || savingStudio || !onImportToStudio) return;
+      const goal = referenceGoal.trim();
+      const kind = referenceKind === "app" ? "app" : "site";
+      setSavingStudio(true);
+      try {
+        const result = await onImportToStudio({
+          html: part.doc,
+          title: (goal || reference.label || "Sihirli Kesim").slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          source: "magic-cut",
+          developmentGoal: goal || undefined,
+          templatePrompt: cutPrompt(cutHost(reference.pageUrl), part.mode, goal)
+        });
+        if (result === false) return;
+        toast?.("Sihirli Kesim sahnede ✂ · istem kutusundaki isteği gönderince projene uyarlanır");
+        closeReference();
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err.message || "Parça sahneye alınamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
+
+    async function cutDirectToStage(d) {
+      if (!d?.cut || !onImportToStudio) { endCutGhost(false); openReference(d); return; }
+      const pageUrl = typeof d.pageUrl === "string" ? d.pageUrl : (activeUrl || "");
+      try {
+        const res = await api("POST", "/api/magic-cut/part", { cut: d.cut, mode: "ilham", sourceUrl: pageUrl, title: d.label || "" });
+        const result = await onImportToStudio({
+          html: res.part.doc,
+          title: (d.label || "Sihirli Kesim").slice(0, 72),
+          kind: "site",
+          previewDevice: "desktop",
+          source: "magic-cut",
+          templatePrompt: cutPrompt(cutHost(pageUrl), "ilham", "")
+        });
+        endCutGhost(result !== false);
+        if (result === false) return;
+        toast?.("Sihirli Kesim sahnede ✂ · istem kutusundaki isteği gönderince projene uyarlanır");
+        onAfterImport?.();
+      } catch (err) {
+        endCutGhost(false);
+        toast?.(err.message || "Parça sahneye alınamadı.");
+        openReference(d);
+      }
+    }
+
+    function handleCutDrag(d) {
+      const frame = liveFrameRef.current;
+      if (!frame) return;
+      const fr = frame.getBoundingClientRect();
+      const sc = fr.width / (frame.offsetWidth || fr.width || 1);
+      const px = fr.left + (Number(d.x) || 0) * sc, py = fr.top + (Number(d.y) || 0) * sc;
+      if (d.phase === "start") {
+        endCutGhost(false);
+        const from = framePoint(d.rect) || { x: px, y: py, w: 160, h: 90 };
+        const k = Math.min(1, 240 / from.w, 150 / from.h);
+        const ghost = document.createElement("div");
+        ghost.className = "ag-mc-ghost";
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.textContent = "✂ " + (typeof d.label === "string" ? d.label.slice(0, 40) : "Bölüm");
+        ghost.style.width = Math.round(from.w * k) + "px";
+        ghost.style.height = Math.round(from.h * k) + "px";
+        const hint = document.createElement("div");
+        hint.className = "ag-mc-drophint";
+        hint.setAttribute("role", "status");
+        hint.textContent = "Stüdyo sahnesine bırak · panelde bırakırsan önizleme açılır";
+        // Fare çerçeveden çıkınca olaylar çerçeveye gitmez; sürüklemeyi ana pencerede şeffaf bir kalkanla sürdür.
+        const shield = document.createElement("div");
+        shield.className = "ag-mc-shield";
+        shield.setAttribute("aria-hidden", "true");
+        document.body.append(shield, ghost, hint);
+        document.body.classList.add("ag-mc-dragging");
+        const drag = { ghost, hint, shield, offX: (px - from.x) * k, offY: (py - from.y) * k };
+        const move = (e) => { e.preventDefault(); placeCutGhost(drag, e.clientX, e.clientY); };
+        const up = (e) => { e.preventDefault(); finishCutDrag(drag, e.clientX, e.clientY, false); };
+        const key = (e) => { if (e.key === "Escape") { e.preventDefault(); finishCutDrag(drag, 0, 0, true); } };
+        shield.addEventListener("pointermove", move);
+        shield.addEventListener("pointerup", up);
+        addEventListener("keydown", key, true);
+        drag.off = () => { shield.removeEventListener("pointermove", move); shield.removeEventListener("pointerup", up); removeEventListener("keydown", key, true); shield.remove(); };
+        cutDrag.current = drag;
+        cutToStageRef.current = false;
+      }
+      const drag = cutDrag.current;
+      if (!drag || drag.done) return;
+      if (d.phase === "move" || d.phase === "start") placeCutGhost(drag, px, py);
+      else if (d.phase === "end") finishCutDrag(drag, px, py, false, true);
+      else if (d.phase === "cancel") endCutGhost(false);
+    }
+
+    function dropIsStage(x, y) {
+      const over = document.elementFromPoint(x, y);
+      return !!over && !over.closest(".ag-web-explorer, .ag-mc-ghost, .ag-mc-drophint") && !!onImportToStudio;
+    }
+
+    function placeCutGhost(drag, x, y) {
+      drag.ghost.style.transform = `translate(${Math.round(x - drag.offX)}px, ${Math.round(y - drag.offY)}px)`;
+      drag.shield.style.display = "none";
+      const outside = dropIsStage(x, y);
+      drag.shield.style.display = "";
+      drag.ghost.classList.toggle("ready", outside);
+      drag.hint.classList.toggle("ready", outside);
+    }
+
+    // fromFrame: bırakma çerçevenin içinde oldu; çerçeve seçimi zaten gönderecek.
+    function finishCutDrag(drag, x, y, cancel, fromFrame = false) {
+      if (drag.done) return;
+      drag.done = true;
+      drag.off?.();
+      const win = liveFrameRef.current?.contentWindow;
+      if (cancel) {
+        win?.postMessage({ gm: "explorer-cmd", cmd: "cut-cancel" }, "*");
+        endCutGhost(false);
+        return;
+      }
+      cutToStageRef.current = dropIsStage(x, y);
+      if (cutToStageRef.current) {
+        drag.ghost.classList.add("landing");
+        drag.hint.textContent = "Bölüm çalışan parçaya çevriliyor…";
+      }
+      if (!fromFrame) win?.postMessage({ gm: "explorer-cmd", cmd: "cut-drop" }, "*");
+    }
+
+    function endCutGhost(landed) {
+      const drag = cutDrag.current;
+      cutDrag.current = null;
+      document.body.classList.remove("ag-mc-dragging");
+      if (!drag) return;
+      drag.off?.();
+      drag.hint.remove();
+      if (landed && !reduceMotion() && drag.ghost.animate) {
+        const a = drag.ghost.animate([{ opacity: 1, filter: "brightness(1)" }, { opacity: 0, filter: "brightness(1.4)" }], { duration: 320, easing: "ease-out" });
+        a.onfinish = () => drag.ghost.remove();
+      } else drag.ghost.remove();
+    }
+
+    // Seçilen bölüm sayfadan kalkıp önizleme kutusuna uçar.
+    useEffect(() => {
+      if (!reference?.flyId || !reference.flyFrom || reduceMotion()) return;
+      const raf = requestAnimationFrame(() => {
+        const target = referenceDialog.current?.querySelector(".ag-mc-preview");
+        if (!target || !document.body.animate) return;
+        const to = target.getBoundingClientRect();
+        const from = reference.flyFrom;
+        const ghost = document.createElement("div");
+        ghost.className = "ag-mc-ghost fly";
+        ghost.setAttribute("aria-hidden", "true");
+        Object.assign(ghost.style, { width: from.w + "px", height: from.h + "px", transform: `translate(${from.x}px, ${from.y}px)` });
+        document.body.append(ghost);
+        const a = ghost.animate([
+          { transform: `translate(${from.x}px, ${from.y}px) scale(1)`, opacity: 1 },
+          { transform: `translate(${from.x}px, ${from.y - 8}px) scale(1.02)`, opacity: 1, offset: 0.2 },
+          { transform: `translate(${to.left}px, ${to.top}px) scale(${to.width / from.w}, ${to.height / from.h})`, opacity: 0.15 }
+        ], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)" });
+        a.onfinish = () => ghost.remove();
+        a.oncancel = () => ghost.remove();
+      });
+      return () => cancelAnimationFrame(raf);
+    }, [reference?.flyId]);
 
     function requestLiveSnapshot() {
       return new Promise((resolve) => {
@@ -1103,9 +1328,40 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           <div class="ag-cap-backdrop ag-reference-backdrop" onClick=${e => { if (e.target === e.currentTarget) closeReference(); }}>
             <form class="ag-reference-dialog" role="dialog" aria-modal="true" aria-label="Tasarım referansı" tabIndex="-1" ref=${referenceDialog} onKeyDown=${keepReferenceFocus} onSubmit=${deliverReference}>
               <header>
-                <strong>Referanstan tasarla</strong>
+                <strong>${reference.cut ? "Sihirli Kesim" : "Referanstan tasarla"}</strong>
                 <button type="button" class="ag-chrome-btn" aria-label="Referansı kapat" onClick=${closeReference}><${Icon} n="x" s=${16}/></button>
               </header>
+              ${(reference.cut || reference.cutTooBig) && html`
+                <section class="ag-mc" aria-label="Sihirli Kesim önizlemesi">
+                  ${reference.cut && html`
+                    <div class="ag-mc-modes" role="group" aria-label="Kesim modu">
+                      ${[["ilham", "İlham", "Düzen ve etkileşim gelir; metin, görsel, logo ve font senin projene göre değişir"],
+                         ["duzen", "Düzen", "Yalnız gri iskelet: yerleşimi incelemek için"],
+                         ["birebir", "Birebir", reference.canExact ? "Metin ve görseller aynen gelir" : "Yalnız sana ait, doğrulanmış alan adlarında açılır"]].map(([value, label, hint]) => html`
+                        <button type="button" key=${value} class="ag-mc-mode" aria-pressed=${reference.mode === value} title=${hint}
+                          disabled=${reference.partBusy || (value === "birebir" && !reference.canExact)}
+                          onClick=${() => requestCutPart(value, reference.cut, reference.pageUrl, reference.label)}>${label}</button>
+                      `)}
+                    </div>
+                  `}
+                  <div class="ag-mc-preview" data-busy=${!!reference.partBusy}>
+                    ${reference.part && html`<iframe class="ag-mc-frame" title="Sihirli Kesim parçası" sandbox="" srcDoc=${reference.part.doc}></iframe>`}
+                    ${reference.partBusy && html`<p class="ag-mc-status" role="status">Bölüm çalışan parçaya çevriliyor…</p>`}
+                    ${reference.partError && html`<p class="ag-mc-status" role="alert">${reference.partError}</p>`}
+                    ${reference.cutTooBig && html`<p class="ag-mc-status" role="alert">Bu bölüm tek parça için çok büyük. Daha küçük bir bölüm seç ya da ekran görüntüsüyle devam et.</p>`}
+                  </div>
+                  ${reference.part && html`
+                    <p class="ag-mc-meta">${[
+                      reference.part.stats.nodes + " öğe",
+                      reference.part.stats.repeated >= 3 ? reference.part.stats.repeated + " tekrar eden kart" : "",
+                      reference.part.stats.logos ? "logo alanı boş bırakıldı" : "",
+                      reference.part.stats.sensitive ? "şifre/kart alanı kapatıldı" : "",
+                      reference.part.stats.droppedFonts ? "fontlar projeninkiyle değişti" : "",
+                      reference.part.stats.truncated ? "bölüm kısaltıldı" : ""
+                    ].filter(Boolean).join(" · ")}</p>
+                  `}
+                </section>
+              `}
               <div class="ag-reference-content">
               <div class="ag-reference-source">
               ${reference.pending && html`<p role="status">Görsel hazırlanıyor…</p>`}
@@ -1142,6 +1398,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               </div>
               </div>
               <footer class="ag-reference-actions">
+                ${reference.cut && html`
+                  <button type="button" class="btn s ag-mc-stage" disabled=${!reference.part || reference.partBusy || savingStudio}
+                    onClick=${cutToStage}><${Icon} n="scissors" s=${15}/> Sahneye al</button>
+                `}
                 <button type="submit" name="action" value="draft" class="btn g s" disabled=${referenceDisabled}>İsteği düzenle</button>
                 <button type="submit" name="action" value="build" class="btn s" disabled=${referenceDisabled}><${Icon} n="sparkles" s=${15}/> Üretimi başlat</button>
               </footer>
