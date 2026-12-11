@@ -43,20 +43,35 @@ jobs:
           git fetch -q origin main develop --tags
           SHA=$(git rev-parse HEAD)
           ESKI=$(git rev-parse origin/main)
+          # develop main ile aynıysa yayınlanacak bir şey yoktur: hata değil, işlem yeşil biter.
+          if [ "$SHA" = "$ESKI" ]; then
+            echo "yeni=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Yayın atlandı::Yayınlanacak yeni commit yok. Canlı (main) zaten develop ile aynı (${SHA:0:12})."
+            {
+              echo "### ℹ️ Yayın atlandı"
+              echo "- Canlı (main) zaten develop ile aynı: \`${SHA:0:12}\`"
+              echo "- Yeni bir değişiklik develop'a girip test edildikten sonra yeniden çalıştır."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           node tools/release-check.mjs release "$ESKI" "$SHA"
+          echo "yeni=true" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "eski=$ESKI" >> "$GITHUB_OUTPUT"
 
       - name: Testler (geçmezse yayın durur)
+        if: steps.kontrol.outputs.yeni == 'true'
         run: node --no-warnings --test server/*.test.mjs tools/release-check.test.mjs
 
       - name: Gitmapp kural kapısı (CLAUDE.md)
+        if: steps.kontrol.outputs.yeni == 'true'
         env:
           ESKI: ${{ steps.kontrol.outputs.eski }}
           SHA: ${{ steps.kontrol.outputs.sha }}
         run: node tools/rules-check.mjs "$ESKI" "$SHA"
 
       - name: Sürüm numarası
+        if: steps.kontrol.outputs.yeni == 'true'
         id: surum
         env:
           GIRDI: ${{ inputs.surum }}
@@ -75,6 +90,7 @@ jobs:
           echo "v=$V" >> "$GITHUB_OUTPUT"
 
       - name: Test edilen commit'i ve etiketi birlikte gönder
+        if: steps.kontrol.outputs.yeni == 'true'
         env:
           V: ${{ steps.surum.outputs.v }}
           SHA: ${{ steps.kontrol.outputs.sha }}
@@ -82,6 +98,7 @@ jobs:
         run: node tools/release-check.mjs publish "$ESKI" "$SHA" "$V"
 
       - name: GitHub Release
+        if: steps.kontrol.outputs.yeni == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.surum.outputs.v }}
