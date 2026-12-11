@@ -2945,7 +2945,7 @@ registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, 
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
-registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey });
+registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, mailInbox: (uid, n) => dotMailRef?.recentForDot?.(uid, n) || [], mailSummary: (uid) => dotMailRef?.summaryFor?.(uid) || null });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });

@@ -37,7 +37,7 @@ const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.
    }
    if(request.pathname==="/api/health")`);
 
-const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8" } /* Türkçe dosya adı için UTF-8 yerel ayar */ });
 try {
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 840 }, reducedMotion: "reduce", hasTouch: width < 500 });
@@ -89,7 +89,8 @@ try {
     await prompt.press("Enter");
     await history.getByText("Web kaynakları aranıyor", { exact: true }).waitFor();
     await prompt.press("Escape");
-    await history.getByText("Durduruldu", { exact: true }).waitFor();
+    // v6.115: durdurulan iş hem sohbet izinde hem akışta görünebilir
+    await history.locator(':text-is("Durduruldu"):visible').first().waitFor();
     assert.equal(await history.getByRole("region", { name: "Kaynaklar", exact: true }).count(), 1);
 
     await page.evaluate(() => dispatchEvent(new CustomEvent("gm:studio", { detail: { ...GM_WORKSPACE_QA.project, openWorkspace: true } })));

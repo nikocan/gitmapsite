@@ -809,5 +809,13 @@ export function registerDotMail({
     return { ok: true };
   });
 
-  return { summaryFor, syncAccount };
+  // v6.115: Dot Fabrikası "Mailleri özetle" için bağlı kutudaki son iletiler (gövde yok; çözülmüş başlık/özet).
+  function recentForDot(userId, limit = 8) {
+    const n = Math.max(1, Math.min(20, Number(limit) || 8));
+    return q(`SELECT * FROM dot_mail_messages WHERE user_id=? AND archived=0 AND sent=0
+      ORDER BY CASE WHEN category='acil' THEN 0 WHEN category='onemli' THEN 1 ELSE 2 END, received_at DESC LIMIT ?`)
+      .all(userId, n).map((r) => formatMessage(r, false));
+  }
+
+  return { summaryFor, syncAccount, recentForDot };
 }

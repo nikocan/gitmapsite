@@ -196,6 +196,19 @@ try {
     await page.locator(".df-agent-menu [role=menuitem]", { hasText: "Sürüm geçmişi" }).click();
     await page.locator(".df-surface-title h3", { hasText: "Sürüm geçmişi" }).waitFor();
     await page.screenshot({ path: path.join(shots, "akis-masaustu.png") });
+
+    // v6.115: modülü büyüt → sürüm geçmişinden eski yapıya dön (onaylı); kayıtlar kalır
+    await page.locator(".df-composer textarea").fill("Modülü geliştir: termin tarihi alanı ekle");
+    await page.keyboard.press("Enter");
+    await page.locator(".df-msg.is-dot", { hasText: "sürümüne büyüttüm" }).first().waitFor();
+    await page.locator(".df-agent-more").first().click();
+    await page.locator(".df-agent-menu [role=menuitem]", { hasText: "Sürüm geçmişi" }).click();
+    const back = page.getByRole("button", { name: /modülünü v1 sürümüne döndür$/ }).first();
+    await back.click();
+    await page.getByRole("alertdialog", { name: "v1 sürümüne dönmeyi onayla" }).getByRole("button", { name: "Dön" }).click();
+    await page.locator(".df-ver-row .fs-badge", { hasText: "v3" }).first().waitFor();
+    await page.locator(".df-ver-row", { hasText: "v1 sürümüne dönüldü" }).first().waitFor();
+    await page.screenshot({ path: path.join(shots, "surum-geri-alma.png") });
     assert.deepEqual(errors, []);
     await context.close();
   }

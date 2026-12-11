@@ -4282,7 +4282,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
-<link rel="stylesheet" href="spectrum/work-panel.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
@@ -4294,7 +4294,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.92.0">
@@ -4307,24 +4307,24 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.112.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.115.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.114.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/work-panel.js?v=6.114.0"></script>
+<script src="spectrum/work-panel.js?v=6.115.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.112.0"></script>
+<script src="spectrum/dot-factory.js?v=6.115.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.114.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.113.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.115.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4363,15 +4363,16 @@ const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.crea
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WorkTrail}=window.GitmappWorkPanel.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
+const {WorkTrail,FlowGlyph}=window.GitmappWorkPanel.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
 const plainResult=t=>String(t||"").replace(/```[\s\S]*?```/g,"").replace(/[#*_>`|]/g,"").replace(/\s+/g," ").trim().slice(0,260);
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.114.0";
+const VERSION="6.115.0";
 const CHANGELOG=[
+ {v:"6.115.0",date:"2026-12-11",items:["Dot “Mailleri özetle” artık bağlı Gmail veya IMAP posta kutundaki gerçek e-postaları okuyor: acil ve önemli olanları ayırıp başlık, gönderen ve kısa özetle kartta gösteriyor, okunmamış sayısını söylüyor. E-postaların gizli kalsın diye özetin içeriği konuşma geçmişine yazılmıyor; geçmişte yalnız sayılar kalıyor. Posta kutusu bağlama şimdilik yönetici hesabında açık.","Dot modüllerinde sürüm geri alma: ⋯ › Sürüm geçmişi'nde her modülün sürümleri, alanlarıyla birlikte listeleniyor. “Bu sürüme dön” deyip onayladığında modül o sürümün yapısına dönüyor; kayıtların silinmiyor ve dönüş yeni bir sürüm olarak ekleniyor.","“Modülü geliştir: termin tarihi alanı ekle” gibi komutlarda alan adı artık doğru çıkıyor (“Termin tarihi”). Önceden Türkçe harfler yüzünden “: termin tarihi ı ekle” gibi bozuk adlar oluşabiliyordu.","Canlı akış grafikleri Sohbet'e, Kod Ajanı'na ve çalışan görev rıhtımına da geldi: o an yapılan işin türüne göre hareketli grafik görünüyor.","Stüdyo'da bir iş sürerken Esc ile durdurma, köşedeki bildirim izni kartı açıkken çalışmıyordu; düzeltildi.","Biten iş satırında durum (Durduruldu, Tamamlandı) aynı metin iki kez yazılmıyor; telefonda da görünüyor."]},
  {v:"6.114.0",date:"2026-12-11",items:["Stüdyo Yapılacaklar panosuna görev çubuğu geldi: her madde çubukta kendi bölümü olarak duruyor ve türünün renginde boyanıyor (tasarım pembe, geliştirme amber, bağlantı camgöbeği, yayın mercan). Biten madde dolu, süren maddede ışık akıyor ve bölümü biraz daha kalın; atlanan madde sönük.","Çubuktaki bir bölüme dokununca liste o maddeye kayıyor ve madde kısa süre parlıyor. Her bölümün üzerinde maddenin adı ve durumu yazıyor.","“Şu an yapılıyor” şeridinde maddenin türüne göre hareketli grafik ve adımın ne kadar süredir çalıştığı görünüyor. Pano ve maddeler sert çerçeve yerine yumuşak zeminle ayrılıyor, madde numaraları türünün renginde.","Yapılacaklardan çalışan bir adım sohbette de aynı çubukla görünüyor: başlıkta o an yapılan madde, yanında 2/5 gibi sayaç. Çalışma panelinde de Yapılacaklar bölümü maddeleri ve durumlarını listeliyor."]},
  {v:"6.113.0",date:"2026-12-11",items:["Canlı akış geldi: bir iş başladığında sohbette başlık, geçen süre ve beş bölümlü bir ilerleme çubuğu (Plan, İnceleme, Üretim, Kontrol, Yayın) görünüyor. Biten bölüm kendi renginde dolu, süren bölümde ışık akıyor, sıradakiler boş bekliyor.","Her işlem türünün kendi hareketli grafiği var: planlarken yörüngede dönen noktalar, dosya okurken tarayan çizgi, web araştırırken yayılan dalgalar, kod yazarken uzayan satırlar ve yanıp sönen imleç, tasarımda büyüyüp küçülen kareler, kontrolde dönen halka, yayında raydan kayan nokta. Yanında ne yaptığını söyleyen kısa bir etiket (Yazıyor, İnceliyor…) duruyor.","Canlı satıra dokununca son adımlar her biri kendi grafiğiyle sohbetin içinde açılıyor; sağ üstteki düğme işi Çalışma panelinde açıyor.","Çalışma paneli yenilendi: aşama adlarıyla bölümlü çubuk, “Şu an” kartında büyük canlı grafik ve yüzde, Adım/Dosya/Süre kutucukları, iş bitince aşamaların dağılımını gösteren renkli halka. Aşamalar ince bir hatla birbirine bağlanan renkli düğümlerle sıralanıyor; kartlarda sert kenar çizgisi yok.","Stüdyo akışındaki adım listeleri ve tablolar sadeleşti: dış çerçeve ve satır çizgileri kalktı, ayrım yumuşak zemin ve boşlukla yapılıyor, üzerine gelinen satır hafifçe renkleniyor.","Üstteki Sohbet/Çalışma seçicisi ve dar yan raydaki Sohbet düğmesi kaldırıldı: Claude Code’daki gibi konuşma ve iş tek akışta. Eski sohbetlerin sol menüdeki geçmişten açılmaya devam ediyor.","Hareketi azalt tercihinde tüm akış animasyonları duruyor."]},
  {v:"6.112.0",date:"2026-12-11",items:["Dot Fabrikası yeniden düzenlendi: Dot ile konuştuğun sohbet artık ortada ve geniş, canlı ekran yanında duruyor. iPad'de yan menü açıkken de sütunlar ezilmiyor; Dot listesi üstte yatay bir şeride dönüşüyor, telefonda her şey alt alta diziliyor.","Yazı alanı tek kutu oldu: mikrofon ve Gönder düğmesi kutunun içinde. Enter gönderir, Shift+Enter yeni satır açar. Mailleri özetle, KPI ölç ve Modülü büyüt gibi hızlı komutlar kutunun üstünde tek satırda.","Dot kartları sadeleşti: yanıltıcı v1/v2 rozeti kalktı. Kartta etkin/duraklatıldı noktası, modül ve kayıt sayısı, son işlem zamanı ve onay bekleyen işlem görünüyor. Aynı adlı Dot'lar · 1, · 2 diye ayrılıyor.","Her Dot'un ⋯ menüsü var: Yeniden adlandır, Duraklat/Etkinleştir, Kopyala (modüllerin yapısı kopyalanır, kayıtlar boş başlar), Sürüm geçmişi ve Sil. Silmeden önce kaç modül ve kaydın kalıcı olarak gideceği yazılıyor ve onayın isteniyor.","Canlı ekranda modüller üstte sekme olarak duruyor ve “0 kayıt” diye açıkça yazıyor. Boş modüldeki örnek cümlelere dokununca komut doğrudan çalışıyor. Altta açılan Son etkinlik bölümünde Dot'un yaptıkları listeleniyor; bir komutu düzenli çalıştırmak için Otomasyonlar'a geçebiliyorsun.","Onay bekleyen işlemler sohbetin üstünde Onayla/Reddet düğmeleriyle görünüyor. E-posta modülü olan Dot'ta hesabın bağlı olup olmadığı başlıkta yazıyor. Sekmeler kısaldı (Sahne, Şablonlar, Güvenlik) ve sayılar rozet olarak gösteriliyor; yazı alanının altında Dot işlemlerinin kredi harcamadığı belirtiliyor.","Konuşma balonlarının harf harf alt alta dökülmesine yol açan sınıf çakışması giderildi; sayfa artık panel ve metin renklerini uygulamanın kendi temasından alıyor."]},
@@ -7547,8 +7548,10 @@ const PAGE_T0=Date.now();
 const CC_MODES=[["oto","sparkles","Otomatik","Kararı Gitmapp verir: büyük işte önce plan, küçük işte doğrudan"],["hizli","zap","Hızlı","Değişiklikleri doğrudan uygular"],["planli","compass","Planlama","Önce plan çıkarır, onaylayınca yazar"],["ajan","gitmappAgent","Ajan","İşi adımlara böler, listeyi onaylayınca sırayla uygular"]];
 const CX_KIND={app:"Uygulama",site:"Web sitesi",game:"Oyun"},MODE_TR={hizli:"Hızlı",planli:"Planlı",ajan:"Ajan"};
 function ClIO({label,children,mono=true}){return html`<div class="cx-io"><small>${label}</small><div class=${mono?"cx-pre":"cx-txt"}>${children}</div></div>`}
-function ActivityIcon({name="monitor",size=17}){
- return html`<span class="activity-icon" aria-hidden="true"><${Icon} n=${name} s=${size}/></span>`;
+// v6.115: canlı adım simgeleri işlem türünün hareketli glifiyle çizilir (spectrum/work-panel.js): Sohbet, Kod Ajanı, GitHub denetimi.
+const ICON_KIND={search:"inspect",eye:"inspect",file:"inspect",folder:"inspect",list:"plan",brain:"plan",compass:"plan",sparkles:"plan",globe:"web",link:"web",plug:"web",code:"build",edit:"build",pen:"build",terminal:"build",hammer:"build",palette:"design",image:"design",layers:"design",shield:"check",check:"check",alert:"check",github:"ship",rocket:"ship",upload:"ship",save:"ship",branch:"ship"};
+function ActivityIcon({name="monitor",size=17,state="running"}){
+ return html`<span class="activity-icon" aria-hidden="true">${FlowGlyph?html`<${FlowGlyph} kind=${ICON_KIND[name]||"other"} state=${state} size=${size}/>`:html`<${Icon} n=${name} s=${size}/>`}</span>`;
 }
 function ClStepRow({title,state,children,open0=false,activityIcon}){const [o,setO]=useState(open0);const has=!!children;
  return html`<div class=${"cx-step "+(state||"")}><button type="button" class="cx-row" disabled=${!has} aria-expanded=${has?o:undefined} onClick=${()=>has&&setO(!o)}><span class="cx-ic">${state==="run"?html`<${ActivityIcon} name=${activityIcon} size=${13}/>`:state==="err"||state==="warn"?html`<${Icon} n="alert" s=${13}/>`:html`<${Icon} n="check" s=${13} w=${2.4}/>`}</span><span class=${state==="run"?"shimmer":""}>${title}</span>${has&&html`<${Icon} n=${o?"chevDown":"chevRight"} s=${14}/>`}</button>${o&&has&&html`<div class="cx-body">${children}</div>`}</div>`}
@@ -11576,7 +11579,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(result.status!=="cancelling"){controller.cancelRequested=false;mark(false);toast("İşin son durumu alınıyor");}
   }catch(error){if(current()){controller.cancelRequested=false;mark(false);toast("Durdurma doğrulanamadı. İşin durumunu izlemeye devam ediyorum; tekrar deneyebilirsin.")}}
  }
- useEffect(()=>{if(!busy)return;const k=e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!document.querySelector("dialog[open],.sqg-bg,.modal,.cp-modal,.pm-pop,.ui-dialog,[role=dialog],[role=menu],.compose-menu:popover-open"))stopGen()};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[busy]);
+ useEffect(()=>{if(!busy)return;const k=e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!document.querySelector("dialog[open],.sqg-bg,.modal,.cp-modal,.pm-pop,.ui-dialog,[role=dialog]:not(.mh-card),[role=menu],.compose-menu:popover-open"))stopGen()};/* v6.115: köşedeki bildirim/ana ekran kartı (.mh-card) modal değildir; Esc ile durdurmayı engellemez */addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[busy]);
  useEffect(()=>{if(!busy)return;const h=e=>{if(jobRef.current)return;e.preventDefault();e.returnValue="";return ""};addEventListener("beforeunload",h);return()=>removeEventListener("beforeunload",h)},[busy]);
  function retryMsg(m){if(busy||todo?.running)return;if(m.log?.pending&&m.log.job)return resumeJob(m);if((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run)return lastRetry.current.run();const r=m.retry||{};if(r.kind==="review")return review();if(r.text)return build(r.text,null,r.shown||r.text,false,null);toast("Bu isteği yeniden yazman gerekiyor")}
  const intentContext=mode=>({planOnly:mode==="planli",last:lastAsk(),html:!!st.html,kind:prefs.kind,mode:mode||prefs.mode,autoMode:!mode&&prefs.autoMode,autoAgent:projectSkills.includes("superpowers"),plan:!!plan,planQuestion:!!plan?.review?.question,todo:!!todo?.awaiting,picked:!!picked});
@@ -17658,7 +17661,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   const sBusy=!!window.__gmStudio?.calisiyor;const st=m.st,n=m.acts.length,ri=st.indexOf("run"),ai0=st.indexOf("ask"),nd=st.filter(x=>x==="done").length,pend=st.some(x=>x==="wait"||x==="failed"),pendingLabels={queued:"Sıraya eklendi",waiting_connection:"Bağlantı bekliyor",waiting_approval:"Onay bekliyor"},held=st.findIndex(state=>pendingLabels[state]);
   const el=ri>=0&&stepT.current[mi+"-"+ri]>1e9?Math.floor((Date.now()-stepT.current[mi+"-"+ri])/1000):0;
   const head=ri>=0?html`<i class="work-pulse" aria-hidden="true"></i><${ActivityIcon} name=${cpLabel(m.acts[ri])[0]}/><span class="cl-cur shimmer">${cpLabel(m.acts[ri])[1]}</span><span class="cl-time">${clTime(el)}</span>`
-   :ai0>=0?html`<${ActivityIcon} name="check"/><span class="cl-cur shimmer">Onayın bekleniyor</span><span class="cl-time">${ai0+1}/${n}</span>`
+   :ai0>=0?html`<${ActivityIcon} name="check" state="waiting"/><span class="cl-cur shimmer">Onayın bekleniyor</span><span class="cl-time">${ai0+1}/${n}</span>`
    :held>=0?html`<${Icon} n="clock" s=${14}/><span>${pendingLabels[st[held]]} · sonucu Stüdyo'da takip et</span>`
    :st.includes("failed")?html`<span>Bir adım tamamlanamadı${nd?" · "+nd+" adım uygulandı":""}</span>`
    :!pend?html`<span>${nd?nd+" adım uyguladı"+(st.includes("skip")?", "+st.filter(x=>x==="skip").length+" adım atlandı":"")+(m.secs?" · "+clTime(m.secs):""):"Adımlar atlandı"}</span>`
@@ -19329,6 +19332,8 @@ function App(){
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["kuyruk","Yapım Kuyruğu",builds.length],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
  const navGo=(k,extra)=>{setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
+ // v6.115: üst seçici kalktı; mod değişimi Dot sesli komutları, kısayollar ve testler için tek kapıdan yapılır.
+ useEffect(()=>{const h=e=>chooseWorkspaceMode(e.detail?.mode);addEventListener("gm:workspace-mode",h);return()=>removeEventListener("gm:workspace-mode",h)});
  function chooseWorkspaceMode(next){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
   if(!pinnedChatScope||next==="assistant"&&view==="studio")setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
