@@ -1,4 +1,5 @@
-/* Gitmapp v6.113.0 — Canlı akış: işlem türüne göre hareketli glifler, bölümlü ilerleme çubuğu, açılır adımlar.
+/* Gitmapp v6.114.0 — Görev çubuğu: Stüdyo yapılacakları her madde ayrı bölüm olarak.
+ * Gitmapp v6.113.0 — Canlı akış: işlem türüne göre hareketli glifler, bölümlü ilerleme çubuğu, açılır adımlar.
  * Gitmapp v6.108.0 — Çalışma paneli
  * Sohbet, Stüdyo ve Kod Ajanı'nın yaptığı işler sohbet akışında tek satırlık bir iz (WorkTrail) olarak kalır;
  * ayrıntılar, açıklamalar ve sonuç sağ paneldeki "Çalışma" sekmesinde (WorkPanelView) adım adım gösterilir.
@@ -131,6 +132,28 @@
     });
   }
 
+  // v6.114: Yapılacaklar maddeleri (Stüdyo panosu) — her madde çubukta ayrı bir bölüm.
+  const TRACK_KIND = { design: "design", development: "build", connector: "web", delivery: "ship" };
+  function taskKind(item) {
+    if (TRACK_KIND[item?.track]) return TRACK_KIND[item.track];
+    const ph = String(item?.phase || "");
+    return ph === "design" ? "design" : ph === "connect" ? "web" : ph === "deliver" ? "ship" : ph === "inspect" ? "inspect" : "build";
+  }
+  // runState: işin genel durumu (running/done/failed/stopped/waiting). Anlık görüntüde "run" kalan madde iş bitince sonuca göre çözülür.
+  function taskSegmentsOf(tasks, runState = "running") {
+    return (Array.isArray(tasks) ? tasks : []).filter(Boolean).map((t, i) => {
+      const st = t.skipped || t.state === "skip" ? "skip" : t.state || "wait";
+      const state = st === "done" ? "done" : st === "err" ? "failed" : st === "skip" ? "skipped"
+        : st === "run" ? (runState === "running" ? "running" : runState === "failed" ? "failed" : runState === "stopped" ? "stopped" : runState === "waiting" ? "waiting" : "done")
+        : "pending";
+      return { id: String(t.id || i), index: i, label: String(t.title || "Adım " + (i + 1)).slice(0, 120), kind: taskKind(t), state };
+    });
+  }
+  function taskProgress(segs) {
+    const active = segs.filter((x) => x.state !== "skipped");
+    return { done: active.filter((x) => x.state === "done").length, total: active.length, current: segs.find((x) => ["running", "failed", "waiting"].includes(x.state)) || null };
+  }
+
   function progressOf(model) {
     const segs = segmentsOf(model).filter((s) => s.state !== "skipped");
     if (!segs.length) return 0;
@@ -149,6 +172,7 @@
 
   const sameRun = (a, b) => a && b && a.running === b.running && a.stopped === b.stopped && a.failed === b.failed && a.waiting === b.waiting &&
     a.label === b.label && a.result === b.result && a.elapsed === b.elapsed && a.context === b.context &&
+    JSON.stringify(a.tasks || null) === JSON.stringify(b.tasks || null) &&
     (a.entries || []).length === (b.entries || []).length &&
     (a.entries || []).every((e, i) => e.status === b.entries[i]?.status && e.text === b.entries[i]?.text);
 
@@ -229,6 +253,22 @@
       </div>`;
     }
 
+    /* Görev çubuğu: her yapılacak madde bir bölüm (Claude'un görev çubuğu gibi). onPick verilirse bölümler tıklanır. */
+    function TaskBar({ tasks, runState = "running", onPick, current }) {
+      const segs = taskSegmentsOf(tasks, runState);
+      if (!segs.length) return null;
+      const p = taskProgress(segs);
+      const aria = `Yapılacaklar: ${p.done}/${p.total} tamamlandı` + (p.current ? `, şu an ${p.current.index + 1}. adım: ${p.current.label}` : "");
+      const Tag = onPick ? "button" : "span";
+      return html`<div class=${"gm-fbar gm-tbar" + (onPick ? " is-pickable" : "")} style=${{ gridTemplateColumns: `repeat(${segs.length},minmax(0,1fr))` }} role=${onPick ? "group" : "img"} aria-label=${aria}>
+        ${segs.map((x) => html`<${Tag} key=${x.id} class=${"gm-fseg" + (current === x.index ? " is-current" : "")} data-kind=${x.kind} data-state=${x.state}
+          title=${`${x.index + 1}. ${x.label} · ${STATE_WORD[x.state]}`}
+          ...${onPick ? { type: "button", "aria-label": `${x.index + 1}. adıma git: ${x.label} (${STATE_WORD[x.state]})`, onClick: () => onPick(x.index) } : {}}>
+          <i></i>
+        </${Tag}>`)}
+      </div>`;
+    }
+
     /* Aşama dağılımı halkası (bitmiş işlerde özet) */
     function PhaseRing({ model, size = 44 }) {
       const total = model.phases.reduce((n, p) => n + p.items.length, 0) || 1;
@@ -261,17 +301,19 @@
       const kind = t.state === "running" ? kindOf(cur || {}) : t.state === "failed" ? "check" : "check";
       const glyphState = t.state === "running" ? "running" : t.state;
       const verb = t.state === "running" ? KINDS[kindOf(cur || {})].verb : stateLabel;
-      const title = run.title || (t.state === "running" ? "Çalışıyor" : stateLabel);
+      const tasks = Array.isArray(run.tasks) && run.tasks.length ? run.tasks : null;
+      const tp = tasks ? taskProgress(taskSegmentsOf(tasks, t.state)) : null;
+      const title = (tp?.current && t.state === "running" ? tp.current.label : "") || run.title || (t.state === "running" ? "Çalışıyor" : stateLabel);
       const listId = "gm-trail-steps-" + String(id).replace(/[^a-z0-9_-]/gi, "");
       return html`<div class="gm-trail" data-state=${t.state}>
         <div class="gm-trail-head">
           <b class="gm-trail-title" title=${title}>${title}</b>
-          <span class="gm-trail-meta">${t.steps ? t.steps + " adım" : ""}${sec !== null ? html`<time>${duration(sec)}</time>` : ""}</span>
+          <span class="gm-trail-meta">${tp ? html`<span class="gm-trail-of">${tp.done}/${tp.total}</span>` : t.steps ? t.steps + " adım" : ""}${sec !== null ? html`<time>${duration(sec)}</time>` : ""}</span>
           <button type="button" class="gm-trail-open" aria-label=${"Çalışma panelinde aç: " + t.label} title="Çalışma panelinde aç" onClick=${() => open_(id)}>
             <${Icon} n="panelR" s=${15}/>
           </button>
         </div>
-        <${FlowBar} model=${m}/>
+        ${tasks ? html`<${TaskBar} tasks=${tasks} runState=${t.state}/>` : html`<${FlowBar} model=${m}/>`}
         <button type="button" class="gm-trail-row" aria-expanded=${open} aria-controls=${listId} onClick=${() => setOpen((v) => !v)}>
           <${FlowGlyph} kind=${kind} state=${glyphState} size=${18}/>
           <span class=${"gm-trail-txt" + (t.state === "running" ? " gm-wp-shimmer" : "")} role=${t.state === "running" ? "status" : undefined}>${t.label}</span>
@@ -338,6 +380,14 @@
         </header>
 
         <${FlowBar} model=${m} labels=${true}/>
+        ${Array.isArray(run.tasks) && run.tasks.length > 0 && html`<section class="gm-wp-tasks" aria-label="Yapılacaklar">
+          <h3>Yapılacaklar <span>${(() => { const tp = taskProgress(taskSegmentsOf(run.tasks, m.state)); return tp.done + "/" + tp.total; })()}</span></h3>
+          <${TaskBar} tasks=${run.tasks} runState=${m.state}/>
+          <ol>${taskSegmentsOf(run.tasks, m.state).map((x) => html`<li key=${x.id} data-state=${x.state} data-kind=${x.kind}>
+            <${FlowGlyph} kind=${x.kind} state=${x.state === "pending" || x.state === "skipped" ? "skipped" : x.state} size=${15}/>
+            <span>${x.label}</span><small>${STATE_WORD[x.state]}</small>
+          </li>`)}</ol>
+        </section>`}
 
         ${m.state === "running" && html`<div class="gm-wp-now" data-kind=${curKind}>
           <span class="gm-wp-now-glyph"><${FlowGlyph} kind=${curKind} state="running" size=${30}/></span>
@@ -391,8 +441,8 @@
     /* Sekme düğmesindeki canlı nokta için */
     function useWorkBusy() { return useStore().busy; }
 
-    return { WorkTrail, WorkPanelView, useWorkBusy, FlowGlyph, FlowBar, PhaseRing };
+    return { WorkTrail, WorkPanelView, useWorkBusy, FlowGlyph, FlowBar, PhaseRing, TaskBar };
   }
 
-  global.GitmappWorkPanel = { makeComponents, store, panelModel, phaseOf, trailText, runState, duration, kindOf, segmentsOf, progressOf, KINDS };
+  global.GitmappWorkPanel = { makeComponents, store, panelModel, phaseOf, trailText, runState, duration, kindOf, segmentsOf, progressOf, KINDS, taskSegmentsOf, taskProgress, taskKind };
 })(typeof window !== "undefined" ? window : globalThis);

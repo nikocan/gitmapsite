@@ -104,6 +104,11 @@
 
   function GitmappRepoPipeline({ React, html, Icon, api, apiStream, toast, withStoreShim }) {
     const { useState, useEffect, useMemo, useRef } = React;
+    // v6.114: ortak canlı akış bileşenleri (spectrum/work-panel.js); yoksa eski çubuk kalır
+    const WP = (typeof window !== "undefined" ? window : globalThis).GitmappWorkPanel;
+    const flowParts = WP?.makeComponents ? WP.makeComponents({ React, html, Icon }) : {};
+    const TaskBar = flowParts.TaskBar || null;
+    const FlowGlyph = flowParts.FlowGlyph || null;
 
     /* ---------------- 1. Canlı Akış Anlatıcısı (LiveFlowNarrator) ---------------- */
     function LiveFlowNarrator({
@@ -169,10 +174,21 @@
       const [collapsed, setCollapsed] = useState(false);
       const [newTitle, setNewTitle] = useState("");
       const [newTrack, setNewTrack] = useState("development");
+      // v6.114: görev çubuğu (her madde bir bölüm), canlı glif ve geçen süre
+      const runStartRef = useRef(null);
+      const [, setTick] = useState(0);
+      const [flash, setFlash] = useState(-1);
+      useEffect(() => {
+        if (!todo?.running) { runStartRef.current = null; return undefined; }
+        if (!runStartRef.current) runStartRef.current = Date.now();
+        const t = setInterval(() => setTick((x) => x + 1), 1000);
+        return () => clearInterval(t);
+      }, [!!todo?.running]);
 
       if (!todo || !Array.isArray(todo.items)) return null;
 
       const items = todo.items;
+      const boardId = "gm-todo-" + String(todo.id || todo.key || "board").replace(/[^a-z0-9_-]/gi, "");
       const activeItems = items.filter((it) => !it.skipped && it.state !== "skip");
       const doneCount = activeItems.filter((it) => it.state === "done").length;
       const remaining = activeItems.filter((it) => it.state !== "done").length;
@@ -272,16 +288,18 @@
           </div>
         </div>
 
-        <div class="gm-todo-progress" role="progressbar" aria-label="Yapılacaklar ilerlemesi" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
+        ${TaskBar ? html`<${TaskBar} tasks=${items} runState=${todo.running ? "running" : items.some((it) => it.state === "err") ? "failed" : "done"} current=${runningItemIndex}
+            onPick=${(i) => { setCollapsed(false); setFlash(i); setTimeout(() => { document.getElementById(boardId + "-step-" + i)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 30); setTimeout(() => setFlash(-1), 1400); }}/>`
+          : html`<div class="gm-todo-progress" role="progressbar" aria-label="Yapılacaklar ilerlemesi" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
           <div class="gm-todo-progress-fill" style=${{ width: pct + "%" }}></div>
-        </div>
+        </div>`}
 
         ${todo.running && html`
-          <div class="gm-todo-live-strip" role="status">
-            <span class="gm-todo-live-dot" aria-hidden="true"></span>
+          <div class="gm-todo-live-strip" role="status" data-kind=${runningItem ? (WP?.taskKind?.(runningItem) || "build") : "build"}>
+            ${FlowGlyph ? html`<span class="gm-todo-live-glyph"><${FlowGlyph} kind=${runningItem ? (WP?.taskKind?.(runningItem) || "build") : "build"} state="running" size=${22}/></span>` : html`<span class="gm-todo-live-dot" aria-hidden="true"></span>`}
             <div class="gm-todo-live-copy">
               <b>Şu an yapılıyor (${runningItemIndex >= 0 ? `Adım ${runningItemIndex + 1}/${items.length}` : "Çalışıyor"}): ${runningItem?.title || "Geliştirme adımı"}</b>
-              <small>${liveStageText || runningItem?.narration || runningItem?.detail || "Değişiklikler uygulanıp canlı önizlemeye aktarılıyor…"}</small>
+              <small>${liveStageText || runningItem?.narration || runningItem?.detail || "Değişiklikler uygulanıp canlı önizlemeye aktarılıyor…"}${runStartRef.current ? html` · <time class="gm-todo-live-time">${WP?.duration ? WP.duration(Math.floor((Date.now() - runStartRef.current) / 1000)) : ""}</time>` : ""}</small>
             </div>
             <button type="button" class="btn g s" onClick=${onStop}>Bu adımdan sonra dur</button>
             ${onStopNow && html`<button type="button" class="btn g s" onClick=${onStopNow}>Hemen durdur</button>`}
@@ -316,7 +334,7 @@
               const trk = TRACK_META[item.track] || TRACK_META.development;
               const phaseLbl = PHASE_LABEL[item.phase] || "";
               const isRun = stClass === "run";
-              return html`<li key=${item.id || i} class=${"gm-todo-item st-" + stClass}>
+              return html`<li key=${item.id || i} id=${boardId + "-step-" + i} class=${"gm-todo-item st-" + stClass + (flash === i ? " is-flash" : "")} data-kind=${WP?.taskKind ? WP.taskKind(item) : undefined}>
                 <span class="gm-todo-num" aria-hidden="true">
                   ${stClass === "done" ? html`<${Icon} n="check" s=${13}/>`
                     : stClass === "err" ? html`<${Icon} n="alert" s=${13}/>`
