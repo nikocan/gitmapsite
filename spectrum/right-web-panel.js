@@ -1,6 +1,7 @@
 /* Gitmapp v6.86.0 — Birleşik Açılır Önizleme (Sayfa + Uygulama + Görsel), Canlı Web Gezgini & Sihirli Yakala Sahnesi */
 window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toast, prepareImage }) {
   const { useState, useEffect, useRef, useMemo } = React;
+  const ConnectPane = window.GitmappConnectPane ? window.GitmappConnectPane({ React, html, Icon, api, track: (name, meta) => dispatchEvent(new CustomEvent("gm:track", { detail: { name, meta } })) }).ConnectPane : null;
 
   const WEB_BOOKMARKS_KEY = "gm_web_bookmarks_v1";
   const WEB_BOOKMARKS_EVENT = "gm:web-bookmarks-changed";
@@ -1355,9 +1356,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     context,
     ServerWorkspace,
     panelIntent,
-    onOpenStudioTab
+    onOpenStudioTab,
+    go
   }) {
-    const [tab, setTab] = useState("output"); // "output" | "web" | "code" | "server"
+    const [tab, setTab] = useState("output"); // "output" | "web" | "code" | "server" | "connect"
+    const [connectProvider, setConnectProvider] = useState("hostinger");
     const [serverSubTab, setServerSubTab] = useState("hosting");
     const [fullscreen, setFullscreen] = useState(false);
     const [outDevice, setOutDevice] = useState("desktop");
@@ -1426,7 +1429,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     useEffect(() => {
       if (!panelIntent || !panelIntent.nonce) return;
-      if (panelIntent.tab && ["output", "web", "code", "server"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      if (panelIntent.tab && ["output", "web", "code", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      if (panelIntent.provider) setConnectProvider(panelIntent.provider);
       if (panelIntent.outMode) setOutMode(panelIntent.outMode);
       if (panelIntent.serverTab) setServerSubTab(panelIntent.serverTab);
       if (panelIntent.repo) {
@@ -1735,6 +1739,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <button type="button" role="tab" title="Sunucu ve Yayın" aria-label="Sunucu" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
               <${Icon} n="server" s=${14}/><span class="ag-rp-tab-lbl">Sunucu</span>
             </button>
+            ${ConnectPane && html`<button type="button" role="tab" title="Hesap bağla (Hostinger, GitHub, Higgsfield)" aria-label="Bağlan" aria-selected=${tab === "connect"} onClick=${() => setTab("connect")}>
+              <${Icon} n="plug" s=${14}/><span class="ag-rp-tab-lbl">Bağlan</span>
+            </button>`}
           </div>
 
           <div class="ag-rp-acts">
@@ -1924,6 +1931,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 </div>
               </div>
             </div>
+          `}
+
+          ${tab === "connect" && ConnectPane && html`
+            <${ConnectPane}
+              provider=${connectProvider}
+              auth=${auth}
+              openAuth=${openAuth}
+              onProviderChange=${setConnectProvider}
+              onOpenConnectors=${go ? () => { go("baglantilar"); onClose?.(); } : null}
+            />
           `}
 
           ${tab === "server" && ServerWorkspace && html`

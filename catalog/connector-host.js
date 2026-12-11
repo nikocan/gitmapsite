@@ -45,6 +45,7 @@
       account.current = accountKey;
       useEffect(() => () => {alive.current = false;}, []);
       useEffect(() => {setKeyProvider(null); setActionError("");}, [accountKey]);
+      useEffect(() => {const bump = () => {if (alive.current) setRefreshKey(n => n + 1);}; global.addEventListener("gm:connectors-changed", bump); return () => global.removeEventListener("gm:connectors-changed", bump);}, []);
       const loadConnectors = useCallback(({fresh, provider, signal}) => {const query=new URLSearchParams();if(fresh)query.set("fresh","1");if(provider)query.set("provider",provider);return api("GET", "/api/me/connectors" + (query.size ? "?"+query : ""), null, signal)}, [accountKey]);
       async function saved() {
         const owner = account.current; setKeyProvider(null);
@@ -83,8 +84,14 @@
           return {refresh: false};
         }
         if (selected.id !== "connect" && selected.id !== "reconnect") throw new Error("İşlem tanınmadı. Bağlantı durumunu yenileyip tekrar dene.");
-        if (selected.kind === "api_key" || id === "higgsfield" || id === "hostinger") {setKeyProvider(connector); return {refresh: false};}
+        if (selected.kind === "api_key" || id === "higgsfield" || id === "hostinger") {
+          // v6.106.0: anahtarla bağlanan hesaplar sağ paneldeki Bağlan sekmesinde, sağlayıcı sayfası yan pencerede açık ilerler.
+          if (global.GitmappConnectPane && (global.innerWidth || 0) >= 720) {global.dispatchEvent(new CustomEvent("gm:magic-panel", {detail: {tab: "connect", provider: id}})); onEvent?.("side_connect", {provider: id}); return {refresh: false};}
+          setKeyProvider(connector); return {refresh: false};
+        }
         if (!["github", "google", "canva"].includes(id)) throw new Error("Bu hesap bağlantı türünü desteklemiyor.");
+        // v6.106.0: yönlendirmeli bağlantı da sağ paneldeki Bağlan sekmesinde, onay sayfası yan pencerede yürür.
+        if (global.GitmappConnectPane && (global.innerWidth || 0) >= 720) {global.dispatchEvent(new CustomEvent("gm:magic-panel", {detail: {tab: "connect", provider: id}})); onEvent?.("side_connect", {provider: id}); return {refresh: false};}
         const result = await api("POST", "/api/auth/link");
         if (!alive.current || owner !== account.current) return {refresh: false};
         LS.set("afterLink", "baglantilar");
