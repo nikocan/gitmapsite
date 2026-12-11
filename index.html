@@ -4250,7 +4250,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/element-tools.js?v=1"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=6.58.0"></script>
-<script src="catalog/connector-host.js?v=6.94.0"></script>
+<script src="catalog/connector-host.js?v=6.105.0"></script>
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
 <script src="catalog/workspace-toolbox.js?v=6.79.0"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
@@ -4281,7 +4281,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.104.1">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.105.0">
+<link rel="stylesheet" href="spectrum/connect-pane.css?v=6.105.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.101.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.101.0">
@@ -4310,7 +4311,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
-<script src="spectrum/right-web-panel.js?v=6.104.1"></script>
+<script src="spectrum/connect-pane.js?v=6.105.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.105.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.103.0"></script>
@@ -4353,7 +4355,7 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.104.1"});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.105.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -4362,8 +4364,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.104.1";
+const VERSION="6.105.0";
 const CHANGELOG=[
+ {v:"6.105.0",date:"2026-12-11",items:["Yeni Bağlan sekmesi: sağ panelde Hostinger, GitHub ve Higgsfield bağlantısı adım adım ilerler. Sohbetin solda kalır; sağlayıcı sayfası ekranın sağına yerleşen ayrı bir pencerede açılır, giriş ve insan doğrulamasını sen yaparsın, anahtarı panele yapıştırınca bağlantı hemen doğrulanır.","Bağlantılar sayfasında API anahtarıyla bağlanan hesaplar artık bu yan paneli açar. Pencereden Gitmapp’e döndüğünde bağlantı durumu kendiliğinden yenilenir. Kısayol: ⌘/Ctrl + Shift + B ile paneli aç, Bağlan sekmesine geç."]},
  {v:"6.104.1",date:"2026-12-10",items:["Web Önizleme’den referans seçtiğinde isteği düzenleyebilir veya üretimi doğrudan başlatabilirsin. Referans, açık projenin sürüm geçmişini koruyarak istek kutusuna eklenir. Mobilde görsel, proje amacı ve üretim düğmeleri tek akışta açılır.","Stüdyo ve Kod Ajanı uygun tasarım becerilerini göreve ekler. Çalışma günlüğü son altı adımı, seçilen tasarım yönünü, uygulanan becerileri ve kontrol bulgularını gösterir. Dosya kontrolleri ile önizleme ölçümü ayrı görünür."]},
  {v:"6.104.0",date:"2026-12-10",items:["Web Önizleme’de bağlantı tıklama, geri/ileri ve yönlendirme takibi onarıldı. Dar ekranda adres çubuğu kendi satırında açılır.","Tasarım seç ile tek bir görseli veya bölümü yakala. Ekran görüntüsü de ekleyebilir, proje amacını yazıp görseli ve isteğini birlikte Stüdyo’ya aktarabilirsin. İsteği gönderdiğinde referansın tasarım dilinden özgün bir site veya uygulama üretilir."]},
  {v:"6.103.3",date:"2026-12-10",items:["Saha Satış Stüdyosu’nun Dev akışında müşteri kabulü ve merkezin kârlılık kararı aynı teklif sürümüne bağlandı. Deneme ön ödemesi ve dijital teslim mevcut Saha ve Merkez ekranlarından izlenebiliyor."]},
@@ -7268,6 +7271,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
 }
 
 function track(type,o){if(!API_ON||!GS.analytics)return;o=o||{};api("POST","/api/events",{session_id:SID,type,query:o.query?String(o.query).slice(0,200):null,category:o.category||null,repo:o.repo||null,meta:o.meta||null}).catch(()=>{})}
+addEventListener("gm:track",e=>{const d=e.detail||{};if(typeof d.name==="string"&&/^[a-z_]{2,40}$/.test(d.name))track(d.name,d.meta&&typeof d.meta==="object"?{query:String(d.meta.query||"").slice(0,80)}:{})});
 const STORE_CATS2=[["is","💼","İş & Ofis"],["verimlilik","✅","Verimlilik"],["egitim","🎓","Eğitim"],["saglik","💪","Sağlık & Spor"],["eticaret","🛒","Alışveriş"],["yemek","🍽️","Yemek"],["oyun","🎮","Oyun"],["finans","💰","Finans"],["sosyal","💬","Sosyal"],["araclar","🛠️","Araçlar"],["diger","✨","Diğer"]];
 const catLabel=id=>{const c=STORE_CATS2.find(x=>x[0]===id);return c?c[1]+" "+c[2]:"✨ Diğer"};
 const EMOJIS=["✨","📅","💇","🍽️","☕","🛒","📦","💰","🧠","🎮","🎉","✅","🏋️","📚","🏥","🏠","🚗","🐾","🎵","📷","💬","🌱","⚽","🧾"];
@@ -19023,7 +19027,7 @@ function App(){
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
-  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo){
+  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
@@ -19039,6 +19043,7 @@ function App(){
    serverTab:opts.serverTab||prev.serverTab||"hosting",
    repo:opts.repo!==undefined?opts.repo:prev.repo,
    branch:opts.branch!==undefined?opts.branch:prev.branch,
+   provider:opts.provider||"",
    nonce:(prev.nonce||0)+1
   }));
   setRightWebOpen(true);
