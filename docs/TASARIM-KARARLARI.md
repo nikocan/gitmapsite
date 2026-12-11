@@ -38,3 +38,13 @@ Bu düzenlemede geçmiş stil kararları kendiliğinden etkin kalıcı tercihe d
 | Tercih | Kart, alıntı, not, durum ve "Şu an" gibi yüzeylerde **kalın sol (inline-start) çizgi kullanılmaz**; düğme gibi görünen kutu hissi verilmez. Yerine Antigravity tarzı sade yüzey: 1 px ince çizgi (`--ag-hairline`), hafif ton (`--ag-surface`, `--ag-surface-strong`), 12 px köşe (`--ag-radius`), durum için küçük nokta/renk tonu, canlı işte nefes alan nokta, metin parıltısı ve alttan akan ince ışık. Fark satırları renkli zeminle gösterilir. |
 | Kaynak ve tarih | Kullanıcı isteği, 2026-12-11: "Şu an bölümündeki sol tarafta uzun çizgi var, buton gibi duruyor; bu stili tasarımdan tamamen çıkar, asla hiçbir yerde kullanma; Antigravity tarzı sade stiller oluştur." |
 | Durum | Etkin (v6.109.0). Kural kapısı K2b (`yan-cizgi`) kabukta yeni kalın sol çizgiyi hata sayar. Tercih kaldırılırsa kural da aynı PR'da kaldırılır. |
+
+### Yazı kutuları Claude gibi büyür
+
+| Alan | Değer |
+| --- | --- |
+| Ad | Büyüyen yazı kutusu |
+| Kapsam | Gitmapp kabuğundaki bütün istem/mesaj kutuları: Ana sayfa, Stüdyo (başlangıç ve proje), Sohbet, Kod Ajanı, Yeni çalışma penceresi (`.prompt-one-line`, `textarea.gta`, `.cp-box textarea`, `.ka-prompt textarea`, `.ns-compose textarea`). Üretilen projeler ayrı kapsamdır. |
+| Tercih | Kutu tek satırla başlar, yazdıkça en çok 7 satıra (168 px) büyür, sonra kendi içinde kayar. Klavye açıkken (ekran yüksekliği ≤ 520 px) en çok ~3,5 satır (88 px). Kutu tek satıra kilitlenmez. |
+| Kaynak ve tarih | Kullanıcı isteği, 2026-12-11: "Claude gibi yap… Büyütmeseydik sorun olurdu, bu gibi hataların yaşanmasını istemiyorum." |
+| Durum | Etkin (v6.116.0). Kural kapısı K2c (`yazi-kutusu`) yeni eklenen kurallarda kutuyu 88 px altına kilitleyen yüksekliği hata sayar; `tools/acceptance/v6116-composer-growth.mjs` bütün kutuları tarayıcıda dener. |

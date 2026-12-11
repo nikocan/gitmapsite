@@ -57,6 +57,16 @@ export function check({ files, prBody = null }) {
     if (/^server\/(magic-cut|web-explorer)\.mjs$/.test(f.path)) continue; // CSS özellik adları listesi, stil değil
     for (const l of f.added || []) if (SIDE_ACCENT.test(l)) { add("yan-cizgi", "hata", `${f.path}: kalın sol vurgu çizgisi eklenmiş (${(l.match(SIDE_ACCENT) || [""])[0].trim()}). Etkin tasarım tercihi "Yan vurgu çizgisi yok": ince çizgi + hafif ton kullan (var(--ag-hairline), var(--ag-surface)).`); break; }
   }
+  // K2c Etkin kalıcı tasarım tercihi "Büyüyen yazı kutusu" (docs/TASARIM-KARARLARI.md, 2026-12-11, kullanıcı isteği).
+  // İstem/mesaj kutusu tek satıra kilitlenmez: yeni eklenen bir kural bu kutulara 88 px altında max-height veya sabit height veremez.
+  // Kısa ekran (@media max-height) içindeki kurallar ve odak/tasarım kipindeki mevcut kurallar (yalnız eklenen satırlar denetlenir) hariç.
+  for (const f of files) {
+    if (f.status === "D" || /^(templates|projects|hazir_sablonlar|validation)\//.test(f.path)) continue;
+    const isIndex = f.path === "index.html"; if (!isIndex && !STYLE_FILE(f.path)) continue;
+    const css = isIndex ? styleOf(f.after) : f.after || "";
+    const added = new Set((f.added || []).map((l) => l.trim()).filter(Boolean));
+    for (const v of lockedComposerRules(css)) if (v.lines.some((l) => added.has(l))) { add("yazi-kutusu", "hata", `${f.path}: yazı kutusu ${v.px} px'e kilitleniyor (${v.selector.slice(0, 80)}). Etkin tercih "Büyüyen yazı kutusu": tek satırla başlar, en çok 168 px'e büyür; kısa ekran için @media (max-height:…) içinde 88 px.`); break; }
+  }
   // K3 Sır
   // Testlerdeki sahte anahtar örnekleri sayılmaz (*.test.*); gerçek anahtar test dosyasına da yazılmaz.
   for (const f of files) if (!/\.test\./.test(f.path)) for (const line of f.added || []) if (SECRET.test(line)) { add("sir", "hata", `${f.path}: eklenen satırda gizli anahtara benzeyen değer var. Sırlar koda yazılmaz; ortam değişkeni ya da şifreli ayar kullan.`); break; }
@@ -90,6 +100,31 @@ export function check({ files, prBody = null }) {
   if (paths.some((p) => /(^|\/)CLAUDE\.md$|^AGENTS\.md$/.test(p))) add("anayasa", "bilgi", "Anayasa (CLAUDE.md) değişti: değişikliğin gerekçesi PR açıklamasında ve sürüm notunda yazılı olmalı.");
   // K9 Değerlendirme kaydı
   if (prBody !== null && !/kural değerlendirmesi/i.test(prBody)) add("degerlendirme", "uyarı", "PR açıklamasında \"## Kural değerlendirmesi\" bölümü yok (amaç, ilgili kurallar, uyum ya da uyarlama).");
+  return out;
+}
+
+// İstem kutusu seçicileri ve onları 88 px altına kilitleyen kurallar (kısa ekran medyası hariç). Saf; testlenir.
+export const COMPOSER_SELECTOR = /prompt-one-line|textarea\.gta|\.gta\b|cp-box[^,{]*textarea|ka-prompt[^,{]*textarea|ns-compose[^,{]*textarea|spectrum-home-input/;
+export function lockedComposerRules(css) {
+  const out = []; const stack = []; let i = 0, start = 0; const src = String(css || "").replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "{") {
+      const prelude = src.slice(start, i).trim();
+      const close = src.indexOf("}", i), nextOpen = src.indexOf("{", i + 1);
+      if (prelude.startsWith("@") || (nextOpen !== -1 && nextOpen < close)) { stack.push(prelude); start = i + 1; i++; continue; }
+      const body = src.slice(i + 1, close === -1 ? src.length : close);
+      const shortScreen = stack.some((p) => /max-height/.test(p));
+      if (!shortScreen && COMPOSER_SELECTOR.test(prelude)) {
+        const mh = body.match(/(?:^|;|\s)max-height\s*:\s*(\d+(?:\.\d+)?)px/), fixed = body.match(/(?:^|;|\s)height\s*:\s*(\d+(?:\.\d+)?)px\s*!important/);
+        const px = mh ? Number(mh[1]) : fixed ? Number(fixed[1]) : null;
+        if (px !== null && px < 88) out.push({ selector: prelude.replace(/\s+/g, " "), px, lines: (prelude + "{" + body + "}").split("\n").map((l) => l.trim()).filter(Boolean) });
+      }
+      i = close === -1 ? src.length : close + 1; start = i; continue;
+    }
+    if (ch === "}") { stack.pop(); start = i + 1; }
+    i++;
+  }
   return out;
 }
 
