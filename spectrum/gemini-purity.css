@@ -952,7 +952,7 @@
 /* Çip, rozet, ikincil düğme ve arama alanları: çerçevesiz ton; seçili durum lavanta ton */
 :root[data-spectrum] .app.work-shell :is(
   .chip, .btn.g, .ag-disc-badge, .ag-disc-repo-pill, .ag-poteto-pill, .ag-poteto-mode-btn, .ag-skill-toggle,
-  .ag-disc-cat, .ag-disc-combine-btn, .mobile-promo-main, .mobile-promo-secondary
+  .ag-disc-cat, .ag-disc-combine-btn
 ) {
  border-color: transparent !important;
  background-color: color-mix(in srgb, var(--spectrum-text) 6%, transparent) !important;

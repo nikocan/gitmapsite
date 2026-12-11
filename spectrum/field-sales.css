@@ -37,8 +37,8 @@
 .fs-btn:hover:not(:disabled){border-color:var(--txt)}
 .fs-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .fs-btn:disabled{opacity:.5;cursor:not-allowed}
-.fs-btn.primary{background:#0f4c81;border-color:#0f4c81;color:#fff}
-.fs-btn.primary:hover:not(:disabled){background:#135d9e;border-color:#135d9e}
+.fs-btn.primary{background:var(--spectrum-button-primary,#0f4c81);border-color:transparent;color:var(--spectrum-on-action,#fff)}
+.fs-btn.primary:hover:not(:disabled){background:var(--spectrum-button-primary-hover,#135d9e);border-color:transparent}
 .fs-btn.success{background:#047857;border-color:#047857;color:#fff}
 .fs-btn.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .fs-btn.customer-lock{background:#0f172a;border-color:#334155;color:#fff}
@@ -131,14 +131,12 @@
 
 .fs-badge{
   display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
-  font-size:11.5px;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--txt);
+  font-size:11.5px;font-weight:700;border:0;background:color-mix(in srgb,var(--txt) 7%,transparent);color:var(--txt);
 }
-.fs-badge.ok{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.4);color:#047857}
-.fs-badge.warn{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#b45309}
-.fs-badge.info{background:rgba(37,99,235,.14);border-color:rgba(37,99,235,.4);color:#1d4ed8}
-[data-theme="dark"] .fs-badge.ok{color:#34d399}
-[data-theme="dark"] .fs-badge.warn{color:#fbbf24}
-[data-theme="dark"] .fs-badge.info{color:#60a5fa}
+/* v6.115: durum renkleri palet değişkenlerinden; her temada ≥ 4.5:1 */
+.fs-badge.ok{background:color-mix(in srgb,var(--spectrum-state-done,#047857) 14%,transparent);color:var(--spectrum-state-done,#047857)}
+.fs-badge.warn{background:color-mix(in srgb,var(--spectrum-state-waiting,#b45309) 15%,transparent);color:var(--spectrum-state-waiting,#b45309)}
+.fs-badge.info{background:color-mix(in srgb,var(--spectrum-accent,#1d4ed8) 14%,transparent);color:var(--spectrum-accent,#1d4ed8)}
 
 .fs-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
 .fs-table{width:100%;border-collapse:collapse;font-size:13.5px}
