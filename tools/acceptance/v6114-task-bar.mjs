@@ -59,7 +59,8 @@ try {
       const { WorkTrail } = GitmappWorkPanel.makeComponents({ React, html, Icon });
       const run = { id: "qa-run", source: "Stüdyo", title: "Ödeme formunu ekle", running: true, startedAt: Date.now() - 95000, tasks: todo.items,
         entries: [{ id: "a", tool: "read", text: "Sepet bileşeni okundu", status: "completed" }, { id: "b", tool: "edit", text: "Ödeme formu yazılıyor", status: "running" }] };
-      ReactDOM.createRoot(host).render(html`<div id="qa-trail"><${WorkTrail} run=${run}/></div><${EnhancedTodoBoard} todo=${todo} onUpdateTodo=${() => {}} onStop=${() => {}}/>`);
+      window.__qaRoot = ReactDOM.createRoot(host); // kapatmak için saklanır (yalnız DOM'u silmek bileşeni durdurmaz)
+      window.__qaRoot.render(html`<div id="qa-trail"><${WorkTrail} run=${run}/></div><${EnhancedTodoBoard} todo=${todo} onUpdateTodo=${() => {}} onStop=${() => {}}/>`);
     }, TODO);
 
     // 1) Panoda her madde bir bölüm, renkleri türüne göre, durumları doğru
@@ -99,7 +100,7 @@ try {
 
     // 5) Çalışma paneli yapılacaklar bölümü
     if (width >= 960) {
-      await page.evaluate(() => { document.getElementById("qa-host").remove(); GitmappWorkPanel.store.publish({ id: "qa-run2", source: "Stüdyo", title: "Ödeme formunu ekle", running: true, startedAt: Date.now() - 30000,
+      await page.evaluate(() => { window.__qaRoot?.unmount(); document.getElementById("qa-host").remove(); GitmappWorkPanel.store.publish({ id: "qa-run2", source: "Stüdyo", title: "Ödeme formunu ekle", running: true, startedAt: Date.now() - 30000,
         tasks: [{ title: "Renkler", state: "done", track: "design" }, { title: "Ödeme formu", state: "run" }, { title: "Yayın", state: "wait", track: "delivery" }],
         entries: [{ id: "b", tool: "edit", text: "Ödeme formu yazılıyor", status: "running" }] }); });
       const tasks = page.locator(".ag-right-panel.open").getByRole("region", { name: "Yapılacaklar" });

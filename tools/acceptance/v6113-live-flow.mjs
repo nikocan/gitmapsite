@@ -64,7 +64,9 @@ try {
       document.body.appendChild(host);
       const html = htm.bind(React.createElement);
       const { WorkTrail } = GitmappWorkPanel.makeComponents({ React, html, Icon: (p) => React.createElement("svg", { width: p.s, height: p.s }) });
-      ReactDOM.createRoot(host).render(html`<${WorkTrail} run=${{ ...run, startedAt: Date.now() - 584000 }}/>`);
+      // Kökü sakla: yalnız DOM'u silmek bileşeni kapatmaz, saniyede bir "sürüyor" yayınlamaya devam eder
+      window.__qaTrailRoot = ReactDOM.createRoot(host);
+      window.__qaTrailRoot.render(html`<${WorkTrail} run=${{ ...run, startedAt: Date.now() - 584000 }}/>`);
     }, LIVE);
     const trail = page.locator("#qa-trail .gm-trail");
     await trail.waitFor();
@@ -113,7 +115,7 @@ try {
     assert.equal(dockKind, "check:running");
 
     // 4) Çalışma paneli: etiketli çubuk, büyük canlı glif, istatistikler, kenarsız kartlar
-    await page.evaluate((run) => { document.getElementById("qa-trail")?.remove(); GitmappWorkPanel.store.publish({ ...run, startedAt: Date.now() - 64000 }); }, LIVE);
+    await page.evaluate((run) => { window.__qaTrailRoot?.unmount(); document.getElementById("qa-trail")?.remove(); GitmappWorkPanel.store.publish({ ...run, startedAt: Date.now() - 64000 }); GitmappWorkPanel.store.select(run.id); }, LIVE);
     if (width >= 960) {
       const work = page.locator(".ag-right-panel.open").getByRole("region", { name: "Çalışma", exact: true });
       await work.locator(".gm-wp-now").waitFor();
@@ -130,7 +132,9 @@ try {
 
       // Bitmiş iş: özet halkası, tüm aşamalar
       await page.evaluate((run) => GitmappWorkPanel.store.publish({ ...run, running: false, elapsed: 312, entries: [...run.entries.map((e) => ({ ...e, status: "completed" })),
-        { id: "c1", tool: "checks", text: "Testler geçti", status: "completed" }, { id: "s1", tool: "git", text: "Dal gönderildi, PR açıldı", status: "completed" }] }), LIVE);
+        { id: "c1", tool: "checks", text: "Testler geçti", status: "completed" }, { id: "s1", tool: "git", text: "Dal gönderildi, PR açıldı", status: "completed" }] }) || GitmappWorkPanel.store.select(run.id), LIVE);
+      // Sayfanın kendi Stüdyo işi bu arada başlarsa panel ona geçer (beklenen davranış); test kendi işini seçili tutar
+      await page.evaluate((id) => GitmappWorkPanel.store.select(id), LIVE.id);
       await work.locator(".gm-wp-sum .gm-ring").waitFor();
       // Bitmiş durumun çizilmesini bekle (anında okumak yarış koşulu yaratır)
       await page.waitForFunction(() => {
