@@ -4307,7 +4307,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.95.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.113.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-spatial.js?v=6.99.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
@@ -4320,11 +4320,11 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.96.0"></script>
+<script src="spectrum/dot-factory.js?v=6.113.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.112.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.113.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4370,8 +4370,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.112.0";
+const VERSION="6.113.0";
 const CHANGELOG=[
+ {v:"6.113.0",date:"2026-12-11",items:["Dot Fabrikası yeniden düzenlendi: Dot ile konuştuğun sohbet artık ortada ve geniş, canlı ekran yanında duruyor. iPad'de yan menü açıkken de sütunlar ezilmiyor; Dot listesi üstte yatay bir şeride dönüşüyor, telefonda her şey alt alta diziliyor.","Yazı alanı tek kutu oldu: mikrofon ve Gönder düğmesi kutunun içinde. Enter gönderir, Shift+Enter yeni satır açar. Mailleri özetle, KPI ölç ve Modülü büyüt gibi hızlı komutlar kutunun üstünde tek satırda.","Dot kartları sadeleşti: yanıltıcı v1/v2 rozeti kalktı. Kartta etkin/duraklatıldı noktası, modül ve kayıt sayısı, son işlem zamanı ve onay bekleyen işlem görünüyor. Aynı adlı Dot'lar · 1, · 2 diye ayrılıyor.","Her Dot'un ⋯ menüsü var: Yeniden adlandır, Duraklat/Etkinleştir, Kopyala (modüllerin yapısı kopyalanır, kayıtlar boş başlar), Sürüm geçmişi ve Sil. Silmeden önce kaç modül ve kaydın kalıcı olarak gideceği yazılıyor ve onayın isteniyor.","Canlı ekranda modüller üstte sekme olarak duruyor ve “0 kayıt” diye açıkça yazıyor. Boş modüldeki örnek cümlelere dokununca komut doğrudan çalışıyor. Altta açılan Son etkinlik bölümünde Dot'un yaptıkları listeleniyor; bir komutu düzenli çalıştırmak için Otomasyonlar'a geçebiliyorsun.","Onay bekleyen işlemler sohbetin üstünde Onayla/Reddet düğmeleriyle görünüyor. E-posta modülü olan Dot'ta hesabın bağlı olup olmadığı başlıkta yazıyor. Sekmeler kısaldı (Sahne, Şablonlar, Güvenlik) ve sayılar rozet olarak gösteriliyor; yazı alanının altında Dot işlemlerinin kredi harcamadığı belirtiliyor.","Konuşma balonlarının harf harf alt alta dökülmesine yol açan sınıf çakışması giderildi; sayfa artık panel ve metin renklerini uygulamanın kendi temasından alıyor."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
  {v:"6.111.0",date:"2026-12-11",items:["Öğe denetçisi baştan tasarlandı: panel artık yalnız bir öğeye tıklayınca açılıyor. İmleci panele götürürken yol üstündeki öğeler paneli değiştirmiyor, yerinden oynatmıyor; üzerine geldiğin öğe sadece çerçeveyle işaretleniyor.","Paneli başlığın herhangi bir yerinden tutup taşıyabilir, sağ, sol ve alt kenarından ya da sağ alt köşesinden boyutlandırabilirsin. Tuvalin sağ kenarına bırakınca ya da başlığa çift tıklayınca sağa sabitlenir; sabitken sol kenarından genişletebilirsin. Konum, boyut, sabitleme ve açık sekme hatırlanır, başka öğe seçince panel yerinde kalır.","Uzun açılır listeler yerine üç sekme var: Stil (hizalama, renk, yazı boyutu, boşluk ve köşeler kaydırıcıyla, anında uygulanır), Hareket (giriş ve imleç geçişleri, süre) ve Efekt (filtre, gölge, görsel yerleşimi). Seçeneklerin üzerine gelince sonucu tuvalde görürsün, tıklayınca uygulanır.","Öğe için isteğini panelin altındaki kutuya doğrudan yazıp gönderebilirsin. − düğmesi paneli başlığa küçültür. Telefonda panel alttan açılan, tutamağından yüksekliği ayarlanan bir sayfa olur."]},
  {v:"6.110.0",date:"2026-12-11",items:["Arama alanları sadeleşti: kutu içinde ikinci kutu görünmüyor. Yan menü, Keşfet, Ana sayfa, Şablonlar, Beceriler, Bağlantılar, Projeler ve yönetim aramaları ince çizgili tek bir yuvarlak alanda; büyüteç, yazı ve temizle düğmesi aynı hizada.","Tarayıcı kayıtlı e-postayı otomatik doldurduğunda yazının arkasında oluşan mavi-gri kutu artık görünmüyor. Odaklanınca alanın çevresinde yumuşak bir halka belirir."]},
