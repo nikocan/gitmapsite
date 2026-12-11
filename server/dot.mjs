@@ -341,9 +341,25 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     need(typeof value === "string" && value.trim().length >= min && value.trim().length <= max, 400, label);
     return value.trim();
   };
-  const messages = (uid, pid) => q(`SELECT id,role,channel,text,at FROM (
-    SELECT rowid seq,id,role,channel,text,at FROM dot_messages WHERE user_id=? AND project_id=? ORDER BY at DESC,rowid DESC LIMIT 60
-  ) ORDER BY at,seq`).all(uid, pid);
+  const messages = (uid, pid) => q(`SELECT id,role,channel,text,at,meta FROM (
+    SELECT rowid seq,id,role,channel,text,at,meta FROM dot_messages WHERE user_id=? AND project_id=? ORDER BY at DESC,rowid DESC LIMIT 60
+  ) ORDER BY at,seq`).all(uid, pid).map(({ meta, ...row }) => {
+    if (!meta) return row;
+    try {
+      const parsed = JSON.parse(meta);
+      if (!parsed || typeof parsed !== "object") return row;
+      return {
+        ...row,
+        ...(typeof parsed.tone === "string" ? { tone: parsed.tone } : {}),
+        ...(Array.isArray(parsed.uiActions) && parsed.uiActions.length ? { uiActions: parsed.uiActions } : {}),
+        ...(parsed.failoverNote ? { failoverNote: parsed.failoverNote } : {}),
+        ...(parsed.blueprint && typeof parsed.blueprint === "object" ? { blueprint: parsed.blueprint } : {}),
+        ...(Array.isArray(parsed.suggestions) && parsed.suggestions.length ? { suggestions: parsed.suggestions } : {})
+      };
+    } catch {
+      return row;
+    }
+  });
   const putMessage = (uid, pid, id, role, channel, value, at) => {
     ensure(uid, pid);
     const now = clock();
@@ -401,6 +417,14 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
     need(["user", "assistant"].includes(body.role) && ["voice", "text"].includes(body.channel), 400, "Mesaj türü geçersiz");
     return putMessage(user.id, pid, idOf(body.id), body.role, body.channel, text, body.at);
+  });
+
+  route("DELETE", prefix + "/messages", ({ user, url }) => {
+    const pid = threadKey(projectFor(url.searchParams.get("project")), url.searchParams.get("studio"));
+    tx(() => {
+      q("DELETE FROM dot_messages WHERE user_id=? AND project_id=?").run(user.id, pid);
+    });
+    return { ok: true };
   });
 
   route("POST", prefix + "/chat", async ({ user, body }) => {
@@ -475,6 +499,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         tone: answer.tone,
         ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
         ...(failoverNote ? { failoverNote } : {}),
+        ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
+        ...(answer.suggestions?.length ? { suggestions: answer.suggestions } : {}),
         ...(answer.stage ? { stage: answer.stage } : {})
       };
       return tx(() => {

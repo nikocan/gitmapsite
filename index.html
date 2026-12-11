@@ -4285,7 +4285,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/work-panel.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4317,8 +4317,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.105.0"></script>
+<script src="spectrum/dot-bridge.js?v=6.114.0"></script>
+<script src="spectrum/dot.js?v=6.114.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -4373,8 +4373,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.113.0";
+const VERSION="6.114.0";
 const CHANGELOG=[
+ {v:"6.114.0",date:"2026-12-11",items:["Dot çalışma asistanı baştan sona yenilendi: safir-obsidyen ve bulut beyazı Spectrum paletiyle tam uyum, özel SVG ikonlar ve çift odak çerçevesini kaldıran özel proje/depo seçicisi geldi.","Dot artık açık proje olmadan da fikirleri doğrudan bloklamadan yakalıyor; yapılandırılmış Başlangıç Planı kartı (Stüdyo’da Oluştur), tek dokunuşlu hızlı yanıt çipleri, zengin metin biçimlendirme ve canlı düşünme göstergesiyle akıyor.","Yerleşik Şablon Galerisi (+ menüsü, ⋯ menüsü ve hedef kartlarından açılır) ve Yeni sohbet temizleme özelliği eklendi; dokunmatik cihazlarda klavye ipucu gizlenip mobil alt sayfa arka planı netleştirildi."]},
  {v:"6.113.0",date:"2026-12-11",items:["Gemini × Antigravity arayüz arınması: Çalışma Stüdyosu, Ana Sayfa, Sohbet ve Kod Ajanı istem kutularının etrafındaki sabit çubuklar, bağlam şeritleri, ipucu barları ve alt durum şeritleri kaldırıldı; tüm gelişmiş araçlar + menüsüne, mesaj akışına ve yeni üstten açılan çalışma menüsüne taşındı.","Açılıp kapanabilir kompakt sol şerit (56px ikon çubuğu varsayılan) ve tüm ekranlarda tekdüze tam Gemini kenar çubuğu eklendi; alttaki avatar düğmesiyle hesap ve görünüm menüsü tek noktadan yönetiliyor.","Üstten açılan Çalışma Menüsü (Alt+M / Menü düğmesi): Depo & dal seçimi, Stüdyo güç araçları (Depo & Plan, Bağlantılar & Masaüstü, Ödüllü Web & Sunum, /jüri Puanla, Denetmen Kipi, Hafıza, Beceriler), tüm ekranlar ve tema seçici tek açılır çekmecede toplandı."]},
  {v:"6.112.1",date:"2026-12-11",items:["Dot, Gmail gelen kutusunu okurken geçici sunucu hatasında bir kez daha dener."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
@@ -19604,9 +19605,10 @@ function App(){
    return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
   describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
    return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
-  startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean)return {error:"Proje fikri boş olamaz."};
+  startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean&&!template)return {error:"Proje fikri veya şablon seç."};
    const k=["app","site","game"].includes(kind)?kind:"app";
-   if(template){const q=template.toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
+   if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
+   if(!clean)return {error:"Proje fikri boş olamaz."};
    const ok=startTemplate({prompt:clean,kind:k});
    return ok?{ok:true,status:"started",message:"Yeni proje Stüdyo’da başlatıldı."}:{error:"Yeni proje oturumu açılamadı."};},
   // v6.103.0 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner; açık oturum yoksa yeni proje başlatır
