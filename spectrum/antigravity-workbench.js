@@ -7,6 +7,23 @@
 
   const ANTIGRAVITY_PRESETS = Object.freeze([
     {
+      id: "antigravity/neon-orchestrator",
+      name: "Neon Orkestratör",
+      shortName: "Neon Orkestratör",
+      badge: "Varsayılan · %90 İş",
+      family: "gemini",
+      tier: "dengeli",
+      credits: 3,
+      defaultEffort: "high",
+      speedHint: "~115 tok/sn · Neon Plan + Hydrogen Yürütme",
+      efforts: ["default", "low", "medium", "high", "xhigh", "max"],
+      isDefault: true,
+      orchestrated: true,
+      plannerModel: "antigravity/gemini-4-neon",
+      executorModel: "antigravity/gemini-4-hydrogen",
+      specialty: "Neon ile mimari plan ve kritik kararlar, Hydrogen ile hızlı ve ekonomik üretim; günlük işlerin %90'ında en iyi hız/kalite/kredi dengesi"
+    },
+    {
       id: "antigravity/gemini-4-carbon",
       name: "Gemini 4 Carbon",
       shortName: "Gemini 4 Carbon",
@@ -153,6 +170,7 @@
     const raw = String(id || "").trim().toLowerCase();
     const hit = ANTIGRAVITY_PRESETS.find((p) => p.id.toLowerCase() === raw);
     if (hit) return hit.name;
+    if (/neon-orchestrator/i.test(raw)) return "Neon Orkestratör (Plan: Neon → Yürütme: Hydrogen)";
     if (/gemini-4-carbon/i.test(raw)) return "Gemini 4 Carbon";
     if (/gemini-4-neon/i.test(raw)) return "Gemini 4 Neon";
     if (/gemini-4-pro/i.test(raw)) return "Gemini 4 Pro";
@@ -701,7 +719,99 @@
     };
   }
 
+  const ORCHESTRATOR_MODE_GUIDE = Object.freeze([
+    {
+      id: "antigravity/neon-orchestrator",
+      badge: "Varsayılan · %90 Kullanım",
+      title: "Neon Orkestratör",
+      flow: "Plan: Neon → Yürütme: Hydrogen",
+      creditNote: "Dengeli (3 Kredi) / Yama: 1 Kredi",
+      summary: "Antigravity akıl yürütme disipliniyle mimari planlama, kod inceleme ve kritik hata onarımını Neon yapar; kodu ve yamaları ~115 tok/s hızla Hydrogen yazar.",
+      whenToUse: "Yeni uygulama, modern web sitesi, oyun, tasarım yenileme ve günlük işlerin %90'ı için ideal varsayılan.",
+      isDefault: true,
+    },
+    {
+      id: "antigravity/gemini-4-hydrogen",
+      badge: "Maksimum Hız · 1 Kredi",
+      title: "Gemini 4 Hydrogen",
+      flow: "Tek Aşamalı Hızlı Yürütme",
+      creditNote: "Ekonomik (1 Kredi)",
+      summary: "Kredi ve kota dostu en hızlı motor. Küçük metin düzenlemeleri, hızlı prototip ve yan panel sohbeti için birebir.",
+      whenToUse: "Hızlı yama, ufak UI ayarı veya seri denemeler.",
+      isDefault: false,
+    },
+    {
+      id: "antigravity/gemini-4-neon",
+      badge: "Derin Mimari · 3 Kredi",
+      title: "Gemini 4 Neon",
+      flow: "Doğrudan Üst Düzey Akıl Yürütme",
+      creditNote: "Dengeli (3 Kredi)",
+      summary: "İlk taslaktan son satıra kadar tüm kararları doğrudan Neon verir. Çok aşamalı mantık ve sıkı tutarlılık sunar.",
+      whenToUse: "Tüm uygulama boyunca derin tutarlılık gerektiğinde (High / xhigh).",
+      isDefault: false,
+    },
+    {
+      id: "antigravity/gemini-4-carbon",
+      badge: "Amiral Gemisi · 6 Kredi",
+      title: "Gemini 4 Carbon",
+      flow: "Maksimum Derinlik & Karmaşıklık",
+      creditNote: "Güçlü (6 Kredi)",
+      summary: "Çok karmaşık oyun motorları, 3B sahneler, kapsamlı ERP/veri akışları ve zorlu hata ayıklamalar için en üst akıl yürütme düzeyi.",
+      whenToUse: "Yüksek karmaşıklıkta tek geçitte en güçlü çıktı gerektiğinde.",
+      isDefault: false,
+    },
+  ]);
+
+  const FRAMELESS_PREMIUM_STARTERS = Object.freeze([
+    {
+      id: "frameless-editorial-atelier",
+      kind: "site",
+      title: "Editoryal Vitrin",
+      eyebrow: "Sınırsız Tam Ekran Akış",
+      fontPair: "Instrument Serif + Plus Jakarta Sans",
+      palette: ["#0e1116", "#f5f1ea", "#c8a46b"],
+      desc: "Ağır çerçeve ve kutu çizgileri olmadan dev editoryal başlıklar, negatif boşluk ve dergi ritmi.",
+      skills: ["Marka ve Tasarım"],
+      prompt: "Çerçevesiz, tam kanamalı (edge-to-edge) modern mimari ve kreatif stüdyo vitrini tasarla. Ağır kart kenarlıkları, kalın yan vurgu çizgileri ve kutu-içinde-kutu yığınları kullanma; bölümleri yalnızca tonal zemin geçişleri ve 1px ince ayırıcılarla ayır. Tipografide dev Instrument Serif veya Fraunces editoryal başlıkları Plus Jakarta Sans gövde metni ve tabular-nums metriklerle eşleştir. Üstte yapışkan saydam menü, akıcı hero vitrin, seçili projeler ızgarası (açılır detay çekmeceli), çalışma süreci şeridi ve hızlı randevu/iletişim formu olsun; 390px mobilde taşma yapmasın.",
+    },
+    {
+      id: "frameless-saas-workspace",
+      kind: "app",
+      title: "Modern SaaS & Pano",
+      eyebrow: "Çerçevesiz Veri Yüzeyi",
+      fontPair: "Plus Jakarta Sans + JetBrains Mono",
+      palette: ["#f6f7f9", "#ffffff", "#2563eb"],
+      desc: "1px hairline ayırıcılar, tabular-nums KPI şeritleri, etkileşimli grafik ve gerçekçi Türkçe kayıtlar.",
+      skills: [],
+      prompt: "Çerçevesiz, nefes alan modern SaaS abonelik ve gelir operasyon paneli oluştur. Kalın kart çerçeveleri ve yan vurgu çubukları yerine yumuşak tonal yüzeyler, 1px hairline ayırıcılar ve tüm sayı/KPI/tablolarda font-variant-numeric: tabular-nums kullan. Tipografide Plus Jakarta Sans + JetBrains Mono ikilisini seç. Soldan açılan/sekmeli Genel Bakış, Müşteriler, Faturalar ve Otomasyon görünümleri; gerçekçi 6 Türkçe müşteri kaydı, canlı arama/filtre, yeni kayıt çekmecesi, interaktif SVG gelir grafiği ve localStorage kalıcılığı eksiksiz çalışsın.",
+    },
+    {
+      id: "frameless-boutique-booking",
+      kind: "app",
+      title: "Butik Randevu & Hizmet",
+      eyebrow: "Sıcak Minimal Rezervasyon",
+      fontPair: "Fraunces + Inter",
+      palette: ["#faf8f5", "#1c1917", "#b45309"],
+      desc: "Kart yığını olmayan zarif randevu akışı, uzman/saat seçimi ve anında rezervasyon yönetimi.",
+      skills: [],
+      prompt: "Bir butik klinik, tasarım stüdyosu veya özel danışmanlık için çerçevesiz modern randevu ve müşteri yönetim uygulaması üret. Ağır gölge ve kutular olmadan sıcak taş tonlarında (60-30-10) temiz tonal yüzeyler kur. Başlıklarda Fraunces, arayüzde Inter ve saat/fiyatlarda tabular-nums kullan. Hizmet seçimi, uzman şeridi, gün/saat slot seçici, tek tıkla randevu oluşturma, durum güncelleme ve filtreleme localStorage ile kalıcı çalışsın.",
+    },
+    {
+      id: "frameless-kinetic-3d",
+      kind: "site",
+      title: "Kinetik 3B & Ürün Deneyimi",
+      eyebrow: "Yüksek Kontrastlı Lansman",
+      fontPair: "Space Grotesk + Inter",
+      palette: ["#07090e", "#101622", "#38bdf8"],
+      desc: "Koyu cam yüzeyler, akışkan hero sahnesi, canlı yapılandırıcı ve teknik özellik şeridi.",
+      skills: [],
+      prompt: "Yeni nesil bir akıllı ürün/donanım veya dijital araç için koyu modda çerçevesiz yüksek kontrastlı ürün lansmanı ve canlı yapılandırıcı sayfası tasarla. Space Grotesk vitrin tipografisi, Inter gövde metni ve tabular-nums teknik metrikler kullan. Kutulu gridler yerine tam genişlik bantlar, kaydırmayla tepki veren hero sahnesi, etkileşimli renk/kapasite/paket seçicisi (anlık fiyat ve özet hesaplamalı), karşılaştırma tablosu ve ön sipariş modalı eksiksiz çalışsın.",
+    },
+  ]);
+
   GitmappAntigravityWorkbench.ANTIGRAVITY_PRESETS = ANTIGRAVITY_PRESETS;
+  GitmappAntigravityWorkbench.ORCHESTRATOR_MODE_GUIDE = ORCHESTRATOR_MODE_GUIDE;
+  GitmappAntigravityWorkbench.FRAMELESS_PREMIUM_STARTERS = FRAMELESS_PREMIUM_STARTERS;
   GitmappAntigravityWorkbench.SHELL_ACCENTS = SHELL_ACCENTS;
   GitmappAntigravityWorkbench.getShellAccent = getShellAccent;
   GitmappAntigravityWorkbench.setShellAccent = setShellAccent;

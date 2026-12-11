@@ -89,6 +89,34 @@ export function normalizeExecutionPolicy(value) {
 
 export const ANTIGRAVITY_PROFILES = Object.freeze([
   {
+    id: "antigravity/neon-orchestrator",
+    name: "Neon Orkestratör",
+    shortName: "Neon Orkestratör",
+    badge: "Varsayılan · %90 İş",
+    isDefault: true,
+    orchestrated: true,
+    family: "gemini",
+    tier: "dengeli",
+    defaultEffort: "high",
+    speedHint: "~115 tok/sn · Neon Plan + Hydrogen Yürütme",
+    efforts: ["default", "low", "medium", "high", "xhigh", "max"],
+    specialty: "Neon ile mimari plan ve kritik kararlar, Hydrogen ile hızlı ve ekonomik üretim; günlük işlerin %90'ında en iyi hız/kalite/kredi dengesi",
+    plannerProfile: "antigravity/gemini-4-neon",
+    executorProfile: "antigravity/gemini-4-hydrogen",
+    matchers: [
+      /gemini-4-neon/i,
+      /gemini-[34].*pro/i,
+      /gemini-2\.5-pro/i,
+      /claude-sonnet-4\.[56]|claude-sonnet-5/i,
+      /claude-opus/i,
+      /gpt-5/i,
+    ],
+    behavior: `ANTIGRAVITY NEON ORKESTRATÖR DİSİPLİNİ (PLANLA → UYGULA → DOĞRULA):
+- Çerçevesiz Modern Arayüz & Tipografi: Ağır kutu-içinde-kutu çerçeveler ve kalın yan çizgiler yerine temiz tonal yüzey katmanları, ince 1px ayırıcılar, karakterli Google Fonts başlık/gövde eşleşmesi, akışkan clamp() tipografi ve sayılarda tabular-nums kullan.
+- Hızlı Uygulamaya Dönüşüm: Görsel açıdan tatmin edici, ilk açılışta gerçekçi Türkçe verilerle dolu, her düğmesi/filtresi/formu çalışan uçtan uca uygulama veya editoryal site teslim et.
+- Antigravity Akıl Yürütme: Kodu yazmadan önce veri modelini, ekran geçişlerini ve boş/hata uç durumlarını netleştir; yarım TODO, kırık görsel veya konsol hatası bırakma.`,
+  },
+  {
     id: "antigravity/gemini-4-carbon",
     name: "Gemini 4 Carbon",
     shortName: "Gemini 4 Carbon",
@@ -269,21 +297,36 @@ export function buildAntigravityCatalog(platformModels = [], tierCredits = { hiz
   const byId = new Map(platformModels.filter((m) => m && typeof m === "object").map((m) => [m.id, m]));
   return ANTIGRAVITY_PROFILES.map((profile) => {
     const res = resolveAntigravityModel(profile.id, ids, envOverrides);
+    const plannerRes = profile.orchestrated && profile.plannerProfile
+      ? resolveAntigravityModel(profile.plannerProfile, ids, envOverrides)
+      : null;
+    const executorRes = profile.orchestrated && profile.executorProfile
+      ? resolveAntigravityModel(profile.executorProfile, ids, envOverrides)
+      : null;
     const upstream = res?.resolvedModel ? byId.get(res.resolvedModel) : null;
-    const effectiveTier = upstream?.tier || profile.tier;
+    const effectiveTier = profile.orchestrated ? profile.tier : (upstream?.tier || profile.tier);
+    const credits = profile.orchestrated
+      ? (tierCredits[profile.tier] ?? 3)
+      : (upstream?.credits ?? tierCredits[effectiveTier] ?? 3);
     return {
       id: profile.id,
       name: profile.name,
       shortName: profile.shortName,
       badge: profile.badge,
+      isDefault: Boolean(profile.isDefault),
+      orchestrated: Boolean(profile.orchestrated),
       family: profile.family,
       tier: effectiveTier,
-      credits: upstream?.credits ?? tierCredits[effectiveTier] ?? 3,
+      credits,
       defaultEffort: profile.defaultEffort,
       speedHint: profile.speedHint || "",
       efforts: [...profile.efforts],
       specialty: profile.specialty,
       resolvedModel: res?.resolvedModel || null,
+      ...(profile.orchestrated ? {
+        plannerModel: plannerRes?.resolvedModel || res?.resolvedModel || null,
+        executorModel: executorRes?.resolvedModel || res?.resolvedModel || null,
+      } : {}),
       available: Boolean(res?.resolvedModel),
     };
   });
@@ -393,8 +436,8 @@ export const GAME_BLUEPRINTS = Object.freeze([
 ]);
 
 const ANTIGRAVITY_WEB_AESTHETICS = `ANTIGRAVITY GÖRSEL VE MÜHENDİSLİK KALİTE STANDARTLARI (kullanıcının açık isteği aksi yönde değilse uygula):
-- İşlev Odaklı Sade Tasarım: Her piksel amacına hizmet etsin; gereksiz süs, anlamsız rozet ve tekrar eden araç çubukları ekleme.
-- Tipografi ve Renk: Ürünün sektörüne uygun uyumlu HSL renk paleti ve okunaklı Google Fonts eşleşmesi kur; başlık/gövde/yardımcı metin hiyerarşisi net, metin kontrastı en az 4.5:1 olsun.
+- Çerçevesiz Modern Yüzeyler & İşlev Odaklı Sade Tasarım: Kutu-içinde-kutu ağır çerçeveler ve kalın yan çizgiler yerine yumuşak tonal yüzey katmanları, ince 1px ayırıcılar ve geniş nefes alanları kullan; her piksel amacına hizmet etsin, gereksiz süs ve tekrar eden araç çubukları ekleme.
+- Tipografik Karakter ve Renk: Ürünün sektörüne uygun uyumlu HSL renk paleti ve karakterli Google Fonts (başlık + gövde) eşleşmesi kur; başlıklarda akışkan clamp(), KPI/tablo/fiyat sayılarında font-variant-numeric: tabular-nums kullan; metin kontrastı en az 4.5:1 olsun.
 - Yasaklı Klişeler (kullanıcı açıkça istemedikçe KULLANMA): Koyu zeminde mor/eflatun yazı; parlak neon kenarlıklı kutular; alakasız ikonlarla doldurulmuş bento kutuları; başlığın hemen üstünde nabız atan hap rozet ("● Yeni nesil..."); başlık kelimelerinde gökkuşağı CSS gradient yazı dolgusu; iç içe 3+ katmanlı yuvarlak kartlar; oyun veya tanıtım sitesini gereksiz yere yönetim paneline çevirme.
 - Sıfır Kırık Öğe: Görünen her sekme, filtre, modal, form ve düğme gerçek JS durumuyla çalışsın; kırık göreli görsel yolu (./img.png, images/x.jpg) kullanma.`;
 

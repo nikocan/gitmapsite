@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Neon Orkestratör, Model Sağlığı ve Çerçevesiz Premium Şablonlar (v6.112.0)
+
+- **Nerede?** `server/neon-orchestrator.mjs` (`selectOrchestrationPlan`, `buildOrchestratorPlanMessages`, `formatOrchestratorBlueprintForExecutor`, `shouldEscalateRepair`), `server/antigravity-agent.mjs`, `server/model-policy.mjs`, `server/server.mjs` (`resolveRoute`, `copilotRoute`, `repairScripts`, `/api/ai/generate|plan|review|todos|models|models/test`), `spectrum/antigravity-workbench.js|css` (`ORCHESTRATOR_MODE_GUIDE`, `FRAMELESS_PREMIUM_STARTERS`), `spectrum/antigravity-flow.js` (`FlowStageTelemetry`) ve `index.html`.
+- **Ne yapar?** Varsayılan olarak `antigravity/neon-orchestrator` profilini sunar: yeni üretimde 1. faz mimari, çerçevesiz yüzey, tonal palet ve tipografi planlamasını Gemini 4 Neon üstlenir; 2. faz hızlı kodu Gemini 4 Hydrogen üretir (yama, yapılacak adım ve yan panel sohbeti doğrudan Hydrogen ile çalışır; kritik JS/etiket onarımları otomatik olarak Neon Planlayıcıya yükselir). Google Gemini ve diğer harici anahtar (BYOK) sağlayıcılarında sohbet dışı modelleri (`nano-banana`, `deep-research`, `learnlm`, `gemma-` vb.) eler, dizi-sarılı 429 kota hatalarını anlaşılır Türkçe mesaja çevirir, akıl yürüten modellerde test `max_tokens` bütçesini artırır ve 400 `reasoning_effort`/desteklenmeyen model hatalarını güvenli toparlar. Arayüzde Tek Cüzdan şeridi (`Gitmapp Kredisi` / BYOK / `window.GitmappAI`), tek tıkla + isteğe bağlı otomatik Neon Orkestratör geçişi (`gm:byokAutoFallback`) ve 4 çerçevesiz modern tipografik başlangıç şablonu sunar.
+- **Testler:** `node --test server/neon-orchestrator.test.mjs server/antigravity-agent.test.mjs server/model-policy.test.mjs server/failover.test.mjs tools/acceptance/v6890-antigravity-workbench.test.mjs tools/release-check.test.mjs` ve `tools/rules-check.mjs`.
+
 ## Sade arama alanları (v6.110.0)
 
 - **Nerede?** `spectrum/search-fields.css` (yan menü, Keşfet, Radar, Ana sayfa vitrinleri, Şablonlar, Beceriler, Bağlantılar, proje listesi ve yönetim araması); eski iç kutu kuralı kaynağında daraltıldı: `spectrum/gemini-harmony.css` (bölüm 7), `spectrum/sidebar.css`, `index.html` (`.radar-search-field`); yan menü alanına `autocomplete="off"` (`spectrum/sidebar.js`).

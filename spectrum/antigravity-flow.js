@@ -4,7 +4,7 @@
   "use strict";
 
   const SOL_RE = /^(?:openai\/)?gpt-6\.2-sol$/i;
-  const CARBON_RE = /^(?:(?:google|antigravity)\/)?gemini-4-(?:carbon|neon)(?:[-.]|$)/i;
+  const CARBON_RE = /^(?:(?:google|antigravity)\/)?(?:gemini-4-(?:carbon|neon)(?:[-.]|$)|neon-orchestrator$)/i;
   const OPENAI_REASON_RE = /^(?:openai\/)?(?:gpt-[5-9]|o[1-9])(?![a-z])/i;
   const GEMINI_REASON_RE = /^(?:(?:google|antigravity)\/)?gemini-(?:2\.5|[3-9])(?![0-9])/i;
   const OPEN_REASON_RE = /(?:^|\/)(?:deepseek-r1|qwq)(?:[-.]|$)/i;
@@ -497,6 +497,7 @@
       mode = "html",
       skillCount = 0,
       supervisor = null,
+      orchestration = null,
       onOpenWorkspace = null
     }) {
       const vel = useMemo(() => computeModelVelocity(speed, elapsedSec), [speed?.chars, speed?.tokens, speed?.ttftMs, speed?.streamMs, elapsedSec]);
@@ -534,6 +535,13 @@
             <b>Dil Modeli:</b>
             <span>${modelName}${effortLabel ? " · " + effortLabel : ""}</span>
             ${vel.tokPerSec > 0 && html`<em class=${"ag-speed-pill tier-" + vel.tier}>⚡ ${vel.tokPerSec} tok/sn${vel.ttftSec !== null ? ` · ${vel.ttftSec} sn` : ""}</em>`}
+          </span>
+        `}
+        ${orchestration && html`
+          <span class="ag-tele-chip is-orch" title=${orchestration.reason || "Neon mimariyi planlar, Hydrogen hızlı uygular"}>
+            <span class="ag-tele-dot" aria-hidden="true"></span>
+            <b>Orkestra:</b>
+            <span>${orchestration.badge || "Plan: Neon → Yürütme: Hydrogen"}</span>
           </span>
         `}
         <span class="ag-tele-chip is-agent" title="Depo okuma, beceri enjeksiyonu, yama ve doğrulamayı Gitmapp Ajanı yürütür">

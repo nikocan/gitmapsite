@@ -299,3 +299,173 @@ test("v6.97.1 Gemini: sohbet dışı modeller (gemini-decision-1 vb.) elenir ve 
   assert.deepEqual(calledModels, ["gemini-decision-1", "gemini-2.5-flash"]);
 });
 
+test("v6.112.0 Gemini BYOK: sohbet dışı modeller (nano-banana, deep-research, gemma-) listeden elenir ve dizi-sarılı 429 kota hatası Türkçeleştirilir", async (t) => {
+  const primary = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "claude-sonnet-5-5" }] }] : [200, { choices: [{ message: { content: "ok" } }] }]);
+  const gemini = await fake((url) => {
+    if (url.endsWith("/models")) {
+      return [200, {
+        data: [
+          { id: "models/gemini-nano-banana-3" },
+          { id: "models/nano-banana-pro" },
+          { id: "models/deep-research-pro-preview-12-2025" },
+          { id: "models/gemma-3-27b-it" },
+          { id: "models/gemini-2.5-flash" },
+          { id: "models/gemini-2.5-pro" },
+        ]
+      }];
+    }
+    return [429, [{ error: { code: 429, message: "You exceeded your current quota, please check your plan and billing details. limit: 0" } }]];
+  });
+  t.after(() => { primary.close(); gemini.close(); });
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODEL: "claude-sonnet-5-5", TEST_PROVIDER_BASE: gemini.base });
+  const base = "http://127.0.0.1:" + port;
+  const { token } = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "gem2@example.test", password: "sifre-12345" }) })).json();
+  await fetch(base + "/api/keys/gemini", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ key: "AIzaSy-test-key-987654321" }) });
+
+  const modelsRes = await (await fetch(base + "/api/keys/gemini/models", { headers: { Authorization: "Bearer " + token } })).json();
+  const ids = (modelsRes.models || []).map((m) => m.id);
+  assert.ok(!ids.some((id) => /nano-banana|deep-research|^gemma-/i.test(id)), "Sohbet dışı modeller elenmeli: " + JSON.stringify(ids));
+  assert.ok(ids.includes("gemini-2.5-flash") && ids.includes("gemini-2.5-pro"));
+
+  const testRes = await (await fetch(base + "/api/ai/models/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ provider: "gemini", model: "gemini-2.5-flash" }),
+  })).json();
+  assert.equal(testRes.ok, false);
+  assert.equal(testRes.status, 429);
+  assert.equal(testRes.canFallbackToGitmapp, true);
+  assert.match(testRes.message, /kota|limit/i);
+  assert.match(testRes.message, /Gitmapp|Neon Orkestratör/i);
+  assert.ok(!testRes.message.includes('[{"error"'), "Ham JSON hata gösterilmemeli");
+});
+
+test("v6.112.0 akıl yürüten modellerde test token bütçesi >= 512 olur ve 400 reasoning_effort hatası ayarsız tekrar denenir", async (t) => {
+  const primary = await fake((url) => url.endsWith("/models") ? [200, { data: [{ id: "claude-sonnet-5-5" }] }] : [200, { choices: [{ message: { content: "ok" } }] }]);
+  let firstRejected = null;
+  const gemini = await fake((url, body) => {
+    if (url.endsWith("/models")) return [200, { data: [{ id: "models/gemini-2.5-pro" }] }];
+    if (!firstRejected && (body.reasoning_effort !== undefined || body.reasoning !== undefined)) {
+      firstRejected = body;
+      return [400, [{ error: { code: 400, message: 'Invalid JSON payload received. Unknown name "reasoning_effort": Cannot find field.' } }]];
+    }
+    return [200, { model: body.model, choices: [{ message: { content: "OK" }, finish_reason: "stop" }], usage: { total_tokens: 15 } }];
+  });
+  t.after(() => { primary.close(); gemini.close(); });
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODEL: "claude-sonnet-5-5", TEST_PROVIDER_BASE: gemini.base });
+  const base = "http://127.0.0.1:" + port;
+  const { token } = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "reason@example.test", password: "sifre-12345" }) })).json();
+  await fetch(base + "/api/keys/gemini", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ key: "AIzaSy-test-key-reasoning" }) });
+
+  const testRes = await (await fetch(base + "/api/ai/models/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ provider: "gemini", model: "gemini-2.5-pro" }),
+  })).json();
+  assert.equal(testRes.ok, true, JSON.stringify(testRes));
+  assert.equal(testRes.message, "Yanıt verdi");
+  assert.ok(firstRejected, "İlk istek reasoning parametresiyle gitmeli");
+  assert.ok((firstRejected.max_tokens || firstRejected.max_completion_tokens || 0) >= 512, "Test token bütçesi >= 512 olmalı");
+});
+
+test("v6.112.0 antigravity/neon-orchestrator Uçtan Uca: 2-fazlı Neon->Hydrogen planlı üretim, yama ekonomisi ve Neon onarım yükseltmesi", async (t) => {
+  let scenario = "normal";
+  const primary = await fake((url, body) => {
+    if (url.endsWith("/models")) {
+      return [200, { data: [{ id: "google/gemini-2.5-pro" }, { id: "google/gemini-2.5-flash" }] }];
+    }
+    const sys = JSON.stringify(body.messages || []);
+    if (body.model === "google/gemini-2.5-pro") {
+      if (sys.includes("kritik kod/etiket hataları")) {
+        return [200, {
+          model: "google/gemini-2.5-pro",
+          choices: [{ message: { content: "<!-- ÖZET: JS sözdizimi onarıldı -->\n<<< ARA\nconst broken = (;\n===\nconst fixed = 1;\n>>> YAZ" }, finish_reason: "stop" }],
+          usage: { total_tokens: 20 }
+        }];
+      }
+      return [200, {
+        model: "google/gemini-2.5-pro",
+        choices: [{ message: { content: "1. ÇERÇEVESİZ MODERN YÜZEY & PALET: #0e1116 / #f5f1ea / #2563eb\n2. TİPOGRAFİK KARAKTER: Plus Jakarta Sans + tabular-nums\n3. DURUM MAKİNESİ: tekil state" }, finish_reason: "stop" }],
+        usage: { total_tokens: 30 }
+      }];
+    }
+    if (sys.includes("Mevcut dosya:") && sys.includes("<<< ARA")) {
+      return [200, {
+        model: "google/gemini-2.5-flash",
+        choices: [{ message: { content: "<!-- ÖZET: Başlık güncellendi. -->\n<<< ARA\n<h1>Merhaba</h1>\n===\n<h1>Merhaba Orkestra</h1>\n>>> YAZ" }, finish_reason: "stop" }],
+        usage: { total_tokens: 18 }
+      }];
+    }
+    if (scenario === "broken") {
+      return [200, {
+        model: "google/gemini-2.5-flash",
+        choices: [{ message: { content: "<!doctype html><html><head><title>Bozuk</title></head><body><main>Bozuk</main><script>const broken = (;</script></body></html>" }, finish_reason: "stop" }],
+        usage: { total_tokens: 25 }
+      }];
+    }
+    return [200, {
+      model: "google/gemini-2.5-flash",
+      choices: [{ message: { content: "<!doctype html><html><head><title>Orkestra</title></head><body><main><h1>Merhaba</h1></main></body></html>" }, finish_reason: "stop" }],
+      usage: { total_tokens: 25 }
+    }];
+  });
+  t.after(() => primary.close());
+  const { port } = await start(t, { AI_BASE: primary.base, AI_KEY: "p", AI_MODELS: "google/gemini-2.5-pro,google/gemini-2.5-flash" });
+  const base = "http://127.0.0.1:" + port;
+  const reg = await (await fetch(base + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "orch@example.test", password: "sifre-12345" }) })).json();
+  const c0 = reg.user.credits;
+
+  // (a) Sıfırdan üretim: 2 fazlı Neon Plan -> Hydrogen Yürütme (3 kredi)
+  const res1 = await fetch(base + "/api/ai/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + reg.token },
+    body: JSON.stringify({ prompt: "Modern SaaS abonelik ve gelir paneli yap", kind: "app", model: "antigravity/neon-orchestrator" }),
+  });
+  const j1 = await res1.json();
+  assert.equal(res1.status, 200, JSON.stringify(j1));
+  const calls1 = primary.seen.filter((x) => x.url.endsWith("/chat/completions"));
+  assert.equal(calls1.length, 2);
+  assert.equal(calls1[0].body.model, "google/gemini-2.5-pro");
+  assert.equal(calls1[1].body.model, "google/gemini-2.5-flash");
+  assert.match(calls1[1].body.messages[0].content, /NEON ORKESTRATÖR MİMARİ PLANI/);
+  assert.equal(j1.antigravityProfile?.orchestration?.planDone, true);
+  assert.equal(j1.spent, 3);
+  assert.equal(c0 - j1.credits, 3);
+
+  // (b) Cerrahi yama / todo adımı: 1 çağrı Hydrogen, 1 kredi
+  primary.seen.length = 0;
+  const bigHtml = "<!doctype html><html><head><title>Orkestra</title></head><body><main><h1>Merhaba</h1><p>" + "icerik ".repeat(700) + "</p></main></body></html>";
+  const res2 = await fetch(base + "/api/ai/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + reg.token },
+    body: JSON.stringify({ prompt: "Başlığı güncelle", html: bigHtml, kind: "app", model: "antigravity/neon-orchestrator", orchestratorStep: { index: 1, total: 3, fromTodo: true } }),
+  });
+  const j2 = await res2.json();
+  assert.equal(res2.status, 200, JSON.stringify(j2));
+  const calls2 = primary.seen.filter((x) => x.url.endsWith("/chat/completions"));
+  assert.equal(calls2.length, 1);
+  assert.equal(calls2[0].body.model, "google/gemini-2.5-flash");
+  assert.equal(j2.spent, 1);
+  assert.equal(j1.credits - j2.credits, 1);
+
+  // (c) Bozuk JS döndüğünde repairScripts kritik onarımı Neon Planlayıcıya yükseltir (ek kredi yok)
+  scenario = "broken";
+  primary.seen.length = 0;
+  const res3 = await fetch(base + "/api/ai/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + reg.token },
+    body: JSON.stringify({ prompt: "Canlı hesaplama aracı yap", kind: "app", model: "antigravity/neon-orchestrator" }),
+  });
+  const j3 = await res3.json();
+  assert.equal(res3.status, 200, JSON.stringify(j3));
+  const calls3 = primary.seen.filter((x) => x.url.endsWith("/chat/completions"));
+  assert.equal(calls3.length, 3);
+  assert.equal(calls3[0].body.model, "google/gemini-2.5-pro");
+  assert.equal(calls3[1].body.model, "google/gemini-2.5-flash");
+  assert.equal(calls3[2].body.model, "google/gemini-2.5-pro");
+  assert.ok(j3.autoFixed >= 1);
+  assert.match(j3.html, /const fixed = 1;/);
+  assert.equal(j2.credits - j3.credits, 3);
+});
+
+
