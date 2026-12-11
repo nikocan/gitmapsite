@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Çalışma paneli (v6.108.0)
+
+- **Nerede?** Arayüzde `spectrum/work-panel.js`, `spectrum/work-panel.css` (`WorkTrail`, `WorkPanelView`, `store`, `panelModel`); sağ paneldeki **Çalışma** sekmesi `spectrum/right-web-panel.js`; akışlara bağlantı `index.html` (`CopilotThread` sohbeti, Stüdyo `WorkLog`, `CodeAgent`; `openMagicPanel` → `{tab:"work", auto}`). Araştırma ve tasarım notu: `docs/ARASTIRMA-CALISMA-PANELI.md`.
+- **Ne yapar?** Sohbet, Stüdyo ve Kod Ajanı her işi depoya yayınlar. Sohbette yalnız tek satırlık iz kalır; ayrıntılar sağ panelde Anlama ve plan · İnceleme · Üretim · Kontrol · Kaydetme ve yayın aşamalarında açıklamalarıyla, o anki adım, özet, değişen dosyalar ve çıktılarla akar. Yeni iş başlayınca panel masaüstünde (≥960 px) kendiliğinden açılır ve ≥1240 px'te sohbetin yanında sabit durur; açık başka bir sağ panel veya Stüdyo bölmesi varsa yerinden oynatılmaz, yalnız sekmede canlı nokta görünür. Tercih cihazda `gm.workPanel.auto` anahtarında; olaylar `gm:track` → `work_panel`.
+- **Testler:** `node --test tools/acceptance/v6108-work-panel.test.mjs`; tarayıcı kabulü `tools/acceptance/v6108-work-panel.mjs` (ekranlar `validation/screens/v6108`).
+
 ## Yan Bağlantı Paneli (v6.106.0)
 
 - **Nerede?** Arayüzde `spectrum/connect-pane.js`, `spectrum/connect-pane.css`; sağ paneldeki **Bağlan** sekmesi `spectrum/right-web-panel.js`; açılış `catalog/connector-host.js` (`gm:magic-panel` → `{tab:"connect", provider}`) ve `index.html` (`openMagicPanel`, `gm:track`).

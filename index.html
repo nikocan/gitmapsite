@@ -4282,6 +4282,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=6.107.0">
+<link rel="stylesheet" href="spectrum/work-panel.css?v=6.108.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
 <link rel="stylesheet" href="spectrum/dot.css?v=6.105.0">
@@ -4312,7 +4313,8 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.107.0"></script>
+<script src="spectrum/work-panel.js?v=6.108.0"></script>
+<script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
 <script src="spectrum/dot.js?v=6.105.0"></script>
@@ -4358,14 +4360,17 @@ const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.
 const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"6.106.0"});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
-const {WorkJournal,ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
+const {ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
+const {WorkTrail}=window.GitmappWorkPanel.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
+const plainResult=t=>String(t||"").replace(/```[\s\S]*?```/g,"").replace(/[#*_>`|]/g,"").replace(/\s+/g," ").trim().slice(0,260);
 const {StudioFlowStage,FlowRefTray,FLOW_MIME,composePromptWithFlowRefs,parseFlowTransfer}=window.GitmappStudioFlowStage({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),track:(...a)=>track(...a)});
 const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:props=>React.createElement(Icon,props)});
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.107.0";
+const VERSION="6.108.0";
 const CHANGELOG=[
+ {v:"6.108.0",date:"2026-12-11",items:["Yeni Çalışma paneli: Sohbet, Stüdyo veya Kod Ajanı bir işe başladığında sağ panel kendiliğinden açılır ve yapılanları Anlama ve plan, İnceleme, Üretim, Kontrol, Kaydetme ve yayın aşamalarında açıklamalarıyla gösterir. İş bitince özet, değişen dosyalar ve çıktılar aynı yerde kalır.","Sohbet akışında uzun günlük yerine tek satırlık iz görünür; dokununca Çalışma paneli açılır. İstem alanı sade kalır. Önceki işleri panelin üstündeki listeden seçebilirsin.","Paneli otomatik açmak istemezsen Çalışma sekmesinin altındaki ‘İş başlayınca bu paneli otomatik aç’ seçeneğini kapat; tercih bu cihazda saklanır. Telefonda panel kendiliğinden açılmaz, izden açılır."]},
  {v:"6.107.0",date:"2026-12-11",items:["Sihirli Kesim geldi: Web Önizleme’de Tasarım seç ile bir bölüme dokunduğunda bölüm sarı kesik çizgiyle kesilir ve ekranında çalışan bir parça olarak açılır. Parçada düzen, boşluklar, renk geçişleri ve hareketler korunur. ↑/↓ ile üst veya alt öğeye geçip Enter ile seçebilirsin.","Bölümü fareyle tutup sayfanın dışına, Stüdyo sahnesine sürükleyip bırakırsan doğrudan sahneye düşer. Sahneye al düğmesi de aynı işi yapar ve projene uyarlama isteğini istem kutusuna yazar.","Üç kesim modu var: İlham düzeni getirir, metin, görsel, logo ve fontu senin projen için boş bırakır. Düzen yalnız gri iskelet verir. Birebir yalnız Core Agent › Siteler’de sahipliğini doğruladığın kendi alan adlarında açılır. Şifre ve kart alanları kopyalanmaz.","Sihirli Kesim yapay zekâ kullanmaz ve kredi düşmez. Projeye uyarlama isteğini gönderdiğinde normal Stüdyo üretimi gibi ücretlendirilir."]},
  {v:"6.106.0",date:"2026-12-11",items:["Yeni Bağlan sekmesi: sağ panelde Hostinger, GitHub, Google, Canva ve Higgsfield bağlantısı adım adım ilerler. Sohbetin solda kalır; sağlayıcı sayfası ekranın sağına yerleşen ayrı bir pencerede açılır, giriş ve doğrulamayı sen yaparsın.","Hostinger, Higgsfield ve istersen GitHub için anahtarı panele yapıştırınca bağlantı hemen doğrulanır. GitHub, Google ve Canva’da “… ile bağlan”a basınca onay penceresi açılır; izni onaylayınca pencere kendiliğinden kapanır ve panel “Bağlı” olur.","Bağlantılar sayfasındaki “Bağla” artık sayfadan ayrılmadan bu paneli açar; pencereden döndüğünde bağlantı durumu kendiliğinden yenilenir. Kısayol: ⌘/Ctrl + Shift + B."]},
  {v:"6.105.0",date:"2026-12-11",items:["Dot çalışma paneli baştan tasarlandı: renkler sadeleşti, her şey kendi koyu/açık paletinde net okunuyor; limon sarısı yalnız Gönder düğmesinde, şu anki adımda ve Auto işaretinde kullanılıyor.","Kalabalık azaldı: Sahne, sağa sabitleme ve canlı site kontrolü üstteki ⋯ menüsüne; Mail, Notlar, Sunum, Hatırlatmalar ve kod görevi yazma alanındaki + menüsüne taşındı. Beceri/GitHub etiketleri ve kalıcı bildirim satırı kaldırıldı; bağlam bilgisi ⋯ menüsünde, bildirimler birkaç saniye sonra kendiliğinden kapanıyor.","5 aşama artık renkli düğmeler yerine ince bir ilerleme çizgisi: tamamlanan, şu anki ve sıradaki adım tek bakışta görülüyor; dokununca yine ilgili adımı açar.","Sohbet Claude tarzına geçti: Dot’un yanıtları balonsuz düz metin, senin mesajların yumuşak gri balonda; boş ekranda dört hazır öneri var.","Yazma alanı büyüdü: çok satırlı yazabilir, Enter ile gönderip Shift+Enter ile yeni satır açabilirsin; mikrofon ve Gönder aynı satırda.","Hatırlatmalar sohbetin üstüne binmek yerine alttan açılan ayrı bir sayfada; zamanı gelenler vurgulanıyor. Telefonda panel alttan tam sayfa açılıyor, dokunma alanları 40 px."]},
@@ -7647,11 +7652,13 @@ function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=i
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <${WorkJournal} entries=${(log.activities||[]).filter(showActivity)} elapsed=${elapsed} running=${log.running}
-   stopped=${log.stopped} failed=${failed&&!log.pending&&!log.stopped}
-   context=${[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · ")}
-   phase=${log.pending||log.cancelling||log.phase==="reconnecting"?"waiting":log.running?(activeStep?.tool==="validation"?"checking":({searching:"searching",continuing:"continuing",saving:"saving",processing:"checking",output:"progressing"}[stage]||(activeStep?undefined:"thinking"))):state==="waiting"||state==="plan"?"waiting":undefined}
-   label=${log.running?(activeStep?.tool==="generation"&&stage==="output"?label:activeStep?.text||label):studioStatus(log)}/>
+  <${WorkTrail} run=${{id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries:(log.activities||[]).filter(showActivity),
+   running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
+   elapsed:log.running?undefined:elapsed,startedAt:log.start,
+   context:[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   label:log.running?(activeStep?.tool==="generation"&&stage==="output"?label:activeStep?.text||label):studioStatus(log),
+   result:log.running?"":studioStatus(log),
+   links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]}}/>
   <div hidden=${!isOpen||log.kind==="research"}><${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/></div>
   ${log.kind!=="research"&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>İşlem ayrıntıları <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
   ${!log.running&&html`<${ConversationVerification} verification=${log.verification}/>`}
@@ -13153,7 +13160,7 @@ ${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tab
    </div>
    </aside>${sessOpen&&sessPanel()}${pilotUI()}${kokOpen&&html`<${Kokpit} close=${()=>setKokOpen(false)} user=${auth.user} html=${st.html} model=${curModel} health=${cHealth} reHealth=${reHealth} applyFix=${applyFix} buildFix=${(p,l)=>build(p,null,"Bağlantı düzeltme: "+l)} go=${go} toast=${toast}/>`}</div>
   ${flowGuide&&html`<${UiDialog} label="Akış becerisi ve araçlar" width="560px" close=${()=>setFlowGuide(false)}>
-   <div class="gm-flow-tools"><h2>Çalışma günlüğü</h2><p>Son altı işlem, geçen süre ve sonuç sohbet içinde görünür. Bir adımın ayrıntılarını açarak kullanılan aracı ve doğrulama sonucunu okuyabilirsin.</p><${ToolGuide}/></div>
+   <div class="gm-flow-tools"><h2>Çalışma paneli</h2><p>Bir iş başladığında sağdaki Çalışma sekmesi açılır; adımlar aşama aşama, ne yapıldığı açıklanarak akar. Sohbette yalnız tek satırlık iz kalır; dokununca panel açılır. Otomatik açılmayı panelin altındaki seçenekle kapatabilirsin.</p><${ToolGuide}/></div>
   <//>`}
   ${zoom&&html`<${ViewerBridge} url=${zoom} done=${()=>setZoom(null)}/>`}
   ${mediaOpen&&html`<${MediaStudio} key=${account+":"+sceneKey} initialType=${mediaOpen.mediaType} initialTab=${mediaOpen.provider} initialPrompt=${mediaOpen.prompt} onResult=${r=>{if(renderEpoch===epoch.current&&studioSceneKey(account,stRef.current)===sceneKey){setPanels(ps=>[...ps,{id:crypto.randomUUID(),after:stRef.current.msgs.length,chatId:stRef.current.chatId||null,...r}].slice(-12));const firstImg=(r.items||[]).find(it=>it?.url&&(it.type==="image"||!it.type));if(firstImg){dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"image",item:{url:firstImg.url,name:r.prompt||"Üretilen görsel",src:r.app||"Görsel"}}}));if(!stRef.current.html&&!phone){setPreviewSurface("media");setActivePreviewMedia(0);revealOutput("preview")}}}}} close=${()=>setMediaOpen(false)} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} context=${[st.title,picked?.text].filter(Boolean).join(" · ")} onAdd=${m=>{if(!saveWorkspaceImage(m))return false;openImageWorkspace(m);toast("Görsel projene eklendi; atölyede düzenleyebilirsin");return true}}/>`}
@@ -16504,9 +16511,11 @@ function CodeAgent({toast,auth,models}){
     ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
-     <${WorkJournal} entries=${activities.filter(showActivity)} running=${running&&!run.cancelRequested}
-      stopped=${run.status==="cancelled"} failed=${["failed","gave_up","deploy_failed"].includes(result?.status)}
-      phase=${waiting||run.cancelRequested||result?.status==="waiting_ci"?"waiting":undefined} label=${statusLabel||KA_ST[run.status]?.[0]}/>
+     <${WorkTrail} run=${{id:"ka:"+run.id,source:"Kod Ajanı",title:run.task,context:[run.target?.repo||p?.repo,run.target?.branch].filter(Boolean).join(" · "),
+      entries:activities.filter(showActivity),running:!!(running&&!run.cancelRequested),stopped:run.status==="cancelled",
+      failed:["failed","gave_up","deploy_failed"].includes(result?.status),waiting:!!(waiting||run.cancelRequested||result?.status==="waiting_ci"),
+      label:statusLabel||KA_ST[run.status]?.[0],result:[result?.error||result?.reason,result?.note].filter(Boolean).join(" "),
+      links:result?.pr?.url?[{label:"PR #"+result.pr.number+" aç",url:result.pr.url}]:[]}}/>
      ${statusLabel&&(running||waiting?html`<${RunningTaskDock} statusRole=${true} tasks=${activities.filter(e=>e.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"code"}))} label=${statusLabel} command=${activeStep?.meta?.command||activeStep?.detail||statusLabel} metaText=${(activeStep?.meta?.command||activeStep?.detail)&&((activeStep?.meta?.command||activeStep?.detail)!==statusLabel)?statusLabel:""} cancelling=${!!run.cancelRequested||busy==="cancel"} onStop=${cancel}/>`:html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`)}
      ${!result&&!statusLabel&&html`<${ConversationWorkStatus} label=${KA_ST[run.status]?.[0]||"Çalışma kaydı açılıyor"} icon="clock" running=${false}/>`}
      ${run.status==="waiting"&&run.questions&&html`<${KaQuestions} qs=${run.questions} busy=${busy==="ans"||!!run.cancelRequested} onSend=${answer}/>`}
@@ -17609,7 +17618,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(query!==null){
     const research=await queryWeb(query,request.signal);
     if(!active()||request.signal.aborted)throw new DOMException("Arama durduruldu","AbortError");
-    const all=[...R.current.msgs,{role:"assistant",content:"",research,secs:Math.floor((Date.now()-t0)/1000)}];
+    const all=[...R.current.msgs,{role:"assistant",content:"",research,run:t0,secs:Math.floor((Date.now()-t0)/1000)}];
     setMsgs(all);R.current.msgs=all;setRun0(null);setBusy(false);R.current.busy=false;
     return;
    }
@@ -17620,12 +17629,12 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto&&!R.current.dot){await sp;await runActs(mi,false)}else{await sp;relisten()}
-  }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene."),partial:stopped?undefined:cpParse(acc).body||undefined,activities,secs:Math.floor((Date.now()-t0)/1000),model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,stopped,err:!stopped,at:Date.now()}]);if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
+  }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene."),partial:stopped?undefined:cpParse(acc).body||undefined,activities,run:t0,secs:Math.floor((Date.now()-t0)/1000),model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,stopped,err:!stopped,at:Date.now()}]);if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
   finally{if(requestRef.current===request)requestRef.current=null}
  }
  const key=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing&&e.keyCode!==229){e.preventDefault();send()}};
@@ -17718,13 +17727,11 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><${BrandMark} s=${40}/><h1>Nasıl yardımcı olabilirim?</h1></div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
-   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkJournal} entries=${(m.activities||[]).filter(showActivity)} elapsed=${m.secs} stopped=${m.stopped} failed=${m.err} label=${m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır"}>
-    ${m.activities?.some(showActivity)&&html`<details><summary>İşlem ayrıntıları</summary><${ConversationActivity} events=${m.activities} stopped=${!!m.stopped}/></details>`}
-   <//>`}
+   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
-    <${WorkJournal} entries=${liveActivities.filter(showActivity)} running=${true} phase=${run0?.research?"searching":run0?.processing?"checking":live?"progressing":currentStep?undefined:"thinking"} label=${livePhase} elapsed=${run0?Math.floor((Date.now()-run0.t0)/1000):undefined}/>
+    ${run0&&html`<${WorkTrail} run=${{id:"cp:"+run0.t0,source:"Sohbet",title:run0.ttl||"Sohbet yanıtı",entries:liveActivities.filter(showActivity),running:true,label:livePhase,startedAt:run0.t0}}/>`}
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
 
    </div>`}
@@ -19024,12 +19031,13 @@ function App(){
  useEffect(()=>{const update=e=>setWorkspaceContext(e.detail||null);addEventListener("gm:workspace-context",update);return()=>removeEventListener("gm:workspace-context",update)},[]);
  const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));
  const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [pubDrawerApp,setPubDrawerApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",false)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
- const [rightWebOpen,setRightWebOpen]=useState(false);
+ const [rightWebOpen,setRightWebOpen]=useState(false);const rightOpenRef=useRef(false);rightOpenRef.current=rightWebOpen;
  const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",repo:"",branch:"",nonce:0});
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
-  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"){
+  if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen))return;
+  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
