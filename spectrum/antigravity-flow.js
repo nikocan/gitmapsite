@@ -375,6 +375,10 @@
 
   function GitmappAntigravityFlow({ React, html, Icon }) {
     const { useState, useEffect, useMemo } = React;
+    // v6.113: adımlar işlem türüne göre canlı glifle gösterilir (spectrum/work-panel.js); yoksa eski ikon kalır.
+    const WP = global.GitmappWorkPanel;
+    const FlowGlyph = WP?.makeComponents ? WP.makeComponents({ React, html, Icon }).FlowGlyph : null;
+    const kindOfStep = (ev) => (WP?.kindOf ? WP.kindOf(ev) : "other");
 
     function MilestoneText({ text, href, meta }) {
       const tokens = useMemo(() => tokenizeMilestoneText(text), [text]);
@@ -408,7 +412,9 @@
       const showDetail = event.detail && !String(event.text || "").includes(event.detail);
       const actor = classifyStepActor(event);
       return html`<div key=${event.id} class="conversation-activity-step ag-flow-step" data-state=${state} data-actor=${actor.id}>
-        <span class=${"ag-flow-step-ic" + (state === "running" ? " is-running" : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
+        ${FlowGlyph && ["running", "completed", "failed"].includes(state)
+          ? html`<span class="ag-flow-step-ic is-glyph" aria-hidden="true"><${FlowGlyph} kind=${kindOfStep(event)} state=${state === "completed" ? "done" : state} size=${15}/></span>`
+          : html`<span class=${"ag-flow-step-ic" + (state === "running" ? " is-running" : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>`}
         <em class=${"ag-step-actor is-" + actor.id}>${actor.label}</em>
         <span class=${"ag-flow-step-text" + (state === "running" ? " shimmer" : "")}>
           ${event.text}${interrupted ? (stopped ? " · durduruldu" : pending ? " · durum bekleniyor" : " · son durum alınamadı") : ""}
@@ -436,6 +442,7 @@
 
       return html`<div class="ag-flow-work" data-state=${group.status} data-open=${open ? "true" : "false"}>
         <button type="button" class="ag-flow-work-btn" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
+          ${FlowGlyph && html`<span class="ag-flow-kinds" aria-hidden="true">${[...new Set(group.steps.map(kindOfStep))].slice(0, 4).map((k) => html`<${FlowGlyph} key=${k} kind=${k} state=${group.running && kindOfStep(group.steps.at(-1)) === k ? "running" : group.status === "failed" ? "failed" : "done"} size=${14}/>`)}</span>`}
           <span class=${group.running ? "shimmer" : ""}>${summaryLabel}${countBadge}${summaryPreview && html`<small class="ag-flow-summary-preview">${summaryPreview}</small>`}</span>
           <${Icon} n=${open ? "chevDown" : "chevRight"} s=${13}/>
         </button>

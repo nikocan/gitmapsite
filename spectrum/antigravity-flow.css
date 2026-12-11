@@ -67,14 +67,32 @@
   white-space: nowrap;
 }
 
+/* v6.113: adım listesi sert kenar çizgisi yerine yumuşak zemin ve soluk bağlantı hattıyla ayrılır */
 .ag-flow-work-list {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-inline-start: 12px;
-  margin-inline-start: 4px;
-  border-inline-start: 1px solid var(--spectrum-line, var(--sep, #24242a));
+  gap: 2px;
+  padding: 6px 8px 6px 14px;
+  margin-inline-start: 2px;
+  border-radius: 14px;
+  background: var(--gm-flow-softer, rgba(255, 255, 255, .025));
 }
+.ag-flow-work-list::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 16px;
+  bottom: 16px;
+  width: 1.5px;
+  border-radius: 2px;
+  background: var(--gm-flow-soft, rgba(255, 255, 255, .06));
+}
+.ag-flow-work-list > .ag-flow-step { position: relative; padding: 4px 6px; border-radius: 9px; }
+.ag-flow-work-list > .ag-flow-step:hover { background: var(--gm-flow-softer, rgba(255, 255, 255, .03)); }
+.ag-flow-step-ic.is-glyph { width: 16px; height: 16px; margin-top: 2px; border-radius: 6px; background: var(--spectrum-panel, #171b24); box-shadow: 0 0 0 3px var(--spectrum-panel, #171b24); }
+.ag-flow-kinds { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.ag-flow-kinds .gm-fglyph + .gm-fglyph { margin-inline-start: -2px; }
 
 .ag-flow-step {
   display: flex;
@@ -120,8 +138,8 @@
   max-width: 100%;
   padding: 1px 7px;
   border-radius: 6px;
-  background: var(--spectrum-raised, #19191d);
-  border: 1px solid var(--spectrum-line-soft, #1b1b20);
+  background: var(--gm-flow-soft, rgba(255, 255, 255, .06));
+  border: 0;
   color: var(--spectrum-accent, #9bb8e8);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;

@@ -50,11 +50,11 @@ try {
     const trail = history.locator(".gm-trail").first();
     await trail.waitFor();
     assert.equal(await history.locator(".gm-journal").count(), 0, "eski günlük sohbette görünmemeli");
-    assert.match(await trail.getByRole("button").getAttribute("aria-label"), /^Çalışma panelinde aç: /);
+    await trail.getByRole("button", { name: /^Çalışma panelinde aç: / }).waitFor();
     if (width > 520) assert.match(await trail.innerText(), /7 adım/);
 
     // İz sağ panelde Çalışma sekmesini açar
-    await trail.getByRole("button").click();
+    await trail.getByRole("button", { name: /^Çalışma panelinde aç: / }).click();
     const panel = page.locator(".ag-right-panel.open");
     await panel.waitFor();
     const work = panel.getByRole("region", { name: "Çalışma", exact: true });

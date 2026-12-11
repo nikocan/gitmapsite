@@ -1,4 +1,5 @@
-/* Gitmapp v6.108.0 — Çalışma paneli
+/* Gitmapp v6.113.0 — Canlı akış: işlem türüne göre hareketli glifler, bölümlü ilerleme çubuğu, açılır adımlar.
+ * Gitmapp v6.108.0 — Çalışma paneli
  * Sohbet, Stüdyo ve Kod Ajanı'nın yaptığı işler sohbet akışında tek satırlık bir iz (WorkTrail) olarak kalır;
  * ayrıntılar, açıklamalar ve sonuç sağ paneldeki "Çalışma" sekmesinde (WorkPanelView) adım adım gösterilir.
  * İş başladığında panel otomatik açılır (cihazda kapatılabilir tercih). Bağımlılık yok.
@@ -91,6 +92,52 @@
     return { state: m.state, label, steps: m.steps };
   }
 
+  /* ---------- v6.113: işlem türleri ve bölümlü ilerleme ---------- */
+  // Her işlem türünün kendi grafiği (glif), rengi ve "şu an ne yapıyor" fiili vardır.
+  const KINDS = {
+    plan: { label: "Plan", verb: "Planlıyor" },
+    inspect: { label: "İnceleme", verb: "İnceliyor" },
+    web: { label: "Araştırma", verb: "Araştırıyor" },
+    build: { label: "Üretim", verb: "Yazıyor" },
+    design: { label: "Tasarım", verb: "Tasarlıyor" },
+    check: { label: "Kontrol", verb: "Doğruluyor" },
+    ship: { label: "Yayın", verb: "Gönderiyor" },
+    other: { label: "Adım", verb: "Çalışıyor" },
+  };
+  const FLOW = ["plan", "inspect", "build", "check", "ship"];
+
+  function kindOf(entry) {
+    const tool = String(entry?.tool || "");
+    if (["web", "fetch", "browse"].includes(tool)) return "web";
+    if (["design", "image", "media"].includes(tool)) return "design";
+    return phaseOf(entry);
+  }
+
+  // Claude'un görev çubuğu gibi: her aşama bir bölüm. Biten dolu, süren canlı, sıradaki boş, atlanan sönük.
+  function segmentsOf(model) {
+    const byId = new Map((model?.phases || []).map((p) => [p.id, p]));
+    const running = model?.state === "running";
+    const liveIdx = running ? FLOW.findIndex((id) => byId.get(id)?.state === "running") : -1;
+    const lastIdx = FLOW.reduce((acc, id, i) => (byId.has(id) ? i : acc), -1);
+    const pivot = liveIdx >= 0 ? liveIdx : lastIdx;
+    return FLOW.map((id, i) => {
+      const p = byId.get(id);
+      let state;
+      if (p) state = p.state;
+      else if (running && pivot < 0) state = i === 0 ? "running" : "pending";
+      else if (running && i > pivot) state = "pending";
+      else state = "skipped";
+      return { id, label: PHASES.find((x) => x[0] === id)[1], short: KINDS[id].label, state, count: p ? p.items.length : 0 };
+    });
+  }
+
+  function progressOf(model) {
+    const segs = segmentsOf(model).filter((s) => s.state !== "skipped");
+    if (!segs.length) return 0;
+    const done = segs.filter((s) => s.state === "done").length + segs.filter((s) => s.state === "running").length * 0.5;
+    return Math.round((done / segs.length) * 100);
+  }
+
   /* ---------- Depo (bütün akışların yayınladığı işler) ---------- */
   const listeners = new Set();
   let runs = [];
@@ -152,30 +199,101 @@
       useEffect(() => { if (!on) return; const t = setInterval(() => setT((x) => x + 1), 1000); return () => clearInterval(t); }, [on]);
     };
 
-    /* Sohbet akışındaki tek satır: işin özeti + "Çalışma paneli" kısayolu. Aynı zamanda işi panele yayınlar. */
+    /* ---------- Glifler: her işlem türü için ayrı, canlı küçük grafik ---------- */
+    const G = {
+      plan: '<circle cx="12" cy="12" r="2.4" class="gl-core"/><g class="gl-orbit"><circle cx="12" cy="4.6" r="1.7"/><circle cx="18.4" cy="15.7" r="1.5" opacity=".7"/><circle cx="5.6" cy="15.7" r="1.3" opacity=".45"/></g>',
+      inspect: '<rect x="5" y="3.5" width="14" height="17" rx="3" class="gl-line"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" class="gl-line gl-soft"/><rect x="4" y="7" width="16" height="2" rx="1" class="gl-beam"/>',
+      web: '<circle cx="12" cy="12" r="2.2" class="gl-core"/><circle cx="12" cy="12" r="5" class="gl-line gl-ripple"/><circle cx="12" cy="12" r="5" class="gl-line gl-ripple gl-d2"/>',
+      build: '<rect x="4" y="5.5" width="12" height="2.4" rx="1.2" class="gl-bar"/><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" class="gl-bar gl-d2"/><rect x="4" y="16.1" width="8" height="2.4" rx="1.2" class="gl-bar gl-d3"/><rect x="14" y="15" width="1.8" height="4.6" rx=".9" class="gl-caret"/>',
+      design: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2" class="gl-tile"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="3.75" class="gl-tile gl-d2"/><rect x="8.25" y="13" width="7.5" height="7.5" rx="2.2" class="gl-tile gl-d3"/>',
+      check: '<circle cx="12" cy="12" r="8" class="gl-line gl-soft"/><circle cx="12" cy="12" r="8" class="gl-arc"/><path d="m8.3 12.4 2.6 2.6 4.9-5.2" class="gl-line gl-tick"/>',
+      ship: '<path d="M4 16.5h16" class="gl-line gl-soft"/><circle cx="4" cy="16.5" r="1.6" class="gl-core"/><circle cx="20" cy="16.5" r="2.3" class="gl-line"/><circle cx="4" cy="16.5" r="2" class="gl-run"/><path d="M12 4v7m-3-3 3-3 3 3" class="gl-line gl-lift"/>',
+      other: '<path d="M12 3.5 13.7 10.3 20.5 12 13.7 13.7 12 20.5 10.3 13.7 3.5 12 10.3 10.3z" class="gl-star"/>',
+    };
+    function FlowGlyph({ kind = "other", state = "done", size = 18 }) {
+      const k = G[kind] ? kind : "other";
+      return html`<span class="gm-fglyph" data-kind=${k} data-state=${state} style=${{ width: size + "px", height: size + "px" }} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width=${size} height=${size} dangerouslySetInnerHTML=${{ __html: G[k] }}></svg>
+      </span>`;
+    }
+
+    const STATE_WORD = { done: "tamamlandı", running: "sürüyor", waiting: "bekliyor", failed: "sorunlu", stopped: "durduruldu", pending: "sırada", skipped: "yok" };
+    /* Bölümlü ilerleme çubuğu (Claude görev çubuğu benzeri). labels: altında aşama adları */
+    function FlowBar({ model, labels = false }) {
+      const segs = segmentsOf(model);
+      const aria = "Aşamalar: " + segs.filter((x) => x.state !== "skipped").map((x) => x.label + " " + STATE_WORD[x.state]).join(", ");
+      return html`<div class=${"gm-fbar" + (labels ? " is-labeled" : "")} role="img" aria-label=${aria}>
+        ${segs.map((x) => html`<span key=${x.id} class="gm-fseg" data-kind=${x.id} data-state=${x.state} title=${x.label + (x.count ? " · " + x.count + " adım" : "") + " · " + STATE_WORD[x.state]}>
+          <i></i>${labels && html`<small>${x.short}${x.count ? html` <b>${x.count}</b>` : ""}</small>`}
+        </span>`)}
+      </div>`;
+    }
+
+    /* Aşama dağılımı halkası (bitmiş işlerde özet) */
+    function PhaseRing({ model, size = 44 }) {
+      const total = model.phases.reduce((n, p) => n + p.items.length, 0) || 1;
+      const r = 15.9, c = 2 * Math.PI * r;
+      let off = 0;
+      return html`<svg class="gm-ring" viewBox="0 0 40 40" width=${size} height=${size} aria-hidden="true">
+        <circle cx="20" cy="20" r=${r} class="gm-ring-track"/>
+        ${model.phases.map((p) => {
+          const len = (p.items.length / total) * c;
+          const el = html`<circle key=${p.id} cx="20" cy="20" r=${r} class="gm-ring-seg" data-kind=${p.id} stroke-dasharray=${Math.max(0, len - 1.2) + " " + c} stroke-dashoffset=${-off}/>`;
+          off += len;
+          return el;
+        })}
+      </svg>`;
+    }
+
+    /* Sohbet akışındaki iş bloğu: başlık + süre, bölümlü çubuk, canlı adım satırı (dokununca adımlar açılır) */
     function WorkTrail({ run }) {
       const id = run?.id;
+      const [open, setOpen] = useState(false);
       useEffect(() => { if (id) publish(run); });
       useTick(!!run?.running);
       if (!run || (!run.entries?.length && !run.running && !run.label)) return null;
       const t = trailText(run);
-      const [stateLabel, icon] = STATE[t.state];
+      const m = panelModel(run);
+      const [stateLabel] = STATE[t.state];
       const sec = elapsedOf(run);
+      const entries = (run.entries || []).filter((e) => e && e.text);
+      const cur = m.current || entries.at(-1) || null;
+      const kind = t.state === "running" ? kindOf(cur || {}) : t.state === "failed" ? "check" : "check";
+      const glyphState = t.state === "running" ? "running" : t.state;
+      const verb = t.state === "running" ? KINDS[kindOf(cur || {})].verb : stateLabel;
+      const title = run.title || (t.state === "running" ? "Çalışıyor" : stateLabel);
+      const listId = "gm-trail-steps-" + String(id).replace(/[^a-z0-9_-]/gi, "");
       return html`<div class="gm-trail" data-state=${t.state}>
-        <button type="button" class="gm-trail-btn" aria-label=${"Çalışma panelinde aç: " + t.label} onClick=${() => open(id)}>
-          <span class="gm-trail-ic" aria-hidden="true"><${Icon} n=${icon} s=${14}/></span>
-          <span class="gm-trail-txt" role=${t.state === "running" ? "status" : undefined}><b>${stateLabel}</b> <span>${t.label}</span></span>
-          <small>${[t.steps ? t.steps + " adım" : "", duration(sec)].filter(Boolean).join(" · ")}</small>
-          <span class="gm-trail-go">Çalışma paneli<${Icon} n="chevRight" s=${13}/></span>
+        <div class="gm-trail-head">
+          <b class="gm-trail-title" title=${title}>${title}</b>
+          <span class="gm-trail-meta">${t.steps ? t.steps + " adım" : ""}${sec !== null ? html`<time>${duration(sec)}</time>` : ""}</span>
+          <button type="button" class="gm-trail-open" aria-label=${"Çalışma panelinde aç: " + t.label} title="Çalışma panelinde aç" onClick=${() => open_(id)}>
+            <${Icon} n="panelR" s=${15}/>
+          </button>
+        </div>
+        <${FlowBar} model=${m}/>
+        <button type="button" class="gm-trail-row" aria-expanded=${open} aria-controls=${listId} onClick=${() => setOpen((v) => !v)}>
+          <${FlowGlyph} kind=${kind} state=${glyphState} size=${18}/>
+          <span class=${"gm-trail-txt" + (t.state === "running" ? " gm-wp-shimmer" : "")} role=${t.state === "running" ? "status" : undefined}>${t.label}</span>
+          <span class="gm-trail-verb" data-kind=${kindOf(cur || {})}>${verb}${t.state === "running" ? html`<i class="gm-dots" aria-hidden="true"><i></i><i></i><i></i></i>` : ""}</span>
+          <${Icon} n=${open ? "chevDown" : "chevRight"} s=${14}/>
         </button>
+        ${open && html`<ol class="gm-trail-steps" id=${listId}>
+          ${entries.slice(-10).map((e) => html`<li key=${String(e.id ?? e.text)} data-status=${e.status || "completed"}>
+            <${FlowGlyph} kind=${kindOf(e)} state=${e.status === "running" ? "running" : e.status === "failed" ? "failed" : "done"} size=${15}/>
+            <span>${e.text}${e.detail && !String(e.text).includes(e.detail) ? html` <code>${e.detail}</code>` : ""}</span>
+          </li>`)}
+          ${entries.length > 10 && html`<li class="gm-trail-more"><button type="button" onClick=${() => open_(id)}>Tüm ${entries.length} adımı panelde gör</button></li>`}
+        </ol>`}
       </div>`;
     }
+    const open_ = (id) => open(id);
 
     function PhaseBlock({ phase, openDefault }) {
-      const [stateLabel, stateIcon] = STATE[phase.state];
-      return html`<details class="gm-wp-phase" data-state=${phase.state} open=${openDefault}>
+      const [stateLabel] = STATE[phase.state] || STATE.done;
+      return html`<details class="gm-wp-phase" data-state=${phase.state} data-kind=${phase.id} open=${openDefault}>
         <summary>
-          <span class="gm-wp-phase-ic" aria-hidden="true"><${Icon} n=${phase.state === "done" ? phase.icon : stateIcon} s=${15}/></span>
+          <span class="gm-wp-node"><${FlowGlyph} kind=${phase.id} state=${phase.state} size=${18}/></span>
           <span class="gm-wp-phase-t"><b>${phase.name}</b><small>${phase.explain}</small></span>
           <span class="gm-wp-phase-n" aria-label=${phase.items.length + " adım, " + stateLabel}>${phase.items.length}</span>
         </summary>
@@ -191,7 +309,9 @@
       const run = s.selected;
       useTick(!!run?.running);
       if (!run) return html`<section class="gm-wp gm-wp-empty" aria-label="Çalışma">
-        <${Icon} n="list" s=${26}/>
+        <div class="gm-wp-empty-art" aria-hidden="true">
+          ${FLOW.map((k) => html`<${FlowGlyph} key=${k} kind=${k} state="done" size=${22}/>`)}
+        </div>
         <h2>Yapılan işler burada görünür</h2>
         <p>Sohbet, Stüdyo veya Kod Ajanı'na bir iş verdiğinde adımlar, açıklamaları ve sonuç bu panelde akar. Sohbet alanın sade kalır.</p>
         <${AutoToggle} auto=${s.auto}/>
@@ -199,6 +319,8 @@
       const m = panelModel(run);
       const [stateLabel, stateIcon] = STATE[m.state];
       const sec = elapsedOf(run);
+      const curKind = kindOf(m.current || {});
+      const pct = progressOf(m);
       return html`<section class="gm-wp" aria-label="Çalışma" data-state=${m.state}>
         ${s.runs.length > 1 && html`<label class="gm-wp-pick"><span>İş</span>
           <select class="in s" aria-label="Gösterilecek iş" value=${run.id} onChange=${(e) => select(e.target.value)}>
@@ -211,23 +333,35 @@
             <span class="gm-wp-pill" data-state=${m.state}><${Icon} n=${stateIcon} s=${13}/>${stateLabel}</span>
             ${sec !== null && html`<time aria-label="Geçen süre">${duration(sec)}</time>`}
             <span>${m.steps} adım</span>
+            ${m.state === "running" && html`<span class="gm-wp-pct">%${pct}</span>`}
           </div>
         </header>
 
-        ${m.state === "running" && html`<div class="gm-wp-now">
-          <span class="gm-wp-now-dot" aria-hidden="true"></span>
+        <${FlowBar} model=${m} labels=${true}/>
+
+        ${m.state === "running" && html`<div class="gm-wp-now" data-kind=${curKind}>
+          <span class="gm-wp-now-glyph"><${FlowGlyph} kind=${curKind} state="running" size=${30}/></span>
           <div class="gm-wp-now-body">
-            <small>Şu an</small>
+            <small>Şu an · ${KINDS[curKind].verb}</small>
             <b class="gm-wp-shimmer">${m.current?.text || run.label || "Sıradaki adım hazırlanıyor"}</b>
             ${m.current?.detail && m.current.detail !== m.current.text && html`<span>${m.current.detail}</span>`}
           </div>
         </div>`}
 
         ${m.state !== "running" && html`<div class="gm-wp-sum">
-          <small>Özet</small><p>${m.summary}</p>
-          ${run.result && html`<p class="gm-wp-result">${run.result}</p>`}
-          ${run.next && html`<p class="gm-wp-next"><b>Sonraki adım:</b> ${run.next}</p>`}
+          ${m.phases.length > 0 && html`<${PhaseRing} model=${m}/>`}
+          <div>
+            <small>Özet</small><p>${m.summary}</p>
+            ${run.result && html`<p class="gm-wp-result">${run.result}</p>`}
+            ${run.next && html`<p class="gm-wp-next"><b>Sonraki adım:</b> ${run.next}</p>`}
+          </div>
         </div>`}
+
+        <dl class="gm-wp-stats">
+          <div><dt>Adım</dt><dd>${m.steps}</dd></div>
+          <div><dt>Dosya</dt><dd>${m.files.length}</dd></div>
+          <div><dt>Süre</dt><dd>${sec !== null ? duration(sec) : "—"}</dd></div>
+        </dl>
 
         ${m.phases.length > 0 ? html`<div class="gm-wp-phases" aria-label="Aşamalar">
           ${m.phases.map((p, i) => html`<${PhaseBlock} key=${p.id + ":" + run.id} phase=${p} openDefault=${p.state !== "done" || i === m.phases.length - 1}/>`)}
@@ -235,7 +369,7 @@
 
         ${m.files.length > 0 && html`<section class="gm-wp-out" aria-label="Değişen dosyalar">
           <h3>Değişen dosyalar</h3>
-          <ul>${m.files.map((f) => html`<li key=${f}><${Icon} n="file" s=${13}/><code>${f}</code></li>`)}</ul>
+          <ul class="gm-wp-files">${m.files.map((f) => html`<li key=${f}><${Icon} n="file" s=${13}/><code>${f}</code></li>`)}</ul>
         </section>`}
 
         ${(run.links || []).length > 0 && html`<section class="gm-wp-out" aria-label="Çıktılar">
@@ -257,8 +391,8 @@
     /* Sekme düğmesindeki canlı nokta için */
     function useWorkBusy() { return useStore().busy; }
 
-    return { WorkTrail, WorkPanelView, useWorkBusy };
+    return { WorkTrail, WorkPanelView, useWorkBusy, FlowGlyph, FlowBar, PhaseRing };
   }
 
-  global.GitmappWorkPanel = { makeComponents, store, panelModel, phaseOf, trailText, runState, duration };
+  global.GitmappWorkPanel = { makeComponents, store, panelModel, phaseOf, trailText, runState, duration, kindOf, segmentsOf, progressOf, KINDS };
 })(typeof window !== "undefined" ? window : globalThis);
