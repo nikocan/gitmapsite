@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Koruyucu — panel kapalıyken otomatik müdahale (v6.114.0)
+
+- **Nerede?** Karar mantığı `spectrum/dot-guardian.js` (`GitmappDotGuardian.decide`, `enabled`, `setEnabled`); bağlantı `spectrum/dot.js` (`DotHost` içinde `gm:studio-run` dinleyicisi, panelde “Koruyucu” anahtarı); Stüdyo köprüsü `index.html` (`dotStudio.switchModel`, `dotStudio.retry`).
+- **Ne yapar?** Dot paneli kapalıyken de Stüdyo hatalarını izler. Auto kipte işi kendisi yeniden dener (en çok 3), model kaynaklı hatada ikinci denemede Gitmapp'te Neon Orkestratör'e (otomatik model) geçer; kendi anahtarında modele dokunmaz. Kredi, anahtar, yetki, oturum hatasında ve Onaylı kipte denemez, Dot'u açıp onay ister. Yayın, birleştirme, ödeme ve hesap işi yapmaz. Tercih cihazda `gm.dot.guardian` anahtarında; olaylar `help_click` (`dot` / `guardian_*`) ile izlenir.
+- **Testler:** `node --test tools/acceptance/v6114-dot-guardian.test.mjs`; tarayıcı kabulü `tools/acceptance/v6114-dot-guardian.mjs` (ekranlar `validation/screens/v6114`).
+
 ## Kesintisiz üretim — boş yanıt kurtarma (v6.113.0)
 
 - **Nerede?** `server/model-rescue.mjs` (`rescueCandidates`, `modelDetail`), `server/server.mjs` (`rescueEmpty`; `aiJob`, `aiStream` ve akışsız üretimde), `index.html` (`STUDIO_EVENTS.rescue`, `studioStage`).

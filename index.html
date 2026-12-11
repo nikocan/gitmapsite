@@ -4297,7 +4297,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=6.100.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=6.110.0">
-<link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=6.114.0">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=6.92.0">
 <link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
@@ -4318,13 +4318,14 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/right-web-panel.js?v=6.108.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.99.0"></script>
-<script src="spectrum/dot.js?v=6.105.0"></script>
+<script src="spectrum/dot-guardian.js?v=6.114.0"></script>
+<script src="spectrum/dot.js?v=6.114.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
 <script src="spectrum/dot-factory.js?v=6.96.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.113.0"></script>
+<script src="spectrum/antigravity-flow.js?v=6.114.0"></script>
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -4332,7 +4333,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
-<script src="spectrum/antigravity-workbench.js?v=6.113.0"></script>
+<script src="spectrum/antigravity-workbench.js?v=6.114.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -4370,8 +4371,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.113.0";
+const VERSION="6.114.0";
 const CHANGELOG=[
+ {v:"6.114.0",date:"2026-12-11",items:["🛡️ Dot Koruyucu: Dot paneli kapalıyken de Stüdyo işlerini izliyor. Bir iş hata verince Dot kendiliğinden devreye giriyor, bildirim gösteriyor ve işi yeniden başlatıyor; model yanıt vermezse ikinci denemede Neon Orkestratör'e (otomatik model) geçiyor. En çok 3 deneme yapıyor, kurtarınca “Dot Koruyucu işi kurtardı” diyor.","✋ Onayın gereken yerde durur: kredi, API anahtarı, yetki ve oturum hatalarında Dot kendi başına denemiyor; Dot'u açıp ne gerektiğini söylüyor. Yayın, birleştirme, ödeme ve hesap işleri her zaman senin onayınla.","🔘 Dot panelinde “Koruyucu” anahtarı: açıp kapatabilirsin (varsayılan açık, tercih cihazında saklanır). Onaylı kipte Dot yalnız bilgi verir, “yeniden dene” demeni bekler."]},
  {v:"6.113.0",date:"2026-12-11",items:["🛟 Kesintisiz üretim: model boş yanıt dönerse (ör. Haiku'nun akıl yürütme bütçesi yanıtı tüketip “bitiş: length” vermesi) iş artık durmuyor. Sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana yedek model deneniyor; geçiş Çalışma panelinde “Model boş yanıt döndü · uygun yedek modele otomatik geçildi” olarak görünüyor ve kredi yalnız başarılı sonuçta düşüyor.","🏷️ Model adı netleşti: Neon Orkestratör seçiliyken ayrıntılarda “Neon Orkestratör → Hydrogen yazıcı · claude-haiku-5-5” gibi hangi rolün hangi modelle çalıştığı yazıyor; seçicideki adla çelişki görünmüyor.","🧠 Kurtarılan ve kurtarılamayan her boş yanıt Core agent günlüğüne yazılıyor; Dot ve yönetici sorunu buradan görüyor."]},
  {v:"6.112.0",date:"2026-12-11",items:["Neon Orkestratör (varsayılan): mimari planlama, inceleme ve kritik kod onarımını Gemini 4 Neon üstlenir; kodu, yamaları ve yan sohbeti hızlı Gemini 4 Hydrogen üretir.","Google Gemini ve harici anahtar düzeltmeleri: sohbet dışı modeller (Nano Banana, Gemma, Deep Research vb.) filtrelendi, dizi-sarılı 429 kota hataları Türkçeleştirildi ve akıl yürüten modellerin test token bütçesi artırıldı.","Tek Cüzdan deneyimi: model seçicide Gitmapp Kredisi, bağlı API anahtarları ve tek tıkla Neon Orkestratöre geçiş + isteğe bağlı otomatik yedek geçişi eklendi; 4 çerçevesiz tipografik başlangıç şablonu sunuldu."]},
  {v:"6.111.0",date:"2026-12-11",items:["Öğe denetçisi baştan tasarlandı: panel artık yalnız bir öğeye tıklayınca açılıyor. İmleci panele götürürken yol üstündeki öğeler paneli değiştirmiyor, yerinden oynatmıyor; üzerine geldiğin öğe sadece çerçeveyle işaretleniyor.","Paneli başlığın herhangi bir yerinden tutup taşıyabilir, sağ, sol ve alt kenarından ya da sağ alt köşesinden boyutlandırabilirsin. Tuvalin sağ kenarına bırakınca ya da başlığa çift tıklayınca sağa sabitlenir; sabitken sol kenarından genişletebilirsin. Konum, boyut, sabitleme ve açık sekme hatırlanır, başka öğe seçince panel yerinde kalır.","Uzun açılır listeler yerine üç sekme var: Stil (hizalama, renk, yazı boyutu, boşluk ve köşeler kaydırıcıyla, anında uygulanır), Hareket (giriş ve imleç geçişleri, süre) ve Efekt (filtre, gölge, görsel yerleşimi). Seçeneklerin üzerine gelince sonucu tuvalde görürsün, tıklayınca uygulanır.","Öğe için isteğini panelin altındaki kutuya doğrudan yazıp gönderebilirsin. − düğmesi paneli başlığa küçültür. Telefonda panel alttan açılan, tutamağından yüksekliği ayarlanan bir sayfa olur."]},
@@ -19593,6 +19595,8 @@ function App(){
    return cpStudio({t:"yap",metin:text},()=>true).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null});},
   retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):
    (window.__gmStudio?.retryLast?.()||Promise.resolve(false)).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
+  // v6.114.0 — Dot Koruyucu: model yanıt vermezse Gitmapp'te Neon Orkestratör'e (otomatik model) geçer; kendi anahtarında modele dokunmaz
+  switchModel:()=>{const s=window.__gmStudio,c=s?.modelChoice||{};if(!s?.chooseRoute||(s.provider&&s.provider!=="gitmapp")||c.autoModel)return false;return !!s.chooseRoute({provider:"gitmapp",model:"",autoModel:true})},
   live:id=>{const studio=window.__gmStudio;if(dotStudio.current()?.id!==id)return null;
    return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[]};},
   configure:async action=>{const act=String(action||"");

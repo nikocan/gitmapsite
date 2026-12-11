@@ -260,6 +260,43 @@
         }).catch(error => { if (!request.signal.aborted) setError(error.message); });
         return () => request.abort();
       }, [open]);
+      // v6.114.0 — Dot Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
+      // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
+      const guardian = useRef({ state: {}, timer: null });
+      const studioLive = useRef(studio); studioLive.current = studio;
+      useEffect(() => {
+        const G = window.GitmappDotGuardian;
+        const studio = { current: () => studioLive.current.current(), describe: () => studioLive.current.describe?.(), retry: id => studioLive.current.retry?.(id), switchModel: () => studioLive.current.switchModel?.() };
+        if (!G) return;
+        const say = (title, summary, priority = "important") => pushNotice({ id: "guardian-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: "guardian", priority, title, summary });
+        const onRun = event => {
+          const { session, run } = event.detail || {};
+          if (!G.enabled() || !run || !session || studio.current()?.id !== session) return;
+          let policy = "auto"; try { policy = localStorage.getItem("gmDotPolicy") || "auto"; } catch { }
+          const choice = window.__gmStudio?.modelChoice || {};
+          const d = G.decide(run, guardian.current.state, { auto: policy === "auto", provider: window.__gmStudio?.provider || "gitmapp", autoModel: !!choice.autoModel });
+          guardian.current.state = d.state;
+          if (d.type === "none") return;
+          onEvent?.("guardian_" + d.type);
+          if (d.type === "recovered") { say("Dot Koruyucu işi kurtardı", d.note, "normal"); return; }
+          if (d.type === "ask" || d.type === "exhausted") {
+            say(d.type === "ask" ? "Onayın gerekiyor" : "Dot yardım için hazır", d.note, "urgent");
+            setStudioSession(studio.current()); setLiveScreen(studio.describe() || null); setOpen(true);
+            return;
+          }
+          say("Dot Koruyucu devrede", d.note);
+          clearTimeout(guardian.current.timer);
+          guardian.current.timer = setTimeout(async () => {
+            if (studio.current()?.id !== session) return;
+            if (d.type === "switch_retry" && !studio.switchModel?.()) guardian.current.state = { ...guardian.current.state, switched: true };
+            await new Promise(r => setTimeout(r, 120));
+            const result = await studio.retry?.(session).catch(() => null);
+            if (!result || result.ok === false) onEvent?.("guardian_retry_failed");
+          }, 1500);
+        };
+        addEventListener("gm:studio-run", onRun);
+        return () => { removeEventListener("gm:studio-run", onRun); clearTimeout(guardian.current.timer); };
+      }, [user.id]);
       const activeNotice = notices[0] || null;
       const stageApi = {
         openStage,
@@ -312,6 +349,7 @@
       const [voiceFailed, setVoiceFailed] = useState(false);
       const [docked, setDocked] = useState(() => { try { return localStorage.getItem("gmDotDocked") === "1"; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
+      const [guard, setGuard] = useState(() => window.GitmappDotGuardian?.enabled() ?? false);
       const [sysCtx, setSysCtx] = useState(null);
       useEffect(() => {
         const rootEl = document.documentElement;
@@ -1070,9 +1108,12 @@
         };
         if (run.status === "error") {
           const canRetry = retryAllowed(run);
-          const auto = canRetry && policyRef.current === "auto" && recovery.current.attempts < 2;
+          // Dot Koruyucu açıksa yeniden denemeyi o yürütür; panel aynı işi ikinci kez başlatmaz.
+          const guarded = !!window.GitmappDotGuardian?.enabled();
+          const auto = !guarded && canRetry && policyRef.current === "auto" && recovery.current.attempts < 2;
           const reason = "Stüdyo'daki son iş hata verdi" + (run.code ? " (" + run.code + ")" : "") + ": " + (run.error || "neden bildirilmedi") + ".";
-          say(reason + (auto ? " Kendim yeniden deniyorum."
+          say(reason + (guarded && canRetry && policyRef.current === "auto" ? " Dot Koruyucu devrede: kendim yeniden deniyorum, gerekirse modeli değiştiriyorum."
+            : auto ? " Kendim yeniden deniyorum."
             : !canRetry ? " Bu hata yeniden denemeyle çözülmez; ilgili ayarı (kredi, anahtar veya yetki) kontrol etmen gerekiyor."
             : recovery.current.attempts >= 2 ? " İki deneme de olmadı. İsteği küçültmeyi ya da başka bir model seçmeyi öneririm."
             : " İstersen 'yeniden dene' yaz, hemen başlatayım."));
@@ -1254,7 +1295,12 @@
             title=${policy === "auto" ? "Auto: güvenli proje, tasarım ve gezinme adımlarını hemen başlatır; yayın ve hesap işlemleri her zaman onaylıdır" : "Onaylı: her görevden önce onay ister (sesle “Onay verdim” diyebilirsin)"}>
             <span aria-hidden="true"></span>${policy === "auto" ? "Auto" : "Onaylı"}
           </button>
-          <div class="gm-dot-menu-wrap">
+<button type="button" class="gm-dot-policy" data-policy=${guard ? "auto" : "off"} aria-pressed=${guard} onClick=${() => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Dot Koruyucu açık: hata olunca kendim yeniden denerim, gerekirse modeli değiştiririm." : "Dot Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }}
+            aria-label=${guard ? "Dot Koruyucu açık. Kapat" : "Dot Koruyucu kapalı. Aç"}
+            title="Dot Koruyucu: panel kapalıyken de Stüdyo hatalarını izler, kendisi yeniden dener ve gerekirse modeli değiştirir. Kredi, anahtar, yayın ve ödeme işleri her zaman onayınla.">
+            <span aria-hidden="true"></span>Koruyucu
+          </button>
+                    <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label="Dot seçenekleri">
               ${menuItem("layers", "Sahne ve sunum", () => stageApi?.openStage("ozet"))}
