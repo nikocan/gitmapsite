@@ -1055,3 +1055,21 @@ Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri
 
 
 Dot bağlantı tanısı (`server/dot-connection-diagnostics.mjs`), bağlantı ve sağlayıcı durumunu sınıflandırır. Gmail gelen kutusu okumasında kullanılır. Testler için `node --test server/dot-connection-diagnostics.test.mjs server/dot-mail.test.mjs` çalıştırılır.
+
+
+## Kişisel Ajan Stüdyosu, 3B Mobil Sahne, A2UI Kataloğu ve Nano Banana Kimlik (7.2.0)
+
+### Nerede
+
+- **A2UI Kataloğu ve Keşif Motoru:** `server/a2ui-catalog.mjs` (`A2UI_CARD_TYPES`, `AGENT_ATMOSPHERES`, `READY_AGENT_PACKS`, `normalizeA2UISurface`, `buildDiscoveryPlan`) ve `server/dot-factory.mjs` (`POST /api/dot-factory/discover`, `GET /api/dot-factory/agents/:id/suggestions`, A2UI çıktılı `/speak` ve eklemeli `dot_agents` şema genişletmesi).
+- **Görsel Ön Ayarlar:** `server/gemini-image.mjs` (`mascot3d`, `sticker`, `appicon`, `atmosphere` Nano Banana stilleri).
+- **Mobil 3B Arayüz & Sihirbaz:** `spectrum/agent-mobile-3d.js`, `spectrum/agent-mobile-3d.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`.
+
+### Ne yapar
+
+Kullanıcıların 4 adımlı İhtiyaç Sihirbazı (`POST /api/dot-factory/discover`) ile kendi kişisel ajanını tasarlamasını veya 6 hazır paketten birini seçip kurulumda 3B atmosferini, Google/CRM/ERP/Web bağdaştırıcılarını ve Nano Banana görsel kimliğini canlı şekillendirmesini sağlar. Canlı 3B sahne ses seviyesine göre reaktif küre ve bağlantı sinir hatları çizer; e-posta özetleri, notlar, görseller, modüller, proaktif öneriler ve insan onaylı anlık web önizlemeleri 3B perspektifli A2UI kart destesinde sunulur.
+
+### Testler
+
+`node --test server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/gemini-image.test.mjs` ve `node tools/rules-check.mjs`.
+

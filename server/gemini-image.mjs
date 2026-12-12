@@ -32,7 +32,11 @@ export const GEMINI_STYLE_PRESETS = Object.freeze({
   "3d": "High-craft 3D architectural render, subtle translucent glass reflections, precision lighting, clean geometry.",
   product: "Commercial studio product photography, soft directional rim light, tactile textures, clean backdrop.",
   minimal: "Minimalist modern visual language, restrained palette, clean hairline geometry, calm balance.",
-  ui: "Clean high-resolution interface showcase artwork, crisp typography clarity, balanced visual hierarchy."
+  ui: "Clean high-resolution interface showcase artwork, crisp typography clarity, balanced visual hierarchy.",
+  mascot3d: "Playful tactile 3D iridescent glass and soft matte personal AI assistant mascot, centered composition, studio rim lighting, clean dark neutral backdrop, no text.",
+  sticker: "Modern playful flat-3D character badge illustration, smooth rounded shapes, vibrant harmonious palette, clean centered emblem, no text.",
+  appicon: "Clean square mobile app icon emblem, centered minimalist 3D symbol with generous safe padding for maskable crop, luminous gradient depth, no text.",
+  atmosphere: "Serene minimalist 3D fluid aurora waves and soft luminous bokeh light trails on deep midnight background, calm futuristic ambient backdrop, no text."
 });
 
 const MODEL_LOOKUP = new Map();

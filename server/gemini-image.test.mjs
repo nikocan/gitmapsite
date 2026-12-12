@@ -63,6 +63,16 @@ test("Nano Banana model çözümleyici, istek gövdesi ve yanıt ayrıştırıc�
   });
   assert.equal(blocked.images.length, 0);
   assert.equal(blocked.blockReason, "SAFETY");
+
+  for (const [preset, expectedRe] of [
+    ["mascot3d", /personal AI assistant mascot/i],
+    ["sticker", /character badge illustration/i],
+    ["appicon", /mobile app icon emblem/i],
+    ["atmosphere", /fluid aurora waves/i]
+  ]) {
+    const p = buildGeminiImagePayload({ prompt: "Kişisel ajan", aspect: "1:1", style: preset });
+    assert.match(p.contents[0].parts[0].text, expectedRe);
+  }
 });
 
 test("/api/media/gemini-image: platform anahtarıyla kredi düşer, hatada kesmez, BYOK 0 kredi harcar", async (t) => {
