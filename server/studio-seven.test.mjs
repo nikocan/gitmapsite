@@ -57,7 +57,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
  const call=(method,params={})=>new Promise((ok,bad)=>{pending.set(++id,m=>m.error?bad(Error(m.error.message)):ok(m.result));ws.send(JSON.stringify({method,params,id}))});
  async function js(expression){const r=await call("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
  async function until(expr){
-  for(let i=0;i<140;i++){if(await js(expr))return;await wait(120)}
+  for(let i=0;i<140;i++){if(await js("Boolean("+expr+")"))return;await wait(120)}
   throw Error(expr+" missing. "+JSON.stringify(errors)+" "+await js("document.body?.innerText.slice(0,240)"));
  }
  await call("Runtime.enable");await call("Page.enable");
@@ -84,10 +84,10 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('.sv-filters button:nth-child(3)').click()");
   await until("document.querySelector('.sv-filters button:nth-child(3)').getAttribute('aria-pressed')==='true'");
   await js("document.querySelector('.sv-grid .sv-save').click()");
-  await js("document.querySelector('[aria-label=\"Kaydedilenler\"]').click()");
+  await js("document.querySelector('.sv-gallery [aria-label=\"Kaydedilenler\"]').click()");
   await until("document.querySelectorAll('.sv-grid article').length===1");
   await js("document.querySelector('.sv-grid .sv-save').click()");
-  await js("document.querySelector('[aria-label=\"Kaydedilenler\"]').click()");
+  await js("document.querySelector('.sv-gallery [aria-label=\"Kaydedilenler\"]').click()");
   await until("document.querySelector('.sv-card[aria-label^=Lūmera]')");
   await js("document.querySelector('.sv-card[aria-label^=Lūmera]').click()");
   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
