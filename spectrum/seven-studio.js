@@ -1460,7 +1460,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   }catch(error){if(ticket===epoch.current)toast(error.message);}
  }
  const memEl=()=>memOpen&&html`<${ProjectMemoryPanel} key=${st.appId||st.draftId||"draft"} memory=${st.memory||""} tab=${memOpen} toast=${toast} close=${()=>setMemOpen(false)} onSave=${saveMemory}/>`;
- const driveDialog=()=>driveOpen&&html`<${DriveImport} key=${account+":"+sceneKey} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>6000)throw new Error("Stüdyo için 6000 karakter veya daha kısa bir dosya seç.");setInput(previous=>[previous,file.name+"\n"+file.content].filter(Boolean).join("\n\n"))}}/>`;
+ const [gwsOpen,setGwsOpen]=useState(false);
+ const driveDialog=()=>html`${driveOpen&&html`<${DriveImport} key=${account+":"+sceneKey} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>6000)throw new Error("Stüdyo için 6000 karakter veya daha kısa bir dosya seç.");setInput(previous=>[previous,file.name+"\n"+file.content].filter(Boolean).join("\n\n"))}}/>`}${gwsOpen&&window.__gmStudioGoogleDrawer&&html`<${window.__gmStudioGoogleDrawer} open=${gwsOpen} close=${()=>setGwsOpen(false)} auth=${auth} go=${go} currentHtml=${st.html||""} currentTitle=${st.title||""} onOpenPickerFallback=${()=>setDriveOpen(true)} onInsert=${text=>{setInput(previous=>[previous,String(text||"").slice(0,5800)].filter(Boolean).join("\n\n"));requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}))}}/>`}`;
  const slashOpts=input.startsWith("/")&&!input.includes(" ")?[...SLASH,...myCmds.map(x=>["/"+x.name,"sparkles",x.prompt.slice(0,70),true])].filter(([k])=>k.startsWith(input.toLocaleLowerCase("tr"))):[];
  const repoLabel=st.gitContext?.repo||st.githubRepo||(st.appId?st.title:"")||"Depo seç";
  function draftOutput(kind){
@@ -1497,6 +1498,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
          ["camera","Kamera",()=>captureFile.current.click(),atts.length>=3],
          ["image","Fotoğraflar",()=>fileRef.current.click(),atts.length>=3],
          ["file","Dosya ekle",()=>textFile.current.click()],
+         ["drive","Google Workspace",()=>setGwsOpen(true)],
          ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3]
         ]],
         ["Çalışma",[

@@ -1614,6 +1614,7 @@ function AuthBox({auth,health,toast,onDone,title,reason,initMode,adminOnly=false
    ${health.google&&html`<a class="oa" href=${health.google?oauth("google"):"#"} onClick=${()=>LS.set("afterAuth",returnTo||location.hash.slice(1)||"studio")}><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg> Google ile devam et</a>`}
    ${health.github&&html`<a class="oa" href=${health.github?oauth("github"):"#"} onClick=${()=>LS.set("afterAuth",returnTo||location.hash.slice(1)||"studio")}><${Icon} n="code" s=${17}/> GitHub ile devam et</a>`}
    <div class="oa-or"><span>ya da e-posta ile</span></div></div>`}
+  ${!health.google&&auth.user?.admin&&html`<p class="sub" style=${{margin:"0 0 10px"}}>Google girişi kapalı · <a href="#google-ayar" onClick=${()=>onDone&&onDone()}>Yönetim › Google & Workspace</a></p>`}
   <form onSubmit=${go} style=${{display:"flex",flexDirection:"column",gap:9}}>
    ${mode==="kayit"&&html`<input class="in" placeholder="Adın" aria-label="Adın" autocomplete="name" value=${name} onInput=${e=>setName(e.target.value)}/>`}
    <input class="in" type="email" autocomplete="username" aria-label="E-posta" required placeholder="E-posta" value=${email} onInput=${e=>setEmail(e.target.value)}/>
@@ -1665,7 +1666,7 @@ ICON_SVG.arrowDown='<path d="M12 5v14m0 0 6-6m-6 6-6-6"/>';
 // Connector dependencies are defined by the tools and catalog scripts.
 let connectorComponent;
 function ConnectorsPage(props){
- connectorComponent ??= window.GM_CONNECTOR_HOST({React,html,Icon,UiDialog,DriveImport,api,LS,API,GhTokenForm,AppIntegrationsPage});
+ connectorComponent ??= window.GM_CONNECTOR_HOST({React,html,Icon,UiDialog,DriveImport,api,LS,API,GhTokenForm,AppIntegrationsPage,GoogleWorkspacePanel:window.__gmGoogleWorkspacePanel});
  return React.createElement(connectorComponent,props);
 }
 const {WorkspaceToolbox,StudioResizer}=window.GM_WORKSPACE_TOOLBOX({React,ReactDOM,html,Icon,LS,track});

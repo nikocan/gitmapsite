@@ -820,10 +820,10 @@
       }, [rawActivities, project?.busy, project?.hasDocument, project?.error, project?.title, phase, activeSkills, capTools, !!actionCard, nbBusy, nbImages.length, workspaceTelemetry]);
 
       const loadMail = useCallback(async (folder = mailFolder) => {
-        if (!api || !isAdmin) return;
+        if (!api) return;
         setMailData((prev) => ({ ...prev, loading: true, error: "" }));
         try {
-          const res = await api("GET", `/api/admin/dot/mail/inbox?folder=${encodeURIComponent(folder)}&limit=12`);
+          const res = await api("GET", `/api/me/mail/inbox?folder=${encodeURIComponent(folder)}&limit=12`);
           setMailData((prev) => ({
             ...prev,
             messages: res?.messages || [],
@@ -834,26 +834,26 @@
         } catch (err) {
           setMailData((prev) => ({ ...prev, loading: false, error: err?.message || "Mail kutusu yüklenemedi." }));
         }
-      }, [api, isAdmin, mailFolder]);
+      }, [api, mailFolder]);
 
       const syncMailNow = useCallback(async () => {
-        if (!api || !isAdmin || mailData.syncing) return;
+        if (!api || mailData.syncing) return;
         setMailData((prev) => ({ ...prev, syncing: true, error: "" }));
         try {
-          await api("POST", "/api/admin/dot/mail/sync", {});
+          await api("POST", "/api/me/mail/sync", {});
           await loadMail(mailFolder);
         } catch (err) {
           setMailData((prev) => ({ ...prev, error: err?.message || "E-posta eşitlemesi başarısız." }));
         } finally {
           setMailData((prev) => ({ ...prev, syncing: false }));
         }
-      }, [api, isAdmin, mailData.syncing, loadMail, mailFolder]);
+      }, [api, mailData.syncing, loadMail, mailFolder]);
 
       const summarizeMailItem = useCallback(async (msg) => {
-        if (!api || !isAdmin || !msg?.id) return;
+        if (!api || !msg?.id) return;
         setMailData((prev) => ({ ...prev, activeId: msg.id, detailSummary: "Özetleniyor…" }));
         try {
-          const res = await api("POST", `/api/admin/dot/mail/messages/${encodeURIComponent(msg.id)}/summarize`, {});
+          const res = await api("POST", `/api/me/mail/messages/${encodeURIComponent(msg.id)}/summarize`, {});
           setMailData((prev) => ({
             ...prev,
             detailSummary: res?.summary || msg.summary || msg.snippet || "Özet hazır."
@@ -861,7 +861,7 @@
         } catch (err) {
           setMailData((prev) => ({ ...prev, detailSummary: err?.message || "Özet alınamadı." }));
         }
-      }, [api, isAdmin]);
+      }, [api]);
 
       const loadInventory = useCallback(async () => {
         if (!api || !isAdmin) return;
@@ -979,8 +979,8 @@
 
       // Lazy-load window data when a unified 3D window opens
       useEffect(() => {
-        if (winMap.mail?.open && !winMap.mail?.retracting && isAdmin) loadMail(mailFolder);
-      }, [winMap.mail?.open, mailFolder, isAdmin, loadMail]);
+        if (winMap.mail?.open && !winMap.mail?.retracting && account) loadMail(mailFolder);
+      }, [winMap.mail?.open, mailFolder, account, loadMail]);
 
       useEffect(() => {
         if (winMap.stage?.open && !winMap.stage?.retracting && isAdmin) loadInventory();
@@ -1868,14 +1868,13 @@
           const sum = mailData.summary;
           const activeMsg = mailData.messages.find((m) => m.id === mailData.activeId) || null;
           const openFullMail = (focusId) => {
+            if (!isAdmin && typeof window !== "undefined") {
+              window.location.hash = "#posta";
+              return;
+            }
             if (typeof openStage === "function") openStage("mail", focusId || null);
             else if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("gm:dot-stage", { detail: { view: "mail", focusId: focusId || null } }));
           };
-          if (!isAdmin) {
-            return html`<div class="gm-sp-stack">
-              <p class="gm-sp-muted">Dot Mail Kutusu yönetici hesabı gerektirir. Yönetici olarak giriş yaptığında Gmail ve IMAP/SMTP kutun burada 3B pencere olarak açılır.</p>
-            </div>`;
-          }
           return html`<div class="gm-sp-stack">
             <div class="gm-sp-toolbar">
               <div class="gm-sp-pills" role="group" aria-label="Mail klasörleri">

@@ -46,7 +46,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
     function startGoogle(e) {
       if (!health?.google) {
         e.preventDefault();
-        setNotice("Google girişi bu sunucuda henüz yapılandırılmadı; hemen aşağıdaki e-posta formuyla giriş yapabilirsin.");
+        setNotice(auth?.user?.admin ? "google-admin" : "Google girişi bu sunucuda henüz yapılandırılmadı; hemen aşağıdaki e-posta formuyla giriş yapabilirsin.");
         return;
       }
       if (wantChatgpt) LS.set("afterAuthChatgpt", "1");
@@ -138,13 +138,13 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
                 <img src="brand/app-icon.svg?v=ambient" alt="" width="30" height="30"/>
                 <span>gitmapp</span>
               </span>
-              <span class="gm-wv-ver">Studio v${VERSION || "6.72.0"}</span>
+              <span class="gm-wv-ver">Studio v${VERSION || "7.5.0"}</span>
             </div>
 
             <div class="gm-wv-copy">
-              <span class="gm-wv-eyebrow"><${Icon} n="sparkles" s=${12}/> Yapay Zekâ Uygulama & UI/UX Stüdyosu</span>
+              <span class="gm-wv-eyebrow"><${Icon} n="sparkles" s=${12}/> Nano Banana 3 · 3B Stüdyo & Google Workspace</span>
               <h1>Hayal et. Tasarla.<br/><span>Tek tıkla canlıya al.</span></h1>
-              <p>Sade ve odaklı istem sahnesi, Envato kalitesinde 50+ mobil uygulama vitrini, canlı web yakalama ve tek tuşla tam ekran tasarım stüdyosu.</p>
+              <p>3 boyutlu Nano Banana sahnesi, Google Drive, Sheets, Gmail ve Takvim entegrasyonu, günlük GitHub & ChatGPT teknoloji brifingi ve tam ekran tasarım stüdyosu.</p>
             </div>
 
             <div class="gm-wv-stage" aria-hidden="true">
@@ -152,7 +152,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
                 <div class="gm-wv-dots"><i></i><i></i><i></i><span>Canlı Tuval · 60fps</span></div>
                 <div class="gm-wv-grid">
                   <div class="gm-wv-kpi"><small>Şablonlar</small><strong>50+ Mobil</strong></div>
-                  <div class="gm-wv-kpi"><small>Önizleme</small><strong>Tam Ekran</strong></div>
+                  <div class="gm-wv-kpi"><small>Workspace</small><strong>Google Auth</strong></div>
                   <div class="gm-wv-kpi"><small>Yayın</small><strong>1 Tık</strong></div>
                 </div>
                 <div class="gm-wv-bars">
@@ -173,9 +173,9 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
             </div>
 
             <div class="gm-wv-pills">
-              <span><${Icon} n="phone" s=${12}/> 50+ Mobil Uygulama</span>
-              <span><${Icon} n="globe" s=${12}/> Canlı Web Explorer</span>
-              <span><${Icon} n="sparkles" s=${12}/> Sihirli Prompt</span>
+              <span><${Icon} n="sparkles" s=${12}/> Nano Banana 3 · 3B</span>
+              <span><${Icon} n="mail" s=${12}/> Posta & Gmail</span>
+              <span><${Icon} n="radar" s=${12}/> Günlük Brifing</span>
               <span><${Icon} n="scan" s=${12}/> Tam Ekran Tuval</span>
             </div>
           </section>
@@ -237,7 +237,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
                 `}
               </div>
 
-              ${notice && html`<div class="gm-wa-note" role="status">${notice}</div>`}
+              ${notice && html`<div class="gm-wa-note" role="status">${notice === "google-admin" ? html`Google OAuth henüz kurulmadı. <a href="#google-ayar" onClick=${() => { onGuest && onGuest(); }}>Yönetim › Google & Workspace</a> üzerinden hemen açabilirsin.` : notice}</div>`}
 
               <div class="gm-wa-sep">veya e-posta ile</div>
 

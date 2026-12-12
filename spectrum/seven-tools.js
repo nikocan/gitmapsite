@@ -2242,6 +2242,36 @@ function AdminGitHub({toast}){
    <div class="mail-act"><button class="btn" disabled=${busy}>${busy?"GitHub'a soruluyor…":"Doğrula ve kaydet"}</button>${st.source==="panel"&&html`<button type="button" class="btn g s" onClick=${async()=>{if(!confirm("Panel ayarı silinsin mi?"))return;setSt(await api("DELETE","/api/admin/github"))}}>Panel ayarını sil</button>`}</div></form>
   <div class="box ai-card"><div class="ai-h"><div><h2>OAuth olmadan</h2><p>Bu ayar yapılmasa da her kullanıcı Sürüm kontrolü › GitHub sekmesinden kişisel erişim anahtarıyla (ghp_…) bağlanabilir.</p></div></div></div>
  </section>`}
+// Yönetim › Google & Workspace: OAuth uygulaması kurulum sihirbazı
+function AdminGoogle({toast}){
+ const [st,setSt]=useState(null),[id,setId]=useState(""),[sec,setSec]=useState(""),[pickerKey,setPickerKey]=useState(""),[projectNumber,setProjectNumber]=useState(""),[showPicker,setShowPicker]=useState(false),[busy,setBusy]=useState(false),[err,setErr]=useState("");
+ useEffect(()=>{api("GET","/api/admin/google").then(j=>{setSt(j);setId(j.id||"");setProjectNumber(j.projectNumber||"");if(j.pickerKeySet||j.projectNumber)setShowPicker(true)}).catch(e=>setErr(e.message))},[]);
+ const copy=t=>navigator.clipboard?.writeText(t).then(()=>toast("Kopyalandı"));
+ async function save(e){e.preventDefault();setBusy(true);setErr("");try{const payload={id:id.trim(),secret:sec.trim()};if(showPicker){if(pickerKey.trim())payload.pickerKey=pickerKey.trim();payload.projectNumber=projectNumber.trim()}const j=await api("PUT","/api/admin/google",payload);setSt(j);setSec("");setPickerKey("");toast(j.verified?"Google OAuth doğrulandı ve açıldı":"Kaydedildi")}catch(er){setErr(er.message)}setBusy(false)}
+ if(!st)return html`<section class="ai-adm">${err?html`<p role="alert">${err}</p>`:html`<p class="sub">Yükleniyor…</p>`}</section>`;
+ const row=(l,v)=>html`<div class="gh-copy"><small>${l}</small><code>${v}</code><button type="button" class="btn g s" onClick=${()=>copy(v)}><${Icon} n="copy" s=${13}/>Kopyala</button></div>`;
+ return html`<section class="ai-adm">
+  <div class="ai-sum"><span><${Icon} n="globe" s=${15}/> Durum: <b style=${{color:st.configured?"#34d399":"#facc15"}}>${st.configured?"Açık":"Kapalı"}</b></span><span>Kaynak: <b>${st.source}</b></span><span>Google girişli kullanıcı: <b>${st.users}</b></span><span>Workspace bağlı: <b>${st.workspaceUsers||0}</b></span></div>
+  <div class="box ai-card"><div class="ai-h"><div><h2>1 · Google Cloud'da OAuth istemcisi hazırla</h2><p>Kullanıcılar “Google ile devam et” ile giriş yapar ve Gmail, Drive, E-Tablo ile Takvim'i tek tıkla bağlayıp Stüdyo'da kullanır.</p></div><a class="btn s" href="https://console.cloud.google.com/apis/credentials/oauthclient" target="_blank" rel="noopener"><${Icon} n="external" s=${14}/>Google Cloud'da aç</a></div>
+   <div style=${{display:"flex",flexWrap:"wrap",gap:"8px",marginBottom:"10px"}}>
+    <a class="btn g s" href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">OAuth İzin Ekranı ↗</a>
+    <a class="btn g s" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API ↗</a>
+    <a class="btn g s" href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Drive API ↗</a>
+    <a class="btn g s" href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener">Sheets API ↗</a>
+    <a class="btn g s" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Takvim API ↗</a>
+   </div>
+   ${row("Authorized JavaScript origin",st.homepage)}
+   ${row("Redirect URI · Giriş (OAuth)",st.callbacks?.auth||"")}
+   ${row("Redirect URI · Google Workspace",st.callbacks?.workspace||"")}
+   ${row("Redirect URI · Gmail / Posta",st.callbacks?.gmail||"")}
+   <p class="sub">İzin ekranında <b>External</b> seçip uygulama yayına alınana kadar test kullanıcılarına kendi Gmail adresini eklemeyi unutma.</p></div>
+  <form class="box ai-card" onSubmit=${save}><div class="ai-h"><div><h2>2 · Client ID ve Client Secret'ı yapıştır</h2><p>Kaydederken Google OAuth sunucusuyla canlı doğrulanır; secret şifreli saklanır, yeniden başlatma gerekmez.</p></div></div>
+   <div class="mail-grid" style=${{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:"12px"}}><label>Client ID<input class="in" aria-label="Google Client ID" value=${id} onInput=${e=>setId(e.target.value)} placeholder="123456-abc.apps.googleusercontent.com" required/></label><label>Client secret ${st.secretSet&&html`<small class="pill-ok">kayıtlı</small>`}<input class="in" aria-label="Google Client Secret" type="password" autocomplete="new-password" value=${sec} onInput=${e=>setSec(e.target.value)} placeholder=${st.secretSet?"değiştirmek için yaz":"GOCSPX-…"}/></label></div>
+   <div style=${{marginTop:"10px"}}><button type="button" class="btn g s" onClick=${()=>setShowPicker(v=>!v)}>${showPicker?"Google Picker ayarlarını gizle":"Opsiyonel: Google Picker API anahtarı ekle"}</button></div>
+   ${showPicker&&html`<div class="mail-grid" style=${{marginTop:"10px",display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:"12px"}}><label>Google Picker API Key ${st.pickerKeySet&&html`<small class="pill-ok">kayıtlı</small>`}<input class="in" aria-label="Google Picker API Key" type="password" autocomplete="off" value=${pickerKey} onInput=${e=>setPickerKey(e.target.value)} placeholder=${st.pickerKeySet?"değiştirmek için yaz":"AIza…"}/></label><label>Google Cloud Project Number<input class="in" aria-label="Google Cloud Project Number" value=${projectNumber} onInput=${e=>setProjectNumber(e.target.value)} placeholder="123456789012"/></label></div>`}
+   ${err&&html`<p role="alert">${err}</p>`}
+   <div class="mail-act"><button class="btn" disabled=${busy}>${busy?"Google'a soruluyor…":"Doğrula ve kaydet"}</button>${st.source==="panel"&&html`<button type="button" class="btn g s" onClick=${async()=>{if(!confirm("Google OAuth panel ayarı silinsin mi?"))return;setSt(await api("DELETE","/api/admin/google"))}}>Panel ayarını sil</button>`}</div></form>
+ </section>`}
 function VersionPanel({appId,content,active,initialSource,auth,health,close,saveProject,openAuth,onWork,onDetach,draftMessage=""}){
  const dialog=useRef(null), [source,setSource]=useState(initialSource||active?.source||"gitmapp");
  const [name,setName]=useState(active?.source===source?active.name:""),[catalog,setCatalog]=useState(null),[detail,setDetail]=useState(null);

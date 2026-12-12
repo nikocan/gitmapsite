@@ -220,3 +220,31 @@ test("tek OAuth giriş yolu kesilemez ve eski sağlık sözleşmesinde uyarı ko
   assert.equal(by(legacy, "google").verifiedAt, null);
   assert.equal(by(legacy, "login").status, "warn");
 });
+
+test("google_workspace anahtarı varken Drive, Sheets, Gmail ve Takvim yetenekleri açılır", async () => {
+  const f = fixture({ user: { google_sub: "subject-2" } });
+  f.keys.set("first:google_workspace", {
+    key: JSON.stringify({
+      access: "ya29.mock",
+      refresh: "1//mock",
+      expires: f.now() + 3600000,
+      email: "dev@gmail.com",
+      scopes: [
+        "openid",
+        "email",
+        "https://www.googleapis.com/auth/drive.readonly",
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/calendar.events"
+      ]
+    })
+  });
+  const item = by(await f.call(), "google");
+  assert.equal(item.status, "connected");
+  assert.equal(item.connected, true);
+  assert.ok(Array.isArray(item.scopes.granted) && item.scopes.granted.includes("https://www.googleapis.com/auth/drive.readonly"));
+  assert.equal(item.capabilities.find(c => c.id === "drive")?.available, true);
+  assert.equal(item.capabilities.find(c => c.id === "sheets")?.available, true);
+  assert.equal(item.capabilities.find(c => c.id === "gmail")?.available, true);
+  assert.equal(item.capabilities.find(c => c.id === "calendar")?.available, true);
+});

@@ -236,3 +236,49 @@ test("Dot Mail uç noktaları yetki kapısını (401 / 403 / 200) korur", async 
   const st = await fetch(baseUrl + "/api/admin/dot/mail/status", { headers: { Authorization: "Bearer " + login.token } });
   assert.equal(st.status, 200);
 });
+
+test("Kullanıcı /api/me/mail/* uç noktaları ön tanımları, bağlantı testini, kullanıcı Gmail yönlendirmesini ve çapraz kullanıcı yalıtımını uygular", async t => {
+  const f = makeFixture(t, {
+    googleClientId: "g-cid",
+    googleClientSecret: "g-sec",
+    imapFetcher: async () => [
+      { remoteId: "u_m1", from: "ekip@firma.com", to: "u1@test.local", subject: "Yeni ürün lansmanı", snippet: "Detaylar", body: "Yarın test edelim.", receivedAt: Date.parse("2026-12-12T10:00:00+03:00"), unread: true }
+    ]
+  });
+  f.db.prepare("INSERT INTO users(id,email,email_verified,session_version) VALUES(?,?,1,0)").run("user-2", "u2@test.local");
+  const u1 = { id: "admin-1", email: "admin@test.local", session_version: 1 };
+  const u2 = { id: "user-2", email: "u2@test.local", session_version: 0 };
+
+  const st = f.call("GET", "/api/me/mail/status", { user: u1 });
+  assert.equal(st.gmailConfigured, true);
+  assert.ok(Array.isArray(st.presets) && st.presets.some(p => p.id === "hostinger"));
+
+  // Önce testConnection: true ile asenkron IMAP bağlantısı kur
+  const conn = await f.call("POST", "/api/me/mail/connect/imap", {
+    user: u1,
+    body: { preset: "hostinger", email: "u1@firma.com", pass: "sifre1234", testConnection: true }
+  });
+  assert.equal(conn.tested, true);
+  assert.equal(conn.account.provider, "imap");
+
+  // Kullanıcı /test ve /sync + accountId filtresi
+  const tested = await f.call("POST", "/api/me/mail/test", { user: u1, body: { accountId: conn.account.id } });
+  assert.equal(tested.ok, true);
+
+  const inbox = f.call("GET", "/api/me/mail/inbox", { user: u1, search: `?accountId=${conn.account.id}` });
+  assert.equal(inbox.messages.length, 1);
+  const msgId = inbox.messages[0].id;
+
+  // PATCH unread + category
+  const patched = f.call("PATCH", "/api/me/mail/messages/:id", { user: u1, params: { id: msgId }, body: { unread: false, category: "onemli" } });
+  assert.equal(patched.ok, true);
+  assert.equal(patched.message.unread, false);
+  assert.equal(patched.message.category, "onemli");
+
+  // Çapraz kullanıcı yalıtımı: u2 aynı mesajı okuyamaz
+  assert.throws(() => f.call("GET", "/api/me/mail/messages/:id", { user: u2, params: { id: msgId } }), { code: 404 });
+
+  // Kullanıcı Gmail authorize -> #posta?gmail=ok yönlendirmesi
+  const gAuth = f.call("POST", "/api/me/mail/gmail/authorize", { user: u1, body: {} });
+  assert.equal(gAuth.returnTo, "posta");
+});

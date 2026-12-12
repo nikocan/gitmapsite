@@ -34,6 +34,8 @@ import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
+import { registerGoogleWorkspace } from "./google-workspace.mjs";
+import { registerDailyBriefing } from "./daily-briefing.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
@@ -285,6 +287,15 @@ async function defaultModel() {
 const KEY_ENC = crypto.createHash("sha256").update(CFG.secret + ":byok").digest();
 const encKey = (plain) => { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", KEY_ENC, iv); const e = Buffer.concat([c.update(plain, "utf8"), c.final()]); return [iv, c.getAuthTag(), e].map((b) => b.toString("base64")).join("."); };
 const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from(x, "base64")); const d = crypto.createDecipheriv("aes-256-gcm", KEY_ENC, iv); d.setAuthTag(tag); return Buffer.concat([d.update(e), d.final()]).toString("utf8"); };
+const GOOGLE_ENV0 = { ...CFG.google, pickerKey: E.GOOGLE_PICKER_API_KEY || "", projectNumber: E.GOOGLE_CLOUD_PROJECT_NUMBER || "" };
+function googlePanel() { const r = q("SELECT v FROM server_settings WHERE k='google_oauth'").get(); if (!r) return null; try { return JSON.parse(decKey(r.v)); } catch { return null; } }
+function applyGoogle() {
+  const p = googlePanel();
+  CFG.google = p && p.id && p.secret
+    ? { id: p.id, secret: p.secret, pickerKey: p.pickerKey || GOOGLE_ENV0.pickerKey, projectNumber: p.projectNumber || GOOGLE_ENV0.projectNumber, source: "panel" }
+    : { ...GOOGLE_ENV0, source: GOOGLE_ENV0.id && GOOGLE_ENV0.secret ? "sunucu" : "yok" };
+}
+applyGoogle();
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
@@ -1572,7 +1583,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!(ttsPlatformKey() || FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLive: !!(FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLiveModel: E.GEMINI_LIVE_MODEL?.trim() || "gemini-4-live", aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!(ttsPlatformKey() || FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLive: !!(FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLiveModel: E.GEMINI_LIVE_MODEL?.trim() || "gemini-4-live", aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -3163,9 +3174,23 @@ const dotWorkspace = registerDotWorkspace({
 dotMailRef = registerDotMail({
   db, route, need, encKey, decKey, site: CFG.site, api: CFG.api,
   googleClientId: CFG.google.id, googleClientSecret: CFG.google.secret,
+  getGoogleConfig: () => CFG.google,
   emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
   chatDot: dotChatFn,
   allowLocal: E.DOT_MAIL_ALLOW_LOCAL === "1"
+});
+registerGoogleWorkspace({
+  db, route, need, encKey, decKey, site: CFG.site, api: CFG.api,
+  getGoogleConfig: () => CFG.google,
+  workspaceConnectors,
+  dotMail: dotMailRef
+});
+const dailyBriefing = registerDailyBriefing({
+  db, route, need, ghRead, githubToken: GH_TOKEN_ENV,
+  chatgpt, planCompletion, dotOpenAIKeys, chatWith, chat,
+  hasPlatformAi: () => !!CFG.aiKey,
+  openaiBase: () => PROVIDERS.openai.base(),
+  allowLocal: E.DAILY_BRIEFING_ALLOW_LOCAL === "1"
 });
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor,
@@ -3846,6 +3871,51 @@ route("PUT", "/api/admin/github", async ({ body }) => {
   applyGh(); workspaceConnectors.invalidateAll(); return { ...ghState(), verified: r.error === "bad_verification_code" };
 });
 route("DELETE", "/api/admin/github", () => { q("DELETE FROM server_settings WHERE k='gh_oauth'").run(); applyGh(); workspaceConnectors.invalidateAll(); return ghState(); });
+// ---------- Google & Workspace bağlantısı: yönetici panelinden OAuth uygulaması ----------
+const googleState = () => ({
+  configured: !!(CFG.google.id && CFG.google.secret),
+  source: CFG.google.source,
+  id: CFG.google.id || "",
+  secretSet: !!CFG.google.secret,
+  pickerKeySet: !!CFG.google.pickerKey,
+  projectNumber: CFG.google.projectNumber || "",
+  homepage: CFG.site,
+  origins: [CFG.site],
+  callbacks: {
+    auth: CFG.api + "/api/auth/oauth/google/callback",
+    workspace: CFG.api + "/api/me/google/callback",
+    gmail: CFG.api + "/api/dot/mail/gmail/callback"
+  },
+  users: q("SELECT COUNT(*) n FROM users WHERE google_sub IS NOT NULL").get().n,
+  workspaceUsers: q("SELECT COUNT(*) n FROM user_keys WHERE provider='google_workspace'").get().n
+});
+route("GET", "/api/admin/google", () => googleState());
+route("PUT", "/api/admin/google", async ({ body }) => {
+  const id = String(body.id || "").trim(), old = googlePanel() || {};
+  need(/^[A-Za-z0-9._-]{10,160}$/.test(id), 400, "Google Client ID biçimi geçersiz (ör. 12345-abc.apps.googleusercontent.com)");
+  const secret = String(body.secret || "").trim() || (old.id === id ? old.secret : "");
+  need(secret.length >= 12 && secret.length <= 200, 400, "Google Client Secret geçersiz (12-200 karakter olmalı)");
+  const pickerKey = body.pickerKey !== undefined ? String(body.pickerKey || "").trim().slice(0, 200) : (old.pickerKey || "");
+  const projectNumber = body.projectNumber !== undefined ? String(body.projectNumber || "").trim().slice(0, 60) : (old.projectNumber || "");
+  const r = await fetch(E.TEST_GOOGLE_OAUTH || "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: id,
+      client_secret: secret,
+      code: "gitmapp-dogrulama",
+      grant_type: "authorization_code",
+      redirect_uri: CFG.api + "/api/auth/oauth/google/callback"
+    }),
+    signal: AbortSignal.timeout(12000)
+  }).then((x) => x.json()).catch(() => null);
+  need(r, 502, "Google OAuth sunucusuna ulaşılamadı, biraz sonra tekrar deneyin");
+  need(r.error !== "invalid_client" && r.error !== "unauthorized_client", 400, "Google bu Client ID ve Client Secret'ı kabul etmedi; Google Cloud Console'dan yeniden kopyala");
+  q("INSERT INTO server_settings(k,v) VALUES('google_oauth',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(encKey(JSON.stringify({ id, secret, pickerKey, projectNumber })));
+  applyGoogle(); workspaceConnectors.invalidateAll();
+  return { ...googleState(), verified: ["invalid_grant", "redirect_uri_mismatch", "bad_request"].includes(r.error) || !r.error };
+});
+route("DELETE", "/api/admin/google", () => { q("DELETE FROM server_settings WHERE k='google_oauth'").run(); applyGoogle(); workspaceConnectors.invalidateAll(); return googleState(); });
 // Kullanıcı: OAuth olmadan kişisel erişim anahtarıyla bağlan (repo izni gerekir)
 route("PUT", "/api/connect/github-token", async ({ user, body }) => {
   need(user, 401, "Giriş yapın");
@@ -3858,4 +3928,4 @@ route("PUT", "/api/connect/github-token", async ({ user, body }) => {
   workspaceConnectors.invalidate(user.id);
   return { ok: true, login: me.login, scopes, user: pubUser(q("SELECT * FROM users WHERE id=?").get(user.id)) };
 });
-server.listen(CFG.port, "127.0.0.1", () => { startRadar(); console.log(`Gitmapp API :${server.address().port} — AI:${!!CFG.aiKey} GitHub:${!!CFG.gh.id} Google:${!!CFG.google.id} Alan adı:${!!CFG.hostingerToken}`); });
+server.listen(CFG.port, "127.0.0.1", () => { startRadar(); dailyBriefing.startDailyBriefing(); console.log(`Gitmapp API :${server.address().port} — AI:${!!CFG.aiKey} GitHub:${!!CFG.gh.id} Google:${!!CFG.google.id} Alan adı:${!!CFG.hostingerToken}`); });

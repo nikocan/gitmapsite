@@ -95,7 +95,7 @@ function HomePage(props){
  ];
  return html`<div class="spectrum-home home-reference">
   <section class="home-reference-hero opening-scene" data-spectrum-owned aria-labelledby="home-reference-title">
-   <${SevenWave}/>
+   ${typeof Home3DBackdrop!=="undefined"?html`<${Home3DBackdrop} auth=${auth}/>`:html`<${SevenWave}/>`}
    <div class="home-reference-intro">
     <h1 id="home-reference-title">Bugün ne geliştirelim<span>?</span></h1>
 
@@ -126,15 +126,11 @@ function HomePage(props){
      </div>
     </form>
    </div>
-
-
-
-
-
-
+   ${typeof HomeQuickDock!=="undefined"&&html`<${HomeQuickDock} go=${go}/>`}
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  ${typeof HomeBriefingStrip!=="undefined"&&html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`}
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
   <${AppUiUxDiscoveryHub}
    variant="home"
@@ -1652,7 +1648,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Gitmapp Asistan: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
  {action:"skills",title:"Bir uzmanlık seç",detail:"Araştırma, kod ve tasarım",image:"brand/home/assistant.webp"},
@@ -2914,7 +2910,7 @@ function workspacePrepareEntry(account,{reload=false,forceFresh=false,hash="",se
  const route=hash.replace(/^#/,"").split("?")[0];
  const guest=account!=="guest"?LS.get("studio:guest",null):null;
  const claim=!!((forceFresh||route.startsWith("auth="))&&guest?.draftId&&guest.draftId===LS.get("claimDraft",null));
- const linkReturn=!!conversationOAuthReturn(account,hash)||["github-dallar","github-baglandi","google-baglandi","canva-baglandi","github-anahtar","google-baska-hesap"].includes(route)||["baglanti-kapali","oturum-sona-erdi"].includes(route)&&!!workspaceReadTab(account)?.studioConnections;
+ const linkReturn=!!conversationOAuthReturn(account,hash)||["github-dallar","github-baglandi","google-baglandi","google-workspace-ok","google-workspace-hata","posta","canva-baglandi","github-anahtar","google-baska-hesap"].includes(route)||["baglanti-kapali","oturum-sona-erdi"].includes(route)&&!!workspaceReadTab(account)?.studioConnections;
  const authDestination=route.startsWith("auth=")&&returnTo&&!["ana","studio"].includes(returnTo);
  const dotReturn=route==="dot"&&new URLSearchParams(hash.split("?")[1]||"").has("supabase");
  const explicitRoute=new URLSearchParams(search).has("sector-template")||(!["","ana","studio"].includes(route)&&!route.startsWith("auth="))||hash.includes("?")||!!authDestination;
