@@ -225,10 +225,10 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
             </div>
             ${ShellAccentPicker ? html`<div class="gm-td-accent"><${ShellAccentPicker} compact=${true}/></div>` : null}
             <div class="gm-td-foot-actions">
-              ${mode === "musteri" ? html`<button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenDot?.(); }}>
+              <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenDot?.(); }}>
                 <${Icon} n="headphones" s=${15}/>
                 <span>Dot Asistan</span>
-              </button>` : null}
+              </button>
               <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenSettings?.("genel"); }}>
                 <${Icon} n="cog" s=${15}/>
                 <span>Ayarlar</span>

@@ -40,6 +40,8 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "sistem_durumu", risk: 0, auto: true, summary: "Bağlantılar, modeller, beceriler, MCP ve yayın durumunu okur." },
   { name: "beceri_ve_sablon_ara", risk: 0, auto: true, summary: "Hedefe uygun Gitmapp becerilerini ve şablonlarını bulur." },
   { name: "canli_kontrol", risk: 0, auto: true, summary: "Yayındaki https:// adresinin durumunu, SSL ve temel sağlığını doğrular." },
+  { name: "web_ara", risk: 0, auto: true, summary: "İnternette canlı arama yapar ve hedef sayfayı etkileşimli önizleme tuvalinde açar." },
+  { name: "dal_durumu", risk: 0, auto: true, summary: "Projenin dallarını, main farklarını, çakışma durumunu ve açık PR'ları okur." },
   { name: "ekran_ac", risk: 1, auto: true, summary: "İlgili Gitmapp ekranını görünür Dot imleciyle açar." },
   { name: "imlec_goster", risk: 1, auto: true, summary: "Ekrandaki bir öğeyi Dot imleciyle gösterir ve açıklar." },
   { name: "yeni_proje_baslat", risk: 2, auto: true, summary: "Sıfırdan yeni uygulama, web sitesi veya oyun oturumu açıp ilk çalışan sürümü Stüdyo'da üretir." },
@@ -47,6 +49,7 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "studyo_ayar", risk: 2, auto: true, summary: "Stüdyo önizleme, tasarım, kod, kontrol, kaydetme ve şablon adımlarını yönetir." },
   { name: "onayla_ve_baslat", risk: 2, auto: true, summary: "Ekranda bekleyen görev önerisini sesli veya yazılı onayla hemen başlatır." },
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
+  { name: "pr_ac", risk: 2, auto: false, summary: "Seçili dal için GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
 ]);
@@ -84,22 +87,26 @@ export async function isPublicHost(host, allowLocal = false) {
 }
 
 export function searchDotSkills(query, limit = 6) {
+  const mapSkill = (s) => ({
+    id: s.id,
+    name: s.name || s.title || s.id,
+    kind: s.kind || "gelistirme",
+    sector: s.sector || s.category || s.cat || "genel",
+    who: clip(s.who || s.description || "", 120),
+    design: s.design || null
+  });
   const tokens = String(query || "").toLowerCase().split(/[^a-z0-9çğıöşü]+/i).filter((w) => w.length >= 3);
   if (!tokens.length) {
-    return ALL_SKILLS.slice(0, limit).map((s) => ({ id: s.id, name: s.name || s.title || s.id, sector: s.sector || s.category || "genel" }));
+    return ALL_SKILLS.slice(0, limit).map(mapSkill);
   }
   const scored = ALL_SKILLS.map((s) => {
-    const hay = [s.id, s.name, s.title, s.description, s.sector, s.category, ...(s.tags || [])].filter(Boolean).join(" ").toLowerCase();
+    const hay = [s.id, s.name, s.title, s.description, s.who, s.sector, s.category, s.cat, ...(s.tags || [])].filter(Boolean).join(" ").toLowerCase();
     let score = 0;
     for (const t of tokens) if (hay.includes(t)) score += 1;
     return { s, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
 
-  return scored.slice(0, limit).map(({ s }) => ({
-    id: s.id,
-    name: s.name || s.title || s.id,
-    sector: s.sector || s.category || "genel"
-  }));
+  return scored.slice(0, limit).map(({ s }) => mapSkill(s));
 }
 
 const clip = (value, max) => String(value ?? "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -236,10 +243,13 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
 
   return [
     ...coreIdentity,
-    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[]}.',
+    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[],"webSearch":null,"branchAction":null}.',
     'Yanıt metni (reply) kısa ve taranabilir Türkçe olsun: en fazla 2 kısa paragraf veya en fazla 4 madde; başlık/vurgu için **kalın** kullanabilirsin.',
-    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
+    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"palette":["#38bdf8","#818cf8","#0f172a"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
+    'Akış ilerlerken capabilities.matchedSkills içindeki ilgili Gitmapp becerilerini tasarıma ve işlevlere yön vermek için öner (ör. form doğrulama, tasarım DNA, saha/CRM şablonları).',
     'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa (yalnız açık proje veya Stüdyo varken) proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
+    'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","label":"Canlı web araması ve önizleme"} ekle; arama sonuçlarının ilk sayfası tuvalde otomatik önizlenir.',
+    'Kullanıcı proje dallarını incelemek, birleşim önizlemesi görmek veya PR açmak istediğinde branchAction alanına {"action":"inspect|merge_preview|open_pr","appId":"","branches":[],"into":"main"} ve uiActions içine {"type":"branch_inspect","label":"Dallar ve PR durumu açılıyor"} ekle (birleştirme her zaman insan onayıyla yapılır).',
     'Yanıtın sonuna kullanıcının tek dokunuşla seçebileceği en fazla 3 kısa devam/seçenek çipi ekle: "suggestions":["Kısa seçenek 1","Kısa seçenek 2"] (her biri en fazla 48 karakter).',
     'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
     'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle.',
@@ -265,6 +275,8 @@ export const DOT_GROUNDING_RULES = Object.freeze([
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
+const SAFE_CANVAS_TABS = new Set(["design", "web", "branches", "notes"]);
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function sanitizeUiActions(rawActions) {
   if (!Array.isArray(rawActions)) return [];
@@ -294,6 +306,14 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "approve_pending", label: label || "Bekleyen görev başlatılıyor" });
     } else if (act.type === "open_spatial_window" && typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window)) {
       out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, label: label || "3B uzamsal pencere açılıyor" });
+    } else if (act.type === "open_canvas" && typeof act.tab === "string" && SAFE_CANVAS_TABS.has(act.tab)) {
+      out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
+    } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {
+      const url = typeof act.url === "string" && /^https?:\/\//i.test(act.url.trim()) ? act.url.trim().slice(0, 400) : "";
+      out.push({ type: "web_search", query: clip(act.query, 200), ...(url ? { url } : {}), label: label || "Canlı web araması yapılıyor" });
+    } else if (act.type === "branch_inspect") {
+      const appId = typeof act.appId === "string" ? clip(act.appId, 64) : "";
+      out.push({ type: "branch_inspect", ...(appId ? { appId } : {}), label: label || "Dallar ve PR durumu inceleniyor" });
     } else if (act.type === "run_ops_scan") {
       out.push({ type: "run_ops_scan", label: label || "Operasyon ve SLA taraması yapılıyor" });
     }
@@ -347,6 +367,28 @@ function extractJsonObject(raw) {
   return null;
 }
 
+function defaultDesignVariants(kind = "app") {
+  if (kind === "site") {
+    return [
+      { id: "editoryal", name: "Editoryal Minimal", vibe: "Dergi tipografisi ve ferah beyaz boşluk", accent: "#1d4ed8", bg: "#f8fafc", surface: "#ffffff", text: "#0f172a", radius: 14 },
+      { id: "safir-kinetik", name: "Safir Kinetik", vibe: "Gece vitrini ve cam derinliği", accent: "#38bdf8", bg: "#0a0f1c", surface: "#131b2e", text: "#edf3ff", radius: 18 },
+      { id: "sicak-atolye", name: "Sıcak Atölye", vibe: "Doğal kum ve adaçayı stüdyo dili", accent: "#0d9488", bg: "#f6f5f0", surface: "#ffffff", text: "#1c2420", radius: 16 }
+    ];
+  }
+  if (kind === "game") {
+    return [
+      { id: "safir-kinetik", name: "Safir Kinetik", vibe: "Yüksek kontrastlı neon arena sahnesi", accent: "#38bdf8", bg: "#090d18", surface: "#141c2f", text: "#f0f7ff", radius: 18 },
+      { id: "sicak-atolye", name: "Sıcak Atölye", vibe: "Canlı mercan ve oyun kartı dokusu", accent: "#f97316", bg: "#18141a", surface: "#241e27", text: "#fff7ed", radius: 16 },
+      { id: "editoryal", name: "Editoryal Minimal", vibe: "Temiz skor panosu ve net okuma", accent: "#2563eb", bg: "#f5f7fb", surface: "#ffffff", text: "#0f172a", radius: 14 }
+    ];
+  }
+  return [
+    { id: "editoryal", name: "Editoryal Minimal", vibe: "Net hiyerarşi ve yüksek okunaklılık", accent: "#2563eb", bg: "#fafbfd", surface: "#ffffff", text: "#0f172a", radius: 14 },
+    { id: "safir-kinetik", name: "Safir Kinetik", vibe: "Koyu cam katmanları ve canlı vurgu", accent: "#38bdf8", bg: "#0b101b", surface: "#131b2b", text: "#edf2ff", radius: 18 },
+    { id: "sicak-atolye", name: "Sıcak Atölye", vibe: "Sıcak taş zemini ve adaçayı vurgusu", accent: "#0d9488", bg: "#f4f7f5", surface: "#ffffff", text: "#142620", radius: 16 }
+  ];
+}
+
 function sanitizeBlueprint(rawBp) {
   if (!rawBp || typeof rawBp !== "object" || Array.isArray(rawBp)) return null;
   const title = clip(rawBp.title, 80);
@@ -361,12 +403,34 @@ function sanitizeBlueprint(rawBp) {
   const templateId = typeof rawBp.templateId === "string" && /^[a-z0-9_-]{1,64}$/i.test(rawBp.templateId.trim())
     ? rawBp.templateId.trim()
     : "";
+  const rawPalette = Array.isArray(rawBp.palette)
+    ? rawBp.palette.map((c) => String(c || "").trim()).filter((c) => HEX_COLOR.test(c)).slice(0, 4)
+    : [];
+  const variants = Array.isArray(rawBp.variants) && rawBp.variants.length
+    ? rawBp.variants.slice(0, 3).map((v, i) => ({
+        id: clip(v?.id || `v-${i + 1}`, 24).toLowerCase().replace(/[^a-z0-9_-]/g, "") || `v-${i + 1}`,
+        name: clip(v?.name || `Yön ${i + 1}`, 36),
+        vibe: clip(v?.vibe || "", 90),
+        accent: HEX_COLOR.test(String(v?.accent || "").trim()) ? String(v.accent).trim() : "#38bdf8",
+        bg: HEX_COLOR.test(String(v?.bg || "").trim()) ? String(v.bg).trim() : "#0b101b",
+        surface: HEX_COLOR.test(String(v?.surface || "").trim()) ? String(v.surface).trim() : "#131b2b",
+        text: HEX_COLOR.test(String(v?.text || "").trim()) ? String(v.text).trim() : "#edf2ff",
+        radius: Number.isFinite(+v?.radius) ? Math.max(4, Math.min(28, Math.round(+v.radius))) : 16
+      }))
+    : defaultDesignVariants(kind);
+  const palette = rawPalette.length ? rawPalette : [variants[0].accent, variants[1]?.accent || "#818cf8", variants[0].bg, variants[0].surface];
+  const skills = Array.isArray(rawBp.skills) && rawBp.skills.length
+    ? rawBp.skills.map((s) => clip(s, 64)).filter(Boolean).slice(0, 4)
+    : searchDotSkills(`${title} ${summary} ${kind}`, 3).map((s) => s.id);
   return {
     title,
     kind,
     platform,
     summary,
     modules,
+    palette,
+    variants,
+    skills,
     ...(templateId ? { templateId } : {}),
     prompt
   };
@@ -389,22 +453,67 @@ function sanitizeSuggestions(rawList) {
   return out;
 }
 
-const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
+function inferWebSearch(userQuery) {
+  const q = String(userQuery || "").trim();
+  if (!q) return null;
+  const urlMatch = q.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/i);
+  const slashMatch = q.match(/^\/ara[şs]t[ıi]r\s+(.+)$/i);
+  const searchVerb = /(?:internette|web['’]?[dt]e|canl[ıi])\s+(?:ara|ara[şs]t[ıi]r|bul|bak|incele)/i.test(q) ||
+    /\b(?:google|web)\s*(?:ar[aı]|ara[şs]t[ıi]r)/i.test(q);
+  if (!urlMatch && !slashMatch && !searchVerb) return null;
+  const cleaned = slashMatch
+    ? slashMatch[1].trim()
+    : q.replace(/^(?:internette|web['’]?[dt]e|canl[ıi])\s+/i, "").replace(/\b(?:ara|ara[şs]t[ıi]r)\b/gi, "").trim() || q;
+  return {
+    query: clip(cleaned || q, 200),
+    autoPreview: true,
+    ...(urlMatch ? { url: urlMatch[0].slice(0, 400) } : {})
+  };
+}
 
-export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false } = {}) {
+const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
+const BRANCH_ACTIONS = new Set(["inspect", "merge_preview", "open_pr"]);
+
+export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, userQuery = "" } = {}) {
   const raw = String(value || "").trim();
+  const inferredSearch = inferWebSearch(userQuery);
   const parsed = extractJsonObject(raw);
   if (!parsed) {
-    return { text: raw || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.", tone: "aciklayici", uiActions: [] };
+    return {
+      text: raw || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.",
+      tone: "aciklayici",
+      uiActions: [],
+      ...(inferredSearch ? { webSearch: inferredSearch } : {})
+    };
   }
   if (typeof parsed?.reply !== "string" || !parsed.reply.trim()) {
-    return { text: "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.", tone: "aciklayici", uiActions: [] };
+    return {
+      text: "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.",
+      tone: "aciklayici",
+      uiActions: [],
+      ...(inferredSearch ? { webSearch: inferredSearch } : {})
+    };
   }
   const text = parsed.reply.trim();
   const tone = ["teknik", "aciklayici", "ogretici"].includes(parsed.tone) ? parsed.tone : "aciklayici";
   const uiActions = sanitizeUiActions(parsed.uiActions);
   const blueprint = sanitizeBlueprint(parsed.blueprint);
   const suggestions = sanitizeSuggestions(parsed.suggestions);
+  const webSearch = parsed.webSearch && typeof parsed.webSearch.query === "string" && parsed.webSearch.query.trim().length >= 2
+    ? {
+        query: clip(parsed.webSearch.query, 200),
+        autoPreview: parsed.webSearch.autoPreview !== false,
+        ...(typeof parsed.webSearch.url === "string" && /^https?:\/\//i.test(parsed.webSearch.url.trim()) ? { url: parsed.webSearch.url.trim().slice(0, 400) } : {})
+      }
+    : inferredSearch;
+  const branchAction = parsed.branchAction && typeof parsed.branchAction === "object" && BRANCH_ACTIONS.has(parsed.branchAction.action)
+    ? {
+        action: parsed.branchAction.action,
+        appId: clip(parsed.branchAction.appId || "", 64),
+        into: clip(parsed.branchAction.into || "main", 80) || "main",
+        branches: Array.isArray(parsed.branchAction.branches) ? parsed.branchAction.branches.slice(0, 5).map((b) => clip(b, 80)).filter(Boolean) : []
+      }
+    : null;
   const stage = allowWorkspace && parsed.stage && STAGE_VIEWS.has(parsed.stage.view) ? {
     view: parsed.stage.view,
     title: typeof parsed.stage.title === "string" ? parsed.stage.title.trim().slice(0, 140) : "",
@@ -446,7 +555,9 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     ...(proposal ? { proposal } : {}),
     ...(blueprint ? { blueprint } : {}),
     ...(suggestions.length ? { suggestions } : {}),
-    ...(stage ? { stage } : {})
+    ...(stage ? { stage } : {}),
+    ...(webSearch ? { webSearch } : {}),
+    ...(branchAction ? { branchAction } : {})
   };
 }
 

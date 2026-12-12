@@ -7,6 +7,7 @@ import {
   parseSovereignReply,
   runDotChatWithFailover,
   verifyLiveUrl,
+  searchDotSkills,
   DOT_TOOL_CATALOG
 } from "./dot-brain.mjs";
 
@@ -266,8 +267,12 @@ function voiceFailure(status, raw) {
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
-  capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000 }) {
+  capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
+  userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
+  const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
+  const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
+  const safeJsonArray = value => { try { const parsed = JSON.parse(value || "[]"); return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_threads (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, project_id TEXT NOT NULL,
@@ -304,6 +309,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     );
     CREATE INDEX IF NOT EXISTS dot_push_due ON dot_push_queue(next);
     CREATE TABLE IF NOT EXISTS dot_voice_starts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, day INTEGER NOT NULL, count INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS dot_notes (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+      tags TEXT NOT NULL DEFAULT '[]', ref_kind TEXT NOT NULL DEFAULT '', ref_id TEXT NOT NULL DEFAULT '',
+      pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_dot_notes_user ON dot_notes(user_id, pinned DESC, updated DESC);
   `);
   const dotMsgCols = q("PRAGMA table_info(dot_messages)").all();
   if (!dotMsgCols.some(column => column.name === "proposal")) {
@@ -320,13 +331,26 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   };
   const ensure = (uid, pid) => q("INSERT OR IGNORE INTO dot_threads(user_id,project_id) VALUES(?,?)").run(uid, pid);
   const thread = (uid, pid) => q("SELECT * FROM dot_threads WHERE user_id=? AND project_id=?").get(uid, pid);
-  const projectFor = (value, required = false) => {
+  const projectFor = (value, required = false, actor = null) => {
     if (!value && !required) return null;
+    if (actor && !isAdmin(actor)) need(false, 403, "Kod Ajanı projeleri için yönetici yetkisi gerekli");
     need(typeof value === "string" && ID.test(value), 400, "Geçerli bir proje seç");
     const project = codeAgent.project(value);
     need(project, 404, "Bağlı proje bulunamadı");
     return project;
   };
+  const listMyApps = uid => safeAll(
+    "SELECT id,title,status,github_repo,slug,pages_url,updated FROM apps WHERE owner_id=? ORDER BY updated DESC LIMIT 24",
+    uid
+  ).map(app => ({
+    id: app.id,
+    title: app.title || "İsimsiz çalışma",
+    status: app.status || "draft",
+    githubRepo: app.github_repo || null,
+    slug: app.slug || null,
+    pagesUrl: app.pages_url || null,
+    updated: app.updated || null
+  }));
   const threadKey = (project, studio) => {
     if (project) return project.id;
     if (studio == null || studio === "") return "";
@@ -354,7 +378,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         ...(Array.isArray(parsed.uiActions) && parsed.uiActions.length ? { uiActions: parsed.uiActions } : {}),
         ...(parsed.failoverNote ? { failoverNote: parsed.failoverNote } : {}),
         ...(parsed.blueprint && typeof parsed.blueprint === "object" ? { blueprint: parsed.blueprint } : {}),
-        ...(Array.isArray(parsed.suggestions) && parsed.suggestions.length ? { suggestions: parsed.suggestions } : {})
+        ...(Array.isArray(parsed.suggestions) && parsed.suggestions.length ? { suggestions: parsed.suggestions } : {}),
+        ...(parsed.webSearch && typeof parsed.webSearch === "object" ? { webSearch: parsed.webSearch } : {}),
+        ...(parsed.branchAction && typeof parsed.branchAction === "object" ? { branchAction: parsed.branchAction } : {})
       };
     } catch {
       return row;
@@ -398,207 +424,517 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     return next.id;
   }
 
-  route("GET", prefix + "/state", ({ user, url }) => {
-    const project = projectFor(url.searchParams.get("project"));
-    const pid = threadKey(project, url.searchParams.get("studio"));
-    const focused = url.searchParams.get("reminder") || "";
-    return {
-      messages: messages(user.id, pid), work: workView(user.id, project), voice: keys(user).length > 0,
-      reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
-        FROM dot_reminders r LEFT JOIN agent_projects p ON p.id=r.project_id WHERE r.user_id=? AND r.state!='cancelled'
-        ORDER BY (r.id=?) DESC,(r.state='scheduled') DESC, CASE WHEN r.state='scheduled' THEN r.due ELSE -r.due END LIMIT 40`)
-        .all(user.id, ID.test(focused) ? focused : "")
-    };
-  });
-  route("GET", prefix + "/work", ({ user, url }) => workView(user.id, projectFor(url.searchParams.get("project"), true)));
-
-  route("POST", prefix + "/messages", ({ user, body }) => {
-    const pid = threadKey(projectFor(body.project), body.studio);
-    const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
-    need(["user", "assistant"].includes(body.role) && ["voice", "text"].includes(body.channel), 400, "Mesaj türü geçersiz");
-    return putMessage(user.id, pid, idOf(body.id), body.role, body.channel, text, body.at);
-  });
-
-  route("DELETE", prefix + "/messages", ({ user, url }) => {
-    const pid = threadKey(projectFor(url.searchParams.get("project")), url.searchParams.get("studio"));
-    tx(() => {
-      q("DELETE FROM dot_messages WHERE user_id=? AND project_id=?").run(user.id, pid);
-    });
-    return { ok: true };
-  });
-
-  route("POST", prefix + "/chat", async ({ user, body }) => {
-    const project = projectFor(body.project);
-    const pid = threadKey(project, body.studio);
-    const id = idOf(body.id);
-    const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
-    const entry = putMessage(user.id, pid, id, "user", "text", text, body.at);
-    need(entry.role === "user" && entry.channel === "text" && entry.text === text, 409, "Bu mesaj kimliği başka bir mesaj için kullanıldı.");
-    const replyId = "reply-" + id;
-    const existing = q("SELECT id,role,channel,text,at,proposal,meta FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, replyId);
-    if (existing) {
-      const { proposal, meta, ...message } = existing;
-      const extra = meta ? JSON.parse(meta) : {};
-      return { ...message, ...extra, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
+  function buildBranchRecommendations(branches, pulls, defaultBranch, source) {
+    const recs = [];
+    const openPrHeads = new Set((pulls || []).filter(p => p.state === "open").map(p => p.head));
+    const aheadBranches = (branches || []).filter(b => !b.isDefault && (b.ahead || 0) > 0);
+    if (aheadBranches.length >= 2) {
+      const pick = aheadBranches.slice(0, 4).map(b => b.name);
+      recs.push({
+        kind: "merge_preview",
+        branches: pick,
+        into: defaultBranch,
+        label: "Dalları birlikte önizle",
+        summary: `${pick.join(", ")} dallarında bekleyen değişiklikler var; birleştirmeden önce çakışma kontrolü yap.`
+      });
     }
-    const requestId = JSON.stringify([user.id, pid, id]);
-    if (chatReplies.has(requestId)) return chatReplies.get(requestId);
-    const pendingReply = (async () => {
-      const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
-      const work = project ? workView(user.id, project) : null;
-      const allowWorkspace = !!(capabilities?.workspace || capabilities?.mail);
-      const sysContext = buildDotSystemContext({
-        db,
-        user,
-        project,
-        studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80), live: body.studioState } : null,
-        work,
-        screen: String(body.screen || ""),
-        liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
-        lastError: String(body.lastError || ""),
-        policy: String(body.policy || "auto"),
-        query: text,
-        pendingProposal: body.pendingProposal === true
-      });
-      if (allowWorkspace && typeof getInventorySummary === "function") {
-        try { sysContext.inventory = getInventorySummary(user); } catch { }
+    for (const b of aheadBranches.slice(0, 4)) {
+      if (source === "github" && !openPrHeads.has(b.name)) {
+        recs.push({
+          kind: "open_pr",
+          branch: b.name,
+          into: defaultBranch,
+          label: `${b.name} için PR aç`,
+          summary: `${b.name} dalı ${defaultBranch} dalından ${b.ahead} adım ileride ve henüz açık PR yok.`
+        });
+      } else if (source === "gitmapp") {
+        recs.push({
+          kind: "confirm_merge",
+          branches: [b.name],
+          into: defaultBranch,
+          label: `${b.name} → ${defaultBranch} birleşimini incele`,
+          summary: `${b.name} dalındaki ${b.ahead} değişikliği önizleyip onayınla ${defaultBranch} dalına birleştirebilirsin.`
+        });
       }
-      if (allowWorkspace && body.stageContext && typeof body.stageContext === "object") {
-        sysContext.dotStage = {
-          view: String(body.stageContext.view || "").slice(0, 40),
-          title: String(body.stageContext.title || "").slice(0, 120),
-          selectedId: String(body.stageContext.selectedId || "").slice(0, 80),
-          slideIndex: Number.isInteger(body.stageContext.slideIndex) ? body.stageContext.slideIndex : undefined
-        };
+      if ((b.behind || 0) > 0) {
+        recs.push({
+          kind: "sync_branch",
+          branch: b.name,
+          into: defaultBranch,
+          label: `${b.name} dalını güncelle`,
+          summary: `${defaultBranch} dalı ${b.behind} commit ileride; çakışma riskini düşürmek için güncel tut.`
+        });
       }
-      if (allowWorkspace && body.activeNotice && typeof body.activeNotice === "object") {
-        sysContext.activeNotice = {
-          id: String(body.activeNotice.id || "").slice(0, 80),
-          kind: String(body.activeNotice.kind || "").slice(0, 32),
-          title: String(body.activeNotice.title || "").slice(0, 120),
-          summary: String(body.activeNotice.summary || "").slice(0, 240)
-        };
+    }
+    return recs.slice(0, 6);
+  }
+
+  function localBranchOverview(appId) {
+    const rows = safeAll("SELECT name,head FROM project_branches WHERE app_id=? ORDER BY (name='main') DESC, name ASC", appId);
+    if (!rows.length) {
+      return { defaultBranch: "main", branches: [], pulls: [] };
+    }
+    const readCommit = sha => safeGet("SELECT sha,parent,message,created FROM project_commits WHERE app_id=? AND sha=?", appId, sha);
+    const chain = head => {
+      const out = [];
+      let sha = head;
+      while (sha && out.length < 400) {
+        const c = readCommit(sha);
+        if (!c) break;
+        out.push(c);
+        sha = c.parent;
       }
-      const timing = dotTime(zoneOf(body.zone), clock());
-      const systemPrompt = buildDotSovereignPrompt({
-        channel: "text",
-        timing,
-        context: sysContext,
-        policy: String(body.policy || "auto"),
-        project,
-        studio: !!body.studio
-      }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
-      const { raw: result, failoverNote } = await runDotChatWithFailover({
-        user,
-        messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
-        primaryChat: chatDot,
-        fallbackChat: fallbackChatDot
-      });
-      const answer = parseSovereignReply(result, { canWork: !!(project || body.studio), now: clock(), reminderTime, allowWorkspace });
-      const extra = {
-        tone: answer.tone,
-        ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
-        ...(failoverNote ? { failoverNote } : {}),
-        ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
-        ...(answer.suggestions?.length ? { suggestions: answer.suggestions } : {}),
-        ...(answer.stage ? { stage: answer.stage } : {})
+      return out;
+    };
+    const mainHead = rows.find(r => r.name === "main")?.head || rows[0]?.head || null;
+    const mainChain = chain(mainHead);
+    const mainSet = new Set(mainChain.map(c => c.sha));
+    const branches = rows.map(({ name, head }) => {
+      const own = chain(head);
+      const isDefault = name === "main";
+      const forkAt = own.findIndex(c => mainSet.has(c.sha));
+      const ahead = isDefault ? 0 : (forkAt < 0 ? own.length : forkAt);
+      const base = isDefault || forkAt < 0 ? null : own[forkAt].sha;
+      const behind = isDefault ? 0 : (base ? mainChain.findIndex(c => c.sha === base) : mainChain.length);
+      const last = own[0] || null;
+      return {
+        name,
+        head,
+        isDefault,
+        ahead,
+        behind: behind >= 0 ? behind : 0,
+        lastCommit: last ? { sha: last.sha, message: String(last.message || "").slice(0, 180), date: last.created || null } : null,
+        pr: null
       };
-      return tx(() => {
-        const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
-        q("UPDATE dot_messages SET proposal=?, meta=? WHERE user_id=? AND project_id=? AND id=?")
-          .run(answer.proposal ? JSON.stringify(answer.proposal) : null, JSON.stringify(extra), user.id, pid, replyId);
-        return {
-          ...message,
-          ...extra,
-          ...(answer.proposal ? { proposal: answer.proposal } : {})
-        };
+    });
+    return { defaultBranch: "main", branches, pulls: [] };
+  }
+
+  function mountCoreRoutes(basePrefix, requireUserAuth = false) {
+    const wrap = fn => ctx => {
+      if (requireUserAuth) need(ctx.user, 401, "Dot’u kullanmak için giriş yapman gerekiyor.");
+      return fn(ctx);
+    };
+
+    route("GET", basePrefix + "/state", wrap(({ user, url }) => {
+      const project = projectFor(url.searchParams.get("project"), false, user);
+      const pid = threadKey(project, url.searchParams.get("studio"));
+      const focused = url.searchParams.get("reminder") || "";
+      const queryText = url.searchParams.get("q") || project?.title || "";
+      return {
+        messages: messages(user.id, pid),
+        work: workView(user.id, project),
+        voice: keys(user).length > 0,
+        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : keys(user).length > 0,
+        myApps: listMyApps(user.id),
+        recommendedSkills: searchDotSkills(queryText, 4),
+        reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
+          FROM dot_reminders r LEFT JOIN agent_projects p ON p.id=r.project_id WHERE r.user_id=? AND r.state!='cancelled'
+          ORDER BY (r.id=?) DESC,(r.state='scheduled') DESC, CASE WHEN r.state='scheduled' THEN r.due ELSE -r.due END LIMIT 40`)
+          .all(user.id, ID.test(focused) ? focused : "")
+      };
+    }));
+
+    route("POST", basePrefix + "/messages", wrap(({ user, body }) => {
+      const pid = threadKey(projectFor(body.project, false, user), body.studio);
+      const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
+      need(["user", "assistant"].includes(body.role) && ["voice", "text"].includes(body.channel), 400, "Mesaj türü geçersiz");
+      return putMessage(user.id, pid, idOf(body.id), body.role, body.channel, text, body.at);
+    }));
+
+    route("DELETE", basePrefix + "/messages", wrap(({ user, url }) => {
+      const pid = threadKey(projectFor(url.searchParams.get("project"), false, user), url.searchParams.get("studio"));
+      tx(() => {
+        q("DELETE FROM dot_messages WHERE user_id=? AND project_id=?").run(user.id, pid);
       });
-    })();
-    chatReplies.set(requestId, pendingReply);
-    try { return await pendingReply; } finally { chatReplies.delete(requestId); }
-  });
+      return { ok: true };
+    }));
 
-  route("GET", prefix + "/context", ({ user, url }) => {
-    const project = projectFor(url.searchParams.get("project"));
-    const work = project ? workView(user.id, project) : null;
-    return {
-      context: buildDotSystemContext({
-        db,
-        user,
-        project,
-        studio: url.searchParams.get("studio") ? { title: url.searchParams.get("studioTitle") || "Stüdyo" } : null,
-        work,
-        screen: url.searchParams.get("screen") || "",
-        policy: url.searchParams.get("policy") || "auto",
-        query: url.searchParams.get("q") || ""
-      }),
-      tools: DOT_TOOL_CATALOG
-    };
-  });
-
-  route("POST", prefix + "/verify-live", async ({ body }) => {
-    const targetUrl = String(body.url || "").trim();
-    need(targetUrl.length >= 4 && targetUrl.length <= 400, 400, "Doğrulanacak canlı adres gerekli (ör. https://uygulamam.com)");
-    return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
-  });
-
-  route("POST", prefix + "/voice", async ({ user, body, res }) => {
-    const credentials = keys(user);
-    need(credentials.length, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
-    const project = projectFor(body.project);
-    const sdp = body.sdp;
-    need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
-    const now = clock();
-    const context = {
-      project,
-      studio: !!threadKey(project, body.studio),
-      orchestrate: body.orchestrate === true,
-      policy: String(body.policy || "auto"),
-      screen: String(body.screen || "ana"),
-      zone: zoneOf(body.zone),
-      now,
-      workspace: !!capabilities?.workspace,
-      mail: !!capabilities?.mail
-    };
-    const day = Math.floor(now / 86400000);
-    const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
-      ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
-      WHERE day!=excluded.day OR count<40`).run(user.id, day);
-    need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
-    const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
-    const signal = AbortSignal.timeout(12000);
-    const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
-    let failure;
-    for (const credential of credentials) {
-      for (const selectedModel of models) {
-        const fd = new FormData();
-        fd.set("sdp", sdp);
-        fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
-        let response, answer;
-        try {
-          response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
-            method: "POST", headers: { Authorization: "Bearer " + credential, "OpenAI-Safety-Identifier": safetyId },
-            body: fd, redirect: "error", signal
-          });
-          answer = await response.text();
-        } catch {
-          need(false, 502, "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
-        }
-        if (response.ok) {
-          need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
-          res?.setHeader("Cache-Control", "no-store");
-          return { sdp: answer };
-        }
-        failure = voiceFailure(response.status, answer);
-        if (!failure.retry) need(false, failure.code, failure.message);
-        if (failure.retry === "key") break;
+    route("POST", basePrefix + "/chat", wrap(async ({ user, body }) => {
+      const project = projectFor(body.project, false, user);
+      const pid = threadKey(project, body.studio);
+      const id = idOf(body.id);
+      const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
+      const entry = putMessage(user.id, pid, id, "user", "text", text, body.at);
+      need(entry.role === "user" && entry.channel === "text" && entry.text === text, 409, "Bu mesaj kimliği başka bir mesaj için kullanıldı.");
+      const replyId = "reply-" + id;
+      const existing = q("SELECT id,role,channel,text,at,proposal,meta FROM dot_messages WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, replyId);
+      if (existing) {
+        const { proposal, meta, ...message } = existing;
+        const extra = meta ? JSON.parse(meta) : {};
+        return { ...message, ...extra, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
       }
+      const requestId = JSON.stringify([user.id, pid, id]);
+      if (chatReplies.has(requestId)) return chatReplies.get(requestId);
+      const pendingReply = (async () => {
+        const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
+        const work = project ? workView(user.id, project) : null;
+        const allowWorkspace = !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
+        const sysContext = buildDotSystemContext({
+          db,
+          user,
+          project,
+          studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80), live: body.studioState } : null,
+          work,
+          screen: String(body.screen || ""),
+          liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
+          lastError: String(body.lastError || ""),
+          policy: String(body.policy || "auto"),
+          query: text,
+          pendingProposal: body.pendingProposal === true
+        });
+        if (allowWorkspace && typeof getInventorySummary === "function") {
+          try { sysContext.inventory = getInventorySummary(user); } catch { }
+        }
+        if (allowWorkspace && body.stageContext && typeof body.stageContext === "object") {
+          sysContext.dotStage = {
+            view: String(body.stageContext.view || "").slice(0, 40),
+            title: String(body.stageContext.title || "").slice(0, 120),
+            selectedId: String(body.stageContext.selectedId || "").slice(0, 80),
+            slideIndex: Number.isInteger(body.stageContext.slideIndex) ? body.stageContext.slideIndex : undefined
+          };
+        }
+        if (allowWorkspace && body.activeNotice && typeof body.activeNotice === "object") {
+          sysContext.activeNotice = {
+            id: String(body.activeNotice.id || "").slice(0, 80),
+            kind: String(body.activeNotice.kind || "").slice(0, 32),
+            title: String(body.activeNotice.title || "").slice(0, 120),
+            summary: String(body.activeNotice.summary || "").slice(0, 240)
+          };
+        }
+        const timing = dotTime(zoneOf(body.zone), clock());
+        const systemPrompt = buildDotSovereignPrompt({
+          channel: "text",
+          timing,
+          context: sysContext,
+          policy: String(body.policy || "auto"),
+          project,
+          studio: !!body.studio
+        }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
+        const { raw: result, failoverNote } = await runDotChatWithFailover({
+          user,
+          messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
+          primaryChat: chatDot,
+          fallbackChat: fallbackChatDot
+        });
+        const answer = parseSovereignReply(result, {
+          canWork: !!(project || body.studio),
+          now: clock(),
+          reminderTime,
+          allowWorkspace: allowWorkspace || requireUserAuth,
+          userQuery: text
+        });
+        const stage = allowWorkspace ? answer.stage : null;
+        const proposal = !allowWorkspace && answer.proposal?.kind === "mail_draft" ? null : answer.proposal;
+        const extra = {
+          tone: answer.tone,
+          ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
+          ...(failoverNote ? { failoverNote } : {}),
+          ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
+          ...(answer.suggestions?.length ? { suggestions: answer.suggestions } : {}),
+          ...(stage ? { stage } : {}),
+          ...(answer.webSearch ? { webSearch: answer.webSearch } : {}),
+          ...(answer.branchAction ? { branchAction: answer.branchAction } : {})
+        };
+        return tx(() => {
+          const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
+          q("UPDATE dot_messages SET proposal=?, meta=? WHERE user_id=? AND project_id=? AND id=?")
+            .run(proposal ? JSON.stringify(proposal) : null, JSON.stringify(extra), user.id, pid, replyId);
+          return {
+            ...message,
+            ...extra,
+            ...(proposal ? { proposal } : {})
+          };
+        });
+      })();
+      chatReplies.set(requestId, pendingReply);
+      try { return await pendingReply; } finally { chatReplies.delete(requestId); }
+    }));
+
+    route("GET", basePrefix + "/context", wrap(({ user, url }) => {
+      const project = projectFor(url.searchParams.get("project"), false, user);
+      const work = project ? workView(user.id, project) : null;
+      return {
+        context: buildDotSystemContext({
+          db,
+          user,
+          project,
+          studio: url.searchParams.get("studio") ? { title: url.searchParams.get("studioTitle") || "Stüdyo" } : null,
+          work,
+          screen: url.searchParams.get("screen") || "",
+          policy: url.searchParams.get("policy") || "auto",
+          query: url.searchParams.get("q") || ""
+        }),
+        tools: DOT_TOOL_CATALOG
+      };
+    }));
+
+    route("POST", basePrefix + "/verify-live", wrap(async ({ body }) => {
+      const targetUrl = String(body.url || "").trim();
+      need(targetUrl.length >= 4 && targetUrl.length <= 400, 400, "Doğrulanacak canlı adres gerekli (ör. https://uygulamam.com)");
+      return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
+    }));
+
+    route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
+      const credentials = keys(user);
+      need(credentials.length, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
+      const project = projectFor(body.project, false, user);
+      const sdp = body.sdp;
+      need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
+      const now = clock();
+      const context = {
+        project,
+        studio: !!threadKey(project, body.studio),
+        orchestrate: body.orchestrate === true,
+        policy: String(body.policy || "auto"),
+        screen: String(body.screen || "ana"),
+        zone: zoneOf(body.zone),
+        now,
+        workspace: !requireUserAuth && !!capabilities?.workspace,
+        mail: !requireUserAuth && !!capabilities?.mail
+      };
+      const day = Math.floor(now / 86400000);
+      const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
+        WHERE day!=excluded.day OR count<40`).run(user.id, day);
+      need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
+      const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
+      const signal = AbortSignal.timeout(12000);
+      const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
+      let failure;
+      for (const credential of credentials) {
+        for (const selectedModel of models) {
+          const fd = new FormData();
+          fd.set("sdp", sdp);
+          fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
+          let response, answer;
+          try {
+            response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
+              method: "POST", headers: { Authorization: "Bearer " + credential, "OpenAI-Safety-Identifier": safetyId },
+              body: fd, redirect: "error", signal
+            });
+            answer = await response.text();
+          } catch {
+            need(false, 502, "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
+          }
+          if (response.ok) {
+            need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
+            res?.setHeader("Cache-Control", "no-store");
+            return { sdp: answer };
+          }
+          failure = voiceFailure(response.status, answer);
+          if (!failure.retry) need(false, failure.code, failure.message);
+          if (failure.retry === "key") break;
+        }
+      }
+      need(false, failure.code, failure.message);
+    }));
+
+    route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {
+      const pid = threadKey(projectFor(body.project, false, user), body.studio);
+      const id = idOf(body.id);
+      const title = content(body.title, 2, 240, "Hatırlatma 2–240 karakter olmalı");
+      const due = reminderTime(body.at);
+      return tx(() => {
+        ensure(user.id, pid);
+        const read = () => q("SELECT id,title,due,state FROM dot_reminders WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, id);
+        const existing = read();
+        if (existing) return existing;
+        need(due > clock() && due < clock() + 366 * 86400000, 400, "Hatırlatma zamanı gelecek bir yıl içinde olmalı");
+        const count = q("SELECT count(*) AS n FROM dot_reminders WHERE user_id=? AND state='scheduled'").get(user.id).n;
+        need(count < 100, 409, "En fazla 100 bekleyen hatırlatma ekleyebilirsin");
+        q("INSERT INTO dot_reminders(user_id,project_id,id,title,due) VALUES(?,?,?,?,?)").run(user.id, pid, id, title, due);
+        return read();
+      });
+    }));
+
+    route("DELETE", basePrefix + "/reminders/:id", wrap(({ user, params, url }) => {
+      const pid = threadKey(projectFor(url.searchParams.get("project"), false, user), url.searchParams.get("studio"));
+      tx(() => {
+        q("UPDATE dot_reminders SET state='cancelled' WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
+        q("DELETE FROM dot_push_queue WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
+      });
+      return { ok: true };
+    }));
+
+    function pushKey() {
+      const row = q("SELECT v FROM server_settings WHERE k='dot_push_key'").get();
+      if (row) return JSON.parse(decKey(row.v));
+      const proposed = newPushKey();
+      q("INSERT OR IGNORE INTO server_settings(k,v) VALUES('dot_push_key',?)").run(encKey(JSON.stringify(proposed)));
+      return JSON.parse(decKey(q("SELECT v FROM server_settings WHERE k='dot_push_key'").get().v));
     }
-    need(false, failure.code, failure.message);
-  });
+
+    route("GET", basePrefix + "/push", wrap(({ user, url }) => ({
+      publicKey: pushKey().publicKey,
+      subscribed: !!q("SELECT 1 FROM dot_push_devices WHERE user_id=? AND endpoint=?").get(user.id, url.searchParams.get("endpoint"))
+    })));
+
+    route("POST", basePrefix + "/push", wrap(({ user, body }) => {
+      const subscription = pushSubscription(body);
+      need(subscription, 400, "Bu tarayıcının bildirim aboneliği doğrulanamadı");
+      tx(() => {
+        const existing = q("SELECT user_id FROM dot_push_devices WHERE endpoint=?").get(subscription.endpoint);
+        const count = q("SELECT count(*) AS n FROM dot_push_devices WHERE user_id=?").get(user.id).n;
+        need(existing?.user_id === user.id || count < 8, 409, "Bu hesapta en fazla 8 bildirim cihazı olabilir");
+        if (existing?.user_id && existing.user_id !== user.id) q("DELETE FROM dot_push_devices WHERE endpoint=?").run(subscription.endpoint);
+        q(`INSERT INTO dot_push_devices(endpoint,user_id,keys) VALUES(?,?,?)
+          ON CONFLICT(endpoint) DO UPDATE SET keys=excluded.keys`).run(subscription.endpoint, user.id, encKey(JSON.stringify(subscription.keys)));
+      });
+      return { ok: true };
+    }));
+
+    route("DELETE", basePrefix + "/push", wrap(({ user, url }) => {
+      q("DELETE FROM dot_push_devices WHERE user_id=? AND endpoint=?").run(user.id, url.searchParams.get("endpoint"));
+      return { ok: true };
+    }));
+
+    route("GET", basePrefix + "/apps/:appId/branches", wrap(async ({ user, params, url }) => {
+      const appId = String(params.appId || "").trim();
+      need(appId.length >= 1 && appId.length <= 128 && /^[A-Za-z0-9_-]+$/.test(appId), 400, "Geçerli bir proje kimliği gerekli");
+      const app = typeof ownApp === "function" ? ownApp(user, appId) : safeGet("SELECT * FROM apps WHERE id=?", appId);
+      need(app, 404, "Proje bulunamadı");
+      need(app.owner_id === user.id || isAdmin(user), 403, "Bu projenin dallarını görme yetkin yok");
+
+      const customRemote = safeGet("SELECT url FROM project_git_remotes WHERE app_id=?", app.id)?.url;
+      const repoUrl = customRemote || app.github_repo || "";
+      const repoMatch = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(repoUrl);
+      const repoFullName = repoMatch ? `${repoMatch[1]}/${repoMatch[2]}` : "";
+      const reqSource = url.searchParams.get("source") || "";
+      const local = localBranchOverview(app.id);
+
+      let source = "gitmapp";
+      let defaultBranch = local.defaultBranch;
+      let branches = local.branches;
+      let pulls = local.pulls;
+
+      if (reqSource !== "gitmapp" && repoFullName && typeof ghApi === "function" && user.github_token && (reqSource === "github" || !branches.length)) {
+        const base = "/repos/" + repoFullName;
+        const soft = async p => { try { const r = await ghApi(user.github_token, "GET", p); return r?.ok ? r.data : null; } catch { return null; } };
+        const [repoInfo, ghBranches, ghPulls] = await Promise.all([
+          soft(base),
+          soft(base + "/branches?per_page=25"),
+          soft(base + "/pulls?state=open&per_page=20")
+        ]);
+        if (Array.isArray(ghBranches) && ghBranches.length) {
+          source = "github";
+          defaultBranch = repoInfo?.default_branch || "main";
+          pulls = Array.isArray(ghPulls) ? ghPulls.map(p => ({
+            number: p.number,
+            title: p.title,
+            state: p.merged_at ? "merged" : p.state,
+            head: p.head?.ref || "",
+            base: p.base?.ref || defaultBranch,
+            url: p.html_url || null
+          })) : [];
+          const pullMap = new Map(pulls.map(p => [p.head, p]));
+          const others = ghBranches.filter(b => b.name !== defaultBranch).slice(0, 8);
+          const compared = await Promise.all(others.map(b => soft(`${base}/compare/${encodeURIComponent(defaultBranch)}...${encodeURIComponent(b.name)}`)));
+          branches = [
+            {
+              name: defaultBranch,
+              head: ghBranches.find(b => b.name === defaultBranch)?.commit?.sha || null,
+              isDefault: true,
+              ahead: 0,
+              behind: 0,
+              lastCommit: null,
+              pr: null
+            },
+            ...others.map((b, i) => {
+              const cmp = compared[i];
+              const last = cmp?.commits?.[cmp.commits.length - 1];
+              return {
+                name: b.name,
+                head: b.commit?.sha || null,
+                isDefault: false,
+                ahead: cmp ? cmp.ahead_by : 0,
+                behind: cmp ? cmp.behind_by : 0,
+                lastCommit: last ? { sha: last.sha, message: String(last.commit?.message || "").split("\n")[0].slice(0, 160), date: last.commit?.author?.date || null } : null,
+                pr: pullMap.get(b.name) || null
+              };
+            })
+          ];
+        }
+      }
+
+      if (!branches.length) {
+        branches = [{
+          name: defaultBranch,
+          head: null,
+          isDefault: true,
+          ahead: 0,
+          behind: 0,
+          lastCommit: { sha: null, message: "Henüz ayrı çalışma dalı açılmadı", date: app.updated || null },
+          pr: null
+        }];
+      }
+
+      return {
+        app: { id: app.id, title: app.title || "Proje", status: app.status || "draft", githubRepo: repoFullName || null },
+        source,
+        defaultBranch,
+        branches,
+        pulls,
+        recommendations: buildBranchRecommendations(branches, pulls, defaultBranch, source)
+      };
+    }));
+
+    if (requireUserAuth) {
+      route("GET", basePrefix + "/notes", wrap(({ user, url }) => {
+        const query = String(url?.searchParams?.get("q") || "").trim().toLowerCase().slice(0, 120);
+        const tag = String(url?.searchParams?.get("tag") || "").trim().toLowerCase().slice(0, 32);
+        let items = safeAll(
+          "SELECT id,title,body,tags,ref_kind,ref_id,pinned,created,updated FROM dot_notes WHERE user_id=? ORDER BY pinned DESC, updated DESC LIMIT 60",
+          user.id
+        ).map(n => ({ ...n, tags: safeJsonArray(n.tags), pinned: !!n.pinned }));
+        if (query) {
+          items = items.filter(n =>
+            n.title.toLowerCase().includes(query) ||
+            n.body.toLowerCase().includes(query) ||
+            n.tags.some(t => t.toLowerCase().includes(query))
+          );
+        }
+        if (tag) items = items.filter(n => n.tags.some(t => t.toLowerCase() === tag));
+        return { items, notes: items };
+      }));
+
+      route("POST", basePrefix + "/notes", wrap(({ user, body }) => {
+        const title = String(body.title || "").trim().slice(0, 180);
+        const contentBody = String(body.body || "").trim().slice(0, 8000);
+        need(title.length >= 1 || contentBody.length >= 1, 400, "Not başlığı veya içeriği gerekli.");
+        const now = clock();
+        const id = "dn_" + randomUUID().replace(/-/g, "").slice(0, 14);
+        const rawTags = Array.isArray(body.tags)
+          ? body.tags
+          : typeof body.tags === "string"
+            ? body.tags.split(",")
+            : [];
+        const tags = rawTags.map(t => String(t || "").trim().slice(0, 32)).filter(Boolean).slice(0, 8);
+        const finalTitle = title || contentBody.slice(0, 60);
+        const finalBody = contentBody || finalTitle;
+        const refKind = String(body.refKind || body.ref_kind || "").trim().slice(0, 32);
+        const refId = String(body.refId || body.ref_id || "").trim().slice(0, 128);
+        q("INSERT INTO dot_notes(id,user_id,title,body,tags,ref_kind,ref_id,pinned,created,updated) VALUES(?,?,?,?,?,?,?,0,?,?)")
+          .run(id, user.id, finalTitle, finalBody, JSON.stringify(tags), refKind, refId, now, now);
+        return { ok: true, note: { id, title: finalTitle, body: finalBody, tags, ref_kind: refKind, ref_id: refId, pinned: false, created: now, updated: now } };
+      }));
+
+      route("DELETE", basePrefix + "/notes/:id", wrap(({ user, params }) => {
+        const noteId = String(params.id || "").trim();
+        need(noteId.length >= 3 && noteId.length <= 128, 400, "Geçersiz not kimliği.");
+        q("DELETE FROM dot_notes WHERE id=? AND user_id=?").run(noteId, user.id);
+        return { ok: true };
+      }));
+    }
+  }
+
+  mountCoreRoutes(prefix, false);
+  if (userPrefix) mountCoreRoutes(userPrefix, true);
+
+  route("GET", prefix + "/work", ({ user, url }) => workView(user.id, projectFor(url.searchParams.get("project"), true, user)));
 
   route("POST", prefix + "/work", ({ user, body }) => {
-    const project = projectFor(body.project, true);
+    const project = projectFor(body.project, true, user);
     const { id: pid } = project;
     const id = idOf(body.id);
     const text = content(body.text, 8, 4000, "Kod isteğini biraz daha ayrıntılı yaz");
@@ -617,13 +953,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   });
 
   route("DELETE", prefix + "/work/queue/:id", ({ user, params, url }) => {
-    const { id: pid } = projectFor(url.searchParams.get("project"), true);
+    const { id: pid } = projectFor(url.searchParams.get("project"), true, user);
     q("UPDATE dot_work_requests SET status='cancelled' WHERE user_id=? AND project_id=? AND id=? AND status IN ('queued','blocked')")
       .run(user.id, pid, params.id);
     return { ok: true };
   });
   route("POST", prefix + "/work/answer", ({ user, body }) => {
-    const project = projectFor(body.project, true);
+    const project = projectFor(body.project, true, user);
     const session = currentWork(user.id, project);
     need(session?.status === "soru" && session.current.id === body.run, 409, "Ajanın sorusu değişti. Ekranı yenile.");
     const questions = session.current.questions || [];
@@ -633,7 +969,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     return workView(user.id, project);
   });
   route("POST", prefix + "/work/stop", ({ user, body }) => {
-    const project = projectFor(body.project, true);
+    const project = projectFor(body.project, true, user);
     const session = currentWork(user.id, project);
     need(liveStates.includes(session?.status) && session.current?.id === body.run, 409, "Kod işi artık çalışmıyor. Ekranı yenile.");
     tx(() => {
@@ -643,60 +979,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     return workView(user.id, project);
   });
 
-  route("POST", prefix + "/reminders", ({ user, body }) => {
-    const pid = threadKey(projectFor(body.project), body.studio);
-    const id = idOf(body.id);
-    const title = content(body.title, 2, 240, "Hatırlatma 2–240 karakter olmalı");
-    const due = reminderTime(body.at);
-    return tx(() => {
-      ensure(user.id, pid);
-      const read = () => q("SELECT id,title,due,state FROM dot_reminders WHERE user_id=? AND project_id=? AND id=?").get(user.id, pid, id);
-      const existing = read();
-      if (existing) return existing;
-      need(due > clock() && due < clock() + 366 * 86400000, 400, "Hatırlatma zamanı gelecek bir yıl içinde olmalı");
-      const count = q("SELECT count(*) AS n FROM dot_reminders WHERE user_id=? AND state='scheduled'").get(user.id).n;
-      need(count < 100, 409, "En fazla 100 bekleyen hatırlatma ekleyebilirsin");
-      q("INSERT INTO dot_reminders(user_id,project_id,id,title,due) VALUES(?,?,?,?,?)").run(user.id, pid, id, title, due);
-      return read();
-    });
-  });
-  route("DELETE", prefix + "/reminders/:id", ({ user, params, url }) => {
-    const pid = url.searchParams.get("project") || "";
-    tx(() => {
-      q("UPDATE dot_reminders SET state='cancelled' WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
-      q("DELETE FROM dot_push_queue WHERE user_id=? AND project_id=? AND id=?").run(user.id, pid, params.id);
-    });
-    return { ok: true };
-  });
-
-  function pushKey() {
+  function pushKeySync() {
     const row = q("SELECT v FROM server_settings WHERE k='dot_push_key'").get();
     if (row) return JSON.parse(decKey(row.v));
     const proposed = newPushKey();
     q("INSERT OR IGNORE INTO server_settings(k,v) VALUES('dot_push_key',?)").run(encKey(JSON.stringify(proposed)));
     return JSON.parse(decKey(q("SELECT v FROM server_settings WHERE k='dot_push_key'").get().v));
   }
-  route("GET", prefix + "/push", ({ user, url }) => ({
-    publicKey: pushKey().publicKey,
-    subscribed: !!q("SELECT 1 FROM dot_push_devices WHERE user_id=? AND endpoint=?").get(user.id, url.searchParams.get("endpoint"))
-  }));
-  route("POST", prefix + "/push", ({ user, body }) => {
-    const subscription = pushSubscription(body);
-    need(subscription, 400, "Bu tarayıcının bildirim aboneliği doğrulanamadı");
-    tx(() => {
-      const existing = q("SELECT user_id FROM dot_push_devices WHERE endpoint=?").get(subscription.endpoint);
-      const count = q("SELECT count(*) AS n FROM dot_push_devices WHERE user_id=?").get(user.id).n;
-      need(existing?.user_id === user.id || count < 8, 409, "Bu hesapta en fazla 8 bildirim cihazı olabilir");
-      if (existing?.user_id && existing.user_id !== user.id) q("DELETE FROM dot_push_devices WHERE endpoint=?").run(subscription.endpoint);
-      q(`INSERT INTO dot_push_devices(endpoint,user_id,keys) VALUES(?,?,?)
-        ON CONFLICT(endpoint) DO UPDATE SET keys=excluded.keys`).run(subscription.endpoint, user.id, encKey(JSON.stringify(subscription.keys)));
-    });
-    return { ok: true };
-  });
-  route("DELETE", prefix + "/push", ({ user, url }) => {
-    q("DELETE FROM dot_push_devices WHERE user_id=? AND endpoint=?").run(user.id, url.searchParams.get("endpoint"));
-    return { ok: true };
-  });
 
   function continueWork() {
     const pending = q("SELECT * FROM dot_work_requests WHERE status='queued' ORDER BY at LIMIT 30").all();
@@ -759,12 +1048,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           .run(now + 60000, ...args, now);
         if (!claim.changes) return;
         const retire = () => q("DELETE FROM dot_push_queue" + where).run(...args);
-        if (!isAdmin(job) || job.due <= now - 86400000) return retire();
+        const needsAdminPush = !userPrefix || (Boolean(job.project_id) && !String(job.project_id).startsWith("studio:"));
+        if ((needsAdminPush && !isAdmin(job)) || job.due <= now - 86400000) return retire();
         let status;
         try {
           const keys = JSON.parse(decKey(job.keys));
           status = await sendDotPush({ endpoint: job.endpoint, keys }, { type: "dot-reminder", id: job.id },
-            "mailto:" + job.email, pushKey(), fetchImpl);
+            "mailto:" + job.email, pushKeySync(), fetchImpl);
         } catch { status = 0; }
         if (status === 404 || status === 410) q("DELETE FROM dot_push_devices WHERE endpoint=? AND user_id=?").run(job.endpoint, job.user_id);
         else if (status >= 200 && status < 300 || job.attempts >= 5) retire();

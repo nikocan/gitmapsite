@@ -489,7 +489,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const a = ownAgent(user, params.id);
     need(a.active, 409, "Bu Dot şu an pasif durumda.");
     const perms = normalizePerms(jparse(a.permissions_json, {}));
-    const text = clip(body.message, 3000);
+    const text = clip(body.message ?? body.text, 3000);
     need(text.length >= 2, 400, "Dot’a konuşarak veya yazarak kısa bir talimat verin.");
     const channel = body.channel === "voice" ? "voice" : "text";
 
@@ -679,7 +679,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(params.aid, user.id);
     need(ap, 404, "Onay kaydı bulunamadı.");
     need(ap.status === "pending", 409, "Bu onay kaydı zaten sonuçlandırılmış.");
-    const approved = !!body.approve;
+    const approved = body.approve !== undefined ? !!body.approve : String(body.decision || "").toLowerCase() === "approve";
     q("UPDATE dot_factory_approvals SET status=?, decided_at=? WHERE id=?").run(approved ? "approved" : "rejected", nowSql(), ap.id);
     audit(user.id, ap.agent_id, approved ? "approval_granted" : "approval_rejected", `İnsan onayı: ${approved ? "onaylandı" : "reddedildi"} (${ap.kind})`);
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")

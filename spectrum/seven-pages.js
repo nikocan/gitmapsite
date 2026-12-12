@@ -1669,36 +1669,41 @@ const VOX={audio:null,gen:0,controller:null,
  voices(){try{return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^tr/i.test(v.lang))}catch(e){return []}},
  score(v){const n=v.name||"";let s=0;if(/natural|neural/i.test(n))s+=60;if(/online/i.test(n))s+=25;if(/premium|enhanced|geliştirilmiş|gelişmiş/i.test(n))s+=45;if(/google/i.test(n))s+=30;if(/emel|ahmet|yelda|filiz|cem/i.test(n))s+=8;if(/espeak|compact|eloquence/i.test(n))s-=60;return s},
  best(){const vs=this.voices();return vs.find(v=>v.name===GS.ttsVoice)||[...vs].sort((a,b)=>this.score(b)-this.score(a))[0]||null},
- cloud(){return !!(window.__gmHealth&&window.__gmHealth.tts)&&GS.ttsCloud!==false},
+ cloud(){return !!(window.__gmHealth&&window.__gmHealth.tts||TOK.get())&&GS.ttsCloud!==false},
  stop(){this.gen++;this.controller?.abort();try{window.speechSynthesis?.cancel()}catch(e){}this.audio?.pause();this.audio=null},
  parts(t){const out=[];let cur="";(t.match(/[^.!?…;:]+[.!?…;:]*/g)||[t]).forEach(x=>{if((cur+x).length>200&&cur){out.push(cur.trim());cur=x}else cur+=x});if(cur.trim())out.push(cur.trim());return out},
  async say(text,o={}){this.stop();const id=this.gen;const clean=cpSpeakText(text);if(!clean)return;
-  if(GS.ttsCloud!==false&&!o.browser){
-   if(!this.cloud())return "Doğal ses şu anda kullanılamıyor.";
+  let cloudErr="";
+  if(GS.ttsCloud!==false&&!o.browser&&this.cloud()){
    const ctl=new AbortController();this.controller=ctl;const {signal}=ctl;
    let url,audio;
    try{
     const tk=TOK.get();const r=await fetch(API+"/api/ai/tts",{method:"POST",signal,headers:{"Content-Type":"application/json",...(tk?{Authorization:"Bearer "+tk}:{})},body:JSON.stringify({text:clean.slice(0,1200),voice:GS.ttsCloudVoice||DEFAULT_ASSISTANT_VOICE})});
-    if(!r.ok){const data=await r.json().catch(()=>({}));return r.status===429||/429/.test(data.error||"")?"Doğal ses sağlayıcısının kullanım sınırına ulaşıldı.":"Doğal ses üretilemedi."}
-    const blob=await r.blob();if(signal.aborted)return;
-    if(!blob.size||!blob.type.startsWith("audio/"))return "Oynatılabilir ses kaydı gelmedi.";
-    url=URL.createObjectURL(blob);audio=new Audio(url);audio.playbackRate=GS.ttsRate||1;this.audio=audio;
-    return await new Promise(resolve=>{
-     audio.onplaying=()=>o.onStart?.();audio.onended=()=>resolve();audio.onerror=()=>resolve("Ses kaydı oynatılamadı.");
-     signal.addEventListener("abort",()=>resolve(),{once:true});audio.play().catch(()=>resolve(signal.aborted?undefined:"Ses oynatılamadı. Dinle düğmesiyle tekrar başlat."));
-    });
-   }catch(e){if(!signal.aborted)return "Doğal sese bağlanılamadı."}
+    if(!r.ok){const data=await r.json().catch(()=>({}));cloudErr=r.status===429||/429/.test(data.error||"")?"Doğal ses kullanım sınırına ulaşıldı.":"Doğal ses üretilemedi."}
+    else{
+     const blob=await r.blob();if(signal.aborted)return;
+     if(!blob.size||!blob.type.startsWith("audio/")){cloudErr="Oynatılabilir ses kaydı gelmedi.";}
+     else{
+      url=URL.createObjectURL(blob);audio=new Audio(url);audio.playbackRate=GS.ttsRate||1;this.audio=audio;
+      const playErr=await new Promise(resolve=>{
+       audio.onplaying=()=>o.onStart?.();audio.onended=()=>resolve();audio.onerror=()=>resolve("Ses kaydı oynatılamadı.");
+       signal.addEventListener("abort",()=>resolve(),{once:true});audio.play().catch(()=>resolve(signal.aborted?undefined:"Ses oynatılamadı."));
+      });
+      if(!playErr||signal.aborted)return playErr;
+      cloudErr=playErr;
+     }
+    }
+   }catch(e){if(signal.aborted)return;cloudErr="Doğal sese bağlanılamadı."}
    finally{if(url)URL.revokeObjectURL(url);if(this.audio===audio)this.audio=null;if(this.controller===ctl)this.controller=null}
-   return;
   }
-  const s=window.speechSynthesis;if(!s||id!==this.gen)return;
-  const v=this.best();if(!v)return "Bu cihazda Türkçe tarayıcı sesi bulunamadı.";const ps=this.parts(clean);o.onStart?.();
+  const s=window.speechSynthesis;if(!s||id!==this.gen)return cloudErr||"Bu cihazda ses sentezi desteklenmiyor.";
+  const v=this.best();const ps=this.parts(clean);o.onStart?.();
   const ctl=new AbortController();this.controller=ctl;
   return new Promise(resolve=>{
    let i=0;const timer=setTimeout(()=>finish("Tarayıcı sesi zaman aşımına uğradı."),Math.max(4000,clean.length*95));
    const finish=(error)=>{clearTimeout(timer);if(this.controller===ctl)this.controller=null;resolve(error)};
    ctl.signal.addEventListener("abort",()=>finish(),{once:true});
-   const next=()=>{if(ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish("Tarayıcı sesi oynatılamadı.");s.speak(u)};
+   const next=()=>{if(ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish(cloudErr||"Tarayıcı sesi oynatılamadı.");try{s.resume?.();s.speak(u)}catch{finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}};
    next();
   })}};
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynthesis&&window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",()=>{})}catch(e){}
@@ -1947,7 +1952,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   setVoicePreparing(true);R.current.talking=true;
   const options={onStart:()=>{if(id!==voicePlay.current||!active())return;setVoicePreparing(false);setTalking(true)}};
   let error=await VOX.say(text,options);
-  if(error&&R.current.dot&&id===voicePlay.current&&active()&&GS.ttsCloud!==false&&VOX.best()){
+  if(error&&R.current.dot&&id===voicePlay.current&&active()&&GS.ttsCloud!==false){
    error=await VOX.say(text,{...options,browser:true});
   }
 
@@ -2165,7 +2170,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} isAdmin=${!!auth.user?.admin} openAccount=${dot.openAccount}
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
-   openRealtime=${auth.user?.admin?()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}:null}
+   openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}/>`;
  }

@@ -2097,7 +2097,7 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
  return html`<section class="explore project-flow">
   <header class="git8-head">
    <div class="git8-identity"><span class="git8-mark"><${Icon} n="automation" s=${24}/></span><div><h1>Git8</h1><p>Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder.</p></div></div>
-   ${auth.user?.admin&&html`<${DotButton}/>`}
+   <${DotButton}/>
    ${request.data&&html`<button type="button" ref=${createButton} class="btn git8-primary" aria-disabled=${busy} onClick=${()=>{if(busy)return;if(!editor||editor.id){openEditor();return}setSection("rules");requestAnimationFrame(()=>document.querySelector("#git8-rule-name")?.focus())}}><${Icon} n="plus" s=${17}/> Yeni otomasyon</button>`}
   </header>
   ${!apiOn&&(healthError?html`<div class="box" role="alert">Git8 sunucusuna ulaşılamadı. <button type="button" class="btn g s" onClick=${retry}>Tekrar dene</button></div>`:html`<p class="box" role="status">Git8 yükleniyor…</p>`)}
