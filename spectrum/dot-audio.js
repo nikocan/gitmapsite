@@ -77,7 +77,7 @@
 
   function createDotAudio(win = root) {
     let ctx = null;
-    let muted = safeStorageGet(MUTE_KEY) === "1";
+    let muted = safeStorageGet(MUTE_KEY) !== "0";
     let speaking = false;
     let thinking = false;
     let listening = false;

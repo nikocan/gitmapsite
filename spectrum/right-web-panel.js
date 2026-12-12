@@ -222,6 +222,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     onImportToStudio,
     onAddPageToProject,
     onAfterImport,
+    navigationRef,
     embedded = false
   }) {
     const [bookmarks, setBookmarks] = useState(() => readWebBookmarks());
@@ -546,6 +547,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       }
     }
 
+    React.useLayoutEffect(() => {
+      if (!navigationRef) return;
+      navigationRef.current = loadPage;
+      return () => { navigationRef.current = null; };
+    });
     const reloadOrStop = () => {
       if (busy) {
         try { abortRef.current?.abort(); } catch {}
@@ -1169,11 +1175,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
           </form>
 
-          <div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
+          ${bookmarks.length>0 && html`<div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
             <div class="ag-bmlist">
-              ${bookmarks.length === 0 ? html`
-                <span class="ag-bm-empty">Sık kullanılanlar boş · yıldızla veya ekle</span>
-              ` : bookmarks.map((b) => {
+              ${bookmarks.map((b) => {
                 const isCur = sameWebUrl(b.url, currentWebUrl);
                 const letter = (b.label || hostLabel(b.url)).charAt(0).toUpperCase();
                 return html`
@@ -1192,7 +1196,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <button type="button" class=${"ag-bm-add" + (bmPopOpen ? " on" : "")} aria-expanded=${bmPopOpen} aria-label="Sık kullanılanları yönet veya ekle" title="Sık kullanılan ekle" onClick=${() => (bmPopOpen ? setBmPopOpen(false) : openBookmarkManager(null))}>
               <${Icon} n="plus" s=${12}/><span>Ekle</span>
             </button>
-          </div>
+          </div>`}
 
           ${bmPopOpen && html`
             <div class="ag-bmpop" role="dialog" aria-label="Sık kullanılanlar yöneticisi">
@@ -1226,8 +1230,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         </div>
 
         <div class="ag-reference-bar">
-          <button type="button" class="ag-web-chip" aria-pressed=${referencePicking} disabled=${!livePage || busy || capturing || embedFallback}
-            onClick=${() => changeReferencePicking(!referencePicking)}><${Icon} n="cursor" s=${14}/> Tasarım seç</button>
+          ${livePage && !embedFallback && html`<button type="button" class="ag-web-chip" aria-pressed=${referencePicking} disabled=${busy || capturing}
+            onClick=${() => changeReferencePicking(!referencePicking)}><${Icon} n="cursor" s=${14}/> Tasarım seç</button>`}
           <button type="button" class="ag-web-chip" onClick=${() => { changeReferencePicking(false); openReference(); }}><${Icon} n="image" s=${14}/> Ekran görüntüsü ekle</button>
           ${referencePicking && html`<span role="status">Sayfada bir görsele veya bölüme dokun.</span>`}
         </div>
@@ -1273,8 +1277,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               ></iframe>
             `) : !busy && !error && html`
               <div class="ag-reader-card" style=${{ marginTop: 18, maxWidth: 460 }}>
-                <h3>Web Sayfası Aç, Gez ve ✨ Sihirli Yakala</h3>
-                <p>Adres çubuğuna istediğin siteyi yazıp <b>Enter</b>’a bas. Bağlantılara tıklayarak alt sayfalarda ileri-geri gezebilir, <b>Sihirli Yakala</b> ile sayfayı sonuna kadar yakalayıp <b>Tasarım Alanı</b>’nda istediğin değişikliği yapabilir veya <b>Stüdyo</b>’da ajanla uygulamaya/web sayfasına çevirebilirsin.</p>
+                <h3>Web’de gezin</h3>
+                <p>Bir adres gir. Sayfayı tasarımına eklemek için Sihirli Yakala’yı kullan.</p>
                 ${recentUrls.length > 0 && html`
                   <div class="ag-recent-wrap">
                     <small>Son gezilen sayfalar</small>
@@ -1620,7 +1624,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     onOpenStudioTab,
     go
   }) {
-    const [tab, setTab] = useState("output"); // "work" | "output" | "web" | "code" | "server" | "connect"
+    const [tab, setTab] = useState("output");
+    const webNavigation = useRef(null);
+    const lastNavigation = useRef(null);
+    useEffect(() => {
+      if (!open || tab !== "web" || panelIntent?.tab !== "web" || !panelIntent.url ||
+          !webNavigation.current || lastNavigation.current === panelIntent.nonce) return;
+      lastNavigation.current = panelIntent.nonce;
+      webNavigation.current(panelIntent.url);
+    }, [open, tab, panelIntent]);
+
     const workBusy = WorkPanel ? WorkPanel.useWorkBusy() : false;
     const [connectProvider, setConnectProvider] = useState("hostinger");
     const [serverSubTab, setServerSubTab] = useState("hosting");
@@ -2126,6 +2139,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
           ${tab === "web" && html`
             <${LiveWebExplorer}
+              navigationRef=${webNavigation}
               auth=${auth}
               openAuth=${openAuth}
               myApps=${myApps}

@@ -113,5 +113,86 @@
 .gm-dot-domains li { justify-content: space-between; }
 .gm-dot-empty { margin: auto; padding: 22px; text-align: center; }
 .work-bar .gm-dot-trigger { flex: none; }
-@media (max-width: 820px) { .work-bar .gm-dot-trigger { display: none; } }
 @media (prefers-reduced-motion: reduce) { .gm-dot-orb i { animation: none !important; } }
+
+/* A single call, with controls in the work bar while following a task. */
+.dot-controls-slot, .dot-mini, .dot-wave, .dot-line, .gm-dot-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.dot-controls-slot { flex:none; }
+.dot-controls-slot:empty { display:none; }
+.dot-wave { gap:2px; height:22px; width:21px; flex:none }
+.dot-wave i { width:2.5px; height:7px; border-radius:9px; background:currentColor }
+.dot-wave i:nth-child(2), .dot-wave i:nth-child(4) { height:14px; animation-delay:-.32s }
+.dot-wave i:nth-child(3) { height:20px; animation-delay:-.52s }
+.dot-wave i:last-child { animation-delay:-.65s }
+@media(prefers-reduced-motion:no-preference) {
+  :is([data-phase="speaking"],[data-phase="listening"]) .dot-wave i {
+    animation-name:gm-dot-wave; animation-duration:690ms; animation-iteration-count:infinite; animation-direction:alternate;
+  }
+}
+.dot-controls-slot .gm-dot-trigger, .dot-mini .gm-dot-trigger {
+  background:var(--sv-signal,#cbfa79); color:#131619; font:650 14px/1 system-ui;
+  min-height:38px; padding:0 14px; border:0; border-radius:99px; cursor:pointer;
+}
+.dot-mini { gap:4px; --dot-surface:var(--spectrum-panel,#252b30); --dot-text:var(--spectrum-text,#fff); --dot-accent:var(--sv-signal,#81eed1) }
+.dot-mini .gm-dot-button { min-height:38px; min-width:38px; width:38px; padding:0 }
+.dot-mini .gm-dot-mic span { display:none }
+.dot-mini-state { font-size:12px; font-weight:500 }
+.dot-mini .gm-dot-end svg, .dot-focus-call .gm-dot-end svg { transform:none }
+.dot-mini[data-phase="listening"] .gm-dot-mic { background:#adf5d7; color:#10352c }
+.dot-mini .gm-dot-trigger:focus-visible, .dot-controls-slot button:focus-visible, .dot-options button:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+.dot-focus-call button:not(:disabled):hover,.dot-controls-slot button:hover { filter:brightness(.91) }
+.ui-dialog.gm-dot-dialog.dot-focus-call {
+  --dot-background:#0d1014; --dot-text:#f3f6f7; --dot-muted:#aab4bf; --dot-surface:#242a32; --dot-accent:#96f5cf;
+  margin:0; inset:0; width:100%; height:var(--app-h,100%); max-height:none; max-width:none; border-radius:0;
+  background:radial-gradient(ellipse at 50% 30%, #142029 0%,transparent 65%),var(--dot-background);
+}
+.dot-conversation { display:flex; flex-direction:column; height:100%; min-height:0; font:16px/1.6 system-ui,sans-serif }
+.dot-conversation>header {
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; position:relative;
+  padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left));
+}
+.dot-conversation>header strong { font-size:20px; letter-spacing:-.04em }
+.dot-conversation>header .dot-return { justify-self:start; background:transparent; padding:0; color:var(--dot-muted) }
+.dot-conversation>header .gm-dot-icon { justify-self:end }
+.dot-options { position:absolute; z-index:2; top:100%; right:18px; background:var(--dot-surface); padding:6px; box-shadow:0 8px 38px #0006; border-radius:16px }
+.dot-options button { display:block; width:100%; background:transparent; border:none; text-align:start; padding:10px 14px; font:inherit; font-size:14px; color:inherit; border-radius:10px; cursor:pointer }
+.dot-options button:hover { background:#ffffff16 }
+.dot-thread { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column }
+.dot-reading { margin:auto; padding:20px 22px; width:min(100%,760px); box-sizing:border-box; min-width:0 }
+.dot-conversation[data-history="true"] .dot-reading { margin-block:0 auto }
+.dot-intro { text-align:center; display:grid; justify-items:center; gap:6px }
+.dot-intro h2 { font-size:clamp(23px,3vw,34px); line-height:1.2; margin:16px 0 0; font-weight:600; letter-spacing:-.04em }
+.dot-intro p { color:var(--dot-muted); margin:0; font-size:15px; overflow-wrap:anywhere; max-width:100% }
+.dot-orbit {
+  display:grid; place-items:center; border-radius:50%; width:clamp(104px,17vmin,160px); aspect-ratio:1; color:#e1fff3;
+  background:radial-gradient(circle at 65% 78%,#113e51 6%,transparent 65%),radial-gradient(circle at 34% 18%,#75dfc1,#20625f 49%,#182837 82%);
+  box-shadow:inset 0 2px 6px #c1ffef77,0 0 70px #42f8bd20;
+}
+.dot-orbit .dot-wave { transform:scale(2.1) }
+.dot-reading .gm-dot-transcript { padding:0; gap:18px }
+.dot-reading .gm-dot-request { width:fit-content; max-width:86%; text-align:left; margin:6px 0 0 auto; color:var(--dot-text); background:var(--dot-surface); padding:10px 16px; border-radius:21px; font-size:16px }
+.dot-reading .gm-dot-answer { text-align:left; white-space:normal; font-size:17px; line-height:1.65; color:var(--dot-text); margin:4px 0 14px }
+.dot-reading .gm-dot-answer pre { max-width:100%; overflow:auto }
+.dot-reading .cp-acts,.dot-reading .cl-card { min-width:0; max-width:100%; overflow-wrap:anywhere; color:var(--dot-text); background:var(--dot-surface) }
+.dot-conversation .gm-dot-footer { padding-bottom:max(24px,var(--safe-b,0px)); text-align:center }
+.dot-conversation .gm-dot-mic { min-height:50px; background:var(--dot-accent); color:#0c2721; border-radius:28px }
+.dot-conversation .gm-dot-mic[aria-pressed=true] { color:var(--dot-text); background:var(--dot-surface); box-shadow:none }
+.dot-conversation .gm-dot-icon { width:48px; height:48px }
+.dot-conversation .gm-dot-input { max-width:680px }
+.dot-conversation .gm-dot-input input { color:var(--dot-text); border-radius:22px; padding-inline:18px; border:1px solid #ffffff28 }
+.dot-line { color:var(--dot-accent); font-size:14px; margin-bottom:10px }
+@media(max-width:1150px) { .dot-mini-state { display:none } }
+@media(max-width:540px) {
+  .dot-conversation>header .dot-return { font-size:12px; gap:3px; line-height:1.2 }
+  .dot-conversation .gm-dot-controls { gap:6px }
+  .dot-conversation .gm-dot-controls:has(> :nth-child(4)) .gm-dot-mic { min-width:46px; padding:0 }
+  .dot-conversation .gm-dot-controls:has(> :nth-child(4)) .gm-dot-mic span { display:none }
+  .dot-conversation .gm-dot-footer { padding-inline:10px }
+}
+@media(max-height:500px) {
+  .dot-conversation>header,.dot-conversation .gm-dot-footer,.dot-reading { padding-block:5px }
+  .dot-orbit { width:70px }
+  .dot-orbit .dot-wave { transform:scale(1.35) }
+}

@@ -349,13 +349,8 @@
         const onAltShortcut = event => {
           if (event.altKey && !event.ctrlKey && !event.metaKey && String(event.key || "").toLowerCase() === "d") {
             event.preventDefault();
-            if (open && !minimized) setOpen(false);
-            else {
-              setMinimized(false);
-              setOpen(true);
-              window.GitmappDotAudio?.unlock?.();
-              window.GitmappDotAudio?.cue?.("wake");
-            }
+            if (open) dismiss();
+            dispatchEvent(new Event("gm:dot-call"));
           }
         };
         const openStageEv = event => openStage(event.detail?.view || "ozet", event.detail || {});
@@ -377,12 +372,18 @@
           params.delete("dot");
           history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
         };
+        const yieldToCall = () => {
+          if (open) dismiss();
+          window.GitmappDotAudio?.stopSpeaking?.();
+        };
+        addEventListener("gm:dot-focus", yieldToCall);
         addEventListener("gm:dot-open", reveal);
         addEventListener("gm:dot-stage", openStageEv);
         addEventListener("hashchange", fromNotification);
         addEventListener("keydown", onAltShortcut);
         fromNotification();
         return () => {
+          removeEventListener("gm:dot-focus", yieldToCall);
           removeEventListener("gm:dot-open", reveal);
           removeEventListener("gm:dot-stage", openStageEv);
           removeEventListener("hashchange", fromNotification);
@@ -663,7 +664,6 @@
       const [orbPos, setOrbPos] = useState({ right: 20, bottom: 20 });
       const orbDragRef = useRef(null);
       const speechRecRef = useRef(null);
-      const lastInputWasVoice = useRef(false);
       useEffect(() => {
         const rootEl = document.documentElement;
         const dockActive = docked && !minimized;
@@ -804,8 +804,9 @@
           if (!controller.signal.aborted && endpoint) timer = setTimeout(poll, active(work.current?.status) || work.current?.queued ? 2000 : 8000);
         };
         poll();
-        const onPageHide = () => { stopVoice(); speechRecRef.current?.abort?.(); };
+        const onPageHide = () => { stopVoice(); speechRecRef.current?.abort?.(); window.GitmappDotAudio?.stopSpeaking?.(); };
         const onVisible = () => {
+          if (document.hidden) return onPageHide();
           if (!document.hidden && endpoint && !controller.signal.aborted) load(controller.signal).catch(() => {});
         };
         addEventListener("pagehide", onPageHide);
@@ -817,6 +818,7 @@
           voice.current = null;
           closeVoice(connection);
           speechRecRef.current?.abort?.();
+          window.GitmappDotAudio?.stopSpeaking?.();
           removeEventListener("pagehide", onPageHide);
           document.removeEventListener("visibilitychange", onVisible);
         };
@@ -1611,7 +1613,6 @@
           onResult: ({ text }) => { if (text) setDraft(text); },
           onFinal: finalTxt => {
             if (!finalTxt) return;
-            lastInputWasVoice.current = true;
             void sendTextContent(finalTxt, true);
           },
           onError: msg => { if (msg) setError(msg); }
@@ -1644,7 +1645,6 @@
         const text = String(rawText || "").trim();
         if (!text) return;
         window.GitmappDotAudio?.unlock?.();
-        if (fromSpeech) lastInputWasVoice.current = true;
         followLog.current = true;
         setSelectedGoal(null);
         setTypingPaused(false);
@@ -1662,10 +1662,9 @@
             if (guestReply.webSearch?.query) {
               void runWebSearch(guestReply.webSearch.query, guestReply.webSearch.url || "");
             }
-            if ((lastInputWasVoice.current || !audioState.muted) && guestReply.text) {
-              void window.GitmappDotAudio?.speak?.(guestReply.text, { force: lastInputWasVoice.current, browserOnly: !ttsAvailable });
+            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !window.GitmappDotAudio?.getState?.().muted && guestReply.text) {
+              void window.GitmappDotAudio?.speak?.(guestReply.text, { browserOnly: !ttsAvailable });
             }
-            lastInputWasVoice.current = false;
             setDraft(current => current.trim() === text ? "" : current);
             return;
           }
@@ -1757,10 +1756,9 @@
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
-            if ((lastInputWasVoice.current || !audioState.muted) && reply?.text) {
-              void window.GitmappDotAudio?.speak?.(reply.text, { force: lastInputWasVoice.current, browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
+            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
+              void window.GitmappDotAudio?.speak?.(reply.text, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
             }
-            lastInputWasVoice.current = false;
           }
           setDraft(current => current.trim() === text ? "" : current);
         });
