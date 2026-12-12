@@ -228,7 +228,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
             <div class="gm-td-foot-actions">
               <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenDot?.(); }}>
                 <${Icon} n="headphones" s=${15}/>
-                <span>Dot Asistan</span>
+                <span>Canlı Asistan</span>
               </button>
               <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenSettings?.("genel"); }}>
                 <${Icon} n="cog" s=${15}/>

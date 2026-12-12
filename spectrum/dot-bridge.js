@@ -20,7 +20,7 @@
       bar.id = "gm-dot-control-bar";
       bar.className = "gm-dot-control-bar";
       bar.setAttribute("role", "status");
-      bar.innerHTML = '<span class="gm-dot-control-pulse" aria-hidden="true"></span><span class="gm-dot-control-text">Dot çalışıyor…</span><button type="button" class="btn g s" id="gm-dot-control-stop">Durdur</button>';
+      bar.innerHTML = '<span class="gm-dot-control-pulse" aria-hidden="true"></span><span class="gm-dot-control-text">Gitmapp Asistan çalışıyor…</span><button type="button" class="btn g s" id="gm-dot-control-stop">Durdur</button>';
       document.body.appendChild(bar);
       bar.querySelector("#gm-dot-control-stop")?.addEventListener("click", () => stop());
     }
@@ -49,8 +49,8 @@
     const { cursor, bar } = ensureOverlays();
     const tag = cursor.querySelector(".gm-dot-cursor-tag");
     const barText = bar.querySelector(".gm-dot-control-text");
-    if (tag) tag.textContent = label || "Dot";
-    if (barText) barText.textContent = "Dot › " + (label || "Ekranda ilerliyor");
+    if (tag) tag.textContent = label || "Asistan";
+    if (barText) barText.textContent = "Asistan › " + (label || "Ekranda ilerliyor");
     bar.classList.add("on");
     if (!el) return;
 
@@ -85,53 +85,92 @@
 
         if (act.type === "navigate" && act.view) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           location.hash = "#" + act.view;
           await wait(360);
         } else if (act.type === "start_new_project" && typeof handlers.startNewProject === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.startNewProject(act);
           await wait(360);
         } else if (act.type === "studio_control" && typeof handlers.studioControl === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.studioControl(act);
           await wait(320);
         } else if (act.type === "approve_pending" && typeof handlers.approvePending === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.approvePending(act);
           await wait(240);
         } else if (act.type === "open_spatial_window" && act.window) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
-            location.hash = "#dot";
-            await wait(420);
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, layout: act.layout || (act.focus ? "wide" : "orbit"), window: act.window, focus: !!act.focus }
+            }));
+            await wait(320);
           }
-          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus } }));
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus, ...(act.layout ? { layout: act.layout } : {}) } }));
           await wait(260);
+        } else if (act.type === "set_spatial_layout" && act.layout) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          if (!document.querySelector(".gm-dot-spatial")) {
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, layout: act.layout, ...(act.window ? { window: act.window, focus: act.layout === "wide" } : {}) }
+            }));
+            await wait(320);
+          }
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-layout", { detail: { layout: act.layout, window: act.window || "" } }));
+          await wait(260);
+        } else if (act.type === "generate_visual" && act.prompt) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          const nb3 = {
+            prompt: act.prompt,
+            model: act.model || "nano-banana-3",
+            aspect: act.aspect || "16:9",
+            style: act.style || "spatial",
+            background: act.background || "AUTO",
+            resolution: act.resolution || "2K",
+            task: act.task || "GENERATE"
+          };
+          if (!document.querySelector(".gm-dot-spatial")) {
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, layout: "wide", window: "design", focus: true, nb3 }
+            }));
+            await wait(360);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-nb3-generate", { detail: nb3 }));
+            await wait(260);
+          }
         } else if (act.type === "run_ops_scan" && typeof handlers.runOpsScan === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.runOpsScan(act);
           await wait(260);
         } else if (act.type === "open_publish_drawer") {
           const pubBtn = document.querySelector(".ws-head .wh-pub");
-          if (pubBtn && !pubBtn.disabled) {
+          const pubVisible = pubBtn && !pubBtn.disabled && !!(pubBtn.offsetWidth || pubBtn.offsetHeight || pubBtn.getClientRects?.().length);
+          if (pubVisible) {
             await moveCursorTo(pubBtn, label, run);
             if (!run.aborted) pubBtn.click();
           } else {
-            location.hash = "#studio";
-            await wait(360);
-            const retryBtn = document.querySelector(".ws-head .wh-pub");
-            if (retryBtn && !retryBtn.disabled) {
-              await moveCursorTo(retryBtn, label, run);
-              if (!run.aborted) retryBtn.click();
-            }
+            window.dispatchEvent(new CustomEvent("gm:open-publish-drawer", {
+              detail: { domain: act.domain || "" }
+            }));
           }
           await wait(300);
+        } else if (act.type === "open_canvas" || act.type === "web_search" || act.type === "branch_inspect") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          const tab = act.type === "web_search" ? "web" : act.type === "branch_inspect" ? "branches" : (act.tab || "design");
+          window.dispatchEvent(new CustomEvent("gm:dot-open", {
+            detail: { canvas: tab, query: act.query || act.url || "", appId: act.appId || "" }
+          }));
+          await wait(280);
         } else if ((act.type === "highlight" || act.type === "click") && act.selector) {
           let el = null;
           try { el = document.querySelector(act.selector); } catch {}

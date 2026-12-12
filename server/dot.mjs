@@ -8,8 +8,11 @@ import {
   runDotChatWithFailover,
   verifyLiveUrl,
   searchDotSkills,
-  DOT_TOOL_CATALOG
+  DOT_TOOL_CATALOG,
+  USER_NAVIGATION_VIEWS,
+  ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
+import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -121,10 +124,10 @@ const optTool = (name, description, properties = {}, required = []) => ({
   parameters: { type: "object", properties, required, additionalProperties: false }
 });
 
-function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false }) {
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false, sysContext = null }) {
   const timing = dotTime(zone, now);
   const extraTools = [];
-  if (mail) {
+  if (mail && adminMode) {
     extraTools.push(
       tool("mail_kutusu_getir", "Kullanıcının gelen kutusunu okur ve özet, acil veya önemli e-postaları getirir.", {
         klasor: string("Klasör: ozet, acil, onemli, tumu veya gonderilenler"),
@@ -143,39 +146,45 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   }
   if (workspace) {
     extraTools.push(
-      tool("not_kaydet", "Kullanıcının Dot notlarına yeni bir not kaydeder.", {
+      tool("not_kaydet", "Kullanıcının notlarına yeni bir not kaydeder.", {
         baslik: string("Kısa not başlığı"),
         icerik: string("Not içeriği"),
         etiketler: string("Virgülle ayrılmış isteğe bağlı etiketler")
       }, ["baslik", "icerik"]),
       tool("notlari_getir", "Kullanıcının kayıtlı notlarını listeler veya arar.", {
         arama: string("İsteğe bağlı arama metni")
-      }, []),
-      tool("uygulama_envanteri", "Uygulamadaki belgeler, ekranlar, web sayfaları, istatistikler, işler, PR'lar, bağlantılar, beceriler ve şablonların güncel sayı ve listesini okur.", {
-        kapsam: string("Kapsam: all, apps, docs, work, stats, connectors, skills, templates, mail veya reminders")
-      }, ["kapsam"]),
-      tool("sahne_goster", "Dot Sahnesi'ni ekranda tasarımsal, interaktif bir sunum veya çalışma görünümü olarak açar ya da günceller.", {
-        gorunum: string("Görünüm: ozet, mail, notlar, envanter, sunum"),
-        baslik: string("Sahne başlığı"),
-        odak_id: string("Varsa odaklanılacak mail, not, proje veya slayt kimliği"),
-        komut: string("Varsa slayt/sahne komutu: sonraki_slayt, onceki_slayt, sunum_uret, yenile")
-      }, ["gorunum"]),
-      tool("bildirim_islem", "Ekrandaki 3D bildirimi kapatır veya işlendi olarak işaretler.", {
-        bildirim_id: string("Bildirim kimliği"),
-        islem: string("İşlem: dismissed, acted veya read")
-      }, ["bildirim_id", "islem"]),
-      optTool("uzamsal_pencere_ac", "Dot 3B Uzamsal Beyin sahnesinde ilgili yüzen 3B pencereyi açar veya odak büyütür.", {
-        pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Açılacak 3B pencere: mail, stage, factory, design, skills, mcp, code veya preview" },
-        odakla: { type: "boolean", description: "True ise pencereyi merkez odak görünümüne büyütür" }
-      }, ["pencere"]),
-      optTool("sla_tara", "Kritik Core Agent bulguları, bekleyen Dot Fabrikası İnsan Onayları, acil e-postalar ve 48 saati aşan talepler için operasyon/SLA taraması çalıştırır ve 3B bildirim üretir.", {}, [])
+      }, [])
     );
+    if (adminMode) {
+      extraTools.push(
+        tool("uygulama_envanteri", "Uygulamadaki belgeler, ekranlar, web sayfaları, istatistikler, işler, PR'lar, bağlantılar, beceriler ve şablonların güncel sayı ve listesini okur.", {
+          kapsam: string("Kapsam: all, apps, docs, work, stats, connectors, skills, templates, mail veya reminders")
+        }, ["kapsam"]),
+        tool("sahne_goster", "Çalışma sahnesini ekranda tasarımsal, interaktif bir sunum veya çalışma görünümü olarak açar ya da günceller.", {
+          gorunum: string("Görünüm: ozet, mail, notlar, envanter, sunum"),
+          baslik: string("Sahne başlığı"),
+          odak_id: string("Varsa odaklanılacak mail, not, proje veya slayt kimliği"),
+          komut: string("Varsa slayt/sahne komutu: sonraki_slayt, onceki_slayt, sunum_uret, yenile")
+        }, ["gorunum"]),
+        tool("bildirim_islem", "Ekrandaki bildirimi kapatır veya işlendi olarak işaretler.", {
+          bildirim_id: string("Bildirim kimliği"),
+          islem: string("İşlem: dismissed, acted veya read")
+        }, ["bildirim_id", "islem"]),
+        optTool("uzamsal_pencere_ac", "3B Uzamsal sahnede ilgili yüzen pencereyi açar veya odak büyütür.", {
+          pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Açılacak 3B pencere: mail, stage, factory, design, skills, mcp, code veya preview" },
+          odakla: { type: "boolean", description: "True ise pencereyi merkez odak görünümüne büyütür" }
+        }, ["pencere"]),
+        optTool("sla_tara", "Kritik Core Agent bulguları, bekleyen Fabrika İnsan Onayları, acil e-postalar ve 48 saati aşan talepler için operasyon/SLA taraması çalıştırır.", {}, [])
+      );
+    }
   }
+  const allowedViews = Object.keys(adminMode ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS);
   if (orchestrate) {
     return {
       type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 900,
-      instructions: buildDotSovereignPrompt({ channel: "voice", timing, policy, project, studio }) +
-        (workspace || mail ? "\n" + workspaceInstructions : "") +
+      instructions: buildDotSovereignPrompt({ channel: "voice", timing, context: sysContext, policy, project, studio, adminMode }) +
+        (workspace && adminMode ? "\n" + workspaceInstructions : "") +
+        (adminMode ? "\nYetki: Yönetim Modu aktif." : "") +
         "\nAktif ekran: " + String(screen || "ana") + ".",
       audio: {
         input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
@@ -197,11 +206,37 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
         }, ["action"]),
         tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
-        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı görünür Dot imleciyle açar.", {
-          view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim"),
+        tool("studyo_yeniden_dene", "Stüdyo'daki son hata veren üretimi güvenli koşullarda yeniden dener."),
+        tool("oneriyi_onayla", "Ekranda onay bekleyen öneriyi (e-posta gönderimi hariç) kullanıcı onayıyla uygular."),
+        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı açar.", {
+          view: string("Hedef ekran: " + allowedViews.join(", ")),
           label: string("Kısa Türkçe açıklama")
         }, ["view"]),
-        ...(project ? [
+        optTool("gorunum_ayarla", "Arayüz temasını (açık/koyu/sistem), üst menüyü veya sağ Stüdyo panelini değiştirir.", {
+          theme: { type: "string", enum: ["light", "dark", "system"], description: "Tema modu: light (açık), dark (koyu) veya system" },
+          topMenu: { type: "boolean", description: "Üst menü çekmecesini aç veya kapat" },
+          rightPanel: { type: "boolean", description: "Sağ Stüdyo panelini aç veya kapat" },
+          docked: { type: "boolean", description: "Asistanı yan çekmece olarak kenetle veya yüzen görünüme al" }
+        }, []),
+        optTool("web_ara", "Güncel web bilgisi veya canlı URL doğrulaması için sunucu üzerinden arama/kontrol yapar.", {
+          query: string("Aranacak konu veya https:// adresi")
+        }, ["query"]),
+        optTool("gorsel_uret_nb3", "Nano Banana 3 ile çerçevesiz geniş sahnede görsel, şeffaf varlık veya SVG katmanlı tasarım üretir.", {
+          prompt: string("Üretilecek görselin açık Türkçe veya İngilizce tarifi"),
+          model: { type: "string", enum: ["nano-banana-3", "nano-banana-pro", "nano-banana"], description: "Görsel modeli" },
+          aspect: { type: "string", enum: ["16:9", "1:1", "9:16", "4:3", "3:2"], description: "En-boy oranı" },
+          style: { type: "string", enum: ["spatial", "3d", "editorial", "product", "minimal", "ui", "motion"], description: "Görsel stili" },
+          transparent: { type: "boolean", description: "True ise şeffaf alfa arka plan üretir" },
+          resolution: { type: "string", enum: ["1K", "2K", "4K"], description: "Hedef çözünürlük" },
+          task: { type: "string", enum: ["GENERATE", "SVG_LAYERING", "UPSCALE"], description: "Üretim modu" }
+        }, ["prompt"]),
+        ...(adminMode ? [
+          optTool("uzamsal_duzen", "3B Uzamsal sahneyi Yörünge, Çerçevesiz Geniş veya Yan Yana görünüme geçirir.", {
+            layout: { type: "string", enum: ["orbit", "wide", "split"], description: "Sahne düzeni: orbit, wide veya split" },
+            pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Odaklanılacak isteğe bağlı 3B pencere" }
+          }, ["layout"])
+        ] : []),
+        ...(project && adminMode ? [
           tool("kod_oner", "Açık Kod Ajanı deposunda yeni görev veya ek istek başlatır.", { text: string("Kod Ajanı için açık görev metni") }),
           tool("kod_durumu", "Açık Kod Ajanı işinin durumunu ve varsa gerçek hata nedenini okur.")
         ] : []),
@@ -266,7 +301,9 @@ function voiceFailure(status, raw) {
 }
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
-  chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
+  chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
+  geminiKeys = null, geminiLiveModel = null, geminiBaseUrl = null,
+  allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
@@ -511,6 +548,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }
 
   function mountCoreRoutes(basePrefix, requireUserAuth = false) {
+    const adminRoute = !requireUserAuth;
+    const persona = adminRoute ? "git" : "dot";
+    const resolveEngine = user => adminRoute
+      ? (typeof adminEngine === "function" ? adminEngine(user) : { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini" })
+      : { persona: "dot", provider: "gitmapp", label: "Dot" };
     const wrap = fn => ctx => {
       if (requireUserAuth) need(ctx.user, 401, "Dot’u kullanmak için giriş yapman gerekiyor.");
       return fn(ctx);
@@ -521,11 +563,17 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const pid = threadKey(project, url.searchParams.get("studio"));
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
+      const hasOpenaiVoice = keys(user).length > 0;
+      const hasGeminiLive = typeof geminiKeys === "function" ? geminiKeys(user).length > 0 : false;
       return {
+        persona,
+        engine: resolveEngine(user),
+        voiceEngine: hasGeminiLive ? "gemini-4-live" : (hasOpenaiVoice ? "openai-realtime" : "browser"),
         messages: messages(user.id, pid),
         work: workView(user.id, project),
-        voice: keys(user).length > 0,
-        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : keys(user).length > 0,
+        voice: hasOpenaiVoice || hasGeminiLive,
+        voiceProviders: { geminiLive: hasGeminiLive, openaiRealtime: hasOpenaiVoice },
+        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : (hasOpenaiVoice || hasGeminiLive),
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
         reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
@@ -562,7 +610,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       if (existing) {
         const { proposal, meta, ...message } = existing;
         const extra = meta ? JSON.parse(meta) : {};
-        return { ...message, ...extra, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
+        return { ...message, ...extra, persona, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
       }
       const requestId = JSON.stringify([user.id, pid, id]);
       if (chatReplies.has(requestId)) return chatReplies.get(requestId);
@@ -581,7 +629,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           lastError: String(body.lastError || ""),
           policy: String(body.policy || "auto"),
           query: text,
-          pendingProposal: body.pendingProposal === true
+          pendingProposal: body.pendingProposal === true,
+          adminMode: adminRoute
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -609,13 +658,14 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           context: sysContext,
           policy: String(body.policy || "auto"),
           project,
-          studio: !!body.studio
+          studio: !!body.studio,
+          adminMode: adminRoute
         }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
           messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
-          primaryChat: chatDot,
-          fallbackChat: fallbackChatDot
+          primaryChat: (adminRoute && adminChatDot) || chatDot,
+          fallbackChat: (adminRoute && adminFallbackChatDot) || fallbackChatDot
         });
         const answer = parseSovereignReply(result, {
           canWork: !!(project || body.studio),
@@ -643,6 +693,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           return {
             ...message,
             ...extra,
+            persona,
             ...(proposal ? { proposal } : {})
           };
         });
@@ -655,6 +706,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const project = projectFor(url.searchParams.get("project"), false, user);
       const work = project ? workView(user.id, project) : null;
       return {
+        persona,
+        engine: resolveEngine(user),
         context: buildDotSystemContext({
           db,
           user,
@@ -663,7 +716,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           work,
           screen: url.searchParams.get("screen") || "",
           policy: url.searchParams.get("policy") || "auto",
-          query: url.searchParams.get("q") || ""
+          query: url.searchParams.get("q") || "",
+          adminMode: adminRoute
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -691,7 +745,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         zone: zoneOf(body.zone),
         now,
         workspace: !requireUserAuth && !!capabilities?.workspace,
-        mail: !requireUserAuth && !!capabilities?.mail
+        mail: !requireUserAuth && !!capabilities?.mail,
+        adminMode: adminRoute
       };
       const day = Math.floor(now / 86400000);
       const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
@@ -728,6 +783,63 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         }
       }
       need(false, failure.code, failure.message);
+    }));
+
+    route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
+      const gKeys = typeof geminiKeys === "function" ? geminiKeys(user) : [];
+      need(gKeys.length, 503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.");
+      const project = projectFor(body.project, false, user);
+      const now = clock();
+      const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
+      const context = {
+        project,
+        studio: !!threadKey(project, body.studio),
+        orchestrate: body.orchestrate !== false,
+        policy: String(body.policy || "auto"),
+        screen: String(body.screen || "ana"),
+        zone: zoneOf(body.zone),
+        now,
+        workspace: adminRoute && !requireUserAuth && !!capabilities?.workspace,
+        mail: adminRoute && !requireUserAuth && !!capabilities?.mail,
+        adminMode: adminRoute
+      };
+      const work = project ? workView(user.id, project) : null;
+      const sysContext = buildDotSystemContext({
+        db,
+        user,
+        project,
+        studio: body.studio ? { title: String(body.studioTitle || "Stüdyo").slice(0, 80), live: body.studioState } : null,
+        work,
+        screen: context.screen,
+        liveScreen: body.liveScreen && typeof body.liveScreen === "object" ? body.liveScreen : null,
+        lastError: String(body.lastError || ""),
+        policy: context.policy,
+        query: String(body.query || ""),
+        pendingProposal: body.pendingProposal === true,
+        adminMode: adminRoute
+      });
+      if (allowWorkspace && typeof getInventorySummary === "function") {
+        try { sysContext.inventory = getInventorySummary(user); } catch { }
+      }
+      const day = Math.floor(now / 86400000);
+      const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
+        WHERE day!=excluded.day OR count<40`).run(user.id, day);
+      need(quota.changes, 429, "Bugünkü asistan ses oturumu sınırına ulaştın");
+      const session = realtimeDot({ ...context, sysContext });
+      const result = await mintGeminiLiveToken({
+        apiKeys: gKeys,
+        baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : undefined,
+        model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
+        systemInstruction: session.instructions,
+        voiceName: resolveGeminiVoice(body.voice || (adminRoute ? "Charon" : "Aoede")),
+        tools: session.tools,
+        resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle.trim().slice(0, 512) : "",
+        fetchImpl,
+        now: clock
+      });
+      res?.setHeader("Cache-Control", "no-store");
+      return result;
     }));
 
     route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {

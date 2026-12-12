@@ -231,3 +231,67 @@ test("WebAudio AnalyserNode ses frekans hesaplayıcısı ve yaşam döngüsü do
   });
   assert.equal(denied, null);
 });
+
+test("v7.2.0: kontrast tokenları, 3B uzamsal çift mikrofon koruması, köprü aksiyonları ve Saha iPad duyarlılık düzeltmeleri", () => {
+  const harmony = readFileSync(new URL("../spectrum/gemini-harmony.css", import.meta.url), "utf8");
+  assert.match(harmony, /\.ui-dialog:not\(\.gm-dot-dialog\)/);
+
+  const tokens = readFileSync(new URL("../spectrum/tokens.css", import.meta.url), "utf8");
+  assert.equal(tokens.match(/--surf:var\(--spectrum-panel\);/g)?.length, 2);
+  assert.equal(tokens.match(/--muted:var\(--spectrum-muted\);/g)?.length, 2);
+
+  const spatial = readFileSync(new URL("../spectrum/dot-spatial.js", import.meta.url), "utf8");
+  assert.match(spatial, /msg\.from/);
+  assert.match(spatial, /if \(!audioStream\)/);
+  assert.doesNotMatch(spatial, /createVoiceAnalyser\(\{\s*stream:\s*audioStream\s*\|\|\s*null/);
+
+  const bridge = readFileSync(new URL("../spectrum/dot-bridge.js", import.meta.url), "utf8");
+  assert.doesNotMatch(bridge, /location\.hash\s*=\s*"#dot"/);
+  assert.match(bridge, /gm:dot-call/);
+  assert.match(bridge, /gm:open-publish-drawer/);
+  assert.match(bridge, /open_canvas/);
+  assert.match(bridge, /web_search/);
+  assert.match(bridge, /branch_inspect/);
+
+  const fieldCss = readFileSync(new URL("../spectrum/field-sales.css", import.meta.url), "utf8");
+  assert.match(fieldCss, /@media \(max-width:820px\)/);
+  assert.match(fieldCss, /\[data-appearance="dark"\]/);
+});
+
+test("v7.3.0: çerçevesiz geniş/yan-yana düzen yardımcıları, animasyon ve Nano Banana 3 köprü akışları", () => {
+  const { SPATIAL_LAYOUTS, computeWideLayout, computeSplitLayout } = loadSpatial();
+  assert.deepEqual([...SPATIAL_LAYOUTS], ["orbit", "wide", "split"]);
+
+  const desktop = { width: 1440, height: 900 };
+  const wideDesk = computeWideLayout("design", desktop, false);
+  assert.ok(wideDesk.w >= 760 && wideDesk.w <= 1180, "Geniş sahne widescreen aralığında olmalı");
+  assert.ok(wideDesk.x >= 0 && wideDesk.x + wideDesk.w <= desktop.width);
+
+  const mobile = { width: 390, height: 844 };
+  const wideMob = computeWideLayout("design", mobile, true);
+  assert.ok(wideMob.x >= 0 && wideMob.x + wideMob.w <= mobile.width, "Mobilde geniş sahne taşmamalı");
+
+  const splitDesk = computeSplitLayout(["design", "preview"], desktop, false);
+  assert.ok(splitDesk.design.x + splitDesk.design.w < splitDesk.preview.x, "Masaüstünde yan yana bölmeler çakışmamalı");
+  assert.ok(splitDesk.preview.x + splitDesk.preview.w <= desktop.width);
+
+  const splitMob = computeSplitLayout(["design", "preview"], mobile, true);
+  assert.ok(splitMob.design.y + splitMob.design.h < splitMob.preview.y, "Mobilde bölünmüş pencereler alt alta sıralanmalı");
+  assert.ok(splitMob.preview.x + splitMob.preview.w <= mobile.width);
+
+  const spatialCss = readFileSync(new URL("../spectrum/dot-spatial.css", import.meta.url), "utf8");
+  assert.match(spatialCss, /\.gm-sp-win\.is-frameless/);
+  assert.match(spatialCss, /@keyframes gm-sp-card-enter/);
+  assert.match(spatialCss, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(spatialCss, /border-(?:left|inline-start)\s*:\s*[2-9]\d*px/i);
+
+  const bridge = readFileSync(new URL("../spectrum/dot-bridge.js", import.meta.url), "utf8");
+  assert.match(bridge, /generate_visual/);
+  assert.match(bridge, /set_spatial_layout/);
+  assert.match(bridge, /gm:dot-nb3-generate/);
+
+  const spatialJs = readFileSync(new URL("../spectrum/dot-spatial.js", import.meta.url), "utf8");
+  assert.match(spatialJs, /url:\s*img\.data/);
+  assert.match(spatialJs, /dataUrl:\s*img\.data/);
+  assert.match(spatialJs, /gm:canvas-add-asset/);
+});

@@ -1,9 +1,9 @@
 .ui-dialog.gm-dot-dialog {
-  --dot-background: #151a1b;
-  --dot-surface: #242d2d;
-  --dot-text: #f2f7f5;
-  --dot-muted: #afbfbb;
-  --dot-accent: #b6f3d5;
+  --dot-background: var(--spectrum-bg, #131314);
+  --dot-surface: var(--spectrum-panel, #1e1f20);
+  --dot-text: var(--spectrum-text, #e3e3e3);
+  --dot-muted: var(--spectrum-muted, #c4c7c5);
+  --dot-accent: var(--spectrum-accent, #a8c7fa);
   background: var(--dot-background);
   color: var(--dot-text);
   padding: 0;
@@ -181,7 +181,7 @@
 .dot-conversation .gm-dot-mic[aria-pressed=true] { color:var(--dot-text); background:var(--dot-surface); box-shadow:none }
 .dot-conversation .gm-dot-icon { width:48px; height:48px }
 .dot-conversation .gm-dot-input { max-width:680px }
-.dot-conversation .gm-dot-input input { color:var(--dot-text); border-radius:22px; padding-inline:18px; border:1px solid #ffffff28 }
+.dot-conversation .gm-dot-input input { color:var(--dot-text); border-radius:22px; padding-inline:18px; border:0; background:var(--dot-surface) }
 .dot-line { color:var(--dot-accent); font-size:14px; margin-bottom:10px }
 @media(max-width:1150px) { .dot-mini-state { display:none } }
 @media(max-width:540px) {
@@ -196,3 +196,46 @@
   .dot-orbit { width:70px }
   .dot-orbit .dot-wave { transform:scale(1.35) }
 }
+.gm-git-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:36px; padding:0 12px; border-radius:99px; cursor:pointer;
+  border:0; background:transparent;
+  color:var(--spectrum-text,#f8fafc); font:620 13px/1 system-ui,sans-serif; flex:none;
+}
+.gm-git-trigger:hover { background:var(--spectrum-hover); }
+.gm-git-trigger.is-admin-view {
+  background:linear-gradient(135deg,#4f46e5 0%,#0ea5e9 100%);
+  border:0; color:#ffffff;
+}
+.gm-git-trigger small { font-size:10.5px; opacity:.88; font-weight:700 }
+.gm-wake-toggle {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:36px; min-width:36px; padding:0 11px; border-radius:99px; cursor:pointer;
+  border:0; background:transparent;
+  color:var(--spectrum-muted,#94a3b8); font:600 12.5px/1 system-ui,sans-serif; flex:none;
+}
+.gm-wake-toggle:hover { background:var(--spectrum-hover); color:var(--spectrum-text); }
+.gm-wake-toggle[aria-pressed="true"] {
+  background:color-mix(in srgb,var(--spectrum-emerald,#10b981) 18%,transparent);
+  color:var(--spectrum-text,#f8fafc);
+}
+.gm-wake-toggle:focus-visible, .gm-git-trigger:focus-visible {
+  outline:2px solid var(--spectrum-focus,#38bdf8); outline-offset:2px;
+}
+@media(max-width:720px) { .gm-wake-toggle .gm-wake-label, .gm-git-trigger small { display:none } }
+.dot-header-actions {
+  justify-self:end;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+.dot-stage-pill {
+  min-height:36px;
+  padding:5px 12px;
+  font-size:13px;
+  background:color-mix(in srgb, var(--dot-accent) 16%, var(--dot-surface));
+  color:var(--dot-accent);
+  border:0;
+}
+@media(max-width:540px) { .dot-stage-pill span { display:none } .dot-stage-pill { min-width:38px; padding:0 10px } }

@@ -198,6 +198,9 @@
         return () => removeEventListener("keydown", onKey);
       }, [open, tab, activeDeck?.slides?.length]);
 
+      const isGitStage = BASE === "/api/admin/dot";
+      const personaName = isGitStage ? "Git" : "Dot";
+
       const run = async (key, fn, okMsg = "") => {
         setBusy(key);
         setError("");
@@ -234,7 +237,7 @@
             });
           }
           loadMail().catch(() => {});
-        }, "Dot e-postayı özetledi ve yanıt taslağını hazırladı.");
+        }, `${personaName} e-postayı özetledi ve yanıt taslağını hazırladı.`);
       };
 
       const saveDraft = async event => {
@@ -341,25 +344,25 @@
 
       if (!open) return null;
 
-      return html`<div class="gm-dot-stage-bg" role="dialog" aria-modal="true" aria-label="Dot İnteraktif Sunum Sahnesi" onClick=${onClose}>
+      return html`<div class="gm-dot-stage-bg" role="dialog" aria-modal="true" aria-label=${isGitStage ? "Git Yönetim İnteraktif Sahnesi" : "Dot İnteraktif Sunum Sahnesi"} onClick=${onClose}>
         <section class="gm-dot-stage" ref=${stageRef} tabindex="-1" onClick=${e => e.stopPropagation()}>
           <header class="gm-dot-stage-head">
             <div class="gm-dot-stage-brand">
               <span class="gm-dot-mark" aria-hidden="true"><${Icon} n="sparkles" s=${18}/></span>
               <div>
-                <h2>Dot Sahnesi</h2>
-                <small>${voiceStatus === "listening" ? "Dot seni dinliyor · ekrandakini sesle yönetebilirsin" : voiceStatus === "speaking" ? "Dot konuşuyor" : voiceStatus === "ready" ? "Sesli kontrol açık" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
+                <h2>${isGitStage ? "Git Yönetim Sahnesi" : "Dot Sahnesi"}</h2>
+                <small>${voiceStatus === "listening" ? `${personaName} seni dinliyor · ekrandakini sesle yönetebilirsin` : voiceStatus === "speaking" ? `${personaName} konuşuyor` : voiceStatus === "ready" ? "Sesli kontrol açık" : isGitStage ? "Gemini yönetim koordinasyonu, mail kutusu, notlar ve canlı envanter" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
               </div>
             </div>
             <div class="gm-dot-stage-head-acts">
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${triggerDailyNotice}><${Icon} n="bell" s=${14}/> 3B Günlük Bildirim</button>
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic || "Canlı Çalışma Özeti")}><${Icon} n="layers" s=${14}/> Sunum Üret</button>
               <button type="button" class="btn s" onClick=${() => onOpenDot?.()}><${Icon} n="mic" s=${14}/> Sesle Devam Et</button>
-              <button type="button" class="btn g s" aria-label="Dot Sahnesini kapat" onClick=${onClose}><${Icon} n="x" s=${16}/></button>
+              <button type="button" class="btn g s" aria-label=${isGitStage ? "Git Yönetim Sahnesini kapat" : "Dot Sahnesini kapat"} onClick=${onClose}><${Icon} n="x" s=${16}/></button>
             </div>
           </header>
 
-          <nav class="gm-dot-stage-nav" role="tablist" aria-label="Dot Sahnesi görünümleri">
+          <nav class="gm-dot-stage-nav" role="tablist" aria-label=${isGitStage ? "Git Yönetim Sahnesi görünümleri" : "Dot Sahnesi görünümleri"}>
             ${[
               ["ozet", "Genel Sunum", "sparkles", null],
               ["mail", "Mail Kutusu", "mail", counts.mailUrgent || counts.mailUnread || null, !!counts.mailUrgent],
@@ -536,7 +539,7 @@
                       </div>
                       <span class=${"gm-dot-badge " + (selectedMail.category === "acil" ? "urgent" : selectedMail.category === "onemli" ? "important" : "")}>${selectedMail.category}</span>
                     </header>
-                    ${selectedMail.summary && html`<div class="gm-dot-card" style=${{ background: "var(--bg)" }}><b>Dot Özeti</b><p>${selectedMail.summary}</p></div>`}
+                    ${selectedMail.summary && html`<div class="gm-dot-card" style=${{ background: "var(--bg)" }}><b>${personaName} Özeti</b><p>${selectedMail.summary}</p></div>`}
                     <pre class="gm-dot-mail-body">${selectedMail.body || selectedMail.snippet || "(İçerik yok)"}</pre>
                     <div class="gm-dot-actions">
                       <button type="button" class="btn s" disabled=${!!busy} onClick=${() => setComposer({
@@ -545,7 +548,7 @@
                         body: "",
                         replyToId: selectedMail.id
                       })}>Yanıt Yaz</button>
-                      <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => summarizeMail(selectedMail.id)}>${busy === "mail-sum" ? "Özetleniyor…" : "Dot Özetle & Yanıt Öner"}</button>
+                      <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => summarizeMail(selectedMail.id)}>${busy === "mail-sum" ? "Özetleniyor…" : `${personaName} Özetle & Yanıt Öner`}</button>
                       <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => quickSaveMailAsNote(selectedMail)}>Notlara Kaydet</button>
                       <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => run("arch", async () => {
                         await api("POST", BASE + "/mail/messages/" + encodeURIComponent(selectedMail.id) + "/archive", { archived: !selectedMail.archived });
@@ -561,10 +564,10 @@
             ${tab === "notlar" && html`
               <div class="gm-dot-split-2">
                 <div class="gm-dot-card">
-                  <header><h3>Dot Notlarım (${notes.length})</h3></header>
+                  <header><h3>${personaName} Notlarım (${notes.length})</h3></header>
                   <form class="gm-dot-mail-form" style=${{ padding: 0, border: 0 }} onSubmit=${createNote}>
                     <input class="in" aria-label="Yeni not başlığı" placeholder="Not başlığı" value=${noteForm.title} onInput=${e => setNoteForm(f => ({ ...f, title: e.target.value }))}/>
-                    <textarea class="in" aria-label="Yeni not içeriği" rows="3" placeholder="Notunu yaz ya da Dot'a sesle söyle…" value=${noteForm.body} onInput=${e => setNoteForm(f => ({ ...f, body: e.target.value }))}></textarea>
+                    <textarea class="in" aria-label="Yeni not içeriği" rows="3" placeholder=${`Notunu yaz ya da ${personaName}’a sesle söyle…`} value=${noteForm.body} onInput=${e => setNoteForm(f => ({ ...f, body: e.target.value }))}></textarea>
                     <div class="gm-dot-actions">
                       <input class="in" aria-label="Not etiketleri" placeholder="Etiketler (virgülle)" value=${noteForm.tags} onInput=${e => setNoteForm(f => ({ ...f, tags: e.target.value }))}/>
                       <button type="submit" class="btn s" disabled=${!!busy}>Not Kaydet</button>

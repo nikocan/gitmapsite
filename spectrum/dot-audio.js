@@ -77,12 +77,14 @@
 
   function createDotAudio(win = root) {
     let ctx = null;
-    let muted = safeStorageGet(MUTE_KEY) !== "0";
+    let muted = safeStorageGet(MUTE_KEY) === "1";
     let speaking = false;
     let thinking = false;
     let listening = false;
     let level = 0;
     let activeAudio = null;
+    let activeSource = null;
+    let sharedAudioEl = null;
     let activeAbort = null;
     let speakGen = 0;
     let cloudCooldownUntil = 0;
@@ -114,7 +116,7 @@
       try {
         const Ctor = win.AudioContext || win.webkitAudioContext;
         if (!Ctor) return null;
-        if (!ctx) ctx = new Ctor();
+        if (!ctx || ctx.state === "closed") ctx = new Ctor();
         if (ctx.state === "suspended" && typeof ctx.resume === "function") {
           ctx.resume().catch(() => { });
         }
@@ -225,10 +227,22 @@
         try { activeAbort.abort(); } catch { }
         activeAbort = null;
       }
+      if (activeSource) {
+        try {
+          activeSource.onended = null;
+          activeSource.stop?.();
+          activeSource.disconnect?.();
+        } catch { }
+        activeSource = null;
+      }
       if (activeAudio) {
         try {
           activeAudio.pause();
           if (activeAudio._dotUrl) win.URL?.revokeObjectURL?.(activeAudio._dotUrl);
+          if (activeAudio === sharedAudioEl) {
+            activeAudio.removeAttribute?.("src");
+            activeAudio.load?.();
+          }
         } catch { }
         activeAudio = null;
       }
@@ -254,11 +268,52 @@
       }
     }
 
+    async function playArrayBufferWithContext(ab, gen) {
+      const ac = ensureContext();
+      if (!ac || typeof ac.decodeAudioData !== "function" || typeof ac.createBufferSource !== "function") {
+        return false;
+      }
+      try {
+        if (ac.state === "suspended" && typeof ac.resume === "function") {
+          await ac.resume().catch(() => { });
+        }
+        const copy = typeof ab.slice === "function" ? ab.slice(0) : ab;
+        const audioBuf = await ac.decodeAudioData(copy);
+        if (!audioBuf || gen !== speakGen) return false;
+        const src = ac.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ac.destination);
+        activeSource = src;
+        return await new Promise(resolve => {
+          let settled = false;
+          const watchdog = typeof win.setTimeout === "function"
+            ? win.setTimeout(() => done(true), Math.max(4000, Math.round((Number(audioBuf.duration) || 8) * 1000) + 2500))
+            : null;
+          const done = ok => {
+            if (settled) return;
+            settled = true;
+            if (watchdog != null) { try { win.clearTimeout?.(watchdog); } catch { } }
+            if (activeSource === src) activeSource = null;
+            try { src.disconnect?.(); } catch { }
+            resolve(ok);
+          };
+          src.onended = () => done(true);
+          try {
+            src.start(0);
+          } catch {
+            done(false);
+          }
+        });
+      } catch {
+        return false;
+      }
+    }
+
     async function speakViaCloud(clean, opts, gen) {
       if (!opts.ignoreCooldown && Date.now() < cloudCooldownUntil) {
         return false;
       }
-      if (typeof win.fetch !== "function" || typeof win.Audio !== "function" || !win.URL?.createObjectURL) {
+      if (typeof win.fetch !== "function") {
         return false;
       }
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -279,18 +334,49 @@
           return false;
         }
         if (!res || !res.ok || gen !== speakGen) return false;
-        const blob = await res.blob();
-        if (!blob || !blob.size || gen !== speakGen) return false;
+        const blob = typeof res.blob === "function" ? await res.blob() : null;
+        if (blob && !blob.size) return false;
+        if (gen !== speakGen) return false;
+
+        let ab = null;
+        if (blob && typeof blob.arrayBuffer === "function") {
+          ab = await blob.arrayBuffer().catch(() => null);
+        } else if (typeof res.arrayBuffer === "function") {
+          ab = await res.arrayBuffer().catch(() => null);
+        }
+        if (gen !== speakGen) return false;
+        if (ab && ab.byteLength) {
+          const ctxOk = await playArrayBufferWithContext(ab, gen);
+          if (ctxOk || gen !== speakGen) return ctxOk;
+        }
+
+        if (!blob || !win.URL?.createObjectURL || (typeof win.Audio !== "function" && !sharedAudioEl)) {
+          return false;
+        }
         const audioUrl = win.URL.createObjectURL(blob);
-        const audio = new win.Audio(audioUrl);
+        const audio = sharedAudioEl || new win.Audio(audioUrl);
+        if (audio === sharedAudioEl) {
+          audio.src = audioUrl;
+        }
         audio._dotUrl = audioUrl;
         activeAudio = audio;
         return await new Promise(resolve => {
           let finished = false;
+          const watchdog = typeof win.setTimeout === "function"
+            ? win.setTimeout(() => finish(false), 18000)
+            : null;
           const finish = ok => {
             if (finished) return;
             finished = true;
+            if (watchdog != null) { try { win.clearTimeout?.(watchdog); } catch { } }
             try { win.URL.revokeObjectURL(audioUrl); } catch { }
+            if (audio === sharedAudioEl) {
+              try {
+                audio.pause?.();
+                audio.removeAttribute?.("src");
+                audio.load?.();
+              } catch { }
+            }
             if (activeAudio === audio) activeAudio = null;
             resolve(ok);
           };
@@ -320,32 +406,85 @@
       }
       const parts = splitSpeechParts(clean);
       if (!parts.length) return Promise.resolve(false);
-      const voice = pickTurkishVoice(synth);
+      let activeVoice = pickTurkishVoice(synth);
       return new Promise(resolve => {
         let idx = 0;
         let settled = false;
+        let stallTimer = null;
+        let retriedNoVoice = false;
+        const keepAlive = typeof win.setInterval === "function"
+          ? win.setInterval(() => { try { synth.resume?.(); } catch { } }, 4000)
+          : null;
+        const clearStall = () => {
+          if (stallTimer != null) { try { win.clearTimeout?.(stallTimer); } catch { } stallTimer = null; }
+        };
         const done = ok => {
           if (settled) return;
           settled = true;
+          clearStall();
+          if (keepAlive != null) { try { win.clearInterval?.(keepAlive); } catch { } }
           resolve(ok);
         };
-        const next = () => {
-          if (gen !== speakGen) return done(false);
-          if (idx >= parts.length) return done(true);
-          const u = new Utter(parts[idx++]);
+        const speakChunk = (chunkIdx, useVoice) => {
+          if (settled || gen !== speakGen) return done(false);
+          const u = new Utter(parts[chunkIdx]);
           u.lang = "tr-TR";
           u.rate = Number(opts.rate) || 1.03;
           u.pitch = Number(opts.pitch) || 1.0;
-          if (voice) u.voice = voice;
-          u.onend = () => next();
-          u.onerror = () => done(false);
+          if (useVoice) u.voice = useVoice;
+          let started = false;
+          clearStall();
+          if (typeof win.setTimeout === "function") {
+            stallTimer = win.setTimeout(() => {
+              if (settled || started || gen !== speakGen) return;
+              if (useVoice && !retriedNoVoice) {
+                retriedNoVoice = true;
+                activeVoice = null;
+                try { synth.cancel?.(); } catch { }
+                speakChunk(chunkIdx, null);
+              } else {
+                done(false);
+              }
+            }, 1400);
+          }
+          u.onstart = () => {
+            started = true;
+            clearStall();
+          };
+          u.onend = () => {
+            clearStall();
+            next();
+          };
+          u.onerror = () => {
+            clearStall();
+            if (useVoice && !retriedNoVoice) {
+              retriedNoVoice = true;
+              activeVoice = null;
+              speakChunk(chunkIdx, null);
+              return;
+            }
+            done(false);
+          };
           try {
             synth.resume?.();
             synth.speak(u);
           } catch {
+            clearStall();
             done(false);
           }
         };
+        const next = () => {
+          if (settled || gen !== speakGen) return done(false);
+          if (idx >= parts.length) return done(true);
+          speakChunk(idx++, activeVoice);
+        };
+        if (synth.speaking || synth.pending) {
+          try { synth.cancel?.(); } catch { }
+          if (typeof win.setTimeout === "function") {
+            win.setTimeout(() => next(), 60);
+            return;
+          }
+        }
         next();
       });
     }
@@ -473,7 +612,30 @@
     }
 
     function unlock() {
-      ensureContext();
+      const ac = ensureContext();
+      if (ac) {
+        try {
+          if (typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
+            const buf = ac.createBuffer(1, 1, 22050);
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.start(0);
+          }
+        } catch { }
+      }
+      const d = win?.document;
+      if (!sharedAudioEl && d && typeof d.createElement === "function") {
+        try {
+          const el = d.createElement("audio");
+          if (el) {
+            el.playsInline = true;
+            try { el.setAttribute?.("playsinline", ""); } catch { }
+            sharedAudioEl = el;
+          }
+        } catch { }
+      }
+      return ac;
     }
 
     function setMuted(next) {
@@ -489,6 +651,7 @@
       setMuted,
       isMuted: () => muted,
       unlock,
+      getAudioContext: ensureContext,
       cue,
       startThinking,
       stopThinking,

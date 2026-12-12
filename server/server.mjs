@@ -43,6 +43,7 @@ import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
 import { registerGeminiImageRoutes } from "./gemini-image.mjs";
+import { synthesizeGeminiSpeech } from "./gemini-live.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -1571,7 +1572,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!(ttsPlatformKey() || FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLive: !!(FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLiveModel: E.GEMINI_LIVE_MODEL?.trim() || "gemini-4-live", aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -2495,17 +2496,55 @@ const tagText = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\
 const ttsPlatformKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || (/^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase) ? CFG.aiKey : "");
 const ttsKeyFor = (user) => ttsPlatformKey() || (user ? dotOpenAIKeys(user)[0] || "" : "");
 const ttsBase = () => (E.TTS_BASE || (E.TEST_PROVIDER_BASE ? E.TEST_PROVIDER_BASE : "https://api.openai.com/v1")).replace(/\/+$/, "");
+const geminiApiRoot = () => (E.TEST_GEMINI_TTS_BASE || E.TEST_GEMINI_IMAGE_BASE || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+const ttsAvailableFor = (user) => Boolean(ttsKeyFor(user) || dotGeminiKeys(user).length > 0);
 route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
   const activeTtsKey = ttsKeyFor(user);
-  need(activeTtsKey, 503, "Doğal ses bu sunucuda kapalı");
+  const gKeys = dotGeminiKeys(user);
+  need(activeTtsKey || gKeys.length, 503, "Doğal ses bu sunucuda kapalı");
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
-  const voice = ["nova", "alloy", "shimmer", "sage", "coral", "ash", "onyx", "echo", "fable", "ballad", "verse"].includes(body.voice) ? body.voice : (E.TTS_VOICE || "nova");
+  const rawVoice = String(body.voice || "").trim();
+  const voice = ["nova", "alloy", "shimmer", "sage", "coral", "ash", "onyx", "echo", "fable", "ballad", "verse"].includes(rawVoice) ? rawVoice : (E.TTS_VOICE || "nova");
   const model = E.TTS_MODEL || "gpt-4o-mini-tts";
-  const r = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
-  need(r && r.ok, r?.status === 429 ? 429 : 502, r?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (r ? " (" + r.status + ")" : ""));
-  const buf = Buffer.from(await r.arrayBuffer());
-  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
+  const preferGemini = gKeys.length > 0 && (body.provider === "gemini" || (!E.TTS_API_KEY && body.provider !== "openai"));
+  if (preferGemini) {
+    try {
+      const gem = await synthesizeGeminiSpeech({
+        apiKeys: gKeys,
+        baseUrl: geminiApiRoot(),
+        text,
+        voice: rawVoice || voice,
+        model: E.GEMINI_TTS_MODEL?.trim() || ""
+      });
+      res.writeHead(200, { "Content-Type": gem.contentType, "Content-Length": gem.buffer.length, "Cache-Control": "no-store", "X-TTS-Provider": "gemini", ...cors });
+      res.end(gem.buffer);
+      return null;
+    } catch (err) {
+      if (!activeTtsKey || body.provider === "gemini") throw err;
+    }
+  }
+  let openAiResp = null;
+  if (activeTtsKey) {
+    openAiResp = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (openAiResp && openAiResp.ok) {
+      const buf = Buffer.from(await openAiResp.arrayBuffer());
+      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors }); res.end(buf); return null;
+    }
+  }
+  if (!preferGemini && gKeys.length > 0) {
+    const gem = await synthesizeGeminiSpeech({
+      apiKeys: gKeys,
+      baseUrl: geminiApiRoot(),
+      text,
+      voice: rawVoice || voice,
+      model: E.GEMINI_TTS_MODEL?.trim() || ""
+    });
+    res.writeHead(200, { "Content-Type": gem.contentType, "Content-Length": gem.buffer.length, "Cache-Control": "no-store", "X-TTS-Provider": "gemini", ...cors });
+    res.end(gem.buffer);
+    return null;
+  }
+  need(false, openAiResp?.status === 429 ? 429 : 502, openAiResp?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (openAiResp ? " (" + openAiResp.status + ")" : ""));
 });
 route("POST", "/api/ai/rehber", async (ctx) => {
   const { body, user, req } = ctx;
@@ -3045,6 +3084,43 @@ function dotOpenAIKeys(user) {
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
+function dotGeminiKeys(user) {
+  const keys = [E.GEMINI_API_KEY, FALLBACK_KEYS.gemini, E.GOOGLE_AI_API_KEY];
+  const row = user?.id ? q("SELECT enc FROM user_keys WHERE user_id=? AND provider='gemini'").get(user.id) : null;
+  if (row) { try { keys.push(decKey(row.enc)); } catch { } }
+  return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
+}
+function resolveGitAdminEngine(user) {
+  const gemKeys = dotGeminiKeys(user);
+  if (gemKeys.length) {
+    return {
+      persona: "git",
+      provider: "gemini",
+      model: E.GIT_ADMIN_MODEL?.trim() || "gemini-2.5-pro",
+      label: "Gemini 4 Live",
+      fallbackAvailable: !!CFG.aiKey || dotOpenAIKeys(user).length > 0
+    };
+  }
+  if (CFG.aiKey) {
+    return {
+      persona: "git",
+      provider: "gitmapp",
+      model: E.GIT_ADMIN_MODEL?.trim() || CFG.aiModel || "gemini-2.5-pro",
+      label: "Gemini 4 Live · Gitmapp",
+      fallbackAvailable: true
+    };
+  }
+  if (dotOpenAIKeys(user).length) {
+    return {
+      persona: "git",
+      provider: "openai",
+      model: E.DOT_TEXT_MODEL || "gpt-4.1-mini",
+      label: "OpenAI Yedek",
+      fallbackAvailable: true
+    };
+  }
+  return { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini 4 Live", fallbackAvailable: false };
+}
 const dotChatFn = async (user, messages) => {
   useAi("dot:" + user.id, 120, false);
   const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
@@ -3054,6 +3130,30 @@ const dotChatFn = async (user, messages) => {
     model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
   }, messages, 1400);
   return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+};
+const gitAdminChatFn = async (user, messages) => {
+  useAi("git:" + user.id, 160, false);
+  const geminiKey = dotGeminiKeys(user)[0];
+  if (geminiKey) {
+    const adminModel = E.GIT_ADMIN_MODEL?.trim() || "gemini-2.5-pro";
+    try {
+      const out = await chatWith({
+        provider: "gemini",
+        base: pbase("gemini"),
+        key: geminiKey,
+        model: adminModel
+      }, messages, 1800);
+      if (out?.text?.trim()) return out.text.trim();
+    } catch (err) {
+      if (!CFG.aiKey && !dotOpenAIKeys(user).length) throw err;
+      console.warn(new Date().toISOString(), "git admin gemini failover:", err?.message || err);
+    }
+  }
+  if (CFG.aiKey) {
+    const out = await chat(messages, 1800);
+    return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+  }
+  return dotChatFn(user, messages);
 };
 let dotMailRef = null;
 const dotWorkspace = registerDotWorkspace({
@@ -3068,10 +3168,14 @@ dotMailRef = registerDotMail({
   allowLocal: E.DOT_MAIL_ALLOW_LOCAL === "1"
 });
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
-  userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: (u) => !!ttsKeyFor(u),
+  userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  geminiKeys: dotGeminiKeys, geminiLiveModel: () => E.GEMINI_LIVE_MODEL?.trim() || "", geminiBaseUrl: geminiApiRoot,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   chatDot: dotChatFn,
+  adminChatDot: gitAdminChatFn,
+  adminFallbackChatDot: dotChatFn,
+  adminEngine: resolveGitAdminEngine,
   fallbackChatDot: async (user, messages) => {
     const key = dotOpenAIKeys(user)[0];
     if (key) {

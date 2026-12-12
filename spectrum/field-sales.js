@@ -391,7 +391,7 @@
                   <div class=${"fs-preview-stage dev-" + device}>
                     ${deal.demoHtml
                       ? html`<iframe title="Müşteri canlı demo önizlemesi" sandbox="allow-scripts allow-forms" srcDoc=${deal.demoHtml}></iframe>`
-                      : html`<div style=${{ margin: "auto", textAlign: "center", padding: "24px", color: "#334155" }}>
+                      : html`<div style=${{ margin: "auto", textAlign: "center", padding: "24px", color: "var(--muted, var(--mut))" }}>
                         <b>Henüz demo oluşturulmadı</b>
                         <p style=${{ fontSize: "13.5px" }}>Soldan “Hızlı Demo Üret” düğmesine dokunun veya Dot’a müşterinin isteğini anlatın.</p>
                       </div>`}

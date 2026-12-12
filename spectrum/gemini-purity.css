@@ -715,82 +715,94 @@
 /* ---------------- Unified Buttons & Icon Targets ---------------- */
 :root[data-spectrum] .app.work-shell .btn {
  min-height: 36px;
- border-radius: 999px !important;
+ border-radius: var(--spectrum-control-radius, 10px);
  font-weight: 600;
  transition: background-color var(--spectrum-fast) var(--spectrum-ease), border-color var(--spectrum-fast) var(--spectrum-ease), transform 120ms ease;
 }
 
 :root[data-spectrum] .app.work-shell .btn:not(.g):not(.ghost):not(.danger):not(.secondary) {
- background: var(--spectrum-button-primary) !important;
- color: var(--spectrum-on-action) !important;
- border: 1px solid transparent !important;
+ background: var(--spectrum-button-primary);
+ color: var(--spectrum-on-action);
+ border: 1px solid transparent;
 }
 
 :root[data-spectrum] .app.work-shell .btn:not(.g):not(.ghost):not(.danger):not(.secondary):hover:not(:disabled) {
- background: var(--spectrum-button-primary-hover) !important;
+ background: var(--spectrum-button-primary-hover);
 }
 
 :root[data-spectrum] .app.work-shell .btn.g,
 :root[data-spectrum] .app.work-shell .btn.ghost {
- background: var(--spectrum-raised) !important;
- color: var(--spectrum-text) !important;
- border: 1px solid var(--spectrum-line) !important;
+ background: var(--spectrum-raised);
+ color: var(--spectrum-text);
+ border: 1px solid var(--spectrum-line);
 }
 
 :root[data-spectrum] .app.work-shell .btn.g:hover:not(:disabled),
 :root[data-spectrum] .app.work-shell .btn.ghost:hover:not(:disabled) {
- background: var(--spectrum-hover) !important;
+ background: var(--spectrum-hover);
 }
 
 :root[data-spectrum] .app.work-shell .ib,
 :root[data-spectrum] .app.work-shell .work-bar .ib {
  min-width: 36px;
  min-height: 36px;
- border-radius: 999px !important;
- border: 0 !important;
- background: transparent !important;
- color: var(--spectrum-muted) !important;
+ border-radius: var(--spectrum-control-radius, 10px);
+ border: 0;
+ background: transparent;
+ color: var(--spectrum-muted);
  transition: background-color var(--spectrum-fast) var(--spectrum-ease), color var(--spectrum-fast) var(--spectrum-ease);
 }
 
 :root[data-spectrum] .app.work-shell .ib:hover:not(:disabled),
 :root[data-spectrum] .app.work-shell .work-bar .ib:hover:not(:disabled) {
- background: var(--spectrum-hover) !important;
- color: var(--spectrum-text) !important;
+ background: var(--spectrum-hover);
+ color: var(--spectrum-text);
 }
 
-/* ---------------- Editorial Data Tables ---------------- */
+/* ---------------- Zero-Border Tonal Data Tables ---------------- */
 .work-shell .adm-table,
 .work-shell .rep-table,
 .work-shell .table-wrap,
 .work-shell .ux-t,
-.work-shell .main table {
+.work-shell .fs-table-wrap,
+.work-shell .ag-rp-table {
  border-radius: 16px !important;
- border: 1px solid var(--spectrum-line-soft) !important;
+ border: 0 !important;
  background: var(--spectrum-panel) !important;
- overflow: hidden;
+ overflow-x: auto;
+ overflow-y: hidden;
  box-shadow: none !important;
 }
 
+.work-shell .main :is(table, .tbl, .adm-tbl, .ord-tbl, .core-tbl, .erp-tbl, .fs-table, .ag-rp-table, .gm-sw-dns),
 .work-shell .adm-table table,
 .work-shell .rep-table table,
 .work-shell .table-wrap table,
-.work-shell .ux-t,
-.work-shell .main table {
+.work-shell .ux-t {
  width: 100%;
- border-collapse: collapse;
+ border: 0 !important;
+ border-collapse: separate !important;
+ border-spacing: 0 !important;
+ border-radius: 14px !important;
+ overflow: hidden;
+ background: var(--spectrum-panel) !important;
+ box-shadow: none !important;
  font-variant-numeric: tabular-nums;
+}
+
+.work-shell .main :is(table, .tbl, .adm-tbl, .ord-tbl, .core-tbl, .erp-tbl, .fs-table, .ag-rp-table, .gm-sw-dns) :is(thead, tbody, tfoot, tr) {
+ border: 0 !important;
 }
 
 .work-shell .main th {
  padding: 11px 16px !important;
- font-size: 11px !important;
- font-weight: 600 !important;
- letter-spacing: 0.05em;
+ font-size: 11.5px !important;
+ font-weight: 620 !important;
+ letter-spacing: 0.04em;
  text-transform: uppercase;
- color: var(--spectrum-subtle) !important;
- background: var(--spectrum-raised) !important;
- border-bottom: 1px solid var(--spectrum-line-soft) !important;
+ color: var(--spectrum-muted) !important;
+ background: var(--gm-table-head, var(--spectrum-raised)) !important;
+ border: 0 !important;
  text-align: left;
 }
 
@@ -798,20 +810,24 @@
  padding: 12px 16px !important;
  font-size: 13.5px;
  color: var(--spectrum-text) !important;
- background: transparent !important;
- border-bottom: 1px solid var(--spectrum-line-soft) !important;
+ border: 0 !important;
+ transition: background-color var(--spectrum-fast) var(--spectrum-ease);
 }
 
-.work-shell .main tbody tr:nth-child(even) td {
- background: transparent !important;
+.work-shell .main tbody tr:nth-child(odd) :is(th, td) {
+ background: var(--gm-table-odd, var(--spectrum-panel)) !important;
 }
 
-.work-shell .main tbody tr:hover td {
- background: var(--spectrum-raised) !important;
+.work-shell .main tbody tr:nth-child(even) :is(th, td) {
+ background: var(--gm-table-even, var(--spectrum-raised)) !important;
 }
 
-.work-shell .main tbody tr:last-child td {
- border-bottom: 0 !important;
+.work-shell .main tbody tr:hover :is(th, td) {
+ background: var(--gm-table-hover, var(--spectrum-hover)) !important;
+}
+
+.work-shell .main tbody tr:last-child :is(th, td) {
+ border: 0 !important;
 }
 
 /* ---------------- Mobile & Motion Accessibility ---------------- */
@@ -880,4 +896,20 @@
   animation: none !important;
   transition: none !important;
  }
+}
+
+/* ---------------- v7.4.0 -> v7.5.0 Craft Shell Deferrals ---------------- */
+:root[data-spectrum] .app.work-shell .main > .work-bar,
+:root[data-spectrum] .app.work-shell:is(.studio-shell, .chat-workspace, .home-reference-shell) .main > .work-bar {
+ border-bottom: 0;
+}
+
+:root[data-spectrum] .app.work-shell .desktop-nav-rail {
+ border-right: 0;
+ background: var(--spectrum-shell);
+}
+
+:root[data-spectrum] .app.work-shell :is(button, a, input, select, textarea, summary, [tabindex]):not(:is(.prompt-editor, .home-reference-composer, .gm-dot-composer, .cp-box, .gbox, .ka-prompt, .ag-web-url, .sbox, .conn-q, .pj-q, .tool-search, .erp-q, .gcc-search, .skm-q, .skl-q, .gm-envato-search, .ag-disc-search, .radar-search-field, .gm-sfs-search, .spectrum-side-search-field, .ks-field, .gm-dot-tpl-search) :is(input, textarea)):focus-visible {
+ outline: 2px solid var(--spectrum-focus);
+ outline-offset: 2px;
 }

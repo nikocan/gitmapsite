@@ -1,0 +1,552 @@
+/* Gitmapp v7.5.0 — Craft Editorial Studio Design System (Linear / Vercel aesthetic).
+ * Loaded LAST in index.html; strictly scoped to :root[data-spectrum].
+ * Never affects generated application/site iframes. Zero left accent borders (K2b compliant). */
+
+:root[data-spectrum="dark"] {
+ --spectrum-shell: #090a0d;
+ --spectrum-bg: #0e1015;
+ --spectrum-panel: #14171f;
+ --spectrum-raised: #1b1f2a;
+ --spectrum-hover: #232836;
+ --spectrum-active: #2a3040;
+ --spectrum-line: rgba(255, 255, 255, 0.085);
+ --spectrum-line-soft: rgba(255, 255, 255, 0.055);
+ --spectrum-line-strong: rgba(255, 255, 255, 0.16);
+ --spectrum-text: #edf0f7;
+ --spectrum-muted: #9aa3b4;
+ --spectrum-subtle: #8b95a8;
+ --spectrum-accent: #60a5fa;
+ --spectrum-focus: #60a5fa;
+ --spectrum-button-primary: #edf0f7;
+ --spectrum-button-primary-hover: #ffffff;
+ --spectrum-on-action: #090a0d;
+ --spectrum-button-secondary: #181c26;
+ --spectrum-button-secondary-hover: #212633;
+ --spectrum-button-selected: rgba(96, 165, 250, 0.16);
+ --spectrum-button-ink: #dbeafe;
+ --spectrum-surface-shadow: none;
+ --gm-capsule-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+ --gm-focus-ring: rgba(96, 165, 250, 0.24);
+ --gm-surface-tonal: #161a24;
+ --gm-table-head: #12151d;
+ --gm-table-odd: #0e1015;
+ --gm-table-even: #11141c;
+ --gm-table-hover: #191e29;
+ --spectrum-control-radius: 9px;
+ --spectrum-radius: 14px;
+ --work-bar-h: 52px;
+}
+
+:root[data-spectrum="dark"][data-studio-theme="studio"] {
+ --spectrum-button-primary: var(--sv-lemon, #f4fa38);
+ --spectrum-button-primary-hover: #f8fc6a;
+ --spectrum-on-action: #090a0d;
+}
+
+:root[data-spectrum="light"] {
+ --spectrum-shell: #f6f7f9;
+ --spectrum-bg: #ffffff;
+ --spectrum-panel: #ffffff;
+ --spectrum-raised: #f8f9fb;
+ --spectrum-hover: #eef1f6;
+ --spectrum-active: #e5e9f0;
+ --spectrum-line: rgba(15, 23, 42, 0.095);
+ --spectrum-line-soft: rgba(15, 23, 42, 0.055);
+ --spectrum-line-strong: rgba(15, 23, 42, 0.18);
+ --spectrum-text: #111827;
+ --spectrum-muted: #4b5563;
+ --spectrum-subtle: #6b7280;
+ --spectrum-accent: #2563eb;
+ --spectrum-focus: #2563eb;
+ --spectrum-button-primary: #111827;
+ --spectrum-button-primary-hover: #1f2937;
+ --spectrum-on-action: #ffffff;
+ --spectrum-button-secondary: #ffffff;
+ --spectrum-button-secondary-hover: #f3f4f6;
+ --spectrum-button-selected: rgba(37, 99, 235, 0.1);
+ --spectrum-button-ink: #1d4ed8;
+ --spectrum-surface-shadow: none;
+ --gm-capsule-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+ --gm-focus-ring: rgba(37, 99, 235, 0.2);
+ --gm-surface-tonal: #f3f5f8;
+ --gm-table-head: #f6f7f9;
+ --gm-table-odd: #ffffff;
+ --gm-table-even: #f9fafb;
+ --gm-table-hover: #f1f5f9;
+ --spectrum-control-radius: 9px;
+ --spectrum-radius: 14px;
+ --work-bar-h: 52px;
+}
+
+/* ---------------- Architectural Controls & Buttons ---------------- */
+:root[data-spectrum] .app.work-shell .btn,
+:root[data-spectrum] .work-shell .btn {
+ min-height: 36px;
+ padding: 0 14px;
+ border-radius: 9px;
+ font-weight: 580;
+ font-size: 13.5px;
+ letter-spacing: -0.005em;
+ box-shadow: none;
+ transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+:root[data-spectrum] .app.work-shell .btn:not(.g):not(.ghost):not(.danger):not(.dang):not(.secondary):not(.sv-launch) {
+ background: var(--spectrum-button-primary);
+ color: var(--spectrum-on-action);
+ border: 1px solid transparent;
+}
+
+:root[data-spectrum] .app.work-shell .btn:not(.g):not(.ghost):not(.danger):not(.dang):not(.secondary):not(.sv-launch):hover:not(:disabled) {
+ background: var(--spectrum-button-primary-hover);
+}
+
+:root[data-spectrum] .app.work-shell .btn:is(.g, .ghost, .secondary) {
+ background: var(--spectrum-button-secondary);
+ color: var(--spectrum-text);
+ border: 1px solid var(--spectrum-line);
+}
+
+:root[data-spectrum] .app.work-shell .btn:is(.g, .ghost, .secondary):hover:not(:disabled) {
+ background: var(--spectrum-button-secondary-hover);
+ border-color: var(--spectrum-line-strong);
+}
+
+:root[data-spectrum] .app.work-shell .ib,
+:root[data-spectrum] .app.work-shell .work-bar .ib {
+ min-width: 36px;
+ min-height: 36px;
+ border-radius: 9px;
+ border: 1px solid transparent;
+ background: transparent;
+ color: var(--spectrum-muted);
+}
+
+:root[data-spectrum] .app.work-shell .ib:hover:not(:disabled),
+:root[data-spectrum] .app.work-shell .work-bar .ib:hover:not(:disabled) {
+ background: var(--spectrum-hover);
+ color: var(--spectrum-text);
+}
+
+/* ---------------- Clean 52px Topbar & Single Unified Live Trigger ---------------- */
+:root[data-spectrum] .app.work-shell .main > .work-bar {
+ min-height: 52px;
+ height: auto;
+ padding: 6px 14px;
+ gap: 10px;
+ background: var(--spectrum-shell);
+ border-bottom: 1px solid var(--spectrum-line-soft);
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-menu-btn {
+ min-height: 36px;
+ padding: 0 11px;
+ border-radius: 9px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ color: var(--spectrum-text);
+ font-size: 13px;
+ font-weight: 580;
+ gap: 6px;
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-menu-btn:hover {
+ background: var(--spectrum-hover);
+ border-color: var(--spectrum-line-strong);
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-tabs {
+ gap: 2px;
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-tab {
+ min-height: 36px;
+ padding: 0 12px;
+ border-radius: 9px;
+ font-size: 13.5px;
+ font-weight: 560;
+ color: var(--spectrum-muted);
+ border: 0;
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-tab:hover {
+ color: var(--spectrum-text);
+ background: var(--spectrum-hover);
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-tab.is-active {
+ color: var(--spectrum-text);
+ background: var(--spectrum-raised);
+ font-weight: 620;
+ box-shadow: none;
+}
+
+:root[data-spectrum] .gm-live-assistant-bar {
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ flex: none;
+}
+
+:root[data-spectrum] .gm-live-trigger {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ gap: 7px;
+ min-height: 36px;
+ padding: 0 12px;
+ border-radius: 9px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ color: var(--spectrum-text);
+ font-size: 13px;
+ font-weight: 600;
+ cursor: pointer;
+ white-space: nowrap;
+ transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+:root[data-spectrum] .gm-live-trigger:hover {
+ background: var(--spectrum-hover);
+ border-color: var(--spectrum-line-strong);
+}
+
+:root[data-spectrum] .gm-live-trigger.is-open {
+ background: var(--spectrum-raised);
+ border-color: var(--spectrum-line-strong);
+}
+
+:root[data-spectrum] .gm-live-trigger.is-live {
+ background: rgba(16, 185, 129, 0.14);
+ border-color: rgba(16, 185, 129, 0.36);
+ color: #34d399;
+}
+
+:root[data-spectrum="light"] .gm-live-trigger.is-live {
+ background: rgba(16, 185, 129, 0.12);
+ border-color: rgba(5, 150, 105, 0.36);
+ color: #047857;
+}
+
+:root[data-spectrum] .gm-live-dot {
+ width: 7px;
+ height: 7px;
+ border-radius: 50%;
+ background: var(--spectrum-muted);
+ flex: none;
+}
+
+:root[data-spectrum] .gm-live-trigger.is-open .gm-live-dot {
+ background: var(--spectrum-accent);
+}
+
+:root[data-spectrum] .gm-live-trigger.is-live .gm-live-dot {
+ background: #10b981;
+ box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+ animation: gmLivePulse 1.8s ease-out infinite;
+}
+
+@keyframes gmLivePulse {
+ 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+ 100% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+
+:root[data-spectrum] .gm-live-mini-btn {
+ display: inline-grid;
+ place-items: center;
+ min-width: 36px;
+ min-height: 36px;
+ padding: 0;
+ border-radius: 9px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ color: var(--spectrum-text);
+ cursor: pointer;
+}
+
+:root[data-spectrum] .gm-live-mini-btn:hover {
+ background: var(--spectrum-hover);
+}
+
+:root[data-spectrum] .gm-live-mini-btn.is-muted {
+ color: #f59e0b;
+ border-color: rgba(245, 158, 11, 0.4);
+}
+
+:root[data-spectrum] .gm-live-mini-btn.is-end {
+ color: #f87171;
+ border-color: rgba(239, 68, 68, 0.35);
+}
+
+:root[data-spectrum="light"] .gm-live-mini-btn.is-end {
+ color: #b91c1c;
+}
+
+/* ---------------- Single-Frame Prompt Capsules (Zero Double Focus Ring) ---------------- */
+:root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt, .gm-dot-composer) {
+ border-radius: 16px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ box-shadow: var(--gm-capsule-shadow);
+ transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+:root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt, .gm-dot-composer):focus-within {
+ border-color: var(--spectrum-focus);
+ box-shadow: var(--gm-capsule-shadow), 0 0 0 2px var(--gm-focus-ring);
+}
+
+:root[data-spectrum] .app.work-shell :is(.prompt-editor, .home-reference-composer, .cp-box, .gbox, .ka-prompt, .gm-dot-composer, .ag-web-url) :is(textarea, input[type="text"], input[type="search"], input[type="url"]),
+:root[data-spectrum] .app.work-shell :is(.prompt-editor, .home-reference-composer, .cp-box, .gbox, .ka-prompt, .gm-dot-composer, .ag-web-url) :is(textarea, input):is(:focus, :focus-visible) {
+ outline: 0 !important;
+ outline-offset: 0 !important;
+ border: 0 !important;
+ box-shadow: none !important;
+ background: transparent !important;
+ border-radius: 0 !important;
+}
+
+/* ---------------- Flat Editorial Command-Sheet Top Menu Drawer ---------------- */
+:root[data-spectrum] .gm-top-drawer-backdrop {
+ background: rgba(4, 6, 12, 0.54);
+ backdrop-filter: blur(8px);
+ -webkit-backdrop-filter: blur(8px);
+ padding: 12px;
+}
+
+:root[data-spectrum] .gm-top-drawer {
+ border-radius: 16px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+ padding: 14px 18px 16px;
+ gap: 14px;
+}
+
+:root[data-spectrum="light"] .gm-top-drawer {
+ box-shadow: 0 20px 54px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-section {
+ background: transparent;
+ border: 0;
+ border-bottom: 1px solid var(--spectrum-line-soft);
+ border-radius: 0;
+ padding: 2px 0 12px;
+ gap: 8px;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-power {
+ gap: 4px;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-pill {
+ border: 0;
+ border-radius: 8px;
+ background: transparent;
+ color: var(--spectrum-muted);
+ padding: 0 10px;
+ min-height: 36px;
+ font-size: 13px;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-pill:hover {
+ background: var(--spectrum-hover);
+ color: var(--spectrum-text);
+ border: 0;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-nav-grid {
+ gap: 2px;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-nav-item {
+ border: 0;
+ border-radius: 8px;
+ background: transparent;
+ color: var(--spectrum-muted);
+ min-height: 36px;
+ padding: 6px 10px;
+ font-size: 13.5px;
+ font-weight: 540;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-nav-item:hover {
+ background: var(--spectrum-hover);
+ color: var(--spectrum-text);
+ border: 0;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-nav-item.is-active {
+ background: var(--spectrum-button-selected);
+ color: var(--spectrum-button-ink);
+ font-weight: 620;
+}
+
+:root[data-spectrum] .gm-top-drawer .gm-td-foot {
+ border-top: 1px solid var(--spectrum-line-soft);
+ padding-top: 12px;
+}
+
+/* ---------------- Docked-Aware Unclipped Toast Notifications ---------------- */
+:root[data-spectrum] .toast {
+ z-index: 460;
+ position: fixed;
+ bottom: calc(20px + var(--safe-b, 0px));
+ left: 50%;
+ transform: translateX(-50%);
+ width: auto;
+ max-width: min(460px, calc(100vw - 32px));
+ padding: 10px 16px;
+ border-radius: 11px;
+ background: var(--spectrum-panel);
+ color: var(--spectrum-text);
+ border: 1px solid var(--spectrum-line-strong);
+ box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+ font-size: 13.5px;
+ font-weight: 560;
+ line-height: 1.4;
+ text-align: center;
+ overflow-wrap: anywhere;
+ transition: left 180ms ease;
+}
+
+:root[data-spectrum="light"] .toast {
+ box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+@media (min-width: 760px) {
+ :root[data-spectrum][data-gm-dot-docked="1"] .toast {
+  left: calc((100vw - var(--gm-dot-dock-w, 424px)) / 2);
+  max-width: min(440px, calc(100vw - var(--gm-dot-dock-w, 424px) - 32px));
+ }
+}
+
+/* ---------------- Unified Companion Panel (.gm-dot) Editorial Polish ---------------- */
+:root[data-spectrum] .gm-dot {
+ border-color: var(--spectrum-line);
+ background: var(--spectrum-bg);
+ color: var(--spectrum-text);
+}
+
+:root[data-spectrum="dark"] .gm-dot {
+ --d-bg: #0e1015;
+ --d-surface: #14171f;
+ --d-raised: #1b1f2a;
+ --d-hover: #232836;
+ --d-line: rgba(255, 255, 255, 0.09);
+ --d-line-soft: rgba(255, 255, 255, 0.055);
+ --d-txt: #edf0f7;
+ --d-mut: #9aa3b4;
+ --d-faint: #8b95a8;
+ --d-acc: #60a5fa;
+ --d-acc-strong: #3b82f6;
+ --d-on-acc: #ffffff;
+}
+
+:root[data-spectrum="light"] .gm-dot {
+ --d-bg: #ffffff;
+ --d-surface: #f8f9fb;
+ --d-raised: #eef1f6;
+ --d-hover: #e5e9f0;
+ --d-line: rgba(15, 23, 42, 0.1);
+ --d-line-soft: rgba(15, 23, 42, 0.06);
+ --d-txt: #111827;
+ --d-mut: #4b5563;
+ --d-faint: #6b7280;
+ --d-acc: #2563eb;
+ --d-acc-strong: #1d4ed8;
+ --d-on-acc: #ffffff;
+}
+
+:root[data-spectrum] .gm-dot-head {
+ padding: 12px 12px 10px 16px;
+ border-bottom: 1px solid var(--d-line-soft);
+}
+
+:root[data-spectrum] .gm-dot-mark {
+ transition: transform 80ms linear, border-color 150ms ease;
+ transform: scale(calc(1 + var(--gm-voice-level, 0) * 0.16));
+}
+
+:root[data-spectrum] .gm-dot-title-row {
+ min-width: 0;
+ flex-wrap: nowrap;
+}
+
+:root[data-spectrum] .gm-dot-title-row h2 {
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+:root[data-spectrum] .gm-dot-engine-badge {
+ white-space: nowrap;
+ flex: none;
+}
+
+:root[data-spectrum] .app.work-shell .side-top {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+}
+
+:root[data-spectrum] .app.work-shell .side-top .logo {
+ min-width: 0;
+ flex: 1 1 auto;
+ display: flex;
+ align-items: center;
+ gap: 7px;
+ overflow: hidden;
+}
+
+:root[data-spectrum] .app.work-shell .side-top .sv-word {
+ font-size: 19px;
+ line-height: 1.15;
+ letter-spacing: -0.04em;
+ white-space: nowrap;
+}
+
+:root[data-spectrum] .app.work-shell .side-top .st-acts {
+ display: inline-flex;
+ align-items: center;
+ gap: 2px;
+ flex: none;
+}
+
+:root[data-spectrum] .gm-dot-composer {
+ border-radius: 14px;
+ padding: 10px 10px 8px 14px;
+}
+
+/* ---------------- Clean Flat Cards & Hairline Data Tables ---------------- */
+:root[data-spectrum] .app.work-shell .view-in :is(.box, .card, .tpl-card, .sk-card, .app-card, .adm-panel, .st-panel, .hub-card, .gcc-card, .edcard, .gcard) {
+ border-radius: 12px;
+ border: 1px solid var(--spectrum-line);
+ background: var(--spectrum-panel);
+ box-shadow: none;
+}
+
+:root[data-spectrum] .app.work-shell .view-in :is(.box, .adm-panel) :is(.box, .adm-panel) {
+ border-color: transparent;
+ background: var(--gm-surface-tonal);
+}
+
+:root[data-spectrum] .app.work-shell .main :is(.adm-table, .rep-table, .table-wrap, .fs-table-wrap, .ag-rp-table) {
+ border: 1px solid var(--spectrum-line);
+ border-radius: 12px;
+ background: var(--spectrum-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+ :root[data-spectrum] .gm-live-trigger.is-live .gm-live-dot,
+ :root[data-spectrum] .gm-dot-mark,
+ :root[data-spectrum] .toast,
+ :root[data-spectrum] .gm-live-trigger,
+ :root[data-spectrum] .app.work-shell .btn {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+ }
+}

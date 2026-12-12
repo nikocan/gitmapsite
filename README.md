@@ -1,5 +1,29 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Tek Gemini 4 Live Asistanı, Rol Ayrımı ve Editorial Craft Kabuk Tasarımı (v7.5.0)
+
+- **Nerede?** Sunucuda `server/gemini-live.mjs` (`gemini-4-live` birincil model, `contextWindowCompression`, `sessionResumption` / `resumptionHandle`, `24000` karakter yönerge sınırı), `server/dot-brain.mjs` (`USER_NAVIGATION_VIEWS` / `ADMIN_NAVIGATION_VIEWS`, `gorunum_ayarla`, `web_ara`), `server/dot.mjs` (rol bazlı `/live-token` araç izolasyonu, `voiceEngine` durumu) ve `server/server.mjs` (`GEMINI_API_KEY` önceliği, `/api/health` → `geminiLiveModel`, Gemini TTS önceliği); istemcide `spectrum/dot-live.js` (`AudioWorklet` + `ScriptProcessor` yedeği, `resumptionHandle` & `GoAway` yeniden bağlanma, sessiz `[SİSTEM BAĞLAMI]`), `spectrum/dot.js` (`DotHost` / `DotPanel` tek birleşik tetikleyici, `effectiveAdminMode`, sadeleştirilmiş başlık ve alt çubuk), `spectrum/dot-wake.js`, `spectrum/dot-bridge.js`, `spectrum/seven-studio.js`, `spectrum/seven-pages.js` (`gm:voice-stop-all` küresel mikrofon kilidi), `spectrum/top-menu-drawer.js`; tasarımda `spectrum/studio-craft.css` (Editorial Craft kabuk katmanı, `:root[data-spectrum]` kapsamlı), `spectrum/dot.css`, `spectrum/gemini-purity.css`, `spectrum/studio-seven.css`, `spectrum/gemini-harmony.css` ve `index.html`.
+- **Ne yapar?** Ayrı `Dot`/`Git` tetikleyicilerini tek birleşik **Gemini 4 Live** canlı asistanında toplar; kullanıcı ve yönetici modlarında yetki/araç sınırlarını otomatik ayırır, tüm sayfalarda ortak mikrofon kilidiyle çakışmayı önler. Gökkuşağı dönen çerçeve ve CRM tipi kutu içi kutu kalıbını kaldırarak düz üst menü çekmecesi, tek odaklı istem kutuları, kenar çubuğuna çarpmayan ortalanmış toast bildirimleri ve taşmasız masaüstü/tablet/mobil düzen sunar.
+- **Testler:** `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `node tools/acceptance/v750.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
+## Gemini Live Sesli Akış, iPad Safari Ses Düzeltmeleri ve Çerçevesiz Tonlu Arayüz (v7.4.0)
+
+- **Nerede?** Sunucuda `server/gemini-live.mjs` (`mintGeminiLiveToken`, `synthesizeGeminiSpeech`, `pcm16ToWav`, `toGeminiFunctionDeclarations`), `server/dot.mjs` (`voiceProviders`, `POST /api/dot/live-token`, `POST /api/admin/dot/live-token`) ve `server/server.mjs` (`POST /api/ai/tts` Gemini TTS yedeği, `GET /api/health` → `geminiLive` & `tts`); istemcide `spectrum/dot-live.js` (`GitmappGeminiLive`, `BidiGenerateContentConstrained` WebSocket + 16 kHz / 24 kHz PCM akışı + barge-in), `spectrum/dot-audio.js`, `spectrum/dot-wake.js`, `spectrum/dot-call.js`, `spectrum/dot-spatial.js`, `spectrum/dot.js` ve `spectrum/seven-pages.js`; tasarım sisteminde `spectrum/tokens.css`, `spectrum/gemini-purity.css`, `spectrum/gemini-harmony.css`, `spectrum/studio-seven.css`, `spectrum/work-panel.css`, `spectrum/right-web-panel.css`, `spectrum/dot-call.css`, `spectrum/dot-spatial.css`, `spectrum/dot.css` ve `index.html`.
+- **Ne yapar?** Gemini API anahtarıyla doğrudan çalışan düşük gecikmeli çift yönlü **Gemini Live** sesli görüşme, OpenAI TTS yoksa **Gemini TTS** doğal ses sentezi, iOS/iPadOS Safari’de eşzamanlı `AudioContext` kilidi açma + uyandırma mikrofonu devri (`gm:wake-pause-now`), tüm kabuk tablolarında kenar çizgisi olmadan yalnızca tonlu satır/hover ayrımı sunan çerçevesiz yüzey sistemi ve iPad üst çubuk sekme koruması sağlar.
+- **Testler:** `node --test server/gemini-live.test.mjs server/dot-turns.test.mjs server/*.test.mjs`, `node --test tools/release-check.test.mjs tools/acceptance/v6116-dot-guardian.test.mjs tools/acceptance/v6118-dot-siri-canvas.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
+## Nano Banana 3, Çerçevesiz Geniş Sahne ve Sesli Akış (v7.3.0)
+
+- **Nerede?** Görsel motoru `server/gemini-image.mjs` (`gemini-nano-banana-3` / `nano-banana-3`, şeffaf zemin `TRANSPARENT`, `1K`/`2K`/`4K`, `SVG_LAYERING` XSS temizlemeli katman çıkarıcı, `UPSCALE`, otomatik 404/400 yedek zinciri); uzamsal sahne `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css` (`computeWideLayout`, `computeSplitLayout`, çerçevesiz geniş/yan-yana/yörünge düzenleri, işaretçi yansısı, akıl yürütme özet şeridi, Nano Banana 3 Stüdyosu + Tuvale Aktar / 4K Yükselt / Büyüt); sesli ve AI orkestrasyonu `spectrum/dot-call.{js,css}`, `server/dot-brain.mjs`, `server/dot.mjs`, `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/seven-pages.js` ve `index.html`.
+- **Ne yapar?** Dot görüşmesinde tek dokunuşlu **Geniş Sahne** ve eller serbest sesli komutlarla (“Geniş sahneyi aç”, “Yan yana görünüm”, “Nano Banana 3 ile 4K ... üret”, “Mail kartını aç”, “GitHub bağla”) çerçevesiz widescreen sahneyi açar, Nano Banana 3 görsellerini üretip doğrudan Tasarım Sahnesi tuvaline veya 4K yükseltmeye aktarır.
+- **Testler:** `node --test server/gemini-image.test.mjs server/dot-turns.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs feat/v720-git-dot-phase1 HEAD`.
+
+## Git (Yönetim Gemini Koordinatörü), Dot (Kullanıcı Asistanı) ve Hey Dot / Hey Git (v7.2.0)
+
+- **Nerede?** Uyandırma motoru `spectrum/dot-wake.js` (`GitmappWakeWord`), sunucu yönlendirmesi `server/server.mjs` (`gitAdminChatFn`, `resolveGitAdminEngine`), `server/dot.mjs` (`/api/admin/dot` → `persona: "git"`, `/api/dot` → `persona: "dot"`, Realtime `studyo_yeniden_dene` & `oneriyi_onayla`) ve `server/dot-brain.mjs`; arayüz `index.html`, `spectrum/dot.js`, `spectrum/dot-call.js`, `spectrum/dot-stage.js`, `spectrum/dot-bridge.js`, `spectrum/dot-spatial.{js,css}`, `spectrum/seven-pages.js`, `spectrum/seven-tools.js`, `spectrum/field-sales.{js,css}`, `spectrum/tokens.css` ve `spectrum/gemini-harmony.css`.
+- **Ne yapar?** Yönetim panelinde tüm operasyonel koordinasyonu **Gemini** motorlu **Git** üstlenirken kullanıcı tarafında **Dot** kalır. Tarayıcıda **“Hey Dot”** Dot görüşmesini, **“Hey Git”** yalnızca yönetici yetkisiyle Git koordinatörünü açar (günlük Türkçe “ana sayfaya git” gibi cümleleri yanlış tetiklemez). Ayrıca `.gm-dot-dialog` siyah-üstü-siyah kontrast hatası, çift `getUserMedia` mikrofon çakışması, `dot-bridge.js` eksik aksiyon işleyicileri, Realtime yeniden bağlanma kilidi, `tokens.css` (`--surf`/`--muted`) ve iPad Saha Satış görünümü düzeltildi.
+- **Testler:** `node --test server/dot-wake.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
 ## Gitmapp Studio 7.0.0
 
 - **Nerede?** Giriş belgesi `index.html`, kabuk ve galeri `spectrum/studio-seven.js` ve `spectrum/studio-seven.css`, düzenlenebilir başlangıçlar `spectrum/seven-starters.js`. Önceden gömülü olan CSS `seven-base.css` dosyasına, çalışma alanı, araçlar, Stüdyo, katalog ve sayfalar yükleme sırası korunarak `spectrum/seven-*.js` dosyalarına taşındı. Statik dağıtımda tüm dosyalar birlikte güncellenmelidir.
@@ -1057,7 +1081,7 @@ Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri
 Dot bağlantı tanısı (`server/dot-connection-diagnostics.mjs`), bağlantı ve sağlayıcı durumunu sınıflandırır. Gmail gelen kutusu okumasında kullanılır. Testler için `node --test server/dot-connection-diagnostics.test.mjs server/dot-mail.test.mjs` çalıştırılır.
 
 
-## Kişisel Ajan Stüdyosu, 3B Mobil Sahne, A2UI Kataloğu ve Nano Banana Kimlik (7.2.0)
+## Kişisel Ajan Stüdyosu, 3B Mobil Sahne, A2UI Kataloğu ve Nano Banana Kimlik (7.6.0 · Faz 1)
 
 ### Nerede
 
@@ -1074,7 +1098,7 @@ Kullanıcıların 4 adımlı İhtiyaç Sihirbazı (`POST /api/dot-factory/discov
 `node --test server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/gemini-image.test.mjs` ve `node tools/rules-check.mjs`.
 
 
-## Kişisel Ajan Bulut Sürekliliği, Mobil PWA/QR ve Çift Yönlü Beceri Öğrenme (7.3.0)
+## Kişisel Ajan Bulut Sürekliliği, Mobil PWA/QR ve Çift Yönlü Beceri Öğrenme (7.6.0 · Faz 2)
 
 ### Nerede
 
@@ -1091,7 +1115,7 @@ Her kişisel ajanı 7/24 çalışan zamanlı bulut rutinleriyle (`dot_agent_rout
 `node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v730-personal-agent-cloud.py` ve `node tools/rules-check.mjs`.
 
 
-## Kişisel Ajan Akıllı Sorun Çözücü, Canlı Bağdaştırıcı Otomatik Eşleme & Gerçek Web Push (7.4.0)
+## Kişisel Ajan Akıllı Sorun Çözücü, Canlı Bağdaştırıcı Otomatik Eşleme & Gerçek Web Push (7.6.0 · Faz 3)
 
 ### Nerede
 

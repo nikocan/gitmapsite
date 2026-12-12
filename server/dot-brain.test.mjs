@@ -9,7 +9,9 @@ import {
   verifyLiveUrl,
   searchDotSkills,
   DOT_TOOL_CATALOG,
-  DOT_NAVIGATION_VIEWS
+  DOT_NAVIGATION_VIEWS,
+  USER_NAVIGATION_VIEWS,
+  ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 
 test("buildDotSystemContext canlı sistem özetini sır sızdırmadan üretir", () => {
@@ -59,7 +61,7 @@ test("parseSovereignReply geçerli uiActions ve proposal nesnelerini ayrıştır
 
   const out = parseSovereignReply(raw, { canWork: true });
   assert.equal(out.tone, "ogretici");
-  assert.equal(out.proposal, undefined);
+  assert.deepEqual(out.proposal, { kind: "publish", domain: "kafem.com" });
   assert.equal(out.uiActions.length, 3);
   assert.deepEqual(out.uiActions.map((a) => a.type), ["navigate", "highlight", "open_publish_drawer"]);
 });
@@ -251,4 +253,86 @@ test("v6.118.0: Siri tuval varyantları, webSearch, branchAction, beceri arama v
   );
 });
 
+test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve Git Gemini koordinatör istemi", () => {
+  for (const view of ["filo", "portfoy", "siparisler", "odemeler", "eposta", "kullanicilar", "core", "radar", "kesfet"]) {
+    assert.ok(DOT_NAVIGATION_VIEWS[view], "Yönetim ekranı eksik: " + view);
+  }
+
+  const fakeDb = {
+    prepare(sql) {
+      return {
+        all: () => (/user_keys/.test(sql) ? [{ provider: "hostinger" }, { provider: "gemini" }, { provider: "canva" }, { provider: "higgsfield" }] : []),
+        get: () => (/mcp_servers/.test(sql) ? { n: 2 } : { n: 0 })
+      };
+    }
+  };
+
+  const gitCtx = buildDotSystemContext({
+    db: fakeDb,
+    user: { id: "adm-1", google_sub: "g-sub-123", github_login: "nikocan" },
+    screen: "filo",
+    adminMode: true
+  });
+  assert.equal(gitCtx.adminMode, true);
+  assert.equal(gitCtx.persona, "git");
+  assert.equal(gitCtx.coordinator.id, "git");
+  assert.equal(gitCtx.coordinator.engine, "gemini-4-live");
+  assert.equal(gitCtx.capabilities.connectors.google, true);
+  assert.equal(gitCtx.capabilities.connectors.github, true);
+  assert.equal(gitCtx.capabilities.connectors.hostinger, true);
+  assert.equal(gitCtx.capabilities.connectors.gemini, true);
+  assert.equal(gitCtx.capabilities.connectors.canva, true);
+  assert.equal(gitCtx.capabilities.connectors.higgsfield, true);
+  assert.equal(gitCtx.capabilities.connectors.mcpServersCount, 2);
+
+  const gitPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: gitCtx, adminMode: true });
+  assert.match(gitPrompt, /Gitmapp Yönetim Asistanısın/);
+  assert.match(gitPrompt, /Gemini 4 Live/);
+
+  const userPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: { screen: "studio" }, adminMode: false });
+  assert.match(userPrompt, /Gitmapp Asistanısın/);
+  assert.ok(!USER_NAVIGATION_VIEWS.yonetim && !USER_NAVIGATION_VIEWS.filo && !USER_NAVIGATION_VIEWS.core);
+  assert.ok(ADMIN_NAVIGATION_VIEWS.yonetim && ADMIN_NAVIGATION_VIEWS.filo && ADMIN_NAVIGATION_VIEWS.core);
+  const catalogNames = DOT_TOOL_CATALOG.map(t => t.name);
+  assert.ok(catalogNames.includes("gorunum_ayarla"));
+  assert.ok(catalogNames.includes("web_ara"));
+});
+
+test("v7.3.0: gorsel_uret_nb3, uzamsal_duzen katalog araçları ve generate_visual / set_spatial_layout doğrulaması", () => {
+  const names = DOT_TOOL_CATALOG.map((t) => t.name);
+  assert.ok(names.includes("gorsel_uret_nb3"));
+  assert.ok(names.includes("uzamsal_duzen"));
+
+  const raw = JSON.stringify({
+    reply: "Çerçevesiz geniş sahnede Nano Banana 3 görselini üretiyorum.",
+    tone: "aciklayici",
+    uiActions: [
+      {
+        type: "generate_visual",
+        prompt: "Şeffaf zeminli 3B cam kahve fincanı <script>bad</script>",
+        model: "nano-banana-3",
+        aspect: "16:9",
+        style: "spatial",
+        background: "TRANSPARENT",
+        resolution: "4K",
+        task: "SVG_LAYERING",
+        label: "NB3 üretimi"
+      },
+      { type: "generate_visual", prompt: "ab", label: "kısa engellenmeli" },
+      { type: "set_spatial_layout", layout: "split", window: "design", label: "Yan yana sahne" },
+      { type: "set_spatial_layout", layout: "evil_layout", label: "geçersiz reddedilmeli" },
+      { type: "open_spatial_window", window: "preview", layout: "wide", focus: true, label: "Geniş önizleme" }
+    ]
+  });
+
+  const parsed = parseSovereignReply(raw, { canWork: true });
+  assert.equal(parsed.uiActions.length, 3);
+  assert.equal(parsed.uiActions[0].type, "generate_visual");
+  assert.equal(parsed.uiActions[0].background, "TRANSPARENT");
+  assert.equal(parsed.uiActions[0].resolution, "4K");
+  assert.equal(parsed.uiActions[0].task, "SVG_LAYERING");
+  assert.doesNotMatch(parsed.uiActions[0].prompt, /[<>]/);
+  assert.deepEqual(parsed.uiActions[1], { type: "set_spatial_layout", layout: "split", window: "design", label: "Yan yana sahne" });
+  assert.deepEqual(parsed.uiActions[2], { type: "open_spatial_window", window: "preview", focus: true, layout: "wide", label: "Geniş önizleme" });
+});
 
