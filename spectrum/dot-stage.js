@@ -123,7 +123,11 @@
       const refreshAll = async () => {
         setError("");
         try {
-          await Promise.all([loadInventory(), loadNotes(), loadMail(), loadPresentations()]);
+          const results = await Promise.allSettled([loadInventory(), loadNotes(), loadMail(), loadPresentations()]);
+          if (results.every((r) => r.status === "rejected")) {
+            const firstErr = results.find((r) => r.status === "rejected")?.reason;
+            setError(firstErr?.message || "Veriler yüklenemedi.");
+          }
         } catch (err) {
           setError(err.message || "Veriler yüklenemedi.");
         }

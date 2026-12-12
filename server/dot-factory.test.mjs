@@ -106,6 +106,16 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(dec.ok, true);
   assert.equal(dec.status, "approved");
 
+  // 6b) Dot Spatial uyumluluğu: { text } gövdesi ve { decision: "approve" } gövdesi kabul edilmeli
+  const guardedText = await req("POST", `dot-factory/agents/${agentId}/speak`, { text: "Müşteriye hemen fatura mail gönder" }, u1);
+  assert.equal(guardedText.status, 200);
+  assert.equal(guardedText.intent, "guard_approval");
+  assert.equal(guardedText.surface.kind, "approval");
+
+  const decText = await req("POST", `dot-factory/approvals/${guardedText.surface.approvalId}/decide`, { decision: "approve" }, u1);
+  assert.equal(decText.ok, true);
+  assert.equal(decText.status, "approved");
+
   // 7) Genel ölçüm ve denetim izi
   const state = await req("GET", "dot-factory/state", null, u1);
   assert.equal(state.status, 200);

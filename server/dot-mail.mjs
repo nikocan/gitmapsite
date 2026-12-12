@@ -659,6 +659,7 @@ export function registerDotMail({
     const args = [user.id];
     if (folder === "gonderilenler") sql += "AND sent=1 ";
     else if (folder === "arsiv") sql += "AND archived=1 ";
+    else if (folder === "okunmamis" || folder === "unread") sql += "AND archived=0 AND sent=0 AND unread=1 ";
     else if (folder === "acil") sql += "AND archived=0 AND sent=0 AND category='acil' ";
     else if (folder === "onemli") sql += "AND archived=0 AND sent=0 AND category='onemli' ";
     else if (folder === "ozet") sql += "AND archived=0 AND sent=0 ";

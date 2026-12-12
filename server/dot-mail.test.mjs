@@ -123,11 +123,14 @@ test("IMAP bağlantısı şifreli saklanır, senkronizasyon acil mailler için 3
   // Gelen kutusu klasör filtreleri ve okuma
   const urgentBox = f.call("GET", "/inbox", { search: "?folder=acil" });
   assert.equal(urgentBox.messages.length, 1);
+  assert.equal(f.call("GET", "/inbox", { search: "?folder=okunmamis" }).messages.length, 1);
+  assert.equal(f.call("GET", "/inbox", { search: "?folder=unread" }).messages.length, 1);
   assert.equal(f.call("GET", "/inbox", { user: other }).messages.length, 0);
 
   const read = f.call("GET", "/messages/:id", { params: { id: urgentBox.messages[0].id } }).message;
   assert.equal(read.unread, false);
   assert.match(read.body, /Acil kontrol/);
+  assert.equal(f.call("GET", "/inbox", { search: "?folder=okunmamis" }).messages.length, 0);
 
   // 2 adımlı onaylı gönderme: önce taslak, sonra onaylı gönderim
   const draft = f.call("POST", "/drafts", {

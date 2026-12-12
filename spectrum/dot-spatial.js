@@ -1121,21 +1121,6 @@
         else openWindow(id, true);
       }, [closeWindow, openWindow]);
 
-      useEffect(() => {
-        if (typeof window === "undefined") return;
-        const onSpatialCmd = (event) => {
-          const detail = event?.detail || {};
-          const target = String(detail.id || "").trim();
-          if (!WINDOW_BY_ID[target]) return;
-          openWindow(target, true);
-          if (detail.focus) {
-            setTimeout(() => toggleFocus(target), 60);
-          }
-        };
-        window.addEventListener("gm:dot-spatial-window", onSpatialCmd);
-        return () => window.removeEventListener("gm:dot-spatial-window", onSpatialCmd);
-      }, [openWindow, toggleFocus]);
-
       const togglePin = useCallback((id) => {
         const timer = retractTimers.current.get(id);
         if (timer) {
@@ -1186,6 +1171,21 @@
           return nextFocused;
         });
       }, [mobile, viewport]);
+
+      useEffect(() => {
+        if (typeof window === "undefined") return;
+        const onSpatialCmd = (event) => {
+          const detail = event?.detail || {};
+          const target = String(detail.id || "").trim();
+          if (!WINDOW_BY_ID[target]) return;
+          openWindow(target, true);
+          if (detail.focus) {
+            setTimeout(() => toggleFocus(target), 60);
+          }
+        };
+        window.addEventListener("gm:dot-spatial-window", onSpatialCmd);
+        return () => window.removeEventListener("gm:dot-spatial-window", onSpatialCmd);
+      }, [openWindow, toggleFocus]);
 
       const arrangeCorners = useCallback(() => {
         setFocusedId(null);

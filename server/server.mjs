@@ -1570,7 +1570,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey(), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -2491,15 +2491,17 @@ KURALLAR:
 const tagJson = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\\s\\S]*?)</" + n + ">", "i")); if (!m) return []; try { const j = JSON.parse(m[1].trim()); return Array.isArray(j) ? j.map((x) => String(x).slice(0, 80)).filter(Boolean).slice(0, 6) : []; } catch { return []; } };
 const tagText = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\\s\\S]*?)</" + n + ">", "i")); return m ? m[1].trim() : ""; };
 // Seslendirme: sunucu anahtarıyla Türkçe ses üretir
-const ttsKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || "";
+const ttsPlatformKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || (/^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase) ? CFG.aiKey : "");
+const ttsKeyFor = (user) => ttsPlatformKey() || (user ? dotOpenAIKeys(user)[0] || "" : "");
 const ttsBase = () => (E.TTS_BASE || (E.TEST_PROVIDER_BASE ? E.TEST_PROVIDER_BASE : "https://api.openai.com/v1")).replace(/\/+$/, "");
 route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
-  need(ttsKey(), 503, "Doğal ses bu sunucuda kapalı");
+  const activeTtsKey = ttsKeyFor(user);
+  need(activeTtsKey, 503, "Doğal ses bu sunucuda kapalı");
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
   const voice = ["nova", "alloy", "shimmer", "sage", "coral", "ash", "onyx", "echo", "fable", "ballad", "verse"].includes(body.voice) ? body.voice : (E.TTS_VOICE || "nova");
   const model = E.TTS_MODEL || "gpt-4o-mini-tts";
-  const r = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + ttsKey(), "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
+  const r = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
   need(r && r.ok, r?.status === 429 ? 429 : 502, r?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (r ? " (" + r.status + ")" : ""));
   const buf = Buffer.from(await r.arrayBuffer());
   res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", ...cors }); res.end(buf); return null;
@@ -3038,7 +3040,7 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
 function dotOpenAIKeys(user) {
   const keys = [E.OPENAI_API_KEY];
   if (/^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase)) keys.push(CFG.aiKey);
-  const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='openai'").get(user.id);
+  const row = user?.id ? q("SELECT enc FROM user_keys WHERE user_id=? AND provider='openai'").get(user.id) : null;
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
@@ -3065,6 +3067,7 @@ dotMailRef = registerDotMail({
   allowLocal: E.DOT_MAIL_ALLOW_LOCAL === "1"
 });
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
+  userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: (u) => !!ttsKeyFor(u),
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   chatDot: dotChatFn,
