@@ -80,6 +80,8 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(info.width,width);assert.match(info.count,/501/);assert.equal(info.overflow,0);
   assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
+  assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
+  await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=ocean]').click()");
   await until("document.documentElement.dataset.studioTheme==='ocean'");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=midnight]').click()");
@@ -94,6 +96,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('.sv-card[aria-label^=Lūmera]').click()");
   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
   assert.equal(await js("document.querySelector('.sv-detail').scrollWidth<=document.querySelector('.sv-detail').clientWidth+1"),true);
+  await until("document.querySelector('.sv-show')?.naturalWidth>800");
+  await js("document.querySelector('.sv-switch button:nth-child(2)').click()");
+  await until("document.querySelector('.sv-stage iframe')?.srcdoc.includes('hero.webp')");
   await js("document.querySelector('.sv-launch').click()");
   await until("document.querySelector('.spectrum-studio.workspace-open') && document.querySelector('#studio-output iframe')");
   await wait(300);

@@ -172,3 +172,12 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
  @keyframes sv-appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.sv-gallery *,.sv-detail *,.sv-chooser *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.sv-stage[data-device=show]{height:auto;background:transparent}
+.sv-stage .sv-show{display:block;width:100%;height:auto;max-height:calc(var(--app-h) - 230px);object-fit:contain}
+.sv-switch{flex-wrap:wrap;gap:4px}
+.app[data-screen] .sv-gallery .sv-filters select{width:clamp(112px,21%,148px)!important;max-width:42%!important;min-width:0!important;flex:none;padding-inline:7px!important}
+.sv-gallery .sv-filters>div{min-width:0;flex:1 1 0%}
+@media(max-width:580px){.sv-detail .sv-switch button{font-size:13px;padding-inline:6px;min-height:44px}.sv-stage .sv-show{max-height:none}}
+.app.work-shell[data-screen] .gm-top-menu-btn svg:first-child{display:none}
+.app.work-shell[data-screen] .gm-top-menu-btn:before{display:block;content:"";width:7px;height:7px;border-radius:2px;background:currentColor;box-shadow:9px 0,0 9px,9px 9px;margin:0 9px 9px 0}

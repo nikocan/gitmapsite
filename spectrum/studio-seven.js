@@ -106,7 +106,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  function Detail({item:d,close,open,active,toggle}){
   const ref=useRef(null),alive=useRef(false);
   const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false);
-  const [device,setDevice]=useState(d.type==="Mobil"?"phone":"desktop"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [device,setDevice]=useState(d.id==="lumera"?"show":d.type==="Mobil"?"phone":"desktop"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
   const [features,setFeatures]=useState(d.features||[]),[accent,setAccent]=useState(d.accent);
   useEffect(()=>{
    const el=ref.current;el.showModal();alive.current=true;
@@ -121,7 +121,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
     if(!alive.current)return;
     const requests=[d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
     track("template_use",{repo:"seven:"+d.id});
-    open({seven:true,title:d.name,kind:d.type==="Web"?"site":"app",html:content,previewDevice:device,templatePrompt:requests.join("\n")});
+    open({seven:true,title:d.name,kind:d.type==="Web"?"site":"app",html:content,previewDevice:device==="show"?"desktop":device,templatePrompt:requests.join("\n")});
    }catch{if(alive.current)fail("Proje açılamadı. Bağlantını kontrol edip yeniden dene.")}
    finally{if(alive.current)setPending(false)}
   }
@@ -129,8 +129,8 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    <header><button type="button" onClick=${close}>${icon("arrowLeft")} Keşfet</button><${Bookmark} active=${active} toggle=${toggle}/></header>
    <h2>${d.name} <small>${d.sector} / ${d.type}</small></h2>
    <div class="sv-split"><div class="sv-preview">
-    <div class="sv-stage" data-device=${device}>${doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${doc} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:error||"Hazırlanıyor…"}</div>
-    <div class="sv-switch">${[["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].map(([key,name])=>html`<button key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
+    <div class="sv-stage" data-device=${device}>${device==="show"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${doc} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:error||"Hazırlanıyor…"}</div>
+    <div class="sv-switch">${[...(d.id==="lumera"?[["show","Sunum"]]:[]),["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].map(([key,name])=>html`<button key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
    </div>
    <section><h3>Proje ayarları</h3><label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
    <fieldset><legend>Renk paleti</legend><div class="sv-colors">${[...new Set([d.accent,"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).map(col=>html`<button key=${col} aria-label=${"Renk "+col} style=${{backgroundColor:col}} aria-pressed=${col===accent} onClick=${()=>setAccent(col)}/>`)}</div></fieldset>
@@ -143,6 +143,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   </dialog>`;
  }
  function Cover({item:d}){
+  if(d.featured)return html`<span class="sv-cover sv-featured"><img src=${"brand/seven/"+d.id+".webp"} alt="" decoding="async"/></span>`;
   const img=d.cover||art[d.artId];
   return html`<span class="sv-cover" data-art=${d.artId||d.type} style=${{"--cover":d.accent||"#7886a2"}}>
    ${img&&html`<img src=${img} alt="" loading="lazy" decoding="async"/>`}
