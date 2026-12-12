@@ -124,7 +124,7 @@ const optTool = (name, description, properties = {}, required = []) => ({
   parameters: { type: "object", properties, required, additionalProperties: false }
 });
 
-function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false, sysContext = null }) {
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false, workspaceMode = "", sysContext = null }) {
   const timing = dotTime(zone, now);
   const extraTools = [];
   if (mail && adminMode) {
@@ -182,9 +182,9 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   if (orchestrate) {
     return {
       type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 900,
-      instructions: buildDotSovereignPrompt({ channel: "voice", timing, context: sysContext, policy, project, studio, adminMode }) +
+      instructions: buildDotSovereignPrompt({ channel: "voice", timing, context: sysContext, policy, project, studio, adminMode, workspaceMode }) +
         (workspace && adminMode ? "\n" + workspaceInstructions : "") +
-        (adminMode ? "\nYetki: Yönetim Modu aktif." : "") +
+        (adminMode ? "\nYetki: Yönetici Modu (Yönetim + Stüdyo tam yetkili)." : "") +
         "\nAktif ekran: " + String(screen || "ana") + ".",
       audio: {
         input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
@@ -644,6 +644,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         const history = messages(user.id, pid).filter(m => m.id !== id).slice(-15).map(m => ({ role: m.role, content: m.text }));
         const work = project ? workView(user.id, project) : null;
         const allowWorkspace = !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
+        const workspaceMode = String(body.workspaceMode || "");
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -656,7 +657,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           policy: String(body.policy || "auto"),
           query: text,
           pendingProposal: body.pendingProposal === true,
-          adminMode: adminRoute
+          adminMode: adminRoute,
+          workspaceMode
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -685,7 +687,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           policy: String(body.policy || "auto"),
           project,
           studio: !!body.studio,
-          adminMode: adminRoute
+          adminMode: adminRoute,
+          workspaceMode
         }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
@@ -743,7 +746,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           screen: url.searchParams.get("screen") || "",
           policy: url.searchParams.get("policy") || "auto",
           query: url.searchParams.get("q") || "",
-          adminMode: adminRoute
+          adminMode: adminRoute,
+          workspaceMode: String(url.searchParams.get("workspaceMode") || "")
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -772,7 +776,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         now,
         workspace: !requireUserAuth && !!capabilities?.workspace,
         mail: !requireUserAuth && !!capabilities?.mail,
-        adminMode: adminRoute
+        adminMode: adminRoute,
+        workspaceMode: String(body.workspaceMode || "")
       };
       const day = Math.floor(now / 86400000);
       const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
@@ -817,6 +822,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
+      const workspaceMode = String(body.workspaceMode || "");
       const context = {
         project,
         studio: !!threadKey(project, body.studio),
@@ -827,7 +833,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         now,
         workspace: adminRoute && !requireUserAuth && !!capabilities?.workspace,
         mail: adminRoute && !requireUserAuth && !!capabilities?.mail,
-        adminMode: adminRoute
+        adminMode: adminRoute,
+        workspaceMode
       };
       const work = project ? workView(user.id, project) : null;
       const sysContext = buildDotSystemContext({
@@ -842,7 +849,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         policy: context.policy,
         query: String(body.query || ""),
         pendingProposal: body.pendingProposal === true,
-        adminMode: adminRoute
+        adminMode: adminRoute,
+        workspaceMode
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }

@@ -375,3 +375,47 @@ test("v7.7.0: Gemini Live kişisel ajan otopilot araçları, ses/metin yönerges
   });
 });
 
+test("v7.8.0: tek asistan yöneticiyi Kullanıcı/Stüdyo tarafında da tam yetkili tutar, normal kullanıcıyı izole eder", () => {
+  const adminUserCtx = buildDotSystemContext({
+    user: { id: "adm-1" },
+    screen: "studio",
+    adminMode: true,
+    workspaceMode: "musteri"
+  });
+  assert.equal(adminUserCtx.adminMode, true);
+  assert.equal(adminUserCtx.role, "admin");
+  assert.equal(adminUserCtx.workspaceMode, "musteri");
+  assert.ok(adminUserCtx.capabilities.views.includes("yonetim"));
+  assert.ok(adminUserCtx.capabilities.views.includes("studio"));
+
+  const adminPrompt = buildDotSovereignPrompt({
+    channel: "voice",
+    timing: "12 Aralık 2026",
+    context: adminUserCtx,
+    adminMode: true,
+    workspaceMode: "musteri"
+  });
+  assert.match(adminPrompt, /Kullanıcı\/Stüdyo tarafında/);
+  assert.match(adminPrompt, /doğrudan yönetim tarafına da geçebilirsin/);
+
+  const nonAdminForgedCtx = buildDotSystemContext({
+    user: { id: "usr-1" },
+    screen: "yonetim",
+    adminMode: false,
+    workspaceMode: "admin"
+  });
+  assert.equal(nonAdminForgedCtx.adminMode, false);
+  assert.equal(nonAdminForgedCtx.role, "user");
+  assert.equal(nonAdminForgedCtx.workspaceMode, "musteri");
+  assert.ok(!nonAdminForgedCtx.capabilities.views.includes("yonetim"));
+
+  const nonAdminPrompt = buildDotSovereignPrompt({
+    channel: "voice",
+    timing: "12 Aralık 2026",
+    context: nonAdminForgedCtx,
+    adminMode: false,
+    workspaceMode: "admin"
+  });
+  assert.match(nonAdminPrompt, /Gitmapp Asistanısın/);
+  assert.doesNotMatch(nonAdminPrompt, /Core Agent/);
+});

@@ -269,6 +269,203 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
   assert.equal(closedReasons[0].meta.handle, "handle-xyz");
 });
 
+test("v7.8.0: mintGeminiLiveToken HTTP 400 üzerine minimal baseSetup ile aynı adayı yeniden dener", async () => {
+  const attempts = [];
+  const res = await mintGeminiLiveToken({
+    apiKeys: ["k-gem"],
+    baseUrl: "https://mock-gemini.example",
+    resumptionHandle: "old-h",
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      attempts.push(body.bidiGenerateContentSetup);
+      if (attempts.length === 1) {
+        return new Response(JSON.stringify({ error: { message: "Unsupported contextWindowCompression" } }), { status: 400 });
+      }
+      return new Response(JSON.stringify({ name: "auth_tokens/min-retry-1", expireTime: "2026-12-12T23:00:00Z" }), { status: 200 });
+    }
+  });
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[0].model, attempts[1].model);
+  assert.ok(attempts[0].contextWindowCompression);
+  assert.ok(attempts[0].sessionResumption);
+  assert.equal(attempts[1].contextWindowCompression, undefined);
+  assert.equal(attempts[1].sessionResumption, undefined);
+  assert.equal(res.token, "auth_tokens/min-retry-1");
+});
+
+test("v7.8.0: dot-live.js textParts, interrupted kuyruğu, onTurnComplete ve AudioWorklet bekçisi", async (t) => {
+  const parsedText = dotLive.parseLiveServerMessage(JSON.stringify({
+    serverContent: {
+      turnComplete: true,
+      modelTurn: {
+        parts: [
+          { text: "İç düşünce gizlenmeli", thought: true },
+          { text: "Yanıt metni." }
+        ]
+      }
+    }
+  }));
+  assert.equal(parsedText.textParts, "Yanıt metni.");
+  assert.equal(parsedText.audioChunks.length, 0);
+
+  const sockets = [];
+  class MockWebSocket {
+    static OPEN = 1;
+    static CONNECTING = 0;
+    constructor(url) {
+      this.url = url;
+      this.readyState = 0;
+      this.sent = [];
+      sockets.push(this);
+    }
+    send(data) { this.sent.push(JSON.parse(data)); }
+    close() { this.readyState = 3; this.onclose?.({}); }
+  }
+
+  let startedBuffers = 0;
+  let resumeCalls = 0;
+  const listeners = new Map();
+  class PausedAudioContext {
+    constructor() {
+      this.state = "interrupted";
+      this.currentTime = 0;
+      this.sampleRate = 16000;
+      this.destination = {};
+      this.audioWorklet = { addModule: async () => {} };
+    }
+    addEventListener(ev, fn) {
+      if (!listeners.has(ev)) listeners.set(ev, new Set());
+      listeners.get(ev).add(fn);
+    }
+    removeEventListener(ev, fn) { listeners.get(ev)?.delete(fn); }
+    createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; }
+    createBuffer(_ch, len) { return { duration: len / 24000, getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() {
+      return {
+        connect() {},
+        disconnect() {},
+        start() { startedBuffers += 1; },
+        stop() {}
+      };
+    }
+    resume() {
+      resumeCalls += 1;
+      return Promise.resolve();
+    }
+    close() { return Promise.resolve(); }
+    triggerState(nextState) {
+      this.state = nextState;
+      for (const fn of listeners.get("statechange") || []) fn();
+    }
+  }
+
+  const ac = new PausedAudioContext();
+  const turns = [];
+  const sess1 = dotLive.createGeminiLiveSession({
+    wsUrl: "wss://example.test/live?access_token=q1",
+    WebSocketCtor: MockWebSocket,
+    audioContext: ac,
+    mediaDevices: {
+      getUserMedia: async () => ({
+        getAudioTracks: () => [{ enabled: true, stop() {} }],
+        getTracks: () => [{ enabled: true, stop() {} }]
+      })
+    },
+    onTurnComplete: info => turns.push(info)
+  });
+
+  await new Promise(r => setTimeout(r, 15));
+  const ws1 = sockets[0];
+  ws1.readyState = 1;
+  ws1.onopen();
+  await ws1.onmessage({ data: JSON.stringify({ setupComplete: true }) });
+  await sess1.ready;
+
+  // interrupted durumunda PCM kuyruğa alınmalı, running olunca çalmalı
+  await ws1.onmessage({
+    data: JSON.stringify({
+      serverContent: {
+        outputTranscription: { text: "Ses açıldı." },
+        modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: "AAAA" } }] },
+        turnComplete: true
+      }
+    })
+  });
+  assert.equal(startedBuffers, 0);
+  assert.ok(resumeCalls >= 1);
+  assert.deepEqual(turns[0], { turn: 0, hadAudio: true, text: "Ses açıldı." });
+
+  ac.triggerState("running");
+  assert.equal(startedBuffers, 1);
+
+  // Yalnız metin dönen sessiz tur: hadAudio: false ve text dolu olmalı
+  await ws1.onmessage({
+    data: JSON.stringify({
+      serverContent: {
+        modelTurn: { parts: [{ text: "Sessiz metin turu." }] },
+        turnComplete: true
+      }
+    })
+  });
+  assert.deepEqual(turns[1], { turn: 1, hadAudio: false, text: "Sessiz metin turu." });
+  sess1.close();
+
+  // AudioWorklet 1500ms sıfır karede ScriptProcessor yedeğine düşmeli
+  const origWorklet = globalThis.AudioWorkletNode;
+  const origBlob = globalThis.Blob;
+  const origURL = globalThis.URL;
+  let spCreated = 0;
+  class WatchdogAudioContext extends PausedAudioContext {
+    constructor() {
+      super();
+      this.state = "running";
+    }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createScriptProcessor() {
+      spCreated += 1;
+      return { onaudioprocess: null, connect() {}, disconnect() {} };
+    }
+  }
+  globalThis.AudioWorkletNode = class {
+    constructor() { this.port = { onmessage: null, close() {} }; }
+    connect() {}
+    disconnect() {}
+  };
+  globalThis.Blob = class {};
+  globalThis.URL = { createObjectURL: () => "blob:wd", revokeObjectURL: () => {} };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let sess2 = null;
+  try {
+    sess2 = dotLive.createGeminiLiveSession({
+      wsUrl: "wss://example.test/live?access_token=wd",
+      WebSocketCtor: MockWebSocket,
+      audioContext: new WatchdogAudioContext(),
+      mediaDevices: {
+        getUserMedia: async () => ({
+          getAudioTracks: () => [{ enabled: true, stop() {} }],
+          getTracks: () => [{ enabled: true, stop() {} }]
+        })
+      }
+    });
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    const ws2 = sockets[1];
+    ws2.readyState = 1;
+    ws2.onopen();
+    await ws2.onmessage({ data: JSON.stringify({ setupComplete: true }) });
+    await sess2.ready;
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    assert.equal(spCreated, 0);
+    t.mock.timers.tick(1600);
+    assert.equal(spCreated, 1);
+  } finally {
+    try { sess2?.close?.(); } catch {}
+    t.mock.timers.reset();
+    globalThis.AudioWorkletNode = origWorklet;
+    globalThis.Blob = origBlob;
+    globalThis.URL = origURL;
+  }
+});
+
 test("server integration: Gemini Live token routes and Gemini TTS fallback work without OpenAI key", async (t) => {
   const pcm = Buffer.from([12, 0, 24, 0, 36, 0, 48, 0]);
   const seen = [];

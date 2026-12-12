@@ -65,21 +65,21 @@ function HomePage(props){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const [listening,setListening]=useState(false),recognition=useRef(null);
  useEffect(()=>{
-  const onStopAll=e=>{if(e?.detail?.source==="home")return;const r=recognition.current;if(r){recognition.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false)}};
+  const onStopAll=e=>{if(e?.detail?.source==="home")return;const r=recognition.current;if(r){recognition.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}}};
   window.addEventListener("gm:voice-stop-all",onStopAll);
-  return()=>{window.removeEventListener("gm:voice-stop-all",onStopAll);recognition.current?.abort();recognition.current=null};
+  return()=>{window.removeEventListener("gm:voice-stop-all",onStopAll);recognition.current?.abort();recognition.current=null;try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}};
  },[]);
  function mic(){
   if(recognition.current){recognition.current.stop();return}
   if(!Speech){props.toast("Bu tarayıcı sesle yazmayı desteklemiyor.");return}
-  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"home"}}));window.dispatchEvent(new CustomEvent("gm:wake-pause-now"))}catch{}
+  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"home"}}));window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:true,source:"home-mic"}}))}catch{}
   const session=new Speech();session.lang="tr-TR";session.interimResults=true;
   const prefix=draft.trim()?draft.trimEnd()+" ":"";
   session.onresult=event=>{if(recognition.current===session)updateDraft(prefix+speechText(event.results))};
-  session.onend=()=>{if(recognition.current===session){recognition.current=null;setListening(false)}};
-  session.onerror=event=>{if(event.error!=="aborted")props.toast("Mikrofona erişilemedi. Tarayıcı izinlerini kontrol et.")};
+  session.onend=()=>{if(recognition.current===session){recognition.current=null;setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}}};
+  session.onerror=event=>{if(recognition.current!==session)return;recognition.current=null;setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{};if(event.error!=="aborted")props.toast("Mikrofona erişilemedi. Tarayıcı izinlerini kontrol et.")};
   recognition.current=session;
-  try{session.start();setListening(true)}catch{recognition.current=null;props.toast("Mikrofon başlatılamadı.")}
+  try{session.start();setListening(true)}catch{recognition.current=null;try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{};props.toast("Mikrofon başlatılamadı.")}
  }
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web sitesi"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
@@ -324,7 +324,7 @@ const startTour=(id,i=0)=>dispatchEvent(new CustomEvent("gm:tour",{detail:{id,i}
 function nrFind(sel){if(!sel)return null;for(const one of sel.split(",")){if(one.startsWith("txt:")){const w=one.slice(4).toLocaleLowerCase("tr");const el=[...document.querySelectorAll("button,a,[role=tab]")].find(b=>b.offsetParent&&b.textContent.trim().toLocaleLowerCase("tr").startsWith(w));if(el)return el;continue}
  const el=[...document.querySelectorAll(one.trim())].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(el)return el}return null}
 const nrVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang))}catch(e){return[]}};
-function nrSpeak(text,on,done){try{speechSynthesis.cancel()}catch(e){}if(!on||!("speechSynthesis" in window)){done&&done(false);return}const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=1.02;const v=nrVoices()[0];if(v)u.voice=v;u.onend=()=>done&&done(true);u.onerror=()=>done&&done(false);speechSynthesis.speak(u)}
+function nrSpeak(text,on,done){try{speechSynthesis.cancel()}catch(e){}if(!on||window.__gmLiveVoiceActive||!("speechSynthesis" in window)){done&&done(false);return}try{dispatchEvent(new CustomEvent("gm:audio-claim",{detail:{source:"narrator"}}))}catch{}const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=1.02;const v=nrVoices()[0];if(v)u.voice=v;u.onend=()=>done&&done(true);u.onerror=()=>done&&done(false);speechSynthesis.speak(u)}
 const DESIGN_TIPS=["Bir ekranda tek bir ana eylem olsun; en önemli düğme en belirgin olandır.","Metin ile zemin arasında yeterli kontrast bırak (WCAG AA: 4.5:1).","Boşluklar 8'in katı olsun (8, 16, 24, 32); düzen kendiliğinden toparlanır.","En fazla iki yazı tipi ve tek vurgu rengi kullan.","Önce telefonu tasarla; dokunma alanları en az 44 piksel.","Boş listeler için açıklama ve bir eylem düğmesi koy: kullanıcı ne yapacağını bilsin.","Formda hata mesajını alanın hemen altında ve açık dille göster.","Yükleniyor durumunda iskelet göster; ekran boş kalmasın.","İstemi küçük adımlarla ver: önce düzen, sonra içerik, sonra renk ve hareket.","Hareket ölçülü olsun ve 'hareketi azalt' tercihine uysun."];
 
 function GuideLink({topic,label="Sayfa kılavuzu",iconOnly=false}){
@@ -335,6 +335,13 @@ function Narrator({go,view}){
  const [fabPos,setFabPos]=useState(()=>{const p=LS.get("nrFabPos",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
  const [fabDrag,setFabDrag]=useState(false);const fabRef=useRef(null),fabMoved=useRef(false),fabCleanup=useRef(null);
  useEffect(()=>()=>{fabCleanup.current?.()},[]);
+ useEffect(()=>{
+  const stopVoice=()=>{try{speechSynthesis.cancel()}catch{}};
+  const onClaim=e=>{if(e?.detail?.source&&e.detail.source!=="narrator")stopVoice()};
+  addEventListener("gm:voice-stop-all",stopVoice);
+  addEventListener("gm:audio-claim",onClaim);
+  return()=>{removeEventListener("gm:voice-stop-all",stopVoice);removeEventListener("gm:audio-claim",onClaim)};
+ },[]);
  useEffect(()=>{if(!fabPos)return;const r=()=>{const el=fabRef.current;const c=window.GitmappGestures?.clampRect(fabPos.x,fabPos.y,el?.offsetWidth||48,el?.offsetHeight||48,innerWidth,innerHeight,8);if(c&&(c.x!==fabPos.x||c.y!==fabPos.y))setFabPos(c)};addEventListener("resize",r);return()=>removeEventListener("resize",r)},[fabPos]);
  const startFabDrag=e=>{if(e.button!==0||e.isPrimary===false)return;const el=fabRef.current;if(!el)return;const rect=el.getBoundingClientRect();const sx=e.clientX,sy=e.clientY,ox=sx-rect.left,oy=sy-rect.top,pid=e.pointerId;fabMoved.current=false;let latest={x:rect.left,y:rect.top},raf=0;
   const mv=ev=>{if(ev.pointerId!==pid)return;if(!fabMoved.current&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;if(!fabMoved.current){fabMoved.current=true;setFabDrag(true);setMenu(false);window.GitmappGestures?.setGlobalDrag?.(true);try{e.currentTarget.setPointerCapture?.(pid)}catch{}}const c=window.GitmappGestures?window.GitmappGestures.clampRect(ev.clientX-ox,ev.clientY-oy,rect.width,rect.height,innerWidth,innerHeight,8):{x:Math.max(8,Math.min(innerWidth-rect.width-8,ev.clientX-ox)),y:Math.max(8,Math.min(innerHeight-rect.height-8,ev.clientY-oy))};latest=c;if(!raf)raf=requestAnimationFrame(()=>{raf=0;setFabPos(latest)})};
@@ -1671,7 +1678,7 @@ function cpSpeakText(t){return String(t||"").replace(/```[\s\S]*?```/g," ").repl
 /* ================= v5.47 — Ses motoru (doğal yapay zekâ sesi + en iyi tarayıcı sesi) ================= */
 const DEFAULT_ASSISTANT_VOICE="sage";
 const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
- ctx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!this.ac||this.ac.state==="closed"){try{this.ac=new AC()}catch(e){return null}}if(this.ac.state==="suspended")try{this.ac.resume?.().catch(()=>{})}catch(e){}return this.ac},
+ ctx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!this.ac||this.ac.state==="closed"){try{this.ac=new AC()}catch(e){return null}}if(this.ac.state==="suspended"||this.ac.state==="interrupted")try{this.ac.resume?.().catch(()=>{})}catch(e){}return this.ac},
  unlock(){const ac=this.ctx();if(ac){try{if(typeof ac.createBuffer==="function"&&typeof ac.createBufferSource==="function"){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(e){}}if(!this.el){try{const a=document.createElement("audio");a.playsInline=true;a.setAttribute("playsinline","");this.el=a}catch(e){}}return ac},
  voices(){try{return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^tr/i.test(v.lang))}catch(e){return []}},
  score(v){const n=v.name||"";let s=0;if(/natural|neural/i.test(n))s+=60;if(/online/i.test(n))s+=25;if(/premium|enhanced|geliştirilmiş|gelişmiş/i.test(n))s+=45;if(/google/i.test(n))s+=30;if(/emel|ahmet|yelda|filiz|cem/i.test(n))s+=8;if(/espeak|compact|eloquence/i.test(n))s-=60;return s},
@@ -1682,7 +1689,7 @@ const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
  async playBuf(ab,signal,o){
   const ac=this.ctx();if(!ac||typeof ac.decodeAudioData!=="function"||typeof ac.createBufferSource!=="function")return "no-ctx";
   try{
-   if(ac.state==="suspended")await ac.resume().catch(()=>{});
+   if(ac.state==="suspended"||ac.state==="interrupted")await ac.resume().catch(()=>{});
    const buf=await ac.decodeAudioData(typeof ab.slice==="function"?ab.slice(0):ab);
    if(signal.aborted||!buf)return undefined;
    const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=GS.ttsRate||1;src.connect(ac.destination);this.src=src;
@@ -1697,7 +1704,8 @@ const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
    });
   }catch(e){return "decode-failed"}
  },
- async say(text,o={}){this.stop();const id=this.gen;const clean=cpSpeakText(text);if(!clean)return;
+ async say(text,o={}){this.stop();if(window.__gmLiveVoiceActive)return;const id=this.gen;const clean=cpSpeakText(text);if(!clean)return;
+  try{dispatchEvent(new CustomEvent("gm:audio-claim",{detail:{source:"vox"}}));window.GitmappDotAudio?.stopSpeaking?.()}catch(e){}
   let cloudErr="";
   if(GS.ttsCloud!==false&&!o.browser&&this.cloud()){
    const ctl=new AbortController();this.controller=ctl;const {signal}=ctl;
@@ -1747,7 +1755,7 @@ const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
      if(settled||started||ctl.signal.aborted)return;
      if(useVoice&&!retriedNoVoice){retriedNoVoice=true;activeVoice=null;try{s.cancel()}catch(e){}speakChunk(idx,null)}
      else finish(cloudErr||"Tarayıcı sesi yanıt vermedi.");
-    },1600);
+    },3000);
     u.onstart=()=>{started=true;clearStall()};
     u.onend=()=>{clearStall();setTimeout(next,90)};
     u.onerror=()=>{
@@ -1761,6 +1769,7 @@ const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
    if(s.speaking||s.pending){try{s.cancel()}catch(e){}setTimeout(next,60);return}
    next();
   })}};
+try{addEventListener("gm:audio-claim",e=>{if(e?.detail?.source&&e.detail.source!=="vox")VOX.stop()});addEventListener("gm:voice-stop-all",e=>{if(e?.detail?.source!=="vox")VOX.stop()})}catch(e){}
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynthesis&&window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",()=>{})}catch(e){}
 // Asistan halkası: rehberin ve asistanın ortak kimliği (dinliyor / düşünüyor / konuşuyor)
 const AsstOrb=({s=44,state=""})=>html`<span class=${"ao "+state} style=${{width:s,height:s}} aria-hidden="true"><b class="ao-glow"></b><b class="ao-ring"></b><b class="ao-ring r2"></b><i class="ao-core"><${Icon} n="sparkles" s=${Math.round(s*.38)} w=${1.6}/></i></span>`;
@@ -1952,7 +1961,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const chatScrollRef=useRef(null);const endRef=useRef(null);const recRef=useRef(null);const waitRef=useRef(null);const emptyRef=useRef(0);const taRef=useRef(null);
  useEffect(()=>{if(!visible){R.current.voice=false;setVoice(false);stopAll()}},[visible]);
  useEffect(()=>{
-  const onStopAll=e=>{if(e?.detail?.source==="copilot")return;if(R.current.voice)pauseMic();else stopAll()};
+  const onStopAll=e=>{const src=e?.detail?.source;if(src==="copilot"||src==="copilot-mic")return;if(recRef.current){try{recRef.current.abort()}catch(err){}recRef.current=null}if(R.current.voice)pauseMic();else stopAll()};
   window.addEventListener("gm:voice-stop-all",onStopAll);
   return()=>window.removeEventListener("gm:voice-stop-all",onStopAll);
  },[]);
@@ -2018,152 +2027,16 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   setDotLiveStream(null);
   if(s){try{s.close()}catch(e){}}
  }
- useEffect(()=>{
-  const busy=!!(voice||listen||talking||voicePreparing);
-  window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy}}));
- },[voice,listen,talking,voicePreparing]);
- useEffect(()=>()=>{
-  stopDotLive();
-  window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false}}));
- },[]);
- useEffect(()=>{
-  if(!dot||dot.mini)return;
-  if(dot.initialCommand){
-   const cmd=String(dot.initialCommand).trim();
-   const timer=setTimeout(()=>{dot.consumeLaunch?.();if(cmd&&active())send(cmd,true)},60);
-   return()=>clearTimeout(timer);
-  }else if(dot.autoVoice){
-   const timer=setTimeout(()=>{dot.consumeLaunch?.();if(active()&&!R.current.voice)toggleVoice()},60);
-   return()=>clearTimeout(timer);
-  }
- },[dot?.initialCommand,dot?.autoVoice,dot?.mini]);
  function pauseMic(reason=""){
   R.current.voice=false;setVoice(false);stopAll();setMicError(reason);
   if(reason&&!R.current.dot)toast(reason);
  }
  function canListen(){
-  return active()&&R.current.voice&&R.current.visible&&!document.hidden&&!R.current.busy&&!R.current.talking&&!recRef.current&&!dotLiveRef.current;
+  return active()&&R.current.voice&&R.current.visible&&!document.hidden&&!R.current.busy&&!R.current.talking&&!recRef.current;
  }
- function relisten(delay=450){
-  clearTimeout(retryMic.current);
-  if(R.current.voice&&!dotLiveRef.current)retryMic.current=setTimeout(()=>{if(canListen())startListen()},delay);
- }
- async function startDotLive(){
-  if(!active()||!R.current.voice||dotLiveRef.current)return false;
-  const canLive=!!(R.current.dot&&auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"&&(window.AudioContext||window.webkitAudioContext));
-  if(!canLive)return false;
-  setVoicePreparing(true);setMicError("");
-  let ac=null;try{ac=VOX.unlock?.()}catch(e){}
-  let lastInTurn=-1,inFinal="",lastOutTurn=-1,outText="";
-  const flushInTurn=()=>{
-   const cleanIn=inFinal.trim();
-   if(!cleanIn)return;
-   inFinal="";setInterim("");
-   const pj=ctx().studyo;
-   const uMsg={role:"user",content:cleanIn,voice:true,pj:pj.acik?pj.projeId||"taslak":"genel"};
-   const next=[...R.current.msgs,uMsg];R.current.msgs=next;setMsgs(next);
-  };
-  const flushOutTurn=()=>{
-   const cleanOut=outText.trim();
-   if(!cleanOut)return;
-   outText="";setLive("");
-   const pj=ctx().studyo;
-   const aMsg={role:"assistant",content:cleanOut,voice:true,pj:pj.acik?pj.projeId||"taslak":"genel"};
-   const next=[...R.current.msgs,aMsg];R.current.msgs=next;setMsgs(next);
-  };
-  try{
-   const gs0=window.__gmStudio||{};
-   const ep=auth.user?.admin?"/api/admin/dot/live-token":"/api/dot/live-token";
-   const curScreen=gs0.acik?"studio":(location.hash||"#ana").replace(/^#/,"").split(/[/?]/)[0]||"ana";
-   const tok=await api("POST",ep,{
-    screen:curScreen,
-    zone:Intl.DateTimeFormat().resolvedOptions().timeZone
-   },controller.signal);
-   if(!active()||!R.current.voice)return true;
-   if(!tok?.wsUrl)throw new Error("Gemini Live oturum adresi alınamadı.");
-   const session=window.GitmappGeminiLive.createGeminiLiveSession({
-    wsUrl:tok.wsUrl,
-    audioContext:ac,
-    onState:st=>{
-     if(dotLiveRef.current!==session||!active())return;
-     setVoicePreparing(st==="connecting");
-     setListen(st==="listening"||st==="ready");
-     setTalking(st==="speaking");
-     R.current.talking=st==="speaking";
-     if(st==="ready")setDotLiveStream(session.getStream?.()||null);
-    },
-    onInputTranscript:(delta,turn,isInterim)=>{
-     if(dotLiveRef.current!==session||!active())return;
-     if(turn!==lastInTurn){
-      flushOutTurn();
-      flushInTurn();
-      lastInTurn=turn;
-     }
-     const chunk=String(delta||"").trim();
-     if(!chunk)return;
-     if(isInterim){
-      setInterim((inFinal?inFinal+" ":"")+chunk);
-     }else{
-      inFinal=(inFinal+" "+chunk).trim();
-      setInterim(inFinal);
-     }
-    },
-    onOutputTranscript:(delta,turn)=>{
-     if(dotLiveRef.current!==session||!active())return;
-     if(turn!==lastOutTurn){
-      flushInTurn();
-      flushOutTurn();
-      lastOutTurn=turn;
-     }
-     const chunk=String(delta||"");
-     if(!chunk)return;
-     outText+=chunk;
-     setLive(outText);
-    },
-    onToolCall:async item=>{
-     if(dotLiveRef.current!==session||!active())return {error:"Oturum kapalı."};
-     let a={};try{a=JSON.parse(item.arguments||"{}")}catch(e){}
-     if(item.name==="ekran_ac"&&a.view){R.current.show({page:String(a.view)});return {state:"acildi",view:a.view}}
-     if(item.name==="uzamsal_pencere_ac"&&a.pencere){dispatchEvent(new CustomEvent("gm:dot-spatial-window",{detail:{id:String(a.pencere),focus:!!a.odakla}}));return {state:"acildi",pencere:a.pencere}}
-     if(item.name==="uzamsal_duzen"&&a.layout){dispatchEvent(new CustomEvent("gm:dot-spatial-layout",{detail:{layout:String(a.layout),window:a.pencere||""}}));return {state:"guncellendi"}}
-     return {state:"tamam"};
-    },
-    onError:msg=>{if(dotLiveRef.current===session&&msg)setMicError(msg)},
-    onClose:reason=>{
-     if(dotLiveRef.current!==session)return;
-     dotLiveRef.current=null;setDotLiveStream(null);
-     flushInTurn();flushOutTurn();
-     setVoicePreparing(false);setListen(false);setTalking(false);R.current.talking=false;
-     if(R.current.voice&&active()){
-      R.current.voice=false;setVoice(false);
-      if(reason)setMicError(reason);
-     }
-    }
-   });
-   dotLiveRef.current=session;
-   await session.ready;
-   if(dotLiveRef.current===session&&active()){
-    setDotLiveStream(session.getStream?.()||null);
-   }
-   return true;
-  }catch(err){
-   stopDotLive();
-   setVoicePreparing(false);setListen(false);setTalking(false);R.current.talking=false;
-   if(["NotAllowedError","PermissionDeniedError"].includes(err?.name)){
-    pauseMic("Tarayıcıdan mikrofon izni verip tekrar dene.");return true;
-   }
-   if(err?.name==="NotFoundError"){
-    pauseMic("Mikrofon bulunamadı. Mikrofon bağla veya yaz.");return true;
-   }
-   if(R.current.voice&&active()&&(window.SpeechRecognition||window.webkitSpeechRecognition)){
-    startListen();return true;
-   }
-   pauseMic(err?.message||"Gemini Live ses bağlantısı açılamadı.");
-   return true;
-  }
- }
+ function relisten(){}
  async function say(text){
-  if(!R.current.visible||document.hidden||(R.current.dot&&!R.current.voice))return;
+  if(!R.current.visible||document.hidden||window.__gmLiveVoiceActive||(R.current.dot&&!R.current.voice))return;
   stopListen();
   const id=++voicePlay.current;
   const speech=R.current.dot?turns.spoken(cpSpeakText(text)):text;
@@ -2178,73 +2051,72 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   if(id!==voicePlay.current||!active())return;
   if(lastAudio.current)lastAudio.current.at=Date.now();
   setVoicePreparing(false);setTalking(false);R.current.talking=false;
-  if(error){setMicError(error);if(!R.current.dot)toast(error);relisten(500);}
+  if(error){setMicError(error);if(!R.current.dot)toast(error);}
  }
  function stopSpeak(){
   if(lastAudio.current&&R.current.talking)lastAudio.current.at=Date.now();
   voicePlay.current++;VOX.stop();setVoicePreparing(false);setTalking(false);R.current.talking=false
  }
  function startListen(){
-  if(!canListen())return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR)return pauseMic("Bu tarayıcı ses girişini desteklemiyor. Yazarak devam edebilirsin.");
   try{
+   window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:true,source:"copilot-mic"}}));
    const r=new SR();r.lang="tr-TR";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;recRef.current=r;
-   let fin="";
+   let fin="";const base=String(taRef.current?.value??"").trimEnd();
    const current=()=>recRef.current===r&&R.current.voice&&active();
    r.onstart=()=>{if(current())setListen(true)};
-   r.onresult=e=>{if(!current()||R.current.talking)return;fin=speechText(e.results,true);setInterim(speechText(e.results))};
+   r.onresult=e=>{
+    if(!current()||R.current.talking)return;
+    fin=speechText(e.results,true);
+    const spoken=speechText(e.results);
+    setInterim(spoken);
+    if(spoken)setT((base?base+" ":"")+spoken);
+   };
    r.onerror=e=>{
-    if(!current())return;
-    fin="";
+    if(recRef.current!==r)return;
+    fin="";recRef.current=null;setListen(false);setInterim("");
+    R.current.voice=false;setVoice(false);
+    try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"copilot-mic"}}))}catch{}
     if(e.error==="no-speech"||e.error==="aborted")return;
-    pauseMic(["not-allowed","service-not-allowed"].includes(e.error)?"Mikrofon izni verilmedi. Site ayarlarından izin ver veya yaz.":"Ses girişi kesildi. Yeniden konuşabilir veya yazabilirsin.");
+    setMicError(["not-allowed","service-not-allowed"].includes(e.error)?"Mikrofon izni verilmedi. Site ayarlarından izin ver veya yaz.":"Ses girişi kesildi. Yeniden konuşabilir veya yazabilirsin.");
    };
    r.onend=()=>{
-    if(!current())return;
-    setListen(false);setInterim("");recRef.current=null;
-    if(!canListen())return;
-    const txt=fin.trim(),now=Date.now();
-    if(txt){
-     const duplicate=txt===lastHeard.current?.text&&now-lastHeard.current.at<1200;
-     if(duplicate||turns.isEcho(lastAudio.current,txt,now)){relisten();return}
-     lastHeard.current={text:txt,at:now};emptyRef.current=0;onSpoken(txt);return
-    }
-    if(++emptyRef.current>5)return pauseMic("Seni duyamadım. Devam etmek için Konuş’a dokun.");
-    relisten(350);
+    if(recRef.current!==r)return;
+    recRef.current=null;setListen(false);setInterim("");
+    R.current.voice=false;setVoice(false);
+    try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"copilot-mic"}}))}catch{}
+    const txt=fin.trim();
+    if(txt)setT((base?base+" ":"")+txt);
+    taRef.current?.focus({preventScroll:true});
    };
    r.start();
-  }catch{pauseMic("Mikrofon açılamadı. Tekrar deneyebilir veya yazabilirsin.")}
+  }catch{
+   try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"copilot-mic"}}))}catch{}
+   pauseMic("Mikrofon açılamadı. Tekrar deneyebilir veya yazabilirsin.");
+  }
  }
  function stopListen(){
   clearTimeout(retryMic.current);
   const r=recRef.current;recRef.current=null;
-  try{if(r)r.abort?r.abort():r.stop()}catch{}
+  if(r){try{r.abort?r.abort():r.stop()}catch{}try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"copilot-mic"}}))}catch{}}
   setListen(false);setInterim("")
  }
  function stopAll(){stopDotLive();stopListen();stopSpeak();ghostHide()}
  function stopReply(){pauseMic();requestRef.current?.abort()}
  function onSpoken(txt){
-  const w=waitRef.current;
-  if(w){if(CP_YES.test(txt.trim())){w.r(true);return}if(CP_NO.test(txt.trim())){w.r(false);return}}
-  if(/^(?:dot[, ]+)?(?:sesli sohbeti kapat|sus|kapat|görüşürüz|şimdilik bu kadar|görüşmeyi bitir)[.!?]*$/iu.test(txt.trim())){
-   if(R.current.dot)endDot();else pauseMic();return
-  }
-  send(txt,true)
+  if(txt)setT(prev=>(prev.trimEnd()?prev.trimEnd()+" ":"")+txt);
  }
  function toggleVoice(){
   try{VOX.unlock?.()}catch(e){}
   try{window.GitmappDotAudio?.unlock?.()}catch(e){}
   try{window.dispatchEvent(new CustomEvent("gm:wake-pause-now"))}catch(e){}
-  if(R.current.voice){pauseMic();return}
-  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"copilot"}}))}catch(e){}
+  if(R.current.voice||recRef.current){pauseMic();return}
+  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"copilot-mic"}}))}catch(e){}
   setMicError("");stopSpeak();setVoice(true);R.current.voice=true;emptyRef.current=0;lastHeard.current=null;
-  if(R.current.dot&&auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"&&(window.AudioContext||window.webkitAudioContext)){
-   void startDotLive();return;
-  }
   startListen();
  }
- function takeTurn(){stopSpeak();if(R.current.voice&&!dotLiveRef.current)startListen()}
+ function takeTurn(){stopSpeak();if(R.current.voice)startListen()}
  // --- eylemler ---
  const setAct=(mi,ai,s)=>setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?s:x)}:m));
  async function exec(mi,ai){
@@ -2476,7 +2348,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     ["folder","Kaydedilen kaynaklar",()=>setSourceSpace(true)],
     ["chat","Sohbet",()=>setAuto(false),false,!auto],
     ["pilot","Oto pilot",()=>{setAuto(true);toast("Oto pilot açık: ekranları ben yönetirim, sen yalnızca onaylarsın")},false,auto],
-    ["headphones",voice?"Sesli sohbeti bitir":"Sesli sohbet",toggleVoice,false,voice],
+    ["headphones","Sesli sohbet",()=>{stopAll();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))},false,false],
     [speakOn?"volume":"volumeX","Yanıtları sesli oku",()=>{if(speakOn)stopSpeak();setSpeakOn(!speakOn)},false,speakOn],
     ["sliders","Ses ayarları",()=>openSettings("yetenekler")],
     ...(canDevelop?[
@@ -2907,16 +2779,19 @@ function SquirrelGuide({run,toast}){
  const [listen,setListen]=useState(false);const [interim,setInterim]=useState("");const [busy,setBusy]=useState(false);const [talking,setTalking]=useState(false);const [txt,setTxt]=useState("");
  const [perch,setPerch]=useState(null);const [note,setNote]=useState("");const flyRef=useRef(null);const recRef=useRef(null);const R=useRef({});Object.assign(R.current,{msgs,phase,open,busy});
  useEffect(()=>{const h=e=>{const d=e.detail||{};setOpen({reason:d.reason||"manual",msg:d.msg||"",n:Date.now()});setPhase("alert");setPerch(null);setRes(null);setMsgs([]);setTxt("")};addEventListener("gm:sincap",h);return()=>removeEventListener("gm:sincap",h)},[]);
+ useEffect(()=>{const onStopAll=e=>{if(e?.detail?.source==="squirrel")return;stopL();VOX.stop()};window.addEventListener("gm:voice-stop-all",onStopAll);return()=>{window.removeEventListener("gm:voice-stop-all",onStopAll);stopL()}},[]);
  useEffect(()=>{if(!open)return;const k=e=>{if(e.key==="Escape")close()};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[open]);
  const close=()=>{stopL();VOX.stop();setOpen(null);setPerch(null);setPhase("alert")};
  const [voiceOn,setVoiceOn]=useState(()=>GS.voice!==false);
  function say(t){if(!t||!GS.voice)return Promise.resolve();setTalking(true);return VOX.say(t).finally(()=>setTalking(false))}
- function stopL(){const r=recRef.current;recRef.current=null;try{r&&r.abort()}catch(e){}setListen(false);setInterim("")}
+ function stopL(){const r=recRef.current;recRef.current=null;try{r&&r.abort()}catch(e){}setListen(false);setInterim("");window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"squirrel"}}))}
  function startL(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("Tarayıcın sesli konuşmayı desteklemiyor; aşağıya yazabilirsin.");return}
+  window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"squirrel"}}));
   VOX.stop();stopL();const r=new SR();r.lang="tr-TR";r.interimResults=true;r.continuous=false;recRef.current=r;let fin="";
+  window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:true,source:"squirrel"}}));
   r.onresult=e=>{fin=speechText(e.results,true);setInterim(speechText(e.results))};
   r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")toast("Mikrofon izni verilmedi; adres çubuğundaki kilitten izin verebilirsin.")};
-  r.onend=()=>{if(recRef.current!==r)return;recRef.current=null;setListen(false);setInterim("");if(fin.trim())ask(fin.trim(),true)};setListen(true);try{r.start()}catch(e){setListen(false)}}
+  r.onend=()=>{if(recRef.current!==r)return;recRef.current=null;setListen(false);setInterim("");window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"squirrel"}}));if(fin.trim())ask(fin.trim(),true)};setListen(true);try{r.start()}catch(e){setListen(false);window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"squirrel"}}))}}
  async function talk(){setPhase("talk");await say("Seni dinliyorum.");startL()}
  async function ask(t,voice){if(!t||R.current.busy)return;if(!voice)stopL();const next=[...R.current.msgs,{role:"user",content:t}];setMsgs(next);setBusy(true);setTxt("");
   try{const kind=(window.__gmStudio||{}).tur||"app";const j=await api("POST","/api/ai/rehber",{messages:next.map(m=>({role:m.role,content:m.content})),kind});
