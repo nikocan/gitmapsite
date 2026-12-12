@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Gitmapp Studio 7.0.0
+
+- **Nerede?** Giriş belgesi `index.html`, kabuk ve galeri `spectrum/studio-seven.js` ve `spectrum/studio-seven.css`, düzenlenebilir başlangıçlar `spectrum/seven-starters.js`. Önceden gömülü olan CSS `seven-base.css` dosyasına, çalışma alanı, araçlar, Stüdyo, katalog ve sayfalar yükleme sırası korunarak `spectrum/seven-*.js` dosyalarına taşındı. Statik dağıtımda tüm dosyalar birlikte güncellenmelidir.
+- **Ne yapar?** Altı yeni örnek, 100 tasarım kütüphanesi projesi, 4 etkileşimli vitrin, 41 şablon, 50 mobil tasarım fikri ve 300 sektör varyantı tek galeride. Kaynak bağlantıları ayrı listelenir. Lūmera sepeti bir demodur, ödeme almaz. Stüdyo ayar değişikliklerini düzenlenebilir isteme aktarır. Gönderilene kadar üretim çağrısı yapılmaz.
+- **Testler** `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `node tools/rules-check.mjs`. Tarayıcı testinde Chrome için GIT8_CHROMIUM, yerel React ve htm dosyaları için GIT8_CDN_DIR tanımlanabilir. Geçici test kimliği yalnız yerel sunucuda kullanılır.
+
 ## Dot Siri Çevre Işığı, Canlı Ses Motoru ve Etkileşimli Tuval (v6.118.0)
 
 - **Nerede?** Ses ve düşünme motoru `spectrum/dot-audio.js` (`GitmappDotAudio`, düşünme harmonikleri, `POST /api/ai/tts` + `tr-TR` tarayıcı sesi yedeği ve `SpeechRecognition` mikrofon fallback'i); arayüz `spectrum/dot.js` ve `spectrum/dot.css` (Siri çevre ışığı `[data-mood]` / `[data-intensity]`, sürüklenebilir yüzen/sağa sabit pencere + simgeye küçültülen `.gm-dot-mini-orb`, 4 sekmeli `Tasarım`, `Web Araştır`, `Dallar & PR` ve `Notlar` tuvali, satır içi canlı site kontrolü); yan bileşenler `spectrum/dot-factory.js`, `spectrum/dot-stage.js`, `spectrum/top-menu-drawer.js` ve `index.html`; sunucu `server/dot.mjs` (`/api/dot` + `/api/admin/dot` çift yol desteği, `GET <p>/apps/:appId/branches`, `/notes`, `tts`/`myApps`/`recommendedSkills`), `server/dot-brain.mjs`, `server/dot-factory.mjs`, `server/dot-mail.mjs` ve `server/server.mjs`.

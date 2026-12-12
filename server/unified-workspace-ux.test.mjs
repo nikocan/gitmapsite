@@ -45,7 +45,7 @@ test("Studio prompt composer uses container queries to prevent action pill overl
 });
 
 test("Empty Studio renders goal cards and starter guide without blank void", () => {
- const html = read("index.html");
+ const html = read("index.html") + "\n" + read("spectrum/seven-studio.js");
 
  const vMatch = html.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
  assert.ok(vMatch, "index.html VERSION must be defined");
