@@ -1167,6 +1167,124 @@
         return { state: "baslatildi", message: "Görev Kod Ajanı’na gönderildi." };
       };
 
+      const triggerPersonalHtmlDownload = (agentName, standaloneHtml) => {
+        if (!standaloneHtml || typeof document === "undefined") return false;
+        try {
+          const slug = String(agentName || "kisisel-ajan").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "kisisel-ajan";
+          const blob = new Blob([standaloneHtml], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${slug}-mobil.html`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const resolvePersonalAgentId = async (explicitId) => {
+        const cleanId = typeof explicitId === "string" ? explicitId.trim() : "";
+        if (cleanId) return cleanId;
+        const st = await api("GET", "/api/dot-factory/state");
+        return st?.agents?.[0]?.id || "";
+      };
+
+      const runPersonalAgentAutopilot = async (opts = {}) => {
+        const goal = typeof opts.goal === "string" ? opts.goal.trim().slice(0, 500) : "";
+        if (goal.length < 2) return { error: "Kişisel ajanın ne iş yapacağını kısaca tarif et." };
+        try {
+          const res = await api("POST", "/api/dot-factory/autopilot", {
+            goal,
+            name: typeof opts.name === "string" ? opts.name.trim().slice(0, 80) : "",
+            role: typeof opts.role === "string" ? opts.role.trim().slice(0, 80) : "",
+            templateId: typeof opts.templateId === "string" ? opts.templateId.trim() : "",
+            surfaceTheme: typeof opts.surfaceTheme === "string" ? opts.surfaceTheme.trim() : ""
+          });
+          const agent = res?.agent || null;
+          const bundle = res?.mobileBundle || null;
+          let downloaded = false;
+          if (opts.autoDownload && bundle?.standaloneHtml) {
+            downloaded = triggerPersonalHtmlDownload(agent?.name, bundle.standaloneHtml);
+          }
+          if (agent?.id) {
+            location.hash = `#dot-fabrika?agent=${encodeURIComponent(agent.id)}&sekme=telefon`;
+            window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
+              detail: { agent, mobileBundle: bundle, tab: "telefon" }
+            }));
+          }
+          setNotice(`${agent?.name || "Kişisel ajan"} 7/24 bulut ve telefon uygulamasıyla hazır.`);
+          return {
+            state: "hazir",
+            agentId: agent?.id || "",
+            ad: agent?.name || "",
+            arayuzSablonu: agent?.mobileUi?.templateId || bundle?.mobileUi?.templateId || "orb-ses",
+            bulut: "7/24 aktif",
+            pwaUrl: bundle?.pwaUrl || "",
+            adimlar: res?.stepsSummary || [],
+            indirildi: downloaded
+          };
+        } catch (err) {
+          return { error: err?.message || "Kişisel ajan kurulumu için önce hesabına giriş yap." };
+        }
+      };
+
+      const evolvePersonalAgentUi = async (opts = {}) => {
+        try {
+          const agentId = await resolvePersonalAgentId(opts.agentId);
+          if (!agentId) return { error: "Önce bir kişisel ajan oluşturmalısın." };
+          const res = await api("PATCH", `/api/dot-factory/agents/${encodeURIComponent(agentId)}/mobile-ui`, {
+            command: typeof opts.command === "string" ? opts.command.trim() : "",
+            templateId: typeof opts.templateId === "string" ? opts.templateId.trim() : "",
+            surfaceTheme: typeof opts.surfaceTheme === "string" ? opts.surfaceTheme.trim() : ""
+          });
+          location.hash = `#dot-fabrika?agent=${encodeURIComponent(agentId)}&sekme=telefon`;
+          window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
+            detail: { agent: res?.agent || { id: agentId }, tab: "telefon" }
+          }));
+          setNotice(res?.note || "Kişisel ajan telefon arayüzü güncellendi.");
+          return {
+            state: "guncellendi",
+            agentId,
+            arayuzSablonu: res?.mobileUi?.templateId || "",
+            tema: res?.mobileUi?.surfaceTheme || "",
+            not: res?.note || "Telefon arayüzü güncellendi."
+          };
+        } catch (err) {
+          return { error: err?.message || "Telefon arayüzü güncellenemedi." };
+        }
+      };
+
+      const packagePersonalAgentPhone = async (opts = {}) => {
+        try {
+          const agentId = await resolvePersonalAgentId(opts.agentId);
+          if (!agentId) return { error: "Paketlenecek bir kişisel ajan bulunamadı." };
+          const bundle = await api("GET", `/api/dot-factory/agents/${encodeURIComponent(agentId)}/mobile-bundle`);
+          const shouldDownload = opts.autoDownload !== false;
+          const downloaded = shouldDownload && bundle?.standaloneHtml
+            ? triggerPersonalHtmlDownload(bundle?.agentName || "kisisel-ajan", bundle.standaloneHtml)
+            : false;
+          location.hash = `#dot-fabrika?agent=${encodeURIComponent(agentId)}&sekme=telefon`;
+          window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
+            detail: { agent: { id: agentId }, mobileBundle: bundle, tab: "telefon" }
+          }));
+          setNotice(downloaded ? "Telefon uygulaması (.html) indirildi ve PWA hazır." : "Telefon kurulum paketi ve QR kodu hazır.");
+          return {
+            state: "paketlendi",
+            agentId,
+            pwaUrl: bundle?.pwaUrl || "",
+            manifestUrl: bundle?.manifestUrl || "",
+            indirildi: downloaded,
+            kurulumAdimlari: bundle?.installSteps || []
+          };
+        } catch (err) {
+          return { error: err?.message || "Telefon paketi oluşturulamadı." };
+        }
+      };
+
       async function callTool(item) {
         let args;
         try { args = JSON.parse(item.arguments || "{}"); } catch { return { error: "İstek okunamadı. Tekrar sor." }; }
@@ -1410,6 +1528,15 @@
             yeniBildirim: res?.emittedCount || 0,
             sayilar: res?.counts || {}
           };
+        }
+        if (item.name === "kisisel_ajan_otopilot_kur") {
+          return await runPersonalAgentAutopilot(args || {});
+        }
+        if (item.name === "kisisel_ajan_arayuz_gelistir") {
+          return await evolvePersonalAgentUi(args || {});
+        }
+        if (item.name === "kisisel_ajan_paketle_ve_indir") {
+          return await packagePersonalAgentPhone(args || {});
         }
         return { error: "Bu işlem bu oturumda kullanılamıyor." };
       }
@@ -2118,7 +2245,9 @@
                   const res = await request("POST", "/ops-scan", {});
                   if (res?.summary) setNotice(res.summary);
                   return res;
-                }
+                },
+                personalAgentAutopilot: act => runPersonalAgentAutopilot(act || {}),
+                personalAgentDownload: act => packagePersonalAgentPhone(act || {})
               });
             }
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {

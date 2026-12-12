@@ -4,7 +4,17 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { nextHubRun, validTimeZone, HUB_TIME_ZONE } from "./hub-schedule.mjs";
 import { renderQrSvg } from "./qr-svg.mjs";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
-import { AGENT_ATMOSPHERES, clipPlainText, normalizeA2UISurface, normalizeAtmosphere } from "./a2ui-catalog.mjs";
+import {
+  AGENT_ATMOSPHERES,
+  MOBILE_UI_TEMPLATES,
+  buildDiscoveryPlan,
+  clipPlainText,
+  findReadyPack,
+  normalizeA2UISurface,
+  normalizeAtmosphere,
+  normalizeMobileUi,
+  recommendMobileUiTemplate,
+} from "./a2ui-catalog.mjs";
 import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
 
@@ -144,43 +154,169 @@ document.getElementById("gm-lead").addEventListener("submit", async function(e){
 </html>`;
 }
 
-export function buildStandaloneLauncherHtml({ agent, pwaUrl, manifestUrl, themeColor = "#38bdf8" }) {
+export function buildStandaloneLauncherHtml({ agent, pwaUrl, manifestUrl, themeColor = "#38bdf8", modules = [], mobileUi = null }) {
+  const ui = normalizeMobileUi(mobileUi || {}, { name: agent?.name, goal: agent?.roleTitle });
   const safeName = esc(clipPlainText(agent?.name || "Kişisel Ajanım", 60));
   const safeRole = esc(clipPlainText(agent?.roleTitle || "Kişisel Yapay Zekâ Asistanı", 90));
+  const safeGreeting = esc(ui.greeting);
   const safeUrl = esc(pwaUrl);
   const safeManifest = esc(manifestUrl || "");
   const safeColor = /^#[0-9a-f]{3,6}$/i.test(String(themeColor || "")) ? themeColor : "#38bdf8";
+  const isLight = ui.surfaceTheme === "light";
+  const modItems = (Array.isArray(modules) ? modules : []).slice(0, 6);
+  const tabLabels = (ui.tabs || ["Ana", "Notlar", "İşler", "Bulut"]).slice(0, 4);
+  const quickActs = (ui.quickActions || []).slice(0, 6);
+  const safeStorageKey = esc("gm_standalone_notes_" + String(agent?.id || "default").replace(/[^a-zA-Z0-9_-]/g, ""));
 
   return `<!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-ui-template="${esc(ui.templateId)}" data-surface="${isLight ? "light" : "dark"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="${isLight ? "default" : "black-translucent"}">
 <meta name="theme-color" content="${safeColor}">
 ${safeManifest ? `<link rel="manifest" href="${safeManifest}">` : ""}
-<title>${safeName} · Mobil Başlatıcı</title>
+<title>${safeName} · Mobil Ajan Uygulaması</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090d18;color:#f8fafc;font:15px/1.55 system-ui,-apple-system,sans-serif;padding:20px}
-  .box{max-width:420px;width:100%;background:#111827;border:1px solid rgba(148,163,184,0.24);border-radius:20px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:14px}
-  .cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border-radius:12px;background:${safeColor};color:#061224;font-weight:800;text-decoration:none}
-  .steps{text-align:left;font-size:13px;color:#cbd5e1;background:rgba(15,23,42,0.7);padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.18)}
+  :root{
+    --bg:${isLight ? "#f4f7fb" : "#090d18"};
+    --card:${isLight ? "#ffffff" : "#111827"};
+    --card2:${isLight ? "#eef2f7" : "rgba(15,23,42,0.8)"};
+    --txt:${isLight ? "#0f172a" : "#f8fafc"};
+    --mut:${isLight ? "#475569" : "#94a3b8"};
+    --line:${isLight ? "rgba(15,23,42,0.12)" : "rgba(148,163,184,0.2)"};
+    --acc:${safeColor};
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center}
+  .shell{width:100%;max-width:460px;min-height:100vh;display:flex;flex-direction:column;padding:16px 14px 86px;gap:12px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+  .orb{width:36px;height:36px;border-radius:12px;background:radial-gradient(circle at 30% 30%,#fff,var(--acc) 55%,#1e1b4b);flex:none;box-shadow:0 6px 18px rgba(56,189,248,0.28)}
+  .title{min-width:0;flex:1}
+  .title h1{margin:0;font-size:17px;line-height:1.25}
+  .title small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--txt);white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .card h2{margin:0;font-size:15px}
+  .mut{margin:0;color:var(--mut);font-size:13px}
+  .qa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .btn{min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:600 13.5px/1.25 inherit;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+  .btn.pri{background:var(--acc);color:#061224;border-color:transparent;font-weight:800}
+  .cta{width:100%;min-height:48px;font-size:15px}
+  .pane{display:none;flex-direction:column;gap:12px}
+  .pane.on{display:flex}
+  .item{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .item b{font-size:13.5px}
+  textarea,input{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:14px/1.4 inherit}
+  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:4px}
+  .nav button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:600 12px/1.2 inherit;cursor:pointer}
+  .nav button.on{background:var(--card2);color:var(--txt);font-weight:700}
+  .toast{display:none;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--acc);font-size:13px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main class="box">
-  <small style="color:#94a3b8;font-weight:700">GİTMAPP KİŞİSEL AJAN</small>
-  <h1 style="margin:0;font-size:22px">${safeName}</h1>
-  <p style="margin:0;color:#cbd5e1">${safeRole}</p>
-  <a class="cta" href="${safeUrl}">Canlı 3B Ajanı Aç</a>
-  <div class="steps">
-    <b>Telefon Ana Ekranına Ekle:</b><br>
-    • <b>iPhone (Safari):</b> Paylaş simgesi &rarr; “Ana Ekrana Ekle”<br>
-    • <b>Android (Chrome):</b> Sağ üst ⋯ menü &rarr; “Uygulamayı yükle”
-  </div>
+<main class="shell" data-storage-key="${safeStorageKey}">
+  <header class="top">
+    <span class="orb" aria-hidden="true"></span>
+    <div class="title">
+      <h1>${safeName}</h1>
+      <small>${safeRole}</small>
+    </div>
+    <span class="badge">${esc(ui.templateName)}</span>
+  </header>
+
+  <div id="gm-status" class="toast" role="status"></div>
+
+  <section id="pane-0" class="pane on" aria-label="${esc(tabLabels[0])}">
+    <div class="card">
+      <h2>${safeGreeting}</h2>
+      <p class="mut">Seçili arayüz: ${esc(ui.templateName)} (${isLight ? "Gündüz Sade" : "Gece"})</p>
+      <div class="qa-grid">
+        ${quickActs.map((qa) => `<button type="button" class="btn" data-cmd="${esc(qa.command)}">${esc(qa.label)}</button>`).join("")}
+      </div>
+      <a class="btn pri cta" href="${safeUrl}">Canlı 7/24 Bulutu &amp; 3B Sahneyi Aç</a>
+    </div>
+  </section>
+
+  <section id="pane-1" class="pane" aria-label="${esc(tabLabels[1])}">
+    <div class="card">
+      <h2>Hızlı Not &amp; Çevrimdışı Kayıt</h2>
+      <p class="mut">Buraya aldığın notlar telefonunda saklanır; buluta bağlandığında ajanına aktarabilirsin.</p>
+      <form id="gm-note-form" style="display:flex;flex-direction:column;gap:8px">
+        <input id="gm-note-input" aria-label="Hızlı not veya komut yaz" placeholder="Örn. Yarın 10:00 demo notu..." required>
+        <button type="submit" class="btn pri">Telefona Kaydet</button>
+      </form>
+      <div id="gm-note-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </section>
+
+  <section id="pane-2" class="pane" aria-label="${esc(tabLabels[2])}">
+    <div class="card">
+      <h2>Kurulu İş Modülleri (${modItems.length})</h2>
+      ${modItems.length ? modItems.map((m) => `<div class="item"><b>${esc(m.title)}</b><span class="badge">${esc(String(m.kind || "modül").toUpperCase())} v${Number(m.version) || 1}</span></div>`).join("")
+        : `<p class="mut">Henüz modül tanımlı değil. Canlı buluttan saniyeler içinde kurabilirsin.</p>`}
+    </div>
+  </section>
+
+  <section id="pane-3" class="pane" aria-label="${esc(tabLabels[3])}">
+    <div class="card">
+      <h2>Telefon Ana Ekranına Ekle &amp; 7/24 Bulut</h2>
+      <p class="mut">• <b>iPhone (Safari):</b> Paylaş simgesi &rarr; “Ana Ekrana Ekle”</p>
+      <p class="mut">• <b>Android (Chrome):</b> Sağ üst ⋯ menü &rarr; “Uygulamayı yükle”</p>
+      <a class="btn pri cta" href="${safeUrl}">7/24 Gitmapp Bulutuna Git</a>
+    </div>
+  </section>
 </main>
+<nav class="nav" aria-label="Telefon alt gezinme çubuğu">
+  ${tabLabels.map((lbl, idx) => `<button type="button" class="${idx === 0 ? "on" : ""}" data-tab="${idx}">${esc(lbl)}</button>`).join("")}
+</nav>
+<script>
+(function(){
+  var shell = document.querySelector(".shell");
+  var key = shell.getAttribute("data-storage-key");
+  var statusEl = document.getElementById("gm-status");
+  function flash(msg){ statusEl.textContent = msg; statusEl.style.display = "block"; }
+  document.querySelectorAll(".nav button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = btn.getAttribute("data-tab");
+      document.querySelectorAll(".nav button").forEach(function(b){ b.classList.toggle("on", b === btn); });
+      document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.id === "pane-" + i); });
+    });
+  });
+  document.querySelectorAll("[data-cmd]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      flash("Hazır komut: “" + btn.getAttribute("data-cmd") + "” — Canlı 7/24 Buluta geçerek hemen çalıştır.");
+    });
+  });
+  var listEl = document.getElementById("gm-note-list");
+  function renderNotes(){
+    var items = [];
+    try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+    listEl.innerHTML = items.map(function(n){
+      var d = document.createElement("div"); d.className = "item";
+      var b = document.createElement("b"); b.textContent = n.text;
+      var s = document.createElement("span"); s.className = "badge"; s.textContent = n.at.slice(11,16);
+      d.appendChild(b); d.appendChild(s); return d.outerHTML;
+    }).join("");
+  }
+  renderNotes();
+  document.getElementById("gm-note-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var inp = document.getElementById("gm-note-input");
+    var val = String(inp.value || "").trim();
+    if (!val) return;
+    var items = [];
+    try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+    items.unshift({ text: val, at: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(items.slice(0, 20)));
+    inp.value = "";
+    renderNotes();
+    flash("Not telefona kaydedildi.");
+  });
+})();
+</script>
 </body>
 </html>`;
 }
@@ -245,6 +381,19 @@ export function registerPersonalAgentCloud({
     }
   };
   addDotColumns({
+    atmosphere: "TEXT NOT NULL DEFAULT 'aurora'",
+    avatar_url: "TEXT NOT NULL DEFAULT ''",
+    style_preset: "TEXT NOT NULL DEFAULT 'mascot3d'",
+    connectors_json: "TEXT NOT NULL DEFAULT '{}'",
+    onboarding_done: "INTEGER NOT NULL DEFAULT 0",
+    proactive_on: "INTEGER NOT NULL DEFAULT 1",
+    mobile_ui_json: "TEXT NOT NULL DEFAULT '{}'",
+    permissions_json: "TEXT NOT NULL DEFAULT '{}'",
+    version: "INTEGER NOT NULL DEFAULT 1",
+    icon: "TEXT DEFAULT 'sparkles'",
+    accent: "TEXT DEFAULT '#2563eb'",
+    voice_style: "TEXT DEFAULT 'kurumsal'",
+    created: "TEXT",
     hub_agent_id: "TEXT NOT NULL DEFAULT ''",
     cloud_active: "INTEGER NOT NULL DEFAULT 1",
     last_heartbeat: "TEXT",
@@ -948,8 +1097,7 @@ export function registerPersonalAgentCloud({
   });
 
   // Ajan Merkezi (hub_agents) ile koordinasyon & çift yönlü kimlik eşitleme
-  route("POST", "/api/dot-factory/agents/:id/hub-sync", ({ user, params }) => {
-    const a = ownAgent(user, params.id);
+  function syncAgentToHub(a, ownerId) {
     db.exec(`
       CREATE TABLE IF NOT EXISTS hub_agents(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, template TEXT, service TEXT NOT NULL, name TEXT NOT NULL, tagline TEXT,
         config TEXT NOT NULL, version INTEGER DEFAULT 1, status TEXT DEFAULT 'yayinda', lint INTEGER, eval INTEGER, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')));
@@ -958,7 +1106,8 @@ export function registerPersonalAgentCloud({
     `);
 
     const service = a.category === "erp" || a.category === "crm" ? "erp" : a.category === "creator" ? "gelistirme" : "performans";
-    const mods = q("SELECT title, kind FROM dot_modules WHERE agent_id=? ORDER BY created ASC LIMIT 8").all(a.id);
+    let mods = [];
+    try { mods = q("SELECT title, kind FROM dot_modules WHERE agent_id=? ORDER BY created ASC LIMIT 8").all(a.id); } catch {}
     const validTools = ["health", "logs"].filter((t) => T?.tools?.[t]);
     const instructions = [
       `Gitmapp Kişisel Ajan (${a.name}) için Ajan Merkezi koordine sürümü.`,
@@ -983,7 +1132,7 @@ export function registerPersonalAgentCloud({
     const stamp = nowSql(now());
 
     let hubId = a.hub_agent_id;
-    const existingHub = hubId ? q("SELECT * FROM hub_agents WHERE id=? AND user_id=?").get(hubId, user.id) : null;
+    const existingHub = hubId ? q("SELECT * FROM hub_agents WHERE id=? AND user_id=?").get(hubId, ownerId) : null;
     if (existingHub) {
       const nextVer = (Number(existingHub.version) || 1) + 1;
       q("UPDATE hub_agents SET name=?, tagline=?, service=?, config=?, version=?, lint=?, status='yayinda', updated=? WHERE id=?")
@@ -994,7 +1143,7 @@ export function registerPersonalAgentCloud({
     } else {
       hubId = "HA" + rid(8).toUpperCase();
       q("INSERT INTO hub_agents(id, user_id, template, service, name, tagline, config, version, status, lint, created, updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
-        .run(hubId, user.id, "kisisel", service, a.name, clipPlainText(a.role_title || "Kişisel Ajan Koordine Edildi", 140), JSON.stringify(cfg), 1, "yayinda", lintScore, stamp, stamp);
+        .run(hubId, ownerId, "kisisel", service, a.name, clipPlainText(a.role_title || "Kişisel Ajan Koordine Edildi", 140), JSON.stringify(cfg), 1, "yayinda", lintScore, stamp, stamp);
       q("INSERT INTO hub_versions(agent_id, version, config, origin, note, lint) VALUES(?,?,?,?,?,?)")
         .run(hubId, 1, JSON.stringify(cfg), "kisisel-ajan", "Kişisel Ajandan Ajan Merkezi'ne eklendi", lintScore);
       q("UPDATE dot_agents SET hub_agent_id=?, updated=? WHERE id=?").run(hubId, stamp, a.id);
@@ -1002,11 +1151,9 @@ export function registerPersonalAgentCloud({
 
     const row = q("SELECT id, name, service, version, status FROM hub_agents WHERE id=?").get(hubId);
     return { synced: true, hubAgentId: row.id, name: row.name, service: row.service, version: row.version, status: row.status };
-  });
+  }
 
-  // Telefonlara Kurulabilir PWA + QR Kodu + İndirilebilir Başlatıcı Paketi
-  route("GET", "/api/dot-factory/agents/:id/mobile-bundle", ({ user, params }) => {
-    const a = ownAgent(user, params.id);
+  function buildMobileBundlePayload(a) {
     const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/$/, "");
     const cleanApi = String(apiBase || cleanSite).replace(/\/$/, "");
     const pwaUrl = `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(a.id)}&kaynak=mobil`;
@@ -1014,16 +1161,22 @@ export function registerPersonalAgentCloud({
     const manifestUrl = `${cleanApi}/api/dot-factory/agents/${encodeURIComponent(a.id)}/pwa-manifest?t=${encodeURIComponent(sig)}`;
     const theme = atmosphereTheme(a.atmosphere);
     const qrSvg = renderQrSvg(pwaUrl, { size: 220, label: `${a.name} Mobil Kurulum QR Kodu` });
+    let mods = [];
+    try { mods = q("SELECT id, title, kind, version FROM dot_modules WHERE agent_id=? ORDER BY created ASC LIMIT 8").all(a.id); } catch {}
+    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
     const standaloneHtml = buildStandaloneLauncherHtml({
       agent: { id: a.id, name: a.name, roleTitle: a.role_title },
       pwaUrl,
       manifestUrl,
       themeColor: theme.accent,
+      modules: mods,
+      mobileUi,
     });
     return {
       agentId: a.id,
       agentName: a.name,
       themeColor: theme.accent,
+      mobileUi,
       pwaUrl,
       manifestUrl,
       qrSvg,
@@ -1033,6 +1186,182 @@ export function registerPersonalAgentCloud({
         android: ["Android Chrome ile bağlantıyı aç veya QR kodu okut", "Üstteki yükleme isteminde ya da ⋯ menüde “Uygulamayı yükle”ye bas", "Ana ekrandan tam ekran uygulama olarak çalıştır"],
         desktop: ["Chrome veya Edge adres çubuğunun sağındaki Kur simgesine tıkla"],
       },
+    };
+  }
+
+  route("POST", "/api/dot-factory/agents/:id/hub-sync", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    return syncAgentToHub(a, user.id);
+  });
+
+  // Telefonlara Kurulabilir PWA + QR Kodu + İndirilebilir Etkileşimli Mobil Uygulama Paketi
+  route("GET", "/api/dot-factory/agents/:id/mobile-bundle", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    return buildMobileBundlePayload(a);
+  });
+
+  // Acemi kullanıcılar & Gemini 4 Live için tek adımda uçtan uca kişisel ajan + telefon arayüzü + bulut + indirme paketi
+  route("POST", "/api/dot-factory/autopilot", async ({ user, body }) => {
+    need(user, 401, "Kişisel ajan otopilot kurulumu için giriş yapın.");
+    const existingCount = q("SELECT COUNT(*) n FROM dot_agents WHERE owner_id=?").get(user.id).n;
+    need(existingCount < 12, 400, "En fazla 12 kişisel ajan oluşturabilirsiniz.");
+
+    const goal = clip(body?.goal || body?.text || "Günlük işlerimi ve maillerimi takip eden akıllı kişisel ajan", 600);
+    const requestedTpl = String(body?.templateId || body?.uiTemplateId || "").trim();
+    const discovery = buildDiscoveryPlan(goal, {
+      uiTemplateId: requestedTpl,
+      atmosphere: body?.atmosphere || "",
+    });
+    const rec = discovery.recommended;
+    const basePack = findReadyPack(rec.packId);
+    const name = clipPlainText(body?.name || rec.name || "Kişisel Ajanım", 80) || "Kişisel Ajanım";
+    const roleTitle = clipPlainText(body?.role || rec.roleTitle || "Kişisel Yapay Zekâ Asistanı", 120);
+    const persona = clipPlainText(rec.persona || goal, 600);
+    const category = clip(rec.category || "ozel", 30);
+    const atmosphere = normalizeAtmosphere(body?.atmosphere || rec.atmosphere);
+    const atmoDef = AGENT_ATMOSPHERES.find((x) => x.id === atmosphere);
+    const accent = atmoDef?.accent || rec.accent || "#38bdf8";
+    const voiceStyle = clip(rec.voiceStyle || "kurumsal", 32);
+    const stylePreset = clip(rec.stylePreset || "mascot3d", 32);
+    const requestedSurface = body?.surfaceTheme === "light" || body?.surfaceTheme === "dark" ? body.surfaceTheme : "";
+    const mobileUi = normalizeMobileUi(
+      {
+        ...(requestedTpl ? { templateId: requestedTpl } : rec.mobileUi),
+        ...(requestedSurface ? { surfaceTheme: requestedSurface } : {}),
+      },
+      { packId: rec.packId, category, name, goal }
+    );
+
+    let hasMail = false;
+    try { hasMail = q("SELECT COUNT(*) n FROM dot_mail_accounts WHERE user_id=? AND status='connected'").get(user.id).n > 0; } catch {}
+    const connectors = { google: hasMail, crm: true, erp: true, webPublish: true };
+    const defaultPerms = {
+      read_records: true, write_records: true, create_modules: true, evolve_schema: true, summarize_mail: true,
+      require_approval_external: true, require_approval_money: true, require_approval_archive: true,
+    };
+
+    const id = "DA" + rid(8).toUpperCase();
+    const stamp = nowSql(now());
+    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere, avatar_url, style_preset, connectors_json, onboarding_done, proactive_on, mobile_ui_json, permissions_json, cloud_active, last_heartbeat, active, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,1,?,1,1,?,?)`)
+      .run(
+        id, user.id, name, roleTitle, persona, category,
+        basePack?.icon || "sparkles", accent, voiceStyle, atmosphere, "", stylePreset,
+        JSON.stringify(connectors), JSON.stringify(mobileUi), JSON.stringify(defaultPerms), stamp, stamp, stamp
+      );
+
+    const createdModules = [];
+    const starters = Array.isArray(rec.starterModules) && rec.starterModules.length ? rec.starterModules : [];
+    const seenKinds = new Set();
+    try {
+      for (const sm of starters.slice(0, 4)) {
+        const modId = "DM" + rid(8).toUpperCase();
+        const modKind = clip(sm.kind || "custom", 20) || "custom";
+        seenKinds.add(modKind);
+        q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+           VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
+          .run(modId, user.id, id, slugify(sm.slug || sm.title), clipPlainText(sm.title, 90), modKind, clipPlainText(sm.description || "", 220), JSON.stringify(sm.fields || []), JSON.stringify(sm.kpis || []), stamp, stamp);
+        createdModules.push({ id: modId, title: sm.title, kind: modKind, version: 1 });
+      }
+      if (body?.autoWire !== false) {
+        if (!seenKinds.has("crm")) {
+          const crmId = "DM" + rid(8).toUpperCase();
+          q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+             VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
+            .run(crmId, user.id, id, "crm-musteriler", "CRM Müşteri & Talepler", "crm", "Otopilot tarafından kurulan müşteri takip akışı", JSON.stringify([{ key: "yetkili", label: "Yetkili", type: "text" }, { key: "tutar", label: "Tutar (₺)", type: "currency" }]), JSON.stringify([{ label: "Aktif Fırsat", op: "open" }, { label: "Toplam Tutar", op: "sum" }]), stamp, stamp);
+          createdModules.push({ id: crmId, title: "CRM Müşteri & Talepler", kind: "crm", version: 1 });
+        }
+        if (!seenKinds.has("erp")) {
+          const erpId = "DM" + rid(8).toUpperCase();
+          q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+             VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
+            .run(erpId, user.id, id, "erp-nakit-stok", "ERP Nakit & Operasyon", "erp", "Otopilot tarafından kurulan gider ve stok akışı", JSON.stringify([{ key: "tur", label: "Tür", type: "status", options: ["Gelir", "Gider", "Tahsilat"] }, { key: "tutar", label: "Tutar (₺)", type: "currency" }]), JSON.stringify([{ label: "Açık İşlem", op: "open" }, { label: "Toplam Hacim", op: "sum" }]), stamp, stamp);
+          createdModules.push({ id: erpId, title: "ERP Nakit & Operasyon", kind: "erp", version: 1 });
+        }
+      }
+    } catch {}
+
+    const routines = [];
+    let initialRun = null;
+    if (body?.autoCloud !== false) {
+      for (const [kind, atTime] of [["sabah_brifingi", "09:00"], ["proaktif_tarama", "13:00"]]) {
+        const kindDef = ROUTINE_KIND_MAP.get(kind);
+        const rtId = "RT" + rid(8).toUpperCase();
+        const nextRun = nextHubRun({ schedule: "gunluk", at: atTime, timeZone: HUB_TIME_ZONE, weekday: 1 }, now(), false);
+        q(`INSERT INTO dot_agent_routines(id, owner_id, agent_id, kind, title, schedule, at_time, time_zone, weekday, enabled, next_run, created, updated)
+           VALUES(?,?,?,?,?,'gunluk',?,?,1,1,?,?,?)`)
+          .run(rtId, user.id, id, kind, kindDef.title, atTime, HUB_TIME_ZONE, nextRun, stamp, stamp);
+        routines.push({ id: rtId, kind, title: kindDef.title, schedule: "gunluk", atTime, enabled: true, nextRun });
+      }
+      const agentRow = q("SELECT * FROM dot_agents WHERE id=?").get(id);
+      initialRun = await executeCloudRoutine({ agent: agentRow, ownerId: user.id, kind: "sabah_brifingi", trigger: "otopilot" }).catch(() => null);
+    }
+
+    let hubSync = { synced: false };
+    if (body?.syncHub !== false) {
+      const fresh = q("SELECT * FROM dot_agents WHERE id=?").get(id);
+      hubSync = syncAgentToHub(fresh, user.id);
+    }
+
+    const finalRow = q("SELECT * FROM dot_agents WHERE id=?").get(id);
+    const bundle = buildMobileBundlePayload(finalRow);
+
+    const welcomeA2ui = normalizeA2UISurface({
+      type: "briefing",
+      badge: `${mobileUi.templateName} · Hazır`,
+      title: `${name} Otopilot ile Kuruldu`,
+      subtitle: `${createdModules.length} modül, ${routines.length} 7/24 bulut rutini ve telefon uygulaması kurulum paketi indirmeye hazır.`,
+      kpis: [
+        { label: "Modül", value: String(createdModules.length) },
+        { label: "Bulut Rutin", value: String(routines.length) },
+      ],
+      actions: [
+        { id: "open_phone", label: "Telefon Uygulamasını Aç", kind: "open_view", target: "telefon", tone: "primary" },
+        { id: "open_cloud", label: "Kur & İndir (QR)", kind: "open_view", target: "bulut", tone: "ghost" },
+      ],
+    });
+    try {
+      q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+        .run(user.id, id, "dot", "text", welcomeA2ui.subtitle, JSON.stringify({ kind: "welcome", title: name, subtitle: roleTitle }), JSON.stringify(welcomeA2ui));
+    } catch {}
+    try {
+      q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+        .run(user.id, id, "autopilot_created", clip(`Otopilot kurulum tamamlandı: ${name} (${mobileUi.templateId})`, 240));
+    } catch {}
+
+    return {
+      ok: true,
+      agent: {
+        id,
+        name,
+        roleTitle,
+        category,
+        atmosphere,
+        accent,
+        voiceStyle,
+        mobileUi,
+        connectors,
+        cloudActive: true,
+        hubAgentId: hubSync?.hubAgentId || "",
+        lastHeartbeat: finalRow.last_heartbeat || stamp,
+        version: 1,
+        modules: createdModules,
+      },
+      discovery,
+      mobileUi,
+      modules: createdModules,
+      routines,
+      initialRun: initialRun?.run || null,
+      hubSync,
+      bundle,
+      mobileBundle: bundle,
+      stepsSummary: [
+        "Hedefe göre kişisel ajan tasarlandı",
+        `Telefon arayüzü seçildi (${mobileUi.templateName})`,
+        `${createdModules.length} iş modülü & bağdaştırıcı kuruldu`,
+        "7/24 Bulut rutinleri & Ajan Merkezi eşitlendi",
+        "QR kodu, PWA & Etkileşimli Telefon Paketi hazır",
+      ],
     };
   });
 

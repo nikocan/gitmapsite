@@ -77,12 +77,30 @@
     const CloudUI = window.GitmappAgentCloudMobile
       ? window.GitmappAgentCloudMobile({ React, html, Icon, api, toast, go })
       : null;
+    const APS = window.GitmappAgentPhoneStudio
+      ? window.GitmappAgentPhoneStudio({ React, html, Icon, api, toast, go })
+      : null;
+
+    const readHashParams = () => {
+      const h = String(location.hash || "");
+      const qs = h.includes("?") ? h.slice(h.indexOf("?")) : "";
+      const sp = new URLSearchParams(qs);
+      const sekme = sp.get("sekme") || "";
+      const kaynak = sp.get("kaynak") || "";
+      const agent = sp.get("agent") || "";
+      return {
+        tab: ["sahne", "telefon", "sihirbaz", "paketler", "guvenlik", "bulut"].includes(sekme) ? sekme : "",
+        standalone: ["pwa", "mobil"].includes(kaynak),
+        agent
+      };
+    };
 
     // ==================== 1) KİŞİSEL AJAN STÜDYOSU & DOT FABRİKASI (#dot-fabrika) ====================
     function DotFactoryPage({ auth, openAuth }) {
       const [catalog, setCatalog] = useState(null);
       const [state, setState] = useState(null);
-      const [tab, setTab] = useState("sahne");
+      const [tab, setTab] = useState(() => readHashParams().tab || "sahne");
+      const [standaloneMode, setStandaloneMode] = useState(() => readHashParams().standalone);
       const [selectedId, setSelectedId] = useState(null);
       const [surface, setSurface] = useState(null);
       const [latestA2ui, setLatestA2ui] = useState(null);
@@ -133,7 +151,26 @@
         } catch (e) { toast(e.message); }
       };
 
-      useEffect(() => { load(); }, [auth?.user?.id]);
+      useEffect(() => {
+        load();
+        const onHash = () => {
+          const p = readHashParams();
+          setStandaloneMode(p.standalone);
+          if (p.tab) setTab(p.tab);
+          if (p.agent) setSelectedId(p.agent);
+        };
+        const onReady = (ev) => {
+          const d = ev?.detail || {};
+          if (d.tab) setTab(d.tab);
+          if (d.agent?.id) void load(d.agent.id);
+        };
+        window.addEventListener("hashchange", onHash);
+        window.addEventListener("gm:personal-agent-ready", onReady);
+        return () => {
+          window.removeEventListener("hashchange", onHash);
+          window.removeEventListener("gm:personal-agent-ready", onReady);
+        };
+      }, [auth?.user?.id]);
 
       const activeAgent = state?.agents?.find((a) => a.id === selectedId) || null;
 
@@ -297,7 +334,7 @@
           return;
         }
         if (act.kind === "open_view" && act.target) {
-          if (["guvenlik", "sahne", "sihirbaz", "paketler", "bulut"].includes(act.target)) setTab(act.target);
+          if (["guvenlik", "sahne", "sihirbaz", "paketler", "bulut", "telefon"].includes(act.target)) setTab(act.target);
           else go?.(act.target);
         }
       };
@@ -318,6 +355,34 @@
         setDeckIndex(0);
       };
 
+      if (standaloneMode && APS) {
+        if (!auth?.user) {
+          return html`<section class="df-wrap am3-root" aria-label="Telefon Uygulaması Giriş">
+            <div class="fs-panel" style=${{ maxWidth: "460px", margin: "24px auto", textAlign: "center", padding: "24px" }}>
+              <h2 style=${{ margin: "0 0 6px" }}>Kişisel Ajan Telefon Uygulamanı Aç</h2>
+              <p style=${{ color: "var(--muted)", margin: "0 0 14px" }}>7/24 bulut ve telefon görünümüne bağlanmak için giriş yap.</p>
+              <button type="button" class="fs-btn primary" onClick=${() => openAuth("Telefon ajanını açmak için giriş yap.")}>Giriş Yap / Başla</button>
+            </div>
+          </section>`;
+        }
+        return html`<section class="df-wrap am3-root" style=${{ paddingTop: "10px" }} aria-label="Tam Ekran Telefon Ajan Modu">
+          <${APS.MobilePhonePreview}
+            agent=${activeAgent}
+            catalog=${catalog}
+            standalone=${true}
+            onSpeak=${(cmd) => speak(cmd)}
+            onExitStandalone=${() => {
+              setStandaloneMode(false);
+              location.hash = `#dot-fabrika?agent=${encodeURIComponent(activeAgent?.id || "")}&sekme=telefon`;
+            }}
+            onGoTab=${(t) => {
+              setStandaloneMode(false);
+              setTab(t);
+              location.hash = `#dot-fabrika?agent=${encodeURIComponent(activeAgent?.id || "")}&sekme=${encodeURIComponent(t)}`;
+            }}/>
+        </section>`;
+      }
+
       return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Dot Fabrikası">
         <header class="df-hero">
           <div>
@@ -333,9 +398,15 @@
           <img class="df-hero-img" src="brand/ecosystem/dot-ecosystem-hero.jpg" alt="Gitmapp Kişisel Ajan Stüdyosu Mimarisi"/>
         </header>
 
+        ${APS && html`<${APS.BeginnerAutopilotBar} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => {
+          setTab("telefon");
+          await load(ag.id);
+        }}/>`}
+
         <nav class="fs-tabs" role="tablist" aria-label="Kişisel Ajan görünümleri">
           ${[
             ["sahne", `Canlı 3B Sahne (${state?.agents?.length || 0})`],
+            ["telefon", "Telefon Uygulaması & Arayüz"],
             ["sihirbaz", "İhtiyaç Sihirbazı"],
             ["paketler", `Hazır Paketler (${catalog?.packs?.length || 6})`],
             ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
@@ -560,6 +631,17 @@
             </div>
           </div>
         </div>`}
+
+        ${tab === "telefon" && html`
+          ${APS ? html`<${APS.PhoneAppStudio}
+            agent=${activeAgent}
+            catalog=${catalog}
+            auth=${auth}
+            openAuth=${openAuth}
+            onReloadAgent=${(id) => load(id)}
+            onSpeak=${(cmd) => speak(cmd)}
+            onGoTab=${(t) => setTab(t)}/>` : html`<div class="fs-panel">Yükleniyor…</div>`}
+        `}
 
         ${tab === "bulut" && html`
           ${!auth?.user ? html`<div class="fs-panel" style=${{ textAlign: "center", padding: "24px" }}>

@@ -4,9 +4,12 @@ import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
+  MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
-  sanitizeVisualUrl
+  sanitizeVisualUrl,
+  recommendMobileUiTemplate,
+  evolveMobileUiFromCommand
 } from "./a2ui-catalog.mjs";
 
 test("A2UI kataloğu, 3B atmosferler ve hazır kurulum paketleri eksiksiz tanımlıdır", () => {
@@ -62,6 +65,9 @@ test("buildDiscoveryPlan farklı Türkçe ihtiyaçları doğru algılar ve 3 tak
   assert.equal(pastane.questions.length, 3);
   assert.ok(pastane.recommended.starterModules.length >= 1);
   assert.ok(pastane.recommended.nanoPrompt.length > 20);
+  assert.equal(pastane.mobileUiTemplates.length, 5);
+  assert.ok(pastane.recommended.mobileUiTemplateId);
+  assert.ok(pastane.recommended.mobileUi.tabs.length === 4);
 
   const klinik = buildDiscoveryPlan("Klinik randevu ve saha demo takibi için CRM ajanı", {
     tone: "yonetici",
@@ -73,4 +79,26 @@ test("buildDiscoveryPlan farklı Türkçe ihtiyaçları doğru algılar ve 3 tak
   const kisisel = buildDiscoveryPlan("Günlük spor odak ve sesli not koçum olsun", { atmosphere: "minimal" });
   assert.equal(kisisel.recommended.packId, "kisisel-koc");
   assert.equal(kisisel.recommended.atmosphere, "minimal");
+});
+
+test("v7.7.0: 5 hazır mobil arayüz şablonu, öneri motoru ve doğal dille arayüz evrimi çalışır", () => {
+  assert.equal(MOBILE_UI_TEMPLATES.length, 5);
+  assert.deepEqual(MOBILE_UI_TEMPLATES.map((t) => t.id), [
+    "orb-ses", "komuta-kart", "saha-hizli", "vitrin-kreator", "gunduz-sade"
+  ]);
+
+  assert.equal(recommendMobileUiTemplate({ goal: "Saha satış QR teklif asistanı" }).id, "saha-hizli");
+  assert.equal(recommendMobileUiTemplate({ goal: "Finans nakit akışı ve patron özeti" }).id, "komuta-kart");
+  assert.equal(recommendMobileUiTemplate({ goal: "Kreatör portföy web vitrini" }).id, "vitrin-kreator");
+  assert.equal(recommendMobileUiTemplate({ goal: "İlk kez acemi kullanım için basit yardımcı" }).id, "gunduz-sade");
+
+  const evolved = evolveMobileUiFromCommand(
+    { templateId: "orb-ses" },
+    "Ekranı gündüz sade yap ve Hızlı Tahsilat düğmesi ekle",
+    { name: "Asistanım" }
+  );
+  assert.equal(evolved.mobileUi.templateId, "gunduz-sade");
+  assert.equal(evolved.mobileUi.surfaceTheme, "light");
+  assert.ok(evolved.mobileUi.quickActions.some((qa) => qa.label === "Hızlı Tahsilat"));
+  assert.ok(evolved.changes.length >= 2);
 });

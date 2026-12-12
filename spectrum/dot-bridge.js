@@ -151,6 +151,24 @@
           if (barText) barText.textContent = "Asistan › " + label;
           await handlers.runOpsScan(act);
           await wait(260);
+        } else if (act.type === "personal_agent_autopilot") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          if (typeof handlers.personalAgentAutopilot === "function") {
+            await handlers.personalAgentAutopilot(act);
+          } else {
+            location.hash = "#dot-fabrika?sekme=telefon";
+          }
+          await wait(320);
+        } else if (act.type === "personal_agent_download") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          if (typeof handlers.personalAgentDownload === "function") {
+            await handlers.personalAgentDownload(act);
+          } else {
+            location.hash = "#dot-fabrika?sekme=telefon";
+          }
+          await wait(320);
         } else if (act.type === "open_publish_drawer") {
           const pubBtn = document.querySelector(".ws-head .wh-pub");
           const pubVisible = pubBtn && !pubBtn.disabled && !!(pubBtn.offsetWidth || pubBtn.offsetHeight || pubBtn.getClientRects?.().length);

@@ -244,6 +244,32 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
           at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
         }),
+        tool("kisisel_ajan_otopilot_kur", "Acemi kullanıcılar için bile tek adımda kişisel ajanı, önerilen telefon arayüzü şablonunu, 7/24 bulut rutinlerini ve kurulabilir PWA/HTML telefon paketini uçtan uca oluşturur.", {
+          goal: string("Kişisel ajanın ne iş yapacağı ve kullanıcının hedefi"),
+          name: string("İsteğe bağlı ajan adı"),
+          role: string("İsteğe bağlı ajan rolü"),
+          templateId: {
+            type: "string",
+            enum: ["orb-ses", "komuta-kart", "saha-hizli", "vitrin-kreator", "gunduz-sade"],
+            description: "İsteğe bağlı telefon arayüzü şablonu kimliği"
+          },
+          surfaceTheme: { type: "string", enum: ["dark", "light"], description: "İsteğe bağlı açık (light) veya koyu (dark) yüzey teması" },
+          autoDownload: { type: "boolean", description: "True ise tek dosyalı interaktif telefon uygulamasını da hemen indirir" }
+        }, ["goal"]),
+        tool("kisisel_ajan_arayuz_gelistir", "Mevcut kişisel ajanın mobil arayüz şablonunu, açık/koyu temasını, yoğunluğunu veya hızlı eylem düğmelerini doğal dille geliştirir.", {
+          agentId: string("Kişisel ajan kimliği (boş bırakılırsa son aktif ajan seçilir)"),
+          command: string("Kullanıcının istediği arayüz değişikliği, örn: 'gündüz sade yap ve Hızlı Tahsilat ekle'"),
+          templateId: {
+            type: "string",
+            enum: ["orb-ses", "komuta-kart", "saha-hizli", "vitrin-kreator", "gunduz-sade"],
+            description: "Doğrudan geçilecek şablon"
+          },
+          surfaceTheme: { type: "string", enum: ["dark", "light"], description: "Açık veya koyu telefon teması" }
+        }, []),
+        tool("kisisel_ajan_paketle_ve_indir", "Kişisel ajanın QR/PWA kurulum bağlantısını ve tek dosyalı çevrimdışı destekli telefon uygulamasını (.html) paketleyip sunar veya indirir.", {
+          agentId: string("Kişisel ajan kimliği (boş bırakılırsa son aktif ajan seçilir)"),
+          autoDownload: { type: "boolean", description: "True ise tarayıcıya kurulabilir telefon paketi dosyasını otomatik indirir" }
+        }, []),
         ...extraTools
       ]
     };

@@ -130,7 +130,8 @@
 <link rel="stylesheet" href="spectrum/field-sales.css?v=7.2.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.6.0">
+<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=7.7.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.7.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-wake.js?v=7.5.0"></script>
 <script src="spectrum/dot-audio.js?v=7.4.0"></script>
@@ -143,13 +144,14 @@
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/right-web-panel.js?v=7.1.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot-bridge.js?v=7.5.0"></script>
+<script src="spectrum/dot-bridge.js?v=7.7.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=7.5.0"></script>
+<script src="spectrum/dot.js?v=7.7.0"></script>
 <script src="spectrum/field-sales.js?v=7.2.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
-<script src="spectrum/agent-cloud-mobile.js?v=7.6.0"></script>
-<script src="spectrum/dot-factory.js?v=7.6.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=7.7.0"></script>
+<script src="spectrum/agent-phone-studio.js?v=7.7.0"></script>
+<script src="spectrum/dot-factory.js?v=7.7.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -206,8 +208,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.6.0";
+const VERSION="7.7.0";
 const CHANGELOG=[
+ {v:"7.7.0",date:"2026-12-12",items:[
+  "Kişisel Ajan Telefon Uygulaması Stüdyosu (#dot-fabrika?sekme=telefon) ve Tam Ekran Mobil/PWA görünümü (?kaynak=pwa) eklendi: canlı etkileşimli 4 sekmeli telefon ekranı, 5 hazır mobil arayüz şablonu (3B Küre & Ses Odaklı, Komuta Kartları, Saha & Hızlı İşlem, Vitrin & Kreatör, Gündüz Sade) ve otomatik rol önerisi sunuldu.",
+  "Tek Cümlelik Acemi Dostu Otopilot (POST /api/dot-factory/autopilot) ve Gemini 4 Live uçtan uca sesli araçları (kisisel_ajan_otopilot_kur, kisisel_ajan_arayuz_gelistir, kisisel_ajan_paketle_ve_indir) eklendi: konuşarak tek seferde ajan, mobil arayüz, 7/24 bulut rutinleri ve indirilebilir .html telefon uygulaması paketi hazırlanıyor.",
+  "Ajanla doğal dille arayüz evrimi (PATCH /api/dot-factory/agents/:id/mobile-ui) sayesinde 'Gündüz sade yap' veya 'Hızlı Tahsilat düğmesi ekle' gibi komutlarla telefon ekranı anında güncelleniyor ve çevrimdışı destekli 4 sekmeli HTML başlatıcısına yansıyor."
+ ]},
  {v:"7.6.0",date:"2026-12-12",items:[
   "Kişisel Ajan Stüdyosu (#dot-fabrika) sol menüye ve üst çekmeceye eklendi: 3B reaktif sahne, A2UI kart destesi, 4 adımlı İhtiyaç Sihirbazı, kurulumda şekillenen 6 hazır paket ve Nano Banana karakter/ikon stilleri.",
   "Telefonlara Kurulabilir Kişisel Ajan (PWA + ISO QR + Başlatıcı), 7/24 Gitmapp Bulut Sürekliliği, Ajan Merkezi (#ajanlar) koordinasyonu ve insan onaylı anlık web yayını kullanıma alındı.",

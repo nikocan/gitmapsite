@@ -336,3 +336,42 @@ test("v7.3.0: gorsel_uret_nb3, uzamsal_duzen katalog araçları ve generate_visu
   assert.deepEqual(parsed.uiActions[2], { type: "open_spatial_window", window: "preview", focus: true, layout: "wide", label: "Geniş önizleme" });
 });
 
+test("v7.7.0: Gemini Live kişisel ajan otopilot araçları, ses/metin yönergesi ve uiActions sanitizasyonu", () => {
+  const names = DOT_TOOL_CATALOG.map((t) => t.name);
+  assert.ok(names.includes("kisisel_ajan_otopilot_kur"));
+  assert.ok(names.includes("kisisel_ajan_arayuz_gelistir"));
+  assert.ok(names.includes("kisisel_ajan_paketle_ve_indir"));
+
+  const voicePrompt = buildDotSovereignPrompt({ channel: "voice", timing: "12 Aralık 2026", context: {}, adminMode: false });
+  assert.match(voicePrompt, /kisisel_ajan_otopilot_kur/);
+  assert.match(voicePrompt, /kisisel_ajan_arayuz_gelistir/);
+  assert.match(voicePrompt, /kisisel_ajan_paketle_ve_indir/);
+
+  const parsed = parseSovereignReply(JSON.stringify({
+    reply: "Acemi dostu otopilotla kişisel ajanını ve telefon paketini hazırlıyorum.",
+    uiActions: [
+      {
+        type: "personal_agent_autopilot",
+        goal: "Mailleri özetle ve müşteri takibi yap <script>alert(1)</script>",
+        name: "Asistanım",
+        templateId: "gunduz-sade",
+        surfaceTheme: "light",
+        label: "Otopilot Kurulum"
+      },
+      { type: "personal_agent_download", agentId: "DA_123", autoDownload: true, label: "İndir" }
+    ]
+  }), { canWork: true });
+
+  assert.equal(parsed.uiActions.length, 2);
+  assert.equal(parsed.uiActions[0].type, "personal_agent_autopilot");
+  assert.equal(parsed.uiActions[0].templateId, "gunduz-sade");
+  assert.equal(parsed.uiActions[0].surfaceTheme, "light");
+  assert.doesNotMatch(parsed.uiActions[0].goal, /[<>]/);
+  assert.deepEqual(parsed.uiActions[1], {
+    type: "personal_agent_download",
+    agentId: "DA_123",
+    autoDownload: true,
+    label: "İndir"
+  });
+});
+

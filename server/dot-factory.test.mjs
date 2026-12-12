@@ -200,4 +200,28 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(solveSpeak.a2ui.type, "suggestion");
   assert.equal(solveSpeak.a2ui.badge, "Akıllı Sorun Çözücü");
   assert.ok(solveSpeak.a2ui.actions.some((a) => a.kind === "command" && /web sayfası/i.test(a.command)));
+
+  // 14) v7.7.0: Katalog 5 mobil arayüz şablonunu döner; PATCH /mobile-ui ve konuşarak arayüz evrimi (evolve_ui) çalışır
+  const cat2 = await req("GET", "dot-factory/catalog");
+  assert.equal(cat2.mobileUiTemplates.length, 5);
+
+  const uiAuthErr = await req("PATCH", `dot-factory/agents/${packAgent.id}/mobile-ui`, { templateId: "saha-hizli" }, u2);
+  assert.equal(uiAuthErr.status, 404);
+
+  const uiPatch = await req("PATCH", `dot-factory/agents/${packAgent.id}/mobile-ui`, {
+    command: "Gündüz sade yap ve Hızlı Tahsilat düğmesi ekle"
+  }, u1);
+  assert.equal(uiPatch.status, 200);
+  assert.equal(uiPatch.mobileUi.templateId, "gunduz-sade");
+  assert.equal(uiPatch.mobileUi.surfaceTheme, "light");
+  assert.ok(uiPatch.mobileUi.quickActions.some((qa) => qa.label === "Hızlı Tahsilat"));
+
+  const uiSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Telefon arayüzünü Komuta Kartı şablonuna geçir ve kompakt yap"
+  }, u1);
+  assert.equal(uiSpeak.status, 200);
+  assert.equal(uiSpeak.intent, "evolve_ui");
+  assert.equal(uiSpeak.agent.mobileUi.templateId, "komuta-kart");
+  assert.equal(uiSpeak.agent.mobileUi.density, "kompakt");
+  assert.ok(uiSpeak.a2ui.actions.some((a) => a.kind === "open_view" && a.target === "telefon"));
 });
