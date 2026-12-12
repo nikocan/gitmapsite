@@ -1,6 +1,47 @@
 (function () {
   "use strict";
 
+  // Route explicit, reversible requests only. Leave edits and approvals to Copilot.
+  function command(input) {
+    const text = String(input || "").trim().replace(/[.!?]+$/, "").replace(/^(?:dot[, ]+|lütfen\s+)+/iu, "");
+    const key = text.toLocaleLowerCase("tr-TR").replace(/’/g, "'");
+    const search = /^(?:google(?:'da|da)?|web(?:'de|de)?|internette)\s+(.+?)\s+(?:ara|araştır|arayalım|araştıralım)$/.exec(key);
+    if (search) return { query: search[1] };
+    const page = /^(önizleme(?:yi)?|kod(?:u|ları)?|tasarım(?:ı)?|web(?: sayfası(?:nı)?| gezgini(?:ni)?)?|projeler(?:im|imi|i)?|bağlantılar(?:ı)?|keşfet|ana sayfa)(?: sekmesi(?:ni|ne)?| sayfası(?:nı|na)?)? (?:aç|göster|açalım|geç|açıp birlikte bakalım)$/.exec(key);
+    if (page) {
+      const [, tab, target, message] = [
+        ["önizleme", "preview", null, "Önizlemeye geçiyorum."], ["kod", "code", null, "Kodu gösteriyorum."],
+        ["tasarım", "design", null, "Tasarıma geçiyorum."], ["web", "web", null, "Web gezginini açıyorum."],
+        ["proje", null, "uygulamalarim", "Projelerini açıyorum."], ["bağlantı", null, "baglantilar", "Bağlantılara geçiyorum."],
+        ["keşfet", null, "magaza", "Keşfet’i açıyorum."], ["ana", null, "ana", "Ana sayfaya dönüyorum."]
+      ].find(([prefix]) => key.startsWith(prefix));
+      return { tab, page: target, message };
+    }
+    const address = /^(?:(?:yeni bir |bir )?web sayfası[,. ]+|(?:yeni bir )?web sayfası açalım[,. ]+)*(https?:\/\/[^\s'’]+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s'’]*)?|google)(?:['’](?:a|e|ya|ye|ı|i|u|ü))?\s+(?:git|gidelim|gir|girelim|aç|açalım)(?:[,. ]+(?:bir )?orada (?:bir )?araştırma yapalım)?$/iu.exec(text);
+    if (!address) return null;
+    try {
+      const raw = /^google$/i.test(address[1]) ? "www.google.com" : address[1];
+      const url = new URL(/^https?:/i.test(raw) ? raw : "https://" + raw);
+      if (url.username || url.password || !url.hostname.includes(".") || url.search || url.hash) return null;
+      return { tab: "web", url: url.href, message: url.hostname + " yükleniyor." };
+    } catch { return null; }
+  }
+
+  function spoken(text) {
+    const clean = String(text || "").replace(/#[\da-f]{6,8}\b/gi,"").replace(/\s+/g," ").trim();
+    if (clean.length <= 320) return clean;
+    const sentences = clean.slice(0, 290).match(/[^.!?]+[.!?](?=\s|$)/g);
+    return (sentences?.slice(0, 2).join("").trim() || clean.slice(0, 235).replace(/\s+\S*$/, "") + "…") + " Devamı ekranda.";
+  }
+
+  function isEcho(last, text, now) {
+    if (!last || now - last.at > 2200) return false;
+    const normalize = value => value.toLocaleLowerCase("tr-TR").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const heard = normalize(text), said = normalize(last.text);
+    return !!heard && (heard === said || (heard.length >= 14 && (" " + said + " ").includes(" " + heard + " ")));
+  }
+  window.GitmappDotTurns = { command, spoken, isEcho };
+
   window.GitmappDotCall = function ({ React, html, Icon, api }) {
     const { useState, useEffect, useRef } = React;
 
@@ -124,54 +165,95 @@
       ? window.GitmappDotSpatial({ React, html, Icon, api })
       : null;
 
-    function DotCall({ Dialog, mobile, initialPanel, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
+    function DotCall({ Dialog, mobile, initialPanel, mini, collapse, expand, cut, error, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
       reply, request, transcript, scrollRef, actionCard, activity, rawActivities, activeSkills, capTools,
       project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
       pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory }) {
       const [panel, setPanel] = useState(initialPanel);
-      const [writing, setWriting] = useState(false);
+      const [writing, setWriting] = useState(!canHear || !!text);
       const textInput = useRef(null);
       const output = !!project?.hasDocument;
-      const ready = useRef(null);
-      const useSpatial = !!spatialApi?.DotSpatialStage;
-      const source = output && (useSpatial || panel === "preview") ? readPreview() : "";
-      useEffect(() => {
-        if (writing && (useSpatial || panel === "call")) textInput.current?.focus({ preventScroll: true });
-      }, [writing, panel, useSpatial]);
-      useEffect(() => {
-        // Auto-open only a result that finished while this call was following the build.
-        if (!project?.scope) return;
-        if (ready.current?.scope !== project.scope) ready.current = { scope: project.scope, busy: !!project.busy };
-        if (ready.current.busy && !project.busy && output && !project.error && panel === "call") setPanel("preview");
-        ready.current.busy = !!project.busy;
-      }, [project?.scope, project?.busy, project?.error, output, panel]);
-
+      const [more, setMore] = useState(false);
+      const [advanced, setAdvanced] = useState(false);
+      const follow = useRef(true);
       const label = phase === "listening" ? "Dinliyorum" : phase === "speaking" ? "Dot konuşuyor" :
-        phase === "working" ? "Yanıt hazırlanıyor" : project?.busy ? "Proje geliştiriliyor" : voice ? "Görüşme açık" : "Sesli geliştirme";
-      const switchTo = (next) => {
-        setPanel(next);
-      };
-
+        phase === "working" ? "Yanıt hazırlanıyor" : project?.busy ? "Proje geliştiriliyor" :
+        voice ? "Görüşme açık" : "Konuş veya yaz";
+      const interrupt = phase === "speaking" || (phase === "working" && !pending);
+      const wave = html`<span class="dot-wave" aria-hidden="true"><i/><i/><i/><i/><i/></span>`;
+      const hangup = html`<button type="button" class="gm-dot-button gm-dot-icon gm-dot-end" title="Görüşmeyi bitir" aria-label="Görüşmeyi bitir" onClick=${close}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M2 11Q12 3 22 11Q24 13 22 16L18 17Q16 17 16 15L16 13Q12 11 8 13L8 15Q8 17 6 17L2 16Q0 13 2 11Z"/></svg>
+      </button>`;
+      const mic = html`<button type="button" class="gm-dot-button gm-dot-mic" aria-pressed=${voice} disabled=${!canHear || pending && !voice}
+        aria-label=${voice ? "Mikrofonu kapat" : "Konuş"} onClick=${toggleVoice}><${Icon} n="mic" s=${19}/><span>${voice ? "Mikrofonu kapat" : "Konuş"}</span></button>`;
+      useEffect(() => {
+        if (writing && !mini && panel==="call") textInput.current?.focus({preventScroll:true});
+      }, [writing, mini, panel, advanced]);
+      useEffect(() => {
+        const el = scrollRef.current;
+        if (el && follow.current && panel === "call") el.scrollTop = el.scrollHeight;
+      }, [transcript, request, reply, mini, panel, writing]);
+      if (mini) {
+        const target = document.getElementById("dot-controls");
+        const compact = html`<div class="dot-mini" data-phase=${phase} role="group" aria-label="Dot görüşmesi">
+          <button type="button" class="gm-dot-trigger" aria-label=${"Dot'a dön · " + label} title=${label} onClick=${expand}>${wave}Dot<span class="dot-mini-state">${label}</span></button>
+          ${voice && mic}${hangup}
+        </div>`;
+        return ReactDOM.createPortal(compact, target || document.body);
+      }
+      const history = !!(transcript || request || reply || actionCard);
       const footerNode = html`<footer class="gm-dot-footer">
-        ${writing && (useSpatial || panel === "call") && html`<form class="gm-dot-input" onSubmit=${event => { event.preventDefault(); send(); }}>
-          <input ref=${textInput} aria-label="Dot’a mesaj" value=${text} onChange=${event => setText(event.target.value)} placeholder="Fikrini yaz"/>
-          <button type="submit" class="gm-dot-button gm-dot-icon" aria-label="Mesajı gönder" disabled=${pending || !text.trim()}><${Icon} n="arrowUp" s=${20}/></button>
+        ${(!canHear || error) && html`<p class="gm-dot-note" role="status">${error || "Bu tarayıcı ses girişini desteklemiyor. Yazarak devam edebilirsin."}</p>`}
+        ${history && html`<div class="dot-line" role="status">${wave}${label}</div>`}
+        ${writing && html`<form class="gm-dot-input" onSubmit=${event=>{event.preventDefault();follow.current=true;send()}}>
+          <input ref=${textInput} aria-label="Dot’a mesaj" value=${text} onChange=${e=>setText(e.target.value)} placeholder="Dot’a yaz…"/>
+          <button type="submit" class="gm-dot-button gm-dot-icon" aria-label="Mesajı gönder" disabled=${pending||!text.trim()}><${Icon} n="arrowUp" s=${20}/></button>
         </form>`}
         <div class="gm-dot-controls">
-          <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Yazarak devam et" aria-pressed=${writing && (useSpatial || panel === "call")}
-            onClick=${() => { if (useSpatial || panel === "call") setWriting(!writing); else { setPanel("call"); setWriting(true); } }}><${Icon} n="edit" s=${20}/></button>
-          <button type="button" class=${"gm-dot-button gm-dot-primary gm-dot-mic" + (voice ? " active" : "")} aria-pressed=${voice} disabled=${!canHear || pending && !voice}
-            onClick=${toggleVoice}><${Icon} n="mic" s=${20}/> ${voice ? "Sesi kapat" : "Konuş"}</button>
+          <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Yazarak devam et" aria-pressed=${writing} onClick=${()=>{setPanel("call");setWriting(!writing)}}><${Icon} n="edit" s=${19}/></button>
+          ${canHear && mic}
+          ${interrupt && html`<button class="gm-dot-button" onClick=${cut}>Söz al</button>`}
           ${pending && html`<button type="button" class="gm-dot-button gm-dot-icon" aria-label="Yanıtı durdur" onClick=${stopReply}><${Icon} n="stop" s=${18}/></button>`}
-          <button type="button" class="gm-dot-button gm-dot-icon gm-dot-end" aria-label="Görüşmeyi kapat" onClick=${close}><${Icon} n="phone" s=${20}/></button>
+          ${hangup}
         </div>
       </footer>`;
-
-      if (useSpatial) {
-        const DotSpatialStage = spatialApi.DotSpatialStage;
-        const connectionsNode = html`<${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector}
+      if (!advanced || !spatialApi) {
+        return html`<${Dialog} label="Dot" width="100%" className="gm-dot-dialog dot-focus-call" close=${close}>
+          <section class="dot-conversation" data-phase=${phase} data-history=${history}>
+            <header>
+              <button type="button" class="gm-dot-button dot-return" onClick=${panel==="connections" ? ()=>setPanel("call") : collapse}>
+                <${Icon} n="chevDown" s=${18}/>${panel==="connections" ? "Görüşmeye dön" : "Çalışmayı göster"}
+              </button>
+              <strong>Dot</strong>
+              <button type="button" class="gm-dot-button gm-dot-icon" aria-expanded=${more} aria-label="Diğer seçenekler" onClick=${()=>setMore(!more)}><${Icon} n="more" s=${20}/></button>
+              ${more && html`<div class="dot-options" onClick=${()=>setMore(false)}>
+                <button onClick=${()=>setPanel("connections")}>Bağlantılar</button>
+                ${onVerify && output && html`<button disabled=${pending || project?.busy} onClick=${onVerify}>Projeyi kontrol et</button>`}
+                ${openRealtime && html`<button onClick=${openRealtime}>Kod ajanı ve hatırlatmalar</button>`}
+                ${spatialApi && html`<button onClick=${()=>setAdvanced(true)}>Gelişmiş sahne</button>`}
+              </div>`}
+            </header>
+            ${panel==="connections" ? html`<div class="dot-thread"><${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector} showDomain=${showDomain} returnStatus=${returnStatus}/></div>`
+            : html`<div class="dot-thread" ref=${scrollRef} onClick=${()=>setMore(false)} onScroll=${e=>{const el=e.currentTarget;follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<72}}>
+              <div class="dot-reading">
+                ${!history && html`<div class="dot-intro"><div class="dot-orbit">${wave}</div><h2>${voice ? label : "Nasıl yardımcı olayım?"}</h2>
+                  <p>${project?.title || "Gitmapp"} · ${canHear ? "Sesli veya yazılı devam et" : "Yazarak devam et"}</p></div>`}
+                ${transcript}
+                ${request && html`<p class="gm-dot-request">${request}</p>`}
+                ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
+                ${activity}${actionCard}
+                ${onBuild && !pending && !project?.busy && html`<button type="button" class="gm-dot-button" onClick=${onBuild}><${Icon} n="code" s=${16}/>Bu istekle geliştir</button>`}
+              </div>
+            </div>`}
+            ${footerNode}
+          </section>
+        <//>`;
+      }
+      const source = output ? readPreview() : "";
+      const DotSpatialStage = spatialApi.DotSpatialStage;
+      const connectionsNode = html`<${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector}
           showDomain=${showDomain} returnStatus=${returnStatus}/>`;
-        return html`<${Dialog} label="Dot" width="100%" className=${"gm-dot-dialog gm-dot-spatial-dialog" + (mobile ? " gm-dot-mobile" : "")} close=${close}>
+      return html`<${Dialog} label="Dot" width="100%" className=${"gm-dot-dialog gm-dot-spatial-dialog" + (mobile ? " gm-dot-mobile" : "")} close=${()=>setAdvanced(false)}>
           <${DotSpatialStage}
             mobile=${mobile}
             initialPanel=${initialPanel}
@@ -200,49 +282,10 @@
             pending=${pending}
             canHear=${canHear}
             scrollRef=${scrollRef}
-            close=${close}
+            close=${()=>setAdvanced(false)}
             footerNode=${footerNode}
           />
         </${Dialog}>`;
-      }
-
-      return html`<${Dialog} label="Dot" width="620px" className=${"gm-dot-dialog" + (mobile ? " gm-dot-mobile" : "")} close=${close}>
-        <section class="gm-dot-shell">
-          <header class="gm-dot-header">
-            <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Dot'u kapat" onClick=${close}><${Icon} n="x" s=${20}/></button>
-            <div><strong>Dot</strong>${project?.title && html`<small title=${project.title}>${project.title}</small>`}</div>
-            <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Bağlantılar" aria-pressed=${panel === "connections"}
-              onClick=${() => switchTo(panel === "connections" ? "call" : "connections")}><${Icon} n="plug" s=${20}/></button>
-          </header>
-          <nav class="gm-dot-nav" aria-label="Dot görünümleri">
-            ${[["call", "Görüşme"], ["preview", "Önizleme"]].map(([id, tab]) => html`<button type="button" key=${id}
-              class="gm-dot-button" aria-pressed=${panel === id} onClick=${() => switchTo(id)}>${tab}</button>`)}
-          </nav>
-          <div class="gm-dot-content" ref=${scrollRef} data-panel=${panel}>
-            ${panel === "connections" ? html`<${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector}
-              showDomain=${showDomain} returnStatus=${returnStatus}/>` : panel === "preview" ? html`
-              ${source ? html`<iframe title="Dot proje önizlemesi" sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" srcDoc=${source}></iframe>`
-                : html`<p class="gm-dot-empty">${project?.busy ? "Proje hazırlanıyor…" : "Önizleme proje hazır olduğunda açılır."}</p>`}
-              ${output && html`<div class="gm-dot-preview-actions"><button type="button" class="gm-dot-button" disabled=${pending || project?.busy} onClick=${onVerify}>Kontrol et</button>
-                <button type="button" class="gm-dot-button gm-dot-primary" disabled=${pending || project?.busy} onClick=${onPublish}>Yayınla</button></div>`}
-              ${project?.error && html`<p role="alert">${project.error}</p>`}
-            ` : html`<div class="gm-dot-focus">
-              <div class="gm-dot-orb" data-state=${phase} aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-              <p class="gm-dot-status" role="status">${label}</p>
-              ${transcript}
-              ${request && html`<p class="gm-dot-request">${request}</p>`}
-              ${reply && html`<div class="gm-dot-answer">${reply}</div>`}
-              ${project?.error && html`<p role="alert">${project.error}</p>`}
-              ${activity}
-              ${actionCard}
-              ${onBuild && html`<button type="button" class="gm-dot-button" disabled=${pending || project?.busy} onClick=${onBuild}>Bu istekle geliştir</button>`}
-              ${openRealtime && html`<button type="button" class="gm-dot-button" onClick=${openRealtime}><${Icon} n="bell" s=${17}/> Canlı ses ve hatırlatmalar</button>`}
-              ${!canHear && html`<p class="gm-dot-note">Bu tarayıcıda ses girişi kullanılamıyor. Yazarak devam edebilirsin.</p>`}
-            </div>`}
-          </div>
-          ${footerNode}
-        </section>
-      </${Dialog}>`;
     }
     return { DotCall };
   };
