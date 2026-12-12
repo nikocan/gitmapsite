@@ -1,5 +1,17 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Nano Banana 3, Çerçevesiz Geniş Sahne ve Sesli Akış (v7.3.0)
+
+- **Nerede?** Görsel motoru `server/gemini-image.mjs` (`gemini-nano-banana-3` / `nano-banana-3`, şeffaf zemin `TRANSPARENT`, `1K`/`2K`/`4K`, `SVG_LAYERING` XSS temizlemeli katman çıkarıcı, `UPSCALE`, otomatik 404/400 yedek zinciri); uzamsal sahne `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css` (`computeWideLayout`, `computeSplitLayout`, çerçevesiz geniş/yan-yana/yörünge düzenleri, işaretçi yansısı, akıl yürütme özet şeridi, Nano Banana 3 Stüdyosu + Tuvale Aktar / 4K Yükselt / Büyüt); sesli ve AI orkestrasyonu `spectrum/dot-call.{js,css}`, `server/dot-brain.mjs`, `server/dot.mjs`, `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/seven-pages.js` ve `index.html`.
+- **Ne yapar?** Dot görüşmesinde tek dokunuşlu **Geniş Sahne** ve eller serbest sesli komutlarla (“Geniş sahneyi aç”, “Yan yana görünüm”, “Nano Banana 3 ile 4K ... üret”, “Mail kartını aç”, “GitHub bağla”) çerçevesiz widescreen sahneyi açar, Nano Banana 3 görsellerini üretip doğrudan Tasarım Sahnesi tuvaline veya 4K yükseltmeye aktarır.
+- **Testler:** `node --test server/gemini-image.test.mjs server/dot-turns.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs feat/v720-git-dot-phase1 HEAD`.
+
+## Git (Yönetim Gemini Koordinatörü), Dot (Kullanıcı Asistanı) ve Hey Dot / Hey Git (v7.2.0)
+
+- **Nerede?** Uyandırma motoru `spectrum/dot-wake.js` (`GitmappWakeWord`), sunucu yönlendirmesi `server/server.mjs` (`gitAdminChatFn`, `resolveGitAdminEngine`), `server/dot.mjs` (`/api/admin/dot` → `persona: "git"`, `/api/dot` → `persona: "dot"`, Realtime `studyo_yeniden_dene` & `oneriyi_onayla`) ve `server/dot-brain.mjs`; arayüz `index.html`, `spectrum/dot.js`, `spectrum/dot-call.js`, `spectrum/dot-stage.js`, `spectrum/dot-bridge.js`, `spectrum/dot-spatial.{js,css}`, `spectrum/seven-pages.js`, `spectrum/seven-tools.js`, `spectrum/field-sales.{js,css}`, `spectrum/tokens.css` ve `spectrum/gemini-harmony.css`.
+- **Ne yapar?** Yönetim panelinde tüm operasyonel koordinasyonu **Gemini** motorlu **Git** üstlenirken kullanıcı tarafında **Dot** kalır. Tarayıcıda **“Hey Dot”** Dot görüşmesini, **“Hey Git”** yalnızca yönetici yetkisiyle Git koordinatörünü açar (günlük Türkçe “ana sayfaya git” gibi cümleleri yanlış tetiklemez). Ayrıca `.gm-dot-dialog` siyah-üstü-siyah kontrast hatası, çift `getUserMedia` mikrofon çakışması, `dot-bridge.js` eksik aksiyon işleyicileri, Realtime yeniden bağlanma kilidi, `tokens.css` (`--surf`/`--muted`) ve iPad Saha Satış görünümü düzeltildi.
+- **Testler:** `node --test server/dot-wake.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
 ## Gitmapp Studio 7.0.0
 
 - **Nerede?** Giriş belgesi `index.html`, kabuk ve galeri `spectrum/studio-seven.js` ve `spectrum/studio-seven.css`, düzenlenebilir başlangıçlar `spectrum/seven-starters.js`. Önceden gömülü olan CSS `seven-base.css` dosyasına, çalışma alanı, araçlar, Stüdyo, katalog ve sayfalar yükleme sırası korunarak `spectrum/seven-*.js` dosyalarına taşındı. Statik dağıtımda tüm dosyalar birlikte güncellenmelidir.

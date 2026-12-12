@@ -26,8 +26,22 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   paketler: "Paketler",
   siparislerim: "Taleplerim",
   yonetim: "Yönetim",
+  core: "Core Agent",
+  filo: "Filo Yönetimi",
+  portfoy: "Portföy",
+  siparisler: "Siparişler",
+  kullanicilar: "Kullanıcılar",
+  "yonetim-projeler": "Yönetim Projeleri",
+  odemeler: "Ödemeler",
+  eposta: "E-posta Ayarları",
   "yapay-zeka": "Yapay Zekâ Sağlayıcıları",
   maliyetler: "Maliyetler",
+  radar: "Talep Radarı",
+  kesfet: "Keşfet Vitrini",
+  "uretim-ajani": "Üretim Ajanı",
+  "beceri-avcisi": "Beceri Avcısı",
+  ux: "Deneyim Analitiği",
+  "github-ayar": "GitHub Ayarları",
   saha: "Saha Satış Stüdyosu",
   "saha-merkez": "Saha Merkez Komuta",
   "dot-fabrika": "Dot Fabrikası",
@@ -51,6 +65,8 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "pr_ac", risk: 2, auto: false, summary: "Seçili dal için GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
+  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile çerçevesiz geniş sahnede şeffaf zeminli, 4K veya SVG katmanlı görsel üretir." },
+  { name: "uzamsal_duzen", risk: 1, auto: true, summary: "3B Uzamsal Beyin sahnesini Yörünge, Çerçevesiz Geniş veya Yan Yana düzenine geçirir." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
 ]);
 
@@ -148,7 +164,8 @@ export function buildDotSystemContext({
   lastError = "",
   policy = "auto",
   query = "",
-  pendingProposal = false
+  pendingProposal = false,
+  adminMode = false
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -185,6 +202,11 @@ export function buildDotSystemContext({
     : null;
 
   return {
+    adminMode: !!adminMode,
+    persona: adminMode ? "git" : "dot",
+    coordinator: adminMode
+      ? { id: "git", engine: "gemini", role: "Yönetim Paneli Gemini Koordinatörü" }
+      : { id: "dot", engine: "dot", role: "Kullanıcı Proje Asistanı" },
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     liveScreen: safeLive,
@@ -199,9 +221,13 @@ export function buildDotSystemContext({
       skillsCatalogCount: ALL_SKILLS.length,
       matchedSkills: searchDotSkills(query, 5),
       connectors: {
-        github: !!user?.github_token,
-        google: !!user?.google_id,
-        hostinger: !!user?.hostinger_token,
+        github: !!(user?.github_token || user?.github_login),
+        google: !!(user?.google_sub || user?.google_id),
+        hostinger: !!(user?.hostinger_token || userProviders.includes("hostinger")),
+        gemini: userProviders.includes("gemini"),
+        canva: userProviders.includes("canva"),
+        higgsfield: userProviders.includes("higgsfield"),
+        mcpServersCount: (() => { try { return db?.prepare?.("SELECT count(*) AS n FROM mcp_servers WHERE user_id=?")?.get(user?.id)?.n || 0; } catch { return 0; } })(),
         customProviders: userProviders
       },
       lastHostingerDeploy: lastDeploy
@@ -212,11 +238,14 @@ export function buildDotSystemContext({
   };
 }
 
-export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false }) {
+export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false }) {
+  const isGitAdmin = !!(adminMode || context?.adminMode || context?.persona === "git");
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
   const isAuto = execPolicy.id === "auto";
   const coreIdentity = [
-    "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
+    isGitAdmin
+      ? "Sen Git'sin — Gitmapp yönetim panelinin Gemini tabanlı baş koordinatörüsün. Tüm yönetim ekranları, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı ve Saha Merkez operasyonlarını uçtan uca koordine edersin. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; yöneticiye sen diye hitap et. Kullanıcı tarafındaki asistanın adı Dot'tur; canlıya yayın, PR birleştirme, ödeme ve e-posta gönderimi gibi kritik işler daima yönetici onayıyla ilerler."
+      : "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
@@ -230,6 +259,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
+      "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır; 'geniş sahne / yan yana görünüm / yörünge' istediğinde uzamsal_duzen aracını çağır.",
       "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
@@ -257,7 +287,9 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
     'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|otomasyon|magaza|temalar|modeller|raporlar|hesabim|paketler|siparislerim|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
-    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"label":"kısa açıklama"} ekle.',
+    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
+    'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
+    'Kullanıcı sahneyi çerçevesiz geniş veya yan yana düzene almak isterse uiActions içine {"type":"set_spatial_layout","layout":"orbit|wide|split","window":"design|preview|mcp|mail|stage|factory|skills|code","label":"Sahne düzeni güncelleniyor"} ekle.',
     'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
@@ -275,6 +307,12 @@ export const DOT_GROUNDING_RULES = Object.freeze([
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
+const SAFE_SPATIAL_LAYOUTS = new Set(["orbit", "wide", "split"]);
+const SAFE_NB3_MODELS = new Set(["nano-banana-3", "nano-banana-pro", "nano-banana"]);
+const SAFE_NB3_ASPECTS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]);
+const SAFE_NB3_STYLES = new Set(["spatial", "3d", "editorial", "product", "minimal", "ui", "motion"]);
+const SAFE_NB3_RES = new Set(["1K", "2K", "4K"]);
+const SAFE_NB3_TASKS = new Set(["GENERATE", "SVG_LAYERING", "UPSCALE"]);
 const SAFE_CANVAS_TABS = new Set(["design", "web", "branches", "notes"]);
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -305,7 +343,22 @@ function sanitizeUiActions(rawActions) {
     } else if (act.type === "approve_pending") {
       out.push({ type: "approve_pending", label: label || "Bekleyen görev başlatılıyor" });
     } else if (act.type === "open_spatial_window" && typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window)) {
-      out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, label: label || "3B uzamsal pencere açılıyor" });
+      const layout = typeof act.layout === "string" && SAFE_SPATIAL_LAYOUTS.has(act.layout) ? act.layout : "";
+      out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, ...(layout ? { layout } : {}), label: label || "3B uzamsal pencere açılıyor" });
+    } else if (act.type === "set_spatial_layout" && typeof act.layout === "string" && SAFE_SPATIAL_LAYOUTS.has(act.layout)) {
+      const win = typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window) ? act.window : "";
+      out.push({ type: "set_spatial_layout", layout: act.layout, ...(win ? { window: win } : {}), label: label || "Sahne düzeni güncelleniyor" });
+    } else if (act.type === "generate_visual" && typeof act.prompt === "string" && act.prompt.trim().length >= 3) {
+      const prompt = clip(act.prompt, 1000);
+      const model = typeof act.model === "string" && SAFE_NB3_MODELS.has(act.model.trim()) ? act.model.trim() : "nano-banana-3";
+      const aspect = typeof act.aspect === "string" && SAFE_NB3_ASPECTS.has(act.aspect.trim()) ? act.aspect.trim() : "16:9";
+      const style = typeof act.style === "string" && SAFE_NB3_STYLES.has(act.style.trim()) ? act.style.trim() : "spatial";
+      const resRaw = typeof act.resolution === "string" ? act.resolution.trim().toUpperCase() : "";
+      const resolution = SAFE_NB3_RES.has(resRaw) ? resRaw : "2K";
+      const background = String(act.background || "").trim().toUpperCase() === "TRANSPARENT" ? "TRANSPARENT" : "AUTO";
+      const taskRaw = typeof act.task === "string" ? act.task.trim().toUpperCase() : "";
+      const task = SAFE_NB3_TASKS.has(taskRaw) ? taskRaw : "GENERATE";
+      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "Nano Banana 3 görseli hazırlanıyor" });
     } else if (act.type === "open_canvas" && typeof act.tab === "string" && SAFE_CANVAS_TABS.has(act.tab)) {
       out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
     } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {
@@ -545,6 +598,11 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     const body = String(p.body || title).trim().slice(0, 4000);
     if (title.length >= 1 || body.length >= 2) {
       proposal = { kind: "note", title: title || body.slice(0, 60), body };
+    }
+  } else if (p?.kind === "publish" && typeof p.domain === "string" && p.domain.trim().length >= 3) {
+    const cleanDomain = p.domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase().slice(0, 180);
+    if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanDomain)) {
+      proposal = { kind: "publish", domain: cleanDomain };
     }
   }
 

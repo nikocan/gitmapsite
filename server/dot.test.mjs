@@ -645,5 +645,103 @@ test("v6.118.0: userPrefix (/api/dot) üye erişimi, 401/403 kapısı, notlar CR
   );
 });
 
+test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörünü, kullanıcı yolu (/api/dot) Dot'u kullanır", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, html TEXT, github_repo TEXT);
+    CREATE TABLE user_keys(user_id TEXT, provider TEXT, enc TEXT, PRIMARY KEY(user_id, provider));
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(other.id, other.email, 1);
+
+  const routes = new Map();
+  const requests = [];
+  const calls = [];
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); };
+
+  let failAdminPrimary = false;
+  registerDot({
+    db,
+    need,
+    route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: () => ["key-1"],
+    model: () => "gpt-realtime-2.1",
+    interval: 0,
+    clock: () => start,
+    isAdmin: user => user?.id === admin.id,
+    encKey: v => "e:" + v,
+    decKey: v => v.slice(2),
+    chatDot: async (_user, messages) => {
+      calls.push({ kind: "dot", system: messages[0]?.content || "" });
+      return JSON.stringify({ reply: "Dot yanıtı hazır." });
+    },
+    adminChatDot: async (_user, messages) => {
+      calls.push({ kind: "git-gemini", system: messages[0]?.content || "" });
+      if (failAdminPrimary) throw new Error("Gemini timeout");
+      return JSON.stringify({ reply: "Git Gemini koordinasyonu hazır." });
+    },
+    adminFallbackChatDot: async (_user, messages) => {
+      calls.push({ kind: "git-fallback", system: messages[0]?.content || "" });
+      return JSON.stringify({ reply: "Git yedek model yanıtı." });
+    },
+    adminEngine: () => ({ persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini" }),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
+    },
+    codeAgent: { project: () => null, sessions: { create() { return {}; }, message() { return {}; }, view() { return null; }, answer() {}, stop() {} } },
+    userPrefix: "/api/dot"
+  });
+
+  const callAdmin = (m, p, body = {}) => routes.get(m + " /api/admin/dot" + p)({ user: admin, body, params: {}, url: new URL("http://localhost/api/admin/dot" + p) });
+  const callUser = (m, p, body = {}) => routes.get(m + " /api/dot" + p)({ user: other, body, params: {}, url: new URL("http://localhost/api/dot" + p) });
+
+  const adminState = callAdmin("GET", "/state");
+  assert.equal(adminState.persona, "git");
+  assert.equal(adminState.engine.provider, "gemini");
+
+  const userState = callUser("GET", "/state");
+  assert.equal(userState.persona, "dot");
+
+  const adminCtx = callAdmin("GET", "/context");
+  assert.equal(adminCtx.persona, "git");
+  assert.equal(adminCtx.context.persona, "git");
+  assert.equal(adminCtx.context.coordinator.engine, "gemini");
+
+  const adminChat = await callAdmin("POST", "/chat", { id: "git-chat-1", text: "Filo ve SLA durumunu özetle" });
+  assert.equal(adminChat.persona, "git");
+  assert.equal(adminChat.text, "Git Gemini koordinasyonu hazır.");
+  assert.equal(calls.at(-1).kind, "git-gemini");
+  assert.match(calls.at(-1).system, /Sen Git'sin/);
+
+  failAdminPrimary = true;
+  const adminFailover = await callAdmin("POST", "/chat", { id: "git-chat-2", text: "Siparişleri kontrol et" });
+  assert.equal(adminFailover.persona, "git");
+  assert.equal(adminFailover.text, "Git yedek model yanıtı.");
+  assert.equal(calls.at(-1).kind, "git-fallback");
+
+  const userChat = await callUser("POST", "/chat", { id: "dot-chat-1", text: "Kafe sitesi yap" });
+  assert.equal(userChat.persona, "dot");
+  assert.equal(userChat.text, "Dot yanıtı hazır.");
+  assert.equal(calls.at(-1).kind, "dot");
+  assert.match(calls.at(-1).system, /Sen Dot'sun/);
+
+  await callAdmin("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "filo" });
+  const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
+  assert.ok(tools.includes("studyo_yeniden_dene"));
+  assert.ok(tools.includes("oneriyi_onayla"));
+  assert.ok(tools.includes("gorsel_uret_nb3"));
+  assert.ok(tools.includes("uzamsal_duzen"));
+
+  await callAdmin("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: false });
+  const nonOrchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
+  assert.ok(!nonOrchTools.includes("gorsel_uret_nb3"));
+  assert.ok(!nonOrchTools.includes("uzamsal_duzen"));
+});
 
 

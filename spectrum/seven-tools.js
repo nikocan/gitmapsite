@@ -1726,6 +1726,27 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  useEffect(()=>{onActivity?.(asking);return()=>onActivity?.(false)},[asking,onActivity]);
  useEffect(()=>{if(!target)return;setAtelierTab("properties");if(typeof matchMedia==="function"&&matchMedia("(min-width: 821px)").matches)setInspector(true)},[target]);
  const [feedback,setFeedback]=useState(""),[skill,setSkill]=useState("");
+ useEffect(()=>{
+   const applyCanvasAsset=asset=>{
+     if(!asset||typeof asset!=="object")return;
+     const url=String(asset.url||asset.src||asset.dataUrl||"").trim();
+     if(!url)return;
+     const alt=String(asset.alt||asset.title||"Sahne görseli").trim().slice(0,140);
+     setImage(url);
+     setImageAlt(alt);
+     setAtelierTab("assets");
+     setInspector(true);
+     if(contentPanel?.current)contentPanel.current.open=true;
+     setFeedback("Görsel sahne varlıklarına eklendi.");
+   };
+   if(window.__gmPendingCanvasAsset){
+     applyCanvasAsset(window.__gmPendingCanvasAsset);
+     window.__gmPendingCanvasAsset=null;
+   }
+   const onAsset=ev=>applyCanvasAsset(ev?.detail);
+   window.addEventListener("gm:canvas-add-asset",onAsset);
+   return()=>window.removeEventListener("gm:canvas-add-asset",onAsset);
+ },[]);
  const [catalog,setCatalog]=useState([]),[recipe,setRecipe]=useState(null),[saving,setSaving]=useState(false);
  useEffect(()=>{
    let active=true;

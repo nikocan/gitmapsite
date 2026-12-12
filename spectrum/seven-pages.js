@@ -1619,7 +1619,7 @@ function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,exp
   </div>
   <${BillingHistory} toast=${toast}/>
   <h2><${Icon} n="key" s=${16}/> Kendi API anahtarlarım</h2><p class="sub" style=${{marginTop:-4}}>Bağladığınız anahtarla yapılan üretimlerde Gitmapp kredisi düşmez; ücret doğrudan sağlayıcıya ödenir. Anahtarlar sunucuda şifreli tutulur ve bir daha gösterilmez.</p>
-  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>${d.byok.filter(b=>b.provider!=="chatgpt").map(b=>html`<div class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}><div style=${{display:"flex",alignItems:"center",gap:8}}><b style=${{flex:1}}>${b.label}</b>${b.connected?html`<span class="tag" style=${{background:"#14532d",borderColor:"#14532d"}}>Bağlı ••••${b.last4}</span>`:""}</div>
+  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>${d.byok.filter(b=>b.provider!=="chatgpt").map(b=>html`<div class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}><div style=${{display:"flex",alignItems:"center",gap:8}}><b style=${{flex:1}}>${b.label}</b>${b.connected?html`<span class="tag" style=${{background:"#14532d",borderColor:"#166534",color:"#dcfce7"}}>Bağlı ••••${b.last4}</span>`:""}</div>
    ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} aria-label=${b.label+" API anahtarı"} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
     <a href=${b.keyUrl} target="_blank" rel="noopener noreferrer" style=${{fontSize:12,display:"inline-flex",alignItems:"center",minHeight:36}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
@@ -1953,6 +1953,22 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  // A response owns its audio. Closing/muting invalidates callbacks before aborting the recognizer.
  const retryMic=useRef(null),lastAudio=useRef(null),lastHeard=useRef(null),turns=window.GitmappDotTurns;
  const [micError,setMicError]=useState("");
+ useEffect(()=>{
+  const busy=!!(voice||listen||talking||voicePreparing);
+  window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy}}));
+ },[voice,listen,talking,voicePreparing]);
+ useEffect(()=>()=>{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false}}))},[]);
+ useEffect(()=>{
+  if(!dot||dot.mini)return;
+  if(dot.initialCommand){
+   const cmd=String(dot.initialCommand).trim();
+   const timer=setTimeout(()=>{dot.consumeLaunch?.();if(cmd&&active())send(cmd,true)},60);
+   return()=>clearTimeout(timer);
+  }else if(dot.autoVoice){
+   const timer=setTimeout(()=>{dot.consumeLaunch?.();if(active()&&!R.current.voice)toggleVoice()},60);
+   return()=>clearTimeout(timer);
+  }
+ },[dot?.initialCommand,dot?.autoVoice,dot?.mini]);
  function pauseMic(reason=""){
   R.current.voice=false;setVoice(false);stopAll();setMicError(reason);
   if(reason&&!R.current.dot)toast(reason);
@@ -2247,7 +2263,10 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
    openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
-   openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}/>`;
+   openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}
+   initialAdvanced=${!!dot.advanced} initialLayout=${dot.layout||"orbit"} initialWindow=${dot.window||""} initialFocus=${!!dot.focus}
+   pendingNb3=${dot.nb3||null} onConsumeNb3=${dot.consumeNb3||null}
+   wakeEnabled=${!!dot.wakeEnabled} wakeSupported=${!!dot.wakeSupported} onToggleWake=${dot.onToggleWake}/>`;
   if(!dot.mini||!dot.chatVisible)return html`${driveDialog}${dotView}`;
  }
  const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
