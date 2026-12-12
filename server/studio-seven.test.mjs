@@ -1,0 +1,130 @@
+// Gitmapp 7 acceptance. Static frontend, isolated test identity, no live API or billable generations.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { setTimeout as wait } from "node:timers/promises";
+import { extname, resolve, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+const repo=fileURLToPath(new URL("../",import.meta.url));
+const chrome=process.env.GIT8_CHROMIUM||["/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
+const read=p=>readFile(resolve(repo,p),"utf8");
+const page=await read("index.html");
+const sources=[...page.matchAll(/<script src="(spectrum\/seven-[a-z]+\.js)\?/g)].map(m=>m[1]);
+test("Studio 7 loads its complete shell in order",async()=>{
+ assert.equal(sources.length,5);
+ const inline=[...page.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)].map(m=>m[1]);
+ const chunks=await Promise.all(sources.map(read));
+ for(const chunk of [...inline,...chunks,await read("spectrum/studio-seven.js")])new Function(chunk);
+ assert.match(chunks.join("\n"),/function Studio\(/);
+ assert.match(page,/SevenTheme/);
+});
+test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.env.GITHUB_ACTIONS,timeout:260000},async t=>{
+ assert.ok(chrome,"Set GIT8_CHROMIUM to a Chromium executable");
+ const profile=await mkdtemp(resolve(tmpdir(),"studio-seven-"));
+ const fixture=(await read("tools/acceptance/v6280-fixture.js")).replace("6.28.0",page.match(/const VERSION="([^"]+)"/)[1]);
+ const rootHTML=(process.env.GIT8_CDN_DIR?page.replace(/https:\/\/unpkg.com\/[^"]+\//g,"/vendor/"):page).replace(/<link[^>]+fonts\.(googleapis|gstatic)[^>]+>/g,"").replace("</head>",'<style>#qa-controls{display:none!important}</style></head>');
+ const mime={".css":"text/css",".js":"application/javascript",".html":"text/html",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".png":"image/png"};
+ const web=createServer(async(req,res)=>{
+  try{
+   const p=new URL(req.url,"http://localhost").pathname;
+   const file=resolve(repo,"."+p);
+   if(p!=="/"&&!file.startsWith(repo)||p==="/sw.js")throw Error();
+   const body=p==="/"?rootHTML:p==="/config.js"?fixture:p.startsWith("/vendor/")&&process.env.GIT8_CDN_DIR?await readFile(resolve(process.env.GIT8_CDN_DIR,basename(p))):await readFile(file);
+   res.writeHead(200,{"Content-Type":p==="/"?"text/html; charset=utf-8":mime[extname(file)]||"application/octet-stream"});res.end(body);
+  }catch{res.writeHead(404);res.end()}
+ });
+ web.listen(0,"127.0.0.1");await once(web,"listening");
+ const proc=spawn(chrome,["--headless=new","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--user-data-dir="+profile,"--remote-debugging-port=0","about:blank"],{stdio:["ignore","ignore","pipe"]});
+ let startup="";
+ proc.stderr.on("data",b=>{if(startup.length<1600)startup+=b.toString().slice(0,500)});
+ t.after(async()=>{proc.kill();web.closeAllConnections();web.close();await Promise.race([once(proc,"exit"),wait(1000)]);await rm(profile,{recursive:true,force:true,maxRetries:4})});
+ let port;
+ for(let i=0;i<280&&!port&&proc.exitCode===null;i++){await wait(100);try{port=Number((await readFile(resolve(profile,"DevToolsActivePort"),"utf8")).split("\n")[0])}catch{}}
+ assert.ok(port,"Chromium failed to start: "+startup);
+ const tabs=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
+ const ws=new WebSocket(tabs.find(t=>t.type==="page").webSocketDebuggerUrl);
+ await once(ws,"open");
+ const pending=new Map(),errors=[];
+ let id=0;
+ ws.onmessage=e=>{
+  const m=JSON.parse(e.data);
+  if(m.method==="Runtime.exceptionThrown"){const d=m.params.exceptionDetails;errors.push((d.exception?.description||d.text).slice(0,500))}
+  if(pending.has(m.id)){const cb=pending.get(m.id);pending.delete(m.id);cb(m)}
+ };
+ const call=(method,params={})=>new Promise((ok,bad)=>{pending.set(++id,m=>m.error?bad(Error(m.error.message)):ok(m.result));ws.send(JSON.stringify({method,params,id}))});
+ async function js(expression){const r=await call("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+ async function until(expr){
+  for(let i=0;i<140;i++){if(await js("Boolean("+expr+")"))return;await wait(120)}
+  throw Error(expr+" missing. "+JSON.stringify(errors)+" "+await js("document.body?.innerText.slice(0,240)"));
+ }
+ await call("Runtime.enable");await call("Page.enable");
+ await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+ for(const [width,height,touch] of [[1440,900,false],[1366,1024,true],[834,1194,true],[390,844,true],[360,740,true]]){
+  await call("Emulation.setDeviceMetricsOverride",{width,height,mobile:touch,deviceScaleFactor:1});
+  await call("Emulation.setTouchEmulationEnabled",{enabled:touch,maxTouchPoints:touch?5:1});
+  await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?device="+width+"#ana"});
+  await until("location.search==='?device="+width+"' && document.querySelector('.sv-next')");
+  await wait(300);
+  const info=await js(`(()=>{
+   const q=s=>document.querySelector(s),rect=s=>q(s).getBoundingClientRect();
+   return {width:innerWidth,count:q(".sv-next").innerText,overflow:document.documentElement.scrollWidth-innerWidth,columns:getComputedStyle(q(".sv-grid")).gridTemplateColumns.split(" ").length,
+    title:q("#home-reference-title").innerText,prompt:rect(".home-reference-composer").top,top:rect(".work-bar").bottom,
+    first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
+  })()`);
+  console.log("Studio 7",width,JSON.stringify(info));
+  assert.equal(info.width,width);assert.match(info.count,/501/);assert.equal(info.overflow,0);
+  assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
+  assert.ok(width>500?info.columns>=2:info.columns===1);
+  await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=ocean]').click()");
+  await until("document.documentElement.dataset.studioTheme==='ocean'");
+  await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=midnight]').click()");
+  await js("document.querySelector('.sv-filters button:nth-child(3)').click()");
+  await until("document.querySelector('.sv-filters button:nth-child(3)').getAttribute('aria-pressed')==='true'");
+  await js("document.querySelector('.sv-grid .sv-save').click()");
+  await js("document.querySelector('.sv-gallery [aria-label=\"Kaydedilenler\"]').click()");
+  await until("document.querySelectorAll('.sv-grid article').length===1");
+  await js("document.querySelector('.sv-grid .sv-save').click()");
+  await js("document.querySelector('.sv-gallery [aria-label=\"Kaydedilenler\"]').click()");
+  await until("document.querySelector('.sv-card[aria-label^=Lūmera]')");
+  await js("document.querySelector('.sv-card[aria-label^=Lūmera]').click()");
+  await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
+  assert.equal(await js("document.querySelector('.sv-detail').scrollWidth<=document.querySelector('.sv-detail').clientWidth+1"),true);
+  await js("document.querySelector('.sv-launch').click()");
+  await until("document.querySelector('.spectrum-studio.workspace-open') && document.querySelector('#studio-output iframe')");
+  await wait(300);
+  assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
+  assert.ok(await js("document.querySelector('#studio-output').getBoundingClientRect().width>200"));
+  await js("document.querySelector('#studio-tab-code').click()");
+  await until("document.querySelector('#studio-tab-code')?.getAttribute('aria-selected')==='true'");
+  await js("document.querySelector('#studio-tab-preview').click()");
+  await until("document.querySelector('#studio-tab-preview')?.getAttribute('aria-selected')==='true'");
+  assert.deepEqual(errors,[]);
+  if([1440,834,390].includes(width)){
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?routes="+width+"#ana"});
+   await until("location.search==='?routes="+width+"'&& document.querySelector('.sv-next')");
+   const routes=[...JSON.parse(page.match(/const CUST=(\[[^\]]+\])/)[1]),...JSON.parse(page.match(/ADMIN=(\[[^\]]+\])/)[1]),"guncel"];
+   const issues=await js(`(async()=>{
+    const issues=[],sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+    for(const key of ${JSON.stringify(routes)}){
+     location.hash=key;
+     for(let i=0;i<12&&document.querySelector(".app")?.dataset.screen!==key;i++)await sleep(30);
+     await sleep(145);
+     const actual=document.querySelector(".app")?.dataset.screen;
+     const extra=document.documentElement.scrollWidth-innerWidth;
+     if(actual!==key||extra>0||!document.querySelector(".view-in"))issues.push([key,actual,extra]);
+     if(!actual)break;
+    }
+    return issues;
+   })()`);
+   console.log("Studio 7 routes",width,routes.length,JSON.stringify(issues));
+   assert.deepEqual(errors,[]);
+   assert.deepEqual(issues,[]);
+  }
+ }
+ ws.close();
+});

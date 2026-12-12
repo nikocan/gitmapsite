@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ratio, readable, inkOn, muted, accessPairs, accessRule, AA } from "./contrast.mjs";
 
-const html = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf8");
+const html = readFileSync(fileURLToPath(new URL("../spectrum/seven-tools.js", import.meta.url)), "utf8");
 const a = html.indexOf("const THEMES=["), b = html.indexOf("];", a);
 const THEMES = Function("return " + html.slice(a + 13, b + 1))();
 

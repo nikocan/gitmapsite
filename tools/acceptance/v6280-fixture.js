@@ -19,7 +19,7 @@
    let body={};try{body=JSON.parse(options.body||"{}")}catch{}
    qa.requests.push({path:request.pathname,method,mode:body.mode,model:body.model,hasHtml:!!body.html});
    if(request.pathname==="/api/admin/overview")return json({stats:{pending:0,users:1,projects:1,published:0}});
-   if(request.pathname==="/api/admin/billing")return json({stats:{notified:0,pending:{n:0},month:{a:0,n:0,c:0},all:{a:0,n:0},usedMonth:0,balance:100},payments:[],items:[]});
+   if(request.pathname==="/api/admin/billing")return json({stats:{notified:0,pending:{n:0},month:{a:0,n:0,c:0},all:{a:0,n:0},usedMonth:0,balance:100},rows:[],packs:[],settings:{tiers:{hizli:1,dengeli:2,guclu:3},stripe:{secret:false,webhook:false},card:false,havale:false},payments:[],items:[]});
    if(request.pathname==="/api/me/connectors"){
     if(new URLSearchParams(location.search).get("connectorError")==="1")return json({error:"Örnek bağlantı servisine ulaşılamadı. Tekrar dene."},503);
     const capability=(id,label,kind,available,prompt,reason)=>({id,label,kind,available,prompt,reason});
