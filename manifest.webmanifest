@@ -20,6 +20,7 @@
     {"src":"pwa/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ],
   "shortcuts": [
+    {"name":"Kişisel Ajanlar","short_name":"Ajanlarım","description":"3B sesli kişisel ajan stüdyosu","url":"./#dot-fabrika","icons":[{"src":"pwa/icon-192.png?v=ambient","sizes":"192x192"}]},
     {"name":"Yeni proje","short_name":"Yeni","description":"Stüdyo'da yeni bir uygulama başlat","url":"./#studio","icons":[{"src":"pwa/icon-192.png?v=ambient","sizes":"192x192"}]},
     {"name":"Projelerim","short_name":"Projeler","url":"./#uygulamalarim","icons":[{"src":"pwa/icon-192.png?v=ambient","sizes":"192x192"}]},
     {"name":"Keşfet","short_name":"Keşfet","url":"./#magaza","icons":[{"src":"pwa/icon-192.png?v=ambient","sizes":"192x192"}]}

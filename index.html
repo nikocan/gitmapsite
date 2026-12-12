@@ -59,7 +59,7 @@
 <script src="skills/core-panel.js?v=6279"></script>
 <script src="skills/agent-templates.js?v=6279"></script>
 <script src="skills/reports-panel.js?v=650"></script>
-<script src="skills/agent-hub.js?v=6.33.7"></script>
+<script src="skills/agent-hub.js?v=7.2.0"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=6.46.0"></script>
@@ -128,7 +128,9 @@
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=7.2.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
+<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
+<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-wake.js?v=7.5.0"></script>
 <script src="spectrum/dot-audio.js?v=7.4.0"></script>
@@ -145,7 +147,9 @@
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
 <script src="spectrum/dot.js?v=7.5.0"></script>
 <script src="spectrum/field-sales.js?v=7.2.0"></script>
-<script src="spectrum/dot-factory.js?v=6.118.0"></script>
+<script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=7.6.0"></script>
+<script src="spectrum/dot-factory.js?v=7.6.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -162,7 +166,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
-<script src="spectrum/top-menu-drawer.js?v=7.5.0"></script>
+<script src="spectrum/top-menu-drawer.js?v=7.6.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -202,8 +206,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.5.0";
+const VERSION="7.6.0";
 const CHANGELOG=[
+ {v:"7.6.0",date:"2026-12-12",items:[
+  "Kişisel Ajan Stüdyosu (#dot-fabrika) sol menüye ve üst çekmeceye eklendi: 3B reaktif sahne, A2UI kart destesi, 4 adımlı İhtiyaç Sihirbazı, kurulumda şekillenen 6 hazır paket ve Nano Banana karakter/ikon stilleri.",
+  "Telefonlara Kurulabilir Kişisel Ajan (PWA + ISO QR + Başlatıcı), 7/24 Gitmapp Bulut Sürekliliği, Ajan Merkezi (#ajanlar) koordinasyonu ve insan onaylı anlık web yayını kullanıma alındı.",
+  "Akıllı Sorun Çözücü, şifresi çözümlü canlı e-posta özeti köprüsü, gerçek VAPID P-256 ECDH Web Push cihaz aboneliği, dürüst canlı bağdaştırıcı otomatik eşleme (Google Giriş ≠ Gmail/Drive) ve #beceri-avcisi yönetici katalog terfisi eklendi."
+ ]},
  {v:"7.5.0",date:"2026-12-12",items:[
   "Gemini 4 Live sesli asistan tüm sistemde tek çatı altında toplandı: üst çubuktaki tek “Canlı” / “Yönetim” düğmesi kullanıcı ve yönetici modlarına göre otomatik bağlam ve yetkiyle çalışır, AudioWorklet tabanlı akış ve oturum sürdürme (sessionResumption + contextWindowCompression) ile kesintisiz ses deneyimi sunar.",
   "Tüm ses kaynakları (Canlı Asistan, Sohbet, Stüdyo, Ana sayfa ve Sesli Uyandırma) ortak mikrofon kilidine bağlandı; iPad/Safari ve masaüstünde çift mikrofon çakışması ile alt çubuktaki çift hoparlör ikonu giderildi.",
@@ -1566,7 +1575,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=7.2.0"></script>
 <script src="spectrum/seven-studio.js?v=7.5.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.0.0"></script>
-<script src="spectrum/seven-pages.js?v=7.5.0"></script>
+<script src="spectrum/seven-pages.js?v=7.6.0"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2193,8 +2202,8 @@ function App(){
  const [navSearch,setNavSearch]=useState({account:sessAcct,query:""});
  const navQuery=navSearch.account===sessAcct?navSearch.query:"";
  const setNavQuery=query=>setNavSearch({account:sessAcct,query});
- const NAVC=[["ana","Ana sayfa"],["magaza","Keşfet"],["uygulamalarim","Projeler"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],...(auth.user?.fieldRep?[["saha","Saha Stüdyosu"]]:[]),"$more","$recent","$hist"];
- const MORE_NAV=[["dot-fabrika","Dot Fabrikası"],["beceriler","Beceriler"],["temalar","Temalar"],["modeller","Dil Modelleri"],["raporlar","Çıktılar"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
+ const NAVC=[["ana","Ana sayfa"],["magaza","Keşfet"],["uygulamalarim","Projeler"],["dot-fabrika","Kişisel Ajanlar"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],...(auth.user?.fieldRep?[["saha","Saha Stüdyosu"]]:[]),"$more","$recent","$hist"];
+ const MORE_NAV=[["beceriler","Beceriler"],["temalar","Temalar"],["modeller","Dil Modelleri"],["raporlar","Çıktılar"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["kuyruk","Yapım Kuyruğu",builds.length],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
  const navGo=(k,extra)=>{setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
@@ -2256,7 +2265,7 @@ function App(){
   else workspaceAction(id);
  }
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?!["baglantilar","beceriler","temalar"].includes(view)&&KAT_VIEWS.some(x=>x[0]===view):view===k;
- const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Dot Fabrikası",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
+ const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  useEffect(()=>{const h=e=>openAuth(typeof e.detail==="string"?e.detail:"");addEventListener("gm:open-auth",h);return()=>removeEventListener("gm:open-auth",h)},[]);
  TITLES_ALL=TITLES;window.__gmToast=toast;
  // Spectrum ana sayfası giriş yapılmış hesaplarda da açık kalır; projeler açık eylemle devam eder.

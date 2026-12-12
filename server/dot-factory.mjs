@@ -7,6 +7,16 @@
 // - Modül evrimi (self-evolution) yalnız eklemelidir; mevcut kullanıcı verisi silinmez.
 // - Denetim günlüğüne (dot_factory_audit) kişisel veri / sır yazılmaz.
 import crypto from "node:crypto";
+import {
+  A2UI_CARD_TYPES,
+  AGENT_ATMOSPHERES,
+  READY_AGENT_PACKS,
+  normalizeA2UISurface,
+  buildDiscoveryPlan,
+  findReadyPack,
+  normalizeAtmosphere,
+  sanitizeVisualUrl
+} from "./a2ui-catalog.mjs";
 
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, n);
 const nowSql = () => new Date().toISOString().replace("T", " ").slice(0, 19);
@@ -16,6 +26,20 @@ const slugify = (s) =>
     .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "modul";
 const tl = (kurus) => ((Number(kurus) || 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+
+export function cleanAvatarUrl(raw) {
+  return sanitizeVisualUrl(raw);
+}
+
+export function cleanConnectors(raw = {}) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return {
+    google: !!src.google,
+    crm: !!src.crm,
+    erp: !!src.erp,
+    webPublish: !!src.webPublish
+  };
+}
 
 export const DEFAULT_SANDBOX = Object.freeze({
   read_records: true,
@@ -227,6 +251,15 @@ export function detectDotIntent(text) {
   if (/(mail|e-?posta).*(oku|özet|ozet|getir|listele|kontrol)/i.test(t)) {
     return { type: "summarize_mail" };
   }
+  if (/(web\s*sayfas[ıi]|teklif\s*sayfas[ıi]|randevu\s*sayfas[ıi]|landing\s*page|site\s*(yap|haz[ıi]rla|tasarla))/i.test(t)) {
+    return { type: "web_preview" };
+  }
+  if (/(toplant[ıi]\s*notu|sesli\s*not\s*(al|kaydet)|notlara\s*(ekle|kaydet))/i.test(t)) {
+    return { type: "take_note" };
+  }
+  if (/(sorun|problem|aks[ıi]yor|kar[ıi][şs][ıi]yor|yetişemiyor|yetisemiyor|gecikiyor|çözüm\s*üret|cozum\s*uret|nasıl\s*çöz|nasil\s*coz|unutuyorum)/i.test(t)) {
+    return { type: "solve_problem" };
+  }
   if (/(ekle|kaydet|oluştur|olustur|gir|not\s*al|fırsat|gider|gelir|tahsilat|görev)/i.test(t) && !/(özetle|ozetle|ölç|olc|raporla|göster|durum\s*ne)/i.test(t)) {
     return { type: "add_record" };
   }
@@ -236,7 +269,7 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false }) {
+export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -321,6 +354,25 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   const q = (sql) => db.prepare(sql);
   const jparse = (s, fb) => { try { return JSON.parse(s || ""); } catch { return fb; } };
 
+  // Yalnız eklemeli şema geçişi (CLAUDE.md §6: tablo veya veri silen geçiş yok)
+  const addColumns = (table, defs) => {
+    const existing = new Set(q(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    for (const [col, def] of Object.entries(defs)) {
+      if (!existing.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  };
+  addColumns("dot_agents", {
+    atmosphere: "TEXT NOT NULL DEFAULT 'aurora'",
+    avatar_url: "TEXT NOT NULL DEFAULT ''",
+    style_preset: "TEXT NOT NULL DEFAULT 'mascot3d'",
+    connectors_json: "TEXT NOT NULL DEFAULT '{}'",
+    onboarding_done: "INTEGER NOT NULL DEFAULT 0",
+    proactive_on: "INTEGER NOT NULL DEFAULT 1"
+  });
+  addColumns("dot_factory_turns", {
+    a2ui_json: "TEXT NOT NULL DEFAULT 'null'"
+  });
+
   function audit(ownerId, agentId, kind, summary) {
     q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
       .run(ownerId, agentId || null, kind, clip(summary, 240));
@@ -379,12 +431,22 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const pendingApprovals = q("SELECT * FROM dot_factory_approvals WHERE agent_id=? AND status='pending' ORDER BY created DESC").all(a.id)
       .map((p) => ({ id: p.id, kind: p.kind, summary: p.summary, payload: jparse(p.payload_json, {}), status: p.status, created: p.created }));
     const turns = includeDetails
-      ? q("SELECT id, role, channel, text, surface_json, created FROM dot_factory_turns WHERE agent_id=? ORDER BY id DESC LIMIT 30").all(a.id).reverse()
-        .map((t) => ({ id: t.id, role: t.role, channel: t.channel, text: t.text, surface: jparse(t.surface_json, null), created: t.created }))
+      ? q("SELECT id, role, channel, text, surface_json, a2ui_json, created FROM dot_factory_turns WHERE agent_id=? ORDER BY id DESC LIMIT 30").all(a.id).reverse()
+        .map((t) => ({ id: t.id, role: t.role, channel: t.channel, text: t.text, surface: jparse(t.surface_json, null), a2ui: jparse(t.a2ui_json, null), created: t.created }))
       : undefined;
     return {
       id: a.id, name: a.name, roleTitle: a.role_title, persona: a.persona, category: a.category,
-      icon: a.icon, accent: a.accent, voiceStyle: a.voice_style, permissions: normalizePerms(jparse(a.permissions_json, {})),
+      icon: a.icon, accent: a.accent, voiceStyle: a.voice_style,
+      atmosphere: normalizeAtmosphere(a.atmosphere),
+      avatarUrl: cleanAvatarUrl(a.avatar_url),
+      stylePreset: clip(a.style_preset || "mascot3d", 32),
+      connectors: cleanConnectors(jparse(a.connectors_json, {})),
+      onboardingDone: !!a.onboarding_done,
+      proactiveOn: a.proactive_on !== 0,
+      cloudActive: a.cloud_active !== 0,
+      hubAgentId: a.hub_agent_id || "",
+      lastHeartbeat: a.last_heartbeat || null,
+      permissions: normalizePerms(jparse(a.permissions_json, {})),
       active: !!a.active, version: a.version, modules: modViews, pendingApprovals,
       ...(turns !== undefined ? { turns } : {}),
       created: a.created, updated: a.updated,
@@ -411,9 +473,12 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
 
   // ==================== UÇ NOKTALAR ====================
 
-  // Herkese açık öğretici katalog, mimari ve örnekler
+  // Herkese açık öğretici katalog, mimari, 3B atmosferler, hazır paketler ve A2UI kart türleri
   route("GET", "/api/dot-factory/catalog", () => ({
     blueprints: DOT_BLUEPRINTS,
+    atmospheres: AGENT_ATMOSPHERES,
+    packs: READY_AGENT_PACKS,
+    a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
       { id: "isolation", title: "Hesap ve Rol İzolasyonu", desc: "Her kullanıcı yalnızca kendi Dot'larına, modüllerine ve veritabanı kayıtlarına erişir." },
@@ -422,6 +487,24 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       { id: "audit", title: "Değiştirilemez Denetim İzi", desc: "Her şema evrimi, karar ve onay PII maskelenerek zaman damgasıyla kaydedilir." },
     ],
   }));
+
+  // İhtiyaç belirleme sihirbazı (girişsiz de çalışır, kredi harcamaz; kullanıcı girişliyse AI ile özet cümlesini zenginleştirebilir)
+  route("POST", "/api/dot-factory/discover", async ({ user, body }) => {
+    const goal = clip(body?.goal || body?.text || "", 600);
+    const answers = body?.answers && typeof body.answers === "object" ? body.answers : {};
+    const plan = buildDiscoveryPlan(goal, answers);
+    if (user && aiReady() && typeof chat === "function" && goal.length >= 8) {
+      try {
+        const out = await chat([
+          { role: "system", content: "Kullanıcının kişisel yapay zekâ ajanı ihtiyacını tek cümlede Türkçe özetle. Kısa, sıcak ve sonuç odaklı yaz." },
+          { role: "user", content: `Hedef: ${goal}` }
+        ], 120);
+        const aiSummary = clip(out?.text || "", 220);
+        if (aiSummary.length >= 12) plan.summary = aiSummary;
+      } catch {}
+    }
+    return plan;
+  });
 
   route("GET", "/api/dot-factory/state", ({ user }) => {
     need(user, 401, "Dot Fabrikası için giriş yapın.");
@@ -433,29 +516,39 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
 
   route("POST", "/api/dot-factory/agents", ({ user, body }) => {
     need(user, 401, "Yeni Dot üretmek için giriş yapın.");
-    const bp = body.blueprintId ? DOT_BLUEPRINTS.find((b) => b.id === body.blueprintId) : null;
-    const name = clip(body.name || bp?.name, 80);
+    const pack = body?.packId ? findReadyPack(body.packId) : null;
+    const bp = body?.blueprintId ? DOT_BLUEPRINTS.find((b) => b.id === body.blueprintId) : null;
+    const source = pack || bp;
+    const name = clip(body?.name || source?.name, 80);
     need(name.length >= 2, 400, "Dot adı en az 2 karakter olmalı.");
     const id = "DA" + rid(8).toUpperCase();
-    const roleTitle = clip(body.roleTitle || bp?.roleTitle || "Kişisel Yapay Zekâ Asistanı", 120);
-    const persona = clip(body.persona || bp?.summary || "Konuşarak kayıt tutan, özet çıkaran ve anlık modül kuran güvenli asistan.", 600);
-    const category = clip(body.category || bp?.category || "ozel", 30);
-    const icon = clip(body.icon || bp?.icon || "sparkles", 30);
-    const accent = /^#[0-9a-f]{3,6}$/i.test(String(body.accent || bp?.accent || "")) ? String(body.accent || bp.accent) : "#2563eb";
-    const perms = normalizePerms(body.permissions || {});
+    const roleTitle = clip(body?.roleTitle || source?.roleTitle || "Kişisel Yapay Zekâ Asistanı", 120);
+    const persona = clip(body?.persona || pack?.tagline || bp?.summary || "Konuşarak kayıt tutan, özet çıkaran ve anlık modül kuran güvenli asistan.", 600);
+    const category = clip(body?.category || source?.category || "ozel", 30);
+    const icon = clip(body?.icon || bp?.icon || "sparkles", 30);
+    const atmosphere = normalizeAtmosphere(body?.atmosphere || pack?.atmosphere || "aurora");
+    const atmoDef = AGENT_ATMOSPHERES.find((x) => x.id === atmosphere);
+    const accent = /^#[0-9a-f]{3,6}$/i.test(String(body?.accent || source?.accent || "")) ? String(body?.accent || source.accent) : (atmoDef?.accent || "#2563eb");
+    const voiceStyle = clip(body?.voiceStyle || pack?.voiceStyle || "kurumsal", 32);
+    const avatarUrl = cleanAvatarUrl(body?.avatarUrl || "");
+    const stylePreset = clip(body?.stylePreset || pack?.stylePreset || "mascot3d", 32);
+    const connectors = cleanConnectors(body?.connectors || pack?.connectors || {});
+    const onboardingDone = body?.onboardingDone ? 1 : 0;
+    const proactiveOn = body?.proactiveOn === false ? 0 : 1;
+    const perms = normalizePerms(body?.permissions || {});
 
-    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, permissions_json, active, version, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,1,1,?,?)`)
-      .run(id, user.id, name, roleTitle, persona, category, icon, accent, JSON.stringify(perms), nowSql(), nowSql());
+    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere, avatar_url, style_preset, connectors_json, onboarding_done, proactive_on, permissions_json, active, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?)`)
+      .run(id, user.id, name, roleTitle, persona, category, icon, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(perms), nowSql(), nowSql());
 
-    const starters = Array.isArray(body.starterModules) && body.starterModules.length ? body.starterModules : (bp?.starterModules || [
+    const starters = Array.isArray(body?.starterModules) && body.starterModules.length ? body.starterModules : (source?.starterModules || [
       { slug: "genel-kayitlar", title: `${name} Kayıtları`, kind: "custom", description: "Konuşarak tutulan iş ve ölçüm kayıtları", fields: [{ key: "not", label: "Not", type: "text" }], kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık", op: "open" }] },
     ]);
     for (const sm of starters.slice(0, 4)) {
@@ -463,8 +556,18 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     }
 
     const intro = `${name} hazır. Tasarım ya da karmaşık menü olmadan konuşarak kayıt tutabilir, modül kurdurabilir, ölçüm alabilir ve beni ihtiyacına göre büyütebilirsin.`;
-    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
-      .run(user.id, id, "dot", "text", intro, JSON.stringify({ kind: "welcome", title: name, subtitle: roleTitle, examples: bp?.voiceExamples || ["Yeni bir takip modülü kur", "Kayıt ekle", "Durumu ölç ve özetle"] }));
+    const welcomeSurface = { kind: "welcome", title: name, subtitle: roleTitle, examples: source?.voiceExamples || ["Yeni bir takip modülü kur", "Kayıt ekle", "Durumu ölç ve özetle"] };
+    const welcomeA2ui = normalizeA2UISurface({
+      type: "briefing",
+      badge: `${atmoDef?.name || "Aurora"} · Hazır`,
+      title: name,
+      subtitle: roleTitle,
+      items: (source?.voiceExamples || ["Yeni bir takip modülü kur", "Kayıt ekle", "Durumu ölç ve özetle"]).map((ex) => ({ title: ex, subtitle: "Dokunarak dene", badge: "Komut", tone: "info" })),
+      actions: [{ id: "try1", label: "İlk Komutu Çalıştır", kind: "command", tone: "primary", command: source?.voiceExamples?.[0] || "Durumu ölç ve özetle" }],
+      meta: { atmosphere, connectors }
+    });
+    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+      .run(user.id, id, "dot", "text", intro, JSON.stringify(welcomeSurface), JSON.stringify(welcomeA2ui));
     audit(user.id, id, "agent_created", `Yeni Dot üretildi: ${name} (${starters.length} başlangıç modülü)`);
 
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(id), true) };
@@ -477,14 +580,86 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const roleTitle = body.roleTitle !== undefined ? clip(body.roleTitle, 120) : a.role_title;
     const persona = body.persona !== undefined ? clip(body.persona, 600) : a.persona;
     const active = body.active !== undefined ? (body.active ? 1 : 0) : a.active;
+    const atmosphere = body.atmosphere !== undefined ? normalizeAtmosphere(body.atmosphere) : normalizeAtmosphere(a.atmosphere);
+    const avatarUrl = body.avatarUrl !== undefined ? cleanAvatarUrl(body.avatarUrl) : cleanAvatarUrl(a.avatar_url);
+    const stylePreset = body.stylePreset !== undefined ? clip(body.stylePreset, 32) : clip(a.style_preset || "mascot3d", 32);
+    const voiceStyle = body.voiceStyle !== undefined ? clip(body.voiceStyle, 32) : clip(a.voice_style || "kurumsal", 32);
+    const connectors = body.connectors !== undefined ? cleanConnectors(body.connectors) : cleanConnectors(jparse(a.connectors_json, {}));
+    const onboardingDone = body.onboardingDone !== undefined ? (body.onboardingDone ? 1 : 0) : (a.onboarding_done ? 1 : 0);
+    const proactiveOn = body.proactiveOn !== undefined ? (body.proactiveOn ? 1 : 0) : (a.proactive_on !== 0 ? 1 : 0);
+    const accent = body.accent !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.accent)) ? String(body.accent) : a.accent;
     const perms = body.permissions ? normalizePerms(body.permissions) : normalizePerms(jparse(a.permissions_json, {}));
-    q("UPDATE dot_agents SET name=?, role_title=?, persona=?, permissions_json=?, active=?, updated=? WHERE id=?")
-      .run(name, roleTitle, persona, JSON.stringify(perms), active, nowSql(), a.id);
+    q(`UPDATE dot_agents SET name=?, role_title=?, persona=?, accent=?, voice_style=?, atmosphere=?, avatar_url=?, style_preset=?, connectors_json=?, onboarding_done=?, proactive_on=?, permissions_json=?, active=?, updated=? WHERE id=?`)
+      .run(name, roleTitle, persona, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(perms), active, nowSql(), a.id);
     audit(user.id, a.id, "agent_updated", `Dot ayarları ve güvenlik izinleri güncellendi: ${name}`);
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
   });
 
-  // Zero-UI Sesli / Yazılı Konuşma → Anlık İşlem, Modül Kurulumu, Evrim, Mail Özeti ve Ekrana Kart Getirme
+  // Proaktif öneriler (ajanın bağdaştırıcıları, modülleri ve açık kayıtlarına göre sinyaller)
+  route("GET", "/api/dot-factory/agents/:id/suggestions", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const connectors = cleanConnectors(jparse(a.connectors_json, {}));
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id).map(moduleView);
+    const pendingCount = q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND status='pending'").get(a.id).n;
+    const totalRecords = mods.reduce((s, m) => s + m.recordCount, 0);
+    const totalOpen = mods.reduce((s, m) => s + m.openCount, 0);
+    const suggestions = [];
+
+    if (pendingCount > 0) {
+      suggestions.push(normalizeA2UISurface({
+        id: "sug-approval",
+        type: "suggestion",
+        badge: "İnsan Onayı Bekliyor",
+        title: `${pendingCount} İşlem Onayını Bekliyor`,
+        subtitle: "Riskli işlemler senin onayını almadan yürütülmez. Güvenlik kalkanından tek dokunuşla karar verebilirsin.",
+        actions: [{ id: "open_guard", label: "Onayları İncele", kind: "open_view", target: "guvenlik", tone: "primary" }]
+      }));
+    }
+    if (!connectors.google) {
+      suggestions.push(normalizeA2UISurface({
+        id: "sug-google",
+        type: "suggestion",
+        badge: "Bağdaştırıcı Önerisi",
+        title: "Google Bağlantısıyla Otomatik Sabah Özeti",
+        subtitle: "Gmail, Takvim ve Drive bağdaştırıcısını açarak e-posta özetlerini ve toplantı notlarını otomatikleştir.",
+        actions: [{ id: "open_conn", label: "Bağlantıları Aç", kind: "open_view", target: "baglantilar", tone: "primary" }],
+        meta: { connectors }
+      }));
+    }
+    if (totalOpen >= 3) {
+      suggestions.push(normalizeA2UISurface({
+        id: "sug-open-kpi",
+        type: "suggestion",
+        badge: "Proaktif Takip",
+        title: `${totalOpen} Açık Kayıt Öne Çıkarıldı`,
+        subtitle: "Açık işlerin birikmeye başladı; tek dokunuşla canlı KPI özetini çıkarıp önceliklendirelim.",
+        actions: [{ id: "run_kpi", label: "KPI Özetini Getir", kind: "command", command: "Durumu ölç ve KPI özetini ekrana getir", tone: "primary" }]
+      }));
+    } else if (totalRecords === 0) {
+      suggestions.push(normalizeA2UISurface({
+        id: "sug-first-record",
+        type: "suggestion",
+        badge: "Hızlı Başlangıç",
+        title: "İlk Kaydını Sesle veya Tek Tıkla Ekle",
+        subtitle: "Ajanın öğrenmeye hazır. Bir gider, fırsat ya da toplantı notu söyleyerek canlı 3B kartını başlat.",
+        actions: [{ id: "add_sample", label: "Örnek Kayıt Ekle", kind: "command", command: "Yeni görev kaydet: Haftalık ekip değerlendirmesi", tone: "primary" }]
+      }));
+    }
+    if (!connectors.webPublish || suggestions.length < 2) {
+      suggestions.push(normalizeA2UISurface({
+        id: "sug-web",
+        type: "suggestion",
+        badge: "Anlık Çözüm",
+        title: "Tek Dokunuşla Mobil Web Sayfası Üret",
+        subtitle: "Müşterilerin için randevu veya teklif sayfasına mı ihtiyacın var? İstediğin an taslak hazırlayıp onayına sunarım.",
+        actions: [{ id: "mk_web", label: "Teklif Sayfası Tasarla", kind: "command", command: "Müşterilerim için mobil teklif web sayfası yap", tone: "ghost" }]
+      }));
+    }
+
+    return { suggestions: suggestions.slice(0, 3) };
+  });
+
+  // Zero-UI Sesli / Yazılı Konuşma → Anlık İşlem, Modül Kurulumu, Evrim, Mail Özeti ve Ekrana A2UI Kartı Getirme
   route("POST", "/api/dot-factory/agents/:id/speak", async ({ user, params, body }) => {
     const a = ownAgent(user, params.id);
     need(a.active, 409, "Bu Dot şu an pasif durumda.");
@@ -493,13 +668,14 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     need(text.length >= 2, 400, "Dot’a konuşarak veya yazarak kısa bir talimat verin.");
     const channel = body.channel === "voice" ? "voice" : "text";
 
-    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
-      .run(user.id, a.id, "user", channel, text, "null");
+    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+      .run(user.id, a.id, "user", channel, text, "null", "null");
 
     const intent = detectDotIntent(text);
     const mods = q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id);
     let reply = "";
     let surface = null;
+    let a2ui = null;
 
     if (intent.type === "guard_approval") {
       const aid = "AP" + rid(8).toUpperCase();
@@ -509,6 +685,19 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       audit(user.id, a.id, "guard_blocked", `Riskli işlem onay kartına alındı (${intent.kind})`);
       reply = `Güvenlik kalkanı devrede: "${label}" işlemlerini kendi başıma yürütmem. Hazırladım ve aşağıdaki onay kartına koydum; tek dokunuşla onaylayabilir veya iptal edebilirsin.`;
       surface = { kind: "approval", approvalId: aid, title: label, summary: text.slice(0, 180), risk: "Yüksek · İnsan Onayı Gerekli" };
+      a2ui = normalizeA2UISurface({
+        type: "approval",
+        badge: "Güvenlik Kalkanı · İnsan Onayı",
+        title: label,
+        subtitle: text.slice(0, 180),
+        requiresApproval: true,
+        items: [{ title: "Bu işlem senin açık onayın olmadan asla çalıştırılmaz.", badge: "Kilitli", tone: "warn" }],
+        actions: [
+          { id: "approve", label: "Onayla", kind: "approve", tone: "success" },
+          { id: "reject", label: "Reddet", kind: "reject", tone: "danger" }
+        ],
+        meta: { approvalId: aid, kind: intent.kind }
+      });
     } else if (intent.type === "create_module") {
       need(perms.create_modules, 403, "Bu Dot için yeni modül kurma yetkisi kapalı. Güvenlik kalkanından açabilirsiniz.");
       const cleaned = text.replace(/^(bana\s+)?(yeni\s+bir\s+)?/i, "").replace(/\b(modülü|modulu|modül|modul|ekranı|sistemi|kur|oluştur|olustur|yap|ekle|üret|yaz)\b/gi, "").trim();
@@ -530,6 +719,15 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       const mv = moduleView(createdMod);
       reply = `Arka planda “${mv.title}” modülünü veritabanı şeması ve KPI ölçümleriyle kurdum. Tasarım yapmadan hemen ekrana getirdim; konuşarak ilk kaydı ekleyebilirsin.`;
       surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records };
+      a2ui = normalizeA2UISurface({
+        type: "module",
+        badge: `Yeni Modül · v${mv.version}`,
+        title: mv.title,
+        subtitle: reply,
+        kpis: mv.kpis,
+        items: mv.fields.map((f) => ({ title: f.label, subtitle: `Alan türü: ${f.type}`, badge: "Şema", tone: "info" })),
+        meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records }
+      });
     } else if (intent.type === "evolve_module") {
       need(perms.evolve_schema, 403, "Bu Dot için modül geliştirme yetkisi kapalı.");
       const target = mods[0] || createModuleInternal(user.id, a.id, { title: `${a.name} Modülü`, kind: "custom", fields: [] });
@@ -548,6 +746,15 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(target.id));
       reply = `“${mv.title}” modülünü geçmiş verilerini bozmadan v${mv.version} sürümüne büyüttüm ve “${label}” alanını ekledim. Güncel yüzey ekranda.`;
       surface = { kind: "module", moduleId: mv.id, title: `${mv.title} (v${mv.version})`, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, evolvedField: label };
+      a2ui = normalizeA2UISurface({
+        type: "module",
+        badge: `Öz-Evrim · v${mv.version}`,
+        title: `${mv.title} (+${label})`,
+        subtitle: reply,
+        kpis: mv.kpis,
+        items: mv.records.slice(0, 8).map((r) => ({ id: r.id, title: r.title, subtitle: r.created, badge: r.status === "tamamlandi" ? "Tamam" : "Açık", status: r.status, amountKurus: r.amountKurus })),
+        meta: { moduleId: mv.id, version: mv.version, evolvedField: label, fields: mv.fields, records: mv.records }
+      });
     } else if (intent.type === "summarize_mail") {
       need(perms.summarize_mail, 403, "Bu Dot için e-posta özetleme yetkisi kapalı.");
       const mailMod = mods.find((m) => m.kind === "mail") || createModuleInternal(user.id, a.id, {
@@ -555,19 +762,30 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         fields: [{ key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Normal"] }],
         kpis: [{ label: "Özetlenen Mail", op: "count" }, { label: "Acil Aksiyon", op: "open" }],
       });
-      // Kullanıcı özel mail metinleri gönderdiyse veya sistemde (yöneticiyse) mail_log varsa özetle
       const items = [];
       if (Array.isArray(body.mailSamples) && body.mailSamples.length) {
         for (const ms of body.mailSamples.slice(0, 6)) {
           items.push({ subject: clip(ms.subject || "E-posta", 100), from: clip(ms.from || "Dış Gönderen", 60), priority: /acil|ödeme|fatura|onay/i.test(String(ms.subject || "") + String(ms.body || "")) ? "Acil" : "Normal", summary: clip(ms.body || ms.subject, 160) });
         }
-      } else if (isAdmin(user)) {
-        try {
-          const rows = q("SELECT subject, kind, status, created FROM mail_log ORDER BY id DESC LIMIT 6").all();
-          for (const r of rows) {
-            items.push({ subject: clip(r.subject || r.kind || "Bildirim", 100), from: r.kind || "Sistem", priority: r.status === "hata" ? "Acil" : "Normal", summary: `Durum: ${r.status} · ${r.created}` });
+      } else {
+        const snap = typeof getMailSnapshot === "function" ? await Promise.resolve(getMailSnapshot(user.id)).catch(() => null) : null;
+        if (snap?.messages?.length) {
+          for (const m of snap.messages.slice(0, 6)) {
+            items.push({
+              subject: clip(m.subject || "E-posta", 100),
+              from: clip(m.from || "Gelen Posta", 60),
+              priority: m.category === "acil" || Number(m.priority) >= 3 ? "Acil" : "Normal",
+              summary: clip(m.summary || m.snippet || m.subject, 160),
+            });
           }
-        } catch {}
+        } else if (isAdmin(user)) {
+          try {
+            const rows = q("SELECT subject, kind, status, created FROM mail_log ORDER BY id DESC LIMIT 6").all();
+            for (const r of rows) {
+              items.push({ subject: clip(r.subject || r.kind || "Bildirim", 100), from: r.kind || "Sistem", priority: r.status === "hata" ? "Acil" : "Normal", summary: `Durum: ${r.status} · ${r.created}` });
+            }
+          } catch {}
+        }
       }
       const existingMailRecs = q("SELECT * FROM dot_records WHERE module_id=? AND archived=0 ORDER BY updated DESC LIMIT 6").all(mailMod.id);
       for (const r of existingMailRecs) {
@@ -578,6 +796,68 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         ? `${items.length} e-posta kaydını tarayıp özetledim (${urgentCount} acil öncelikli). Sadece bilmen gereken özet kartı ekranda.`
         : `E-posta özetleme yüzeyin hazır. Mail bağladığında veya bir e-postayı buraya yapıştırdığında/okuduğunda acil maddeleri ve aksiyonları anında ayırıp ekrana getiririm.`;
       surface = { kind: "mail_summary", moduleId: mailMod.id, title: "Canlı E-Posta Özeti", kpis: [{ label: "Taranan", value: String(items.length) }, { label: "Acil", value: String(urgentCount) }], items };
+      a2ui = normalizeA2UISurface({
+        type: "mail_summary",
+        badge: "Canlı E-Posta Özeti",
+        title: "Öncelikli E-Posta Özeti",
+        subtitle: reply,
+        kpis: surface.kpis,
+        items: items.map((it) => ({ title: it.subject, subtitle: `${it.from} · ${it.summary}`, badge: it.priority, tone: it.priority === "Acil" ? "warn" : "info" })),
+        ...(items.length === 0 ? { actions: [{ id: "open_conn", label: "Posta Bağlantılarını Aç", kind: "open_view", target: "baglantilar", tone: "primary" }] } : {}),
+        meta: { moduleId: mailMod.id }
+      });
+    } else if (intent.type === "web_preview") {
+      const cleaned = clip(text.replace(/\b(web\s*sayfas[ıi]|site|yap|haz[ıi]rla|tasarla|oluştur|olustur|bana|lütfen)\b/gi, "").replace(/\s+/g, " ").trim(), 70) || `${a.name} Web Vitrini`;
+      const previewTitle = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      const previewSlug = slugify(previewTitle);
+      const aid = "AP" + rid(8).toUpperCase();
+      q("INSERT INTO dot_factory_approvals(id, owner_id, agent_id, kind, summary, payload_json, status) VALUES(?,?,?,?,?,?,?)")
+        .run(aid, user.id, a.id, "publish_preview", `Web Taslağı Yayını: ${previewTitle}`, JSON.stringify({ request: text, previewTitle, previewSlug }), "pending");
+      audit(user.id, a.id, "web_preview_ready", `Web önizleme taslağı hazırlandı (insan onayı bekliyor): ${previewTitle}`);
+      const highlights = ["Mobil 390px uyumlu tek ekran akış", "CRM/Talep formu bağlantısı hazır", "Yayın öncesi insan onayı zorunlu"];
+      reply = `“${previewTitle}” web sayfası taslağını mobil uyumlu ve CRM/talep formuna bağlı olarak hazırladım. Güvenlik kalkanı gereği yayınlamak için aşağıdaki karttan onayını bekliyorum.`;
+      surface = { kind: "preview_publish", approvalId: aid, title: previewTitle, previewSlug, summary: reply, highlights, risk: "Yüksek · Yayın İçin İnsan Onayı Gerekli" };
+      a2ui = normalizeA2UISurface({
+        type: "preview_publish",
+        badge: "Anlık Web Çözümü · İnsan Onaylı",
+        title: previewTitle,
+        subtitle: reply,
+        kpis: [{ label: "Mobil Uyum", value: "320px+" }, { label: "Durum", value: "Onay Bekliyor" }],
+        items: highlights.map((h) => ({ title: h, badge: "Hazır", tone: "ok" })),
+        requiresApproval: true,
+        actions: [
+          { id: "approve_pub", label: "Onayla ve Yayınla", kind: "approve", tone: "success" },
+          { id: "reject_pub", label: "Taslağı İptal Et", kind: "reject", tone: "danger" }
+        ],
+        meta: { approvalId: aid, previewTitle, previewSlug, highlights }
+      });
+    } else if (intent.type === "take_note") {
+      need(perms.write_records, 403, "Bu Dot için not kaydetme yetkisi kapalı.");
+      const noteMod = mods.find((m) => m.kind === "task" || m.slug.includes("not")) || mods[0] || createModuleInternal(user.id, a.id, {
+        title: "Sesli Notlar & Kararlar",
+        kind: "task",
+        description: "Konuşarak alınan toplantı ve odak notları",
+        fields: [{ key: "not", label: "Not", type: "text" }],
+        kpis: [{ label: "Toplam Not", op: "count" }, { label: "Açık", op: "open" }]
+      });
+      const recId = "DR" + rid(8).toUpperCase();
+      const noteTitle = clip(text.replace(/^(toplant[ıi]\s*notu\s*(al|ekle|kaydet)?|sesli\s*not\s*(al|kaydet)|notlara\s*(ekle|kaydet))[:\s-]*/i, "").trim(), 140) || text.slice(0, 120);
+      q(`INSERT INTO dot_records(id, owner_id, module_id, agent_id, title, status, amount_kurus, data_json, source, created, updated)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+        .run(recId, user.id, noteMod.id, a.id, noteTitle, "acik", 0, JSON.stringify({ not: text.slice(0, 400), tur: "Not" }), channel, nowSql(), nowSql());
+      audit(user.id, a.id, "note_added", `Akıllı not kaydedildi (${noteMod.title})`);
+      const mv = moduleView(noteMod);
+      reply = `Notunu kaydettim: “${noteTitle}” → ${mv.title} defterine işlendi.`;
+      surface = { kind: "note", moduleId: mv.id, title: mv.title, noteTitle, kpis: mv.kpis, records: mv.records, highlightId: recId };
+      a2ui = normalizeA2UISurface({
+        type: "note",
+        badge: "Akıllı Not Kaydedildi",
+        title: noteTitle,
+        subtitle: `“${mv.title}” defterine eklendi.`,
+        kpis: mv.kpis,
+        items: mv.records.slice(0, 6).map((r) => ({ id: r.id, title: r.title, subtitle: r.created, badge: r.status === "tamamlandi" ? "Tamam" : "Not", status: r.status })),
+        meta: { moduleId: mv.id, highlightId: recId, records: mv.records, fields: mv.fields }
+      });
     } else if (intent.type === "add_record") {
       need(perms.write_records, 403, "Bu Dot için kayıt ekleme yetkisi kapalı.");
       const target = (body.moduleId && mods.find((m) => m.id === body.moduleId)) ||
@@ -595,6 +875,15 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       const mv = moduleView(target);
       reply = `Kaydettim: “${title}”${amountKurus ? ` (${tl(amountKurus)})` : ""} → ${mv.title} modülüne işlendi. Güncel tablo ve KPI ölçümleri ekranda.`;
       surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, highlightId: recId };
+      a2ui = normalizeA2UISurface({
+        type: "module",
+        badge: `Canlı Modül · v${mv.version}`,
+        title: mv.title,
+        subtitle: reply,
+        kpis: mv.kpis,
+        items: mv.records.slice(0, 8).map((r) => ({ id: r.id, title: r.title, subtitle: r.created, badge: r.status === "tamamlandi" ? "Tamam" : "Açık", status: r.status, amountKurus: r.amountKurus })),
+        meta: { moduleId: mv.id, version: mv.version, highlightId: recId, fields: mv.fields, records: mv.records }
+      });
     } else if (intent.type === "measure_summary") {
       const modViews = mods.map(moduleView);
       const totalRecords = modViews.reduce((s, m) => s + m.recordCount, 0);
@@ -612,12 +901,72 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         ],
         modules: modViews.map((m) => ({ id: m.id, title: m.title, version: m.version, recordCount: m.recordCount, openCount: m.openCount, sum: tl(m.sumKurus) })),
       };
+      a2ui = normalizeA2UISurface({
+        type: "briefing",
+        badge: "Canlı Ölçüm Özeti",
+        title: surface.title,
+        subtitle: reply,
+        kpis: surface.kpis,
+        items: surface.modules.map((m) => ({ title: m.title, subtitle: `${m.recordCount} kayıt · ${m.openCount} açık · ${m.sum}`, badge: `v${m.version}`, tone: m.openCount > 0 ? "info" : "ok" }))
+      });
+    } else if (intent.type === "solve_problem") {
+      const domainSpec = /(randevu|takvim|saat|seans)/i.test(text)
+        ? { title: "Randevu & Takvim Çözümü", kind: "crm", steps: ["Tek ekran randevu takibi kuruldu", "Otomatik hatırlatma akışı hazırlandı", "Müşteri hızlı talep bağlantısı eklendi"] }
+        : /(stok|sipariş|siparis|depo|ürün|urun)/i.test(text)
+          ? { title: "Stok & Sipariş Çözümü", kind: "erp", steps: ["Kritik stok eşiği takip tablosu hazırlandı", "Günlük sipariş giriş akışı kuruldu", "Eksik ürün uyarı ölçümü eklendi"] }
+          : /(tahsilat|fatura|ödeme|odeme|gider|gelir|nakit|muhasebe)/i.test(text)
+            ? { title: "Finans & Tahsilat Çözümü", kind: "erp", steps: ["Açık tahsilat ve vade takibi oluşturuldu", "Sesli gider/gelir kayıt akışı bağlandı", "Gün sonu nakit özeti etkinleştirildi"] }
+            : /(müşteri|musteri|teklif|satış|satis|crm)/i.test(text)
+              ? { title: "CRM Hızlı Yanıt Çözümü", kind: "crm", steps: ["Bekleyen teklif takip listesi açıldı", "Öncelikli müşteri dönüş sırası çıkarıldı", "Hızlı teklif web sayfası taslağı hazırlandı"] }
+              : { title: "Operasyon Çözüm Takibi", kind: "task", steps: ["Sorun kaynağı modüle kaydedildi", "Öncelikli aksiyon adımları çıkarıldı", "Tek dokunuşla web/rutin çözümü eklendi"] };
+
+      let targetMod = mods.find((m) => slugify(m.title) === slugify(domainSpec.title) || m.kind === domainSpec.kind);
+      let modCreatedNow = false;
+      if (!targetMod && perms.create_modules) {
+        targetMod = createModuleInternal(user.id, a.id, {
+          title: domainSpec.title,
+          kind: domainSpec.kind,
+          description: `Sorun çözümü için otomatik üretildi: ${text.slice(0, 120)}`,
+          fields: [
+            { key: "sorun", label: "Sorun Özeti", type: "text" },
+            { key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Orta", "Çözüldü"] },
+          ],
+          kpis: [{ label: "Çözüm Kaydı", op: "count" }, { label: "Açık Sorun", op: "open" }],
+        });
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        modCreatedNow = true;
+      }
+
+      if (targetMod && perms.write_records) {
+        const recId = "DR" + rid(8).toUpperCase();
+        q(`INSERT INTO dot_records(id, owner_id, module_id, agent_id, title, status, amount_kurus, data_json, source, created, updated)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+          .run(recId, user.id, targetMod.id, a.id, clip(text, 140), "acil", 0, JSON.stringify({ tur: "Çözüm", adimlar: domainSpec.steps }), channel, nowSql(), nowSql());
+      }
+      audit(user.id, a.id, "problem_solved", `Sorun çözücü çalıştı: ${domainSpec.title}`);
+      const mv = targetMod ? moduleView(targetMod) : null;
+      reply = `${domainSpec.title} devreye alındı: ${modCreatedNow ? "arka planda yeni takip modülü kuruldu ve " : ""}sorun kayda alındı. Aşağıdan tek dokunuşla mobil çözüm web sayfası üretebilir veya öncelik alanı ekleyebilirsin.`;
+      surface = { kind: "module", moduleId: mv?.id, title: domainSpec.title, version: mv?.version || a.version, kpis: mv?.kpis || [], fields: mv?.fields || [], records: mv?.records || [] };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "Akıllı Sorun Çözücü",
+        title: domainSpec.title,
+        subtitle: reply,
+        kpis: mv?.kpis?.length ? mv.kpis : [{ label: "Adım", value: "3 Hazır" }, { label: "Durum", value: "Aktif" }],
+        items: domainSpec.steps.map((st, idx) => ({ title: st, subtitle: `Çözüm adımı ${idx + 1}`, badge: "Hazır", tone: "ok" })),
+        actions: [
+          { id: "solve_web", label: "Mobil Çözüm Sayfası Yap", kind: "command", command: `${domainSpec.title} için mobil çözüm web sayfası yap`, tone: "primary" },
+          { id: "solve_evolve", label: "Öncelik Alanı Ekle", kind: "command", command: "Modülü geliştir: öncelik ve çözüm durumu alanı ekle", tone: "ghost" },
+          { id: "solve_cloud", label: "7/24 Takip Rutini Kur", kind: "open_view", target: "bulut", tone: "ghost" },
+        ],
+        meta: { ...(mv ? { moduleId: mv.id, version: mv.version } : {}), kind: "solve_problem" }
+      });
     } else {
       // Genel sohbet veya AI destekli yönlendirme
       if (aiReady() && typeof chat === "function") {
         try {
           const out = await chat([
-            { role: "system", content: `Sen "${a.name}" (${a.role_title}). ${a.persona} Kullanıcıya kısa, net, sonuç odaklı Türkçe yanıt ver. Tasarım yapmadan konuşarak kayıt tutabileceğini, modül kurabileceğini veya özet isteyebileceğini hatırla.` },
+            { role: "system", content: `Sen "${a.name}" (${a.role_title}). ${a.persona} Kullanıcıya kısa, net, sonuç odaklı Türkçe yanıt ver. Tasarım yapmadan konuşarak kayıt tutabileceğini, modül kurabileceğini, web sayfası taslağı hazırlayabileceğini veya özet isteyebileceğini hatırla.` },
             { role: "user", content: text },
           ], 500);
           reply = clip(out?.text, 1400);
@@ -630,13 +979,24 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       surface = primary
         ? { kind: "module", moduleId: primary.id, title: primary.title, version: primary.version, kpis: primary.kpis, fields: primary.fields, records: primary.records }
         : { kind: "welcome", title: a.name, subtitle: a.role_title };
+      a2ui = primary
+        ? normalizeA2UISurface({
+            type: "module",
+            badge: `Canlı Modül · v${primary.version}`,
+            title: primary.title,
+            subtitle: reply,
+            kpis: primary.kpis,
+            items: primary.records.slice(0, 8).map((r) => ({ id: r.id, title: r.title, subtitle: r.created, badge: r.status === "tamamlandi" ? "Tamam" : "Açık", status: r.status, amountKurus: r.amountKurus })),
+            meta: { moduleId: primary.id, version: primary.version, fields: primary.fields, records: primary.records }
+          })
+        : normalizeA2UISurface({ type: "briefing", badge: a.name, title: a.role_title || a.name, subtitle: reply });
     }
 
-    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
-      .run(user.id, a.id, "dot", channel, reply, JSON.stringify(surface));
+    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+      .run(user.id, a.id, "dot", channel, reply, JSON.stringify(surface), JSON.stringify(a2ui));
     q("UPDATE dot_agents SET updated=? WHERE id=?").run(nowSql(), a.id);
 
-    return { reply, intent: intent.type, surface, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
+    return { reply, intent: intent.type, surface, a2ui, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
   });
 
   // Manuel modül ekleme / geliştirme
@@ -674,16 +1034,36 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   });
 
   // İnsan onayı kararı (Riskli eylem güvenlik kapısı)
-  route("POST", "/api/dot-factory/approvals/:aid/decide", ({ user, params, body }) => {
+  route("POST", "/api/dot-factory/approvals/:aid/decide", async ({ user, params, body }) => {
     need(user, 401, "Giriş yapın.");
     const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(params.aid, user.id);
     need(ap, 404, "Onay kaydı bulunamadı.");
     need(ap.status === "pending", 409, "Bu onay kaydı zaten sonuçlandırılmış.");
     const approved = body.approve !== undefined ? !!body.approve : String(body.decision || "").toLowerCase() === "approve";
+    let published = null;
+    if (approved && ap.kind === "publish_preview" && typeof onApproveAction === "function") {
+      published = await onApproveAction({ user, approval: ap, payload: jparse(ap.payload_json, {}) });
+    }
     q("UPDATE dot_factory_approvals SET status=?, decided_at=? WHERE id=?").run(approved ? "approved" : "rejected", nowSql(), ap.id);
     audit(user.id, ap.agent_id, approved ? "approval_granted" : "approval_rejected", `İnsan onayı: ${approved ? "onaylandı" : "reddedildi"} (${ap.kind})`);
-    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json) VALUES(?,?,?,?,?,?)")
-      .run(user.id, ap.agent_id, "dot", "text", approved ? `Onayınız kaydedildi (${ap.summary}). İşlem güvenli izle tamamlandı.` : `İstek iptal edildi (${ap.summary}). Hiçbir değişiklik yapılmadı.`, "null");
-    return { ok: true, status: approved ? "approved" : "rejected" };
+    const turnText = approved
+      ? (published?.liveUrl ? `Onayınız alındı ve sayfa yayına çıktı: ${published.liveUrl}` : `Onayınız kaydedildi (${ap.summary}). İşlem güvenli izle tamamlandı.`)
+      : `İstek iptal edildi (${ap.summary}). Hiçbir değişiklik yapılmadı.`;
+    const confirmCard = published?.liveUrl ? normalizeA2UISurface({
+      type: "preview_publish",
+      badge: "Canlı Yayında · Onaylandı",
+      title: published.title || "Web Sayfası Yayında",
+      subtitle: `${published.slug} adresi mobil uyumlu olarak yayınlandı.`,
+      kpis: [{ label: "Durum", value: "Yayında ✓" }, { label: "Adres", value: published.slug }],
+      requiresApproval: false,
+      actions: [
+        { id: "open_live", label: "Canlı Sayfayı Aç ↗", kind: "open_url", url: published.liveUrl, tone: "primary" },
+        { id: "open_bulut", label: "Mobil & Yayını Yönet", kind: "open_view", target: "bulut", tone: "ghost" }
+      ],
+      meta: { previewSlug: published.slug, liveUrl: published.liveUrl }
+    }) : null;
+    q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+      .run(user.id, ap.agent_id, "dot", "text", turnText, "null", JSON.stringify(confirmCard));
+    return { ok: true, status: approved ? "approved" : "rejected", ...(published ? { published } : {}) };
   });
 }

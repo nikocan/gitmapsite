@@ -200,14 +200,15 @@ function AgentHubPage({go, toast, auth, models}) {
   const load = () => api("GET", "/api/hub/agents").then(setList).catch(e => setErr(e.message));
   useEffect(() => { api("GET", "/api/hub/meta").then(setMeta).catch(e => setErr(e.message)); if (auth?.user) load(); }, [auth?.user?.id]);
   useEffect(() => { if (view === "calistirmalar") api("GET", "/api/hub/runs").then(j => setRuns(j.runs)).catch(e => toast(e.message)); }, [view]);
-  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1><p>Uzman ajanları, modellerini, çalışma sınırlarını ve uygulama/sunucu görevlerini tek yerden yönet. Kullanmak için giriş yap.</p></div></div></section>`;
+  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1><p>Uzman ajanları, modellerini, çalışma sınırlarını ve uygulama/sunucu görevlerini tek yerden yönet. Kullanmak için giriş yap.</p><div class="adapter-actions"><button type="button" class="btn s" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</button></div></div></div></section>`;
   if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
   if (!meta || !list) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
   if (sel) return html`<section class="explore"><${HubAgent} key=${sel} id=${sel} meta=${meta} models=${models} auth=${auth} toast=${toast} go=${go} back=${() => { pick(""); load(); }}/></section>`;
   const agents = list.agents.filter(a => !svc || a.service === svc);
   return html`<section class="explore csite hub">
     <div class="cs-hero"><div><span class="erp-kicker">Ajan Merkezi</span><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1>
-      <p>Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle.</p></div>
+      <p>Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle.</p>
+      <div class="adapter-actions"><button type="button" class="btn g s" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</button></div></div>
       <div class="hub-hero-r"><div class="hub-kpis"><div><b>${list.agents.length}</b><span>oluşturulan ajan</span></div><div><b>${list.agents.filter(a => a.status === "yayinda").length}</b><span>göreve hazır</span></div><div><b>${list.week.runs}</b><span>bu hafta çalıştırma</span></div><div><b>${list.week.avgScore ?? "—"}</b><span>ort. site puanı</span></div></div>
         <button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni ajan</button></div></div>
     <div class="cs-tabs" role="tablist"><button type="button" role="tab" aria-selected=${view === "ajanlar"} onClick=${() => setView("ajanlar")}><${Icon} n="bot" s=${15}/>Ajanlar</button><button type="button" role="tab" aria-selected=${view === "calistirmalar"} onClick=${() => setView("calistirmalar")}><${Icon} n="history" s=${15}/>Tüm çalıştırmalar</button></div>

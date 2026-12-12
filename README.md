@@ -1079,3 +1079,54 @@ Dot'u Gitmapp'in canlı sistem hafızasına (bağlantılar, modeller, 70+ beceri
 
 
 Dot bağlantı tanısı (`server/dot-connection-diagnostics.mjs`), bağlantı ve sağlayıcı durumunu sınıflandırır. Gmail gelen kutusu okumasında kullanılır. Testler için `node --test server/dot-connection-diagnostics.test.mjs server/dot-mail.test.mjs` çalıştırılır.
+
+
+## Kişisel Ajan Stüdyosu, 3B Mobil Sahne, A2UI Kataloğu ve Nano Banana Kimlik (7.6.0 · Faz 1)
+
+### Nerede
+
+- **A2UI Kataloğu ve Keşif Motoru:** `server/a2ui-catalog.mjs` (`A2UI_CARD_TYPES`, `AGENT_ATMOSPHERES`, `READY_AGENT_PACKS`, `normalizeA2UISurface`, `buildDiscoveryPlan`) ve `server/dot-factory.mjs` (`POST /api/dot-factory/discover`, `GET /api/dot-factory/agents/:id/suggestions`, A2UI çıktılı `/speak` ve eklemeli `dot_agents` şema genişletmesi).
+- **Görsel Ön Ayarlar:** `server/gemini-image.mjs` (`mascot3d`, `sticker`, `appicon`, `atmosphere` Nano Banana stilleri).
+- **Mobil 3B Arayüz & Sihirbaz:** `spectrum/agent-mobile-3d.js`, `spectrum/agent-mobile-3d.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`.
+
+### Ne yapar
+
+Kullanıcıların 4 adımlı İhtiyaç Sihirbazı (`POST /api/dot-factory/discover`) ile kendi kişisel ajanını tasarlamasını veya 6 hazır paketten birini seçip kurulumda 3B atmosferini, Google/CRM/ERP/Web bağdaştırıcılarını ve Nano Banana görsel kimliğini canlı şekillendirmesini sağlar. Canlı 3B sahne ses seviyesine göre reaktif küre ve bağlantı sinir hatları çizer; e-posta özetleri, notlar, görseller, modüller, proaktif öneriler ve insan onaylı anlık web önizlemeleri 3B perspektifli A2UI kart destesinde sunulur.
+
+### Testler
+
+`node --test server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/gemini-image.test.mjs` ve `node tools/rules-check.mjs`.
+
+
+## Kişisel Ajan Bulut Sürekliliği, Mobil PWA/QR ve Çift Yönlü Beceri Öğrenme (7.6.0 · Faz 2)
+
+### Nerede
+
+- **Bulut Motoru, Zamanlayıcı ve Kurulum Paketleri:** `server/personal-agent-cloud.mjs` (`ROUTINE_KINDS`, `anonymizeSkillPattern`, `buildPublishedWebPageHtml`, `buildStandaloneLauncherHtml`, `buildAgentPwaManifest`, `registerPersonalAgentCloud`).
+- **Onaylı Canlı Yayın & PWA Bildirimleri:** `server/dot-factory.mjs` (`onApproveAction`), `server/server.mjs`, `manifest.webmanifest`, `sw.js`.
+- **Arayüz:** `spectrum/agent-cloud-mobile.js`, `spectrum/agent-cloud-mobile.css`, `spectrum/dot-factory.js`.
+
+### Ne yapar
+
+Her kişisel ajanı 7/24 çalışan zamanlı bulut rutinleriyle (`dot_agent_routines`, `dot_agent_runs`) yönetir, Ajan Merkezi (`#ajanlar`) ile eşitler, kameradan okutulan ISO QR + iOS/Android/Masaüstü PWA + indirilebilir başlatıcı paketi üretir. “Onayla ve Yayınla” kararıyla mobil web taslaklarını gerçek canlı uygulamaya dönüştürür ve kişisel ajanın öğrendiği kalıpları PII maskeleyerek Gitmapp beceri havuzuna önerip katalog becerilerini devralmasını sağlar.
+
+### Testler
+
+`node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v730-personal-agent-cloud.py` ve `node tools/rules-check.mjs`.
+
+
+## Kişisel Ajan Akıllı Sorun Çözücü, Canlı Bağdaştırıcı Otomatik Eşleme & Gerçek Web Push (7.6.0 · Faz 3)
+
+### Nerede
+
+- **Akıllı Sorun Çözücü & Posta Özeti Köprüsü:** `server/dot-factory.mjs` (`detectDotIntent` `solve_problem`, `getMailSnapshot`), `server/server.mjs` (`getUserMailSnapshot`).
+- **Gerçek Web Push (VAPID P-256 ECDH), Canlı Bağdaştırıcı Otomatik Eşleme & Yönetici Katalog Terfisi:** `server/personal-agent-cloud.mjs` (`/api/dot-factory/push/*`, `/api/dot-factory/agents/:id/connectors/live`, `/api/dot-factory/agents/:id/connectors/auto-wire`, `POST /api/admin/dot-factory/skill-queue/:qid/decide`).
+- **Arayüz:** `spectrum/agent-cloud-mobile.js`, `spectrum/agent-cloud-mobile.css`, `spectrum/dot-factory.js`, `spectrum/seven-pages.js`.
+
+### Ne yapar
+
+Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanır (`randevu`, `stok`, `tahsilat`, `müşteri`, `operasyon`), eksik takip modülünü kurup ilk kaydı işler ve 3B sahnede çözüm aksiyon kartı sunar. Bulut & Mobil sekmesinde tek dokunuşla canlı CRM/ERP/Posta/GitHub/MCP bağdaştırıcıları dürüstçe denetlenip otomatik eşlenir (`Google Giriş` hiçbir zaman Gmail/Drive yerine geçmez), gerçek ECDH P-256 VAPID anahtarlarıyla Web Push cihaz aboneliği kaydedilir ve kişisel ajanlardan önerilen anonimleştirilmiş beceriler `#beceri-avcisi` ekranından küresel `skills` kataloğuna terfi ettirilir.
+
+### Testler
+
+`node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v740-personal-agent-live.py` ve `node tools/rules-check.mjs`.

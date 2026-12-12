@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  A2UI_CARD_TYPES,
+  AGENT_ATMOSPHERES,
+  READY_AGENT_PACKS,
+  normalizeA2UISurface,
+  buildDiscoveryPlan,
+  sanitizeVisualUrl
+} from "./a2ui-catalog.mjs";
+
+test("A2UI kataloğu, 3B atmosferler ve hazır kurulum paketleri eksiksiz tanımlıdır", () => {
+  assert.equal(A2UI_CARD_TYPES.length, 10);
+  for (const kind of ["briefing", "mail_summary", "note", "visual", "suggestion", "notice", "module", "preview_publish", "connector_setup", "approval"]) {
+    assert.ok(A2UI_CARD_TYPES.includes(kind));
+  }
+  assert.equal(AGENT_ATMOSPHERES.length, 4);
+  assert.deepEqual(AGENT_ATMOSPHERES.map((a) => a.id), ["aurora", "safir", "amber", "minimal"]);
+
+  assert.equal(READY_AGENT_PACKS.length, 6);
+  for (const pack of READY_AGENT_PACKS) {
+    assert.ok(pack.id && pack.name && pack.roleTitle);
+    assert.ok(Array.isArray(pack.starterModules) && pack.starterModules.length >= 1);
+    assert.ok(Array.isArray(pack.demoCards) && pack.demoCards.length >= 1);
+    assert.ok(pack.connectors && typeof pack.connectors.google === "boolean");
+  }
+});
+
+test("normalizeA2UISurface geçersiz türleri, XSS karakterlerini ve tehlikeli görsel adreslerini temizler", () => {
+  assert.equal(sanitizeVisualUrl("javascript:alert(1)"), "");
+  assert.equal(sanitizeVisualUrl("data:text/html,<script>alert(1)</script>"), "");
+  assert.equal(sanitizeVisualUrl("brand/ecosystem/dot-ecosystem-hero.jpg"), "brand/ecosystem/dot-ecosystem-hero.jpg");
+
+  const card = normalizeA2UISurface({
+    type: "unknown_hack",
+    title: "<script>alert(1)</script> Sabah Özeti",
+    subtitle: "İncele <b>detay</b>",
+    visual: { url: "javascript:evil()", alt: "Kötü" },
+    actions: [{ label: "Çalıştır", kind: "command", command: "Özetle" }],
+    meta: { previewSlug: "test-app" }
+  });
+
+  assert.equal(card.version, "1.0");
+  assert.equal(card.type, "briefing");
+  assert.ok(!card.title.includes("<script>"));
+  assert.ok(!card.subtitle.includes("<b>"));
+  assert.equal(card.visual, null);
+  assert.equal(card.actions.length, 1);
+  assert.equal(card.meta.previewSlug, "test-app");
+
+  const pubCard = normalizeA2UISurface({ type: "preview_publish", title: "Yeni Sayfa" });
+  assert.equal(pubCard.requiresApproval, true);
+});
+
+test("buildDiscoveryPlan farklı Türkçe ihtiyaçları doğru algılar ve 3 takip sorusu döner", () => {
+  const pastane = buildDiscoveryPlan("Butik pastanem için her akşam siparişleri ve eksik stokları özetleyen bir ajan istiyorum", {
+    rhythm: "sabah-aksam",
+    tone: "enerjik"
+  });
+  assert.equal(pastane.recommended.packId, "eticaret-siparis");
+  assert.equal(pastane.recommended.atmosphere, "amber");
+  assert.equal(pastane.questions.length, 3);
+  assert.ok(pastane.recommended.starterModules.length >= 1);
+  assert.ok(pastane.recommended.nanoPrompt.length > 20);
+
+  const klinik = buildDiscoveryPlan("Klinik randevu ve saha demo takibi için CRM ajanı", {
+    tone: "yonetici",
+    connectors: { google: true, crm: true, erp: false, webPublish: true }
+  });
+  assert.equal(klinik.recommended.packId, "saha-satis");
+  assert.equal(klinik.recommended.connectors.webPublish, true);
+
+  const kisisel = buildDiscoveryPlan("Günlük spor odak ve sesli not koçum olsun", { atmosphere: "minimal" });
+  assert.equal(kisisel.recommended.packId, "kisisel-koc");
+  assert.equal(kisisel.recommended.atmosphere, "minimal");
+});

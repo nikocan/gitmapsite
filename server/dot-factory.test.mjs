@@ -17,6 +17,7 @@ test("tutar ayrıştırıcı ve niyet algılayıcı Türkçe komutları doğru s
   assert.equal(detectDotIntent("Bana müşteri tahsilat takip modülü kur").type, "create_module");
   assert.equal(detectDotIntent("CRM modülüne sektör alanı ekleyerek modülü geliştir").type, "evolve_module");
   assert.equal(detectDotIntent("Bugünkü mailleri özetle").type, "summarize_mail");
+  assert.equal(detectDotIntent("Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, çözüm üret").type, "solve_problem");
   assert.equal(detectDotIntent("Müşteriye hemen mail gönder").type, "guard_approval");
   assert.equal(detectDotIntent("25.000 TL havale yap").kind, "payment_action");
 });
@@ -123,4 +124,80 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.ok(state.summary.modules >= 3);
   assert.ok(state.audits.some((x) => x.kind === "self_evolve"));
   assert.ok(state.audits.some((x) => x.kind === "guard_blocked"));
+
+  // 8) Katalog 3B atmosferleri, hazır paketleri ve A2UI türlerini içermeli
+  assert.ok(Array.isArray(cat.atmospheres) && cat.atmospheres.length === 4);
+  assert.ok(Array.isArray(cat.packs) && cat.packs.length === 6);
+  assert.ok(Array.isArray(cat.a2uiTypes) && cat.a2uiTypes.includes("preview_publish"));
+
+  // 9) İhtiyaç keşfi girişsiz de 200 döner ve 3 takip sorusu + önerilen paket üretir
+  const disc = await req("POST", "dot-factory/discover", {
+    goal: "E-ticaret sipariş ve kritik stok takibi yapan enerjik bir ajan istiyorum",
+    answers: { tone: "enerjik", rhythm: "anlik" }
+  });
+  assert.equal(disc.status, 200);
+  assert.equal(disc.questions.length, 3);
+  assert.equal(disc.recommended.packId, "eticaret-siparis");
+  assert.equal(disc.recommended.atmosphere, "amber");
+
+  // 10) Hazır paketten 3B atmosfer + bağdaştırıcı + görsel ile ajan kurulumu ve güvenlik temizliği
+  const packRes = await req("POST", "dot-factory/agents", {
+    packId: "kobi-crm-erp",
+    atmosphere: "safir",
+    avatarUrl: "javascript:alert(1)",
+    connectors: { google: true, crm: true, erp: true, webPublish: true },
+    onboardingDone: true
+  }, u1);
+  assert.equal(packRes.status, 200);
+  const packAgent = packRes.agent;
+  assert.equal(packAgent.atmosphere, "safir");
+  assert.equal(packAgent.avatarUrl, "", "Güvensiz avatar adresi temizlenmeli");
+  assert.equal(packAgent.connectors.google, true);
+  assert.equal(packAgent.onboardingDone, true);
+
+  // PATCH ile güvenli avatar ve atmosfer güncellemesi
+  const updRes = await req("PATCH", `dot-factory/agents/${packAgent.id}`, {
+    atmosphere: "aurora",
+    avatarUrl: "brand/ecosystem/dot-ecosystem-hero.jpg",
+    connectors: { google: false, crm: true, erp: true, webPublish: false }
+  }, u1);
+  assert.equal(updRes.status, 200);
+  assert.equal(updRes.agent.atmosphere, "aurora");
+  assert.equal(updRes.agent.avatarUrl, "brand/ecosystem/dot-ecosystem-hero.jpg");
+  assert.equal(updRes.agent.connectors.google, false);
+
+  // 11) Proaktif öneriler yetki ve sahiplik kontrolü (401 / 404 / 200)
+  assert.equal((await req("GET", `dot-factory/agents/${packAgent.id}/suggestions`)).status, 401);
+  assert.equal((await req("GET", `dot-factory/agents/${packAgent.id}/suggestions`, null, u2)).status, 404);
+  const sugs = await req("GET", `dot-factory/agents/${packAgent.id}/suggestions`, null, u1);
+  assert.equal(sugs.status, 200);
+  assert.ok(Array.isArray(sugs.suggestions) && sugs.suggestions.length >= 1);
+  assert.equal(sugs.suggestions[0].type, "suggestion");
+
+  // 12) Web sayfası isteği A2UI preview_publish + zorunlu insan onayı üretir; not isteği note kartı üretir
+  const webSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Anadolu Dental için teklif web sayfası yap"
+  }, u1);
+  assert.equal(webSpeak.status, 200);
+  assert.equal(webSpeak.intent, "web_preview");
+  assert.equal(webSpeak.a2ui.type, "preview_publish");
+  assert.equal(webSpeak.a2ui.requiresApproval, true);
+  assert.ok(webSpeak.surface.approvalId);
+
+  const noteSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Toplantı notu al: Yarın sabah 10:00 demo sunumu"
+  }, u1);
+  assert.equal(noteSpeak.status, 200);
+  assert.equal(noteSpeak.intent, "take_note");
+  assert.equal(noteSpeak.a2ui.type, "note");
+
+  // 13) Akıllı Sorun Çözücü: eksik modülü/kaydı otomatik oluşturur ve A2UI çözüm kartı döner
+  const solveSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"
+  }, u1);
+  assert.equal(solveSpeak.status, 200);
+  assert.equal(solveSpeak.intent, "solve_problem");
+  assert.equal(solveSpeak.a2ui.type, "suggestion");
+  assert.equal(solveSpeak.a2ui.badge, "Akıllı Sorun Çözücü");
+  assert.ok(solveSpeak.a2ui.actions.some((a) => a.kind === "command" && /web sayfası/i.test(a.command)));
 });

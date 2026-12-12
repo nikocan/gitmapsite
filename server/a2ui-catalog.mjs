@@ -1,0 +1,632 @@
+// A2UI v1.0 Kart Kataloğu, Canlı 3B Atmosferler, Hazır Kurulum Paketleri ve İhtiyaç Keşfi
+// Gitmapp Kişisel Ajan Stüdyosu için bildirimsel, XSS-güvenli arayüz şeması.
+import crypto from "node:crypto";
+
+export const A2UI_CARD_TYPES = Object.freeze([
+  "briefing",
+  "mail_summary",
+  "note",
+  "visual",
+  "suggestion",
+  "notice",
+  "module",
+  "preview_publish",
+  "connector_setup",
+  "approval"
+]);
+
+const CARD_TYPE_SET = new Set(A2UI_CARD_TYPES);
+
+export const AGENT_ATMOSPHERES = Object.freeze([
+  Object.freeze({
+    id: "aurora",
+    name: "Aurora",
+    tagline: "Camgöbeği ve kuzey ışığı derinliği",
+    accent: "#38bdf8",
+    colors: Object.freeze(["#38bdf8", "#818cf8", "#c084fc"]),
+    backdrop: "radial-gradient(circle at 30% 20%, rgba(56,189,248,0.22), rgba(129,140,248,0.12) 48%, rgba(10,14,26,0.96))"
+  }),
+  Object.freeze({
+    id: "safir",
+    name: "Safir",
+    tagline: "Derin odak ve kurumsal netlik",
+    accent: "#2563eb",
+    colors: Object.freeze(["#2563eb", "#60a5fa", "#0ea5e9"]),
+    backdrop: "radial-gradient(circle at 35% 22%, rgba(37,99,235,0.26), rgba(14,165,233,0.12) 50%, rgba(9,13,24,0.96))"
+  }),
+  Object.freeze({
+    id: "amber",
+    name: "Amber",
+    tagline: "Sıcak asistan enerjisi ve hızlı aksiyon",
+    accent: "#f59e0b",
+    colors: Object.freeze(["#f59e0b", "#fb923c", "#fde047"]),
+    backdrop: "radial-gradient(circle at 30% 25%, rgba(245,158,11,0.24), rgba(251,146,60,0.11) 50%, rgba(17,13,10,0.96))"
+  }),
+  Object.freeze({
+    id: "minimal",
+    name: "Minimal",
+    tagline: "Sakin, gümüş tonlu dingin çalışma alanı",
+    accent: "#94a3b8",
+    colors: Object.freeze(["#94a3b8", "#cbd5e1", "#64748b"]),
+    backdrop: "radial-gradient(circle at 32% 22%, rgba(148,163,184,0.20), rgba(100,116,139,0.10) 52%, rgba(15,17,21,0.96))"
+  })
+]);
+
+const ATMOSPHERE_IDS = new Set(AGENT_ATMOSPHERES.map((a) => a.id));
+
+export function clipPlainText(value, max = 300) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u0008\u000b-\u001f<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+export function sanitizeVisualUrl(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s) return "";
+  if (/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 2_100_000) {
+    return s;
+  }
+  if (/^(?:brand|pwa)\/[A-Za-z0-9._/-]+\.(?:png|jpe?g|webp|svg)$/i.test(s) && !s.includes("..")) {
+    return s;
+  }
+  return "";
+}
+
+function cleanAction(act, idx) {
+  if (!act || typeof act !== "object") return null;
+  const label = clipPlainText(act.label || "Devam Et", 48);
+  if (!label) return null;
+  const kind = ["command", "approve", "reject", "open_view", "open_url", "publish_preview", "connect", "dismiss"].includes(act.kind)
+    ? act.kind
+    : "command";
+  const rawUrl = String(act.url || "").trim();
+  const safeUrl = /^https?:\/\/[^\s"'<>]{4,400}$/i.test(rawUrl) ? rawUrl : "";
+  return {
+    id: clipPlainText(act.id || `act_${idx + 1}`, 40),
+    label,
+    kind,
+    tone: ["primary", "success", "danger", "ghost"].includes(act.tone) ? act.tone : "ghost",
+    command: act.command ? clipPlainText(act.command, 240) : "",
+    target: act.target ? clipPlainText(act.target, 80) : "",
+    ...(safeUrl ? { url: safeUrl } : {})
+  };
+}
+
+function cleanKpi(k) {
+  if (!k || typeof k !== "object") return null;
+  const label = clipPlainText(k.label, 40);
+  const value = clipPlainText(k.value, 40);
+  if (!label && !value) return null;
+  return {
+    label: label || "Ölçüm",
+    value: value || "0",
+    ...(k.raw !== undefined && Number.isFinite(Number(k.raw)) ? { raw: Number(k.raw) } : {})
+  };
+}
+
+function cleanItem(item) {
+  if (typeof item === "string") {
+    const text = clipPlainText(item, 220);
+    return text ? { title: text, subtitle: "", badge: "", status: "acik" } : null;
+  }
+  if (!item || typeof item !== "object") return null;
+  const title = clipPlainText(item.title || item.subject || item.label || item.name, 140);
+  if (!title) return null;
+  return {
+    ...(item.id ? { id: clipPlainText(item.id, 48) } : {}),
+    title,
+    subtitle: clipPlainText(item.subtitle || item.summary || item.from || item.detail || item.created || "", 200),
+    badge: clipPlainText(item.badge || item.priority || item.status || "", 32),
+    status: clipPlainText(item.status || "acik", 32),
+    ...(Number.isFinite(Number(item.amountKurus)) ? { amountKurus: Number(item.amountKurus) } : {}),
+    ...(item.tone && ["ok", "warn", "info", "danger"].includes(item.tone) ? { tone: item.tone } : {})
+  };
+}
+
+function cleanMeta(rawMeta) {
+  if (!rawMeta || typeof rawMeta !== "object" || Array.isArray(rawMeta)) return {};
+  const out = {};
+  for (const key of ["moduleId", "approvalId", "kind", "version", "evolvedField", "highlightId", "previewTitle", "previewSummary", "previewSlug", "liveUrl", "packId", "atmosphere"]) {
+    if (rawMeta[key] !== undefined && rawMeta[key] !== null) {
+      out[key] = typeof rawMeta[key] === "number" ? rawMeta[key] : clipPlainText(rawMeta[key], 360);
+    }
+  }
+  if (Array.isArray(rawMeta.highlights)) {
+    out.highlights = rawMeta.highlights.slice(0, 6).map((h) => clipPlainText(h, 120)).filter(Boolean);
+  }
+  if (rawMeta.connectors && typeof rawMeta.connectors === "object") {
+    out.connectors = {
+      google: !!rawMeta.connectors.google,
+      crm: !!rawMeta.connectors.crm,
+      erp: !!rawMeta.connectors.erp,
+      webPublish: !!rawMeta.connectors.webPublish
+    };
+  }
+  if (Array.isArray(rawMeta.fields)) {
+    out.fields = rawMeta.fields.slice(0, 12).map((f) => ({
+      key: clipPlainText(f?.key, 40),
+      label: clipPlainText(f?.label, 48),
+      type: clipPlainText(f?.type || "text", 24)
+    })).filter((f) => f.key || f.label);
+  }
+  if (Array.isArray(rawMeta.records)) {
+    out.records = rawMeta.records.slice(0, 20).map((r) => ({
+      id: clipPlainText(r?.id, 48),
+      title: clipPlainText(r?.title, 140),
+      status: clipPlainText(r?.status || "acik", 30),
+      amountKurus: Number.isFinite(Number(r?.amountKurus)) ? Number(r.amountKurus) : 0,
+      created: clipPlainText(r?.created || "", 40)
+    })).filter((r) => r.id && r.title);
+  }
+  return out;
+}
+
+export function normalizeA2UISurface(raw = {}) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const type = CARD_TYPE_SET.has(src.type) ? src.type : "briefing";
+  const visualSrc = src.visual && typeof src.visual === "object" ? src.visual : null;
+  const visualUrl = visualSrc ? sanitizeVisualUrl(visualSrc.url || visualSrc.data || "") : "";
+  const visual = visualUrl
+    ? {
+        url: visualUrl,
+        alt: clipPlainText(visualSrc?.alt || src.title || "Ajan görseli", 120),
+        caption: clipPlainText(visualSrc?.caption || "", 160),
+        style: clipPlainText(visualSrc?.style || "", 32)
+      }
+    : null;
+
+  return {
+    version: "1.0",
+    id: clipPlainText(src.id || ("a2ui-" + crypto.randomUUID().slice(0, 8)), 48),
+    type,
+    badge: clipPlainText(src.badge || "Canlı A2UI Kartı", 48),
+    title: clipPlainText(src.title || "Kişisel Ajan Özeti", 120),
+    subtitle: clipPlainText(src.subtitle || src.summary || "", 240),
+    kpis: (Array.isArray(src.kpis) ? src.kpis : []).map(cleanKpi).filter(Boolean).slice(0, 6),
+    items: (Array.isArray(src.items) ? src.items : []).map(cleanItem).filter(Boolean).slice(0, 20),
+    visual,
+    actions: (Array.isArray(src.actions) ? src.actions : []).map(cleanAction).filter(Boolean).slice(0, 5),
+    requiresApproval: src.requiresApproval !== undefined ? Boolean(src.requiresApproval) : (type === "approval" || type === "preview_publish"),
+    meta: cleanMeta(src.meta)
+  };
+}
+
+export const READY_AGENT_PACKS = Object.freeze([
+  Object.freeze({
+    id: "yonetici-mail",
+    name: "Yönetici & E-Posta Ajanı",
+    roleTitle: "Sabah Brifingi, Mail ve Toplantı Koordinatörü",
+    category: "yonetici",
+    tagline: "Gelen kutunu acil/önemli olarak ayırır, toplantı notlarından aksiyon çıkarır ve Google Takvimle senkronlar.",
+    atmosphere: "aurora",
+    stylePreset: "mascot3d",
+    accent: "#38bdf8",
+    voiceStyle: "yonetici",
+    connectors: Object.freeze({ google: true, crm: true, erp: false, webPublish: false }),
+    nanoPrompt: "Futuristic calm translucent cyan and indigo 3D glass owl mascot assistant holding a floating holographic envelope, studio rim lighting, clean dark background",
+    voiceExamples: Object.freeze([
+      "Bugünkü mailleri özetle ve acil olanları öne çıkar",
+      "Toplantı notu al: Yarın saat 10:00 finans sunumu",
+      "Önemli aksiyonlardan yeni takip modülü kur"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "mail-ozetleri",
+        title: "E-Posta Özetleri & Aksiyonlar",
+        kind: "mail",
+        description: "Acil ve önemli e-posta özetleri",
+        fields: [
+          { key: "gonderen", label: "Gönderen", type: "text" },
+          { key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Normal", "Bilgi"] },
+          { key: "aksiyon", label: "Sonraki Adım", type: "text" }
+        ],
+        kpis: [{ label: "Taranan Mail", op: "count" }, { label: "Acil Aksiyon", op: "open" }]
+      },
+      {
+        slug: "yonetici-notlari",
+        title: "Toplantı & Karar Notları",
+        kind: "task",
+        description: "Sesli alınan yönetici notları ve kararlar",
+        fields: [
+          { key: "sorumlu", label: "Sorumlu", type: "text" },
+          { key: "termin", label: "Termin", type: "date" }
+        ],
+        kpis: [{ label: "Açık Karar", op: "open" }, { label: "Toplam Not", op: "count" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-ym-1",
+        type: "mail_summary",
+        badge: "Sabah Brifingi · Gmail Bağlı",
+        title: "Bugünün Öncelikli Postaları",
+        subtitle: "14 yeni ileti tarandı; 2 acil konu hızlı yanıt bekliyor.",
+        kpis: [{ label: "Acil İleti", value: "2" }, { label: "Açık Karar", value: "4" }],
+        items: [
+          { title: "Acil: Anadolu Klinik Sözleşme Onayı", subtitle: "finans@anadoluklinik.com · Son imza ve alan adı teyidi bekleniyor", badge: "Acil", tone: "warn" },
+          { title: "Toplantı: Haftalık Ürün Yol Haritası", subtitle: "ekip@gitmapp.com · Saat 14:30 sunum taslağı hazır", badge: "Önemli", tone: "info" }
+        ],
+        actions: [
+          { id: "reply", label: "Yanıt Taslağı Hazırla", kind: "command", tone: "primary", command: "Anadolu Klinik mailine yanıt taslağı hazırla" },
+          { id: "note", label: "Notlara Kaydet", kind: "command", tone: "ghost", command: "Toplantı notu al: Anadolu Klinik sözleşme takibi" }
+        ]
+      }),
+      normalizeA2UISurface({
+        id: "demo-ym-2",
+        type: "suggestion",
+        badge: "Proaktif Öneri",
+        title: "Tekrarlayan Fatura Mailleri Algılandı",
+        subtitle: "Son 3 günde 3 farklı tedarik faturası geldi; otomatik gider kaydı kuralı açayım mı?",
+        items: [{ title: "Her fatura mailini ERP taslağına çevir (onaylı)", badge: "Öneri", tone: "info" }],
+        actions: [{ id: "auto", label: "Takip Modülünü Kur", kind: "command", tone: "primary", command: "Fatura takip modülü kur" }]
+      })
+    ])
+  }),
+  Object.freeze({
+    id: "kobi-crm-erp",
+    name: "KOBİ CRM + ERP Ajanı",
+    roleTitle: "Satış Fırsatı, Tahsilat ve Nakit Akışı Uzmanı",
+    category: "erp",
+    tagline: "Konuşarak müşteri kaydı açar, teklif tutarlarını ve giderleri ölçer, tek tıkla teklif web sayfası üretir.",
+    atmosphere: "safir",
+    stylePreset: "mascot3d",
+    accent: "#2563eb",
+    voiceStyle: "kurumsal",
+    connectors: Object.freeze({ google: true, crm: true, erp: true, webPublish: true }),
+    nanoPrompt: "Sleek sapphire blue 3D translucent geometric core orb mascot with subtle golden orbit rings, minimalist studio lighting, dark navy background",
+    voiceExamples: Object.freeze([
+      "Anadolu Dental için 45.000 TL CRM fırsatı ekle",
+      "18.500 TL bulut sunucu gideri kaydet",
+      "Müşteriye özel web teklif sayfası yap"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "crm-firsatlar",
+        title: "CRM Müşteri & Fırsatlar",
+        kind: "crm",
+        description: "Müşteri görüşmeleri ve teklif hunisi",
+        fields: [
+          { key: "yetkili", label: "Yetkili", type: "text" },
+          { key: "asama", label: "Aşama", type: "status", options: ["Yeni", "Demo", "Teklif", "Kazanıldı"] }
+        ],
+        kpis: [{ label: "Aktif Fırsat", op: "open" }, { label: "Toplam Tutar", op: "sum" }]
+      },
+      {
+        slug: "erp-finans",
+        title: "ERP Nakit Akışı & Tahsilat",
+        kind: "erp",
+        description: "Gelir, gider ve tahsilat takibi",
+        fields: [
+          { key: "tur", label: "Tür", type: "status", options: ["Gelir", "Gider", "Tahsilat"] },
+          { key: "kategori", label: "Kategori", type: "text" }
+        ],
+        kpis: [{ label: "Kayıt", op: "count" }, { label: "Hacim", op: "sum" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-kce-1",
+        type: "briefing",
+        badge: "CRM & ERP · Canlı",
+        title: "Bugünün İş Özeti",
+        subtitle: "4 yeni satış fırsatı ve güncel nakit akışı tek bakışta hazır.",
+        kpis: [{ label: "Aktif Fırsat", value: "4" }, { label: "Teklif Hacmi", value: "68.500 ₺" }, { label: "Net Nakit", value: "+42.100 ₺" }],
+        items: [
+          { title: "Anadolu Dental · Web + Randevu Sistemi", subtitle: "Teklif aşaması · 45.000 ₺", badge: "Teklif", tone: "info" },
+          { title: "Mavi Lojistik · Saha Takip", subtitle: "Demo tamamlandı · 23.500 ₺", badge: "Sıcak", tone: "ok" }
+        ],
+        actions: [
+          { id: "web", label: "Teklif Sayfası Hazırla", kind: "command", tone: "primary", command: "Anadolu Dental için teklif web sayfası yap" }
+        ]
+      })
+    ])
+  }),
+  Object.freeze({
+    id: "eticaret-siparis",
+    name: "E-Ticaret & Sipariş Gözcüsü",
+    roleTitle: "Sipariş, Stok Uyarısı ve Kampanya Asistanı",
+    category: "crm",
+    tagline: "Günlük siparişleri özetler, kritik stok düşüşlerini yakalar ve Nano Banana ile ürün görseli hazırlar.",
+    atmosphere: "amber",
+    stylePreset: "sticker",
+    accent: "#f59e0b",
+    voiceStyle: "enerjik",
+    connectors: Object.freeze({ google: false, crm: true, erp: true, webPublish: true }),
+    nanoPrompt: "Warm golden amber playful 3D glass cube buddy mascot with glowing emerald checkmark badge, soft rim light, dark background",
+    voiceExamples: Object.freeze([
+      "24.000 TL günlük online sipariş kaydet",
+      "Stok modülünü geliştir: kritik eşik alanı ekle",
+      "Yeni ürün lansmanı için web sayfası hazırla"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "siparis-akisi",
+        title: "Sipariş & Teslimat Takibi",
+        kind: "erp",
+        description: "Günlük sipariş ve kargo durumu",
+        fields: [
+          { key: "kanal", label: "Kanal", type: "text" },
+          { key: "durum", label: "Durum", type: "status", options: ["Yeni", "Hazırlanıyor", "Kargoda", "Teslim"] }
+        ],
+        kpis: [{ label: "Açık Sipariş", op: "open" }, { label: "Ciro", op: "sum" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-ec-1",
+        type: "module",
+        badge: "E-Ticaret · Amber Mod",
+        title: "Sipariş & Kritik Stok Özeti",
+        subtitle: "3 yeni sipariş bekliyor; 1 üründe kritik stok sinyali var.",
+        kpis: [{ label: "Açık Sipariş", value: "3" }, { label: "Günlük Ciro", value: "19.800 ₺" }],
+        items: [
+          { title: "Sipariş #1042 · İstanbul Kadıköy", subtitle: "Kargoya hazır · 4.200 ₺", badge: "Yeni", tone: "ok" },
+          { title: "Kritik Stok: Özel Kutu Ambalaj", subtitle: "Kalan: 12 adet · Tedarik önerisi hazır", badge: "Uyarı", tone: "warn" }
+        ],
+        actions: [
+          { id: "evolve", label: "Kargo Takip Alanı Ekle", kind: "command", tone: "primary", command: "Modülü geliştir: kargo takip kodu alanı ekle" }
+        ]
+      })
+    ])
+  }),
+  Object.freeze({
+    id: "saha-satis",
+    name: "Saha Satış & Demo Ajanı",
+    roleTitle: "Mobil Müşteri Ziyareti ve Teklif Ajanı",
+    category: "saha",
+    tagline: "Müşteri ziyaretinden sesle not alır, anında canlı demo web sayfası kurar ve ödeme onayı hazırlar.",
+    atmosphere: "safir",
+    stylePreset: "mascot3d",
+    accent: "#0ea5e9",
+    voiceStyle: "enerjik",
+    connectors: Object.freeze({ google: true, crm: true, erp: false, webPublish: true }),
+    nanoPrompt: "Electric sky blue futuristic 3D compass sphere AI companion mascot floating with soft glowing orbit ring, dark slate background",
+    voiceExamples: Object.freeze([
+      "Kadıköy Klinik 35.000 TL demo fırsatı ekle",
+      "Müşteriye özel randevu web sayfası yap",
+      "Bugünkü saha özetini ekrana getir"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "saha-ziyaretler",
+        title: "Saha Ziyaret & Demo Kayıtları",
+        kind: "crm",
+        description: "Ziyaret notları, canlı demo ve teklif adımları",
+        fields: [
+          { key: "bolge", label: "Bölge", type: "text" },
+          { key: "durum", label: "Durum", type: "status", options: ["Görüşme", "Demo", "Teklif", "Teslim"] }
+        ],
+        kpis: [{ label: "Açık Ziyaret", op: "open" }, { label: "Toplam Teklif", op: "sum" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-ss-1",
+        type: "preview_publish",
+        badge: "Anlık Web Çözümü · İnsan Onaylı",
+        title: "Kadıköy Klinik · Mobil Randevu Sayfası",
+        subtitle: "Müşteri isteğine göre mobil uyumlu randevu sayfası ve CRM kaydı hazırlandı.",
+        kpis: [{ label: "Mobil Skor", value: "100/100" }, { label: "CRM Bağlantısı", value: "Hazır" }],
+        items: [
+          { title: "Tek dokunuşla randevu formu + WhatsApp yönlendirme", badge: "Önizleme", tone: "ok" },
+          { title: "Yayın öncesi insan onayı bekleniyor", badge: "Güvenli", tone: "info" }
+        ],
+        requiresApproval: true,
+        actions: [
+          { id: "pub", label: "Onayla ve Yayınla", kind: "approve", tone: "success" }
+        ],
+        meta: { previewTitle: "Kadıköy Klinik Randevu", previewSlug: "kadikoy-klinik-randevu" }
+      })
+    ])
+  }),
+  Object.freeze({
+    id: "kisisel-koc",
+    name: "Kişisel Yaşam & Odak Ajanı",
+    roleTitle: "Günlük Plan, Sesli Not ve Alışkanlık Koçu",
+    category: "kisisel",
+    tagline: "Dağınık düşünceleri sesle notlara ve hedeflere dönüştürür; Google Takvimle güne sade bir akış kurar.",
+    atmosphere: "minimal",
+    stylePreset: "appicon",
+    accent: "#94a3b8",
+    voiceStyle: "sakin",
+    connectors: Object.freeze({ google: true, crm: false, erp: false, webPublish: false }),
+    nanoPrompt: "Calm pearl silver and soft ice glass 3D pebble mascot emitting gentle harmonic light waves, ultra minimalist dark charcoal background",
+    voiceExamples: Object.freeze([
+      "Sesli not kaydet: Akşam 19:00 yürüyüş ve kitap okuma",
+      "Bana günlük odak ve harcama takip modülü kur",
+      "Haftalık kişisel ölçüm özetimi göster"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "gunluk-odak",
+        title: "Günlük Odak & Alışkanlıklar",
+        kind: "custom",
+        description: "Kişisel hedefler, sesli notlar ve günlük ölçüm",
+        fields: [
+          { key: "etiket", label: "Kategori", type: "text" },
+          { key: "puan", label: "Ölçüm", type: "number" }
+        ],
+        kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık Hedef", op: "open" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-kk-1",
+        type: "note",
+        badge: "Kişisel Koç · Minimal",
+        title: "Günün Sade Odak Planı",
+        subtitle: "3 öncelikli hedef seçildi; akşam 20:00 özet hatırlatması aktif.",
+        kpis: [{ label: "Tamamlanan", value: "2 / 3" }, { label: "Odak Süresi", value: "90 dk" }],
+        items: [
+          { title: "Proje mimari notlarını gözden geçir", badge: "Tamam", tone: "ok" },
+          { title: "45 dk akşam yürüyüşü", badge: "Sırada", tone: "info" }
+        ]
+      })
+    ])
+  }),
+  Object.freeze({
+    id: "kreator-web",
+    name: "Kreatör, Nano Banana & Web Ajanı",
+    roleTitle: "Görsel Kimlik ve Anlık Web Yayın Uzmanı",
+    category: "ozel",
+    tagline: "Nano Banana ile ürün/marka görselleri üretir, saniyeler içinde vitrin web sayfası kurar ve yayına hazırlar.",
+    atmosphere: "aurora",
+    stylePreset: "sticker",
+    accent: "#c084fc",
+    voiceStyle: "yaratici",
+    connectors: Object.freeze({ google: true, crm: false, erp: false, webPublish: true }),
+    nanoPrompt: "Playful iridescent violet and mint 3D creative studio mascot orb holding a glowing brush prism, editorial studio rim light, dark background",
+    voiceExamples: Object.freeze([
+      "Yeni marka lansmanım için web sayfası tasarla",
+      "Görsel içerik takvimi modülü kur",
+      "Öne çıkan fikirleri özetle"
+    ]),
+    starterModules: Object.freeze([
+      {
+        slug: "icerik-takvimi",
+        title: "Görsel & Web Yayın Akışı",
+        kind: "custom",
+        description: "Nano Banana görselleri ve hızlı web lansmanları",
+        fields: [
+          { key: "kanal", label: "Platform", type: "text" },
+          { key: "durum", label: "Durum", type: "status", options: ["Taslak", "Hazır", "Yayında"] }
+        ],
+        kpis: [{ label: "Üretilen İçerik", op: "count" }, { label: "Taslak", op: "open" }]
+      }
+    ]),
+    demoCards: Object.freeze([
+      normalizeA2UISurface({
+        id: "demo-kw-1",
+        type: "visual",
+        badge: "Nano Banana × Kreatör",
+        title: "Marka Görseli & Vitrin Hazır",
+        subtitle: "Konuşarak ürettiğin görseli doğrudan yeni web sayfasına yerleştirebilirsin.",
+        visual: { url: "brand/ecosystem/dot-ecosystem-hero.jpg", alt: "Kreatör Ajanı Örnek Sahnesi", caption: "Nano Banana stüdyo önizlemesi" },
+        actions: [
+          { id: "mkweb", label: "Bu Görselle Web Sayfası Kur", kind: "command", tone: "primary", command: "Yeni ürün lansman web sayfası yap" }
+        ]
+      })
+    ])
+  })
+]);
+
+export function findReadyPack(packId) {
+  return READY_AGENT_PACKS.find((p) => p.id === packId) || null;
+}
+
+export function normalizeAtmosphere(value) {
+  const key = String(value || "").trim().toLowerCase();
+  return ATMOSPHERE_IDS.has(key) ? key : "aurora";
+}
+
+export function buildDiscoveryPlan(goalText = "", answers = {}) {
+  const rawGoal = clipPlainText(goalText, 600);
+  const g = rawGoal.toLocaleLowerCase("tr");
+  const ans = answers && typeof answers === "object" ? answers : {};
+
+  let packId = "yonetici-mail";
+  let domainLabel = "Yönetici & E-Posta";
+  if (/(sipariş|siparis|stok|ürün|urun|mağaza|magaza|e-ticaret|eticaret|pastane|kafe|restoran|kargo)/i.test(g)) {
+    packId = "eticaret-siparis";
+    domainLabel = "Sipariş, Stok & Müşteri Akışı";
+  } else if (/(saha|ziyaret|demo|randevu|klinik|plasiyer|emlak|bayi)/i.test(g)) {
+    packId = "saha-satis";
+    domainLabel = "Saha Satış, Randevu & CRM";
+  } else if (/(crm|erp|fatura|tahsilat|gelir|gider|nakit|teklif|satış|satis|muhasebe|müşteri|musteri)/i.test(g)) {
+    packId = "kobi-crm-erp";
+    domainLabel = "CRM, ERP & Finans";
+  } else if (/(tasarım|tasarim|görsel|gorsel|web\s*sitesi|web\s*sayfa|kreatör|kreator|sosyal\s*medya|nano\s*banana)/i.test(g)) {
+    packId = "kreator-web";
+    domainLabel = "Görsel Tasarım & Anlık Web";
+  } else if (/(kişisel|kisisel|odak|spor|alışkanlık|aliskanlik|günlük|gunluk|yaşam|yasam|koç|koc|notlar)/i.test(g)) {
+    packId = "kisisel-koc";
+    domainLabel = "Kişisel Plan & Odak";
+  }
+
+  const basePack = findReadyPack(packId) || READY_AGENT_PACKS[0];
+  const tone = clipPlainText(ans.tone || basePack.voiceStyle || "kurumsal", 32);
+  const rhythm = clipPlainText(ans.rhythm || "sabah-aksam", 32);
+  const priority = clipPlainText(ans.priority || "", 120);
+  const atmosphere = normalizeAtmosphere(ans.atmosphere || basePack.atmosphere);
+
+  const customConnectors = ans.connectors && typeof ans.connectors === "object"
+    ? {
+        google: ans.connectors.google !== undefined ? !!ans.connectors.google : basePack.connectors.google,
+        crm: ans.connectors.crm !== undefined ? !!ans.connectors.crm : basePack.connectors.crm,
+        erp: ans.connectors.erp !== undefined ? !!ans.connectors.erp : basePack.connectors.erp,
+        webPublish: ans.connectors.webPublish !== undefined ? !!ans.connectors.webPublish : basePack.connectors.webPublish
+      }
+    : { ...basePack.connectors };
+
+  const customName = rawGoal.length >= 4
+    ? clipPlainText(
+        rawGoal.split(/[,.;!?]/)[0].split(/\s+/).slice(0, 3).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") + " Ajanım",
+        60
+      )
+    : basePack.name;
+
+  const personaParts = [
+    basePack.tagline,
+    rawGoal ? `Kullanıcı hedefi: ${rawGoal}.` : "",
+    priority ? `Öncelikli odak: ${priority}.` : "",
+    `Çalışma ritmi: ${rhythm === "anlik" ? "Anlık proaktif uyarılar" : rhythm === "haftalik" ? "Haftalık derin özet" : "Sabah/akşam düzenli özet"}.`,
+    `Ses ve iletişim tonu: ${tone}.`
+  ].filter(Boolean);
+
+  const questions = [
+    {
+      id: "priority",
+      prompt: "Ajanın en çok hangi işi otomatik kolaylaştırmasını istersin?",
+      options: [
+        "Gelen mail ve talepleri özetleyip acil olanları ayırsın",
+        "CRM / sipariş / nakit kayıtlarını konuşarak tutsun",
+        "Sorun anında çözüm modülü ve web sayfası üretsin",
+        "Günlük notlarımı ve hedeflerimi düzenli takip etsin"
+      ]
+    },
+    {
+      id: "rhythm",
+      prompt: "Arka planda seni nasıl ve ne zaman bilgilendirsin?",
+      options: [
+        { id: "sabah-aksam", label: "Sabah brifingi + akşam özeti" },
+        { id: "anlik", label: "Önemli sinyal yakalayınca anlık öneri" },
+        { id: "haftalik", label: "Haftalık performans ve fırsat raporu" }
+      ]
+    },
+    {
+      id: "tone",
+      prompt: "Kişisel ajanın seninle nasıl konuşsun?",
+      options: [
+        { id: "enerjik", label: "Samimi & Enerjik" },
+        { id: "yonetici", label: "Kısa & Yönetici Netliği" },
+        { id: "sakin", label: "Sakin & Rehber" },
+        { id: "yaratici", label: "Yaratıcı & İlham Veren" }
+      ]
+    }
+  ];
+
+  const atmoObj = AGENT_ATMOSPHERES.find((a) => a.id === atmosphere) || AGENT_ATMOSPHERES[0];
+
+  return {
+    summary: `${domainLabel} odağı algılandı. ${basePack.name} temeli senin hedeflerine göre uyarlandı.`,
+    domainLabel,
+    questions,
+    sampleCommand: basePack.voiceExamples[0],
+    recommended: {
+      packId: basePack.id,
+      name: customName,
+      roleTitle: basePack.roleTitle,
+      category: basePack.category,
+      persona: clipPlainText(personaParts.join(" "), 580),
+      atmosphere,
+      stylePreset: basePack.stylePreset,
+      accent: atmoObj.accent,
+      voiceStyle: tone,
+      connectors: customConnectors,
+      starterModules: basePack.starterModules,
+      nanoPrompt: `${basePack.nanoPrompt}${rawGoal ? ", inspired by " + rawGoal.slice(0, 80) : ""}`
+    }
+  };
+}
