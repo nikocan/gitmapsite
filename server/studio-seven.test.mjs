@@ -109,6 +109,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('#studio-tab-preview').click()");
   await until("document.querySelector('#studio-tab-preview')?.getAttribute('aria-selected')==='true'");
   assert.deepEqual(errors,[]);
+  // The landing page can return before Studio initializes a project.
+  await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?tabs="+width+"#ana"});
+  await until("location.search==='?tabs="+width+"' && document.querySelector('.sv-next')");
+  for(const [title,screen] of [["Sohbet","chat"],["Tasarım","studio"],["Geliştir","studio"],["Tasarım","studio"]]){
+   await js(`[...document.querySelectorAll('.gm-top-tab')].find(b=>b.textContent.trim()===${JSON.stringify(title)}).click()`);
+   await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
+   if(title==="Tasarım")await until("document.querySelector('.spectrum-studio[data-view=design].workspace-open')");
+   await wait(100);
+   assert.deepEqual(errors,[]);
+  }
   if([1440,834,390].includes(width)){
    await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?routes="+width+"#ana"});
    await until("location.search==='?routes="+width+"'&& document.querySelector('.sv-next')");
