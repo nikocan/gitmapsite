@@ -23,7 +23,7 @@ test("Studio 7 loads its complete shell in order",async()=>{
  assert.match(chunks.join("\n"),/function Studio\(/);
  assert.match(page,/SevenTheme/);
 });
-test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.env.GITHUB_ACTIONS,timeout:150000},async t=>{
+test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.env.GITHUB_ACTIONS,timeout:260000},async t=>{
  assert.ok(chrome,"Set GIT8_CHROMIUM to a Chromium executable");
  const profile=await mkdtemp(resolve(tmpdir(),"studio-seven-"));
  const fixture=(await read("tools/acceptance/v6280-fixture.js")).replace("6.28.0",page.match(/const VERSION="([^"]+)"/)[1]);
@@ -39,11 +39,13 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   }catch{res.writeHead(404);res.end()}
  });
  web.listen(0,"127.0.0.1");await once(web,"listening");
- const proc=spawn(chrome,["--headless=new","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--user-data-dir="+profile,"--remote-debugging-port=0","about:blank"],{stdio:"ignore"});
+ const proc=spawn(chrome,["--headless=new","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--user-data-dir="+profile,"--remote-debugging-port=0","about:blank"],{stdio:["ignore","ignore","pipe"]});
+ let startup="";
+ proc.stderr.on("data",b=>{if(startup.length<1600)startup+=b.toString().slice(0,500)});
  t.after(async()=>{proc.kill();web.closeAllConnections();web.close();await Promise.race([once(proc,"exit"),wait(1000)]);await rm(profile,{recursive:true,force:true,maxRetries:4})});
  let port;
- for(let i=0;i<100&&!port;i++){await wait(100);try{port=Number((await readFile(resolve(profile,"DevToolsActivePort"),"utf8")).split("\n")[0])}catch{}}
- assert.ok(port,"Chromium failed to start");
+ for(let i=0;i<280&&!port&&proc.exitCode===null;i++){await wait(100);try{port=Number((await readFile(resolve(profile,"DevToolsActivePort"),"utf8")).split("\n")[0])}catch{}}
+ assert.ok(port,"Chromium failed to start: "+startup);
  const tabs=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
  const ws=new WebSocket(tabs.find(t=>t.type==="page").webSocketDebuggerUrl);
  await once(ws,"open");
@@ -97,7 +99,32 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await wait(300);
   assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
   assert.ok(await js("document.querySelector('#studio-output').getBoundingClientRect().width>200"));
+  await js("document.querySelector('#studio-tab-code').click()");
+  await until("document.querySelector('#studio-tab-code')?.getAttribute('aria-selected')==='true'");
+  await js("document.querySelector('#studio-tab-preview').click()");
+  await until("document.querySelector('#studio-tab-preview')?.getAttribute('aria-selected')==='true'");
   assert.deepEqual(errors,[]);
+  if([1440,834,390].includes(width)){
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?routes="+width+"#ana"});
+   await until("location.search==='?routes="+width+"'&& document.querySelector('.sv-next')");
+   const routes=[...JSON.parse(page.match(/const CUST=(\[[^\]]+\])/)[1]),...JSON.parse(page.match(/ADMIN=(\[[^\]]+\])/)[1]),"guncel"];
+   const issues=await js(`(async()=>{
+    const issues=[],sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+    for(const key of ${JSON.stringify(routes)}){
+     location.hash=key;
+     for(let i=0;i<12&&document.querySelector(".app")?.dataset.screen!==key;i++)await sleep(30);
+     await sleep(145);
+     const actual=document.querySelector(".app")?.dataset.screen;
+     const extra=document.documentElement.scrollWidth-innerWidth;
+     if(actual!==key||extra>0||!document.querySelector(".view-in"))issues.push([key,actual,extra]);
+     if(!actual)break;
+    }
+    return issues;
+   })()`);
+   console.log("Studio 7 routes",width,routes.length,JSON.stringify(issues));
+   assert.deepEqual(errors,[]);
+   assert.deepEqual(issues,[]);
+  }
  }
  ws.close();
 });
