@@ -17,6 +17,7 @@
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
       const [customOpen, setCustomOpen] = useState(false);
+      const [voiceReplyOn, setVoiceReplyOn] = useState(true);
 
       const load = async (keepId) => {
         try {
@@ -70,29 +71,48 @@
         const message = (msgText ?? draft).trim();
         if (!activeAgent || !message) return;
         setBusy("speak");
+        window.GitmappDotAudio?.unlock?.();
+        window.GitmappDotAudio?.startThinking?.();
         try {
           const r = await api("POST", `/api/dot-factory/agents/${activeAgent.id}/speak`, { message, channel });
           setSurface(r.surface);
           if (msgText === null) setDraft("");
+          window.GitmappDotAudio?.stopThinking?.();
+          if (r.reply && (channel === "voice" || voiceReplyOn)) {
+            window.GitmappDotAudio?.speak?.(r.reply, { force: channel === "voice" });
+          }
           await load(activeAgent.id);
-        } catch (ex) { toast(ex.message); }
+        } catch (ex) {
+          window.GitmappDotAudio?.stopThinking?.();
+          toast(ex.message);
+        }
         finally { setBusy(""); }
       };
 
       const startVoice = () => {
+        if (listening) { setListening(false); return; }
+        const rec = window.GitmappDotAudio?.createRecognizer?.({
+          lang: "tr-TR",
+          onState: (on) => setListening(!!on),
+          onFinal: (transcript) => { if (transcript) speak(transcript, "voice"); },
+          onError: (msg) => { setListening(false); if (msg) toast(msg); }
+        });
+        if (rec?.supported) {
+          rec.start();
+          return;
+        }
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) { toast("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin."); return; }
-        if (listening) { setListening(false); return; }
-        const rec = new SR();
-        rec.lang = "tr-TR";
+        const rawRec = new SR();
+        rawRec.lang = "tr-TR";
         setListening(true);
-        rec.onresult = (ev) => {
+        rawRec.onresult = (ev) => {
           const transcript = ev.results?.[0]?.[0]?.transcript || "";
           if (transcript) speak(transcript, "voice");
         };
-        rec.onerror = () => setListening(false);
-        rec.onend = () => setListening(false);
-        rec.start();
+        rawRec.onerror = () => setListening(false);
+        rawRec.onend = () => setListening(false);
+        rawRec.start();
       };
 
       const decideApproval = async (aid, approve) => {
@@ -204,12 +224,15 @@
             </aside>
 
             <section class="fs-panel" aria-label="Sesli ve yazılı Dot yönetimi">
-              <div style=${{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <span class=${"df-orb" + (listening ? " is-live" : "")} style=${{ background: activeAgent?.accent || "#2563eb" }} aria-hidden="true"><${Icon} n=${listening ? "mic" : "sparkles"} s=${19}/></span>
-                <div>
-                  <b>${activeAgent?.name}</b>
-                  <div style=${{ fontSize: "12.5px", color: "var(--muted)" }}>${activeAgent?.roleTitle}</div>
+              <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                <div style=${{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <span class=${"df-orb" + (listening ? " is-live" : "")} style=${{ background: activeAgent?.accent || "#2563eb" }} aria-hidden="true"><${Icon} n=${listening ? "mic" : "sparkles"} s=${19}/></span>
+                  <div>
+                    <b>${activeAgent?.name}</b>
+                    <div style=${{ fontSize: "12.5px", color: "var(--muted)" }}>${activeAgent?.roleTitle}</div>
+                  </div>
                 </div>
+                <button type="button" class=${"fs-btn sm" + (voiceReplyOn ? " primary" : "")} aria-label="Sesli yanıtı aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}><${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Sesli açık" : "Sessiz"}</button>
               </div>
               <div class="fs-dot-feed" role="log" aria-label="Dot konuşması">
                 ${(activeAgent?.turns || []).map((t) => html`<div key=${t.id} class=${"fs-msg " + (t.role === "dot" ? "dot" : "rep")}>

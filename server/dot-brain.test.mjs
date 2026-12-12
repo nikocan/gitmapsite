@@ -197,3 +197,58 @@ test("v6.114.0: genişletilmiş navigasyon görünümleri, pasif ret yasağı, d
   assert.equal(blockedWork.proposal, undefined);
 });
 
+test("v6.118.0: Siri tuval varyantları, webSearch, branchAction, beceri arama ve yeni UI eylemleri", () => {
+  const toolNames = DOT_TOOL_CATALOG.map(t => t.name);
+  for (const name of ["web_ara", "dal_durumu", "pr_ac"]) {
+    assert.ok(toolNames.includes(name), "Katalog aracı eksik: " + name);
+  }
+
+  const matchedSkills = searchDotSkills("emlak portföy tasarım dashboard");
+  assert.ok(Array.isArray(matchedSkills) && matchedSkills.length > 0);
+
+  const raw = JSON.stringify({
+    reply: "Dribbble esintili 3 varyant, canlı web araştırması ve dal önerisi hazırladım.",
+    tone: "aciklayici",
+    proposal: { kind: "new_project", targetKind: "site", text: "Modern SaaS kontrol paneli tasarla" },
+    blueprint: {
+      title: "SaaS Kontrol Paneli",
+      kind: "site",
+      platform: "web",
+      summary: "Canlı metrikler ve ekip akışı için cam efektli kontrol paneli.",
+      modules: ["Üst KPI", "Akış Grafiği", "Dal Durumu"],
+      prompt: "Modern SaaS kontrol paneli tasarla"
+    },
+    webSearch: {
+      query: "saas analytics dashboard ui",
+      autoPreview: true
+    },
+    branchAction: {
+      action: "open_pr",
+      appId: "app-u1",
+      branches: ["feat/ui-refresh"],
+      into: "main"
+    },
+    uiActions: [
+      { type: "open_canvas", tab: "design", label: "Tuval açılıyor" },
+      { type: "web_search", query: "saas analytics dashboard ui", label: "Web aranıyor" },
+      { type: "branch_inspect", branch: "feat/ui-refresh", label: "Dal inceleniyor" },
+      { type: "unknown_evil_action", label: "Reddedilmeli" }
+    ]
+  });
+
+  const parsed = parseSovereignReply(raw, { canWork: false, userQuery: "saas kontrol paneli tasarla" });
+  assert.equal(parsed.blueprint.variants.length, 3);
+  assert.ok(Array.isArray(parsed.blueprint.palette) && parsed.blueprint.palette.length >= 2);
+  assert.ok(Array.isArray(parsed.blueprint.skills) && parsed.blueprint.skills.length >= 1);
+  assert.equal(parsed.webSearch?.query, "saas analytics dashboard ui");
+  assert.equal(parsed.webSearch?.autoPreview, true);
+  assert.equal(parsed.branchAction?.action, "open_pr");
+  assert.deepEqual(parsed.branchAction?.branches, ["feat/ui-refresh"]);
+  assert.equal(parsed.branchAction?.into, "main");
+  assert.deepEqual(
+    parsed.uiActions.map(a => a.type),
+    ["open_canvas", "web_search", "branch_inspect"]
+  );
+});
+
+

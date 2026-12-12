@@ -4285,7 +4285,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/work-panel.css?v=6.109.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=6.114.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=6.118.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=6.71.0">
@@ -4309,9 +4309,10 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
-<script src="spectrum/dot-spatial.js?v=6.99.0"></script>
+<script src="spectrum/dot-audio.js?v=6.118.0"></script>
+<script src="spectrum/dot-spatial.js?v=6.118.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
-<script src="spectrum/dot-stage.js?v=6.95.0"></script>
+<script src="spectrum/dot-stage.js?v=6.118.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
@@ -4319,9 +4320,9 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.114.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=6.117.0"></script>
+<script src="spectrum/dot.js?v=6.118.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/dot-factory.js?v=6.96.0"></script>
+<script src="spectrum/dot-factory.js?v=6.118.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -4335,7 +4336,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
-<script src="spectrum/top-menu-drawer.js?v=6.113.0"></script>
+<script src="spectrum/top-menu-drawer.js?v=6.118.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -4374,8 +4375,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.117.0";
+const VERSION="6.118.0";
 const CHANGELOG=[
+ {v:"6.118.0",date:"2026-12-12",items:["✨ Dot tüm kullanıcılar için açıldı ve görünümü yenilendi: misafir, üye ve yönetici modlarında aktif düğmeler, 4 kenarlı ince renkli Siri durum ışığı, duraklama/düşünme ses ipuçları, bulut + Türkçe tarayıcı sesi fallback'i ve simgeye küçültülüp sürüklenebilen canlı orb eklendi.","🎨 Etkileşimli Dot Tuvali: Tasarım yönü (3 canlı Dribbble/Figma tarzı önizleme varyantı + öğe seçip not ekleme), Canlı Web Araştırması (ilk sonucu otomatik önizleme + not + Stüdyo'ya aktarma), Dallar & PR Okuyucu (birleşim önizleme, PR açma ve insan onaylı birleştirme) ve Notlar tek tuvalde birleşti."]},
  {v:"6.117.0",date:"2026-12-11",items:["🤝 Dot sıradaki adımı kendisi başlatıyor: Koruyucu 3 denemede de işi kurtaramazsa ekranın altında bir kart çıkıyor. Proje bir GitHub deposuna bağlıysa işi Kod Ajanı'na devrediyor: Kod Ajanı nedeni buluyor, kendi dalında düzeltiyor, testleri ve CI'yı çalıştırıp PR açıyor. Bağlı depo yoksa büyük isteği Ajan modunda adımlara bölüyor ya da mevcut taslağı kontrol edip düzeltiyor.","⏱️ Auto kipte kart 10 saniye geri sayıp kendiliğinden başlıyor; “Vazgeç” ile durduruyorsun. Onaylı kipte yalnız düğme çıkıyor, sen basınca başlıyor.","🔒 Birleştirme, canlıya yayın, GitHub iş akışı (workflow) değişikliği, ödeme ve hesap işleri Dot'un otomatik işleri arasında değil; Dot bunlar için ilgili ekranı açıp onayını istiyor."]},
  {v:"6.116.0",date:"2026-12-11",items:["🛡️ Dot Koruyucu: Dot paneli kapalıyken de Stüdyo işlerini izliyor. Bir iş hata verince Dot kendiliğinden devreye giriyor, bildirim gösteriyor ve işi yeniden başlatıyor; model yanıt vermezse ikinci denemede Neon Orkestratör'e (otomatik model) geçiyor. En çok 3 deneme yapıyor, kurtarınca “Dot Koruyucu işi kurtardı” diyor.","✋ Onayın gereken yerde durur: kredi, API anahtarı, yetki ve oturum hatalarında Dot kendi başına denemiyor; Dot'u açıp ne gerektiğini söylüyor. Yayın, birleştirme, ödeme ve hesap işleri her zaman senin onayınla.","🔘 Dot panelinde “Koruyucu” anahtarı: açıp kapatabilirsin (varsayılan açık, tercih cihazında saklanır). Onaylı kipte Dot yalnız bilgi verir, “yeniden dene” demeni bekler."]},
  {v:"6.115.0",date:"2026-12-11",items:["🛟 Kesintisiz üretim: model boş yanıt dönerse (ör. Haiku'nun akıl yürütme bütçesi yanıtı tüketip “bitiş: length” vermesi) iş artık durmuyor. Sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana yedek model deneniyor; geçiş Çalışma panelinde “Model boş yanıt döndü · uygun yedek modele otomatik geçildi” olarak görünüyor ve kredi yalnız başarılı sonuçta düşüyor.","🏷️ Model adı netleşti: Neon Orkestratör seçiliyken ayrıntılarda “Neon Orkestratör → Hydrogen yazıcı · claude-haiku-5-5” gibi hangi rolün hangi modelle çalıştığı yazıyor; seçicideki adla çelişki görünmüyor.","🧠 Kurtarılan ve kurtarılamayan her boş yanıt Core agent günlüğüne yazılıyor; Dot ve yönetici sorunu buradan görüyor."]},
@@ -15341,7 +15343,7 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
  return html`<section class="explore project-flow">
   <header class="git8-head">
    <div class="git8-identity"><span class="git8-mark"><${Icon} n="automation" s=${24}/></span><div><h1>Git8</h1><p>Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder.</p></div></div>
-   ${auth.user?.admin&&html`<${DotButton}/>`}
+   <${DotButton}/>
    ${request.data&&html`<button type="button" ref=${createButton} class="btn git8-primary" aria-disabled=${busy} onClick=${()=>{if(busy)return;if(!editor||editor.id){openEditor();return}setSection("rules");requestAnimationFrame(()=>document.querySelector("#git8-rule-name")?.focus())}}><${Icon} n="plus" s=${17}/> Yeni otomasyon</button>`}
   </header>
   ${!apiOn&&(healthError?html`<div class="box" role="alert">Git8 sunucusuna ulaşılamadı. <button type="button" class="btn g s" onClick=${retry}>Tekrar dene</button></div>`:html`<p class="box" role="status">Git8 yükleniyor…</p>`)}
@@ -17325,36 +17327,41 @@ const VOX={audio:null,gen:0,controller:null,
  voices(){try{return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^tr/i.test(v.lang))}catch(e){return []}},
  score(v){const n=v.name||"";let s=0;if(/natural|neural/i.test(n))s+=60;if(/online/i.test(n))s+=25;if(/premium|enhanced|geliştirilmiş|gelişmiş/i.test(n))s+=45;if(/google/i.test(n))s+=30;if(/emel|ahmet|yelda|filiz|cem/i.test(n))s+=8;if(/espeak|compact|eloquence/i.test(n))s-=60;return s},
  best(){const vs=this.voices();return vs.find(v=>v.name===GS.ttsVoice)||[...vs].sort((a,b)=>this.score(b)-this.score(a))[0]||null},
- cloud(){return !!(window.__gmHealth&&window.__gmHealth.tts)&&GS.ttsCloud!==false},
+ cloud(){return !!(window.__gmHealth&&window.__gmHealth.tts||TOK.get())&&GS.ttsCloud!==false},
  stop(){this.gen++;this.controller?.abort();try{window.speechSynthesis?.cancel()}catch(e){}this.audio?.pause();this.audio=null},
  parts(t){const out=[];let cur="";(t.match(/[^.!?…;:]+[.!?…;:]*/g)||[t]).forEach(x=>{if((cur+x).length>200&&cur){out.push(cur.trim());cur=x}else cur+=x});if(cur.trim())out.push(cur.trim());return out},
  async say(text,o={}){this.stop();const id=this.gen;const clean=cpSpeakText(text);if(!clean)return;
-  if(GS.ttsCloud!==false&&!o.browser){
-   if(!this.cloud())return "Doğal ses şu anda kullanılamıyor.";
+  let cloudErr="";
+  if(GS.ttsCloud!==false&&!o.browser&&this.cloud()){
    const ctl=new AbortController();this.controller=ctl;const {signal}=ctl;
    let url,audio;
    try{
     const tk=TOK.get();const r=await fetch(API+"/api/ai/tts",{method:"POST",signal,headers:{"Content-Type":"application/json",...(tk?{Authorization:"Bearer "+tk}:{})},body:JSON.stringify({text:clean.slice(0,1200),voice:GS.ttsCloudVoice||DEFAULT_ASSISTANT_VOICE})});
-    if(!r.ok){const data=await r.json().catch(()=>({}));return r.status===429||/429/.test(data.error||"")?"Doğal ses sağlayıcısının kullanım sınırına ulaşıldı.":"Doğal ses üretilemedi."}
-    const blob=await r.blob();if(signal.aborted)return;
-    if(!blob.size||!blob.type.startsWith("audio/"))return "Oynatılabilir ses kaydı gelmedi.";
-    url=URL.createObjectURL(blob);audio=new Audio(url);audio.playbackRate=GS.ttsRate||1;this.audio=audio;
-    return await new Promise(resolve=>{
-     audio.onplaying=()=>o.onStart?.();audio.onended=()=>resolve();audio.onerror=()=>resolve("Ses kaydı oynatılamadı.");
-     signal.addEventListener("abort",()=>resolve(),{once:true});audio.play().catch(()=>resolve(signal.aborted?undefined:"Ses oynatılamadı. Dinle düğmesiyle tekrar başlat."));
-    });
-   }catch(e){if(!signal.aborted)return "Doğal sese bağlanılamadı."}
+    if(!r.ok){const data=await r.json().catch(()=>({}));cloudErr=r.status===429||/429/.test(data.error||"")?"Doğal ses kullanım sınırına ulaşıldı.":"Doğal ses üretilemedi."}
+    else{
+     const blob=await r.blob();if(signal.aborted)return;
+     if(!blob.size||!blob.type.startsWith("audio/")){cloudErr="Oynatılabilir ses kaydı gelmedi.";}
+     else{
+      url=URL.createObjectURL(blob);audio=new Audio(url);audio.playbackRate=GS.ttsRate||1;this.audio=audio;
+      const playErr=await new Promise(resolve=>{
+       audio.onplaying=()=>o.onStart?.();audio.onended=()=>resolve();audio.onerror=()=>resolve("Ses kaydı oynatılamadı.");
+       signal.addEventListener("abort",()=>resolve(),{once:true});audio.play().catch(()=>resolve(signal.aborted?undefined:"Ses oynatılamadı."));
+      });
+      if(!playErr||signal.aborted)return playErr;
+      cloudErr=playErr;
+     }
+    }
+   }catch(e){if(signal.aborted)return;cloudErr="Doğal sese bağlanılamadı."}
    finally{if(url)URL.revokeObjectURL(url);if(this.audio===audio)this.audio=null;if(this.controller===ctl)this.controller=null}
-   return;
   }
-  const s=window.speechSynthesis;if(!s||id!==this.gen)return;
-  const v=this.best();if(!v)return "Bu cihazda Türkçe tarayıcı sesi bulunamadı.";const ps=this.parts(clean);o.onStart?.();
+  const s=window.speechSynthesis;if(!s||id!==this.gen)return cloudErr||"Bu cihazda ses sentezi desteklenmiyor.";
+  const v=this.best();const ps=this.parts(clean);o.onStart?.();
   const ctl=new AbortController();this.controller=ctl;
   return new Promise(resolve=>{
    let i=0;const timer=setTimeout(()=>finish("Tarayıcı sesi zaman aşımına uğradı."),Math.max(4000,clean.length*95));
    const finish=(error)=>{clearTimeout(timer);if(this.controller===ctl)this.controller=null;resolve(error)};
    ctl.signal.addEventListener("abort",()=>finish(),{once:true});
-   const next=()=>{if(ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish("Tarayıcı sesi oynatılamadı.");s.speak(u)};
+   const next=()=>{if(ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish(cloudErr||"Tarayıcı sesi oynatılamadı.");try{s.resume?.();s.speak(u)}catch{finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}};
    next();
   })}};
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynthesis&&window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",()=>{})}catch(e){}
@@ -17603,7 +17610,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   setVoicePreparing(true);R.current.talking=true;
   const options={onStart:()=>{if(id!==voicePlay.current||!active())return;setVoicePreparing(false);setTalking(true)}};
   let error=await VOX.say(text,options);
-  if(error&&R.current.dot&&id===voicePlay.current&&active()&&GS.ttsCloud!==false&&VOX.best()){
+  if(error&&R.current.dot&&id===voicePlay.current&&active()&&GS.ttsCloud!==false){
    error=await VOX.say(text,{...options,browser:true});
   }
 
@@ -17821,7 +17828,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} isAdmin=${!!auth.user?.admin} openAccount=${dot.openAccount}
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
-   openRealtime=${auth.user?.admin?()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}:null}
+   openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}/>`;
  }
@@ -19335,14 +19342,21 @@ function App(){
  },[apiOn,auth.phase,auth.user?.id,auth.user?.github,auth.user?.canva,auth.user?.higgsfield,auth.user?.hostinger,auth.user?.google]);
 
  const openAuth=reason=>{LS.set("afterAuth",view);setAuthModal(reason||"")};
+ const pendingDotRef=useRef(null);
  function openDot(panel="call",returnStatus=null){
-  if(!workspaceReady)return;
+  if(!workspaceReady){pendingDotRef.current={panel,returnStatus};setMore(false);setSMenu(false);return}
+  pendingDotRef.current=null;
   setMore(false);
   setSMenu(false);
   const scope=cp&&pinnedChatScope||cpCtx().studyo.scope||generalChatScope(sessAcct);
   setDot({panel,returnStatus,scope});
   track("navigation_menu",{query:"dot"});
  }
+ useEffect(()=>{
+  if(!workspaceReady||!pendingDotRef.current)return;
+  const req=pendingDotRef.current;pendingDotRef.current=null;
+  openDot(req.panel,req.returnStatus);
+ },[workspaceReady]);
  useEffect(()=>{
   if(!workspaceReady||initialDot.current)return;
   initialDot.current=true;
@@ -19604,7 +19618,17 @@ function App(){
    window.dispatchEvent(new CustomEvent("gm:act",{detail:{a,done,active}}))};
   if(!active())return done(false);
   timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol"].includes(a.t)?600000:20000);
-  if(viewRef.current!=="studio"){setView("studio");navigation=setTimeout(fire,600)}else fire();
+  if(viewRef.current!=="studio"){
+   setView("studio");
+   let tries=0;
+   const waitStudio=()=>{
+    if(ok||!active())return done(false);
+    if(viewRef.current==="studio"&&window.__gmStudio?.acik){fire();return}
+    if(++tries>=50){fire();return}
+    navigation=setTimeout(waitStudio,80);
+   };
+   navigation=setTimeout(waitStudio,80);
+  }else fire();
  });
  const dotStudio={
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
@@ -19935,7 +19959,8 @@ function App(){
    </div>
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}><span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
-    ${mode==="musteri"&&html`<button type="button" class="ib gm-dot-trigger" aria-label="Dot'u aç" title="Dot ile konuş" onClick=${()=>openDot()}><${Icon} n="headphones" s=${18}/></button>`}
+    <button type="button" class="ib gm-dot-panel-trigger" aria-label="Dot çalışma asistanını aç" title="Dot Çalışma Asistanı · Tasarım, Dal & Web Tuvali (Alt+D)" onClick=${()=>dispatchEvent(new CustomEvent("gm:dot-open"))}><${Icon} n="sparkles" s=${18}/></button>
+    <button type="button" class="ib gm-dot-trigger" aria-label="Dot'u aç" title="Dot ile konuş" onClick=${()=>openDot()}><${Icon} n="headphones" s=${18}/></button>
     <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
     ${!cp&&!auth.user&&apiOn&&view==="ana"&&html`<div class="guest-auth noprint"><button type="button" class="btn g s" onClick=${()=>openAuth("")}>Giriş yap</button><button type="button" class="btn s ga-start" onClick=${()=>openAuth("__kayit")}>Ücretsiz başla</button></div>`}
     ${auth.user&&["studio","kod-ajani"].includes(view)&&!cp&&html`<span class="work-account" id="studio-utilities">${view==="kod-ajani"&&html`<div class="direct-tools" role="group" aria-label="Çalışma araçları">${[["kullanim","Kullanım","gem"],["etkinlik","Etkinlik","copy"],["more","Oturum işlemleri","history"]].map(([panel,label,icon])=>html`<${ToolButton} key=${panel} label=${label} icon=${icon} action=${()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:panel}))}/>`)}</div>`}</span>`}
@@ -19978,7 +20003,7 @@ function App(){
    onToggleChat=${()=>setCp(!cp)}
    onNewWork=${()=>newWork()}
    onSearch=${()=>setCmdk(true)}
-   onOpenDot=${()=>openDot()}
+   onOpenDot=${()=>dispatchEvent(new CustomEvent("gm:dot-open"))}
    onOpenSettings=${tab=>openSettings(tab)}
    onSwitchMode=${nextMode=>switchMode(nextMode)}
    onStudioPower=${triggerStudioPower}
@@ -20100,7 +20125,7 @@ function App(){
   ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
-  ${auth.user?.admin&&html`<${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio} openCall=${()=>openDot()}/>`}
+  <${DotHost} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} ttsAvailable=${!!health?.tts} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

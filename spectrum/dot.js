@@ -1,5 +1,5 @@
 (function () {
-  const endpoint = "/api/admin/dot";
+  const adminEndpoint = "/api/admin/dot";
   const labels = {
     acik: "Hazırlanıyor", calisiyor: "Çalışıyor", soru: "Yanıt bekliyor", hazir: "PR incelemeye hazır",
     test: "Test kontrolleri bekleniyor", sorun: "İş tamamlanamadı", durduruldu: "Durduruldu",
@@ -17,6 +17,83 @@
     { kind: "site", title: "Web Sitesi", sub: "Vitrin & Marka", starter: "Modern mimarlık ve tasarım stüdyosu için kurumsal web sitesi oluştur" },
     { kind: "game", title: "Oyun", sub: "Etkileşimli", starter: "Akıcı skor tablosu ve seviye sistemli tarayıcı mini oyunu oluştur" }
   ];
+  const DEFAULT_DESIGN_VARIANTS = [
+    { id: "safir-kinetik", name: "Safir Kinetik", vibe: "Parlak derin cam ve yumuşak geçişler", accent: "#38bdf8", bg: "#0b101b", surface: "#131b2b", text: "#eef3ff", radius: 16 },
+    { id: "editoryal", name: "Editoryal", vibe: "Yüksek kontrast ve temiz okuma", accent: "#2563eb", bg: "#f8fafc", surface: "#ffffff", text: "#0f172a", radius: 14 },
+    { id: "sicak-atolye", name: "Sıcak Atölye", vibe: "Doğal kum ve adaçayı vurgusu", accent: "#0d9488", bg: "#f5f4ef", surface: "#ffffff", text: "#182420", radius: 16 }
+  ];
+  const RECOMMENDED_SKILL_CHIPS = [
+    { id: "tasarim-dna", title: "Tasarım DNA", hint: "Düzenli aralık, yüksek kontrast ve temiz kart hiyerarşisi uygula." },
+    { id: "interaktif-onizleme", title: "Etkileşimli Akış", hint: "Tüm sekmeler, filtreler ve CTA düğmeleri canlı tepki versin." },
+    { id: "mobil-duyarli", title: "Mobil Uyum", hint: "Dar ekranlarda tek sütun akış ve >=44px dokunma hedefleri sağla." }
+  ];
+  const escHtml = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  const buildBlueprintPreviewHtml = (bp, variant, inspectMode, selectedSection, designNote) => {
+    const v = variant || DEFAULT_DESIGN_VARIANTS[0];
+    const title = escHtml(bp?.title || "Yeni Gitmapp Çalışması");
+    const summary = escHtml(bp?.summary || "Seçili tasarım yönüyle canlı önizleme. Bölümlere tıklayıp not ekleyebilirsin.");
+    const mods = (Array.isArray(bp?.modules) && bp.modules.length ? bp.modules : ["Ana Vitrin", "Akıllı Akış", "Canlı Özet"]).slice(0, 6);
+    const kindBadge = escHtml(KIND_LABELS[bp?.kind] || "Uygulama");
+    const noteText = escHtml(designNote || "");
+    const selAttr = sec => (selectedSection === sec ? "outline:2px solid " + escHtml(v.accent) + ";outline-offset:2px;" : "");
+    return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      *{box-sizing:border-box}
+      body{margin:0;padding:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:${escHtml(v.bg)};color:${escHtml(v.text)};font-size:13px;line-height:1.45}
+      .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:${v.radius}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.24);${selAttr("header")}}
+      .brand{display:flex;align-items:center;gap:8px;font-weight:700}
+      .dot{width:10px;height:10px;border-radius:999px;background:${escHtml(v.accent)}}
+      .pill{font-size:11px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,${escHtml(v.accent)} 18%,transparent);color:${escHtml(v.accent)};font-weight:600}
+      .hero{margin-top:10px;padding:16px;border-radius:${v.radius}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.24);${selAttr("hero")}}
+      .hero h1{margin:0 0 6px;font-size:18px;letter-spacing:-.02em}
+      .hero p{margin:0 0 12px;opacity:.82}
+      .cta-row{display:flex;gap:8px;flex-wrap:wrap}
+      .cta{border:0;border-radius:10px;padding:8px 13px;font-weight:600;cursor:pointer;background:${escHtml(v.accent)};color:${v.bg.startsWith("#f") ? "#ffffff" : "#061426"}}
+      .ghost{border:1px solid rgba(128,145,180,.35);border-radius:10px;padding:8px 12px;background:transparent;color:${escHtml(v.text)};cursor:pointer}
+      .grid{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;${selAttr("modules")}}
+      .card{padding:11px;border-radius:${Math.max(8, v.radius - 2)}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.22);cursor:pointer;transition:transform .15s}
+      .card:hover{transform:translateY(-1px)}
+      .card b{display:block;font-size:12.5px;margin-bottom:3px}
+      .card small{opacity:.72;font-size:11px}
+      .note{margin-top:10px;padding:9px 12px;border-radius:10px;border:1px dashed ${escHtml(v.accent)};font-size:11.5px;opacity:.92}
+      ${inspectMode ? "[data-section]{cursor:crosshair}[data-section]:hover{outline:1.5px dashed " + escHtml(v.accent) + "}" : ""}
+    </style></head><body>
+      <header class="top" data-section="header" data-title="Üst Çubuk"><div class="brand"><span class="dot"></span><span>${title}</span></div><span class="pill">${kindBadge} · ${escHtml(v.name)}</span></header>
+      <section class="hero" data-section="hero" data-title="Ana Sahne"><h1>${title}</h1><p>${summary}</p><div class="cta-row"><button type="button" class="cta" data-section="cta" data-title="Ana Eylem">Hemen Başla</button><button type="button" class="ghost" data-section="nav" data-title="İkincil Eylem">Detayları Gör</button></div></section>
+      <section class="grid" data-section="modules" data-title="Modüller">${mods.map((m, i) => `<article class="card" data-section="mod-${i}" data-title="${escHtml(m)}"><b>${escHtml(m)}</b><small>Etkileşimli bileşen</small></article>`).join("")}</section>
+      ${noteText ? `<div class="note">Not: ${noteText}</div>` : ""}
+      <script>document.addEventListener('click',function(e){var el=e.target.closest('[data-section]');if(!el)return;parent.postMessage({type:'gm-dot-select-section',section:el.getAttribute('data-section'),title:el.getAttribute('data-title')||el.getAttribute('data-section')},'*');});</script>
+    </body></html>`;
+  };
+  const buildGuestReply = raw => {
+    const text = String(raw || "").trim();
+    const low = text.toLowerCase();
+    const kind = /oyun|game|skor|arcade/i.test(low) ? "game" : /site|landing|kurumsal|vitrin|sayfa/i.test(low) ? "site" : "app";
+    const isSearch = /ara|araştır|web|örnek|rakip|https?:\/\//i.test(low);
+    const title = text.slice(0, 42).replace(/[.!?]+$/, "") || "Yeni Fikir";
+    const bp = {
+      title: title.charAt(0).toUpperCase() + title.slice(1),
+      kind,
+      platform: kind === "app" ? "mobil" : "web",
+      summary: "Önizleme tuvalinde 3 farklı görsel yön ve düzenlenebilir modüllerle hazırlandı.",
+      modules: kind === "game" ? ["Oyun Alanı", "Skor & Seviye", "Liderlik"] : kind === "site" ? ["Hero Vitrini", "Özellikler", "İletişim & Form"] : ["Ana Akış", "Yönetim Kartları", "Hızlı İşlem"],
+      variants: DEFAULT_DESIGN_VARIANTS,
+      skills: RECOMMENDED_SKILL_CHIPS.map(s => s.id),
+      prompt: text.length >= 8 ? text : `${text} için modern ve etkileşimli bir ${KIND_LABELS[kind].toLowerCase()} oluştur`
+    };
+    return {
+      id: "guest-reply-" + Date.now().toString(36),
+      role: "assistant",
+      channel: "text",
+      at: Date.now(),
+      final: true,
+      text: isSearch
+        ? "Web araştırması sekmesini tuvalde açtım. Hesabına giriş yaptığında canlı bulut yapay zekâ araması ve sohbet geçmişi de kaydedilir."
+        : "İlk tasarım taslağını sağdaki tuvalde canlı önizleme olarak hazırladım. Yön seçip doğrudan Stüdyo’da geliştirmeye devam edebilirsin.",
+      blueprint: bp,
+      ...(isSearch ? { webSearch: { query: text, autoPreview: true } } : {}),
+      suggestions: ["Varyantı değiştir", "Stüdyo’da Oluştur", "Web’de örnek ara"]
+    };
+  };
   const closeVoice = connection => {
     if (!connection) return;
     clearTimeout(connection.timeout);
@@ -139,8 +216,12 @@
       </button>`;
     }
 
-    function DotHost({ user, studio, openCall }) {
+    function DotHost({ user = null, isAdmin = undefined, ttsAvailable = false, myApps = [], openAuth = null, studio, openCall }) {
+      const adminMode = !!((isAdmin !== undefined ? isAdmin : user?.admin) && user?.id);
+      const endpoint = !user?.id ? "" : adminMode ? adminEndpoint : "/api/dot";
       const [open, setOpen] = useState(false);
+      const [minimized, setMinimized] = useState(false);
+      const [launchOpts, setLaunchOpts] = useState(null);
       const [projects, setProjects] = useState(null);
       const [project, setProject] = useState("");
       const [studioSession, setStudioSession] = useState(null);
@@ -158,6 +239,7 @@
 
       const dismiss = () => {
         setOpen(false);
+        setMinimized(false);
         trigger.current?.focus();
       };
 
@@ -171,6 +253,7 @@
       };
 
       const openStage = (view = "ozet", opts = {}) => {
+        if (!adminMode) return;
         setStage({
           open: true,
           view: view || "ozet",
@@ -188,14 +271,15 @@
       const dismissNotice = async (notice, status = "dismissed") => {
         if (!notice?.id) return;
         setNotices(prev => prev.filter(n => n.id !== notice.id));
-        try { await api("POST", endpoint + "/notices/" + encodeURIComponent(notice.id) + "/ack", { status }); } catch { }
+        if (!adminMode) return;
+        try { await api("POST", adminEndpoint + "/notices/" + encodeURIComponent(notice.id) + "/ack", { status }); } catch { }
       };
 
       const handleNoticeAction = async (notice, actionId) => {
-        if (!notice) return;
+        if (!notice || !adminMode) return;
         if (actionId === "save_note") {
           try {
-            await api("POST", endpoint + "/notes", {
+            await api("POST", adminEndpoint + "/notes", {
               title: notice.title,
               body: notice.summary + (notice.detail ? "\n\n" + notice.detail : ""),
               tags: [notice.kind || "bildirim"],
@@ -210,7 +294,7 @@
         if (actionId === "reply_mail" && notice.refId) {
           await dismissNotice(notice, "acted");
           try {
-            const msg = (await api("GET", endpoint + "/mail/messages/" + encodeURIComponent(notice.refId))).message;
+            const msg = (await api("GET", adminEndpoint + "/mail/messages/" + encodeURIComponent(notice.refId))).message;
             openStage("mail", {
               focusId: msg.id,
               draftPrefill: {
@@ -228,6 +312,7 @@
         if (actionId === "remind") {
           await dismissNotice(notice, "acted");
           setTalkNotice({ ...notice, preset: "Bu bildirimi bana ne zaman hatırlatmanı istersin? (" + notice.title + ")" });
+          setMinimized(false);
           setOpen(true);
           return;
         }
@@ -239,6 +324,7 @@
 
       const handleNoticeTalk = notice => {
         setTalkNotice(notice);
+        setMinimized(false);
         setOpen(true);
         if (voiceBridge.current.announceNotice && voiceStatus !== "closed") {
           voiceBridge.current.announceNotice(notice);
@@ -247,20 +333,37 @@
 
       useEffect(() => {
         const reveal = event => {
-          if (event.detail?.project !== undefined) setProject(event.detail.project || "");
+          if (event.detail?.project !== undefined && adminMode) setProject(event.detail.project || "");
+          else if (!adminMode) setProject("");
           else setProject("");
           setStudioSession(studio.current());
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = event.detail?.trigger || document.activeElement;
+          setLaunchOpts(event.detail && typeof event.detail === "object" ? event.detail : null);
+          setMinimized(false);
           setOpen(true);
+          window.GitmappDotAudio?.unlock?.();
+          window.GitmappDotAudio?.cue?.("wake");
           onEvent?.("open");
+        };
+        const onAltShortcut = event => {
+          if (event.altKey && !event.ctrlKey && !event.metaKey && String(event.key || "").toLowerCase() === "d") {
+            event.preventDefault();
+            if (open && !minimized) setOpen(false);
+            else {
+              setMinimized(false);
+              setOpen(true);
+              window.GitmappDotAudio?.unlock?.();
+              window.GitmappDotAudio?.cue?.("wake");
+            }
+          }
         };
         const openStageEv = event => openStage(event.detail?.view || "ozet", event.detail || {});
         const fromNotification = () => {
           const hash = location.hash.slice(1);
           const params = new URLSearchParams(hash.split("?")[1] || "");
           const mailReturn = params.get("dotMail");
-          if (mailReturn) {
+          if (mailReturn && adminMode) {
             params.delete("dotMail");
             history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
             openStage("mail", { action: "yenile" });
@@ -269,6 +372,7 @@
           if (!id || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) return;
           trigger.current = null;
           setReminder(id);
+          setMinimized(false);
           setOpen(true);
           params.delete("dot");
           history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
@@ -276,19 +380,22 @@
         addEventListener("gm:dot-open", reveal);
         addEventListener("gm:dot-stage", openStageEv);
         addEventListener("hashchange", fromNotification);
+        addEventListener("keydown", onAltShortcut);
         fromNotification();
         return () => {
           removeEventListener("gm:dot-open", reveal);
           removeEventListener("gm:dot-stage", openStageEv);
           removeEventListener("hashchange", fromNotification);
+          removeEventListener("keydown", onAltShortcut);
         };
-      }, []);
+      }, [adminMode, open, minimized]);
 
-      // Proaktif 3B bildirim akışı (SSE + ilk okunmamış yükleme)
+      // Proaktif 3B bildirim akışı (yalnız yönetici için SSE + okunmamış yükleme)
       useEffect(() => {
+        if (!adminMode) { setNotices([]); return; }
         const ctrl = new AbortController();
         let retryTimer = null;
-        api("GET", endpoint + "/notices", undefined, ctrl.signal).then(res => {
+        api("GET", adminEndpoint + "/notices", undefined, ctrl.signal).then(res => {
           if (ctrl.signal.aborted) return;
           const list = res?.notices || [];
           for (const item of list) seenNotices.current.add(item.id);
@@ -299,7 +406,7 @@
           if (ctrl.signal.aborted) return;
           try {
             const tok = typeof getToken === "function" ? getToken() : "";
-            const response = await fetch((apiBase || "") + endpoint + "/events", {
+            const response = await fetch((apiBase || "") + adminEndpoint + "/events", {
               headers: { Accept: "text/event-stream", ...(tok ? { Authorization: "Bearer " + tok } : {}) },
               signal: ctrl.signal
             });
@@ -339,7 +446,7 @@
           clearTimeout(retryTimer);
           ctrl.abort();
         };
-      }, [user.id]);
+      }, [user?.id, adminMode]);
 
       useEffect(() => {
         if (!open) return;
@@ -358,7 +465,7 @@
         };
       }, [open, studio]);
       useEffect(() => {
-        if (!open) return;
+        if (!open || !adminMode) { setProjects([]); return; }
         const request = new AbortController();
         api("GET", "/api/agent/projects", undefined, request.signal).then(result => {
           setProjects(result.projects);
@@ -366,7 +473,7 @@
           setError("");
         }).catch(error => { if (!request.signal.aborted) setError(error.message); });
         return () => request.abort();
-      }, [open]);
+      }, [open, adminMode]);
       // v6.116.0 — Dot Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
       // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
@@ -390,7 +497,7 @@
           if (d.type === "exhausted") { void escalate(run, d.note); return; }
           if (d.type === "ask") {
             say("Onayın gerekiyor", d.note, "urgent");
-            setStudioSession(studio.current()); setLiveScreen(studio.describe() || null); setOpen(true);
+            setStudioSession(studio.current()); setLiveScreen(studio.describe() || null); setMinimized(false); setOpen(true);
             return;
           }
           say("Dot Koruyucu devrede", d.note);
@@ -405,14 +512,14 @@
         };
         addEventListener("gm:studio-run", onRun);
         return () => { removeEventListener("gm:studio-run", onRun); clearTimeout(guardian.current.timer); };
-      }, [user.id]);
+      }, [user?.id, adminMode]);
       // v6.117.0 — Denemeler tükenince Dot sıradaki adımı kendisi başlatır: Kod Ajanı'na devir, adımlara bölme ya da kontrol.
       // Auto kipte 10 sn geri sayım (Vazgeç ile durur); Onaylı kipte yalnız düğme. Birleştirme/yayın burada yok.
       const escalate = async (run, note) => {
         const G = window.GitmappDotGuardian, live = studioLive.current;
         const ctx = live.escalationContext?.() || {};
         let project = null;
-        if (ctx.repo) {
+        if (ctx.repo && adminMode) {
           try { project = (await api("GET", "/api/agent/projects")).projects?.find(p => p.repo === ctx.repo) || null; } catch { }
         }
         let policy = "auto"; try { policy = localStorage.getItem("gmDotPolicy") || "auto"; } catch { }
@@ -420,6 +527,7 @@
         onEvent?.("guardian_escalate_" + (step?.kind || "none"));
         if (!step) {
           pushNotice({ id: "guardian-" + Date.now().toString(36), kind: "guardian", priority: "urgent", title: "Dot yardım için hazır", summary: note + " İsteği küçültmeyi ya da başka bir yol seçmeyi birlikte konuşalım." });
+          setMinimized(false);
           setOpen(true);
           return;
         }
@@ -430,10 +538,10 @@
         setGuardCard(c => c && c.id === card.id ? { ...c, state: "running", left: 0 } : c);
         onEvent?.("guardian_step_" + card.kind);
         try {
-          if (card.kind === "handoff") {
+          if (card.kind === "handoff" && adminMode) {
             const id = "guard-" + card.id + Math.random().toString(36).slice(2, 8);
-            await api("POST", endpoint + "/work", { project: card.project.id, id, text: card.text });
-            setProject(card.project.id); setOpen(true);
+            await api("POST", adminEndpoint + "/work", { project: card.project.id, id, text: card.text });
+            setProject(card.project.id); setMinimized(false); setOpen(true);
           } else if (card.kind === "split") {
             if (live.current()?.id !== card.session) throw new Error("Stüdyo oturumu değişti.");
             const r = await live.split?.(card.text);
@@ -467,12 +575,12 @@
             <button type="button" class="btn g s" onClick=${() => { onEvent?.("guardian_step_cancel"); setGuardCard(null); }}>Vazgeç</button>
           </div>`}
           ${guardCard.state === "failed" && html`<div class="gm-dot-float-actions">
-            <button type="button" class="btn s" onClick=${() => { setGuardCard(null); setOpen(true); }}><${Icon} n="headphones" s=${14}/> Dot ile konuş</button>
+            <button type="button" class="btn s" onClick=${() => { setGuardCard(null); setMinimized(false); setOpen(true); }}><${Icon} n="headphones" s=${14}/> Dot ile konuş</button>
           </div>`}
         </article>
       </div>`;
       const activeNotice = notices[0] || null;
-      const stageApi = {
+      const stageApi = adminMode ? {
         openStage,
         stageContextRef,
         activeNotice,
@@ -482,10 +590,10 @@
         talkNotice,
         clearTalkNotice: () => setTalkNotice(null),
         templateCount: Array.isArray(templates) ? templates.length : 0
-      };
+      } : null;
 
       return html`
-        ${DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
+        ${adminMode && DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
           notice=${activeNotice}
           voiceOpen=${voiceStatus !== "closed"}
           onDismiss=${dismissNotice}
@@ -493,27 +601,30 @@
           onTalk=${handleNoticeTalk}
         />`}
         ${guardianCard}
-        ${DotStage && html`<${DotStage}
+        ${adminMode && DotStage && html`<${DotStage}
           open=${stage.open}
           initialView=${stage.view}
           focusId=${stage.focusId}
           command=${stage.command}
           voiceStatus=${voiceStatus}
           onClose=${() => setStage(s => ({ ...s, open: false }))}
-          onOpenDot=${() => setOpen(true)}
+          onOpenDot=${() => { setMinimized(false); setOpen(true); }}
           onNoticeCreated=${n => pushNotice(n)}
           onContextChange=${ctx => {
             stageContextRef.current = ctx;
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} key=${user.id + ":" + (project || "live")} project=${project} projects=${projects}
+        ${open && html`<${DotPanel} key=${(user?.id || "guest") + ":" + (project || "live")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} ttsAvailable=${ttsAvailable} myApps=${myApps} openAuth=${openAuth}
+          launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
+          project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
           stageApi=${stageApi} templates=${templates} openCall=${() => { dismiss(); openCall(); }}/>`}
       `;
     }
 
-    function DotPanel({ project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [] }) {
+    function DotPanel({ endpoint = adminEndpoint, user = null, isAdmin = true, ttsAvailable = false, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [] }) {
+      const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
@@ -528,16 +639,66 @@
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
       const [guard, setGuard] = useState(() => window.GitmappDotGuardian?.enabled() ?? false);
       const [sysCtx, setSysCtx] = useState(null);
+      const [audioState, setAudioState] = useState(() => window.GitmappDotAudio?.getState?.() || { muted: false, speaking: false, thinking: false, listening: false });
+      const [speechActive, setSpeechActive] = useState(false);
+      const [typingPaused, setTypingPaused] = useState(false);
+      const [canvasOpen, setCanvasOpen] = useState(false);
+      const [canvasTab, setCanvasTab] = useState("design");
+      const [mobilePane, setMobilePane] = useState("chat");
+      const [activeBlueprint, setActiveBlueprint] = useState(() => ({
+        title: "Yeni Proje Vitrini", kind: "app", platform: "web",
+        summary: "Renk yönü seç, bölümlere dokunup not ekle ve tek tıkla Stüdyo’ya aktar.",
+        modules: ["Ana Vitrin", "Akıllı Akış", "Canlı Özet"],
+        variants: DEFAULT_DESIGN_VARIANTS,
+        skills: RECOMMENDED_SKILL_CHIPS.map(s => s.id),
+        prompt: "", variantIdx: 0, device: "desktop", inspectMode: false, selectedSection: "", designNote: ""
+      }));
+      const [webState, setWebState] = useState({ query: "", url: "", loading: false, results: [], selectedUrl: "", previewHtml: "", liveMeta: null, note: "", error: "" });
+      const [branchState, setBranchState] = useState({ appId: "", source: "auto", loading: false, data: null, selected: [], mergePreview: null, prTitle: "", prBody: "", prCreating: false, merging: false, confirmMerge: false, error: "", success: "" });
+      const [notesState, setNotesState] = useState({ loading: false, items: [], title: "", body: "", saving: false, error: "" });
+      const [verifyOpen, setVerifyOpen] = useState(false);
+      const [verifyUrl, setVerifyUrl] = useState("");
+      const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+      const [dragging, setDragging] = useState(false);
+      const [orbPos, setOrbPos] = useState({ right: 20, bottom: 20 });
+      const orbDragRef = useRef(null);
+      const speechRecRef = useRef(null);
+      const lastInputWasVoice = useRef(false);
       useEffect(() => {
         const rootEl = document.documentElement;
-        if (docked) rootEl.dataset.gmDotDocked = "1";
+        const dockActive = docked && !minimized;
+        if (dockActive) rootEl.dataset.gmDotDocked = "1";
         else delete rootEl.dataset.gmDotDocked;
-        try { window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: docked, source: "dot" } })); } catch {}
+        try { window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: dockActive, source: "dot" } })); } catch {}
         return () => {
           delete rootEl.dataset.gmDotDocked;
           try { window.dispatchEvent(new CustomEvent("gm:right-panel-state", { detail: { open: false, source: "dot" } })); } catch {}
         };
-      }, [docked]);
+      }, [docked, minimized]);
+      useEffect(() => {
+        const unsub = window.GitmappDotAudio?.onChange?.(s => setAudioState(s));
+        return () => { unsub?.(); window.GitmappDotAudio?.stopThinking?.(); };
+      }, []);
+      useEffect(() => {
+        if (pending === "chat" || status === "connecting") window.GitmappDotAudio?.startThinking?.();
+        else window.GitmappDotAudio?.stopThinking?.();
+      }, [pending, status]);
+      useEffect(() => {
+        if (!draft.trim() || pending === "chat" || status !== "closed" || speechActive) { setTypingPaused(false); return; }
+        setTypingPaused(false);
+        const t = setTimeout(() => { setTypingPaused(true); window.GitmappDotAudio?.cue?.("pause"); }, 1800);
+        return () => clearTimeout(t);
+      }, [draft, pending, status, speechActive]);
+      useEffect(() => {
+        const onFrameMsg = ev => {
+          const d = ev?.data;
+          if (!d || d.type !== "gm-dot-select-section" || !d.section) return;
+          setActiveBlueprint(prev => ({ ...prev, selectedSection: String(d.section || ""), inspectMode: true }));
+          setNotice(`Seçilen alan: ${d.title || d.section} — tasarım notunu ekleyip Stüdyo’ya aktarabilirsin.`);
+        };
+        addEventListener("message", onFrameMsg);
+        return () => removeEventListener("message", onFrameMsg);
+      }, []);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
@@ -574,11 +735,15 @@
       if (reminder) reminderTarget.current = reminder;
       const ready = ["ready", "listening", "speaking"].includes(status);
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
-      const pushAvailable = device.notifySupported() && "PushManager" in window;
+      const speechRecAvailable = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      const pushAvailable = !!endpoint && device.notifySupported() && "PushManager" in window;
       const context = { project, studio: studio?.id, studioTitle: studio?.title };
-      const toggleDocked = () => setDocked(prev => { const next = !prev; try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {} return next; });
+      const toggleDocked = () => setDocked(prev => { const next = !prev; try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {} if (next) setDragOffset({ x: 0, y: 0 }); return next; });
       const togglePolicy = () => setPolicy(prev => { const next = prev === "auto" ? "approved" : "auto"; try { localStorage.setItem("gmDotPolicy", next); } catch {} return next; });
-      const request = (method, path, body, signal = lifetime.current?.signal) => api(method, endpoint + path, body, signal);
+      const request = (method, path, body, signal = lifetime.current?.signal) => {
+        if (!endpoint) return Promise.reject(new Error("Bu işlem için giriş yapman gerekiyor."));
+        return api(method, endpoint + path, body, signal);
+      };
       const mergeMessages = items => {
         const previous = latestMessages.current;
         const combined = new Map(previous.map(message => [message.id, message]));
@@ -606,6 +771,19 @@
         }
       };
       const load = async signal => {
+        if (!endpoint) {
+          const guestSnap = {
+            messages: latestMessages.current,
+            work: null,
+            voice: false,
+            tts: true,
+            myApps: Array.isArray(myApps) ? myApps : [],
+            recommendedSkills: RECOMMENDED_SKILL_CHIPS,
+            reminders: []
+          };
+          setSnapshot(guestSnap);
+          return guestSnap;
+        }
         const generation = ++stateRequest.current;
         const target = reminderTarget.current ? "&reminder=" + encodeURIComponent(reminderTarget.current) : "";
         const data = await request("GET", "/state" + query(project, studio?.id) + target, undefined, signal);
@@ -618,17 +796,17 @@
       useEffect(() => {
         const controller = new AbortController();
         lifetime.current = controller;
-        panel.current?.focus();
+        if (!minimized) panel.current?.focus();
         let timer;
         const poll = async () => {
           try { await load(controller.signal); }
           catch (error) { if (!controller.signal.aborted) setError(error.message); }
-          if (!controller.signal.aborted) timer = setTimeout(poll, active(work.current?.status) || work.current?.queued ? 2000 : 8000);
+          if (!controller.signal.aborted && endpoint) timer = setTimeout(poll, active(work.current?.status) || work.current?.queued ? 2000 : 8000);
         };
         poll();
-        const onPageHide = () => stopVoice();
+        const onPageHide = () => { stopVoice(); speechRecRef.current?.abort?.(); };
         const onVisible = () => {
-          if (!document.hidden && !controller.signal.aborted) load(controller.signal).catch(() => {});
+          if (!document.hidden && endpoint && !controller.signal.aborted) load(controller.signal).catch(() => {});
         };
         addEventListener("pagehide", onPageHide);
         document.addEventListener("visibilitychange", onVisible);
@@ -638,12 +816,13 @@
           const connection = voice.current;
           voice.current = null;
           closeVoice(connection);
+          speechRecRef.current?.abort?.();
           removeEventListener("pagehide", onPageHide);
           document.removeEventListener("visibilitychange", onVisible);
         };
       }, []);
       useEffect(() => {
-        if (!remindersOpen || !pushAvailable || pushSetup) return;
+        if (!remindersOpen || !pushAvailable || pushSetup || !endpoint) return;
         const controller = new AbortController();
         const prepare = async () => {
           const registration = await navigator.serviceWorker.ready;
@@ -658,7 +837,7 @@
           if (!controller.signal.aborted) setPushSetup({ error: error.message || "Bildirim ayarları alınamadı." });
         });
         return () => controller.abort();
-      }, [remindersOpen, pushAvailable, pushSetup]);
+      }, [remindersOpen, pushAvailable, pushSetup, endpoint]);
       useEffect(() => {
         if (reminder) load().catch(() => {});
       }, [reminder]);
@@ -788,6 +967,7 @@
       }
       const saveMessage = async message => {
         mergeMessages([message]);
+        if (!endpoint) return;
         try { await request("POST", "/messages", { ...message, ...context }); }
         catch (error) { if (!lifetime.current?.signal.aborted) setError("Sohbet geçmişi kaydedilemedi. " + error.message); }
       };
@@ -983,8 +1163,9 @@
         if (item.name === "notlari_getir") {
           const qs = args?.arama ? "?q=" + encodeURIComponent(args.arama) : "";
           const data = await request("GET", "/notes" + qs);
+          const list = data?.notes || data?.items || [];
           stageApi?.openStage("notlar");
-          return { toplam: (data.notes || []).length, notlar: (data.notes || []).slice(0, 8).map(n => ({ id: n.id, baslik: n.title, icerik: n.body.slice(0, 200), etiketler: n.tags })) };
+          return { toplam: list.length, notlar: list.slice(0, 8).map(n => ({ id: n.id, baslik: n.title, icerik: n.body.slice(0, 200), etiketler: n.tags })) };
         }
         if (item.name === "uygulama_envanteri") {
           const scope = String(args?.kapsam || "all");
@@ -1187,13 +1368,307 @@
           if (!lifetime.current?.signal.aborted) setPending(null);
         }
       }
-      const sendTextContent = async rawText => {
+      const loadNotes = async () => {
+        if (!notesEndpoint) {
+          let localItems = [];
+          try { localItems = JSON.parse(localStorage.getItem("gm.dot.guestNotes") || "[]"); } catch { localItems = []; }
+          setNotesState(s => ({ ...s, loading: false, items: Array.isArray(localItems) ? localItems : [], error: "" }));
+          return;
+        }
+        setNotesState(s => ({ ...s, loading: true, error: "" }));
+        try {
+          const res = await api("GET", notesEndpoint, undefined, lifetime.current?.signal);
+          setNotesState(s => ({ ...s, loading: false, items: res?.items || res?.notes || [], error: "" }));
+        } catch (err) {
+          setNotesState(s => ({ ...s, loading: false, error: err?.message || "Notlar yüklenemedi." }));
+        }
+      };
+
+      const saveNoteItem = async (noteTitle, noteBody, refKind = "canvas", refId = "") => {
+        const titleTxt = String(noteTitle || "").trim();
+        const bodyTxt = String(noteBody || "").trim();
+        if (!titleTxt && !bodyTxt) return false;
+        setNotesState(s => ({ ...s, saving: true, error: "" }));
+        try {
+          if (!notesEndpoint) {
+            const localItem = { id: "gn_" + Date.now().toString(36), title: titleTxt || bodyTxt.slice(0, 60), body: bodyTxt || titleTxt, tags: [refKind], created: Date.now() };
+            let prev = [];
+            try { prev = JSON.parse(localStorage.getItem("gm.dot.guestNotes") || "[]"); } catch { prev = []; }
+            const next = [localItem, ...(Array.isArray(prev) ? prev : [])].slice(0, 40);
+            try { localStorage.setItem("gm.dot.guestNotes", JSON.stringify(next)); } catch { }
+            setNotesState(s => ({ ...s, saving: false, items: next, title: "", body: "" }));
+            setNotice("Not tarayıcıda kaydedildi. Hesabına giriş yaptığında buluta da kaydedilir.");
+            return true;
+          }
+          await api("POST", notesEndpoint, { title: titleTxt || bodyTxt.slice(0, 60), body: bodyTxt || titleTxt, tags: [refKind], refKind, refId });
+          setNotesState(s => ({ ...s, saving: false, title: "", body: "" }));
+          setNotice("Not kaydedildi.");
+          await loadNotes();
+          return true;
+        } catch (err) {
+          setNotesState(s => ({ ...s, saving: false, error: err?.message || "Not kaydedilemedi." }));
+          return false;
+        }
+      };
+
+      const deleteNoteItem = async id => {
+        if (!id) return;
+        try {
+          if (!notesEndpoint) {
+            let prev = [];
+            try { prev = JSON.parse(localStorage.getItem("gm.dot.guestNotes") || "[]"); } catch { prev = []; }
+            const next = (Array.isArray(prev) ? prev : []).filter(n => n.id !== id);
+            try { localStorage.setItem("gm.dot.guestNotes", JSON.stringify(next)); } catch { }
+            setNotesState(s => ({ ...s, items: next }));
+            return;
+          }
+          await api("DELETE", notesEndpoint + "/" + encodeURIComponent(id));
+          await loadNotes();
+        } catch (err) {
+          setNotesState(s => ({ ...s, error: err?.message || "Not silinemedi." }));
+        }
+      };
+
+      const previewWebUrl = async targetUrl => {
+        const cleanUrl = String(targetUrl || "").trim();
+        if (!cleanUrl) return;
+        setWebState(s => ({ ...s, selectedUrl: cleanUrl, loading: true, error: "" }));
+        try {
+          let htmlDoc = "";
+          let meta = null;
+          if (user?.id) {
+            try {
+              const exp = await api("POST", "/api/explorer/live", { url: cleanUrl, device: "desktop" }, lifetime.current?.signal);
+              if (exp?.html) htmlDoc = exp.html;
+              meta = { title: exp?.title || "", summary: exp?.summary || "", palette: exp?.palette || exp?.designProfile?.palette || [] };
+            } catch { }
+          }
+          if (!htmlDoc && endpoint) {
+            try {
+              const ver = await request("POST", "/verify-live", { url: cleanUrl });
+              meta = { ...(meta || {}), title: meta?.title || cleanUrl, summary: ver?.summary || "", ok: ver?.ok, status: ver?.status };
+            } catch { }
+          }
+          if (!htmlDoc) {
+            const safeTitle = escHtml(meta?.title || cleanUrl);
+            const safeSum = escHtml(meta?.summary || "Sayfa bilgileri incelendi. Not ekleyip Stüdyo’ya referans olarak aktarabilirsin.");
+            const palette = (meta?.palette || ["#38bdf8", "#6366f1", "#0f172a"]).slice(0, 4);
+            htmlDoc = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>body{margin:0;padding:18px;font-family:system-ui,sans-serif;background:#0e1422;color:#eef3ff} .card{padding:16px;border-radius:14px;background:#161f33;border:1px solid #2a3752} .sw{display:flex;gap:6px;margin-top:12px} .sw i{display:inline-block;width:20px;height:20px;border-radius:6px} small{opacity:.75;word-break:break-all}</style></head><body><div class="card"><small>${escHtml(cleanUrl)}</small><h2 style="margin:6px 0 8px;font-size:17px">${safeTitle}</h2><p style="margin:0;opacity:.88;font-size:13px">${safeSum}</p><div class="sw">${palette.map(c => `<i style="background:${escHtml(c)}"></i>`).join("")}</div></div></body></html>`;
+          }
+          window.GitmappDotAudio?.cue?.("preview");
+          setWebState(s => ({ ...s, loading: false, selectedUrl: cleanUrl, previewHtml: htmlDoc, liveMeta: meta }));
+        } catch (err) {
+          setWebState(s => ({ ...s, loading: false, error: err?.message || "Sayfa önizlenemedi." }));
+        }
+      };
+
+      const runWebSearch = async (rawQuery, explicitUrl = "") => {
+        const qTxt = String(rawQuery ?? webState.query ?? "").trim();
+        const urlOverride = String(explicitUrl || (/^https?:\/\//i.test(qTxt) ? qTxt : "")).trim();
+        if (!qTxt && !urlOverride) return;
+        setCanvasTab("web");
+        setCanvasOpen(true);
+        setMobilePane("canvas");
+        setWebState(s => ({ ...s, query: qTxt || urlOverride, loading: true, error: "" }));
+        try {
+          let sources = [];
+          if (qTxt && !/^https?:\/\//i.test(qTxt)) {
+            const res = await api("POST", "/api/research/web", { query: qTxt }, lifetime.current?.signal);
+            sources = Array.isArray(res?.sources) ? res.sources : [];
+          }
+          const firstUrl = urlOverride || sources[0]?.url || "";
+          setWebState(s => ({ ...s, results: sources, selectedUrl: firstUrl, loading: !!firstUrl, error: !firstUrl && !sources.length ? "Sonuç bulunamadı; başka bir arama dene." : "" }));
+          if (firstUrl) await previewWebUrl(firstUrl);
+          else setWebState(s => ({ ...s, loading: false }));
+        } catch (err) {
+          setWebState(s => ({ ...s, loading: false, error: err?.message || "Canlı web araması yapılamadı." }));
+        }
+      };
+
+      const loadBranches = async (appIdOverride = "", sourceOverride = "") => {
+        const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
+        const targetId = appIdOverride || branchState.appId || appList[0]?.id || "";
+        const src = sourceOverride || branchState.source || "auto";
+        if (!endpoint) {
+          setBranchState(s => ({ ...s, loading: false, data: null, error: "Proje dallarını görmek için giriş yap." }));
+          return;
+        }
+        if (!targetId) {
+          setBranchState(s => ({ ...s, loading: false, data: null, error: "Henüz kayıtlı uygulama yok. Önce Stüdyo’da bir çalışma oluştur." }));
+          return;
+        }
+        setBranchState(s => ({ ...s, appId: targetId, source: src, loading: true, error: "", success: "", confirmMerge: false }));
+        try {
+          const qs = src !== "auto" ? "?source=" + encodeURIComponent(src) : "";
+          const data = await request("GET", "/apps/" + encodeURIComponent(targetId) + "/branches" + qs);
+          const preselect = (data?.branches || []).filter(b => !b.isDefault && (b.ahead || 0) > 0).slice(0, 3).map(b => b.name);
+          setBranchState(s => ({
+            ...s,
+            appId: targetId,
+            loading: false,
+            data,
+            selected: preselect.length ? preselect : s.selected.filter(n => (data?.branches || []).some(b => b.name === n)),
+            prTitle: preselect.length ? "Dot önerisi: " + preselect.join(" + ") : "",
+            prBody: preselect.length ? "Dot üzerinden incelenip seçilen çalışma dallarının birleşim isteği." : ""
+          }));
+        } catch (err) {
+          setBranchState(s => ({ ...s, loading: false, error: err?.message || "Dallar okunamadı." }));
+        }
+      };
+
+      const previewBranchesMerge = async (namesOverride = null) => {
+        const data = branchState.data;
+        const appId = branchState.appId || data?.app?.id;
+        const sel = Array.isArray(namesOverride) ? namesOverride : branchState.selected;
+        if (!appId || !data || !sel.length) return;
+        setBranchState(s => ({ ...s, busy: "preview", error: "", success: "" }));
+        try {
+          const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(sel.join(",")) + "&into=" + encodeURIComponent(data.defaultBranch || "main") + "&source=" + encodeURIComponent(data.source || "gitmapp"));
+          setBranchState(s => ({ ...s, busy: "", mergePreview: mp, confirmMerge: false }));
+          window.GitmappDotAudio?.cue?.("preview");
+        } catch (err) {
+          setBranchState(s => ({ ...s, busy: "", error: err?.message || "Birleşim önizlemesi alınamadı." }));
+        }
+      };
+
+      const createBranchPr = async () => {
+        const data = branchState.data;
+        const appId = branchState.appId || data?.app?.id;
+        const sel = branchState.selected;
+        if (!appId || !data || !sel.length) return;
+        setBranchState(s => ({ ...s, prCreating: true, error: "", success: "" }));
+        try {
+          let pr;
+          if (sel.length === 1) {
+            pr = await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls", {
+              repo: data.app?.githubRepo,
+              head: sel[0],
+              base: data.defaultBranch || "main",
+              title: branchState.prTitle || sel[0],
+              body: branchState.prBody || "Dot üzerinden açılan çekme isteği."
+            });
+          } else {
+            const heads = Object.fromEntries((branchState.mergePreview?.branches || []).map(b => [b.name, b.head]));
+            if (!heads[data.defaultBranch || "main"]) {
+              const mainB = (data.branches || []).find(b => b.isDefault);
+              if (mainB?.head) heads[data.defaultBranch || "main"] = mainB.head;
+            }
+            pr = await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/together", {
+              source: "github",
+              repo: data.app?.githubRepo,
+              branches: sel.slice(0, 5),
+              into: data.defaultBranch || "main",
+              heads
+            });
+          }
+          setBranchState(s => ({ ...s, prCreating: false, success: pr?.url ? `PR #${pr.number || ""} açıldı` : "PR oluşturuldu." }));
+          await loadBranches(appId);
+        } catch (err) {
+          setBranchState(s => ({ ...s, prCreating: false, error: err?.message || "PR açılamadı. Önce birleşimi önizleyip depo iznini kontrol et." }));
+        }
+      };
+
+      const confirmBranchMerge = async () => {
+        const data = branchState.data;
+        const appId = branchState.appId || data?.app?.id;
+        const targetBranch = branchState.selected[0];
+        if (!appId || !data || !targetBranch) return;
+        setBranchState(s => ({ ...s, merging: true, error: "", success: "" }));
+        try {
+          if (data.source === "gitmapp") {
+            const brObj = (data.branches || []).find(b => b.name === targetBranch);
+            const mainObj = (data.branches || []).find(b => b.isDefault);
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge", {
+              source: "gitmapp",
+              from: targetBranch,
+              into: data.defaultBranch || "main",
+              head: brObj?.head,
+              intoHead: mainObj?.head
+            });
+            setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} onaylı olarak ${data.defaultBranch || "main"} dalına birleştirildi.` }));
+            await loadBranches(appId);
+          } else {
+            const openPr = (data.pulls || []).find(p => p.head === targetBranch && p.state === "open");
+            if (!openPr) throw new Error("GitHub dalları önce PR açılarak birleştirilir.");
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge", { repo: data.app?.githubRepo });
+            setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} onaylı olarak birleştirildi.` }));
+            await loadBranches(appId);
+          }
+        } catch (err) {
+          setBranchState(s => ({ ...s, merging: false, confirmMerge: false, error: err?.message || "Birleştirme tamamlanamadı." }));
+        }
+      };
+
+      const startSpeechDictation = () => {
+        if (speechActive) {
+          speechRecRef.current?.stop?.();
+          setSpeechActive(false);
+          return;
+        }
+        const rec = window.GitmappDotAudio?.createRecognizer?.({
+          lang: "tr-TR",
+          onState: on => setSpeechActive(!!on),
+          onResult: ({ text }) => { if (text) setDraft(text); },
+          onFinal: finalTxt => {
+            if (!finalTxt) return;
+            lastInputWasVoice.current = true;
+            void sendTextContent(finalTxt, true);
+          },
+          onError: msg => { if (msg) setError(msg); }
+        });
+        if (!rec?.supported) {
+          setError("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin.");
+          return;
+        }
+        speechRecRef.current = rec;
+        rec.start();
+      };
+
+      const handleMicClick = () => {
+        window.GitmappDotAudio?.unlock?.();
+        if (speechActive) { startSpeechDictation(); return; }
+        if (status !== "closed") { stopVoice(); return; }
+        if (snapshot?.voice && voiceAvailable && !voiceFailed) { startVoice(); return; }
+        if (speechRecAvailable) { startSpeechDictation(); return; }
+        setError("Bu cihazda mikrofon veya sesli görüşme kullanılamıyor; yazarak devam edebilirsin.");
+      };
+
+      const toggleAutoSpeak = () => {
+        window.GitmappDotAudio?.unlock?.();
+        const nextMuted = !audioState.muted;
+        window.GitmappDotAudio?.setMuted?.(nextMuted);
+        setNotice(nextMuted ? "Sesli yanıt susturuldu." : "Dot yanıtları artık sesli okunacak.");
+      };
+
+      const sendTextContent = async (rawText, fromSpeech = false) => {
         const text = String(rawText || "").trim();
         if (!text) return;
+        window.GitmappDotAudio?.unlock?.();
+        if (fromSpeech) lastInputWasVoice.current = true;
         followLog.current = true;
         setSelectedGoal(null);
+        setTypingPaused(false);
         await action("chat", async () => {
-          const entry = { id: crypto.randomUUID(), text, at: Date.now(), role: "user", channel: "text", final: true };
+          const entry = { id: crypto.randomUUID(), text, at: Date.now(), role: "user", channel: fromSpeech ? "voice" : "text", final: true };
+          if (!endpoint) {
+            const guestReply = buildGuestReply(text);
+            mergeMessages([entry, guestReply]);
+            if (guestReply.blueprint) {
+              setActiveBlueprint(prev => ({ ...prev, ...guestReply.blueprint, variants: guestReply.blueprint.variants || DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
+              setCanvasTab("design");
+              setCanvasOpen(true);
+              window.GitmappDotAudio?.cue?.("preview");
+            }
+            if (guestReply.webSearch?.query) {
+              void runWebSearch(guestReply.webSearch.query, guestReply.webSearch.url || "");
+            }
+            if ((lastInputWasVoice.current || !audioState.muted) && guestReply.text) {
+              void window.GitmappDotAudio?.speak?.(guestReply.text, { force: lastInputWasVoice.current, browserOnly: !ttsAvailable });
+            }
+            lastInputWasVoice.current = false;
+            setDraft(current => current.trim() === text ? "" : current);
+            return;
+          }
           const connection = voice.current;
           let sentToVoice = false;
           if (connection?.channel?.readyState === "open") {
@@ -1210,16 +1685,36 @@
             const screen = desc?.view || (location.hash || "#ana").replace(/^#/, "").split(/[/?]/)[0] || "ana";
             const curStudio = studioRef.current;
             const studioState = curStudio ? studioBridge.live?.(curStudio.id) || null : null;
-            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, ...reply } = await request("POST", "/chat", {
+            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, ...reply } = await request("POST", "/chat", {
               ...entry, ...context, zone, policy, screen, liveScreen: desc, studioState,
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             });
-            mergeMessages([entry, { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, final: true }]);
+            mergeMessages([entry, { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, webSearch, branchAction, final: true }]);
             if (failoverNote) setNotice(failoverNote);
-            if (stageDirective?.view) {
-              stageApi?.openStage(stageDirective.view, { topic: stageDirective.topic || stageDirective.title || "" });
+            if (stageDirective?.view && stageApi) {
+              stageApi.openStage(stageDirective.view, { topic: stageDirective.topic || stageDirective.title || "" });
+            }
+            if (blueprint) {
+              setActiveBlueprint(prev => ({
+                ...prev,
+                ...blueprint,
+                variants: blueprint.variants?.length ? blueprint.variants : DEFAULT_DESIGN_VARIANTS,
+                skills: blueprint.skills?.length ? blueprint.skills : prev.skills,
+                variantIdx: 0
+              }));
+              setCanvasTab("design");
+              setCanvasOpen(true);
+              window.GitmappDotAudio?.cue?.("preview");
+            }
+            if (webSearch?.query) {
+              void runWebSearch(webSearch.query, webSearch.url || "");
+            }
+            if (branchAction) {
+              setCanvasTab("branches");
+              setCanvasOpen(true);
+              void loadBranches(branchAction.appId || "");
             }
             const actions = Array.isArray(uiActions) ? uiActions : [];
             const pendingBefore = proposalRef.current;
@@ -1236,7 +1731,23 @@
                 startNewProject: act => { handledStart = true; return runStudioTaskNow(act.prompt, act.kind || "app", true); },
                 studioControl: act => studioBridge.configure?.(act.action),
                 approvePending: () => executePendingProposal(),
+                openCanvas: act => {
+                  const tab = act?.tab || "design";
+                  setCanvasTab(tab);
+                  setCanvasOpen(true);
+                  setMobilePane("canvas");
+                  if (tab === "branches") void loadBranches();
+                  if (tab === "notes") void loadNotes();
+                },
+                webSearch: act => void runWebSearch(act?.query || "", act?.url || ""),
+                branchInspect: act => {
+                  setCanvasTab("branches");
+                  setCanvasOpen(true);
+                  setMobilePane("canvas");
+                  void loadBranches(act?.appId || "");
+                },
                 runOpsScan: async () => {
+                  if (!isAdmin) return null;
                   const res = await request("POST", "/ops-scan", {});
                   if (res?.summary) setNotice(res.summary);
                   return res;
@@ -1246,6 +1757,10 @@
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
+            if ((lastInputWasVoice.current || !audioState.muted) && reply?.text) {
+              void window.GitmappDotAudio?.speak?.(reply.text, { force: lastInputWasVoice.current, browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
+            }
+            lastInputWasVoice.current = false;
           }
           setDraft(current => current.trim() === text ? "" : current);
         });
@@ -1354,13 +1869,15 @@
         announce("E-posta gönderildi.");
       });
       const approveNote = () => action("note", async () => {
-        await request("POST", "/notes", { title: proposal.title, body: proposal.body });
+        const ok = await saveNoteItem(proposal?.title, proposal?.body, "dot", proposal?.id || "");
+        if (!ok) return;
         setProposal(null);
-        stageApi?.openStage("notlar", { action: "yenile" });
-        setNotice("Not kaydedildi.");
+        setCanvasTab("notes");
+        setCanvasOpen(true);
+        if (stageApi) stageApi.openStage("notlar", { action: "yenile" });
       });
       const resetConversation = () => action("reset", async () => {
-        await request("DELETE", "/messages" + query(project, studio?.id));
+        if (endpoint) await request("DELETE", "/messages" + query(project, studio?.id));
         latestMessages.current = [];
         setMessages([]);
         setProposal(null);
@@ -1446,21 +1963,62 @@
         await load();
       });
       useEffect(() => {
+        if (!endpoint) {
+          setSysCtx({ capabilities: { skillsCatalogCount: 16, connectors: {} } });
+          return;
+        }
         const ctl = new AbortController();
         const screen = (location.hash || "#studio").replace(/^#/, "").split(/[/?]/)[0] || "studio";
         request("GET", "/context" + query(project, studio?.id) + "&policy=" + encodeURIComponent(policy) + "&screen=" + encodeURIComponent(screen), undefined, ctl.signal)
           .then(res => { if (!ctl.signal.aborted && res?.context) setSysCtx(res.context); })
           .catch(() => {});
         return () => ctl.abort();
-      }, [project, studio?.id, policy]);
-      const runLiveVerify = () => action("verify", async () => {
+      }, [project, studio?.id, policy, endpoint]);
+
+      useEffect(() => {
+        if (!launchOpts) return;
+        if (launchOpts.dock !== undefined) setDocked(!!launchOpts.dock);
+        if (launchOpts.tab) {
+          const targetTab = ["design", "web", "branches", "notes"].includes(launchOpts.tab) ? launchOpts.tab : "design";
+          setCanvasTab(targetTab);
+          setCanvasOpen(true);
+          setMobilePane("canvas");
+          if (targetTab === "branches") void loadBranches(launchOpts.appId || "");
+          if (targetTab === "notes") void loadNotes();
+        } else if (launchOpts.expand) {
+          setCanvasOpen(true);
+        }
+        if (launchOpts.query) {
+          if (launchOpts.tab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
+          else setDraft(String(launchOpts.query).slice(0, 4000));
+        }
+        clearLaunchOpts?.();
+      }, [launchOpts]);
+
+      const submitLiveVerify = async targetUrl => {
+        const clean = String(targetUrl || "").trim();
+        if (!clean) return;
+        setVerifyOpen(false);
+        if (!endpoint) {
+          void runWebSearch(clean, clean);
+          return;
+        }
+        await action("verify", async () => {
+          const res = await request("POST", "/verify-live", { url: clean });
+          setLiveCheck(res);
+          setNotice(res.ok ? res.summary : (res.error || res.summary || "Canlı adres doğrulanamadı."));
+        });
+      };
+
+      const runLiveVerify = () => {
         const lastUrl = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
-        const target = lastUrl || prompt("Doğrulanacak canlı adresi gir (ör. https://uygulamam.com):", "https://");
-        if (!target || !target.trim()) return;
-        const res = await request("POST", "/verify-live", { url: target.trim() });
-        setLiveCheck(res);
-        setNotice(res.ok ? res.summary : (res.error || res.summary || "Canlı adres doğrulanamadı."));
-      });
+        if (lastUrl) {
+          void submitLiveVerify(lastUrl);
+          return;
+        }
+        setVerifyUrl(prev => prev || "https://");
+        setVerifyOpen(true);
+      };
 
       const projectOptions = projects || [];
       const activeProject = projectOptions.find(item => item.id === project) || null;
@@ -1470,21 +2028,47 @@
       const activeCtxBadge = activeProject
         ? (activeProject.branch || "main")
         : "Stüdyo";
-      const browserVoice = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-      const showBrowserVoice = browserVoice && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
+      const showBrowserVoice = speechRecAvailable && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
       const current = snapshot?.work;
       const projectName = studio?.title || activeProject?.title || "Proje";
-      const phaseLabel = muted
-        ? "Mikrofon sessizde"
-        : pending === "chat"
-          ? "Düşünüyor…"
-          : {
-              closed: "Hazır",
-              connecting: "Bağlanıyor…",
-              ready: "Ses aktif · Konuşabilirsin",
-              listening: "Seni dinliyor…",
-              speaking: "Dot yanıtlıyor…"
-            }[status] || "Hazır";
+      const activeWorkCount = (liveScreen?.busy ? 1 : 0) + (active(current?.status) ? 1 : 0) + (current?.queued ? 1 : 0) + (pending ? 1 : 0);
+      const intensity = activeWorkCount >= 3 ? 3 : activeWorkCount === 2 ? 2 : 1;
+      const mood = (status === "listening" || speechActive)
+        ? "listening"
+        : (status === "speaking" || audioState.speaking)
+          ? "speaking"
+          : (pending === "chat" || status === "connecting" || audioState.thinking)
+            ? "thinking"
+            : (error || hostError || current?.error)
+              ? "alert"
+              : proposal
+                ? "approval"
+                : (liveScreen?.busy || active(current?.status))
+                  ? "working"
+                  : typingPaused
+                    ? "paused"
+                    : ready
+                      ? "listening"
+                      : "idle";
+      const phaseLabel = speechActive
+        ? "Seni dinliyor…"
+        : muted
+          ? "Mikrofon sessizde"
+          : audioState.speaking
+            ? "Dot yanıtlıyor…"
+            : pending === "chat"
+              ? "Düşünüyor…"
+              : liveScreen?.busy || active(current?.status)
+                ? "Üretim akışta…"
+                : typingPaused
+                  ? "Seni bekliyor"
+                  : {
+                      closed: "Hazır",
+                      connecting: "Bağlanıyor…",
+                      ready: "Ses aktif · Konuşabilirsin",
+                      listening: "Seni dinliyor…",
+                      speaking: "Dot yanıtlıyor…"
+                    }[status] || "Hazır";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -1495,12 +2079,25 @@
           else location.hash = "#ana";
         } else if (stage === 2) {
           if (draft.trim().length >= 8) runStudioTaskNow(draft.trim(), "app", !studioBridge.current());
+          else if (activeBlueprint?.prompt?.trim().length >= 8) launchBlueprint(activeBlueprint);
           else location.hash = "#studio";
         } else if (stage === 3) {
-          if (!studioRef.current && !liveScreen?.hasDocument) setNotice("Önce bir fikir yaz veya şablon başlat; önizleme Stüdyo’da açılır.");
+          if (!studioRef.current && !liveScreen?.hasDocument) {
+            setCanvasTab("design");
+            setCanvasOpen(true);
+            setMobilePane("canvas");
+            setNotice("Tasarım tuvali açıldı. Buradan canlı önizleyip Stüdyo’ya geçebilirsin.");
+            return;
+          }
           studioBridge.configure?.("onizleme_ac");
         } else if (stage === 4) {
-          if (!studioRef.current && !liveScreen?.hasDocument) setNotice("Kontrol için önce Stüdyo’da bir taslak oluştur.");
+          if (!studioRef.current && !liveScreen?.hasDocument) {
+            setNotice("Kontrol için önce bir tasarım taslağı oluştur veya canlı adres gir.");
+            setCanvasTab("web");
+            setCanvasOpen(true);
+            setMobilePane("canvas");
+            return;
+          }
           studioBridge.configure?.("kontrol_et");
         } else if (stage === 5) {
           studioBridge.configure?.("yayin_hazirla");
@@ -1509,8 +2106,61 @@
       const codeTaskLabel = project ? "Kod görevi olarak ver" : studio ? "Stüdyo’ya görev olarak ver" : "Yeni proje olarak başlat";
       const giveCodeTask = () => {
         setMenu(null);
-        if (policy === "auto" && !project) runStudioTaskNow(draft.trim(), "app", !studioBridge.current());
-        else setProposal({ id: crypto.randomUUID(), kind: !project && !studioBridge.current() ? "new_project" : "work", targetKind: "app", text: draft.trim() });
+        const clean = draft.trim();
+        if (clean.length < 8) {
+          setNotice("Önce yapmak istediğin görevi birkaç kelimeyle kutuya yaz (en az 8 karakter).");
+          requestAnimationFrame(() => composer.current?.focus());
+          return;
+        }
+        if (policy === "auto" && !project) runStudioTaskNow(clean, "app", !studioBridge.current());
+        else setProposal({ id: crypto.randomUUID(), kind: !project && !studioBridge.current() ? "new_project" : "work", targetKind: "app", text: clean });
+      };
+      const onHeadPointerDown = event => {
+        if (docked || window.innerWidth <= 680) return;
+        if (event.target.closest?.("button, a, input, select, textarea, [role='menu']")) return;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const originX = dragOffset.x;
+        const originY = dragOffset.y;
+        setDragging(true);
+        const onMove = ev => {
+          const maxLeft = -(window.innerWidth - 140);
+          const maxRight = 80;
+          const maxUp = -(window.innerHeight - 160);
+          const maxDown = 60;
+          const nextX = Math.max(maxLeft, Math.min(maxRight, originX + (ev.clientX - startX)));
+          const nextY = Math.max(maxUp, Math.min(maxDown, originY + (ev.clientY - startY)));
+          setDragOffset({ x: nextX, y: nextY });
+        };
+        const onUp = () => {
+          setDragging(false);
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      };
+      const onOrbPointerDown = event => {
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const origRight = orbPos.right;
+        const origBottom = orbPos.bottom;
+        let moved = false;
+        const onMove = ev => {
+          if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 5) moved = true;
+          if (!moved) return;
+          const nextRight = Math.max(10, Math.min(window.innerWidth - 66, origRight - (ev.clientX - startX)));
+          const nextBottom = Math.max(12, Math.min(window.innerHeight - 66, origBottom - (ev.clientY - startY)));
+          setOrbPos({ right: nextRight, bottom: nextBottom });
+        };
+        const onUp = () => {
+          orbDragRef.current = moved;
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+        orbDragRef.current = false;
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
       };
       const fitComposer = el => { if (!el) return; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px"; };
       const useSuggestion = text => { setDraft(text); requestAnimationFrame(() => { fitComposer(composer.current); composer.current?.focus(); }); };
@@ -1569,43 +2219,104 @@
         }
       };
 
+      const bpVariants = Array.isArray(activeBlueprint.variants) && activeBlueprint.variants.length ? activeBlueprint.variants : DEFAULT_DESIGN_VARIANTS;
+      const curVariant = bpVariants[activeBlueprint.variantIdx] || bpVariants[0];
+      const recommendedSkills = snapshot?.recommendedSkills?.length ? snapshot.recommendedSkills : RECOMMENDED_SKILL_CHIPS;
+      const myAppList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
+      const canAnyMic = !!(snapshot?.voice && voiceAvailable) || speechRecAvailable;
+      const enrichedBlueprintPrompt = () => {
+        const base = String(activeBlueprint.prompt || activeBlueprint.summary || activeBlueprint.title || "").trim();
+        const modLine = activeBlueprint.modules?.length ? `\nModüller: ${activeBlueprint.modules.join(", ")}.` : "";
+        const styleLine = curVariant ? `\nTasarım yönü: ${curVariant.name} (${curVariant.vibe}; vurgu ${curVariant.accent}, zemin ${curVariant.bg}, kart ${curVariant.surface}).` : "";
+        const noteLine = activeBlueprint.designNote?.trim() ? `\nKullanıcı tasarım notu: ${activeBlueprint.designNote.trim()}` : "";
+        return (base || activeBlueprint.title || "Yeni uygulama") + modLine + styleLine + noteLine;
+      };
+      const addModuleToBlueprint = rawMod => {
+        const clean = String(rawMod || "").trim().slice(0, 40);
+        if (!clean) return;
+        setActiveBlueprint(prev => ({
+          ...prev,
+          modules: prev.modules?.includes(clean) ? prev.modules : [...(prev.modules || []), clean].slice(0, 8)
+        }));
+      };
+      const toggleSkillInNote = sk => {
+        const tag = `${sk.title}: ${sk.hint || ""}`.trim();
+        setActiveBlueprint(prev => {
+          const cur = String(prev.designNote || "");
+          if (cur.includes(sk.title)) return prev;
+          return { ...prev, designNote: cur ? cur + "\n• " + tag : "• " + tag };
+        });
+        setNotice(`“${sk.title}” becerisi tasarım notlarına eklendi.`);
+      };
+      const openCanvasSection = tab => {
+        setCanvasTab(tab);
+        setCanvasOpen(true);
+        setMobilePane("canvas");
+        window.GitmappDotAudio?.cue?.("preview");
+        if (tab === "branches") void loadBranches();
+        if (tab === "notes") void loadNotes();
+      };
+
+      if (minimized) {
+        const badgeCount = (proposal ? 1 : 0) + activeWorkCount;
+        return html`<div class="gm-dot-orb-wrap">
+          <audio ref=${audio} autoplay playsinline></audio>
+          <button type="button" class="gm-dot-mini-orb" data-mood=${mood} aria-label="Dot asistanı büyüt" title=${"Dot · " + phaseLabel}
+            style=${{ right: orbPos.right + "px", bottom: orbPos.bottom + "px" }}
+            onPointerDown=${onOrbPointerDown}
+            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); window.GitmappDotAudio?.cue?.("wake"); }}>
+            <${ready || audioState.speaking || speechActive ? DotVoiceBars : DotMark} size=${22}/>
+            ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
+          </button>
+        </div>`;
+      }
+
+      const panelClass = "gm-dot" + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
+      const panelStyle = !docked && (dragOffset.x || dragOffset.y) ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined;
+
       return html`<div class="gm-dot-backdrop" aria-hidden="true" onClick=${close}></div>
-      <aside role="dialog" aria-modal="false" aria-label="Dot çalışma asistanı" class=${"gm-dot" + (docked ? " is-docked" : "")} ref=${panel} tabindex="-1"
-        data-voice=${status}
+      <aside role="dialog" aria-modal="false" aria-label="Dot çalışma asistanı" class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+        data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") return;
           event.stopPropagation();
           if (menu) { const wasCtx = menu === "context"; setMenu(null); if (wasCtx) ctxBtnRef.current?.focus(); return; }
+          if (verifyOpen) { setVerifyOpen(false); return; }
           if (templatesOpen) { setTemplatesOpen(false); return; }
           if (remindersOpen) { setRemindersOpen(false); return; }
           close();
         }}>
         <span class="gm-dot-grabber" aria-hidden="true"></span>
-        <header class="gm-dot-head">
-          <span class=${"gm-dot-mark" + (ready ? " is-live" : pending === "chat" ? " is-thinking" : "")} aria-hidden="true">
-            <${ready ? DotVoiceBars : DotMark} size=${18}/>
+        <header class="gm-dot-head" onPointerDown=${onHeadPointerDown}>
+          <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} aria-hidden="true">
+            <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${18}/>
           </span>
           <div class="gm-dot-heading">
             <div class="gm-dot-title-row"><h2>Dot</h2></div>
-            <p role="status" class=${ready ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${phaseLabel}</p>
+            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${phaseLabel}</p>
           </div>
           <button type="button" class="gm-dot-policy" data-policy=${policy} onClick=${togglePolicy}
             aria-label=${policy === "auto" ? "Çalışma kipi: Auto. Onaylı kipe geç" : "Çalışma kipi: Onaylı. Auto kipe geç"}
             title=${policy === "auto" ? "Auto: güvenli proje, tasarım ve gezinme adımlarını hemen başlatır; yayın ve hesap işlemleri her zaman onaylıdır" : "Onaylı: her görevden önce onay ister (sesle “Onay verdim” diyebilirsin)"}>
             <span aria-hidden="true"></span>${policy === "auto" ? "Auto" : "Onaylı"}
           </button>
-<button type="button" class="gm-dot-policy" data-policy=${guard ? "auto" : "off"} aria-pressed=${guard} onClick=${() => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Dot Koruyucu açık: hata olunca kendim yeniden denerim, gerekirse modeli değiştiririm." : "Dot Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }}
+          <button type="button" class="gm-dot-policy" data-policy=${guard ? "auto" : "off"} aria-pressed=${guard} onClick=${() => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Dot Koruyucu açık: hata olunca kendim yeniden denerim, gerekirse modeli değiştiririm." : "Dot Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }}
             aria-label=${guard ? "Dot Koruyucu açık. Kapat" : "Dot Koruyucu kapalı. Aç"}
             title="Dot Koruyucu: panel kapalıyken de Stüdyo hatalarını izler, kendisi yeniden dener ve gerekirse modeli değiştirir. Kredi, anahtar, yayın ve ödeme işleri her zaman onayınla.">
             <span aria-hidden="true"></span>Koruyucu
           </button>
-                    <div class="gm-dot-menu-wrap">
+          <button type="button" class="gm-dot-ib is-sm" aria-label="Dot’u simgeye küçült" title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
+          <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label="Dot seçenekleri">
               ${menuItem("plus", "Yeni sohbet", resetConversation, { disabled: !!pending || (!messages.length && !proposal && !notice) })}
               ${menuItem("sparkles", "Şablon galerisi", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-              ${menuItem("layers", "Sahne ve sunum", () => stageApi?.openStage("ozet"))}
-              ${menuItem("globe", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
+              ${menuItem("layers", canvasOpen ? "Tuvali kapat" : "Etkileşimli tuval", () => { if (canvasOpen) setCanvasOpen(false); else openCanvasSection("design"); })}
+              ${menuItem("globe", "Web’de ara ve önizle", () => openCanvasSection("web"))}
+              ${menuItem("code", "Dallar ve PR önerileri", () => openCanvasSection("branches"))}
+              ${stageApi && menuItem("kanban", "3B Sahne ve sunum", () => stageApi.openStage("ozet"))}
+              ${menuItem("radar", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
+              ${menuItem(audioState.muted ? "volume" : "volumeX", audioState.muted ? "Dot sesini aç" : "Dot sesini kapat", toggleAutoSpeak)}
               <div class="gm-dot-mi-dock">${menuItem("panelR", docked ? "Yüzen pencereye dön" : "Sağa sabitle", toggleDocked)}</div>
               ${sysCtx && html`<div class="gm-dot-menu-ctx" role="none">
                 <small>Bağlam</small>
@@ -1623,7 +2334,7 @@
               disabled=${!!pending}
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
-              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "branch" : "sparkles"} s=${15}/></span>
+              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : "sparkles"} s=${15}/></span>
               <span class="gm-dot-ctx-title">${activeCtxLabel}</span>
               <span class="gm-dot-ctx-badge">${activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
@@ -1669,184 +2380,415 @@
           </nav>
         </div>
         <audio ref=${audio} autoplay playsinline></audio>
-        <div class="gm-dot-body">
-          ${(error || hostError) && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
-          ${notice && html`<div class="gm-dot-toast" role="status"><span>${notice}</span><button type="button" class="gm-dot-ib is-sm" aria-label="Bildirimi kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${14}/></button></div>`}
-          ${(unlockAudio || showBrowserVoice || snapshot && (!snapshot.voice || !voiceAvailable)) && html`<div class="gm-dot-note">
-            ${snapshot && (!snapshot.voice || !voiceAvailable) && html`<span>${!voiceAvailable ? "Bu cihazda mikrofon kullanılamıyor; yazarak devam edebilirsin." : "Sesli görüşme şu an kapalı; yazılı sohbet açık."}</span>`}
-            ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
-            ${showBrowserVoice && html`<button type="button" class="gm-dot-b" onClick=${openCall}>Tarayıcı sesine geç</button>`}
-          </div>`}
-          <div class="gm-dot-log" ref=${log} role="log" aria-label="Dot sohbeti" tabindex="0" onScroll=${event => {
-            const el = event.currentTarget;
-            followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
-          }}>
-            ${!messages.length && html`<div class="gm-dot-empty">
-              <div class="gm-dot-empty-head">
-                <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
-                <div>
-                  <h3>Ne üzerinde çalışalım?</h3>
-                  <p class="gm-dot-empty-sub">Fikrini anlat ya da hedef seç; planını kurup Stüdyo’da hemen başlatalım.</p>
-                </div>
-              </div>
-              <div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
-                ${GOAL_CARDS.map(g => html`<button type="button" key=${g.kind}
-                  class=${"gm-dot-goal" + (selectedGoal === g.kind ? " is-on" : "")}
-                  aria-pressed=${selectedGoal === g.kind}
-                  onClick=${() => setSelectedGoal(selectedGoal === g.kind ? null : g.kind)}>
-                  <span class="gm-dot-goal-ic" aria-hidden="true"><${DotGoalIcon} kind=${g.kind} size=${16}/></span>
-                  <b>${g.title}</b>
-                  <small>${g.sub}</small>
-                </button>`)}
-              </div>
-              ${selectedGoal && (() => {
-                const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
-                return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
-                  <div class="gm-dot-goal-panel-hd">
-                    <b>${goal.title} · Hızlı başlangıç</b>
-                    <button type="button" class="gm-dot-goal-all" onClick=${() => { setTplKind(selectedGoal); setTemplatesOpen(true); }}>Tüm şablonlar →</button>
-                  </div>
-                  ${goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
-                    ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
-                      <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
-                      <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
-                      <em>Başlat</em>
-                    </button>`)}
-                  </div>`}
-                  <button type="button" class="gm-dot-b is-pri" onClick=${() => useSuggestion(goal.starter)}>
-                    <${Icon} n="sparkles" s=${14}/> Örnek ${goal.title.toLowerCase()} fikri yaz
-                  </button>
-                </div>`;
-              })()}
-              <div class="gm-dot-suggest">
-                <button type="button" class="gm-dot-chip is-tpl" onClick=${() => setTemplatesOpen(true)}>
-                  <${Icon} n="layers" s=${14}/> Şablonla başla
-                </button>
-                ${suggestions.map(text => html`<button type="button" key=${text} class="gm-dot-chip" onClick=${() => useSuggestion(text)}>${text}</button>`)}
-              </div>
-            </div>`}
-            ${messages.map((item, idx) => {
-              const isLast = idx === messages.length - 1;
-              const bp = item.blueprint;
-              const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
-              return html`<div key=${item.id} class=${"gm-dot-msg " + item.role} aria-live=${item.final ? undefined : "off"}>
-                <b class="gm-dot-sr">${item.role === "user" ? "Sen" : "Dot"}</b>
-                ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
-                ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>
-                  <div class="gm-dot-bp-top">
-                    <h4>${bp.title}</h4>
-                    <div class="gm-dot-bp-badges">
-                      <span class="gm-dot-bp-badge">${PLATFORM_LABELS[bp.platform] || "Web"}</span>
-                      <span class="gm-dot-bp-badge">${KIND_LABELS[bp.kind] || "Uygulama"}</span>
+        ${canvasOpen && html`<div class="gm-dot-mobile-tabs" role="tablist" aria-label="Dot panel görünümü">
+          <button type="button" role="tab" aria-selected=${mobilePane === "chat"} class=${"gm-dot-mobile-tab" + (mobilePane === "chat" ? " on" : "")} onClick=${() => setMobilePane("chat")}>Sohbet</button>
+          <button type="button" role="tab" aria-selected=${mobilePane === "canvas"} class=${"gm-dot-mobile-tab" + (mobilePane === "canvas" ? " on" : "")} onClick=${() => setMobilePane("canvas")}>Etkileşimli Tuval</button>
+        </div>`}
+        <div class="gm-dot-workspace">
+          <div class="gm-dot-chat-col">
+            <div class="gm-dot-body">
+              ${(error || hostError) && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
+              ${!user?.id && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım tuvali açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
+              ${verifyOpen && html`<form class="gm-dot-verify-bar" onSubmit=${e => { e.preventDefault(); void submitLiveVerify(verifyUrl); }}>
+                <input class="gm-dot-field" aria-label="Doğrulanacak canlı adres" placeholder="https://uygulamam.com" value=${verifyUrl} onInput=${e => setVerifyUrl(e.target.value)}/>
+                <button type="submit" class="gm-dot-b is-pri">Kontrol et</button>
+                <button type="button" class="gm-dot-ib is-sm" aria-label="Adres doğrulamayı kapat" onClick=${() => setVerifyOpen(false)}><${Icon} n="x" s=${14}/></button>
+              </form>`}
+              ${notice && html`<div class="gm-dot-toast" role="status"><span>${notice}</span><button type="button" class="gm-dot-ib is-sm" aria-label="Bildirimi kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${14}/></button></div>`}
+              ${(unlockAudio || showBrowserVoice || (snapshot && !snapshot.voice && !speechRecAvailable)) && html`<div class="gm-dot-note">
+                ${snapshot && !snapshot.voice && !speechRecAvailable && html`<span>Bu cihazda tarayıcı mikrofonu bulunamadı; yanıtları sesli dinleyebilir ve yazarak devam edebilirsin.</span>`}
+                ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
+                ${showBrowserVoice && html`<button type="button" class="gm-dot-b" onClick=${startSpeechDictation}>Türkçe sesle konuş</button>`}
+              </div>`}
+              <div class="gm-dot-log" ref=${log} role="log" aria-label="Dot sohbeti" tabindex="0" onScroll=${event => {
+                const el = event.currentTarget;
+                followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+              }}>
+                ${!messages.length && html`<div class="gm-dot-empty">
+                  <div class="gm-dot-empty-head">
+                    <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
+                    <div>
+                      <h3>Ne üzerinde çalışalım?</h3>
+                      <p class="gm-dot-empty-sub">Fikrini anlat, internette canlı ara ya da hedef seç; tuvalde önizleyip Stüdyo’ya aktaralım.</p>
                     </div>
                   </div>
-                  ${bp.summary && html`<p class="gm-dot-bp-sum">${bp.summary}</p>`}
-                  ${bp.modules?.length > 0 && html`<div class="gm-dot-bp-mods">${bp.modules.map(m => html`<span key=${m} class="gm-dot-bp-mod">${m}</span>`)}</div>`}
-                  <div class="gm-dot-bp-acts">
-                    <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => launchBlueprint(bp)}>Stüdyo’da Oluştur</button>
-                    <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => editBlueprint(bp)}>Düzenle</button>
+                  <div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
+                    ${GOAL_CARDS.map(g => html`<button type="button" key=${g.kind}
+                      class=${"gm-dot-goal" + (selectedGoal === g.kind ? " is-on" : "")}
+                      aria-pressed=${selectedGoal === g.kind}
+                      onClick=${() => setSelectedGoal(selectedGoal === g.kind ? null : g.kind)}>
+                      <span class="gm-dot-goal-ic" aria-hidden="true"><${DotGoalIcon} kind=${g.kind} size=${16}/></span>
+                      <b>${g.title}</b>
+                      <small>${g.sub}</small>
+                    </button>`)}
                   </div>
-                </section>`}
-                ${(item.uiActions?.length > 0 || item.failoverNote) && html`<div class="gm-dot-msg-meta">
-                  ${(item.uiActions || []).map((a, aIdx) => html`<span key=${aIdx} class="gm-dot-pill"><${Icon} n="compass" s=${12}/>${a.label}</span>`)}
-                  ${item.failoverNote && html`<span class="gm-dot-pill">Yedek modelle devam edildi</span>`}
+                  ${selectedGoal && (() => {
+                    const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
+                    return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
+                      <div class="gm-dot-goal-panel-hd">
+                        <b>${goal.title} · Hızlı başlangıç</b>
+                        <button type="button" class="gm-dot-goal-all" onClick=${() => { setTplKind(selectedGoal); setTemplatesOpen(true); }}>Tüm şablonlar →</button>
+                      </div>
+                      ${goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
+                        ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
+                          <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                          <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
+                          <em>Başlat</em>
+                        </button>`)}
+                      </div>`}
+                      <div class="gm-dot-inline-row">
+                        <button type="button" class="gm-dot-b is-pri" onClick=${() => useSuggestion(goal.starter)}>
+                          <${Icon} n="sparkles" s=${14}/> Örnek ${goal.title.toLowerCase()} fikri yaz
+                        </button>
+                        <button type="button" class="gm-dot-b" onClick=${() => {
+                          setActiveBlueprint(prev => ({ ...prev, title: goal.title + " Tasarımı", kind: goal.kind, prompt: goal.starter }));
+                          openCanvasSection("design");
+                        }}><${Icon} n="eye" s=${14}/> Tuvalde Önizle</button>
+                      </div>
+                    </div>`;
+                  })()}
+                  <div class="gm-dot-suggest">
+                    <button type="button" class="gm-dot-chip is-tpl" onClick=${() => setTemplatesOpen(true)}>
+                      <${Icon} n="layers" s=${14}/> Şablonla başla
+                    </button>
+                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("design")}><${Icon} n="palette" s=${14}/> Tasarım Tuvali</button>
+                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("web")}><${Icon} n="globe" s=${14}/> Web’de Ara</button>
+                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
+                    ${suggestions.map(text => html`<button type="button" key=${text} class="gm-dot-chip" onClick=${() => useSuggestion(text)}>${text}</button>`)}
+                  </div>
                 </div>`}
-                ${qSuggestions.length > 0 && html`<div class="gm-dot-quick-replies" role="group" aria-label="Hızlı devam seçenekleri">
-                  ${qSuggestions.map(s => html`<button type="button" key=${s} class="gm-dot-qchip" onClick=${() => sendTextContent(s)}>${s}</button>`)}
-                </div>`}
-              </div>`;
-            })}
-            ${pending === "chat" && html`<div class="gm-dot-thinking" role="status" aria-live="polite">
-              <span class="gm-dot-thinking-dot" aria-hidden="true"></span>
-              <span>Dot düşünüyor…</span>
-            </div>`}
-          </div>
-          ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
-            <header><b>${liveCheck.ok ? "Canlı site doğrulandı" : "Canlı sitede uyarı var"}</b><button type="button" class="gm-dot-ib is-sm" aria-label="Doğrulamayı kapat" onClick=${() => setLiveCheck(null)}><${Icon} n="x" s=${14}/></button></header>
-            <p>${liveCheck.summary || liveCheck.error}</p>
-            ${liveCheck.url && html`<a href=${liveCheck.url} target="_blank" rel="noopener noreferrer">${liveCheck.url}</a>`}
-          </section>`}
-          ${current?.status && html`<section class=${"gm-dot-work" + (current.error ? " is-warn" : "")} aria-label="Kod işi">
-            <header><span class="gm-dot-state" data-state=${current.status}></span><b>${labels[current.status]}</b>${active(current.status) && html`<button type="button" class="gm-dot-b" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}><${Icon} n="stop" s=${13}/> Durdur</button>`}</header>
-            <p>${current.title}</p>${current.step && html`<small>${current.step}</small>`}
-            ${current.error && html`<div class="gm-dot-work-err" role="alert">Neden: ${current.error}</div>`}
-            ${current.pr && html`<a href=${current.pr.url} target="_blank" rel="noopener noreferrer">PR #${current.pr.number} · Değişiklikleri incele</a>`}
-            ${current.files.length > 0 && html`<details><summary>Değişen dosyalar (${current.files.length})</summary><ul>${current.files.map(file => html`<li key=${typeof file === "string" ? file : file.path}>${typeof file === "string" ? file : file.path}</li>`)}</ul></details>`}
-            ${current.questions?.length > 0 && html`<${Questions} key=${current.runId} qs=${current.questions} busy=${!!pending || current.cancelRequested}
-              onSend=${answers => action("answer", async () => setWork(await request("POST", "/work/answer", { project, run: current.runId, answers })))}/>`}
-            ${current.queued && html`<div class="gm-dot-queue"><small>${current.queued.error || "Sıradaki istek"} · ${current.queued.text}</small>
-              <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => action("queue", async () => {
-                await request("DELETE", "/work/queue/" + current.queued.id + query(project));
-                await load();
-              })}>Kaldır</button></div>`}
-          </section>`}
-          ${proposal?.kind === "reminder" && html`<section class="gm-dot-work is-ask" aria-label="Hatırlatma önerisi">
-            <b>${proposal.title}</b>
-            <time datetime=${proposal.at}>${date.format(Date.parse(proposal.at))}</time>
-            <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${() => approveReminder()}>Hatırlatmayı kaydet</button>
-              <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
-          </section>`}
-          ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work is-ask" aria-label="E-posta gönderim onayı">
-            <b>E-posta taslağı · onay bekliyor</b>
-            <input class="gm-dot-field" aria-label="Onaylanacak alıcı" value=${proposal.to || ""} onInput=${e => setProposal({ ...proposal, to: e.target.value })}/>
-            <input class="gm-dot-field" aria-label="Onaylanacak konu" value=${proposal.subject || ""} onInput=${e => setProposal({ ...proposal, subject: e.target.value })}/>
-            <textarea class="gm-dot-field" aria-label="Onaylanacak e-posta metni" rows="3" value=${proposal.body || ""} onInput=${e => setProposal({ ...proposal, body: e.target.value })}></textarea>
-            <div class="gm-dot-actions">
-              <button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${approveMailDraft}>Onayla ve Gönder</button>
-              <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
-            </div>
-          </section>`}
-          ${proposal?.kind === "note" && html`<section class="gm-dot-work is-ask" aria-label="Not önerisi">
-            <b>Not · ${proposal.title}</b>
-            <p>${proposal.body}</p>
-            <div class="gm-dot-actions">
-              <button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${approveNote}>Notlara kaydet</button>
-              <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
-            </div>
-          </section>`}
-          ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && !hideRedundantProposal && html`<section class="gm-dot-work is-ask" aria-label="Görev isteğini onayla">
-            <b>${proposal.kind === "new_project" ? "Yeni Stüdyo projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
-            <textarea class="gm-dot-field" aria-label=${project ? "Onaylanacak kod isteği" : "Onaylanacak görev isteği"} rows="2" maxlength="4000" value=${proposal.text}
-              onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
-            ${countdown > 0 && html`<small role="status">Auto: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen ya da Vazgeç dersen beklerim.</small>`}
-            <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending || proposal.text.trim().length < 8}
-              onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni projeyi başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
-              <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
-          </section>`}
-        </div>
-        <footer class="gm-dot-realtime-footer">
-          <form class="gm-dot-composer" onSubmit=${sendText}>
-            <textarea ref=${composer} rows="1" aria-label="Dot’a mesaj" placeholder="Fikrini anlat ya da görev ver…" maxlength="4000" value=${draft}
-              onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
-              onKeyDown=${event => {
-                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-                  event.preventDefault();
-                  if (draft.trim()) event.currentTarget.form.requestSubmit();
-                }
-              }}></textarea>
-            <div class="gm-dot-composer-bar">
-              <div class="gm-dot-menu-wrap">
-                <button type="button" class="gm-dot-ib" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${18}/></button>
-                ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label="Dot araçları">
-                  ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-                  ${menuItem("code", codeTaskLabel, giveCodeTask, { disabled: !!pending || draft.trim().length < 8, hint: draft.trim().length < 8 ? "Önce yaz" : "" })}
-                  <hr/>
-                  ${menuItem("mail", "Mail", () => stageApi?.openStage("mail"))}
-                  ${menuItem("edit", "Notlar", () => stageApi?.openStage("notlar"))}
-                  ${menuItem("layers", "Sunum", () => stageApi?.openStage("sunum"))}
-                  ${menuItem("bell", "Hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
+                ${messages.map((item, idx) => {
+                  const isLast = idx === messages.length - 1;
+                  const bp = item.blueprint;
+                  const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
+                  return html`<div key=${item.id} class=${"gm-dot-msg " + item.role} aria-live=${item.final ? undefined : "off"}>
+                    <b class="gm-dot-sr">${item.role === "user" ? "Sen" : "Dot"}</b>
+                    ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
+                    ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>
+                      <div class="gm-dot-bp-top">
+                        <h4>${bp.title}</h4>
+                        <div class="gm-dot-bp-badges">
+                          <span class="gm-dot-bp-badge">${PLATFORM_LABELS[bp.platform] || "Web"}</span>
+                          <span class="gm-dot-bp-badge">${KIND_LABELS[bp.kind] || "Uygulama"}</span>
+                        </div>
+                      </div>
+                      ${bp.summary && html`<p class="gm-dot-bp-sum">${bp.summary}</p>`}
+                      ${bp.modules?.length > 0 && html`<div class="gm-dot-bp-mods">${bp.modules.map(m => html`<span key=${m} class="gm-dot-bp-mod">${m}</span>`)}</div>`}
+                      <div class="gm-dot-bp-acts">
+                        <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => launchBlueprint(bp)}>Stüdyo’da Oluştur</button>
+                        <button type="button" class="gm-dot-b" onClick=${() => {
+                          setActiveBlueprint(prev => ({ ...prev, ...bp, variants: bp.variants?.length ? bp.variants : DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
+                          openCanvasSection("design");
+                        }}>Canlı Önizle</button>
+                        <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => editBlueprint(bp)}>Düzenle</button>
+                      </div>
+                    </section>`}
+                    ${(item.uiActions?.length > 0 || item.failoverNote) && html`<div class="gm-dot-msg-meta">
+                      ${(item.uiActions || []).map((a, aIdx) => html`<span key=${aIdx} class="gm-dot-pill"><${Icon} n="compass" s=${12}/>${a.label}</span>`)}
+                      ${item.failoverNote && html`<span class="gm-dot-pill">Yedek modelle devam edildi</span>`}
+                    </div>`}
+                    ${qSuggestions.length > 0 && html`<div class="gm-dot-quick-replies" role="group" aria-label="Hızlı devam seçenekleri">
+                      ${qSuggestions.map(s => html`<button type="button" key=${s} class="gm-dot-qchip" onClick=${() => sendTextContent(s)}>${s}</button>`)}
+                    </div>`}
+                  </div>`;
+                })}
+                ${pending === "chat" && html`<div class="gm-dot-thinking" role="status" aria-live="polite">
+                  <span class="gm-dot-thinking-dot" aria-hidden="true"></span>
+                  <span>Dot düşünüyor…</span>
                 </div>`}
               </div>
-              <span class="gm-dot-hint" aria-hidden="true">Enter gönderir · Shift+Enter yeni satır</span>
-              <span class="gm-dot-spacer" aria-hidden="true"></span>
-              ${ready && html`<button type="button" class="gm-dot-ib" aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} onClick=${toggleMute}><${Icon} n=${muted ? "volumeX" : "volume"} s=${17}/></button>`}
-              ${status === "closed"
-                ? html`<button type="button" class="gm-dot-ib gm-dot-voice-btn" disabled=${!snapshot?.voice || !voiceAvailable} onClick=${startVoice} aria-label="Sesli görüşmeyi başlat" title="Sesli konuş"><${Icon} n="mic" s=${18}/></button>`
-                : html`<button type="button" class="gm-dot-ib gm-dot-voice-btn is-live" onClick=${() => stopVoice()} aria-label="Sesli görüşmeyi kapat" title="Sesi kapat"><${Icon} n="mic" s=${18}/></button>`}
-              <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
+              ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
+                <header><b>${liveCheck.ok ? "Canlı site doğrulandı" : "Canlı sitede uyarı var"}</b><button type="button" class="gm-dot-ib is-sm" aria-label="Doğrulamayı kapat" onClick=${() => setLiveCheck(null)}><${Icon} n="x" s=${14}/></button></header>
+                <p>${liveCheck.summary || liveCheck.error}</p>
+                ${liveCheck.url && html`<a href=${liveCheck.url} target="_blank" rel="noopener noreferrer">${liveCheck.url}</a>`}
+              </section>`}
+              ${current?.status && html`<section class=${"gm-dot-work" + (current.error ? " is-warn" : "")} aria-label="Kod işi">
+                <header><span class="gm-dot-state" data-state=${current.status}></span><b>${labels[current.status]}</b>${active(current.status) && html`<button type="button" class="gm-dot-b" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}><${Icon} n="stop" s=${13}/> Durdur</button>`}</header>
+                <p>${current.title}</p>${current.step && html`<small>${current.step}</small>`}
+                ${current.error && html`<div class="gm-dot-work-err" role="alert">Neden: ${current.error}</div>`}
+                ${current.pr && html`<a href=${current.pr.url} target="_blank" rel="noopener noreferrer">PR #${current.pr.number} · Değişiklikleri incele</a>`}
+                ${current.files.length > 0 && html`<details><summary>Değişen dosyalar (${current.files.length})</summary><ul>${current.files.map(file => html`<li key=${typeof file === "string" ? file : file.path}>${typeof file === "string" ? file : file.path}</li>`)}</ul></details>`}
+                ${current.questions?.length > 0 && html`<${Questions} key=${current.runId} qs=${current.questions} busy=${!!pending || current.cancelRequested}
+                  onSend=${answers => action("answer", async () => setWork(await request("POST", "/work/answer", { project, run: current.runId, answers })))}/>`}
+                ${current.queued && html`<div class="gm-dot-queue"><small>${current.queued.error || "Sıradaki istek"} · ${current.queued.text}</small>
+                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => action("queue", async () => {
+                    await request("DELETE", "/work/queue/" + current.queued.id + query(project));
+                    await load();
+                  })}>Kaldır</button></div>`}
+              </section>`}
+              ${proposal?.kind === "reminder" && html`<section class="gm-dot-work is-ask" aria-label="Hatırlatma önerisi">
+                <b>${proposal.title}</b>
+                <time datetime=${proposal.at}>${date.format(Date.parse(proposal.at))}</time>
+                <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${() => approveReminder()}>Hatırlatmayı kaydet</button>
+                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
+              </section>`}
+              ${proposal?.kind === "mail_draft" && html`<section class="gm-dot-work is-ask" aria-label="E-posta gönderim onayı">
+                <b>E-posta taslağı · onay bekliyor</b>
+                <input class="gm-dot-field" aria-label="Onaylanacak alıcı" value=${proposal.to || ""} onInput=${e => setProposal({ ...proposal, to: e.target.value })}/>
+                <input class="gm-dot-field" aria-label="Onaylanacak konu" value=${proposal.subject || ""} onInput=${e => setProposal({ ...proposal, subject: e.target.value })}/>
+                <textarea class="gm-dot-field" aria-label="Onaylanacak e-posta metni" rows="3" value=${proposal.body || ""} onInput=${e => setProposal({ ...proposal, body: e.target.value })}></textarea>
+                <div class="gm-dot-actions">
+                  <button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${approveMailDraft}>Onayla ve Gönder</button>
+                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+                </div>
+              </section>`}
+              ${proposal?.kind === "note" && html`<section class="gm-dot-work is-ask" aria-label="Not önerisi">
+                <b>Not · ${proposal.title}</b>
+                <p>${proposal.body}</p>
+                <div class="gm-dot-actions">
+                  <button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${approveNote}>Notlara kaydet</button>
+                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
+                </div>
+              </section>`}
+              ${proposal && !["reminder", "mail_draft", "note"].includes(proposal.kind) && !hideRedundantProposal && html`<section class="gm-dot-work is-ask" aria-label="Görev isteğini onayla">
+                <b>${proposal.kind === "new_project" ? "Yeni Stüdyo projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
+                <textarea class="gm-dot-field" aria-label=${project ? "Onaylanacak kod isteği" : "Onaylanacak görev isteği"} rows="2" maxlength="4000" value=${proposal.text}
+                  onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
+                ${countdown > 0 && html`<small role="status">Auto: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen ya da Vazgeç dersen beklerim.</small>`}
+                <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending || proposal.text.trim().length < 8}
+                  onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni projeyi başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
+                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
+              </section>`}
             </div>
-          </form>
-        </footer>
+            <footer class="gm-dot-realtime-footer">
+              <form class="gm-dot-composer" onSubmit=${sendText}>
+                <textarea ref=${composer} rows="1" aria-label="Dot’a mesaj" placeholder="Fikrini anlat, internette ara ya da görev ver…" maxlength="4000" value=${draft}
+                  onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
+                  onKeyDown=${event => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                      event.preventDefault();
+                      if (draft.trim()) event.currentTarget.form.requestSubmit();
+                    }
+                  }}></textarea>
+                <div class="gm-dot-composer-bar">
+                  <div class="gm-dot-menu-wrap">
+                    <button type="button" class="gm-dot-ib" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${18}/></button>
+                    ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label="Dot araçları">
+                      ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
+                      ${menuItem("palette", "Tasarım Tuvali", () => openCanvasSection("design"))}
+                      ${menuItem("globe", "Web’de Canlı Ara", () => openCanvasSection("web"))}
+                      ${menuItem("code", "Dallar & PR Önerileri", () => openCanvasSection("branches"))}
+                      ${menuItem("edit", "Notlarım", () => openCanvasSection("notes"))}
+                      ${menuItem("zap", codeTaskLabel, giveCodeTask, { disabled: !!pending, hint: draft.trim().length < 8 ? "Taslağı yaz" : "" })}
+                      ${stageApi && html`<hr/>`}
+                      ${stageApi && menuItem("mail", "Mail", () => stageApi.openStage("mail"))}
+                      ${stageApi && menuItem("layers", "3B Sunum Sahnesi", () => stageApi.openStage("sunum"))}
+                      ${endpoint && menuItem("bell", "Hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
+                    </div>`}
+                  </div>
+                  <button type="button" class=${"gm-dot-ib is-sm" + (canvasOpen ? " is-on" : "")} aria-label="Etkileşimli tuvali aç veya kapat" aria-pressed=${canvasOpen} title="Tasarım, Web & Dal Tuvali" onClick=${() => canvasOpen ? setCanvasOpen(false) : openCanvasSection("design")}><${Icon} n="layers" s=${17}/></button>
+                  <button type="button" class="gm-dot-ib is-sm" aria-label=${audioState.muted ? "Dot sesini aç" : "Dot sesini kapat"} aria-pressed=${!audioState.muted} title=${audioState.muted ? "Ses kapalı (Aç)" : "Sesli yanıt açık"} onClick=${toggleAutoSpeak}><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${17}/></button>
+                  <span class="gm-dot-hint" aria-hidden="true">Enter gönderir · Shift+Enter yeni satır</span>
+                  <span class="gm-dot-spacer" aria-hidden="true"></span>
+                  ${ready && html`<button type="button" class="gm-dot-ib" aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} onClick=${toggleMute}><${Icon} n=${muted ? "volumeX" : "volume"} s=${17}/></button>`}
+                  <button type="button" class=${"gm-dot-ib gm-dot-voice-btn" + (ready || speechActive ? " is-live" : "")} disabled=${!canAnyMic} onClick=${handleMicClick} aria-label=${speechActive || status !== "closed" ? "Sesli görüşmeyi kapat" : "Sesli görüşmeyi başlat"} title=${speechActive ? "Dinlemeyi durdur" : snapshot?.voice ? "Sesli konuş (Realtime)" : "Türkçe sesli konuş"}><${Icon} n="mic" s=${18}/></button>
+                  <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
+                </div>
+              </form>
+            </footer>
+          </div>
+          ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Etkileşimli Dot tuvali">
+            <header class="gm-dot-canvas-nav" role="tablist" aria-label="Tuval sekmeleri">
+              <button type="button" role="tab" aria-selected=${canvasTab === "design"} class=${"gm-dot-canvas-tab" + (canvasTab === "design" ? " on" : "")} onClick=${() => setCanvasTab("design")}><${Icon} n="palette" s=${14}/> Tasarım</button>
+              <button type="button" role="tab" aria-selected=${canvasTab === "web"} class=${"gm-dot-canvas-tab" + (canvasTab === "web" ? " on" : "")} onClick=${() => setCanvasTab("web")}><${Icon} n="globe" s=${14}/> Web Araştır</button>
+              <button type="button" role="tab" aria-selected=${canvasTab === "branches"} class=${"gm-dot-canvas-tab" + (canvasTab === "branches" ? " on" : "")} onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
+              <button type="button" role="tab" aria-selected=${canvasTab === "notes"} class=${"gm-dot-canvas-tab" + (canvasTab === "notes" ? " on" : "")} onClick=${() => openCanvasSection("notes")}><${Icon} n="edit" s=${14}/> Notlar</button>
+              <span class="gm-dot-spacer" aria-hidden="true"></span>
+              <button type="button" class="gm-dot-ib is-sm" aria-label="Tuvali kapat" title="Tuvali kapat" onClick=${() => setCanvasOpen(false)}><${Icon} n="x" s=${15}/></button>
+            </header>
+            <div class="gm-dot-canvas-scroll">
+              ${canvasTab === "design" && html`
+                <div class="gm-dot-canvas-bar">
+                  <div class="gm-dot-canvas-group">
+                    ${[["desktop", "Masaüstü", "monitor"], ["tablet", "Tablet", "tablet"], ["mobile", "Mobil", "device"]].map(([dk, dl, di]) => html`<button type="button" key=${dk}
+                      class=${"gm-dot-chip-btn" + (activeBlueprint.device === dk ? " on" : "")}
+                      onClick=${() => setActiveBlueprint(p => ({ ...p, device: dk }))}><${Icon} n=${di} s=${13}/> ${dl}</button>`)}
+                  </div>
+                  <button type="button" class=${"gm-dot-chip-btn" + (activeBlueprint.inspectMode ? " on" : "")} aria-pressed=${!!activeBlueprint.inspectMode}
+                    onClick=${() => setActiveBlueprint(p => ({ ...p, inspectMode: !p.inspectMode }))}><${Icon} n="pointer" s=${13}/> Öğe Seç</button>
+                </div>
+                <div class="gm-dot-preview-stage">
+                  <iframe class=${"gm-dot-preview-frame" + (activeBlueprint.device === "tablet" ? " is-tablet" : activeBlueprint.device === "mobile" ? " is-mobile" : "")}
+                    sandbox="allow-scripts" title="Canlı tasarım önizlemesi"
+                    srcdoc=${buildBlueprintPreviewHtml(activeBlueprint, curVariant, activeBlueprint.inspectMode, activeBlueprint.selectedSection, activeBlueprint.designNote)}></iframe>
+                </div>
+                <div class="gm-dot-variant-row" role="group" aria-label="Tasarım yönleri">
+                  ${bpVariants.slice(0, 3).map((v, vIdx) => html`<button type="button" key=${v.id || vIdx}
+                    class=${"gm-dot-variant-card" + (activeBlueprint.variantIdx === vIdx ? " on" : "")}
+                    aria-pressed=${activeBlueprint.variantIdx === vIdx}
+                    onClick=${() => { setActiveBlueprint(p => ({ ...p, variantIdx: vIdx })); window.GitmappDotAudio?.cue?.("preview"); }}>
+                    <span class="gm-dot-variant-swatches" aria-hidden="true">
+                      <i style=${{ background: v.accent }}></i><i style=${{ background: v.bg }}></i><i style=${{ background: v.surface }}></i>
+                    </span>
+                    <b>${v.name}</b>
+                    <small>${v.vibe}</small>
+                  </button>`)}
+                </div>
+                <div class="gm-dot-card">
+                  <div class="gm-dot-card-hd">
+                    <b>Tasarım & Modüller</b>
+                    ${activeBlueprint.selectedSection && html`<span class="gm-dot-pill">Seçili: ${activeBlueprint.selectedSection}</span>`}
+                  </div>
+                  <input class="gm-dot-field" aria-label="Tasarım başlığı" placeholder="Proje başlığı" value=${activeBlueprint.title || ""}
+                    onInput=${e => setActiveBlueprint(p => ({ ...p, title: e.target.value }))}/>
+                  <div class="gm-dot-bp-mods">
+                    ${(activeBlueprint.modules || []).map(m => html`<button type="button" key=${m} class="gm-dot-chip-btn" aria-label=${"Modülü kaldır: " + m}
+                      onClick=${() => setActiveBlueprint(p => ({ ...p, modules: p.modules.filter(x => x !== m) }))}>${m} ×</button>`)}
+                  </div>
+                  <div class="gm-dot-inline-row">
+                    <input class="gm-dot-field" aria-label="Yeni modül ekle" placeholder="Modül ekle (ör. Ödeme, Takvim)…"
+                      onKeyDown=${e => { if (e.key === "Enter") { e.preventDefault(); addModuleToBlueprint(e.currentTarget.value); e.currentTarget.value = ""; } }}/>
+                    <button type="button" class="gm-dot-b" onClick=${e => {
+                      const inp = e.currentTarget.previousElementSibling;
+                      if (inp) { addModuleToBlueprint(inp.value); inp.value = ""; }
+                    }}>Ekle</button>
+                  </div>
+                  <div class="gm-dot-canvas-group" aria-label="Önerilen beceriler">
+                    ${recommendedSkills.slice(0, 4).map(sk => html`<button type="button" key=${sk.id || sk.title} class="gm-dot-chip-btn"
+                      onClick=${() => toggleSkillInNote(sk)}><${Icon} n="zap" s=${12}/> ${sk.title}</button>`)}
+                  </div>
+                  <textarea class="gm-dot-field" aria-label="Tasarım notu" rows="2" placeholder="Seçtiğin öğeye veya renge özel not ekle…"
+                    value=${activeBlueprint.designNote || ""} onInput=${e => setActiveBlueprint(p => ({ ...p, designNote: e.target.value }))}></textarea>
+                  <div class="gm-dot-actions">
+                    <button type="button" class="gm-dot-b" onClick=${() => void saveNoteItem("Tasarım · " + (activeBlueprint.title || "Taslak"), enrichedBlueprintPrompt(), "design")}><${Icon} n="save" s=${14}/> Notlara Kaydet</button>
+                    <button type="button" class="gm-dot-b is-pri" onClick=${() => launchBlueprint({ ...activeBlueprint, prompt: enrichedBlueprintPrompt() })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Devam Et</button>
+                  </div>
+                </div>
+              `}
+              ${canvasTab === "web" && html`
+                <form class="gm-dot-inline-row" onSubmit=${e => { e.preventDefault(); void runWebSearch(webState.query); }}>
+                  <input class="gm-dot-field" aria-label="Web’de canlı ara" placeholder="Web’de ara veya https:// adres yaz…" value=${webState.query}
+                    onInput=${e => setWebState(s => ({ ...s, query: e.target.value }))}/>
+                  <button type="submit" class="gm-dot-b is-pri" disabled=${webState.loading}>${webState.loading ? "Aranıyor…" : "Ara"}</button>
+                </form>
+                ${webState.error && html`<p class="gm-dot-muted" role="alert">${webState.error}</p>`}
+                ${webState.results.length > 0 && html`<div class="gm-dot-canvas-group" role="group" aria-label="Arama sonuçları">
+                  ${webState.results.slice(0, 5).map((r, rIdx) => html`<button type="button" key=${r.url || rIdx}
+                    class=${"gm-dot-chip-btn" + (webState.selectedUrl === r.url ? " on" : "")}
+                    onClick=${() => void previewWebUrl(r.url)}>${r.title || r.url}</button>`)}
+                </div>`}
+                ${webState.previewHtml && html`<div class="gm-dot-card">
+                  <div class="gm-dot-card-hd">
+                    <b>Canlı Sayfa Önizlemesi</b>
+                    ${webState.selectedUrl && html`<a href=${webState.selectedUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>`}
+                  </div>
+                  <div class="gm-dot-preview-stage">
+                    <iframe class="gm-dot-preview-frame" sandbox="allow-same-origin" title="Web arama sayfa önizlemesi" srcdoc=${webState.previewHtml}></iframe>
+                  </div>
+                  <textarea class="gm-dot-field" aria-label="Web araştırma notu" rows="2" placeholder="Bu siteden beğendiğin tasarım, düzen veya içerik notunu yaz…"
+                    value=${webState.note} onInput=${e => setWebState(s => ({ ...s, note: e.target.value }))}></textarea>
+                  <div class="gm-dot-actions">
+                    <button type="button" class="gm-dot-b" onClick=${() => void saveNoteItem("Web Ref · " + (webState.liveMeta?.title || webState.query || "Kaynak"), `${webState.selectedUrl}\n${webState.liveMeta?.summary || ""}\n\nNot: ${webState.note}`, "web")}><${Icon} n="save" s=${14}/> Notlara Kaydet</button>
+                    <button type="button" class="gm-dot-b is-pri" onClick=${() => launchBlueprint({
+                      title: webState.liveMeta?.title || webState.query || "Web Referansı",
+                      kind: "site",
+                      prompt: `Referans web sayfası: ${webState.selectedUrl || webState.query}. ${webState.liveMeta?.summary || ""} ${webState.note ? "Notum: " + webState.note : "Bu sayfadaki görsel kalite ve yapıyı esas alarak özgün bir web projesi geliştir."}`
+                    })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Bu Referansla Devam Et</button>
+                  </div>
+                </div>`}
+              `}
+              ${canvasTab === "branches" && html`
+                ${!user?.id ? html`<div class="gm-dot-card">
+                  <b>Dallar ve Pull Request Yönetimi</b>
+                  <p class="gm-dot-muted">Projelerinin Gitmapp ve GitHub dallarını incelemek, birleşim önizlemesi almak ve PR açmak için giriş yap.</p>
+                  <button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Dallarını görmek için giriş yap.")}>Giriş yap</button>
+                </div>` : html`
+                  <div class="gm-dot-card">
+                    <div class="gm-dot-inline-row">
+                      <select class="gm-dot-field" aria-label="Dal incelenecek proje" value=${branchState.appId}
+                        onChange=${e => void loadBranches(e.target.value)}>
+                        ${!myAppList.length && html`<option value="">Proje bulunamadı</option>`}
+                        ${myAppList.map(a => html`<option key=${a.id} value=${a.id}>${a.title}${a.githubRepo ? " (GitHub)" : ""}</option>`)}
+                      </select>
+                      <button type="button" class="gm-dot-b" disabled=${branchState.loading} onClick=${() => void loadBranches()}><${Icon} n="refresh" s=${14}/> Yenile</button>
+                    </div>
+                    ${branchState.data?.app?.githubRepo && html`<div class="gm-dot-canvas-group">
+                      ${[["auto", "Otomatik"], ["gitmapp", "Gitmapp Dalları"], ["github", "GitHub Depo"]].map(([sk, sl]) => html`<button type="button" key=${sk}
+                        class=${"gm-dot-chip-btn" + (branchState.source === sk ? " on" : "")}
+                        onClick=${() => void loadBranches(branchState.appId, sk)}>${sl}</button>`)}
+                    </div>`}
+                  </div>
+                  ${branchState.error && html`<p class="gm-dot-muted" role="alert">${branchState.error}</p>`}
+                  ${branchState.success && html`<div class="gm-dot-toast" role="status"><span>${branchState.success}</span></div>`}
+                  ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-card">
+                    <b>Dot Dal & Birleşim Önerileri</b>
+                    ${branchState.data.recommendations.map((rec, rIdx) => html`<div key=${rIdx} class="gm-dot-branch-item">
+                      <div class="gm-dot-branch-meta">
+                        <b>${rec.label}</b>
+                        <small>${rec.summary}</small>
+                      </div>
+                      <button type="button" class="gm-dot-b" onClick=${() => {
+                        const brs = rec.branches || (rec.branch ? [rec.branch] : []);
+                        setBranchState(s => ({ ...s, selected: brs, prTitle: rec.label, prBody: rec.summary }));
+                        void previewBranchesMerge(brs);
+                      }}>Önizle</button>
+                    </div>`)}
+                  </div>`}
+                  ${branchState.data?.branches?.length > 0 && html`<div class="gm-dot-card">
+                    <div class="gm-dot-card-hd">
+                      <b>Dallar (${branchState.data.source === "github" ? "GitHub" : "Gitmapp"} · Hedef: ${branchState.data.defaultBranch})</b>
+                      <button type="button" class="gm-dot-b is-pri" disabled=${!branchState.selected.length || branchState.busy === "preview"}
+                        onClick=${() => void previewBranchesMerge()}>Birleşimi Önizle</button>
+                    </div>
+                    ${branchState.data.branches.map(b => {
+                      const checked = branchState.selected.includes(b.name);
+                      return html`<label key=${b.name} class="gm-dot-branch-item">
+                        ${!b.isDefault && html`<input type="checkbox" aria-label=${"Dal seç · " + b.name} checked=${checked}
+                          onChange=${e => setBranchState(s => ({
+                            ...s,
+                            selected: e.target.checked ? [...new Set([...s.selected, b.name])].slice(0, 5) : s.selected.filter(x => x !== b.name),
+                            confirmMerge: false
+                          }))}/>`}
+                        <div class="gm-dot-branch-meta">
+                          <b>${b.name}${b.isDefault ? " (Ana dal)" : ""}</b>
+                          <small>${b.isDefault ? "Hedef ana dal" : `+${b.ahead || 0} ileride · -${b.behind || 0} geride`}${b.lastCommit?.message ? " · " + b.lastCommit.message : ""}</small>
+                        </div>
+                        ${b.pr && html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" class="gm-dot-pill">PR #${b.pr.number}</a>`}
+                      </label>`;
+                    })}
+                    ${branchState.mergePreview && html`<div class="gm-dot-card">
+                      <b>Birleşim Önizlemesi ${branchState.mergePreview.ok === false ? "· Çakışma var" : "· Temiz"}</b>
+                      ${branchState.mergePreview.conflicts?.length > 0 && html`<small class="gm-dot-muted">Çakışan çalışma: ${branchState.mergePreview.conflicts.join(", ")}</small>`}
+                      ${branchState.mergePreview.html && html`<iframe class="gm-dot-preview-frame" sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${branchState.mergePreview.html}></iframe>`}
+                      ${!branchState.confirmMerge
+                        ? html`<button type="button" class="gm-dot-b is-pri" disabled=${branchState.selected.length !== 1 || branchState.merging}
+                            onClick=${() => setBranchState(s => ({ ...s, confirmMerge: true }))}>Birleştirme İste (İnsan Onayı)</button>`
+                        : html`<div class="gm-dot-actions">
+                            <button type="button" class="gm-dot-b is-pri" disabled=${branchState.merging} onClick=${() => void confirmBranchMerge()}>Birleşimi Onayla</button>
+                            <button type="button" class="gm-dot-b" onClick=${() => setBranchState(s => ({ ...s, confirmMerge: false }))}>Vazgeç</button>
+                          </div>`}
+                    </div>`}
+                    ${branchState.data.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-card">
+                      <b>PR Aç (${branchState.selected.join(" + ")} → ${branchState.data.defaultBranch})</b>
+                      <input class="gm-dot-field" aria-label="PR başlığı" placeholder="Pull Request başlığı" value=${branchState.prTitle} onInput=${e => setBranchState(s => ({ ...s, prTitle: e.target.value }))}/>
+                      <textarea class="gm-dot-field" aria-label="PR açıklaması" rows="2" placeholder="PR açıklaması" value=${branchState.prBody} onInput=${e => setBranchState(s => ({ ...s, prBody: e.target.value }))}></textarea>
+                      <button type="button" class="gm-dot-b is-pri" disabled=${branchState.prCreating} onClick=${() => void createBranchPr()}>${branchState.prCreating ? "Açılıyor…" : "PR Aç"}</button>
+                    </div>`}
+                  </div>`}
+                `}
+              `}
+              ${canvasTab === "notes" && html`
+                <form class="gm-dot-card" onSubmit=${e => { e.preventDefault(); void saveNoteItem(notesState.title, notesState.body, "dot"); }}>
+                  <b>Yeni Not Ekle</b>
+                  <input class="gm-dot-field" aria-label="Not başlığı" placeholder="Not başlığı" value=${notesState.title} onInput=${e => setNotesState(s => ({ ...s, title: e.target.value }))}/>
+                  <textarea class="gm-dot-field" aria-label="Not içeriği" rows="2" placeholder="Tasarım fikri, link veya yapılacaklar…" value=${notesState.body} onInput=${e => setNotesState(s => ({ ...s, body: e.target.value }))}></textarea>
+                  <button type="submit" class="gm-dot-b is-pri" disabled=${notesState.saving}>${notesState.saving ? "Kaydediliyor…" : "Not Ekle"}</button>
+                </form>
+                ${notesState.error && html`<p class="gm-dot-muted" role="alert">${notesState.error}</p>`}
+                ${notesState.items.length ? notesState.items.map(n => html`<article key=${n.id} class="gm-dot-card">
+                  <div class="gm-dot-card-hd">
+                    <b>${n.title}</b>
+                    <div class="gm-dot-actions">
+                      <button type="button" class="gm-dot-b" onClick=${() => useSuggestion(n.body || n.title)}>Stüdyo’ya Aktar</button>
+                      <button type="button" class="gm-dot-ib is-sm" aria-label=${"Notu sil · " + n.title} onClick=${() => void deleteNoteItem(n.id)}><${Icon} n="trash" s=${14}/></button>
+                    </div>
+                  </div>
+                  <p class="gm-dot-muted">${n.body}</p>
+                </article>`) : html`<p class="gm-dot-muted">Henüz kayıtlı not yok.</p>`}
+              `}
+            </div>
+          </section>`}
+        </div>
         ${(remindersOpen || templatesOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); }}></div>`}
         ${templatesOpen && html`<section class="gm-dot-sheet" aria-label="Şablonlar">
           <header><b>Şablon Galerisi</b><span class="gm-dot-pill">${filteredTemplates.length} şablon</span><button type="button" class="gm-dot-ib is-sm" aria-label="Şablonları kapat" onClick=${() => setTemplatesOpen(false)}><${Icon} n="x" s=${16}/></button></header>

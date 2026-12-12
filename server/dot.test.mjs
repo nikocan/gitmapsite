@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { registerDot } from "./dot.mjs";
+import { registerVersions } from "./version-control.mjs";
 
 const admin = { id: "admin-01", email: "admin@example.test", email_verified: 1 };
 const other = { id: "other-01", email: "other@example.test", email_verified: 1 };
@@ -507,5 +508,142 @@ test("v6.114.0: blueprint/suggestions meta bilgisi GET /state ile korunur ve DEL
   assert.equal(after.reminders.length, 1);
   assert.equal(f.call("GET", "/state", { user: other }).messages.length, 1);
 });
+
+test("v6.118.0: userPrefix (/api/dot) üye erişimi, 401/403 kapısı, notlar CRUD izolasyonu ve dal önerileri", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY, title TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, html TEXT, github_repo TEXT);
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(other.id, other.email, 1);
+  db.prepare("INSERT INTO agent_projects VALUES(?,?)").run(project.id, project.title);
+  db.prepare("INSERT INTO apps VALUES(?,?,?,?,?)").run("app-u1", other.id, "Üye Vitrini", "<main>İlk</main>", null);
+
+  const routes = new Map();
+  const vcRoutes = new Map();
+  const need = (condition, code, message) => {
+    if (!condition) throw Object.assign(new Error(message), { code, status: code });
+  };
+  const ownApp = (user, id) => {
+    const app = db.prepare("SELECT * FROM apps WHERE id=?").get(id);
+    if (!app || app.owner_id !== user?.id) return null;
+    return app;
+  };
+  registerVersions({
+    db,
+    ghApi: async () => ({ ok: false, status: 404 }),
+    need,
+    slugify: () => "uye-vitrini",
+    route: (m, p, fn) => vcRoutes.set(m + " " + p, fn),
+    ownApp
+  });
+  // Üye için örnek bir tasarım dalı ve commit oluştur
+  const mainBranch = await vcRoutes.get("GET /api/apps/:id/git/branch")({
+    params: { id: "app-u1" },
+    url: new URL("http://localhost/api/apps/app-u1/git/branch?name=main"),
+    body: {},
+    user: other
+  });
+  await vcRoutes.get("POST /api/apps/:id/git/branches")({
+    params: { id: "app-u1" },
+    url: new URL("http://localhost/api/apps/app-u1/git/branches"),
+    body: { name: "feat/kart-yenileme", base: "main", head: mainBranch.head },
+    user: other
+  });
+  await vcRoutes.get("POST /api/apps/:id/git/commits")({
+    params: { id: "app-u1" },
+    url: new URL("http://localhost/api/apps/app-u1/git/commits"),
+    body: { name: "feat/kart-yenileme", head: mainBranch.head, message: "Kart hiyerarşisi", html: "<main>Yenilendi</main>" },
+    user: other
+  });
+
+  registerDot({
+    db,
+    need,
+    route: (method, path, action) => routes.set(method + " " + path, action),
+    keys: () => [],
+    model: () => "gpt-realtime-2.1",
+    interval: 0,
+    clock: () => start,
+    isAdmin: user => user?.id === admin.id,
+    encKey: value => "encrypted:" + value,
+    decKey: value => value.slice(10),
+    chatDot: async () => JSON.stringify({
+      reply: "Üye tasarım taslağın hazır.",
+      tone: "aciklayici",
+      proposal: { kind: "new_project", targetKind: "site", text: "Modern portföy sitesi kur" },
+      blueprint: {
+        title: "Modern Portföy",
+        kind: "site",
+        platform: "web",
+        summary: "Canlı ön izlemeli portföy vitrini",
+        modules: ["Kahraman", "Proje Kartları", "İletişim"],
+        prompt: "Modern portföy sitesi kur"
+      },
+      suggestions: ["Kartları büyüt"]
+    }),
+    codeAgent: {
+      project: id => id === project.id ? project : null,
+      sessions: { create() { return {}; }, message() { return {}; }, view() { return null; }, answer() {}, stop() {} }
+    },
+    userPrefix: "/api/dot",
+    ownApp,
+    ttsAvailable: () => true
+  });
+
+  const callUser = (method, path, { user = other, body = {}, search = "", params = {} } = {}) =>
+    routes.get(method + " /api/dot" + path)({ user, body, params, url: new URL("http://localhost/api/dot" + path + search) });
+
+  // 1) Misafir (401) kapısı
+  assert.throws(() => callUser("GET", "/state", { user: null }), { code: 401 });
+  await assert.rejects(async () => await callUser("POST", "/chat", { user: null, body: { text: "Selam" } }), { code: 401 });
+  assert.throws(() => callUser("GET", "/notes", { user: null }), { code: 401 });
+
+  // 2) Normal üye /state ve TTS + beceri önerileri
+  const memberState = callUser("GET", "/state", { user: other });
+  assert.equal(memberState.tts, true);
+  assert.ok(Array.isArray(memberState.recommendedSkills) && memberState.recommendedSkills.length > 0);
+
+  // 3) Normal üye Code Agent projesini (admin-only) sorarsa 403 almalı
+  assert.throws(() => callUser("GET", "/state", { user: other, search: `?project=${project.id}` }), { code: 403 });
+  await assert.rejects(
+    async () => await callUser("POST", "/chat", { user: other, body: { text: "Projeye müdahale et", project: project.id } }),
+    { code: 403 }
+  );
+
+  // 4) Normal üye sohbeti 3 varyantlı blueprint döndürmeli
+  const memberChat = await callUser("POST", "/chat", { user: other, body: { id: "u-chat-1", text: "modern portföy tasarla" } });
+  assert.equal(memberChat.blueprint?.title, "Modern Portföy");
+  assert.equal(memberChat.blueprint?.variants?.length, 3);
+
+  // 5) Kişisel Dot Notları CRUD ve kullanıcı izolasyonu
+  const createdNote = callUser("POST", "/notes", { user: other, body: { title: "Renk paleti", body: "Cam koyu vurgu", source: "canvas", url: "https://example.test" } });
+  assert.ok(createdNote.note?.id || createdNote.id);
+  const noteId = createdNote.note?.id || createdNote.id;
+  assert.equal(callUser("GET", "/notes", { user: other }).notes.length, 1);
+  assert.equal(callUser("GET", "/notes", { user: admin }).notes.length, 0);
+  // Başka kullanıcı başkasının notunu silemez
+  callUser("DELETE", "/notes/:id", { user: admin, params: { id: noteId } });
+  assert.equal(callUser("GET", "/notes", { user: other }).notes.length, 1);
+  callUser("DELETE", "/notes/:id", { user: other, params: { id: noteId } });
+  assert.equal(callUser("GET", "/notes", { user: other }).notes.length, 0);
+
+  // 6) Üyenin uygulaması için yerel dal analizi ve akıllı öneri
+  const branchInfo = await callUser("GET", "/apps/:appId/branches", { user: other, params: { appId: "app-u1" } });
+  assert.ok(Array.isArray(branchInfo.branches));
+  assert.ok(branchInfo.branches.some(b => b.name === "feat/kart-yenileme" && b.ahead >= 1));
+  assert.ok(branchInfo.branches.some(b => b.name === "main"));
+  assert.ok(Array.isArray(branchInfo.recommendations) && branchInfo.recommendations.length >= 1);
+  await assert.rejects(
+    async () => await callUser("GET", "/apps/:appId/branches", { user: admin, params: { appId: "app-u1" } }),
+    err => err.code === 403 || err.code === 404
+  );
+});
+
 
 

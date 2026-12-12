@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Dot Siri Çevre Işığı, Canlı Ses Motoru ve Etkileşimli Tuval (v6.118.0)
+
+- **Nerede?** Ses ve düşünme motoru `spectrum/dot-audio.js` (`GitmappDotAudio`, düşünme harmonikleri, `POST /api/ai/tts` + `tr-TR` tarayıcı sesi yedeği ve `SpeechRecognition` mikrofon fallback'i); arayüz `spectrum/dot.js` ve `spectrum/dot.css` (Siri çevre ışığı `[data-mood]` / `[data-intensity]`, sürüklenebilir yüzen/sağa sabit pencere + simgeye küçültülen `.gm-dot-mini-orb`, 4 sekmeli `Tasarım`, `Web Araştır`, `Dallar & PR` ve `Notlar` tuvali, satır içi canlı site kontrolü); yan bileşenler `spectrum/dot-factory.js`, `spectrum/dot-stage.js`, `spectrum/top-menu-drawer.js` ve `index.html`; sunucu `server/dot.mjs` (`/api/dot` + `/api/admin/dot` çift yol desteği, `GET <p>/apps/:appId/branches`, `/notes`, `tts`/`myApps`/`recommendedSkills`), `server/dot-brain.mjs`, `server/dot-factory.mjs`, `server/dot-mail.mjs` ve `server/server.mjs`.
+- **Ne yapar?** Tüm kullanıcılar (misafir, üye ve yönetici) için Dot düğmelerini ve etkileşimli tuvali açar; admin-özel Kod Ajanı ve 3B Sahne işlemlerini yetki sınırında korur. İstek/işlem sürerken canlı düşünme sesi ve 4 kenarlı 1.5 px Siri durum halkası verir, tasarım aşamasında Dribbble/Figma tarzı 3 varyantlı canlı `iframe` önizlemesinde öğe seçip doğrudan Stüdyo'ya aktarır, canlı web aramasında ilk sayfayı otomatik önizler ve projelerin Gitmapp/GitHub dallarını okuyup önizlemeli PR ve insan onaylı birleşim önerileri sunar.
+- **Testler:** `node --test server/*.test.mjs tools/acceptance/*.test.mjs tools/release-check.test.mjs`, Python Playwright canlı tarayıcı kabulü (1440px & 390px koyu/açık) ve `node tools/rules-check.mjs`.
+
 ## Dot Koruyucu — tükenince sonraki adım (v6.117.0)
 
 - **Nerede?** `spectrum/dot-guardian.js` (`escalation`, `handoffText`), `spectrum/dot.js` (`DotHost`: `escalate`, `runGuardStep`, “Dot Koruyucu sonraki adım” kartı), `spectrum/dot-stage.css` (`.gm-dot-float-wrap.is-bottom`), `index.html` (`dotStudio.escalationContext`, `dotStudio.split`; `__gmStudio.repo`, `sonIstek`, `chooseWorkMode`), `server/dot-brain.mjs` (`DOT_GROUNDING_RULES`).
