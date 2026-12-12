@@ -124,24 +124,24 @@
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<link rel="stylesheet" href="spectrum/dot-call.css?v=6.94.1">
+<link rel="stylesheet" href="spectrum/dot-call.css?v=7.1.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
-<script src="spectrum/dot-audio.js?v=6.118.0"></script>
+<script src="spectrum/dot-audio.js?v=7.1.0"></script>
 <script src="spectrum/dot-spatial.js?v=6.118.0"></script>
-<script src="spectrum/dot-call.js?v=6.98.0"></script>
+<script src="spectrum/dot-call.js?v=7.1.0"></script>
 <script src="spectrum/dot-stage.js?v=6.118.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
-<script src="spectrum/right-web-panel.js?v=6.108.0"></script>
+<script src="spectrum/right-web-panel.js?v=7.1.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=6.114.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=6.118.0"></script>
+<script src="spectrum/dot.js?v=7.1.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
 <script src="spectrum/dot-factory.js?v=6.118.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -152,7 +152,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.113.0">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=7.0.0">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=7.1.0">
 <script src="spectrum/studio-seven.js?v=7.0.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
@@ -199,8 +199,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.0.1";
+const VERSION="7.1.0";
 const CHANGELOG=[
+ {v:"7.1.0",date:"2026-12-12",items:["Üst çubuktaki Dot düğmesiyle konuş veya yaz. Çalışmayı göster ile görüşmeyi küçült, işini aynı ekranda izle. Mikrofonu kapatabilir, yanıtı kesebilir veya görüşmeyi bitirebilirsin.","Dot, web araması sonuçlarını sohbette gösteriyor. Önizleme, Kod ve Web komutları ortak çalışma alanını açıyor."]},
  {v:"7.0.1",date:"2026-12-12",items:["İlk açılışta boş bir projede Sohbet veya Geliştir üzerinden Tasarım’a geçildiğinde oluşabilen boş ekran giderildi."]},
  {v:"7.0.0",date:"2026-12-12",items:["Studio 7 ile ana sayfa, çalışma alanı ve gezinme yenilendi. Renk paletinden altı temayı deneyebilirsin.","Keşfet’te mobil, web ve panel örneklerini filtrele, kaydet ve önizle. Seçtiğin taslağı Stüdyo’da açıp düzenle. Diğer vitrinlere Keşfet’in altından ulaşabilirsin."]},
  {v:"6.118.0",date:"2026-12-12",items:["✨ Dot tüm kullanıcılar için açıldı ve görünümü yenilendi: misafir, üye ve yönetici modlarında aktif düğmeler, 4 kenarlı ince renkli Siri durum ışığı, duraklama/düşünme ses ipuçları, bulut + Türkçe tarayıcı sesi fallback'i ve simgeye küçültülüp sürüklenebilen canlı orb eklendi.","🎨 Etkileşimli Dot Tuvali: Tasarım yönü (3 canlı Dribbble/Figma tarzı önizleme varyantı + öğe seçip not ekleme), Canlı Web Araştırması (ilk sonucu otomatik önizleme + not + Stüdyo'ya aktarma), Dallar & PR Okuyucu (birleşim önizleme, PR açma ve insan onaylı birleştirme) ve Notlar tek tuvalde birleşti."]},
@@ -1552,9 +1553,9 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=7.0.0"></script>
 <script src="spectrum/seven-tools.js?v=7.0.0"></script>
-<script src="spectrum/seven-studio.js?v=7.0.1"></script>
+<script src="spectrum/seven-studio.js?v=7.1.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.0.0"></script>
-<script src="spectrum/seven-pages.js?v=7.0.0"></script>
+<script src="spectrum/seven-pages.js?v=7.1.0"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -1583,6 +1584,13 @@ function App(){
  const dotMobile=smallScreen||navigator.maxTouchPoints>0&&(/iPhone|iPad|Android/i.test(navigator.userAgent)||navigator.platform==="MacIntel");
  const [dot,setDot]=useState(null);
  const initialDot=useRef(false);
+ const dotToggle=useRef(null);
+ dotToggle.current=()=>openDot();
+ useEffect(()=>{
+  const launch=()=>dotToggle.current();
+  addEventListener("gm:dot-call",launch);
+  return()=>removeEventListener("gm:dot-call",launch);
+ },[]);
  const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",window.innerWidth<1200));
  const [topMenuOpen,setTopMenuOpen]=useState(false);
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
@@ -1822,7 +1830,8 @@ function App(){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
-   else if(t==="web")window.__gmStudio.openView?.("web");
+   else if(t==="web")window.__gmStudio.openWeb?.(opts.url);
+   else if(t==="preview")window.__gmStudio.openView?.("preview");
    else if(t==="design")window.__gmStudio.openDesign?.();
    else if(t==="code")window.__gmStudio.openView?.("code");
    else window.__gmStudio.openWorkspace?.();
@@ -1830,7 +1839,8 @@ function App(){
   }
   if(window.__gmStudio?.paneOpen){window.__gmStudio.closePane?.()}
   setPanelIntent(prev=>({
-   tab:opts.tab||prev.tab||"output",
+   tab:opts.tab==="preview"?"output":opts.tab||prev.tab||"output",
+   url:opts.tab==="web"?opts.url:"",
    serverTab:opts.serverTab||prev.serverTab||"hosting",
    repo:opts.repo!==undefined?opts.repo:prev.repo,
    branch:opts.branch!==undefined?opts.branch:prev.branch,
@@ -1997,6 +2007,8 @@ function App(){
   pendingDotRef.current=null;
   setMore(false);
   setSMenu(false);
+  if(dot){setDot(d=>d&&{...d,mini:false});return}
+  dispatchEvent(new Event("gm:dot-focus"));
   const scope=cp&&pinnedChatScope||cpCtx().studyo.scope||generalChatScope(sessAcct);
   setDot({panel,returnStatus,scope});
   track("navigation_menu",{query:"dot"});
@@ -2010,7 +2022,7 @@ function App(){
   if(!workspaceReady||initialDot.current)return;
   initialDot.current=true;
   const explicit=/^#dot(?:\?|$)/.test(WORKSPACE_LAUNCH.hash);
-  if(!explicit&&(!dotMobile||WORKSPACE_LAUNCH.hash||WORKSPACE_LAUNCH.search))return;
+  if(!explicit)return;
   const status=new URLSearchParams(WORKSPACE_LAUNCH.hash.split("?")[1]||"").get("supabase");
   if(status&&preparedDotStudio())setView("studio");
   openDot(status?"connections":"call",status);
@@ -2610,8 +2622,9 @@ function App(){
    <div class="gm-wb-right">
     ${referenceHome&&html`<button class="sv-repo" title="Depo ve çalışma alanı" onClick=${()=>setTopMenuOpen(true)}><${Icon} n="github" s=${18}/>${startEnv.repo?.split("/").pop()||"GitHub"}${startEnv.repo&&html`<${Icon} n="branch" s=${15}/>${startEnv.branch||startEnv.defaultBranch}`}<${Icon} n="chevDown" s=${12}/></button>`}
     <${SevenTheme} appearance=${appearance}/>
-    <button type="button" class="ib gm-dot-panel-trigger" aria-label="Dot çalışma asistanını aç" title="Dot Çalışma Asistanı · Tasarım, Dal & Web Tuvali (Alt+D)" onClick=${()=>dispatchEvent(new CustomEvent("gm:dot-open"))}><${Icon} n="sparkles" s=${18}/></button>
-    <button type="button" class="ib gm-dot-trigger" aria-label="Dot'u aç" title="Dot ile konuş" onClick=${()=>openDot()}><${Icon} n="headphones" s=${18}/></button>
+    <span id="dot-controls" class="dot-controls-slot">
+     ${!dot?.mini&&html`<button type="button" class="gm-dot-trigger" aria-label="Dot'u aç" title="Dot ile konuş veya yaz (Alt+D)" onClick=${()=>openDot()}><span class="dot-wave" aria-hidden="true"><i/><i/><i/><i/><i/></span>Dot</button>`}
+    </span>
     ${referenceHome&&html`<button type="button" class="sv-new" onClick=${newWork}><${Icon} n="plus" s=${18}/> Yeni proje</button>`}
     <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
     ${!cp&&!auth.user&&apiOn&&view==="ana"&&html`<div class="guest-auth noprint"><button type="button" class="btn g s" onClick=${()=>openAuth("")}>Giriş yap</button><button type="button" class="btn s ga-start" onClick=${()=>openAuth("__kayit")}>Ücretsiz başla</button></div>`}
@@ -2655,7 +2668,7 @@ function App(){
    onToggleChat=${()=>setCp(!cp)}
    onNewWork=${()=>newWork()}
    onSearch=${()=>setCmdk(true)}
-   onOpenDot=${()=>dispatchEvent(new CustomEvent("gm:dot-open"))}
+   onOpenDot=${()=>openDot()}
    onOpenSettings=${tab=>openSettings(tab)}
    onSwitchMode=${nextMode=>switchMode(nextMode)}
    onStudioPower=${triggerStudioPower}
@@ -2774,7 +2787,14 @@ function App(){
    setPinnedChatScope(scope);setSelectionRequest({text,scope});setCp(true,cp&&assistantOpen);
    track("navigation_menu",{query:"selection-ask"});
   }}/>`}
-  ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
+  ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,chatVisible:cp,
+     collapse:()=>setDot(d=>d&&{...d,mini:true}),expand:()=>setDot(d=>d&&{...d,mini:false}),
+     show:({tab,url,page})=>{
+      setDot(d=>d&&{...d,mini:true});
+      if(page){setRightWebOpen(false);navGo(page)}
+      else if(tab==="design")workspaceAction("design");
+      else if(tab)openMagicPanel({tab,url});
+     },openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
   <${DotHost} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} ttsAvailable=${!!health?.tts} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()}/>

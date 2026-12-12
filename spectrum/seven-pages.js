@@ -1701,9 +1701,10 @@ const VOX={audio:null,gen:0,controller:null,
   const ctl=new AbortController();this.controller=ctl;
   return new Promise(resolve=>{
    let i=0;const timer=setTimeout(()=>finish("Tarayıcı sesi zaman aşımına uğradı."),Math.max(4000,clean.length*95));
-   const finish=(error)=>{clearTimeout(timer);if(this.controller===ctl)this.controller=null;resolve(error)};
+   let settled=false;
+   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error&&this.controller===ctl)s.cancel();if(this.controller===ctl)this.controller=null;resolve(error)};
    ctl.signal.addEventListener("abort",()=>finish(),{once:true});
-   const next=()=>{if(ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish(cloudErr||"Tarayıcı sesi oynatılamadı.");try{s.resume?.();s.speak(u)}catch{finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}};
+   const next=()=>{if(settled||ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish(cloudErr||"Tarayıcı sesi oynatılamadı.");try{s.resume?.();s.speak(u)}catch{finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}};
    next();
   })}};
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynthesis&&window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",()=>{})}catch(e){}
@@ -1888,7 +1889,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  },[selectionRequest,scope,visible]);
  const [cpAtt,setCpAtt]=useState([]);const [driveOpen,setDriveOpen]=useWorkspaceDrive(visible,scope,cpAtt.length>=4?"Önce eklerden birini kaldır.":"",toast);const cpFile=useRef(null),cpPhoto=useRef(null),cpCamera=useRef(null);const [cpDrag,setCpDrag]=useState(false);
  const [run0,setRun0]=useState(null);const [,setTick]=useState(0);const stepT=useRef({});
- const R=useRef({});Object.assign(R.current,{msgs,auto,speakOn,voice,busy,run,ctx,visible,scopeOverride,dot:!!dot,talking:talking||voicePreparing});
+ const R=useRef({});Object.assign(R.current,{msgs,auto,speakOn,voice,busy,run,ctx,visible,scopeOverride,dot:!!dot,show:dot?.show,talking:talking||voicePreparing});
  useEffect(()=>{if(!busy&&!msgs.some(m=>m.st&&m.st.includes("run")))return;const i=setInterval(()=>setTick(x=>x+1),500);return()=>clearInterval(i)},[busy,msgs]);
  const archive=useMemo(()=>auth.user?[]:[...(LS.get("cpMsgs",[])||[]),...(LS.get("studio",null)?.msgs||[])].filter(m=>m.content),[auth.user?.id]);
  const [controller]=useState(()=>new AbortController());const requestRef=useRef(null);const followReply=useRef(true);const [hasNewReply,setHasNewReply]=useState(false);
@@ -1898,14 +1899,18 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  useEffect(()=>{if(!visible){R.current.voice=false;setVoice(false);stopAll()}},[visible]);
  useEffect(()=>{
   if(!dot)return;
-  const pause=()=>{if(document.hidden){R.current.voice=false;setVoice(false);stopAll()}};
+  const pause=()=>{if(document.hidden)pauseMic()};
+  const leave=()=>pauseMic();
+  window.addEventListener("pagehide",leave);
+  window.addEventListener("gm:dot-open",leave);
   document.addEventListener("visibilitychange",pause);
-  return()=>document.removeEventListener("visibilitychange",pause);
+  return()=>{document.removeEventListener("visibilitychange",pause);window.removeEventListener("pagehide",leave);window.removeEventListener("gm:dot-open",leave)};
  },[!!dot]);
  const [dotWork,setDotWork]=useState(false);
  const dotLock=useRef(false);
  async function dotAction(action){
   if(dotLock.current||!active())return;
+  if(action.t==="dotBuild")dot?.collapse();
   dotLock.current=true;setDotWork(true);
   try{
    const outcome=await R.current.run(action,active,billingRef.current);
@@ -1945,42 +1950,96 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  useEffect(()=>{const v=window.speechSynthesis;if(v&&v.getVoices)v.getVoices();return()=>{stopAll()}},[]);
  useEffect(()=>{const k=e=>{if(!R.current.visible||e.defaultPrevented||e.isComposing||e.key!=="Escape"||document.querySelector("dialog:modal,.sheet-bg,.cmdk-bg,.drawer"))return;
   if(R.current.busy){e.preventDefault();stopReply()}else if(!R.current.voice)close()};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[]);
- // --- ses: okuma ---
- async function say(text){
-  if(!R.current.visible)return;
-  const id=++voicePlay.current;
-  setVoicePreparing(true);R.current.talking=true;
-  const options={onStart:()=>{if(id!==voicePlay.current||!active())return;setVoicePreparing(false);setTalking(true)}};
-  let error=await VOX.say(text,options);
-  if(error&&R.current.dot&&id===voicePlay.current&&active()&&GS.ttsCloud!==false){
-   error=await VOX.say(text,{...options,browser:true});
-  }
-
-  if(id!==voicePlay.current||!active())return;
-  if(error)toast(error);
-  setVoicePreparing(false);setTalking(false);R.current.talking=false;
+ // A response owns its audio. Closing/muting invalidates callbacks before aborting the recognizer.
+ const retryMic=useRef(null),lastAudio=useRef(null),lastHeard=useRef(null),turns=window.GitmappDotTurns;
+ const [micError,setMicError]=useState("");
+ function pauseMic(reason=""){
+  R.current.voice=false;setVoice(false);stopAll();setMicError(reason);
+  if(reason&&!R.current.dot)toast(reason);
  }
- function stopSpeak(){voicePlay.current++;VOX.stop();setVoicePreparing(false);setTalking(false);R.current.talking=false}
- // --- ses: dinleme ---
- function startListen(){if(!R.current.visible)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("Tarayıcın sesli konuşmayı desteklemiyor; Chrome, Edge ya da Safari dene.");setVoice(false);R.current.voice=false;return}
-  stopSpeak();try{recRef.current&&recRef.current.abort()}catch(e){}
-  const r=new SR();r.lang="tr-TR";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;recRef.current=r;let fin="";
-  r.onstart=()=>{if(recRef.current===r)setListen(true)};r.onresult=e=>{if(recRef.current!==r)return;fin=speechText(e.results,true);setInterim(speechText(e.results))};
-  r.onerror=e=>{if(recRef.current!==r)return;setListen(false);if(e.error==="not-allowed"||e.error==="service-not-allowed"){toast("Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin verebilirsin.");setVoice(false);R.current.voice=false}else if(R.current.dot&&e.error!=="no-speech"&&e.error!=="aborted"){toast("Ses girişi kesildi. Konuşmayı yeniden başlatabilir veya yazabilirsin.");setVoice(false);R.current.voice=false}};
-  r.onend=()=>{if(recRef.current!==r)return;setListen(false);const txt=fin.trim();setInterim("");recRef.current=null;
-   if(txt){emptyRef.current=0;onSpoken(txt);return}
-   if(R.current.voice&&!R.current.busy&&!R.current.talking){if(++emptyRef.current>5){toast("Bir süredir seni duyamadım, sesli sohbeti duraklattım.");setVoice(false);R.current.voice=false;emptyRef.current=0;return}setTimeout(()=>{if(R.current.voice&&!R.current.busy&&!R.current.talking&&!recRef.current)startListen()},350)}};
-  setListen(false);try{r.start()}catch(e){setListen(false);recRef.current=null;if(R.current.dot){setVoice(false);R.current.voice=false;toast("Mikrofon açılamadı. Yeniden deneyebilir veya yazabilirsin.")}}}
- function stopListen(){const r=recRef.current;recRef.current=null;try{r&&r.abort()}catch(e){}setListen(false);setInterim("")}
+ function canListen(){
+  return active()&&R.current.voice&&R.current.visible&&!document.hidden&&!R.current.busy&&!R.current.talking&&!recRef.current;
+ }
+ function relisten(delay=450){
+  clearTimeout(retryMic.current);
+  if(R.current.voice)retryMic.current=setTimeout(()=>{if(canListen())startListen()},delay);
+ }
+ async function say(text){
+  if(!R.current.visible||document.hidden||(R.current.dot&&!R.current.voice))return;
+  stopListen();
+  const id=++voicePlay.current;
+  const speech=R.current.dot?turns.spoken(cpSpeakText(text)):text;
+  setVoicePreparing(true);R.current.talking=true;
+  const options={onStart:()=>{
+   if(id!==voicePlay.current||!active())return;
+   lastAudio.current={text:speech,at:Date.now()};setVoicePreparing(false);setTalking(true)
+  }};
+  // VOX already falls back to browser speech. Never replay a failed utterance.
+  let error;
+  try{error=await VOX.say(speech,options)}catch{error="Ses oynatılamadı. Yanıtı ekrandan okuyabilirsin."}
+  if(id!==voicePlay.current||!active())return;
+  if(lastAudio.current)lastAudio.current.at=Date.now();
+  setVoicePreparing(false);setTalking(false);R.current.talking=false;
+  if(error)pauseMic(error);
+ }
+ function stopSpeak(){
+  if(lastAudio.current&&R.current.talking)lastAudio.current.at=Date.now();
+  voicePlay.current++;VOX.stop();setVoicePreparing(false);setTalking(false);R.current.talking=false
+ }
+ function startListen(){
+  if(!canListen())return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return pauseMic("Bu tarayıcı ses girişini desteklemiyor. Yazarak devam edebilirsin.");
+  try{
+   const r=new SR();r.lang="tr-TR";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;recRef.current=r;
+   let fin="";
+   const current=()=>recRef.current===r&&R.current.voice&&active();
+   r.onstart=()=>{if(current())setListen(true)};
+   r.onresult=e=>{if(!current()||R.current.talking)return;fin=speechText(e.results,true);setInterim(speechText(e.results))};
+   r.onerror=e=>{
+    if(!current())return;
+    fin="";
+    if(e.error==="no-speech"||e.error==="aborted")return;
+    pauseMic(["not-allowed","service-not-allowed"].includes(e.error)?"Mikrofon izni verilmedi. Site ayarlarından izin ver veya yaz.":"Ses girişi kesildi. Yeniden konuşabilir veya yazabilirsin.");
+   };
+   r.onend=()=>{
+    if(!current())return;
+    setListen(false);setInterim("");recRef.current=null;
+    if(!canListen())return;
+    const txt=fin.trim(),now=Date.now();
+    if(txt){
+     const duplicate=txt===lastHeard.current?.text&&now-lastHeard.current.at<1200;
+     if(duplicate||turns.isEcho(lastAudio.current,txt,now)){relisten();return}
+     lastHeard.current={text:txt,at:now};emptyRef.current=0;onSpoken(txt);return
+    }
+    if(++emptyRef.current>5)return pauseMic("Seni duyamadım. Devam etmek için Konuş’a dokun.");
+    relisten(350);
+   };
+   r.start();
+  }catch{pauseMic("Mikrofon açılamadı. Tekrar deneyebilir veya yazabilirsin.")}
+ }
+ function stopListen(){
+  clearTimeout(retryMic.current);
+  const r=recRef.current;recRef.current=null;
+  try{if(r)r.abort?r.abort():r.stop()}catch{}
+  setListen(false);setInterim("")
+ }
  function stopAll(){stopListen();stopSpeak();ghostHide()}
- function stopReply(){stopAll();R.current.voice=false;setVoice(false);requestRef.current?.abort()}
- function onSpoken(txt){const w=waitRef.current;
+ function stopReply(){pauseMic();requestRef.current?.abort()}
+ function onSpoken(txt){
+  const w=waitRef.current;
   if(w){if(CP_YES.test(txt.trim())){w.r(true);return}if(CP_NO.test(txt.trim())){w.r(false);return}}
-  if(R.current.voice&&/^(sesli sohbeti kapat|sus|kapat|görüşürüz|şimdilik bu kadar)\b/i.test(txt.trim())){setVoice(false);R.current.voice=false;say("Tamam, buradayım; istediğinde tekrar konuşabiliriz.");return}
-  send(txt,true)}
- function toggleVoice(){if(voice){setVoice(false);R.current.voice=false;stopAll();return}setVoice(true);R.current.voice=true;emptyRef.current=0;
-  if(!msgs.length&&!R.current.dot){say("Merhaba, ben Gitmapp Asistan. Ne yapmak istediğini anlat, birlikte geliştirelim.").then(()=>R.current.voice&&startListen())}else startListen()}
- const relisten=()=>{if(R.current.voice&&!waitRef.current)setTimeout(()=>{if(R.current.voice&&!R.current.busy&&!R.current.talking&&!recRef.current)startListen()},250)};
+  if(/^(?:dot[, ]+)?(?:sesli sohbeti kapat|sus|kapat|görüşürüz|şimdilik bu kadar|görüşmeyi bitir)[.!?]*$/iu.test(txt.trim())){
+   if(R.current.dot)endDot();else pauseMic();return
+  }
+  send(txt,true)
+ }
+ function toggleVoice(){
+  if(R.current.voice){pauseMic();return}
+  setMicError("");stopSpeak();setVoice(true);R.current.voice=true;emptyRef.current=0;lastHeard.current=null;
+  startListen();
+ }
+ function takeTurn(){stopSpeak();if(R.current.voice)startListen()}
  // --- eylemler ---
  const setAct=(mi,ai,s)=>setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?s:x)}:m));
  async function exec(mi,ai){
@@ -1993,7 +2052,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(dotLaunch&&!auth.user&&a.t==="yayinla"){dot.openAccount();return false}
    const result=await R.current.run(a,active,billingRef.current);
    if(!active())return false;
-   if(dotLaunch&&result!==false&&["yayinla","git","hesap","github","panel"].includes(a.t))endDot();
+   if(dotLaunch&&result!==false&&["yayinla","hesap","github"].includes(a.t))endDot();
+   else if(dotLaunch&&result!==false&&["git","panel"].includes(a.t))dot.collapse();
    if(result===false||result?.ok===false)throw new Error(result?.error||"Adım uygulanmadı. Ayarları kontrol edip yeniden deneyebilirsin.");
    stepT.current[k]=Math.max(1,Math.round((Date.now()-stepT.current[k])/1000));
    if(["queued","waiting_connection","waiting_approval"].includes(result?.status)){
@@ -2066,8 +2126,21 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    toast("Sıraya eklendi · yanıt bitince otomatik gönderilecek");
    return;
   }
-  const query=researchQuery(text);
-  if(query!==null&&query.length<2){setT("/araştır ");taRef.current?.focus();return}
+  const dotTurn=R.current.dot;
+  if(dotTurn||R.current.voice)stopListen();
+  const command=dotTurn&&!waitRef.current&&!selected&&!att.length&&!conversationTools.hasCredentials(text)?turns.command(text):null;
+  if(command?.message){
+   stopSpeak();
+   if(!fromVoice)setT("");
+   const project=ctx().studyo;
+   const result=[...R.current.msgs,{role:"user",content:text,voice:!!fromVoice,pj:project.acik?project.projeId||"taslak":"genel"},{role:"assistant",content:command.message,navigation:true}];
+   R.current.msgs=result;setMsgs(result);
+   R.current.show(command);
+   if(R.current.voice)await say(command.message);
+   relisten();return
+  }
+  const query=command?.query??researchQuery(text);
+  if(query!==null&&query.length<2){setT("/araştır ");taRef.current?.focus();relisten();return}
   if(query===null){
    const local=!selected&&!att.length&&conversationTools.localTurn(text);
    if(local){
@@ -2082,10 +2155,10 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   const chosen=billingRef.current;
   if(query===null&&chosen&&chosen.provider!=="gitmapp"&&!chosen.model){
    if(chosen.provider==="pending"){models.reload();toast("Hesap bilgisi yükleniyor. Tekrar dene.")}else setModelPicker(true);
-   setT(text);return
+   setT(text);if(dotTurn)pauseMic("Dil modelini kontrol edip tekrar dene.");return
   }
   if(!API_ON||navigator.onLine===false){
-   setT(text);if(extAtt)setCpAtt(extAtt);
+   setT(text);if(extAtt)setCpAtt(extAtt);if(dotTurn)pauseMic("Bağlantı kesildi. İsteğini tekrar gönderebilirsin.");
    dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Taslağın hazır, bağlantı gelince gönderebilirsin.");return
   }
   if(query===null&&!ctx().studyo.acik)localChoice({...chosen,explicit:true});
@@ -2098,11 +2171,13 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(query!==null){
     const research=await queryWeb(query,request.signal);
     if(!active()||request.signal.aborted)throw new DOMException("Arama durduruldu","AbortError");
-    const all=[...R.current.msgs,{role:"assistant",content:"",research,run:t0,secs:Math.floor((Date.now()-t0)/1000)}];
+    const summary=research.sources.length?"Aramada "+research.sources.length+" kaynak buldum. İlk sonuç "+research.sources[0].title+".":"Aramada sonuç bulamadım.";
+    const all=[...R.current.msgs,{role:"assistant",content:dotTurn?summary:"",research,run:t0,secs:Math.floor((Date.now()-t0)/1000)}];
     setMsgs(all);R.current.msgs=all;setRun0(null);setBusy(false);R.current.busy=false;
-    return;
+    if(dotTurn&&R.current.dot&&R.current.voice)await say(summary);
+    relisten();return;
    }
-   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
      if(typeof confirmed==="string"&&confirmed&&confirmed!==replyModel){replyModel=confirmed;setRun0(r=>r&&{...r,model:confirmed})}
@@ -2112,8 +2187,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
-   const sp=R.current.visible&&(R.current.speakOn||R.current.voice)?say(msg.content):Promise.resolve();
-   if(p.acts.length&&R.current.auto&&!R.current.dot){await sp;await runActs(mi,false)}else{await sp;relisten()}
+   const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.speakOn||R.current.voice))?say(msg.content):Promise.resolve();
+   if(p.acts.length&&R.current.auto&&!dotTurn&&!R.current.dot){await sp;await runActs(mi,false)}else{await sp;relisten()}
   }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;const autoSwitch=!stopped&&chosen?.provider&&chosen.provider!=="gitmapp"&&[400,402,404,429].includes(Number(e.status))&&byokAutoFallbackOn()&&!fromFallback;if(autoSwitch){billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE)}setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene.")+(autoSwitch?" · Neon Orkestratör (Gitmapp Kredisi) ile otomatik tekrar deneniyor…":""),partial:stopped?undefined:cpParse(acc).body||undefined,activities,run:t0,secs:Math.floor((Date.now()-t0)/1000),model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,provider:chosen?.provider,stopped,err:!stopped,at:Date.now()}]);if(autoSwitch){toast("Harici anahtar hatası üzerine Neon Orkestratöre geçildi · tekrar deneniyor");setTimeout(()=>active()&&send(text,fromVoice,att,selected,true),120)}if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
   finally{if(requestRef.current===request)requestRef.current=null}
  }
@@ -2143,22 +2218,22 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  }}/>`;
  const renderTool=m=>html`<${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools}
   openAuth=${openAuth} chatScope=${scope} assistant=${assistantOpen} dot=${!!dot} onDrive=${openChatDrive}/>`;
+ let dotView=null;
  if(dot){
   const recent=msgs.at(-1);
   const latestUser=msgs.findLast(m=>m.role==="user");
   const latestProposal=msgs.findLastIndex(m=>m.role==="assistant");
   const directPrompt=t.trim()||latestUser?.content||"";
   const phase=listen?"listening":talking?"speaking":busy||voicePreparing?"working":"idle";
-  const showTranscript=msgs.some(m=>m.tool)||msgs.filter(m=>m.role==="user").length>1;
-  const transcript=showTranscript&&html`<div class="gm-dot-transcript">
+  const transcript=msgs.length>0&&html`<div class="gm-dot-transcript">
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} isPending=${isToolPending}/>
    ${msgs.map((m,i)=>m.role==="user"?html`<p class="gm-dot-request" key=${i} tabindex="-1" data-conversation-turn=${i}>${m.content}</p>`
-    :html`<div class="gm-dot-answer" key=${i}>${m.tool?renderTool(m):html`<${CopilotReply} text=${m.content}/>`}</div>`)}
+    :html`<div class="gm-dot-answer" key=${i}>${m.tool?renderTool(m):html`<${CopilotReply} text=${m.content}/>`}${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}</div>`)}
   </div>`;
-  return html`${driveDialog}<${DotCall} Dialog=${UiDialog} mobile=${dot.mobile} initialPanel=${dot.panel} returnStatus=${dot.returnStatus}
+  dotView=html`<${DotCall} mini=${dot.mini} expand=${dot.expand} collapse=${dot.collapse} cut=${takeTurn} error=${micError} Dialog=${UiDialog} mobile=${dot.mobile} initialPanel=${dot.panel} returnStatus=${dot.returnStatus}
    close=${endDot} voice=${voice} phase=${phase} toggleVoice=${toggleVoice} stopReply=${stopReply}
    canHear=${!!(window.SpeechRecognition||window.webkitSpeechRecognition)} project=${dotProject}
-   transcript=${transcript} scrollRef=${chatScrollRef} reply=${busy?cpParse(live).body:!showTranscript&&recent?.role==="assistant"?recent.content:""} request=${interim||(!showTranscript&&latestUser?.content)}
+   transcript=${transcript} scrollRef=${chatScrollRef} reply=${busy?cpParse(live).body:""} request=${interim}
    activity=${html`<${ConversationActivity} events=${busy?liveActivities:recent?.activities||[]} running=${busy}/>
      <${ConversationVerification} verification=${recent?.verification}/>`}
    rawActivities=${busy?liveActivities:recent?.activities||[]}
@@ -2166,16 +2241,17 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    capTools=${recent?.tools||[]}
    actionCard=${!busy&&latestProposal>=0&&msgs[latestProposal]?.acts?actCard(msgs[latestProposal],latestProposal):null}
    readPreview=${()=>ctx().studyo.getPreviewHtml?.()||""} text=${t} setText=${setT} send=${()=>{stopListen();send()}}
-   onBuild=${directPrompt&&(t.trim()||!recent?.tool)&&!msgs[latestProposal]?.st?.some(state=>["wait","ask","run"].includes(state))?()=>dotAction({t:"dotBuild",metin:directPrompt}):null}
+   onBuild=${directPrompt&&(t.trim()||!recent?.tool&&!recent?.navigation&&!recent?.research&&/geliştir|uygula|oluştur|hazırla|kodla|tasarla|yap\b/iu.test(directPrompt))&&!msgs[latestProposal]?.st?.some(state=>["wait","ask","run"].includes(state))?()=>dotAction({t:"dotBuild",metin:directPrompt}):null}
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} isAdmin=${!!auth.user?.admin} openAccount=${dot.openAccount}
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
    openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}/>`;
+  if(!dot.mini||!dot.chatVisible)return html`${driveDialog}${dotView}`;
  }
  const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
- return html`<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
+ return html`${dotView}<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
   ${opening&&html`<${OpeningField} target=".prompt-editor"/>`}
   <${StudioHeader} kind="chat" hidden=${!visible}>
    <${ComposerActions} top=${true} label="Sohbet seçenekleri" actions=${[
@@ -2215,7 +2291,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 
    ${driveDialog}
-   ${(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
+   ${!dot&&(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
    ${sourceSpace&&html`<${UiDialog} label="Kaydedilen kaynaklar" width="570px" close=${()=>setSourceSpace(false)}>
     <div class="gm-flow-tools">${flowSources.length?html`<${ResearchSources} result=${{sources:flowSources}} heading="Kaydedilen kaynaklar" onRemove=${removeSource}/>`:html`<p>Bir web araştırmasında Kaydet’e dokunduğunda kaynak burada görünür.</p>`}<${ToolGuide} entries=${["search","folder"]}/></div>
    <//>`}
