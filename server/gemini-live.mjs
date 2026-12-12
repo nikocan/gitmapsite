@@ -1,6 +1,6 @@
 export const GEMINI_LIVE_MODELS = [
-  "gemini-3.8-live",
   "gemini-4-live",
+  "gemini-3.8-live",
   "gemini-2.5-flash-native-audio-preview-12-2025",
   "gemini-2.5-flash-native-audio-latest"
 ];
@@ -147,6 +147,7 @@ export async function mintGeminiLiveToken({
   systemInstruction = "",
   voiceName = "Aoede",
   tools = [],
+  resumptionHandle = "",
   fetchImpl = fetch,
   now = Date.now
 }) {
@@ -161,6 +162,7 @@ export async function mintGeminiLiveToken({
   const candidates = [...new Set([model, ...GEMINI_LIVE_MODELS].map((m) => String(m || "").trim().replace(/^models\//, "")).filter(Boolean))];
   const resolvedVoice = resolveGeminiVoice(voiceName);
   const geminiTools = toGeminiFunctionDeclarations(tools);
+  const cleanHandle = String(resumptionHandle || "").trim().slice(0, 512);
   const nowMs = typeof now === "function" ? Number(now()) : Number(now || Date.now());
   const expireAt = new Date(nowMs + 30 * 60 * 1000).toISOString();
   const newSessionExpireAt = new Date(nowMs + 2 * 60 * 1000).toISOString();
@@ -178,9 +180,11 @@ export async function mintGeminiLiveToken({
             }
           }
         },
-        ...(systemInstruction ? { systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 16000) }] } } : {}),
+        ...(systemInstruction ? { systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 24000) }] } } : {}),
         inputAudioTranscription: {},
         outputAudioTranscription: {},
+        contextWindowCompression: { slidingWindow: {} },
+        sessionResumption: cleanHandle ? { handle: cleanHandle } : {},
         ...(geminiTools.length ? { tools: geminiTools } : {})
       };
       let response, raw;

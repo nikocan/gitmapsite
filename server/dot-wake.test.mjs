@@ -182,5 +182,16 @@ test("createWakeController ses kilidi olaylarında duraklayıp devam eder ve coo
   assert.equal(wakes[0].target, "git");
   assert.equal(wakes[0].command, "bütçeyi özetle");
 
+  // Küresel mikrofon kilidi (gm:voice-stop-all) uyandırma dinlemesini duraklatmalı
+  emit("gm:voice-stop-all", { source: "dotPanel" });
+  assert.equal(ctl.isPaused(), true);
+  assert.equal(ctl.isActive(), false);
+
+  const gmCmd = api.parseWakePhrase("Gitmapp açıl");
+  assert.equal(gmCmd?.target, "dot");
+  const asistanCmd = api.parseWakePhrase("Asistan dinle müşterileri aç");
+  assert.equal(asistanCmd?.target, "dot");
+  assert.equal(asistanCmd?.command, "müşterileri aç");
+
   ctl.destroy();
 });

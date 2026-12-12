@@ -72,8 +72,9 @@ test("mintGeminiLiveToken calls /v1beta/auth_tokens with constrained setup and n
   const result = await mintGeminiLiveToken({
     apiKeys: [secretKey],
     baseUrl: "https://mock-gemini.example",
-    systemInstruction: "Dot olarak yardımcı ol.",
+    systemInstruction: "Gitmapp Asistan olarak yardımcı ol.",
     voiceName: "nova",
+    resumptionHandle: "res-handle-7",
     tools: [{ name: "ekran_ac", description: "Aç", parameters: { type: "object", properties: { view: { type: "string" } } } }],
     fetchImpl: mockFetch,
     now: () => 1797100000000
@@ -82,7 +83,9 @@ test("mintGeminiLiveToken calls /v1beta/auth_tokens with constrained setup and n
   assert.equal(captured.url, "https://mock-gemini.example/v1beta/auth_tokens");
   assert.equal(captured.headers["x-goog-api-key"], secretKey);
   assert.equal(captured.body.uses, 1);
-  assert.ok(captured.body.bidiGenerateContentSetup?.model?.includes("gemini-3.8-live"));
+  assert.ok(captured.body.bidiGenerateContentSetup?.model?.includes("gemini-4-live"));
+  assert.deepEqual(captured.body.bidiGenerateContentSetup?.contextWindowCompression, { slidingWindow: {} });
+  assert.deepEqual(captured.body.bidiGenerateContentSetup?.sessionResumption, { handle: "res-handle-7" });
   assert.deepEqual(captured.body.bidiGenerateContentSetup?.generationConfig?.responseModalities, ["AUDIO"]);
   assert.equal(result.provider, "gemini-live");
   assert.equal(result.token, "auth_tokens/ephem-tok-42");
@@ -144,10 +147,14 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
 
   const parsed = dotLive.parseLiveServerMessage(JSON.stringify({
     setupComplete: true,
+    sessionResumptionUpdate: { newHandle: "h-9", resumable: true },
+    goAway: { timeLeft: "30s" },
+    toolCallCancellation: { ids: ["tc-cancel"] },
     serverContent: {
       interimInputTranscription: { text: "Beceri" },
       inputTranscription: { text: "Becerileri aç" },
       outputTranscription: { text: "Hemen açıyorum." },
+      interactionStatus: "RESPONDING",
       interrupted: true,
       turnComplete: true,
       modelTurn: {
@@ -159,6 +166,12 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
     }
   }));
   assert.equal(parsed.setupComplete, true);
+  assert.equal(parsed.resumptionHandle, "h-9");
+  assert.equal(parsed.resumable, true);
+  assert.equal(parsed.goAway, true);
+  assert.equal(parsed.goAwayTimeLeft, "30s");
+  assert.deepEqual(parsed.toolCallCancellation, ["tc-cancel"]);
+  assert.equal(parsed.interactionStatus, "RESPONDING");
   assert.equal(parsed.interimInputTranscript, "Beceri");
   assert.equal(parsed.inputTranscript, "Becerileri aç");
   assert.equal(parsed.outputTranscript, "Hemen açıyorum.");
@@ -194,6 +207,7 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
 
   const states = [];
   const closedReasons = [];
+  const resumptions = [];
   const session = dotLive.createGeminiLiveSession({
     wsUrl: "wss://example.test/live?access_token=abc",
     WebSocketCtor: MockWebSocket,
@@ -205,8 +219,9 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
       })
     },
     onState: (s) => states.push(s),
+    onResumptionHandle: (h) => resumptions.push(h),
     onToolCall: async ({ name }) => ({ opened: name }),
-    onClose: (r) => closedReasons.push(r)
+    onClose: (r, meta) => closedReasons.push({ r, meta })
   });
 
   await new Promise((r) => setTimeout(r, 15));
@@ -227,6 +242,17 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
 
   assert.equal(session.sendText("Selam"), true);
   assert.equal(ws.sent.at(-1).clientContent.turns[0].parts[0].text, "Selam");
+  assert.equal(ws.sent.at(-1).clientContent.turnComplete, true);
+
+  assert.equal(session.sendContext("[SİSTEM BAĞLAMI] test"), true);
+  assert.equal(ws.sent.at(-1).clientContent.turnComplete, false);
+
+  session.setMuted(true);
+  assert.equal(ws.sent.at(-1).realtimeInput.audioStreamEnd, true);
+
+  await ws.onmessage({ data: JSON.stringify({ sessionResumptionUpdate: { newHandle: "handle-xyz", resumable: true } }) });
+  assert.equal(session.getResumptionHandle(), "handle-xyz");
+  assert.deepEqual(resumptions, ["handle-xyz"]);
 
   await ws.onmessage({
     data: JSON.stringify({
@@ -236,9 +262,11 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(ws.sent.at(-1).toolResponse.functionResponses[0].response.result, { opened: "ekran_ac" });
 
-  await ws.onmessage({ data: JSON.stringify({ goAway: {} }) });
+  await ws.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "15s" } }) });
   assert.ok(stopCalled >= 1);
-  assert.match(closedReasons[0], /süresi doldu/i);
+  assert.match(closedReasons[0].r, /süresi doldu/i);
+  assert.equal(closedReasons[0].meta.goAway, true);
+  assert.equal(closedReasons[0].meta.handle, "handle-xyz");
 });
 
 test("server integration: Gemini Live token routes and Gemini TTS fallback work without OpenAI key", async (t) => {

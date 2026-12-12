@@ -9,7 +9,9 @@ import {
   verifyLiveUrl,
   searchDotSkills,
   DOT_TOOL_CATALOG,
-  DOT_NAVIGATION_VIEWS
+  DOT_NAVIGATION_VIEWS,
+  USER_NAVIGATION_VIEWS,
+  ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 
 test("buildDotSystemContext canlı sistem özetini sır sızdırmadan üretir", () => {
@@ -274,7 +276,7 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   assert.equal(gitCtx.adminMode, true);
   assert.equal(gitCtx.persona, "git");
   assert.equal(gitCtx.coordinator.id, "git");
-  assert.equal(gitCtx.coordinator.engine, "gemini");
+  assert.equal(gitCtx.coordinator.engine, "gemini-4-live");
   assert.equal(gitCtx.capabilities.connectors.google, true);
   assert.equal(gitCtx.capabilities.connectors.github, true);
   assert.equal(gitCtx.capabilities.connectors.hostinger, true);
@@ -284,11 +286,16 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   assert.equal(gitCtx.capabilities.connectors.mcpServersCount, 2);
 
   const gitPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: gitCtx, adminMode: true });
-  assert.match(gitPrompt, /Sen Git'sin/);
-  assert.match(gitPrompt, /Gemini tabanlı baş koordinatörüsün/);
+  assert.match(gitPrompt, /Gitmapp Yönetim Asistanısın/);
+  assert.match(gitPrompt, /Gemini 4 Live/);
 
   const userPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: { screen: "studio" }, adminMode: false });
-  assert.match(userPrompt, /Sen Dot'sun/);
+  assert.match(userPrompt, /Gitmapp Asistanısın/);
+  assert.ok(!USER_NAVIGATION_VIEWS.yonetim && !USER_NAVIGATION_VIEWS.filo && !USER_NAVIGATION_VIEWS.core);
+  assert.ok(ADMIN_NAVIGATION_VIEWS.yonetim && ADMIN_NAVIGATION_VIEWS.filo && ADMIN_NAVIGATION_VIEWS.core);
+  const catalogNames = DOT_TOOL_CATALOG.map(t => t.name);
+  assert.ok(catalogNames.includes("gorunum_ayarla"));
+  assert.ok(catalogNames.includes("web_ara"));
 });
 
 test("v7.3.0: gorsel_uret_nb3, uzamsal_duzen katalog araçları ve generate_visual / set_spatial_layout doğrulaması", () => {
