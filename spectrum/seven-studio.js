@@ -280,6 +280,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    LS.del("afterLink");openBag(true);
   }
  },[workspaceActive,auth.user?.canva]);
+ const openDesign=e=>{focusReturn.current=e?.currentTarget||document.querySelector('[aria-label="Tasarımı düzenle"]');setCode(false);setVeMode(null);setPicked(null);setSessOpen(false);setOutputOpen(true);setWorkspaceOpen(true);setSceneSmall(false);setDesignOpen(true);setOutputTab("design");if(!paneOpen){setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false)}requestAnimationFrame(()=>document.querySelector(".studio-scene,#studio-design-output")?.focus({preventScroll:true}));track("preview_tool",{query:"focus-design"})};
  function selectWorkspaceMode(next){
   if(next==="design")openDesign();
   else if(next==="code"){if(st.html)revealOutput("code");else returnToChat();}
@@ -2147,7 +2148,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const synced=saved&&saved.userId===auth.user?.id&&saved.prefs===prefs&&["appId","html","title","emoji","color","msgs","assets","promptSkills","memory"].every(k=>saved[k]===st[k]);
  const saveLabel=saving?"Kaydediliyor…":saveFailed?"Kaydedilemedi · yeniden denenecek":synced?"Kaydedildi":st.live&&st.appId?"Yayında · değişiklik için Yayınla":auth.user?"Otomatik kaydediliyor":localOk?"Cihazda taslak":"Cihaza kaydedilemedi";
 
- const openDesign=e=>{focusReturn.current=e?.currentTarget||document.querySelector('[aria-label="Tasarımı düzenle"]');setCode(false);setVeMode(null);setPicked(null);setSessOpen(false);setOutputOpen(true);setWorkspaceOpen(true);setSceneSmall(false);setDesignOpen(true);setOutputTab("design");if(!paneOpen){setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false)}requestAnimationFrame(()=>document.querySelector(".studio-scene,#studio-design-output")?.focus({preventScroll:true}));track("preview_tool",{query:"focus-design"})};
  function designMessage(role,content){if(studioSceneKey(account,stRef.current)!==sceneKey)return;setSt(s=>studioSceneKey(account,s)===sceneKey?{...s,msgs:[...s.msgs,{role,content}]}:s);if(role==="assistant")setFocusUnread(!focusHistoryOpen.current);followChat.current=true}
  function switchProject(project){
   if(!closeFocus())return false;setSkillDialog(false);setMemOpen(false);setPicker(false);
