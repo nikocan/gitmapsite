@@ -17,6 +17,7 @@ test("tutar ayrıştırıcı ve niyet algılayıcı Türkçe komutları doğru s
   assert.equal(detectDotIntent("Bana müşteri tahsilat takip modülü kur").type, "create_module");
   assert.equal(detectDotIntent("CRM modülüne sektör alanı ekleyerek modülü geliştir").type, "evolve_module");
   assert.equal(detectDotIntent("Bugünkü mailleri özetle").type, "summarize_mail");
+  assert.equal(detectDotIntent("Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, çözüm üret").type, "solve_problem");
   assert.equal(detectDotIntent("Müşteriye hemen mail gönder").type, "guard_approval");
   assert.equal(detectDotIntent("25.000 TL havale yap").kind, "payment_action");
 });
@@ -189,4 +190,14 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(noteSpeak.status, 200);
   assert.equal(noteSpeak.intent, "take_note");
   assert.equal(noteSpeak.a2ui.type, "note");
+
+  // 13) Akıllı Sorun Çözücü: eksik modülü/kaydı otomatik oluşturur ve A2UI çözüm kartı döner
+  const solveSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"
+  }, u1);
+  assert.equal(solveSpeak.status, 200);
+  assert.equal(solveSpeak.intent, "solve_problem");
+  assert.equal(solveSpeak.a2ui.type, "suggestion");
+  assert.equal(solveSpeak.a2ui.badge, "Akıllı Sorun Çözücü");
+  assert.ok(solveSpeak.a2ui.actions.some((a) => a.kind === "command" && /web sayfası/i.test(a.command)));
 });

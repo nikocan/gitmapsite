@@ -3140,8 +3140,33 @@ registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, 
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
+const getUserMailSnapshot = (uid) => {
+  if (!uid) return { summary: { connected: false, accounts: 0, unread: 0, urgent: 0 }, messages: [] };
+  let summary = { connected: false, accounts: 0, unread: 0, urgent: 0 };
+  try {
+    if (dotMailRef && typeof dotMailRef.summaryFor === "function") {
+      summary = dotMailRef.summaryFor(uid) || summary;
+    }
+  } catch {}
+  let messages = [];
+  try {
+    messages = q(
+      "SELECT id, from_enc, subject_enc, summary_enc, snippet_enc, category, priority, unread, received_at FROM dot_mail_messages WHERE user_id=? AND archived=0 AND sent=0 ORDER BY priority DESC, received_at DESC LIMIT 6"
+    ).all(uid).map((m) => ({
+      id: m.id,
+      from: decKey(m.from_enc || "") || "Gelen Posta",
+      subject: decKey(m.subject_enc || "") || "Konu",
+      summary: decKey(m.summary_enc || "") || decKey(m.snippet_enc || "") || "",
+      category: m.category || "",
+      priority: Number(m.priority) || 0,
+      unread: !!m.unread,
+      receivedAt: m.received_at || "",
+    }));
+  } catch {}
+  return { summary, messages };
+};
 let personalAgentCloud = null;
-registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
@@ -3150,7 +3175,7 @@ const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) 
 GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });
 registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
 personalAgentCloud = registerPersonalAgentCloud({
-  db, route, need, rid, isAdmin, secret: CFG.secret, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost,
+  db, route, need, rid, isAdmin, secret: CFG.secret, encKey, decKey, getMailSnapshot: getUserMailSnapshot, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost,
   emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
   interval: E.PERSONAL_AGENT_TICK_MS === "0" ? 0 : Math.max(5000, Number(E.PERSONAL_AGENT_TICK_MS) || 60000),
   publishApp: ({ user, title, slugHint, color, html, description }) => {

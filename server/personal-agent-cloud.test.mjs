@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { createECDH, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
@@ -207,6 +207,11 @@ test("Personal Agent Cloud uçtan uca: 401/404/403 yetki izolasyonu, rutinler, H
   const decidedSkill = await req("POST", `admin/dot-factory/skill-queue/${contrib.contribution.id}/decide`, { approve: true }, adminTok);
   assert.equal(decidedSkill.httpStatus, 200);
   assert.equal(decidedSkill.status, "yayinda");
+  assert.ok(decidedSkill.promotedSkillId && decidedSkill.promotedSkillId.startsWith("pa-"));
+
+  const globalSkills = await req("GET", "skills");
+  assert.equal(globalSkills.httpStatus, 200);
+  assert.ok(globalSkills.skills.some((s) => s.id === decidedSkill.promotedSkillId));
 
   // 7) Anlık onaylı web yayını: web_preview -> onay -> gerçek yayınlanan app + dot_published_pages
   const speakWeb = await req("POST", `dot-factory/agents/${agentId}/speak`, { message: "Müşterilerim için mobil teklif web sayfası yap" }, userATok);
@@ -228,6 +233,45 @@ test("Personal Agent Cloud uçtan uca: 401/404/403 yetki izolasyonu, rutinler, H
   const myApps = await req("GET", "apps", null, userATok);
   assert.equal(myApps.httpStatus, 200);
   assert.ok(myApps.apps.some((a) => a.id === approvedWeb.published.appId && a.status === "published"));
+
+  // 8) Canlı bağdaştırıcı denetimi, otomatik CRM/ERP eşleme & gerçek P-256 ECDH VAPID Web Push aboneliği
+  assert.equal((await req("GET", `dot-factory/agents/${agentId}/connectors/live`)).httpStatus, 401);
+  assert.equal((await req("GET", `dot-factory/agents/${agentId}/connectors/live`, null, userBTok)).httpStatus, 404);
+  const liveBefore = await req("GET", `dot-factory/agents/${agentId}/connectors/live`, null, userATok);
+  assert.equal(liveBefore.httpStatus, 200);
+  assert.equal(liveBefore.live.mailInbox.connected, false);
+  assert.equal(liveBefore.live.googleIdentity.connected, false);
+
+  const wireRes = await req("POST", `dot-factory/agents/${agentId}/connectors/auto-wire`, {}, userATok);
+  assert.equal(wireRes.httpStatus, 200);
+  assert.equal(wireRes.connectors.crm, true);
+  assert.equal(wireRes.connectors.erp, true);
+  assert.equal(wireRes.connectors.webPublish, true);
+  assert.equal(wireRes.connectors.google, false, "Google kimlik veya posta bağlı değilse google bağdaştırıcısı açık gösterilmemeli");
+  assert.ok(wireRes.live.crmModules >= 1 && wireRes.live.erpModules >= 1);
+  assert.equal(wireRes.a2ui.type, "connector_setup");
+
+  assert.equal((await req("GET", "dot-factory/push/key")).httpStatus, 401);
+  const keyRes = await req("GET", "dot-factory/push/key", null, userATok);
+  assert.equal(keyRes.httpStatus, 200);
+  assert.ok(typeof keyRes.publicKey === "string" && keyRes.publicKey.length >= 60);
+
+  const badSub = await req("POST", "dot-factory/push/subscribe", { endpoint: "http://evil.invalid/push" }, userATok);
+  assert.equal(badSub.httpStatus, 400);
+
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  const validSub = {
+    endpoint: `https://fcm.googleapis.com/fcm/send/e2e-${randomBytes(8).toString("hex")}`,
+    keys: { p256dh: ecdh.getPublicKey("base64url"), auth: randomBytes(16).toString("base64url") },
+  };
+  const subOk = await req("POST", "dot-factory/push/subscribe", validSub, userATok);
+  assert.equal(subOk.httpStatus, 200);
+  assert.equal(subOk.count, 1);
+
+  const delSub = await req("DELETE", "dot-factory/push/subscribe", { endpoint: validSub.endpoint }, userATok);
+  assert.equal(delSub.httpStatus, 200);
+  assert.equal(delSub.count, 0);
 
   // Temizlik: rutin silme
   assert.equal((await req("DELETE", `dot-factory/routines/${rtId}`, null, userATok)).httpStatus, 200);
@@ -275,6 +319,69 @@ test("7/24 bulut zamanlayıcısı (tick) vadesi gelen rutini bir kez çalıştı
   const rt = db.prepare("SELECT next_run, last_status FROM dot_agent_routines WHERE id='RT_1'").get();
   assert.equal(rt.last_status, "tamamlandi");
   assert.ok(rt.next_run > new Date(fakeNow).toISOString());
+  cloud.close();
+  db.close();
+});
+
+test("canlı posta özeti köprüsü ve şifreli P-256 ECDH Web Push gönderimi + 410 ölü cihaz temizliği", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT);
+    CREATE TABLE dot_agents(id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, role_title TEXT DEFAULT '', persona TEXT DEFAULT '', category TEXT DEFAULT 'ozel', connectors_json TEXT DEFAULT '{}', active INTEGER DEFAULT 1, updated TEXT);
+    CREATE TABLE dot_modules(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT, kind TEXT, description TEXT, schema_json TEXT, kpis_json TEXT, version INTEGER DEFAULT 1, created TEXT, updated TEXT);
+    CREATE TABLE dot_records(id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT, title TEXT, status TEXT, amount_kurus INTEGER DEFAULT 0, data_json TEXT, source TEXT, archived INTEGER DEFAULT 0, created TEXT, updated TEXT);
+    CREATE TABLE dot_factory_turns(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, role TEXT, channel TEXT, text TEXT, surface_json TEXT, a2ui_json TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT);
+  `);
+  db.prepare("INSERT INTO users(id, email) VALUES('U_MAIL', 'patron@firma.test')").run();
+  db.prepare("INSERT INTO dot_agents(id, owner_id, name, role_title, active) VALUES('DA_M1', 'U_MAIL', 'Yönetici Bot', 'Asistan', 1)").run();
+
+  const pushCalls = [];
+  const routes = new Map();
+  const cloud = registerPersonalAgentCloud({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw new Error(`${code}:${msg}`); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    isAdmin: () => false,
+    interval: 0,
+    getMailSnapshot: () => ({
+      summary: { connected: true, accounts: 1, unread: 3, urgent: 1 },
+      messages: [
+        { id: "M1", from: "fin@tedarik.test", subject: "Acil Ödeme Onayı", summary: "Fatura onay bekliyor", category: "acil", priority: 3, unread: true },
+        { id: "M2", from: "ik@firma.test", subject: "Haftalık Program", summary: "Plan güncel", category: "normal", priority: 1, unread: false },
+      ],
+    }),
+    pushFetch: async (url, init) => {
+      pushCalls.push({ url, headers: init.headers, len: init.body?.length || 0 });
+      return { status: String(url).includes("stale") ? 410 : 201 };
+    },
+  });
+
+  const makeSub = (tag) => {
+    const ecdh = createECDH("prime256v1");
+    ecdh.generateKeys();
+    return {
+      endpoint: `https://fcm.googleapis.com/fcm/send/${tag}-${randomBytes(4).toString("hex")}`,
+      keys: { p256dh: ecdh.getPublicKey("base64url"), auth: randomBytes(16).toString("base64url") },
+    };
+  };
+  const subRoute = routes.get("POST /api/dot-factory/push/subscribe");
+  const u = { id: "U_MAIL" };
+  subRoute({ user: u, body: makeSub("active") });
+  subRoute({ user: u, body: makeSub("stale") });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id='U_MAIL'").get().n, 2);
+
+  const runRoute = routes.get("POST /api/dot-factory/agents/:id/cloud/run");
+  const out = await runRoute({ user: u, params: { id: "DA_M1" }, body: { kind: "mail_tarama", notifyPush: true } });
+
+  assert.equal(out.a2ui.type, "mail_summary");
+  assert.ok(out.a2ui.items.some((it) => it.title.includes("Acil Ödeme Onayı")));
+  assert.deepEqual(out.pushDelivery, { sent: 1, failed: 1, total: 2 });
+  assert.equal(pushCalls.length, 2);
+  assert.ok(pushCalls.every((c) => c.len > 0 && c.headers["Content-Encoding"] === "aes128gcm"));
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id='U_MAIL'").get().n, 1, "410 yanıtı veren cihaz otomatik silinmeli");
+
   cloud.close();
   db.close();
 });

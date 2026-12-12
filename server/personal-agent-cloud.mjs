@@ -3,6 +3,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { nextHubRun, validTimeZone, HUB_TIME_ZONE } from "./hub-schedule.mjs";
 import { renderQrSvg } from "./qr-svg.mjs";
+import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
 import { AGENT_ATMOSPHERES, clipPlainText, normalizeA2UISurface, normalizeAtmosphere } from "./a2ui-catalog.mjs";
 import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
@@ -221,6 +222,10 @@ export function registerPersonalAgentCloud({
   rid,
   isAdmin,
   secret = "",
+  encKey = (v) => v,
+  decKey = (v) => v,
+  getMailSnapshot = null,
+  pushFetch = fetch,
   siteUrl = "https://gitmapp.com",
   apiBase = "",
   appHost = "app.gitmapp.com",
@@ -325,7 +330,121 @@ export function registerPersonalAgentCloud({
       created TEXT DEFAULT (datetime('now')),
       reviewed_at TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS dot_push_devices (
+      endpoint TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      keys TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS dot_push_owner ON dot_push_devices(user_id);
+    CREATE TABLE IF NOT EXISTS server_settings (
+      k TEXT PRIMARY KEY,
+      v TEXT
+    );
   `);
+
+  function pushKey() {
+    const row = q("SELECT v FROM server_settings WHERE k='dot_push_key'").get();
+    if (row) {
+      try { return JSON.parse(decKey(row.v)); } catch {}
+    }
+    const proposed = newPushKey();
+    q("INSERT OR IGNORE INTO server_settings(k,v) VALUES('dot_push_key',?)").run(encKey(JSON.stringify(proposed)));
+    return JSON.parse(decKey(q("SELECT v FROM server_settings WHERE k='dot_push_key'").get().v));
+  }
+
+  async function sendAgentPushNotification(userId, agent, title, bodyText) {
+    const devices = q("SELECT endpoint, keys FROM dot_push_devices WHERE user_id=? LIMIT 8").all(userId);
+    if (!devices.length) return { sent: 0, failed: 0, total: 0 };
+    let contact = "mailto:bildirim@gitmapp.com";
+    try {
+      const u = q("SELECT email FROM users WHERE id=?").get(userId);
+      if (u?.email) contact = "mailto:" + u.email;
+    } catch {}
+    const keyPair = pushKey();
+    let sent = 0;
+    let failed = 0;
+    for (const d of devices) {
+      let status = 0;
+      try {
+        const keys = JSON.parse(decKey(d.keys));
+        status = await sendDotPush(
+          { endpoint: d.endpoint, keys },
+          { type: "personal-agent", agentId: agent.id, title: clipPlainText(title, 70), body: clipPlainText(bodyText, 140) },
+          contact,
+          keyPair,
+          pushFetch
+        );
+      } catch { status = 0; }
+      if (status >= 200 && status < 300) {
+        sent++;
+      } else {
+        failed++;
+        if (status === 404 || status === 410) {
+          q("DELETE FROM dot_push_devices WHERE endpoint=? AND user_id=?").run(d.endpoint, userId);
+        }
+      }
+    }
+    return { sent, failed, total: devices.length };
+  }
+
+  function inspectLiveConnectors(user, agent) {
+    const snap = typeof getMailSnapshot === "function" ? (() => { try { return getMailSnapshot(user.id); } catch { return null; } })() : null;
+    let mailAccounts = snap?.summary?.accounts || 0;
+    if (!mailAccounts) {
+      try { mailAccounts = q("SELECT COUNT(*) n FROM dot_mail_accounts WHERE user_id=? AND status='connected'").get(user.id).n; } catch {}
+    }
+    const mailConnected = !!(snap?.summary?.connected || mailAccounts > 0);
+    const mailUnread = Number(snap?.summary?.unread) || 0;
+    const mailUrgent = Number(snap?.summary?.urgent) || 0;
+
+    let mcpCount = 0;
+    try { mcpCount = q("SELECT COUNT(*) n FROM user_mcp_servers WHERE user_id=? AND enabled=1").get(user.id).n; } catch {}
+    let crmModules = 0;
+    let erpModules = 0;
+    let publishedCount = 0;
+    try {
+      crmModules = q("SELECT COUNT(*) n FROM dot_modules WHERE agent_id=? AND kind='crm'").get(agent.id).n;
+      erpModules = q("SELECT COUNT(*) n FROM dot_modules WHERE agent_id=? AND kind='erp'").get(agent.id).n;
+      publishedCount = q("SELECT COUNT(*) n FROM dot_published_pages WHERE agent_id=?").get(agent.id).n;
+    } catch {}
+    let pushDevices = 0;
+    try { pushDevices = q("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id=?").get(user.id).n; } catch {}
+
+    return {
+      googleIdentity: {
+        connected: !!user?.google_sub,
+        status: user?.google_sub ? "linked" : "disconnected",
+        label: user?.google_sub ? "Giriş Bağlı (Gmail/Drive ayrı bağlanır)" : "Bağlı Değil",
+      },
+      mailInbox: {
+        connected: mailConnected,
+        accounts: mailAccounts,
+        unread: mailUnread,
+        urgent: mailUrgent,
+        label: mailConnected
+          ? `${mailAccounts} hesap bağlı · ${mailUnread} okunmamış${mailUrgent ? ` (${mailUrgent} acil)` : ""}`
+          : "Bağlı Değil",
+      },
+      github: {
+        connected: !!user?.github_token,
+        account: user?.github_login ? "@" + String(user.github_login).slice(0, 60) : "",
+        label: user?.github_token ? `Bağlı${user.github_login ? ` (@${user.github_login})` : ""}` : "Bağlı Değil",
+      },
+      mcpServers: {
+        count: mcpCount,
+        label: mcpCount ? `${mcpCount} etkin sunucu` : "Kayıtlı MCP yok",
+      },
+      crmModules,
+      erpModules,
+      webPublish: {
+        ready: true,
+        publishedCount,
+        label: publishedCount ? `${publishedCount} sayfa yayında` : "Onaylı Yayın Hazır",
+      },
+      pushDevices,
+    };
+  }
 
   function transaction(fn) {
     db.exec("BEGIN IMMEDIATE");
@@ -424,7 +543,7 @@ export function registerPersonalAgentCloud({
     return q("SELECT * FROM dot_agent_skills WHERE id=?").get(skillId);
   }
 
-  function executeCloudRoutine({ agent, ownerId, kind = "sabah_brifingi", trigger = "manuel", routineId = null }) {
+  async function executeCloudRoutine({ agent, ownerId, kind = "sabah_brifingi", trigger = "manuel", routineId = null, notifyPush = false }) {
     const def = ROUTINE_KIND_MAP.get(kind) || ROUTINE_KINDS[0];
     const stamp = nowSql(now());
     const todayPrefix = stamp.slice(0, 10);
@@ -435,7 +554,6 @@ export function registerPersonalAgentCloud({
     const openRecords = q("SELECT COUNT(*) n FROM dot_records WHERE agent_id=? AND archived=0 AND status NOT IN ('tamamlandi','kapali','kazanildi')").get(agent.id).n;
     const totalSumKurus = q("SELECT COALESCE(SUM(amount_kurus),0) s FROM dot_records WHERE agent_id=? AND archived=0").get(agent.id).s;
     const pendingApprovals = q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND status='pending'").get(agent.id).n;
-    const conns = jparse(agent.connectors_json, {});
 
     let summary = "";
     let card = null;
@@ -451,14 +569,31 @@ export function registerPersonalAgentCloud({
         actions: [{ id: "open_cloud", label: "Becerileri Aç", kind: "open_view", target: "bulut", tone: "primary" }],
       });
     } else if (def.id === "mail_tarama") {
-      summary = `${agent.name} e-posta ve onay kuyruğunu taradı: ${pendingApprovals} onay bekliyor, ${openRecords} açık aksiyon hazır.`;
+      const snap = typeof getMailSnapshot === "function" ? (() => { try { return getMailSnapshot(ownerId); } catch { return null; } })() : null;
+      const mailCount = snap?.messages?.length || 0;
+      const mailUrgent = Number(snap?.summary?.urgent) || 0;
+      summary = snap?.summary?.connected
+        ? `${agent.name} bağlı gelen kutusunu taradı: ${snap.summary.unread || mailCount} okunmamış, ${mailUrgent} acil ileti, ${pendingApprovals} bekleyen onay.`
+        : `${agent.name} e-posta ve onay kuyruğunu taradı: ${pendingApprovals} onay bekliyor, ${openRecords} açık aksiyon hazır.`;
+      const mailItems = mailCount
+        ? snap.messages.slice(0, 4).map((m) => ({
+            title: clipPlainText(m.subject || "İleti", 100),
+            subtitle: clipPlainText(`${m.from || "Gelen Posta"} · ${m.summary || ""}`, 160),
+            badge: m.category === "acil" || Number(m.priority) >= 3 ? "Acil" : "Normal",
+            tone: m.category === "acil" || Number(m.priority) >= 3 ? "warn" : "info",
+          }))
+        : mods.slice(0, 4).map((m) => ({ title: m.title, subtitle: `${m.kind.toUpperCase()} modülü aktif`, badge: "Hazır", tone: "info" }));
       card = normalizeA2UISurface({
         type: "mail_summary",
         badge: "Bulut · E-Posta Taraması",
         title: `${agent.name} · Öncelikli İleti & Onay Özeti`,
-        subtitle: conns.google ? "Google bağdaştırıcısı aktif; acil maddeler ayrıldı." : "Google bağdaştırıcısı bağlandığında gelen kutusu da otomatik taranır.",
-        kpis: [{ label: "Açık Aksiyon", value: String(openRecords) }, { label: "Bekleyen Onay", value: String(pendingApprovals) }],
-        items: mods.slice(0, 4).map((m) => ({ title: m.title, subtitle: `${m.kind.toUpperCase()} modülü aktif`, badge: "Hazır", tone: "info" })),
+        subtitle: snap?.summary?.connected ? "Bağlı posta kutusu gerçek zamanlı tarandı." : "Posta kutusu bağlandığında gerçek gelen kutusu otomatik taranır.",
+        kpis: [
+          { label: snap?.summary?.connected ? "Okunmamış" : "Açık Aksiyon", value: String(snap?.summary?.connected ? (snap.summary.unread || mailCount) : openRecords) },
+          { label: snap?.summary?.connected ? "Acil İleti" : "Bekleyen Onay", value: String(snap?.summary?.connected ? mailUrgent : pendingApprovals) },
+        ],
+        items: mailItems,
+        ...(!snap?.summary?.connected ? { actions: [{ id: "open_bag", label: "Posta Bağlantısını Aç", kind: "open_view", target: "baglantilar", tone: "primary" }] } : {}),
       });
     } else {
       summary = `${agent.name} bulut taraması tamamlandı: ${mods.length} modül, ${openRecords} açık kayıt, toplam ${tl(totalSumKurus)} hacim, ${pendingApprovals} bekleyen onay.`;
@@ -503,6 +638,13 @@ export function registerPersonalAgentCloud({
       });
     } catch {}
 
+    let pushDelivery = null;
+    if (notifyPush) {
+      pushDelivery = await sendAgentPushNotification(ownerId, agent, `${agent.name} · ${def.title}`, summary).catch(() => ({ sent: 0, failed: 0, total: 0 }));
+    } else if (trigger === "zamanlama") {
+      sendAgentPushNotification(ownerId, agent, `${agent.name} · ${def.title}`, summary).catch(() => {});
+    }
+
     const row = q("SELECT * FROM dot_agent_runs WHERE id=?").get(runId);
     return {
       run: {
@@ -511,6 +653,7 @@ export function registerPersonalAgentCloud({
       },
       a2ui: card,
       lastHeartbeat: stamp,
+      ...(pushDelivery ? { pushDelivery } : {}),
     };
   }
 
@@ -665,7 +808,7 @@ export function registerPersonalAgentCloud({
     return { ok: true };
   });
 
-  route("POST", "/api/dot-factory/agents/:id/cloud/run", ({ user, params, body }) => {
+  route("POST", "/api/dot-factory/agents/:id/cloud/run", async ({ user, params, body }) => {
     const a = ownAgent(user, params.id);
     need(a.active, 409, "Bu ajan şu an pasif durumda.");
     let kind = String(body.kind || "sabah_brifingi");
@@ -676,7 +819,132 @@ export function registerPersonalAgentCloud({
       kind = rt.kind;
       routineId = rt.id;
     }
-    return executeCloudRoutine({ agent: a, ownerId: user.id, kind, trigger: "elle", routineId });
+    return executeCloudRoutine({ agent: a, ownerId: user.id, kind, trigger: "elle", routineId, notifyPush: !!body?.notifyPush });
+  });
+
+  // Gerçek Web Push cihaz aboneliği (VAPID P-256 ECDH)
+  route("GET", "/api/dot-factory/push/key", ({ user }) => {
+    need(user, 401, "Giriş yapın.");
+    const count = q("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id=?").get(user.id).n;
+    return { publicKey: pushKey().publicKey, count };
+  });
+
+  route("POST", "/api/dot-factory/push/subscribe", ({ user, body }) => {
+    need(user, 401, "Giriş yapın.");
+    const sub = pushSubscription(body);
+    need(sub, 400, "Geçerli bir tarayıcı Web Push aboneliği gönderin.");
+    const count = q("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id=? AND endpoint!=?").get(user.id, sub.endpoint).n;
+    need(count < 8, 400, "Hesap başına en fazla 8 bildirim cihazı bağlanabilir.");
+    q(`INSERT INTO dot_push_devices(endpoint, user_id, keys) VALUES(?,?,?)
+       ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, keys=excluded.keys`)
+      .run(sub.endpoint, user.id, encKey(JSON.stringify(sub.keys)));
+    return { ok: true, count: q("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id=?").get(user.id).n };
+  });
+
+  route("DELETE", "/api/dot-factory/push/subscribe", ({ user, body }) => {
+    need(user, 401, "Giriş yapın.");
+    if (body?.endpoint) {
+      q("DELETE FROM dot_push_devices WHERE endpoint=? AND user_id=?").run(String(body.endpoint), user.id);
+    } else {
+      q("DELETE FROM dot_push_devices WHERE user_id=?").run(user.id);
+    }
+    return { ok: true, count: q("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id=?").get(user.id).n };
+  });
+
+  // Canlı bağdaştırıcı denetimi & otomatik CRM/ERP/Web eşleme
+  route("GET", "/api/dot-factory/agents/:id/connectors/live", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    return {
+      agentId: a.id,
+      connectors: jparse(a.connectors_json, {}),
+      live: inspectLiveConnectors(user, a),
+    };
+  });
+
+  route("POST", "/api/dot-factory/agents/:id/connectors/auto-wire", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const stamp = nowSql(now());
+    const liveBefore = inspectLiveConnectors(user, a);
+    const conns = {
+      ...jparse(a.connectors_json, {}),
+      google: !!liveBefore.mailInbox.connected,
+      crm: true,
+      erp: true,
+      webPublish: true,
+    };
+
+    const createdModules = [];
+    try {
+      const existingKinds = new Set(q("SELECT kind FROM dot_modules WHERE agent_id=?").all(a.id).map((m) => m.kind));
+      if (!existingKinds.has("crm")) {
+        const crmId = "DM" + rid(8).toUpperCase();
+        const crmSchema = [
+          { key: "yetkili", label: "Yetkili", type: "text" },
+          { key: "asama", label: "Aşama", type: "status", options: ["Yeni", "Görüşme", "Teklif", "Kazanıldı"] },
+          { key: "tutar", label: "Tutar (₺)", type: "currency" },
+        ];
+        const crmKpis = [{ label: "Aktif Fırsat", op: "open" }, { label: "Toplam Tutar", op: "sum" }];
+        q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+           VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
+          .run(crmId, user.id, a.id, "crm-musteriler", "CRM Müşteri & Talepler", "crm", "Otomatik bağdaştırıcıyla kurulan müşteri ve teklif akışı", JSON.stringify(crmSchema), JSON.stringify(crmKpis), stamp, stamp);
+        createdModules.push({ id: crmId, title: "CRM Müşteri & Talepler", kind: "crm" });
+      }
+      if (!existingKinds.has("erp")) {
+        const erpId = "DM" + rid(8).toUpperCase();
+        const erpSchema = [
+          { key: "tur", label: "Tür", type: "status", options: ["Gelir", "Gider", "Tahsilat"] },
+          { key: "durum", label: "Durum", type: "status", options: ["Bekliyor", "Tamamlandı"] },
+          { key: "tutar", label: "Tutar (₺)", type: "currency" },
+        ];
+        const erpKpis = [{ label: "Açık İşlem", op: "open" }, { label: "Toplam Hacim", op: "sum" }];
+        q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+           VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
+          .run(erpId, user.id, a.id, "erp-nakit-stok", "ERP Nakit & Stok Akışı", "erp", "Otomatik bağdaştırıcıyla kurulan tahsilat ve stok ölçümü", JSON.stringify(erpSchema), JSON.stringify(erpKpis), stamp, stamp);
+        createdModules.push({ id: erpId, title: "ERP Nakit & Stok Akışı", kind: "erp" });
+      }
+    } catch {}
+
+    q("UPDATE dot_agents SET connectors_json=?, last_heartbeat=?, updated=? WHERE id=?")
+      .run(JSON.stringify(conns), stamp, stamp, a.id);
+    const updated = q("SELECT * FROM dot_agents WHERE id=?").get(a.id);
+    const live = inspectLiveConnectors(user, updated);
+
+    const summary = createdModules.length
+      ? `${a.name} canlı bağdaştırıcıları eşledi ve ${createdModules.map((m) => m.title).join(" + ")} modülünü hazırladı.`
+      : `${a.name} canlı bağdaştırıcıları doğruladı: CRM (${live.crmModules}), ERP (${live.erpModules}), ${live.mailInbox.connected ? "Posta kutusu bağlı" : "Posta kutusu bağlantı bekliyor"}.`;
+
+    const a2ui = normalizeA2UISurface({
+      type: "connector_setup",
+      badge: "Canlı Bağdaştırıcı Eşleme",
+      title: `${a.name} · Bağdaştırıcı & Modül Durumu`,
+      subtitle: summary,
+      kpis: [
+        { label: "CRM Modül", value: String(live.crmModules) },
+        { label: "ERP Modül", value: String(live.erpModules) },
+        { label: "Push Cihaz", value: String(live.pushDevices) },
+      ],
+      items: [
+        { title: "Google Kimlik", subtitle: live.googleIdentity.label, badge: live.googleIdentity.connected ? "Kimlik Bağlı" : "Bağlı Değil", tone: "info" },
+        { title: "Gelen Posta / Gmail", subtitle: live.mailInbox.label, badge: live.mailInbox.connected ? "Aktif" : "Kurulmadı", tone: live.mailInbox.connected ? "ok" : "warn" },
+        { title: "GitHub & MCP", subtitle: `${live.github.label} · ${live.mcpServers.label}`, badge: live.github.connected || live.mcpServers.count ? "Hazır" : "Opsiyonel", tone: live.github.connected || live.mcpServers.count ? "ok" : "info" },
+        { title: "Onaylı Web Yayını", subtitle: live.webPublish.label, badge: "Hazır", tone: "ok" },
+      ],
+      actions: [
+        ...(!live.mailInbox.connected ? [{ id: "open_connections", label: "Posta Bağlantılarını Aç", kind: "open_view", target: "baglantilar", tone: "primary" }] : []),
+        { id: "open_cloud", label: "Bulut Akışını Gör", kind: "open_view", target: "bulut", tone: "ghost" },
+      ],
+    });
+
+    try {
+      q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+        .run(user.id, a.id, "dot", "text", summary, JSON.stringify({ kind: "connector_setup", title: a2ui.title, subtitle: summary }), JSON.stringify(a2ui));
+    } catch {}
+    try {
+      q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+        .run(user.id, a.id, "connectors_autowired", clip(summary, 240));
+    } catch {}
+
+    return { ok: true, connectors: conns, createdModules, live, summary, a2ui };
   });
 
   // Ajan Merkezi (hub_agents) ile koordinasyon & çift yönlü kimlik eşitleme
@@ -866,7 +1134,26 @@ export function registerPersonalAgentCloud({
     const stamp = nowSql(now());
     q("UPDATE dot_ecosystem_skill_queue SET status=?, reviewed_at=? WHERE id=?").run(status, stamp, item.id);
     q("UPDATE dot_agent_skills SET contribution_status=?, updated=? WHERE id=?").run(status, stamp, item.agent_skill_id);
-    return { ok: true, id: item.id, status };
+    let promotedSkillId = "";
+    if (approved) {
+      promotedSkillId = "pa-" + (slugify(item.name).slice(0, 32) || "beceri") + "-" + item.id.slice(-4).toLowerCase();
+      try {
+        const skillKind = item.category === "tasarim" ? "tasarim" : "gelistirme";
+        q(`INSERT OR IGNORE INTO skills(id, kind, cat, name, who, body, checks, version, status, score, uses, wins, fails, likes, dislikes, updated)
+           VALUES(?,?,?,?,?,?,?,1,'yayinda',88,1,1,0,0,0,?)`)
+          .run(
+            promotedSkillId,
+            skillKind,
+            clip(item.category || "otomasyon", 32),
+            clipPlainText(item.name, 90),
+            clipPlainText(item.summary, 160),
+            clip(item.pattern_md || item.summary, 1800),
+            "[]",
+            stamp
+          );
+      } catch {}
+    }
+    return { ok: true, id: item.id, status, promotedSkillId };
   });
 
   // ==================== 7/24 BULUT ZAMANLAYICI ====================
@@ -906,6 +1193,7 @@ export function registerPersonalAgentCloud({
   return {
     tick,
     publishApprovedWebPage,
+    sendAgentPushNotification,
     close: () => { if (timer) clearInterval(timer); },
   };
 }

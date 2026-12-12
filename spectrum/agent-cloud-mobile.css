@@ -20,6 +20,10 @@
   min-width: 0;
 }
 
+.acm-card.is-wide {
+  grid-column: 1 / -1;
+}
+
 .acm-head {
   display: flex;
   align-items: center;
@@ -213,6 +217,9 @@
 @media (max-width: 880px) {
   .acm-grid {
     grid-template-columns: 1fr;
+  }
+  .acm-card.is-wide {
+    grid-column: auto;
   }
   .acm-form-row {
     grid-template-columns: 1fr 1fr;

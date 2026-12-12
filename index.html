@@ -128,9 +128,9 @@
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.3.0">
-<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.3.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.3.0">
+<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.4.0">
+<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.4.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-audio.js?v=7.1.0"></script>
 <script src="spectrum/dot-spatial.js?v=6.118.0"></script>
@@ -145,9 +145,9 @@
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
 <script src="spectrum/dot.js?v=7.1.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/agent-mobile-3d.js?v=7.3.0"></script>
-<script src="spectrum/agent-cloud-mobile.js?v=7.3.0"></script>
-<script src="spectrum/dot-factory.js?v=7.3.0"></script>
+<script src="spectrum/agent-mobile-3d.js?v=7.4.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=7.4.0"></script>
+<script src="spectrum/dot-factory.js?v=7.4.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -203,8 +203,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.3.0";
+const VERSION="7.4.0";
 const CHANGELOG=[
+ {v:"7.4.0",date:"2026-12-12",items:[
+  "Akıllı Sorun Çözücü & Canlı Posta Özeti Köprüsü: Konuşma veya sesle sorununu anlattığında kişisel ajanın eksik modülü otomatik kurar, A2UI aksiyon kartı üretir ve bağlı posta kutularının şifresi çözülmüş canlı özetini ekrana taşır.",
+  "Otomatik Bağdaştırıcı & Gerçek Web Push (VAPID P-256): Tek dokunuşla dürüst bağdaştırıcı denetimi (Google Giriş hiçbir zaman Gmail/Drive yerine geçmez), eksik CRM/ERP modüllerinin kurulumu ve arka planda şifreli mobil push aboneliği eklendi.",
+  "Yönetici Ekosistem Beceri Terfisi (#beceri-avcisi): Kişisel ajanların anonimleştirerek önerdiği beceri kalıpları yönetici onayıyla doğrudan küresel Gitmapp beceri kataloğuna yayına alınabilir."
+ ]},
  {v:"7.3.0",date:"2026-12-12",items:[
   "Telefonlara Kurulabilir Kişisel Ajan (PWA + QR + Başlatıcı): Her kişisel ajan için kameradan okutulabilen QR kodu, iOS/Android ana ekran kurulum rehberi, imzalı manifest ve kişisel ajan push bildirimleri eklendi.",
   "7/24 Gitmapp Bulut Sürekliliği & Ajan Merkezi Koordinasyonu (#ajanlar): Uygulama kapalıyken bile sabah brifingi, e-posta tarama, KPI ölçümü ve beceri damıtma rutinleri otomatik çalışır; Ajan Merkezi ile çift yönlü eşitlenir.",
@@ -1569,7 +1574,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=7.0.0"></script>
 <script src="spectrum/seven-studio.js?v=7.1.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.0.0"></script>
-<script src="spectrum/seven-pages.js?v=7.1.0"></script>
+<script src="spectrum/seven-pages.js?v=7.4.0"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);

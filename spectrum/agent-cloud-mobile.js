@@ -12,12 +12,22 @@
     return "data:image/svg+xml;base64," + btoa(bin);
   }
 
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
   root.GitmappAgentCloudMobile = function ({ React, html, Icon, api, toast, go }) {
     const { useState, useEffect } = React;
 
     function CloudMobileStudio({ agent, auth, onReloadAgent }) {
       const [cloud, setCloud] = useState(null);
       const [bundle, setBundle] = useState(null);
+      const [liveConn, setLiveConn] = useState(null);
       const [busy, setBusy] = useState("");
       const [showGuide, setShowGuide] = useState(false);
 
@@ -30,12 +40,14 @@
       const refreshAll = async () => {
         if (!auth?.user || !agent?.id) return;
         try {
-          const [cRes, mRes] = await Promise.all([
+          const [cRes, mRes, lRes] = await Promise.all([
             api("GET", `/api/dot-factory/agents/${agent.id}/cloud`),
             api("GET", `/api/dot-factory/agents/${agent.id}/mobile-bundle`),
+            api("GET", `/api/dot-factory/agents/${agent.id}/connectors/live`).catch(() => null),
           ]);
           setCloud(cRes);
           setBundle(mRes);
+          setLiveConn(lRes?.live || null);
           if (cRes?.availableCatalogSkills?.length && !selectedCatalogSkill) {
             setSelectedCatalogSkill(cRes.availableCatalogSkills[0].id);
           }
@@ -158,11 +170,53 @@
           toast?.("Bu tarayıcı push bildirimini desteklemiyor");
           return;
         }
+        setBusy("push");
         try {
           const perm = await Notification.requestPermission();
           setPushState(perm);
-          toast?.(perm === "granted" ? "Mobil bildirim izni açıldı" : "Bildirim izni verilmedi");
+          if (perm !== "granted") {
+            toast?.("Bildirim izni verilmedi");
+            return;
+          }
+          if ("serviceWorker" in navigator && "PushManager" in window) {
+            try {
+              const [{ publicKey }, reg] = await Promise.all([
+                api("GET", "/api/dot-factory/push/key"),
+                navigator.serviceWorker.ready,
+              ]);
+              if (publicKey && reg?.pushManager) {
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) {
+                  sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array(publicKey),
+                  });
+                }
+                const json = sub?.toJSON?.();
+                if (json?.endpoint && json?.keys?.p256dh && json?.keys?.auth) {
+                  await api("POST", "/api/dot-factory/push/subscribe", json);
+                  toast?.("Mobil Push cihazı VAPID anahtarıyla bağlandı");
+                  await refreshAll();
+                  return;
+                }
+              }
+            } catch {}
+          }
+          toast?.("Mobil bildirim izni açıldı");
         } catch (err) { toast?.(err.message); }
+        finally { setBusy(""); }
+      };
+
+      const autoWireConnectors = async () => {
+        setBusy("autowire");
+        try {
+          const r = await api("POST", `/api/dot-factory/agents/${agent.id}/connectors/auto-wire`, {});
+          setLiveConn(r.live || null);
+          toast?.(r.summary || "Canlı bağdaştırıcılar otomatik eşlendi");
+          await refreshAll();
+          onReloadAgent?.(agent.id);
+        } catch (err) { toast?.(err.message); }
+        finally { setBusy(""); }
       };
 
       const learnSkill = async () => {
@@ -346,6 +400,40 @@
                 </div>
                 <a class="acm-btn primary" href=${pg.liveUrl} target="_blank" rel="noopener noreferrer"><${Icon} n="external" s=${14}/> Canlı Aç</a>
               </div>`)}
+          </div>
+        </article>
+
+        <!-- 5) Otomatik Bağdaştırıcı & Canlı Senkron Merkezi -->
+        <article class="acm-card is-wide" aria-label="Otomatik Bağdaştırıcı ve Canlı Senkron Merkezi">
+          <div class="acm-head">
+            <h3><${Icon} n="plug" s=${18}/> Otomatik Bağdaştırıcı & Canlı Senkron Merkezi</h3>
+            <span class=${"acm-pill " + (liveConn?.mailInbox?.connected ? "on" : "warn")}>
+              ${liveConn?.mailInbox?.connected ? "Canlı Posta Aktif" : "Dürüst Durum Denetimi"}
+            </span>
+          </div>
+          <p class="acm-sub">Gerçek bağlı hesaplarını dürüstçe denetler (Google Giriş hiçbir zaman Gmail/Drive yerine geçmez), eksik CRM/ERP modüllerini otomatik kurar ve 3B sahne akışına işler.</p>
+
+          <div class="acm-row">
+            <div class="acm-row-main">
+              <b>Google Kimlik & Posta Kutusu (#baglantilar)</b>
+              <small>${liveConn ? `${liveConn.googleIdentity.label} · Posta: ${liveConn.mailInbox.label}` : "Canlı durum okunuyor..."}</small>
+            </div>
+            <span class=${"acm-pill " + (liveConn?.mailInbox?.connected ? "on" : "warn")}>
+              ${liveConn?.mailInbox?.connected ? `${liveConn.mailInbox.accounts} Hesap` : "Posta Bağlanmadı"}
+            </span>
+          </div>
+
+          <div class="acm-row">
+            <div class="acm-row-main">
+              <b>CRM, ERP, GitHub, MCP & Mobil Push</b>
+              <small>${liveConn ? `CRM: ${liveConn.crmModules} modül · ERP: ${liveConn.erpModules} modül · GitHub: ${liveConn.github.label} · ${liveConn.mcpServers.label} · ${liveConn.pushDevices} Push cihazı` : "Modül ve bağdaştırıcılar hazırlanıyor..."}</small>
+            </div>
+            <span class="acm-pill on">${liveConn ? `${liveConn.crmModules + liveConn.erpModules} İş Modülü` : "Hazır"}</span>
+          </div>
+
+          <div class="acm-actions">
+            <button type="button" class="acm-btn primary" disabled=${busy === "autowire"} onClick=${autoWireConnectors}><${Icon} n="sparkles" s=${14}/> Bağdaştırıcıları Otomatik Eşle</button>
+            <button type="button" class="acm-btn" onClick=${() => go?.("baglantilar")}><${Icon} n="external" s=${14}/> Bağlantıları Yönet (#baglantilar)</button>
           </div>
         </article>
       </section>`;

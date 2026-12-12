@@ -257,6 +257,9 @@ export function detectDotIntent(text) {
   if (/(toplant[ıi]\s*notu|sesli\s*not\s*(al|kaydet)|notlara\s*(ekle|kaydet))/i.test(t)) {
     return { type: "take_note" };
   }
+  if (/(sorun|problem|aks[ıi]yor|kar[ıi][şs][ıi]yor|yetişemiyor|yetisemiyor|gecikiyor|çözüm\s*üret|cozum\s*uret|nasıl\s*çöz|nasil\s*coz|unutuyorum)/i.test(t)) {
+    return { type: "solve_problem" };
+  }
   if (/(ekle|kaydet|oluştur|olustur|gir|not\s*al|fırsat|gider|gelir|tahsilat|görev)/i.test(t) && !/(özetle|ozetle|ölç|olc|raporla|göster|durum\s*ne)/i.test(t)) {
     return { type: "add_record" };
   }
@@ -266,7 +269,7 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null }) {
+export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -764,13 +767,25 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         for (const ms of body.mailSamples.slice(0, 6)) {
           items.push({ subject: clip(ms.subject || "E-posta", 100), from: clip(ms.from || "Dış Gönderen", 60), priority: /acil|ödeme|fatura|onay/i.test(String(ms.subject || "") + String(ms.body || "")) ? "Acil" : "Normal", summary: clip(ms.body || ms.subject, 160) });
         }
-      } else if (isAdmin(user)) {
-        try {
-          const rows = q("SELECT subject, kind, status, created FROM mail_log ORDER BY id DESC LIMIT 6").all();
-          for (const r of rows) {
-            items.push({ subject: clip(r.subject || r.kind || "Bildirim", 100), from: r.kind || "Sistem", priority: r.status === "hata" ? "Acil" : "Normal", summary: `Durum: ${r.status} · ${r.created}` });
+      } else {
+        const snap = typeof getMailSnapshot === "function" ? await Promise.resolve(getMailSnapshot(user.id)).catch(() => null) : null;
+        if (snap?.messages?.length) {
+          for (const m of snap.messages.slice(0, 6)) {
+            items.push({
+              subject: clip(m.subject || "E-posta", 100),
+              from: clip(m.from || "Gelen Posta", 60),
+              priority: m.category === "acil" || Number(m.priority) >= 3 ? "Acil" : "Normal",
+              summary: clip(m.summary || m.snippet || m.subject, 160),
+            });
           }
-        } catch {}
+        } else if (isAdmin(user)) {
+          try {
+            const rows = q("SELECT subject, kind, status, created FROM mail_log ORDER BY id DESC LIMIT 6").all();
+            for (const r of rows) {
+              items.push({ subject: clip(r.subject || r.kind || "Bildirim", 100), from: r.kind || "Sistem", priority: r.status === "hata" ? "Acil" : "Normal", summary: `Durum: ${r.status} · ${r.created}` });
+            }
+          } catch {}
+        }
       }
       const existingMailRecs = q("SELECT * FROM dot_records WHERE module_id=? AND archived=0 ORDER BY updated DESC LIMIT 6").all(mailMod.id);
       for (const r of existingMailRecs) {
@@ -788,6 +803,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         subtitle: reply,
         kpis: surface.kpis,
         items: items.map((it) => ({ title: it.subject, subtitle: `${it.from} · ${it.summary}`, badge: it.priority, tone: it.priority === "Acil" ? "warn" : "info" })),
+        ...(items.length === 0 ? { actions: [{ id: "open_conn", label: "Posta Bağlantılarını Aç", kind: "open_view", target: "baglantilar", tone: "primary" }] } : {}),
         meta: { moduleId: mailMod.id }
       });
     } else if (intent.type === "web_preview") {
@@ -892,6 +908,58 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         subtitle: reply,
         kpis: surface.kpis,
         items: surface.modules.map((m) => ({ title: m.title, subtitle: `${m.recordCount} kayıt · ${m.openCount} açık · ${m.sum}`, badge: `v${m.version}`, tone: m.openCount > 0 ? "info" : "ok" }))
+      });
+    } else if (intent.type === "solve_problem") {
+      const domainSpec = /(randevu|takvim|saat|seans)/i.test(text)
+        ? { title: "Randevu & Takvim Çözümü", kind: "crm", steps: ["Tek ekran randevu takibi kuruldu", "Otomatik hatırlatma akışı hazırlandı", "Müşteri hızlı talep bağlantısı eklendi"] }
+        : /(stok|sipariş|siparis|depo|ürün|urun)/i.test(text)
+          ? { title: "Stok & Sipariş Çözümü", kind: "erp", steps: ["Kritik stok eşiği takip tablosu hazırlandı", "Günlük sipariş giriş akışı kuruldu", "Eksik ürün uyarı ölçümü eklendi"] }
+          : /(tahsilat|fatura|ödeme|odeme|gider|gelir|nakit|muhasebe)/i.test(text)
+            ? { title: "Finans & Tahsilat Çözümü", kind: "erp", steps: ["Açık tahsilat ve vade takibi oluşturuldu", "Sesli gider/gelir kayıt akışı bağlandı", "Gün sonu nakit özeti etkinleştirildi"] }
+            : /(müşteri|musteri|teklif|satış|satis|crm)/i.test(text)
+              ? { title: "CRM Hızlı Yanıt Çözümü", kind: "crm", steps: ["Bekleyen teklif takip listesi açıldı", "Öncelikli müşteri dönüş sırası çıkarıldı", "Hızlı teklif web sayfası taslağı hazırlandı"] }
+              : { title: "Operasyon Çözüm Takibi", kind: "task", steps: ["Sorun kaynağı modüle kaydedildi", "Öncelikli aksiyon adımları çıkarıldı", "Tek dokunuşla web/rutin çözümü eklendi"] };
+
+      let targetMod = mods.find((m) => slugify(m.title) === slugify(domainSpec.title) || m.kind === domainSpec.kind);
+      let modCreatedNow = false;
+      if (!targetMod && perms.create_modules) {
+        targetMod = createModuleInternal(user.id, a.id, {
+          title: domainSpec.title,
+          kind: domainSpec.kind,
+          description: `Sorun çözümü için otomatik üretildi: ${text.slice(0, 120)}`,
+          fields: [
+            { key: "sorun", label: "Sorun Özeti", type: "text" },
+            { key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Orta", "Çözüldü"] },
+          ],
+          kpis: [{ label: "Çözüm Kaydı", op: "count" }, { label: "Açık Sorun", op: "open" }],
+        });
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        modCreatedNow = true;
+      }
+
+      if (targetMod && perms.write_records) {
+        const recId = "DR" + rid(8).toUpperCase();
+        q(`INSERT INTO dot_records(id, owner_id, module_id, agent_id, title, status, amount_kurus, data_json, source, created, updated)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+          .run(recId, user.id, targetMod.id, a.id, clip(text, 140), "acil", 0, JSON.stringify({ tur: "Çözüm", adimlar: domainSpec.steps }), channel, nowSql(), nowSql());
+      }
+      audit(user.id, a.id, "problem_solved", `Sorun çözücü çalıştı: ${domainSpec.title}`);
+      const mv = targetMod ? moduleView(targetMod) : null;
+      reply = `${domainSpec.title} devreye alındı: ${modCreatedNow ? "arka planda yeni takip modülü kuruldu ve " : ""}sorun kayda alındı. Aşağıdan tek dokunuşla mobil çözüm web sayfası üretebilir veya öncelik alanı ekleyebilirsin.`;
+      surface = { kind: "module", moduleId: mv?.id, title: domainSpec.title, version: mv?.version || a.version, kpis: mv?.kpis || [], fields: mv?.fields || [], records: mv?.records || [] };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "Akıllı Sorun Çözücü",
+        title: domainSpec.title,
+        subtitle: reply,
+        kpis: mv?.kpis?.length ? mv.kpis : [{ label: "Adım", value: "3 Hazır" }, { label: "Durum", value: "Aktif" }],
+        items: domainSpec.steps.map((st, idx) => ({ title: st, subtitle: `Çözüm adımı ${idx + 1}`, badge: "Hazır", tone: "ok" })),
+        actions: [
+          { id: "solve_web", label: "Mobil Çözüm Sayfası Yap", kind: "command", command: `${domainSpec.title} için mobil çözüm web sayfası yap`, tone: "primary" },
+          { id: "solve_evolve", label: "Öncelik Alanı Ekle", kind: "command", command: "Modülü geliştir: öncelik ve çözüm durumu alanı ekle", tone: "ghost" },
+          { id: "solve_cloud", label: "7/24 Takip Rutini Kur", kind: "open_view", target: "bulut", tone: "ghost" },
+        ],
+        meta: { ...(mv ? { moduleId: mv.id, version: mv.version } : {}), kind: "solve_problem" }
       });
     } else {
       // Genel sohbet veya AI destekli yönlendirme

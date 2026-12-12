@@ -1091,3 +1091,18 @@ Her kişisel ajanı 7/24 çalışan zamanlı bulut rutinleriyle (`dot_agent_rout
 `node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v730-personal-agent-cloud.py` ve `node tools/rules-check.mjs`.
 
 
+## Kişisel Ajan Akıllı Sorun Çözücü, Canlı Bağdaştırıcı Otomatik Eşleme & Gerçek Web Push (7.4.0)
+
+### Nerede
+
+- **Akıllı Sorun Çözücü & Posta Özeti Köprüsü:** `server/dot-factory.mjs` (`detectDotIntent` `solve_problem`, `getMailSnapshot`), `server/server.mjs` (`getUserMailSnapshot`).
+- **Gerçek Web Push (VAPID P-256 ECDH), Canlı Bağdaştırıcı Otomatik Eşleme & Yönetici Katalog Terfisi:** `server/personal-agent-cloud.mjs` (`/api/dot-factory/push/*`, `/api/dot-factory/agents/:id/connectors/live`, `/api/dot-factory/agents/:id/connectors/auto-wire`, `POST /api/admin/dot-factory/skill-queue/:qid/decide`).
+- **Arayüz:** `spectrum/agent-cloud-mobile.js`, `spectrum/agent-cloud-mobile.css`, `spectrum/dot-factory.js`, `spectrum/seven-pages.js`.
+
+### Ne yapar
+
+Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanır (`randevu`, `stok`, `tahsilat`, `müşteri`, `operasyon`), eksik takip modülünü kurup ilk kaydı işler ve 3B sahnede çözüm aksiyon kartı sunar. Bulut & Mobil sekmesinde tek dokunuşla canlı CRM/ERP/Posta/GitHub/MCP bağdaştırıcıları dürüstçe denetlenip otomatik eşlenir (`Google Giriş` hiçbir zaman Gmail/Drive yerine geçmez), gerçek ECDH P-256 VAPID anahtarlarıyla Web Push cihaz aboneliği kaydedilir ve kişisel ajanlardan önerilen anonimleştirilmiş beceriler `#beceri-avcisi` ekranından küresel `skills` kataloğuna terfi ettirilir.
+
+### Testler
+
+`node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v740-personal-agent-live.py` ve `node tools/rules-check.mjs`.

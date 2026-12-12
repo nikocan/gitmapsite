@@ -437,6 +437,7 @@
 
                   <div class="am3-chip-row">
                     ${[
+                      ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
                       ["Mailleri Özetle", "Bugünkü mailleri özetle"],
                       ["KPI Ölç", "Durumu ölç ve KPI özetini ekrana getir"],
                       ["Modülü Büyüt", "Modülü geliştir: öncelik ve termin tarihi alanı ekle"],
