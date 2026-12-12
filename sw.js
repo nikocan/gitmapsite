@@ -18,8 +18,18 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push", event => {
   let message;
   try { message = event.data?.json(); } catch { return; }
-  if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
   const scope = self.registration.scope;
+  if (message?.type === "personal-agent" && /^[A-Za-z0-9_-]{4,64}$/.test(message.agentId || "")) {
+    const title = String(message.title || "Kişisel Ajan Bildirimi").slice(0, 80);
+    const body = String(message.body || "Bulut özeti hazır.").slice(0, 160);
+    event.waitUntil(self.registration.showNotification(title, {
+      body, tag: "pagent-" + message.agentId,
+      icon: new URL("pwa/icon-192.png", scope).href, badge: new URL("pwa/icon-maskable-192.png", scope).href,
+      data: { url: new URL("#dot-fabrika?agent=" + encodeURIComponent(message.agentId), scope).href }
+    }));
+    return;
+  }
+  if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
   event.waitUntil(self.registration.showNotification("Dot hatırlatması", {
     body: "Bir hatırlatmanın zamanı geldi.", tag: "dot-" + message.id,
     icon: new URL("pwa/icon-192.png", scope).href, badge: new URL("pwa/icon-maskable-192.png", scope).href,

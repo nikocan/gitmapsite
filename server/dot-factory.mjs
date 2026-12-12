@@ -266,7 +266,7 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false }) {
+export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -440,6 +440,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       connectors: cleanConnectors(jparse(a.connectors_json, {})),
       onboardingDone: !!a.onboarding_done,
       proactiveOn: a.proactive_on !== 0,
+      cloudActive: a.cloud_active !== 0,
+      hubAgentId: a.hub_agent_id || "",
+      lastHeartbeat: a.last_heartbeat || null,
       permissions: normalizePerms(jparse(a.permissions_json, {})),
       active: !!a.active, version: a.version, modules: modViews, pendingApprovals,
       ...(turns !== undefined ? { turns } : {}),
@@ -963,16 +966,36 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   });
 
   // İnsan onayı kararı (Riskli eylem güvenlik kapısı)
-  route("POST", "/api/dot-factory/approvals/:aid/decide", ({ user, params, body }) => {
+  route("POST", "/api/dot-factory/approvals/:aid/decide", async ({ user, params, body }) => {
     need(user, 401, "Giriş yapın.");
     const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(params.aid, user.id);
     need(ap, 404, "Onay kaydı bulunamadı.");
     need(ap.status === "pending", 409, "Bu onay kaydı zaten sonuçlandırılmış.");
     const approved = body.approve !== undefined ? !!body.approve : String(body.decision || "").toLowerCase() === "approve";
+    let published = null;
+    if (approved && ap.kind === "publish_preview" && typeof onApproveAction === "function") {
+      published = await onApproveAction({ user, approval: ap, payload: jparse(ap.payload_json, {}) });
+    }
     q("UPDATE dot_factory_approvals SET status=?, decided_at=? WHERE id=?").run(approved ? "approved" : "rejected", nowSql(), ap.id);
     audit(user.id, ap.agent_id, approved ? "approval_granted" : "approval_rejected", `İnsan onayı: ${approved ? "onaylandı" : "reddedildi"} (${ap.kind})`);
+    const turnText = approved
+      ? (published?.liveUrl ? `Onayınız alındı ve sayfa yayına çıktı: ${published.liveUrl}` : `Onayınız kaydedildi (${ap.summary}). İşlem güvenli izle tamamlandı.`)
+      : `İstek iptal edildi (${ap.summary}). Hiçbir değişiklik yapılmadı.`;
+    const confirmCard = published?.liveUrl ? normalizeA2UISurface({
+      type: "preview_publish",
+      badge: "Canlı Yayında · Onaylandı",
+      title: published.title || "Web Sayfası Yayında",
+      subtitle: `${published.slug} adresi mobil uyumlu olarak yayınlandı.`,
+      kpis: [{ label: "Durum", value: "Yayında ✓" }, { label: "Adres", value: published.slug }],
+      requiresApproval: false,
+      actions: [
+        { id: "open_live", label: "Canlı Sayfayı Aç ↗", kind: "open_url", url: published.liveUrl, tone: "primary" },
+        { id: "open_bulut", label: "Mobil & Yayını Yönet", kind: "open_view", target: "bulut", tone: "ghost" }
+      ],
+      meta: { previewSlug: published.slug, liveUrl: published.liveUrl }
+    }) : null;
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
-      .run(user.id, ap.agent_id, "dot", "text", approved ? `Onayınız kaydedildi (${ap.summary}). İşlem güvenli izle tamamlandı.` : `İstek iptal edildi (${ap.summary}). Hiçbir değişiklik yapılmadı.`, "null", "null");
-    return { ok: true, status: approved ? "approved" : "rejected" };
+      .run(user.id, ap.agent_id, "dot", "text", turnText, "null", JSON.stringify(confirmCard));
+    return { ok: true, status: approved ? "approved" : "rejected", ...(published ? { published } : {}) };
   });
 }

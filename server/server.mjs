@@ -54,6 +54,7 @@ import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
+import { registerPersonalAgentCloud } from "./personal-agent-cloud.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
@@ -3139,7 +3140,8 @@ registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, 
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
 fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
-registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey });
+let personalAgentCloud = null;
+registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
@@ -3147,6 +3149,24 @@ let GOV = null;
 const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) => mailTo(...a), mailReady: () => mailReady(), siteUrl: CFG.site, apiBase: CFG.api, gov: () => GOV });
 GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });
 registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
+personalAgentCloud = registerPersonalAgentCloud({
+  db, route, need, rid, isAdmin, secret: CFG.secret, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost,
+  emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
+  interval: E.PERSONAL_AGENT_TICK_MS === "0" ? 0 : Math.max(5000, Number(E.PERSONAL_AGENT_TICK_MS) || 60000),
+  publishApp: ({ user, title, slugHint, color, html, description }) => {
+    const id = rid();
+    const base = slugify(slugHint || title || "ajan-sayfa");
+    let slug = base;
+    let n = 2;
+    while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + n++;
+    const tNow = now();
+    q("INSERT INTO apps(id,owner_id,title,slug,description,category,emoji,color,html,prompt_log,status,listed,price,created,updated,published_at) VALUES(?,?,?,?,?,'is','✨',?,?, '[]','published',0,0,?,?,?)")
+      .run(id, user.id, str(title, 80, "Ad") || "Kişisel Ajan Sayfası", slug, str(description, 400, "Açıklama"), /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#38bdf8", String(html || ""), tNow, tNow, tNow);
+    const createdApp = q("SELECT * FROM apps WHERE id=?").get(id);
+    REL.publish(createdApp, { note: "Kişisel Ajan onaylı anlık yayını" });
+    return { appId: id, slug, liveUrl: "https://" + CFG.appHost + "/" + slug };
+  }
+});
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
 registerAntigravityAgent({ route, need });

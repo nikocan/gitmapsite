@@ -128,8 +128,9 @@
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=6.98.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
-<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.2.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.2.0">
+<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.3.0">
+<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.3.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.3.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-audio.js?v=7.1.0"></script>
 <script src="spectrum/dot-spatial.js?v=6.118.0"></script>
@@ -144,8 +145,9 @@
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
 <script src="spectrum/dot.js?v=7.1.0"></script>
 <script src="spectrum/field-sales.js?v=6.103.3"></script>
-<script src="spectrum/agent-mobile-3d.js?v=7.2.0"></script>
-<script src="spectrum/dot-factory.js?v=7.2.0"></script>
+<script src="spectrum/agent-mobile-3d.js?v=7.3.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=7.3.0"></script>
+<script src="spectrum/dot-factory.js?v=7.3.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -201,8 +203,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.2.0";
+const VERSION="7.3.0";
 const CHANGELOG=[
+ {v:"7.3.0",date:"2026-12-12",items:[
+  "Telefonlara Kurulabilir Kişisel Ajan (PWA + QR + Başlatıcı): Her kişisel ajan için kameradan okutulabilen QR kodu, iOS/Android ana ekran kurulum rehberi, imzalı manifest ve kişisel ajan push bildirimleri eklendi.",
+  "7/24 Gitmapp Bulut Sürekliliği & Ajan Merkezi Koordinasyonu (#ajanlar): Uygulama kapalıyken bile sabah brifingi, e-posta tarama, KPI ölçümü ve beceri damıtma rutinleri otomatik çalışır; Ajan Merkezi ile çift yönlü eşitlenir.",
+  "Onaylı Anlık Web Yayını & Çift Yönlü Beceri Öğrenme: Ajanın ürettiği mobil web sayfaları “Onayla ve Yayınla” ile doğrudan canlıya çıkar; kişisel ajanlar iş akışından öğrendiği becerileri kişisel verilerden arındırarak Gitmapp’e önerip katalog becerilerini yükleyebilir."
+ ]},
  {v:"7.2.0",date:"2026-12-12",items:[
   "Kişisel Ajan Stüdyosu (#dot-fabrika) sol menüye ve üst çekmeceye taşındı; 4 adımlı İhtiyaç Sihirbazı ile hedefini yazıp 3 akıllı takip sorusunu yanıtlayarak kişisel ajanını sıfırdan tasarlayabilirsin.",
   "Mobil 3B Reaktif Sahne & A2UI Kart Destesi eklendi: sese tepkili 3B akışkan küre, bağlı servis sinir hatları, 4 canlı atmosfer (Aurora, Safir, Amber, Minimal), Nano Banana karakter/ikon üretimi ve girişsiz etkileşimli tanıtım simülatörü.",

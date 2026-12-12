@@ -1,0 +1,238 @@
+/* Gitmapp v7.3.0 — Kişisel Ajan Bulut Sürekliliği, Telefonlara Kurulabilir PWA,
+ * Ajan Merkezi Koordinasyonu ve Çift Yönlü Beceri Öğrenme Stilleri.
+ * Kenarlıksız/ince çizgili yüzeyler (yan kalın vurgu çizgisi yok).
+ */
+.acm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.acm-card {
+  background: var(--surf, var(--spectrum-panel, #1e1f20));
+  border: 1px solid var(--ag-hairline, var(--line, rgba(148, 163, 184, 0.22)));
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.acm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.acm-head h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acm-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted, var(--spectrum-muted, #94a3b8));
+  line-height: 1.5;
+}
+
+.acm-qr-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.acm-qr-frame {
+  width: 156px;
+  height: 156px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.acm-qr-frame img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.acm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--ag-hairline, var(--line, rgba(148, 163, 184, 0.28)));
+  background: var(--ag-surface, rgba(15, 23, 42, 0.45));
+  color: var(--spectrum-text, var(--txt, #f8fafc));
+  font: 600 13px/1.2 inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.acm-btn:hover:not(:disabled) {
+  border-color: var(--spectrum-accent, #38bdf8);
+}
+
+.acm-btn.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.acm-btn.ok {
+  background: #047857;
+  border-color: #047857;
+  color: #ffffff;
+}
+
+.acm-btn.danger {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #fca5a5;
+}
+
+:root[data-appearance="light"] .acm-btn.danger,
+:root[data-spectrum="light"] .acm-btn.danger {
+  color: #b91c1c;
+}
+
+.acm-steps {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.24));
+  background: var(--ag-surface, rgba(15, 23, 42, 0.35));
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.acm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow: auto;
+}
+
+.acm-row {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.22));
+  background: var(--ag-surface, rgba(15, 23, 42, 0.35));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.acm-row-main {
+  min-width: 0;
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.acm-row-main b {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.acm-row-main small {
+  font-size: 12px;
+  color: var(--muted, var(--spectrum-muted, #94a3b8));
+  overflow-wrap: anywhere;
+}
+
+.acm-form-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.85fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.acm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.28));
+}
+
+.acm-pill.on {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.48);
+  color: #34d399;
+}
+
+:root[data-appearance="light"] .acm-pill.on,
+:root[data-spectrum="light"] .acm-pill.on {
+  color: #047857;
+}
+
+.acm-pill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+
+:root[data-appearance="light"] .acm-pill.warn,
+:root[data-spectrum="light"] .acm-pill.warn {
+  color: #b45309;
+}
+
+@media (max-width: 880px) {
+  .acm-grid {
+    grid-template-columns: 1fr;
+  }
+  .acm-form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .acm-card {
+    padding: 14px;
+  }
+  .acm-form-row {
+    grid-template-columns: 1fr;
+  }
+  .acm-qr-frame {
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acm-btn {
+    transition: none;
+  }
+}

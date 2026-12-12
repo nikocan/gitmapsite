@@ -220,9 +220,10 @@ def main():
                     stage.scroll_into_view_if_needed()
                     page.screenshot(path=str(SCREENS_DIR / "desktop-stage.png"), full_page=False)
 
-                    # Approve web draft
+                    # Approve web draft -> confirmation card with live link button
                     approve_btn.click()
-                    expect(page.get_by_text("İşlem onaylandı")).to_be_visible(timeout=10000)
+                    expect(stage.locator(".am3-card")).to_contain_text("Canlı Yayında", timeout=10000)
+                    expect(stage.get_by_role("button", name="Canlı Sayfayı Aç ↗")).to_be_visible(timeout=10000)
                     assert not errors, f"Auth desktop errors: {errors}"
                     print("[v720 QA] Auth desktop stage + adaptive pack + approvals passed")
                 finally:

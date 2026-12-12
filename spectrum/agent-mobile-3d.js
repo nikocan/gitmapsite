@@ -200,7 +200,7 @@
     // 2) A2UI v1.0 Tekil Kart Çizici
     function A2UICardView({ card, onAction, onApprove, onReject, onToggleRecord }) {
       if (!card) return null;
-      const isApproval = card.type === "approval" || card.type === "preview_publish" || card.requiresApproval;
+      const isApproval = (card.type === "approval" && card.requiresApproval !== false) || !!card.requiresApproval;
       const badgeCls = "am3-card-badge" + (card.type === "approval" ? " is-warn" : card.type === "preview_publish" || card.type === "visual" ? " is-ok" : "");
 
       return html`<article class="am3-card" aria-label=${card.title || "Ajan Kartı"}>

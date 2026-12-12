@@ -1073,3 +1073,21 @@ Kullanıcıların 4 adımlı İhtiyaç Sihirbazı (`POST /api/dot-factory/discov
 
 `node --test server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/gemini-image.test.mjs` ve `node tools/rules-check.mjs`.
 
+
+## Kişisel Ajan Bulut Sürekliliği, Mobil PWA/QR ve Çift Yönlü Beceri Öğrenme (7.3.0)
+
+### Nerede
+
+- **Bulut Motoru, Zamanlayıcı ve Kurulum Paketleri:** `server/personal-agent-cloud.mjs` (`ROUTINE_KINDS`, `anonymizeSkillPattern`, `buildPublishedWebPageHtml`, `buildStandaloneLauncherHtml`, `buildAgentPwaManifest`, `registerPersonalAgentCloud`).
+- **Onaylı Canlı Yayın & PWA Bildirimleri:** `server/dot-factory.mjs` (`onApproveAction`), `server/server.mjs`, `manifest.webmanifest`, `sw.js`.
+- **Arayüz:** `spectrum/agent-cloud-mobile.js`, `spectrum/agent-cloud-mobile.css`, `spectrum/dot-factory.js`.
+
+### Ne yapar
+
+Her kişisel ajanı 7/24 çalışan zamanlı bulut rutinleriyle (`dot_agent_routines`, `dot_agent_runs`) yönetir, Ajan Merkezi (`#ajanlar`) ile eşitler, kameradan okutulan ISO QR + iOS/Android/Masaüstü PWA + indirilebilir başlatıcı paketi üretir. “Onayla ve Yayınla” kararıyla mobil web taslaklarını gerçek canlı uygulamaya dönüştürür ve kişisel ajanın öğrendiği kalıpları PII maskeleyerek Gitmapp beceri havuzuna önerip katalog becerilerini devralmasını sağlar.
+
+### Testler
+
+`node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v730-personal-agent-cloud.py` ve `node tools/rules-check.mjs`.
+
+

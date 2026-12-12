@@ -78,16 +78,19 @@ function cleanAction(act, idx) {
   if (!act || typeof act !== "object") return null;
   const label = clipPlainText(act.label || "Devam Et", 48);
   if (!label) return null;
-  const kind = ["command", "approve", "reject", "open_view", "publish_preview", "connect", "dismiss"].includes(act.kind)
+  const kind = ["command", "approve", "reject", "open_view", "open_url", "publish_preview", "connect", "dismiss"].includes(act.kind)
     ? act.kind
     : "command";
+  const rawUrl = String(act.url || "").trim();
+  const safeUrl = /^https?:\/\/[^\s"'<>]{4,400}$/i.test(rawUrl) ? rawUrl : "";
   return {
     id: clipPlainText(act.id || `act_${idx + 1}`, 40),
     label,
     kind,
     tone: ["primary", "success", "danger", "ghost"].includes(act.tone) ? act.tone : "ghost",
     command: act.command ? clipPlainText(act.command, 240) : "",
-    target: act.target ? clipPlainText(act.target, 80) : ""
+    target: act.target ? clipPlainText(act.target, 80) : "",
+    ...(safeUrl ? { url: safeUrl } : {})
   };
 }
 
@@ -125,9 +128,9 @@ function cleanItem(item) {
 function cleanMeta(rawMeta) {
   if (!rawMeta || typeof rawMeta !== "object" || Array.isArray(rawMeta)) return {};
   const out = {};
-  for (const key of ["moduleId", "approvalId", "kind", "version", "evolvedField", "highlightId", "previewTitle", "previewSummary", "previewSlug", "packId", "atmosphere"]) {
+  for (const key of ["moduleId", "approvalId", "kind", "version", "evolvedField", "highlightId", "previewTitle", "previewSummary", "previewSlug", "liveUrl", "packId", "atmosphere"]) {
     if (rawMeta[key] !== undefined && rawMeta[key] !== null) {
-      out[key] = typeof rawMeta[key] === "number" ? rawMeta[key] : clipPlainText(rawMeta[key], 240);
+      out[key] = typeof rawMeta[key] === "number" ? rawMeta[key] : clipPlainText(rawMeta[key], 360);
     }
   }
   if (Array.isArray(rawMeta.highlights)) {
@@ -185,7 +188,7 @@ export function normalizeA2UISurface(raw = {}) {
     items: (Array.isArray(src.items) ? src.items : []).map(cleanItem).filter(Boolean).slice(0, 20),
     visual,
     actions: (Array.isArray(src.actions) ? src.actions : []).map(cleanAction).filter(Boolean).slice(0, 5),
-    requiresApproval: Boolean(src.requiresApproval) || type === "approval" || type === "preview_publish",
+    requiresApproval: src.requiresApproval !== undefined ? Boolean(src.requiresApproval) : (type === "approval" || type === "preview_publish"),
     meta: cleanMeta(src.meta)
   };
 }

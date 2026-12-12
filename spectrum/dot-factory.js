@@ -74,6 +74,9 @@
     const M3D = window.GitmappAgentMobile3D
       ? window.GitmappAgentMobile3D({ React, html, Icon, api, toast, go })
       : null;
+    const CloudUI = window.GitmappAgentCloudMobile
+      ? window.GitmappAgentCloudMobile({ React, html, Icon, api, toast, go })
+      : null;
 
     // ==================== 1) KİŞİSEL AJAN STÜDYOSU & DOT FABRİKASI (#dot-fabrika) ====================
     function DotFactoryPage({ auth, openAuth }) {
@@ -109,7 +112,9 @@
           if (auth?.user) {
             const st = await api("GET", "/api/dot-factory/state");
             setState(st);
-            const target = st.agents.find((a) => a.id === (keepId || selectedId)) || st.agents[0];
+            const hashMatch = String(location.hash || "").match(/[?&]agent=([^&]+)/);
+            const hashAgentId = hashMatch ? decodeURIComponent(hashMatch[1]) : "";
+            const target = st.agents.find((a) => a.id === (keepId || hashAgentId || selectedId)) || st.agents[0];
             if (target) {
               setSelectedId(target.id);
               const revTurns = [...(target.turns || [])].reverse();
@@ -225,8 +230,12 @@
       const decideApproval = async (aid, approve) => {
         if (!aid) return;
         try {
-          await api("POST", `/api/dot-factory/approvals/${aid}/decide`, { approve });
-          toast(approve ? "İşlem onaylandı" : "İşlem reddedildi");
+          const r = await api("POST", `/api/dot-factory/approvals/${aid}/decide`, { approve });
+          if (approve && r?.published?.liveUrl) {
+            toast(`Web sayfası yayında: ${r.published.slug}`);
+          } else {
+            toast(approve ? "İşlem onaylandı" : "İşlem reddedildi");
+          }
           await load(activeAgent?.id);
         } catch (ex) { toast(ex.message); }
       };
@@ -279,8 +288,12 @@
           speak(act.command);
           return;
         }
+        if (act.kind === "open_url" && act.url && /^https?:\/\//i.test(act.url)) {
+          window.open(act.url, "_blank", "noopener,noreferrer");
+          return;
+        }
         if (act.kind === "open_view" && act.target) {
-          if (["guvenlik", "sahne", "sihirbaz", "paketler"].includes(act.target)) setTab(act.target);
+          if (["guvenlik", "sahne", "sihirbaz", "paketler", "bulut"].includes(act.target)) setTab(act.target);
           else go?.(act.target);
         }
       };
@@ -322,6 +335,7 @@
             ["sihirbaz", "İhtiyaç Sihirbazı"],
             ["paketler", `Hazır Paketler (${catalog?.packs?.length || 6})`],
             ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
+            ["bulut", "Bulut, Mobil & Beceriler"],
           ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
         </nav>
 
@@ -379,6 +393,7 @@
                     <button type="button" class=${"am3-btn " + (voiceReplyOn ? "primary" : "ghost-dark")} aria-label="Sesli yanıtı aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}>
                       <${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Sesli" : "Sessiz"}
                     </button>
+                    <button type="button" class="am3-btn ghost-dark" onClick=${() => setTab("bulut")}><${Icon} n="phone" s=${14}/> Telefonuna Kur</button>
                   </div>
                 </div>
 
@@ -540,6 +555,14 @@
             </div>
           </div>
         </div>`}
+
+        ${tab === "bulut" && html`
+          ${!auth?.user ? html`<div class="fs-panel" style=${{ textAlign: "center", padding: "24px" }}>
+            <h2 style=${{ margin: "0 0 6px" }}>Telefon Kurulumu ve 7/24 Bulut İçin Giriş Yap</h2>
+            <p style=${{ color: "var(--muted)", margin: "0 0 14px" }}>Ajanının mobil QR kurulum paketine, rutinlerine ve öğrendiği becerilere ulaşmak için giriş yap.</p>
+            <div><button type="button" class="fs-btn primary" onClick=${() => openAuth("Kişisel ajanını buluta ve telefonuna bağlamak için giriş yap.")}>Giriş Yap / Başla</button></div>
+          </div>` : CloudUI ? html`<${CloudUI.CloudMobileStudio} agent=${activeAgent} auth=${auth} onReloadAgent=${(id) => load(id)}/>` : html`<div class="fs-panel">Yükleniyor…</div>`}
+        `}
 
         ${installerPack && M3D && html`<${M3D.AdaptivePackInstaller}
           pack=${installerPack}
