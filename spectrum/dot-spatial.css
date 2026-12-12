@@ -815,3 +815,28 @@
   .gm-sp-win[data-state="active"]::before { animation: none !important; }
   .gm-sp-win.is-smooth { transition: opacity 0.15s ease !important; }
 }
+
+/* v7.2.0 — Spatial stage contrast & orb separation (zero light-on-light or dark-on-dark leaks) */
+.gm-sp-stage {
+  --dot-text: #f8fafc;
+  --dot-muted: #cbd5e1;
+  color: #f8fafc;
+}
+.gm-sp-brand strong,
+.gm-sp-focus .gm-dot-answer,
+.gm-sp-focus .gm-dot-request {
+  color: #f8fafc;
+}
+.gm-sp-focus .gm-dot-status {
+  color: #e2e8f0;
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+}
+.gm-sp-orb {
+  position: relative;
+  z-index: 1;
+  margin: 4px auto 12px;
+  flex-shrink: 0;
+}
+

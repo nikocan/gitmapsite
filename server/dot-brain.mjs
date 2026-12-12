@@ -26,8 +26,22 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   paketler: "Paketler",
   siparislerim: "Taleplerim",
   yonetim: "Yönetim",
+  core: "Core Agent",
+  filo: "Filo Yönetimi",
+  portfoy: "Portföy",
+  siparisler: "Siparişler",
+  kullanicilar: "Kullanıcılar",
+  "yonetim-projeler": "Yönetim Projeleri",
+  odemeler: "Ödemeler",
+  eposta: "E-posta Ayarları",
   "yapay-zeka": "Yapay Zekâ Sağlayıcıları",
   maliyetler: "Maliyetler",
+  radar: "Talep Radarı",
+  kesfet: "Keşfet Vitrini",
+  "uretim-ajani": "Üretim Ajanı",
+  "beceri-avcisi": "Beceri Avcısı",
+  ux: "Deneyim Analitiği",
+  "github-ayar": "GitHub Ayarları",
   saha: "Saha Satış Stüdyosu",
   "saha-merkez": "Saha Merkez Komuta",
   "dot-fabrika": "Dot Fabrikası",
@@ -148,7 +162,8 @@ export function buildDotSystemContext({
   lastError = "",
   policy = "auto",
   query = "",
-  pendingProposal = false
+  pendingProposal = false,
+  adminMode = false
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -185,6 +200,11 @@ export function buildDotSystemContext({
     : null;
 
   return {
+    adminMode: !!adminMode,
+    persona: adminMode ? "git" : "dot",
+    coordinator: adminMode
+      ? { id: "git", engine: "gemini", role: "Yönetim Paneli Gemini Koordinatörü" }
+      : { id: "dot", engine: "dot", role: "Kullanıcı Proje Asistanı" },
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     liveScreen: safeLive,
@@ -199,9 +219,13 @@ export function buildDotSystemContext({
       skillsCatalogCount: ALL_SKILLS.length,
       matchedSkills: searchDotSkills(query, 5),
       connectors: {
-        github: !!user?.github_token,
-        google: !!user?.google_id,
-        hostinger: !!user?.hostinger_token,
+        github: !!(user?.github_token || user?.github_login),
+        google: !!(user?.google_sub || user?.google_id),
+        hostinger: !!(user?.hostinger_token || userProviders.includes("hostinger")),
+        gemini: userProviders.includes("gemini"),
+        canva: userProviders.includes("canva"),
+        higgsfield: userProviders.includes("higgsfield"),
+        mcpServersCount: (() => { try { return db?.prepare?.("SELECT count(*) AS n FROM mcp_servers WHERE user_id=?")?.get(user?.id)?.n || 0; } catch { return 0; } })(),
         customProviders: userProviders
       },
       lastHostingerDeploy: lastDeploy
@@ -212,11 +236,14 @@ export function buildDotSystemContext({
   };
 }
 
-export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false }) {
+export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false }) {
+  const isGitAdmin = !!(adminMode || context?.adminMode || context?.persona === "git");
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
   const isAuto = execPolicy.id === "auto";
   const coreIdentity = [
-    "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
+    isGitAdmin
+      ? "Sen Git'sin — Gitmapp yönetim panelinin Gemini tabanlı baş koordinatörüsün. Tüm yönetim ekranları, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı ve Saha Merkez operasyonlarını uçtan uca koordine edersin. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; yöneticiye sen diye hitap et. Kullanıcı tarafındaki asistanın adı Dot'tur; canlıya yayın, PR birleştirme, ödeme ve e-posta gönderimi gibi kritik işler daima yönetici onayıyla ilerler."
+      : "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
@@ -545,6 +572,11 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     const body = String(p.body || title).trim().slice(0, 4000);
     if (title.length >= 1 || body.length >= 2) {
       proposal = { kind: "note", title: title || body.slice(0, 60), body };
+    }
+  } else if (p?.kind === "publish" && typeof p.domain === "string" && p.domain.trim().length >= 3) {
+    const cleanDomain = p.domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase().slice(0, 180);
+    if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanDomain)) {
+      proposal = { kind: "publish", domain: cleanDomain };
     }
   }
 

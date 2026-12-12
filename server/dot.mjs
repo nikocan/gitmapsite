@@ -121,7 +121,7 @@ const optTool = (name, description, properties = {}, required = []) => ({
   parameters: { type: "object", properties, required, additionalProperties: false }
 });
 
-function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false }) {
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false }) {
   const timing = dotTime(zone, now);
   const extraTools = [];
   if (mail) {
@@ -174,8 +174,9 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   if (orchestrate) {
     return {
       type: "realtime", model, output_modalities: ["audio"], max_output_tokens: 900,
-      instructions: buildDotSovereignPrompt({ channel: "voice", timing, policy, project, studio }) +
+      instructions: buildDotSovereignPrompt({ channel: "voice", timing, policy, project, studio, adminMode }) +
         (workspace || mail ? "\n" + workspaceInstructions : "") +
+        (adminMode ? "\nYetki: Yönetim Paneli Git (Gemini) koordinasyonu aktif." : "") +
         "\nAktif ekran: " + String(screen || "ana") + ".",
       audio: {
         input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
@@ -197,8 +198,10 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
         }, ["action"]),
         tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
-        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı görünür Dot imleciyle açar.", {
-          view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim"),
+        tool("studyo_yeniden_dene", "Stüdyo'daki son hata veren üretimi güvenli koşullarda yeniden dener."),
+        tool("oneriyi_onayla", "Ekranda onay bekleyen öneriyi (e-posta gönderimi hariç) kullanıcı onayıyla uygular."),
+        optTool("ekran_ac", "Gitmapp içinde ilgili ekranı görünür imleçle açar.", {
+          view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim, core, filo, portfoy, siparisler, kullanicilar, odemeler, eposta, radar, kesfet, yapay-zeka, maliyetler"),
           label: string("Kısa Türkçe açıklama")
         }, ["view"]),
         ...(project ? [
@@ -266,7 +269,8 @@ function voiceFailure(status, raw) {
 }
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
-  chatDot, fallbackChatDot, allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
+  chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
+  allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
@@ -511,6 +515,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }
 
   function mountCoreRoutes(basePrefix, requireUserAuth = false) {
+    const adminRoute = !requireUserAuth;
+    const persona = adminRoute ? "git" : "dot";
+    const resolveEngine = user => adminRoute
+      ? (typeof adminEngine === "function" ? adminEngine(user) : { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini" })
+      : { persona: "dot", provider: "gitmapp", label: "Dot" };
     const wrap = fn => ctx => {
       if (requireUserAuth) need(ctx.user, 401, "Dot’u kullanmak için giriş yapman gerekiyor.");
       return fn(ctx);
@@ -522,6 +531,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
       return {
+        persona,
+        engine: resolveEngine(user),
         messages: messages(user.id, pid),
         work: workView(user.id, project),
         voice: keys(user).length > 0,
@@ -562,7 +573,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       if (existing) {
         const { proposal, meta, ...message } = existing;
         const extra = meta ? JSON.parse(meta) : {};
-        return { ...message, ...extra, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
+        return { ...message, ...extra, persona, ...(proposal ? { proposal: JSON.parse(proposal) } : {}) };
       }
       const requestId = JSON.stringify([user.id, pid, id]);
       if (chatReplies.has(requestId)) return chatReplies.get(requestId);
@@ -581,7 +592,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           lastError: String(body.lastError || ""),
           policy: String(body.policy || "auto"),
           query: text,
-          pendingProposal: body.pendingProposal === true
+          pendingProposal: body.pendingProposal === true,
+          adminMode: adminRoute
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -609,13 +621,14 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           context: sysContext,
           policy: String(body.policy || "auto"),
           project,
-          studio: !!body.studio
+          studio: !!body.studio,
+          adminMode: adminRoute
         }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
           messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
-          primaryChat: chatDot,
-          fallbackChat: fallbackChatDot
+          primaryChat: (adminRoute && adminChatDot) || chatDot,
+          fallbackChat: (adminRoute && adminFallbackChatDot) || fallbackChatDot
         });
         const answer = parseSovereignReply(result, {
           canWork: !!(project || body.studio),
@@ -643,6 +656,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           return {
             ...message,
             ...extra,
+            persona,
             ...(proposal ? { proposal } : {})
           };
         });
@@ -655,6 +669,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const project = projectFor(url.searchParams.get("project"), false, user);
       const work = project ? workView(user.id, project) : null;
       return {
+        persona,
+        engine: resolveEngine(user),
         context: buildDotSystemContext({
           db,
           user,
@@ -663,7 +679,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           work,
           screen: url.searchParams.get("screen") || "",
           policy: url.searchParams.get("policy") || "auto",
-          query: url.searchParams.get("q") || ""
+          query: url.searchParams.get("q") || "",
+          adminMode: adminRoute
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -691,7 +708,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         zone: zoneOf(body.zone),
         now,
         workspace: !requireUserAuth && !!capabilities?.workspace,
-        mail: !requireUserAuth && !!capabilities?.mail
+        mail: !requireUserAuth && !!capabilities?.mail,
+        adminMode: adminRoute
       };
       const day = Math.floor(now / 86400000);
       const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)

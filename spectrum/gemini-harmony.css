@@ -378,7 +378,7 @@
  border-color:var(--spectrum-line)!important;
  color:var(--spectrum-text)!important;
 }
-:root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.dl-dialog,.studio-plan-edit,.ui-dialog .skill-detail) {
+:root[data-spectrum] :is(.ui-dialog:not(.gm-dot-dialog),.vc-dialog,.connector-dialog,.dl-dialog,.studio-plan-edit,.ui-dialog .skill-detail) {
  background:var(--spectrum-panel)!important;
  border:1px solid var(--spectrum-line)!important;
  color:var(--spectrum-text)!important;

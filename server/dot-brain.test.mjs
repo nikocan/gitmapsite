@@ -59,7 +59,7 @@ test("parseSovereignReply geçerli uiActions ve proposal nesnelerini ayrıştır
 
   const out = parseSovereignReply(raw, { canWork: true });
   assert.equal(out.tone, "ogretici");
-  assert.equal(out.proposal, undefined);
+  assert.deepEqual(out.proposal, { kind: "publish", domain: "kafem.com" });
   assert.equal(out.uiActions.length, 3);
   assert.deepEqual(out.uiActions.map((a) => a.type), ["navigate", "highlight", "open_publish_drawer"]);
 });
@@ -250,5 +250,46 @@ test("v6.118.0: Siri tuval varyantları, webSearch, branchAction, beceri arama v
     ["open_canvas", "web_search", "branch_inspect"]
   );
 });
+
+test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve Git Gemini koordinatör istemi", () => {
+  for (const view of ["filo", "portfoy", "siparisler", "odemeler", "eposta", "kullanicilar", "core", "radar", "kesfet"]) {
+    assert.ok(DOT_NAVIGATION_VIEWS[view], "Yönetim ekranı eksik: " + view);
+  }
+
+  const fakeDb = {
+    prepare(sql) {
+      return {
+        all: () => (/user_keys/.test(sql) ? [{ provider: "hostinger" }, { provider: "gemini" }, { provider: "canva" }, { provider: "higgsfield" }] : []),
+        get: () => (/mcp_servers/.test(sql) ? { n: 2 } : { n: 0 })
+      };
+    }
+  };
+
+  const gitCtx = buildDotSystemContext({
+    db: fakeDb,
+    user: { id: "adm-1", google_sub: "g-sub-123", github_login: "nikocan" },
+    screen: "filo",
+    adminMode: true
+  });
+  assert.equal(gitCtx.adminMode, true);
+  assert.equal(gitCtx.persona, "git");
+  assert.equal(gitCtx.coordinator.id, "git");
+  assert.equal(gitCtx.coordinator.engine, "gemini");
+  assert.equal(gitCtx.capabilities.connectors.google, true);
+  assert.equal(gitCtx.capabilities.connectors.github, true);
+  assert.equal(gitCtx.capabilities.connectors.hostinger, true);
+  assert.equal(gitCtx.capabilities.connectors.gemini, true);
+  assert.equal(gitCtx.capabilities.connectors.canva, true);
+  assert.equal(gitCtx.capabilities.connectors.higgsfield, true);
+  assert.equal(gitCtx.capabilities.connectors.mcpServersCount, 2);
+
+  const gitPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: gitCtx, adminMode: true });
+  assert.match(gitPrompt, /Sen Git'sin/);
+  assert.match(gitPrompt, /Gemini tabanlı baş koordinatörüsün/);
+
+  const userPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: { screen: "studio" }, adminMode: false });
+  assert.match(userPrompt, /Sen Dot'sun/);
+});
+
 
 

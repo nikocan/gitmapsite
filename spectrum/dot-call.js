@@ -168,13 +168,22 @@
     function DotCall({ Dialog, mobile, initialPanel, mini, collapse, expand, cut, error, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
       reply, request, transcript, scrollRef, actionCard, activity, rawActivities, activeSkills, capTools,
       project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
-      pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory }) {
+      pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory,
+      initialAdvanced = false, initialWindow = "", initialFocus = false, wakeEnabled = false, wakeSupported = false, onToggleWake }) {
       const [panel, setPanel] = useState(initialPanel);
       const [writing, setWriting] = useState(!canHear || !!text);
       const textInput = useRef(null);
       const output = !!project?.hasDocument;
       const [more, setMore] = useState(false);
-      const [advanced, setAdvanced] = useState(false);
+      const [advanced, setAdvanced] = useState(!!initialAdvanced);
+      useEffect(() => {
+        if (initialAdvanced) setAdvanced(true);
+      }, [initialAdvanced]);
+      useEffect(() => {
+        if (initialWindow && advanced) {
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: initialWindow, focus: !!initialFocus } }));
+        }
+      }, [initialWindow, initialFocus, advanced]);
       const follow = useRef(true);
       const label = phase === "listening" ? "Dinliyorum" : phase === "speaking" ? "Dot konuşuyor" :
         phase === "working" ? "Yanıt hazırlanıyor" : project?.busy ? "Proje geliştiriliyor" :
@@ -227,10 +236,11 @@
               <strong>Dot</strong>
               <button type="button" class="gm-dot-button gm-dot-icon" aria-expanded=${more} aria-label="Diğer seçenekler" onClick=${()=>setMore(!more)}><${Icon} n="more" s=${20}/></button>
               ${more && html`<div class="dot-options" onClick=${()=>setMore(false)}>
-                <button onClick=${()=>setPanel("connections")}>Bağlantılar</button>
-                ${onVerify && output && html`<button disabled=${pending || project?.busy} onClick=${onVerify}>Projeyi kontrol et</button>`}
-                ${openRealtime && html`<button onClick=${openRealtime}>Kod ajanı ve hatırlatmalar</button>`}
-                ${spatialApi && html`<button onClick=${()=>setAdvanced(true)}>Gelişmiş sahne</button>`}
+                <button type="button" onClick=${()=>setPanel("connections")}>Bağlantılar</button>
+                ${onVerify && output && html`<button type="button" disabled=${pending || project?.busy} onClick=${onVerify}>Projeyi kontrol et</button>`}
+                ${openRealtime && html`<button type="button" onClick=${openRealtime}>${isAdmin ? "Git koordinasyonu ve hatırlatmalar" : "Kod ajanı ve hatırlatmalar"}</button>`}
+                ${wakeSupported && onToggleWake && html`<button type="button" onClick=${onToggleWake}>${wakeEnabled ? "“Hey Dot” uyandırmayı kapat" : "“Hey Dot” uyandırmayı aç"}</button>`}
+                ${spatialApi && html`<button type="button" onClick=${()=>setAdvanced(true)}>Gelişmiş sahne</button>`}
               </div>`}
             </header>
             ${panel==="connections" ? html`<div class="dot-thread"><${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector} showDomain=${showDomain} returnStatus=${returnStatus}/></div>`

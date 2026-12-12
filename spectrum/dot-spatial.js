@@ -961,10 +961,9 @@
         }
       }, [api, nbBusy, nbPrompt, nbModel, nbAspect]);
 
-      // Live WebAudio AnalyserNode lifecycle: connects on voice/listening/audioStream and cleanly tears down
+      // Live WebAudio AnalyserNode lifecycle: connects only on explicit external audioStream to avoid dual-mic contention with SpeechRecognition
       useEffect(() => {
-        const shouldListen = !!(audioStream || voice || phase === "listening");
-        if (!shouldListen) {
+        if (!audioStream) {
           if (analyserRef.current) {
             analyserRef.current.stop();
             analyserRef.current = null;
@@ -980,7 +979,7 @@
           setAudioLive(false);
         };
         if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
-        createVoiceAnalyser({ stream: audioStream || null }).then((created) => {
+        createVoiceAnalyser({ stream: audioStream }).then((created) => {
           if (cancelled) {
             created?.stop?.();
             return;
@@ -996,7 +995,7 @@
           if (analyserRef.current && analyserRef.current === handle) analyserRef.current = null;
           setAudioLive(false);
         };
-      }, [voice, phase === "listening", audioStream]);
+      }, [audioStream]);
 
       // Measure stage dimensions accurately
       useEffect(() => {
@@ -1625,7 +1624,7 @@
                 ${mailData.messages.slice(0, 8).map((msg) => html`<li key=${msg.id} class=${"gm-sp-mail-item" + (msg.id === mailData.activeId ? " is-active" : "") + (msg.unread ? " is-unread" : "")}>
                   <button type="button" class="gm-sp-mail-btn" onClick=${() => summarizeMailItem(msg)}>
                     <div class="gm-sp-mail-top">
-                      <b>${msg.senderName || msg.senderEmail || "Gönderen"}</b>
+                      <b>${msg.senderName || msg.senderEmail || msg.from || "Gönderen"}</b>
                       ${msg.category === "acil" && html`<span class="gm-sp-tag is-urgent">Acil</span>`}
                       ${msg.category === "onemli" && html`<span class="gm-sp-tag is-imp">Önemli</span>`}
                     </div>

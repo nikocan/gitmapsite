@@ -3044,6 +3044,43 @@ function dotOpenAIKeys(user) {
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
+function dotGeminiKeys(user) {
+  const keys = [FALLBACK_KEYS.gemini, E.GOOGLE_AI_API_KEY];
+  const row = user?.id ? q("SELECT enc FROM user_keys WHERE user_id=? AND provider='gemini'").get(user.id) : null;
+  if (row) { try { keys.push(decKey(row.enc)); } catch { } }
+  return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
+}
+function resolveGitAdminEngine(user) {
+  const gemKeys = dotGeminiKeys(user);
+  if (gemKeys.length) {
+    return {
+      persona: "git",
+      provider: "gemini",
+      model: E.GIT_ADMIN_MODEL?.trim() || "gemini-2.5-pro",
+      label: "Gemini",
+      fallbackAvailable: !!CFG.aiKey || dotOpenAIKeys(user).length > 0
+    };
+  }
+  if (CFG.aiKey) {
+    return {
+      persona: "git",
+      provider: "gitmapp",
+      model: E.GIT_ADMIN_MODEL?.trim() || CFG.aiModel || "gemini-2.5-pro",
+      label: "Gemini · Gitmapp Yönlendirici",
+      fallbackAvailable: true
+    };
+  }
+  if (dotOpenAIKeys(user).length) {
+    return {
+      persona: "git",
+      provider: "openai",
+      model: E.DOT_TEXT_MODEL || "gpt-4.1-mini",
+      label: "OpenAI Yedek",
+      fallbackAvailable: true
+    };
+  }
+  return { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini", fallbackAvailable: false };
+}
 const dotChatFn = async (user, messages) => {
   useAi("dot:" + user.id, 120, false);
   const key = CFG.aiKey ? "" : dotOpenAIKeys(user)[0];
@@ -3053,6 +3090,30 @@ const dotChatFn = async (user, messages) => {
     model: E.DOT_TEXT_MODEL || "gpt-4.1-mini"
   }, messages, 1400);
   return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+};
+const gitAdminChatFn = async (user, messages) => {
+  useAi("git:" + user.id, 160, false);
+  const geminiKey = dotGeminiKeys(user)[0];
+  if (geminiKey) {
+    const adminModel = E.GIT_ADMIN_MODEL?.trim() || "gemini-2.5-pro";
+    try {
+      const out = await chatWith({
+        provider: "gemini",
+        base: pbase("gemini"),
+        key: geminiKey,
+        model: adminModel
+      }, messages, 1800);
+      if (out?.text?.trim()) return out.text.trim();
+    } catch (err) {
+      if (!CFG.aiKey && !dotOpenAIKeys(user).length) throw err;
+      console.warn(new Date().toISOString(), "git admin gemini failover:", err?.message || err);
+    }
+  }
+  if (CFG.aiKey) {
+    const out = await chat(messages, 1800);
+    return out.text.trim() || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.";
+  }
+  return dotChatFn(user, messages);
 };
 let dotMailRef = null;
 const dotWorkspace = registerDotWorkspace({
@@ -3071,6 +3132,9 @@ registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   chatDot: dotChatFn,
+  adminChatDot: gitAdminChatFn,
+  adminFallbackChatDot: dotChatFn,
+  adminEngine: resolveGitAdminEngine,
   fallbackChatDot: async (user, messages) => {
     const key = dotOpenAIKeys(user)[0];
     if (key) {

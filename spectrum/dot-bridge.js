@@ -107,8 +107,10 @@
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Dot › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
-            location.hash = "#dot";
-            await wait(420);
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, window: act.window, focus: !!act.focus }
+            }));
+            await wait(320);
           }
           window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus } }));
           await wait(260);
@@ -119,19 +121,24 @@
           await wait(260);
         } else if (act.type === "open_publish_drawer") {
           const pubBtn = document.querySelector(".ws-head .wh-pub");
-          if (pubBtn && !pubBtn.disabled) {
+          const pubVisible = pubBtn && !pubBtn.disabled && !!(pubBtn.offsetWidth || pubBtn.offsetHeight || pubBtn.getClientRects?.().length);
+          if (pubVisible) {
             await moveCursorTo(pubBtn, label, run);
             if (!run.aborted) pubBtn.click();
           } else {
-            location.hash = "#studio";
-            await wait(360);
-            const retryBtn = document.querySelector(".ws-head .wh-pub");
-            if (retryBtn && !retryBtn.disabled) {
-              await moveCursorTo(retryBtn, label, run);
-              if (!run.aborted) retryBtn.click();
-            }
+            window.dispatchEvent(new CustomEvent("gm:open-publish-drawer", {
+              detail: { domain: act.domain || "" }
+            }));
           }
           await wait(300);
+        } else if (act.type === "open_canvas" || act.type === "web_search" || act.type === "branch_inspect") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          const tab = act.type === "web_search" ? "web" : act.type === "branch_inspect" ? "branches" : (act.tab || "design");
+          window.dispatchEvent(new CustomEvent("gm:dot-open", {
+            detail: { canvas: tab, query: act.query || act.url || "", appId: act.appId || "" }
+          }));
+          await wait(280);
         } else if ((act.type === "highlight" || act.type === "click") && act.selector) {
           let el = null;
           try { el = document.querySelector(act.selector); } catch {}

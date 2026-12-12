@@ -231,3 +231,30 @@ test("WebAudio AnalyserNode ses frekans hesaplayıcısı ve yaşam döngüsü do
   });
   assert.equal(denied, null);
 });
+
+test("v7.2.0: kontrast tokenları, 3B uzamsal çift mikrofon koruması, köprü aksiyonları ve Saha iPad duyarlılık düzeltmeleri", () => {
+  const harmony = readFileSync(new URL("../spectrum/gemini-harmony.css", import.meta.url), "utf8");
+  assert.match(harmony, /\.ui-dialog:not\(\.gm-dot-dialog\)/);
+
+  const tokens = readFileSync(new URL("../spectrum/tokens.css", import.meta.url), "utf8");
+  assert.equal(tokens.match(/--surf:var\(--spectrum-panel\);/g)?.length, 2);
+  assert.equal(tokens.match(/--muted:var\(--spectrum-muted\);/g)?.length, 2);
+
+  const spatial = readFileSync(new URL("../spectrum/dot-spatial.js", import.meta.url), "utf8");
+  assert.match(spatial, /msg\.from/);
+  assert.match(spatial, /if \(!audioStream\)/);
+  assert.doesNotMatch(spatial, /createVoiceAnalyser\(\{\s*stream:\s*audioStream\s*\|\|\s*null/);
+
+  const bridge = readFileSync(new URL("../spectrum/dot-bridge.js", import.meta.url), "utf8");
+  assert.doesNotMatch(bridge, /location\.hash\s*=\s*"#dot"/);
+  assert.match(bridge, /gm:dot-call/);
+  assert.match(bridge, /gm:open-publish-drawer/);
+  assert.match(bridge, /open_canvas/);
+  assert.match(bridge, /web_search/);
+  assert.match(bridge, /branch_inspect/);
+
+  const fieldCss = readFileSync(new URL("../spectrum/field-sales.css", import.meta.url), "utf8");
+  assert.match(fieldCss, /@media \(max-width:820px\)/);
+  assert.match(fieldCss, /\[data-appearance="dark"\]/);
+});
+

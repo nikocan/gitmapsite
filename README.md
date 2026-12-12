@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Git (Yönetim Gemini Koordinatörü), Dot (Kullanıcı Asistanı) ve Hey Dot / Hey Git (v7.2.0)
+
+- **Nerede?** Uyandırma motoru `spectrum/dot-wake.js` (`GitmappWakeWord`), sunucu yönlendirmesi `server/server.mjs` (`gitAdminChatFn`, `resolveGitAdminEngine`), `server/dot.mjs` (`/api/admin/dot` → `persona: "git"`, `/api/dot` → `persona: "dot"`, Realtime `studyo_yeniden_dene` & `oneriyi_onayla`) ve `server/dot-brain.mjs`; arayüz `index.html`, `spectrum/dot.js`, `spectrum/dot-call.js`, `spectrum/dot-stage.js`, `spectrum/dot-bridge.js`, `spectrum/dot-spatial.{js,css}`, `spectrum/seven-pages.js`, `spectrum/seven-tools.js`, `spectrum/field-sales.{js,css}`, `spectrum/tokens.css` ve `spectrum/gemini-harmony.css`.
+- **Ne yapar?** Yönetim panelinde tüm operasyonel koordinasyonu **Gemini** motorlu **Git** üstlenirken kullanıcı tarafında **Dot** kalır. Tarayıcıda **“Hey Dot”** Dot görüşmesini, **“Hey Git”** yalnızca yönetici yetkisiyle Git koordinatörünü açar (günlük Türkçe “ana sayfaya git” gibi cümleleri yanlış tetiklemez). Ayrıca `.gm-dot-dialog` siyah-üstü-siyah kontrast hatası, çift `getUserMedia` mikrofon çakışması, `dot-bridge.js` eksik aksiyon işleyicileri, Realtime yeniden bağlanma kilidi, `tokens.css` (`--surf`/`--muted`) ve iPad Saha Satış görünümü düzeltildi.
+- **Testler:** `node --test server/dot-wake.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
 ## Gitmapp Studio 7.0.0
 
 - **Nerede?** Giriş belgesi `index.html`, kabuk ve galeri `spectrum/studio-seven.js` ve `spectrum/studio-seven.css`, düzenlenebilir başlangıçlar `spectrum/seven-starters.js`. Önceden gömülü olan CSS `seven-base.css` dosyasına, çalışma alanı, araçlar, Stüdyo, katalog ve sayfalar yükleme sırası korunarak `spectrum/seven-*.js` dosyalarına taşındı. Statik dağıtımda tüm dosyalar birlikte güncellenmelidir.
