@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Nano Banana 3, Çerçevesiz Geniş Sahne ve Sesli Akış (v7.3.0)
+
+- **Nerede?** Görsel motoru `server/gemini-image.mjs` (`gemini-nano-banana-3` / `nano-banana-3`, şeffaf zemin `TRANSPARENT`, `1K`/`2K`/`4K`, `SVG_LAYERING` XSS temizlemeli katman çıkarıcı, `UPSCALE`, otomatik 404/400 yedek zinciri); uzamsal sahne `spectrum/dot-spatial.js` ve `spectrum/dot-spatial.css` (`computeWideLayout`, `computeSplitLayout`, çerçevesiz geniş/yan-yana/yörünge düzenleri, işaretçi yansısı, akıl yürütme özet şeridi, Nano Banana 3 Stüdyosu + Tuvale Aktar / 4K Yükselt / Büyüt); sesli ve AI orkestrasyonu `spectrum/dot-call.{js,css}`, `server/dot-brain.mjs`, `server/dot.mjs`, `spectrum/dot-bridge.js`, `spectrum/dot.js`, `spectrum/seven-pages.js` ve `index.html`.
+- **Ne yapar?** Dot görüşmesinde tek dokunuşlu **Geniş Sahne** ve eller serbest sesli komutlarla (“Geniş sahneyi aç”, “Yan yana görünüm”, “Nano Banana 3 ile 4K ... üret”, “Mail kartını aç”, “GitHub bağla”) çerçevesiz widescreen sahneyi açar, Nano Banana 3 görsellerini üretip doğrudan Tasarım Sahnesi tuvaline veya 4K yükseltmeye aktarır.
+- **Testler:** `node --test server/gemini-image.test.mjs server/dot-turns.test.mjs server/dot-brain.test.mjs server/dot.test.mjs server/dot-spatial.test.mjs server/*.test.mjs` ve `node tools/rules-check.mjs feat/v720-git-dot-phase1 HEAD`.
+
 ## Git (Yönetim Gemini Koordinatörü), Dot (Kullanıcı Asistanı) ve Hey Dot / Hey Git (v7.2.0)
 
 - **Nerede?** Uyandırma motoru `spectrum/dot-wake.js` (`GitmappWakeWord`), sunucu yönlendirmesi `server/server.mjs` (`gitAdminChatFn`, `resolveGitAdminEngine`), `server/dot.mjs` (`/api/admin/dot` → `persona: "git"`, `/api/dot` → `persona: "dot"`, Realtime `studyo_yeniden_dene` & `oneriyi_onayla`) ve `server/dot-brain.mjs`; arayüz `index.html`, `spectrum/dot.js`, `spectrum/dot-call.js`, `spectrum/dot-stage.js`, `spectrum/dot-bridge.js`, `spectrum/dot-spatial.{js,css}`, `spectrum/seven-pages.js`, `spectrum/seven-tools.js`, `spectrum/field-sales.{js,css}`, `spectrum/tokens.css` ve `spectrum/gemini-harmony.css`.

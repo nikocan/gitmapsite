@@ -204,6 +204,19 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           view: string("Hedef ekran: ana, studio, uygulamalarim, sablonlar, beceriler, baglantilar, kod-ajani, saha, saha-merkez, dot-fabrika, ekosistem, yonetim, core, filo, portfoy, siparisler, kullanicilar, odemeler, eposta, radar, kesfet, yapay-zeka, maliyetler"),
           label: string("Kısa Türkçe açıklama")
         }, ["view"]),
+        optTool("gorsel_uret_nb3", "Nano Banana 3 ile çerçevesiz geniş sahnede görsel, şeffaf varlık veya SVG katmanlı tasarım üretir.", {
+          prompt: string("Üretilecek görselin açık Türkçe veya İngilizce tarifi"),
+          model: { type: "string", enum: ["nano-banana-3", "nano-banana-pro", "nano-banana"], description: "Görsel modeli" },
+          aspect: { type: "string", enum: ["16:9", "1:1", "9:16", "4:3", "3:2"], description: "En-boy oranı" },
+          style: { type: "string", enum: ["spatial", "3d", "editorial", "product", "minimal", "ui", "motion"], description: "Görsel stili" },
+          transparent: { type: "boolean", description: "True ise şeffaf alfa arka plan üretir" },
+          resolution: { type: "string", enum: ["1K", "2K", "4K"], description: "Hedef çözünürlük" },
+          task: { type: "string", enum: ["GENERATE", "SVG_LAYERING", "UPSCALE"], description: "Üretim modu" }
+        }, ["prompt"]),
+        optTool("uzamsal_duzen", "3B Uzamsal Beyin sahnesini Yörünge, Çerçevesiz Geniş veya Yan Yana görünüme geçirir.", {
+          layout: { type: "string", enum: ["orbit", "wide", "split"], description: "Sahne düzeni: orbit, wide veya split" },
+          pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Odaklanılacak isteğe bağlı 3B pencere" }
+        }, ["layout"]),
         ...(project ? [
           tool("kod_oner", "Açık Kod Ajanı deposunda yeni görev veya ek istek başlatır.", { text: string("Kod Ajanı için açık görev metni") }),
           tool("kod_durumu", "Açık Kod Ajanı işinin durumunu ve varsa gerçek hata nedenini okur.")

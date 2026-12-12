@@ -2264,7 +2264,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}
-   initialAdvanced=${!!dot.advanced} initialWindow=${dot.window||""} initialFocus=${!!dot.focus}
+   initialAdvanced=${!!dot.advanced} initialLayout=${dot.layout||"orbit"} initialWindow=${dot.window||""} initialFocus=${!!dot.focus}
+   pendingNb3=${dot.nb3||null} onConsumeNb3=${dot.consumeNb3||null}
    wakeEnabled=${!!dot.wakeEnabled} wakeSupported=${!!dot.wakeSupported} onToggleWake=${dot.onToggleWake}/>`;
   if(!dot.mini||!dot.chatVisible)return html`${driveDialog}${dotView}`;
  }

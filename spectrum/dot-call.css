@@ -222,4 +222,19 @@
   outline:2px solid var(--spectrum-focus,#38bdf8); outline-offset:2px;
 }
 @media(max-width:720px) { .gm-wake-toggle span, .gm-git-trigger small { display:none } }
-
+.dot-header-actions {
+  justify-self:end;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+.dot-stage-pill {
+  min-height:36px;
+  padding:5px 12px;
+  font-size:13px;
+  background:color-mix(in srgb, var(--dot-accent) 16%, var(--dot-surface));
+  color:var(--dot-accent);
+  border:1px solid color-mix(in srgb, var(--dot-accent) 34%, transparent);
+}
+@media(max-width:540px) { .dot-stage-pill span { display:none } .dot-stage-pill { min-width:38px; padding:0 10px } }

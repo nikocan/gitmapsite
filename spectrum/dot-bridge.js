@@ -108,12 +108,44 @@
           if (barText) barText.textContent = "Dot › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
-              detail: { panel: "call", advanced: true, window: act.window, focus: !!act.focus }
+              detail: { panel: "call", advanced: true, layout: act.layout || (act.focus ? "wide" : "orbit"), window: act.window, focus: !!act.focus }
             }));
             await wait(320);
           }
-          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus } }));
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: act.window, focus: !!act.focus, ...(act.layout ? { layout: act.layout } : {}) } }));
           await wait(260);
+        } else if (act.type === "set_spatial_layout" && act.layout) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          if (!document.querySelector(".gm-dot-spatial")) {
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, layout: act.layout, ...(act.window ? { window: act.window, focus: act.layout === "wide" } : {}) }
+            }));
+            await wait(320);
+          }
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-layout", { detail: { layout: act.layout, window: act.window || "" } }));
+          await wait(260);
+        } else if (act.type === "generate_visual" && act.prompt) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Dot › " + label;
+          const nb3 = {
+            prompt: act.prompt,
+            model: act.model || "nano-banana-3",
+            aspect: act.aspect || "16:9",
+            style: act.style || "spatial",
+            background: act.background || "AUTO",
+            resolution: act.resolution || "2K",
+            task: act.task || "GENERATE"
+          };
+          if (!document.querySelector(".gm-dot-spatial")) {
+            window.dispatchEvent(new CustomEvent("gm:dot-call", {
+              detail: { panel: "call", advanced: true, layout: "wide", window: "design", focus: true, nb3 }
+            }));
+            await wait(360);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-nb3-generate", { detail: nb3 }));
+            await wait(260);
+          }
         } else if (act.type === "run_ops_scan" && typeof handlers.runOpsScan === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Dot › " + label;

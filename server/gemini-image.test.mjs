@@ -253,3 +253,112 @@ test("registerGeminiImageRoutes: BYOK anahtarı 0 kredi harcar, anahtar yoksa 41
   assert.equal(capturedKey, "AIza-user-byok-secret-123456");
   assert.equal(res.images.length, 1);
 });
+
+test("v7.3.0: Nano Banana 3 çözünürlük/şeffaf zemin/SVG XSS temizliği ve 404 otomatik yedek zinciri", async () => {
+  const nb = await import("./gemini-image.mjs");
+  assert.equal(nb.resolveGeminiImageModel("nano-banana-3").id, "gemini-nano-banana-3");
+  assert.equal(nb.resolveGeminiImageModel("nb3").id, "gemini-nano-banana-3");
+  assert.equal(nb.resolveGeminiImageModel("").id, "gemini-2.5-flash-image");
+
+  const payload = nb.buildGeminiImagePayload({
+    prompt: "Cam efektli ürün logosu",
+    aspect: "16:9",
+    style: "spatial",
+    background: "TRANSPARENT",
+    resolution: "4K",
+    task: "SVG_LAYERING"
+  });
+  assert.equal(payload.generationConfig.imageConfig.background, "TRANSPARENT");
+  assert.equal(payload.generationConfig.imageConfig.imageSize, "4K");
+  assert.equal(payload.generationConfig.imageConfig.task, "SVG_LAYERING");
+
+  const basePayload = nb.buildGeminiImagePayload({ prompt: "Basit sahne", aspect: "1:1" });
+  assert.deepEqual(basePayload.generationConfig.imageConfig, { aspectRatio: "1:1" });
+
+  const dirtySvg = `<svg viewBox="0 0 24 24" onload="alert(1)"><script>evil()</script><iframe src="https://x.test"></iframe><a href="javascript:alert(2)"><rect width="10" height="10"/></a></svg>`;
+  const cleanSvg = nb.sanitizeSvgMarkup(dirtySvg);
+  assert.doesNotMatch(cleanSvg, /<script|<iframe|onload=|javascript:/i);
+  assert.match(cleanSvg, /<rect width="10" height="10"\/>/);
+
+  const parsedSvg = nb.extractGeminiImages({
+    candidates: [{
+      content: {
+        parts: [{ text: "Katmanlı çıktı:\n```svg\n" + dirtySvg + "\n```" }]
+      }
+    }]
+  });
+  assert.equal(parsedSvg.layers.length, 1);
+  assert.equal(parsedSvg.images.length, 1);
+  assert.equal(parsedSvg.images[0].mimeType, "image/svg+xml");
+
+  // 404 otomatik yedek testi (NB3 4 kredi -> Pro 3 kredi kesilir, ekstra alanlar temizlenir)
+  const calls = [];
+  let remainingCredits = 10;
+  const routes = new Map();
+  nb.registerGeminiImageRoutes({
+    route: (m, p, fn) => routes.set(m + " " + p, fn),
+    need: (cond, status, msg) => { if (!cond) { const e = new Error(msg); e.status = status; throw e; } },
+    str: (v, max) => (typeof v === "string" ? v.slice(0, max) : ""),
+    q: (sql) => ({
+      get() {
+        if (sql.includes("user_keys")) return null;
+        return { credits: remainingCredits };
+      },
+      run(...args) {
+        if (sql.includes("UPDATE users SET credits")) {
+          remainingCredits -= Number(args[0] || 0);
+        }
+        return { changes: 1 };
+      }
+    }),
+    decKey: () => "",
+    getPlatformKey: () => "plat-test-key",
+    getBaseUrl: () => "https://generativelanguage.googleapis.com",
+    fetchImpl: async (url, opt) => {
+      const parsedBody = JSON.parse(opt.body);
+      calls.push({ url: String(url), body: parsedBody });
+      if (String(url).includes("gemini-nano-banana-3")) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({ error: { message: "Model not found" } })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: SAMPLE_PNG_B64 } }] } }]
+        })
+      };
+    }
+  });
+
+  const user = { id: "u-fallback" };
+  const modelsRes = routes.get("GET /api/media/gemini-image/models")({ user });
+  assert.deepEqual(modelsRes.resolutions, ["1K", "2K", "4K"]);
+  assert.equal(modelsRes.defaultSpatialModel, "nano-banana-3");
+
+  const postRes = await routes.get("POST /api/media/gemini-image")({
+    user,
+    body: {
+      prompt: "Şeffaf 3B neon ikon",
+      model: "nano-banana-3",
+      aspect: "16:9",
+      style: "spatial",
+      background: "TRANSPARENT",
+      resolution: "4K",
+      task: "SVG_LAYERING"
+    }
+  });
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].url.includes("gemini-nano-banana-3"));
+  assert.equal(calls[0].body.generationConfig.imageConfig.imageSize, "4K");
+  assert.ok(calls[1].url.includes("gemini-3-pro-image-preview"));
+  assert.equal(calls[1].body.generationConfig.imageConfig.imageSize, undefined);
+  assert.equal(postRes.fallbackFrom, "gemini-nano-banana-3");
+  assert.equal(postRes.servedModel, "gemini-3-pro-image-preview");
+  assert.equal(postRes.credits, 3);
+  assert.equal(remainingCredits, 7);
+});
+

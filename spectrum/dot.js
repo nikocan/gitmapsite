@@ -1237,6 +1237,35 @@
           }
           return { state: "acildi", pencere: winId, odakla: focus };
         }
+        if (item.name === "gorsel_uret_nb3") {
+          const prompt = typeof args?.prompt === "string" ? args.prompt.trim().slice(0, 1000) : "";
+          if (prompt.length < 3) return { error: "Üretilecek görseli en az 3 karakterle tarif et." };
+          const nb3 = {
+            prompt,
+            model: args?.model || "nano-banana-3",
+            aspect: args?.aspect || "16:9",
+            style: args?.style || "spatial",
+            background: args?.transparent ? "TRANSPARENT" : "AUTO",
+            resolution: args?.resolution || "2K",
+            task: args?.task || "GENERATE"
+          };
+          if (window.GitmappDotBridge) {
+            await window.GitmappDotBridge.runActions([{ type: "generate_visual", ...nb3, label: "Nano Banana 3 görseli hazırlanıyor" }]);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-nb3-generate", { detail: nb3 }));
+          }
+          return { state: "baslatildi", model: nb3.model, resolution: nb3.resolution, background: nb3.background };
+        }
+        if (item.name === "uzamsal_duzen") {
+          const layout = ["orbit", "wide", "split"].includes(args?.layout) ? args.layout : "wide";
+          const winId = typeof args?.pencere === "string" ? args.pencere.trim() : "";
+          if (window.GitmappDotBridge) {
+            await window.GitmappDotBridge.runActions([{ type: "set_spatial_layout", layout, ...(winId ? { window: winId } : {}), label: "3B sahne düzeni değiştiriliyor" }]);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-spatial-layout", { detail: { layout, window: winId } }));
+          }
+          return { state: "guncellendi", layout, pencere: winId || null };
+        }
         if (item.name === "sla_tara") {
           const res = await request("POST", "/ops-scan", {});
           if (res?.summary) setNotice(res.summary);

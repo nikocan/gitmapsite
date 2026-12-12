@@ -1,12 +1,83 @@
 (function () {
   "use strict";
 
-  // Route explicit, reversible requests only. Leave edits and approvals to Copilot.
+  // Route explicit, reversible requests only. Leave edits, deletes, and publish approvals to Copilot / confirmation drawers.
   function command(input) {
-    const text = String(input || "").trim().replace(/[.!?]+$/, "").replace(/^(?:dot[, ]+|lütfen\s+)+/iu, "");
+    const text = String(input || "").trim().replace(/[.!?]+$/, "").replace(/^(?:dot[, ]+|git,\s+|lütfen\s+)+/iu, "");
     const key = text.toLocaleLowerCase("tr-TR").replace(/’/g, "'");
+    if (!key || /\b(?:sil|kaldır|iptal et|yayınla|açma)\b/.test(key)) return null;
     const search = /^(?:google(?:'da|da)?|web(?:'de|de)?|internette)\s+(.+?)\s+(?:ara|araştır|arayalım|araştıralım)$/.exec(key);
     if (search) return { query: search[1] };
+
+    // Nano Banana 3 hands-free visual generation
+    const nbCmd = /^(?:nano\s*banana(?:\s*3)?|nb3)\s*(?:ile|üzerinden)\s+(.+?)\s+(?:üret|oluştur|çiz|tasarla|hazırla|yap)$/.exec(key) ||
+      /^(şeffaf(?:\s+zemin(?:li|le))?\s+.+?)\s+(?:görseli|ikonu|logosu|ikon|logo|sahne|grafik)\s+(?:üret|oluştur|çiz|tasarla|hazırla)$/.exec(key);
+    if (nbCmd) {
+      const transparent = /şeffaf/.test(key);
+      const is4k = /\b4k\b/.test(key);
+      const isSvg = /\bsvg\b|katman/.test(key);
+      const cleanPrompt = nbCmd[1].replace(/\s+/g, " ").trim();
+      if (cleanPrompt.length >= 3) {
+        return {
+          spatial: true,
+          layout: "wide",
+          window: "design",
+          focus: true,
+          nb3: {
+            prompt: cleanPrompt,
+            model: "nano-banana-3",
+            background: transparent ? "TRANSPARENT" : "AUTO",
+            resolution: is4k ? "4K" : "2K",
+            task: isSvg ? "SVG_LAYERING" : "GENERATE",
+            style: "spatial"
+          },
+          message: "Nano Banana 3 geniş sahnede görseli hazırlıyor."
+        };
+      }
+    }
+
+    // Frameless widescreen / split / orbit spatial layouts
+    if (/^(?:geniş|çerçevesiz|3b|uzamsal)\s+(?:sahne(?:yi)?|görünüm(?:ü)?|stüdyo(?:yu)?)\s+(?:aç|göster|açalım|geç|büyüt)$/.test(key)) {
+      return { spatial: true, layout: "wide", focus: true, message: "Çerçevesiz geniş sahneyi açıyorum." };
+    }
+    if (/^(?:yan yana|bölünmüş)\s+(?:görünüm(?:ü|e)?|sahne(?:yi|ye)?)(?:\s+(?:aç|göster|açalım|geç|geçelim))?$/.test(key)) {
+      return { spatial: true, layout: "split", message: "Yan yana çalışma sahnesine geçiyorum." };
+    }
+    if (/^(?:yörünge|3b yörünge)\s+(?:görünüm(?:ü|üne)?|sahne(?:si|sine)?)(?:\s+(?:aç|dön|dönelim|geç|geçelim))?$/.test(key)) {
+      return { spatial: true, layout: "orbit", message: "3B yörünge görünümüne dönüyorum." };
+    }
+
+    // Specific 3D spatial cards / windows
+    const spatialCard = /^(mail|e-posta|eposta|bağlantı(?:lar)?|mcp|beceri(?:ler)?|envanter|sunum|fabrika|dot fabrikası|inşa(?: akışı)?|tasarım|önizleme)\s+(?:kartını|kartı|penceresini|pencereyi|sahnesini)\s+(?:aç|göster|büyüt|odakla|açalım|geç)$/.exec(key);
+    if (spatialCard) {
+      const raw = spatialCard[1];
+      const map = [
+        ["mail", "mail", "Mail Kutusu"], ["e-posta", "mail", "Mail Kutusu"], ["eposta", "mail", "Mail Kutusu"],
+        ["bağlantı", "mcp", "MCP & Bağlantılar"], ["mcp", "mcp", "MCP & Bağlantılar"],
+        ["beceri", "skills", "Beceriler"], ["envanter", "stage", "Envanter & Sunum"], ["sunum", "stage", "Envanter & Sunum"],
+        ["fabrika", "factory", "Dot Fabrikası"], ["dot fabrikası", "factory", "Dot Fabrikası"],
+        ["inşa", "code", "İnşa Akışı"], ["tasarım", "design", "Tasarım"], ["önizleme", "preview", "Canlı Önizleme"]
+      ].find(([prefix]) => raw.startsWith(prefix));
+      if (map) {
+        return { spatial: true, layout: "wide", window: map[1], focus: true, message: map[2] + " penceresini geniş sahnede açıyorum." };
+      }
+    }
+
+    // Safe connector routing (opens Connections panel without touching keys)
+    const connector = /^(github|supabase|hostinger|canva|gemini|higgsfield)(?:'(?:[ıiuaü]|n[ıi]|y[ıiuü]))?\s+(?:bağla|bağlantısını aç|bağlantısını kontrol et|ayarlarını aç|yönet|kontrol et)$/.exec(key);
+    if (connector) {
+      const provider = connector[1];
+      const names = { github: "GitHub", supabase: "Supabase", hostinger: "Hostinger", canva: "Canva", gemini: "Gemini", higgsfield: "Higgsfield" };
+      return {
+        spatial: true,
+        layout: "wide",
+        window: "mcp",
+        focus: true,
+        connector: provider,
+        message: (names[provider] || provider) + " bağlantısı için Bağlantılar panelini açıyorum."
+      };
+    }
+
     const page = /^(önizleme(?:yi)?|kod(?:u|ları)?|tasarım(?:ı)?|web(?: sayfası(?:nı)?| gezgini(?:ni)?)?|projeler(?:im|imi|i)?|bağlantılar(?:ı)?|keşfet|ana sayfa)(?: sekmesi(?:ni|ne)?| sayfası(?:nı|na)?)? (?:aç|göster|açalım|geç|açıp birlikte bakalım)$/.exec(key);
     if (page) {
       const [, tab, target, message] = [
@@ -169,21 +240,33 @@
       reply, request, transcript, scrollRef, actionCard, activity, rawActivities, activeSkills, capTools,
       project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
       pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory,
-      initialAdvanced = false, initialWindow = "", initialFocus = false, wakeEnabled = false, wakeSupported = false, onToggleWake }) {
+      initialAdvanced = false, initialLayout = "orbit", initialWindow = "", initialFocus = false,
+      pendingNb3 = null, onConsumeNb3 = null,
+      wakeEnabled = false, wakeSupported = false, onToggleWake }) {
       const [panel, setPanel] = useState(initialPanel);
       const [writing, setWriting] = useState(!canHear || !!text);
       const textInput = useRef(null);
       const output = !!project?.hasDocument;
       const [more, setMore] = useState(false);
-      const [advanced, setAdvanced] = useState(!!initialAdvanced);
+      const [advanced, setAdvanced] = useState(!!initialAdvanced || !!pendingNb3);
+      const [layout, setLayout] = useState(() => (pendingNb3 ? "wide" : (initialLayout || "orbit")));
       useEffect(() => {
         if (initialAdvanced) setAdvanced(true);
       }, [initialAdvanced]);
       useEffect(() => {
-        if (initialWindow && advanced) {
-          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: initialWindow, focus: !!initialFocus } }));
+        if (initialLayout) setLayout(initialLayout);
+      }, [initialLayout]);
+      useEffect(() => {
+        if (pendingNb3) {
+          setLayout("wide");
+          setAdvanced(true);
         }
-      }, [initialWindow, initialFocus, advanced]);
+      }, [pendingNb3]);
+      useEffect(() => {
+        if (initialWindow && advanced) {
+          window.dispatchEvent(new CustomEvent("gm:dot-spatial-window", { detail: { id: initialWindow, focus: !!initialFocus, layout } }));
+        }
+      }, [initialWindow, initialFocus, advanced, layout]);
       const follow = useRef(true);
       const label = phase === "listening" ? "Dinliyorum" : phase === "speaking" ? "Dot konuşuyor" :
         phase === "working" ? "Yanıt hazırlanıyor" : project?.busy ? "Proje geliştiriliyor" :
@@ -234,13 +317,19 @@
                 <${Icon} n="chevDown" s=${18}/>${panel==="connections" ? "Görüşmeye dön" : "Çalışmayı göster"}
               </button>
               <strong>Dot</strong>
-              <button type="button" class="gm-dot-button gm-dot-icon" aria-expanded=${more} aria-label="Diğer seçenekler" onClick=${()=>setMore(!more)}><${Icon} n="more" s=${20}/></button>
+              <div class="dot-header-actions">
+                ${spatialApi && html`<button type="button" class="gm-dot-button dot-stage-pill" aria-label="Çerçevesiz 3B geniş sahneyi aç" title="Çerçevesiz 3B geniş sahne"
+                  onClick=${()=>{setLayout("wide");setAdvanced(true)}}>
+                  <${Icon} n="layers" s=${16}/><span>Geniş Sahne</span>
+                </button>`}
+                <button type="button" class="gm-dot-button gm-dot-icon" aria-expanded=${more} aria-label="Diğer seçenekler" onClick=${()=>setMore(!more)}><${Icon} n="more" s=${20}/></button>
+              </div>
               ${more && html`<div class="dot-options" onClick=${()=>setMore(false)}>
                 <button type="button" onClick=${()=>setPanel("connections")}>Bağlantılar</button>
                 ${onVerify && output && html`<button type="button" disabled=${pending || project?.busy} onClick=${onVerify}>Projeyi kontrol et</button>`}
                 ${openRealtime && html`<button type="button" onClick=${openRealtime}>${isAdmin ? "Git koordinasyonu ve hatırlatmalar" : "Kod ajanı ve hatırlatmalar"}</button>`}
                 ${wakeSupported && onToggleWake && html`<button type="button" onClick=${onToggleWake}>${wakeEnabled ? "“Hey Dot” uyandırmayı kapat" : "“Hey Dot” uyandırmayı aç"}</button>`}
-                ${spatialApi && html`<button type="button" onClick=${()=>setAdvanced(true)}>Gelişmiş sahne</button>`}
+                ${spatialApi && html`<button type="button" onClick=${()=>{setLayout("wide");setAdvanced(true)}}>Gelişmiş sahne (Geniş)</button>`}
               </div>`}
             </header>
             ${panel==="connections" ? html`<div class="dot-thread"><${DotConnections} account=${account} openAccount=${openAccount} openConnector=${openConnector} showDomain=${showDomain} returnStatus=${returnStatus}/></div>`
@@ -267,6 +356,10 @@
           <${DotSpatialStage}
             mobile=${mobile}
             initialPanel=${initialPanel}
+            initialLayout=${layout}
+            pendingNb3=${pendingNb3}
+            onConsumeNb3=${onConsumeNb3}
+            onReturnToChat=${()=>setAdvanced(false)}
             phase=${phase}
             voice=${voice}
             label=${label}

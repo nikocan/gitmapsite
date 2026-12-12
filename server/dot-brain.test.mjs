@@ -291,5 +291,41 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   assert.match(userPrompt, /Sen Dot'sun/);
 });
 
+test("v7.3.0: gorsel_uret_nb3, uzamsal_duzen katalog araçları ve generate_visual / set_spatial_layout doğrulaması", () => {
+  const names = DOT_TOOL_CATALOG.map((t) => t.name);
+  assert.ok(names.includes("gorsel_uret_nb3"));
+  assert.ok(names.includes("uzamsal_duzen"));
 
+  const raw = JSON.stringify({
+    reply: "Çerçevesiz geniş sahnede Nano Banana 3 görselini üretiyorum.",
+    tone: "aciklayici",
+    uiActions: [
+      {
+        type: "generate_visual",
+        prompt: "Şeffaf zeminli 3B cam kahve fincanı <script>bad</script>",
+        model: "nano-banana-3",
+        aspect: "16:9",
+        style: "spatial",
+        background: "TRANSPARENT",
+        resolution: "4K",
+        task: "SVG_LAYERING",
+        label: "NB3 üretimi"
+      },
+      { type: "generate_visual", prompt: "ab", label: "kısa engellenmeli" },
+      { type: "set_spatial_layout", layout: "split", window: "design", label: "Yan yana sahne" },
+      { type: "set_spatial_layout", layout: "evil_layout", label: "geçersiz reddedilmeli" },
+      { type: "open_spatial_window", window: "preview", layout: "wide", focus: true, label: "Geniş önizleme" }
+    ]
+  });
+
+  const parsed = parseSovereignReply(raw, { canWork: true });
+  assert.equal(parsed.uiActions.length, 3);
+  assert.equal(parsed.uiActions[0].type, "generate_visual");
+  assert.equal(parsed.uiActions[0].background, "TRANSPARENT");
+  assert.equal(parsed.uiActions[0].resolution, "4K");
+  assert.equal(parsed.uiActions[0].task, "SVG_LAYERING");
+  assert.doesNotMatch(parsed.uiActions[0].prompt, /[<>]/);
+  assert.deepEqual(parsed.uiActions[1], { type: "set_spatial_layout", layout: "split", window: "design", label: "Yan yana sahne" });
+  assert.deepEqual(parsed.uiActions[2], { type: "open_spatial_window", window: "preview", focus: true, layout: "wide", label: "Geniş önizleme" });
+});
 

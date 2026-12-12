@@ -124,25 +124,25 @@
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=6.93.2">
 <script src="spectrum/conversation-tools.js?v=6.93.2"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<link rel="stylesheet" href="spectrum/dot-call.css?v=7.2.0">
-<link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.2.0">
+<link rel="stylesheet" href="spectrum/dot-call.css?v=7.3.0">
+<link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.3.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=7.2.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-wake.js?v=7.2.0"></script>
 <script src="spectrum/dot-audio.js?v=7.1.0"></script>
-<script src="spectrum/dot-spatial.js?v=7.2.0"></script>
-<script src="spectrum/dot-call.js?v=7.2.0"></script>
+<script src="spectrum/dot-spatial.js?v=7.3.0"></script>
+<script src="spectrum/dot-call.js?v=7.3.0"></script>
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/right-web-panel.js?v=7.1.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot-bridge.js?v=7.2.0"></script>
+<script src="spectrum/dot-bridge.js?v=7.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=7.2.0"></script>
+<script src="spectrum/dot.js?v=7.3.0"></script>
 <script src="spectrum/field-sales.js?v=7.2.0"></script>
 <script src="spectrum/dot-factory.js?v=6.118.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
@@ -200,8 +200,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.2.0";
+const VERSION="7.3.0";
 const CHANGELOG=[
+ {v:"7.3.0",date:"2026-12-12",items:["Nano Banana 3 (nano-banana-3) desteği eklendi: şeffaf zemin (TRANSPARENT), 1K/2K/4K çözünürlük, SVG katman çıkarma ve 4K yükseltme ile tek tıkla Tuvale Aktar çalışıyor.","Dot 3B sahnesi çerçevesiz geniş sahne ve yan yana çalışma düzenine kavuştu: yaylı kart girişi, işaretçi yansısı, akıl yürütme özet şeridi ve büyük önizleme penceresi eklendi.","Dot görüşme başlığında tek dokunuşla Geniş Sahne ve eller serbest sesli komutlar (“Geniş sahneyi aç”, “Yan yana görünüm”, “Nano Banana 3 ile ... üret”) açıldı."]},
  {v:"7.2.0",date:"2026-12-12",items:["Yönetim paneli için Gemini tabanlı Git koordinatörü devreye alındı; kullanıcı tarafındaki asistan Dot olarak ayrıldı.","Sesli uyandırma eklendi: “Hey Dot” ile Dot, yönetici yetkisiyle “Hey Git” ile Git otomatik açılır; günlük Türkçe gezinme cümleleri yanlış tetiklenmez.","3B Uzamsal sahnedeki siyah metin kontrastı, çift mikrofon çakışması, tuval/yayın aksiyon köprüsü, Realtime yeniden bağlanma ve iPad Saha Satış görünümü düzeltildi."]},
  {v:"7.1.0",date:"2026-12-12",items:["Üst çubuktaki Dot düğmesiyle konuş veya yaz. Çalışmayı göster ile görüşmeyi küçült, işini aynı ekranda izle. Mikrofonu kapatabilir, yanıtı kesebilir veya görüşmeyi bitirebilirsin.","Dot, web araması sonuçlarını sohbette gösteriyor. Önizleme, Kod ve Web komutları ortak çalışma alanını açıyor."]},
  {v:"7.0.1",date:"2026-12-12",items:["İlk açılışta boş bir projede Sohbet veya Geliştir üzerinden Tasarım’a geçildiğinde oluşabilen boş ekran giderildi."]},
@@ -1557,7 +1558,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=7.2.0"></script>
 <script src="spectrum/seven-studio.js?v=7.1.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.0.0"></script>
-<script src="spectrum/seven-pages.js?v=7.2.0"></script>
+<script src="spectrum/seven-pages.js?v=7.3.0"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2015,7 +2016,9 @@ function App(){
   setSMenu(false);
   const extra={
    ...(launchOpts.advanced?{advanced:true}:{}),
+   ...(launchOpts.layout?{layout:launchOpts.layout}:{}),
    ...(launchOpts.window?{window:launchOpts.window,focus:launchOpts.focus!==false}:{}),
+   ...(launchOpts.nb3?{nb3:launchOpts.nb3}:{}),
    ...(launchOpts.autoVoice?{autoVoice:true}:{}),
    ...(launchOpts.initialCommand?{initialCommand:String(launchOpts.initialCommand).slice(0,4000)}:{})
   };
@@ -2859,8 +2862,20 @@ function App(){
   ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,chatVisible:cp,
      wakeEnabled:wakeState.enabled,wakeSupported:wakeState.supported,onToggleWake:toggleWake,
      consumeLaunch:()=>setDot(d=>d&&{...d,autoVoice:false,initialCommand:""}),
+     consumeNb3:()=>setDot(d=>d&&{...d,nb3:null}),
      collapse:()=>setDot(d=>d&&{...d,mini:true}),expand:()=>setDot(d=>d&&{...d,mini:false}),
-     show:({tab,url,page})=>{
+     show:(cmd={})=>{
+      const {tab,url,page,spatial,layout,window:winId,focus,nb3}=cmd||{};
+      if(spatial){
+       const nextLayout=layout||"wide";
+       setDot(d=>d&&{...d,mini:false,advanced:true,layout:nextLayout,...(winId?{window:winId,focus:focus!==false}:{}),...(nb3?{nb3}:{})});
+       if(document.querySelector(".gm-dot-spatial")){
+        if(nb3)window.dispatchEvent(new CustomEvent("gm:dot-nb3-generate",{detail:nb3}));
+        else if(winId)window.dispatchEvent(new CustomEvent("gm:dot-spatial-window",{detail:{id:winId,focus:focus!==false,layout:nextLayout}}));
+        else window.dispatchEvent(new CustomEvent("gm:dot-spatial-layout",{detail:{layout:nextLayout}}));
+       }
+       return;
+      }
       setDot(d=>d&&{...d,mini:true});
       if(page){setRightWebOpen(false);navGo(page)}
       else if(tab==="design")workspaceAction("design");

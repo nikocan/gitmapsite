@@ -65,6 +65,8 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "pr_ac", risk: 2, auto: false, summary: "Seçili dal için GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
+  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile çerçevesiz geniş sahnede şeffaf zeminli, 4K veya SVG katmanlı görsel üretir." },
+  { name: "uzamsal_duzen", risk: 1, auto: true, summary: "3B Uzamsal Beyin sahnesini Yörünge, Çerçevesiz Geniş veya Yan Yana düzenine geçirir." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
 ]);
 
@@ -257,6 +259,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
+      "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır; 'geniş sahne / yan yana görünüm / yörünge' istediğinde uzamsal_duzen aracını çağır.",
       "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
@@ -284,7 +287,9 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
     'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|otomasyon|magaza|temalar|modeller|raporlar|hesabim|paketler|siparislerim|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
-    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"label":"kısa açıklama"} ekle.',
+    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
+    'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
+    'Kullanıcı sahneyi çerçevesiz geniş veya yan yana düzene almak isterse uiActions içine {"type":"set_spatial_layout","layout":"orbit|wide|split","window":"design|preview|mcp|mail|stage|factory|skills|code","label":"Sahne düzeni güncelleniyor"} ekle.',
     'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
@@ -302,6 +307,12 @@ export const DOT_GROUNDING_RULES = Object.freeze([
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
+const SAFE_SPATIAL_LAYOUTS = new Set(["orbit", "wide", "split"]);
+const SAFE_NB3_MODELS = new Set(["nano-banana-3", "nano-banana-pro", "nano-banana"]);
+const SAFE_NB3_ASPECTS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]);
+const SAFE_NB3_STYLES = new Set(["spatial", "3d", "editorial", "product", "minimal", "ui", "motion"]);
+const SAFE_NB3_RES = new Set(["1K", "2K", "4K"]);
+const SAFE_NB3_TASKS = new Set(["GENERATE", "SVG_LAYERING", "UPSCALE"]);
 const SAFE_CANVAS_TABS = new Set(["design", "web", "branches", "notes"]);
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -332,7 +343,22 @@ function sanitizeUiActions(rawActions) {
     } else if (act.type === "approve_pending") {
       out.push({ type: "approve_pending", label: label || "Bekleyen görev başlatılıyor" });
     } else if (act.type === "open_spatial_window" && typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window)) {
-      out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, label: label || "3B uzamsal pencere açılıyor" });
+      const layout = typeof act.layout === "string" && SAFE_SPATIAL_LAYOUTS.has(act.layout) ? act.layout : "";
+      out.push({ type: "open_spatial_window", window: act.window, focus: !!act.focus, ...(layout ? { layout } : {}), label: label || "3B uzamsal pencere açılıyor" });
+    } else if (act.type === "set_spatial_layout" && typeof act.layout === "string" && SAFE_SPATIAL_LAYOUTS.has(act.layout)) {
+      const win = typeof act.window === "string" && SAFE_SPATIAL_WINDOWS.has(act.window) ? act.window : "";
+      out.push({ type: "set_spatial_layout", layout: act.layout, ...(win ? { window: win } : {}), label: label || "Sahne düzeni güncelleniyor" });
+    } else if (act.type === "generate_visual" && typeof act.prompt === "string" && act.prompt.trim().length >= 3) {
+      const prompt = clip(act.prompt, 1000);
+      const model = typeof act.model === "string" && SAFE_NB3_MODELS.has(act.model.trim()) ? act.model.trim() : "nano-banana-3";
+      const aspect = typeof act.aspect === "string" && SAFE_NB3_ASPECTS.has(act.aspect.trim()) ? act.aspect.trim() : "16:9";
+      const style = typeof act.style === "string" && SAFE_NB3_STYLES.has(act.style.trim()) ? act.style.trim() : "spatial";
+      const resRaw = typeof act.resolution === "string" ? act.resolution.trim().toUpperCase() : "";
+      const resolution = SAFE_NB3_RES.has(resRaw) ? resRaw : "2K";
+      const background = String(act.background || "").trim().toUpperCase() === "TRANSPARENT" ? "TRANSPARENT" : "AUTO";
+      const taskRaw = typeof act.task === "string" ? act.task.trim().toUpperCase() : "";
+      const task = SAFE_NB3_TASKS.has(taskRaw) ? taskRaw : "GENERATE";
+      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "Nano Banana 3 görseli hazırlanıyor" });
     } else if (act.type === "open_canvas" && typeof act.tab === "string" && SAFE_CANVAS_TABS.has(act.tab)) {
       out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
     } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {

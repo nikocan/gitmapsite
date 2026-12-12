@@ -735,8 +735,13 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
   assert.ok(tools.includes("studyo_yeniden_dene"));
   assert.ok(tools.includes("oneriyi_onayla"));
+  assert.ok(tools.includes("gorsel_uret_nb3"));
+  assert.ok(tools.includes("uzamsal_duzen"));
+
+  await callAdmin("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: false });
+  const nonOrchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
+  assert.ok(!nonOrchTools.includes("gorsel_uret_nb3"));
+  assert.ok(!nonOrchTools.includes("uzamsal_duzen"));
 });
-
-
 
 
