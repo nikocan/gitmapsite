@@ -434,3 +434,28 @@
   transition:none!important;
  }
 }
+
+/* 11. v7.4.0 Borderless Tonal Surface Cohesion */
+:root[data-spectrum] .work-shell :is(.navarr,.shelf-h,.arow-b,.catc,.det-stats,.det-stats div,.card,.tpl-card,.sk-card,.app-card,.box,.adm-panel,.st-panel,.in,.select,.menu,.toast,.ui-dialog:not(.gm-dot-dialog)) {
+ border-color:transparent!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) {
+ border:0!important;
+ border-collapse:separate!important;
+ border-spacing:0!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) :is(th,td) {
+ border:0!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) th {
+ background:var(--gm-table-head,var(--spectrum-raised))!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) tbody tr:nth-child(odd) :is(th,td) {
+ background:var(--gm-table-odd,var(--spectrum-panel))!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) tbody tr:nth-child(even) :is(th,td) {
+ background:var(--gm-table-even,var(--spectrum-raised))!important;
+}
+:root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) tbody tr:hover :is(th,td) {
+ background:var(--gm-table-hover,var(--spectrum-hover))!important;
+}

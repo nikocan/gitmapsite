@@ -78,13 +78,17 @@
       };
     }
 
-    const page = /^(önizleme(?:yi)?|kod(?:u|ları)?|tasarım(?:ı)?|web(?: sayfası(?:nı)?| gezgini(?:ni)?)?|projeler(?:im|imi|i)?|bağlantılar(?:ı)?|keşfet|ana sayfa)(?: sekmesi(?:ni|ne)?| sayfası(?:nı|na)?)? (?:aç|göster|açalım|geç|açıp birlikte bakalım)$/.exec(key);
+    const page = /^(önizleme(?:yi)?|kod(?:u|ları)?|tasarım(?:ı)?|web(?: sayfası(?:nı)?| gezgini(?:ni)?)?|projeler(?:im|imi|i)?|bağlantılar(?:ı)?|keşfet|ana sayfa|beceriler(?:i)?|beceri kütüphanesi(?:ni)?|şablonlar(?:ı)?|ayarlar(?:ı)?|ajanlar(?:ı)?|yönetim|dot fabrikası(?:nı)?|saha)(?: sekmesi(?:ni|ne)?| sayfası(?:nı|na)?| ekranı(?:nı|na)?| kütüphanesi(?:ni|ne)?)? (?:aç(?:ar mısın|abilir misin)?|göster(?:ir misin|ebilir misin)?|açalım|geç(?:er misin|elim)?|açıp birlikte bakalım)$/.exec(key);
     if (page) {
       const [, tab, target, message] = [
         ["önizleme", "preview", null, "Önizlemeye geçiyorum."], ["kod", "code", null, "Kodu gösteriyorum."],
         ["tasarım", "design", null, "Tasarıma geçiyorum."], ["web", "web", null, "Web gezginini açıyorum."],
         ["proje", null, "uygulamalarim", "Projelerini açıyorum."], ["bağlantı", null, "baglantilar", "Bağlantılara geçiyorum."],
-        ["keşfet", null, "magaza", "Keşfet’i açıyorum."], ["ana", null, "ana", "Ana sayfaya dönüyorum."]
+        ["keşfet", null, "magaza", "Keşfet’i açıyorum."], ["ana", null, "ana", "Ana sayfaya dönüyorum."],
+        ["beceri", null, "beceriler", "Beceriler sayfasını açıyorum."], ["şablon", null, "sablonlar", "Şablonlar sayfasını açıyorum."],
+        ["ayar", null, "ayarlar", "Ayarlar sayfasını açıyorum."], ["ajan", null, "ajanlar", "Ajanlar sayfasını açıyorum."],
+        ["yönetim", null, "yonetim", "Yönetim ekranını açıyorum."], ["dot", null, "yonetim", "Dot Fabrikasını açıyorum."],
+        ["saha", null, "studio", "Çalışma sahasını açıyorum."]
       ].find(([prefix]) => key.startsWith(prefix));
       return { tab, page: target, message };
     }
@@ -237,6 +241,7 @@
       : null;
 
     function DotCall({ Dialog, mobile, initialPanel, mini, collapse, expand, cut, error, returnStatus, close, voice, phase, toggleVoice, stopReply, canHear,
+      audioStream = null,
       reply, request, transcript, scrollRef, actionCard, activity, rawActivities, activeSkills, capTools,
       project, readPreview, text, setText, send, onBuild, onPublish, onVerify,
       pending, account, isAdmin, openAccount, openConnector, showDomain, openRealtime, openStage, openFactory,
@@ -362,6 +367,7 @@
             onReturnToChat=${()=>setAdvanced(false)}
             phase=${phase}
             voice=${voice}
+            audioStream=${audioStream}
             label=${label}
             project=${project}
             transcript=${transcript}

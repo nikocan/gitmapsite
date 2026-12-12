@@ -759,38 +759,50 @@
  color: var(--spectrum-text) !important;
 }
 
-/* ---------------- Editorial Data Tables ---------------- */
+/* ---------------- Zero-Border Tonal Data Tables ---------------- */
 .work-shell .adm-table,
 .work-shell .rep-table,
 .work-shell .table-wrap,
 .work-shell .ux-t,
-.work-shell .main table {
+.work-shell .fs-table-wrap,
+.work-shell .ag-rp-table {
  border-radius: 16px !important;
- border: 1px solid var(--spectrum-line-soft) !important;
+ border: 0 !important;
  background: var(--spectrum-panel) !important;
- overflow: hidden;
+ overflow-x: auto;
+ overflow-y: hidden;
  box-shadow: none !important;
 }
 
+.work-shell .main :is(table, .tbl, .adm-tbl, .ord-tbl, .core-tbl, .erp-tbl, .fs-table, .ag-rp-table, .gm-sw-dns),
 .work-shell .adm-table table,
 .work-shell .rep-table table,
 .work-shell .table-wrap table,
-.work-shell .ux-t,
-.work-shell .main table {
+.work-shell .ux-t {
  width: 100%;
- border-collapse: collapse;
+ border: 0 !important;
+ border-collapse: separate !important;
+ border-spacing: 0 !important;
+ border-radius: 14px !important;
+ overflow: hidden;
+ background: var(--spectrum-panel) !important;
+ box-shadow: none !important;
  font-variant-numeric: tabular-nums;
+}
+
+.work-shell .main :is(table, .tbl, .adm-tbl, .ord-tbl, .core-tbl, .erp-tbl, .fs-table, .ag-rp-table, .gm-sw-dns) :is(thead, tbody, tfoot, tr) {
+ border: 0 !important;
 }
 
 .work-shell .main th {
  padding: 11px 16px !important;
- font-size: 11px !important;
- font-weight: 600 !important;
- letter-spacing: 0.05em;
+ font-size: 11.5px !important;
+ font-weight: 620 !important;
+ letter-spacing: 0.04em;
  text-transform: uppercase;
- color: var(--spectrum-subtle) !important;
- background: var(--spectrum-raised) !important;
- border-bottom: 1px solid var(--spectrum-line-soft) !important;
+ color: var(--spectrum-muted) !important;
+ background: var(--gm-table-head, var(--spectrum-raised)) !important;
+ border: 0 !important;
  text-align: left;
 }
 
@@ -798,20 +810,24 @@
  padding: 12px 16px !important;
  font-size: 13.5px;
  color: var(--spectrum-text) !important;
- background: transparent !important;
- border-bottom: 1px solid var(--spectrum-line-soft) !important;
+ border: 0 !important;
+ transition: background-color var(--spectrum-fast) var(--spectrum-ease);
 }
 
-.work-shell .main tbody tr:nth-child(even) td {
- background: transparent !important;
+.work-shell .main tbody tr:nth-child(odd) :is(th, td) {
+ background: var(--gm-table-odd, var(--spectrum-panel)) !important;
 }
 
-.work-shell .main tbody tr:hover td {
- background: var(--spectrum-raised) !important;
+.work-shell .main tbody tr:nth-child(even) :is(th, td) {
+ background: var(--gm-table-even, var(--spectrum-raised)) !important;
 }
 
-.work-shell .main tbody tr:last-child td {
- border-bottom: 0 !important;
+.work-shell .main tbody tr:hover :is(th, td) {
+ background: var(--gm-table-hover, var(--spectrum-hover)) !important;
+}
+
+.work-shell .main tbody tr:last-child :is(th, td) {
+ border: 0 !important;
 }
 
 /* ---------------- Mobile & Motion Accessibility ---------------- */
@@ -880,4 +896,36 @@
   animation: none !important;
   transition: none !important;
  }
+}
+
+/* ---------------- v7.4.0 Unified Borderless Tonal Surface System ---------------- */
+:root[data-spectrum] .app.work-shell .main > .work-bar,
+:root[data-spectrum] .app.work-shell:is(.studio-shell, .chat-workspace, .home-reference-shell) .main > .work-bar {
+ border-bottom: 0 !important;
+}
+
+:root[data-spectrum] .app.work-shell .desktop-nav-rail {
+ border-right: 0 !important;
+ background: var(--spectrum-shell) !important;
+}
+
+:root[data-spectrum] .app.work-shell .gm-top-menu-btn,
+:root[data-spectrum] .app.work-shell :is(.gbox.prompt-shell, .home-reference-composer, .cp-box.prompt-editor, .ka-prompt.workspace-prompt),
+:root[data-spectrum] .app.work-shell :is(.box, .adm-panel, .authx, .st-panel, .gm-wcb-pop, .gm-td-pill, .gm-td-nav-item, .chip, .card, .tpl-card, .sk-card, .app-card, .ag-rp-card, .fs-topbar, .fs-card, .fs-deal-card, .fs-kpi, .fs-msg.dot, .df-hero, .df-card, .df-panel),
+:root[data-spectrum] .app.work-shell :is(.in, .ui-dialog:not(.gm-dot-dialog), .toast, .menu, .pop, .ctx-menu, .gm-menu) {
+ border-color: transparent !important;
+}
+
+:root[data-spectrum] .app.work-shell :is(.btn.g, .btn.s, .gm-start-mode-pills button) {
+ border-color: transparent !important;
+ background: var(--gm-surface-tonal, var(--spectrum-raised)) !important;
+}
+
+:root[data-spectrum] .app.work-shell :is(.btn.g, .btn.s, .gm-start-mode-pills button):hover {
+ background: var(--spectrum-hover) !important;
+}
+
+:root[data-spectrum] .app.work-shell :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+ outline: 2px solid var(--spectrum-focus) !important;
+ outline-offset: 2px;
 }

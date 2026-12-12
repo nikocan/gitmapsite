@@ -768,7 +768,14 @@
       const [autoRetract, setAutoRetract] = useState(true);
       const [layoutMode, setLayoutMode] = useState(() => (SPATIAL_LAYOUTS.includes(initialLayout) ? initialLayout : "orbit"));
       const [splitPair, setSplitPair] = useState(["design", "preview"]);
-      const [focusedId, setFocusedId] = useState(() => (initialLayout === "wide" ? (initialPanel === "connections" ? "mcp" : initialPanel === "preview" ? "preview" : "design") : null));
+      const [focusedId, setFocusedId] = useState(() => {
+        if (pendingNb3) return "design";
+        if (initialLayout !== "wide") return null;
+        if (initialPanel === "connections") return "mcp";
+        if (initialPanel === "preview" && previewSource) return "preview";
+        if (initialPanel === "design") return "design";
+        return null;
+      });
       const [tiltMap, setTiltMap] = useState({});
       const [draggingId, setDraggingId] = useState(null);
       const [winMap, setWinMap] = useState(() => createInitialWindowState(initialPanel, viewport, mobile));

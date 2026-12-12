@@ -71,7 +71,17 @@ test("v7.3.0: Eller serbest geniş sahne, yan yana düzen, Nano Banana 3, 3B kar
   assert.equal(canvaConn.window, "mcp");
   assert.equal(canvaConn.connector, "canva");
 
-  for (const blocked of ["Nano Banana 3 ile siteyi yayınla", "Geniş sahneyi açma", "Mail kartını sil", "GitHub bağlantısını kaldır"]) {
+  const skillsCmd = command("Beceriler sayfasını açar mısın");
+  assert.equal(skillsCmd.page, "beceriler");
+  assert.match(skillsCmd.message, /Beceriler/);
+
+  const tplCmd = command("Şablonları göster");
+  assert.equal(tplCmd.page, "sablonlar");
+
+  const settingsCmd = command("Ayarlar sayfasını açar mısın");
+  assert.equal(settingsCmd.page, "ayarlar");
+
+  for (const blocked of ["Nano Banana 3 ile siteyi yayınla", "Geniş sahneyi açma", "Mail kartını sil", "GitHub bağlantısını kaldır", "Beceriler sayfasını sil"]) {
     assert.equal(command(blocked), null, blocked);
   }
 });
