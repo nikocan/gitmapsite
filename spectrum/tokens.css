@@ -21,6 +21,11 @@
  --spectrum-line:#333539;
  --spectrum-line-soft:#26282c;
  --spectrum-line-strong:#44474e;
+ --gm-table-head:rgba(255,255,255,.058);
+ --gm-table-odd:rgba(255,255,255,.016);
+ --gm-table-even:rgba(255,255,255,.042);
+ --gm-table-hover:rgba(168,199,250,.11);
+ --gm-surface-tonal:rgba(255,255,255,.038);
 
  /* Gemini Signature Accents */
  --spectrum-accent:#a8c7fa;
@@ -196,6 +201,11 @@
  --spectrum-line:#dde3ea;
  --spectrum-line-soft:#eef2f6;
  --spectrum-line-strong:#c4c7c5;
+ --gm-table-head:#e6ecf5;
+ --gm-table-odd:#f8fafd;
+ --gm-table-even:#eff4fa;
+ --gm-table-hover:#e2eaf7;
+ --gm-surface-tonal:#eef3f9;
 
  /* Gemini Signature Accents (Light) */
  --spectrum-accent:#0b57d0;

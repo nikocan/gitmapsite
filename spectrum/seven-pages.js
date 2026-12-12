@@ -1665,13 +1665,33 @@ function cpLabel(a){const th=a.deger&&lookupDesign(a.deger);const K={app:"Uygula
 function cpSpeakText(t){return String(t||"").replace(/```[\s\S]*?```/g," ").replace(/<[^>]+>/g," ").replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"bağlantı").replace(/[*_#`>|~]/g,"").replace(/^\s*[-•]\s*/gm,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,"").replace(/\s+/g," ").trim()}
 /* ================= v5.47 — Ses motoru (doğal yapay zekâ sesi + en iyi tarayıcı sesi) ================= */
 const DEFAULT_ASSISTANT_VOICE="sage";
-const VOX={audio:null,gen:0,controller:null,
+const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
+ ctx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!this.ac||this.ac.state==="closed"){try{this.ac=new AC()}catch(e){return null}}if(this.ac.state==="suspended")try{this.ac.resume?.().catch(()=>{})}catch(e){}return this.ac},
+ unlock(){const ac=this.ctx();if(ac){try{if(typeof ac.createBuffer==="function"&&typeof ac.createBufferSource==="function"){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(e){}}if(!this.el){try{const a=document.createElement("audio");a.playsInline=true;a.setAttribute("playsinline","");this.el=a}catch(e){}}return ac},
  voices(){try{return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^tr/i.test(v.lang))}catch(e){return []}},
  score(v){const n=v.name||"";let s=0;if(/natural|neural/i.test(n))s+=60;if(/online/i.test(n))s+=25;if(/premium|enhanced|geliştirilmiş|gelişmiş/i.test(n))s+=45;if(/google/i.test(n))s+=30;if(/emel|ahmet|yelda|filiz|cem/i.test(n))s+=8;if(/espeak|compact|eloquence/i.test(n))s-=60;return s},
  best(){const vs=this.voices();return vs.find(v=>v.name===GS.ttsVoice)||[...vs].sort((a,b)=>this.score(b)-this.score(a))[0]||null},
- cloud(){return !!(window.__gmHealth&&window.__gmHealth.tts||TOK.get())&&GS.ttsCloud!==false},
- stop(){this.gen++;this.controller?.abort();try{window.speechSynthesis?.cancel()}catch(e){}this.audio?.pause();this.audio=null},
+ cloud(){return !!(window.__gmHealth&&(window.__gmHealth.tts||window.__gmHealth.geminiLive)||TOK.get())&&GS.ttsCloud!==false},
+ stop(){this.gen++;this.controller?.abort();try{window.speechSynthesis?.cancel()}catch(e){}if(this.src){try{this.src.onended=null;this.src.stop?.();this.src.disconnect?.()}catch(e){}this.src=null}if(this.audio){try{this.audio.pause();if(this.audio===this.el){this.audio.removeAttribute("src");this.audio.load?.()}}catch(e){}this.audio=null}},
  parts(t){const out=[];let cur="";(t.match(/[^.!?…;:]+[.!?…;:]*/g)||[t]).forEach(x=>{if((cur+x).length>200&&cur){out.push(cur.trim());cur=x}else cur+=x});if(cur.trim())out.push(cur.trim());return out},
+ async playBuf(ab,signal,o){
+  const ac=this.ctx();if(!ac||typeof ac.decodeAudioData!=="function"||typeof ac.createBufferSource!=="function")return "no-ctx";
+  try{
+   if(ac.state==="suspended")await ac.resume().catch(()=>{});
+   const buf=await ac.decodeAudioData(typeof ab.slice==="function"?ab.slice(0):ab);
+   if(signal.aborted||!buf)return undefined;
+   const src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=GS.ttsRate||1;src.connect(ac.destination);this.src=src;
+   o.onStart?.();
+   return await new Promise(resolve=>{
+    let settled=false;
+    const watchdog=setTimeout(()=>done(undefined),Math.max(5000,Math.round((buf.duration||8)*1000)+3000));
+    const done=err=>{if(settled)return;settled=true;clearTimeout(watchdog);if(this.src===src)this.src=null;try{src.disconnect()}catch(e){}resolve(err)};
+    signal.addEventListener("abort",()=>{try{src.stop()}catch(e){}done(undefined)},{once:true});
+    src.onended=()=>done(undefined);
+    try{src.start(0)}catch(e){done("Ses oynatılamadı.")}
+   });
+  }catch(e){return "decode-failed"}
+ },
  async say(text,o={}){this.stop();const id=this.gen;const clean=cpSpeakText(text);if(!clean)return;
   let cloudErr="";
   if(GS.ttsCloud!==false&&!o.browser&&this.cloud()){
@@ -1684,27 +1704,56 @@ const VOX={audio:null,gen:0,controller:null,
      const blob=await r.blob();if(signal.aborted)return;
      if(!blob.size||!blob.type.startsWith("audio/")){cloudErr="Oynatılabilir ses kaydı gelmedi.";}
      else{
-      url=URL.createObjectURL(blob);audio=new Audio(url);audio.playbackRate=GS.ttsRate||1;this.audio=audio;
+      const ab=typeof blob.arrayBuffer==="function"?await blob.arrayBuffer().catch(()=>null):null;
+      if(signal.aborted)return;
+      if(ab&&ab.byteLength){
+       const ctxRes=await this.playBuf(ab,signal,o);
+       if(ctxRes===undefined||signal.aborted)return ctxRes;
+      }
+      url=URL.createObjectURL(blob);audio=this.el||new Audio();audio.src=url;audio.playbackRate=GS.ttsRate||1;this.audio=audio;
       const playErr=await new Promise(resolve=>{
-       audio.onplaying=()=>o.onStart?.();audio.onended=()=>resolve();audio.onerror=()=>resolve("Ses kaydı oynatılamadı.");
-       signal.addEventListener("abort",()=>resolve(),{once:true});audio.play().catch(()=>resolve(signal.aborted?undefined:"Ses oynatılamadı."));
+       const watchdog=setTimeout(()=>resolve("Ses kaydı zaman aşımına uğradı."),18000);
+       const fin=err=>{clearTimeout(watchdog);resolve(err)};
+       audio.onplaying=()=>o.onStart?.();audio.onended=()=>fin();audio.onerror=()=>fin("Ses kaydı oynatılamadı.");
+       signal.addEventListener("abort",()=>fin(),{once:true});audio.play().catch(()=>fin(signal.aborted?undefined:"Ses oynatılamadı."));
       });
       if(!playErr||signal.aborted)return playErr;
       cloudErr=playErr;
      }
     }
    }catch(e){if(signal.aborted)return;cloudErr="Doğal sese bağlanılamadı."}
-   finally{if(url)URL.revokeObjectURL(url);if(this.audio===audio)this.audio=null;if(this.controller===ctl)this.controller=null}
+   finally{if(url)URL.revokeObjectURL(url);if(this.audio===audio){if(audio===this.el){try{audio.pause();audio.removeAttribute("src");audio.load?.()}catch(e){}}this.audio=null}if(this.controller===ctl)this.controller=null}
   }
   const s=window.speechSynthesis;if(!s||id!==this.gen)return cloudErr||"Bu cihazda ses sentezi desteklenmiyor.";
-  const v=this.best();const ps=this.parts(clean);o.onStart?.();
+  let activeVoice=this.best();const ps=this.parts(clean);o.onStart?.();
   const ctl=new AbortController();this.controller=ctl;
   return new Promise(resolve=>{
-   let i=0;const timer=setTimeout(()=>finish("Tarayıcı sesi zaman aşımına uğradı."),Math.max(4000,clean.length*95));
-   let settled=false;
-   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error&&this.controller===ctl)s.cancel();if(this.controller===ctl)this.controller=null;resolve(error)};
+   let i=0,settled=false,stallTimer=null,retriedNoVoice=false;
+   const timer=setTimeout(()=>finish("Tarayıcı sesi zaman aşımına uğradı."),Math.max(7000,clean.length*115));
+   const keepAlive=setInterval(()=>{try{s.resume?.()}catch(e){}},4000);
+   const clearStall=()=>{if(stallTimer!=null){clearTimeout(stallTimer);stallTimer=null}};
+   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);clearStall();clearInterval(keepAlive);if(error&&this.controller===ctl)try{s.cancel()}catch(e){}if(this.controller===ctl)this.controller=null;resolve(error)};
    ctl.signal.addEventListener("abort",()=>finish(),{once:true});
-   const next=()=>{if(settled||ctl.signal.aborted||i>=ps.length){finish();return}const u=new SpeechSynthesisUtterance(ps[i++]);u.lang="tr-TR";if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));u.onend=()=>setTimeout(next,110);u.onerror=()=>finish(cloudErr||"Tarayıcı sesi oynatılamadı.");try{s.resume?.();s.speak(u)}catch{finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}};
+   const speakChunk=(idx,useVoice)=>{
+    if(settled||ctl.signal.aborted){finish();return}
+    const u=new SpeechSynthesisUtterance(ps[idx]);u.lang="tr-TR";if(useVoice)u.voice=useVoice;u.rate=Math.max(.7,Math.min(1.3,GS.ttsRate||1));
+    let started=false;clearStall();
+    stallTimer=setTimeout(()=>{
+     if(settled||started||ctl.signal.aborted)return;
+     if(useVoice&&!retriedNoVoice){retriedNoVoice=true;activeVoice=null;try{s.cancel()}catch(e){}speakChunk(idx,null)}
+     else finish(cloudErr||"Tarayıcı sesi yanıt vermedi.");
+    },1600);
+    u.onstart=()=>{started=true;clearStall()};
+    u.onend=()=>{clearStall();setTimeout(next,90)};
+    u.onerror=()=>{
+     clearStall();
+     if(useVoice&&!retriedNoVoice){retriedNoVoice=true;activeVoice=null;speakChunk(idx,null);return}
+     finish(cloudErr||"Tarayıcı sesi oynatılamadı.");
+    };
+    try{s.resume?.();s.speak(u)}catch(e){clearStall();finish(cloudErr||"Tarayıcı sesi başlatılamadı.")}
+   };
+   const next=()=>{if(settled||ctl.signal.aborted||i>=ps.length){finish();return}speakChunk(i++,activeVoice)};
+   if(s.speaking||s.pending){try{s.cancel()}catch(e){}setTimeout(next,60);return}
    next();
   })}};
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynthesis&&window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",()=>{})}catch(e){}
@@ -1953,11 +2002,20 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  // A response owns its audio. Closing/muting invalidates callbacks before aborting the recognizer.
  const retryMic=useRef(null),lastAudio=useRef(null),lastHeard=useRef(null),turns=window.GitmappDotTurns;
  const [micError,setMicError]=useState("");
+ const dotLiveRef=useRef(null);const [dotLiveStream,setDotLiveStream]=useState(null);
+ function stopDotLive(){
+  const s=dotLiveRef.current;dotLiveRef.current=null;
+  setDotLiveStream(null);
+  if(s){try{s.close()}catch(e){}}
+ }
  useEffect(()=>{
   const busy=!!(voice||listen||talking||voicePreparing);
   window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy}}));
  },[voice,listen,talking,voicePreparing]);
- useEffect(()=>()=>{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false}}))},[]);
+ useEffect(()=>()=>{
+  stopDotLive();
+  window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false}}));
+ },[]);
  useEffect(()=>{
   if(!dot||dot.mini)return;
   if(dot.initialCommand){
@@ -1974,11 +2032,125 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   if(reason&&!R.current.dot)toast(reason);
  }
  function canListen(){
-  return active()&&R.current.voice&&R.current.visible&&!document.hidden&&!R.current.busy&&!R.current.talking&&!recRef.current;
+  return active()&&R.current.voice&&R.current.visible&&!document.hidden&&!R.current.busy&&!R.current.talking&&!recRef.current&&!dotLiveRef.current;
  }
  function relisten(delay=450){
   clearTimeout(retryMic.current);
-  if(R.current.voice)retryMic.current=setTimeout(()=>{if(canListen())startListen()},delay);
+  if(R.current.voice&&!dotLiveRef.current)retryMic.current=setTimeout(()=>{if(canListen())startListen()},delay);
+ }
+ async function startDotLive(){
+  if(!active()||!R.current.voice||dotLiveRef.current)return false;
+  const canLive=!!(R.current.dot&&auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"&&(window.AudioContext||window.webkitAudioContext));
+  if(!canLive)return false;
+  setVoicePreparing(true);setMicError("");
+  let ac=null;try{ac=VOX.unlock?.()}catch(e){}
+  let lastInTurn=-1,inFinal="",lastOutTurn=-1,outText="";
+  const flushInTurn=()=>{
+   const cleanIn=inFinal.trim();
+   if(!cleanIn)return;
+   inFinal="";setInterim("");
+   const pj=ctx().studyo;
+   const uMsg={role:"user",content:cleanIn,voice:true,pj:pj.acik?pj.projeId||"taslak":"genel"};
+   const next=[...R.current.msgs,uMsg];R.current.msgs=next;setMsgs(next);
+  };
+  const flushOutTurn=()=>{
+   const cleanOut=outText.trim();
+   if(!cleanOut)return;
+   outText="";setLive("");
+   const pj=ctx().studyo;
+   const aMsg={role:"assistant",content:cleanOut,voice:true,pj:pj.acik?pj.projeId||"taslak":"genel"};
+   const next=[...R.current.msgs,aMsg];R.current.msgs=next;setMsgs(next);
+  };
+  try{
+   const gs0=window.__gmStudio||{};
+   const ep=auth.user?.admin?"/api/admin/dot/live-token":"/api/dot/live-token";
+   const curScreen=gs0.acik?"studio":(location.hash||"#ana").replace(/^#/,"").split(/[/?]/)[0]||"ana";
+   const tok=await api("POST",ep,{
+    screen:curScreen,
+    zone:Intl.DateTimeFormat().resolvedOptions().timeZone
+   },controller.signal);
+   if(!active()||!R.current.voice)return true;
+   if(!tok?.wsUrl)throw new Error("Gemini Live oturum adresi alınamadı.");
+   const session=window.GitmappGeminiLive.createGeminiLiveSession({
+    wsUrl:tok.wsUrl,
+    audioContext:ac,
+    onState:st=>{
+     if(dotLiveRef.current!==session||!active())return;
+     setVoicePreparing(st==="connecting");
+     setListen(st==="listening"||st==="ready");
+     setTalking(st==="speaking");
+     R.current.talking=st==="speaking";
+     if(st==="ready")setDotLiveStream(session.getStream?.()||null);
+    },
+    onInputTranscript:(delta,turn,isInterim)=>{
+     if(dotLiveRef.current!==session||!active())return;
+     if(turn!==lastInTurn){
+      flushOutTurn();
+      flushInTurn();
+      lastInTurn=turn;
+     }
+     const chunk=String(delta||"").trim();
+     if(!chunk)return;
+     if(isInterim){
+      setInterim((inFinal?inFinal+" ":"")+chunk);
+     }else{
+      inFinal=(inFinal+" "+chunk).trim();
+      setInterim(inFinal);
+     }
+    },
+    onOutputTranscript:(delta,turn)=>{
+     if(dotLiveRef.current!==session||!active())return;
+     if(turn!==lastOutTurn){
+      flushInTurn();
+      flushOutTurn();
+      lastOutTurn=turn;
+     }
+     const chunk=String(delta||"");
+     if(!chunk)return;
+     outText+=chunk;
+     setLive(outText);
+    },
+    onToolCall:async item=>{
+     if(dotLiveRef.current!==session||!active())return {error:"Oturum kapalı."};
+     let a={};try{a=JSON.parse(item.arguments||"{}")}catch(e){}
+     if(item.name==="ekran_ac"&&a.view){R.current.show({page:String(a.view)});return {state:"acildi",view:a.view}}
+     if(item.name==="uzamsal_pencere_ac"&&a.pencere){dispatchEvent(new CustomEvent("gm:dot-spatial-window",{detail:{id:String(a.pencere),focus:!!a.odakla}}));return {state:"acildi",pencere:a.pencere}}
+     if(item.name==="uzamsal_duzen"&&a.layout){dispatchEvent(new CustomEvent("gm:dot-spatial-layout",{detail:{layout:String(a.layout),window:a.pencere||""}}));return {state:"guncellendi"}}
+     return {state:"tamam"};
+    },
+    onError:msg=>{if(dotLiveRef.current===session&&msg)setMicError(msg)},
+    onClose:reason=>{
+     if(dotLiveRef.current!==session)return;
+     dotLiveRef.current=null;setDotLiveStream(null);
+     flushInTurn();flushOutTurn();
+     setVoicePreparing(false);setListen(false);setTalking(false);R.current.talking=false;
+     if(R.current.voice&&active()){
+      R.current.voice=false;setVoice(false);
+      if(reason)setMicError(reason);
+     }
+    }
+   });
+   dotLiveRef.current=session;
+   await session.ready;
+   if(dotLiveRef.current===session&&active()){
+    setDotLiveStream(session.getStream?.()||null);
+   }
+   return true;
+  }catch(err){
+   stopDotLive();
+   setVoicePreparing(false);setListen(false);setTalking(false);R.current.talking=false;
+   if(["NotAllowedError","PermissionDeniedError"].includes(err?.name)){
+    pauseMic("Tarayıcıdan mikrofon izni verip tekrar dene.");return true;
+   }
+   if(err?.name==="NotFoundError"){
+    pauseMic("Mikrofon bulunamadı. Mikrofon bağla veya yaz.");return true;
+   }
+   if(R.current.voice&&active()&&(window.SpeechRecognition||window.webkitSpeechRecognition)){
+    startListen();return true;
+   }
+   pauseMic(err?.message||"Gemini Live ses bağlantısı açılamadı.");
+   return true;
+  }
  }
  async function say(text){
   if(!R.current.visible||document.hidden||(R.current.dot&&!R.current.voice))return;
@@ -1996,7 +2168,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   if(id!==voicePlay.current||!active())return;
   if(lastAudio.current)lastAudio.current.at=Date.now();
   setVoicePreparing(false);setTalking(false);R.current.talking=false;
-  if(error)pauseMic(error);
+  if(error){setMicError(error);if(!R.current.dot)toast(error);relisten(500);}
  }
  function stopSpeak(){
   if(lastAudio.current&&R.current.talking)lastAudio.current.at=Date.now();
@@ -2040,7 +2212,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   try{if(r)r.abort?r.abort():r.stop()}catch{}
   setListen(false);setInterim("")
  }
- function stopAll(){stopListen();stopSpeak();ghostHide()}
+ function stopAll(){stopDotLive();stopListen();stopSpeak();ghostHide()}
  function stopReply(){pauseMic();requestRef.current?.abort()}
  function onSpoken(txt){
   const w=waitRef.current;
@@ -2051,11 +2223,17 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   send(txt,true)
  }
  function toggleVoice(){
+  try{VOX.unlock?.()}catch(e){}
+  try{window.GitmappDotAudio?.unlock?.()}catch(e){}
+  try{window.dispatchEvent(new CustomEvent("gm:wake-pause-now"))}catch(e){}
   if(R.current.voice){pauseMic();return}
   setMicError("");stopSpeak();setVoice(true);R.current.voice=true;emptyRef.current=0;lastHeard.current=null;
+  if(R.current.dot&&auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"&&(window.AudioContext||window.webkitAudioContext)){
+   void startDotLive();return;
+  }
   startListen();
  }
- function takeTurn(){stopSpeak();if(R.current.voice)startListen()}
+ function takeTurn(){stopSpeak();if(R.current.voice&&!dotLiveRef.current)startListen()}
  // --- eylemler ---
  const setAct=(mi,ai,s)=>setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?s:x)}:m));
  async function exec(mi,ai){
@@ -2134,7 +2312,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   return()=>clearTimeout(timer);
  },[scope,busy,cpQueuePaused,cpQueue,visible]);
  useEffect(()=>{const take=()=>{const p=window.__cpPending;if(!p)return;window.__cpPending=null;setTimeout(()=>send(p.text,false,p.att||[]),120)};take();addEventListener("gm:cp-pending",take);return()=>removeEventListener("gm:cp-pending",take)},[]);
- async function send(text,fromVoice,extAtt,extQuote,fromFallback=false){const selected=extQuote!==undefined?extQuote:(text==null||fromVoice)?quote:"";const att=extAtt||cpAtt;text=String(text!=null?text:t).trim();if(selected&&!text)text=SELECTION_SHORTCUTS[0][1];if(!text&&att.length)text=att.some(a=>a.kind==="img")?"Eklediğim görsele bak.":"Eklediğim dosyaya bak.";if(!active()||!text)return;
+ async function send(text,fromVoice,extAtt,extQuote,fromFallback=false){try{VOX.unlock?.()}catch(e){}const selected=extQuote!==undefined?extQuote:(text==null||fromVoice)?quote:"";const att=extAtt||cpAtt;text=String(text!=null?text:t).trim();if(selected&&!text)text=SELECTION_SHORTCUTS[0][1];if(!text&&att.length)text=att.some(a=>a.kind==="img")?"Eklediğim görsele bak.":"Eklediğim dosyaya bak.";if(!active()||!text)return;
   if(R.current.busy){
    if(conversationTools.hasCredentials(text)){setT("");toast("API anahtarını bağlantı kartındaki gizli alana gir.");return}
    setCpQueue(x=>enqueueItem(x,{text,mode:"chat",quote:selected,attachments:att},10));
@@ -2152,8 +2330,17 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    const result=[...R.current.msgs,{role:"user",content:text,voice:!!fromVoice,pj:project.acik?project.projeId||"taslak":"genel"},{role:"assistant",content:command.message,navigation:true}];
    R.current.msgs=result;setMsgs(result);
    R.current.show(command);
-   if(R.current.voice)await say(command.message);
+   if(dotLiveRef.current?.sendText)dotLiveRef.current.sendText("Kullanıcı ekran geçişi istedi; geçiş yapıldı: "+command.message);
+   else if(R.current.voice)await say(command.message);
    relisten();return
+  }
+  if(dotTurn&&!selected&&!att.length&&dotLiveRef.current?.sendText){
+   stopSpeak();
+   if(!fromVoice)setT("");
+   const project=ctx().studyo;
+   const nextLive=[...R.current.msgs,{role:"user",content:text,voice:!!fromVoice,pj:project.acik?project.projeId||"taslak":"genel"}];
+   R.current.msgs=nextLive;setMsgs(nextLive);
+   if(dotLiveRef.current.sendText(text))return;
   }
   const query=command?.query??researchQuery(text);
   if(query!==null&&query.length<2){setT("/araştır ");taRef.current?.focus();relisten();return}
@@ -2203,7 +2390,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
-   const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.speakOn||R.current.voice))?say(msg.content):Promise.resolve();
+   const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.speakOn||R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto&&!dotTurn&&!R.current.dot){await sp;await runActs(mi,false)}else{await sp;relisten()}
   }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;const autoSwitch=!stopped&&chosen?.provider&&chosen.provider!=="gitmapp"&&[400,402,404,429].includes(Number(e.status))&&byokAutoFallbackOn()&&!fromFallback;if(autoSwitch){billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE)}setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene.")+(autoSwitch?" · Neon Orkestratör (Gitmapp Kredisi) ile otomatik tekrar deneniyor…":""),partial:stopped?undefined:cpParse(acc).body||undefined,activities,run:t0,secs:Math.floor((Date.now()-t0)/1000),model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,provider:chosen?.provider,stopped,err:!stopped,at:Date.now()}]);if(autoSwitch){toast("Harici anahtar hatası üzerine Neon Orkestratöre geçildi · tekrar deneniyor");setTimeout(()=>active()&&send(text,fromVoice,att,selected,true),120)}if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
   finally{if(requestRef.current===request)requestRef.current=null}
@@ -2246,10 +2433,11 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    ${msgs.map((m,i)=>m.role==="user"?html`<p class="gm-dot-request" key=${i} tabindex="-1" data-conversation-turn=${i}>${m.content}</p>`
     :html`<div class="gm-dot-answer" key=${i}>${m.tool?renderTool(m):html`<${CopilotReply} text=${m.content}/>`}${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}</div>`)}
   </div>`;
+  const dotCanHear=!!(window.SpeechRecognition||window.webkitSpeechRecognition||(auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"));
   dotView=html`<${DotCall} mini=${dot.mini} expand=${dot.expand} collapse=${dot.collapse} cut=${takeTurn} error=${micError} Dialog=${UiDialog} mobile=${dot.mobile} initialPanel=${dot.panel} returnStatus=${dot.returnStatus}
-   close=${endDot} voice=${voice} phase=${phase} toggleVoice=${toggleVoice} stopReply=${stopReply}
-   canHear=${!!(window.SpeechRecognition||window.webkitSpeechRecognition)} project=${dotProject}
-   transcript=${transcript} scrollRef=${chatScrollRef} reply=${busy?cpParse(live).body:""} request=${interim}
+   close=${endDot} voice=${voice} audioStream=${dotLiveStream} phase=${phase} toggleVoice=${toggleVoice} stopReply=${stopReply}
+   canHear=${dotCanHear} project=${dotProject}
+   transcript=${transcript} scrollRef=${chatScrollRef} reply=${(busy||dotLiveRef.current)&&live?cpParse(live).body:""} request=${interim}
    activity=${html`<${ConversationActivity} events=${busy?liveActivities:recent?.activities||[]} running=${busy}/>
      <${ConversationVerification} verification=${recent?.verification}/>`}
    rawActivities=${busy?liveActivities:recent?.activities||[]}
@@ -2335,7 +2523,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-one-line" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>listen?stopListen():startListen()} listening=${listen} buttonClass="cp-send"
+     model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${toggleVoice} listening=${listen||voice} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
   </div>

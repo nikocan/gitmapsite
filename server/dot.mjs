@@ -10,6 +10,7 @@ import {
   searchDotSkills,
   DOT_TOOL_CATALOG
 } from "./dot-brain.mjs";
+import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -283,6 +284,7 @@ function voiceFailure(status, raw) {
 
 export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
+  geminiKeys = null, geminiLiveModel = null, geminiBaseUrl = null,
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
@@ -543,13 +545,16 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const pid = threadKey(project, url.searchParams.get("studio"));
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
+      const hasOpenaiVoice = keys(user).length > 0;
+      const hasGeminiLive = typeof geminiKeys === "function" ? geminiKeys(user).length > 0 : false;
       return {
         persona,
         engine: resolveEngine(user),
         messages: messages(user.id, pid),
         work: workView(user.id, project),
-        voice: keys(user).length > 0,
-        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : keys(user).length > 0,
+        voice: hasOpenaiVoice || hasGeminiLive,
+        voiceProviders: { geminiLive: hasGeminiLive, openaiRealtime: hasOpenaiVoice },
+        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : (hasOpenaiVoice || hasGeminiLive),
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
         reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
@@ -759,6 +764,43 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         }
       }
       need(false, failure.code, failure.message);
+    }));
+
+    route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
+      const gKeys = typeof geminiKeys === "function" ? geminiKeys(user) : [];
+      need(gKeys.length, 503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.");
+      const project = projectFor(body.project, false, user);
+      const now = clock();
+      const context = {
+        project,
+        studio: !!threadKey(project, body.studio),
+        orchestrate: body.orchestrate !== false,
+        policy: String(body.policy || "auto"),
+        screen: String(body.screen || "ana"),
+        zone: zoneOf(body.zone),
+        now,
+        workspace: !requireUserAuth && !!capabilities?.workspace,
+        mail: !requireUserAuth && !!capabilities?.mail,
+        adminMode: adminRoute
+      };
+      const day = Math.floor(now / 86400000);
+      const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
+        WHERE day!=excluded.day OR count<40`).run(user.id, day);
+      need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
+      const session = realtimeDot(context);
+      const result = await mintGeminiLiveToken({
+        apiKeys: gKeys,
+        baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : undefined,
+        model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
+        systemInstruction: session.instructions,
+        voiceName: resolveGeminiVoice(body.voice || (adminRoute ? "ash" : "nova")),
+        tools: session.tools,
+        fetchImpl,
+        now: clock
+      });
+      res?.setHeader("Cache-Control", "no-store");
+      return result;
     }));
 
     route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {

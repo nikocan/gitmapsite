@@ -1,12 +1,12 @@
 /* Gitmapp v6.94.0 — Dot 3B Uzamsal Beyin Sahnesi Stilleri */
 .ui-dialog.gm-dot-dialog.gm-dot-spatial-dialog {
-  --dot-background: #090d11;
-  --dot-surface: rgba(20, 29, 34, 0.82);
-  --dot-surface-solid: #152025;
-  --dot-border: rgba(150, 198, 186, 0.2);
-  --dot-text: #f1f7f5;
-  --dot-muted: #a9bfb9;
-  --dot-accent: #8cf2cf;
+  --dot-background: var(--spectrum-bg, #0d1017);
+  --dot-surface: color-mix(in srgb, var(--spectrum-panel, #181d27) 92%, transparent);
+  --dot-surface-solid: var(--spectrum-raised, #1f2430);
+  --dot-border: transparent;
+  --dot-text: var(--spectrum-text, #e8edf5);
+  --dot-muted: var(--spectrum-muted, #9aa4b2);
+  --dot-accent: var(--spectrum-accent, #8ab4f8);
   margin: 0;
   inset: 0;
   width: 100%;
@@ -27,9 +27,9 @@
   overflow: hidden;
   perspective: 1400px;
   background:
-    radial-gradient(circle at 50% 46%, rgba(96, 165, 250, 0.14) 0%, transparent 52%),
-    radial-gradient(circle at 18% 18%, rgba(140, 242, 207, 0.08) 0%, transparent 42%),
-    radial-gradient(circle at 82% 82%, rgba(192, 132, 252, 0.08) 0%, transparent 44%),
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--spectrum-accent, #8ab4f8) 12%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--spectrum-emerald, #6dd58c) 7%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 82% 82%, color-mix(in srgb, var(--spectrum-violet, #c4b5fd) 7%, transparent) 0%, transparent 44%),
     var(--dot-background);
 }
 
@@ -38,15 +38,8 @@
   inset: -14%;
   pointer-events: none;
   z-index: 0;
-  background-image:
-    linear-gradient(to right, rgba(148, 188, 182, 0.11) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 188, 182, 0.11) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.68) 12%, transparent 72%);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.68) 12%, transparent 72%);
-  transform: rotateX(58deg) translateY(20%) scale(1.22);
-  transform-origin: center center;
-  opacity: 0.45;
+  background: none;
+  opacity: 0;
 }
 
 .gm-sp-canvas {

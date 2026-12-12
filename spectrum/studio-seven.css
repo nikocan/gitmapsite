@@ -131,21 +131,29 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .sv-detail button.sv-launch{width:100%;border-radius:12px;background:var(--sv-lemon)!important;color:#111;font-weight:650;font-size:16px;min-height:52px}
 :root[data-spectrum] .app.work-shell[data-screen] :is(.studio-workspace-bar,.ws-chat,.ws-in,.cp-m,.ws-msgs,.cp-msgs,.studio-grid,.view-in){background-color:var(--spectrum-bg)!important;box-shadow:none!important}
 :root[data-spectrum] .app[data-screen] :is(.btn.g,.chip,.in,.box,.adm-gate,.authx,.st-panel,.adm-panel,.gm-wcb-pop,.gm-dot-panel,.studio-stage,.studio-code-view,.studio-workspace,.cp-u,.ws-user){border-radius:14px;box-shadow:none}
-:root[data-spectrum] .app[data-screen] :is(.box,.in,.adm-gate,.adm-panel,.authx,.st-panel,.gm-dot-panel,.gm-wcb-pop){background-color:var(--spectrum-panel)!important;border-color:var(--spectrum-line)!important;color:var(--spectrum-text)}
-.app[data-screen] :is(.box,.adm-panel) :is(.box,.adm-panel){border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+:root[data-spectrum] .app[data-screen] :is(.box,.in,.adm-gate,.adm-panel,.authx,.st-panel,.gm-dot-panel,.gm-wcb-pop){background-color:var(--spectrum-panel)!important;border-color:transparent!important;color:var(--spectrum-text)}
+.app[data-screen] :is(.box,.adm-panel) :is(.box,.adm-panel){border-color:transparent!important;background:var(--gm-surface-tonal,transparent)!important;box-shadow:none!important}
 .app[data-screen] .view-in :is(input,select,textarea):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
-.app[data-screen] .view-in table{border-collapse:collapse}
-.app[data-screen] .view-in :is(th,td){border-color:var(--spectrum-line-soft);text-align:start}
-.app[data-screen] .view-in th{color:var(--spectrum-muted);font-weight:550}
-.app[data-screen] .view-in tr:hover{background:var(--spectrum-hover)}
-.app[data-screen] .ws-grid.with-output .ws-chat{border-inline-end:1px solid var(--spectrum-line-soft)}
+.app[data-screen] .view-in table{border-collapse:separate;border-spacing:0;border:0}
+.app[data-screen] .view-in :is(th,td){border:0!important;text-align:start}
+.app[data-screen] .view-in th{color:var(--spectrum-muted);font-weight:600;background:var(--gm-table-head,var(--spectrum-raised))}
+.app[data-screen] .view-in tbody tr:nth-child(odd) :is(th,td){background:var(--gm-table-odd,var(--spectrum-panel))}
+.app[data-screen] .view-in tbody tr:nth-child(even) :is(th,td){background:var(--gm-table-even,var(--spectrum-raised))}
+.app[data-screen] .view-in tr:hover :is(th,td){background:var(--gm-table-hover,var(--spectrum-hover))}
+.app[data-screen] .ws-grid.with-output .ws-chat{border-inline-end:0}
 @media(min-width:821px){.app[data-screen] .work-bar .ag-right-trigger span:not(.ag-rp-ready-dot){display:none}}
 @media(max-width:1260px){.app[data-screen] .sv-repo,.app[data-screen] .work-bar .gm-top-tab svg{display:none}}
+@media(max-width:1200px){
+ .app.work-shell[data-screen] .gm-wake-toggle .gm-wake-label{display:none}
+ .app.work-shell[data-screen] .gm-git-trigger small{display:none}
+ .app.work-shell[data-screen] .gm-top-tabs{gap:2px}
+ .app.work-shell[data-screen] .gm-top-tabs .gm-top-tab{padding-inline:10px;flex-shrink:0}
+}
 @media(max-width:1080px){.app[data-screen] .sv-new{display:none}.app.work-shell[data-screen] .gm-top-tabs{gap:0}.app.work-shell[data-screen] .gm-top-tabs .gm-top-tab{padding-inline:9px}}
 @media(max-width:900px){
  .sv-detail{padding:14px}.sv-split{grid-template-columns:minmax(0,1fr);gap:16px}.sv-stage{height:min(540px,calc(var(--app-h)*.51))}
  .sv-detail>header{position:sticky;top:-14px;background:var(--spectrum-bg);z-index:1}
- .app.work-shell[data-screen] .gm-wb-right{gap:2px}.app .sv-wave{opacity:.5}
+ .app.work-shell[data-screen] .gm-wb-right{gap:4px}.app .sv-wave{opacity:.5}
 }
 @media(max-width:820px){
  :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar{grid-template-columns:auto minmax(0,1fr)!important;gap:3px!important;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px!important}
@@ -207,4 +215,14 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .app.work-shell[data-screen]:has(.gm-canvas-fullscreen) > .main > .view-in,
 .app.work-shell[data-screen] .ws.gm-canvas-fullscreen {
  height:calc(var(--app-h) - var(--work-bar-h,56px))!important;
+}
+
+.gm-assistant-cluster{
+ display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;
+ background:var(--gm-surface-tonal,var(--spectrum-raised));border:0!important
+}
+.gm-assistant-cluster > .gm-git-trigger,
+.gm-assistant-cluster > .dot-controls-slot > .gm-dot-trigger,
+.gm-assistant-cluster > .gm-wake-toggle{
+ border:0!important;box-shadow:none!important;margin:0;min-height:36px
 }

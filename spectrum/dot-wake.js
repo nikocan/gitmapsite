@@ -332,17 +332,27 @@
     };
     const onDotBusy = (ev) => {
       if (ev?.detail?.busy) pause("dot-voice");
-      else resume("dot-voice");
+      else {
+        pauseReasons.delete("active-mic");
+        resume("dot-voice");
+      }
     };
     const onGitBusy = (ev) => {
       if (ev?.detail?.busy) pause("git-voice");
-      else resume("git-voice");
+      else {
+        pauseReasons.delete("active-mic");
+        resume("git-voice");
+      }
+    };
+    const onWakePauseNow = () => {
+      pause("active-mic");
     };
 
     if (doc) doc.addEventListener("visibilitychange", onVisibility);
     if (win) {
       win.addEventListener("gm:dot-voice-busy", onDotBusy);
       win.addEventListener("gm:git-voice-busy", onGitBusy);
+      win.addEventListener("gm:wake-pause-now", onWakePauseNow);
     }
 
     if (enabled && SpeechRec && !doc?.hidden) {
@@ -367,6 +377,7 @@
         if (win) {
           win.removeEventListener("gm:dot-voice-busy", onDotBusy);
           win.removeEventListener("gm:git-voice-busy", onGitBusy);
+          win.removeEventListener("gm:wake-pause-now", onWakePauseNow);
         }
       }
     };
