@@ -793,6 +793,9 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.ok(userSetup.model.includes("gemini-4-live"));
   assert.ok(userToolNames.includes("gorunum_ayarla"));
   assert.ok(userToolNames.includes("web_ara"));
+  assert.ok(userToolNames.includes("kisisel_ajan_otopilot_kur"));
+  assert.ok(userToolNames.includes("kisisel_ajan_arayuz_gelistir"));
+  assert.ok(userToolNames.includes("kisisel_ajan_paketle_ve_indir"));
   assert.ok(!userToolNames.includes("kod_oner"));
   assert.ok(!userToolNames.includes("sla_tara"));
   assert.ok(!userToolNames.includes("mail_kutusu_getir"));
@@ -808,6 +811,9 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.ok(adminToolNames.includes("mail_kutusu_getir"));
   assert.ok(adminToolNames.includes("uzamsal_duzen"));
   assert.ok(adminToolNames.includes("gorunum_ayarla"));
+  assert.ok(adminToolNames.includes("kisisel_ajan_otopilot_kur"));
+  assert.ok(adminToolNames.includes("kisisel_ajan_arayuz_gelistir"));
+  assert.ok(adminToolNames.includes("kisisel_ajan_paketle_ve_indir"));
 });
 
 

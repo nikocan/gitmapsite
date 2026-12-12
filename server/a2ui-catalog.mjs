@@ -521,6 +521,222 @@ export function normalizeAtmosphere(value) {
   return ATMOSPHERE_IDS.has(key) ? key : "aurora";
 }
 
+export const MOBILE_UI_TEMPLATES = Object.freeze([
+  Object.freeze({
+    id: "orb-ses",
+    name: "Canlı 3B Küre & Ses Odaklı",
+    tagline: "Reaktif 3B küre, yüzen brifing kartı ve tek dokunuş sesli kontrol",
+    surfaceTheme: "dark",
+    density: "ferah",
+    showOrb: true,
+    showKpis: true,
+    tabs: Object.freeze(["Ana", "Konuş", "İşler", "Bulut"]),
+    bestFor: Object.freeze(["yonetici-mail", "kisisel-koc"]),
+    quickActions: Object.freeze([
+      Object.freeze({ label: "Günü Özetle", command: "Bugünkü durumu ve KPI özetini ekrana getir" }),
+      Object.freeze({ label: "Mailleri Oku", command: "Bugünkü mailleri özetle" }),
+      Object.freeze({ label: "Hızlı Not Al", command: "Toplantı notu al: Günün önemli kararları" })
+    ])
+  }),
+  Object.freeze({
+    id: "komuta-kart",
+    name: "Yönetici Komuta Kartları",
+    tagline: "Üst KPI ızgarası, öncelikli mail/onay kuyruğu ve hızlı yönetim çubuğu",
+    surfaceTheme: "dark",
+    density: "kompakt",
+    showOrb: true,
+    showKpis: true,
+    tabs: Object.freeze(["Özet", "Ajan", "Modüller", "Bulut"]),
+    bestFor: Object.freeze(["kobi-crm-erp"]),
+    quickActions: Object.freeze([
+      Object.freeze({ label: "KPI Ölç", command: "Durumu ölç ve KPI özetini ekrana getir" }),
+      Object.freeze({ label: "Acil Mailler", command: "Bugünkü mailleri özetle" }),
+      Object.freeze({ label: "Teklif Sayfası Yap", command: "Müşterilerim için mobil teklif web sayfası yap" })
+    ])
+  }),
+  Object.freeze({
+    id: "saha-hizli",
+    name: "Saha & Hızlı İşlem Paneli",
+    tagline: "Tek elle kolay basılan büyük aksiyon kareleri ve anlık kayıt akışı",
+    surfaceTheme: "dark",
+    density: "ferah",
+    showOrb: false,
+    showKpis: true,
+    tabs: Object.freeze(["Hızlı", "Kayıtlar", "Ajan", "Bulut"]),
+    bestFor: Object.freeze(["saha-satis", "eticaret-siparis"]),
+    quickActions: Object.freeze([
+      Object.freeze({ label: "Yeni Kayıt Ekle", command: "Yeni müşteri ziyareti ve notu ekle" }),
+      Object.freeze({ label: "Sorun Çözücü", command: "Stok ve teslimat gecikmesi sorunu yaşıyorum, çözüm kur" }),
+      Object.freeze({ label: "Günlük Ölçüm", command: "Durumu ölç ve KPI özetini ekrana getir" })
+    ])
+  }),
+  Object.freeze({
+    id: "vitrin-kreator",
+    name: "Kreatör & Müşteri Vitrini",
+    tagline: "Görsel vitrin, yayındaki sayfalar destesi ve anında web sayfası üretici",
+    surfaceTheme: "dark",
+    density: "ferah",
+    showOrb: true,
+    showKpis: false,
+    tabs: Object.freeze(["Vitrin", "Sayfalar", "Ajan", "Bulut"]),
+    bestFor: Object.freeze(["kreator-web"]),
+    quickActions: Object.freeze([
+      Object.freeze({ label: "Web Sayfası Yap", command: "Yeni ürün lansman web sayfası yap" }),
+      Object.freeze({ label: "Vitrin Özeti", command: "Durumu ölç ve KPI özetini ekrana getir" })
+    ])
+  }),
+  Object.freeze({
+    id: "gunduz-sade",
+    name: "Gündüz Sade & Odak Defteri",
+    tagline: "Yüksek kontrastlı aydınlık ekran, günlük yapılacaklar ve sade rehberlik",
+    surfaceTheme: "light",
+    density: "ferah",
+    showOrb: true,
+    showKpis: true,
+    tabs: Object.freeze(["Bugün", "Notlar", "Ajan", "Bulut"]),
+    bestFor: Object.freeze(["kisisel", "beginner"]),
+    quickActions: Object.freeze([
+      Object.freeze({ label: "Bugünü Planla", command: "Bugünkü öncelikli görevleri özetle" }),
+      Object.freeze({ label: "Hızlı Not", command: "Toplantı notu al: Bugün tamamlanacak adımlar" })
+    ])
+  })
+]);
+
+const MOBILE_UI_MAP = new Map(MOBILE_UI_TEMPLATES.map((t) => [t.id, t]));
+
+export function recommendMobileUiTemplate({ packId = "", category = "", goal = "" } = {}) {
+  const g = String(goal || "").toLocaleLowerCase("tr");
+  if (/(gündüz|gunduz|aydınlık|aydinlik|açık\s*tema|acik\s*tema|sade|acemi|kolay)/i.test(g)) {
+    return MOBILE_UI_MAP.get("gunduz-sade");
+  }
+  if (/(saha|ziyaret|sipariş|siparis|stok|kurye|restoran|kafe|mağaza|magaza|hızlı\s*işlem)/i.test(g) || packId === "saha-satis" || packId === "eticaret-siparis") {
+    return MOBILE_UI_MAP.get("saha-hizli");
+  }
+  if (/(crm|erp|finans|tahsilat|fatura|komuta|kpi|rapor|satış|satis|müşteri|musteri)/i.test(g) || packId === "kobi-crm-erp" || category === "crm" || category === "erp") {
+    return MOBILE_UI_MAP.get("komuta-kart");
+  }
+  if (/(vitrin|kreatör|kreator|web\s*sayfa|tasarım|tasarim|görsel|gorsel|nano\s*banana)/i.test(g) || packId === "kreator-web" || category === "creator") {
+    return MOBILE_UI_MAP.get("vitrin-kreator");
+  }
+  return MOBILE_UI_MAP.get("orb-ses");
+}
+
+export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const recommended = recommendMobileUiTemplate(fallbackMeta);
+  const tpl = MOBILE_UI_MAP.get(String(src.templateId || src.id || "").trim()) || recommended;
+  const surfaceTheme = ["dark", "light", "auto"].includes(src.surfaceTheme) ? src.surfaceTheme : tpl.surfaceTheme;
+  const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
+  const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
+  const greeting = clipPlainText(src.greeting || `${fallbackName} hazır. Dokun veya konuş.`, 120);
+  const showOrb = src.showOrb !== undefined ? Boolean(src.showOrb) : tpl.showOrb;
+  const showKpis = src.showKpis !== undefined ? Boolean(src.showKpis) : tpl.showKpis;
+
+  const rawTabs = Array.isArray(src.tabs) ? src.tabs.map((t) => clipPlainText(t, 16)).filter(Boolean) : [];
+  const tabs = rawTabs.length === 4 ? rawTabs : [...tpl.tabs];
+
+  const rawActions = Array.isArray(src.quickActions)
+    ? src.quickActions
+        .map((a) => ({
+          label: clipPlainText(a?.label || "", 36),
+          command: clipPlainText(a?.command || a?.label || "", 180)
+        }))
+        .filter((a) => a.label && a.command)
+        .slice(0, 6)
+    : [];
+  const quickActions = rawActions.length ? rawActions : tpl.quickActions.map((a) => ({ ...a }));
+
+  return {
+    templateId: tpl.id,
+    templateName: tpl.name,
+    surfaceTheme,
+    density,
+    greeting,
+    showOrb,
+    showKpis,
+    tabs,
+    quickActions
+  };
+}
+
+export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agentMeta = {}) {
+  const current = normalizeMobileUi(currentUi, agentMeta);
+  const next = {
+    ...current,
+    tabs: [...current.tabs],
+    quickActions: current.quickActions.map((a) => ({ ...a }))
+  };
+  const changes = [];
+  const t = String(commandText || "").toLocaleLowerCase("tr");
+
+  let nextTpl = null;
+  if (/(gündüz\s*sade|gunduz\s*sade|sade\s*arayüz|sade\s*tasarım|acemi\s*modu)/i.test(t)) nextTpl = MOBILE_UI_MAP.get("gunduz-sade");
+  else if (/(komuta\s*kart|yönetici\s*panel|kpi\s*kart)/i.test(t)) nextTpl = MOBILE_UI_MAP.get("komuta-kart");
+  else if (/(saha\s*hızlı|hızlı\s*işlem\s*panel|büyük\s*buton|büyük\s*düğme)/i.test(t)) nextTpl = MOBILE_UI_MAP.get("saha-hizli");
+  else if (/(vitrin|kreatör\s*arayüz|galeri\s*modu)/i.test(t)) nextTpl = MOBILE_UI_MAP.get("vitrin-kreator");
+  else if (/(küre\s*odaklı|3b\s*küre|ses\s*odaklı|orb\s*modu)/i.test(t)) nextTpl = MOBILE_UI_MAP.get("orb-ses");
+
+  if (nextTpl && nextTpl.id !== next.templateId) {
+    next.templateId = nextTpl.id;
+    next.templateName = nextTpl.name;
+    next.surfaceTheme = nextTpl.surfaceTheme;
+    next.density = nextTpl.density;
+    next.showOrb = nextTpl.showOrb;
+    next.showKpis = nextTpl.showKpis;
+    next.tabs = [...nextTpl.tabs];
+    changes.push(`Şablon “${nextTpl.name}” olarak değiştirildi`);
+  }
+
+  if (/(aydınlık|açık\s*tema|açık\s*mod|gündüz|beyaz)/i.test(t)) {
+    next.surfaceTheme = "light";
+    changes.push("Aydınlık gündüz teması açıldı");
+  } else if (/(karanlık|koyu\s*tema|koyu\s*mod|gece)/i.test(t)) {
+    next.surfaceTheme = "dark";
+    changes.push("Koyu gece teması açıldı");
+  }
+
+  if (/(kompakt|sıkışık|küçük\s*kart)/i.test(t)) {
+    next.density = "kompakt";
+    changes.push("Kompakt yerleşime geçildi");
+  } else if (/(ferah|geniş\s*aralık|rahat)/i.test(t)) {
+    next.density = "ferah";
+    changes.push("Ferah yerleşim uygulandı");
+  }
+
+  if (/küre(?:yi)?\s*(?:gizle|kapat)/i.test(t)) {
+    next.showOrb = false;
+    changes.push("3B küre gizlendi");
+  } else if (/küre(?:yi)?\s*(?:göster|aç)/i.test(t)) {
+    next.showOrb = true;
+    changes.push("3B küre açıldı");
+  }
+
+  const actionPhraseRe = /(?:ana\s*ekrana\s+|ekrana\s+)?["“]?([A-Za-zçğıöşüÇĞIÖŞÜ0-9\s/&-]{2,34})["”]?\s*(?:düğmesi|dugmesi|butonu|kısayolu|kisayolu|aksiyonu)\s*(?:ekle|koy|yap)/i;
+  const clauses = String(commandText || "").split(/(?:\s+ve\s+|[,.;\n]+)/i).map((c) => c.trim()).filter(Boolean);
+  const targetClause = clauses.find((c) => actionPhraseRe.test(c)) || String(commandText || "");
+  const addMatch = targetClause.match(actionPhraseRe);
+  if (addMatch) {
+    const rawLabel = addMatch[1]
+      .replace(/^(?:ana\s*ekrana|ekrana|yeni\s*bir|yeni)\s+/i, "")
+      .trim();
+    const label = clipPlainText(rawLabel, 34);
+    if (label.length >= 2) {
+      const cmd = `${label} işlemini başlat`;
+      if (!next.quickActions.some((a) => a.label.toLocaleLowerCase("tr") === label.toLocaleLowerCase("tr"))) {
+        if (next.quickActions.length >= 6) next.quickActions.pop();
+        next.quickActions.push({ label, command: cmd });
+        changes.push(`“${label}” hızlı aksiyon düğmesi eklendi`);
+      }
+    }
+  }
+
+  const normalized = normalizeMobileUi(next, agentMeta);
+  const summary = changes.length
+    ? changes.join(" · ")
+    : `Telefon arayüzü güncellendi (${normalized.templateName}).`;
+  return { mobileUi: normalized, summary, changes };
+}
+
 export function buildDiscoveryPlan(goalText = "", answers = {}) {
   const rawGoal = clipPlainText(goalText, 600);
   const g = rawGoal.toLocaleLowerCase("tr");
@@ -608,12 +824,18 @@ export function buildDiscoveryPlan(goalText = "", answers = {}) {
   ];
 
   const atmoObj = AGENT_ATMOSPHERES.find((a) => a.id === atmosphere) || AGENT_ATMOSPHERES[0];
+  const recommendedTpl = recommendMobileUiTemplate({ packId: basePack.id, category: basePack.category, goal: rawGoal });
+  const mobileUi = normalizeMobileUi(
+    ans.uiTemplateId ? { templateId: ans.uiTemplateId } : { templateId: recommendedTpl.id },
+    { packId: basePack.id, category: basePack.category, name: customName, goal: rawGoal }
+  );
 
   return {
-    summary: `${domainLabel} odağı algılandı. ${basePack.name} temeli senin hedeflerine göre uyarlandı.`,
+    summary: `${domainLabel} odağı algılandı. ${basePack.name} ve “${mobileUi.templateName}” telefon arayüzü uyarlandı.`,
     domainLabel,
     questions,
     sampleCommand: basePack.voiceExamples[0],
+    mobileUiTemplates: MOBILE_UI_TEMPLATES,
     recommended: {
       packId: basePack.id,
       name: customName,
@@ -626,6 +848,8 @@ export function buildDiscoveryPlan(goalText = "", answers = {}) {
       voiceStyle: tone,
       connectors: customConnectors,
       starterModules: basePack.starterModules,
+      mobileUiTemplateId: mobileUi.templateId,
+      mobileUi,
       nanoPrompt: `${basePack.nanoPrompt}${rawGoal ? ", inspired by " + rawGoal.slice(0, 80) : ""}`
     }
   };

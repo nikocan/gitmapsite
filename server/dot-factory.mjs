@@ -11,10 +11,14 @@ import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
+  MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
   findReadyPack,
   normalizeAtmosphere,
+  normalizeMobileUi,
+  recommendMobileUiTemplate,
+  evolveMobileUiFromCommand,
   sanitizeVisualUrl
 } from "./a2ui-catalog.mjs";
 
@@ -245,6 +249,9 @@ export function detectDotIntent(text) {
   if (/(alan\s*ekle|alanı\s*ekle|kolon\s*ekle|sütun\s*ekle|modülü\s*geliştir|modulu\s*gelistir|modülü\s*büyüt|kendini\s*geliştir)/i.test(t)) {
     return { type: "evolve_module" };
   }
+  if (/(mobil\s*arayüz|telefon\s*arayüz|arayüz[üu]?\s*(değiştir|geliştir|güncelle|çevir|yap|seç)|gündüz\s*sade|komuta\s*kart|saha\s*hızlı|vitrin\s*arayüz|(?:ana\s*ekrana\s+|ekrana\s+)?.+\s*(?:düğmesi|dugmesi|butonu|kısayolu|kisayolu|aksiyonu)\s*(?:ekle|koy)|(?:karanlık|koyu|aydınlık|açık|gündüz)\s*temaya\s*geç)/i.test(t)) {
+    return { type: "evolve_ui" };
+  }
   if (/(modül[üu]?\s*(kur|oluştur|olustur|yap|ekle|üret|yaz)|modul[u]?\s*(kur|olustur|yap|ekle)|takip\s*(ekranı|sistemi)\s*(kur|oluştur))/i.test(t)) {
     return { type: "create_module" };
   }
@@ -367,7 +374,8 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     style_preset: "TEXT NOT NULL DEFAULT 'mascot3d'",
     connectors_json: "TEXT NOT NULL DEFAULT '{}'",
     onboarding_done: "INTEGER NOT NULL DEFAULT 0",
-    proactive_on: "INTEGER NOT NULL DEFAULT 1"
+    proactive_on: "INTEGER NOT NULL DEFAULT 1",
+    mobile_ui_json: "TEXT NOT NULL DEFAULT '{}'"
   });
   addColumns("dot_factory_turns", {
     a2ui_json: "TEXT NOT NULL DEFAULT 'null'"
@@ -446,6 +454,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       cloudActive: a.cloud_active !== 0,
       hubAgentId: a.hub_agent_id || "",
       lastHeartbeat: a.last_heartbeat || null,
+      mobileUi: normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona }),
       permissions: normalizePerms(jparse(a.permissions_json, {})),
       active: !!a.active, version: a.version, modules: modViews, pendingApprovals,
       ...(turns !== undefined ? { turns } : {}),
@@ -478,6 +487,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     blueprints: DOT_BLUEPRINTS,
     atmospheres: AGENT_ATMOSPHERES,
     packs: READY_AGENT_PACKS,
+    mobileUiTemplates: MOBILE_UI_TEMPLATES,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -516,7 +526,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -543,10 +553,18 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const onboardingDone = body?.onboardingDone ? 1 : 0;
     const proactiveOn = body?.proactiveOn === false ? 0 : 1;
     const perms = normalizePerms(body?.permissions || {});
+    const uiMeta = { packId: pack?.id || "", category, name, goal: persona };
+    const defaultTpl = recommendMobileUiTemplate(uiMeta);
+    const mobileUi = normalizeMobileUi(
+      body?.mobileUi && typeof body.mobileUi === "object"
+        ? body.mobileUi
+        : (body?.uiTemplateId ? { templateId: body.uiTemplateId } : { templateId: defaultTpl.id }),
+      uiMeta
+    );
 
-    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere, avatar_url, style_preset, connectors_json, onboarding_done, proactive_on, permissions_json, active, version, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?)`)
-      .run(id, user.id, name, roleTitle, persona, category, icon, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(perms), nowSql(), nowSql());
+    q(`INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere, avatar_url, style_preset, connectors_json, onboarding_done, proactive_on, mobile_ui_json, permissions_json, active, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`)
+      .run(id, user.id, name, roleTitle, persona, category, icon, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(mobileUi), JSON.stringify(perms), 1, nowSql(), nowSql());
 
     const starters = Array.isArray(body?.starterModules) && body.starterModules.length ? body.starterModules : (source?.starterModules || [
       { slug: "genel-kayitlar", title: `${name} Kayıtları`, kind: "custom", description: "Konuşarak tutulan iş ve ölçüm kayıtları", fields: [{ key: "not", label: "Not", type: "text" }], kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık", op: "open" }] },
@@ -568,7 +586,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     });
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
       .run(user.id, id, "dot", "text", intro, JSON.stringify(welcomeSurface), JSON.stringify(welcomeA2ui));
-    audit(user.id, id, "agent_created", `Yeni Dot üretildi: ${name} (${starters.length} başlangıç modülü)`);
+    audit(user.id, id, "agent_created", `Yeni Dot üretildi: ${name} (${starters.length} başlangıç modülü · ${mobileUi.templateId})`);
 
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(id), true) };
   });
@@ -589,10 +607,70 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const proactiveOn = body.proactiveOn !== undefined ? (body.proactiveOn ? 1 : 0) : (a.proactive_on !== 0 ? 1 : 0);
     const accent = body.accent !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.accent)) ? String(body.accent) : a.accent;
     const perms = body.permissions ? normalizePerms(body.permissions) : normalizePerms(jparse(a.permissions_json, {}));
-    q(`UPDATE dot_agents SET name=?, role_title=?, persona=?, accent=?, voice_style=?, atmosphere=?, avatar_url=?, style_preset=?, connectors_json=?, onboarding_done=?, proactive_on=?, permissions_json=?, active=?, updated=? WHERE id=?`)
-      .run(name, roleTitle, persona, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(perms), active, nowSql(), a.id);
+    const curUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name, goal: persona });
+    const nextUi = body.mobileUi !== undefined
+      ? normalizeMobileUi(body.mobileUi, { category: a.category, name, goal: persona })
+      : body.uiTemplateId !== undefined
+        ? normalizeMobileUi({ templateId: body.uiTemplateId }, { category: a.category, name, goal: persona })
+        : curUi;
+    q(`UPDATE dot_agents SET name=?, role_title=?, persona=?, accent=?, voice_style=?, atmosphere=?, avatar_url=?, style_preset=?, connectors_json=?, onboarding_done=?, proactive_on=?, mobile_ui_json=?, permissions_json=?, active=?, updated=? WHERE id=?`)
+      .run(name, roleTitle, persona, accent, voiceStyle, atmosphere, avatarUrl, stylePreset, JSON.stringify(connectors), onboardingDone, proactiveOn, JSON.stringify(nextUi), JSON.stringify(perms), active, nowSql(), a.id);
     audit(user.id, a.id, "agent_updated", `Dot ayarları ve güvenlik izinleri güncellendi: ${name}`);
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
+  });
+
+  // Mobil telefon arayüzünü hazır şablonla değiştirme veya ajanla konuşarak evrimleştirme
+  route("PATCH", "/api/dot-factory/agents/:id/mobile-ui", ({ user, params, body }) => {
+    const a = ownAgent(user, params.id);
+    const meta = { category: a.category, name: a.name, goal: a.persona };
+    const curUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), meta);
+    let nextRaw = { ...curUi, tabs: [...curUi.tabs], quickActions: curUi.quickActions.map((x) => ({ ...x })) };
+    let summary = `Telefon arayüzü güncellendi (${curUi.templateName}).`;
+
+    if (body?.templateId && body.templateId !== curUi.templateId) {
+      const pickedTpl = MOBILE_UI_TEMPLATES.find((t) => t.id === body.templateId);
+      if (pickedTpl) {
+        nextRaw = {
+          ...nextRaw,
+          templateId: pickedTpl.id,
+          surfaceTheme: pickedTpl.surfaceTheme,
+          density: pickedTpl.density,
+          showOrb: pickedTpl.showOrb,
+          showKpis: pickedTpl.showKpis,
+          tabs: [...pickedTpl.tabs],
+          quickActions: pickedTpl.quickActions.map((x) => ({ ...x })),
+        };
+        summary = `Hazır arayüz seçildi: “${pickedTpl.name}”`;
+      }
+    }
+    if (body?.surfaceTheme !== undefined) nextRaw.surfaceTheme = body.surfaceTheme;
+    if (body?.density !== undefined) nextRaw.density = body.density;
+    if (body?.greeting !== undefined) nextRaw.greeting = body.greeting;
+    if (body?.showOrb !== undefined) nextRaw.showOrb = body.showOrb;
+    if (body?.showKpis !== undefined) nextRaw.showKpis = body.showKpis;
+    if (Array.isArray(body?.tabs)) nextRaw.tabs = body.tabs;
+    if (Array.isArray(body?.quickActions)) nextRaw.quickActions = body.quickActions;
+    if (body?.addAction && typeof body.addAction === "object") {
+      const lbl = clip(body.addAction.label, 34);
+      const cmd = clip(body.addAction.command || `${lbl} işlemini başlat`, 180);
+      if (lbl.length >= 2 && !nextRaw.quickActions.some((x) => x.label.toLocaleLowerCase("tr") === lbl.toLocaleLowerCase("tr"))) {
+        if (nextRaw.quickActions.length >= 6) nextRaw.quickActions.pop();
+        nextRaw.quickActions.push({ label: lbl, command: cmd });
+        summary = `“${lbl}” hızlı aksiyonu telefon ekranına eklendi`;
+      }
+    }
+
+    let finalUi = normalizeMobileUi(nextRaw, meta);
+    if (typeof body?.command === "string" && body.command.trim().length >= 2) {
+      const evolved = evolveMobileUiFromCommand(finalUi, clip(body.command, 300), meta);
+      finalUi = evolved.mobileUi;
+      summary = evolved.summary;
+    }
+
+    const stamp = nowSql();
+    q("UPDATE dot_agents SET mobile_ui_json=?, version=version+1, updated=? WHERE id=?").run(JSON.stringify(finalUi), stamp, a.id);
+    audit(user.id, a.id, "ui_evolved", clip(summary, 240));
+    return { ok: true, mobileUi: finalUi, summary, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
   });
 
   // Proaktif öneriler (ajanın bağdaştırıcıları, modülleri ve açık kayıtlarına göre sinyaller)
@@ -960,6 +1038,31 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           { id: "solve_cloud", label: "7/24 Takip Rutini Kur", kind: "open_view", target: "bulut", tone: "ghost" },
         ],
         meta: { ...(mv ? { moduleId: mv.id, version: mv.version } : {}), kind: "solve_problem" }
+      });
+    } else if (intent.type === "evolve_ui") {
+      const uiMeta = { category: a.category, name: a.name, goal: a.persona };
+      const curUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), uiMeta);
+      const evolved = evolveMobileUiFromCommand(curUi, text, uiMeta);
+      q("UPDATE dot_agents SET mobile_ui_json=?, version=version+1, updated=? WHERE id=?")
+        .run(JSON.stringify(evolved.mobileUi), nowSql(), a.id);
+      audit(user.id, a.id, "ui_evolved", clip(evolved.summary, 240));
+      reply = `Telefon uygulamanın arayüzünü güncelledim: ${evolved.summary}. Canlı önizlemeyi “Telefon Uygulaması & Arayüz” sekmesinden deneyebilirsin.`;
+      surface = { kind: "mobile_ui", title: evolved.mobileUi.templateName, mobileUi: evolved.mobileUi };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "Mobil Arayüz Evrimi",
+        title: evolved.mobileUi.templateName,
+        subtitle: evolved.summary,
+        kpis: [
+          { label: "Tema", value: evolved.mobileUi.surfaceTheme === "light" ? "Gündüz" : "Gece" },
+          { label: "Kısayol", value: String(evolved.mobileUi.quickActions.length) },
+        ],
+        items: evolved.mobileUi.quickActions.map((qa) => ({ title: qa.label, subtitle: qa.command, badge: "Düğme", tone: "ok" })),
+        actions: [
+          { id: "open_phone_tab", label: "Telefon Önizlemesini Aç", kind: "open_view", target: "telefon", tone: "primary" },
+          { id: "open_cloud_tab", label: "Kur & İndir (PWA)", kind: "open_view", target: "bulut", tone: "ghost" },
+        ],
+        meta: { kind: "evolve_ui", version: (a.version || 1) + 1 }
       });
     } else {
       // Genel sohbet veya AI destekli yönlendirme

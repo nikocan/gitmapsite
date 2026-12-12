@@ -57,7 +57,9 @@ test("buildPublishedWebPageHtml, buildStandaloneLauncherHtml ve buildAgentPwaMan
     manifestUrl: "https://api.gitmapp.com/api/dot-factory/agents/DA_TEST/pwa-manifest?t=abc",
     themeColor: "#2563eb",
   });
-  assert.ok(!launcher.includes("<script>"));
+  assert.ok(!launcher.includes("Bot <script>"));
+  assert.ok(launcher.includes("Bot script"));
+  assert.ok(launcher.includes('id="pane-3"'));
   assert.ok(launcher.includes("apple-mobile-web-app-capable"));
   assert.ok(launcher.includes("Ana Ekrana Ekle"));
 
@@ -381,6 +383,58 @@ test("canlı posta özeti köprüsü ve şifreli P-256 ECDH Web Push gönderimi 
   assert.equal(pushCalls.length, 2);
   assert.ok(pushCalls.every((c) => c.len > 0 && c.headers["Content-Encoding"] === "aes128gcm"));
   assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_push_devices WHERE user_id='U_MAIL'").get().n, 1, "410 yanıtı veren cihaz otomatik silinmeli");
+
+  cloud.close();
+  db.close();
+});
+
+test("v7.7.0: POST /api/dot-factory/autopilot tek adımla ajan + mobil arayüz + 7/24 bulut + 4 sekmeli HTML paketi üretir", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT);
+    CREATE TABLE dot_agents(id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, role_title TEXT DEFAULT '', persona TEXT DEFAULT '', category TEXT DEFAULT 'ozel', connectors_json TEXT DEFAULT '{}', active INTEGER DEFAULT 1, updated TEXT);
+    CREATE TABLE dot_modules(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT, kind TEXT, description TEXT, schema_json TEXT, kpis_json TEXT, version INTEGER DEFAULT 1, created TEXT, updated TEXT);
+    CREATE TABLE dot_records(id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT, title TEXT, status TEXT, amount_kurus INTEGER DEFAULT 0, data_json TEXT, source TEXT, archived INTEGER DEFAULT 0, created TEXT, updated TEXT);
+    CREATE TABLE dot_factory_turns(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, role TEXT, channel TEXT, text TEXT, surface_json TEXT, a2ui_json TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT);
+  `);
+  db.prepare("INSERT INTO users(id, email) VALUES('U_AUTO', 'acemi@gitmapp.test')").run();
+  db.prepare("INSERT INTO users(id, email) VALUES('U_OTHER', 'baska@gitmapp.test')").run();
+
+  const routes = new Map();
+  const cloud = registerPersonalAgentCloud({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    isAdmin: () => false,
+    interval: 0,
+  });
+
+  const autopilotRoute = routes.get("POST /api/dot-factory/autopilot");
+  assert.ok(autopilotRoute, "autopilot rotası kayıtlı olmalı");
+
+  await assert.rejects(() => autopilotRoute({ user: null, body: { goal: "Yardımcı ajan" } }), /401|giriş/i);
+
+  const res = await autopilotRoute({
+    user: { id: "U_AUTO" },
+    body: { goal: "Saha satış QR teklif ve müşteri takibi yapan kişisel ajan kur", name: "Saha Yıldızı" },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.agent.name, "Saha Yıldızı");
+  assert.equal(res.agent.mobileUi.templateId, "saha-hizli");
+  assert.ok(Array.isArray(res.modules) && res.modules.length >= 1);
+  assert.equal(res.routines.length, 2);
+  assert.equal(res.stepsSummary.length, 5);
+  assert.ok(res.mobileBundle.standaloneHtml.includes('data-tab="0"'));
+  assert.ok(res.mobileBundle.standaloneHtml.includes('id="pane-3"'));
+  assert.ok(res.mobileBundle.standaloneHtml.includes("kaynak=mobil"));
+  assert.equal(res.mobileBundle.mobileUi.templateId, "saha-hizli");
+
+  const bundleRoute = routes.get("GET /api/dot-factory/agents/:id/mobile-bundle");
+  const ownerBundle = bundleRoute({ user: { id: "U_AUTO" }, params: { id: res.agent.id } });
+  assert.equal(ownerBundle.mobileUi.templateId, "saha-hizli");
+  assert.throws(() => bundleRoute({ user: { id: "U_OTHER" }, params: { id: res.agent.id } }), /404|bulunamadı/);
 
   cloud.close();
   db.close();

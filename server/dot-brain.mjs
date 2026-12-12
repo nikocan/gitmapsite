@@ -82,7 +82,10 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
   { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile görsel, şeffaf varlık veya SVG katmanlı tasarım üretir." },
   { name: "uzamsal_duzen", risk: 1, auto: true, summary: "Çalışma sahnesi düzenini günceller." },
-  { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
+  { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." },
+  { name: "kisisel_ajan_otopilot_kur", risk: 1, auto: true, summary: "Tek komutla kişisel ajan, önerilen mobil arayüz şablonu, 7/24 bulut rutinleri ve telefon PWA paketini uçtan uca kurar." },
+  { name: "kisisel_ajan_arayuz_gelistir", risk: 1, auto: true, summary: "Kişisel ajanın mobil arayüz şablonunu, temasını, sekmelerini veya hızlı eylemlerini sesli/doğal dille geliştirir." },
+  { name: "kisisel_ajan_paketle_ve_indir", risk: 1, auto: true, summary: "Kişisel ajanı cep telefonuna kurulabilir PWA ve tek dosyalı interaktif HTML uygulaması olarak paketler ve indirir." }
 ]);
 
 const SAFE_SELECTOR = /^[a-zA-Z0-9_.\-#\[\]="'\s:,-]{1,120}$/;
@@ -297,6 +300,9 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
       "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",
       "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır.",
+      "Kullanıcı acemi bile olsa 'kişisel ajanımı kur / oluştur / telefonuma indirilebilir yap / hepsini ayarla' dediğinde kisisel_ajan_otopilot_kur aracını çağır: tek seferde uygun mobil arayüz şablonunu seç, 7/24 bulutu ve başlangıç modüllerini kur, ardından #dot-fabrika?agent=<id>&sekme=telefon önizlemesini aç.",
+      "Kullanıcı telefon arayüzünü değiştirmek istediğinde ('gündüz sade yap', 'hızlı tahsilat ekle', 'komuta kartı şablonuna geç') kisisel_ajan_arayuz_gelistir aracını çağır.",
+      "Kullanıcı ajanı telefona indirmek, QR veya PWA kurulum paketi istediğinde kisisel_ajan_paketle_ve_indir aracını çağır (hemen indir derse autoDownload: true ver).",
       "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
@@ -330,6 +336,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.'
     ] : []),
     'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
+    'Kullanıcı acemi bile olsa kişisel ajanını tek seferde oluşturmak, mobil arayüzünü hazırlamak ve 7/24 bulut + telefon paketini kurmak isterse uiActions içine {"type":"personal_agent_autopilot","goal":"kısa hedef","name":"ajan adı","templateId":"orb-ses|komuta-kart|saha-hizli|vitrin-kreator|gunduz-sade","surfaceTheme":"dark|light","label":"Kişisel ajan otopilot kurulumu"} ve {"type":"navigate","view":"dot-fabrika","label":"Kişisel Ajan Stüdyosunu aç"} ekle.',
+    'Kullanıcı hazır veya yeni ajanının telefon uygulamasını indirmek isterse uiActions içine {"type":"personal_agent_download","agentId":"ajan-id","autoDownload":true,"label":"Telefon uygulamasını indir"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }
@@ -408,6 +416,29 @@ function sanitizeUiActions(rawActions) {
       out.push({ type: "branch_inspect", ...(appId ? { appId } : {}), label: label || "Dallar ve PR durumu inceleniyor" });
     } else if (act.type === "run_ops_scan") {
       out.push({ type: "run_ops_scan", label: label || "Operasyon ve SLA taraması yapılıyor" });
+    } else if (act.type === "personal_agent_autopilot") {
+      const goal = clip(act.goal || act.prompt || label, 400);
+      if (goal) {
+        const templateId = ["orb-ses", "komuta-kart", "saha-hizli", "vitrin-kreator", "gunduz-sade"].includes(String(act.templateId || ""))
+          ? String(act.templateId)
+          : "";
+        const surfaceTheme = act.surfaceTheme === "light" || act.surfaceTheme === "dark" ? act.surfaceTheme : "";
+        out.push({
+          type: "personal_agent_autopilot",
+          goal,
+          name: clip(act.name, 80),
+          templateId,
+          surfaceTheme,
+          label: label || "Kişisel ajan otopilotu başlatılıyor"
+        });
+      }
+    } else if (act.type === "personal_agent_download") {
+      out.push({
+        type: "personal_agent_download",
+        agentId: clip(act.agentId, 128),
+        autoDownload: act.autoDownload !== false,
+        label: label || "Kişisel ajan telefon paketi indiriliyor"
+      });
     }
   }
   return out;
