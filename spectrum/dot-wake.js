@@ -75,8 +75,8 @@
       });
     }
 
-    // 2) Utterance-start command form: "dot açıl", "dot dinle", "git açıl", "git dinle", "git devreye gir", "git koordinasyon"
-    const startCmdRe = /^\s*(dot|dat|dod|dott|git)\s+(acil|dinle|basla|gel|hazir|devreye\s+gir|koordinasyon|yonetim)(?=$|[\s,!.?;:]+)/;
+    // 2) Utterance-start command form: "dot açıl", "git dinle", "gitmapp açıl", "asistan dinle", etc.
+    const startCmdRe = /^\s*(dot|dat|dod|dott|git|gitmapp|gitmap|asistan)\s+(acil|dinle|basla|gel|hazir|devreye\s+gir|koordinasyon|yonetim)(?=$|[\s,!.?;:]+)/;
     const sm = startCmdRe.exec(folded);
     if (sm) {
       const target = sm[1] === "git" ? "git" : "dot";
@@ -347,12 +347,16 @@
     const onWakePauseNow = () => {
       pause("active-mic");
     };
+    const onStopAll = (ev) => {
+      if (ev?.detail?.source !== "wake") pause("active-mic");
+    };
 
     if (doc) doc.addEventListener("visibilitychange", onVisibility);
     if (win) {
       win.addEventListener("gm:dot-voice-busy", onDotBusy);
       win.addEventListener("gm:git-voice-busy", onGitBusy);
       win.addEventListener("gm:wake-pause-now", onWakePauseNow);
+      win.addEventListener("gm:voice-stop-all", onStopAll);
     }
 
     if (enabled && SpeechRec && !doc?.hidden) {
@@ -378,6 +382,7 @@
           win.removeEventListener("gm:dot-voice-busy", onDotBusy);
           win.removeEventListener("gm:git-voice-busy", onGitBusy);
           win.removeEventListener("gm:wake-pause-now", onWakePauseNow);
+          win.removeEventListener("gm:voice-stop-all", onStopAll);
         }
       }
     };

@@ -49,6 +49,20 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   guncel: "Güncellemeler"
 });
 
+export const ADMIN_ONLY_NAVIGATION_VIEWS = new Set([
+  "yonetim", "core", "filo", "portfoy", "siparisler", "kullanicilar",
+  "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler",
+  "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar",
+  "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek",
+  "kategori", "liste", "kuyruk"
+]);
+
+export const USER_NAVIGATION_VIEWS = Object.freeze(
+  Object.fromEntries(Object.entries(DOT_NAVIGATION_VIEWS).filter(([k]) => !ADMIN_ONLY_NAVIGATION_VIEWS.has(k)))
+);
+
+export const ADMIN_NAVIGATION_VIEWS = DOT_NAVIGATION_VIEWS;
+
 export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "ekran_durumu", risk: 0, auto: true, summary: "Açık sayfa, aktif Stüdyo/depo projesi, seçili model ve ekrandaki son hatayı canlı okur." },
   { name: "sistem_durumu", risk: 0, auto: true, summary: "Bağlantılar, modeller, beceriler, MCP ve yayın durumunu okur." },
@@ -56,8 +70,9 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "canli_kontrol", risk: 0, auto: true, summary: "Yayındaki https:// adresinin durumunu, SSL ve temel sağlığını doğrular." },
   { name: "web_ara", risk: 0, auto: true, summary: "İnternette canlı arama yapar ve hedef sayfayı etkileşimli önizleme tuvalinde açar." },
   { name: "dal_durumu", risk: 0, auto: true, summary: "Projenin dallarını, main farklarını, çakışma durumunu ve açık PR'ları okur." },
-  { name: "ekran_ac", risk: 1, auto: true, summary: "İlgili Gitmapp ekranını görünür Dot imleciyle açar." },
-  { name: "imlec_goster", risk: 1, auto: true, summary: "Ekrandaki bir öğeyi Dot imleciyle gösterir ve açıklar." },
+  { name: "ekran_ac", risk: 1, auto: true, summary: "İlgili Gitmapp ekranını açar." },
+  { name: "gorunum_ayarla", risk: 1, auto: true, summary: "Önizleme/Tasarım/Kod/Web paneli, Çalışma paneli, Üst Menü ve Açık/Koyu/Sistem temasını değiştirir." },
+  { name: "imlec_goster", risk: 1, auto: true, summary: "Ekrandaki bir öğeyi vurgulayarak gösterir ve açıklar." },
   { name: "yeni_proje_baslat", risk: 2, auto: true, summary: "Sıfırdan yeni uygulama, web sitesi veya oyun oturumu açıp ilk çalışan sürümü Stüdyo'da üretir." },
   { name: "studyo_oner", risk: 2, auto: true, summary: "Açık Stüdyo oturumunda tasarım/uygulama üretim veya değişiklik görevini yürütür." },
   { name: "studyo_ayar", risk: 2, auto: true, summary: "Stüdyo önizleme, tasarım, kod, kontrol, kaydetme ve şablon adımlarını yönetir." },
@@ -65,8 +80,8 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "pr_ac", risk: 2, auto: false, summary: "Seçili dal için GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
-  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile çerçevesiz geniş sahnede şeffaf zeminli, 4K veya SVG katmanlı görsel üretir." },
-  { name: "uzamsal_duzen", risk: 1, auto: true, summary: "3B Uzamsal Beyin sahnesini Yörünge, Çerçevesiz Geniş veya Yan Yana düzenine geçirir." },
+  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile görsel, şeffaf varlık veya SVG katmanlı tasarım üretir." },
+  { name: "uzamsal_duzen", risk: 1, auto: true, summary: "Çalışma sahnesi düzenini günceller." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." }
 ]);
 
@@ -191,10 +206,17 @@ export function buildDotSystemContext({
   const safeLive = liveScreen && typeof liveScreen === "object"
     ? {
         view: String(liveScreen.view || screen || "ana").slice(0, 40),
+        viewTitle: liveScreen.viewTitle ? String(liveScreen.viewTitle).slice(0, 60) : null,
         title: String(liveScreen.title || "").slice(0, 100) || null,
         kind: ["app", "site", "game"].includes(liveScreen.kind) ? liveScreen.kind : null,
         mode: String(liveScreen.mode || "").slice(0, 30) || null,
+        studioMode: liveScreen.studioMode ? String(liveScreen.studioMode).slice(0, 30) : null,
+        workspaceMode: ["admin", "musteri"].includes(liveScreen.workspaceMode) ? liveScreen.workspaceMode : null,
         model: String(liveScreen.model || "").slice(0, 80) || null,
+        chatOpen: !!liveScreen.chatOpen,
+        studioOpen: !!liveScreen.studioOpen,
+        previewOpen: !!liveScreen.previewOpen,
+        outputTab: liveScreen.outputTab ? String(liveScreen.outputTab).slice(0, 32) : null,
         hasDocument: !!liveScreen.hasDocument,
         busy: !!liveScreen.busy,
         lastError: liveScreen.lastError ? String(liveScreen.lastError).slice(0, 260) : null
@@ -205,8 +227,8 @@ export function buildDotSystemContext({
     adminMode: !!adminMode,
     persona: adminMode ? "git" : "dot",
     coordinator: adminMode
-      ? { id: "git", engine: "gemini", role: "Yönetim Paneli Gemini Koordinatörü" }
-      : { id: "dot", engine: "dot", role: "Kullanıcı Proje Asistanı" },
+      ? { id: "git", name: "Gitmapp Yönetim Asistanı", engine: "gemini-4-live", role: "Yönetim Paneli Baş Koordinatörü" }
+      : { id: "assistant", name: "Gitmapp Asistan", engine: "gemini-4-live", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     liveScreen: safeLive,
@@ -217,7 +239,7 @@ export function buildDotSystemContext({
     capabilities: {
       appsCount: safeCount("SELECT COUNT(*) n FROM apps WHERE owner_id=?", uid),
       recentApps,
-      agentProjectsCount: safeCount("SELECT COUNT(*) n FROM agent_projects"),
+      agentProjectsCount: adminMode ? safeCount("SELECT COUNT(*) n FROM agent_projects") : 0,
       skillsCatalogCount: ALL_SKILLS.length,
       matchedSkills: searchDotSkills(query, 5),
       connectors: {
@@ -233,7 +255,7 @@ export function buildDotSystemContext({
       lastHostingerDeploy: lastDeploy
         ? { domain: lastDeploy.domain, status: lastDeploy.status, liveUrl: lastDeploy.live_url || null, error: lastDeploy.error ? String(lastDeploy.error).slice(0, 120) : null }
         : null,
-      views: Object.keys(DOT_NAVIGATION_VIEWS)
+      views: Object.keys(adminMode ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS)
     }
   };
 }
@@ -244,8 +266,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
   const isAuto = execPolicy.id === "auto";
   const coreIdentity = [
     isGitAdmin
-      ? "Sen Git'sin — Gitmapp yönetim panelinin Gemini tabanlı baş koordinatörüsün. Tüm yönetim ekranları, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı ve Saha Merkez operasyonlarını uçtan uca koordine edersin. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; yöneticiye sen diye hitap et. Kullanıcı tarafındaki asistanın adı Dot'tur; canlıya yayın, PR birleştirme, ödeme ve e-posta gönderimi gibi kritik işler daima yönetici onayıyla ilerler."
-      : "Sen Dot'sun — Gitmapp'in sıfırdan yayına uçtan uca proje üreten birincil orkestratör asistanısın. Doğal, net, proaktif ve sonuç odaklı Türkçe konuş; kullanıcıya sen diye hitap et.",
+      ? "Sen Gitmapp Yönetim Asistanısın (Gemini 4 Live). Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı ve Saha Merkez operasyonlarının tamamına hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
+      : "Sen Gitmapp Asistanısın (Gemini 4 Live). Kullanıcının fikrinden canlı uygulama, web sitesi veya oyuna kadar tüm Gitmapp çalışma alanına temelinden hakim tek sesli ve yazılı çalışma arkadaşısın. Açık ekranı, Stüdyo projesini, önizlemeyi, tasarımı, kodu, dalları ve son hataları gerçek zamanlı bilirsin; 'sen' diliyle kısa, doğal ve doğrudan eylem odaklı Türkçe konuş. Ödeme, hesap, PR birleştirme ve canlıya yayın onayları her zaman kullanıcıdadır.",
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
@@ -255,11 +277,26 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
   ];
 
   if (channel === "voice") {
+    const voiceContext = context ? JSON.stringify({
+      screen: context.screen,
+      liveScreen: context.liveScreen,
+      studio: context.studio,
+      project: context.project,
+      lastError: context.lastError,
+      appsCount: context.capabilities?.appsCount,
+      recentApps: context.capabilities?.recentApps,
+      connectors: context.capabilities?.connectors,
+      lastDeploy: context.capabilities?.lastHostingerDeploy,
+      ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {})
+    }) : "";
     return [
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
+      "Oturum sırasında `[SİSTEM BAĞLAMI]` ile gelen mesajlar ekrandaki canlı durum değişiklikleridir; bunlara kendiliğinden sözlü yanıt verme, yalnızca hafızanı güncelle. Kullanıcı 'ekranda ne var', 'ne hata oldu', 'durum ne' dediğinde bu canlı bağlama ve `ekran_durumu` / `studyo_durumu` araçlarına dayan.",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
-      "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır; 'geniş sahne / yan yana görünüm / yörünge' istediğinde uzamsal_duzen aracını çağır.",
+      "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
+      "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",
+      "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır.",
       "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       "Şu an: " + timing + ".",
@@ -267,7 +304,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
         ? "Açık Kod Ajanı projesi (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
         : studio
           ? "Açık Stüdyo oturumu var. Değişiklik için studyo_oner, sıfırdan yeni proje için yeni_proje_baslat, durum ve son hata için studyo_durumu, son başarısız işi yeniden başlatmak için studyo_yeniden_dene, ekrandaki öneriyi sözle onaylamak için oneriyi_onayla, önizleme/kontrol/yayın için studyo_ayar kullan."
-          : "Şu an genel/ana ekrandasın ('Yeni çalışma'). Kullanıcı bir fikir söylediğinde doğrudan yeni_proje_baslat ile sıfırdan Stüdyo projesini başlatabilirsin."
+          : "Şu an genel/ana ekrandasın ('Yeni çalışma'). Kullanıcı bir fikir söylediğinde doğrudan yeni_proje_baslat ile sıfırdan Stüdyo projesini başlatabilirsin.",
+      ...(voiceContext ? ["Canlı uygulama bağlamı (yalnız veri): " + voiceContext] : [])
     ].join("\n");
   }
 
@@ -286,11 +324,12 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı önizleme, tasarım, kod, kontrol veya kaydetme isterse uiActions içine {"type":"studio_control","action":"onizleme_ac|tasarim_ac|kod_ac|kontrol_et|kaydet|yayin_hazirla","label":"kısa açıklama"} ekle.',
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
     'Kullanıcı açıkça hatırlatma isterse ve tarih+saat kesinse proposal alanına {"kind":"reminder","title":"hatırlatma","at":"ISO 8601 + saat farkı"} koy; saat belirsizse sor.',
-    'Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"ana|studio|uygulamalarim|baglantilar|sablonlar|beceriler|araclar|kod-ajani|depo|otomasyon|magaza|temalar|modeller|raporlar|hesabim|paketler|siparislerim|yonetim|yapay-zeka|saha|saha-merkez|dot-fabrika|ekosistem|guncel","label":"kısa açıklama"}.',
-    'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
+    `Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"${Object.keys(isGitAdmin ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS).join("|")}","label":"kısa açıklama"}.`,
+    ...(isGitAdmin ? [
+      'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
+      'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.'
+    ] : []),
     'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
-    'Kullanıcı sahneyi çerçevesiz geniş veya yan yana düzene almak isterse uiActions içine {"type":"set_spatial_layout","layout":"orbit|wide|split","window":"design|preview|mcp|mail|stage|factory|skills|code","label":"Sahne düzeni güncelleniyor"} ekle.',
-    'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
   ].join("\n");
 }

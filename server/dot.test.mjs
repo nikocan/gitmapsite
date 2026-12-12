@@ -711,13 +711,13 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   const adminCtx = callAdmin("GET", "/context");
   assert.equal(adminCtx.persona, "git");
   assert.equal(adminCtx.context.persona, "git");
-  assert.equal(adminCtx.context.coordinator.engine, "gemini");
+  assert.equal(adminCtx.context.coordinator.engine, "gemini-4-live");
 
   const adminChat = await callAdmin("POST", "/chat", { id: "git-chat-1", text: "Filo ve SLA durumunu özetle" });
   assert.equal(adminChat.persona, "git");
   assert.equal(adminChat.text, "Git Gemini koordinasyonu hazır.");
   assert.equal(calls.at(-1).kind, "git-gemini");
-  assert.match(calls.at(-1).system, /Sen Git'sin/);
+  assert.match(calls.at(-1).system, /Gitmapp Yönetim Asistanısın/);
 
   failAdminPrimary = true;
   const adminFailover = await callAdmin("POST", "/chat", { id: "git-chat-2", text: "Siparişleri kontrol et" });
@@ -729,7 +729,7 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   assert.equal(userChat.persona, "dot");
   assert.equal(userChat.text, "Dot yanıtı hazır.");
   assert.equal(calls.at(-1).kind, "dot");
-  assert.match(calls.at(-1).system, /Sen Dot'sun/);
+  assert.match(calls.at(-1).system, /Gitmapp Asistanısın/);
 
   await callAdmin("POST", "/voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "filo" });
   const tools = JSON.parse(requests[0].options.body.get("session")).tools.map(x => x.name);
@@ -742,6 +742,72 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   const nonOrchTools = JSON.parse(requests[1].options.body.get("session")).tools.map(x => x.name);
   assert.ok(!nonOrchTools.includes("gorsel_uret_nb3"));
   assert.ok(!nonOrchTools.includes("uzamsal_duzen"));
+});
+
+test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletimi", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, html TEXT, github_repo TEXT);
+    CREATE TABLE user_keys(user_id TEXT, provider TEXT, enc TEXT, PRIMARY KEY(user_id, provider));
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(other.id, other.email, 1);
+  db.prepare("INSERT INTO agent_projects VALUES(?,?)").run(project.id, project.title);
+
+  const routes = new Map();
+  const captured = [];
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); };
+
+  registerDot({
+    db,
+    need,
+    route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: () => [],
+    geminiKeys: () => ["gem-key-1"],
+    geminiBaseUrl: () => "https://mock-gemini.example",
+    model: () => "gpt-realtime-2.1",
+    interval: 0,
+    clock: () => start,
+    isAdmin: user => user?.id === admin.id,
+    encKey: v => "e:" + v,
+    decKey: v => v.slice(2),
+    chatDot: async () => "ok",
+    capabilities: { workspace: true, mail: true },
+    fetchImpl: async (url, options) => {
+      captured.push({ url: String(url), body: JSON.parse(options.body) });
+      return new Response(JSON.stringify({ name: "auth_tokens/live-role-1", expireTime: "2026-12-12T22:00:00Z" }), { status: 200 });
+    },
+    codeAgent: { project: id => (id === project.id ? project : null), sessions: { create() { return {}; }, message() { return {}; }, view() { return null; }, answer() {}, stop() {} } },
+    userPrefix: "/api/dot"
+  });
+
+  const userLive = routes.get("POST /api/dot/live-token");
+  await userLive({ user: other, body: { screen: "studio" }, params: {}, url: new URL("http://localhost/api/dot/live-token") });
+  const userSetup = captured[0].body.bidiGenerateContentSetup;
+  const userToolNames = userSetup.tools[0].functionDeclarations.map(f => f.name);
+  assert.ok(userSetup.model.includes("gemini-4-live"));
+  assert.ok(userToolNames.includes("gorunum_ayarla"));
+  assert.ok(userToolNames.includes("web_ara"));
+  assert.ok(!userToolNames.includes("kod_oner"));
+  assert.ok(!userToolNames.includes("sla_tara"));
+  assert.ok(!userToolNames.includes("mail_kutusu_getir"));
+  assert.ok(!userToolNames.includes("uzamsal_duzen"));
+
+  const adminLive = routes.get("POST /api/admin/dot/live-token");
+  await adminLive({ user: admin, body: { project: project.id, screen: "filo", resumptionHandle: "h-prev-42" }, params: {}, url: new URL("http://localhost/api/admin/dot/live-token") });
+  const adminSetup = captured[1].body.bidiGenerateContentSetup;
+  const adminToolNames = adminSetup.tools[0].functionDeclarations.map(f => f.name);
+  assert.deepEqual(adminSetup.sessionResumption, { handle: "h-prev-42" });
+  assert.ok(adminToolNames.includes("kod_oner"));
+  assert.ok(adminToolNames.includes("sla_tara"));
+  assert.ok(adminToolNames.includes("mail_kutusu_getir"));
+  assert.ok(adminToolNames.includes("uzamsal_duzen"));
+  assert.ok(adminToolNames.includes("gorunum_ayarla"));
 });
 
 

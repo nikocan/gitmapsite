@@ -64,10 +64,15 @@ function HomePage(props){
  }
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const [listening,setListening]=useState(false),recognition=useRef(null);
- useEffect(()=>()=>{recognition.current?.abort();recognition.current=null},[]);
+ useEffect(()=>{
+  const onStopAll=e=>{if(e?.detail?.source==="home")return;const r=recognition.current;if(r){recognition.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false)}};
+  window.addEventListener("gm:voice-stop-all",onStopAll);
+  return()=>{window.removeEventListener("gm:voice-stop-all",onStopAll);recognition.current?.abort();recognition.current=null};
+ },[]);
  function mic(){
   if(recognition.current){recognition.current.stop();return}
   if(!Speech){props.toast("Bu tarayıcı sesle yazmayı desteklemiyor.");return}
+  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"home"}}));window.dispatchEvent(new CustomEvent("gm:wake-pause-now"))}catch{}
   const session=new Speech();session.lang="tr-TR";session.interimResults=true;
   const prefix=draft.trim()?draft.trimEnd()+" ":"";
   session.onresult=event=>{if(recognition.current===session)updateDraft(prefix+speechText(event.results))};
@@ -1947,6 +1952,11 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const chatScrollRef=useRef(null);const endRef=useRef(null);const recRef=useRef(null);const waitRef=useRef(null);const emptyRef=useRef(0);const taRef=useRef(null);
  useEffect(()=>{if(!visible){R.current.voice=false;setVoice(false);stopAll()}},[visible]);
  useEffect(()=>{
+  const onStopAll=e=>{if(e?.detail?.source==="copilot")return;if(R.current.voice)pauseMic();else stopAll()};
+  window.addEventListener("gm:voice-stop-all",onStopAll);
+  return()=>window.removeEventListener("gm:voice-stop-all",onStopAll);
+ },[]);
+ useEffect(()=>{
   if(!dot)return;
   const pause=()=>{if(document.hidden)pauseMic()};
   const leave=()=>pauseMic();
@@ -2227,6 +2237,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   try{window.GitmappDotAudio?.unlock?.()}catch(e){}
   try{window.dispatchEvent(new CustomEvent("gm:wake-pause-now"))}catch(e){}
   if(R.current.voice){pauseMic();return}
+  try{window.dispatchEvent(new CustomEvent("gm:voice-stop-all",{detail:{source:"copilot"}}))}catch(e){}
   setMicError("");stopSpeak();setVoice(true);R.current.voice=true;emptyRef.current=0;lastHeard.current=null;
   if(R.current.dot&&auth.user&&health?.geminiLive&&window.GitmappGeminiLive?.createGeminiLiveSession&&navigator.mediaDevices?.getUserMedia&&typeof WebSocket==="function"&&(window.AudioContext||window.webkitAudioContext)){
    void startDotLive();return;

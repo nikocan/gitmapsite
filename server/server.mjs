@@ -1571,7 +1571,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!(ttsPlatformKey() || FALLBACK_KEYS.gemini || E.GOOGLE_AI_API_KEY), geminiLive: !!(FALLBACK_KEYS.gemini || E.GOOGLE_AI_API_KEY), aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!(ttsPlatformKey() || FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLive: !!(FALLBACK_KEYS.gemini || E.GEMINI_API_KEY || E.GOOGLE_AI_API_KEY), geminiLiveModel: E.GEMINI_LIVE_MODEL?.trim() || "gemini-4-live", aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && E.GOOGLE_PICKER_API_KEY && E.GOOGLE_CLOUD_PROJECT_NUMBER ? {clientId:CFG.google.id, apiKey:E.GOOGLE_PICKER_API_KEY, appId:E.GOOGLE_CLOUD_PROJECT_NUMBER} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -2506,6 +2506,23 @@ route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
   const rawVoice = String(body.voice || "").trim();
   const voice = ["nova", "alloy", "shimmer", "sage", "coral", "ash", "onyx", "echo", "fable", "ballad", "verse"].includes(rawVoice) ? rawVoice : (E.TTS_VOICE || "nova");
   const model = E.TTS_MODEL || "gpt-4o-mini-tts";
+  const preferGemini = gKeys.length > 0 && (body.provider === "gemini" || (!E.TTS_API_KEY && body.provider !== "openai"));
+  if (preferGemini) {
+    try {
+      const gem = await synthesizeGeminiSpeech({
+        apiKeys: gKeys,
+        baseUrl: geminiApiRoot(),
+        text,
+        voice: rawVoice || voice,
+        model: E.GEMINI_TTS_MODEL?.trim() || ""
+      });
+      res.writeHead(200, { "Content-Type": gem.contentType, "Content-Length": gem.buffer.length, "Cache-Control": "no-store", "X-TTS-Provider": "gemini", ...cors });
+      res.end(gem.buffer);
+      return null;
+    } catch (err) {
+      if (!activeTtsKey || body.provider === "gemini") throw err;
+    }
+  }
   let openAiResp = null;
   if (activeTtsKey) {
     openAiResp = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
@@ -2514,7 +2531,7 @@ route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
       res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors }); res.end(buf); return null;
     }
   }
-  if (gKeys.length > 0) {
+  if (!preferGemini && gKeys.length > 0) {
     const gem = await synthesizeGeminiSpeech({
       apiKeys: gKeys,
       baseUrl: geminiApiRoot(),
@@ -3067,7 +3084,7 @@ function dotOpenAIKeys(user) {
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
 }
 function dotGeminiKeys(user) {
-  const keys = [FALLBACK_KEYS.gemini, E.GOOGLE_AI_API_KEY];
+  const keys = [E.GEMINI_API_KEY, FALLBACK_KEYS.gemini, E.GOOGLE_AI_API_KEY];
   const row = user?.id ? q("SELECT enc FROM user_keys WHERE user_id=? AND provider='gemini'").get(user.id) : null;
   if (row) { try { keys.push(decKey(row.enc)); } catch { } }
   return [...new Set(keys.map(key => key?.trim()).filter(Boolean))];
@@ -3079,7 +3096,7 @@ function resolveGitAdminEngine(user) {
       persona: "git",
       provider: "gemini",
       model: E.GIT_ADMIN_MODEL?.trim() || "gemini-2.5-pro",
-      label: "Gemini",
+      label: "Gemini 4 Live",
       fallbackAvailable: !!CFG.aiKey || dotOpenAIKeys(user).length > 0
     };
   }
@@ -3088,7 +3105,7 @@ function resolveGitAdminEngine(user) {
       persona: "git",
       provider: "gitmapp",
       model: E.GIT_ADMIN_MODEL?.trim() || CFG.aiModel || "gemini-2.5-pro",
-      label: "Gemini · Gitmapp Yönlendirici",
+      label: "Gemini 4 Live · Gitmapp",
       fallbackAvailable: true
     };
   }
@@ -3101,7 +3118,7 @@ function resolveGitAdminEngine(user) {
       fallbackAvailable: true
     };
   }
-  return { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini", fallbackAvailable: false };
+  return { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini 4 Live", fallbackAvailable: false };
 }
 const dotChatFn = async (user, messages) => {
   useAi("dot:" + user.id, 120, false);

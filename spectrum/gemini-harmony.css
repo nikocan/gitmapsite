@@ -153,24 +153,24 @@
  border:1px solid var(--spectrum-line);
 }
 
-/* 5. All Operational Cards, Panels, Lists & Nested Containers Across Every View */
+/* 5. Operational Cards, Panels & Nested Containers */
 :root[data-spectrum] .app.work-shell .view-in :is(.box,.card,.workspace-card,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.erp-bundle,.rep-item,.pj,.ccard,.gallery-tile,.adapter-row,.adp-card,.skl-more,.theme-catalog-card,.spectrum-effect,.gcc-card,.cl-card,.cl-cap,.cl-think,.cl-banner,.edcard,.gcard,.tpl,.st4,.wlog,.studio-result,.studio-resume) {
- background:var(--spectrum-panel)!important;
- border:1px solid var(--spectrum-line)!important;
- color:var(--spectrum-text)!important;
- box-shadow:var(--spectrum-surface-shadow)!important;
+ background:var(--spectrum-panel);
+ border:1px solid var(--spectrum-line);
+ color:var(--spectrum-text);
+ box-shadow:none;
 }
 :root[data-spectrum] .app.work-shell .view-in :is(.box .box,.st,.empty,.hub-empty,.workspace-empty,.foryou,.erp-note,.cs-note,.hub-tech>div,.cl-it.meta,.rep-kind,.rep-kind.calistirma,.bar) {
- background:var(--spectrum-raised)!important;
- border:1px solid var(--spectrum-line)!important;
- color:var(--spectrum-text)!important;
+ background:var(--spectrum-raised);
+ border:1px solid var(--spectrum-line-soft);
+ color:var(--spectrum-text);
 }
 :root[data-spectrum] .app.work-shell .view-in :is(.empty,.hub-empty,.workspace-empty) {
  color:var(--spectrum-muted)!important;
 }
 :root[data-spectrum] .app.work-shell .view-in :is(.card,.ccard,.pj,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.rep-item,.gallery-tile,.adapter-row,.theme-catalog-card,.gcc-card,.tpl,.studio-result,.studio-resume):hover {
- background:color-mix(in srgb,var(--spectrum-raised) 52%,var(--spectrum-panel))!important;
- border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line))!important;
+ background:color-mix(in srgb,var(--spectrum-raised) 52%,var(--spectrum-panel));
+ border-color:color-mix(in srgb,var(--spectrum-accent) 36%,var(--spectrum-line));
 }
 :root[data-spectrum] .app.work-shell .view-in .pj.pj-new {
  background:var(--spectrum-raised)!important;
@@ -209,34 +209,34 @@
 :root[data-spectrum] .work-shell .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang),
 :root[data-spectrum] .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang),
 :root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang) {
- background:var(--spectrum-button-primary)!important;
- color:var(--spectrum-on-action)!important;
- border:1px solid transparent!important;
- border-radius:var(--spectrum-control-radius)!important;
- box-shadow:none!important;
+ background:var(--spectrum-button-primary);
+ color:var(--spectrum-on-action);
+ border:1px solid transparent;
+ border-radius:var(--spectrum-control-radius);
+ box-shadow:none;
 }
 :root[data-spectrum] .work-shell .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled),
 :root[data-spectrum] .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled),
 :root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]):not(.g):not(.ghost):not(.danger):not(.dang):hover:not(:disabled) {
- background:var(--spectrum-button-primary-hover)!important;
- color:var(--spectrum-on-action)!important;
- border-color:transparent!important;
+ background:var(--spectrum-button-primary-hover);
+ color:var(--spectrum-on-action);
+ border-color:transparent;
 }
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost),
 :root[data-spectrum] .btn:is(.g,.ghost),
 :root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost) {
- background:var(--spectrum-button-secondary)!important;
- color:var(--spectrum-text)!important;
- border:1px solid var(--spectrum-line)!important;
- border-radius:var(--spectrum-control-radius)!important;
- box-shadow:none!important;
+ background:var(--spectrum-button-secondary);
+ color:var(--spectrum-text);
+ border:1px solid var(--spectrum-line);
+ border-radius:var(--spectrum-control-radius);
+ box-shadow:none;
 }
 :root[data-spectrum] .work-shell .btn:is(.g,.ghost):hover:not(:disabled),
 :root[data-spectrum] .btn:is(.g,.ghost):hover:not(:disabled),
 :root[data-spectrum] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:is(.g,.ghost):hover:not(:disabled) {
- background:var(--spectrum-button-secondary-hover)!important;
- color:var(--spectrum-text)!important;
- border-color:color-mix(in srgb,var(--spectrum-accent) 38%,var(--spectrum-line))!important;
+ background:var(--spectrum-button-secondary-hover);
+ color:var(--spectrum-text);
+ border-color:color-mix(in srgb,var(--spectrum-accent) 38%,var(--spectrum-line));
 }
 :root[data-spectrum] .work-shell .btn:is(.danger,.dang),
 :root[data-spectrum] .btn:is(.danger,.dang) {
@@ -435,10 +435,7 @@
  }
 }
 
-/* 11. v7.4.0 Borderless Tonal Surface Cohesion */
-:root[data-spectrum] .work-shell :is(.navarr,.shelf-h,.arow-b,.catc,.det-stats,.det-stats div,.card,.tpl-card,.sk-card,.app-card,.box,.adm-panel,.st-panel,.in,.select,.menu,.toast,.ui-dialog:not(.gm-dot-dialog)) {
- border-color:transparent!important;
-}
+/* 11. v7.5.0 Tonal Table Surface Cohesion */
 :root[data-spectrum] .work-shell :is(.tbl,table,.ui-tbl,.adm-tbl,.ord-tbl,.core-tbl,.erp-tbl) {
  border:0!important;
  border-collapse:separate!important;

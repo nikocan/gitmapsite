@@ -95,6 +95,9 @@
     const outTr = sc?.outputTranscription || sc?.output_transcription;
     const modelTurn = sc?.modelTurn || sc?.model_turn;
     const tc = msg.toolCall || msg.tool_call;
+    const tcc = msg.toolCallCancellation || msg.tool_call_cancellation;
+    const sr = msg.sessionResumptionUpdate || msg.session_resumption_update || null;
+    const ga = msg.goAway || msg.go_away || null;
 
     const audioChunks = [];
     const parts = Array.isArray(modelTurn?.parts) ? modelTurn.parts : [];
@@ -122,17 +125,59 @@
         args: fc.args && typeof fc.args === "object" ? fc.args : {}
       }));
 
+    const cancelledIds = Array.isArray(tcc?.ids) ? tcc.ids.map((id) => String(id)).filter(Boolean) : [];
+    const newHandle = sr?.newHandle || sr?.new_handle || "";
+
     return {
       setupComplete: !!(msg.setupComplete || msg.setup_complete),
-      goAway: !!(msg.goAway || msg.go_away),
+      goAway: !!ga,
+      goAwayTimeLeft: typeof (ga?.timeLeft || ga?.time_left) === "string" ? (ga.timeLeft || ga.time_left) : "",
+      resumptionHandle: typeof newHandle === "string" ? newHandle : "",
+      resumable: !!(sr?.resumable),
       interimInputTranscript: typeof interimTr?.text === "string" ? interimTr.text : "",
       inputTranscript: typeof inTr?.text === "string" ? inTr.text : "",
       outputTranscript: typeof outTr?.text === "string" ? outTr.text : "",
+      interactionStatus: typeof (sc?.interactionStatus || sc?.interaction_status) === "string" ? (sc.interactionStatus || sc.interaction_status) : "",
       audioChunks,
       interrupted: !!(sc?.interrupted),
       turnComplete: !!(sc?.turnComplete || sc?.turn_complete),
-      toolCalls
+      toolCalls,
+      toolCallCancellation: cancelledIds
     };
+  }
+
+  const WORKLET_PROCESSOR_CODE = `
+    class GmMicPcmProcessor extends AudioWorkletProcessor {
+      constructor() {
+        super();
+        this._buf = new Float32Array(1024);
+        this._idx = 0;
+      }
+      process(inputs) {
+        const ch = inputs && inputs[0] && inputs[0][0];
+        if (!ch || !ch.length) return true;
+        for (let i = 0; i < ch.length; i++) {
+          this._buf[this._idx++] = ch[i];
+          if (this._idx >= this._buf.length) {
+            const copy = this._buf.slice(0);
+            this.port.postMessage(copy, [copy.buffer]);
+            this._idx = 0;
+          }
+        }
+        return true;
+      }
+    }
+    try { registerProcessor("gm-mic-pcm", GmMicPcmProcessor); } catch {}
+  `;
+
+  function computeRms(float32) {
+    if (!float32 || !float32.length) return 0;
+    let sum = 0;
+    for (let i = 0; i < float32.length; i++) {
+      const v = Number(float32[i]) || 0;
+      sum += v * v;
+    }
+    return Math.min(1, Math.sqrt(sum / float32.length) * 3.5);
   }
 
   function createGeminiLiveSession({
@@ -145,6 +190,9 @@
     onInputTranscript = null,
     onOutputTranscript = null,
     onToolCall = null,
+    onResumptionHandle = null,
+    onGoAway = null,
+    onLevel = null,
     onError = null,
     onClose = null
   } = {}) {
@@ -161,10 +209,23 @@
       try { ac.resume().catch(() => { }); } catch { }
     }
 
+    let outputGain = null;
+    if (ac && typeof ac.createGain === "function") {
+      try {
+        outputGain = ac.createGain();
+        outputGain.gain.value = 1;
+        outputGain.connect(ac.destination);
+      } catch {
+        outputGain = null;
+      }
+    }
+
     let ws = null;
     let stream = null;
     let micSource = null;
     let processor = null;
+    let workletNode = null;
+    let workletUrl = "";
     let zeroGain = null;
     let muted = false;
     let closed = false;
@@ -172,12 +233,50 @@
     let openTimer = null;
     let nextPlayAt = 0;
     let activeTurn = 0;
+    let latestResumptionHandle = "";
+    let goAwayTriggered = false;
+    let lastLevelAt = 0;
     const activeSources = new Set();
+    const cancelledToolIds = new Set();
+
+    const handleAcStateChange = () => {
+      if (!closed && ac && ac.state === "suspended" && typeof ac.resume === "function") {
+        try { ac.resume().catch(() => { }); } catch { }
+      }
+    };
+    if (ac && typeof ac.addEventListener === "function") {
+      try { ac.addEventListener("statechange", handleAcStateChange); } catch { }
+    }
 
     function setState(st) {
       if (!closed) {
         try { onState?.(st); } catch { }
       }
+    }
+
+    function emitLevel(rms) {
+      if (closed || typeof onLevel !== "function") return;
+      const now = Date.now();
+      if (now - lastLevelAt < 65) return;
+      lastLevelAt = now;
+      try { onLevel(muted ? 0 : rms); } catch { }
+    }
+
+    function pushMicFloat32(float32) {
+      if (closed || !setupReady || muted || !ws || ws.readyState !== WS.OPEN) return;
+      if (!float32 || !float32.length) return;
+      emitLevel(computeRms(float32));
+      const int16 = downsampleFloat32ToInt16(float32, ac?.sampleRate || 48000, 16000);
+      if (!int16.length) return;
+      const b64 = int16ToBase64(int16);
+      if (!b64) return;
+      try {
+        ws.send(JSON.stringify({
+          realtimeInput: {
+            audio: { mimeType: "audio/pcm;rate=16000", data: b64 }
+          }
+        }));
+      } catch { }
     }
 
     function clearOutputAudio() {
@@ -199,11 +298,19 @@
       const rate = Math.max(8000, Math.min(96000, Number(sampleRate) || 24000));
       const buf = ac.createBuffer(1, int16.length, rate);
       const ch = buf.getChannelData(0);
-      for (let i = 0; i < int16.length; i++) ch[i] = int16[i] / 32768;
+      let sq = 0;
+      for (let i = 0; i < int16.length; i++) {
+        const s = int16[i] / 32768;
+        ch[i] = s;
+        sq += s * s;
+      }
+      if (typeof onLevel === "function") {
+        try { onLevel(Math.min(1, Math.sqrt(sq / int16.length) * 3)); } catch { }
+      }
 
       const src = ac.createBufferSource();
       src.buffer = buf;
-      src.connect(ac.destination);
+      src.connect(outputGain || ac.destination);
       const now = ac.currentTime;
       const startAt = Math.max(now + 0.01, nextPlayAt);
       nextPlayAt = startAt + buf.duration;
@@ -223,18 +330,33 @@
       }
     }
 
-    function close(reason = "") {
+    function close(reason = "", meta = null) {
       if (closed) return;
       closed = true;
       setupReady = false;
       clearTimeout(openTimer);
       clearOutputAudio();
+      if (ac && typeof ac.removeEventListener === "function") {
+        try { ac.removeEventListener("statechange", handleAcStateChange); } catch { }
+      }
+      try { workletNode?.port?.close?.(); } catch { }
+      try { workletNode?.disconnect(); } catch { }
       try { processor?.disconnect(); } catch { }
       try { micSource?.disconnect(); } catch { }
       try { zeroGain?.disconnect(); } catch { }
+      try { outputGain?.disconnect(); } catch { }
+      if (workletUrl && typeof root.URL?.revokeObjectURL === "function") {
+        try { root.URL.revokeObjectURL(workletUrl); } catch { }
+      }
+      if (root.__gmLiveWorkletRef === workletNode) {
+        root.__gmLiveWorkletRef = null;
+      }
+      workletUrl = "";
+      workletNode = null;
       processor = null;
       micSource = null;
       zeroGain = null;
+      outputGain = null;
       if (stream) {
         try { stream.getTracks().forEach((t) => t.stop()); } catch { }
         stream = null;
@@ -248,38 +370,67 @@
       if (ownsAudioCtx && ac && typeof ac.close === "function") {
         try { ac.close().catch(() => { }); } catch { }
       }
-      try { onClose?.(reason); } catch { }
+      try {
+        onClose?.(reason, meta || { handle: latestResumptionHandle, goAway: goAwayTriggered });
+      } catch { }
     }
 
-    function startMicCapture() {
-      if (closed || !setupReady || processor || !stream) return;
-      if (ac && typeof ac.createMediaStreamSource === "function" && typeof ac.createScriptProcessor === "function") {
-        try {
-          if (ac.state === "suspended") ac.resume().catch(() => { });
-          micSource = ac.createMediaStreamSource(stream);
-          processor = ac.createScriptProcessor(4096, 1, 1);
-          zeroGain = ac.createGain();
-          zeroGain.gain.value = 0;
-          processor.onaudioprocess = (ev) => {
-            if (closed || !setupReady || muted || !ws || ws.readyState !== WS.OPEN) return;
-            const input = ev.inputBuffer?.getChannelData?.(0);
-            if (!input || !input.length) return;
-            const int16 = downsampleFloat32ToInt16(input, ac.sampleRate || 48000, 16000);
-            if (!int16.length) return;
-            const b64 = int16ToBase64(int16);
-            if (!b64) return;
-            try {
-              ws.send(JSON.stringify({
-                realtimeInput: {
-                  audio: { mimeType: "audio/pcm;rate=16000", data: b64 }
-                }
-              }));
-            } catch { }
-          };
-          micSource.connect(processor);
-          processor.connect(zeroGain);
-          zeroGain.connect(ac.destination);
-        } catch { }
+    function startScriptProcessorFallback() {
+      if (closed || processor || !ac || !micSource) return;
+      if (typeof ac.createScriptProcessor !== "function") return;
+      try {
+        processor = ac.createScriptProcessor(2048, 1, 1);
+        zeroGain = ac.createGain();
+        zeroGain.gain.value = 0;
+        processor.onaudioprocess = (ev) => {
+          const input = ev.inputBuffer?.getChannelData?.(0);
+          if (input && input.length) pushMicFloat32(input);
+        };
+        micSource.connect(processor);
+        processor.connect(zeroGain);
+        zeroGain.connect(ac.destination);
+      } catch { }
+    }
+
+    async function startMicCapture() {
+      if (closed || !setupReady || processor || workletNode || !stream) return;
+      if (!ac || typeof ac.createMediaStreamSource !== "function") return;
+      try {
+        if (ac.state === "suspended") ac.resume().catch(() => { });
+        micSource = ac.createMediaStreamSource(stream);
+        const canWorklet = !!(
+          ac.audioWorklet &&
+          typeof ac.audioWorklet.addModule === "function" &&
+          typeof root.AudioWorkletNode === "function" &&
+          typeof root.Blob === "function" &&
+          typeof root.URL?.createObjectURL === "function"
+        );
+        if (canWorklet) {
+          try {
+            const blob = new root.Blob([WORKLET_PROCESSOR_CODE], { type: "application/javascript" });
+            workletUrl = root.URL.createObjectURL(blob);
+            await ac.audioWorklet.addModule(workletUrl);
+            if (closed || !micSource) return;
+            workletNode = new root.AudioWorkletNode(ac, "gm-mic-pcm");
+            root.__gmLiveWorkletRef = workletNode;
+            zeroGain = ac.createGain();
+            zeroGain.gain.value = 0;
+            workletNode.port.onmessage = (ev) => {
+              const arr = ev?.data;
+              if (arr && arr.length) pushMicFloat32(arr);
+            };
+            micSource.connect(workletNode);
+            workletNode.connect(zeroGain);
+            zeroGain.connect(ac.destination);
+            return;
+          } catch {
+            try { workletNode?.disconnect(); } catch { }
+            workletNode = null;
+          }
+        }
+        startScriptProcessorFallback();
+      } catch {
+        startScriptProcessorFallback();
       }
     }
 
@@ -288,6 +439,10 @@
       const responses = [];
       for (const fc of calls) {
         if (closed) return;
+        if (cancelledToolIds.has(fc.id)) {
+          cancelledToolIds.delete(fc.id);
+          continue;
+        }
         let result;
         try {
           result = await onToolCall?.({
@@ -298,13 +453,17 @@
         } catch (err) {
           result = { error: err?.message || "Araç çalıştırılamadı." };
         }
+        if (cancelledToolIds.has(fc.id)) {
+          cancelledToolIds.delete(fc.id);
+          continue;
+        }
         responses.push({
           id: fc.id,
           name: fc.name,
           response: { result: result ?? { ok: true } }
         });
       }
-      if (!closed && ws && ws.readyState === WS.OPEN) {
+      if (responses.length && !closed && ws && ws.readyState === WS.OPEN) {
         try {
           ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
         } catch { }
@@ -385,8 +544,21 @@
           }
           const parsed = parseLiveServerMessage(payload);
           if (!parsed) return;
+          if (parsed.resumptionHandle) {
+            latestResumptionHandle = parsed.resumptionHandle;
+            try { onResumptionHandle?.(latestResumptionHandle); } catch { }
+          }
+          if (parsed.toolCallCancellation?.length) {
+            for (const cid of parsed.toolCallCancellation) cancelledToolIds.add(cid);
+          }
           if (parsed.goAway) {
-            close("Ses oturumu süresi doldu. Yeniden bağlanabilirsin.");
+            goAwayTriggered = true;
+            try { onGoAway?.({ timeLeft: parsed.goAwayTimeLeft, handle: latestResumptionHandle }); } catch { }
+            close("Ses oturumu süresi doldu. Yeniden bağlanabilirsin.", {
+              goAway: true,
+              timeLeft: parsed.goAwayTimeLeft,
+              handle: latestResumptionHandle
+            });
             return;
           }
           if (parsed.setupComplete) {
@@ -395,7 +567,7 @@
               settled = true;
               clearTimeout(openTimer);
               setState("ready");
-              startMicCapture();
+              void startMicCapture();
               resolve();
             } else if (activeSources.size === 0) {
               setState("ready");
@@ -429,32 +601,48 @@
       });
     })();
 
+    function sendClientContent(text, turnComplete = true) {
+      const clean = String(text || "").trim();
+      if (!clean || closed || !ws || ws.readyState !== WS.OPEN) return false;
+      try {
+        ws.send(JSON.stringify({
+          clientContent: {
+            turns: [{ role: "user", parts: [{ text: clean }] }],
+            turnComplete: !!turnComplete
+          }
+        }));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     return {
       ready: readyPromise,
       sendText(text) {
-        const clean = String(text || "").trim();
-        if (!clean || closed || !ws || ws.readyState !== WS.OPEN) return false;
-        try {
-          ws.send(JSON.stringify({
-            clientContent: {
-              turns: [{ role: "user", parts: [{ text: clean }] }],
-              turnComplete: true
-            }
-          }));
-          return true;
-        } catch {
-          return false;
-        }
+        return sendClientContent(text, true);
+      },
+      announce(text) {
+        return sendClientContent(text, true);
+      },
+      sendContext(text) {
+        return sendClientContent(text, false);
       },
       setMuted(next) {
         muted = !!next;
         if (stream) {
           stream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
         }
+        if (muted && setupReady && !closed && ws && ws.readyState === WS.OPEN) {
+          try {
+            ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+          } catch { }
+        }
         return muted;
       },
       isMuted: () => muted,
       getStream: () => stream,
+      getResumptionHandle: () => latestResumptionHandle,
       close
     };
   }

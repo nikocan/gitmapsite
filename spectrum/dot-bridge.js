@@ -20,7 +20,7 @@
       bar.id = "gm-dot-control-bar";
       bar.className = "gm-dot-control-bar";
       bar.setAttribute("role", "status");
-      bar.innerHTML = '<span class="gm-dot-control-pulse" aria-hidden="true"></span><span class="gm-dot-control-text">Dot çalışıyor…</span><button type="button" class="btn g s" id="gm-dot-control-stop">Durdur</button>';
+      bar.innerHTML = '<span class="gm-dot-control-pulse" aria-hidden="true"></span><span class="gm-dot-control-text">Gitmapp Asistan çalışıyor…</span><button type="button" class="btn g s" id="gm-dot-control-stop">Durdur</button>';
       document.body.appendChild(bar);
       bar.querySelector("#gm-dot-control-stop")?.addEventListener("click", () => stop());
     }
@@ -49,8 +49,8 @@
     const { cursor, bar } = ensureOverlays();
     const tag = cursor.querySelector(".gm-dot-cursor-tag");
     const barText = bar.querySelector(".gm-dot-control-text");
-    if (tag) tag.textContent = label || "Dot";
-    if (barText) barText.textContent = "Dot › " + (label || "Ekranda ilerliyor");
+    if (tag) tag.textContent = label || "Asistan";
+    if (barText) barText.textContent = "Asistan › " + (label || "Ekranda ilerliyor");
     bar.classList.add("on");
     if (!el) return;
 
@@ -85,27 +85,27 @@
 
         if (act.type === "navigate" && act.view) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           location.hash = "#" + act.view;
           await wait(360);
         } else if (act.type === "start_new_project" && typeof handlers.startNewProject === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.startNewProject(act);
           await wait(360);
         } else if (act.type === "studio_control" && typeof handlers.studioControl === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.studioControl(act);
           await wait(320);
         } else if (act.type === "approve_pending" && typeof handlers.approvePending === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.approvePending(act);
           await wait(240);
         } else if (act.type === "open_spatial_window" && act.window) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
               detail: { panel: "call", advanced: true, layout: act.layout || (act.focus ? "wide" : "orbit"), window: act.window, focus: !!act.focus }
@@ -116,7 +116,7 @@
           await wait(260);
         } else if (act.type === "set_spatial_layout" && act.layout) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
               detail: { panel: "call", advanced: true, layout: act.layout, ...(act.window ? { window: act.window, focus: act.layout === "wide" } : {}) }
@@ -127,7 +127,7 @@
           await wait(260);
         } else if (act.type === "generate_visual" && act.prompt) {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           const nb3 = {
             prompt: act.prompt,
             model: act.model || "nano-banana-3",
@@ -148,7 +148,7 @@
           }
         } else if (act.type === "run_ops_scan" && typeof handlers.runOpsScan === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           await handlers.runOpsScan(act);
           await wait(260);
         } else if (act.type === "open_publish_drawer") {
@@ -165,7 +165,7 @@
           await wait(300);
         } else if (act.type === "open_canvas" || act.type === "web_search" || act.type === "branch_inspect") {
           const barText = bar.querySelector(".gm-dot-control-text");
-          if (barText) barText.textContent = "Dot › " + label;
+          if (barText) barText.textContent = "Asistan › " + label;
           const tab = act.type === "web_search" ? "web" : act.type === "branch_inspect" ? "branches" : (act.tab || "design");
           window.dispatchEvent(new CustomEvent("gm:dot-open", {
             detail: { canvas: tab, query: act.query || act.url || "", appId: act.appId || "" }
