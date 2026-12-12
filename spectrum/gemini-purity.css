@@ -28,7 +28,9 @@
 :root[data-spectrum] .app.work-shell .main > .work-bar,
 :root[data-spectrum] .app.work-shell:is(.studio-shell, .chat-workspace, .home-reference-shell) .main > .work-bar {
  display: grid !important;
- grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+ /* v6.118.0 — Yan sütunlar içeriği kadar yer alır, orta sekmeler kalan alanı kullanır: sağdaki düğmeler (Dot, Canlıya Al)
+    iPad genişliğinde sekmelerin üstüne binemez; sekmeler sığmazsa kendi içinde kayar. Eski 1fr·auto·1fr düzeni taşmaya yol açıyordu. */
+ grid-template-columns: auto minmax(0, 1fr) auto !important;
  width: 100% !important;
  align-items: center !important;
  gap: 12px !important;
@@ -62,10 +64,10 @@
 }
 
 .app.work-shell .gm-top-tabs {
- justify-self: center;
+ justify-self: stretch;
  display: flex;
  align-items: center;
- justify-content: center;
+ justify-content: safe center;
  gap: 4px;
  min-width: 0;
  max-width: 100%;
@@ -814,6 +816,18 @@
  border-bottom: 0 !important;
 }
 
+/* v6.118.0 — Dar üst çubuk (iPad yatay + açık sol menü): yazılar simgeye döner, proje adı gizlenir, sekmeler sıkışır.
+   Düğmelerin erişilebilir adları (aria-label) değişmez; dokunma alanı 36 px kalır. */
+:root[data-spectrum] .app.work-shell .main > .work-bar { container: workbar / inline-size; }
+@container workbar (max-width: 1080px) {
+ .app.work-shell .gm-wb-right .wh-id { display: none; }
+ .app.work-shell .gm-wb-right .wh-pub > span,
+ .app.work-shell .gm-wb-right .ag-right-trigger > span { display: none; }
+ .app.work-shell .gm-wb-right .wh-pub { min-width: 36px; padding-inline: 10px; }
+ .app.work-shell .gm-top-tabs { gap: 2px; }
+ :root[data-spectrum] .app.work-shell .gm-top-tab { padding: 0 8px; font-size: 13px; }
+}
+
 /* ---------------- Mobile & Motion Accessibility ---------------- */
 @media (max-width: 820px) {
  .work-shell .desktop-nav-rail {
@@ -881,3 +895,25 @@
   transition: none !important;
  }
 }
+
+/* v6.118.0 — Hata sınırı kartı (SafeArea): çöken bölümün yerine çıkar, uygulamayı kilitlemez */
+.gm-safe-area {
+ position: fixed;
+ z-index: 470;
+ right: 16px;
+ bottom: calc(16px + var(--safe-b, 0px));
+ width: min(360px, calc(100% - 32px));
+ display: grid;
+ gap: 6px;
+ padding: 14px 16px;
+ border-radius: 16px;
+ border: 1px solid color-mix(in srgb, var(--bad, #e5484d) 55%, var(--spectrum-line-soft, var(--line)));
+ background: var(--spectrum-panel, var(--bg));
+ color: var(--txt);
+ box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
+ font-size: 13.5px;
+ line-height: 1.45;
+}
+.gm-safe-area span { color: var(--txt); opacity: .82; }
+.gm-safe-area-actions { display: flex; gap: 8px; margin-top: 4px; }
+.gm-safe-area-actions .btn { min-height: 36px; }

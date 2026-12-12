@@ -1,5 +1,10 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Güvenli alan ve üst çubuk düzeltmesi (v6.118.0)
+- **Nerede:** `index.html` (`SafeArea` hata sınırı; DotHost ve Copilot sarılı), `spectrum/gemini-purity.css` (üst çubuk ızgarası, `@container workbar`, `.gm-safe-area`), `spectrum/dot-spatial.js` (toggleFocus sıralaması).
+- **Ne yapar:** Üst çubukta sağ düğmelerin sekmelere binmesini önler; Dot açılırken oluşan çökmeyi giderir; Dot/Asistan içinde bir hata olursa yalnız o bölümü kapatıp “Yeniden dene / Kapat” kartı gösterir, hatayı `ui_error` olarak Core agent'a yollar.
+- **Testler:** `tools/acceptance/v6118-top-bar-dot.mjs` (ekranlar `validation/screens/v6118`).
+
 ## Dot Koruyucu — tükenince sonraki adım (v6.117.0)
 
 - **Nerede?** `spectrum/dot-guardian.js` (`escalation`, `handoffText`), `spectrum/dot.js` (`DotHost`: `escalate`, `runGuardStep`, “Dot Koruyucu sonraki adım” kartı), `spectrum/dot-stage.css` (`.gm-dot-float-wrap.is-bottom`), `index.html` (`dotStudio.escalationContext`, `dotStudio.split`; `__gmStudio.repo`, `sonIstek`, `chooseWorkMode`), `server/dot-brain.mjs` (`DOT_GROUNDING_RULES`).

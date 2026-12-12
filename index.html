@@ -4309,7 +4309,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <link rel="stylesheet" href="spectrum/field-sales.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=6.96.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
-<script src="spectrum/dot-spatial.js?v=6.99.0"></script>
+<script src="spectrum/dot-spatial.js?v=6.118.0"></script>
 <script src="spectrum/dot-call.js?v=6.98.0"></script>
 <script src="spectrum/dot-stage.js?v=6.95.0"></script>
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
@@ -4329,7 +4329,7 @@ body:has(.chat-workspace) .gmdock{display:none}
 <script src="spectrum/work-journal.js?v=6.104.1"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.113.0">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=6.118.0">
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=6.71.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -4374,8 +4374,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="6.117.0";
+const VERSION="6.118.0";
 const CHANGELOG=[
+ {v:"6.118.0",date:"2026-12-12",items:["🧭 Üst çubuk iPad'de düzeldi: sağdaki düğmeler artık ortadaki sekmelerin üstüne binmiyor. Önceden “Tasarım”a basınca aslında altındaki “Canlıya Al” düğmesine basılıyor, ekran kilitlenmiş gibi görünüyordu; Dot simgesi de “Çalışma” sekmesinin altında kalıyordu. Dar ekranda sağdaki düğmeler yalnız simgeye iniyor.","🤖 Dot açılırken kapanma hatası giderildi: 3B Dot görünümündeki bir sıralama hatası (odak düğmesi tanımlanmadan kullanılıyordu) Dot'u açar açmaz çökertiyordu.","🛡️ Güvenli alan: Dot ya da Asistan bir hatayla karşılaşırsa artık tüm uygulama kapanmıyor. Sağ altta “Yeniden dene / Kapat” kartı çıkıyor, uygulamanın geri kalanı çalışmaya devam ediyor ve hata Core agent'a kaydediliyor."]},
  {v:"6.117.0",date:"2026-12-11",items:["🤝 Dot sıradaki adımı kendisi başlatıyor: Koruyucu 3 denemede de işi kurtaramazsa ekranın altında bir kart çıkıyor. Proje bir GitHub deposuna bağlıysa işi Kod Ajanı'na devrediyor: Kod Ajanı nedeni buluyor, kendi dalında düzeltiyor, testleri ve CI'yı çalıştırıp PR açıyor. Bağlı depo yoksa büyük isteği Ajan modunda adımlara bölüyor ya da mevcut taslağı kontrol edip düzeltiyor.","⏱️ Auto kipte kart 10 saniye geri sayıp kendiliğinden başlıyor; “Vazgeç” ile durduruyorsun. Onaylı kipte yalnız düğme çıkıyor, sen basınca başlıyor.","🔒 Birleştirme, canlıya yayın, GitHub iş akışı (workflow) değişikliği, ödeme ve hesap işleri Dot'un otomatik işleri arasında değil; Dot bunlar için ilgili ekranı açıp onayını istiyor."]},
  {v:"6.116.0",date:"2026-12-11",items:["🛡️ Dot Koruyucu: Dot paneli kapalıyken de Stüdyo işlerini izliyor. Bir iş hata verince Dot kendiliğinden devreye giriyor, bildirim gösteriyor ve işi yeniden başlatıyor; model yanıt vermezse ikinci denemede Neon Orkestratör'e (otomatik model) geçiyor. En çok 3 deneme yapıyor, kurtarınca “Dot Koruyucu işi kurtardı” diyor.","✋ Onayın gereken yerde durur: kredi, API anahtarı, yetki ve oturum hatalarında Dot kendi başına denemiyor; Dot'u açıp ne gerektiğini söylüyor. Yayın, birleştirme, ödeme ve hesap işleri her zaman senin onayınla.","🔘 Dot panelinde “Koruyucu” anahtarı: açıp kapatabilirsin (varsayılan açık, tercih cihazında saklanır). Onaylı kipte Dot yalnız bilgi verir, “yeniden dene” demeni bekler."]},
  {v:"6.115.0",date:"2026-12-11",items:["🛟 Kesintisiz üretim: model boş yanıt dönerse (ör. Haiku'nun akıl yürütme bütçesi yanıtı tüketip “bitiş: length” vermesi) iş artık durmuyor. Sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana yedek model deneniyor; geçiş Çalışma panelinde “Model boş yanıt döndü · uygun yedek modele otomatik geçildi” olarak görünüyor ve kredi yalnız başarılı sonuçta düşüyor.","🏷️ Model adı netleşti: Neon Orkestratör seçiliyken ayrıntılarda “Neon Orkestratör → Hydrogen yazıcı · claude-haiku-5-5” gibi hangi rolün hangi modelle çalıştığı yazıyor; seçicideki adla çelişki görünmüyor.","🧠 Kurtarılan ve kurtarılamayan her boş yanıt Core agent günlüğüne yazılıyor; Dot ve yönetici sorunu buradan görüyor."]},
@@ -7293,6 +7294,19 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
   <div id="settings-body" class="st-body" role="tabpanel" aria-labelledby=${"settings-"+tab}><p class="st-intro">${ST_INTRO[tab]}</p>${body()}${tab==="profil"&&profileStatus&&html`<p class="st-profile-status" role=${profileStatus.error?"alert":"status"}>${profileStatus.text}</p>`}</div></div></${UiDialog}>`;
 }
 
+// v6.118.0 — Hata sınırı: bir bölüm (Dot, Asistan) çökerse yalnız o bölüm yerine kısa bir kart çıkar; uygulamanın geri kalanı çalışmaya devam eder.
+// React'te sınır yoksa tek bir hata bütün ağacı söker ve ekran donmuş görünür. Hata ui_error olarak Core agent'a gider (iletide kişisel veri yok).
+class SafeArea extends React.Component{
+ constructor(props){super(props);this.state={err:null,n:0}}
+ static getDerivedStateFromError(err){return {err}}
+ componentDidCatch(err){try{console.error("[SafeArea:"+this.props.name+"]",err);track("ui_error",{category:"safe-area:"+this.props.name,query:String(err?.message||err).slice(0,180)})}catch{}}
+ render(){
+  if(!this.state.err)return html`<${React.Fragment} key=${this.state.n}>${this.props.children}<//>`;
+  const reset=close=>{this.setState(s=>({err:null,n:s.n+1}));if(close)this.props.onClose?.();else this.props.onReset?.()};
+  return html`<div class="gm-safe-area" role="alert"><b>${this.props.label||"Bu bölüm"} bir hatayla karşılaştı.</b><span>Uygulamanın geri kalanı çalışıyor; hata kaydedildi.</span>
+   <div class="gm-safe-area-actions"><button type="button" class="btn s" onClick=${()=>reset(false)}>Yeniden dene</button>${this.props.onClose&&html`<button type="button" class="btn g s" onClick=${()=>reset(true)}>Kapat</button>`}</div></div>`;
+ }
+}
 function track(type,o){if(!API_ON||!GS.analytics)return;o=o||{};api("POST","/api/events",{session_id:SID,type,query:o.query?String(o.query).slice(0,200):null,category:o.category||null,repo:o.repo||null,meta:o.meta||null}).catch(()=>{})}
 addEventListener("gm:track",e=>{const d=e.detail||{};if(typeof d.name==="string"&&/^[a-z_]{2,40}$/.test(d.name))track(d.name,d.meta&&typeof d.meta==="object"?{query:String(d.meta.query||"").slice(0,80)}:{})});
 const STORE_CATS2=[["is","💼","İş & Ofis"],["verimlilik","✅","Verimlilik"],["egitim","🎓","Eğitim"],["saglik","💪","Sağlık & Spor"],["eticaret","🛒","Alışveriş"],["yemek","🍽️","Yemek"],["oyun","🎮","Oyun"],["finans","💰","Finans"],["sosyal","💬","Sosyal"],["araclar","🛠️","Araçlar"],["diger","✨","Diğer"]];
@@ -20097,10 +20111,10 @@ function App(){
    setPinnedChatScope(scope);setSelectionRequest({text,scope});setCp(true,cp&&assistantOpen);
    track("navigation_menu",{query:"selection-ask"});
   }}/>`}
-  ${workspaceReady?html`<${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
-    dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
+  ${workspaceReady?html`<${SafeArea} name="copilot" label="Asistan ve Dot" onClose=${()=>{setDot(null);setCp(false)}}><${Copilot} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
+    dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/><//>`:null}
   </main>
-  ${auth.user?.admin&&html`<${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio} openCall=${()=>openDot()}/>`}
+  ${auth.user?.admin&&html`<${SafeArea} name="dot-host" label="Dot çalışma asistanı"><${DotHost} key=${auth.user.id} user=${auth.user} studio=${dotStudio} openCall=${()=>openDot()}/><//>`}
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}
