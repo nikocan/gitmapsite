@@ -191,7 +191,11 @@
           if (msgText === null) setDraft("");
           window.GitmappDotAudio?.stopThinking?.();
           if (r.reply && (channel === "voice" || voiceReplyOn)) {
-            window.GitmappDotAudio?.speak?.(r.reply, { force: channel === "voice" });
+            const cloudTtsReady = !!(window.__gmHealth && (window.__gmHealth.tts || window.__gmHealth.geminiLive));
+            window.GitmappDotAudio?.speak?.(r.reply, {
+              force: channel === "voice",
+              browserOnly: !cloudTtsReady
+            });
           }
           await load(activeAgent.id);
         } catch (ex) {
