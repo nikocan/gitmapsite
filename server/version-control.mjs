@@ -1,3 +1,4 @@
+import {registerDelivery} from "./studio-delivery.mjs";
 import { randomBytes, createHash } from "node:crypto";
 import { merge3, matchLines } from "./merge3.mjs";
 
@@ -112,6 +113,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     return { full_name:repo.full_name, name:repo.name, default_branch:repo.default_branch, private:repo.private, url:repo.html_url };
   });
   const root = "/api/apps/:id/git";
+  registerDelivery({route,root,project,target,github,need,remoteHead,confirmRemoteCommit});
   route("POST", root + "/link", async ctx => {
     const app = project(ctx);
     const input = String(ctx.body.repo || "").trim().replace(/\.git\/?$/i, "");

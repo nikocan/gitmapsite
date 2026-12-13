@@ -904,3 +904,11 @@ ${manifestUrl ? `- **Web Manifest:** ${manifestUrl}\n` : ""}
   const { contents, centralDirectory, eocd } = packZipAligned(files);
   return Buffer.concat([contents, centralDirectory, eocd]);
 }
+
+// Only call with server-owned filenames, never user-supplied paths.
+export function packDeliveryFiles(files) {
+  const {contents, centralDirectory, eocd} = packZipAligned(
+    Object.entries(files).map(([name, value]) => ({name, data:Buffer.from(value), store:false}))
+  );
+  return Buffer.concat([contents, centralDirectory, eocd]);
+}
