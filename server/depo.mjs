@@ -435,6 +435,49 @@ export function registerDepo({ db, route, need, dir, allowLocal = false, publicB
     } finally { PROG.delete(site.id); }
   }
 
+  // An explicit save imports one raster into the user's collection. Never crawl the source.
+  route("POST", "/api/depo/web-image", ({ user, body }) => {
+    need(user, 401, "Görseli kaydetmek için giriş yap.");
+    need(body?.consent === true, 400, "Görseli kullanma hakkını onayla.");
+    const data = body.data;
+    need(typeof data === "string" && data.length <= 2_540_000, 413, "Daha küçük bir görsel seç.");
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(data);
+    need(match, 415, "JPEG, PNG veya WebP görseli seç.");
+    const buf = Buffer.from(match[2], "base64");
+    const t = buf.length >= 32 && sniff(buf);
+    need(t && t.mime === match[1] && t.w > 0 && t.h > 0 && t.w*t.h <= 24_000_000, 415, "Görsel okunamadı.");
+    need(buf.length <= 1_900_000, 413, "Görsel 1,9 MB sınırını aşıyor.");
+    const bucket = "gitmapp:web-selections";
+    const site = db.prepare("SELECT id FROM depo_sites WHERE user_id=? AND url=?").get(user.id, bucket);
+    const sid = site?.id || id();
+    const sha = crypto.createHash("sha256").update(buf).digest("hex");
+    if (site) {
+      const existing = db.prepare("SELECT * FROM depo_assets WHERE site_id=? AND sha=?").get(sid, sha);
+      if (existing) return { asset: pubAsset(existing), duplicate: true };
+      const usage = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(bytes),0) size FROM depo_assets WHERE site_id=?").get(sid);
+      need(usage.n < LIMITS.assets && usage.size + buf.length <= LIMITS.total, 409, "Web seçimleri dolu. Depoda yer aç.");
+    } else {
+      need(db.prepare("SELECT COUNT(*) n FROM depo_sites WHERE user_id=?").get(user.id).n < 40, 409, "Depoda yer aç.");
+    }
+    const aid = id(12), file = aid + "." + t.ext;
+    const name = String(body.name || "Web görseli").replace(/[<>\/\\\x00-\x1f]/g, "").slice(0, 72);
+    const dest = path.join(siteDir(sid), file);
+    fs.mkdirSync(siteDir(sid), { recursive: true });
+    fs.writeFileSync(dest, buf, { flag: "wx" });
+    try {
+      db.exec("SAVEPOINT web_image");
+      if (!site) db.prepare("INSERT INTO depo_sites(id,user_id,url,host,title,status) VALUES(?,?,?,?,?,'hazir')").run(sid, user.id, bucket, "gitmapp.com", "Web seçimleri");
+      db.prepare("INSERT INTO depo_assets(id,site_id,file,name,page,mime,bytes,w,h,sha,category) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+        .run(aid,sid,file,name,"Web seçimleri",t.mime,buf.length,t.w,t.h,sha,"galeri");
+      const asset = pubAsset(db.prepare("SELECT * FROM depo_assets WHERE id=?").get(aid));
+      db.exec("RELEASE web_image");
+      return { asset };
+    } catch (err) {
+      try { db.exec("ROLLBACK TO web_image; RELEASE web_image"); } catch {}
+      fs.rmSync(dest, { force: true });
+      throw err;
+    }
+  });
   route("POST", "/api/depo/scan", async ({ user, body }) => {
     need(user, 401, "Depoyu kullanmak için giriş yapın.");
     let raw = String(body.url || "").trim(); if (raw && !/^https?:\/\//i.test(raw)) raw = "https://" + raw;

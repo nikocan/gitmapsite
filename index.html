@@ -102,7 +102,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=7.4.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=7.13.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
@@ -143,7 +143,7 @@
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=6.106.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
-<script src="spectrum/right-web-panel.js?v=7.1.0"></script>
+<script src="spectrum/right-web-panel.js?v=7.13.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=7.10.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
@@ -225,8 +225,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.12.0";
+const VERSION="7.13.0";
 const CHANGELOG=[
+ {v:"7.13.0",date:"2026-12-13",items:[
+  "Web panelinde ara, sonuçları ayrı sekmelerde aç ve geniş alanda iki sayfayı yan yana incele.",
+  "Metni seçip asistana sor. Tasarım seç ile tek öğeyi veya bölümü incele, izinli görsellerini Depo’daki Web seçimleri’ne ya da sahneye al."
+ ]},
  {v:"7.12.0",date:"2026-12-13",items:[
   "Saha Satış Stüdyosu (#saha) iPad öncelikli olarak yenilendi: Bugün panosu (atanan müşteriler, takip tarihi gelen teklifler, çakışma korumalı ziyaret üstlenme ve 3 uygulamalı eğitim provası), izinli konum/manuel bölgeli Sihirli Müşteri Bulucu, açık ses onaylı veya elle notlu Görüşme Kartı, 10 çevrimdışı iş akışı demosu (5 kafe/restoran + 5 sanayi), sohbet içi sabit ve tek dokunuşla büyütülebilir önizleme ile demo bütçesi dolduğunda kapsam küçültme veya hazır şablona dönüş eklendi.",
   "Gitmapp Saha Kontrol Merkezi (#saha-merkez ve ekip yöneticileri için /api/field/team/*) genişletildi: üstte aktif görüşme, demo hazırlanıyor, onay bekliyor, ön ödeme bekliyor ve takip gecikti sayaçları; personel, ekip, aşama ve tarih filtreleri; aynı personelin her müşterisini ayrı gösteren eşzamanlı oturum kartları; kapatmadan güncellenen sürüm geçmişi, model/araç gerekçesi, izinli canlı ekran paylaşımı/dinleme ve satışa dönmeyen ziyaretleri içeren edinme ekonomisi eklendi.",
@@ -1636,7 +1640,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=7.10.1"></script>
 <script src="spectrum/seven-tools.js?v=7.10.0"></script>
-<script src="spectrum/seven-studio.js?v=7.9.0"></script>
+<script src="spectrum/seven-studio.js?v=7.13.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.9.0"></script>
 <script src="spectrum/seven-pages.js?v=7.10.0"></script>
 <script>
@@ -2835,6 +2839,12 @@ function App(){
    onStudioPower=${triggerStudioPower}
   />
   <${RightWebPanel} open=${rightWebOpen} onClose=${()=>setRightWebOpen(false)} panelIntent=${panelIntent} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+   if(payload.webMedia){
+    if(viewRef.current==="studio"){
+     if(window.__gmStudio?.acceptWebMedia?.(payload.webMedia)!==true)return false;
+    }else{setIncoming(payload);setView("studio")}
+    setRightWebOpen(false);setCur(null);setCp(false);return true;
+   }
    if(payload.referenceDraft){
     if(viewRef.current==="studio"){
      if(window.__gmStudio?.acceptWebReference?.(payload)!==true)return false;

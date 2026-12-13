@@ -892,7 +892,30 @@ function explorerBridgeScript(pageUrl) {
     } catch(e){}
   }
 
+  var pickScope = "auto";
+  function readText(el) {
+    return String(el && el.innerText || "").trim().slice(0, 8000);
+  }
+  function readLinks(el) {
+    var links = [], seen = new Set();
+    if (!el) return links;
+    var anchors = el.querySelectorAll("a[href]");
+    for (var i=0; i<Math.min(anchors.length, 120) && links.length<12; i++) {
+      var anchor = anchors[i], title = readText(anchor).slice(0, 90);
+      if (!title || !anchor.getClientRects().length || seen.has(anchor.href)) continue;
+      try {
+        var u = new URL(anchor.href);
+        if (!["https:", "http:"].includes(u.protocol) || u.username || u.password || u.href.length>2000) continue;
+        links.push({url:u.href,title:title});
+        seen.add(u.href);
+      } catch(e){}
+    }
+    return links;
+  }
   function referenceTarget(e){
+    if (pickScope === "element") return e.target.closest("[data-gm-clip-ui]") ? null : e.target;
+    if (pickScope === "section") return e.target.closest("section,article,header,footer,nav,aside,figure,main") || pickClipTarget(e.target);
+
     var el = e.target;
     var tag = el && el.closest ? el.closest("img,table,[role=table],[role=grid]") : null;
     var below = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [];
@@ -917,6 +940,7 @@ function explorerBridgeScript(pageUrl) {
     if (!extra.dragged) { try { mcCutEffect(target); } catch(e){} }
     var payload = {
       type: "reference",
+      excerpt: readText(target), links: readLinks(target),
       cut: cut && !cut.tooBig ? cut : null,
       cutTooBig: !!(cut && cut.tooBig),
       dragged: !!extra.dragged,
@@ -1398,7 +1422,14 @@ function explorerBridgeScript(pageUrl) {
       else hideClipOverlay();
       return;
     }
+    if (d.cmd === "read-page") {
+      var selected = String(window.getSelection() || "").trim().slice(0, 8000);
+      send({type:"page-text",requestId:d.requestId,selected:!!selected,
+        excerpt:selected || readText(document.body),links:selected ? [] : readLinks(document.body)});
+      return;
+    }
     if (d.cmd === "reference-mode") {
+      pickScope = d.scope || "auto";
       if (!d.on) { stopReference(); return; }
       referenceActive = true;
       document.documentElement.style.cursor = "crosshair";
