@@ -85,7 +85,13 @@ function studioFacts(log){
   notes.push(check?.label?"“"+check.label+"” kontrolü geçmedi.":"Kontrollerde sorun buldum.");
  }else if(log.outcome==="needs_attention")notes.push("Sonuç inceleme gerektiriyor.");
  else if(v?.status==="passed")notes.push("Yapılan kontroller geçti.");
- else if(v?.status==="not_run")notes.push("Kontroller çalıştırılmadı.");
+ else if(v?.status==="not_run"){
+  const checked=id=>v.checks?.some(item=>item.id===id&&item.status==="passed");
+  const files=[checked("document")&&"HTML bütünlüğü",checked("script-syntax")&&"JavaScript sözdizimi"].filter(Boolean);
+  if(files.length)notes.push(files.join(" ve ")+" kontrol edildi.");
+  if(v.checks?.some(item=>item.id==="runtime"&&item.status==="not_run"))notes.push("Tarayıcı testi yapılmadı.");
+  else if(!files.length)notes.push("Kontroller çalıştırılmadı.");
+ }
  if(c&&!c.skip){
   if(c.pending)notes.push("Dala kaydediyorum.");
   else if(c.review)notes.push("Değişiklikler ayrı dalda inceleme bekliyor.");
@@ -106,7 +112,9 @@ function studioRecap(messages){
   const n=last.research.sources?.length||0,images=last.research.images?.length||0;
   return images?images+" görsel buldum.":n?n+" kaynak buldum.":"Aramada sonuç bulamadım.";
  }
- const summary=String(last.content||log.res?.summary||"").trim();
+ const report=String(last.content||log.res?.summary||"").trim();
+ const first=report.split(/\n|(?:^|\s)(?:Kontrol(?:ler)?|Sıradaki(?: adım)?|Sonraki adım|Doğrulama):|```/u)[0].replace(/^#+\s*|\*\*/g,"").trim();
+ const summary=first.length>220?first.slice(0,220).replace(/\s+\S*$/,"")+"…":first;
  const result=/^(hazır|tamamlandı|önizleme hazır)[.!]?$/iu.test(summary)?"":summary;
  return [result,result!==facts&&facts].filter(Boolean).join("\n\n")||studioStatus(log);
 }
@@ -2674,12 +2682,14 @@ const weakModel=(id,info)=>!!id&&!/^antigravity\/neon-orchestrator$/i.test(Strin
 const MODEL_PREF={guclu:[/opus/i,/fable/i,/gpt-?5(?!.*(mini|nano))/i,/sonnet/i,/gemini.*pro/i,/large|pro/i],dengeli:[/sonnet/i,/gpt-?5/i,/gemini/i,/mistral-large|large/i,/./]};
 function pickModel(list,tier){const pool=(list||[]).filter(m=>m.tier===tier);for(const re of MODEL_PREF[tier]||[/./]){const m=pool.find(x=>re.test(x.id));if(m)return m}return pool[0]||null}
 // Sonuç raporu (Claude Code gibi): sonuç cümlesi, değişiklik maddeleri, Kontrol ve tıklanabilir Sıradaki önerisi
-function ReportText({text,onNext,onRun}){
+function ReportText({text,onNext,onRun,compact=false,verificationNote}){
  const lines=String(text||"").split(/\n+/).map(l=>l.trim()).filter(Boolean);
  if(lines.length<2&&!/^(Kontrol|Sıradaki|Aşama):/i.test(lines[0]||""))return html`<div class="studio-message-text">${text}</div>`;
  const head=[],items=[],phases=[];let check="",next="",cur=null,inPh=false;
  for(const l of lines){let m;if(m=/^Aşama:\s*(\d+)\s*\/\s*(\d+)\s*[·:-]?\s*(.*)$/i.exec(l)){cur={n:+m[1],of:+m[2],t:m[3]};continue}if(/^Sonraki aşamalar:?$/i.test(l)){inPh=true;continue}if(inPh&&(m=/^[-•*]\s*(\d+)\s*[:.)-]\s*(.+)$/.exec(l))){phases.push({n:+m[1],t:m[2]});continue}inPh=false;if(m=/^[-•*]\s+(.*)$/.exec(l))items.push(m[1]);else if(m=/^Kontrol:\s*(.*)$/i.exec(l))check=m[1];else if(m=/^Sıradaki:\s*(.*)$/i.exec(l))next=m[1];else head.push(l)}
- return html`<div class="studio-message-text rp">${head.map((h,i)=>html`<p key=${i}>${h}</p>`)}${items.length>0&&html`<ul>${items.map((x,i)=>html`<li key=${i}>${x}</li>`)}</ul>`}${check&&html`<div class="rp-check"><${Icon} n="checkCircle" s=${14}/><span>${check}</span></div>`}${cur&&html`<div class="ph" role="group" aria-label="Aşamalı yapım"><div class="ph-h"><${Icon} n="layers" s=${14}/><b>Aşamalı yapım</b><span>${cur.n}/${cur.of||Math.max(cur.n,...phases.map(p=>p.n))}</span></div><ol>${Array.from({length:cur.n},(_,k)=>k+1).map(n=>html`<li key=${"d"+n} class="done"><i>${n}</i><span>${n===cur.n?(cur.t||"Bu aşama"):"Tamamlandı"}</span><${Icon} n="check" s=${13} w=${2.4}/></li>`)}${phases.filter(p=>p.n>cur.n).map((p,k)=>html`<li key=${p.n} class=${k===0?"nx":""}><i>${p.n}</i><span>${p.t}</span>${k===0&&onRun?html`<button type="button" class="ph-go" onClick=${()=>onRun(p.n+". aşamayı yap: "+p.t+". Önceki aşamaların tasarım dilini ve yapısını aynen koru.")}>Başlat</button>`:""}</li>`)}</ol></div>`}${next&&html`<button type="button" class="rp-next" disabled=${!onNext} title="İstem kutusuna yaz" onClick=${()=>onNext&&onNext(next.replace(/\s*(mı|mi|mu|mü)\?$/i,"").trim())}><${Icon} n="arrowRight" s=${13}/><span>${next}</span></button>`}</div>`;
+ if(compact&&check&&check===verificationNote&&GS.flow!=="ozet")check="";
+ const list=items.length>0?html`<ul>${items.map((x,i)=>html`<li key=${i}>${x}</li>`)}</ul>`:null;
+ return html`<div class="studio-message-text rp">${head.map((h,i)=>html`<p key=${i}>${h}</p>`)}${compact&&head.length&&items.length>2?html`<details><summary>Yapılanlar · ${items.length}</summary>${list}</details>`:list}${check&&html`<div class="rp-check"><${Icon} n="checkCircle" s=${14}/><span>${check}</span></div>`}${cur&&html`<div class="ph" role="group" aria-label="Aşamalı yapım"><div class="ph-h"><${Icon} n="layers" s=${14}/><b>Aşamalı yapım</b><span>${cur.n}/${cur.of||Math.max(cur.n,...phases.map(p=>p.n))}</span></div><ol>${Array.from({length:cur.n},(_,k)=>k+1).map(n=>html`<li key=${"d"+n} class="done"><i>${n}</i><span>${n===cur.n?(cur.t||"Bu aşama"):"Tamamlandı"}</span><${Icon} n="check" s=${13} w=${2.4}/></li>`)}${phases.filter(p=>p.n>cur.n).map((p,k)=>html`<li key=${p.n} class=${k===0?"nx":""}><i>${p.n}</i><span>${p.t}</span>${k===0&&onRun?html`<button type="button" class="ph-go" onClick=${()=>onRun(p.n+". aşamayı yap: "+p.t+". Önceki aşamaların tasarım dilini ve yapısını aynen koru.")}>Başlat</button>`:""}</li>`)}</ol></div>`}${next&&html`<button type="button" class="rp-next" disabled=${!onNext} title="İstem kutusuna yaz" onClick=${()=>onNext&&onNext(next.replace(/\s*(mı|mi|mu|mü)\?$/i,"").trim())}><${Icon} n="arrowRight" s=${13}/><span>${next}</span></button>`}</div>`;
 }
 /* ================= v5.25 — OTURUM PANELİ (Claude Code tarzı): Ortam · Bağlam · Bağdaştırıcılar · Çıktılar · Değişiklikler ================= */
 // Claude Code tarzı çıktı özeti: satır farkı, yeni görseller, yeni dış bağlantılar
