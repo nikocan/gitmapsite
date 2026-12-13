@@ -72,7 +72,7 @@
     }
     function move(e) {
       if (e.pointerType!=="mouse") return;
-      const next=e.target.closest?.(".sv-grid article,.night-deck article,.spectrum-gallery-tile,.gm-dot-card,.cp-hello,.home-reference-hero,.ag-media-hero,.skl-card");
+      const next=e.target.closest?.(".sv-grid article,.night-deck article,.spectrum-gallery-tile,.gm-dot-card,.cp-hello,.home-reference-hero[data-still=false],.ag-media-hero,.skl-card");
       if (next!==active) clear();
       if (!next) return;
       active=next; x=e.clientX; y=e.clientY;

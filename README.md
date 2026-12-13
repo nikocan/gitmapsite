@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Ana sayfa ışığı (v8.4.0)
+
+Ana sayfada `spectrum/seven-pages.js` ve `spectrum/studio-eight.css` başlığı ve yazı alanını kullanılabilir genişliğe göre ortalar. Önceki 3B sahne ve görsel üretimi kaldırıldı. Kullanıcıların kayıtlı görselleri silinmez. `spectrum/home-3d.js` yalnız hızlı bağlantıları oluşturur. Açık, koyu ve sistem seçimleri korunur. Hareketi azalt ayarı imleç ışığını ve animasyonu devre dışı bırakır.
+
+Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iPad yatay ve dikey görünümlerinde paneli açıp kapat, taslağın korunmasını ve ışığı sabitleme düğmesini dene.
+
 ## Sohbetten Web ve Görsel Önizleme (v8.3.2)
 
 - **Nerede?** `server/studio-web-research.mjs`, `server/flow-research.mjs`, `server/web-reference.mjs`, `/api/ai/copilot`, `/api/ai/generate`, `/api/ai/plan`; `spectrum/studio-web-intent.js`, `seven-studio.js`, `seven-pages.js` ve `right-web-panel.js`.
