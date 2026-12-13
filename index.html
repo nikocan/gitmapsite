@@ -153,7 +153,7 @@
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=7.11.0"></script>
 <script src="spectrum/dot-factory.js?v=7.11.0"></script>
-<script src="spectrum/admin-command-studio.js?v=7.10.0"></script>
+<script src="spectrum/admin-command-studio.js?v=7.11.1"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -225,8 +225,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.11.0";
+const VERSION="7.11.1";
 const CHANGELOG=[
+ {v:"7.11.1",date:"2026-12-13",items:[
+  "EczaB2B · Oti Yönetim Komuta Köprüsü tamamlandı: Komuta & Sunucular › Köprü Ayarları formunda tarayıcı otomatik doldurması (e-posta/şifre) engellendi, “EczaB2B Köprüsünü Doldur” ve doğrudan formdan “Filo Anahtarı Üret / Yenile (gfa_…)” düğmeleri eklendi.",
+  "Doğrudan HTTPS köprü çağrıları artık özel HMAC gizli anahtarı boş bırakıldığında gfa_ anahtar özetinden türetilen anahtar + zaman damgalı X-Gitmapp-Signature-V2 ile imzalanıyor; tek tık EczaB2B ön ayarı varsayılan köprü adresini (/api/public/gitmapp-bridge) ve nikocan/eczab2b geliştirme deposunu otomatik bağlıyor."
+ ]},
  {v:"7.11.0",date:"2026-12-13",items:[
   "Telefona Kurulabilir Gerçek Android (.apk) ve iPhone/iPad (.mobileconfig) Paketleyici: Kişisel ajan oluşturulduğunda artık .html dosyası yerine imzalı yerli Android WebView APK (v2 APK imzası, ajan ikonu ve adı, RECORD_AUDIO mikrofon izni, cihaz belirteci) ile Apple .mobileconfig Ana Ekran WebClip profili, QR kodu ve mağaza için Capacitor (.zip) projesi otomatik hazırlanır.",
   "Sıfır Gitmapp Kabuğu · Sade Google Gemini Mobil Asistan Arayüzü: Telefonda çalışan uygulama tasarım araçları, karmaşık tablolar ve Gitmapp kabuğundan arındırılıp Gemini Material 3 renk paletine (koyu ve aydınlık tema), parmakla sağa-sola kaydırmalı 3 görünüme (Asistan / Posta / Akış), canlı ses dalgası çubuğuna ve tek tıkla alttan açılan işlem kartlarına kavuştu.",
