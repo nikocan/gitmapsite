@@ -20,6 +20,44 @@
  -webkit-mask-image:none!important;
  mask-image:none!important;
 }
+/* iPad can report a zero top inset in a browser window. Keep the first
+   controls below the window edge, including when the sidebar collapses. */
+@media (min-width:600px) {
+ :root.ios[data-spectrum] {
+  --ipad-top:max(18px,var(--safe-t,0px));
+ }
+ :root.ios[data-spectrum] .app.work-shell[data-screen] .main>.work-bar {
+  padding-top:calc(var(--ipad-top) + 6px)!important;
+  position:relative!important;
+  flex-shrink:0;
+ }
+ :root.ios[data-spectrum] .app.work-shell[data-screen] :is(#workspace-navigation,.desktop-nav-rail,#mobile-navigation) {
+  padding-top:calc(var(--ipad-top) + 6px)!important;
+ }
+ :root.ios[data-spectrum] .gm-top-drawer-backdrop {
+  padding-top:var(--ipad-top);
+  padding-bottom:max(12px,var(--safe-b,0px));
+  box-sizing:border-box;
+ }
+ :root.ios[data-spectrum] .gm-top-drawer {
+  max-height:100%;
+  box-sizing:border-box;
+  animation:none;
+ }
+ /* Keep the dimming layer for the modal without blurring the controls beneath it. */
+ :root.ios[data-spectrum] :is(.gm-top-drawer-backdrop,.gm-top-drawer,.side-top,.desktop-nav-rail),
+ :root.ios[data-spectrum] .app.work-shell .work-bar :is(button,summary,.ws-head) {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+ }
+ :root.ios[data-spectrum] .app.work-shell :is(.work-bar,.side-top,.desktop-nav-rail,.gm-td-head) :is(button,summary,svg),
+ :root.ios[data-spectrum] .work-bar .gm-sp-ico :is(.gm-sp-pane,.gm-sp-dir,.gm-sp-div) {
+  transition:none!important;
+  animation:none!important;
+ }
+}
 .app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice {
  width:44px!important;
  min-width:44px!important;

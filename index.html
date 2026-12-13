@@ -11,7 +11,7 @@
 <meta property="og:description" content="Fikrini Türkçe anlat. Gitmapp’te Dot ile konuş, tasarımını düzenle ve kod değişikliklerini yayın öncesi incele." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=ambient" />
-<script src="./catalog/workspace-appearance.js?v=6.57.0"></script>
+<script src="./catalog/workspace-appearance.js?v=8.5.2"></script>
 <script src="./spectrum/theme.js?v=1"></script>
 <script src="./spectrum/motion.js?v=1" defer></script>
 <link rel="stylesheet" href="./brand/design-system/tokens.css?v=6.42.0" />
@@ -165,7 +165,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=8.4.1">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=8.4.1">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=8.5.2">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=7.10.0">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=8.4.0">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -199,7 +199,7 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.1.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
-<link rel="stylesheet" href="spectrum/studio-stage.css?v=8.5.1">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=8.5.2">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -241,8 +241,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.5.1";
+const VERSION="8.5.2";
 const CHANGELOG=[
+ {v:"8.5.2",date:"2026-12-13",items:["iPad’de üst menü ve yan panel düğmeleri ekranın üst kenarından uzaklaştırıldı. Menü tek simgeyle açılır ve tema değiştiğinde tarayıcı rengi de güncellenir."]},
  {v:"8.5.1",date:"2026-12-13",items:["Stüdyo’da model seçimi tek simgeye indi. Onaylanan plan yer açar ve ‘Ne yaptın?’ sorusu son işlemi ve yapılan kontrolleri kısaca anlatır.","Açık temada üst çubuk düz, opak bir zeminde kalır. Sohbette ve sahne çubuğunda kaydırarak geçiş yapabilirsin.","Dot ve Stüdyo ile sayfa açabilir, sahneyi büyütebilir ve önizlemede boş bir metin alanını adıyla doldurabilirsin."]},
  {v:"8.5.0",date:"2026-12-13",items:["Kreatör Stüdyosu’nda model seç, fikrini yaz ve taslağını yeni isteklerle geliştir. Önceki sürüme dönebilir, sahneye ve yayın planına geçebilirsin.","Keşfet’te yeni mağaza, sosyal medya, araç, arkadaşlık ve tanıtım tasarımlarını dene. Benzer şablonlar gruplandı. Kaydettiklerin korunur.","Stüdyo yan paneli tek düğmeden açılır. Metin düzenleme kalem simgesine, yakınlaştırma işlemler menüsüne taşındı. Asistan açıkken arka sayfa dokunmalara kapalı."]},
  {v:"8.4.2",date:"2026-12-13",items:["Oti hızlı taraması hibrit kipte geçici bağlantı hatasında kuyruğa geçer. Komuta Merkezi taramanın beklediğini, tamamlandığını veya hata aldığını gösterir.","Oti bağlantı rehberine zaman damgalı V2 imzası ve kuyruk yanıtları eklendi."]},
@@ -2897,7 +2898,7 @@ function App(){
    return html`<header class="work-bar" ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <div class="gm-wb-left">
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
-    <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><${Icon} n="menu" s=${16}/><span>Menü</span><${Icon} n="chevDown" s=${13}/></button>
+    <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
    </div>
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
