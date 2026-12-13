@@ -110,6 +110,14 @@
  .gm8-home .gm-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;width:min(100%,390px)}
  .gm8-home .gm-home-links button{font-size:13px;padding-inline:2px;gap:6px;overflow-wrap:anywhere}
 }
+/* Keep the first gallery preview in view on short phones. */
+@container gm8 (max-width:540px){
+ :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{
+  --head-space:clamp(46px,calc(var(--app-h,740px) * .25 - 128px),118px);
+  padding-bottom:20px!important;
+ }
+ .gm8-home .gm-home-links{margin-top:10px}
+}
 @media(max-height:550px){
  :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{--head-space:46px;padding-bottom:24px!important}
 }
