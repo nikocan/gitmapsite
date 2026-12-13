@@ -130,6 +130,33 @@ export function readReference(source, fetchedUrl) {
     palette:palette.palette.slice(0,6).map(c => c.hex),fonts:palette.fonts.slice(0,3).map(f => f.name)};
 }
 
+// Ortak, salt okunur sayfa okuyucu. Sohbet de panel ile aynı DNS/yönlendirme
+// denetimini kullanır; kullanıcıdan gelen bir URL doğrudan fetch'e verilmez.
+export async function fetchReference(raw, { get = fetchPage, signal } = {}) {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  const target = publicUrl(text && !/^[a-z][a-z+.-]*:\/\//i.test(text) ? "https://" + text : text);
+  const fail = (status, message) => { throw Object.assign(new Error(message), { status, code: status }); };
+  if (!target) fail(400, "Herkese açık bir web sitesi adresi gir.");
+  target.hash = "";
+  signal?.throwIfAborted();
+  let result;
+  try {
+    result = await get(target, { max: 900000, truncate: true, accept: webAccept,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000) });
+  } catch (error) {
+    signal?.throwIfAborted();
+    fail(error.code === "EPRIVATE" ? 400 : error.name === "TimeoutError" ? 504 : 422,
+      error.code === "EPRIVATE" ? "Bu adres herkese açık web panelinde açılamaz." :
+      error.code === "EBIG" ? "Sayfa boyutu okuma sınırını aştı. Özgün sayfayı açabilirsin." :
+      "Sayfa yüklenemedi. Adresi kontrol et veya özgün sayfayı aç.");
+  }
+  signal?.throwIfAborted();
+  if (!(result.status >= 200 && result.status < 300) || !/^(text\/html|application\/xhtml\+xml)$/.test(result.type))
+    fail(422, "Bu adreste herkese açık bir HTML sayfası okunamadı.");
+  if (!publicUrl(result.url)) fail(422, "Sayfanın son adresi web panelinde açılamadı.");
+  return { ...readReference(result.buf.toString("utf8"), result.url), ...(result.truncated ? { truncated: true } : {}) };
+}
+
 export function registerWebReference({route,need,get=fetchPage,now=Date.now,searchKey=process.env.BRAVE_SEARCH_API_KEY,searchFetch=fetch}) {
   let windowStart = 0, active = 0;
   const counts = new Map();
@@ -149,24 +176,14 @@ export function registerWebReference({route,need,get=fetchPage,now=Date.now,sear
   route("POST","/api/studio/web-reference", async ({user,body}) => {
     need(user,401,"Web referansı açmak için giriş yap.");
     const raw = typeof body?.url === "string" ? body.url.trim() : "";
-    const target = publicUrl(raw && !/^[a-z][a-z+.-]*:\/\//i.test(raw) ? "https://"+raw : raw);
-    need(target,400,"Herkese açık bir web sitesi adresi gir.");
-    target.hash = "";
+    need(publicUrl(raw && !/^[a-z][a-z+.-]*:\/\//i.test(raw) ? "https://"+raw : raw),400,"Herkese açık bir web sitesi adresi gir.");
     const release = reserve("reference:" + user.id, 8);
     try {
-      let result;
       try {
-        result = await get(target,{max:900000,truncate:true,accept:webAccept,signal:AbortSignal.timeout(12000)});
+        return { page: await fetchReference(raw, { get }) };
       } catch (error) {
-        need(false,error.code === "EPRIVATE" ? 400 : 422,
-          error.code === "EPRIVATE" ? "Bu adres herkese açık web panelinde açılamaz." :
-          error.code === "EBIG" ? "Sayfa boyutu okuma sınırını aştı. Özgün sayfayı açabilirsin." :
-          "Sayfa yüklenemedi. Adresi kontrol et veya özgün sayfayı aç.");
+        need(false, error.status || 422, error.message);
       }
-      need(result.status >= 200 && result.status < 300 && /^(text\/html|application\/xhtml\+xml)$/.test(result.type),
-        422,"Bu adreste herkese açık bir HTML sayfası okunamadı.");
-      need(publicUrl(result.url),422,"Sayfanın son adresi web panelinde açılamadı.");
-      return {page:readReference(result.buf.toString("utf8"),result.url)};
     } finally {
       release();
     }

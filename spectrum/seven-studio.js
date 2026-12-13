@@ -21,6 +21,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const [fullScreen,setFullScreen]=useState(()=>!!savedSurface?.open&&(!!savedSurface.expanded||matchMedia("(max-width:820px)").matches)),[outputTab,setOutputTab]=useState(savedSurface?.tab||"preview"),[imageOpen,setImageOpen]=useState(false),[initialImage,setInitialImage]=useState(null),[savedImage,setSavedImage]=useState(null);
  const [paneWidth,setPaneWidth]=useState(()=>Math.max(32,Math.min(70,Number(LS.get("studioPaneWidth",65))||65)));
  const webExplorer=useRef(null);
+ const webResearchSeen=useRef(null),pendingWebOpen=useRef(null),[webPending,setWebPending]=useState(null);
  const splitGrid=useRef(null),imageState=useRef(null);
  const [layoutWidth,setLayoutWidth]=useState(0);
  const layoutObserver=useRef(null);
@@ -561,6 +562,50 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   track("preview_tool",{query:"web-reference"});
   requestAnimationFrame(()=>document.querySelector('.studio-web-slot [data-active="true"] input[aria-label="Web adresi"]')?.focus({preventScroll:true}));
  }
+ function beginWebResearch(intent){
+  if(!intent||detachRef.current||renderEpoch!==epoch.current)return false;
+  webResearchSeen.current=null;
+  pendingWebOpen.current=null;
+  setWebPending({key:sceneKey,label:intent.kind==="images"?"Görseller aranıyor…":intent.kind==="page"?"Web sitesi inceleniyor…":"Web'de aranıyor…"});
+  revealOutput("web");
+  track("preview_tool",{query:"conversation-web-start",meta:{kind:intent.kind}});
+  return true;
+ }
+ function flushWebOpen(){
+  const pending=pendingWebOpen.current;
+  if(!pending)return false;
+  if(pending.key!==sceneKey||pending.epoch!==epoch.current||detachRef.current||pending.signal?.aborted){pendingWebOpen.current=null;return false}
+  if(!webExplorer.current)return false;
+  pendingWebOpen.current=null;
+  Promise.resolve(webExplorer.current(pending.value,pending.options)).catch(error=>{
+   if(pending.key===studioSceneKey(account,stRef.current)&&pending.epoch===epoch.current&&!detachRef.current)toast(error?.message||"Web önizlemesi açılamadı. Yeniden dene.");
+  });
+  return true;
+ }
+ function openStudioWeb(value,options){
+  if(detachRef.current||renderEpoch!==epoch.current||studioSceneKey(account,stRef.current)!==sceneKey)return false;
+  revealOutput("web");
+  if(typeof value==="string"&&value.trim()){
+   pendingWebOpen.current={key:sceneKey,epoch:epoch.current,value:value.trim(),options,signal:options?.research?abortRef.current?.signal:null};
+   flushWebOpen();
+  }
+  return true;
+ }
+ React.useLayoutEffect(()=>{flushWebOpen()});
+ function acceptWebResearch(payload){
+  if(detachRef.current||renderEpoch!==epoch.current||abortRef.current?.signal.aborted||studioSceneKey(account,stRef.current)!==sceneKey)return false;
+  const research=window.GitmappStudioWeb?.normalizeResearch(payload);
+  if(!research)return false;
+  const key=sceneKey+":"+window.GitmappStudioWeb.resultKey(research);
+  if(webResearchSeen.current===key)return true;
+  webResearchSeen.current=key;
+  setWebPending(null);
+  // The explorer owns this reference. Opening it never replaces the project
+  // HTML, prompt, design editor draft, Git branch or existing media.
+  openStudioWeb(research.url||research.query||research.sources[0]?.url||research.images[0]?.url,{research,autoPreview:true});
+  track("preview_tool",{query:"conversation-web-result",meta:{kind:research.kind,sources:research.sources.length,images:research.images.length,error:!!research.error}});
+  return true;
+ }
  function acceptWebMedia(image){
   if(busy||sceneWorking||todo?.running||detachRef.current||renderEpoch!==epoch.current||studioSceneKey(account,stRef.current)!==sceneKey){
    toast("Çalışma tamamlanınca görseli yeniden ekle.");return false;
@@ -730,7 +775,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   };
   try{
    const result=await execute(controller.signal,onDelta,(phase,data)=>{
-    if(!valid())return;
+    if(!valid()||controller.signal.aborted)return;
+    if(phase==="web-research"){
+     acceptWebResearch(data);
+     return;
+    }
     if(phase==="activity"){
      const activities=upsertActivity(log.activities,data);if(activities===log.activities)return;
      log.activities=activities;log.last=Date.now();streamClock.current.last=log.last;log.cancelling=!!controller.cancelRequested;
@@ -749,16 +798,18 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(!valid())return null;
    if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
    if(kind==="research"){
+    acceptWebResearch(result);
     finish({research:result},undefined,false);
     return result;
    }
+   if(result.webResearch)acceptWebResearch(result.webResearch);
    const message=onDone(result);
    spent(result);
    if(result.skillRun)LS.set("lastSkillRun",{id:result.skillRun,at:Date.now()});
    const commit=job&&gitTarget&&result.commit?recordStudioCommit(result.commit,gitTarget,job,commitMessage):undefined;
    const endEvent=result.rejected?null:typeof finalEvent==="function"?finalEvent(result):finalEvent;
    if(endEvent)record(endEvent);
-   finish({commit,execution:result.execution||log.execution,rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,expertise:result.expertise?.skills?.slice(0,8),skillFocus:result.skillFocus||null,capTools:result.capTools||null,supervisor:result.supervisor||null,antigravityProfile:result.antigravityProfile||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
+   finish({research:result.webResearch,commit,execution:result.execution||log.execution,rejected:!!result.rejected,verification:activityVerification(result.verification),outcome:result.outcome,model:result.model||curModel,provider:result.provider,kb:result.html&&!result.rejected?(new Blob([result.html]).size/1024).toFixed(1):"",spent:result.spent,out:result.html&&!result.rejected?outOf(prevHtmlForOut,result.html):null,res:{skills:result.skills||null,expertise:result.expertise?.skills?.slice(0,8),skillFocus:result.skillFocus||null,capTools:result.capTools||null,supervisor:result.supervisor||null,antigravityProfile:result.antigravityProfile||null,summary:String(typeof message==="string"?message:result.summary||"").slice(0,600),patched:result.patched||0,fixed:result.autoFixed||0,jsErr:result.scriptErrors||null,title:result.title||"",tail:liveRef.current.slice(-4000)}},message);
    return result;
   }catch(error){
    if(!valid())return null;
@@ -788,7 +839,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    }
    return null;
   }finally{
-   if(valid()){abortRef.current=null;streamClock.current=null;setBusy(false);setLive("");if(log.job&&!log.pending){LS.del("bgJob");jobRef.current=null}}
+   if(valid()){abortRef.current=null;streamClock.current=null;setBusy(false);setLive("");setWebPending(null);if(log.job&&!log.pending){LS.del("bgJob");jobRef.current=null}}
   }
  }
  function recordStudioCommit(result,target,job,msg){
@@ -902,6 +953,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(text.startsWith("/")){updateDraft("");return slash(text)}
   if((st.designProfile||/^web:/i.test(st.source||""))&&isWholeProjectBuildAsk(text)){const inferred=inferCapturedTargetKind(text);if(inferred&&inferred!==prefsRef.current.kind){setPrefs(p=>({...p,kind:inferred}));prefsRef.current={...prefsRef.current,kind:inferred}}}
   const ctx=intentContext(mode);let it=promptIntent(text,ctx);
+  const webIntent=window.GitmappStudioWeb?.detectIntent(text);
+  if(webIntent?.inspectOnly&&!plan&&!todo?.awaiting&&!mode&&it.k!=="github")it={k:"ask"};
   if(it.k==="refine"||(it.k==="chat"&&plan&&atts.length)){
    if(!API_ON){toast("Planı düzenlemek için sunucuya bağlanmayı bekle.");return false}
    if(plan.text.length>STUDIO_PLAN_LIMIT||text.length>4000){toast("Planı 6000, geri bildirimi 4000 karakterle sınırla.");return false}
@@ -950,14 +1003,22 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!API_ON){dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Arama taslağın hazır.");return}
   if(abortRef.current||todo?.running||sceneWorking||stRef.current.msgs.some(m=>m.log?.pending&&m.log.job)){toast("Aktif işin sonucunu alıp tekrar ara.");return}
   if(!retrying)setInput("");
-  return runActivity("research",retrying?"":"/araştır "+query,signal=>queryWeb(query,signal),null,{req:{text:query},retry:()=>researchStudio(query,true)});
+  const intent=window.GitmappStudioWeb?.detectIntent(query)||{kind:"search",query};
+  return runActivity("research",retrying?"":"/araştır "+query,async signal=>{
+   beginWebResearch(intent);
+   const result=await queryWeb(query,signal);
+   return {...result,query,kind:result.kind==="images"?"images":intent.kind,requestId:crypto.randomUUID(),...(intent.url?{url:intent.url}:{})};
+  },null,{req:{text:query},retry:()=>researchStudio(query,true)});
  }
  function askStudio(text,im={},retrying=false,selection=null){
   followChat.current=true;setChatAway(false);
   const body=aiBody(text);
   const selected=selection||(picked?{etiket:picked.tag,metin:picked.text,selector:picked.sel}:null);
   const context={konum:"Stüdyo",proje:st.title,icerik:outlineOf(st.html),secili:selected||undefined,calisma:body.projectContext};
-  return runActivity("chat",retrying?"":text,(signal,onDelta,onPhase)=>apiStream("/api/ai/copilot",{...body,mode:"sohbet",caps:false,messages:[...st.msgs.filter(m=>m.content&&!m.err).slice(-14).map(({role,content})=>({role,content})),{role:"user",content:text}],html:st.html?stripInternal(st.html):undefined,context,images:im.send},onDelta,signal,onPhase),j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
+  return runActivity("chat",retrying?"":text,(signal,onDelta,onPhase)=>{
+   beginWebResearch(window.GitmappStudioWeb?.detectIntent(text));
+   return apiStream("/api/ai/copilot",{...body,mode:"sohbet",caps:false,messages:[...st.msgs.filter(m=>m.content&&!m.err).slice(-14).map(({role,content})=>({role,content})),{role:"user",content:text}],html:st.html?stripInternal(st.html):undefined,context,images:im.send},onDelta,signal,onPhase);
+  },j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
  }
  function requestPlan(text,im={},retrying=false,{draft,feedback,target=draft?.target}={}){
   return runActivity("plan",retrying?"":feedback||text,signal=>api("POST","/api/ai/plan",{prompt:text,collaborative:true,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text),design:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},signal),result=>{
@@ -982,7 +1043,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   lastBuildOutcome.current=null;
   if(im.assets&&Object.keys(im.assets).length)setSt(s=>({...s,assets:{...(s.assets||{}),...im.assets}}));if(im.custom)setSt(s=>({...s,custom:im.custom}));
   setPreviewSurface("page");if(!phone&&!paneOpen&&!editing)revealOutput("preview");
-   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
+   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text),design:(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
  async function approvePlan(){
@@ -1305,7 +1366,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const studioTabs=[["preview","Önizleme"],["web","Web"],["design","Tasarım"],["code","Kod"]];
  const studioTabStep=dir=>{const cur=outputTab==="canva"?"tools":outputTab==="diff"?"code":outputTab;const idx=Math.max(0,studioTabs.findIndex(([k])=>k===cur));return studioTabs[(idx+dir+studioTabs.length)%studioTabs.length]};
  const cycleStudioTab=dir=>{if(!paneOpen)return null;const [nextId,nextLabel]=studioTabStep(dir);if(nextId==="design")openDesign();else if(nextId==="web")openWebReference();else revealOutput(nextId);return nextLabel};
- window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get repo(){return st.gitContext?.repo||st.githubRepo||""},get sonIstek(){const m=(stRef.current?.msgs||[]).filter(x=>x.role==="user"&&typeof x.content==="string"&&x.content.trim()).pop();return m?m.content.slice(0,4000):""},chooseWorkMode,get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],acceptWebReference,acceptWebMedia,closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openWeb:url=>{revealOutput("web");if(url)webExplorer.current?.(url)},projectNote:()=>cleanMemory(stRef.current?.memory).trim(),openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+ window.__gmStudio={scope,get lastRun(){return lastRunRef.current},get repo(){return st.gitContext?.repo||st.githubRepo||""},get sonIstek(){const m=(stRef.current?.msgs||[]).filter(x=>x.role==="user"&&typeof x.content==="string"&&x.content.trim()).pop();return m?m.content.slice(0,4000):""},chooseWorkMode,get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],acceptWebReference,acceptWebMedia,acceptWebResearch,closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openWeb:openStudioWeb,projectNote:()=>cleanMemory(stRef.current?.memory).trim(),openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -1380,7 +1441,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const query=researchQuery(text);
   if(query!==null)return researchStudio(query);
   if(text.startsWith("/"))return gen();
-  if(chatMode||(editing&&requestMode!=="plan"&&!plan&&isQuestion(text))){
+  const webIntent=window.GitmappStudioWeb?.detectIntent(text);
+  if(chatMode||(webIntent?.inspectOnly&&!plan&&requestMode!=="plan")||(editing&&requestMode!=="plan"&&!plan&&isQuestion(text))){
    if(busy||todo?.running||sceneWorking){toast("Süren iş bitince sorunu gönderebilirsin.");return}
    if(!API_ON){dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Sorun taslakta duruyor.");return}
    if(!ensureModel())return;
@@ -2185,7 +2247,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     LS.set(indexKey,[{id:st.draftId,title:st.title||"Adsız proje"},...index.filter(entry=>entry.id!==st.draftId)]);
    }else toast("Önceki yerel taslak için cihazda yeterli alan yok.");
   }
-  epoch.current++;designEntry.current=null;setFlowOpen({});setRequestInfo(false);autoFixed.current=null;setSaved(null);setCcMenu(null);abortRef.current?.abort();abortRef.current=null;jobRef.current=null;
+  epoch.current++;webResearchSeen.current=null;pendingWebOpen.current=null;setWebPending(null);designEntry.current=null;setFlowOpen({});setRequestInfo(false);autoFixed.current=null;setSaved(null);setCcMenu(null);abortRef.current?.abort();abortRef.current=null;jobRef.current=null;
   stopRef.current=true;recRef.current?.abort?.();recRef.current=null;
   const next={...project,draftId:project.draftId||crypto.randomUUID()};
   const key=studioScope(account,next);
@@ -2455,6 +2517,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    onSendToStudio=${text=>{setInput(prev=>[prev,text].filter(Boolean).join("\n"));if(focused)setFocusChatOpen(true);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`}
 </div>
 <div class="studio-web-slot" id="studio-web-output" role="tabpanel" aria-labelledby="studio-tab-web" hidden=${!paneOpen||outputTab!=="web"}>
+  ${webPending?.key===sceneKey&&html`<div class="ag-live-toolbar" role="status" aria-live="polite"><span>${webPending.label}</span></div>`}
   <${LiveWebExplorer}
    onWiden=${()=>{setFullScreen(false);setCanvasFullscreen(true)}} navigationRef=${webExplorer}
    key=${sceneKey}
