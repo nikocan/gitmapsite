@@ -38,7 +38,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   };
  }`;
  const rootHTML=(process.env.GIT8_CDN_DIR?page.replace(/https:\/\/unpkg.com\/[^"]+\//g,"/vendor/"):page).replace(/<link[^>]+fonts\.(googleapis|gstatic)[^>]+>/g,"").replace("</head>",'<style>#qa-controls{display:none!important}</style></head>');
- const mime={".css":"text/css",".js":"application/javascript",".html":"text/html",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".png":"image/png"};
+ const mime={".jpg":"image/jpeg",".css":"text/css",".js":"application/javascript",".html":"text/html",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".png":"image/png"};
  const web=createServer(async(req,res)=>{
   try{
    const p=new URL(req.url,"http://localhost").pathname;
@@ -87,21 +87,25 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
     first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
-  assert.equal(info.width,width);assert.match(info.count,/508/);assert.equal(info.overflow,0);
+  assert.equal(info.width,width);assert.match(info.count,/18 \/ 23$/);assert.equal(info.overflow,0);
   assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
   await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");
   await until("document.querySelectorAll('.night-deck article').length===6");
+  assert.equal(await js("new Set([...document.querySelectorAll('.night-deck img')].map(i=>i.src)).size"),6);
+  await js("document.querySelector('.sv-next').click()");
+  await until("document.querySelectorAll('.sv-grid article').length===23");
+  assert.equal(await js("new Set([...document.querySelectorAll('.sv-grid .sv-caption strong')].map(e=>e.textContent)).size"),23);
   await js("document.querySelector('.night-deck .sv-card').click()");
-  await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('Kaçkarlar')");
+  await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('SPRINT')");
   await js("document.querySelector('.sv-detail header button').click()");
   await until("!document.querySelector('.sv-detail')");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=ocean]').click()");
   await until("document.documentElement.dataset.studioTheme==='ocean'");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=midnight]').click()");
-  await js("document.querySelector('.sv-filters button:nth-child(3)').click()");
-  await until("document.querySelector('.sv-filters button:nth-child(3)').getAttribute('aria-pressed')==='true'");
+  await js("[...document.querySelectorAll('.sv-filters button')].find(b=>b.textContent==='Web sitesi').click()");
+  await until("[...document.querySelectorAll('.sv-filters button')].find(b=>b.textContent==='Web sitesi').getAttribute('aria-pressed')==='true'");
   await js("document.querySelector('.sv-grid .sv-save').click()");
   await js("document.querySelector('.sv-gallery [aria-label=\"Kaydedilenler\"]').click()");
   await until("document.querySelectorAll('.sv-grid article').length===1");
@@ -119,6 +123,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await wait(300);
   assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
   assert.ok(await js("document.querySelector('#studio-output').getBoundingClientRect().width>200"));
+  assert.equal(await js("document.querySelectorAll('.work-bar .ag-right-trigger,.work-bar .tb-toggle').length"),1);
+  assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label=\"Metni düzenle\"] svg').length"),1);
+  assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   await js("document.querySelector('#studio-tab-code').click()");
   await until("document.querySelector('#studio-tab-code')?.getAttribute('aria-selected')==='true'");
   await js("document.querySelector('#studio-tab-preview').click()");
@@ -145,6 +152,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
     const a=canvas.getBoundingClientRect(),b=panel.querySelector('.gm-dot-chat-col').getBoundingClientRect();
     return a.width>160 && a.right<=innerWidth+1 && (b.width===0 || b.right<=a.left+1) && panel.scrollWidth<=panel.clientWidth+1;
   })()`),"canvas and chat at "+width);
+  assert.equal(await js("document.querySelector('main').inert && document.querySelector('.gm-dot').ariaModal==='true'"),true);
   await js("document.querySelector('.gm-dot-canvas-tab:nth-child(2)').click()");
   await until("document.querySelector('.gm-dot-canvas-scroll input[type=search],.gm-dot-canvas-scroll input[aria-label*=canlı]')");
   assert.equal(await js("window.GitmappNight.navigate('magaza')"),true);

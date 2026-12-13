@@ -289,7 +289,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  useEffect(()=>{if(modeRequest)selectWorkspaceMode(modeRequest.mode)},[modeRequest?.id]);
- function returnToChat(){setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?"#workspace-panel-trigger button":"textarea.gta")?.focus({preventScroll:true}));}
+ function returnToChat(){setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?".ag-right-trigger":"textarea.gta")?.focus({preventScroll:true}));}
  function resumeOutput(){setOutputTab("preview");setCode(false);setCompare(false);showWorkspace();setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false);requestAnimationFrame(()=>document.getElementById("studio-output")?.focus({preventScroll:true}));}
  function openActivity(){setOutputTab("activity");showWorkspace();}
  const [serverSubTab,setServerSubTab]=useState("hosting");
@@ -2399,15 +2399,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      :html`<div class="seg pv-dev" role="group" aria-label="Cihaz">${STUDIO_PREVIEW_DEVICES.map(([id,icon,label])=>html`<button key=${id} class=${stage===id?"on":""} aria-pressed=${stage===id} aria-label=${id==="auto"?label:label+" görünümü"} title=${label} onClick=${pvTool("device:"+id,()=>choosePreviewDevice(id))}><${Icon} n=${icon} s=${14}/><span class="pv-l">${label}</span></button>`)}</div>`}
     <span class="st-sp" aria-hidden="true"></span>
     <${ToolButton} icon="cursor" label="Öğe seç" caption=${true} pressed=${veMode==="select"} disabled=${busy} action=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}/>
-    <${ToolButton} icon="type" label="Metni düzenle" caption=${true} pressed=${veMode==="text"} disabled=${busy} action=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}/>
-    <${ComposerActions} top=${true} icon="scan" label=${"Yakınlaştırma · %"+Math.round(pz*100)} actions=${[
-     ["minus","Uzaklaştır",()=>zoomStep(-1),pz<=PZ_STEPS[0]],
-     ["scan","Sığdır",pvTool("fit",()=>setPz(1)),false,pz===1],
-     ["plus","Yakınlaştır",()=>zoomStep(1),pz>=PZ_STEPS.at(-1)]
-    ]}/>
+    <${ToolButton} icon="edit" label="Metni düzenle" pressed=${veMode==="text"} disabled=${busy} action=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}/>
     <${ComposerActions} top=${true} label=${"Önizleme işlemleri"+(con.some(c=>c.level==="error")?" · hata kaydı var":"")} actions=${[
      ["studioDesign","Tasarım Alanı’nda düzenle",openDesign],
      ["external","Yeni sekmede aç",pvTool("tab",openTab)],
+     ["minus","Uzaklaştır",()=>zoomStep(-1),pz<=PZ_STEPS[0]],
+     ["scan","Sığdır · %"+Math.round(pz*100),pvTool("fit",()=>setPz(1)),false,pz===1],
+     ["plus","Yakınlaştır",()=>zoomStep(1),pz>=PZ_STEPS.at(-1)],
      ["download","HTML dosyasını indir",pvTool("download",downloadHtml)],
      ["refresh","Önizlemeyi yenile",pvTool("reload",()=>setPvKey(k=>k+1)),busy],
      ["terminal","Hata ve kayıtlar · "+con.length,pvTool("console",()=>setConOpen(o=>!o)),false,conOpen],
