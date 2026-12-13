@@ -419,3 +419,62 @@ test("v7.8.0: tek asistan yöneticiyi Kullanıcı/Stüdyo tarafında da tam yetk
   assert.match(nonAdminPrompt, /Gitmapp Asistanısın/);
   assert.doesNotMatch(nonAdminPrompt, /Core Agent/);
 });
+
+test("v7.10.0: Yönetim Komuta görünümü, sunucu/EczaB2B Oti katalog araçları ve adminMode uiActions süzgeci", () => {
+  assert.equal(DOT_NAVIGATION_VIEWS["yonetim-komuta"], "Yönetim Komuta & Sohbet");
+  assert.ok(ADMIN_NAVIGATION_VIEWS["yonetim-komuta"]);
+  assert.ok(!USER_NAVIGATION_VIEWS["yonetim-komuta"]);
+
+  const names = DOT_TOOL_CATALOG.map(t => t.name);
+  for (const toolName of [
+    "sunucu_ajanlari_listele",
+    "sunucu_ajani_sec",
+    "sunucu_ajanina_sor",
+    "sunucu_ajanina_emir_ver",
+    "yonetim_cikti_goster"
+  ]) {
+    assert.ok(names.includes(toolName), "Eksik katalog aracı: " + toolName);
+  }
+
+  const adminVoice = buildDotSovereignPrompt({
+    channel: "voice",
+    timing: "12 Aralık 2026",
+    context: { activeFleetAgent: { id: "ecza1", name: "EczaB2B" }, fleetAgents: [{ id: "ecza1", name: "EczaB2B", assistant: "Oti" }] },
+    adminMode: true
+  });
+  assert.match(adminVoice, /sunucu_ajanina_sor/);
+  assert.match(adminVoice, /EczaB2B/);
+
+  const userVoice = buildDotSovereignPrompt({
+    channel: "voice",
+    timing: "12 Aralık 2026",
+    context: { activeFleetAgent: { id: "secret" }, fleetAgents: [{ id: "secret" }] },
+    adminMode: false
+  });
+  assert.doesNotMatch(userVoice, /sunucu_ajanina_sor/);
+  assert.doesNotMatch(userVoice, /secret/);
+
+  const rawReply = JSON.stringify({
+    reply: "EczaB2B Oti seçildi ve yönetici sunumu sahneye aktarıldı.",
+    uiActions: [
+      { type: "fleet_agent_select", agentId: "ecza1", agentName: "EczaB2B · Oti", label: "Oti seçildi" },
+      {
+        type: "admin_command_output",
+        kind: "presentation",
+        title: "EczaB2B Yönetim Sunumu <bad>",
+        summary: "Canlı köprü verileriyle hazırlandı",
+        metrics: [{ label: "Sipariş", value: "42", tone: "ok" }],
+        slides: [{ title: "Giriş", body: "Oti özeti", note: "Canlı" }]
+      }
+    ]
+  });
+
+  const adminParsed = parseSovereignReply(rawReply, { adminMode: true });
+  assert.equal(adminParsed.uiActions.length, 2);
+  assert.equal(adminParsed.uiActions[0].type, "fleet_agent_select");
+  assert.equal(adminParsed.uiActions[1].type, "admin_command_output");
+  assert.equal(adminParsed.uiActions[1].kind, "presentation");
+
+  const userParsed = parseSovereignReply(rawReply, { adminMode: false });
+  assert.equal(userParsed.uiActions.length, 0, "Normal kullanıcıya yönetim eylemleri sızmamalı");
+});

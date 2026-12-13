@@ -293,6 +293,7 @@
 }
 .app.work-shell .home-reference-composer .home-reference-send:active:not(:disabled) {transform:scale(.94)}
 .home-reference-composer .home-reference-send:disabled {opacity:.42;cursor:default}
+.home-reference-submit .gm-prompt-live-dot {width:36px;min-width:36px;height:36px;min-height:36px}
 .home-reference-files {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .home-reference-files button {display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--home-line);border-radius:999px;background:var(--home-raised);color:var(--home-ink);font-size:12px;cursor:pointer}
 

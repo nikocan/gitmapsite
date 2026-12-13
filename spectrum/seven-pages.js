@@ -64,10 +64,13 @@ function HomePage(props){
  }
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const [listening,setListening]=useState(false),recognition=useRef(null);
+ const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
  useEffect(()=>{
+  const onDotLive=e=>setDotLive(e?.detail||null);
   const onStopAll=e=>{if(e?.detail?.source==="home")return;const r=recognition.current;if(r){recognition.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}}};
+  window.addEventListener("gm:dot-live-state",onDotLive);
   window.addEventListener("gm:voice-stop-all",onStopAll);
-  return()=>{window.removeEventListener("gm:voice-stop-all",onStopAll);recognition.current?.abort();recognition.current=null;try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}};
+  return()=>{window.removeEventListener("gm:dot-live-state",onDotLive);window.removeEventListener("gm:voice-stop-all",onStopAll);recognition.current?.abort();recognition.current=null;try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"home-mic"}}))}catch{}};
  },[]);
  function mic(){
   if(recognition.current){recognition.current.stop();return}
@@ -121,6 +124,10 @@ function HomePage(props){
       </div>
       <div class="home-reference-submit">
        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${18}/></button>
+       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Canlı Dot sohbeti başlat" title="Canlı sesli sohbete hemen başla" onClick=${event=>{
+        window.GitmappDotAudio?.unlock?.();
+        dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:true,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
+       }}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>
        <button class="home-reference-send" disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} aria-label="Başlat"><${Icon} n="arrowUp" s=${16} w=${2}/></button>
       </div>
      </div>

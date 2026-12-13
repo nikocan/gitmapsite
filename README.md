@@ -1,5 +1,11 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Prompt Canlı Konuşma Noktası, Ayrı Yönetim Komuta Stüdyosu ve Sunucu Ajan Köprüsü (v7.10.0)
+
+- **Nerede?** Sunucuda `server/fleet-bridge.mjs` (HMAC-SHA256 imzalı doğrudan HTTPS köprüsü + `gfa_...` dışarı poll/yanıt aktarımı + 1-tık `POST /api/admin/fleet/presets/eczab2b` + insan onaylı sunucu emirleri + yönetim çıktı üreteci), `server/fleet.mjs` (`pendingBridge`), `server/server.mjs`, `server/dot-brain.mjs` (`yonetim-komuta` görünümü, `admin_command_output` & `fleet_agent_select` eylemleri, 5 yeni yönetim aracı) ve `server/dot.mjs` (yalnız yönetici canlı oturumunda `sunucu_ajanlari_listele`, `sunucu_ajani_sec`, `sunucu_ajanina_sor`, `sunucu_ajanina_emir_ver`, `yonetim_cikti_goster` + `activeFleetAgent` bağlamı); arayüzde `spectrum/seven-tools.js` (`PromptControls` `.gm-prompt-live-dot`), `spectrum/seven-pages.js`, `spectrum/dot.js` (`pendingAutoVoiceRef` soğuk başlatma senkronizasyonu, `gm:dot-live-state`), `spectrum/dot-bridge.js`, `spectrum/admin-command-studio.{js,css}`, `spectrum/seven-workspace.js`, `spectrum/top-menu-drawer.js`, `spectrum/studio-craft.css`, `spectrum/home.css`, `spectrum/dot.css` ve `index.html`.
+- **Ne yapar?** Ana sayfa ve Stüdyo dahil tüm istem kutularının sağ alt iç köşesine basınca **Gemini 4 Live** canlı sesli görüşmeyi hemen başlatıp sohbeti sağa sabitleyen ışıklı Dot simgesi ekler. Yönetici ekibi için müşteri sohbetinden tamamen ayrı `#yonetim-komuta` **Yönetim Komuta & Sunucu Ajanları Stüdyosu** sunar: yönetici hem sesli hem yazılı komutla Raporlar, etkileşimli Sunumlar ve Gösterimler üretebilir; şirket sunucuları seçici çubuğundan tek tıkla **EczaB2B · Oti** köprüsünü kurup Oti ile canlı konuşarak rapor/emir süreçlerini merkezden insan onayı kalkanıyla yönetebilir.
+- **Testler:** `node --no-warnings --test server/fleet-bridge.test.mjs server/fleet.test.mjs server/fleet-perms.test.mjs server/dot.test.mjs server/dot-brain.test.mjs server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `python3 tools/acceptance/v780-live-prompt-admin-fleet.py` ve `node tools/rules-check.mjs`.
+
 ## Nano Banana 3D Ana Sayfa, Google Workspace Hub, Kullanıcı Posta Kutusu ve Günlük Teknoloji Brifingi (v7.9.0)
 
 - **Nerede?**

@@ -234,7 +234,27 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           optTool("uzamsal_duzen", "3B Uzamsal sahneyi Yörünge, Çerçevesiz Geniş veya Yan Yana görünüme geçirir.", {
             layout: { type: "string", enum: ["orbit", "wide", "split"], description: "Sahne düzeni: orbit, wide veya split" },
             pencere: { type: "string", enum: ["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"], description: "Odaklanılacak isteğe bağlı 3B pencere" }
-          }, ["layout"])
+          }, ["layout"]),
+          tool("sunucu_ajanlari_listele", "Bağlı tüm şirket sunucularını ve ajanlarını (EczaB2B Oti dahil) çevrimiçi durumuyla listeler."),
+          optTool("sunucu_ajani_sec", "Aktif konuşulan şirket sunucusu ajanını seçer (ör. EczaB2B Oti).", {
+            agentId: string("Sunucu veya ajan kimliği ya da adı")
+          }, ["agentId"]),
+          optTool("sunucu_ajanina_sor", "Seçili şirket sunucusu ajanıyla (EczaB2B · Oti dahil) canlı iletişim kurar ve rapor/durum ister.", {
+            message: string("Sunucu ajanına iletilecek soru veya rapor talebi"),
+            agentId: string("İsteğe bağlı hedef sunucu ajanı kimliği")
+          }, ["message"]),
+          optTool("sunucu_ajanina_emir_ver", "Sunucu ajanına güvenli tarama veya insan onaylı özel operasyon emri gönderir.", {
+            action: string("Güvenli eylem: scan, clearErrors, exportDiagnostic veya custom"),
+            reason: string("Emrin açıklaması veya gerekçesi"),
+            agentId: string("İsteğe bağlı hedef sunucu ajanı kimliği"),
+            payloadJson: string("Özel emir için isteğe bağlı JSON parametreleri")
+          }, ["action", "reason"]),
+          optTool("yonetim_cikti_goster", "Yönetim Komuta & Sohbet sahnesinin Raporlar, Sunumlar veya Gösterimler sekmesinde çıktı gösterir.", {
+            kind: { type: "string", enum: ["report", "presentation", "showcase", "order"], description: "Çıktı türü" },
+            title: string("Çıktı başlığı"),
+            summary: string("Yönetici özeti veya ana mesaj"),
+            agentId: string("İsteğe bağlı sunucu ajanı kimliği")
+          }, ["kind", "title"])
         ] : []),
         ...(project && adminMode ? [
           tool("kod_oner", "Açık Kod Ajanı deposunda yeni görev veya ek istek başlatır.", { text: string("Kod Ajanı için açık görev metni") }),
@@ -331,6 +351,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   geminiKeys = null, geminiLiveModel = null, geminiBaseUrl = null,
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
+  getFleetAgentSummary = null, listFleetAgents = null,
   userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
@@ -663,6 +684,19 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
         }
+        if (adminRoute) {
+          if (body?.fleetAgentId && typeof getFleetAgentSummary === "function") {
+            try { sysContext.activeFleetAgent = getFleetAgentSummary(String(body.fleetAgentId)); } catch { }
+          }
+          if (typeof listFleetAgents === "function") {
+            try {
+              sysContext.fleetAgents = (listFleetAgents() || [])
+                .filter(a => !a.revoked)
+                .slice(0, 12)
+                .map(a => ({ id: a.id, name: a.name, assistant: a.app?.assistant || "", online: !!a.online, open: a.counts?.open || 0 }));
+            } catch { }
+          }
+        }
         if (allowWorkspace && body.stageContext && typeof body.stageContext === "object") {
           sysContext.dotStage = {
             view: String(body.stageContext.view || "").slice(0, 40),
@@ -701,6 +735,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           now: clock(),
           reminderTime,
           allowWorkspace: allowWorkspace || requireUserAuth,
+          adminMode: adminRoute,
           userQuery: text
         });
         const stage = allowWorkspace ? answer.stage : null;
@@ -854,6 +889,19 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }
+      }
+      if (adminRoute) {
+        if (body?.fleetAgentId && typeof getFleetAgentSummary === "function") {
+          try { sysContext.activeFleetAgent = getFleetAgentSummary(String(body.fleetAgentId)); } catch { }
+        }
+        if (typeof listFleetAgents === "function") {
+          try {
+            sysContext.fleetAgents = (listFleetAgents() || [])
+              .filter(a => !a.revoked)
+              .slice(0, 12)
+              .map(a => ({ id: a.id, name: a.name, assistant: a.app?.assistant || "", online: !!a.online, open: a.counts?.open || 0 }));
+          } catch { }
+        }
       }
       const day = Math.floor(now / 86400000);
       const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)

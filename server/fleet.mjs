@@ -145,7 +145,12 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     }
     const cmds = perms.mode(agentId, "merkez.komut") === "on" ? q("SELECT id, op, args, by FROM fleet_cmds WHERE agent_id=? AND status='bekliyor' ORDER BY id LIMIT 10").all(agentId) : [];
     for (const c of cmds) q("UPDATE fleet_cmds SET status='gonderildi', sent=? WHERE id=?").run(at, c.id);
-    return { ok: true, cursor: q("SELECT cursor FROM fleet_agents WHERE id=?").get(agentId).cursor, interval: Math.round(INTERVAL / 1000), cmds: cmds.map((c) => ({ id: c.id, op: c.op, args: JSON.parse(c.args || "{}"), by: c.by })) };
+    let pendingBridge = 0;
+    try {
+      pendingBridge = Number(q("SELECT COUNT(*) n FROM fleet_agent_messages WHERE agent_id=? AND role='user' AND status='ajan_bekliyor'").get(agentId)?.n || 0)
+        + Number(q("SELECT COUNT(*) n FROM fleet_agent_orders WHERE agent_id=? AND status='onaylandi_kuyrukta'").get(agentId)?.n || 0);
+    } catch {}
+    return { ok: true, cursor: q("SELECT cursor FROM fleet_agents WHERE id=?").get(agentId).cursor, interval: Math.round(INTERVAL / 1000), cmds: cmds.map((c) => ({ id: c.id, op: c.op, args: JSON.parse(c.args || "{}"), by: c.by })), pendingBridge };
   }
 
   const exec = (cmds, by) => cmds.map((c) => { try { return { id: c.id, ok: true, result: runFleetCommand(core, c, c.by || by) }; } catch (e) { return { id: c.id, ok: false, result: e.message }; } });

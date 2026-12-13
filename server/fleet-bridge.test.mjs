@@ -1,0 +1,293 @@
+// v7.8.0 Sunucu Ajan Köprüsü & Yönetim Komuta birim testleri:
+// SSRF koruması, 401/403 rol izolasyonu, EczaB2B · Oti tek tık ön ayarı,
+// HMAC-SHA256 imzalı doğrudan köprü itme, poll/reply akışı ve insan onaylı emirler.
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import crypto from "node:crypto";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { registerCoreAgent } from "./core-agent.mjs";
+import { registerFleet } from "./fleet.mjs";
+import {
+  validateBridgeUrl,
+  assertSafeBridgeTarget,
+  signBridgePayload,
+  registerFleetBridge
+} from "./fleet-bridge.mjs";
+
+function makeBridgeHarness({ allowLocal = false } = {}) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE mail_log(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), status TEXT, error TEXT, tries INTEGER DEFAULT 0, body TEXT);
+    CREATE TABLE orders(id TEXT PRIMARY KEY, created TEXT DEFAULT (datetime('now')), status TEXT DEFAULT 'Yeni talep');
+    CREATE TABLE creator_posts(id TEXT PRIMARY KEY, status TEXT, scheduled_at TEXT, updated TEXT DEFAULT (datetime('now')));
+    CREATE TABLE ai_jobs(id TEXT PRIMARY KEY, status TEXT, created INTEGER);
+    CREATE TABLE cost_events(id INTEGER PRIMARY KEY, created TEXT DEFAULT (datetime('now')), cost REAL);
+    CREATE TABLE users(id TEXT PRIMARY KEY, pass TEXT, email_verified INTEGER DEFAULT 0, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT);
+    CREATE TABLE dot_agents(id TEXT PRIMARY KEY, active INTEGER DEFAULT 1);
+    CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT, category TEXT, query TEXT, meta TEXT, session_id TEXT, created TEXT DEFAULT (datetime('now')));
+  `);
+  const routes = {};
+  const route = (m, p, fn) => { routes[m + " " + p] = fn; };
+  const need = (c, s, m) => { if (!c) { const e = new Error(m); e.status = s; throw e; } };
+  const encKey = v => "enc:" + v;
+  const decKey = v => String(v || "").startsWith("enc:") ? v.slice(4) : v;
+  const core = registerCoreAgent({ db, route, need, mailReady: () => true });
+  const fleet = registerFleet({
+    db, route, need, core, hubUrl: "https://api.gitmapp.com",
+    env: { FLEET_MS: "3600000", FLEET_FIRST_MS: "3600000" }
+  });
+  const bridge = registerFleetBridge({
+    db, route, need, fleet, core, encKey, decKey,
+    hubUrl: "https://api.gitmapp.com",
+    allowLocal
+  });
+  const call = (m, p, args = {}) => routes[m + " " + p]({
+    params: {},
+    body: {},
+    url: new URL("http://localhost/"),
+    user: { id: "adm-1", name: "Yönetici" },
+    req: { headers: {} },
+    ...args
+  });
+  return { db, fleet, bridge, call };
+}
+
+test("v7.8.0: Köprü URL SSRF doğrulaması özel IP, kimlik bilgisi ve güvensiz şemaları reddeder", async () => {
+  assert.equal(validateBridgeUrl("http://evil.example/hook").ok, false);
+  assert.equal(validateBridgeUrl("https://user:pass@eczab2b.com/hook").ok, false);
+  assert.equal(validateBridgeUrl("https://127.0.0.1/hook").ok, false);
+  assert.equal(validateBridgeUrl("https://10.0.0.5/hook").ok, false);
+  assert.equal(validateBridgeUrl("https://169.254.169.254/latest").ok, false);
+  assert.equal(validateBridgeUrl("https://eczab2b.com/api/gitmapp/bridge").ok, true);
+
+  assert.equal((await assertSafeBridgeTarget("http://127.0.0.1:4500/bridge", { allowLocal: false })).ok, false);
+  assert.equal((await assertSafeBridgeTarget("http://127.0.0.1:4500/bridge", { allowLocal: true })).ok, true);
+});
+
+test("v7.8.0: Idempotent EczaB2B · Oti tek tık ön ayarı ve doğrudan HMAC-SHA256 canlı köprü akışı", async t => {
+  const received = [];
+  const secret = "oti-shared-secret-test-99";
+  const mockServer = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", c => chunks.push(c));
+    req.on("end", () => {
+      const rawBody = Buffer.concat(chunks).toString("utf8");
+      const expectedSig = signBridgePayload(secret, rawBody);
+      assert.equal(req.headers["x-gitmapp-signature"], expectedSig, "HMAC-SHA256 imzası eşleşmeli");
+      const body = JSON.parse(rawBody);
+      received.push(body);
+      res.setHeader("Content-Type", "application/json");
+      if (body.type === "ping") {
+        res.end(JSON.stringify({ ok: true, assistant: "Oti", status: "ready" }));
+        return;
+      }
+      if (body.type === "chat") {
+        res.end(JSON.stringify({
+          reply: "EczaB2B Oti canlı raporu: bugünkü 42 sipariş sorunsuz işlendi, 2 kritik stok var.",
+          output: {
+            kind: "report",
+            title: "EczaB2B Günlük Raporu (Oti)",
+            subtitle: "Canlı köprüden üretildi",
+            kpis: [{ label: "Sipariş", value: "42", tone: "ok" }, { label: "Kritik Stok", value: "2", tone: "warn" }],
+            slides: [{ title: "EczaB2B Özet", subtitle: "Oti Canlı", bullets: ["42 sipariş onaylı", "2 depo alarmı"] }]
+          },
+          orderProposal: {
+            title: "Kritik stok uyarısını yenile",
+            command: "stok_kritik_alarm_guncelle --esik=15"
+          }
+        }));
+        return;
+      }
+      if (body.type === "order") {
+        res.end(JSON.stringify({ ok: true, reply: "Oti: Emir başarıyla uygulandı (" + body.title + ")." }));
+        return;
+      }
+      res.statusCode = 400;
+      res.end(JSON.stringify({ error: "Bilinmeyen istek" }));
+    });
+  });
+
+  await new Promise(resolve => mockServer.listen(0, "127.0.0.1", resolve));
+  t.after(() => mockServer.close());
+  const port = mockServer.address().port;
+
+  const h = makeBridgeHarness({ allowLocal: true });
+
+  // 1) İlk EczaB2B preset çağrısı oluşturur ve gfa_ token döndürür
+  const first = await h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  assert.equal(first.ok, true);
+  assert.equal(first.created, true);
+  assert.equal(first.agent.name, "EczaB2B");
+  assert.equal(first.agent.assistantName, "Oti");
+  assert.match(first.token, /^gfa_/);
+  assert.ok(first.connectorGuide?.pollEndpoint && first.connectorGuide?.replyEndpoint && first.connectorGuide?.snippet);
+
+  // 2) İkinci çağrı idempotent olmalı ve token tekrar üretmemeli
+  const second = await h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  assert.equal(second.created, false);
+  assert.equal(second.agent.id, first.agent.id);
+
+  // 3) Doğrudan köprü URL + HMAC secret kaydet ve Test Ping at
+  const bridgeUrl = `http://127.0.0.1:${port}/oti/bridge`;
+  const saved = await h.call("PUT", "/api/admin/fleet/agents/:id/bridge", {
+    params: { id: first.agent.id },
+    body: {
+      assistantName: "Oti",
+      siteUrl: `http://127.0.0.1:${port}`,
+      bridgeUrl,
+      bridgeSecret: secret,
+      bridgeMode: "direct"
+    }
+  });
+  assert.equal(saved.agent.hasBridgeUrl, true);
+  assert.equal(saved.agent.hasBridgeSecret, true);
+
+  const ping = await h.call("POST", "/api/admin/fleet/agents/:id/bridge/test", {
+    params: { id: first.agent.id }
+  });
+  assert.equal(ping.ok, true);
+
+  // 4) Canlı sohbet → Oti'den yapılandırılmış rapor + İnsan Onayı bekleyen emir önerisi
+  const chatRes = await h.call("POST", "/api/admin/fleet/agents/:id/chat", {
+    params: { id: first.agent.id },
+    body: { text: "Bugünün sipariş ve stok raporunu ver", requestedOutput: "report" }
+  });
+  assert.equal(chatRes.mode, "canli_kopru");
+  assert.match(chatRes.replyMessage.text, /42 sipariş/);
+  assert.equal(chatRes.output.title, "EczaB2B Günlük Raporu (Oti)");
+  assert.equal(chatRes.orderProposal.status, "onay_bekliyor");
+
+  // 5) Yöneticinin onayı olmadan özel emir gitmiş sayılmaz; karar sonrası imzalı iletilir
+  const decided = await h.call("POST", "/api/admin/fleet/agents/:id/orders/:oid/decide", {
+    params: { id: first.agent.id, oid: chatRes.orderProposal.id },
+    body: { approve: true, note: "Yönetici onayladı" }
+  });
+  assert.equal(decided.order.status, "tamam");
+  assert.match(decided.order.result_text, /Emir başarıyla uygulandı/);
+  assert.deepEqual(received.map(r => r.type), ["ping", "chat", "order"]);
+});
+
+test("v7.8.0: Outbound poll/reply aktarım akışı (gfa_ Bearer) ve yönetici çıktı üreteci", async () => {
+  const h = makeBridgeHarness();
+  const preset = await h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  const aid = preset.agent.id;
+  const bearer = "Bearer " + preset.token;
+
+  // Poll kipiyle mesaj kuyruğa alınır (ajan_bekliyor)
+  await h.call("PUT", "/api/admin/fleet/agents/:id/bridge", {
+    params: { id: aid },
+    body: { bridgeMode: "poll" }
+  });
+  const queuedChat = await h.call("POST", "/api/admin/fleet/agents/:id/chat", {
+    params: { id: aid },
+    body: { text: "Depo sağlık taraması ve özet ver" }
+  });
+  assert.equal(queuedChat.mode, "telemetri_kuyruk");
+  assert.equal(queuedChat.userMessage.status, "ajan_bekliyor");
+
+  // Özel emir → onay_bekliyor → yönetici onaylayınca onaylandi_kuyrukta
+  const ord = await h.call("POST", "/api/admin/fleet/agents/:id/orders", {
+    params: { id: aid },
+    body: { title: "Gece senkronu çalıştır", commandText: "sync_night_batch" }
+  });
+  assert.equal(ord.order.status, "onay_bekliyor");
+  await h.call("POST", "/api/admin/fleet/agents/:id/orders/:oid/decide", {
+    params: { id: aid, oid: ord.order.id },
+    body: { approve: true }
+  });
+
+  // Uzak Oti ajanından geçersiz token 401
+  assert.throws(() => h.call("GET", "/api/fleet/bridge/poll", { req: { headers: { authorization: "Bearer bad" } } }), { status: 401 });
+
+  // Uzak Oti geçerli token ile kuyruğu çeker
+  const polled = h.call("GET", "/api/fleet/bridge/poll", { req: { headers: { authorization: bearer } } });
+  assert.equal(polled.ok, true);
+  assert.equal(polled.prompts.length, 1);
+  assert.equal(polled.orders.length, 1);
+  assert.equal(polled.orders[0].command_text, "sync_night_batch");
+
+  // Uzak Oti yanıt gönderir → mesaj ve emir tamam olur
+  const replied = h.call("POST", "/api/fleet/bridge/reply", {
+    req: { headers: { authorization: bearer } },
+    body: {
+      messageId: polled.prompts[0].id,
+      orderId: polled.orders[0].id,
+      reply: "Oti: Gece senkronu tamamlandı, hata oranı %0.",
+      status: "tamam",
+      output: { kind: "presentation", title: "Oti Gece Sunumu", slides: [{ title: "Durum", bullets: ["Hata %0"] }] }
+    }
+  });
+  assert.equal(replied.ok, true);
+
+  const conv = h.call("GET", "/api/admin/fleet/agents/:id/conversation", { params: { id: aid } });
+  assert.ok(conv.messages.some(m => /Hata oranı %0|hata oranı %0/i.test(m.text)));
+  assert.equal(conv.orders.find(o => o.id === ord.order.id).status, "tamam");
+
+  // Merkez çıktı üreteci 3 türü de üretir
+  for (const kind of ["report", "presentation", "showcase"]) {
+    const outRes = h.call("POST", "/api/admin/command-center/output", {
+      body: { kind, fleetAgentId: aid, topic: "Yönetim kurulu" }
+    });
+    assert.equal(outRes.ok, true);
+    assert.equal(outRes.output.kind, kind);
+    assert.ok(Array.isArray(outRes.output.slides) && outRes.output.slides.length >= 1);
+    assert.ok(Array.isArray(outRes.output.charts) && outRes.output.charts.length >= 1);
+  }
+});
+
+const serverFile = fileURLToPath(new URL("server.mjs", import.meta.url));
+test("v7.8.0: Komuta ve köprü HTTP uçları misafir (401) ve üye (403) erişimini reddeder", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "gitmapp-bridge-"));
+  const env = {
+    ...process.env,
+    PORT: "0",
+    DB_PATH: join(dir, "db"),
+    ADMIN_EMAIL: "owner@example.test",
+    SECRET: crypto.randomBytes(32).toString("hex"),
+    GITHUB_CLIENT_ID: "",
+    GOOGLE_CLIENT_ID: "",
+    CORE_FIRST_SCAN_MS: "3600000",
+    FLEET_FIRST_MS: "3600000"
+  };
+  const password = execFileSync(process.execPath, [serverFile, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
+  const child = spawn(process.execPath, [serverFile], { env, stdio: ["ignore", "pipe", "inherit"] });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const end = once(child, "exit");
+      child.kill();
+      await end;
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const port = (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];
+  const req = async (m, p, body, tok) => {
+    const r = await fetch(`http://127.0.0.1:${port}/api/${p}`, {
+      method: m,
+      headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    return { status: r.status, ...(await r.json()) };
+  };
+  const adminTok = (await req("POST", "auth/login", { email: env.ADMIN_EMAIL, password })).token;
+  const userTok = (await req("POST", "auth/register", { email: "member@example.test", password: crypto.randomBytes(12).toString("hex") })).token;
+
+  assert.equal((await req("GET", "admin/command-center/overview")).status, 401);
+  assert.equal((await req("GET", "admin/command-center/overview", null, userTok)).status, 403);
+  assert.equal((await req("POST", "admin/fleet/presets/eczab2b", {}, userTok)).status, 403);
+
+  const ok = await req("GET", "admin/command-center/overview", null, adminTok);
+  assert.equal(ok.status, 200);
+  assert.ok(Array.isArray(ok.fleetAgents));
+
+  assert.equal((await req("GET", "fleet/bridge/poll")).status, 401);
+  assert.equal((await req("GET", "fleet/bridge/poll", null, adminTok)).status, 401);
+});

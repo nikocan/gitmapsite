@@ -282,6 +282,64 @@
  color: #b91c1c;
 }
 
+/* ---------------- Inner Prompt Live Voice Dot Trigger ---------------- */
+@keyframes gmPromptDotPulse {
+ 0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45), 0 0 12px rgba(16, 185, 129, 0.35); transform: scale(1); }
+ 50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0), 0 0 18px rgba(56, 189, 248, 0.55); transform: scale(1.06); }
+}
+
+:root[data-spectrum] .gm-prompt-live-dot {
+ display: inline-grid;
+ place-items: center;
+ width: 34px;
+ min-width: 34px;
+ height: 34px;
+ min-height: 34px;
+ padding: 0;
+ border-radius: 999px;
+ border: 1px solid rgba(56, 189, 248, 0.38);
+ background: radial-gradient(circle at 30% 28%, rgba(56, 189, 248, 0.24), rgba(16, 185, 129, 0.14) 70%, rgba(15, 23, 42, 0.18));
+ cursor: pointer;
+ flex: none;
+ transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+:root[data-spectrum] .gm-prompt-live-dot:hover {
+ transform: translateY(-1px) scale(1.04);
+ border-color: rgba(56, 189, 248, 0.72);
+ box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+:root[data-spectrum] .gm-prompt-live-dot-core {
+ width: 12px;
+ height: 12px;
+ border-radius: 50%;
+ background: radial-gradient(circle at 32% 28%, #f0f9ff 0%, #38bdf8 48%, #10b981 100%);
+ box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+ pointer-events: none;
+}
+
+:root[data-spectrum="light"] .gm-prompt-live-dot {
+ background: radial-gradient(circle at 30% 28%, rgba(14, 165, 233, 0.2), rgba(16, 185, 129, 0.12) 72%, rgba(255, 255, 255, 0.85));
+ border-color: rgba(2, 132, 199, 0.36);
+}
+
+:root[data-spectrum] .gm-prompt-live-dot.is-live {
+ border-color: rgba(16, 185, 129, 0.85);
+ animation: gmPromptDotPulse 1.8s ease-in-out infinite;
+}
+
+:root[data-spectrum] .gm-prompt-live-dot.is-live .gm-prompt-live-dot-core {
+ background: radial-gradient(circle at 32% 28%, #ffffff 0%, #34d399 45%, #06b6d4 100%);
+ box-shadow: 0 0 12px rgba(16, 185, 129, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+ :root[data-spectrum] .gm-prompt-live-dot.is-live {
+  animation: none;
+ }
+}
+
 /* ---------------- Single-Frame Prompt Capsules (Zero Double Focus Ring) ---------------- */
 :root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt, .gm-dot-composer) {
  border-radius: 16px;
