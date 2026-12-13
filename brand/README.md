@@ -1,18 +1,13 @@
-# Gitmapp agent squirrel
+# Gitmapp kurumsal simgeleri
 
-The Gitmapp signature is a single front-facing squirrel wearing sunglasses, a jacket and a tie. Its bushy tail curves over the left shoulder. The heavy silhouette and open counters keep the face and collar legible at interface sizes.
+G harfi ve yukarı uzanan bağlantı kolu Gitmapp’i temsil eder. Tek başına kullanılan logonun erişilebilir adı Gitmapp’tir. Aynı adı taşıyan metnin yanındaki dekoratif görseller boş alternatif metin kullanır.
 
-The interface badge follows the GitHub mark’s logic: one Citrus (#E4FF3D) circle with the Ink silhouette inside, paired in the sidebar with a heavy, tightly tracked lowercase **gitmapp** set in Inter ExtraBold. The badge is `mark.svg`, and the favicon uses the same file. The onboarding guide Fındık is this same agent, animated only through motion.
-
-Use the standalone mark in Ink (#171C21) on light surfaces and Paper (#F2F4F5) on dark surfaces. The installed app and favicon use the same silhouette on the Gitmapp Citrus background (#E4FF3D). Supply the accessible name “Gitmapp” where the mark identifies the product. Decorative repetitions can be hidden from assistive technology.
-
-## Assets
-
-- `squirrel.svg` is the single-color vector master. The `agent` group is shared by the application UI.
-- `lockup-light.svg` and `lockup-dark.svg` are standalone versions for their respective backgrounds.
-- `app-icon.svg` is the favicon. The PNGs in `pwa/` are the install icons. Regenerate the two standalone variants, favicon and PNGs with `python tools/build_brand.py` and Inkscape.
+- Menü, tanıtım sayfası ve tarayıcı sekmesi `app-icon.svg` kullanır. Yuvarlak yüzeylerde `mark.svg` kullanılır.
+- Açık zeminde `lockup-light.svg`, koyu zeminde `lockup-dark.svg` kullanılır. Ürün turunun kendi SVG’sinde koyu zemin sürümü gömülüdür.
+- `pwa/` klasöründe Apple için 180 px, diğer kurulumlar için 192 ve 512 px PNG dosyaları bulunur. Maskelenebilir simgelerin merkezinde güvenli boşluk bırakılır.
+- Vektörler için `python3 tools/build_brand.py --svg-only` çalıştırılır. PNG dosyalarını da üretmek için Chrome veya Chromium kurulu ortamda aynı komut seçenek verilmeden çalıştırılır.
+- `squirrel.svg` rehber Fındık için korunur. Gitmapp Live simgesi asistanın dinleme ve konuşma durumunu gösterir.
 - `ecosystem.svg` contains the twelve interface symbols. GitHub account and repository actions keep their provider icon.
-- `motion.css` defines a short lookout gesture that respects the system’s reduced-motion preference.
 
 ## Campaign film
 
@@ -21,7 +16,3 @@ Use the standalone mark in Ink (#171C21) on light surfaces and Paper (#F2F4F5) o
 ## Tasarım sistemi
 
 Renk, yazı, boşluk, köşe token'ları ve bileşen stilleri `design-system/` klasöründedir (`tokens.json`, `tokens.css`, `components.css`). Ayrıntılar: `design-system/README.md`.
-
-## v6.35 icon
-
-The app icon, favicon and `mark.svg` are now a black-to-anthracite tile with soft light beams (warm red and cool blue corners) and a Paper silhouette. `tools/build_brand.py` regenerates the SVGs and the PNG installs (it renders through headless Chrome). Citrus remains for links, focus and emphasis in the interface.

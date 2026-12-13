@@ -25,10 +25,6 @@
   }
   .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;flex-wrap:wrap;padding:8px 0}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
-  .brand-dot{
-    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;
-    background:linear-gradient(135deg,#2563eb,#10b981);font-weight:900;font-size:15px;
-  }
   .links{display:flex;gap:18px;font-size:14px;color:var(--muted);flex-wrap:wrap}
   .links a:hover{color:var(--ink)}
   .nav-cta{display:flex;align-items:center;gap:8px}
@@ -102,7 +98,7 @@
 <body>
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true">G</span><span>Gitmapp <span style="color:#60a5fa">Dot</span></span></a>
+    <a class="brand" href="#top"><img src="../brand/app-icon.svg?v=corp2" alt="" width="34" height="34"><span>Gitmapp <span style="color:#60a5fa">Dot</span></span></a>
     <nav class="links" aria-label="Kurumsal gezinme">
       <a href="#zero-ui" data-i18n="navZero">Zero-UI &amp; Dot Fabrikası</a>
       <a href="#nasil" data-i18n="navHow">Nasıl Yapılır?</a>

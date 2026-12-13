@@ -5,7 +5,7 @@ const root=document.querySelector("#catalog");
 const params=new URLSearchParams(location.search);
 const pageSize=12;
 const back='<a class="back" href="../../#magaza">← Gitmapp Keşfet</a> <a class="back" href="../../kilavuz/#sektor" target="_blank" rel="noopener">Sektör kataloğu kılavuzu</a>';
-const mark='<img class="mark" src="../../brand/mark.svg" alt="Gitmapp" width="30" height="30">';
+const mark='<img class="mark" src="../../brand/mark.svg?v=corp2" alt="Gitmapp" width="30" height="30">';
 const guide=`
 <dialog class="guide-dialog" aria-labelledby="guide-title"><div class="dialog-title"><h2 id="guide-title">Tasarımdan uygulamaya</h2><form method="dialog"><button type="submit" class="chip">Kapat</button></form></div>
 <video controls preload="none" playsinline poster="art/group-1.webp" aria-label="Tasarımı Stüdyo’da uygulamaya dönüştürme videosu">
