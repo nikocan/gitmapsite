@@ -4,11 +4,14 @@
 const collection=root.GitmappEditions?.entries||[];
 const archive=root.GitmappProjects?.projects||[];
 const commerce=root.GitmappCommerce?.entries||[];
+const packs=root.GitmappStylePacks?.entries||[];
 const kare={id:"kare-studio",kare:true,name:"Kare Reklam Stüdyosu",sector:"Reklam",type:"Panel",accent:"#ba7744",summary:"Eczabirlik için örnek bir reklam hazırla. Ürün, rakipler, sahneler ve varyasyonları birlikte düzenle.",features:["E-ticaret","Kampanya","Video","Argan yağı","Ürün görseli","Pazarlama"]};
-const topics=["E-ticaret","İş araçları","Reklam","CRM","SaaS","Raporlama","UI/UX","Online araçlar","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
+const topics=["Stil paketleri","E-ticaret","İş araçları","Reklam","CRM","SaaS","Raporlama","UI/UX","Online araçlar","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
 function topicMatch(d,type){
  const sector=fold(d.sector);
+ if(type==="Stil paketleri")return !!d.stylePack;
  if(type==="İş araçları")return !!(d.commerce||d.kare);
+ if(d.stylePack&&(d.sector===type||d.features.includes(type)))return true;
  if((d.commerce||d.kare)&&(d.sector===type||d.features.includes(type)))return true;
  if(type==="E-ticaret")return /magaza|e-ticaret|dijital satis|kozmetik|alisveris/.test(sector);
  if(type==="Araçlar")return d.type==="Panel"||["studio","notes","board","ledger"].includes(d.design?.layout);
@@ -19,6 +22,7 @@ function topicMatch(d,type){
 function distinct(cards,front){
  const used=new Set();
  return cards.filter(d=>{
+  if(front&&d.stylePack)return false;
   if(front&&!(d.kare||d.commerce||d.demo||d.featured||d.design))return false;
   const family=d.sectorEntry?"sector-"+d.sectorEntry.sector.id:
    d.template?"template-"+d.template.id.replace(/-(atelier|noir|ivory|studio)$/,""):
@@ -141,6 +145,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    if(!content.includes('<title>Kare • Reklam Stüdyosu</title>')||!content.includes('id="assets"')||!content.trimEnd().endsWith("</html>"))throw new Error("Eksik stüdyo dosyası.");
    return content;
   }
+  if(d.stylePack)return root.GitmappStylePacks.build(d.id);
   if(d.commerce)return root.GitmappCommerce.build(d.id);
   if(d.edition)return root.GitmappEditions.build(d.id);
   if(d.night)return root.GitmappProjects.project(d.id);
@@ -195,8 +200,8 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    try{
     const content=d.design?await source(d,true):doc;
     if(!alive.current)return;
-    const requests=[d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
-    track("template_use",{repo:"seven:"+d.id});
+    const requests=[d.stylePack?root.GitmappStylePacks.prompt(d.id):null,d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
+    track(d.stylePack?"style_pack_use":"template_use",{repo:"seven:"+d.id});
     open({seven:true,title:d.name,kind:d.type==="Oyun"?"game":d.type==="Web"?"site":"app",html:content,previewDevice:device==="show"?initial:device,templatePrompt:requests.join("\n")});
    }catch{if(alive.current)fail("Proje açılamadı. Bağlantını kontrol edip yeniden dene.")}
    finally{if(alive.current)setPending(false)}
@@ -207,15 +212,15 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    <div class="sv-split"><div class="sv-preview">
     <div class="sv-switch" role="group" aria-label="Önizleme görünümü">${[["show","Sunum"],["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].filter(([key])=>!business||key!=="show").map(([key,name])=>html`<button key=${key} type="button" aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
     <div class="sv-stage" data-device=${device}>${device==="show"?html`
-     ${d.id==="lumera"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:html`<${Cover} item=${d} large=${true}/>`}
+     ${d.stylePack?html`<img class="sv-show" src=${d.cover} alt=${d.name+" stil paketi: tanıtım görseli ve örnek ekranlar"}/>`:d.id==="lumera"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:html`<${Cover} item=${d} large=${true}/>`}
      <button type="button" class="sv-play" onClick=${()=>setDevice(initial)} disabled=${!doc}>${d.type==="Oyun"?"Oyunu oyna":"Demoyu dene"} <span aria-hidden="true">↗</span></button>
     `:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${preview} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:html`<span role="status">${error||"Hazırlanıyor…"}</span>`}</div>
    </div>
    <section class="sv-info">
     <p class="sv-summary">${summary(d)}</p>
-    <p class="sv-meta">${business?"Örnek veriler · Stüdyo ve indirme için başlangıç şablonu kullanılır. Girdilerini korumak için önce araçtan JSON al.":d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
+    <p class="sv-meta">${d.stylePack?"Stil paketi · Renkler, yazı, köşeler ve bileşen kuralları senin fikrine uygulanır. Örnek veriler yer tutucudur.":business?"Örnek veriler · Stüdyo ve indirme için başlangıç şablonu kullanılır. Girdilerini korumak için önce araçtan JSON al.":d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
     ${error&&html`<span role="alert">${error} ${!doc&&html`<button type="button" onClick=${()=>retry(n=>n+1)}>Tekrar dene</button>`}</span>`}
-    <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":"Stüdyo’da başla ↗"}</button>
+    <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":d.stylePack?"Bu stille oluştur ↗":"Stüdyo’da başla ↗"}</button>
     ${business&&html`<button type="button" class="sv-back" disabled=${!doc} onClick=${downloadStarter}>Başlangıç şablonunu indir</button>`}
     <details class="sv-options"><summary>Projeyi özelleştir</summary>
      <label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
@@ -229,6 +234,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  function Cover({item:d,large=false}){
   const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  if(d.stylePack)return html`<span class="edition-cover sv-pack" style=${{"--edition":d.accent}}><img src=${d.cover} alt="" decoding="async" loading=${large?"eager":"lazy"}/></span>`;
   if(d.kare)return html`<span class="edition-cover" style=${{background:"#3f2519"}}><img src="spectrum/kare-cover.svg?v=8.6.0" alt="" decoding="async" loading="lazy"/></span>`;
   if(d.commerce)return html`<span class="edition-cover" data-format="Panel" style=${{"--edition":d.accent}}><img style=${{objectFit:"contain"}} src=${root.GitmappCommerce.cover(d.id)} alt="" loading="lazy" decoding="async"/></span>`;
   if(d.edition)return html`<span class="edition-cover" data-format=${d.type} style=${{"--edition":d.accent}}>
@@ -308,10 +314,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    return()=>cancelAnimationFrame(id);
   },[all,issue,back]);
   const showRail=!curatedOnly&&!only&&!sector&&!query.trim()&&type==="Öne çıkanlar"&&collection.length>0;
-  const sectors=useMemo(()=>[...new Set((curatedOnly?all:[...collection,...archive,...all]).map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
+  const sectors=useMemo(()=>[...new Set((curatedOnly?all:[...collection,...packs,...archive,...all]).map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
   const results=useMemo(()=>{
    const q=query.trim()?fold(query.trim()).split(/\s+/):null;
-   const pool=curatedOnly||showRail?all:[...collection,...all,...archive];
+   const pool=curatedOnly||showRail?all:[...collection,...packs,...all,...archive];
    const filtered=pool.filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
     (type==="Öne çıkanlar"?(!d.url||only):topics.includes(type)?!d.url&&topicMatch(d,type):
      type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
@@ -325,6 +331,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const next=saved.includes(d.id)?saved.filter(x=>x!==d.id):[...saved,d.id];
    if(store().set(key,next))save(next);else toast("Cihazda kayıt alanı kalmadı.");
   }
+  const card=d=>html`<article key=${d.id} data-design=${d.id}>
+    ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
+    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+   </article>`;
   const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar",...topics,"Mobil","Web","Panel","Oyun","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
   return html`<section class="sv-gallery" data-curated=${curatedOnly?"true":"false"} aria-label=${curatedOnly?"Yeni etkileşimli şablonlar":"Tasarım galerisi"}>
    <header><h2>${curatedOnly?"Yeni etkileşimli şablonlar":"Keşfet"}</h2><button aria-label="Tasarımlarda ara" aria-expanded=${searching} onClick=${()=>{showSearch(!searching);search("")}}>${icon("search",20)}</button>
@@ -333,13 +343,11 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${tab==="Ödüllüler"&&icon("trophy",16)}${({Mobil:"Mobil uygulama",Web:"Web sitesi"})[tab]||tab}</button>`)}</div>
    <select aria-label="Sektörler" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Sektörler</option>${sectors.map(s=>html`<option key=${s}>${s}</option>`)}</select></div>
    ${showRail&&html`<${NightRail} select=${select} saved=${saved} toggle=${toggle}/>`}
+   ${showRail&&packs.length>0&&html`<section class="sv-packs" aria-labelledby="sv-packs-title"><h3 class="edition-title" id="sv-packs-title">Stil paketleri <small>Tanıtımı incele, demoyu dene, aynı stille oluştur</small></h3><div class="sv-pack-row">${packs.map(card)}</div></section>`}
    ${issue&&html`<button onClick=${()=>retry(attempt+1)}>Katalog yüklenemedi · Tekrar dene</button>`}
    ${!results.length&&html`<p role="status">${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>`}
    ${showRail&&html`<h3 class="edition-title">Editörün seçkisi <small>${results.length} tasarım</small></h3>`}
-   <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(d=>html`<article key=${d.id} data-design=${d.id}>
-    ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
-   </article>`)}</div>
+   <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(card)}</div>
    ${results.length>limit&&html`<button class="sv-next" onClick=${()=>more(n=>n+18)}>Daha fazla göster · ${limit} / ${results.length}</button>`}
    ${detail&&html`<${Detail} item=${detail} active=${saved.includes(detail.id)} toggle=${()=>toggle(detail)} open=${launch} close=${()=>select(null)}/>`}
   </section>`;

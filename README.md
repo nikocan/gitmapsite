@@ -1230,3 +1230,11 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 **Ne yapar** — “Ne yaptın?” son çalışmanın kayıtlarını özetler. “Bağlantılar sayfasına geç”, “Önizlemeyi aç” ve “Sahneyi büyüt” mevcut denetimleri kullanır. “Önizlemede Görev alanına Süt al yaz” tek bir boş metin alanını doldurur. Komut formu göndermez. Harici Web sekmesine değer aktarılmaz. Sohbette yatay kaydırma sayfa veya açık sahne sekmesini değiştirir. Sol ve sağ kenardan içeri kaydırmak ilgili paneli açar.
 
 **Testler** — `node --test server/studio-controls.test.mjs` ve Chromium ile `node tools/acceptance/v833-studio-flow.mjs`. Arayüz testi için `GIT8_CDN_DIR` yerel React, ReactDOM ve htm dosyalarını içermelidir. `GIT8_CHROMIUM` tarayıcı yolunu belirler.
+
+### Keşfet Stil paketleri · 8.9.0
+
+**Nerede** — Paketler `spectrum/style-packs.js` içinde (`window.GitmappStylePacks`); tanıtım görselleri `brand/style-packs/*.webp`. Keşfet galerisi (`spectrum/studio-seven.js`) paketleri Öne çıkanlar'ın başında ve Stil paketleri sekmesinde gösterir.
+
+**Ne yapar** — Her paket renk, yazı, köşe ve derinlik tokenlarını, bileşen kurallarını ve üç ekranlı çalışan bir mobil demoyu taşır. Demo yerel örnek veriyle çalışır; ağ, depolama ve dış betik yoktur (`connect-src 'none'`). "Bu stille oluştur" demo dosyasını Stüdyo'ya açar ve `prompt()` ile üretilen düzenlenebilir stil istemini ekler; model kullanıcı gönderince çalışır. Kullanım `style_pack_use` olayıyla izlenir. Örnek marka adları (Pulso, Fraksa, Ritmo) ve veriler yer tutucudur; gerçek marka veya logo kullanılmaz.
+
+**Testler** — `node --test server/style-packs.test.mjs` (paketler, demo güvenliği, istem içeriği, Keşfet sekmesi ve Stüdyo kaynağı). Tarayıcı testi `server/studio-seven.test.mjs` Öne çıkanlar'da 39 kart bekler.
