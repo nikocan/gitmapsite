@@ -4,11 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black" /><meta name="apple-mobile-web-app-title" content="Gitmapp" /><meta name="format-detection" content="telephone=no" /><meta name="color-scheme" content="light dark" />
-<title>gitmapp — Fikrini yaz, yapay zekâ uygulamanı dakikalar içinde yapsın</title>
-<meta name="description" content="Gitmapp ile uygulama, web sitesi ve oyunu Türkçe anlatarak dakikalar içinde yap; hazır şablonlar, çizimden tasarım, WhatsApp, ödeme ve harita bağlantılarıyla tek tıkla yayınla." />
+<title>Gitmapp 8.3 — Yapay zekâ ile uygulama, site ve oyun geliştir</title>
+<meta name="description" content="Fikrini Türkçe anlat. Gitmapp’te Dot ile konuş, tasarımını düzenle ve kod değişikliklerini yayın öncesi incele." />
 <meta name="theme-color" content="#0e1015" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
-<meta property="og:type" content="website" /><meta property="og:site_name" content="gitmapp" /><meta property="og:title" content="gitmapp — Fikrinden canlı uygulamaya, dakikalar içinde" />
-<meta property="og:description" content="Türkçe anlat, yapay zekâ yapsın: uygulama, site ve oyun. Hazır şablonlar ve tek tıkla yayın." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
+<meta property="og:type" content="website" /><meta property="og:site_name" content="gitmapp" /><meta property="og:title" content="Gitmapp 8.3 — Fikrini ürüne dönüştür" />
+<meta property="og:description" content="Fikrini Türkçe anlat. Gitmapp’te Dot ile konuş, tasarımını düzenle ve kod değişikliklerini yayın öncesi incele." /><meta property="og:url" content="https://gitmapp.com/" /><meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa/icon-180.png?v=ambient">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=ambient" />
 <script src="./catalog/workspace-appearance.js?v=6.57.0"></script>
@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/dot.css?v=8.3.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
-<link rel="stylesheet" href="spectrum/welcome-auth.css?v=7.9.0">
+<link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=6.111.0">
@@ -169,9 +169,9 @@
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/mail-inbox.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=7.9.0">
-<link rel="stylesheet" href="spectrum/studio-eight.css?v=8.0.0">
+<link rel="stylesheet" href="spectrum/studio-eight.css?v=8.3.1">
 <link rel="stylesheet" href="spectrum/night-stage.css?v=8.3.0">
-<script src="spectrum/studio-eight.js?v=8.0.0"></script>
+<script src="spectrum/studio-eight.js?v=8.3.1"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <script src="spectrum/studio-seven.js?v=8.3.0"></script>
@@ -181,7 +181,7 @@
 <script src="spectrum/daily-briefing.js?v=7.9.0"></script>
 <script src="spectrum/daily-ideas.js?v=8.2.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
-<script src="spectrum/welcome-auth.js?v=7.9.0"></script>
+<script src="spectrum/welcome-auth.js?v=8.3.1"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
@@ -224,7 +224,8 @@ const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>R
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
-const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},VERSION:"7.9.0"});
+const {Landing}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
+const {WelcomeGate}=window.GitmappWelcomeGate({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),API:"https://api.gitmapp.com",LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}}});
 const {MobileAppShowcase}=window.GitmappEnvatoShowcase({React,html,Icon:props=>React.createElement(Icon,props),LS:{get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}},copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {researchQuery,cleanSources,webLink,imageLink}=window.GitmappWorkJournal;
 const {ToolGuide,ResearchSources,FlowImages}=window.GitmappWorkJournal.makeComponents({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -235,8 +236,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.3.0";
+const VERSION="8.3.1";
 const CHANGELOG=[
+ {v:"8.3.1",date:"2026-12-13",items:["İlk ziyarette ürün turunu izle, altı aracı örnek bir projede keşfet ve misafir olarak başla ya da hesabına giriş yap."]},
  {v:"8.3.0",date:"2026-12-13",items:["Gece mavisi sohbet alanında ışık imleci izler. Hareketi cihaz ayarlarından azaltabilirsin.","Keşfet ve Şablonlar’da altı yeni tasarımı kaydır, dene ve Stüdyo’ya taşı.","Dot’ta bir sayfayı açtığında önceki panel küçülür. Arama kartlarından kaynak seçebilir, açık tuvali kapatabilirsin."]},
  {v:"8.2.0",date:"2026-12-13",items:["Günlük Fikir Laboratuvarı iki açık kaynaktan her gün en çok 30 farklı fikir çıkarır.","Örnek taslakları hesabına özel Keşfet ve Şablonlar’a ekle, Stüdyo’da düzenle."]},
  {v:"8.1.0",date:"2026-12-13",items:["Keşfet ve Şablonlar gerçek ürün ekranlarını öne çıkaran yeni bir sunumla açılır.","Mağaza, dijital satış, sosyal akış, arkadaşlık, otel, emlak ve oyun demolarını örnek verilerle dene. Beğendiğini Stüdyo’da kendi taslağın olarak aç."]},
@@ -2286,6 +2288,15 @@ function App(){
  const [projectStatus,setProjectStatus]=useState("");
  const overview=useRemoteData(isAdm&&mode==="admin"?"/api/admin/overview":null,auth.user?.id);
  const needLogin=adminPage&&(!apiOn||auth.phase!=="ready"||!isAdm);
+ const firstGuest=!auth.user&&auth.phase==="ready"&&!dot&&!guestDismissed&&!needLogin&&!resetTok;
+ // Deep links, account callbacks and an existing workspace keep their original destination.
+ const showLanding=firstGuest&&view==="ana"&&!cp&&!incoming&&!seed&&!installed&&
+  ["","#ana"].includes(WORKSPACE_LAUNCH.hash)&&!WORKSPACE_LAUNCH.returnTo&&!WORKSPACE_LAUNCH.search.replace(/^\?ref=[a-zA-Z0-9]+$/,"");
+ function enterGuest(){
+  try{sessionStorage.setItem("gmWelcomeGuest","1")}catch{}
+  setGuestDismissed(true);setAuthModal(null);
+ }
+
  const switchMode=m=>setView(m==="admin"?"yonetim":"ana");
  const useTemplate=async (t,callerActive=()=>true)=>{if(!callerActive())return false;const ticket=beginProjectChange();if(ticket===null)return false;const active=()=>projectActive(ticket)&&callerActive();try{
    if(t.adaptExisting){
@@ -3083,7 +3094,8 @@ function App(){
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}
   ${ghTok&&html`<${Modal} close=${()=>setGhTok(false)} w=${480}><h2 class="auth-h"><${Icon} n="github" s=${20}/> GitHub'ı bağla</h2><p class="auth-s">${auth.user?"Dallar, commitler ve GitHub'a yayın için hesabını erişim anahtarıyla bağla. Bir kez yapman yeterli.":"Önce giriş yapmalısın."}</p>${auth.user?html`<${GhTokenForm} auth=${auth} onDone=${login=>{setGhTok(false);auth.refresh();toast("GitHub bağlandı · @"+login)}}/>`:html`<button class="btn" onClick=${()=>{setGhTok(false);openAuth("GitHub bağlamak için giriş yap.")}}>Giriş yap</button>`}${auth.user?.admin&&html`<p class="sub" style=${{marginTop:12}}>Yönetici: tek tıkla bağlanma için <a href="#github-ayar" onClick=${()=>setGhTok(false)}>Yönetim › GitHub bağlantısı</a>.</p>`}<//>`}
   ${resetTok&&html`<${Modal} close=${()=>setResetTok(null)}><${ResetBox} token=${resetTok} auth=${auth} toast=${toast} close=${()=>setResetTok(null)}/><//>`}
-  ${(authModal!==null||(!auth.user&&apiOn&&auth.phase==="ready"&&!dot&&!guestDismissed&&!needLogin&&!resetTok&&["ana","studio"].includes(view)))&&html`<${WelcomeGate} auth=${auth} health=${health} toast=${toast} apiBase=${API} initMode=${authModal==="__kayit"?"kayit":"giris"} reason=${authModal&&authModal!=="__kayit"?authModal:""} onDone=${()=>{setAuthModal(null);setGuestDismissed(true)}} onGuest=${()=>{try{sessionStorage.setItem("gmWelcomeGuest","1")}catch{}setGuestDismissed(true);setAuthModal(null)}}/>`}
+  ${showLanding&&html`<${Landing} enter=${enterGuest} signIn=${()=>setAuthModal("")} track=${track}/>`}
+  ${(authModal!==null||(!showLanding&&firstGuest&&apiOn&&["ana","studio"].includes(view)))&&html`<${WelcomeGate} auth=${auth} health=${health} toast=${toast} apiBase=${API} initMode=${authModal==="__kayit"?"kayit":"giris"} reason=${authModal&&authModal!=="__kayit"?authModal:""} onDone=${()=>{setAuthModal(null);setGuestDismissed(true)}} onDismiss=${showLanding?()=>setAuthModal(null):undefined} onGuest=${enterGuest}/>`}
   ${pubApp&&html`<${PublishPanel} app=${pubApp} auth=${auth} health=${health} toast=${toast} openHostinger=${setPubDrawerApp} close=${()=>setPubApp(null)}/>`}
   ${pubDrawerApp&&html`<${PublishDrawer} app=${pubDrawerApp} auth=${auth} toast=${toast} openAuth=${openAuth} openCloudPublish=${setPubApp} close=${()=>setPubDrawerApp(null)}/>`}
   ${galleryFromMenu&&html`<${UiDialog} label="Stil ve şablon" width="1320px" className="studio-gallery-dialog catalog-page-dialog" close=${()=>setGalleryFromMenu(false)}>
