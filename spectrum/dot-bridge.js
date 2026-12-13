@@ -108,7 +108,7 @@
           if (barText) barText.textContent = "Asistan › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
-              detail: { panel: "call", advanced: true, layout: act.layout || (act.focus ? "wide" : "orbit"), window: act.window, focus: !!act.focus }
+              detail: { panel: "call", autoVoice: false, advanced: true, layout: act.layout || (act.focus ? "wide" : "orbit"), window: act.window, focus: !!act.focus }
             }));
             await wait(320);
           }
@@ -119,7 +119,7 @@
           if (barText) barText.textContent = "Asistan › " + label;
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
-              detail: { panel: "call", advanced: true, layout: act.layout, ...(act.window ? { window: act.window, focus: act.layout === "wide" } : {}) }
+              detail: { panel: "call", autoVoice: false, advanced: true, layout: act.layout, ...(act.window ? { window: act.window, focus: act.layout === "wide" } : {}) }
             }));
             await wait(320);
           }
@@ -139,7 +139,7 @@
           };
           if (!document.querySelector(".gm-dot-spatial")) {
             window.dispatchEvent(new CustomEvent("gm:dot-call", {
-              detail: { panel: "call", advanced: true, layout: "wide", window: "design", focus: true, nb3 }
+              detail: { panel: "call", autoVoice: false, advanced: true, layout: "wide", window: "design", focus: true, nb3 }
             }));
             await wait(360);
           } else {

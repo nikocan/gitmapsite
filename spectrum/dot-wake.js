@@ -129,6 +129,7 @@
     let destroyed = false;
     let lastError = "";
     const pauseReasons = new Set();
+    const busySources = new Set();
 
     const notify = () => {
       try {
@@ -224,12 +225,12 @@
               try {
                 options.onWake?.(hit);
               } finally {
-                // Release handoff lock shortly after downstream voice/modal handler grabs focus or sets its own busy lock.
+                // Keep handoff paused long enough for POST /live-token and mic acquisition to claim busySources.
                 setTimeout(() => {
                   pauseReasons.delete("wake-handoff");
                   if (!destroyed && enabled && pauseReasons.size === 0) scheduleRestart(600);
                   else notify();
-                }, 900);
+                }, 2600);
               }
               return;
             }
@@ -330,20 +331,21 @@
       if (doc?.hidden) pause("hidden");
       else resume("hidden");
     };
-    const onDotBusy = (ev) => {
-      if (ev?.detail?.busy) pause("dot-voice");
-      else {
-        pauseReasons.delete("active-mic");
-        resume("dot-voice");
+    const handleVoiceBusy = (ev, defaultSrc) => {
+      const src = String(ev?.detail?.source || defaultSrc);
+      const reason = "voice:" + src;
+      if (ev?.detail?.busy) {
+        busySources.add(src);
+        pause(reason);
+      } else {
+        busySources.delete(src);
+        pauseReasons.delete(reason);
+        if (busySources.size === 0) pauseReasons.delete("active-mic");
+        resume(reason);
       }
     };
-    const onGitBusy = (ev) => {
-      if (ev?.detail?.busy) pause("git-voice");
-      else {
-        pauseReasons.delete("active-mic");
-        resume("git-voice");
-      }
-    };
+    const onDotBusy = (ev) => handleVoiceBusy(ev, "dot");
+    const onGitBusy = (ev) => handleVoiceBusy(ev, "git");
     const onWakePauseNow = () => {
       pause("active-mic");
     };

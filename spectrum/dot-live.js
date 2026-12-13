@@ -100,8 +100,12 @@
     const ga = msg.goAway || msg.go_away || null;
 
     const audioChunks = [];
+    const textParts = [];
     const parts = Array.isArray(modelTurn?.parts) ? modelTurn.parts : [];
     for (const part of parts) {
+      if (typeof part?.text === "string" && part.text && !part?.thought) {
+        textParts.push(part.text);
+      }
       const inline = part?.inlineData || part?.inline_data;
       if (inline?.data) {
         const mimeType = String(inline.mimeType || inline.mime_type || "audio/pcm;rate=24000");
@@ -137,6 +141,7 @@
       interimInputTranscript: typeof interimTr?.text === "string" ? interimTr.text : "",
       inputTranscript: typeof inTr?.text === "string" ? inTr.text : "",
       outputTranscript: typeof outTr?.text === "string" ? outTr.text : "",
+      textParts: textParts.join(""),
       interactionStatus: typeof (sc?.interactionStatus || sc?.interaction_status) === "string" ? (sc.interactionStatus || sc.interaction_status) : "",
       audioChunks,
       interrupted: !!(sc?.interrupted),
@@ -189,6 +194,7 @@
     onState = null,
     onInputTranscript = null,
     onOutputTranscript = null,
+    onTurnComplete = null,
     onToolCall = null,
     onResumptionHandle = null,
     onGoAway = null,
@@ -205,9 +211,6 @@
 
     const ownsAudioCtx = !audioContext || audioContext.state === "closed";
     const ac = !ownsAudioCtx ? audioContext : (AC ? new AC() : null);
-    if (ac && ac.state === "suspended" && typeof ac.resume === "function") {
-      try { ac.resume().catch(() => { }); } catch { }
-    }
 
     let outputGain = null;
     if (ac && typeof ac.createGain === "function") {
@@ -231,18 +234,69 @@
     let closed = false;
     let setupReady = false;
     let openTimer = null;
+    let workletWatchdog = null;
+    let workletFrames = 0;
     let nextPlayAt = 0;
     let activeTurn = 0;
+    let turnAudioCount = 0;
+    let turnText = "";
     let latestResumptionHandle = "";
     let goAwayTriggered = false;
     let lastLevelAt = 0;
+    const pendingBuffers = [];
     const activeSources = new Set();
     const cancelledToolIds = new Set();
 
-    const handleAcStateChange = () => {
-      if (!closed && ac && ac.state === "suspended" && typeof ac.resume === "function") {
-        try { ac.resume().catch(() => { }); } catch { }
+    function isCtxPaused(c) {
+      return !!(c && (c.state === "suspended" || c.state === "interrupted"));
+    }
+
+    function resumeCtx(c) {
+      if (!closed && isCtxPaused(c) && typeof c.resume === "function") {
+        try { return c.resume().catch(() => { }); } catch { }
       }
+      return null;
+    }
+
+    if (ac) resumeCtx(ac);
+
+    function scheduleBuffer(buf) {
+      if (!ac || closed || !buf) return;
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.connect(outputGain || ac.destination);
+      const now = ac.currentTime || 0;
+      const startAt = Math.max(now + 0.01, nextPlayAt);
+      nextPlayAt = startAt + (buf.duration || 0);
+      activeSources.add(src);
+      setState("speaking");
+      src.onended = () => {
+        activeSources.delete(src);
+        try { src.disconnect(); } catch { }
+        if (!closed && activeSources.size === 0 && pendingBuffers.length === 0) {
+          setState("ready");
+        }
+      };
+      try {
+        src.start(startAt);
+      } catch {
+        activeSources.delete(src);
+      }
+    }
+
+    function flushPendingBuffers() {
+      if (closed || !ac || isCtxPaused(ac) || !pendingBuffers.length) return;
+      const batch = pendingBuffers.splice(0, pendingBuffers.length);
+      for (const buf of batch) scheduleBuffer(buf);
+    }
+
+    const handleAcStateChange = () => {
+      if (closed || !ac) return;
+      if (ac.state === "running") {
+        flushPendingBuffers();
+        return;
+      }
+      if (isCtxPaused(ac)) resumeCtx(ac);
     };
     if (ac && typeof ac.addEventListener === "function") {
       try { ac.addEventListener("statechange", handleAcStateChange); } catch { }
@@ -280,7 +334,8 @@
     }
 
     function clearOutputAudio() {
-      nextPlayAt = ac ? ac.currentTime : 0;
+      pendingBuffers.length = 0;
+      nextPlayAt = ac ? (ac.currentTime || 0) : 0;
       for (const src of activeSources) {
         try { src.stop(); } catch { }
         try { src.disconnect(); } catch { }
@@ -290,9 +345,6 @@
 
     function playPcmChunk(b64, sampleRate = 24000) {
       if (!ac || closed) return;
-      if (ac.state === "suspended" && typeof ac.resume === "function") {
-        ac.resume().catch(() => { });
-      }
       const int16 = base64ToInt16(b64);
       if (!int16.length) return;
       const rate = Math.max(8000, Math.min(96000, Number(sampleRate) || 24000));
@@ -307,27 +359,18 @@
       if (typeof onLevel === "function") {
         try { onLevel(Math.min(1, Math.sqrt(sq / int16.length) * 3)); } catch { }
       }
-
-      const src = ac.createBufferSource();
-      src.buffer = buf;
-      src.connect(outputGain || ac.destination);
-      const now = ac.currentTime;
-      const startAt = Math.max(now + 0.01, nextPlayAt);
-      nextPlayAt = startAt + buf.duration;
-      activeSources.add(src);
-      setState("speaking");
-      src.onended = () => {
-        activeSources.delete(src);
-        try { src.disconnect(); } catch { }
-        if (!closed && activeSources.size === 0) {
-          setState("ready");
-        }
-      };
-      try {
-        src.start(startAt);
-      } catch {
-        activeSources.delete(src);
+      if (activeSources.size === 0 && pendingBuffers.length === 0 && typeof root?.dispatchEvent === "function" && typeof root?.CustomEvent === "function") {
+        try { root.dispatchEvent(new root.CustomEvent("gm:audio-claim", { detail: { source: "geminiLive" } })); } catch { }
       }
+      if (isCtxPaused(ac) && typeof ac.resume === "function") {
+        pendingBuffers.push(buf);
+        setState("speaking");
+        Promise.resolve(resumeCtx(ac))
+          .then(() => { if (!closed && ac && !isCtxPaused(ac)) flushPendingBuffers(); })
+          .catch(() => { });
+        return;
+      }
+      scheduleBuffer(buf);
     }
 
     function close(reason = "", meta = null) {
@@ -335,6 +378,8 @@
       closed = true;
       setupReady = false;
       clearTimeout(openTimer);
+      clearTimeout(workletWatchdog);
+      workletWatchdog = null;
       clearOutputAudio();
       if (ac && typeof ac.removeEventListener === "function") {
         try { ac.removeEventListener("statechange", handleAcStateChange); } catch { }
@@ -396,7 +441,7 @@
       if (closed || !setupReady || processor || workletNode || !stream) return;
       if (!ac || typeof ac.createMediaStreamSource !== "function") return;
       try {
-        if (ac.state === "suspended") ac.resume().catch(() => { });
+        resumeCtx(ac);
         micSource = ac.createMediaStreamSource(stream);
         const canWorklet = !!(
           ac.audioWorklet &&
@@ -411,17 +456,32 @@
             workletUrl = root.URL.createObjectURL(blob);
             await ac.audioWorklet.addModule(workletUrl);
             if (closed || !micSource) return;
+            workletFrames = 0;
             workletNode = new root.AudioWorkletNode(ac, "gm-mic-pcm");
             root.__gmLiveWorkletRef = workletNode;
             zeroGain = ac.createGain();
             zeroGain.gain.value = 0;
             workletNode.port.onmessage = (ev) => {
               const arr = ev?.data;
-              if (arr && arr.length) pushMicFloat32(arr);
+              if (arr && arr.length) {
+                workletFrames += 1;
+                pushMicFloat32(arr);
+              }
             };
             micSource.connect(workletNode);
             workletNode.connect(zeroGain);
             zeroGain.connect(ac.destination);
+            clearTimeout(workletWatchdog);
+            workletWatchdog = setTimeout(() => {
+              workletWatchdog = null;
+              if (!closed && setupReady && !muted && workletNode && workletFrames === 0) {
+                try { workletNode.port?.close?.(); } catch { }
+                try { workletNode.disconnect(); } catch { }
+                if (root.__gmLiveWorkletRef === workletNode) root.__gmLiveWorkletRef = null;
+                workletNode = null;
+                startScriptProcessorFallback();
+              }
+            }, 1500);
             return;
           } catch {
             try { workletNode?.disconnect(); } catch { }
@@ -491,6 +551,7 @@
         throw Object.assign(new Error(msg), { name: err?.name || "MicError" });
       }
       if (closed) return;
+      resumeCtx(ac);
 
       ws = new WS(wsUrl);
       await new Promise((resolve, reject) => {
@@ -569,12 +630,14 @@
               setState("ready");
               void startMicCapture();
               resolve();
-            } else if (activeSources.size === 0) {
+            } else if (activeSources.size === 0 && pendingBuffers.length === 0) {
               setState("ready");
             }
           }
           if (parsed.interrupted) {
             clearOutputAudio();
+            turnAudioCount = 0;
+            turnText = "";
             activeTurn += 1;
             setState("listening");
           }
@@ -584,18 +647,25 @@
           if (parsed.inputTranscript) {
             try { onInputTranscript?.(parsed.inputTranscript, activeTurn, false); } catch { }
           }
-          if (parsed.outputTranscript) {
-            try { onOutputTranscript?.(parsed.outputTranscript, activeTurn); } catch { }
+          const textDelta = parsed.outputTranscript || parsed.textParts || "";
+          if (textDelta) {
+            turnText += textDelta;
+            try { onOutputTranscript?.(textDelta, activeTurn); } catch { }
           }
           for (const chunk of parsed.audioChunks) {
+            turnAudioCount += 1;
             playPcmChunk(chunk.data, chunk.rate);
           }
           if (parsed.toolCalls.length) {
             void handleToolCalls(parsed.toolCalls);
           }
           if (parsed.turnComplete) {
+            const finished = { turn: activeTurn, hadAudio: turnAudioCount > 0, text: turnText.trim() };
+            turnAudioCount = 0;
+            turnText = "";
             activeTurn += 1;
-            if (activeSources.size === 0) setState("ready");
+            try { onTurnComplete?.(finished); } catch { }
+            if (activeSources.size === 0 && pendingBuffers.length === 0) setState("ready");
           }
         };
       });

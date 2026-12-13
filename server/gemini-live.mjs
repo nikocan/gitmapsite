@@ -170,7 +170,7 @@ export async function mintGeminiLiveToken({
   let lastFailure = null;
   for (const key of keys) {
     for (const selectedModel of candidates) {
-      const setup = {
+      const baseSetup = {
         model: selectedModel.startsWith("models/") ? selectedModel : "models/" + selectedModel,
         generationConfig: {
           responseModalities: ["AUDIO"],
@@ -183,61 +183,78 @@ export async function mintGeminiLiveToken({
         ...(systemInstruction ? { systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 24000) }] } } : {}),
         inputAudioTranscription: {},
         outputAudioTranscription: {},
-        contextWindowCompression: { slidingWindow: {} },
-        sessionResumption: cleanHandle ? { handle: cleanHandle } : {},
         ...(geminiTools.length ? { tools: geminiTools } : {})
       };
-      let response, raw;
-      try {
-        response = await fetchImpl(cleanBase + "/v1beta/auth_tokens", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": key
-          },
-          body: JSON.stringify({
-            uses: 1,
-            expireTime: expireAt,
-            newSessionExpireTime: newSessionExpireAt,
-            bidiGenerateContentSetup: setup
-          }),
-          signal: AbortSignal.timeout(12000)
-        });
-        raw = await response.text();
-      } catch {
-        throw liveError(502, "Gemini Live ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
-      }
+      const setupVariants = [
+        {
+          ...baseSetup,
+          contextWindowCompression: { slidingWindow: {} },
+          sessionResumption: cleanHandle ? { handle: cleanHandle } : {}
+        },
+        baseSetup
+      ];
+      let authFailed = false;
+      for (let variantIdx = 0; variantIdx < setupVariants.length; variantIdx++) {
+        const setup = setupVariants[variantIdx];
+        let response, raw;
+        try {
+          response = await fetchImpl(cleanBase + "/v1beta/auth_tokens", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": key
+            },
+            body: JSON.stringify({
+              uses: 1,
+              expireTime: expireAt,
+              newSessionExpireTime: newSessionExpireAt,
+              bidiGenerateContentSetup: setup
+            }),
+            signal: AbortSignal.timeout(12000)
+          });
+          raw = await response.text();
+        } catch {
+          throw liveError(502, "Gemini Live ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
+        }
 
-      if (response.ok) {
-        let parsed = null;
-        try { parsed = JSON.parse(raw); } catch { parsed = null; }
-        const token = String(parsed?.name || parsed?.token || "").trim();
-        if (!token) {
-          lastFailure = liveError(502, "Gemini Live geçerli bir oturum anahtarı döndürmedi.");
+        if (response.ok) {
+          let parsed = null;
+          try { parsed = JSON.parse(raw); } catch { parsed = null; }
+          const token = String(parsed?.name || parsed?.token || "").trim();
+          if (!token) {
+            lastFailure = liveError(502, "Gemini Live geçerli bir oturum anahtarı döndürmedi.");
+            break;
+          }
+          return {
+            provider: "gemini-live",
+            token,
+            wsUrl: wsOrigin + "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token),
+            model: selectedModel,
+            voice: resolvedVoice,
+            expiresAt: parsed?.expireTime || expireAt
+          };
+        }
+
+        if (response.status === 429) {
+          throw liveError(429, "Gemini Live kullanım sınırına ulaşıldı. Biraz sonra tekrar dene.");
+        }
+        if ([401, 403].includes(response.status)) {
+          lastFailure = liveError(401, "Kayıtlı Gemini anahtarı Live oturumu için yetkilendirilemedi.", 502);
+          authFailed = true;
+          break;
+        }
+        if (response.status === 400 && variantIdx === 0) {
+          lastFailure = liveError(502, "Uygun Gemini Live ses modeli bulunamadı.");
           continue;
         }
-        return {
-          provider: "gemini-live",
-          token,
-          wsUrl: wsOrigin + "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token),
-          model: selectedModel,
-          voice: resolvedVoice,
-          expiresAt: parsed?.expireTime || expireAt
-        };
-      }
-
-      if (response.status === 429) {
-        throw liveError(429, "Gemini Live kullanım sınırına ulaşıldı. Biraz sonra tekrar dene.");
-      }
-      if ([401, 403].includes(response.status)) {
-        lastFailure = liveError(401, "Kayıtlı Gemini anahtarı Live oturumu için yetkilendirilemedi.", 502);
+        if ([400, 404].includes(response.status)) {
+          lastFailure = liveError(502, "Uygun Gemini Live ses modeli bulunamadı.");
+          break;
+        }
+        lastFailure = liveError(502, "Gemini Live ses hizmeti şu an yanıt veremiyor.");
         break;
       }
-      if ([400, 404].includes(response.status)) {
-        lastFailure = liveError(502, "Uygun Gemini Live ses modeli bulunamadı.");
-        continue;
-      }
-      lastFailure = liveError(502, "Gemini Live ses hizmeti şu an yanıt veremiyor.");
+      if (authFailed) break;
     }
   }
   throw lastFailure || liveError(502, "Gemini Live oturumu başlatılamadı.");
@@ -285,7 +302,7 @@ export async function synthesizeGeminiSpeech({
               }
             }
           }),
-          signal: AbortSignal.timeout(30000)
+          signal: AbortSignal.timeout(12000)
         });
         data = response.ok ? await response.json().catch(() => null) : null;
       } catch {

@@ -294,16 +294,41 @@ try {
 
   await saveShot("v750-desktop-light-menu.png");
 
-  // Switch to Admin mode in Top Menu & verify unified assistant role transition
+  // Switch to Admin mode in Top Menu & verify unified persistent assistant DOM identity + role badge transition
+  const beforeSwitch = await js(`(()=>{
+    window.__dotElRef = document.querySelector('.gm-dot');
+    const trigger = document.querySelector('#dot-controls .gm-live-trigger');
+    return {
+      title: document.querySelector('.gm-dot-head h2')?.textContent?.trim() || '',
+      badge: document.querySelector('.gm-dot-engine-badge')?.textContent?.trim() || '',
+      triggerRole: trigger?.getAttribute('data-role') || ''
+    };
+  })()`);
+  assert.equal(beforeSwitch.title, "Gitmapp Asistan");
+  assert.equal(beforeSwitch.badge, "Yönetici");
+  assert.equal(beforeSwitch.triggerRole, "user");
+
   await js(`(()=>{
     const btns = [...document.querySelectorAll('#gm-top-drawer .gm-td-mode-seg button')];
     btns.find(b => /Yönetici/i.test(b.textContent))?.click();
   })()`);
   await wait(250);
-  const adminTitle = await js("document.querySelector('.gm-dot-head h2')?.textContent?.trim() || ''");
-  const adminBtnLabel = await js("document.querySelector('#dot-controls .gm-live-trigger')?.textContent?.trim() || ''");
-  assert.equal(adminTitle, "Gitmapp Yönetim");
-  assert.match(adminBtnLabel, /Yönetim/);
+  const afterSwitch = await js(`(()=>{
+    const trigger = document.querySelector('#dot-controls .gm-live-trigger');
+    return {
+      sameDomNode: document.querySelector('.gm-dot') === window.__dotElRef,
+      title: document.querySelector('.gm-dot-head h2')?.textContent?.trim() || '',
+      badge: document.querySelector('.gm-dot-engine-badge')?.textContent?.trim() || '',
+      triggerRole: trigger?.getAttribute('data-role') || '',
+      triggerText: trigger?.textContent?.trim() || ''
+    };
+  })()`);
+  assert.equal(afterSwitch.sameDomNode, true, "Gitmapp Asistan paneli mod değişiminde yeniden bağlanmamalı (DOM korunmalı)");
+  assert.equal(afterSwitch.title, "Gitmapp Asistan");
+  assert.equal(afterSwitch.badge, "Yönetim");
+  assert.equal(afterSwitch.triggerRole, "admin");
+  assert.match(afterSwitch.triggerText, /Asistan|Canlı/);
+  const adminTitle = afterSwitch.title;
 
   // 3) iPad 834x1194 overflow check
   await call("Emulation.setDeviceMetricsOverride", { width: 834, height: 1194, mobile: true, deviceScaleFactor: 1 });
