@@ -945,19 +945,34 @@ function FleetDetail({id,toast,back,reload}){
   ${big&&html`<div class="fl-big" role="dialog" aria-modal="true" aria-label=${big.title} onClick=${()=>setBig(null)}><figure onClick=${e=>e.stopPropagation()}><img src=${big.src} alt=${big.title}/><figcaption>${big.title} · ${coreAgo(big.created)} <button class="btn g s" onClick=${()=>setBig(null)}>Kapat</button></figcaption></figure></div>`}
  </section>`;
 }
-function FleetCode({c,toast}){return html`<div class="fl-creds">
+function FleetCode({c,toast,onOpenAgent,repoMap}){
+ const boundRepo=c.devRepo||(c.agent?.devProject&&repoMap?.[c.agent.devProject])||"";
+ return html`<div class="fl-creds">
  <div class="fl-token-box"><p><b>Ajan filosu anahtarı hazır (gfa_…)</b> · Yalnızca bir kez gösterilir; şimdi kopyalayıp güvenle sakla.</p>
   <div class="fl-code-row"><input class="in fl-mono" readonly aria-label="Ajan filosu anahtarı" value=${c.token} onFocus=${e=>e.target.select()}/><button type="button" class="btn s" onClick=${()=>copyText(c.token,toast,"Ajan filosu anahtarı (gfa_) kopyalandı")}><${Icon} n="copy" s=${14}/> Filo anahtarını kopyala</button></div>
-  <p class="fl-note">Harici uygulamalar (ör. EczaB2B › GitHub Secrets <code>GITMAPP_AGENT_KEY</code> ve “Gitmapp ajan anahtari” iş akışı) için bu <code>gfa_…</code> anahtarını yapıştır.</p></div>
+  <p class="fl-note">Harici uygulamalar (ör. EczaB2B › GitHub Secrets <code>GITMAPP_AGENT_KEY</code> ve “Gitmapp ajan anahtari” iş akışı) için bu <code>gfa_…</code> anahtarını yapıştır.</p>
+  ${c.agent&&(boundRepo?html`<p class="fl-note"><b>Bağlı depo:</b> <code>${boundRepo}</code>${c.profile?html` · <b>Başlangıç yetkisi:</b> ${c.profile}`:""}</p>`:html`<p class="fl-err">Uyarı: Geliştirme deposu henüz seçilmedi (Yalnız izleme). Harici uygulamada geliştirme modunu açmak için ajanı açıp Geliştirme sekmesinden depoyu seçin.</p>${onOpenAgent&&html`<div class="core-acts"><button type="button" class="btn g s" onClick=${()=>onOpenAgent(c.agent.id)}>Ajanı aç ve depo bağla</button></div>`}`)}</div>
  <div class="fl-code"><p><b>Gitmapp sunucu bağlantı kodu hazır.</b> Ajanın kurulu olduğu başka bir Gitmapp sunucusunda <b>Ajan filosu › Bu sunucuyu merkeze bağla</b> alanına yapıştır.</p>
   <div class="fl-code-row"><input class="in" readonly aria-label="Bağlantı kodu" value=${c.code} onFocus=${e=>e.target.select()}/><button type="button" class="btn g s" onClick=${()=>copyText(c.code,toast,"Bağlantı kodu kopyalandı")}>Bağlantı kodunu kopyala</button></div>
   <details class="core-why"><summary>Sunucu ortam değişkenleri (FLEET_HUB / FLEET_TOKEN)</summary><pre class="fl-pre">FLEET_HUB=${c.hub}\nFLEET_TOKEN=${c.token}</pre></details></div>
 </div>`}
+const normFleetKey=s=>String(s||"").toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/g,"");
 function AdminFleet({toast}){
- const r=useRemoteData("/api/admin/fleet","filo",true);const [sel,setSel]=useState(null);const [name,setName]=useState("");const [env,setEnv]=useState("musteri");const [siteUrl,setSiteUrl]=useState("");const [devProject,setDevProject]=useState("");const [profile,setProfile]=useState("izleme");const [profTouched,setProfTouched]=useState(false);const [made,setMade]=useState(null);const [conn,setConn]=useState("");const [busy,setBusy]=useState("");const [own,setOwn]=useState(null);const nameRef=useRef(null);
+ const r=useRemoteData("/api/admin/fleet","filo",true);const [sel,setSel]=useState(null);const [name,setName]=useState("");const [env,setEnv]=useState("musteri");const [siteUrl,setSiteUrl]=useState("");const [devProject,setDevProject]=useState("");const [devTouched,setDevTouched]=useState(false);const [profile,setProfile]=useState("izleme");const [profTouched,setProfTouched]=useState(false);const [made,setMade]=useState(null);const [conn,setConn]=useState("");const [busy,setBusy]=useState("");const [own,setOwn]=useState(null);const nameRef=useRef(null);
  useEffect(()=>{setOwn(null)},[r.data]);useEffect(()=>{const t=setInterval(()=>r.refresh(),15000);return()=>clearInterval(t)},[]);
  const d=own||r.data;
- const add=()=>{setBusy("add");api("POST","/api/admin/fleet/agents",{name,env,...(siteUrl.trim()?{siteUrl:siteUrl.trim()}:{}),...(devProject?{devProject}:{}),profile}).then(j=>{setMade(j);setName("");setSiteUrl("");setDevProject("");setProfile("izleme");setProfTouched(false);toast("Ajan filosu anahtarı (gfa_) oluşturuldu");r.refresh()}).catch(e=>toast(e.message)).finally(()=>setBusy(""))};
+ const onNameInput=v=>{
+  setName(v);
+  if(devTouched||!d?.devProjects?.length)return;
+  const k=normFleetKey(v);
+  if(k.length<3){setDevProject("");if(!profTouched)setProfile("izleme");return}
+  const hits=d.devProjects.filter(p=>{
+   const keys=[normFleetKey(p.repo?.split("/").pop()),normFleetKey(p.repo),normFleetKey(p.title)].filter(Boolean);
+   return keys.some(pk=>pk===k||pk.includes(k)||k.includes(pk));
+  });
+  if(hits.length===1){setDevProject(hits[0].id);if(!profTouched)setProfile("gelistirici")}
+ };
+ const add=()=>{setBusy("add");api("POST","/api/admin/fleet/agents",{name,env,...(siteUrl.trim()?{siteUrl:siteUrl.trim()}:{}),...(devProject?{devProject}:{}),profile}).then(j=>{setMade(j);setName("");setSiteUrl("");setDevProject("");setDevTouched(false);setProfile("izleme");setProfTouched(false);toast("Ajan filosu anahtarı (gfa_) oluşturuldu");r.refresh()}).catch(e=>toast(e.message)).finally(()=>setBusy(""))};
  const connect=()=>{setBusy("conn");api("PUT","/api/admin/fleet/connect",{code:conn}).then(j=>{setOwn(j);setConn("");toast("Bu sunucu merkeze bağlandı")}).catch(e=>toast(e.message)).finally(()=>setBusy(""))};
  const disconnect=()=>{if(!confirm("Merkez bağlantısı kesilsin mi? Bu sunucu artık sinyal göndermez."))return;api("DELETE","/api/admin/fleet/connect").then(j=>{setOwn(j);toast("Bağlantı kesildi")}).catch(e=>toast(e.message))};
  if(sel)return html`<section><h1>Ajan filosu</h1><${FleetDetail} id=${sel} toast=${toast} back=${()=>{setSel(null);r.refresh()}} reload=${r.refresh}/></section>`;
@@ -968,13 +983,13 @@ function AdminFleet({toast}){
   <div class="core-stats">${[["Ajan",d.totals.agents],["Çevrimiçi",d.totals.online],["Açık bulgu",d.totals.open],["Yüksek öncelik",d.totals.high],["7 günde düzeltme",d.totals.fixes7],["Karar bekleyen istek",d.totals.requests||0]].map(([l,v])=>html`<div class="st" key=${l}><b>${v}</b><span>${l}</span></div>`)}</div>
   <div class="fl-grid">
    <div class="box"><h3 class="fl-h3">Ajan filosu anahtarı oluştur (Yeni ajan)</h3><p class="sub">EczaB2B gibi harici bir uygulamayı veya başka bir Gitmapp sunucusunu merkeze bağla. Tek seferlik <code>gfa_…</code> ajan filosu anahtarı ve bağlantı kodu anında üretilir.</p>
-    <div class="fl-form-grid"><input ref=${nameRef} class="in" aria-label="Ajan adı" placeholder="Ör. EczaB2B veya Kafe Avlu sunucusu" value=${name} onInput=${e=>setName(e.target.value)}/>
+    <div class="fl-form-grid"><input ref=${nameRef} class="in" aria-label="Ajan adı" placeholder="Ör. EczaB2B veya Kafe Avlu sunucusu" value=${name} onInput=${e=>onNameInput(e.target.value)}/>
      <select class="in" aria-label="Ortam" value=${env} onChange=${e=>setEnv(e.target.value)}>${["musteri","canli","test","diger"].map(k=>html`<option key=${k} value=${k}>${FL_ENV[k]}</option>`)}</select>
      <input class="in" aria-label="Canlı adres" placeholder="https://eczab2b.com (isteğe bağlı)" value=${siteUrl} onInput=${e=>setSiteUrl(e.target.value)}/>
-     ${d.devProjects?.length>0&&html`<select class="in" aria-label="Geliştirme deposu" value=${devProject} onChange=${e=>{const v=e.target.value;setDevProject(v);if(!profTouched)setProfile(v?"gelistirici":"izleme")}}><option value="">Geliştirme deposu (isteğe bağlı)</option>${d.devProjects.map(p=>html`<option key=${p.id} value=${p.id}>${p.title||p.repo}${p.title&&p.title!==p.repo?" · "+p.repo:""}</option>`)}</select>`}
+     ${d.devProjects?.length>0&&html`<select class="in" aria-label="Geliştirme deposu" value=${devProject} onChange=${e=>{const v=e.target.value;setDevTouched(true);setDevProject(v);if(!profTouched)setProfile(v?"gelistirici":"izleme")}}><option value="">Geliştirme deposu (isteğe bağlı)</option>${d.devProjects.map(p=>html`<option key=${p.id} value=${p.id}>${p.title||p.repo}${p.title&&p.title!==p.repo?" · "+p.repo:""}</option>`)}</select>`}
      ${d.profiles&&html`<select class="in" aria-label="Başlangıç yetki profili" value=${profile} onChange=${e=>{setProfTouched(true);setProfile(e.target.value)}}>${Object.entries(d.profiles).map(([k,p])=>html`<option key=${k} value=${k}>Yetki: ${p.name}</option>`)}</select>`}</div>
     <div class="core-acts"><button type="button" class="btn s" disabled=${!name.trim()||!!busy} onClick=${add}><${Icon} n="key" s=${14}/> ${busy==="add"?"Oluşturuluyor…":"Ajan filosu anahtarı oluştur"}</button></div>
-    ${made&&html`<${FleetCode} c=${made} toast=${toast}/>`}</div>
+    ${made&&html`<${FleetCode} c=${made} toast=${toast} onOpenAgent=${setSel} repoMap=${repoMap}/>`}</div>
    <div class="box"><h3 class="fl-h3">Bu sunucuyu merkeze bağla</h3>
     ${d.client.connected?html`<p class="sub">Merkeze bağlı: <b>${(()=>{try{return new URL(d.client.hub).host}catch{return d.client.hub}})()}</b> · son sinyal ${coreAgo(d.client.lastOk)}</p>${d.client.lastError&&html`<p class="fl-err" role="alert">${d.client.lastError}</p>`}<button class="btn g s" onClick=${disconnect}>Bağlantıyı kes</button>`
     :html`<p class="sub">Merkezdeki Ajan filosu sayfasından aldığın bağlantı kodunu yapıştır. Bu sunucunun Core agent'ı sinyal, olay ve ekran görüntülerini merkeze gönderir.</p>

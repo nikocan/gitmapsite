@@ -248,7 +248,7 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     q("INSERT INTO fleet_agents(id,name,env,site_url,dev_project) VALUES(?,?,?,?,?)").run(id, name, envName, siteUrl || null, devProj ? devProj.id : null);
     perms.applyProfile(id, prof, by);
     if (devProj) fleetLog(id, "ayar", `Geliştirme modu açıldı: ${devProj.repo}`);
-    return { agent: summary(agentOr404(id)), ...codeFor(id, name, newToken(id)) };
+    return { agent: summary(agentOr404(id)), ...codeFor(id, name, newToken(id)), profile: prof, devRepo: devProj ? devProj.repo : null };
   });
   route("GET", "/api/admin/fleet/agents/:id", ({ params, url }) => detail(params.id, url.searchParams.get("kind")));
   route("PUT", "/api/admin/fleet/agents/:id", ({ params, body }) => {
@@ -327,7 +327,11 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
       else if (r.kind === "yetki") { perms.set(a.id, r.cap, { mode: r.payload?.mode && CAPS[r.cap].modes.includes(r.payload.mode) ? r.payload.mode : CAPS[r.cap].modes.includes("ask") ? "ask" : "on", days: r.payload?.days, by }); perms.finish(r.id, "tamam", "Yetki verildi"); }
     } catch (e) { perms.finish(r.id, "hata", e.message); fleetLog(r.agentId, "hata", `Onaylanan iş yapılamadı: ${e.message}`); }
   }
-  route("GET", "/api/fleet/permissions", ({ req }) => { const a = authAgent(req); const st = perms.state(a.id); return { grants: st.grants, caps: st.caps, modes: st.modes, requests: st.requests }; });
+  route("GET", "/api/fleet/permissions", ({ req }) => {
+    const a = authAgent(req); const st = perms.state(a.id);
+    const p = a.dev_project && dev?.project(a.dev_project);
+    return { grants: st.grants, caps: st.caps, modes: st.modes, requests: st.requests, devEnabled: !!p, devRepo: p ? p.repo : null };
+  });
   route("POST", "/api/fleet/permissions/request", ({ req, body }) => { const a = authAgent(req); const cap = String(body?.cap || ""); need(CAPS[cap], 400, "Bilinmeyen yetki"); return perms.request(a.id, { cap, reason: body?.reason, payload: body?.mode ? { mode: String(body.mode) } : null }); });
   route("GET", "/api/fleet/dev", ({ req }) => { const { a, p } = devFor(req); return { enabled: perms.mode(a.id, "gelistir.oturum") !== "off", project: { repo: p.repo, title: p.title || p.repo }, grants: perms.state(a.id).grants, sessions: dev.sessions.list(p).filter((x) => x.source === "filo:" + a.id) }; });
   route("POST", "/api/fleet/dev/sessions", ({ req, body }) => {
