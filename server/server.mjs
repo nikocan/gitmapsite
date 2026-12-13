@@ -12,7 +12,7 @@ const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { extractCapturedReferenceContext, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { registerReleases } from "./releases.mjs";
-import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
+import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { detectLeakedCode, inspectDocumentTags, inspectScripts, scriptErrors } from "./quality.mjs";
 import { createActivityFeed, verifiedArtifact } from "./task-lifecycle.mjs";
 import { sendMail, layout } from "./mail.mjs";
@@ -1749,7 +1749,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
   rt.autoContinue = !patch;
   const mcpCtx = user ? mcpConnections.promptContextForUser(user.id) : "";
   const mcpRule = mcpCtx ? "\n- Kullanıcının bağlı ve etkin MCP sunucuları (tasarım ve medya akışlarında bu kaynakları gözet):\n" + mcpCtx : "";
-  const messages = [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + mcpRule + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + agDirective + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
+  const messages = [{ role: "system", content: (rt.visualBuild ? VISUAL_SYSTEM : GEN_SYSTEM) + "\n- " + KIND_RULES[kind] + designRule(body.design, kind) + designProfileRule(body.designProfile, kind) + designCanvasRule(body.designCanvas) + connRules(body.integrations, { kind, prompt: plan || prompt, edit: (!refConversion && !!cur) || body.connExplicit === true }) + mcpRule + scopeRule(kind) + businessSkillInstructions(body.businessSkillIds) + opts + agDirective + userRule(user, false, kind) + (cur && !refConversion ? existingDesignRule(tokens) : "") + (img.parts.length ? "\n- Kullanıcı görsel ekledi:" + img.text : "") + (patch ? PATCH_RULE : "") + (prepared?.note || "") }];
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => x.replace(/[<>`]/g, "").slice(0, 300)) : [];
   if (refContext) messages.push({ role: "user", content: refContext });
   else if (prepared) messages.push({ role: "user", content: "Mevcut dosya:\n" + prepared.html });
