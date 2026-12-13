@@ -1,6 +1,6 @@
-/* Gitmapp v6.72.0 — Photoshop + Antigravity Studio Welcome & Sign-In Gate (Google · ChatGPT · E-posta) */
-window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION }) {
-  const { useState, useEffect } = React;
+/* Gitmapp — ortak oturum, kayıt ve parola sıfırlama ekranı */
+window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
+  const { useState, useLayoutEffect, useRef } = React;
 
   function GoogleIcon() {
     return html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -18,7 +18,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
     </svg>`;
   }
 
-  function WelcomeGate({ auth, health, toast, onDone, onGuest, initMode = "giris", reason = "", closable = true, apiBase }) {
+  function WelcomeGate({ auth, health, toast, onDone, onGuest, onDismiss, initMode = "giris", reason = "", closable = true, apiBase }) {
     const [mode, setMode] = useState(initMode === "kayit" ? "kayit" : "giris");
     const [email, setEmail] = useState("");
     const [pw, setPw] = useState("");
@@ -29,17 +29,13 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
     const [sent, setSent] = useState(null);
     const [wantChatgpt, setWantChatgpt] = useState(false);
 
-    useEffect(() => {
-      if (!closable) return;
-      const onKey = (e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          onGuest && onGuest();
-        }
-      };
-      addEventListener("keydown", onKey);
-      return () => removeEventListener("keydown", onKey);
-    }, [closable, onGuest]);
+    const modal = useRef(null);
+    const dismiss = onDismiss || onGuest;
+    useLayoutEffect(() => {
+      const dialog = modal.current;
+      dialog.showModal();
+      return () => dialog.close();
+    }, []);
 
     const oauthUrl = (prov) => (apiBase || API || "") + "/api/auth/oauth/" + prov + "/start";
 
@@ -129,60 +125,13 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
       }
     }
 
-    return html`
-      <div class="gm-welcome-gate" role="dialog" aria-modal="true" aria-label="Gitmapp Stüdyo Açılış ve Giriş">
-        <div class="gm-welcome-card">
-          <section class="gm-welcome-visual" aria-label="Gitmapp Stüdyo Tanıtımı">
-            <div class="gm-wv-top">
-              <span class="gm-wv-brand">
-                <img src="brand/app-icon.svg?v=ambient" alt="" width="30" height="30"/>
-                <span>gitmapp</span>
-              </span>
-              <span class="gm-wv-ver">Studio v${VERSION || "7.5.0"}</span>
-            </div>
-
-            <div class="gm-wv-copy">
-              <span class="gm-wv-eyebrow"><${Icon} n="sparkles" s=${12}/> Nano Banana 3 · 3B Stüdyo & Google Workspace</span>
-              <h1>Hayal et. Tasarla.<br/><span>Tek tıkla canlıya al.</span></h1>
-              <p>3 boyutlu Nano Banana sahnesi, Google Drive, Sheets, Gmail ve Takvim entegrasyonu, günlük GitHub & ChatGPT teknoloji brifingi ve tam ekran tasarım stüdyosu.</p>
-            </div>
-
-            <div class="gm-wv-stage" aria-hidden="true">
-              <div class="gm-wv-canvas">
-                <div class="gm-wv-dots"><i></i><i></i><i></i><span>Canlı Tuval · 60fps</span></div>
-                <div class="gm-wv-grid">
-                  <div class="gm-wv-kpi"><small>Şablonlar</small><strong>50+ Mobil</strong></div>
-                  <div class="gm-wv-kpi"><small>Workspace</small><strong>Google Auth</strong></div>
-                  <div class="gm-wv-kpi"><small>Yayın</small><strong>1 Tık</strong></div>
-                </div>
-                <div class="gm-wv-bars">
-                  <b style=${{ height: "42%" }}></b>
-                  <b style=${{ height: "68%" }}></b>
-                  <b style=${{ height: "54%" }}></b>
-                  <b style=${{ height: "88%" }}></b>
-                  <b style=${{ height: "74%" }}></b>
-                  <b style=${{ height: "96%" }}></b>
-                </div>
-              </div>
-              <div class="gm-wv-phone">
-                <div class="gm-wv-notch"></div>
-                <div class="gm-wv-ph-hero"><small>Mobil UI/UX</small><strong>Hazır Akış</strong></div>
-                <div class="gm-wv-ph-row"></div>
-                <div class="gm-wv-ph-row s"></div>
-              </div>
-            </div>
-
-            <div class="gm-wv-pills">
-              <span><${Icon} n="sparkles" s=${12}/> Nano Banana 3 · 3B</span>
-              <span><${Icon} n="mail" s=${12}/> Posta & Gmail</span>
-              <span><${Icon} n="radar" s=${12}/> Günlük Brifing</span>
-              <span><${Icon} n="scan" s=${12}/> Tam Ekran Tuval</span>
-            </div>
-          </section>
-
+    return ReactDOM.createPortal(html`
+      <dialog class="gm-welcome-gate" ref=${modal} aria-label="Gitmapp hesabı"
+        onCancel=${e=>{e.preventDefault();if(closable)dismiss?.()}}
+        onKeyDown=${e=>e.stopPropagation()}>
           <section class="gm-welcome-auth" aria-label="Oturum Aç veya Hesap Oluştur">
             ${closable && html`
-              <button type="button" class="gm-wa-close" aria-label="Misafir olarak stüdyoya geç" title="Kapat ve misafir olarak devam et" onClick=${onGuest}>
+              <button type="button" class="gm-wa-close" aria-label=${onDismiss?"Tanıtıma dön":"Misafir olarak stüdyoya geç"} onClick=${dismiss}>
                 <${Icon} n="x" s=${17}/>
               </button>
             `}
@@ -210,14 +159,14 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
                 ${closable && html`<button type="button" class="gm-wa-guest" onClick=${onGuest}>Misafir devam et →</button>`}
               </div>
             ` : html`
-              <div class="gm-wa-tabs" role="tablist" aria-label="Giriş veya kayıt">
-                <button type="button" role="tab" aria-selected=${mode === "giris"} onClick=${() => { setMode("giris"); setError(""); }}>Giriş yap</button>
-                <button type="button" role="tab" aria-selected=${mode === "kayit"} onClick=${() => { setMode("kayit"); setError(""); }}>Ücretsiz kayıt</button>
+              <div class="gm-wa-tabs" role="group" aria-label="Giriş veya kayıt">
+                <button type="button" aria-pressed=${mode === "giris"} onClick=${() => { setMode("giris"); setError(""); }}>Giriş yap</button>
+                <button type="button" aria-pressed=${mode === "kayit"} onClick=${() => { setMode("kayit"); setError(""); }}>Ücretsiz kayıt</button>
               </div>
 
               <div class="gm-wa-head">
                 <h2>${mode === "kayit" ? "Stüdyo hesabını oluştur" : "Tekrar hoş geldin"}</h2>
-                <p>${reason || (mode === "kayit" ? "25 hoş geldin kredisi hediye · kredi kartı gerekmez." : "Google, ChatGPT planın veya e-posta adresinle devam et.")}</p>
+                <p>${reason || (mode === "kayit" ? "Projelerini hesabında sakla ve kaldığın yerden devam et." : "E-posta adresinle veya bağlı hesabınla giriş yap.")}</p>
               </div>
 
               <div class="gm-wa-providers">
@@ -227,7 +176,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
                 </a>
                 <button type="button" class="gm-wa-prov chatgpt" disabled=${busy} onClick=${handleChatgpt}>
                   <${ChatGPTIcon}/>
-                  <span>${wantChatgpt ? "ChatGPT bağlantısı hazır · oturum aç" : "ChatGPT ile devam et"}</span>
+                  <span>${wantChatgpt ? "Bağlamak için oturum aç" : "ChatGPT planımı bağla"}</span>
                 </button>
                 ${health?.github && html`
                   <a class="gm-wa-prov" href=${oauthUrl("github")} onClick=${startGithub}>
@@ -263,9 +212,8 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
               </div>
             `}
           </section>
-        </div>
-      </div>
-    `;
+      </dialog>
+    `,document.body);
   }
 
   return { WelcomeGate };
