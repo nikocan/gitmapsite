@@ -205,10 +205,10 @@ export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", 
           { src: iconUrls.i512, sizes: "512x512", type: "image/png", purpose: "any" },
         ]
       : [
-          { src: `${cleanSite}/pwa/icon-192.png?v=ambient`, sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: `${cleanSite}/pwa/icon-512.png?v=ambient`, sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: `${cleanSite}/pwa/icon-maskable-192.png`, sizes: "192x192", type: "image/png", purpose: "maskable" },
-          { src: `${cleanSite}/pwa/icon-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: `${cleanSite}/pwa/icon-192.png?v=corp2`, sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: `${cleanSite}/pwa/icon-512.png?v=corp2`, sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: `${cleanSite}/pwa/icon-maskable-192.png?v=corp2`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: `${cleanSite}/pwa/icon-maskable-512.png?v=corp2`, sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
     ...(apiBase ? { related_applications: [] } : {}),
   };

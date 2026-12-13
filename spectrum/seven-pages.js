@@ -127,7 +127,7 @@ function HomePage(props){
       </div>
       <div class="home-reference-submit">
        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${18}/></button>
-       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Canlı Dot sohbeti başlat" title="Canlı sesli sohbete hemen başla" onClick=${event=>{
+       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Gitmapp Live sesli sohbetini başlat" title="Gitmapp Live ile konuş" onClick=${event=>{
         window.GitmappDotAudio?.unlock?.();
         dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:true,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
        }}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>
@@ -2773,7 +2773,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
 
 // ---------- v5.9 — Ajan sincap rehber: "Benim için yap" boşa düşünce devreye girer ----------
 const sincap=(reason,msg)=>{if(!GS.guide&&reason!=="manual"){const t=window.__gmToast;t&&t(reason==="busy"?"Şu an bir iş sürüyor, bitince tekrar dene.":"Hiçbir şey başlamadı. Ne yapmak istediğini yazıp gönderebilirsin.");return}dispatchEvent(new CustomEvent("gm:sincap",{detail:{reason,msg}}))};
-// Rehber, logodaki gözlüklü ve kravatlı ajan sincabın kendisi; ruh hâli yalnızca hareketle anlatılır
+// Rehber, gözlüklü ve kravatlı ajan sincabın kendisi; ruh hâli yalnızca hareketle anlatılır
 // v5.18 — Fındık 3B: küre gölgelemesi, parlama, kenar ışığı, zemin gölgesi; imleçle eğilir, basınca esner
 let GM3_N=0;
 function Mark3D({s}){const [id]=useState(()=>"gm3"+(++GM3_N));return html`<svg class="brand gm-squirrel gm3d" width=${s} height=${s} viewBox="0 0 96 96" role="img" aria-label="Ajan sincap Fındık" focusable="false"><defs>

@@ -109,11 +109,26 @@
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
 
-    function DotMark({ size = 18 }) {
-      return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.4" stroke-opacity=".35"/>
-        <path d="M12 4.6c.58 3.62 3.78 6.82 7.4 7.4-3.62.58-6.82 3.78-7.4 7.4-.58-3.62-3.78-6.82-7.4-7.4 3.62-.58 6.82-3.78 7.4-7.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-        <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+    function DotMark({ size = 20 }) {
+      const id = React.useId();
+      return html`<svg viewBox="0 0 28 28" width=${size} height=${size} fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id=${id+"-ring"} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="45%" stop-color="#818cf8"/>
+            <stop offset="78%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#2dd4bf"/>
+          </linearGradient>
+          <radialGradient id=${id+"-core"} cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+            <stop offset="42%" stop-color="#38bdf8" stop-opacity="0.88"/>
+            <stop offset="78%" stop-color="#6366f1" stop-opacity="0.78"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.25"/>
+          </radialGradient>
+        </defs>
+        <circle cx="14" cy="14" r="11.5" stroke=${"url(#"+id+"-ring)"} stroke-width="1.5" stroke-opacity="0.9"/>
+        <circle cx="14" cy="14" r="7.2" fill=${"url(#"+id+"-core)"}/>
+        <path d="M14 9.6c.38 2.15 2.25 4.02 4.4 4.4-2.15.38-4.02 2.25-4.4 4.4-.38-2.15-2.25-4.02-4.4-4.4 2.15-.38 4.02-2.25 4.4-4.4Z" fill="#ffffff" fill-opacity="0.94"/>
       </svg>`;
     }
 
@@ -3152,7 +3167,7 @@
           </span>
           <div class="gm-dot-heading">
             <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
-            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gemini 4 Live · " + phaseLabel : phaseLabel}</p>
+            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gitmapp Live · " + phaseLabel : phaseLabel}</p>
           </div>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
           <div class="gm-dot-menu-wrap">
@@ -3448,7 +3463,7 @@
                   ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
                     ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
                     : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  <button type="button" class=${"gm-dot-voice-pill" + (ready || speechActive ? " is-live" : status === "connecting" ? " is-connecting" : "")} disabled=${!canAnyMic || status === "connecting"} onClick=${handleMicClick} aria-label=${ready ? "Sesli görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : status === "connecting" ? "Ses bağlantısı kuruluyor" : "Canlı sesli görüşmeyi başlat"} title=${ready ? "Görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : "Gemini 4 Live sesli görüşme"}>
+                  <button type="button" class=${"gm-dot-voice-pill" + (ready || speechActive ? " is-live" : status === "connecting" ? " is-connecting" : "")} disabled=${!canAnyMic || status === "connecting"} onClick=${handleMicClick} aria-label=${ready ? "Sesli görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : status === "connecting" ? "Ses bağlantısı kuruluyor" : "Canlı sesli görüşmeyi başlat"} title=${ready ? "Görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : "Gitmapp Live sesli görüşme"}>
                     ${ready ? html`<${Icon} n="x" s=${15}/><span>Bitir</span>`
                       : status === "connecting" ? html`<${Icon} n="mic" s=${15}/><span>Bağlanıyor</span>`
                       : speechActive ? html`<${Icon} n="mic" s=${15}/><span>Durdur</span>`

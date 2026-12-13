@@ -41,7 +41,8 @@ function product(id='a',tone=0,title='Cildin için|sade bakım.',font=0){
  <path d="M532 390V241Q532 215 553 215" fill="none" stroke="white" stroke-width="4" opacity=".28"/>
  <rect x="521" y="259" width="130" height="107" fill="${paper}"/><g text-anchor="middle" fill="${ink}"><text x="586" y="289" font-family="Georgia" font-size="18" letter-spacing="2">LŪMERA</text><text x="586" y="322" font-size="10" font-family="Arial" letter-spacing="1.5">HYDRA SERUM</text><text x="586" y="349" font-size="9" font-family="Arial">30 ML</text></g></g></svg>`
 }
-function logo(){return '<path fill="currentColor" d="M17 1 30 8v7l-6-3.2V11L17 7l-9 5v10l9 5 7-4v-3l-7 4-5-3v-7l5 3 13-7v16l-13 7L2 25V9z"/>'}
+// The tour is a standalone SVG. Embed the dark lockup in its 34-unit viewport.
+function logo(){return '<g transform="translate(-7 -7) scale(.5)"><g transform="translate(0 3)"><path d="M58.5 31.2A21.5 21.5 0 1 0 69 49.5H50.5" fill="none" stroke="#f8fafc" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 49.5V35.5L60.5 23" fill="none" stroke="#38bdf8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="21" r="5.5" fill="#38bdf8"/><circle cx="48" cy="49.5" r="4.6" fill="#f8fafc"/></g></g>'}
 function film(t){
  const clamp=a=>Math.max(0,Math.min(1,a)),ease=a=>1-(1-clamp(a))**3;
  let i=Math.min(4,Math.floor(t/4)),s=t-i*4,p=ease(s*1.6),opacity=.55+.45*p;
@@ -79,7 +80,7 @@ function film(t){
   art=h(642,121,0.68,product('last',1,"Cildin için|sade bakım.")) + box(643,499,542,79,22,"#222623","#393f38")+text(670,548,"Lūmera",23)+box(973,514,193,49,25,green)+text(1005,546,"Yayınla   ↗",21,black,600);
  }
  return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">${box(0,0,1280,720,0,black)}
- <g transform="translate(67 53)" color="${green}">${logo()}</g>${text(111,81,"gitmapp",34,"#f6f6ef",650,-1.6)}${text(1058,78,"ÜRÜN TURU",15,gray,500,2)}
+ <g transform="translate(67 53)">${logo()}</g>${text(111,81,"gitmapp",34,"#f6f6ef",650,-1.6)}${text(1058,78,"ÜRÜN TURU",15,gray,500,2)}
  <g opacity="${opacity}" transform="translate(0 ${22*(1-p)})">${text(69,221,data[0],17,green,500,2)}${text(65,322,data[1],72,"#f9faf4",600,-3)}${text(65,400,data[2],72,"#f9faf4",600,-3)}${text(70,469,data[3],22,gray)}${art}</g>
  ${Array.from({length:5},(_,j)=>box(70+j*230,654,215,3,1,"#343832")+box(70+j*230,654,215*clamp(t/4-j),3,1,green)).join("")}</svg>`
 }
@@ -215,7 +216,7 @@ function Landing({enter,signIn,track}){
   }
   track?.("navigation_section",{query:"intro-"+i});
  }
- const brand=html`<span class="gm8-brand"><svg viewBox="0 0 34 34" width="35" height="35" aria-hidden="true" dangerouslySetInnerHTML=${{__html:logo()}}></svg>gitmapp</span>`;
+ const brand=html`<span class="gm8-brand"><img src="brand/app-icon.svg?v=corp2" width="35" height="35" alt=""/>gitmapp</span>`;
  const arrow=html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M5 5h14v14"/></svg>`;
  return ReactDOM.createPortal(html`<dialog class="gm8-entry" ref=${root} aria-label="Gitmapp tanıtımı" onCancel=${e=>{if(e.target===root.current){e.preventDefault();enter()}}} onKeyDown=${e=>e.stopPropagation()}>
   <div class="gm8-sky">

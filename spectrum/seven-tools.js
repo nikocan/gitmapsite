@@ -3198,7 +3198,7 @@ function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listeni
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Canlı Dot sohbeti açık":"Canlı Dot sohbeti başlat"} title=${isLiveActive?"Canlı konuşma aktif · Yanda açık":"Canlı sesli sohbete hemen başla"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
+  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Gitmapp Live sesli sohbeti açık":"Gitmapp Live sesli sohbetini başlat"} title=${isLiveActive?"Canlı konuşma aktif · Yanda açık":"Gitmapp Live ile konuş"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
   <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}

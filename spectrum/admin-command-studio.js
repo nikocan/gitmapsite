@@ -623,7 +623,7 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
             <div class="gm-acs-composer-bar">
               <small style=${{ color: "var(--acs-mut)", fontSize: "11.5px" }}>${selectedAgent ? `Hedef: ${selectedAgent.name} (${selectedAgent.assistantName || "Ajan"})` : "Hedef: Gitmapp Merkez"}</small>
               <div class="gm-acs-composer-actions">
-                <button type="button" class=${"gm-prompt-live-dot" + (isLiveActive ? " is-live" : "")} aria-pressed=${isLiveActive} aria-label="Yönetim canlı sesli Dot sohbeti başlat" title="Yönetim asistanıyla canlı konuş (yanda aç)" onClick=${startLiveVoice}>
+                <button type="button" class=${"gm-prompt-live-dot" + (isLiveActive ? " is-live" : "")} aria-pressed=${isLiveActive} aria-label="Gitmapp Live yönetim sesli sohbetini başlat" title="Yönetim asistanıyla canlı konuş (yanda aç)" onClick=${startLiveVoice}>
                   <span class="gm-prompt-live-dot-core" aria-hidden="true"></span>
                 </button>
                 <button type="submit" class="btn s" disabled=${!draft.trim() || busy === "chat"} aria-label="Komutu gönder">${busy === "chat" ? "İletiliyor…" : "Gönder"}</button>

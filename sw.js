@@ -24,7 +24,7 @@ self.addEventListener("push", event => {
     const body = String(message.body || "Bulut özeti hazır.").slice(0, 160);
     event.waitUntil(self.registration.showNotification(title, {
       body, tag: "pagent-" + message.agentId,
-      icon: new URL("pwa/icon-192.png", scope).href, badge: new URL("pwa/icon-maskable-192.png", scope).href,
+      icon: new URL("pwa/icon-192.png?v=corp2", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp2", scope).href,
       data: { url: new URL("#dot-fabrika?agent=" + encodeURIComponent(message.agentId), scope).href }
     }));
     return;
@@ -32,7 +32,7 @@ self.addEventListener("push", event => {
   if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
   event.waitUntil(self.registration.showNotification("Dot hatırlatması", {
     body: "Bir hatırlatmanın zamanı geldi.", tag: "dot-" + message.id,
-    icon: new URL("pwa/icon-192.png", scope).href, badge: new URL("pwa/icon-maskable-192.png", scope).href,
+    icon: new URL("pwa/icon-192.png?v=corp2", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp2", scope).href,
     data: { url: new URL("#kod-ajani?dot=" + encodeURIComponent(message.id), scope).href }
   }));
 });
