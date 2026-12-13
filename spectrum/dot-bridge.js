@@ -86,8 +86,15 @@
         if (act.type === "navigate" && act.view) {
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Asistan › " + label;
-          location.hash = "#" + act.view;
-          await wait(360);
+          if (window.GitmappNight) {
+            if (!await window.GitmappNight.navigate(act.view)) {
+              if (!run.aborted) window.dispatchEvent(new CustomEvent("gm:toast",{detail:"Ekran açılamadı. Açık işlem ve erişim iznini kontrol et."}));
+              return false;
+            }
+          } else {
+            location.hash = "#" + act.view;
+            await wait(360);
+          }
         } else if (act.type === "start_new_project" && typeof handlers.startNewProject === "function") {
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Asistan › " + label;
@@ -231,7 +238,8 @@
           }
         }
       }
-      await wait(700);
+      if (actions.some(a=>a.type!=="navigate")) await wait(700);
+      return !run.aborted;
     } finally {
       if (activeRun === run) {
         activeRun = null;

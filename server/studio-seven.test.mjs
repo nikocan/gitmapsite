@@ -92,6 +92,11 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
   await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");
+  await until("document.querySelectorAll('.night-deck article').length===6");
+  await js("document.querySelector('.night-deck .sv-card').click()");
+  await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('Kaçkarlar')");
+  await js("document.querySelector('.sv-detail header button').click()");
+  await until("!document.querySelector('.sv-detail')");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=ocean]').click()");
   await until("document.documentElement.dataset.studioTheme==='ocean'");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=midnight]').click()");
@@ -129,6 +134,22 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    await wait(100);
    assert.deepEqual(errors,[]);
   }
+  // Exercise both directions, with the docked and tabbed workspaces.
+  await js("dispatchEvent(new CustomEvent('gm:magic-panel',{detail:{tab:'work'}}))");
+  await until("document.querySelector('.ag-right-panel.open')");
+  await js("dispatchEvent(new CustomEvent('gm:dot-open',{detail:{tab:'design',canvas:true}}))");
+  await until("document.querySelector('.gm-dot.is-canvas') && !document.querySelector('.ag-right-panel.open')");
+  await wait(300);
+  assert.ok(await js(`(()=>{
+    const panel=document.querySelector('.gm-dot'),canvas=panel.querySelector('.gm-dot-canvas-pane');
+    const a=canvas.getBoundingClientRect(),b=panel.querySelector('.gm-dot-chat-col').getBoundingClientRect();
+    return a.width>160 && a.right<=innerWidth+1 && (b.width===0 || b.right<=a.left+1) && panel.scrollWidth<=panel.clientWidth+1;
+  })()`),"canvas and chat at "+width);
+  await js("document.querySelector('.gm-dot-canvas-tab:nth-child(2)').click()");
+  await until("document.querySelector('.gm-dot-canvas-scroll input[type=search],.gm-dot-canvas-scroll input[aria-label*=canlı]')");
+  assert.equal(await js("window.GitmappNight.navigate('magaza')"),true);
+  await until("document.querySelector('.app[data-screen=magaza] .night-deck') && !document.querySelector('.gm-dot')");
+  assert.deepEqual(errors,[]);
   if(width===1440||width===390){
    await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?showcase="+width+"#magaza"});
    await until("location.search==='?showcase="+width+"' && window.galleryUserRequested");
