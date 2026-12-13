@@ -3480,7 +3480,7 @@
                   const bp = item.blueprint;
                   const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
                   return html`<div key=${item.id} class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
-                    ${item.channel==="voice" && item.role==="assistant" && html`<small class="night-voice"><${DotVoiceBars}/> ${item.final?"Sesli yanıt":"Dot konuşuyor"}</small>`}
+                    ${item.channel==="voice" && item.role==="assistant" && html`<small class="night-voice"><${Orb} size=${16} compact=${true} state=${item.final ? "idle" : "speaking"} level=${item.final ? 0 : orbLevel}/> ${item.final?"Sesli yanıt":"Dot konuşuyor"}</small>`}
                     <b class="gm-dot-sr">${item.role === "user" ? "Sen" : assistantName}</b>
                     ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
                     ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>

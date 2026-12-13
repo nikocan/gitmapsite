@@ -14,6 +14,12 @@ assert.ok(vendor, "GIT8_CDN_DIR must contain pinned React 18.3.1, ReactDOM 18.3.
 const output = resolve(process.env.DOT_QA_DIR || join(root, "../dot-qa"));
 mkdirSync(output, { recursive: true });
 const origin = "http://127.0.0.1:8870";
+// Match persisted /api/dot/state rows: final is added by DotPanel.load(), not stored in these rows.
+const restoredHistory = [
+  { id: "qa-restored-user-voice", role: "user", channel: "voice", text: "Önceki çalışma durumunu özetler misin?", at: 1797076800000 },
+  { id: "qa-restored-assistant-voice", role: "assistant", channel: "voice", text: "Önceki sesli görüşmenin kayıtlı yanıtı burada.", at: 1797076801000 },
+  { id: "qa-restored-assistant-text", role: "assistant", channel: "text", text: "Yazılı çalışma notu da korunuyor.", at: 1797076802000 }
+];
 const browser = await webkit.launch();
 const results = [], problems = [];
 const matrix = [
@@ -25,7 +31,7 @@ const matrix = [
 
 async function setup(size) {
   const errors = [], missing = [], apiWrites = [];
-  const chatRequests = [], heldReplies = [];
+  const chatRequests = [], heldReplies = [], stateRequests = [];
   let holdChat = false;
   // The route below returns 404 for /sw.js. Avoid Playwright's service-worker blocker script,
   // which accesses navigator.serviceWorker inside the intentionally sandboxed canvas iframe.
@@ -99,8 +105,11 @@ async function setup(size) {
     if (url.pathname.startsWith("/api/")) {
       if (route.request().method() !== "GET") apiWrites.push({ path: url.pathname, method: route.request().method() });
       if (url.pathname === "/api/auth/me" || url.pathname === "/api/me") return json({ user: { id: "local-dot-qa", name: "QA", credits: 100, verified: true, admin: false } });
-      if (url.pathname === "/api/health") return json({ ok: true, ai: true, tts: false, voice: false, build: "8.7.0" });
-      if (url.pathname.endsWith("/state") && url.pathname.includes("/dot")) return json({ messages: [], work: null, voice: false, tts: false, voiceProviders: { geminiLive: false, openaiRealtime: false }, reminders: [] });
+      if (url.pathname === "/api/health") return json({ ok: true, ai: true, tts: false, voice: false, build: "8.7.1" });
+      if (url.pathname.endsWith("/state") && url.pathname.includes("/dot")) {
+        stateRequests.push(url.pathname + url.search);
+        return json({ messages: restoredHistory, work: null, voice: false, tts: false, voiceProviders: { geminiLive: false, openaiRealtime: false }, reminders: [] });
+      }
       if (url.pathname.endsWith("/chat") && url.pathname.includes("/dot")) {
         chatRequests.push(route.request().postDataJSON());
         if (holdChat) return new Promise(resolveReply => heldReplies.push(async payload => {
@@ -121,7 +130,24 @@ async function setup(size) {
   page.setDefaultTimeout(10000);
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin + "/#ana", { waitUntil: "domcontentloaded" });
-  return { context, page, errors, missing, apiWrites, chatRequests, heldReplies, holdChat: value => { holdChat = value; } };
+  return { context, page, errors, missing, apiWrites, chatRequests, heldReplies, stateRequests, holdChat: value => { holdChat = value; } };
+}
+
+async function assertRestoredVoiceHistory(fixture, phase) {
+  const { page } = fixture;
+  const panel = page.locator("aside.gm-dot-aurora");
+  const voiceReply = panel.locator('.gm-dot-msg.assistant[data-channel="voice"]').filter({ hasText: restoredHistory[1].text });
+  await voiceReply.waitFor({ state: "attached" });
+  assert.equal(await voiceReply.count(), 1, phase + ": stored voice reply must render exactly once");
+  assert.match(await voiceReply.locator(".night-voice").textContent(), /Sesli yanıt/, phase + ": stored reply is finalized");
+  assert.equal(await voiceReply.getAttribute("data-live"), "false");
+  assert.equal(await panel.locator('.gm-dot-msg.user[data-channel="voice"]').filter({ hasText: restoredHistory[0].text }).count(), 1);
+  assert.equal(await panel.locator('.gm-dot-msg.assistant[data-channel="text"]').filter({ hasText: restoredHistory[2].text }).count(), 1);
+  assert.equal(await page.locator(".app.work-shell").count(), 1, phase + ": history rendering must not unmount the React application");
+  assert.equal(await page.evaluate(text => window.__dotQA.spoken.some(spoken => spoken.includes(text)), restoredHistory[1].text), false,
+    phase + ": loading old history must not replay old speech");
+  assert.ok(fixture.stateRequests.length > 0, phase + ": history must come through the authenticated state endpoint");
+  assert.deepEqual(fixture.errors, [], phase + ": no render errors with nonempty voice history");
 }
 
 async function until(predicate, message) {
@@ -148,6 +174,7 @@ try {
       await page.locator(".gm-live-trigger").click();
       const panel = page.locator("aside.gm-dot-aurora");
       await panel.waitFor();
+      await assertRestoredVoiceHistory(fixture, "initial authenticated open");
       assert.equal(await panel.getAttribute("aria-modal"), "false", "floating call must leave page navigation available");
       assert.equal(await page.locator("main").evaluate(el => el.inert), false, "floating call must not disable the workspace");
       await page.waitForFunction(() => window.__dotQA.spoken.some(text => text.includes("Buradayım")));
@@ -171,6 +198,7 @@ try {
       await assertInViewport(page, page.locator(".gm-dot-mini-orb"), "minimized 3D orb");
       await page.locator(".gm-dot-mini-orb").click();
       await panel.waitFor();
+      await assertRestoredVoiceHistory(fixture, "minimized session restored");
       await panel.getByRole("button", { name: "Sohbeti göster", exact: true }).click();
       assert.equal(await panel.locator(".gm-dot-composer textarea").inputValue(), "Kaybolmaması gereken çalışma taslağım.");
       await panel.getByRole("button", { name: "Sesli görüşme görünümünü aç", exact: true }).click();
@@ -283,6 +311,24 @@ try {
       await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
       await panel.waitFor({ state: "detached" });
       assert.equal(await page.locator("main").evaluate(el => el.inert), false, "closing the assistant must restore the workspace");
+      if (size.name === "phone" && size.theme === "dark") {
+        // A fresh mount and a fresh document both reload the real persisted voice-message shape.
+        const stateReadsBeforeReopen = fixture.stateRequests.length;
+        await page.locator(".gm-live-trigger").click();
+        await assertRestoredVoiceHistory(fixture, "closed assistant reopened");
+        assert.ok(fixture.stateRequests.length > stateReadsBeforeReopen, "reopen must load persisted server history again");
+        await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
+        await panel.waitFor({ state: "detached" });
+        const stateReadsBeforeReload = fixture.stateRequests.length;
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.locator(".gm-live-trigger").click();
+        await assertRestoredVoiceHistory(fixture, "authenticated session restored after reload");
+        assert.ok(fixture.stateRequests.length > stateReadsBeforeReload, "document reload must fetch the saved conversation");
+        assert.equal(await panel.locator(".gm-dot-msg").count(), restoredHistory.length, "reload must not duplicate persisted rows");
+        await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
+        await panel.waitFor({ state: "detached" });
+        assert.equal(await page.locator("main").evaluate(el => el.inert), false);
+      }
       assert.deepEqual(fixture.errors, [], "actual app must produce no uncaught JavaScript errors");
       assert.deepEqual(fixture.missing, [], "all actual JS and CSS modules must load");
       const unauthorized = fixture.apiWrites.filter(item => /payment|order|publish|deploy|merge|send|oauth/i.test(item.path));

@@ -28,6 +28,26 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
  const profile=await mkdtemp(resolve(tmpdir(),"studio-seven-"));
  const fixture=(await read("tools/acceptance/v6280-fixture.js")).replace("6.28.0",page.match(/const VERSION="([^"]+)"/)[1]);
  const gate=`
+ (function(){
+  const original=window.fetch;
+  // Persisted server rows include channel=voice and omit the UI-only final marker.
+  window.__qaDotHistory=[
+   {id:"studio-history-user",role:"user",channel:"voice",text:"Kaydedilmiş sesli sorum.",at:1797076800000},
+   {id:"studio-history-assistant",role:"assistant",channel:"voice",text:"Kaydedilmiş sesli asistan yanıtım.",at:1797076801000},
+   {id:"studio-history-text",role:"assistant",channel:"text",text:"Kaydedilmiş yazılı notum.",at:1797076802000}
+  ];
+  window.__qaDotStateReads=0;
+  window.fetch=async(input,options)=>{
+   const path=new URL(typeof input==="string"?input:input.url,location.href).pathname;
+   if(["/api/dot/state","/api/admin/dot/state"].includes(path)){
+    window.__qaDotStateReads++;
+    return new Response(JSON.stringify({messages:window.__qaDotHistory,work:null,voice:false,tts:false,
+     voiceProviders:{geminiLive:false,openaiRealtime:false},reminders:[],myApps:[],recommendedSkills:[]}),
+     {status:200,headers:{"Content-Type":"application/json"}});
+   }
+   return original(input,options);
+  };
+ })();
  if(new URLSearchParams(location.search).has("showcase")){
   const fixtureFetch=window.fetch,waitForUser=new Promise(resolve=>{window.releaseGalleryUser=resolve});
   window.fetch=async(input,options)=>{
@@ -185,6 +205,28 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    assert.deepEqual(errors,[]);
   }
   // Exercise both directions, with the docked and tabbed workspaces.
+  // Restored voice history used to throw during messages.map and blank the entire React root.
+  await js("document.querySelector('.gm-live-trigger').click()");
+  const voiceHistory="document.querySelector('.gm-dot-msg.assistant[data-channel=voice]')?.textContent.includes('Kaydedilmiş sesli asistan yanıtım.')";
+  await until(voiceHistory);
+  assert.equal(await js("document.querySelector('.gm-dot-msg.assistant[data-channel=voice]').dataset.live"),"false");
+  assert.equal(await js("document.querySelectorAll('.gm-dot-msg.assistant[data-channel=voice] .night-voice').length"),1);
+  assert.equal(await js("document.querySelectorAll('.gm-dot-msg.user[data-channel=voice]').length"),1);
+  assert.equal(await js("document.querySelectorAll('.gm-dot-msg.assistant[data-channel=text]').length"),1);
+  await js("document.querySelector('.gm-dot-head [aria-label$=\"panelini simgeye küçült\"]').click()");
+  await until("document.querySelector('.gm-dot-mini-orb') && !document.querySelector('.gm-dot')");
+  await js("document.querySelector('.gm-dot-mini-orb').click()");
+  await until(voiceHistory);
+  await js("document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]').click()");
+  await until("!document.querySelector('.gm-dot') && document.querySelector('.app.work-shell')");
+  const historyReads=await js("window.__qaDotStateReads");
+  await js("document.querySelector('.gm-live-trigger').click()");
+  await until(voiceHistory);
+  assert.ok(await js("window.__qaDotStateReads")>historyReads,"fresh panel mount restores saved history at "+width);
+  assert.equal(await js("document.querySelectorAll('.gm-dot-msg').length"),3);
+  assert.deepEqual(errors,[],"restored voice history must not crash the shell at "+width);
+  await js("document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]').click()");
+  await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
   await js("dispatchEvent(new CustomEvent('gm:magic-panel',{detail:{tab:'work'}}))");
   await until("document.querySelector('.ag-right-panel.open')");
   await js("dispatchEvent(new CustomEvent('gm:dot-open',{detail:{tab:'design',canvas:true}}))");

@@ -1,4 +1,6 @@
-# Gitmapp Live — Aurora (8.7.0)
+# Gitmapp Live — Aurora (8.7.1)
+
+8.7.1, canlıda sesli konuşma geçmişi yüklenirken oluşan açılış çökmesini giderir. Önceki sesli asistan mesajları da ortak Aurora simgesini kullanır; var olan kayıtlar korunur. Açılış denemeleri artık yalnız boş sohbeti değil, sunucudan dönen sesli/yazılı geçmişi de içerir.
 
 ## Kullanım
 

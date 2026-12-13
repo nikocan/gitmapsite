@@ -1,5 +1,9 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sesli geçmişle asistan açılışı (v8.7.1)
+
+Canlıda kayıtlı sesli asistan mesajları açılırken kaldırılmış `DotVoiceBars` bileşenine kalan çağrı bütün uygulamanın çizimini durduruyordu. `spectrum/dot.js` artık bu mesajlarda da ortak Aurora simgesini kullanır. `server/studio-seven.test.mjs` ve `tools/acceptance/v870-dot.mjs` boş sohbetin yanında sunucudan gelen sesli/yazılı geçmişi ve yeniden açılışı denetler. Kayıtlı konuşmalar silinmez veya dönüştürülmez.
+
 ## Gitmapp Live — Aurora (v8.7.0)
 
 **Nerede:** `spectrum/dot-aurora.js`, `dot-aurora.css`, `dot-session.js`; mevcut `dot.js`, `dot-audio.js` ve `dot-live.js` ile birleşir. **Ne yapar:** ses ve görev durumuna göre renk değiştiren küçük/büyük ışık küresi, telefon tarzı başlat/duraklat/bitir kontrolleri ve taşınabilir net görüşme penceresi. Ses oturumunun iptali eski mikrofon izinlerini, ses yanıtlarını ve yeniden bağlantıları geçersiz kılar. **Testler:** `node --test server/dot-*-lifecycle.test.mjs server/dot-session.test.mjs server/dot-aurora.test.mjs`; `tools/acceptance/v870-dot.mjs` gerçek arayüzü yerel WebKit örnekleriyle denetler. Kullanım, tarayıcı sınırları ve test komutları: [Gitmapp Live — Aurora](docs/GITMAPP-LIVE-AURORA.md).
