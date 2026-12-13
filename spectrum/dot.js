@@ -2394,7 +2394,26 @@
         const text = String(rawText || "").trim();
         if (!text) return;
         window.GitmappDotAudio?.unlock?.();
+        const control = window.GitmappStudioControls?.parse(text);
         const local = window.GitmappNight?.command(text);
+        const inStudio = document.querySelector(".app[data-screen=studio]:not(.cp-on)");
+        if (control && (inStudio || !local || control.kind === "page")) {
+          if (draft.trim() === text) setDraft("");
+          if (control.kind !== "recap" && !minimized) {
+            setMinimized?.(true);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          }
+          const reply = await window.GitmappStudioControls.run(control).catch(() => "İşlemi tamamlayamadım.");
+          if (control.kind === "recap") {
+            const at = Date.now(), channel = fromSpeech ? "voice" : "text";
+            mergeMessages([{id:crypto.randomUUID(),role:"user",channel,text,at,final:true},
+              {id:crypto.randomUUID(),role:"assistant",channel,text:reply,at:at+1,final:true}]);
+          } else {
+            setNotice(reply);
+            dispatchEvent(new CustomEvent("gm:toast",{detail:reply}));
+          }
+          return;
+        }
         if (local) {
           if (draft.trim() === text) setDraft("");
           if (local === "@close") {

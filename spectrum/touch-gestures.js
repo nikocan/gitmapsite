@@ -217,11 +217,14 @@
       const inBottomBar = !!target?.closest?.(".bnav");
       const inInput = !!target?.closest?.("input,textarea,select,[contenteditable=true]");
       const inManualControl = !!target?.closest?.(
-        ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button"
+        ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button:not([role=tab]), [role=slider], .ds-board, .gm-dc-viewport, canvas, iframe"
       );
       if (inManualControl) { one = null; return; }
-      if (inInput && !inMobileNav && !inRightPanel) { one = null; return; }
+      if (inInput || root.getSelection?.()?.isCollapsed === false) { one = null; return; }
 
+      const tabBar = target?.closest?.(".gm-top-tabs, .studio-workspace-bar");
+      const surface = target?.closest?.(".ws-msgs, .cp-msgs, .view-in");
+      const interactive = target?.closest?.("button,a,summary,label,pre,code,[draggable=true],[role=button],[role=tab]");
       let mode = null;
       if (inMobileNav || (inDesktopSide && !callbacks.isLeftClosed?.())) {
         mode = "close-left";
@@ -234,8 +237,16 @@
         mode = "bar-page-swipe";
       } else if (t.clientX <= EDGE_PX && callbacks.isLeftClosed?.()) {
         mode = "edge-left";
-      } else if (t.clientX >= vw - EDGE_PX) {
+      } else if (t.clientX >= vw - EDGE_PX && !callbacks.isRightOpen?.()) {
         mode = "edge-right";
+      } else if (tabBar && (!interactive || interactive.matches("[role=tab]"))) {
+        mode = "bar-page-swipe";
+      } else if (!interactive && target?.closest?.("#studio-workspace-pane")) {
+        if (target.closest(".studio-pane") && callbacks.isRightOpen?.()) mode = "close-right";
+      } else if (surface && !interactive && !callbacks.isRightOpen?.()) {
+        mode = "bar-page-swipe";
+      } else if (!interactive && target?.closest?.(".ws-msgs") && callbacks.isRightOpen?.()) {
+        mode = "bar-page-swipe";
       }
       if (!mode) { one = null; return; }
 
@@ -297,7 +308,7 @@
             return;
           }
         } else if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-          if ((one.mode === "close-right" || one.mode === "close-left" || one.mode === "close-inspector") && canScrollHorizontally(one.target, dx)) {
+          if (canScrollHorizontally(one.target, dx)) {
             one = null;
             hideEdges();
             return;
@@ -370,7 +381,7 @@
             callbacks.track?.("gesture", { query: "two-finger-page:" + (dir > 0 ? "next" : "prev") });
           }
         }
-        if ((e.touches?.length || 0) === 0) two = null;
+        two = null;
         return;
       }
 
@@ -382,13 +393,14 @@
       hideEdges();
 
       if (!g.active) return;
+      if (e.cancelable) e.preventDefault();
 
       if (g.mode === "bar-page-swipe" && (Math.abs(g.dx) >= 48 || (Math.abs(g.dx) >= 28 && Math.abs(vx) > 0.35))) {
         const dir = g.dx < 0 ? 1 : -1;
         const switched = callbacks.switchPage?.(dir);
         if (switched) {
           haptic(10);
-          showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "Alt çubuk kaydırma");
+          showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "Kaydırarak geçiş");
           callbacks.track?.("gesture", { query: "bar-page:" + (dir > 0 ? "next" : "prev") });
         }
       } else if (g.mode === "edge-left" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
@@ -436,7 +448,7 @@
 
     doc.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
     doc.addEventListener("touchmove", onTouchMove, { passive: true, capture: true });
-    doc.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
+    doc.addEventListener("touchend", onTouchEnd, { passive: false, capture: true });
     doc.addEventListener("touchcancel", onTouchCancel, { passive: true, capture: true });
     root.addEventListener("keydown", onKeyDown);
 

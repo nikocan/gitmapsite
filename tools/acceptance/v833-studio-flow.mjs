@@ -18,6 +18,7 @@ const version = index.match(/const VERSION="([^"]+)"/)[1];
 const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.js"), "utf8")
   .replace('const version="6.28.0"', `const version="${version}"`)
   .replace("const clone=v=>",`
+      project.html=project.html.replace("<body>",'<body><form id="stage-form" onsubmit="this.dataset.sent=1;return false"><input aria-label="Görev" id="stage-task"><input aria-label="Şifre" type="password" id="stage-secret"></form>');
       project.msgs[0].content="Mağazanın mobil menüsünü düzenle.";
       project.msgs[1]={
         id:"test-run",role:"assistant",content:"Mobil menüyü tek düğmede topladım.",
@@ -106,6 +107,67 @@ try {
     checks.forEach((text,i)=>assert.match(text,expected[i]));
     assert.doesNotMatch(checks.join(" "),/Dil Modeli|Neon|Anthropic|Gönderilen metin|Model ve kullanım|Gizli tekrar/);
     assert.doesNotMatch(checks.slice(4,11).join(" "),/Hazır|kontroller geçti|kaydettim/);
+    await page.evaluate(()=>GitmappAppearance.setPreference("light"));
+    await page.waitForSelector("html[data-spectrum=light]");
+    const header=await page.evaluate(()=>{
+      const bar=document.querySelector(".main>.work-bar"),tabs=bar.querySelector(".gm-top-tabs");
+      const scroller=document.querySelector(".ws-msgs");
+      scroller.dataset.scrolled="true";
+      const model=[...document.querySelectorAll(".compact-model-choice")].find(el=>el.offsetWidth);
+      return {tabs:tabs.scrollWidth-tabs.clientWidth,model:model?.offsetWidth,mask:getComputedStyle(scroller).maskImage,
+        filter:getComputedStyle(bar).backdropFilter,position:getComputedStyle(bar).position,bar:bar.offsetHeight};
+    });
+    console.log(device,header);
+    assert.equal(header.mask,"none");
+    assert.equal(header.filter,"none");
+    assert.equal(header.position,"relative");
+    assert.ok(header.tabs<2);
+    assert.equal(header.model,44);
+    const recap=await page.evaluate(()=>studioRecap([{content:"Görev filtresi ekledim.\n- Ayrıntı\nKontrol: Hazır",log:{kind:"update",events:["preview"],verification:{status:"not_run",checks:[
+      {id:"document",status:"passed"},{id:"script-syntax",status:"passed"},{id:"runtime",status:"not_run"}]}}}]));
+    assert.match(recap,/Görev filtresi.*HTML.*JavaScript.*Tarayıcı testi yapılmadı/s);
+    assert.doesNotMatch(recap,/Ayrıntı|Hazır|Kontroller çalıştırılmadı/);
+    const command=text=>page.evaluate(text=>GitmappStudioControls.run(GitmappStudioControls.parse(text)),text);
+    const swipe=(selector,x,dx,dy=0)=>page.evaluate(({selector,x,dx,dy})=>{
+      const target=document.querySelector(selector);
+      for(const type of ["touchstart","touchmove","touchend"]){
+        const e=new Event(type,{bubbles:true,cancelable:true});
+        Object.assign(e,{touches:type==="touchend"?[]:[{clientX:type==="touchstart"?x:x+dx,clientY:type==="touchstart"?200:200+dy}]});
+        target.dispatchEvent(e);
+      }
+    },{selector,x,dx,dy});
+    await page.evaluate(()=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{auto:true,tab:"work",open:true}})));
+    assert.equal(await page.locator(".ag-right-panel.open").count(),0);
+    assert.match(await command("Önizlemeyi aç"),/açtım/);
+    const frame=page.frameLocator('#studio-output iframe[title="Önizleme"]').first();
+    const task=frame.locator("#stage-task");
+    await task.waitFor();
+    assert.match(await command("Önizlemede Görev alanına Süt al yaz"),/doldurdum/);
+    assert.equal(await task.inputValue(),"Süt al");
+    assert.match(await command("Önizlemede Görev alanına Başka yaz"),/dolu/);
+    assert.match(await command("Önizlemede Şifre alanına örnek yaz"),/dolduramıyorum/);
+    assert.equal(await frame.locator("#stage-secret").inputValue(),"");
+    assert.equal(await frame.locator("#stage-form").getAttribute("data-sent"),null);
+    await swipe(".studio-workspace-bar",230,2,90);
+    assert.equal(await page.evaluate(()=>__gmStudio.outputTab),"preview");
+    await swipe(".studio-workspace-bar",240,-100);
+    await page.waitForFunction(()=>__gmStudio.outputTab==="web");
+    assert.match(await command("Kodu göster"),/açtım/);
+    await swipe("#studio-workspace-pane",100,115);
+    await page.waitForFunction(()=>!__gmStudio.paneOpen);
+    await swipe(".ws-msgs",width-5,-95);
+    await page.waitForFunction(()=>__gmStudio.paneOpen);
+    assert.match(await command("Sağ paneli kapat"),/kapattım/);
+    await command("Sol menüyü kapat");
+    await page.waitForFunction(()=>GitmappStudioControls.shell.isLeftClosed());
+    await swipe(".ws-msgs",4,100);
+    await page.waitForFunction(()=>!GitmappStudioControls.shell.isLeftClosed());
+    await swipe(width<800?"#mobile-navigation":"#workspace-navigation",145,-90);
+    await page.waitForFunction(()=>GitmappStudioControls.shell.isLeftClosed());
+    assert.match(await command("Bağlantılar sayfasına geç"),/açtım/);
+    assert.equal(await page.locator(".app").first().getAttribute("data-screen"),"baglantilar");
+    await swipe(".view-in",188,-100);
+    await page.waitForFunction(()=>document.querySelector(".app").dataset.screen==="raporlar");
     assert.deepEqual(errors,[]);
     console.log(device,"ok");
     await context.close();

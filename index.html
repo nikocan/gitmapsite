@@ -140,16 +140,17 @@
 <script src="spectrum/dot-spatial.js?v=7.9.0"></script>
 <script src="spectrum/dot-call.js?v=7.4.0"></script>
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
-<script src="spectrum/touch-gestures.js?v=6.94.2"></script>
+<script src="spectrum/touch-gestures.js?v=8.5.1"></script>
 <script src="spectrum/connect-pane.js?v=8.0.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/studio-web-intent.js?v=8.3.2"></script>
 <script src="spectrum/right-web-panel.js?v=8.3.2"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
+<script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=8.5.0"></script>
+<script src="spectrum/dot.js?v=8.5.1"></script>
 <script src="spectrum/field-sales.js?v=7.12.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -198,6 +199,7 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.1.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=8.5.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -239,8 +241,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.5.0";
+const VERSION="8.5.1";
 const CHANGELOG=[
+ {v:"8.5.1",date:"2026-12-13",items:["Stüdyo’da model seçimi tek simgeye indi. Onaylanan plan yer açar ve ‘Ne yaptın?’ sorusu son işlemi ve yapılan kontrolleri kısaca anlatır.","Açık temada üst çubuk düz, opak bir zeminde kalır. Sohbette ve sahne çubuğunda kaydırarak geçiş yapabilirsin.","Dot ve Stüdyo ile sayfa açabilir, sahneyi büyütebilir ve önizlemede boş bir metin alanını adıyla doldurabilirsin."]},
  {v:"8.5.0",date:"2026-12-13",items:["Kreatör Stüdyosu’nda model seç, fikrini yaz ve taslağını yeni isteklerle geliştir. Önceki sürüme dönebilir, sahneye ve yayın planına geçebilirsin.","Keşfet’te yeni mağaza, sosyal medya, araç, arkadaşlık ve tanıtım tasarımlarını dene. Benzer şablonlar gruplandı. Kaydettiklerin korunur.","Stüdyo yan paneli tek düğmeden açılır. Metin düzenleme kalem simgesine, yakınlaştırma işlemler menüsüne taşındı. Asistan açıkken arka sayfa dokunmalara kapalı."]},
  {v:"8.4.2",date:"2026-12-13",items:["Oti hızlı taraması hibrit kipte geçici bağlantı hatasında kuyruğa geçer. Komuta Merkezi taramanın beklediğini, tamamlandığını veya hata aldığını gösterir.","Oti bağlantı rehberine zaman damgalı V2 imzası ve kuyruk yanıtları eklendi."]},
  {v:"8.4.1",date:"2026-12-13",items:["Sohbet, Geliştir ve Tasarım arasında geçiş yaparken seçili düğmeyi dolu zemininden tanıyabilirsin.","Üst çubuk iPad’de her iki yönde de ekranın güvenli alanını gözetir."]},
@@ -1664,8 +1667,8 @@ function deployProfile(repo,pkg){
 /* ================= BİLEŞENLER ================= */
 </script>
 <script src="spectrum/seven-workspace.js?v=8.3.3"></script>
-<script src="spectrum/seven-tools.js?v=8.3.3"></script>
-<script src="spectrum/seven-studio.js?v=8.5.0"></script>
+<script src="spectrum/seven-tools.js?v=8.5.1"></script>
+<script src="spectrum/seven-studio.js?v=8.5.1"></script>
 <script src="spectrum/seven-catalog.js?v=8.5.0"></script>
 <script src="spectrum/seven-pages.js?v=8.4.0"></script>
 <script>
@@ -1965,6 +1968,7 @@ function App(){
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
+  if(opts.auto&&opts.tab==="work"&&viewRef.current==="studio"&&!cp)return;
   if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen||document.querySelector(".gm-dot,.gm-top-drawer,dialog[open],.gm-dot-stage-bg")))return;
   foreground("right");
   if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"){
@@ -2718,6 +2722,12 @@ function App(){
   switchPage:dir=>{if(view==="studio"&&!cp&&window.__gmStudio?.paneOpen){return window.__gmStudio.cycleTab?.(dir)||null}const [id,label]=stepMainPage(dir);if(id===view)return null;navGo(id);return label},
   track
  };
+ if(window.GitmappStudioControls){
+  const available=ALL.filter(id=>isAdm||!ADMIN.includes(id));
+  const labels=[...NAVC,...MORE_NAV,...(isAdm?NAVA:[])].filter(item=>Array.isArray(item)&&available.includes(item[0]));
+  window.GitmappStudioControls.register([...labels,...available.map(id=>[id,TITLES[id]||id]),...available.map(id=>[id,id.replaceAll("-"," ")])]);
+  window.GitmappStudioControls.shell={...gestureApiRef.current,pageStep:stepMainPage,hasPanel:()=>rightWebOpen};
+ }
  useEffect(()=>{
   const savedW=Number(LS.get("gmSideWidth",0));
   const shell=document.querySelector(".app.work-shell");
