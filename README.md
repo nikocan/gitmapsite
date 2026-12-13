@@ -1,10 +1,18 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sesli asistan ayarı: Gemini / ChatGPT, otomatik geçiş, kadın / erkek ses (v8.10.2)
+
+**Nerede:** `server/voice-settings.mjs` (`/api/admin/voice-settings`, `/api/admin/voice-settings/test`), `server/dot.mjs`, `server/gemini-live.mjs`, `server/dot-voice-quota.mjs`; arayüz `spectrum/seven-workspace.js` (Yönetim › Yapay zekâ › Sesli asistan), `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/dot-audio.js`.
+
+**Ne yapar:** Ses modeli canlı panelde seçilmez; yönetici ana modeli (Gemini Live varsayılan veya ChatGPT Realtime), otomatik geçişi ve kadın/erkek sesi yönetim panelinden ayarlar. Cihazın yerel (tarayıcı) sesi kullanılmaz. Gemini Live kurulumu modeli adlandırır; Gemini oturumu reddederse kapanış kodu gösterilir, sade kurulumla ve sıradaki Live modeliyle yeniden denenir, sonra (açıksa) ChatGPT'ye geçilir. ChatGPT tarafı önce `gpt-realtime-2` dener. Yönetici asistanı günlük ses sınırına takılmaz; üye günlük hakkı panelden ayarlanır. "Bağlantıyı test et" anahtar ve model erişimini oturum açmadan doğrular.
+
+**Testler:** `node --test server/voice-settings.test.mjs server/dot-live-panel.test.mjs server/dot-voice-quota.test.mjs server/dot.test.mjs server/gemini-live.test.mjs`.
+
 ## Ses sağlayıcısı seçimi ve doğru kota (v8.8.1)
 
 **Nerede:** `server/dot-voice-quota.mjs`, `server/dot.mjs`, `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/dot-aurora.css` ve `spectrum/seven-workspace.js`.
 
-**Ne yapar:** Otomatik seçim Gemini Live ve OpenAI Realtime arasında sınırlandırılmış geçiş yapar; elle seçilen sağlayıcı kendiliğinden değişmez. Cihazın sesli modu ayrıca seçilir. Gerçek sağlayıcı/model ancak bağlantı hazır olunca gösterilir. Ortak günlük kota, oturum erişimi veya mikrofon hatası geçiş döngüsüne girmez. Arayüz kalan hakkı ve sınırın yenilenme zamanını gösterir; yazıyla devam edilebilir.
+**Ne yapar:** Gemini Live ve OpenAI Realtime arasında sınırlandırılmış geçiş yapar (v8.10.2 itibarıyla sağlayıcı yönetim panelinden seçilir, cihaz sesi kaldırıldı). Gerçek sağlayıcı/model ancak bağlantı hazır olunca gösterilir. Ortak günlük kota, oturum erişimi veya mikrofon hatası geçiş döngüsüne girmez. Arayüz kalan hakkı ve sınırın yenilenme zamanını gösterir; yazıyla devam edilebilir.
 
 Günlük 40 hak ve eski sayaçlar korunur. Bağlantı hazırlığı atomik rezervasyon yapar; geçerli token/SDP kesinleştirir, başarısız hazırlık yalnız kendi rezervasyonunu geri bırakır. Aynı görüşmenin 30 dakikalık bağlantı penceresinde yenilenmesi ve sağlayıcı değişimi ikinci hak tüketmez. Sonraki pencerenin ilk hazırlığı normal kotadan yeni hak ayırır; yalnız süre geçti diye devam eden görüşme kesilmez. Tekrarlanan deneme tek sağlayıcı isteğini paylaşır; kimlikler hesaba bağlıdır. Sağlayıcı tokenı ve SDP veritabanına yazılmaz. Gemini `GoAway` normal yenileme olarak ele alınır; sağlayıcının süresi içinde mevcut yanıt/ses tamamlanır ve geçersiz devam anahtarı kullanılmaz.
 

@@ -1,3 +1,5 @@
+// v8.10.2 notu: Cihazın sesli modu (tarayıcı SpeechRecognition/speechSynthesis) kaldırıldı. Bu v8.7.0 betiğinin
+// cihaz sesi adımları artık geçerli değil; ses akışı server/dot-live-panel.test.mjs ve server/voice-settings.test.mjs ile sınanır.
 // Actual-index WebKit QA. All API calls and browser speech are deterministic local fixtures.
 // Usage: GIT8_CDN_DIR=/path/to/pinned-umd DOT_QA_DIR=/path/to/screens node tools/acceptance/v870-dot.mjs
 import assert from "node:assert/strict";

@@ -1,7 +1,9 @@
+// En iyi modelden başlayarak sırayla denenir. Gemini 2.5 Live yerel ses modelleri
+// 13 Aralık 2026'da emekliye ayrıldığı için yalnız son çare olarak listede kalır.
 export const GEMINI_LIVE_MODELS = [
   "gemini-4-live",
   "gemini-3.8-live",
-  "gemini-2.5-flash-native-audio-preview-12-2025",
+  "gemini-3.1-flash-live-preview",
   "gemini-2.5-flash-native-audio-latest"
 ];
 
@@ -32,6 +34,7 @@ const VOICE_MAP = {
   coral: "Puck",
   echo: "Puck",
   ash: "Charon",
+  cedar: "Charon",
   onyx: "Fenrir",
   fable: "Leda",
   ballad: "Orus"
@@ -148,6 +151,8 @@ export async function mintGeminiLiveToken({
   voiceName = "Aoede",
   tools = [],
   resumptionHandle = "",
+  compat = false,
+  excludeModels = [],
   fetchImpl = fetch,
   now = Date.now
 }) {
@@ -159,7 +164,11 @@ export async function mintGeminiLiveToken({
   }
   const cleanBase = String(baseUrl || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
   const wsOrigin = cleanBase.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:");
-  const candidates = [...new Set([model, ...GEMINI_LIVE_MODELS].map((m) => String(m || "").trim().replace(/^models\//, "")).filter(Boolean))];
+  const excluded = new Set((Array.isArray(excludeModels) ? excludeModels : [])
+    .map((m) => String(m || "").trim().replace(/^models\//, "")).filter(Boolean));
+  const allCandidates = [...new Set([model, ...GEMINI_LIVE_MODELS].map((m) => String(m || "").trim().replace(/^models\//, "")).filter(Boolean))];
+  // A model rejected by the live socket is skipped on the next attempt; never end with an empty list.
+  const candidates = allCandidates.filter((m) => !excluded.has(m)).length ? allCandidates.filter((m) => !excluded.has(m)) : allCandidates;
   const resolvedVoice = resolveGeminiVoice(voiceName);
   const geminiTools = toGeminiFunctionDeclarations(tools);
   const cleanHandle = String(resumptionHandle || "").trim().slice(0, 512);
@@ -185,7 +194,8 @@ export async function mintGeminiLiveToken({
         outputAudioTranscription: {},
         ...(geminiTools.length ? { tools: geminiTools } : {})
       };
-      const setupVariants = [
+      // compat: the previous socket rejected the full setup, so start with the minimal one.
+      const setupVariants = compat ? [baseSetup] : [
         {
           ...baseSetup,
           contextWindowCompression: { slidingWindow: {} },
@@ -231,6 +241,7 @@ export async function mintGeminiLiveToken({
             wsUrl: wsOrigin + "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token),
             model: selectedModel,
             voice: resolvedVoice,
+            compat: setup === baseSetup,
             expiresAt: parsed?.expireTime || expireAt
           };
         }
@@ -243,7 +254,7 @@ export async function mintGeminiLiveToken({
           authFailed = true;
           break;
         }
-        if (response.status === 400 && variantIdx === 0) {
+        if (response.status === 400 && variantIdx === 0 && setupVariants.length > 1) {
           lastFailure = liveError(502, "Uygun Gemini Live ses modeli bulunamadı.");
           continue;
         }

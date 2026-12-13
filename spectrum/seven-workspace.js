@@ -1137,6 +1137,31 @@ function AiProfileCard({toast,onChange}){
    <button class="btn g s" disabled=${!!busy} onClick=${()=>act("rates","/api/admin/costs/refresh-rates","Model fiyatları ve dolar kuru güncellendi")}>${busy==="rates"?"Güncelleniyor…":"Fiyat ve kuru güncelle"}</button></div>
  </div>`;
 }
+// Sesli asistan: Gemini Live / ChatGPT Realtime seçimi, otomatik geçiş ve kadın/erkek ses.
+// Canlı paneldeki seçenekler kaldırıldı; ayar buradan tüm Dot ve yönetim asistanına uygulanır.
+function AdminVoiceCard({toast}){
+ const [st,setSt]=useState(null),[busy,setBusy]=useState(""),[tests,setTests]=useState({}),[err,setErr]=useState(""),[models,setModels]=useState({});
+ useEffect(()=>{api("GET","/api/admin/voice-settings").then(setSt).catch(e=>setErr(e.message))},[]);
+ async function save(patch,msg){setBusy(Object.keys(patch)[0]);try{const j=await api("PUT","/api/admin/voice-settings",patch);setSt(j);toast(msg||"Kaydedildi · yeni görüşmelerde geçerli")}catch(e){toast(e.message)}finally{setBusy("")}}
+ async function test(provider){setTests(t=>({...t,[provider]:{run:true}}));try{const j=await api("POST","/api/admin/voice-settings/test",{provider});setTests(t=>({...t,[provider]:j}))}catch(e){setTests(t=>({...t,[provider]:{ok:false,message:e.message}}))}}
+ if(err)return html`<div class="box ai-card"><p class="ms-err" role="alert">${err}</p></div>`;
+ if(!st)return html`<div class="box ai-card"><p role="status">Sesli asistan ayarları yükleniyor…</p></div>`;
+ const names={gemini:"Gemini Live",openai:"ChatGPT Realtime"};
+ const other=st.primary==="gemini"?"openai":"gemini";
+ const seg=(label,key,opts)=>html`<div class="ai-f"><span class="ai-lbl" id=${"vs-"+key}>${label}</span><div class="ai-presets" role="radiogroup" aria-labelledby=${"vs-"+key}>${opts.map(([v,l])=>html`<button type="button" key=${v} role="radio" aria-checked=${st[key]===v} class=${"chip"+(st[key]===v?" on":"")} disabled=${!!busy} onClick=${()=>st[key]!==v&&save({[key]:v},l+" seçildi")}>${l}</button>`)}</div></div>`;
+ const res=p=>{const t=tests[p];if(!t)return null;if(t.run)return html`<div class="ai-res" role="status"><span class="ccspin"></span> ${names[p]} deneniyor…</div>`;
+  return html`<div class=${"ai-res "+(t.ok?"ok":"bad")} role="status"><${Icon} n=${t.ok?"checkCircle":"alert"} s=${15}/><span>${t.ok?html`<b>${names[p]} hazır</b> · ${t.model} · ses ${t.voice} · ${(t.ms/1000).toFixed(1)} sn`:html`<b>${names[p]} hazır değil</b> · ${t.message}`}</span></div>`};
+ const modelField=(key,p)=>{const v=models[key];const dirty=v!==undefined;return html`<div class="ai-f"><label for=${"vs-"+key}>${names[p]} modeli</label><div class="ai-row"><input id=${"vs-"+key} class="in" type="text" autocomplete="off" spellcheck="false" placeholder=${"boş: "+st.defaults[key]} value=${dirty?v:(st[key]||"")} onInput=${e=>setModels(o=>({...o,[key]:e.target.value}))}/><button type="button" class="btn s" disabled=${!dirty||!!busy} onClick=${async()=>{await save({[key]:v.trim()},v.trim()?"Model kaydedildi":"Varsayılan modele dönüldü");setModels(o=>({...o,[key]:undefined}))}}>Kaydet</button></div></div>`};
+ return html`<div class="box ai-card ai-voice"><div class="ai-h"><div><h2>Sesli asistan</h2><p>Gitmapp Live ve Dot sesli görüşmeleri bu ayarla açılır. Cihazın kendi sesi kullanılmaz; yalnız Gemini Live ve ChatGPT Realtime bulut sesleri.</p></div></div>
+  ${seg("Ana ses modeli","primary",[["gemini","Gemini Live"],["openai","ChatGPT Realtime"]])}
+  <div class="ai-f"><span class="ai-lbl" id="vs-fb">Otomatik geçiş</span><div class="ai-presets"><button type="button" role="switch" aria-labelledby="vs-fb" aria-checked=${st.autoFallback} class=${"chip"+(st.autoFallback?" on":"")} disabled=${!!busy} onClick=${()=>save({autoFallback:!st.autoFallback},st.autoFallback?"Otomatik geçiş kapandı":"Otomatik geçiş açıldı")}>${st.autoFallback?"Açık":"Kapalı"}</button><small>${st.autoFallback?names[st.primary]+" bağlanamazsa görüşme kendiliğinden "+names[other]+" ile açılır.":"Yalnız "+names[st.primary]+" kullanılır."}</small></div></div>
+  ${seg("Ses","gender",[["female","Kadın"],["male","Erkek"]])}
+  <p class="ai-note">Kadın: Gemini ${st.voices.gemini.female} · ChatGPT ${st.voices.openai.female} — Erkek: Gemini ${st.voices.gemini.male} · ChatGPT ${st.voices.openai.male}</p>
+  <div class="ai-prov"><div class="ai-ph"><b>Gemini Live</b>${st.providers.gemini?html`<span class="pill-ok">anahtar var</span>`:html`<span class="pill-no">anahtar yok</span>`}<button type="button" class="btn g s" disabled=${tests.gemini?.run} onClick=${()=>test("gemini")}>Bağlantıyı test et</button></div>${modelField("geminiModel","gemini")}${res("gemini")}</div>
+  <div class="ai-prov"><div class="ai-ph"><b>ChatGPT Realtime</b>${st.providers.openai?html`<span class="pill-ok">anahtar var</span>`:html`<span class="pill-no">anahtar yok</span>`}<button type="button" class="btn g s" disabled=${tests.openai?.run} onClick=${()=>test("openai")}>Bağlantıyı test et</button></div>${modelField("openaiModel","openai")}${res("openai")}</div>
+  <div class="ai-f"><label for="vs-limit">Üye günlük sesli görüşme hakkı <small>(yönetici sınırsız)</small></label><div class="ai-row"><input id="vs-limit" class="in" type="number" min="0" max="1000" step="1" value=${models.userDailyLimit??st.userDailyLimit} onInput=${e=>setModels(o=>({...o,userDailyLimit:e.target.value}))}/><button type="button" class="btn s" disabled=${models.userDailyLimit===undefined||!!busy} onClick=${async()=>{await save({userDailyLimit:Number(models.userDailyLimit)},"Günlük hak kaydedildi");setModels(o=>({...o,userDailyLimit:undefined}))}}>Kaydet</button></div></div>
+ </div>`;
+}
 function AdminAI({toast}){
  const [st,setSt]=useState(null),[err,setErr]=useState(""),[vals,setVals]=useState({}),[busy,setBusy]=useState(""),[tests,setTests]=useState({});
  const load=()=>api("GET","/api/admin/ai").then(setSt).catch(e=>setErr(e.message));useEffect(()=>{load()},[]);
@@ -1162,6 +1187,7 @@ function AdminAI({toast}){
  return html`<section class="ai-adm">
   <header><h1>Yapay zekâ sağlayıcıları</h1><p>Anahtarları buradan yönet; kaydettiğin an geçerli olur, SSH ve yeniden başlatma gerekmez. Anahtarlar sunucuda şifreli saklanır ve bir daha gösterilmez. Panel değeri sunucu dosyasındaki (.env) değerin önüne geçer.</p>
    <div class="ai-sum"><span><${Icon} n="cpu" s=${15}/> Ana: <b>${(AI_BASES.find(b=>b[0]===st.base)||[0,st.base.replace(/^https:\/\//,"")])[1]}</b></span><span><${Icon} n="refresh" s=${15}/> Yedek: <b>${fbs.length?fbs.map(p=>AI_PROVS.find(x=>x.id===p)?.n||p).join(" → "):"yok"}</b></span>${!fbs.length&&html`<em>Yedek yokken ana sağlayıcının bakiyesi bitince üretim durur. En az bir yedek ekle.</em>`}${/router\.hostinger\.com/.test(st.base)&&f("OPENROUTER_API_KEY").set&&html`<button class="btn s ai-swap" disabled=${busy==="swap"} onClick=${swap}>${busy==="swap"?"Ayarlanıyor…":"OpenRouter'ı ana, Hostinger'ı yedek yap"}</button>`}${(/router\.hostinger\.com/.test(st.base)||fbs.includes("hostinger"))&&(f("OPENROUTER_API_KEY").set||/openrouter\.ai/.test(st.base))&&html`<button class="btn g s" disabled=${busy==="rmh"} onClick=${removeHostinger}>${busy==="rmh"?"Kaldırılıyor…":"Hostinger'ı kaldır"}</button>`}${st.note&&html`<em class="ai-note">${st.note} Kalıcı düzeltmek için “Hostinger'ı kaldır” ya da “OpenRouter” düğmesine bas.</em>`}</div></header>
+  <${AdminVoiceCard} toast=${toast}/>
   <${AiProfileCard} toast=${toast} onChange=${keep}/>
   <div class="box ai-card"><div class="ai-h"><div><h2>Canlı kullanım</h2><p>Şu an hangi iş hangi modelle çalışıyor, son istekler ve gerçek maliyet (her 4 saniyede yenilenir).</p></div></div><${AiLivePanel}/></div>
   <div class="box ai-card"><div class="ai-h"><div><h2>Ana sağlayıcı</h2><p>${AI_PROVS[0].d}</p></div><button class="btn g s" disabled=${busy.startsWith("t:")} onClick=${()=>test("primary")}>Bağlantıyı test et</button></div>

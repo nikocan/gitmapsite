@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=6.109.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=7.9.1">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=8.10.2">
 <link rel="stylesheet" href="catalog/gallery.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=8.9.1">
@@ -138,8 +138,8 @@
 <script src="spectrum/dot-wake.js?v=7.8.0"></script>
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
-<script src="spectrum/dot-audio.js?v=8.7.0"></script>
-<script src="spectrum/dot-live.js?v=8.8.1"></script>
+<script src="spectrum/dot-audio.js?v=8.10.2"></script>
+<script src="spectrum/dot-live.js?v=8.10.2"></script>
 <script src="spectrum/dot-spatial.js?v=7.9.0"></script>
 <script src="spectrum/dot-call.js?v=7.4.0"></script>
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
@@ -153,7 +153,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=8.8.1"></script>
+<script src="spectrum/dot.js?v=8.10.2"></script>
 <script src="spectrum/field-sales.js?v=8.10.1-offline2"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -248,8 +248,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.10.1";
+const VERSION="8.10.2";
 const CHANGELOG=[
+ {v:"8.10.2",date:"2026-12-14",items:["Gitmapp Live ve Dot sesli asistanında ses seçenekleri ekrandan kaldırıldı. Ses modeli artık Yönetim › Yapay zekâ › Sesli asistan bölümünden ayarlanıyor: Gemini Live (varsayılan) veya ChatGPT Realtime.","Otomatik geçiş düğmesi: ana model bağlanamazsa görüşme kendiliğinden diğer modelle açılır.","Kadın / erkek ses seçimi eklendi (Gemini: Aoede / Charon, ChatGPT: Marin / Cedar).","Cihazın yerel (tarayıcı) sesi kaldırıldı; açılış selamı ve yanıtlar yalnız bulut sesiyle okunur.","Gemini Live bağlantısı onarıldı: oturum, modeli belirterek kuruluyor; Gemini bir modeli reddederse sade kurulumla ve sıradaki Live modeliyle yeniden deneniyor, gerçek hata nedeni gösteriliyor.","ChatGPT tarafında en güncel ses modeli gpt-realtime-2 kullanılıyor.","Yönetici sesli asistanı günlük ses sınırına takılmaz; üyelerin günlük hakkı yönetim panelinden ayarlanır.","Yönetim panelinde her iki ses modeli için Bağlantıyı test et düğmesi."]},
  {v:"8.10.1",date:"2026-12-14",items:["Saha Stüdyosu çevrimdışı notları sessizce silmez. Kayıt yapılamazsa giriş korunur ve uyarı gösterilir. Kapsamı Küçült (0 ₺) seçimi bağlantı geri geldiğinde de uygulanır. Bir görüşmenin reddedilen kaydı başka görüşmelerin eşitlemesini durdurmaz."]},
  {v:"8.10.0",date:"2026-12-14",items:[
   "Saha personeline özel ferah tam-ekran Saha Stüdyosu (#saha): Saha temsilcileri girişte doğrudan kendi çalışma alanına yönlendirilir; sol tarafta daraltılabilir canlı sesli/yazılı Dot paneli, sağda tam yükseklikli geniş canlı uygulama tuvali ve %100 temiz Müşteri Sunum Modu sunulur.",
@@ -1692,7 +1693,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=8.8.1"></script>
+<script src="spectrum/seven-workspace.js?v=8.10.2"></script>
 <script src="spectrum/seven-tools.js?v=8.6.2"></script>
 <script src="spectrum/seven-studio.js?v=8.9.1"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>
