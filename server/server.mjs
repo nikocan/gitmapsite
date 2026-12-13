@@ -43,6 +43,7 @@ import { registerAutomations } from "./automations.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
+import { registerFleetBridge } from "./fleet-bridge.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
 import { registerGeminiImageRoutes } from "./gemini-image.mjs";
 import { synthesizeGeminiSpeech } from "./gemini-live.mjs";
@@ -3192,11 +3193,15 @@ const dailyBriefing = registerDailyBriefing({
   openaiBase: () => PROVIDERS.openai.base(),
   allowLocal: E.DAILY_BRIEFING_ALLOW_LOCAL === "1"
 });
+let fleetRef = null;
+let fleetBridgeRef = null;
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
   geminiKeys: dotGeminiKeys, geminiLiveModel: () => E.GEMINI_LIVE_MODEL?.trim() || "", geminiBaseUrl: geminiApiRoot,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
+  getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,
+  listFleetAgents: () => fleetRef?.list?.()?.agents || [],
   chatDot: dotChatFn,
   adminChatDot: gitAdminChatFn,
   adminFallbackChatDot: dotChatFn,
@@ -3264,7 +3269,13 @@ setTimeout(() => probeBalances().catch(() => {}), +(E.AI_BALANCE_FIRST_MS || 600
 setInterval(() => probeBalances().catch(() => {}), +(E.AI_BALANCE_MS || 30 * 60000)).unref();
 const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: () => mailReady(), aiHealth });
 let portfolio = null; // v6.19: filo sinyalindeki asistan kullanımı portföye yazılır
-registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, list) => portfolio?.recordUsage(id, list), usageOf: (id) => portfolio?.aiOf([id], new Date().toISOString().slice(0, 7) + "-01") || null, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
+fleetRef = registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, list) => portfolio?.recordUsage(id, list), usageOf: (id) => portfolio?.aiOf([id], new Date().toISOString().slice(0, 7) + "-01") || null, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
+fleetBridgeRef = registerFleetBridge({
+  db, route, need, fleet: fleetRef, core: coreAgent, dotWorkspace,
+  encKey, decKey, hubUrl: CFG.api,
+  allowLocal: E.FLEET_BRIDGE_ALLOW_LOCAL === "1" || E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1",
+  adminChatDot: gitAdminChatFn,
+});
 // v6.19 Müşteri portföyü: sözleşme, tahsilat, bakiye ve yapay zekâ harcaması (USD fiyatı cost_rates'ten, TL'ye güncel kurla)
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });

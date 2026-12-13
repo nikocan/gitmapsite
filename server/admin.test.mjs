@@ -130,7 +130,7 @@ test("manager cost ledger validates tariffs and updates an integration without d
 });
 
 test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, anahtar gizli kalır, anında geçerli, sıfırlanabilir", async t => {
-  const {request,admin,member}=await fixture(t);
+  const {request,admin,member}=await fixture(t,{GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENAI_API_KEY:"",ANTHROPIC_API_KEY:"",DEEPSEEK_API_KEY:"",OPENROUTER_API_KEY:"",AI_FALLBACKS:""});
   assert.equal((await request("GET","admin/ai",null,member.token)).status,403);
   const st=await request("GET","admin/ai",null,admin);
   assert.equal(st.status,200);

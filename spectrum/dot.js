@@ -340,7 +340,7 @@
             }));
             return;
           }
-          if (d.toggle && open && !minimized && !d.command && !d.query && !d.canvas && !d.tab) {
+          if (d.toggle && open && !minimized && !d.command && !d.query && !d.canvas && !d.tab && !d.autoVoice && !d.fleetAgentId) {
             dismiss();
             return;
           }
@@ -662,27 +662,53 @@
       const [audioState, setAudioState] = useState(() => window.GitmappDotAudio?.getState?.() || { muted: false, speaking: false, thinking: false, listening: false });
       const [speechActive, setSpeechActive] = useState(false);
       const [liveLevel, setLiveLevel] = useState(0);
+      const [activeFleetAgent, setActiveFleetAgent] = useState(() => window.__gmSelectedFleetAgent?.id || "");
+      const [activeFleetAgentName, setActiveFleetAgentName] = useState(() => window.__gmSelectedFleetAgent?.name || "");
+      const activeFleetAgentRef = useRef(activeFleetAgent);
+      activeFleetAgentRef.current = activeFleetAgent;
+      useEffect(() => {
+        const onFleetSel = e => {
+          const fid = String(e?.detail?.agentId || "").trim();
+          const fname = String(e?.detail?.agentName || fid).trim();
+          activeFleetAgentRef.current = fid;
+          setActiveFleetAgent(fid);
+          setActiveFleetAgentName(fid ? fname : "");
+        };
+        addEventListener("gm:admin-fleet-select", onFleetSel);
+        return () => removeEventListener("gm:admin-fleet-select", onFleetSel);
+      }, []);
       const engineLabel = snapshot?.engine?.label || ((snapshot?.voiceProviders?.geminiLive ?? geminiLiveReady) ? "Gemini 4 Live" : "");
       useEffect(() => {
         const activeVoice = !!(liveSessionRef.current || voice.current || speechActive || status !== "closed");
         const busy = !!(activeVoice || audioState.speaking);
         try { window.__gmLiveVoiceActive = activeVoice; } catch { }
+        const livePayload = {
+          open: true,
+          minimized: !!minimized,
+          status,
+          speechActive: !!speechActive,
+          muted: !!muted,
+          ready: ["ready", "listening", "speaking"].includes(status),
+          fleetAgentId: activeFleetAgent || ""
+        };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy, source: "dotPanel" } }));
         try {
-          onLiveStateChange?.({
-            open: true,
-            minimized: !!minimized,
-            status,
-            speechActive: !!speechActive,
-            muted: !!muted,
-            ready: ["ready", "listening", "speaking"].includes(status)
-          });
+          window.__gmDotLiveState = livePayload;
+          window.dispatchEvent(new CustomEvent("gm:dot-live-state", { detail: livePayload }));
         } catch { }
-      }, [isGit, speechActive, status, audioState.speaking, minimized, muted]);
+        try {
+          onLiveStateChange?.(livePayload);
+        } catch { }
+      }, [isGit, isAdmin, speechActive, status, audioState.speaking, minimized, muted, activeFleetAgent]);
       useEffect(() => () => {
         try { window.__gmLiveVoiceActive = false; } catch { }
+        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "" };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "dotPanel" } }));
-        try { onLiveStateChange?.({ open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false }); } catch { }
+        try {
+          window.__gmDotLiveState = closedPayload;
+          window.dispatchEvent(new CustomEvent("gm:dot-live-state", { detail: closedPayload }));
+        } catch { }
+        try { onLiveStateChange?.(closedPayload); } catch { }
       }, [isGit]);
       const [typingPaused, setTypingPaused] = useState(false);
       const [canvasOpen, setCanvasOpen] = useState(false);
@@ -1350,7 +1376,7 @@
         if (item.name === "ekran_ac") {
           const view = String(args?.view || "").trim();
           const label = String(args?.label || view + " açılıyor");
-          const adminOnlyViews = new Set(["yonetim", "core", "filo", "portfoy", "siparisler", "kullanicilar", "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler", "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar", "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek", "kategori", "liste", "kuyruk"]);
+          const adminOnlyViews = new Set(["yonetim", "yonetim-komuta", "core", "filo", "portfoy", "siparisler", "kullanicilar", "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler", "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar", "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek", "kategori", "liste", "kuyruk"]);
           if (!isAdmin && adminOnlyViews.has(view)) {
             return { error: "Bu ekran yalnız yönetici modunda açılır." };
           }
@@ -1558,6 +1584,117 @@
         if (item.name === "kisisel_ajan_paketle_ve_indir") {
           return await packagePersonalAgentPhone(args || {});
         }
+        if (item.name === "sunucu_ajanlari_listele") {
+          if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
+          const overview = await api("GET", "/api/admin/command-center/overview").catch(() => null);
+          const list = Array.isArray(overview?.fleetAgents) ? overview.fleetAgents : [];
+          return {
+            seciliAjan: activeFleetAgentRef.current || null,
+            sunucular: list.map(a => ({
+              id: a.id,
+              ad: a.name,
+              asistan: a.assistantName || "",
+              cevrimici: !!a.online,
+              kopruHazir: !!a.hasBridgeUrl,
+              acikBulgu: a.counts?.open || 0
+            }))
+          };
+        }
+        if (item.name === "sunucu_ajani_sec") {
+          if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
+          const qAgent = String(args?.agentId || "").trim().toLowerCase();
+          const overview = await api("GET", "/api/admin/command-center/overview").catch(() => null);
+          const list = Array.isArray(overview?.fleetAgents) ? overview.fleetAgents : [];
+          const hit = list.find(a =>
+            a.id.toLowerCase() === qAgent ||
+            (a.name || "").toLowerCase().includes(qAgent) ||
+            (a.assistantName || "").toLowerCase().includes(qAgent)
+          );
+          if (!hit) return { error: "Sunucu ajanı bulunamadı.", mevcut: list.map(a => `${a.name} (${a.assistantName || a.id})`) };
+          const label = hit.name + (hit.assistantName ? " · " + hit.assistantName : "");
+          activeFleetAgentRef.current = hit.id;
+          setActiveFleetAgent(hit.id);
+          setActiveFleetAgentName(label);
+          try { window.__gmSelectedFleetAgent = { id: hit.id, name: label }; } catch {}
+          window.dispatchEvent(new CustomEvent("gm:admin-fleet-select", { detail: { agentId: hit.id, agentName: label } }));
+          if (!location.hash.startsWith("#yonetim-komuta")) {
+            location.hash = `#yonetim-komuta?ajan=${encodeURIComponent(hit.id)}`;
+          }
+          return { state: "secildi", agentId: hit.id, ad: hit.name, asistan: hit.assistantName || "", cevrimici: !!hit.online };
+        }
+        if (item.name === "sunucu_ajanina_sor") {
+          if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
+          let targetId = String(args?.agentId || activeFleetAgentRef.current || "").trim();
+          if (!targetId || /ecza|oti/i.test(targetId)) {
+            const overview = await api("GET", "/api/admin/command-center/overview").catch(() => null);
+            const list = Array.isArray(overview?.fleetAgents) ? overview.fleetAgents : [];
+            const qAgent = targetId.toLowerCase();
+            const hit = (qAgent && list.find(a => a.id.toLowerCase() === qAgent || (a.name || "").toLowerCase().includes(qAgent) || (a.assistantName || "").toLowerCase().includes(qAgent))) || list[0];
+            if (hit) targetId = hit.id;
+          }
+          if (!targetId) return { error: "Önce sunucu seçin veya EczaB2B · Oti köprüsünü kurun." };
+          const res = await api("POST", `/api/admin/fleet/agents/${encodeURIComponent(targetId)}/chat`, {
+            text: String(args?.message || "").trim(),
+            channel: "voice"
+          });
+          const label = (res?.agent?.name || targetId) + (res?.agent?.assistantName ? " · " + res.agent.assistantName : "");
+          activeFleetAgentRef.current = targetId;
+          setActiveFleetAgent(targetId);
+          setActiveFleetAgentName(label);
+          try { window.__gmSelectedFleetAgent = { id: targetId, name: label }; } catch {}
+          window.dispatchEvent(new CustomEvent("gm:admin-fleet-select", { detail: { agentId: targetId, agentName: label } }));
+          if (res?.output) {
+            try { window.__gmLastAdminOutput = res.output; } catch {}
+            window.dispatchEvent(new CustomEvent("gm:admin-command-output", { detail: res.output }));
+          }
+          return {
+            mod: res?.mode || "telemetri_kuyruk",
+            yanit: res?.replyMessage?.text || "Mesaj sunucu ajanına iletildi.",
+            ciktiBaslik: res?.output?.title || null,
+            onayBekleyenEmir: res?.orderProposal || null
+          };
+        }
+        if (item.name === "sunucu_ajanina_emir_ver") {
+          if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
+          const targetId = String(args?.agentId || activeFleetAgentRef.current || "").trim();
+          if (!targetId) return { error: "Emir verilecek sunucu ajanı seçili değil." };
+          const actName = String(args?.action || "scan").trim();
+          const safeOps = new Set(["scan", "auto_on", "auto_off"]);
+          const res = await api("POST", `/api/admin/fleet/agents/${encodeURIComponent(targetId)}/orders`, {
+            op: safeOps.has(actName) ? actName : "",
+            title: String(args?.reason || actName).slice(0, 120),
+            commandText: String(args?.reason || actName).slice(0, 1000)
+          });
+          window.dispatchEvent(new CustomEvent("gm:admin-fleet-refresh"));
+          if (!location.hash.startsWith("#yonetim-komuta")) {
+            location.hash = `#yonetim-komuta?ajan=${encodeURIComponent(targetId)}`;
+          }
+          return {
+            durum: res?.order?.status || "olusturuldu",
+            onayGerekli: !!(res?.order?.requiresApproval || res?.order?.status === "onay_bekliyor"),
+            emirId: res?.order?.id || "",
+            sonuc: res?.order?.result_text || ""
+          };
+        }
+        if (item.name === "yonetim_cikti_goster") {
+          if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
+          const res = await api("POST", "/api/admin/command-center/output", {
+            kind: args?.kind || "report",
+            fleetAgentId: args?.agentId || activeFleetAgentRef.current || "",
+            topic: String(args?.summary || args?.title || "").slice(0, 200)
+          });
+          const out = {
+            ...(res?.output || {}),
+            ...(args?.title ? { title: String(args.title).slice(0, 120) } : {}),
+            ...(args?.summary ? { subtitle: String(args.summary).slice(0, 220) } : {})
+          };
+          try { window.__gmLastAdminOutput = out; } catch {}
+          window.dispatchEvent(new CustomEvent("gm:admin-command-output", { detail: out }));
+          if (!location.hash.startsWith("#yonetim-komuta")) {
+            location.hash = "#yonetim-komuta";
+          }
+          return { state: "gosterildi", kind: out.kind || "report", baslik: out.title || "Çıktı" };
+        }
         return { error: "Bu işlem bu oturumda kullanılamıyor." };
       }
       async function onVoiceEvent(connection, message) {
@@ -1654,6 +1791,7 @@
             studioState: window.__gmStudio || null,
             lastError: screenSnapshot?.lastError || "",
             pendingProposal: !!proposalRef.current,
+            fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
             resumptionHandle: String(reuseHandle || resumptionHandleRef.current || ""),
             zone: Intl.DateTimeFormat().resolvedOptions().timeZone
           }, lifetime.current?.signal);
@@ -2241,6 +2379,7 @@
             const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, ...reply } = await request("POST", "/chat", {
               ...entry, ...context, zone, policy, workspaceMode: isAdmin ? workspaceMode : "musteri", screen, liveScreen: desc, studioState,
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
+              fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             });
@@ -2306,7 +2445,21 @@
                   return res;
                 },
                 personalAgentAutopilot: act => runPersonalAgentAutopilot(act || {}),
-                personalAgentDownload: act => packagePersonalAgentPhone(act || {})
+                personalAgentDownload: act => packagePersonalAgentPhone(act || {}),
+                adminCommandOutput: act => {
+                  if (!isGit || !act) return;
+                  if (act.agentId) {
+                    activeFleetAgentRef.current = act.agentId;
+                    setActiveFleetAgent(act.agentId);
+                    if (act.agentName) setActiveFleetAgentName(act.agentName);
+                  }
+                },
+                fleetAgentSelect: act => {
+                  if (!isGit || !act?.agentId) return;
+                  activeFleetAgentRef.current = act.agentId;
+                  setActiveFleetAgent(act.agentId);
+                  setActiveFleetAgentName(act.agentName || act.agentId);
+                }
               });
             }
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
@@ -2531,7 +2684,17 @@
 
       useEffect(() => {
         if (!launchOpts) return;
-        if (launchOpts.dock !== undefined) setDocked(!!launchOpts.dock);
+        if (launchOpts.fleetAgentId !== undefined) {
+          const fid = String(launchOpts.fleetAgentId || "").trim();
+          activeFleetAgentRef.current = fid;
+          setActiveFleetAgent(fid);
+          if (fid) setActiveFleetAgentName(String(launchOpts.fleetAgentName || window.__gmSelectedFleetAgent?.name || fid).trim());
+        }
+        if (launchOpts.dock !== undefined) {
+          const nextDock = !!launchOpts.dock;
+          setDocked(nextDock);
+          try { localStorage.setItem("gmDotDocked", nextDock ? "1" : "0"); } catch {}
+        }
         const reqTab = launchOpts.tab || launchOpts.canvas;
         if (reqTab) {
           const targetTab = ["design", "web", "branches", "notes"].includes(reqTab) ? reqTab : "design";
@@ -2549,7 +2712,7 @@
           if (reqTab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
-          if (geminiLiveEnabled || openaiVoiceEnabled || (snapshot && speechRecAvailable)) {
+          if (geminiLiveEnabled || openaiVoiceEnabled || !endpoint || snapshot) {
             pendingAutoVoiceRef.current = false;
             setTimeout(() => {
               if (!lifetime.current?.signal.aborted) liveActionHandlersRef.current.handleMicClick?.();
@@ -2567,11 +2730,13 @@
           pendingAutoVoiceRef.current = false;
           return;
         }
-        if (geminiLiveEnabled || openaiVoiceEnabled || (snapshot && speechRecAvailable)) {
+        if (geminiLiveEnabled || openaiVoiceEnabled || snapshot || !endpoint) {
           pendingAutoVoiceRef.current = false;
-          handleMicClick();
+          setTimeout(() => {
+            if (!lifetime.current?.signal.aborted) liveActionHandlersRef.current.handleMicClick?.();
+          }, 60);
         }
-      }, [geminiLiveEnabled, openaiVoiceEnabled, speechRecAvailable, snapshot, status, speechActive]);
+      }, [geminiLiveEnabled, openaiVoiceEnabled, speechRecAvailable, snapshot, endpoint, status, speechActive]);
 
       const submitLiveVerify = async targetUrl => {
         const clean = String(targetUrl || "").trim();
@@ -2874,7 +3039,7 @@
             <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${18}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}</div>
+            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gemini 4 Live · " + phaseLabel : phaseLabel}</p>
           </div>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>

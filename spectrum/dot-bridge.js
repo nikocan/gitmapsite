@@ -169,6 +169,24 @@
             location.hash = "#dot-fabrika?sekme=telefon";
           }
           await wait(320);
+        } else if (act.type === "admin_command_output") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          try { window.__gmLastAdminOutput = act; } catch {}
+          if (typeof handlers.adminCommandOutput === "function") {
+            await handlers.adminCommandOutput(act);
+          }
+          window.dispatchEvent(new CustomEvent("gm:admin-command-output", { detail: act }));
+          await wait(240);
+        } else if (act.type === "fleet_agent_select" && act.agentId) {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          try { window.__gmSelectedFleetAgent = { id: act.agentId, name: act.agentName || "" }; } catch {}
+          if (typeof handlers.fleetAgentSelect === "function") {
+            await handlers.fleetAgentSelect(act);
+          }
+          window.dispatchEvent(new CustomEvent("gm:admin-fleet-select", { detail: act }));
+          await wait(240);
         } else if (act.type === "open_publish_drawer") {
           const pubBtn = document.querySelector(".ws-head .wh-pub");
           const pubVisible = pubBtn && !pubBtn.disabled && !!(pubBtn.offsetWidth || pubBtn.offsetHeight || pubBtn.getClientRects?.().length);

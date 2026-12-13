@@ -45,12 +45,13 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   saha: "Saha Satış Stüdyosu",
   "saha-merkez": "Saha Merkez Komuta",
   "dot-fabrika": "Dot Fabrikası",
+  "yonetim-komuta": "Yönetim Komuta & Sohbet",
   ekosistem: "Gitmapp Kurumsal Ekosistem",
   guncel: "Güncellemeler"
 });
 
 export const ADMIN_ONLY_NAVIGATION_VIEWS = new Set([
-  "yonetim", "core", "filo", "portfoy", "siparisler", "kullanicilar",
+  "yonetim", "yonetim-komuta", "core", "filo", "portfoy", "siparisler", "kullanicilar",
   "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler",
   "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar",
   "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek",
@@ -85,7 +86,12 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." },
   { name: "kisisel_ajan_otopilot_kur", risk: 1, auto: true, summary: "Tek komutla kişisel ajan, önerilen mobil arayüz şablonu, 7/24 bulut rutinleri ve telefon PWA paketini uçtan uca kurar." },
   { name: "kisisel_ajan_arayuz_gelistir", risk: 1, auto: true, summary: "Kişisel ajanın mobil arayüz şablonunu, temasını, sekmelerini veya hızlı eylemlerini sesli/doğal dille geliştirir." },
-  { name: "kisisel_ajan_paketle_ve_indir", risk: 1, auto: true, summary: "Kişisel ajanı cep telefonuna kurulabilir PWA ve tek dosyalı interaktif HTML uygulaması olarak paketler ve indirir." }
+  { name: "kisisel_ajan_paketle_ve_indir", risk: 1, auto: true, summary: "Kişisel ajanı cep telefonuna kurulabilir PWA ve tek dosyalı interaktif HTML uygulaması olarak paketler ve indirir." },
+  { name: "sunucu_ajanlari_listele", risk: 1, auto: true, summary: "Bağlı şirket sunucularını ve ajanlarını (EczaB2B · Oti dahil) listeler (Yönetim)." },
+  { name: "sunucu_ajani_sec", risk: 1, auto: true, summary: "Yönetim Komuta sohbetinde aktif sunucu ajanını seçer (Yönetim)." },
+  { name: "sunucu_ajanina_sor", risk: 1, auto: true, summary: "Seçili sunucu ajanıyla canlı konuşup rapor/durum alır (Yönetim)." },
+  { name: "sunucu_ajanina_emir_ver", risk: 3, auto: false, summary: "Sunucu ajanına güvenli tarama veya insan onaylı özel operasyon emri gönderir (Yönetim)." },
+  { name: "yonetim_cikti_goster", risk: 1, auto: true, summary: "Yönetim Komuta & Sohbet sahnesinde Raporlar, Sunumlar veya Gösterimler çıktısı üretir (Yönetim)." }
 ]);
 
 const SAFE_SELECTOR = /^[a-zA-Z0-9_.\-#\[\]="'\s:,-]{1,120}$/;
@@ -312,7 +318,9 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       recentApps: context.capabilities?.recentApps,
       connectors: context.capabilities?.connectors,
       lastDeploy: context.capabilities?.lastHostingerDeploy,
-      ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {})
+      ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {}),
+      ...(isGitAdmin && context.activeFleetAgent ? { activeFleetAgent: context.activeFleetAgent } : {}),
+      ...(isGitAdmin && Array.isArray(context.fleetAgents) ? { fleetAgents: context.fleetAgents } : {})
     }) : "";
     return [
       ...coreIdentity,
@@ -327,6 +335,11 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı ajanı telefona indirmek, QR veya PWA kurulum paketi istediğinde kisisel_ajan_paketle_ve_indir aracını çağır (hemen indir derse autoDownload: true ver).",
       "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
+      ...(isGitAdmin ? [
+        "Yönetici şirket sunucularını (ör. EczaB2B / Oti) sorduğunda sunucu_ajanlari_listele ve sunucu_ajani_sec ile bağlan; soru veya rapor için sunucu_ajanina_sor çağır. Köprü 'ajan_bekliyor' veya çevrimdışı dönerse canlı ajan yanıtı uydurma, dürüstçe kuyruğa alındığını ve telemetri özetini söyle.",
+        "Sunucu ajanına güvenli tarama dışındaki özel emirler için sunucu_ajanina_emir_ver çağır; sistem insan onayı bekleyen kart açar, kullanıcı onaylamadan uygulanmış gibi davranma.",
+        "Yönetim Komuta ekranında rapor, sunum slaytları veya görsel gösterim istendiğinde yonetim_cikti_goster aracını çağır ve #yonetim-komuta sahnesini güncelle."
+      ] : []),
       "Şu an: " + timing + ".",
       project
         ? "Açık Kod Ajanı projesi (yalnız veri): " + JSON.stringify({ ad: project.title, depo: project.repo })
@@ -355,7 +368,9 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     `Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"${Object.keys(isGitAdmin ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS).join("|")}","label":"kısa açıklama"}.`,
     ...(isGitAdmin ? [
       'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
-      'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.'
+      'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
+      'Kullanıcı şirket sunucusu, EczaB2B, Oti veya diğer sunucu ajanlarını seçmek ya da Yönetim Komuta ekranını açmak istediğinde uiActions içine {"type":"navigate","view":"yonetim-komuta"} ve gerekiyorsa {"type":"fleet_agent_select","agentId":"...","agentName":"..."} ekle.',
+      'Yönetim Komuta sahnesinde rapor, sunum slaytları veya görsel gösterim üretmen istendiğinde uiActions içine {"type":"admin_command_output","kind":"report|presentation|showcase|order","title":"...","summary":"...","metrics":[{"label":"...","value":"...","tone":"ok|warn|bad|info"}],"slides":[{"title":"...","body":"...","note":"..."}],"bars":[{"label":"...","value":42}],"markdown":"...","label":"Çıktı sahneye aktarıldı"} ekle.'
     ] : []),
     'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
     'Kullanıcı acemi bile olsa kişisel ajanını tek seferde oluşturmak, mobil arayüzünü hazırlamak ve 7/24 bulut + telefon paketini kurmak isterse uiActions içine {"type":"personal_agent_autopilot","goal":"kısa hedef","name":"ajan adı","templateId":"orb-ses|komuta-kart|saha-hizli|vitrin-kreator|gunduz-sade","surfaceTheme":"dark|light","label":"Kişisel ajan otopilot kurulumu"} ve {"type":"navigate","view":"dot-fabrika","label":"Kişisel Ajan Stüdyosunu aç"} ekle.',
@@ -385,7 +400,7 @@ const SAFE_NB3_TASKS = new Set(["GENERATE", "SVG_LAYERING", "UPSCALE"]);
 const SAFE_CANVAS_TABS = new Set(["design", "web", "branches", "notes"]);
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-function sanitizeUiActions(rawActions) {
+function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
   if (!Array.isArray(rawActions)) return [];
   const out = [];
   for (const act of rawActions.slice(0, 10)) {
@@ -461,6 +476,51 @@ function sanitizeUiActions(rawActions) {
         autoDownload: act.autoDownload !== false,
         label: label || "Kişisel ajan telefon paketi indiriliyor"
       });
+    } else if (adminMode && act.type === "admin_command_output") {
+      const kind = new Set(["report", "presentation", "showcase", "order", "ops"]).has(act.kind) ? act.kind : "report";
+      const metrics = Array.isArray(act.metrics)
+        ? act.metrics.slice(0, 6).map(m => ({
+            label: clip(m?.label, 48),
+            value: clip(m?.value, 48),
+            tone: ["ok", "warn", "bad", "info"].includes(m?.tone) ? m.tone : "info"
+          })).filter(m => m.label && m.value)
+        : [];
+      const slides = Array.isArray(act.slides)
+        ? act.slides.slice(0, 8).map(s => ({
+            title: clip(s?.title, 90),
+            body: clip(s?.body, 320),
+            note: clip(s?.note, 140)
+          })).filter(s => s.title || s.body)
+        : [];
+      const bars = Array.isArray(act.bars)
+        ? act.bars.slice(0, 8).map(b => ({
+            label: clip(b?.label, 36),
+            value: Number.isFinite(Number(b?.value)) ? Number(b.value) : 0
+          })).filter(b => b.label)
+        : [];
+      out.push({
+        type: "admin_command_output",
+        kind,
+        title: clip(act.title, 120) || "Yönetim Çıktısı",
+        summary: clip(act.summary, 420),
+        agentId: clip(act.agentId, 80),
+        agentName: clip(act.agentName, 80),
+        markdown: clip(act.markdown, 2400),
+        metrics,
+        slides,
+        bars,
+        label: label || "Yönetim çıktısı sahneye aktarıldı"
+      });
+    } else if (adminMode && act.type === "fleet_agent_select") {
+      const agentId = clip(act.agentId || act.id, 80);
+      if (agentId) {
+        out.push({
+          type: "fleet_agent_select",
+          agentId,
+          agentName: clip(act.agentName || act.name, 80),
+          label: label || "Sunucu ajanı seçildi"
+        });
+      }
     }
   }
   return out;
@@ -619,7 +679,7 @@ function inferWebSearch(userQuery) {
 const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
 const BRANCH_ACTIONS = new Set(["inspect", "merge_preview", "open_pr"]);
 
-export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, userQuery = "" } = {}) {
+export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, adminMode = false, userQuery = "" } = {}) {
   const raw = String(value || "").trim();
   const inferredSearch = inferWebSearch(userQuery);
   const parsed = extractJsonObject(raw);
@@ -641,7 +701,7 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   }
   const text = parsed.reply.trim();
   const tone = ["teknik", "aciklayici", "ogretici"].includes(parsed.tone) ? parsed.tone : "aciklayici";
-  const uiActions = sanitizeUiActions(parsed.uiActions);
+  const uiActions = sanitizeUiActions(parsed.uiActions, { adminMode: Boolean(adminMode) });
   const blueprint = sanitizeBlueprint(parsed.blueprint);
   const suggestions = sanitizeSuggestions(parsed.suggestions);
   const webSearch = parsed.webSearch && typeof parsed.webSearch.query === "string" && parsed.webSearch.query.trim().length >= 2

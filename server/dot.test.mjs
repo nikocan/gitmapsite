@@ -312,7 +312,7 @@ test("Hatırlatma yerel saat farkını korur ve cihaz teslimini yeniden dener", 
 test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sınırında tutar", async t => {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-dot-"));
   const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: admin.email,
-    SECRET: randomBytes(32).toString("hex"), OPENAI_API_KEY: "", AI_KEY: "", GEMINI_API_KEY: "", GOOGLE_AI_API_KEY: "",
+    SECRET: randomBytes(32).toString("hex"), OPENAI_API_KEY: "", GEMINI_API_KEY: "", GOOGLE_AI_API_KEY: "", GOOGLE_API_KEY: "", AI_KEY: "",
     AI_BASE: "https://router.hostinger.com/v1", TEST_PROVIDER_BASE: "", DOT_POLL_MS: "0" };
   const provider = join(dir, "openai-fixture.mjs");
   writeFileSync(provider, `
@@ -814,6 +814,16 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.ok(adminToolNames.includes("kisisel_ajan_otopilot_kur"));
   assert.ok(adminToolNames.includes("kisisel_ajan_arayuz_gelistir"));
   assert.ok(adminToolNames.includes("kisisel_ajan_paketle_ve_indir"));
+  for (const adminTool of [
+    "sunucu_ajanlari_listele",
+    "sunucu_ajani_sec",
+    "sunucu_ajanina_sor",
+    "sunucu_ajanina_emir_ver",
+    "yonetim_cikti_goster"
+  ]) {
+    assert.ok(!userToolNames.includes(adminTool), "Normal kullanıcı oturumuna sızmamalı: " + adminTool);
+    assert.ok(adminToolNames.includes(adminTool), "Yönetici oturumunda olmalı: " + adminTool);
+  }
 
   // v7.8.0: Yönetici Kullanıcı/Stüdyo modundayken hem yönetim hem kullanıcı tarafını bilmeli; normal kullanıcı sahte workspaceMode ile yetki alamamalı
   await adminLive({ user: admin, body: { screen: "studio", workspaceMode: "musteri" }, params: {}, url: new URL("http://localhost/api/admin/dot/live-token") });
@@ -833,4 +843,72 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.match(userForgedSys, /Gitmapp Asistanısın/);
   assert.ok(!userForgedTools.includes("sla_tara"));
   assert.ok(!userForgedTools.includes("kod_oner"));
+});
+
+test("v7.10.0: activeFleetAgent bağlamı yönetici /chat ve /live-token rotalarına aktarılır; normal kullanıcıda aktarılmaz", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY,title TEXT);
+    CREATE TABLE user_keys(user_id TEXT, provider TEXT, enc TEXT, PRIMARY KEY(user_id, provider));
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(other.id, other.email, 1);
+
+  const routes = new Map();
+  const capturedSystem = [];
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); };
+
+  registerDot({
+    db,
+    need,
+    route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: () => [],
+    geminiKeys: () => ["gem-key-2"],
+    geminiBaseUrl: () => "https://mock-gemini.example",
+    model: () => "gpt-realtime-2.1",
+    interval: 0,
+    clock: () => start,
+    isAdmin: user => user?.id === admin.id,
+    encKey: v => "e:" + v,
+    decKey: v => v.slice(2),
+    chatDot: async (_u, msgs) => {
+      capturedSystem.push({ kind: "user", system: msgs[0].content });
+      return JSON.stringify({
+        reply: "Üye testi",
+        uiActions: [{ type: "admin_command_output", kind: "report", title: "Sızmamalı" }]
+      });
+    },
+    adminChatDot: async (_u, msgs) => {
+      capturedSystem.push({ kind: "admin", system: msgs[0].content });
+      return JSON.stringify({
+        reply: "Yönetici yanıtı hazır.",
+        uiActions: [{ type: "fleet_agent_select", agentId: "ecza-oti", agentName: "EczaB2B · Oti" }]
+      });
+    },
+    getFleetAgentSummary: id => id === "ecza-oti" ? { id: "ecza-oti", name: "EczaB2B", assistantName: "Oti", online: true } : null,
+    listFleetAgents: () => [{ id: "ecza-oti", name: "EczaB2B", app: { assistant: "Oti" }, online: true, counts: { open: 1 } }],
+    userPrefix: "/api/dot"
+  });
+
+  const adminChat = await routes.get("POST /api/admin/dot/chat")({
+    user: admin,
+    body: { id: "adm-chat-0001", text: "Oti durumunu incele", fleetAgentId: "ecza-oti", screen: "yonetim-komuta" },
+    params: {},
+    url: new URL("http://localhost/api/admin/dot/chat")
+  });
+  assert.equal(adminChat.uiActions[0].type, "fleet_agent_select");
+  assert.match(capturedSystem[0].system, /EczaB2B/);
+  assert.match(capturedSystem[0].system, /Oti/);
+
+  const userChat = await routes.get("POST /api/dot/chat")({
+    user: other,
+    body: { id: "usr-chat-0001", text: "Merhaba", fleetAgentId: "ecza-oti" },
+    params: {},
+    url: new URL("http://localhost/api/dot/chat")
+  });
+  assert.equal((userChat.uiActions || []).length, 0);
+  assert.doesNotMatch(capturedSystem[1].system, /ecza-oti/);
 });

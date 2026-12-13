@@ -3068,17 +3068,39 @@ function studioMediaFits(project,media=project.media||[]){
  const extra=[...new Set(media.map(m=>m.url).filter(url=>typeof url==="string"&&url.startsWith("data:")&&!resolved.includes(url)))].reduce((n,url)=>n+url.length,0);
  return resolved.length+extra<=1500000&&new TextEncoder().encode(JSON.stringify({...project,media})).length<=2500000;
 }
-function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur"}){
+function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur",liveDot=true,livePersona="",liveFleetAgentId=""}){
+ const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
+ useEffect(()=>{
+  if(!liveDot)return;
+  const onLive=e=>setDotLive(e?.detail||null);
+  addEventListener("gm:dot-live-state",onLive);
+  return()=>removeEventListener("gm:dot-live-state",onLive);
+ },[liveDot]);
  const showStop=busy&&!dockStop;
  const canQueue=busy&&dockStop&&queueable&&!disabled;
  const label=showStop?stopLabel:canQueue?"Sıraya ekle":sendLabel;
  const btnDisabled=showStop?false:(busy&&dockStop?!canQueue:disabled);
+ const isLiveActive=!!(dotLive&&dotLive.open&&!dotLive.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
+ const openLiveDot=e=>{
+  window.GitmappDotAudio?.unlock?.();
+  dispatchEvent(new CustomEvent("gm:dot-open",{
+   detail:{
+    dock:true,
+    autoVoice:true,
+    liveSideChat:true,
+    persona:livePersona||undefined,
+    fleetAgentId:liveFleetAgentId||undefined,
+    trigger:e?.currentTarget
+   }
+  }));
+ };
  return html`<div class="prompt-editor-actions">
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
+  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Canlı Dot sohbeti açık":"Canlı Dot sohbeti başlat"} title=${isLiveActive?"Canlı konuşma aktif · Yanda açık":"Canlı sesli sohbete hemen başla"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
   <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}

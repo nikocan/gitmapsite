@@ -71,6 +71,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
 
     const adminCore = [
       { id: "yonetim", label: "Yönetim Merkezi", icon: "shield", active: view === "yonetim" },
+      { id: "yonetim-komuta", label: "Yönetim Komuta", icon: "sparkles", active: view === "yonetim-komuta" },
       { id: "siparisler", label: "Siparişler", icon: "inbox", active: view === "siparisler" },
       { id: "kullanicilar", label: "Kullanıcılar", icon: "users", active: view === "kullanicilar" },
       { id: "yonetim-projeler", label: "Projeler", icon: "folder", active: view === "yonetim-projeler" },
