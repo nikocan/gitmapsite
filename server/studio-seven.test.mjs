@@ -77,7 +77,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
     first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
-  assert.equal(info.width,width);assert.match(info.count,/501/);assert.equal(info.overflow,0);
+  assert.equal(info.width,width);assert.match(info.count,/508/);assert.equal(info.overflow,0);
   assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
@@ -117,6 +117,26 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
    if(title==="Tasarım")await until("document.querySelector('.spectrum-studio[data-view=design].workspace-open')");
    await wait(100);
+   assert.deepEqual(errors,[]);
+  }
+  if(width===1440||width===390){
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?showcase="+width+"#magaza"});
+   await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
+   await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
+   assert.equal(await js("document.querySelector('.sv-detail').scrollWidth<=document.querySelector('.sv-detail').clientWidth+1"),true);
+   if(await js("Boolean(document.querySelector('.sv-detail .sv-play'))"))await js("document.querySelector('.sv-detail .sv-play').click()");
+   await until("document.querySelector('.sv-detail .sv-stage iframe')?.srcdoc.includes('<button')");
+   await js("document.querySelector('.sv-detail .sv-back').click()");
+   await until("!document.querySelector('.sv-detail[open]') && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
+   await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
+   await js("document.querySelector('.sv-detail .sv-launch').click()");
+   await until("document.querySelector('.spectrum-studio.workspace-open') && document.querySelector('#studio-output iframe')");
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?templates="+width+"#sablonlar"});
+   await until("location.search==='?templates="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card') && document.querySelector('.tpl-catalog .tp-grid')");
+   assert.equal(await js("document.querySelectorAll('.sv-gallery [data-design]').length"),7);
+   assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
    assert.deepEqual(errors,[]);
   }
   if([1440,834,390].includes(width)){
