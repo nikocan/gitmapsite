@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="spectrum/seven-base.css?v=7.9.1">
 <link rel="stylesheet" href="catalog/gallery.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
-<link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
+<link rel="stylesheet" href="catalog/image-workspace.css?v=8.8.0">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/conversation-shell.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.39.3">
@@ -77,7 +77,7 @@
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
-<script src="catalog/image-workspace.js?v=6.33.12"></script>
+<script src="catalog/image-workspace.js?v=8.8.0"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
@@ -106,7 +106,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=8.7.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=8.8.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -146,13 +146,13 @@
 <script src="spectrum/connect-pane.js?v=8.0.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/studio-web-intent.js?v=8.3.2"></script>
-<script src="spectrum/right-web-panel.js?v=8.3.2"></script>
+<script src="spectrum/right-web-panel.js?v=8.8.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=8.7.2"></script>
+<script src="spectrum/dot.js?v=8.8.0"></script>
 <script src="spectrum/field-sales.js?v=7.12.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -246,8 +246,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.7.2";
+const VERSION="8.8.0";
 const CHANGELOG=[
+ {v:"8.8.0",date:"2026-12-14",items:["Asistanın Web sekmesinde canlı sayfayı aç, görseli seç ve doğrudan Görsel Atölyesi’ne indir.","Atölyede görseli iyileştir, üçlü görsellerde sol, orta veya sağ bölümü seçip açıklama veya plan iste, mobil uygulama ya da web arayüzü oluştur."]},
  {v:"8.7.2",date:"2026-12-14",items:["Sayfa yenilenirken üst çubuktaki ilk asistan dokunuşu artık hesap yüklenene kadar korunur. İkinci dokunuş bekleyen isteği iptal eder; hesap değişince eski istek taşınmaz.","Canlı sesli konuşmada kullanıcının tamamlanan sözleri artık sohbet geçmişine bir kez kaydedilir. Ara tanıma metinleri son metne eklenmez; kapatırken eldeki konuşma bölümü korunur.","Sesli görüşmede sayfa bağlamı güncellemeleri sıraya alınır. Devam eden model yanıtı, araç işlemi ve ses çıkışı bitmeden bağlam gönderilmez; en son ekran bilgisi sonraki güvenli noktada aktarılır.","Ses sağlayıcısı bağlantıyı kapatırsa devam eden yedek sesli yanıt da durdurulur. Önceki görüşmenin geç olayları yeni görüşmeyi etkileyemez."]},
  {v:"8.7.1",date:"2026-12-14",items:["Geçmişinde sesli yanıt bulunan sohbetlerde asistan açılırken ekranın boşalmasına yol açan eski ikon çağrısı düzeltildi. Sesli mesajlarda ortak Aurora simgesi kullanılıyor.","Kayıtlı sesli ve yazılı sohbetle açılış, kapatıp yeniden açma ve sayfa yenileme kontrolleri eklendi."]},
  {v:"8.7.0",date:"2026-12-13",items:["Gitmapp Live yenilendi: küçük ve büyük Aurora ışık küreleri, işe göre renkler, üç boyutlu geçiş simgesi ve taşınabilir net konuşma penceresi.","Telefon tarzı Başlat, Duraklat, Devam et ve Bitir kontrolleri; açılışta kısa sesli karşılama ve kesintisiz yazılı/sesli görünüm geçişi eklendi.","Ses oturumu kapatılınca eski yanıtlar, mikrofon izinleri ve yeniden bağlantılar artık oturumu yeniden açmaz. Sessiz kalan konuşma ve mikrofon için süreli kurtarma; iPad ses engeli için görünür yeniden açma eklendi."]},
@@ -1681,7 +1682,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=8.6.2"></script>
 <script src="spectrum/seven-tools.js?v=8.6.2"></script>
-<script src="spectrum/seven-studio.js?v=8.6.1"></script>
+<script src="spectrum/seven-studio.js?v=8.8.0"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>
 <script src="spectrum/seven-pages.js?v=8.7.0"></script>
 <script>
@@ -2567,6 +2568,16 @@ function App(){
  });
  const studioNavigation=useRef(0);
  const dotStudio={
+  importWebImage:async(file,signal)=>{
+   const active=viewRef.current, session=window.__gmStudio?.dotSession;
+   const image=await prepImage(file,2560);
+   if(signal.aborted||active!==viewRef.current||session!==window.__gmStudio?.dotSession)return false;
+   if(active==="studio"){
+    if(!await window.__gmStudio?.acceptWorkshopImage?.(image))return false;
+   }else{setIncoming({workshopImage:image});setView("studio")}
+   setRightWebOpen(false);setCur(null);setCp(false);
+   return true;
+  },
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
    return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
   describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
@@ -2983,6 +2994,12 @@ function App(){
    onStudioPower=${triggerStudioPower}
   />
   <${RightWebPanel} open=${rightWebOpen} onClose=${closeRightPanel} panelIntent=${panelIntent} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+   if(payload.workshopImage){
+    if(viewRef.current==="studio"){
+     if(!await window.__gmStudio?.acceptWorkshopImage?.(payload.workshopImage))return false;
+    }else{setIncoming(payload);setView("studio")}
+    setRightWebOpen(false);setCur(null);setCp(false);return true;
+   }
    if(payload.webMedia){
     if(viewRef.current==="studio"){
      if(window.__gmStudio?.acceptWebMedia?.(payload.webMedia)!==true)return false;

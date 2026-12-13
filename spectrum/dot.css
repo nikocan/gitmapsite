@@ -629,6 +629,11 @@ textarea.gm-dot-field{resize:vertical}
  position:fixed;z-index:430;width:76px;height:76px;min-width:76px;min-height:76px;padding:0;border:0;border-radius:50%;
  display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--spectrum-text,#eef3ff);touch-action:none
 }
+/* After a workshop import, leave the notification prompt and its close button reachable. */
+.mh-card ~ .gm-dot-orb-wrap .gm-dot-mini-orb{z-index:57}
+@media(min-width:821px){
+ .mh-card:has(~ .gm-dot-orb-wrap){right:112px}
+}
 .gm-dot-mini-orb:focus-visible{outline:2px solid var(--spectrum-focus,#80bbff);outline-offset:5px}
 .gm-dot-mini-label{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:150px;white-space:nowrap;
  font:500 11px/1.5 system-ui;padding:3px 8px;border-radius:10px;background:var(--spectrum-panel,#151f31);color:var(--spectrum-text,#eef3ff);pointer-events:none}
@@ -689,3 +694,15 @@ textarea.gm-dot-field{resize:vertical}
 }
 
 .gm-dot-live-mode:not(.is-canvas)[data-history="false"]{height:min(620px,calc(var(--vvh,var(--app-h)) - 36px - var(--safe-b,0px)))}
+
+.gm-dot .gm-dot-web-frame{height:clamp(280px,50dvh,720px);background:white}
+.gm-dot-web-pick,.gm-dot-web-images{display:flex;align-items:center;gap:8px;padding:8px 0;min-width:0}
+.gm-dot-web-pick{flex-wrap:wrap;justify-content:space-between}
+.gm-dot-web-pick>div{display:grid;gap:3px;flex:1 1 105px;min-width:0;overflow-wrap:anywhere}
+.gm-dot-web-pick small{color:var(--d-mut)}
+.gm-dot-web-images{overflow-x:auto;overscroll-behavior:contain}
+.gm-dot-web-images button{flex:none;padding:2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer}
+.gm-dot-web-images button[aria-pressed=true]{border-color:var(--d-acc)}
+.gm-dot-web-images button:focus-visible{outline:2px solid currentColor}
+.gm-dot-web-images img{display:block;width:84px;height:64px;object-fit:cover;border-radius:8px}
+.gm-dot-web-photo{display:block;width:100%;max-height:50dvh;object-fit:contain}

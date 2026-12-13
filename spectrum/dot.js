@@ -751,6 +751,7 @@
         skills: RECOMMENDED_SKILL_CHIPS.map(s => s.id),
         prompt: "", variantIdx: 0, device: "desktop", inspectMode: false, selectedSection: "", designNote: ""
       }));
+      const blueprintFrame = useRef(null);
       const [webState, setWebState] = useState({ query: "", url: "", loading: false, results: [], selectedUrl: "", previewHtml: "", liveMeta: null, note: "", error: "" });
       const [branchState, setBranchState] = useState({ appId: "", source: "auto", loading: false, data: null, selected: [], mergePreview: null, prTitle: "", prBody: "", prCreating: false, merging: false, confirmMerge: false, error: "", success: "" });
       const [notesState, setNotesState] = useState({ loading: false, items: [], title: "", body: "", saving: false, error: "" });
@@ -851,6 +852,7 @@
       }, [draft, pending, status, speechActive]);
       useEffect(() => {
         const onFrameMsg = ev => {
+          if (!blueprintFrame.current || ev.source !== blueprintFrame.current.contentWindow) return;
           const d = ev?.data;
           if (!d || d.type !== "gm-dot-select-section" || !d.section) return;
           setActiveBlueprint(prev => ({ ...prev, selectedSection: String(d.section || ""), inspectMode: true }));
@@ -2320,70 +2322,116 @@
         }
       };
 
-      const webRequest = useRef(0);
+      const screenshotInput = useRef(null);
+      const webRequest = useRef(0), webFrame = useRef(null), webTransfer = useRef(null);
+      const address = value => window.GitmappStudioWeb?.publicAddress(value) || "";
+      const [pickImages, setPickImages] = useState(true);
+      const [transferring, setTransferring] = useState(false);
+      const resetWeb = { previewHtml:"", selectedUrl:"", liveMeta:null, error:"", blank:false, image:null, images:[], loading:true };
+      const cancelTransfer = () => {
+        webTransfer.current?.abort();
+        webTransfer.current = null;
+        setTransferring(false);
+      };
+      useEffect(() => () => { webRequest.current++; webTransfer.current?.abort(); }, []);
       const previewWebUrl = async targetUrl => {
-        const cleanUrl = String(targetUrl || "").trim();
-        if (!/^https?:\/\//i.test(cleanUrl)) return;
+        const cleanUrl = address(targetUrl);
+        if (!cleanUrl) return;
+        cancelTransfer();
         const ticket = ++webRequest.current;
-        setWebState(s => ({ ...s, selectedUrl: cleanUrl, previewHtml:"", liveMeta:null, loading: true, error: "" }));
+        setWebState(s => ({ ...s, ...resetWeb, selectedUrl:cleanUrl }));
         try {
-          let htmlDoc = "";
-          let meta = null;
-          if (user?.id) {
-            try {
-              const exp = await api("POST", "/api/explorer/live", { url: cleanUrl, device: "desktop" }, lifetime.current?.signal);
-              if (exp?.html) htmlDoc = exp.html;
-              meta = { title: exp?.title || "", summary: exp?.summary || "", palette: exp?.palette || exp?.designProfile?.palette || [] };
-            } catch { }
-          }
-          if(ticket!==webRequest.current)return;
-          if (!htmlDoc && endpoint) {
-            try {
-              const ver = await request("POST", "/verify-live", { url: cleanUrl });
-              meta = { ...(meta || {}), title: meta?.title || cleanUrl, summary: ver?.summary || "", ok: ver?.ok, status: ver?.status };
-            } catch { }
-          }
-          if(ticket!==webRequest.current)return;
-          if (!htmlDoc) {
-            const safeTitle = escHtml(meta?.title || cleanUrl);
-            const safeSum = escHtml(meta?.summary || "Sayfa bilgileri incelendi. Not ekleyip Stüdyo’ya referans olarak aktarabilirsin.");
-            const palette = (meta?.palette || ["#38bdf8", "#6366f1", "#0f172a"]).slice(0, 4);
-            htmlDoc = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>body{margin:0;padding:18px;font-family:system-ui,sans-serif;background:#0e1422;color:#eef3ff} .card{padding:16px;border-radius:14px;background:#161f33;border:1px solid #2a3752} .sw{display:flex;gap:6px;margin-top:12px} .sw i{display:inline-block;width:20px;height:20px;border-radius:6px} small{opacity:.75;word-break:break-all}</style></head><body><div class="card"><small>${escHtml(cleanUrl)}</small><h2 style="margin:6px 0 8px;font-size:17px">${safeTitle}</h2><p style="margin:0;opacity:.88;font-size:13px">${safeSum}</p><div class="sw">${palette.map(c => `<i style="background:${escHtml(c)}"></i>`).join("")}</div></div></body></html>`;
-          }
+          const exp = await api("POST", "/api/explorer/live", { url:cleanUrl, device:matchMedia("(max-width:600px)").matches ? "mobile" : "desktop" }, lifetime.current?.signal);
+          if (ticket !== webRequest.current) return;
+          const page = exp?.page ?? exp;
+          if (typeof page?.html !== "string" || !page.html.trim()) throw new Error("Site önizlemeye içerik göndermedi.");
           window.GitmappDotAudio?.cue?.("preview");
-          setWebState(s => ({ ...s, loading: false, selectedUrl: cleanUrl, previewHtml: htmlDoc, liveMeta: meta }));
+          setWebState(s => ({ ...s, loading:false, selectedUrl:address(page.finalUrl) || cleanUrl, previewHtml:page.html,
+            liveMeta:{ title:page.title, summary:page.description || page.summary } }));
         } catch (err) {
-          if(ticket!==webRequest.current)return;
-          setWebState(s => ({ ...s, loading: false, error: err?.message || "Sayfa önizlenemedi." }));
+          if (ticket !== webRequest.current) return;
+          setWebState(s => ({ ...s, loading:false, error:err.message || "Sayfa önizlenemedi." }));
         }
       };
+      const configurePicker = () => webFrame.current?.contentWindow?.postMessage({ gm:"explorer-cmd", cmd:"workshop-mode", on:pickImages }, "*");
+      useEffect(() => { configurePicker(); }, [pickImages]);
+      useEffect(() => {
+        const receive = event => {
+          const d = event.data;
+          if (!webFrame.current || event.source !== webFrame.current.contentWindow || d?.gm !== "explorer" || !webState.previewHtml) return;
+          if (d.type === "nav" && address(d.url)) { void previewWebUrl(d.url); return; }
+          if (address(d.url) !== webState.selectedUrl) return;
+          if (d.type === "ready") configurePicker();
+          if (d.type === "runtime-status" && ["ready","error","blank"].includes(d.status))
+            setWebState(s => ({ ...s, blank:d.status !== "ready" }));
+          if (d.type === "workshop-image" && pickImages && !webTransfer.current) {
+            const url = address(d.imageUrl);
+            setWebState(s => ({ ...s, image:url ? { url, title:String(d.label || "Web görseli").slice(0,80) } : null,
+              error:url ? "" : "Bu görselin açık adresi yok. Atölye’ye ekran görüntüsü yükleyebilirsin." }));
+          }
+        };
+        addEventListener("message", receive);
+        return () => removeEventListener("message", receive);
+      }, [webState.previewHtml, webState.selectedUrl, pickImages]);
+
+      async function downloadToWorkshop(localFile = null) {
+        const image = webState.image;
+        if ((!localFile && !address(image?.url)) || webTransfer.current) return;
+        const task = new AbortController();
+        webTransfer.current = task;
+        setTransferring(true);
+        setWebState(s => ({ ...s, error:"" }));
+        try {
+          let file = localFile;
+          if (!file) {
+            const result = await api("POST","/api/explorer/reference-image",{ url:image.url },task.signal);
+            if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(result?.data || "")) throw new Error("Görsel alınamadı.");
+            const blob = await (await fetch(result.data, { signal:task.signal })).blob();
+            if (task.signal.aborted) return;
+            file = new File([blob], image.title || "Web görseli", { type:blob.type });
+          }
+          if (file.size > 12000000 || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error("12 MB altında JPG, PNG, GIF veya WebP seç.");
+          if (await studioBridge.importWebImage(file, task.signal) && !task.signal.aborted) {
+            onEvent?.("web-workshop");
+            setMinimized(true);
+          }
+        } catch (err) {
+          if (!task.signal.aborted) setWebState(s => ({ ...s, error:err.message || "Görsel alınamadı. Ekran görüntüsü yükleyebilirsin." }));
+        } finally { if (webTransfer.current === task) cancelTransfer(); }
+      }
 
       const runWebSearch = async (rawQuery, explicitUrl = "") => {
         const qTxt = String(rawQuery ?? webState.query ?? "").trim();
-        const urlOverride = String(explicitUrl || (/^https?:\/\//i.test(qTxt) ? qTxt : "")).trim();
+        const urlOverride = address(explicitUrl || qTxt);
         if (!qTxt && !urlOverride) return;
         setCanvasTab("web");
         setCanvasOpen(true);
         setMobilePane("canvas");
+        cancelTransfer();
         const ticket = ++webRequest.current;
-        setWebState(s => ({ ...s, query: qTxt || urlOverride, results:[], selectedUrl:"", previewHtml:"", liveMeta:null, loading: true, error: "" }));
+        setWebState(s => ({ ...s, ...resetWeb, query:qTxt || urlOverride, results:[] }));
         try {
-          let sources = [];
-          if (qTxt && !/^https?:\/\//i.test(qTxt)) {
-            const res = await api("POST", "/api/research/web", { query: qTxt }, lifetime.current?.signal);
-            sources = Array.isArray(res?.sources) ? res.sources : [];
+          const intent = window.GitmappStudioWeb?.detectIntent(qTxt);
+          const imageQuery = urlOverride ? /\.(png|jpe?g|webp|gif)(?:[?#]|$)/i.test(urlOverride)
+            : intent?.kind === "images" || window.GitmappStudioWeb?.isImageSearchQuery(qTxt);
+          if (urlOverride && !imageQuery) return previewWebUrl(urlOverride);
+          const res = urlOverride ? {images:[{url:urlOverride,title:"Web görseli"}]}
+            : await api("POST", "/api/research/web", { query:qTxt, type:imageQuery ? "images" : "web" }, lifetime.current?.signal);
+          if (ticket !== webRequest.current) return;
+          const results = window.GitmappStudioWeb.normalizeResearch({ ...res, query:qTxt });
+          if (results?.images?.length) {
+            setWebState(s => ({ ...s, loading:false, images:results.images, image:results.images[0] }));
+            return;
           }
-          if(ticket!==webRequest.current)return;
-          sources=sources.filter(r=>/^https?:\/\//i.test(r?.url));
-          const firstUrl = urlOverride || sources[0]?.url || "";
-          setWebState(s => ({ ...s, results: sources, selectedUrl: firstUrl, loading: !!firstUrl, error: !firstUrl && !sources.length ? "Sonuç bulunamadı; başka bir arama dene." : "" }));
-          if (firstUrl) await previewWebUrl(firstUrl);
-          else setWebState(s => ({ ...s, loading: false }));
+          const sources = results?.sources || [];
+          setWebState(s => ({ ...s, results:sources, loading:!!sources.length,
+            error:sources.length ? "" : results?.error || "Sonuç bulunamadı. Başka bir arama dene." }));
+          if (sources.length) await previewWebUrl(sources[0].url);
         } catch (err) {
-          if(ticket!==webRequest.current)return;
-          setWebState(s => ({ ...s, loading: false, error: err?.message || "Canlı web araması yapılamadı." }));
+          if (ticket === webRequest.current) setWebState(s => ({ ...s, loading:false, error:err.message || "Canlı web araması yapılamadı." }));
         }
       };
+
 
       const loadBranches = async (appIdOverride = "", sourceOverride = "") => {
         const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
@@ -2569,6 +2617,10 @@
       const sendTextContent = async (rawText, fromSpeech = false) => {
         const text = String(rawText || "").trim();
         if (!text) return;
+        if (canvasOpen && canvasTab==="web" && webState.image && /^(?:(?:bu|seçili) )?(?:görseli |resmi )?(?:indir|atölyeye (?:al|aktar|gönder))[.!]?$/u.test(text.toLocaleLowerCase("tr-TR"))) {
+          if (draft.trim()===text) setDraft("");
+          return downloadToWorkshop();
+        }
         const replyTicket = callGate.current.token;
         window.GitmappDotAudio?.unlock?.();
         const control = window.GitmappStudioControls?.parse(text);
@@ -3674,7 +3726,7 @@
                 </div>
                 <div class="gm-dot-preview-stage">
                   <iframe class=${"gm-dot-preview-frame" + (activeBlueprint.device === "tablet" ? " is-tablet" : activeBlueprint.device === "mobile" ? " is-mobile" : "")}
-                    sandbox="allow-scripts" title="Canlı tasarım önizlemesi"
+                    ref=${blueprintFrame} sandbox="allow-scripts" title="Canlı tasarım önizlemesi"
                     srcdoc=${buildBlueprintPreviewHtml(activeBlueprint, curVariant, activeBlueprint.inspectMode, activeBlueprint.selectedSection, activeBlueprint.designNote)}></iframe>
                 </div>
                 <div class="gm-dot-variant-row" role="group" aria-label="Tasarım yönleri">
@@ -3728,6 +3780,13 @@
                     onInput=${e => setWebState(s => ({ ...s, query: e.target.value }))}/>
                   <button type="submit" class="gm-dot-b is-pri" disabled=${webState.loading}>${webState.loading ? "Aranıyor…" : "Ara"}</button>
                 </form>
+                <input type="file" hidden ref=${screenshotInput} aria-label="Web ekran görüntüsü" accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange=${e=>{const file=e.currentTarget.files[0];e.currentTarget.value="";if(file)void downloadToWorkshop(file)}}/>
+                <div class="gm-dot-actions">
+                  <button type="button" class="gm-dot-b" disabled=${transferring||webState.loading} onClick=${()=>screenshotInput.current?.click()}>
+                    <${Icon} n="upload" s=${14}/> Ekran görüntüsünü Atölye’de aç
+                  </button>
+                </div>
                 ${webState.error && html`<p class="gm-dot-muted" role="alert">${webState.error}</p>`}
                 ${webState.results.length > 0 && html`<div class="gm-dot-canvas-group night-results" role="group" aria-label="Arama sonuçları">
                   ${webState.results.slice(0, 5).map((r, rIdx) => html`<button type="button" key=${r.url || rIdx}
@@ -3737,14 +3796,32 @@
                       ${r.snippet && html`<span>${r.snippet}</span>`}
                     </button>`)}
                 </div>`}
-                ${webState.previewHtml && html`<div class="gm-dot-card">
-                  <div class="gm-dot-card-hd">
-                    <b>Canlı Sayfa Önizlemesi</b>
-                    ${webState.selectedUrl && html`<a href=${webState.selectedUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>`}
-                  </div>
-                  <div class="gm-dot-preview-stage">
-                    <iframe class="gm-dot-preview-frame" sandbox="allow-same-origin" title="Web arama sayfa önizlemesi" srcdoc=${webState.previewHtml}></iframe>
-                  </div>
+                ${webState.blank && html`<p class="gm-dot-muted" role="alert">Site önizlemede görüntülenemedi. Yeni sekmede açıp ekran görüntüsünü Atölye’ye yükleyebilirsin.</p>`}
+                ${!webState.loading && !webState.previewHtml && webState.selectedUrl && html`<div class="gm-dot-actions">
+                  <a href=${webState.selectedUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>
+                  <button type="button" class="gm-dot-b" onClick=${()=>previewWebUrl(webState.selectedUrl)}>Tekrar dene</button>
+                  ${!user?.id && html`<button type="button" class="gm-dot-b" onClick=${()=>openAuth?.("Web önizlemesi için giriş yap.")}>Giriş yap</button>`}
+                </div>`}
+                ${webState.images?.length > 0 && html`<div class="gm-dot-web-images" role="group" aria-label="Görsel sonuçları">
+                  ${webState.images.map(item => html`<button type="button" key=${item.url} aria-pressed=${item.url===webState.image?.url} disabled=${transferring}
+                    onClick=${()=>setWebState(s=>({...s,image:item,error:""}))}><img loading="lazy" referrerPolicy="no-referrer" src=${item.thumbnail || item.url} alt=${item.title || "Görsel"}/></button>`)}
+                </div>`}
+                ${(webState.previewHtml || webState.image) && html`<div class="gm-dot-card">
+                  ${webState.previewHtml && html`<div class="gm-dot-card-hd">
+                    <button type="button" class="gm-dot-chip-btn" aria-pressed=${pickImages} disabled=${transferring}
+                      onClick=${()=>{setPickImages(v=>!v);setWebState(s=>({...s,image:null}))}}>${pickImages ? "Görsel seçimi açık" : "Görsel seç"}</button>
+                    <a href=${webState.selectedUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>
+                  </div>`}
+                  ${webState.image && html`<div class="gm-dot-web-pick" aria-live="polite">
+                    <div><b>${webState.image.title || "Seçili görsel"}</b>
+                    <small>${[new URL(webState.image.url).hostname,webState.image.credit,webState.image.license].filter(Boolean).join(" · ")}</small></div>
+                    <button type="button" class="gm-dot-b is-pri" disabled=${transferring} onClick=${()=>downloadToWorkshop()}><${Icon} n="download" s=${15}/> ${transferring?"Alınıyor…":"İndir ve Atölye’de aç"}</button>
+                  </div>`}
+                  ${webState.previewHtml ? html`<div class="gm-dot-preview-stage">
+                    <iframe key=${webState.selectedUrl} ref=${webFrame} onLoad=${configurePicker} class="gm-dot-preview-frame gm-dot-web-frame" sandbox="allow-scripts" referrerPolicy="no-referrer" title="Web arama sayfa önizlemesi" srcDoc=${webState.previewHtml}></iframe>
+                  </div>` : html`<img class="gm-dot-web-photo" referrerPolicy="no-referrer" src=${webState.image.url} alt=${webState.image.title || "Seçili görsel"}/>`}
+                  ${webState.previewHtml && html`<div>
+
                   <textarea class="gm-dot-field" aria-label="Web araştırma notu" rows="2" placeholder="Bu siteden beğendiğin tasarım, düzen veya içerik notunu yaz…"
                     value=${webState.note} onInput=${e => setWebState(s => ({ ...s, note: e.target.value }))}></textarea>
                   <div class="gm-dot-actions">
@@ -3755,6 +3832,7 @@
                       prompt: `Referans web sayfası: ${webState.selectedUrl || webState.query}. ${webState.liveMeta?.summary || ""} ${webState.note ? "Notum: " + webState.note : "Bu sayfadaki görsel kalite ve yapıyı esas alarak özgün bir web projesi geliştir."}`
                     })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Bu Referansla Devam Et</button>
                   </div>
+                  </div>`}
                 </div>`}
               `}
               ${canvasTab === "branches" && html`
