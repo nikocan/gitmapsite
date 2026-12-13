@@ -78,8 +78,8 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await call("Emulation.setDeviceMetricsOverride",{width,height,mobile:touch,deviceScaleFactor:1});
   await call("Emulation.setTouchEmulationEnabled",{enabled:touch,maxTouchPoints:touch?5:1});
   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?device="+width+"#ana"});
-  await until("location.search==='?device="+width+"' && document.querySelector('.sv-next')");
-  await wait(300);
+  // The first 26 local cards already paginate. Wait for the ten catalog layouts too.
+  await until("location.search==='?device="+width+"' && document.querySelector('.sv-next')?.innerText.endsWith('18 / 36')");
   const info=await js(`(()=>{
    const q=s=>document.querySelector(s),rect=s=>q(s).getBoundingClientRect();
    return {width:innerWidth,count:q(".sv-next").innerText,overflow:document.documentElement.scrollWidth-innerWidth,columns:getComputedStyle(q(".sv-grid")).gridTemplateColumns.split(" ").length,
@@ -105,6 +105,18 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('Başabaş ROAS')");
   await js("document.querySelector('.sv-detail header button').click()");
   await until("!document.querySelector('.sv-detail')");
+  if(width===1440||width===390){
+   const ids=await js("[...document.querySelectorAll('.sv-grid article')].map(card=>card.dataset.design)");
+   assert.equal(new Set(ids).size,13);
+   for(const id of ids){
+    if(id==="commerce-ads")continue;
+    assert.match(id,/^(kare-studio|commerce-[a-z]+)$/);
+    await js("document.querySelector('[data-design="+id+"] .sv-card').click()");
+    await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('gitmapp-demo') && document.querySelector('.sv-detail .sv-launch:enabled')");
+    await js("document.querySelector('.sv-detail header button').click()");
+    await until("!document.querySelector('.sv-detail')");
+   }
+  }
   await js("[...document.querySelectorAll('.sv-filters button')].find(b=>b.textContent==='Öne çıkanlar').click()");
   await until("document.querySelectorAll('.night-deck article').length===6");
   await js("document.querySelector('.night-deck .sv-card').click()");
