@@ -1,7 +1,30 @@
 /* Gitmapp Studio 7 | Gallery sources and editable workspaces. */
 (function(root){
 "use strict";
-const collection=root.GitmappProjects?.projects||[];
+const collection=root.GitmappEditions?.entries||[];
+const archive=root.GitmappProjects?.projects||[];
+const topics=["E-ticaret","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
+function topicMatch(d,type){
+ const sector=fold(d.sector);
+ if(type==="E-ticaret")return /magaza|e-ticaret|dijital satis|kozmetik|alisveris/.test(sector);
+ if(type==="Araçlar")return d.type==="Panel"||["studio","notes","board","ledger"].includes(d.design?.layout);
+ if(type==="Tanıtım")return /tanitim|mimarlik|portfoy/.test(sector)||d.id==="run";
+ return sector.includes(fold(type));
+}
+// Resolve filters first so that a specific search can still find a saved colour or device variant.
+function distinct(cards,front){
+ const used=new Set();
+ return cards.filter(d=>{
+  if(front&&!(d.demo||d.featured||d.design))return false;
+  const family=d.sectorEntry?"sector-"+d.sectorEntry.sector.id:
+   d.template?"template-"+d.template.id.replace(/-(atelier|noir|ivory|studio)$/,""):
+   front&&d.design?"layout-"+d.design.layout:d.id;
+  const keys=[family,"name-"+fold(d.name).replace(/[^a-z0-9]/g,"")];
+  if(d.cover&&!d.sectorEntry)keys.push("cover-"+d.cover);
+  if(keys.some(k=>used.has(k)))return false;
+  keys.forEach(k=>used.add(k));return true;
+ });
+}
 const featured=[
  ["mint","Mint","Finans","Mobil","#bce585","Harcama analizi","Kartlar","Hesap hareketleri"],
  ["forma","Forma","Mimarlık","Web","#cdb697","Projeler","Hizmetler","İletişim"],
@@ -107,6 +130,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   <button aria-pressed=${appearance==="system"} onClick=${()=>{root.GitmappAppearance.setPreference("system");ref.current.close()}}>${icon("monitor")} Sistem görünümü</button></dialog>`;
  }
  async function source(d,embed=false){
+  if(d.edition)return root.GitmappEditions.build(d.id);
   if(d.night)return root.GitmappProjects.project(d.id);
   if(d.demo){
    const doc=root.GitmappDiscoveryDemos.build(d.id);
@@ -130,7 +154,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const ref=useRef(null),alive=useRef(false);
   const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false),[attempt,retry]=useState(0);
   const initial=d.type==="Mobil"?"phone":"desktop";
-  const [device,setDevice]=useState(d.night?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [device,setDevice]=useState(d.night||d.edition?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
   const [features,setFeatures]=useState(d.features),[accent,setAccent]=useState(d.accent);
   const palette=d.brief?.palette;
   const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
@@ -183,6 +207,9 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  function Cover({item:d,large=false}){
   const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  if(d.edition)return html`<span class="edition-cover" data-format=${d.type} style=${{"--edition":d.accent}}>
+   <img src=${d.cover} alt="" decoding="async"/>${d.type==="Mobil"&&html`<span><strong>${d.name}</strong><small>${d.features.join(" · ")}</small></span>`}
+  </span>`;
   if(d.night)return html`<span class="night-poster" data-kind=${d.type} style=${{"--paper":d.accent,"--ink":d.ink}}>
    <span><b>${d.name}</b><small>${d.category}</small><em>${d.title} ↗</em></span>
    <span class="night-device"><img src=${d.cover} alt="" decoding="async"/><strong>${d.title}</strong><i/><i/></span>
@@ -256,13 +283,16 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    });
    return()=>cancelAnimationFrame(id);
   },[all,issue,back]);
-  const showRail=!only&&!sector&&!query.trim()&&type==="Öne çıkanlar"&&collection.length>0;
-  const sectors=useMemo(()=>[...new Set([...collection,...all].map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
+  const showRail=!curatedOnly&&!only&&!sector&&!query.trim()&&type==="Öne çıkanlar"&&collection.length>0;
+  const sectors=useMemo(()=>[...new Set((curatedOnly?all:[...collection,...archive,...all]).map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
   const results=useMemo(()=>{
    const q=query.trim()?fold(query.trim()).split(/\s+/):null;
-   return (showRail?all:[...collection,...all]).filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
-    (type==="Öne çıkanlar"?(!d.url||only):type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
-  },[all,sector,type,only,query,saved]);
+   const pool=curatedOnly||showRail?all:[...collection,...all,...archive];
+   const filtered=pool.filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
+    (type==="Öne çıkanlar"?(!d.url||only):topics.includes(type)?!d.url&&topicMatch(d,type):
+     type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
+   return only?filtered:distinct(filtered,showRail);
+  },[all,sector,type,only,query,saved,showRail,curatedOnly]);
   function launch(project){
    returnTo={key,route:root.location.hash,id:detail.id,query,searching,sector,type,only,limit};
    open(project);
@@ -271,7 +301,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const next=saved.includes(d.id)?saved.filter(x=>x!==d.id):[...saved,d.id];
    if(store().set(key,next))save(next);else toast("Cihazda kayıt alanı kalmadı.");
   }
-  const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar","Mobil","Web","Panel","Oyun","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
+  const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar",...topics,"Mobil","Web","Panel","Oyun","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
   return html`<section class="sv-gallery" data-curated=${curatedOnly?"true":"false"} aria-label=${curatedOnly?"Yeni etkileşimli şablonlar":"Tasarım galerisi"}>
    <header><h2>${curatedOnly?"Yeni etkileşimli şablonlar":"Keşfet"}</h2><button aria-label="Tasarımlarda ara" aria-expanded=${searching} onClick=${()=>{showSearch(!searching);search("")}}>${icon("search",20)}</button>
    <button aria-label="Kaydedilenler" aria-pressed=${only} onClick=${()=>{setOnly(!only);setType("Öne çıkanlar");setSector("");search("")}}>${icon("bookmark")}<span>Kaydedilenler</span></button></header>
@@ -281,6 +311,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    ${showRail&&html`<${NightRail} select=${select} saved=${saved} toggle=${toggle}/>`}
    ${issue&&html`<button onClick=${()=>retry(attempt+1)}>Katalog yüklenemedi · Tekrar dene</button>`}
    ${!results.length&&html`<p role="status">${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>`}
+   ${showRail&&html`<h3 class="edition-title">Editörün seçkisi <small>${results.length} tasarım</small></h3>`}
    <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
     <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>

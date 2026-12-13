@@ -1746,8 +1746,19 @@ function CrKurgu({scene,out,media,setMedia,toast,auth,need,go}){
    </div></section>`}
  </div>`;
 }
-function KreatorPage({auth,toast,openAuth,go}){
- const u=auth.user;const [tab,setTab]=useState(()=>LS.get("crTab","sahne")||"sahne");useEffect(()=>{LS.set("crTab",tab)},[tab]);
+function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
+ const [anchor,setAnchor]=useState(null),[instruction,revise]=useState(""),[versions,remember]=useState([]),[stage,showStage]=useState(false);
+ const choice=modelChoice(models,auth,modelPreference.choice);
+ const route={provider:choice.provider,model:choice.autoModel?"":choice.model};
+ const ready=!["pending","choose"].includes(choice.provider);
+ const input=useRef(null),generation=useRef(0);
+ const resetDraft=()=>{generation.current++;remember([]);revise("");setOut(null);setMedia([]);setEditId(null);setWhen("");setDesign(null);setMt("yaz");showStage(false);krKey.current=null;setErr("")};
+ const examples=[
+  ["product","Ürün tanıtımı","templates/art/forma-lamp.webp","Yeni koleksiyonumuzdaki masa lambasını sıcak bir ev ortamında tanıtan Instagram gönderisi hazırla."],
+  ["reels","Kısa video","brand/gallery/coffee.webp","Evde soğuk kahve hazırlamayı 15 saniyede gösteren bir Reels senaryosu yaz."],
+  ["carousel","Gezi rehberi","templates/art/rota.webp","Ege kıyılarında üç günlük bir gezi için beş kartlık bir rota hazırla."]
+ ];
+ const u=auth.user;const [tab,setTab]=useState("icerik");
  const [brand,setBrand]=useState(()=>LS.get("crBrand",{})||{});useEffect(()=>{LS.set("crBrand",brand)},[brand]);const [brandOpen,setBrandOpen]=useState(false);
  const [scene,setScene]=useState(()=>CR_SCENES.find(s=>s.id===LS.get("crScene","reels"))||CR_SCENES[0]);
  const [topic,setTopic]=useState(""),[pl,setPl]=useState(scene.pl),[tone,setTone]=useState(""),[out,setOut]=useState(null),[busy,setBusy]=useState(""),[err,setErr]=useState("");
@@ -1769,10 +1780,27 @@ function KreatorPage({auth,toast,openAuth,go}){
  const krKey=useRef(null);
  const krSess=(state)=>{const acct=u?.id||"guest";if(!topic.trim())return;if(!krKey.current)krKey.current="kr:"+Date.now().toString(36);const prev=sessList(acct).find(x=>x.key===krKey.current);
   sessPut(acct,{key:krKey.current,kind:"kreator",ws:{kind:"kreator",id:"kreator",label:"Kreatör"},name:prev?.named?prev.name:scShort(topic,46),topic,scene:scene.id,prompt:topic.slice(0,80),status:state,unread:state!=="running"&&document.hidden,note:state==="error"?"Üretilemedi":"",at:Date.now()})};
- useEffect(()=>{const take=()=>{const o=LS.get("crOpen",null);if(!o)return;LS.set("crOpen",null);if(o.topic)setTopic(o.topic);const sc=CR_SCENES.find(x=>x.id===o.scene);if(sc){setScene(sc);setPl(sc.pl)}krKey.current=o.key||null;setTab("icerik")};take();addEventListener("gm:cropen",take);return()=>removeEventListener("gm:cropen",take)},[]);
- const pick=s=>{krKey.current=null;setScene(s);LS.set("crScene",s.id);setPl(s.pl);setTab("icerik");setOut(null);setMedia([]);setEditId(null)};
+ useEffect(()=>{const take=()=>{const o=LS.get("crOpen",null);if(!o)return;resetDraft();LS.set("crOpen",null);if(o.topic)setTopic(o.topic);const sc=CR_SCENES.find(x=>x.id===o.scene);if(sc){setScene(sc);setPl(sc.pl)}krKey.current=o.key||null;setTab("icerik")};take();addEventListener("gm:cropen",take);return()=>removeEventListener("gm:cropen",take)},[]);
+ const pick=s=>{if(busy)return;if((out||media.length)&&!confirm("Sahneyi değiştirirsen bu çalışmanın kaydedilmemiş metin ve medyaları temizlenir. Devam edilsin mi?"))return;resetDraft();setScene(s);LS.set("crScene",s.id);setPl(s.pl);setTab("icerik")};
  const togPl=p=>setPl(x=>x.includes(p)?x.filter(y=>y!==p):[...x,p]);
- const compose=async()=>{if(!need())return;setErr("");setBusy("compose");krSess("running");try{const j=await api("POST","/api/creator/compose",{topic,platforms:pl,tone,brand,scene:scene.n,format:scene.fmt,goal:scene.goal});setOut(j);krSess("done");if(j.credits!=null)auth.patch({credits:j.credits});toast("İçerik hazır · "+j.spent+" kredi")}catch(e){setErr(e.message);krSess("error")}setBusy("")};
+ const compose=async()=>{
+  if(!active||busy||!ready||!pl.length||topic.trim().length<3||!need())return;
+  const ticket=++generation.current,change=instruction.trim();
+  setErr("");setBusy("compose");krSess("running");
+  try{
+   const j=await api("POST","/api/creator/compose",{...route,topic,platforms:pl,tone,brand,scene:scene.n,format:scene.fmt,goal:scene.goal,
+    ...(out&&change?{revision:{request:change,previous:out}}:{})});
+   if(!alive.current)return;
+   if(j.credits!=null)auth.patch({credits:j.credits});
+   if(ticket!==generation.current)return;
+   if(out)remember(list=>[...list.slice(-9),{out,pl,topic,tone,change:change||"Yeniden üret"}]);
+   revise("");setOut(j);setMt("yaz");krSess("done");
+   track("preview_tool",{query:change?"creator-revision":"creator-compose"});
+   toast("İçerik hazır · "+j.spent+" kredi");
+   requestAnimationFrame(()=>{const nav=input.current?.closest(".creator")?.querySelector(".creator-nav");if(nav&&nav.getBoundingClientRect().top<0)nav.scrollIntoView({block:"start"})});
+  }catch(e){if(ticket===generation.current){setErr(e.message);krSess("error")}}
+  finally{if(alive.current)setBusy("")}
+ };
  const poll=async(fn,done,ms=2500,max=240)=>{for(let k=0;k<max&&alive.current;k++){const j=await fn();if(done(j))return j;await wait(ms)}throw new Error("İşlem çok uzun sürdü, sonra tekrar dene")};
  const genMedia=async type=>{if(!need())return;if(!u.higgsfield){setErr("Görsel/video üretimi için önce Higgsfield anahtarını Bağlantılar sayfasından bağla.");return}setErr("");setBusy("media");
   try{const j=await api("POST","/api/media/higgsfield",{prompt:out?.gorsel_istem||topic,type,aspect:scene.ar});setJob({id:j.id,status:j.status,type});
@@ -1788,66 +1816,87 @@ function KreatorPage({auth,toast,openAuth,go}){
   if(link)window.open(link,"_blank","noopener");else{copy(text);toast("Bu platform bağlantı ister; metin kopyalandı")}};
  const savePost=async(schedule)=>{if(!need()||!out)return;setBusy("save");setErr("");try{const body={title:out.baslik||topic.slice(0,60),platforms:pl,caption:out.kanca||"",captions:Object.fromEntries(pl.map(p=>[p,capOf(p)])),hashtags:out.etiketler||[],media:media.filter(m=>/^https:/.test(m.url)),scheduled_at:schedule&&when?new Date(when).toISOString():null};
   const j=editId?await api("PUT","/api/creator/posts/"+editId,body):await api("POST","/api/creator/posts",body);setEditId(j.post.id);toast(j.post.status==="planlandi"?"Planlandı · "+new Date(j.post.scheduled_at).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}):"Taslak kaydedildi");load()}catch(e){setErr(e.message)}setBusy("")};
- const openPost=p=>{setOut({baslik:p.title,kanca:p.caption,metinler:p.captions,etiketler:p.hashtags,video_senaryo:[],fikirler:[]});setPl(p.platforms);setMedia(p.media);setEditId(p.id);setWhen(p.scheduled_at?new Date(new Date(p.scheduled_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"");setTab("icerik")};
+ const openPost=p=>{if(busy)return;resetDraft();setTopic(p.title||p.caption||"Gönderi");setOut({baslik:p.title,kanca:p.caption,metinler:p.captions,etiketler:p.hashtags,video_senaryo:[],fikirler:[]});setPl(p.platforms);setMedia(p.media);setEditId(p.id);setWhen(p.scheduled_at?new Date(new Date(p.scheduled_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"");setTab("icerik")};
  const sendNow=async p=>{try{const j=await api("POST","/api/creator/posts/"+p.id+"/send");toast(j.ok?"Otomasyona iletildi":"Gönderilemedi: "+(j.post?.result||""));load()}catch(e){toast(e.message)}};
  const delPost=async p=>{if(!confirm("“"+p.title+"” silinsin mi?"))return;await api("DELETE","/api/creator/posts/"+p.id).catch(e=>toast(e.message));load()};
- const replies=async()=>{if(!need())return;setBusy("rep");setErr("");try{const j=await api("POST","/api/creator/replies",{comments:cm,context:cmCtx,brand});setRep(j);if(j.credits!=null)auth.patch({credits:j.credits})}catch(e){setErr(e.message)}setBusy("")};
+ const replies=async()=>{if(!ready||!need())return;setBusy("rep");setErr("");try{const j=await api("POST","/api/creator/replies",{comments:cm,context:cmCtx,brand,...route});setRep(j);if(j.credits!=null)auth.patch({credits:j.credits})}catch(e){setErr(e.message)}setBusy("")};
  const saveHook=async e=>{e.preventDefault();if(!need())return;setBusy("hook");setErr("");try{const j=await api("PUT","/api/creator/hook",{url:hookUrl.trim()});setSecret(j.secret);setHook(j.host);setHookUrl("");toast(j.test.ok?"Webhook bağlandı · test isteği ulaştı":"Webhook kaydedildi ama test isteği yanıt vermedi ("+j.test.status+")")}catch(er){setErr(er.message)}setBusy("")};
  const st={plan:(posts||[]).filter(p=>p.status==="planlandi").length,sent:(posts||[]).filter(p=>p.status==="gonderildi").length,err:(posts||[]).filter(p=>p.status==="hata").length};
  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7)+week*7);const days=Array.from({length:7},(_,i)=>new Date(d0.getTime()+i*864e5));
  const canMedia=!busy&&!!(out?.gorsel_istem||topic.trim());
  const KEYS=[["⌘/Ctrl + Enter","İçeriği üret"],["Alt + G","Görsel üret"],["Alt + V","Video üret"],["Alt + C","Canva'da tasarla"],["Alt + O","Medyayı tam ekranda aç"],["Alt + F","Odak modu"],["Alt + P","Yayın planını göster/gizle"],["Alt + 1…6","Sekmeler"],["?","Bu listeyi aç/kapat"]];
  const TABS=[["sahne","Sahneler","grid"],["icerik","İçerik","sparkles"],["kurgu","Kurgu","scissors"],["takvim","Takvim","calendar"],["etkilesim","Etkileşim","chat"],["otomasyon","Otomasyon","automation"]];
- useEffect(()=>{const h=e=>{const t=e.target,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
-  if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&tab==="icerik"&&topic.trim().length>=3&&pl.length&&!busy){e.preventDefault();compose();return}
+ useEffect(()=>{const h=e=>{if(!active||anchor||document.querySelector(".gm-dot,dialog[open]"))return;const t=e.target,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
+  if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&t===input.current&&tab==="icerik"&&topic.trim().length>=3&&pl.length&&!busy){e.preventDefault();compose();return}
   if(typing||e.metaKey||e.ctrlKey)return;
   if(e.key==="?"){setKeys(x=>!x);return}
   if(!e.altKey)return;const k=e.code;
-  if(k==="KeyF"){e.preventDefault();setL({focus:!lay.focus})}else if(k==="KeyG"&&canMedia){e.preventDefault();genMedia("image")}else if(k==="KeyV"&&canMedia){e.preventDefault();genMedia("video")}else if(k==="KeyC"){e.preventDefault();canva()}else if(k==="KeyO"&&media.length){e.preventDefault();openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}else if(k==="KeyP"){e.preventDefault();setL({plan:!lay.plan})}else if(/^Digit[1-6]$/.test(k)){e.preventDefault();setTab(TABS[+k.slice(5)-1][0])}};
+  if(k==="KeyF"){e.preventDefault();setL({focus:!lay.focus})}else if(k==="KeyG"&&canMedia){e.preventDefault();genMedia("image")}else if(k==="KeyV"&&canMedia){e.preventDefault();genMedia("video")}else if(k==="KeyC"){e.preventDefault();canva()}else if(k==="KeyO"&&media.length){e.preventDefault();openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}else if(k==="KeyP"){e.preventDefault();showStage(true);setMt("sahne");setL({plan:!expanded||!lay.plan})}else if(/^Digit[1-6]$/.test(k)){e.preventDefault();setTab(TABS[+k.slice(5)-1][0])}};
   addEventListener("keydown",h);return()=>removeEventListener("keydown",h)});
  const PlChip=({p,on,click})=>{const x=CR_PL.find(y=>y[0]===p);return html`<button type="button" class=${"cr-pl"+(on?" on":"")} style=${{"--c":x[2]}} onClick=${click} aria-pressed=${!!on}><${Icon} n=${x[3]} s=${14}/>${x[1]}</button>`};
- return html`<div class=${"cr"+(lay.focus?" focus":"")}>
-  ${!lay.focus&&html`<header class="cr-hero"><div class="cr-spot"></div><div class="cr-hero-t"><span class="cr-eye"><i></i>Yapay zekâ destekli içerik stüdyosu</span><h1>Kreatör Stüdyosu</h1><p>Sahneni seç, fikrini yaz. Metin, etiket, senaryo, görsel ve video saniyeler içinde hazır olur; planla, otomatik paylaş, yorumları yanıtla.</p></div>
-   <div class="cr-stats"><span><b>${st.plan}</b>planlı</span><span><b>${st.sent}</b>gönderildi</span><span class=${st.err?"bad":""}><b>${st.err}</b>hata</span><span><b>${u?.credits??"—"}</b>kredi</span></div></header>`}
-  <nav class="cr-tabs" role="tablist">${TABS.map(([k,l,ic])=>html`<button type="button" role="tab" key=${k} aria-selected=${tab===k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}><${Icon} n=${ic} s=${15}/>${l}</button>`)}
-   <button type="button" class=${"cr-brand-b"+(brand.ad?" on":"")} onClick=${()=>setBrandOpen(!brandOpen)}><${Icon} n="userRound" s=${15}/>${brand.ad||"Marka profili"}</button></nav>
-  <div class="cr-bar" role="toolbar" aria-label="Kreatör araçları">
-   ${tab==="icerik"&&html`<div class="cr-seg" role="group" aria-label="Düzen">${[["denge","Dengeli"],["yazi","Geniş yazı"],["sahne","Geniş sahne"]].map(([k,l])=>html`<button type="button" key=${k} aria-pressed=${lay.mode===k} class=${lay.mode===k?"on":""} onClick=${()=>setL({mode:k})}>${l}</button>`)}${lay.mode==="ozel"&&html`<button type="button" class="on" aria-pressed="true">Özel</button>`}</div>
-   <button type="button" class=${"cr-tb"+(lay.plan?" on":"")} aria-pressed=${lay.plan} onClick=${()=>setL({plan:!lay.plan})} title="Alt + P"><${Icon} n="calendar" s=${14}/>Yayın planı</button>`}
-   <span style=${{flex:1}}></span>
-   ${lay.focus&&html`<span class="cr-mini-st"><b>${st.plan}</b> planlı · <b>${st.sent}</b> gönderildi · <b>${u?.credits??"—"}</b> kredi</span>`}
-   <button type="button" class=${"cr-tb"+(lay.focus?" on":"")} aria-pressed=${lay.focus} onClick=${()=>setL({focus:!lay.focus})} title="Alt + F"><${Icon} n=${lay.focus?"layout":"expand"} s=${14}/>${lay.focus?"Normal görünüm":"Odak modu"}</button>
-   <span class="cr-keyw"><button type="button" class=${"cr-tb"+(keys?" on":"")} aria-expanded=${keys} onClick=${()=>setKeys(!keys)} title="?"><${Icon} n="command" s=${14}/>Kısayollar</button>
-    ${keys&&html`<div class="cr-keys" role="dialog" aria-label="Klavye kısayolları">${KEYS.map(([k,d])=>html`<div key=${k}><kbd>${k}</kbd><span>${d}</span></div>`)}</div>`}</span>
-  </div>
+ const expanded=!!(stage||out||media.length||job||mt==="sahne");
+ return html`<div class=${"cr creator"+(lay.focus?" focus":"")+(expanded?" with-stage":"")} data-creator-tab=${tab}>
+  <header class="creator-nav">
+   <h1>Kreatör Stüdyosu</h1>
+   <nav aria-label="Kreatör bölümleri">${TABS.map(([k,l,ic])=>html`<button type="button" key=${k} aria-pressed=${tab===k} onClick=${()=>{setTab(k);setAnchor(null);setMt("yaz")}}>${k==="icerik"?"Oluştur":l}</button>`)}</nav>
+   <details class="creator-tools"><summary>Araçlar <${Icon} n="chevDown" s=${15}/></summary>
+    <div><small>${st.plan} planlı · ${st.sent} gönderildi · ${st.err} hata · ${u?.credits??"—"} kredi</small>
+     <button onClick=${e=>{e.target.closest("details").open=false;setBrandOpen(!brandOpen)}}>${brand.ad||"Marka profili"}</button>
+     <button aria-pressed=${lay.focus} onClick=${()=>setL({focus:!lay.focus})}>Odak modu</button>
+     ${tab==="icerik"&&html`<button onClick=${e=>{e.target.closest("details").open=false;showStage(true);setMt("sahne");setL({plan:true})}}>Yayın planı</button>
+      ${[["denge","Dengeli"],["yazi","Geniş yazı"],["sahne","Geniş sahne"]].map(([k,l])=>html`<button key=${k} aria-pressed=${lay.mode===k} onClick=${()=>{showStage(true);setL({mode:k})}}>${l}</button>`)}`}
+     <button aria-expanded=${keys} onClick=${()=>setKeys(!keys)}>Kısayollar</button>
+    </div></details>
+  </header>
+  ${keys&&html`<div class="creator-keys"><button onClick=${()=>setKeys(false)}>Kapat</button>${KEYS.map(([k,d])=>html`<span key=${k}><kbd>${k}</kbd> ${d}</span>`)}</div>`}
   ${brandOpen&&html`<section class="cr-card cr-brand"><h3>Marka profili <small>Her üretimde yapay zekâya gider · bu cihazda saklanır</small></h3><div class="cr-form2">
    ${[["ad","Hesap / marka adı","@kahvedunyam"],["nis","Niş / konu","Üçüncü dalga kahve, ev barista"],["kitle","Hedef kitle","25-35 yaş, şehirli, kahve meraklısı"],["ton","Ses tonu","Samimi, esprili, bilgili"],["dil","Dil","Türkçe"],["emoji","Emoji kullanımı","Az ve yerinde"],["yasak","Kullanılmayacak kelimeler","ucuz, bedava"]].map(([k,l,ph])=>html`<label key=${k}>${l}<input class="in" value=${brand[k]||""} maxlength="200" placeholder=${ph} onInput=${e=>setBrand(b=>({...b,[k]:e.target.value}))}/></label>`)}</div></section>`}
   ${err&&html`<p class="cr-err" role="alert"><${Icon} n="alert" s=${15}/>${err}<button type="button" class="ib" aria-label="Kapat" onClick=${()=>setErr("")}><${Icon} n="x" s=${14}/></button></p>`}
   ${tab==="sahne"&&html`<section class="cr-scenes">${CR_SCENES.map(s=>html`<button type="button" key=${s.id} class=${"cr-scene"+(scene.id===s.id?" on":"")} style=${{"--t":s.tone}} onClick=${()=>pick(s)}>
     <div class="cr-frame" style=${{aspectRatio:s.ar.replace(":","/")}}><i class="cr-glow"></i><${Icon} n=${s.ic} s=${26}/><em>${s.ar}</em>${s.type==="video"&&html`<span class="cr-rec">● REC</span>`}</div>
     <b>${s.n}</b><small>${s.d}</small><span class="cr-pls">${s.pl.map(p=>html`<i key=${p} style=${{background:CR_PL.find(x=>x[0]===p)[2]}} title=${p}></i>`)}</span></button>`)}</section>`}
-  ${tab==="icerik"&&html`<div class="cr-mtab" role="tablist" aria-label="İçerik alanı">${[["yaz","pen","Yaz"],["sahne","camera","Sahne"+(media.length?" · "+media.length:"")]].map(([k,ic,l])=>html`<button type="button" role="tab" key=${k} aria-selected=${mt===k} class=${mt===k?"on":""} onClick=${()=>setMt(k)}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>`}
+  ${tab==="icerik"&&expanded&&html`<div class="cr-mtab" role="tablist" aria-label="İçerik alanı">${[["yaz","pen","Yaz"],["sahne","camera","Sahne"+(media.length?" · "+media.length:"")]].map(([k,ic,l])=>html`<button type="button" role="tab" key=${k} aria-selected=${mt===k} class=${mt===k?"on":""} onClick=${()=>setMt(k)}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>`}
   ${tab==="icerik"&&html`<div class=${"cr-work cr-main m-"+mt} ref=${workRef} style=${{gridTemplateColumns:cols}}>
-   <section class="cr-card cr-compose"><h3><span class="cr-dotc" style=${{background:scene.tone}}></span>${scene.n}<small>${scene.ar} · ${scene.fmt}</small><button type="button" class="cr-link" onClick=${()=>setTab("sahne")}>Sahneyi değiştir</button></h3>
-    <textarea class="in" rows="4" maxlength="1500" value=${topic} onInput=${e=>setTopic(e.target.value)} placeholder=${"Ne paylaşmak istiyorsun? Ör: Evde 3 malzemeyle köpüklü latte nasıl yapılır, yeni çıkan kahve çekirdeğimizi tanıtmak istiyorum"} aria-label="Konu"></textarea>
-    <div class="cr-row">${CR_PL.map(([p])=>html`<${PlChip} key=${p} p=${p} on=${pl.includes(p)} click=${()=>togPl(p)}/>`)}</div>
-    <div class="cr-row">${CR_TONES.map(t=>html`<button type="button" key=${t} class=${"cr-tone"+(tone===t?" on":"")} onClick=${()=>setTone(tone===t?"":t)}>${t}</button>`)}</div>
-    <button type="button" class="cr-go" disabled=${busy==="compose"||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?html`<span class="cr-spin"></span>Yapay zekâ yazıyor…`:html`<${Icon} n="sparkles" s=${17}/>${out?"Yeniden üret":"İçeriği üret"}`}</button>
+   <section class="cr-compose">
+    ${!expanded&&html`<div class="creator-lead"><span><${Icon} n="sparkles" s=${18}/> Yapay zekâ ile oluştur</span><h2>Bugün ne paylaşalım?</h2></div>`}
+    ${out&&html`<div class="creator-result"><h2>${out.baslik||scene.n}</h2><button disabled=${!!busy} onClick=${()=>{resetDraft();setTopic("")}}>Yeni çalışma</button></div>
+     <details class="creator-history"><summary>İlk fikir ve değişiklikler · ${versions.length+1}</summary><p>${topic}</p>
+      ${versions.map((v,i)=>html`<div key=${i}><p>${v.change}</p><button disabled=${!!busy} onClick=${()=>{setOut(v.out);setTopic(v.topic);setPl(v.pl);setTone(v.tone);remember(versions.slice(0,i));revise("")}}>Öncesine dön</button></div>`)}</details>`}
+    <div class="creator-input">
+     <textarea aria-label=${out?"Değişiklik isteği":"İçerik fikri"} ref=${input} disabled=${!!busy} rows="3" maxlength=${out?900:1500} value=${out?instruction:topic} onInput=${e=>out?revise(e.target.value):setTopic(e.target.value)}
+      placeholder=${out?"Neyi değiştirelim?":"Fikrini, ürününü ya da hedef kitleni anlat…"}></textarea>
+     <div class="creator-controls">
+      <button disabled=${!!busy} onClick=${()=>setTab("sahne")}><${Icon} n=${scene.ic} s=${16}/>${scene.n}</button>
+      <details><summary>Kanallar · ${pl.length}</summary><div class="creator-channels">${CR_PL.map(([p])=>html`<${PlChip} key=${p} p=${p} on=${pl.includes(p)} click=${()=>!busy&&togPl(p)}/>`)}</div></details>
+      <select aria-label="Anlatım tonu" disabled=${!!busy} value=${tone} onChange=${e=>setTone(e.target.value)}><option value="">Ton</option>${CR_TONES.map(t=>html`<option key=${t}>${t}</option>`)}</select>
+     </div>
+     <div class="creator-controls">
+      <${ModelChoiceButton} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>
+      ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
+      <button class="creator-send" disabled=${!!busy||!ready||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?"Yazıyor…":out?instruction.trim()?"Düzenle":"Yeniden üret":"Oluştur"} <${Icon} n="arrowUp" s=${18}/></button>
+     </div>
+    </div>
+    ${!pl.length&&html`<p role="alert">En az bir kanal seç.</p>`}
+    ${!ready&&html`<p role="status">${choice.reason||"Model seçimini kontrol et."}</p>`}
+    ${out&&html`<div class="creator-quick">${["Daha kısa yaz","Girişi güçlendir","Üç alternatif öner"].map(t=>html`<button key=${t} disabled=${!!busy} onClick=${()=>{revise(t);input.current?.focus()}}>${t}</button>`)}</div>`}
+    ${!expanded&&html`<div class="creator-ideas"><div><b>Bir örnekle başla</b><button onClick=${()=>{showStage(true);setMt("sahne")}}>Sahneyi aç ↗</button></div>
+      <div>${examples.map(([id,name,img,text])=>html`<button key=${id} disabled=${!!busy} onClick=${()=>{pick(CR_SCENES.find(s=>s.id===id));setTopic(text);input.current?.focus()}}><img alt="" src=${img}/><span>${name} ↗</span></button>`)}</div></div>`}
     ${out&&html`<div class="cr-out">
      ${out.kanca&&html`<div class="cr-hook"><small>Kanca</small><b>${out.kanca}</b><button aria-label="Başlığı kopyala" type="button" class="cr-mini" onClick=${()=>copy(out.kanca)}><${Icon} n="copy" s=${13}/></button></div>`}
      ${pl.map(p=>{const x=CR_PL.find(y=>y[0]===p);const t=capOf(p);return html`<div class="cr-cap" key=${p} style=${{"--c":x[2]}}><div class="cr-cap-h"><${Icon} n=${x[3]} s=${14}/><b>${x[1]}</b><small class=${p==="x"&&t.length>280?"bad":""}>${t.length} karakter</small><button type="button" class="cr-mini" onClick=${()=>copy(t)}><${Icon} n="copy" s=${13}/>Kopyala</button><button type="button" class="cr-mini hot" onClick=${()=>share(p)}><${Icon} n="share" s=${13}/>Paylaş</button></div>
-      <textarea aria-label="Gönderi metni" class="in" rows="4" value=${out.metinler?.[p]||""} onInput=${e=>setCap(p,e.target.value)}></textarea></div>`})}
+      <textarea disabled=${!!busy} aria-label="Gönderi metni" class="in" rows="4" value=${out.metinler?.[p]||""} onInput=${e=>setCap(p,e.target.value)}></textarea></div>`})}
      ${out.etiketler?.length>0&&html`<div class="cr-tags">${out.etiketler.map(t=>html`<span key=${t}>${t}</span>`)}<button type="button" class="cr-mini" onClick=${()=>copy(out.etiketler.join(" "))}>Tümünü kopyala</button></div>`}
      ${out.video_senaryo?.length>0&&html`<details class="cr-script" open=${scene.type==="video"}><summary><${Icon} n="video" s=${14}/>Video senaryosu · ${out.video_senaryo.length} sahne${out.muzik?" · 🎵 "+out.muzik:""}</summary><button type="button" class="btn s kg-to" onClick=${e=>{e.preventDefault();CR_KURGU.clips=[];setTab("kurgu")}}><${Icon} n="scissors" s=${14}/>Kurguda sahnele</button><ol>${out.video_senaryo.map((s,i)=>html`<li key=${i}><em>${s.sn} sn</em><span><b>${s.sahne}</b><small>${s.ses}</small></span></li>`)}</ol></details>`}
      <div class="cr-meta">${out.zaman&&html`<span><${Icon} n="clock" s=${13}/>${out.zaman}</span>`}${out.cta&&html`<span><${Icon} n="target" s=${13}/>${out.cta}</span>`}</div>
-     ${out.fikirler?.length>0&&html`<div class="cr-ideas"><small>Sıradaki içerik fikirleri</small>${out.fikirler.map(f=>html`<button type="button" key=${f} onClick=${()=>{krKey.current=null;setTopic(f);setOut(null);setMedia([]);setEditId(null)}}>${f}</button>`)}</div>`}
+     ${out.fikirler?.length>0&&html`<div class="cr-ideas"><small>Sıradaki içerik fikirleri</small>${out.fikirler.map(f=>html`<button type="button" key=${f} onClick=${()=>{resetDraft();setTopic(f)}}>${f}</button>`)}</div>`}
     </div>`}
    </section>
    <div class="cr-split" role="separator" aria-orientation="vertical" aria-label="Alanları yeniden boyutlandır (sürükle ya da ← →)" tabindex="0" onPointerDown=${dragSplit} onDblClick=${()=>setL({mode:"denge"})} onKeyDown=${e=>{if(e.key==="ArrowLeft")setL({mode:"ozel",split:Math.max(.34,(lay.mode==="ozel"?lay.split:.58)-.03)});if(e.key==="ArrowRight")setL({mode:"ozel",split:Math.min(.74,(lay.mode==="ozel"?lay.split:.58)+.03)})}}><i></i></div>
    <aside class="cr-side">
+    ${!out&&!media.length&&!job&&html`<button class="creator-collapse" onClick=${()=>{showStage(false);setMt("yaz")}}>Yazıya dön</button>`}
     <section class="cr-card cr-stage"><h3><${Icon} n="camera" s=${15}/>Sahne <small>${media.length} medya · ${scene.ar}</small><span class="cr-guides" role="group" aria-label="Sahne katmanları">${[["guvenli","Güvenli alan"],["izgara","Izgara"]].map(([k,l])=>html`<button type="button" key=${k} aria-pressed=${lay.guide===k} class=${lay.guide===k?"on":""} onClick=${()=>setL({guide:lay.guide===k?"":k})}>${l}</button>`)}${media.length>0&&html`<button type="button" aria-label="Tam ekran (Alt + O)" title="Tam ekran (Alt + O)" onClick=${()=>openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}><${Icon} n="expand" s=${13}/></button>`}</span></h3>
      <div class="cr-pv" role="group" aria-label="Görünüm">${[["","Sahne"],...pl.map(k=>[k,CR_PL.find(x=>x[0]===k)?.[1]||k])].map(([k,l])=>html`<button type="button" key=${k||"sahne"} aria-pressed=${(lay.pv||"")===k} class=${(lay.pv||"")===k?"on":""} onClick=${()=>setL({pv:k})}>${k?html`<span class="cr-pv-dot" style=${{background:CR_PL.find(x=>x[0]===k)?.[2]}}></span>`:html`<${Icon} n="camera" s=${12}/>`}${l}</button>`)}</div>
-     ${lay.pv&&pl.includes(lay.pv)?html`<${PlatformPreview} p=${lay.pv} brand=${brand} text=${out?capOf(lay.pv):topic} media=${media} ar=${scene.ar} onOpen=${()=>media.length&&openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}/>`:html`<div class=${"cr-monitor"+(media.length?" has":"")} style=${{aspectRatio:scene.ar.replace(":","/")}} onClick=${e=>{if(media.length&&!e.target.closest("video"))openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}}>${lay.guide==="guvenli"&&html`<div class="cr-safe" aria-hidden="true"><i class="t"></i><i class="b"></i>${scene.ar==="9:16"&&html`<i class="r"></i>`}<em>Platform arayüzü bu alanları kaplar</em></div>`}${lay.guide==="izgara"&&html`<div class="cr-grid3" aria-hidden="true"></div>`}${media.length?(media[media.length-1].type==="video"?html`<video src=${media[media.length-1].url} controls playsinline muted loop></video>`:html`<img src=${media[media.length-1].url} alt="Üretilen görsel"/>`):job?html`<div class="cr-gen"><span class="cr-spin"></span><b>${job.type==="video"?"Video":"Görsel"} üretiliyor</b><small>${secs} sn · ${job.status||"sırada"}</small></div>`:html`<div class="cr-empty"><${Icon} n=${scene.ic} s=${34}/><small>${out?.gorsel_istem?"Görsel istemi hazır, üretmeye başla":"Önce içeriği üret; sahne istemi otomatik yazılır"}</small></div>`}<span class="cr-ar">${scene.ar}</span></div>`}
+     ${lay.pv&&pl.includes(lay.pv)?html`<${PlatformPreview} p=${lay.pv} brand=${brand} text=${out?capOf(lay.pv):topic} media=${media} ar=${scene.ar} onOpen=${()=>media.length&&openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}/>`:html`<div class=${"cr-monitor"+(media.length?" has":"")} style=${{aspectRatio:scene.ar.replace(":","/")}} onClick=${e=>{if(media.length&&!e.target.closest("video"))openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}}>${lay.guide==="guvenli"&&html`<div class="cr-safe" aria-hidden="true"><i class="t"></i><i class="b"></i>${scene.ar==="9:16"&&html`<i class="r"></i>`}<em>Platform arayüzü bu alanları kaplar</em></div>`}${lay.guide==="izgara"&&html`<div class="cr-grid3" aria-hidden="true"></div>`}${media.length?(media[media.length-1].type==="video"?html`<video src=${media[media.length-1].url} controls playsinline muted loop></video>`:html`<img src=${media[media.length-1].url} alt="Üretilen görsel"/>`):job?html`<div class="cr-gen"><span class="cr-spin"></span><b>${job.type==="video"?"Video":"Görsel"} üretiliyor</b><small>${secs} sn · ${job.status||"sırada"}</small></div>`:html`<div class="creator-poster"><small>${brand.ad||scene.n}</small><strong>${out?.kanca||topic||"Fikrini yaz, sahnede gör."}</strong><small>Metin önizlemesi</small></div>`}<span class="cr-ar">${scene.ar}</span></div>`}
      ${media.length>1&&html`<div class="cr-thumbs">${media.map((m,i)=>html`<button type="button" key=${i} onClick=${()=>setMedia(x=>[...x.filter((_,k)=>k!==i),x[i]])}>${m.type==="video"?html`<${Icon} n="video" s=${16}/>`:html`<img src=${m.url} alt=""/>`}</button>`)}</div>`}
      ${out?.gorsel_istem&&html`<details class="cr-prompt"><summary>Görsel istemi</summary><textarea aria-label="Görsel istemi" class="in" rows="3" value=${out.gorsel_istem} onInput=${e=>setOut(o=>({...o,gorsel_istem:e.target.value}))}></textarea></details>`}
      <div class="cr-actions"><button type="button" class="btn s" disabled=${!!busy||!(out?.gorsel_istem||topic.trim())} onClick=${()=>genMedia("image")}><${Icon} n="image" s=${14}/>Görsel</button><button type="button" class="btn s" disabled=${!!busy||!(out?.gorsel_istem||topic.trim())} onClick=${()=>genMedia("video")}><${Icon} n="video" s=${14}/>Video</button>
@@ -1870,7 +1919,7 @@ function KreatorPage({auth,toast,openAuth,go}){
   ${tab==="etkilesim"&&html`<div class="cr-work"><section class="cr-card"><h3><${Icon} n="chat" s=${15}/>Yorum karşılama <small>Yorumları yapıştır; her satır bir yorum</small></h3>
     <input class="in" value=${cmCtx} maxlength="600" onInput=${e=>setCmCtx(e.target.value)} placeholder="Gönderi neyle ilgiliydi? Ör: yeni latte tarifi videosu" aria-label="Gönderi bağlamı"/>
     <textarea class="in" rows="8" value=${cm} onInput=${e=>setCm(e.target.value)} placeholder=${"Kaç gramlık paketiniz var?\nBu tarifi denedim bayıldım 😍\nSiparişim 5 gündür gelmedi\nTakip et takip edeyim"} aria-label="Yorumlar"></textarea>
-    <button type="button" class="cr-go" disabled=${busy==="rep"||cm.trim().length<2} onClick=${replies}>${busy==="rep"?html`<span class="cr-spin"></span>Yanıtlar yazılıyor…`:html`<${Icon} n="wand" s=${16}/>Yanıtları hazırla`}</button></section>
+    <button type="button" class="cr-go" disabled=${!ready||busy==="rep"||cm.trim().length<2} onClick=${replies}>${busy==="rep"?html`<span class="cr-spin"></span>Yanıtlar yazılıyor…`:html`<${Icon} n="wand" s=${16}/>Yanıtları hazırla`}</button></section>
    <section class="cr-card"><h3><${Icon} n="inbox" s=${15}/>Yanıt kutusu${rep&&html`<small>${rep.yanitlar.length} yanıt</small>`}${rep?.yanitlar?.some(r=>r.yanit)&&html`<button type="button" class="cr-mini" onClick=${()=>copy(rep.yanitlar.filter(r=>r.yanit).map(r=>"“"+r.yorum+"”\n→ "+r.yanit).join("\n\n"))}>Hepsini kopyala</button>`}</h3>
     ${rep?.ozet&&html`<p class="cr-sum"><${Icon} n="brain" s=${14}/>${rep.ozet}</p>`}
     ${rep?[...rep.yanitlar].sort((a,b)=>a.oncelik-b.oncelik).map(r=>html`<div key=${r.i} class=${"cr-rep "+r.duygu}><div class="cr-rep-h"><span class="cr-tag">${r.tur}</span>${r.oncelik===1&&html`<span class="cr-tag hot">öncelikli</span>`}<small>“${r.yorum}”</small></div>${r.yanit?html`<p>${r.yanit}</p><button type="button" class="cr-mini" onClick=${()=>copy(r.yanit)}><${Icon} n="copy" s=${13}/>Kopyala</button>`:html`<p class="cr-note">Yanıt önerilmiyor (${r.tur}); gizle ya da bildir.</p>`}${r.not&&html`<small class="cr-rep-n">Not: ${r.not}</small>`}</div>`):html`<p class="cr-note">Yapay zekâ her yorumu soru, övgü, şikâyet, satış, spam ya da nefret olarak ayırır; marka tonunda yanıt yazar, öncelikli olanları üste alır.</p>`}</section></div>`}

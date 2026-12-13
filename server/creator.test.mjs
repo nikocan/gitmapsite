@@ -13,9 +13,11 @@ const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 async function listen(handler) { const s = http.createServer(handler); s.listen(0, "127.0.0.1"); await once(s, "listening"); return { base: "http://127.0.0.1:" + s.address().port, close: () => s.close() }; }
 test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook ile otomatik gönderim", async (t) => {
   const aiOut = { baslik: "Kahve", kanca: "Bu kahveyi denemeden geçme", metinler: { instagram: "IG metni <script>", x: "X metni" }, etiketler: ["kahve", "#latte"], cta: "Kaydet", gorsel_istem: "cinematic coffee", video_senaryo: [{ sn: "0-2", sahne: "fincan", ses: "merhaba" }], zaman: "Salı 19:30", fikirler: ["a", "b"] };
+  let lastInput;
   const ai = await listen(async (req, res) => { let b = ""; for await (const c of req) b += c; const j = b ? JSON.parse(b) : {};
     res.writeHead(200, { "Content-Type": "application/json" });
     if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-4.5" }] }));
+    lastInput = JSON.stringify(j.messages);
     const isReply = JSON.stringify(j.messages).includes("topluluk yöneticisi");
     res.end(JSON.stringify({ choices: [{ message: { content: isReply ? JSON.stringify({ yanitlar: [{ i: 0, tur: "soru", duygu: "nötr", oncelik: 1, yanit: "Hafta içi 9-18 açığız", not: "" }, { i: 9, yanit: "geçersiz" }], ozet: "Saat soruluyor" }) : "İşte: " + JSON.stringify(aiOut) } }], usage: { total_tokens: 100 } })); });
   const hits = [];
@@ -34,6 +36,13 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   assert.doesNotMatch(c.metinler.instagram, /</);
   assert.deepEqual(c.etiketler, ["#kahve", "#latte"]);
   assert.ok(c.spent >= 1);
+  const revision = await req("POST", "creator/compose", {topic:"yeni latte", platforms:["instagram"],
+    revision:{request:"Girişi kısalt",previous:{...c,metinler:{instagram:"Elle yazdığım giriş",x:"Seçilmeyen kanal"},privateNote:"Saklı veri"}}},tok);
+  assert.equal(revision.status,200);
+  assert.match(lastInput,/Girişi kısalt/);
+  assert.match(lastInput,/Elle yazdığım giriş/);
+  assert.doesNotMatch(lastInput,/Seçilmeyen kanal|Saklı veri/);
+
   const rp = await req("POST", "creator/replies", { comments: "Kaç saatte açıksınız?\nharika" }, tok);
   assert.equal(rp.yanitlar.length, 1, "geçersiz sıra numarası atılır");
   assert.equal(rp.yanitlar[0].tur, "soru");
