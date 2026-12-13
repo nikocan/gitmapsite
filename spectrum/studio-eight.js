@@ -44,7 +44,7 @@ function product(id='a',tone=0,title='Cildin için|sade bakım.',font=0){
 function logo(){return '<path fill="currentColor" d="M17 1 30 8v7l-6-3.2V11L17 7l-9 5v10l9 5 7-4v-3l-7 4-5-3v-7l5 3 13-7v16l-13 7L2 25V9z"/>'}
 function film(t){
  const clamp=a=>Math.max(0,Math.min(1,a)),ease=a=>1-(1-clamp(a))**3;
- let i=Math.min(4,Math.floor(t/4)),s=t-i*4,p=ease(s*1.6),opacity=p*(i===4?1:clamp((4-s)*3.2));
+ let i=Math.min(4,Math.floor(t/4)),s=t-i*4,p=ease(s*1.6),opacity=.55+.45*p;
  const text=(x,y,str,size=25,color="#f3f4ed",weight=400,space=0)=>`<text x="${x}" y="${y}" font-family="Helvetica Neue,Arial,sans-serif" fill="${color}" font-size="${size}" font-weight="${weight}" letter-spacing="${space}">${esc(str)}</text>`;
  const box=(x,y,w,h,r=20,c="#1b1d1c",st="none")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="${st}"/>`;
  const green="#ddff62",gray="#a4aaa4",black="#0b0d0c";
@@ -53,7 +53,7 @@ function film(t){
  ["02    /    SOHBET","İhtiyacını","anlat.","Önce hedefi belirle, sonra taslağı gör."],
  ["03    /    TASARIM","Seç, değiştir,","sonucu gör.","Renk ve yazı tipini doğrudan sahnede dene."],
  ["04    /    GELİŞTİRME","Her adımı","takip et.","Değişiklikleri ve testleri aynı yerde incele."],
- ["05    /    YAYIN","Son söz","sende.","Önizlemeyi onayla, hazır olduğunda yayınla."]
+ ["05    /    YAYIN","Son söz","sende.","Hazır olduğunda yayını onayla."]
  ][i];
  const h=(x,y,scale,children)=>`<g transform="translate(${x} ${y}) scale(${scale})">${children}</g>`;
  let art="";
@@ -96,20 +96,23 @@ function Tour(){
  useEffect(()=>{
   if(!playing)return;
   let frame,last=performance.now();
+  function resetClock(){last=performance.now()}
+  document.addEventListener("visibilitychange",resetClock);
   function tick(now){
    if(now-last>=67){
-    if(!document.hidden)draw(position.current+Math.min(now-last,200)/1000);
+    if(!document.hidden)draw(position.current+(now-last)/1000);
     last=now;
    }
    if(position.current>=20)setPlaying(false);
    else frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);
-  return ()=>cancelAnimationFrame(frame);
+  return ()=>{cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",resetClock)};
  },[playing]);
  function start(){
+  dialog.current.querySelector("details").open=false;
   dialog.current.showModal();
-  draw(.35);
+  draw(0);
   setPlaying(true);
  }
  return html`<button type="button" aria-haspopup="dialog" class="gm8-play" onClick=${start}>
@@ -117,25 +120,32 @@ function Tour(){
   Turu izle <small>20 sn</small>
  </button>
  <dialog class="gm8-tour" ref=${dialog} aria-label="Gitmapp ürün turu" onClose=${()=>setPlaying(false)}
-  onClick=${e=>{if(e.target===dialog.current)dialog.current.close()}}>
+  onKeyDown=${e=>e.stopPropagation()} onClick=${e=>{if(e.target===dialog.current)dialog.current.close()}}>
   <div ref=${stage} class="gm8-film" aria-hidden="true"></div>
   <div class="gm8-controls">
-   <button type="button" onClick=${()=>{if(time>=20)draw(.35);setPlaying(v=>!v)}}>
+   <button type="button" onClick=${()=>{if(time>=20)draw(0);setPlaying(v=>!v)}}>
     ${playing?"Duraklat":time>=20?"Tekrar izle":"Oynat"}
    </button>
-   <input aria-label="Film konumu" type="range" min="0" max="20" step=".05" value=${time} onInput=${e=>draw(e.target.valueAsNumber)}/>
+   <input aria-label="Film konumu" type="range" min="0" max="20" step=".05" value=${time} onInput=${e=>{setPlaying(false);draw(e.target.valueAsNumber)}}/>
    <time>0:${String(Math.floor(time)).padStart(2,"0")}</time>
    <button type="button" aria-label="Turu kapat" onClick=${()=>dialog.current.close()}><${Icon} n="x" s=${18}/></button>
   </div>
+  <p class="gm8-caption">${["Fikrini Türkçe anlat.","Sohbette ilk taslağı oluştur.","Sahnede renkleri ve yazı tipini dene.","Kod değişikliklerini ve testleri incele.","Önizlemeyi kontrol et ve yayını onayla."][Math.min(4,Math.floor(time/4))]}</p>
   <details><summary>Tur metni</summary><p>Fikrini yaz. Sohbette taslağı oluştur. Sahnede renkleri ve yazı tipini düzenle. Kod değişikliklerini ve testleri incele. Önizlemeyi kontrol ettikten sonra yayını sen başlat.</p></details>
  </dialog>`;
 }
 
-const artwork = orbit(.72,96);
+let artwork;
 function Sculpture(){
+ artwork ??= orbit(.72,126);
  return html`<div class="gm8-art" aria-hidden="true"><svg viewBox="0 0 640 610" dangerouslySetInnerHTML=${{__html:artwork}}></svg></div>`;
 }
-function Features({go,onAssistant,begin}){
+function Features({go,onAssistant,begin,preview,onSelect}){
+ if(onSelect)return html`<nav class="gm8-picker" aria-label="Özellik örnekleri">
+  ${examples.map(([icon,label],i)=>html`<button type="button" key=${label} aria-pressed=${preview===i} onClick=${()=>onSelect(i)}>
+   <${Icon} n=${icon} s=${21}/> ${label}
+  </button>`)}
+ </nav>`;
  const open=tab=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab}}));
  const actions=[
   ["chat","Sohbet","Dot ile fikrini netleştir.",onAssistant],
@@ -151,5 +161,100 @@ function Features({go,onAssistant,begin}){
   </button>`)}
  </nav>`;
 }
-return {Sculpture,Tour,Features};
+// Each example illustrates a step in the same project. No simulated control calls the API.
+const examples=[
+ ["studioChat","Sohbet","Önce sayfayı tarif et.","Sohbette kime ulaşmak istediğini anlat. Önerilen taslağı incele, sonra aynı konuşmada başlığı veya sayfa akışını değiştir.","Lūmera için tek ürünlü bir bakım sitesi tasarla.","Serumu öne çıkaralım. Sayfanın başında ürün görseli, kısa bir açıklama ve inceleme düğmesi olsun."],
+ ["studioDesign","Tasarım","Renkleri sahnede dene.","Bir şablon seç, metnini düzenle ve sonucu önizlemede gör. Lūmera için bir renk seç."],
+ ["studioCode","Kod Ajanı","Değişiklikleri incele.","Yönetici yetkisi ve GitHub bağlantısıyla Kod Ajanı görevi ayrı bir dalda hazırlar. Değişiklik isteğini (PR) ve test sonuçlarını inceleyebilirsin.","Mobil görünümde ürün görselini başlığın altına taşı.","lumera / mobil-duzen"],
+ ["mic","Dot","Ellerin doluyken de ilerle.","Dot’a yazarak soru sor veya desteklenen cihazlarda mikrofon izni verip konuş. Dot’tan uygulama içinde bir sayfayı açmasını iste.","Bağlantılar sayfasını aç.","Bağlantılar"],
+ ["plug","Bağlantılar","Erişim izinlerini yönet.","GitHub ve Google hizmetlerinin bağlantı durumunu incele. Google ile oturum açmak Gmail okuma izni vermez. İhtiyacın olan hizmet için ayrıca izin ver.","Google ile giriş","Gmail okuma izni"],
+ ["globe","Web","Kaynakları karşılaştır.","Web panelinde ara, geniş ekranda iki sayfayı yan yana aç ve seçtiğin metni asistana sor. Kullanım iznin olan görselleri oturum açarak Depo’ya kaydet.","Ambalaj örnekleri","Renk araştırması"]
+];
+function Sample({index}){
+ const [tone,setTone]=useState(0);
+ const [icon,label,title,body,a,b]=examples[index];
+ return html`<div class="gm8-sample">
+  <div aria-live="polite" aria-atomic="true">
+   <div class="gm8-kicker">0${index+1} / 06　 ${label}</div>
+   <h2>${title}</h2><p>${body}</p>
+   ${index===1&&html`<div class="gm8-paints" role="group" aria-label="Örnek sayfa rengi">
+    ${["Kum","Adaçayı","Gül"].map((name,i)=>html`<button type="button" key=${name} aria-pressed=${tone===i} onClick=${()=>setTone(i)}><i style=${{background:["#dab48d","#a2bd93","#e39382"][i]}}></i>${name}</button>`)}
+   </div>`}
+  </div>
+  <div class="gm8-example" aria-label="Lūmera proje örneği" role="group">
+   <div class="gm8-file"><i></i><i></i><i></i><span>Lūmera　/　${label} örneği</span></div>
+   ${index===1?html`<div class="gm8-product" dangerouslySetInnerHTML=${{__html:product("gm8sample",tone)}}></div>`:
+    html`<div class="gm8-demo">
+     ${index===0&&html`<div class="gm8-bubble">${a}</div><div class="gm8-reply"><${Icon} n="sparkles" s=${21}/>${b}</div>`}
+     ${index===2&&html`<div class="gm8-reply"><${Icon} n="studioDiff" s=${20}/>${b}</div><p>${a}</p><code>+　@media (max-width: 640px) {<br/>+　　 .hero { display: grid }<br/>+　}</code>`}
+     ${index===3&&html`<div class="gm8-wave" aria-hidden="true">${Array.from({length:46},(_,k)=>html`<i key=${k} style=${{height:8+52*Math.sin(k*.23)**2*Math.cos(k*5)**2}}></i>`)}</div><div>“${a}”</div><div class="gm8-reply"><${Icon} n="plug"/> ${b}</div>`}
+     ${index===4&&html`<div class="gm8-status">${a}<b>Bağlı</b></div><div class="gm8-status">${b}<b>İzin gerekli</b></div>`}
+     ${index===5&&html`<div class="gm8-web">${[a,b].map((item,i)=>html`<div key=${item}>${item}<div style=${{background:i?"linear-gradient(110deg,#c08779,#f7d7bf 48%,#8b7059)":"linear-gradient(130deg,#afc7b2,#334b45)"}}></div></div>`)}</div>`}
+    </div>`}
+  </div>
+ </div>`;
+}
+function Landing({enter,signIn,track}){
+ const root=useRef(null),features=useRef(null),faq=useRef(null);
+ const [selected,select]=useState(0);
+ React.useLayoutEffect(()=>{
+  const dialog=root.current;
+  dialog.showModal();
+  dialog.focus({preventScroll:true});
+  return ()=>dialog.close();
+ },[]);
+ function jump(ref){
+  ref.current.focus({preventScroll:true});
+  ref.current.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+ }
+ function choose(i){
+  select(i);
+  const section=features.current;
+  if(section.getBoundingClientRect().top>innerHeight*.18){
+   section.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  track?.("navigation_section",{query:"intro-"+i});
+ }
+ const brand=html`<span class="gm8-brand"><svg viewBox="0 0 34 34" width="35" height="35" aria-hidden="true" dangerouslySetInnerHTML=${{__html:logo()}}></svg>gitmapp</span>`;
+ const arrow=html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M5 5h14v14"/></svg>`;
+ return ReactDOM.createPortal(html`<dialog class="gm8-entry" ref=${root} aria-label="Gitmapp tanıtımı" onCancel=${e=>{if(e.target===root.current){e.preventDefault();enter()}}} onKeyDown=${e=>e.stopPropagation()}>
+  <div class="gm8-sky">
+   <header class="gm8-wrap">${brand}
+    <nav aria-label="Tanıtım"><button type="button" onClick=${()=>jump(features)}>Özellikler</button><button type="button" onClick=${()=>jump(faq)}>Sık sorulanlar</button></nav>
+    <button type="button" class="gm8-login" onClick=${signIn} aria-haspopup="dialog">Giriş yap ${arrow}</button>
+   </header>
+   <section class="gm8-wrap gm8-hero" aria-labelledby="gm8-heading">
+    <div class="gm8-copy">
+     <div class="gm8-kicker"><i></i> Gitmapp Studio 8.3</div>
+     <h1 id="gm8-heading">Fikrini yaz.<br/><em>Ürüne dönüştür.</em></h1>
+     <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Dot ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
+     <div class="gm8-actions">
+      <button type="button" class="gm8-start" onClick=${enter}>Misafir olarak başla ${arrow}</button>
+      <${Tour}/>
+     </div>
+    </div>
+    <div class="gm8-visual" aria-hidden="true">
+     <svg class="gm8-skyline" viewBox="0 0 640 610" fill="none">
+      ${[0,1,2].map((v)=>html`<ellipse key=${v} cx="320" cy="305" rx=${375+v*50} ry=${141+v*39} transform="rotate(-29 320 305)" stroke="currentColor" opacity=${.42-v*.11}/>`)}
+      ${Array.from({length:87},(_,i)=>html`<circle key=${i} cx=${(i*493)%825-80} cy=${(i*i*231+17*i)%537+34} r=${i%7?.9:2} fill="currentColor" opacity=${.24+.13*(i%6)}/>`)}
+     </svg><${Sculpture}/>
+    </div>
+   </section>
+  </div>
+  <section class="gm8-wrap gm8-explore" ref=${features} tabIndex="-1" aria-label="Özellikler">
+   <${Features} preview=${selected} onSelect=${choose}/>
+   <${Sample} index=${selected}/>
+  </section>
+  <section class="gm8-wrap gm8-faq" ref=${faq} tabIndex="-1" aria-label="Sık sorulanlar">
+   <h2>Sık sorulanlar</h2>
+   <div>
+    <details><summary>Hesap açmadan başlayabilir miyim?</summary><p>Evet. Misafir olarak çalışma alanını açabilir ve örnekleri inceleyebilirsin. Projelerini hesabında saklamak ve hizmetleri bağlamak için giriş yap.</p></details>
+    <details><summary>Dot mikrofonumu ne zaman kullanır?</summary><p>Sesli görüşme için cihazında mikrofon izni gerekir. Yazılı sohbeti mikrofon kullanmadan sürdürebilirsin.</p></details>
+    <details><summary>Projem ne zaman yayına girer?</summary><p>Önizlemeyi incele, yayın hedefini seç ve işlemi onayla. Hedefe göre bir hesap, bağlantı veya ek yetki gerekebilir.</p></details>
+   </div>
+  </section>
+  <footer class="gm8-wrap">${brand}<button type="button" onClick=${()=>{root.current.scrollTo(0,0);root.current.focus({preventScroll:true})}}>Başa dön ↑</button></footer>
+ </dialog>`,document.body);
+}
+return {Sculpture,Tour,Features,Landing};
 };
