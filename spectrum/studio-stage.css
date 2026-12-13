@@ -94,3 +94,104 @@
 /* The resize grip must not turn the drawer into a horizontal scroll area. */
 .app.work-shell #mobile-navigation { overflow-x:hidden!important }
 .app.work-shell #mobile-navigation .gm-drawer-resize { right:0!important }
+
+/* Shared device rail. Size by the actual pane after chat and navigation. */
+.app.work-shell .studio-pane .stage-tools {
+ --hit:44px;
+ display:flex;flex:none;align-items:center;justify-content:space-between;
+ width:100%;min-width:0;min-height:52px;height:auto;gap:4px;
+ padding:4px 8px;box-sizing:border-box;order:0;
+ background:var(--workspace-bg);border-bottom:1px solid var(--workspace-line);
+ overflow:visible;z-index:26;position:relative;
+}
+.app.work-shell .stage-tools :is(.stage-devices,.stage-actions){
+ display:flex;align-items:center;gap:2px;flex:none;
+}
+.app.work-shell .stage-tools .stage-devices {
+ background:var(--workspace-soft);border-radius:13px;
+}
+.app.work-shell .stage-tools .stage-actions>.composer-more {margin:0;flex:none}
+.app.work-shell .studio-pane .stage-tools :is(.stage-devices,.stage-actions)>button,
+.app.work-shell .studio-pane .stage-tools .stage-actions>.composer-more>summary {
+ display:inline-flex!important;align-items:center;justify-content:center;flex:none;gap:6px;flex-direction:row!important;
+ width:var(--hit)!important;min-width:var(--hit)!important;height:var(--hit)!important;
+ min-height:var(--hit)!important;max-height:none!important;
+ padding:0!important;margin:0;border:0!important;box-shadow:none!important;
+ border-radius:11px;background:transparent;color:var(--workspace-text);
+ font:500 13px var(--font-ui);cursor:pointer;
+}
+.app.work-shell .studio-pane .stage-tools .stage-actions>button>span {display:none!important}
+.app.work-shell .studio-pane .stage-tools :is(.stage-devices,.stage-actions)>button>svg,
+.app.work-shell .studio-pane .stage-tools .stage-actions>.composer-more>summary>svg {
+ width:19px!important;height:19px!important;flex:none;
+}
+.app.work-shell .stage-tools :is(button,summary):focus-visible,
+.app.work-shell .stage-panel-head button:focus-visible {outline:2px solid var(--acc);outline-offset:-3px}
+.app.work-shell .stage-tools button:disabled {opacity:.48;cursor:default}
+.app.work-shell .studio-pane .stage-tools :is(.stage-devices,.stage-actions)>button:is([aria-pressed=true],[aria-expanded=true]),
+.app.work-shell .studio-pane .stage-tools .stage-actions>.composer-more[open]>summary {
+ background:var(--workspace-soft)!important;color:var(--workspace-text)!important;
+ box-shadow:inset 0 0 0 1px currentColor!important
+}
+.app.work-shell .studio-pane .stage-tools .stage-actions>button.stage-save {
+ background:var(--workspace-text)!important;color:var(--workspace-bg)!important
+}
+@media(hover:hover){
+ .app.work-shell .studio-pane .stage-tools :is(.stage-devices,.stage-actions)>button:hover:not(:disabled),
+ .app.work-shell .studio-pane .stage-tools .stage-actions>.composer-more>summary:hover{background:var(--workspace-hover)}
+}
+.app.work-shell .studio-pane :is(.stage-tools,.studio-workspace-actions) .composer-more>div[popover] {
+ max-width:calc(100vw - 24px);overflow:auto;overscroll-behavior:contain;
+ background:var(--workspace-float);box-sizing:border-box;
+}
+.app.work-shell .studio-pane :is(.stage-tools,.studio-workspace-actions) .composer-more>div>button {
+ min-height:44px!important;height:auto!important;max-height:none!important;white-space:normal;
+}
+.app.work-shell .studio-scene .stage-panel-head{
+ display:flex;gap:4px;align-items:center;padding:8px 6px 4px;flex:none;
+}
+.app.work-shell .studio-scene .stage-panel-head .gm-atelier-tabs{
+ flex:1;min-width:0;margin:0;gap:2px;width:auto;
+}
+.app.work-shell .studio-scene .stage-panel-head .gm-atelier-tabs>button{
+ min-width:0;padding-inline:2px;min-height:40px;font-size:12px;
+}
+.app.work-shell .stage-panel-head>button {min-width:40px;min-height:40px}
+.app.work-shell .studio-scene .ds-panel-body>* {flex-shrink:0;min-width:0;overflow-wrap:anywhere}
+.app.work-shell .studio-scene .ds-panel-body{padding-bottom:calc(12px + var(--safe-b,0px))}
+@container workspace (min-width:560px){
+ .app.work-shell .studio-pane .stage-tools .stage-actions>button:has(>span){
+  width:auto!important;padding:0 12px!important
+ }
+ .app.work-shell .studio-pane .stage-tools .stage-actions>button>span {display:inline!important}
+}
+@container workspace (max-width:385px){
+ .app.work-shell .studio-pane .stage-tools {
+  --hit:clamp(36px,calc((100cqw - 28px)/8),44px);padding-inline:4px!important;
+ }
+}
+@container workspace (max-width:319px){
+ .app.work-shell .studio-pane .stage-tools {flex-wrap:wrap;justify-content:center}
+}
+@container workspace (max-width:767px){
+ .app.work-shell .studio-pane .studio-scene .ds-board{padding:4px!important}
+}
+
+/* Reserve one action row under the prompt when the six touch targets fit. */
+@container promptbox (min-width:240px) and (max-width:380px) {
+ .app.work-shell .workspace-open .ws-in form.gbox.prompt-shell>.gin.prompt-editor>.studio-composer-tools {
+  grid-column:1!important;gap:2px!important;
+ }
+ .app.work-shell .workspace-open .ws-in form.gbox.prompt-shell>.gin.prompt-editor>.prompt-editor-actions {
+  grid-column:2!important;grid-row:2!important;gap:2px!important;
+ }
+ .app.work-shell .workspace-open .ws-in form.gbox.prompt-shell>.gin.prompt-editor:has(>.prompt-in-head)>.prompt-editor-actions {
+  grid-row:3!important;
+ }
+ .app.work-shell .workspace-open .ws-in .studio-composer-tools .prompt-mode-pill>details.composer-value-pill>summary,
+ .app.work-shell .workspace-open .ws-in .studio-composer-tools>details.attachment-menu>summary,
+ .app.work-shell .workspace-open .ws-in .prompt-editor-actions>button {
+  width:36px!important;min-width:36px!important;flex:0 0 36px!important;padding-inline:0!important;
+ }
+ .app.work-shell .workspace-open .ws-in .prompt-mode-pill :is(summary,.prompt-mode-static)>span {display:none}
+}
