@@ -144,27 +144,33 @@
       const [error, setError] = useState("");
       const [item, setItem] = useState(null);
       const [checking, setChecking] = useState(false);
+      const [query, setQuery] = useState("");
+      const [unavailable, setUnavailable] = useState(false);
+      const request = useRef(0);
       const [windowOpened, setWindowOpened] = useState(false);
       const [justLinked, setJustLinked] = useState("");
       const alive = useRef(true), lock = useRef(false);
       const accountKey = auth?.user?.id || "guest", account = useRef(accountKey);
       account.current = accountKey;
-      useEffect(() => () => { alive.current = false; }, []);
+      useEffect(() => { alive.current = true; return () => { alive.current = false; request.current++; }; }, []);
 
       const check = useCallback(async (fresh) => {
-        if (!auth?.user) { setItem(null); return; }
+        const ticket = ++request.current;
+        setUnavailable(false);
+        if (!auth?.user) { setItem(null); setChecking(false); return; }
         const owner = account.current;
         setChecking(true);
         try {
           const res = await api("GET", "/api/me/connectors?provider=" + id + (fresh ? "&fresh=1" : ""));
-          if (!alive.current || owner !== account.current) return;
+          if (!alive.current || ticket !== request.current || owner !== account.current) return;
           setItem((res.items || []).find(x => x.id === id) || null);
-        } catch { if (alive.current) setItem(null); }
-        finally { if (alive.current) setChecking(false); }
+        } catch {
+          if (alive.current && ticket === request.current) { setItem(null); setUnavailable(true); }
+        } finally { if (alive.current && ticket === request.current) setChecking(false); }
       }, [id, accountKey]);
 
       // Sağlayıcı değişince formu sıfırla ve durumu oku.
-      useEffect(() => { setValue(""); setError(""); setJustLinked(""); setWindowOpened(false); check(false); }, [id, accountKey]);
+      useEffect(() => { setValue(""); setError(""); setJustLinked(""); setWindowOpened(false); setItem(null); check(false); }, [id, accountKey]);
 
       // Kullanıcı sağdaki pencereden Gitmapp'e döndüğünde durumu yenile.
       useEffect(() => {
@@ -246,7 +252,7 @@
         } finally { lock.current = false; if (alive.current) setBusy(false); }
       }
 
-      const connected = !!(item && item.connected && ["connected", "linked", "unknown"].includes(item.status));
+      const connected = !!(item && item.connected && ["connected", "linked"].includes(item.status));
       const attention = !!(item && item.connected && !connected);
       const connectAction = (item?.actions || []).find(a => a.id === "connect" || a.id === "reconnect");
       const oauthTarget = connectAction && connectAction.kind === "oauth" && connectAction.enabled !== false ? connectAction.target : "";
@@ -257,13 +263,22 @@
       const { host, path } = displayUrl(shownUrl);
       const stepDone = n => connected || (n === 0 && windowOpened);
 
+      const matches = ORDER.filter(pid => CONNECT_GUIDES[pid].name.toLowerCase().includes(query.trim().toLowerCase()));
       return html`<section class="gm-cp" aria-label=${guide.name + " bağlantısı"}>
+        <label class="gm8-find"><${Icon} n="search" s=${17}/>
+          <input type="search" placeholder="Bağlantı ara" aria-label="Bağlantı ara" value=${query} onInput=${e=>setQuery(e.target.value)}/>
+        </label>
+        ${!matches.length && html`<p role="status">Hizmet bulunamadı. <button type="button" class="gm-cp-ghost" onClick=${()=>setQuery("")}>Tümünü göster</button></p>`}
         <div class="gm-cp-providers" role="group" aria-label="Bağlanacak hesap">
-          ${ORDER.map(pid => html`<button key=${pid} type="button" class="gm-cp-chip" aria-pressed=${pid === id} onClick=${() => onProviderChange?.(pid)}>
+          ${matches.map(pid => html`<button key=${pid} type="button" class="gm-cp-chip" aria-pressed=${pid === id} disabled=${busy} onClick=${() => {setQuery("");onProviderChange?.(pid)}}>
             <span class="gm-cp-mono" aria-hidden="true">${CONNECT_GUIDES[pid].monogram}</span>${CONNECT_GUIDES[pid].name}
           </button>`)}
         </div>
 
+        ${id==="google" && html`<p class="gm8-note">Google ile giriş, Gmail okuma izni vermez. Posta için Gmail erişimini ayrıca onayla.</p>`}
+        ${(unavailable || attention) && html`<div class="gm-cp-warn" role="status">${item?.message || "Bağlantı doğrulanamadı."}
+          <button type="button" class="gm-cp-ghost" disabled=${checking} onClick=${()=>check(true)}>Tekrar dene</button>
+        </div>`}
         <div class="gm-cp-browser">
           <div class="gm-cp-bar">
             <span class="gm-cp-lock" aria-hidden="true"><${Icon} n="lock" s=${12}/></span>
@@ -281,9 +296,9 @@
         </div>
 
         ${!auth?.user ? html`<div class="gm-cp-note"><p>Anahtarı hesabına kaydetmek için önce Gitmapp'e giriş yap.</p><button type="button" class="gm-cp-primary" onClick=${() => openAuth?.("Bağlantı kurmak için giriş yap.")}>Giriş yap</button></div>` : html`
-        <ol class="gm-cp-steps">
+        <details class="gm8-guide"><summary>Nasıl bağlanırım?</summary><ol class="gm-cp-steps">
           ${steps.map((s, n) => html`<li key=${n} class=${stepDone(n) ? "done" : ""}><span class="gm-cp-num" aria-hidden="true">${stepDone(n) ? html`<${Icon} n="check" s=${12}/>` : n + 1}</span><span>${s}</span></li>`)}
-        </ol>
+        </ol></details>
 
         ${connected ? html`<div class="gm-cp-ok" role="status">
             <${Icon} n="checkCircle" s=${18}/>
@@ -292,7 +307,6 @@
           <div class="gm-cp-row"><button type="button" class="gm-cp-ghost" onClick=${() => check(true)} disabled=${checking}>${checking ? "Kontrol ediliyor…" : "Yeniden kontrol et"}</button>${onOpenConnectors && html`<button type="button" class="gm-cp-ghost" onClick=${onOpenConnectors}>Tüm bağlantılar</button>`}</div>
           ${guide.endpoint && html`<details class="gm-cp-more"><summary>Anahtarı değiştir</summary>${form()}</details>`}`
         : html`
-          ${attention && html`<p class="gm-cp-warn" role="status"><${Icon} n="alert" s=${14}/> ${item.message || "Bağlantı kontrol edilemedi."}</p>`}
           ${guide.endpoint && (useOauth ? html`<details class="gm-cp-more"><summary>Bunun yerine anahtarla bağlan</summary>${form()}</details>` : form())}
           ${useOauth && error && html`<p class="gm-cp-err" role="alert">${error}</p>`}
           <p class="gm-cp-status" aria-live="polite">${checking ? "Bağlantı durumu kontrol ediliyor…" : windowOpened ? "Pencereden döndüğünde durum kendiliğinden yenilenir." : "Henüz bağlı değil."}</p>`}

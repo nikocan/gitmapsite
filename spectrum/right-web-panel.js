@@ -2136,7 +2136,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     useEffect(() => {
       if (!open) return;
       const onKey = (e) => {
-        if (e.key === "Escape" && ![...document.querySelectorAll(".ag-cap-backdrop")].some(el=>!el.closest("[hidden]"))) {
+        if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]") && ![...document.querySelectorAll(".ag-cap-backdrop, [role=menu], [aria-modal=true]:not(.ag-right-panel)")].some(el=>!el.closest("[hidden]"))) {
           if (fullscreen) setFullscreen(false);
           else onClose?.();
         }
@@ -2151,7 +2151,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       setDockMode(next);
       try { localStorage.setItem("gmRightPanelDock", next); } catch {}
       if (next === "docked" && !canDock) {
-        toast?.("Bu ekran genişliğinde orta alan bozulmasın diye Üzerinde Aç modu korunuyor.");
+        toast?.("Yan yana görünüm için pencereyi genişlet.");
       } else {
         toast?.(next === "docked" ? "Önizleme yan yana sabitlendi" : "Üzerinde Aç modu aktif");
       }
@@ -2273,7 +2273,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         style=${{ "--ag-panel-w": width + "px" }}
         data-layout=${isDocked ? "docked" : "overlay"}
         aria-label="Açılır Önizleme ve Web Sahnesi"
-        aria-hidden=${!open}
+        aria-hidden=${!open} inert=${open ? undefined : ""}
       >
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek genişlet veya daralt" aria-hidden="true"></div>
 
@@ -2493,7 +2493,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
 
           ${tab === "connect" && ConnectPane && html`
-            <${ConnectPane}
+            <${ConnectPane} key=${JSON.stringify([auth?.user?.id, connectProvider])}
               provider=${connectProvider}
               auth=${auth}
               openAuth=${openAuth}

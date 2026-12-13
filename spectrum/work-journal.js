@@ -72,12 +72,16 @@
       id: item.id, text: item.text, detail: item.detail && !item.text.includes(item.detail) ? item.detail : "",
       state: { completed: "completed", failed: "failed", cancelled: "stopped", waiting: "waiting" }[item.status] || "progressing",
     }));
+    if (!label && latest?.text) label = latest.text;
     if (label) rows.push({ id: "current", text: label, detail: latest?.text === label ? latest.detail : "", state: stopped ? "stopped" : failed ? "failed" : phase || (
       latest?.tool === "search" ? "searching" :
       ["read", "grep", "list", "repository"].includes(latest?.tool) ? "reading" :
       ["check", "checks", "validation"].includes(latest?.tool) ? "checking" :
       running ? "working" : "completed"
     ) });
+    for (const row of rows) {
+      if (!Object.hasOwn(states, row.state)) row.state = running ? "working" : "progressing";
+    }
     return rows.slice(-6);
   }
 
@@ -86,23 +90,28 @@
       const rows = journalRows(entries, { running, stopped, failed, phase, label });
       const decisions = designDecisions(entries);
       if (!rows.length && !decisions.length) return null;
+      const recent = rows.at(-1);
+      const [activity, symbol] = recent ? states[recent.state] : ["Tasarım kararları", "list"];
       return html`<section class="gm-journal" aria-label="Çalışma günlüğü">
-        <header><${Icon} n="list" s=${15}/><strong>Çalışma günlüğü</strong>
+        ${recent && html`<details class="gm8-log">
+        <summary data-active=${running ? "true" : undefined}>
+          <${Icon} n=${symbol} s=${16}/>
+          <span role="status"><strong>${activity}</strong> ${recent.text===activity ? "" : recent.text}</span>
           ${context && html`<small class="gm-journal-context">${context}</small>`}
           ${Number.isFinite(elapsed) && html`<time aria-label="Geçen süre">${elapsed >= 60 ? Math.floor(elapsed / 60) + " dk " : ""}${elapsed % 60} sn</time>`}
-        </header>
-        <ol>
+        </summary>
+        <ol aria-label="Son adımlar">
           ${rows.map(row => {
             const [title, icon] = states[row.state];
             const current = row.id === "current";
             return html`<li key=${row.id} data-state=${row.state} data-active=${current && running ? "true" : undefined}>
               <${Icon} n=${icon} s=${14}/>
-              <span role=${current ? "status" : undefined}><b>${title}</b> <span>${row.text}</span>
+              <span><b>${title}</b> <span>${row.text}</span>
                 ${row.detail && html`<small>${row.detail}</small>`}
               </span>
             </li>`;
           })}
-        </ol>
+        </ol></details>`}
         ${decisions.length > 0 && html`
           <details class="gm-journal-decisions">
             <summary>Tasarım kararları ve beceriler</summary>
