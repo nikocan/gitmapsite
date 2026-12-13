@@ -463,11 +463,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         if(!task.signal.aborted) setReference(prev=>prev && {...prev,error:err.message});
       } finally { if(upload.current===task) {upload.current=null;setUploading(false);} }
     }
-    async function stageImage() {
+    async function stageImage(workshop = false) {
       if (!permission || !reference?.image || savingStudio) return;
       setSavingStudio(true);
       try {
-        const ok = await onImportToStudio({webMedia:{...reference.image,name:reference.label || reference.image.name}});
+        const media = {...reference.image,name:reference.label || reference.image.name};
+        const ok = await onImportToStudio(workshop ? {workshopImage:media} : {webMedia:media});
         if (ok!==false) {closeReference();onAfterImport?.();}
       } catch(err) {toast?.(err.message);}
       finally {setSavingStudio(false);}
@@ -1661,7 +1662,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   <small>Depoya kaydedilen görsel, bağlantıyı bilen kişilerce açılabilir.</small>
                   <label><input type="checkbox" checked=${permission} onChange=${e=>setPermission(e.currentTarget.checked)}/> Bu görseli kullanma hakkım var</label>
                   <button type="button" disabled=${!permission||uploading||saved||reference.pending} onClick=${saveWebImage}>${saved?"Depoya kaydedildi":uploading?"Kaydediliyor…":"Depoya kaydet"}</button>
-                  <button type="button" disabled=${!permission||uploading||savingStudio||reference.pending||!onImportToStudio} onClick=${stageImage}>Görseli sahneye al</button>
+                  <button type="button" disabled=${!permission||uploading||savingStudio||reference.pending||!onImportToStudio} onClick=${()=>stageImage()}>Görseli sahneye al</button>
+                  <button type="button" disabled=${!permission||uploading||savingStudio||reference.pending||!onImportToStudio} onClick=${()=>stageImage(true)}>İndir ve Atölye’de aç</button>
                 `}
               </div>`}
               ${(reference.cut || reference.cutTooBig) && html`

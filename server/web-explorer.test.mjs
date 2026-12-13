@@ -700,3 +700,24 @@ test("extractDesignDNA şablon, iki sütunlu banner, çift tonlu başlık, font 
 
 
 
+
+test("Dot canlı önizlemesi doğrulama duvarını kullanılabilir sayfa olarak sunmaz", async () => {
+  const routes = new Map();
+  const home = "https://gallery.example.org/";
+  registerWebExplorer({
+    get: mockFetcher({
+      [home]: { body: "<html><body><img src='/photo.jpg'></body></html>" },
+      [home+"verify"]: { status:202, body:"<html><body>We need to verify that you're not a robot.</body></html>" },
+      [home+"closed"]: { status:403, body:"Forbidden" }
+    }),
+    route: (method, path, fn) => routes.set(method + " " + path, fn),
+    need: (ok, status, message) => { if (!ok) throw Object.assign(new Error(message), { status }); }
+  });
+  const live = url => routes.get("POST /api/explorer/live")({user:{id:"qa"},body:{url}});
+  for (const path of ["verify","closed"]) {
+    await assert.rejects(live(home+path), {status:422, message:/ekran görüntüsü/});
+  }
+  const { page } = await live(home);
+  assert.equal(page.finalUrl, home);
+  assert.match(page.html, /workshop-image/);
+});

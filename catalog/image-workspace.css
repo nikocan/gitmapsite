@@ -21,3 +21,10 @@
 .iw-error{padding:var(--space-8) var(--space-12);margin:0;flex:none;color:var(--txt);background:var(--fill2);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @media(max-width:560px){.iw-heading{padding:var(--space-8)}.iw-heading strong{font-size:14px}.iw-stage{min-height:140px}.iw-adjustments{gap:var(--space-4);padding:var(--space-4) var(--space-8)}.iw-adjustments label{min-width:120px}.iw-footer{flex-wrap:wrap;padding:var(--space-8)}.iw-footer small{flex-basis:100%}.iw-compare{flex-wrap:wrap}.iw-compare small{min-width:100px}.iw-compare .iw-action{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.gm-image-workspace *{animation:none!important;transition:none!important}}
+
+.gm-image-workspace{overflow-y:auto;overscroll-behavior:contain}
+.iw-design{display:flex;align-items:center;justify-content:center;gap:var(--space-4);flex-wrap:wrap;flex:none;padding:var(--space-8);border-top:1px solid var(--line)}
+.iw-design .iw-ratio{display:flex;align-items:center;gap:var(--space-8);font-size:12px}
+.iw-design select,.iw-design .btn{min-height:36px}
+.iw-design .btn{font-size:13px;padding:var(--space-8) var(--space-12)}
+.iw-design .btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

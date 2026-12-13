@@ -34,7 +34,8 @@
   root.GM_IMAGE_WORKSPACE = function createImageWorkspace({ React, Icon }) {
     const h = React.createElement;
     const { useEffect, useRef, useState } = React;
-    return function ImageWorkspace({ projectKey, images = [], initialImage, onSave, onGenerate, loadRemote, toast, controllerRef, onDirtyChange }) {
+    return function ImageWorkspace({ projectKey, images = [], initialImage, onSave, onGenerate, onDesign, loadRemote, toast, controllerRef, onDirtyChange }) {
+      const [designKind, setDesignKind] = useState("app");
       const [frames, setFrames] = useState([]), [position, setPosition] = useState(0);
       const [original, setOriginal] = useState(null), [saved, setSaved] = useState(null), [name, setName] = useState("Görsel");
       const [selection, setSelection] = useState(null), [tool, setTool] = useState("move"), [ratio, setRatio] = useState("free");
@@ -196,6 +197,43 @@
         } catch (err) { if (id === ticket.current && ownScope === scope.current && alive.current) setError(err.message); }
         finally { if (id === ticket.current && ownScope === scope.current && alive.current) { state.current.busy = ""; setBusy(""); } }
       }
+      function enhance() {
+        return edit("İyileştirildi", img => {
+          const c = adjustedCanvas(img), ctx = c.getContext("2d");
+          const pixels = ctx.getImageData(0, 0, c.width, c.height), dst = pixels.data;
+          const src = dst.slice(), stride = 4 * c.width;
+          // Mild local sharpening with a bounded boost around text and edges.
+          for (let y = 1; y < c.height - 1; y++) for (let x = 1; x < c.width - 1; x++) {
+            const i = y * stride + x * 4;
+            if (!src[i + 3]) continue;
+            for (let k = i; k < i + 3; k++) {
+              const avg = (src[k - 4] + src[k + 4] + src[k - stride] + src[k + stride]) / 4;
+              dst[k] = 128 + (src[k] - 128) * 1.035 + clamp((src[k] - avg) * 0.42, -14, 14);
+            }
+          }
+          ctx.putImageData(pixels, 0, 0);
+          return c;
+        });
+      }
+      async function useDesign(action) {
+        if (!current || state.current.busy || !onDesign) return;
+        const id = ++ticket.current, key = scope.current;
+        const active = () => id === ticket.current && key === scope.current && alive.current;
+        state.current.busy = "Referans hazırlanıyor"; setBusy(state.current.busy); setError("");
+        try {
+          const source = adjustedCanvas(await loadPicture(current.url));
+          const area = usableSelection ? selection : { x:0, y:0, w:source.width, h:source.height };
+          const out = canvas(area.w, area.h);
+          out.getContext("2d").drawImage(source, area.x, area.y, area.w, area.h, 0, 0, area.w, area.h);
+          const blob = await new Promise(resolve => out.toBlob(resolve, "image/png"));
+          if (!active()) return;
+          if (!blob) throw new Error("Referans hazırlanamadı. Daha küçük bir alan seç.");
+          const file = new File([blob], "Atölye.png", { type:blob.type });
+          await onDesign({ file, action, kind:designKind, projectKey:key });
+        } catch (err) { if (active()) setError(err.message || "Görsel işlenemedi."); }
+        finally { if (active()) { state.current.busy = ""; setBusy(""); } }
+      }
+
       async function download() {
         if (!current || busy) return;
         const id = ++ticket.current, ownScope = scope.current;
@@ -216,6 +254,7 @@
         error && h("p", { className: "iw-error", role: "alert" }, error),
         imageList.length > 0 && h("div", { className: "iw-assets", "aria-label": "Proje görselleri" }, imageList.map((item, i) => h("button", { key: item.id || i, type: "button", onClick: () => openImage(item), disabled: !!busy, title: item.name || "Görsel", "aria-label": (item.name || "Görsel " + (i + 1)) + " düzenle" }, h("img", { src: item.thumb || item.url, alt: "", loading: "lazy" }), h("span", null, item.name || "Görsel")))),
         current && h("div", { className: "iw-toolbar", role: "toolbar", "aria-label": "Görsel araçları" },
+          button("İyileştir", enhance, { icon:"sparkles", disabled:!!busy, title:"Keskinlik ve kontrastı iyileştir" }),
           button("Alan seç", () => { setTool(tool === "select" ? "move" : "select"); setCompare(false); }, { icon: "pointer", "aria-pressed": tool === "select", disabled: !!busy }),
           h("label", { className: "iw-ratio" }, "Oran", h("select", { "aria-label": "Kırpma oranı", value: ratio, disabled: !!busy, onChange: e => setAspect(e.target.value) }, [["free", "Serbest"], ["1", "1:1"], ["0.75", "3:4"], [String(4 / 3), "4:3"], [String(9 / 16), "9:16"], [String(16 / 9), "16:9"]].map(([value, label]) => h("option", { value, key: value }, label)))),
           button("Kırp", crop, { disabled: !!busy || !usableSelection }), button("Alanı kaldır", erase, { disabled: !!busy || !usableSelection, title: "Seçili alanı saydam yapar" }),
@@ -229,6 +268,13 @@
               compare && h("div", { className: "iw-compare-line", style: { left: split + "%" } }),
               !compare && usableSelection && h("div", { className: "iw-selection", style: { left: selection.x / current.w * 100 + "%", top: selection.y / current.h * 100 + "%", width: selection.w / current.w * 100 + "%", height: selection.h / current.h * 100 + "%" }, "aria-hidden": true }, h("span", null, selection.w + " × " + selection.h))),
           busy && h("div", { className: "iw-busy", role: "status" }, h("span", { className: "work-pulse", "aria-hidden": true }), busy)),
+        current && onDesign && h("div", { className:"iw-design", role:"group", "aria-label":"Görselden tasarla" },
+          h("label", { className:"iw-ratio" }, usableSelection ? "Seçili alan" : "Tüm görsel",
+            h("select", { value:designKind, disabled:!!busy, "aria-label":"Tasarım hedefi", onChange:e=>setDesignKind(e.target.value) },
+              h("option", { value:"app" }, "Mobil uygulama"), h("option", { value:"site" }, "Web sitesi"))),
+          button("Açıkla", ()=>useDesign("describe"), { disabled:!!busy }),
+          button("Planla", ()=>useDesign("plan"), { disabled:!!busy }),
+          button("Arayüz oluştur", ()=>useDesign("build"), { className:"btn", disabled:!!busy })),
         current && h("div", { className: "iw-adjustments" },
           h("label", null, "Işık", h("input", { type: "range", min: 30, max: 170, value: light, disabled: !!busy, "aria-label": "Görsel ışığı", onChange: e => setLight(Number(e.target.value)) }), h("output", null, light + "%")),
           h("label", null, "Kontrast", h("input", { type: "range", min: 30, max: 170, value: contrast, disabled: !!busy, "aria-label": "Görsel kontrastı", onChange: e => setContrast(Number(e.target.value)) }), h("output", null, contrast + "%")),

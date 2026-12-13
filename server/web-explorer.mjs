@@ -963,7 +963,7 @@ function explorerBridgeScript(pageUrl) {
 
   // ---------- Etkileşimli Bölüm / Alan Kesici (Beyaz Tasarım Sahnesi için) ----------
   var clipActive = false;
-  var referenceActive = false;
+  var referenceActive = false, workshopActive = false;
   var clipOverlay = null;
   var clipBadge = null;
   var lastHover = null;
@@ -1510,6 +1510,30 @@ function explorerBridgeScript(pageUrl) {
     }
   });
   window.addEventListener("click", function(e){
+    if (workshopActive) {
+      // Select the image beneath gallery overlays. Leave ordinary links alone.
+      var stack = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [e.target];
+      var media = stack.find(function(node){ return node.matches("img,video[poster]"); });
+      var src = media && (media.poster || media.currentSrc || media.src);
+      if (!src) {
+        media = stack.slice(0, 6).find(function(node){
+          if (node.matches("html,body")) return false;
+          var bg = getComputedStyle(node).backgroundImage;
+          if (!bg.startsWith('url("') || !bg.endsWith('")')) return false;
+          src = bg.slice(5, -2);
+          return true;
+        });
+      }
+      if (media) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        mcShowHover(media, "Seçildi");
+        setTimeout(hideClipOverlay, 900);
+        send({type:"workshop-image",url:PAGE_URL,imageUrl:src && src.length <= 2000 && /^https?:/i.test(src) ? src : "",
+          label:(media.alt || media.getAttribute("aria-label") || document.title || "Web görseli").slice(0,80)});
+        return;
+      }
+    }
     if (referenceActive) {
       var reference = referenceTarget(e);
       if (!reference) return;
@@ -1614,6 +1638,11 @@ function explorerBridgeScript(pageUrl) {
       var selected = String(window.getSelection() || "").trim().slice(0, 8000);
       send({type:"page-text",requestId:d.requestId,selected:!!selected,
         excerpt:selected || readText(document.body),links:selected ? [] : readLinks(document.body)});
+      return;
+    }
+    if (d.cmd === "workshop-mode") {
+      workshopActive = d.on === true;
+      if (!workshopActive) hideClipOverlay();
       return;
     }
     if (d.cmd === "reference-mode") {
@@ -2597,9 +2626,13 @@ export function registerWebExplorer({
             ? "Bu adres iç ağa ait; canlı web panelinde açılamaz."
             : "Sayfa yüklenemedi. Site erişimi engelliyor olabilir veya adresi kontrol et.");
       }
+      const source = res.buf.toString("utf8");
+      const verification = [401,403,429].includes(res.status) ||
+        (source.length < 80000 && /verify that you(?:'|’|&#39;)re not a robot|enable javascript and cookies to continue|<title>just a moment\.{3}<\/title>/i.test(source));
+      need(!verification, 422, "Site erişimi kısıtladı veya doğrulama istiyor. Yeni sekmede açıp ekran görüntüsünü Atölye’ye aktarabilirsin.");
       need(res.status >= 200 && res.status < 400 && /html|xhtml/.test(res.type || "text/html"), 422, "Bu adreste herkese açık bir HTML sayfası açılamadı.");
       need(publicUrl(res.url, undefined, allowLocal), 422, "Yönlendirilen adres canlı web panelinde açılamadı.");
-      const live = await buildLiveProxyPage(res.buf.toString("utf8"), res.url, { get: baseGet, allowLocal });
+      const live = await buildLiveProxyPage(source, res.url, { get: baseGet, allowLocal });
       return { page: live };
     } finally {
       active--;
