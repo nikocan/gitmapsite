@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=6.109.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=7.0.0">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=7.7.1">
 <link rel="stylesheet" href="catalog/gallery.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=6.27.5">
@@ -208,8 +208,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.7.0";
+const VERSION="7.7.1";
 const CHANGELOG=[
+ {v:"7.7.1",date:"2026-12-12",items:[
+  "Ajan Filosu (#filo) sayfasında tek adımda “Ajan filosu anahtarı oluştur” formu açılışta en üste taşındı: ajan adı, ortam, canlı adres, geliştirilecek Kod Ajanı deposu ve başlangıç yetki profili seçilip anında tek kullanımlık gfa_… filo anahtarı ve sunucu bağlantı kodu üretiliyor.",
+  "Üretilen gfa_… ajan filosu anahtarı artık gizli ayrıntı kutusunun içinden çıkarılıp ilk sırada kendi kopyalama düğmesiyle gösteriliyor; ajan ayrıntısının üst başlığı ile Özet, Uygulama ve Geliştirme sekmelerine “Filo anahtarı oluştur / yenile” eklendi.",
+  "Yönetim üst sekme çubuğu, daraltılmış yönetici sol şeridi ve Kod Ajanı › Full Connect panelinden doğrudan Ajan Filosu anahtarı (gfa_…) oluşturma ekranına kısayollar eklendi."
+ ]},
  {v:"7.7.0",date:"2026-12-12",items:[
   "Kişisel Ajan Telefon Uygulaması Stüdyosu (#dot-fabrika?sekme=telefon) ve Tam Ekran Mobil/PWA görünümü (?kaynak=pwa) eklendi: canlı etkileşimli 4 sekmeli telefon ekranı, 5 hazır mobil arayüz şablonu (3B Küre & Ses Odaklı, Komuta Kartları, Saha & Hızlı İşlem, Vitrin & Kreatör, Gündüz Sade) ve otomatik rol önerisi sunuldu.",
   "Tek Cümlelik Acemi Dostu Otopilot (POST /api/dot-factory/autopilot) ve Gemini 4 Live uçtan uca sesli araçları (kisisel_ajan_otopilot_kur, kisisel_ajan_arayuz_gelistir, kisisel_ajan_paketle_ve_indir) eklendi: konuşarak tek seferde ajan, mobil arayüz, 7/24 bulut rutinleri ve indirilebilir .html telefon uygulaması paketi hazırlanıyor.",
@@ -1578,11 +1583,11 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=7.0.0"></script>
+<script src="spectrum/seven-workspace.js?v=7.7.1"></script>
 <script src="spectrum/seven-tools.js?v=7.2.0"></script>
 <script src="spectrum/seven-studio.js?v=7.5.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.0.0"></script>
-<script src="spectrum/seven-pages.js?v=7.6.0"></script>
+<script src="spectrum/seven-pages.js?v=7.7.1"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2586,6 +2591,7 @@ function App(){
    <button type="button" class="cc-tg" title="Siparişler" aria-label="Siparişler" aria-current=${view==="siparisler"?"page":undefined} onClick=${()=>navGo("siparisler")}><${Icon} n="inbox" s=${18}/></button>
    <button type="button" class="cc-tg" title="Kullanıcılar" aria-label="Kullanıcılar" aria-current=${view==="kullanicilar"?"page":undefined} onClick=${()=>navGo("kullanicilar")}><${Icon} n="users" s=${18}/></button>
    <button type="button" class="cc-tg" title="Kod Ajanı" aria-label="Kod Ajanı" aria-current=${view==="kod-ajani"?"page":undefined} onClick=${()=>navGo("kod-ajani")}><${Icon} n="bot" s=${18}/></button>
+   <button type="button" class="cc-tg" title="Ajan filosu" aria-label="Ajan filosu" aria-current=${view==="filo"?"page":undefined} onClick=${()=>navGo("filo")}><${Icon} n="cpu" s=${18}/></button>
    <button type="button" class="cc-tg" title="Maliyetler" aria-label="Maliyetler" aria-current=${view==="maliyetler"?"page":undefined} onClick=${()=>navGo("maliyetler")}><${Icon} n="coins" s=${18}/></button>`}
    <div class="ag-rail-foot"><button type="button" class="cc-tg" title="Ayarlar (⌘,)" aria-label="Ayarlar" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${18}/></button>${renderAccountMenu(true)}</div>
    <div class="ag-rail-resize" role="separator" aria-orientation="vertical" aria-label="Sol menüyü sağa çekerek aç" title="Sağa çekerek sol menüyü aç" onPointerDown=${e=>{
@@ -2697,6 +2703,7 @@ function App(){
    const barTabs=mode==="admin"&&isAdm?[
     {id:"yonetim",label:"Yönetim",active:view==="yonetim",onClick:()=>{setTopMenuOpen(false);navGo("yonetim")}},
     {id:"kod-ajani",label:"Kod Ajanı",active:view==="kod-ajani",onClick:()=>{setTopMenuOpen(false);navGo("kod-ajani")}},
+    {id:"filo",label:"Ajan filosu",active:view==="filo",onClick:()=>{setTopMenuOpen(false);navGo("filo")}},
     {id:"siparisler",label:"Siparişler",active:view==="siparisler",onClick:()=>{setTopMenuOpen(false);navGo("siparisler")}},
     {id:"kullanicilar",label:"Kullanıcılar",active:view==="kullanicilar",onClick:()=>{setTopMenuOpen(false);navGo("kullanicilar")}},
     {id:"yonetim-projeler",label:"Projeler",active:view==="yonetim-projeler",onClick:()=>{setTopMenuOpen(false);navGo("yonetim-projeler")}}
@@ -2831,7 +2838,7 @@ function App(){
    ${view==="musteri-avi"&&html`<${AdminOutreach} toast=${toast}/>`}
    ${view==="beceri-avcisi"&&html`<${AdminSkills} toast=${toast}/>`}
    ${view==="yetenek"&&html`<${CapLab} toast=${toast} auth=${auth}/>`}
-   ${view==="kod-ajani"&&html`<${CodeAgent} toast=${toast} auth=${auth} models=${models}/>`}
+   ${view==="kod-ajani"&&html`<${CodeAgent} toast=${toast} auth=${auth} models=${models} go=${navGo}/>`}
    ${auth.user&&(view==="studio"||view==="kod-ajani")&&html`<${GitmappDock} key=${view} auth=${auth} go=${navGo} toast=${toast}/>`}
    ${view==="yonetim"&&html`<${AdminHome} request=${overview} toast=${toast} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}

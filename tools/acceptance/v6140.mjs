@@ -43,7 +43,7 @@ const page = async (st, opts = { viewport: { width: 1440, height: 900 } }) => {
 try {
   const H = await page(hub);
   ok(await H.locator(".fl-card", { hasText: "Bu sunucu" }).count() === 1, "merkez kendini “Bu sunucu” olarak görüyor");
-  await H.getByLabel("Ajan adı").fill("Kafe Avlu sunucusu"); await H.getByRole("button", { name: "Ekle", exact: true }).click();
+  await H.getByLabel("Ajan adı").fill("Kafe Avlu sunucusu"); await H.getByRole("button", { name: /Ajan filosu anahtarı oluştur|Ekle/ }).click();
   const codeIn = H.locator(".fl-code input"); await codeIn.waitFor(); const code = await codeIn.inputValue();
   ok(code.length > 60, "tek seferlik bağlantı kodu üretildi");
   await wait(500); await H.screenshot({ path: join(SHOTS, "1-ajan-ekle-1440.png"), fullPage: true });

@@ -15,7 +15,7 @@
 import crypto from "node:crypto";
 import os from "node:os";
 import { RULES } from "./core-agent.mjs";
-import { registerPerms, CAPS } from "./fleet-perms.mjs";
+import { registerPerms, CAPS, PROFILES } from "./fleet-perms.mjs";
 
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 export const maskEmail = (t) => String(t ?? "").replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g, "$1***@$2");
@@ -206,6 +206,8 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     const live = agents.filter((a) => !a.revoked);
     return {
       agents, client: clientState(), ops: FLEET_OPS, interval: Math.round(INTERVAL / 1000),
+      devProjects: dev ? dev.projects().map((p) => ({ id: p.id, repo: p.repo, title: p.title || p.repo })) : [],
+      profiles: PROFILES,
       totals: { requests: perms.pending(), agents: live.length, online: live.filter((a) => a.online).length, open: live.reduce((s, a) => s + (a.counts.open || 0), 0), high: live.reduce((s, a) => s + (a.counts.high || 0), 0), fixes7: live.reduce((s, a) => s + a.fixes7, 0) },
     };
   }
@@ -224,11 +226,23 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     };
   }
   route("GET", "/api/admin/fleet", () => list());
-  route("POST", "/api/admin/fleet/agents", ({ body }) => {
-    const name = String(body.name || "").trim().slice(0, 60); need(name, 400, "Ajana bir ad ver (ör. Kafe Avlu sunucusu)");
+  route("POST", "/api/admin/fleet/agents", ({ body, user }) => {
+    const name = String(body.name || "").trim().slice(0, 60); need(name, 400, "Ajana bir ad ver (ör. EczaB2B veya Kafe Avlu sunucusu)");
+    const envName = String(body.env || "musteri").slice(0, 20);
+    const rawSite = String(body.siteUrl || "").trim();
+    const siteUrl = rawSite ? httpsUrl(rawSite) : "";
+    need(!rawSite || siteUrl, 400, "Canlı adres https ile başlamalı");
+    const devPid = String(body.devProject || "").trim();
+    const devProj = devPid ? dev?.project(devPid) : null;
+    need(!devPid || devProj, 400, "Kod Ajanı projesi bulunamadı");
+    const reqProf = String(body.profile || "").trim();
+    need(!reqProf || PROFILES[reqProf], 400, "Bilinmeyen yetki profili");
+    const prof = reqProf || (devProj ? "gelistirici" : "izleme");
+    const by = maskEmail(user?.name || user?.email || "Yeni proje");
     const id = crypto.randomBytes(6).toString("hex");
-    q("INSERT INTO fleet_agents(id,name,env) VALUES(?,?,?)").run(id, name, String(body.env || "musteri").slice(0, 20));
-    perms.applyProfile(id, "izleme", "Yeni proje");
+    q("INSERT INTO fleet_agents(id,name,env,site_url,dev_project) VALUES(?,?,?,?,?)").run(id, name, envName, siteUrl || null, devProj ? devProj.id : null);
+    perms.applyProfile(id, prof, by);
+    if (devProj) fleetLog(id, "ayar", `Geliştirme modu açıldı: ${devProj.repo}`);
     return { agent: summary(agentOr404(id)), ...codeFor(id, name, newToken(id)) };
   });
   route("GET", "/api/admin/fleet/agents/:id", ({ params, url }) => detail(params.id, url.searchParams.get("kind")));
