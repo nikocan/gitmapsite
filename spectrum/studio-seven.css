@@ -27,11 +27,55 @@
 :root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=ajanlar]){--sv-signal:#ffac68}
 :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar{
  grid-template-columns:auto minmax(0,1fr) auto!important;gap:10px!important;position:sticky!important;top:0;
- background:var(--spectrum-bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate
+ padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))!important;
+ background:var(--spectrum-bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate;
+ border-bottom:0!important;box-sizing:border-box
 }
-.app.work-shell[data-screen] .gm-top-tabs{justify-self:start;justify-content:start;max-width:100%;overflow:auto}
-:root[data-spectrum] .app.work-shell[data-screen] .gm-top-tab{border-radius:0!important;gap:9px;font-size:15px}
-:root[data-spectrum] .app.work-shell[data-screen] .gm-top-tab.is-active{background:transparent!important;color:var(--spectrum-text)!important;box-shadow:inset 0 -2px var(--sv-signal)!important}
+.app.work-shell[data-screen] .work-bar .gm-top-tabs{
+ justify-self:start;justify-content:start;max-width:100%;overflow-x:auto;gap:4px;
+ container-type:inline-size;container-name:workspace-tabs;width:100%
+}
+/* Keep the glyphs and text on a stable baseline during touch and selection. */
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab{
+ --tab-fill:var(--tone,var(--sv-signal,#86c7ff));--tab-ink:#091724;
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ min-height:44px;padding:0 16px;gap:8px;flex:none;border:0!important;border-radius:14px!important;
+ font:600 15px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ color:var(--spectrum-muted)!important;background:transparent!important;
+ box-shadow:none!important;text-decoration:none;text-shadow:none;transform:none!important;filter:none;
+ transition:none
+}
+:root[data-spectrum=light] .app.work-shell[data-screen] .work-bar .gm-top-tab{
+ --tab-fill:#172c49;--tab-ink:#fff
+}
+.app.work-shell[data-screen] .work-bar .gm-top-tab svg{
+ display:block;width:18px;height:18px;flex:none;color:inherit;pointer-events:none
+}
+@media(hover:hover){
+ :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:not(.is-active):enabled:hover{
+  background:var(--spectrum-hover)!important;color:var(--spectrum-text)!important
+ }
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab.is-active{
+ color:var(--tab-ink)!important;background:var(--tab-fill)!important;
+ background-image:linear-gradient(115deg,color-mix(in srgb,var(--tab-fill) 80%,white),var(--tab-fill) 60%,color-mix(in srgb,var(--tab-fill) 86%,#468aff))!important;
+ box-shadow:inset 0 0 0 1px #ffffff29!important
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:focus-visible{
+ outline:2px solid currentColor!important;outline-offset:-4px!important
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:disabled{
+ opacity:.55;cursor:default
+}
+@container workspace-tabs (max-width:416px){
+ .app.work-shell[data-screen] .work-bar .gm-top-tabs .gm-top-tab[role=tab]{padding:0 10px;gap:6px;font-size:14px}
+}
+@container workspace-tabs (max-width:346px){
+ .app.work-shell[data-screen] .work-bar .gm-top-tabs .gm-top-tab[role=tab] svg{display:none}
+}
+@media(forced-colors:active){
+ .work-bar .gm-top-tab[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+}
 :root[data-spectrum] .app.work-shell[data-screen] .gm-top-menu-btn{background:transparent!important;border-color:transparent!important;padding-inline:6px}
 .app.work-shell[data-screen] .gm-top-menu-btn :is(span,svg:last-child){display:none}
 :root[data-spectrum] .app.work-shell[data-screen] :is(.side.cc-side,.desktop-nav-rail,.sheet.glass,.side-foot,.side-top){background:var(--spectrum-shell)!important;box-shadow:none!important}
@@ -142,23 +186,19 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .app[data-screen] .view-in tr:hover :is(th,td){background:var(--gm-table-hover,var(--spectrum-hover))}
 .app[data-screen] .ws-grid.with-output .ws-chat{border-inline-end:0}
 @media(min-width:821px){.app[data-screen] .work-bar .ag-right-trigger span:not(.ag-rp-ready-dot){display:none}}
-@media(max-width:1260px){.app[data-screen] .sv-repo,.app[data-screen] .work-bar .gm-top-tab svg{display:none}}
-@media(max-width:1200px){
- .app.work-shell[data-screen] .gm-top-tabs{gap:2px}
- .app.work-shell[data-screen] .gm-top-tabs .gm-top-tab{padding-inline:10px;flex-shrink:0}
-}
-@media(max-width:1080px){.app[data-screen] .sv-new{display:none}.app.work-shell[data-screen] .gm-top-tabs{gap:0}.app.work-shell[data-screen] .gm-top-tabs .gm-top-tab{padding-inline:9px}}
+@media(max-width:1260px){.app[data-screen] .sv-repo{display:none}}
+
+@media(max-width:1080px){.app[data-screen] .sv-new{display:none}}
 @media(max-width:900px){
  .sv-detail{padding:14px}.sv-split{grid-template-columns:minmax(0,1fr);gap:16px}.sv-stage{height:min(540px,calc(var(--app-h)*.51))}
  .sv-detail>header{position:sticky;top:-14px;background:var(--spectrum-bg);z-index:1}
  .app.work-shell[data-screen] .gm-wb-right{gap:4px}.app .sv-wave{opacity:.5}
 }
 @media(max-width:820px){
- :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar{grid-template-columns:auto minmax(0,1fr)!important;gap:3px!important;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px!important}
+ :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar{grid-template-columns:auto minmax(0,1fr)!important;gap:3px!important;padding:calc(4px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))!important}
  .app.work-shell[data-screen] .work-bar .gm-top-tabs{grid-row:2;grid-column:1/-1;justify-self:center;display:flex!important;min-width:0;overflow-x:auto;justify-content:safe center;width:100%}
  .app.work-shell[data-screen] .work-bar .gm-wb-right{grid-column:2;grid-row:1;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
  .app.work-shell[data-screen] .gm-wb-right>*{flex-shrink:0}
- .app.work-shell[data-screen] .gm-top-tab{font-size:14px!important;padding:0 13px!important;min-height:36px}
  .app.work-shell[data-screen] .gm-top-menu-btn{width:36px;min-height:36px}
  .app[data-screen] .guest-auth .ga-start{display:none!important}
  .app[data-screen] .sv-wave{top:0;height:75px;opacity:.32}
