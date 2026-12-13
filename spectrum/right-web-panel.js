@@ -499,7 +499,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (!query || !directImage && /^[a-z][a-z0-9+.-]*:|^\/\/|[^\s]+@[^\s]+/i.test(query) && !/^site:[\w.-]+\s+\S/i.test(query)) {
         return toast?.("Herkese açık bir web adresi veya arama sözcükleri yaz.");
       }
-      const type = directImage || window.GitmappStudioWeb?.detectIntent(query)?.kind === "images" ? "images" : "web";
+      const type = directImage || window.GitmappStudioWeb?.isImageSearchQuery(query) ? "images" : "web";
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;

@@ -139,9 +139,18 @@ async function commons(query, options) {
   // Commons treats the media label as a required content term. Keep the user's
   // query intact outside this provider, but search its actual subject here.
   const words = query.split(/\s+/);
-  const last = (words.at(-1) || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[.!?,;:]+$/, "");
+  const normalized = words.map(word => word.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[.!?,;:]+$/, ""));
   const mediaWord = /^(?:gorsel(?:i|ler|leri|lerini)?|resim(?:ler|leri|lerini)?|resm(?:i|ini)|fotograf(?:i|lar|lari|larini)?|images?|photos?)$/;
-  const subject = words.length > 1 && mediaWord.test(last) ? words.slice(0, -1).join(" ") : query;
+  const requestSuffix = /^(?:(?:ara(?:r|yabilir)?|goster(?:ir|ebilir)?|bul(?:ur|abilir)?)(?: misin(?:iz)?)?(?: lutfen)?|lutfen)?$/;
+  let subject = query;
+  // Only remove a final media label followed by at most three request words.
+  // A leading subject such as "ara" must not itself be treated as a command.
+  for (let index = Math.max(1, words.length - 4); index < words.length; index++) {
+    if (mediaWord.test(normalized[index]) && requestSuffix.test(normalized.slice(index + 1).join(" "))) {
+      subject = words.slice(0, index).join(" ");
+      break;
+    }
+  }
   const url = new URL("https://commons.wikimedia.org/w/api.php");
   url.search = new URLSearchParams({ action: "query", generator: "search", gsrsearch: subject, gsrnamespace: "6", gsrlimit: "12",
     prop: "imageinfo", iiprop: "url|mime|extmetadata", iiurlwidth: "600", format: "json" });

@@ -1006,8 +1006,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const intent=window.GitmappStudioWeb?.detectIntent(query)||{kind:"search",query};
   return runActivity("research",retrying?"":"/araştır "+query,async signal=>{
    beginWebResearch(intent);
-   const result=await api("POST","/api/research/web",{query:intent.kind==="images"&&intent.url?intent.query:query,type:intent.kind==="images"?"images":"web"},signal);
-   return {...result,query,kind:intent.kind,requestId:crypto.randomUUID(),...(intent.url?{url:intent.url}:{})};
+   const result=await queryWeb(query,signal);
+   return {...result,query,kind:result.kind==="images"?"images":intent.kind,requestId:crypto.randomUUID(),...(intent.url?{url:intent.url}:{})};
   },null,{req:{text:query},retry:()=>researchStudio(query,true)});
  }
  function askStudio(text,im={},retrying=false,selection=null){

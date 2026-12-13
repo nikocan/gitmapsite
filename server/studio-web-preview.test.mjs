@@ -262,16 +262,21 @@ test("manual web and image queries use their providers once and automatically sh
   assert.deepEqual(app.calls.map(call => call.path), ["/api/research/web", "/api/explorer/live"]);
   assert.equal(app.calls[0].body.type, "web");
   assert.equal(one(app.view.tree, node => node.type === "iframe").props.srcDoc, "<main>İlk arama sonucu</main>");
-  await app.navigate("kahve görselleri ara"); app.view.flush();
-  assert.equal(app.calls.length, 3);
-  assert.equal(app.calls[2].path, "/api/research/web");
-  assert.equal(app.calls[2].body.type, "images");
-  assert.equal(one(withClass(app.view.tree, "gm-web-image-preview"), node => node.type === "img").props.src, images.images[0].url);
+  for (const query of ["kahve görselleri ara", "kahve görselleri", "kahve fotoğrafları", "kahve fotoğraflarını ara"]) {
+    const before = app.calls.length;
+    await app.navigate(query); app.view.flush();
+    assert.equal(app.calls.length, before + 1, query);
+    assert.equal(app.calls.at(-1).path, "/api/research/web");
+    assert.equal(app.calls.at(-1).body.type, "images", query);
+    assert.equal(app.calls.at(-1).body.query, query);
+    assert.equal(one(withClass(app.view.tree, "gm-web-image-preview"), node => node.type === "img").props.src, images.images[0].url);
+  }
+  const before = app.calls.length;
   await app.navigate(images.images[1].url); app.view.flush();
-  assert.equal(app.calls.length, 4);
-  assert.equal(app.calls[3].path, "/api/research/web");
-  assert.equal(app.calls[3].body.type, "images");
-  assert.equal(app.calls[3].body.query, images.images[1].url);
+  assert.equal(app.calls.length, before + 1);
+  assert.equal(app.calls.at(-1).path, "/api/research/web");
+  assert.equal(app.calls.at(-1).body.type, "images");
+  assert.equal(app.calls.at(-1).body.query, images.images[1].url);
 });
 
 test("superseded page responses cannot overwrite a newer image gallery even if the transport resolves late", async t => {

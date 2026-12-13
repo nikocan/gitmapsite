@@ -201,17 +201,33 @@ test("image search without a key returns Commons images with source and attribut
   assert.equal(result.sources[0].url, "https://commons.wikimedia.org/wiki/File:Coffee.jpg");
 });
 
-test("Commons searches the subject of natural Turkish image requests without stripping meaningful design terms", async () => {
+test("Commons searches Turkish image subjects including manual commands without stripping meaningful terms", async () => {
   const queries = [];
   const app = harness(async url => {
     assert.equal(url.hostname, "commons.wikimedia.org");
     queries.push(url.searchParams.get("gsrsearch"));
     return Response.json({ batchcomplete: "" });
   });
-  for (const query of ["kahve görselleri", "Kahve FOTOĞRAFLARI", "kahve resimleri", "görsel tasarım", "resimler"]) {
-    await app.search({ query, type: "images" });
+  const cases = [
+    ["kahve görselleri", "kahve"],
+    ["kahve görselleri ara", "kahve"],
+    ["Kahve FOTOĞRAFLARI gösterir misiniz lütfen?", "Kahve"],
+    ["kahve resimleri bulabilir misin?", "kahve"],
+    ["kahve görsellerini arayabilir misin", "kahve"],
+    ["kahve resimleri lütfen", "kahve"],
+    ["ara görselleri", "ara"],
+    ["ara görselleri ara", "ara"],
+    ["görsel tasarım", "görsel tasarım"],
+    ["görsel tasarım göster", "görsel tasarım göster"],
+    ["kahve görselleri ara kuşu", "kahve görselleri ara kuşu"],
+    ["resimler", "resimler"],
+  ];
+  for (const [query] of cases) {
+    const body = { query, type: "images" };
+    await app.search(body);
+    assert.equal(body.query, query);
   }
-  assert.deepEqual(queries, ["kahve", "Kahve", "kahve", "görsel tasarım", "resimler"]);
+  assert.deepEqual(queries, cases.map(([, subject]) => subject));
 });
 
 test("the reusable service honours an already cancelled operation before any network work", async () => {

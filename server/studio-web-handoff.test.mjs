@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const helperSource = readFileSync(new URL("../spectrum/studio-web-intent.js", import.meta.url), "utf8");
 const studioSource = readFileSync(new URL("../spectrum/seven-studio.js", import.meta.url), "utf8");
+const workspaceSource = readFileSync(new URL("../spectrum/seven-workspace.js", import.meta.url), "utf8");
 const window = {};
 vm.runInNewContext(helperSource, { window, URL });
 const web = window.GitmappStudioWeb;
@@ -23,6 +24,14 @@ test("image and natural web searches are distinct from generation and project ed
   assert.equal(web.detectIntent("kozmetik ambalaj görselleri ara").kind, "images");
   assert.equal(web.detectIntent("bana kahve resmi bul").kind, "images");
   assert.equal(web.detectIntent("kozmetik ambalaj resimlerini bul").kind, "images");
+  for (const text of ["kahve fotoğrafları ara", "kahve fotoğraflarını bul", "kahve fotoğraflar göster"]) {
+    assert.equal(web.detectIntent(text)?.kind, "images", text);
+  }
+  for (const text of ["kahve görselleri", "kahve resimleri", "kahve fotoğraflar", "kahve fotoğrafları", "kahve fotoğraflarını", "coffee photos"]) {
+    assert.equal(web.isImageSearchQuery(text), true, text);
+    assert.equal(web.detectIntent(text), null, "a media noun alone must not start conversational research: " + text);
+  }
+  assert.equal(web.isImageSearchQuery("kahve yetiştiriciliği"), false);
   assert.equal(web.detectIntent("webde yeni tasarım örnekleri ara").kind, "search");
   assert.equal(web.detectIntent("örnek web sitelerini bul").kind, "search");
   assert.equal(web.detectIntent("Terapika nasıl bir site").kind, "search");
@@ -229,6 +238,39 @@ test("web inspection and image searches route through research in build mode", (
   }
   assert.equal(submit("https://example.com tasarımını temel alıp site oluştur").at(-1)[0], "build");
   assert.equal(submit("https://example.com", { busy: true }).at(-1)[0], "toast");
+});
+
+test("explicit research commands and the shared Copilot query path recognize image nouns without an action verb", async () => {
+  const calls = [], signal = new AbortController().signal;
+  const begin = workspaceSource.indexOf("async function queryWeb(query,signal){");
+  const end = workspaceSource.indexOf("async function shareFlowFile", begin);
+  assert.ok(begin >= 0 && end > begin);
+  const context = {
+    window, API_ON: true, abortRef: { current: null }, todo: null, sceneWorking: false,
+    stRef: { current: { msgs: [] } }, crypto: { randomUUID: () => "manual-research" },
+    track() {}, setInput() {}, beginWebResearch() {},
+    toast: message => assert.fail(message),
+    cleanSources: window.GitmappWorkJournal.cleanSources,
+    runActivity: (_kind, _prompt, action) => action(signal),
+    api: async (method, path, body, requestSignal) => {
+      calls.push({ method, path, body, signal: requestSignal });
+      return { provider: "Fixture Images", sources: [], images: [{ url: "https://images.example.com/coffee.jpg", title: "Kahve" }] };
+    },
+  };
+  vm.runInNewContext(workspaceSource.slice(begin, end) + extract(" function researchStudio(query,retrying=false){", " function askStudio("), context);
+  for (const query of ["kahve görselleri", "kahve fotoğrafları"]) {
+    for (const run of [() => context.queryWeb(query, signal), () => context.researchStudio(window.GitmappWorkJournal.researchQuery("/araştır " + query))]) {
+      const before = calls.length;
+      const result = await run();
+      assert.equal(calls.length, before + 1, "each explicit search must issue one provider request");
+      assert.equal(calls.at(-1).path, "/api/research/web");
+      assert.equal(calls.at(-1).body.type, "images", query);
+      assert.equal(calls.at(-1).body.query, query, "the user's original query stays intact");
+      assert.equal(calls.at(-1).signal, signal);
+      assert.equal(result.kind, "images", query);
+      assert.equal(result.images.length, 1);
+    }
+  }
 });
 
 test("Copilot manual research summaries count images and report real provider failures", () => {

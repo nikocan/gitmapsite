@@ -1759,7 +1759,7 @@ function useFlowSources(scope,toast){
 async function queryWeb(query,signal){
  track("preview_tool",{query:"web-research"});
  const intent=window.GitmappStudioWeb?.detectIntent(query);
- const type=intent?.kind==="images"?"images":"web";
+ const type=intent?.kind==="images"||!intent&&window.GitmappStudioWeb?.isImageSearchQuery(query)?"images":"web";
  const result=await api("POST","/api/research/web",{query:intent?.kind==="images"&&intent.url?intent.url:query,type},signal);
  return window.GitmappStudioWeb?.normalizeResearch({...result,query,kind:type==="images"?"images":"search"})||{query,provider:String(result.provider||"").slice(0,60),sources:cleanSources(result.sources)};
 }

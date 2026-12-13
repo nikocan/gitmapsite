@@ -4,6 +4,7 @@
   const clip = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
   const fold = value => String(value || "").toLocaleLowerCase("tr").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
+  const IMAGE_NOUN = /\b(?:gorsel|resim|resm|fotograf)(?:(?:ler|lar)(?:i|ini)?|i|ini)?\b|\b(?:images?|photos?)\b/;
   // Match the server permission boundary. "Tarama yap" is an affirmative
   // request; the Turkish noun ending in -ma does not make it a refusal.
   const NO_WEB = new RegExp([
@@ -45,6 +46,12 @@
     return "";
   }
 
+  // An explicit research command or search field already supplies the action.
+  // Conversation intent still requires a search verb below.
+  function isImageSearchQuery(value) {
+    return IMAGE_NOUN.test(fold(clip(value, 8000)).replace(/['’]/g, ""));
+  }
+
   function detectIntent(value) {
     const text = clip(value, 8000);
     if (!text) return null;
@@ -52,7 +59,7 @@
     if (NO_WEB.test(plain)) return null;
     const url = findAddress(text);
     const directImage = !!url && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(url).pathname);
-    const image = /\b(?:gorsel|resim|resm|fotograf|image|photo)(?:ler|leri|lerini|i|ini|s)?\b/.test(plain)
+    const image = isImageSearchQuery(text)
       && /\b(?:ara|arastir|bul|goster|search|find)\b/.test(plain);
     const search = /\b(?:web(?:de|den)?|internet(?:te|ten)?|google(?:da|dan)?|bing(?:de|den)?)\b.*\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|incele|search|find)\b/.test(plain)
       || /\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain)
@@ -95,5 +102,5 @@
     return value.requestId || JSON.stringify([value.kind, value.url, value.query, value.sources.map(item => item.url), value.images.map(item => item.url), value.error, value.warning, value.status]);
   }
 
-  global.GitmappStudioWeb = { publicAddress, findAddress, detectIntent, normalizeResearch, resultKey };
+  global.GitmappStudioWeb = { publicAddress, findAddress, isImageSearchQuery, detectIntent, normalizeResearch, resultKey };
 })(window);
