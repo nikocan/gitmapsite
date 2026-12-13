@@ -42,58 +42,131 @@ function StudioPerformance({messages,close}){
      <dl class="cc-metrics"><div><dt>Tamamlanan</dt><dd>${g.ok} / ${g.count}</dd></div><div><dt>Ort. ilk yanıt</dt><dd>${studioDuration(mean(g.first))}</dd></div><div><dt>Ort. model süresi</dt><dd>${studioDuration(mean(g.modelTimes))}</dd></div></dl></article>`)}</div>`:html`<p class="empty">Model süreleri ilk işlemden sonra burada görünür.</p>`}
   </section><//>`;
 }
-function WorkLog({log,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=id=>id}){
- const [,tick]=useState(0);
- useEffect(()=>{if(!log.running)return;const timer=setInterval(()=>tick(x=>x+1),1000);return()=>clearInterval(timer)},[log.running]);
- const events=log.events||[],failed=studioFailed(log),[stage,label]=studioStage(log);
- const elapsed=log.running?Math.max(0,Math.floor((Date.now()-log.start)/1000)):log.secs||0;
- const text=(log.running?live:log.res?.tail)||"";
+// Yalnız bu çalışmadan gelen olaylar. Süre, sağlayıcı ve ham kod ilerleme kanıtı değildir.
+function studioProgress(log){
+ const seen=key=>log.events?.includes(key);
+ const active=currentActivity(log.activities);
+ if(log.cancelling)return "İşlemin durmasını bekliyorum.";
+ if(log.phase==="reconnecting")return "Aynı çalışmaya yeniden bağlanıyorum.";
+ if(log.kind==="research")return "Web kaynaklarını araştırıyorum.";
+ if(log.kind==="chat")return "Yanıtını hazırlıyorum.";
+ if(log.kind==="plan")return "Uygulama planını hazırlıyorum.";
+ if(log.kind==="agent")return "İsteğini adımlara ayırıyorum.";
+ if(seen("saving")||active?.tool==="git")return "Değişiklikleri proje dalına kaydediyorum.";
+ if(active?.id?.endsWith("script-repair"))return "Kodda bulduğum sorunu düzeltmeye çalışıyorum.";
+ if(active?.tool==="validation")return "Sayfa yapısını ve etkileşim kodunu kontrol ediyorum.";
+ if(seen("processing"))return "Gelen kodu önizleme için hazırlıyorum.";
+ if(active?.id?.endsWith("orchestrator-plan"))return "Sayfa düzenini ve yazı stillerini planlıyorum.";
+ if(log.phase==="rescue")return "Yanıt alamadım. Yeniden deniyorum.";
+ if(log.phase==="continuing")return "Kodun kalan kısmını hazırlıyorum.";
+ if(log.kind==="review")return "Kodu inceliyor ve gerekli düzeltmeleri hazırlıyorum.";
+ if(seen("scripts"))return "Sayfadaki etkileşimleri kodluyorum.";
+ if(seen("styles"))return "Görsel stilleri düzenliyorum.";
+ if(seen("structure"))return "Sayfa bölümlerini yerleştiriyorum.";
+ if(seen("receiving")||active?.tool==="generation")return log.kind==="update"?"İstediğin değişiklikleri koda işliyorum.":"İlk taslağı kodluyorum.";
+ if(log.scope?.how==="secim"&&log.scope.section)return "Seçtiğin öğeyi inceliyorum. "+log.scope.section;
+ return log.kind==="update"?"İsteğini mevcut sayfayla birlikte değerlendiriyorum.":"İsteğini inceliyorum.";
+}
+function studioFacts(log){
+ const notes=[],v=log.verification,c=log.commit;
+ if(log.pending)return "Bağlantı kesildi. İşin sonucunu henüz doğrulayamadım.";
+ if(log.stopped)return "İşlemi durdurdum.";
+ if(log.cut)return "İşlem yarıda kaldı.";
+ if(log.rejected)return "Yeni sürümü uygulamadım. Önceki sürümü korudum.";
+ if(log.error)return "Bu işlemi tamamlayamadım.";
+ if(log.asked||log.events?.includes("plan-question"))return "Devam etmek için yanıtını bekliyorum.";
+ if(log.events?.includes("unchanged"))notes.push("Kod değişmedi.");
+ else if(log.events?.includes("preview")){
+  const count=log.res?.patched;
+  notes.push(Number.isInteger(count)&&count>0?count+" değişikliği önizlemeye uyguladım.":log.out?.first?"İlk önizlemeyi hazırladım.":"Önizlemeyi güncelledim.");
+ }
+ if(v?.status==="failed"){
+  const check=v.checks?.find(item=>item.status==="failed");
+  notes.push(check?.label?"“"+check.label+"” kontrolü geçmedi.":"Kontrollerde sorun buldum.");
+ }else if(log.outcome==="needs_attention")notes.push("Sonuç inceleme gerektiriyor.");
+ else if(v?.status==="passed")notes.push("Yapılan kontroller geçti.");
+ else if(v?.status==="not_run")notes.push("Kontroller çalıştırılmadı.");
+ if(c&&!c.skip){
+  if(c.pending)notes.push("Dala kaydediyorum.");
+  else if(c.review)notes.push("Değişiklikler ayrı dalda inceleme bekliyor.");
+  else if(c.err)notes.push("Proje dalına kaydedemedim.");
+  else if(c.sha)notes.push("Proje dalına kaydettim.");
+ }
+ return notes.join(" ");
+}
+function studioRecap(messages){
+ const last=messages.findLast(m=>m.log&&(m.log.kind!=="chat"||m.research));
+ if(!last)return "Bu sohbette henüz kayıtlı bir çalışma bulamadım.";
+ const {log}=last;
+ if(log.running)return studioProgress(log);
+ const facts=studioFacts(log);
+ if(studioFailed(log)||log.events?.includes("unchanged"))return facts;
+ if(last.research?.error)return "Web araştırmasını tamamlayamadım.";
+ if(log.kind==="research"&&last.research){
+  const n=last.research.sources?.length||0,images=last.research.images?.length||0;
+  return images?images+" görsel buldum.":n?n+" kaynak buldum.":"Aramada sonuç bulamadım.";
+ }
+ const summary=String(last.content||log.res?.summary||"").trim();
+ const result=/^(hazır|tamamlandı|önizleme hazır)[.!]?$/iu.test(summary)?"":summary;
+ return [result,result!==facts&&facts].filter(Boolean).join("\n\n")||studioStatus(log);
+}
+function studioHistoryMessage({role,content,log}){
+ const facts=role==="assistant"&&log&&!log.running?studioFacts(log):"";
+ return {role,content:facts&&facts!==content?content+"\n"+facts:content};
+}
+function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=id=>id}){
+ const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
+ const elapsed=log.secs||0;
+ const details=isOpen&&log.kind!=="research";
+ const progress=log.running?studioProgress(log):"";
+ const facts=log.running?"":studioFacts(log);
+ const showChecks=GS.flow==="ayrinti"||log.verification?.status==="failed"||log.outcome==="needs_attention"||log.commit?.err||log.commit?.review;
+ const brief=GS.flow==="ozet";
+ let note=facts||(!hasReply?studioStatus(log):"");
+ if(log.running){
+  note=brief&&!log.cancelling&&log.phase!=="reconnecting"?"Çalışıyorum…":progress;
+  if(log.kind==="chat"&&live)note="";
+ }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
  const actual=log.execution?.actual,routed=log.execution?.routed;
  const changedProvider=actual&&routed&&routed.provider!==actual.provider;
  const usageDetail=[prettyModel(log.execution?.reportedModel||actual?.model),actual?.provider,
   Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
- const source=log.scope?.section||log.scope?.page;
- const hasOutput=events.includes("receiving")||!!text;
- const preview=events.includes("preview")&&!failed;
- const activeTime=stage==="wait"?elapsed:Math.max(0,elapsed-(log.at?.[stage==="output"?"receiving":stage]||0));
- const activeStep=log.running&&!log.cancelling&&log.phase!=="reconnecting"?currentActivity(log.activities):null;
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
   ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
+  <div class="studio-narrative">
+   ${note&&html`<span role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note}</span>`}
+   ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>Ayrıntılar <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+  </div>
+  ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+  <div id=${flowId} class="cc-flow cc-timeline" hidden=${!details}>
   <${WorkTrail} run=${{id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries:(log.activities||[]).filter(showActivity),
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
    context:[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:log.running?(activeStep?.tool==="generation"&&stage==="output"?label:activeStep?.text||label):studioStatus(log),
-   result:log.running?"":studioStatus(log),
+   label:progress||facts||studioStatus(log),
+   result:log.running?"":facts||studioStatus(log),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]}}/>
-  <div hidden=${!isOpen||log.kind==="research"}><${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} orchestration=${log.res?.antigravityProfile?.orchestration||log.execution?.antigravityProfile?.orchestration||null} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/></div>
-  ${log.kind!=="research"&&html`<button type="button" class="cc-rbtn cc-sum" aria-expanded=${isOpen} aria-controls=${flowId} onClick=${onToggle}>İşlem ayrıntıları <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
-  ${!log.running&&html`<${ConversationVerification} verification=${log.verification}/>`}
-  <div id=${flowId} class="cc-flow cc-timeline" hidden=${!isOpen||log.kind==="research"}>
-   ${isOpen&&html`<${ConversationActivity} events=${log.activities} running=${!!log.running} pending=${!!log.pending} stopped=${!!log.stopped}/>`}
-   <${CcRow} label="İstek" detail=${source} icon="send">
-    <${ClIO} label="Gönderilen metin" mono=${false}>${log.req?.text||"—"}<//>
-    ${log.req?.target&&html`<${ClIO} label="Çalışma hedefi" mono=${false}>${log.req.target}<//>`}
-    ${log.req?.plan&&html`<${ClIO} label="Onaylanan plan" mono=${false}>${log.req.plan}<//>`}
+   ${details&&html`
+   ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+   ${log.out&&html`<${ToolGuide} entries=${["studioPreview","palette","code"]} summary="Bu çıktıyla neler yapabilirim?"/>`}
+   ${log.req?.plan&&html`<${CcRow} label="Onaylanan plan" icon="list"><${ClIO} label="Plan" mono=${false}>${log.req.plan}<//><//>`}
+   <${CcRow} label="Model ve kullanım" detail=${usageDetail} icon="cpu">
+    <${StudioModelInfo} log=${log}/>
+    <${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} orchestration=${log.res?.antigravityProfile?.orchestration||log.execution?.antigravityProfile?.orchestration||null} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
    <//>
-   <${CcRow} label="Model ve kullanım" detail=${usageDetail} icon="cpu" open0=${log.running}><${StudioModelInfo} log=${log}/><//>
    ${log.res?.expertise?.length>0&&html`<${CcRow} label="Kullanılan uzmanlıklar" detail=${log.res.expertise.length+" beceri"} icon="brain">
     <ul class="studio-skill-sources">${log.res.expertise.map(skill=>html`<li key=${skill.id}>${/^https:\/\//.test(skill.source)?html`<a href=${skill.source} target="_blank" rel="noopener">${labelSkill(skill.id)}</a>`:labelSkill(skill.id)}</li>`)}</ul><//>`}
    ${log.res?.skillFocus&&html`<${CcRow} label="Beceri modülü uygulandı" detail=${log.res.skillFocus.module} icon="brain"/>`}
    ${log.res?.capTools?.length>0&&html`<${CcRow} label="Yetenek kullanıldı" detail=${log.res.capTools.map(x=>(x.ok?"":"✗ ")+x.title).slice(0,3).join(", ")} icon="plug"/>`}
    ${log.previewAudit&&html`<${CcRow} label="Önizleme yeniden ölçüldü" detail=${previewAuditLabel(log.previewAudit)} icon="eye"/>`}
    ${changedProvider&&html`<p class="cc-note">Sağlayıcı değişti · ${routed.provider} → ${actual.provider}</p>`}
-   ${log.running&&stage==="wait"&&html`<${CcRow} label=${label} icon="dot" run=${true} time=${activeTime}/>`}
-   ${hasOutput&&html`<${CcRow} label=${log.running&&stage==="output"?label:"Model yanıtı"} detail=${log.execution?.mode==="patch"?"Değişen parçalar":null} icon="code" run=${log.running&&stage==="output"} time=${log.running&&stage==="output"?activeTime:undefined}>
-    ${text&&html`<${ClIO} label="Yanıtın son bölümü"><code class="cc-code">${text.slice(log.running?-1500:-4000)}</code><//>`}<//>`}
-   ${log.running&&!hasOutput&&stage==="output"&&html`<${CcRow} label=${label} icon="refresh" run=${true} time=${activeTime}/>`}
-   ${log.running&&(stage==="processing"||stage==="saving")&&html`<${CcRow} label=${label} icon=${stage==="saving"?"branch":"shield"} run=${true} time=${activeTime}/>`}
-   ${preview&&html`<${CcRow} label="Önizleme güncellendi" icon="eye" detail=${[log.res?.patched&&log.res.patched+" parça",log.kb&&log.kb+" KB",log.res?.jsErr?.length&&"JavaScript uyarısı"].filter(Boolean).join(" · ")}/>`}
+   ${log.res?.tail&&html`<${CcRow} label="Kodun son bölümü" icon="code"><code class="cc-code">${log.res.tail.slice(-4000)}</code><//>`}
    ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${log.commit.err||log.commit.branch} run=${log.commit.pending} err=${!!log.commit.err&&!log.commit.review}>
      ${log.commit.msg&&html`<${ClIO} label="Commit mesajı" mono=${false}>${log.commit.msg}<//>`}
      ${log.commit.retry&&!log.commit.pending&&html`<button type="button" class="btn s" onClick=${()=>dispatchEvent(new CustomEvent("gm:commitretry",{detail:log.commit.job}))}>Kaydı yeniden dene</button>`}<//>`}
    ${failed&&log.res?.error&&html`<${CcRow} label="Hata ayrıntısı" icon="alert" err=${true}><${ClIO} label="Sunucu yanıtı" mono=${false}>${log.res.error}<//><//>`}
+   `}
   </div>
   ${failed&&(retry||chooseModel)&&html`<div class="cc-actions">
    ${retry&&html`<button type="button" class="btn g s studio-activity-retry" onClick=${retry}><${Icon} n="refresh" s=${14}/> ${log.pending?"İşi kontrol et":"Yeniden dene"}</button>`}
@@ -209,9 +282,8 @@ const THEMES=[
  {id:"isvicre-brut",name:"İsviçre Mono",tag:"Keskin kontrast & vermilyon",font:"Inter",r:4,p:{bg:"#f5f5f2",sf:"#ffffff",pr:"#c83200",ac:"#111827",tx:"#111111"},style:"Çağdaş İsviçre tipografik tasarım: sıcak tebeşir zemin, göz alıcı vermilyon kırmızı vurgu, keskin 4px köşeler, ince siyah ızgara çizgileri ve büyük rakam hiyerarşisi."},
 ];
 const themeById=id=>lookupDesign(id)||THEMES[0];
-// v5.94 — akış yoğunluğu (Claude Code görünüm modları gibi): Özet yalnız sonucu, Normal son işin adımlarını, Ayrıntılı tüm adımları açık gösterir
+// Teknik kayıtlar her yoğunlukta yalnız kullanıcı açınca gösterilir.
 const FLOW_MODES=[["ozet","Özet"],["normal","Normal"],["ayrinti","Ayrıntılı"]];
-const flowDef=latest=>GS.flow==="ayrinti";
 // Sektörler: anahtar kelimeler + önerilen temalar
 const DSECTORS=[
  {id:"guzellik",l:"Güzellik & Bakım",ic:"sparkles",g:"#ec4899,#f472b6",k:/kuaf|berber|güzellik|guzellik|salon|spa|tırnak|nail|makyaj|cilt|estetik/,th:["lux","pastel","cam"]},
