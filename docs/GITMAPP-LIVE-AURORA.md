@@ -1,4 +1,6 @@
-# Gitmapp Live — Aurora (8.7.1)
+# Gitmapp Live — Aurora (8.7.2)
+
+8.7.2, yenilemeden sonraki ilk açma isteğini, Gemini Live kullanıcı konuşmalarının kalıcı kaydını ve görüşme sırasında ekran bağlamının güvenli aktarılmasını düzeltir. Sağlayıcı kapanışı yedek sesli yanıtı da durdurur. 8.7.1 açılış düzeltmesini içerir.
 
 8.7.1, canlıda sesli konuşma geçmişi yüklenirken oluşan açılış çökmesini giderir. Önceki sesli asistan mesajları da ortak Aurora simgesini kullanır; var olan kayıtlar korunur. Açılış denemeleri artık yalnız boş sohbeti değil, sunucudan dönen sesli/yazılı geçmişi de içerir.
 
@@ -9,6 +11,8 @@
 Başlık sürüklenebilir; odaklanan başlıkta ok tuşlarıyla da taşınır. Konum görünür ekranın sınırlarında tutulur. Otomatik çalışma kipinde gerçek sayfa/sekme geçişi pencereyi üç boyutlu küçük simgeye dönüştürür. Yetki, hesap, yayın ve para işlemlerinin mevcut onayları değişmez.
 
 Taşınabilir görüşme penceresi açıkken ana sayfa kullanılabilir. Geniş etkileşimli tuval açıldığında mevcut odak koruması sürer; tuval kapatılınca, simgeye küçültülünce veya asistan kapanınca ana çalışma alanı yeniden erişilebilir olur.
+
+Üst çubuktaki ilk dokunuş hesap hazırlanırken gelirse açma isteği oturum hazır olana kadar bekler. Aynı düğmeye ikinci kez dokunmak bekleyen isteği iptal eder. İstek mevcut oturum girişine ve kimlik doğrulamasına bağlıdır; başka hesaba aktarılmaz. Hesaba göre asistanın yeniden oluşturulması ve veri yalıtımı korunur.
 
 | Durum | Görünüm | Kaynak |
 | --- | --- | --- |
@@ -38,17 +42,25 @@ Her ses oturumu bir nesil kimliği taşır. Bitir, Duraklat, kapatma ve görün�
 
 Yerleşik ses tanıma konuşma çıkışından önce durdurulur. Yanıtın tamamlanması beklendikten sonra dinleme başlar; hata kurtarma iki denemeyle sınırlıdır. İzin reddi sessizce yeniden denenmez. Başlamayan/tamamlanmayan ses ve tanıma oturumları zaman aşımıyla görünür hataya geçer.
 
+Gemini bağlantısı sağlayıcı tarafından kapatılırsa metinden üretilen yedek sesli yanıt da durdurulur. Kapanan oturumun geç olayı daha sonra başlatılan görüşmenin sesini durduramaz.
+
 Gerçek zamanlı akış ve çözülen bulut sesinde küre ölçülen ses seviyesine tepki verir. Yerleşik `speechSynthesis` ham ses dalgası sunmaz; bu yolda başlama ve sözcük olaylarıyla konuşma hareketi gösterilir. Tarayıcının mikrofon/ses izinleri aşılmaz. Engellenen ses için Sesi yeniden aç veya Başlat kullanılır.
+
+Gemini kullanıcı metninde ara tanıma yalnız önizlemedir. Kesin parçalar ayrı bir tamponda birikir; `finished` işareti geldiğinde sabit bölüm kimliğiyle bir kez kaydedilir. Bu işareti göndermeyen akışlarda eldeki metin kapanışta kaydedilir; sunucunun 4.000 karakter sınırını aşan metin kayıpsız bölümlenir. Modelin `turnComplete` olayı kullanıcı metnini tamamlamaz, çünkü bu akışlar arasında sıralama garantisi yoktur. Panel kapanırken son kayıt sekiz saniyelik ayrı iptal sinyali kullanır. Oturumun hesap kimliği doğrulanır; hesap değişiminden sonra eski kayıt ve yanıtlar uygulanmaz.
+
+Ekran bağlamı kuyruğu yalnız son ekranı tutar. `clientContent` aktif üretimi kesebildiğinden, model/araç/ses çalışırken bu güncelleme gönderilmez. Bağlantı kurulumu, sunucunun doğruladığı tur bitişi ve yerel sesin bitişi güvenli aktarım noktalarıdır; sonraki açık yazılı isteğe de eklenebilir. Sessiz bir aralıkta sayfa değiştirmek tek başına sunucunun boşta olduğunu kanıtlamadığı için bağlam aktarımı bir sonraki güvenli noktaya kalabilir. Referans: [Google Live API](https://ai.google.dev/api/live).
 
 ## Doğrulama
 
 ```sh
-node --test server/dot-audio-lifecycle.test.mjs server/dot-live-lifecycle.test.mjs server/dot-session.test.mjs server/dot-aurora.test.mjs
+node --test server/dot-audio-lifecycle.test.mjs server/dot-live-lifecycle.test.mjs server/dot-live-panel.test.mjs server/dot-session.test.mjs server/gemini-live.test.mjs server/dot-aurora.test.mjs
 node --test server/*.test.mjs tools/release-check.test.mjs
 node tools/rules-check.mjs origin/develop HEAD
 GIT8_CDN_DIR=/path/to/pinned-umd DOT_QA_DIR=/path/to/output node tools/acceptance/v870-dot.mjs
 ```
 
 Arayüz denemesi gerçek uygulama dosyalarını WebKit'te açar. API, konuşma ve mikrofon yanıtları yerel kontrollü örneklerdir. Telefon, iPad dikey/yatay ve masaüstü açık/koyu görünümleri; karşılama, görünüm geçişleri, konumlama, taslak koruma ve ses iptal yarışları kontrol edilir. Bu test gerçek cihazdaki mikrofon, hoparlör, Bluetooth yönlendirmesi veya canlı ücretli sağlayıcı doğrulaması yerine geçmez.
+
+8.7.1 canlı denetiminde kayıtlı sesli geçmişle açılış, kapatıp açma, küçültüp büyütme ve sürükleme doğrulandı. Asistana yazılan Keşfet ve Ana sayfa komutları hedef sayfayı açtı ve Auto modda küçük simgeye geçti; yeni uygulama hatası oluşmadı. Canlı tarayıcıda mikrofon bulunmadığı için görüşme başlatma doğru hata durumuna geçti; gerçek ses alışverişi bu ortamda doğrulanamadı.
 
 Birincil tarayıcı referansları: [Web Audio kullanıcı etkileşimi](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices), [Web Speech yaşam döngüsü](https://webaudio.github.io/web-speech-api/), [WebKit ses sonrası tanıma raporu](https://bugs.webkit.org/show_bug.cgi?id=321436). WebKit raporu olası bir platform sorununu gösterir; Gitmapp'teki her kesintinin aynı nedenle oluştuğunu kanıtlamaz.

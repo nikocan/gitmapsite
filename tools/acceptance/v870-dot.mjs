@@ -31,8 +31,9 @@ const matrix = [
 
 async function setup(size) {
   const errors = [], missing = [], apiWrites = [];
-  const chatRequests = [], heldReplies = [], stateRequests = [];
-  let holdChat = false;
+  const chatRequests = [], heldReplies = [], stateRequests = [], heldAuth = [];
+  let holdChat = false, holdAuth = false;
+  const authUser = { id: "local-dot-qa", name: "QA", credits: 100, verified: true, admin: false };
   // The route below returns 404 for /sw.js. Avoid Playwright's service-worker blocker script,
   // which accesses navigator.serviceWorker inside the intentionally sandboxed canvas iframe.
   const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: size.touch, colorScheme: size.theme, reducedMotion: "reduce" });
@@ -104,8 +105,13 @@ async function setup(size) {
     if (url.pathname === "/config.js") return route.fulfill({ contentType: "application/javascript", body: "window.GMS_CONFIG={api:location.origin};" });
     if (url.pathname.startsWith("/api/")) {
       if (route.request().method() !== "GET") apiWrites.push({ path: url.pathname, method: route.request().method() });
-      if (url.pathname === "/api/auth/me" || url.pathname === "/api/me") return json({ user: { id: "local-dot-qa", name: "QA", credits: 100, verified: true, admin: false } });
-      if (url.pathname === "/api/health") return json({ ok: true, ai: true, tts: false, voice: false, build: "8.7.1" });
+      if (url.pathname === "/api/auth/me" || url.pathname === "/api/me") {
+        if (holdAuth) return new Promise(resolveAuth => heldAuth.push(async (user = authUser) => {
+          try { await json({ user }); } finally { resolveAuth(); }
+        }));
+        return json({ user: authUser });
+      }
+      if (url.pathname === "/api/health") return json({ ok: true, ai: true, tts: false, voice: false, build: "8.7.2" });
       if (url.pathname.endsWith("/state") && url.pathname.includes("/dot")) {
         stateRequests.push(url.pathname + url.search);
         return json({ messages: restoredHistory, work: null, voice: false, tts: false, voiceProviders: { geminiLive: false, openaiRealtime: false }, reminders: [] });
@@ -130,7 +136,8 @@ async function setup(size) {
   page.setDefaultTimeout(10000);
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(origin + "/#ana", { waitUntil: "domcontentloaded" });
-  return { context, page, errors, missing, apiWrites, chatRequests, heldReplies, stateRequests, holdChat: value => { holdChat = value; } };
+  return { context, page, errors, missing, apiWrites, chatRequests, heldReplies, stateRequests, heldAuth,
+    holdChat: value => { holdChat = value; }, holdAuth: value => { holdAuth = value; } };
 }
 
 async function assertRestoredVoiceHistory(fixture, phase) {
@@ -320,12 +327,57 @@ try {
         await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
         await panel.waitFor({ state: "detached" });
         const stateReadsBeforeReload = fixture.stateRequests.length;
+        // Keep auth unresolved until the visible header is clicked: the launch must survive the
+        // guest -> account host replacement. A sleep or waiting for account readiness hides this race.
+        fixture.holdAuth(true);
         await page.reload({ waitUntil: "domcontentloaded" });
+        await until(() => fixture.heldAuth.length === 1, "reload must reach the held auth request");
         await page.locator(".gm-live-trigger").click();
+        assert.equal(await panel.count(), 0, "session restore must queue the launch instead of opening a temporary guest host");
+        assert.deepEqual(await page.evaluate(() => window.__dotQA.spoken), [], "queued launch must not speak from the temporary guest host");
+        fixture.holdAuth(false);
+        await fixture.heldAuth.shift()();
         await assertRestoredVoiceHistory(fixture, "authenticated session restored after reload");
         assert.ok(fixture.stateRequests.length > stateReadsBeforeReload, "document reload must fetch the saved conversation");
         assert.equal(await panel.locator(".gm-dot-msg").count(), restoredHistory.length, "reload must not duplicate persisted rows");
-        await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
+        await page.locator(".gm-live-trigger").click();
+        await panel.waitFor({ state: "detached" });
+        assert.equal(await page.locator(".gm-live-trigger").getAttribute("aria-expanded"), "false", "later header toggle must close the restored panel");
+
+        fixture.holdAuth(true);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await until(() => fixture.heldAuth.length === 1, "cancel scenario must hold auth before either click");
+        await page.locator(".gm-live-trigger").click();
+        await page.locator(".gm-live-trigger").click();
+        fixture.holdAuth(false);
+        await fixture.heldAuth.shift()();
+        await page.waitForFunction(() => document.querySelector(".cc-av")?.textContent === "Q");
+        assert.equal(await panel.count(), 0, "second early toggle must cancel the queued launch");
+        assert.deepEqual(await page.evaluate(() => window.__dotQA.spoken), [], "canceled launch must never greet");
+        await page.locator(".gm-live-trigger").click();
+        await assertRestoredVoiceHistory(fixture, "new explicit launch after canceling bootstrap launch");
+        await page.locator(".gm-live-trigger").click();
+        await panel.waitFor({ state: "detached" });
+
+        fixture.holdAuth(true);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await until(() => fixture.heldAuth.length === 1, "account change scenario must hold the first session response");
+        await page.locator(".gm-live-trigger").click();
+        await page.evaluate(() => {
+          localStorage.setItem("gms_tok", JSON.stringify("local-dot-other"));
+          dispatchEvent(new StorageEvent("storage", { key: "gms_tok" }));
+        });
+        await until(() => fixture.heldAuth.length === 2, "changing session must initiate its own auth request");
+        const oldAuth = fixture.heldAuth.shift(), newAuth = fixture.heldAuth.shift();
+        await oldAuth();
+        fixture.holdAuth(false);
+        await newAuth({ id: "local-dot-other", name: "Başka", credits: 100, verified: true, admin: false });
+        await page.waitForFunction(() => document.querySelector(".cc-av")?.textContent === "B");
+        assert.equal(await panel.count(), 0, "an old session's queued launch must not open a different account");
+        assert.deepEqual(await page.evaluate(() => window.__dotQA.spoken), [], "discarded session intent must not greet in the new account");
+        await page.locator(".gm-live-trigger").click();
+        await assertRestoredVoiceHistory(fixture, "new account requires its own explicit launch");
+        await page.locator(".gm-live-trigger").click();
         await panel.waitFor({ state: "detached" });
         assert.equal(await page.locator("main").evaluate(el => el.inert), false);
       }
