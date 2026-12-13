@@ -278,8 +278,10 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
   assert.deepEqual(ws.sent.at(-1).toolResponse.functionResponses[0].response.result, { opened: "ekran_ac" });
 
   await ws.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "15s" } }) });
+  assert.equal(closedReasons.length, 0, "GoAway must allow the current turn to finish");
+  await ws.onmessage({ data: JSON.stringify({ serverContent: { turnComplete: true, interactionStatus: "IDLE" } }) });
   assert.ok(stopCalled >= 1);
-  assert.match(closedReasons[0].r, /süresi doldu/i);
+  assert.equal(closedReasons[0].r, "", "normal renewal must not appear as an expiration error");
   assert.equal(closedReasons[0].meta.goAway, true);
   assert.equal(closedReasons[0].meta.handle, "handle-xyz");
 });

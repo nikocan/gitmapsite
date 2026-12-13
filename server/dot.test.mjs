@@ -83,7 +83,11 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   });
   const reply = await startVoice({ project: project.id });
   assert.match(reply.sdp, /^v=0/);
-  assert.deepEqual(Object.keys(reply), ["sdp"]);
+  assert.deepEqual(Object.keys(reply), ["sdp", "provider", "model", "voiceSessionId", "renewalId", "voiceQuota"]);
+  assert.equal(reply.provider, "openai-realtime");
+  assert.equal(reply.model, "gpt-realtime-2.1");
+  assert.equal(reply.voiceQuota.used, 1);
+  assert.equal(reply.voiceQuota.remaining, 39);
   let { url, options } = f.requests[0];
   assert.equal(url, "https://api.openai.com/v1/realtime/calls");
   assert.equal(options.headers.Authorization, "Bearer test-platform-key");

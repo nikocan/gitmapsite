@@ -15,7 +15,7 @@ function harness(options = {}) {
   let clock = 0, nextTimer = 1;
   const timers = new Map();
   const states = [], errors = [], closes = [], sockets = [], contexts = [], transcripts = [], toolCalls = [];
-  const inputEvents = [], inputFinals = [];
+  const inputEvents = [], inputFinals = [], resumptions = [], goAways = [];
   const trackListeners = new Map();
   const track = {
     enabled: true, muted: false, stops: 0,
@@ -80,6 +80,8 @@ function harness(options = {}) {
     wsUrl: "wss://example.test/live",
     onState: value => states.push(value), onError: value => errors.push(value),
     onClose: (reason, meta) => closes.push({ reason, meta }),
+    onResumptionHandle: handle => resumptions.push(handle),
+    onGoAway: value => goAways.push({ ...value }),
     onInputTranscript: (text, segment, interim, details) => {
       transcripts.push(text);
       inputEvents.push({ text, segment, interim, details: { ...details } });
@@ -103,7 +105,7 @@ function harness(options = {}) {
     await session.ready;
     return socket;
   }
-  return { session, stream, track, trackListeners, states, errors, closes, sockets, contexts, transcripts, inputEvents, inputFinals, toolCalls, timers, tick, ready };
+  return { session, stream, track, trackListeners, states, errors, closes, sockets, contexts, transcripts, inputEvents, inputFinals, toolCalls, resumptions, goAways, timers, tick, ready };
 }
 
 test("Live close settles immediately while microphone permission is pending and releases a late grant", async () => {
@@ -141,7 +143,8 @@ test("Live microphone permission and handshake have bounded deadlines", async ()
   const permission = deferred();
   const mic = harness({ getUserMedia: () => permission.promise });
   mic.tick(30000);
-  await assert.rejects(mic.session.ready, /Mikrofon izni bekleniyor/);
+  await assert.rejects(mic.session.ready, { name: "MicrophoneTimeoutError", code: "microphone_timeout" });
+  assert.equal(mic.closes[0].meta.errorCode, "microphone_timeout");
   permission.resolve(mic.stream); await flush();
   assert.equal(mic.track.stops, 1);
   const socket = harness(); await flush();
@@ -243,6 +246,7 @@ test("Live detects ended and persistently muted microphone tracks and removes li
   assert.equal(h.states.at(-1), "ready");
   h.track.fire("ended");
   assert.equal(h.session.isClosed(), true);
+  assert.equal(h.closes[0].meta.errorCode, "microphone_disconnected");
   assert.equal(h.trackListeners.size, 0);
   assert.equal(h.track.stops, 1);
   assert.equal(h.timers.size, 0);
@@ -450,4 +454,75 @@ test("Live interrupted old-turn completion cannot release context during the nex
   await serverContent(socket, { outputTranscription: { text: "Dinliyorum." }, turnComplete: true });
   assert.equal(contextFrames(socket).length, 1);
   h.session.close();
+});
+
+test("Live GoAway drains the current model turn and local playback before reconnecting", async () => {
+  const h = harness(), socket = await h.ready();
+  await socket.onmessage({ data: JSON.stringify({ sessionResumptionUpdate: { newHandle: "valid-handle", resumable: true } }) });
+  await serverContent(socket, audioChunk);
+  const source = h.contexts[0].sources[0];
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "15s" } }) });
+  assert.equal(h.closes.length, 0, "renewal must not cut an in-progress answer");
+  assert.equal(source.stopped, false);
+  assert.equal(h.goAways[0].timeLeft, "15s");
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(h.closes.length, 0, "server completion must also wait for audio playback");
+  source.onended();
+  assert.equal(h.closes.length, 1);
+  assert.equal(h.closes[0].reason, "", "normal renewal is not an expired-session error");
+  assert.equal(h.closes[0].meta.goAway, true);
+  assert.equal(h.closes[0].meta.handle, "valid-handle");
+  assert.equal(h.timers.size, 0);
+});
+
+test("Live an audio gap is not a safe GoAway boundary and notices cannot extend the deadline", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, audioChunk);
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "2s" } }) });
+  h.contexts[0].sources[0].onended();
+  assert.equal(h.closes.length, 0, "a later model chunk may still arrive");
+  h.tick(1000);
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "30s" } }) });
+  h.tick(749);
+  assert.equal(h.closes.length, 0);
+  h.tick(1);
+  assert.equal(h.closes.length, 1);
+  assert.equal(h.closes[0].meta.goAway, true);
+  h.tick(60000);
+  assert.equal(h.closes.length, 1);
+});
+
+test("Live invalidated resumption handles are cleared before a forced renewal", async () => {
+  const h = harness(), socket = await h.ready();
+  await socket.onmessage({ data: JSON.stringify({ sessionResumptionUpdate: { newHandle: "old-handle", resumable: true } }) });
+  await socket.onmessage({ data: JSON.stringify({ sessionResumptionUpdate: { resumable: false } }) });
+  assert.equal(h.session.getResumptionHandle(), "");
+  assert.deepEqual(h.resumptions, ["old-handle", ""]);
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "0s" } }) });
+  assert.equal(h.closes[0].meta.handle, "");
+  assert.equal(h.timers.size, 0);
+});
+
+test("Live GoAway waits for a pending tool and its subsequent model turn", async () => {
+  const tool = deferred();
+  const h = harness({ onToolCall: () => tool.promise }), socket = await h.ready();
+  await socket.onmessage({ data: JSON.stringify({ toolCall: { functionCalls: [{ id: "navigate", name: "ekran_ac", args: { view: "home" } }] } }) });
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "10s" }, serverContent: { turnComplete: true, interactionStatus: "IDLE" } }) });
+  assert.equal(h.closes.length, 0);
+  tool.resolve({ ok: true }); await flush();
+  assert.ok(socket.sent.at(-1).toolResponse);
+  assert.equal(h.closes.length, 0, "the tool response still needs its model response");
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(h.closes.length, 1);
+});
+
+test("Live manual close cancels scheduled GoAway renewal and late provider events", async () => {
+  const h = harness(), socket = await h.ready();
+  await socket.onmessage({ data: JSON.stringify({ goAway: { timeLeft: "10s" } }) });
+  const late = socket.onmessage;
+  h.session.close();
+  h.tick(20000);
+  await late({ data: JSON.stringify({ serverContent: { turnComplete: true, interactionStatus: "IDLE" } }) });
+  assert.equal(h.closes.length, 1);
+  assert.equal(h.timers.size, 0);
 });

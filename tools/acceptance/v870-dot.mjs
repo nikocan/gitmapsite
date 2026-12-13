@@ -182,6 +182,8 @@ try {
       const panel = page.locator("aside.gm-dot-aurora");
       await panel.waitFor();
       await assertRestoredVoiceHistory(fixture, "initial authenticated open");
+      // This fixture has no cloud voice provider. Device speech requires an explicit user choice.
+      await panel.getByRole("combobox", { name: "Ses bağlantısı", exact: true }).selectOption("device");
       assert.equal(await panel.getAttribute("aria-modal"), "false", "floating call must leave page navigation available");
       assert.equal(await page.locator("main").evaluate(el => el.inert), false, "floating call must not disable the workspace");
       await page.waitForFunction(() => window.__dotQA.spoken.some(text => text.includes("Buradayım")));
