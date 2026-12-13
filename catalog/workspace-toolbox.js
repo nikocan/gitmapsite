@@ -169,7 +169,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
         if (event.altKey && event.shiftKey && event.code === "KeyB") {
           event.preventDefault(); toggle();
         } else if (event.key === "Escape" && (embedded ? workspaceOpen : open) && panel.current?.contains(event.target)) {
-          event.preventDefault(); toggle(); trigger.current?.focus?.({ preventScroll: true });
+          event.preventDefault(); toggle(); (embedded ? document.querySelector(".ag-right-trigger") : trigger.current)?.focus?.({ preventScroll: true });
         }
       }
       window.addEventListener("keydown", key);
@@ -258,7 +258,7 @@ window.GM_WORKSPACE_TOOLBOX = function ({ React, ReactDOM, html, Icon, LS, track
       aria-label=${embedded ? (workspaceOpen ? "Çalışma bölmesini kapat" : "Çalışma bölmesini aç") : (open ? "Araç çantasını kapat" : "Araç çantasını aç")}
       title=${embedded ? "Çalışma bölmesini aç/kapat (Alt+Shift+B)" : "Araç çantası (Alt+Shift+B)"} onClick=${toggle}><${Icon} n=${embedded ? "layout" : "box"} s=${18}/></button>`;
     return html`<${React.Fragment}>
-      ${hosts.toolbar && ReactDOM.createPortal(control, hosts.toolbar)}
+      ${!embedded && hosts.toolbar && ReactDOM.createPortal(control, hosts.toolbar)}
       <div role="group" aria-label="Üst araç satırı" class=${"tb-shelf tb-top" + (dragging ? " tb-target" : "")} ref=${top}>
         ${shelf("top")}${dragging && html`<small>Üste bırak</small>`}
       </div>

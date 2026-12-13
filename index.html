@@ -73,7 +73,7 @@
 <script src="catalog/connector-center.js?v=6.58.0"></script>
 <script src="catalog/connector-host.js?v=7.9.0"></script>
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
-<script src="catalog/workspace-toolbox.js?v=6.79.0"></script>
+<script src="catalog/workspace-toolbox.js?v=8.5.0"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
@@ -149,7 +149,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=8.3.0"></script>
+<script src="spectrum/dot.js?v=8.5.0"></script>
 <script src="spectrum/field-sales.js?v=7.12.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -175,7 +175,9 @@
 <script src="spectrum/studio-eight.js?v=8.3.1"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
-<script src="spectrum/studio-seven.js?v=8.3.0"></script>
+<link rel="stylesheet" href="spectrum/creator-gallery.css?v=8.5.0">
+<script src="spectrum/editions.js?v=8.5.0"></script>
+<script src="spectrum/studio-seven.js?v=8.5.0"></script>
 <script src="spectrum/home-3d.js?v=8.4.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -237,8 +239,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.4.2";
+const VERSION="8.5.0";
 const CHANGELOG=[
+ {v:"8.5.0",date:"2026-12-13",items:["Kreatör Stüdyosu’nda model seç, fikrini yaz ve taslağını yeni isteklerle geliştir. Önceki sürüme dönebilir, sahneye ve yayın planına geçebilirsin.","Keşfet’te yeni mağaza, sosyal medya, araç, arkadaşlık ve tanıtım tasarımlarını dene. Benzer şablonlar gruplandı. Kaydettiklerin korunur.","Stüdyo yan paneli tek düğmeden açılır. Metin düzenleme kalem simgesine, yakınlaştırma işlemler menüsüne taşındı. Asistan açıkken arka sayfa dokunmalara kapalı."]},
  {v:"8.4.2",date:"2026-12-13",items:["Oti hızlı taraması hibrit kipte geçici bağlantı hatasında kuyruğa geçer. Komuta Merkezi taramanın beklediğini, tamamlandığını veya hata aldığını gösterir.","Oti bağlantı rehberine zaman damgalı V2 imzası ve kuyruk yanıtları eklendi."]},
  {v:"8.4.1",date:"2026-12-13",items:["Sohbet, Geliştir ve Tasarım arasında geçiş yaparken seçili düğmeyi dolu zemininden tanıyabilirsin.","Üst çubuk iPad’de her iki yönde de ekranın güvenli alanını gözetir."]},
  {v:"8.4.0",date:"2026-12-13",items:["Ana sayfada yazı alanı yan paneli açıp kapattığında ortada kalır. 3B şeklin yerini temana uyum sağlayan mavi ışık aldı. Işığın hareketini durdurabilirsin."]},
@@ -1662,8 +1665,8 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=8.3.3"></script>
 <script src="spectrum/seven-tools.js?v=8.3.3"></script>
-<script src="spectrum/seven-studio.js?v=8.3.3"></script>
-<script src="spectrum/seven-catalog.js?v=8.3.0"></script>
+<script src="spectrum/seven-studio.js?v=8.5.0"></script>
+<script src="spectrum/seven-catalog.js?v=8.5.0"></script>
 <script src="spectrum/seven-pages.js?v=8.4.0"></script>
 <script>
 function App(){
@@ -1753,7 +1756,7 @@ function App(){
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
- const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;foreground("page");if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
+ const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;foreground("page");if(cp)setCp(false);if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
  const [,setSettingsVersion]=useState(0);
  // bağlantı koparsa: ağ geri gelince, pencereye dönünce ya da bir iş bağlantı beklerken hemen yeniden dene
@@ -3004,7 +3007,7 @@ function App(){
     !apiOn||auth.phase==="checking"?html`<p role="status">Yönetici oturumu kontrol ediliyor…</p>`:
     health.adminLogin===false?html`<h1>Yönetici girişi</h1><p>Yönetici girişi bu sunucuda henüz yapılandırılmamış. Sunucu yöneticisi yönetici e-postasını ve oturum açma yöntemini ayarlamalı.</p>`:
     html`<${AuthBox} auth=${auth} health=${health} toast=${toast} adminOnly=${true} returnTo=${view} title="Yönetici girişi" reason=${auth.user?"Bu hesabın yönetici yetkisi yok. Yönetici hesabınızla giriş yapabilirsiniz.":"Yönetim merkezine erişmek için yönetici hesabınızla giriş yapın."}/>`}
-    <button class="btn g" onClick=${()=>switchMode("musteri")}>Kullanıcı alanına dön</button></section>`:html`<div class="view-in" key=${(adminPage?auth.user?.id:"public")+"|"+view}>
+    <button class="btn g" onClick=${()=>switchMode("musteri")}>Kullanıcı alanına dön</button></section>`:html`<div class="view-in" inert=${cp&&workspaceReady?"":undefined} key=${(adminPage?auth.user?.id:"public")+"|"+view}>
    ${view==="filo"&&html`<${AdminFleet} toast=${toast}/>`}${view==="saha-merkez"&&html`<${AdminFieldCenter} go=${navGo}/>`}${view==="saha"&&html`<${FieldSalesWorkspace} auth=${auth} openAuth=${openAuth} go=${navGo}/>`}${view==="dot-fabrika"&&html`<${DotFactoryPage} auth=${auth} openAuth=${openAuth}/>`}${view==="ekosistem"&&html`<${EcosystemShowcasePage} go=${navGo}/>`}${view==="portfoy"&&html`<${AdminPortfolio} toast=${toast}/>`}${view==="yapay-zeka"&&html`<${AdminAI} toast=${toast}/>`}${view==="eposta"&&html`<${AdminMail} toast=${toast} auth=${auth}/>`}${view==="github-ayar"&&html`<${AdminGitHub} toast=${toast}/>`}${view==="google-ayar"&&html`<${AdminGoogle} toast=${toast}/>`}
    ${view==="posta"&&html`<${MailInboxPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="gunluk"&&html`<${DailyBriefingPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
@@ -3029,7 +3032,7 @@ function App(){
    ${view==="muhendis"&&html`<${EngineeringPage} key=${auth.user?.id||"guest"} go=${navGo} auth=${auth} onTpl=${useTemplate}/>`}
    ${view==="bagdastiricilar"&&html`<${AdapterLibrary} go=${navGo} auth=${auth} openSession=${id=>{navGo("studio");history.replaceState(null,"","#studio?panel=oturum&baglanti="+encodeURIComponent(id))}}/>`}
    ${view==="baglantilar"&&html`<${ConnectorsPage} returnToStudio=${(()=>{const tab=workspaceReadTab(sessAcct);return tab?.scope&&tab.studioConnections===tab.scope?()=>{workspaceWriteTab(sessAcct,{studioConnections:null});setView("studio")}:null})()} key=${auth.user?.id||"guest"} driveConfig=${health?.drivePicker} initialProvider=${connectorDialog?.id} providerRequest=${connectorDialog} auth=${auth} toast=${toast} go=${navGo} openAuth=${openAuth} onEvent=${(name,meta)=>track("navigation_menu",{query:"connectors:"+name,meta})} onPrompt=${text=>connectorWork(null,text,true)} onUseProvider=${(id,prompt,capability)=>connectorWork(id,prompt,false,capability)}/>`}
-   ${view==="kreator"&&html`<${KreatorPage} auth=${auth} toast=${toast} openAuth=${openAuth} go=${navGo}/>`}
+   ${view==="kreator"&&html`<${KreatorPage} key=${sessAcct} active=${!cp&&(!liveAssistant.open||liveAssistant.minimized)} models=${models} modelPreference=${modelPreference} auth=${auth} toast=${toast} openAuth=${openAuth} go=${navGo}/>`}
    ${view==="eylem"&&html`<${ActionCenter} auth=${auth} go=${navGo} toast=${toast} orders=${orders}/>`}
    ${apiOn&&auth.user&&(view==="otomasyon"||view==="magaza"||view==="sablonlar")&&html`<${DailyIdeaShelf} key=${auth.user.id+"|"+view} account=${auth.user.id} manage=${view==="otomasyon"} onStudio=${openCatalogExample}/>`}
    ${view==="otomasyon"&&html`<${Automations} key=${auth.user?.id||"guest"} auth=${auth} apiOn=${apiOn} healthError=${healthError} retry=${retry} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}

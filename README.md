@@ -1,5 +1,13 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Kreatör Stüdyosu ve Keşfet (v8.5.0)
+
+Kreatör Stüdyosu’nda sahne, model ve kanalları seçip bir taslak oluştur. Değişiklik isteğinde seçili kanalların son metinleri ve sahne bilgileri modele iletilir. Bu sayfada en son on düzenlemeyi geri alabilirsin. Çalışmayı saklamak için yayın planında Taslak düğmesini kullan. Üretim mevcut hesap ve kredi kurallarına tabidir.
+
+Keşfet’te `spectrum/editions.js` altı etkileşimli ön yüz sunar. Kapaklar `brand/editions/` içindedir. Örnekler harici hesap, ödeme ve gerçek paylaşım kullanmaz. `spectrum/studio-seven.js` ana seçkide aynı yerleşimi bir kez gösterir. Arama, kategori ve kaydedilenler eski örneklere erişimi korur.
+
+Testler için `node --test server/creator.test.mjs server/discovery-refresh.test.mjs server/studio-seven.test.mjs` komutunu çalıştır. Tarayıcı denemesinde Keşfet’ten tasarımı Stüdyo’ya taşı, sağ bölmeyi kapatıp aç ve Asistan’dan çıkınca aynı taslağın korunduğunu kontrol et.
+
 ## Ana sayfa ışığı (v8.4.0)
 
 Ana sayfada `spectrum/seven-pages.js` ve `spectrum/studio-eight.css` başlığı ve yazı alanını kullanılabilir genişliğe göre ortalar. Önceki 3B sahne ve görsel üretimi kaldırıldı. Kullanıcıların kayıtlı görselleri silinmez. `spectrum/home-3d.js` yalnız hızlı bağlantıları oluşturur. Açık, koyu ve sistem seçimleri korunur. Hareketi azalt ayarı imleç ışığını ve animasyonu devre dışı bırakır.

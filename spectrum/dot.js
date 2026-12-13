@@ -839,6 +839,20 @@
       }, []);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
+      // Keep the active editor mounted, but isolate the conversation from page gestures and focus.
+      React.useLayoutEffect(() => {
+        if (minimized || !panel.current) return;
+        const shell = panel.current.closest(".work-shell");
+        if (!shell) return;
+        const previous = document.activeElement;
+        const locked = [...shell.querySelectorAll(":scope > :is(main,.desktop-nav-rail,.side,.bnav,.sheet,.upd-bar)")].filter(el => !el.inert);
+        locked.forEach(el => { el.inert = true; });
+        panel.current.focus({preventScroll: true});
+        return () => {
+          locked.forEach(el => { el.inert = false; });
+          if (previous?.isConnected && !previous.closest("[inert]")) previous.focus?.({preventScroll: true});
+        };
+      }, [minimized]);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
       const followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
@@ -3099,11 +3113,11 @@
       const panelClass = "gm-dot" + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = !docked && (dragOffset.x || dragOffset.y) ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined;
 
-      return html`<div class="gm-dot-backdrop" aria-hidden="true" onClick=${close}></div>
-      <aside role="dialog" aria-modal="false" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+      return html`<div class="gm-dot-backdrop" data-no-gesture="true" aria-hidden="true" onClick=${close}></div>
+      <aside role="dialog" aria-modal="true" data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
         data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
-          if (event.key !== "Escape") return;
+          if (event.key !== "Escape") { event.stopPropagation(); return; }
           event.stopPropagation();
           if (menu) { const wasCtx = menu === "context"; setMenu(null); if (wasCtx) ctxBtnRef.current?.focus(); return; }
           if (verifyOpen) { setVerifyOpen(false); return; }

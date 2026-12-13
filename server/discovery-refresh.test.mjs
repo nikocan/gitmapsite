@@ -22,8 +22,9 @@ test("Keşfet lists all seven unique, local synthetic scenarios",()=>{
 test("versioned demo script loads before the gallery, with both presentation styles",()=>{
   const html=read("index.html");
   const demos=html.indexOf('src="spectrum/discovery-demos.js?v=8.1.0"');
-  const gallery=html.indexOf('src="spectrum/studio-seven.js?v=8.3.0"');
-  assert.ok(demos>0&&gallery>demos);
+  const gallery=html.indexOf('src="spectrum/studio-seven.js?v=8.5.0"');
+  const editions=html.indexOf('src="spectrum/editions.js?v=8.5.0"');
+  assert.ok(demos>0&&editions>demos&&gallery>editions);
   assert.match(html,/href="spectrum\/discovery-refresh.css\?v=8.1.0"/);
   assert.match(html,/href="catalog\/template-showcase.css\?v=8.1.0"/);
 });
@@ -48,4 +49,27 @@ for (const entry of demos.entries) test("demo behavior "+entry.id,()=>{
  case 'property':hit('compare','pick1');assert.ok(output().includes('5.000 TL'));hit('compare');assert.equal(output(),'');break;
  case 'game':hit('hint');assert.ok(output().includes('5.'));hit('cell4','next','cell0','cell5','cell7','next','cell1','cell2','cell3','cell6','cell8');assert.ok(output().includes('Tebrikler'));hit('next');assert.equal(elements.moves.textContent,'0 hamle');break;
  }
+});
+
+test("Keşfet editions have unique, editable documents and matching local artwork",()=>{
+ const win={};
+ runInNewContext(read("spectrum/editions.js"),{window:win,document:{baseURI:"https://gitmapp.test/"},URL});
+ const {entries,build}=win.GitmappEditions;
+ assert.equal(entries.length,6);
+ for(const field of ["id","name","cover"])assert.equal(new Set(entries.map(item=>item[field])).size,6);
+ const layouts=new Set();
+ for(const item of entries){
+  assert.ok(readFileSync(new URL("../"+item.cover,import.meta.url)).length>10000);
+  const doc=build(item.id);
+  assert.ok(doc.includes("<title>"+item.name+"</title>"));
+  assert.doesNotMatch(doc,/fetch\(|postMessage|window\.parent|localStorage|<form/);
+  for(const src of doc.matchAll(/https:\/\/gitmapp.test\/([a-z0-9\/-]+\.webp)/g)){
+   assert.ok(readFileSync(new URL("../"+src[1],import.meta.url)).length>1000);
+  }
+  const script=doc.match(/<script>([\s\S]+)<\/script>/)[1];
+  new Function(script);
+  layouts.add(doc.match(/<style>([\s\S]+)<\/style>/)[1]);
+ }
+ assert.equal(layouts.size,entries.length);
+ assert.throws(()=>build("unknown"));
 });
