@@ -9,6 +9,14 @@
   const active = state => ["calisiyor", "soru"].includes(state);
   const query = (project, studio) => "?project=" + encodeURIComponent(project || "") + (studio ? "&studio=" + encodeURIComponent(studio) : "");
   const openDot = (project, trigger) => dispatchEvent(new CustomEvent("gm:dot-open", { detail: { project, trigger } }));
+  const greetOnOpen = () => {
+    const audio = window.GitmappDotAudio;
+    audio?.unlock?.();
+    audio?.cue?.("wake");
+    if (audio?.getState?.().muted || window.__gmLiveVoiceActive) return Promise.resolve();
+    // Stay inside the opening tap so iPad can authorize the first spoken greeting.
+    return audio?.speak?.("Buradayım. Birlikte başlayalım.", { browserOnly: true }) || Promise.resolve();
+  };
   const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
   const KIND_LABELS = { app: "Uygulama", site: "Web Sitesi", game: "Oyun" };
   const PLATFORM_LABELS = { mobil: "Mobil", web: "Web", masaustu: "Masaüstü" };
@@ -105,32 +113,12 @@
 
   window.GitmappDot = function ({ React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
     const { useEffect, useRef, useState } = React;
+    const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
 
-    function DotMark({ size = 20 }) {
-      const id = React.useId();
-      return html`<svg viewBox="0 0 28 28" width=${size} height=${size} fill="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id=${id+"-ring"} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="45%" stop-color="#818cf8"/>
-            <stop offset="78%" stop-color="#c084fc"/>
-            <stop offset="100%" stop-color="#2dd4bf"/>
-          </linearGradient>
-          <radialGradient id=${id+"-core"} cx="34%" cy="28%" r="72%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
-            <stop offset="42%" stop-color="#38bdf8" stop-opacity="0.88"/>
-            <stop offset="78%" stop-color="#6366f1" stop-opacity="0.78"/>
-            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.25"/>
-          </radialGradient>
-        </defs>
-        <circle cx="14" cy="14" r="11.5" stroke=${"url(#"+id+"-ring)"} stroke-width="1.5" stroke-opacity="0.9"/>
-        <circle cx="14" cy="14" r="7.2" fill=${"url(#"+id+"-core)"}/>
-        <path d="M14 9.6c.38 2.15 2.25 4.02 4.4 4.4-2.15.38-4.02 2.25-4.4 4.4-.38-2.15-2.25-4.02-4.4-4.4 2.15-.38 4.02-2.25 4.4-4.4Z" fill="#ffffff" fill-opacity="0.94"/>
-      </svg>`;
-    }
+    function DotMark({ size = 24 }) { return html`<${Orb} size=${size} compact=${true}/>`; }
 
     function DotGoalIcon({ kind, size = 17 }) {
       if (kind === "site") {
@@ -155,14 +143,6 @@
         <path d="M10.2 5.6h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         <rect x="8.6" y="8.4" width="6.8" height="4.4" rx="1.2" stroke="currentColor" stroke-width="1.4"/>
         <path d="M8.8 15.8h6.4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
-      </svg>`;
-    }
-
-    function DotVoiceBars() {
-      return html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true" focusable="false">
-        <rect x="3.5" y="7" width="2.4" height="6" rx="1.2" fill="currentColor"/>
-        <rect x="8.8" y="3.5" width="2.4" height="13" rx="1.2" fill="currentColor"/>
-        <rect x="14.1" y="6" width="2.4" height="8" rx="1.2" fill="currentColor"/>
       </svg>`;
     }
 
@@ -227,7 +207,7 @@
     function DotButton({ project, compact = false }) {
       return html`<button type="button" class=${compact ? "composer-mic gm-dot-launch" : "btn ghost gm-dot-launch"}
         aria-label="Canlı Asistan" title="Canlı Asistan" onClick=${e => openDot(project, e.currentTarget)}>
-        <${Icon} n="headphones" s=${16}/> ${!compact && "Canlı Asistan"}
+        <${Orb} size=${28} compact=${true}/> ${!compact && "Canlı Asistan"}
       </button>`;
     }
 
@@ -377,11 +357,11 @@
           setStudioSession(studio.current());
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = d.trigger || document.activeElement;
-          setLaunchOpts(d && typeof d === "object" ? d : null);
+          const greeting = (!open || minimized) && !d.command ? greetOnOpen() : Promise.resolve();
+          setLaunchOpts({ ...d, dock: d.dock ?? false, greeting });
           setMinimized(false);
           setOpen(true);
           window.GitmappDotAudio?.unlock?.();
-          window.GitmappDotAudio?.cue?.("wake");
           onEvent?.("open");
         };
         const onAltShortcut = event => {
@@ -683,12 +663,17 @@
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
       const [voiceFailed, setVoiceFailed] = useState(false);
-      const [docked, setDocked] = useState(() => { try { const saved = localStorage.getItem("gmDotDocked"); return saved !== null ? saved === "1" : (typeof window !== "undefined" && window.innerWidth >= 960); } catch { return true; } });
+      const [docked, setDocked] = useState(() => { try { const saved = localStorage.getItem("gmDotDocked"); return saved !== null ? saved === "1" : false; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
       const [guard, setGuard] = useState(() => window.GitmappDotGuardian?.enabled() ?? false);
       const [sysCtx, setSysCtx] = useState(null);
       const [audioState, setAudioState] = useState(() => window.GitmappDotAudio?.getState?.() || { muted: false, speaking: false, thinking: false, listening: false });
       const [speechActive, setSpeechActive] = useState(false);
+      const [browserPhase, setBrowserPhase] = useState("closed");
+      const [voicePaused, setVoicePaused] = useState(false);
+      const [liveMode, setLiveMode] = useState(true);
+      const [online, setOnline] = useState(() => navigator.onLine !== false);
+      const [navigating, setNavigating] = useState(false);
       const [liveLevel, setLiveLevel] = useState(0);
       const [activeFleetAgent, setActiveFleetAgent] = useState(() => window.__gmSelectedFleetAgent?.id || "");
       const [activeFleetAgentName, setActiveFleetAgentName] = useState(() => window.__gmSelectedFleetAgent?.name || "");
@@ -707,17 +692,25 @@
       }, []);
       const engineLabel = snapshot?.engine?.label || ((snapshot?.voiceProviders?.geminiLive ?? geminiLiveReady) ? "Gemini 4 Live" : "");
       useEffect(() => {
-        const activeVoice = !!(liveSessionRef.current || voice.current || speechActive || status !== "closed");
+        const activeVoice = !!(callGate.current.active || liveSessionRef.current || voice.current || browserConversationRef.current?.active || speechActive || status !== "closed");
         const busy = !!(activeVoice || audioState.speaking);
         try { window.__gmLiveVoiceActive = activeVoice; } catch { }
         const livePayload = {
           open: true,
           minimized: !!minimized,
-          status,
+          status: status === "closed" && browserPhase !== "closed" ? browserPhase : status,
           speechActive: !!speechActive,
           muted: !!muted,
-          ready: ["ready", "listening", "speaking"].includes(status),
-          fleetAgentId: activeFleetAgent || ""
+          ready: ["ready", "listening", "speaking"].includes(status) || !!(browserConversationRef.current?.active && ["listening", "thinking"].includes(browserPhase)),
+          fleetAgentId: activeFleetAgent || "",
+          level: Math.max(liveLevel, audioState.level || 0),
+          auroraState: window.GitmappDotAuroraState.resolveState({
+            offline: !online, error: voiceFailed || status === "blocked" || browserPhase === "error",
+            paused: voicePaused || muted, navigating, speaking: status === "speaking" || audioState.speaking,
+            status: status === "closed" ? browserPhase : status,
+            working: !!liveScreen?.busy || active(snapshot?.work?.status),
+            thinking: pending === "chat", listening: speechActive || ["ready", "listening"].includes(status)
+          })
         };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy, source: "dotPanel" } }));
         try {
@@ -727,7 +720,7 @@
         try {
           onLiveStateChange?.(livePayload);
         } catch { }
-      }, [isGit, isAdmin, speechActive, status, audioState.speaking, minimized, muted, activeFleetAgent]);
+      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.level, liveLevel, minimized, muted, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed]);
       useEffect(() => () => {
         try { window.__gmLiveVoiceActive = false; } catch { }
         const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "" };
@@ -777,11 +770,19 @@
         }
       }, [minimized]);
       const [verifyUrl, setVerifyUrl] = useState("");
-      const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+      const [dragOffset, setDragOffset] = useState(null);
       const [dragging, setDragging] = useState(false);
       const [orbPos, setOrbPos] = useState({ right: 20, bottom: 20 });
       const orbDragRef = useRef(null);
       const speechRecRef = useRef(null);
+      const browserConversationRef = useRef(null);
+      const sendTextRef = useRef(null);
+      const chatTurnRef = useRef(null);
+      const callGate = useRef(null);
+      if (!callGate.current) callGate.current = window.GitmappDotSession.createGate();
+      const liveConnectingRef = useRef(null);
+      const dragCleanup = useRef(null);
+      const navigationTimer = useRef(null);
       const liveSessionRef = useRef(null);
       const resumptionHandleRef = useRef("");
       const pendingAutoVoiceRef = useRef(false);
@@ -791,7 +792,7 @@
       useEffect(() => {
         const onStopAll = e => {
           if (e?.detail?.source === "dotPanel") return;
-          if (liveSessionRef.current || voice.current) liveActionHandlersRef.current.stopVoice?.();
+          liveActionHandlersRef.current.stopVoice?.();
           try { speechRecRef.current?.abort?.(); } catch { }
           setSpeechActive(false);
         };
@@ -825,6 +826,12 @@
         return () => {
           unsub?.();
           window.GitmappDotAudio?.stopThinking?.();
+          callGate.current.end();
+          chatTurnRef.current?.abort.abort();
+          chatTurnRef.current = null;
+          browserConversationRef.current?.stop();
+          dragCleanup.current?.();
+          clearTimeout(navigationTimer.current);
           if (voice.current) { closeVoice(voice.current); voice.current = null; }
           try { liveSessionRef.current?.close?.(); } catch {}
           liveSessionRef.current = null;
@@ -854,19 +861,36 @@
       }, []);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
-      // Keep the active editor mounted, but isolate the conversation from page gestures and focus.
-      React.useLayoutEffect(() => {
-        if (minimized || !panel.current) return;
-        const shell = panel.current.closest(".work-shell");
-        if (!shell) return;
-        const previous = document.activeElement;
-        const locked = [...shell.querySelectorAll(":scope > :is(main,.desktop-nav-rail,.side,.bnav,.sheet,.upd-bar)")].filter(el => !el.inert);
-        locked.forEach(el => { el.inert = true; });
-        panel.current.focus({preventScroll: true});
-        return () => {
-          locked.forEach(el => { el.inert = false; });
-          if (previous?.isConnected && !previous.closest("[inert]")) previous.focus?.({preventScroll: true});
+      useEffect(() => {
+        const stream = voice.current?.outputStream;
+        if (stream && audio.current) {
+          audio.current.srcObject = stream;
+          audio.current.play().catch(() => { if (voice.current?.outputStream === stream) setUnlockAudio(true); });
+        }
+      }, [minimized]);
+      useEffect(() => {
+        const syncOnline = () => {
+          const connected = navigator.onLine !== false;
+          setOnline(connected);
+          if (!connected) { stopVoice(); setNotice("Çevrimdışısın. Bağlantı gelince Başlat ile devam edebilirsin."); }
         };
+        const navigate = () => {
+          if (policyRef.current !== "auto") return;
+          setNavigating(true); setMinimized?.(true);
+          clearTimeout(navigationTimer.current);
+          navigationTimer.current = setTimeout(() => setNavigating(false), 1400);
+        };
+        addEventListener("online", syncOnline); addEventListener("offline", syncOnline);
+        addEventListener("hashchange", navigate); addEventListener("gm:dot-navigation", navigate);
+        return () => {
+          removeEventListener("online", syncOnline); removeEventListener("offline", syncOnline);
+          removeEventListener("hashchange", navigate); removeEventListener("gm:dot-navigation", navigate);
+          clearTimeout(navigationTimer.current);
+        };
+      }, []);
+      // The floating call leaves the working page usable; the optional dock preserves editor state.
+      React.useLayoutEffect(() => {
+        if (!minimized) panel.current?.focus({ preventScroll: true });
       }, [minimized]);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
@@ -908,7 +932,7 @@
       const speechRecAvailable = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
       const pushAvailable = !!endpoint && device.notifySupported() && "PushManager" in window;
       const context = { project, studio: studio?.id, studioTitle: studio?.title };
-      const toggleDocked = () => setDocked(prev => { const next = !prev; try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {} if (next) setDragOffset({ x: 0, y: 0 }); return next; });
+      const toggleDocked = () => setDocked(prev => { const next = !prev; try { localStorage.setItem("gmDotDocked", next ? "1" : "0"); } catch {} if (next) setDragOffset(null); return next; });
       const togglePolicy = () => setPolicy(prev => { const next = prev === "auto" ? "approved" : "auto"; try { localStorage.setItem("gmDotPolicy", next); } catch {} return next; });
       const request = (method, path, body, signal = lifetime.current?.signal) => {
         if (!endpoint) return Promise.reject(new Error("Bu işlem için giriş yapman gerekiyor."));
@@ -995,6 +1019,12 @@
         return () => {
           clearTimeout(timer);
           controller.abort();
+          chatTurnRef.current?.abort.abort();
+          chatTurnRef.current = null;
+          callGate.current.end();
+          pendingAutoVoiceRef.current = false;
+          browserConversationRef.current?.stop();
+          dragCleanup.current?.();
           const connection = voice.current;
           voice.current = null;
           closeVoice(connection);
@@ -1156,7 +1186,25 @@
         else if (openaiVoiceEnabled && status === "closed") startVoice();
         stageApi.clearTalkNotice?.();
       }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.geminiLive]);
-      function stopVoice(message = "") {
+      function stopVoice(message = "", paused = false) {
+        callGate.current.end();
+        const turn = chatTurnRef.current;
+        if (turn) {
+          chatTurnRef.current = null;
+          turn.abort.abort();
+          if (working.current === turn.work) { working.current = false; setPending(null); }
+        }
+        pendingAutoVoiceRef.current = false;
+        liveConnectingRef.current = null;
+        browserConversationRef.current?.stop(paused ? "paused" : "closed");
+        browserConversationRef.current = null;
+        speechRecRef.current?.abort?.();
+        setSpeechActive(false);
+        setVoicePaused(paused);
+        setBrowserPhase(paused ? "paused" : "closed");
+        if (!message) setVoiceFailed(false);
+        window.GitmappDotAudio?.stopSpeaking?.();
+        window.GitmappDotAudio?.stopThinking?.();
         const connection = voice.current;
         voice.current = null;
         closeVoice(connection);
@@ -1841,7 +1889,9 @@
       }
 
       async function startGeminiLive(reuseHandle = "") {
-        if (liveSessionRef.current || voice.current || !geminiLiveEnabled) return;
+        if (liveSessionRef.current || liveConnectingRef.current !== null || voice.current || !geminiLiveEnabled) return;
+        const ticket = callGate.current.begin();
+        liveConnectingRef.current = ticket;
         try {
           window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
           window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
@@ -1853,6 +1903,7 @@
         let lastInTurn = -1, inText = "", inMsgId = "gl-in-" + Date.now();
         let lastOutTurn = -1, outText = "", outMsgId = "gl-out-" + Date.now();
         const savedOutTurns = new Set();
+        let liveReady = false;
         try {
           const ac = window.GitmappDotAudio?.unlock?.();
           const desc = studioBridge.describe ? studioBridge.describe() : null;
@@ -1872,20 +1923,24 @@
             resumptionHandle: String(reuseHandle || resumptionHandleRef.current || ""),
             zone: Intl.DateTimeFormat().resolvedOptions().timeZone
           }, lifetime.current?.signal);
+          if (!callGate.current.valid(ticket) || lifetime.current?.signal.aborted) return;
+          liveConnectingRef.current = null;
           if (!tok?.wsUrl) throw new Error("Gemini Live oturum adresi alınamadı.");
           const session = window.GitmappGeminiLive.createGeminiLiveSession({
             wsUrl: tok.wsUrl,
             audioContext: ac || window.GitmappDotAudio?.getAudioContext?.() || null,
             onState: st => {
               if (liveSessionRef.current !== session) return;
-              if (["connecting", "ready", "listening", "speaking"].includes(st)) setStatus(st);
+              if (["connecting", "ready", "listening", "speaking", "blocked"].includes(st)) setStatus(st);
+              if (st === "blocked") setUnlockAudio(true);
               if (st === "ready") {
+                liveReady = true;
                 setVoiceFailed(false);
                 onEvent?.("connected");
               }
             },
             onResumptionHandle: h => {
-              if (h) resumptionHandleRef.current = h;
+              if (h && callGate.current.valid(ticket)) resumptionHandleRef.current = h;
             },
             onLevel: lvl => {
               if (liveSessionRef.current === session) setLiveLevel(Number(lvl) || 0);
@@ -1931,7 +1986,9 @@
                 void saveMessage(entry);
               }
               if (!hadAudio && replyText && !document.hidden && !lifetime.current?.signal.aborted && !window.GitmappDotAudio?.getState?.().muted) {
-                void window.GitmappDotAudio?.speak?.(replyText, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
+                session.setMuted?.(true);
+                Promise.resolve(window.GitmappDotAudio?.speak?.(replyText, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable }))
+                  .finally(() => { if (liveSessionRef.current === session && callGate.current.valid(ticket)) session.setMuted?.(!!liveActionHandlersRef.current.muted); });
               }
             },
             onToolCall: async item => {
@@ -1954,14 +2011,13 @@
                 const nextHandle = meta.handle || resumptionHandleRef.current || "";
                 setStatus("connecting");
                 setNotice("Ses oturumu yenileniyor…");
-                setTimeout(() => {
-                  if (!lifetime.current?.signal.aborted && !liveSessionRef.current) {
-                    void startGeminiLive(nextHandle);
-                  }
-                }, 150);
+                callGate.current.schedule(() => {
+                  if (!lifetime.current?.signal.aborted && !liveSessionRef.current) void startGeminiLive(nextHandle);
+                }, 150, ticket);
                 return;
               }
               resumptionHandleRef.current = "";
+              if (liveReady) callGate.current.end();
               setStatus("closed");
               setMuted(false);
               if (reason && !lifetime.current?.signal.aborted) {
@@ -1972,7 +2028,10 @@
           });
           liveSessionRef.current = session;
           await session.ready;
+          if (!callGate.current.valid(ticket) || liveSessionRef.current !== session) session.close();
         } catch (err) {
+          if (!callGate.current.valid(ticket) || lifetime.current?.signal.aborted || err?.name === "AbortError") return;
+          liveConnectingRef.current = null;
           resumptionHandleRef.current = "";
           if (liveSessionRef.current) {
             try { liveSessionRef.current.close(); } catch { }
@@ -2006,6 +2065,7 @@
 
       async function startVoice() {
         if (voice.current || !voiceAvailable) return;
+        const ticket = callGate.current.begin();
         try {
           window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
           window.GitmappDotAudio?.stopSpeaking?.();
@@ -2016,13 +2076,16 @@
         setError("");
         setStatus("connecting");
         try {
+          connection.timeout = setTimeout(() => { if (voice.current === connection) stopVoice("Mikrofon zamanında açılamadı. Başlat ile yeniden dene."); }, 18000);
           connection.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
           if (voice.current !== connection) return closeVoice(connection);
           const peer = connection.peer = new RTCPeerConnection();
-          const output = audio.current;
           peer.ontrack = event => {
-            if (voice.current !== connection || !output) return;
-            output.srcObject = event.streams[0] || new MediaStream([event.track]);
+            if (voice.current !== connection) return;
+            connection.outputStream = event.streams[0] || new MediaStream([event.track]);
+            const output = audio.current;
+            if (!output) return;
+            output.srcObject = connection.outputStream;
             output.play().catch(() => { if (voice.current === connection) setUnlockAudio(true); });
           };
           for (const track of connection.stream.getAudioTracks()) {
@@ -2040,9 +2103,9 @@
               if (audio.current) audio.current.srcObject = null;
               setStatus("connecting");
               setNotice("Ses bağlantısı yenileniyor…");
-              setTimeout(() => {
+              callGate.current.schedule(() => {
                 if (!lifetime.current?.signal.aborted && !voice.current) void startVoice();
-              }, 1200);
+              }, 1200, ticket);
               return;
             }
             stopVoice(fallbackMessage);
@@ -2050,7 +2113,6 @@
           channel.onopen = () => {
             if (voice.current !== connection) return;
             clearTimeout(connection.timeout);
-            voiceReconnectRef.current = 0;
             for (const { role, text } of latestMessages.current.filter(message => message.final).slice(-12)) {
               send(connection, { type: "conversation.item.create", item: {
                 type: "message", role, content: [{ type: role === "assistant" ? "output_text" : "input_text", text }]
@@ -2067,6 +2129,7 @@
           peer.onconnectionstatechange = () => {
             if (peer.connectionState === "failed") retryRealtimeVoice("Ses bağlantısı koptu. Tekrar dene.");
           };
+          clearTimeout(connection.timeout);
           connection.timeout = setTimeout(() => {
             if (voice.current === connection) stopVoice("Ses bağlantısı zamanında açılamadı. Tekrar dene.");
           }, 18000);
@@ -2100,15 +2163,18 @@
       };
       async function action(kind, fn) {
         if (working.current) return;
-        working.current = true;
+        const actionOwner = {};
+        working.current = actionOwner;
         setPending(kind);
         setError("");
         setNotice("");
         try { await fn(); }
-        catch (error) { if (!lifetime.current?.signal.aborted) setError(error.message); }
+        catch (error) { if (working.current === actionOwner && !lifetime.current?.signal.aborted && error?.name !== "AbortError") setError(error.message); }
         finally {
-          working.current = false;
-          if (!lifetime.current?.signal.aborted) setPending(null);
+          if (working.current === actionOwner) {
+            working.current = false;
+            if (!lifetime.current?.signal.aborted) setPending(null);
+          }
         }
       }
       const loadNotes = async () => {
@@ -2352,34 +2418,29 @@
       };
 
       const startSpeechDictation = () => {
-        if (speechActive) {
-          speechRecRef.current?.stop?.();
-          setSpeechActive(false);
-          return;
-        }
-        const rec = window.GitmappDotAudio?.createRecognizer?.({
-          lang: "tr-TR",
-          onState: on => setSpeechActive(!!on),
-          onResult: ({ text }) => { if (text) setDraft(text); },
-          onFinal: finalTxt => {
-            if (!finalTxt) return;
-            void sendTextContent(finalTxt, true);
+        if (browserConversationRef.current?.active) { stopVoice(); return; }
+        const ticket = callGate.current.begin();
+        setVoicePaused(false);
+        const conversation = window.GitmappDotSession.createBrowserConversation({
+          audio: window.GitmappDotAudio,
+          visible: () => !document.hidden && !lifetime.current?.signal.aborted && callGate.current.valid(ticket),
+          onDraft: text => setDraft(text),
+          onText: text => sendTextRef.current?.(text, true),
+          onState: phase => {
+            setBrowserPhase(phase); setSpeechActive(phase === "listening");
           },
-          onError: msg => { if (msg) setError(msg); }
+          onError: message => { if (callGate.current.valid(ticket)) { callGate.current.end(); setVoiceFailed(true); setError(message); } }
         });
-        if (!rec?.supported) {
-          setError("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin.");
-          return;
-        }
-        speechRecRef.current = rec;
-        rec.start();
+        browserConversationRef.current = conversation;
+        conversation.start();
       };
 
       const handleMicClick = () => {
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
-        if (speechActive) { startSpeechDictation(); return; }
-        if (status !== "closed") { stopVoice(); return; }
+        if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
+        setVoicePaused(false); setVoiceFailed(false); setError("");
+        callGate.current.begin();
         try { window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } })); } catch { }
         if (geminiLiveEnabled) {
           setVoiceFailed(false);
@@ -2394,9 +2455,27 @@
           return;
         }
         if (speechRecAvailable) { startSpeechDictation(); return; }
+        callGate.current.end();
         setError("Bu cihazda mikrofon veya sesli görüşme kullanılamıyor; yazarak devam edebilirsin.");
       };
-      liveActionHandlersRef.current = { toggleMute, stopVoice, handleMicClick };
+      const pauseCall = () => stopVoice("", true);
+      const toggleCallMic = () => {
+        if (!browserConversationRef.current) { toggleMute(); return; }
+        if (working.current || window.GitmappDotAudio?.getState?.().speaking) return;
+        const next = !muted;
+        setMuted(next);
+        if (next) browserConversationRef.current.pause();
+        else browserConversationRef.current.start();
+      };
+      const resumeAudio = async () => {
+        window.GitmappDotAudio?.unlock?.();
+        try {
+          const ok = liveSessionRef.current ? await liveSessionRef.current.resumeAudio?.() : await audio.current?.play().then(() => true);
+          if (ok) { setUnlockAudio(false); setError(""); }
+          else setError("Ses hâlâ kapalı. Görüşmeyi bitirip yeniden başlatabilirsin.");
+        } catch { setError("Ses açılamadı. Başlat ile yeniden deneyebilirsin."); }
+      };
+      liveActionHandlersRef.current = { toggleMute: toggleCallMic, stopVoice, handleMicClick, muted };
 
       const toggleAutoSpeak = () => {
         window.GitmappDotAudio?.unlock?.();
@@ -2408,12 +2487,14 @@
       const sendTextContent = async (rawText, fromSpeech = false) => {
         const text = String(rawText || "").trim();
         if (!text) return;
+        const replyTicket = callGate.current.token;
         window.GitmappDotAudio?.unlock?.();
         const control = window.GitmappStudioControls?.parse(text);
         const local = window.GitmappNight?.command(text);
         const inStudio = document.querySelector(".app[data-screen=studio]:not(.cp-on)");
         if (control && (inStudio || !local || control.kind === "page")) {
           if (draft.trim() === text) setDraft("");
+          if (control.kind !== "recap") dispatchEvent(new CustomEvent("gm:dot-navigation"));
           if (control.kind !== "recap" && !minimized) {
             setMinimized?.(true);
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -2430,6 +2511,7 @@
           return;
         }
         if (local) {
+          dispatchEvent(new CustomEvent("gm:dot-navigation"));
           if (draft.trim() === text) setDraft("");
           if (local === "@close") {
             if (canvasOpen || verifyOpen || remindersOpen || templatesOpen || menu) {
@@ -2448,6 +2530,10 @@
         setSelectedGoal(null);
         setTypingPaused(false);
         await action("chat", async () => {
+          const turn = fromSpeech ? { abort: new AbortController(), token: replyTicket, work: working.current } : null;
+          if (turn) chatTurnRef.current = turn;
+          const turnSignal = turn?.abort.signal || lifetime.current?.signal;
+          const staleTurn = () => turnSignal?.aborted || (turn && turn.token !== callGate.current.token);
           const entry = { id: crypto.randomUUID(), text, at: Date.now(), role: "user", channel: fromSpeech ? "voice" : "text", final: true };
           if (!endpoint) {
             const guestReply = buildGuestReply(text);
@@ -2461,8 +2547,8 @@
             if (guestReply.webSearch?.query) {
               void runWebSearch(guestReply.webSearch.query, guestReply.webSearch.url || "");
             }
-            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && guestReply.text) {
-              void window.GitmappDotAudio?.speak?.(guestReply.text, { browserOnly: !ttsAvailable });
+            if (replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && guestReply.text) {
+              await window.GitmappDotAudio?.speak?.(guestReply.text, { browserOnly: !ttsAvailable });
             }
             setDraft(current => current.trim() === text ? "" : current);
             return;
@@ -2503,7 +2589,8 @@
               fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
-            });
+            }, turnSignal);
+            if (staleTurn()) return;
             mergeMessages([entry, { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, webSearch, branchAction, final: true }]);
             if (failoverNote) setNotice(failoverNote);
             if (stageDirective?.view && stageApi) {
@@ -2586,13 +2673,16 @@
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
-            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
-              void window.GitmappDotAudio?.speak?.(reply.text, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
+            if (replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
+              await window.GitmappDotAudio?.speak?.(reply.text, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
             }
           }
+          if (staleTurn()) return;
+          if (chatTurnRef.current === turn) chatTurnRef.current = null;
           setDraft(current => current.trim() === text ? "" : current);
         });
       };
+      sendTextRef.current = sendTextContent;
       const sendText = event => {
         event.preventDefault();
         return sendTextContent(draft);
@@ -2835,11 +2925,14 @@
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
           if (geminiLiveEnabled || openaiVoiceEnabled || !endpoint || snapshot) {
             pendingAutoVoiceRef.current = false;
-            setTimeout(() => {
-              if (!lifetime.current?.signal.aborted) liveActionHandlersRef.current.handleMicClick?.();
-            }, 80);
+            const ticket = callGate.current.begin();
+            Promise.resolve(launchOpts.greeting).finally(() => callGate.current.schedule(() => {
+              if (lifetime.current?.signal.aborted) return;
+              callGate.current.end();
+              liveActionHandlersRef.current.handleMicClick?.();
+            }, 300, ticket));
           } else {
-            pendingAutoVoiceRef.current = true;
+            pendingAutoVoiceRef.current = { greeting: launchOpts.greeting, ticket: callGate.current.begin() };
           }
         }
         clearLaunchOpts?.();
@@ -2852,10 +2945,13 @@
           return;
         }
         if (geminiLiveEnabled || openaiVoiceEnabled || snapshot || !endpoint) {
+          const waiting = pendingAutoVoiceRef.current;
           pendingAutoVoiceRef.current = false;
-          setTimeout(() => {
-            if (!lifetime.current?.signal.aborted) liveActionHandlersRef.current.handleMicClick?.();
-          }, 60);
+          Promise.resolve(waiting.greeting).finally(() => callGate.current.schedule(() => {
+            if (lifetime.current?.signal.aborted) return;
+            callGate.current.end();
+            liveActionHandlersRef.current.handleMicClick?.();
+          }, 300, waiting.ticket));
         }
       }, [geminiLiveEnabled, openaiVoiceEnabled, speechRecAvailable, snapshot, endpoint, status, speechActive]);
 
@@ -2892,47 +2988,21 @@
       const activeCtxBadge = activeProject
         ? (activeProject.branch || "main")
         : "Stüdyo";
-      const showBrowserVoice = speechRecAvailable && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
+      const showBrowserVoice = !liveMode && !callGate.current.active && speechRecAvailable && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
       const current = snapshot?.work;
       const projectName = studio?.title || activeProject?.title || "Proje";
       const activeWorkCount = (liveScreen?.busy ? 1 : 0) + (active(current?.status) ? 1 : 0) + (current?.queued ? 1 : 0) + (pending ? 1 : 0);
       const intensity = activeWorkCount >= 3 ? 3 : activeWorkCount === 2 ? 2 : 1;
-      const mood = (status === "listening" || speechActive)
-        ? "listening"
-        : (status === "speaking" || audioState.speaking)
-          ? "speaking"
-          : (pending === "chat" || status === "connecting" || audioState.thinking)
-            ? "thinking"
-            : (error || hostError || current?.error)
-              ? "alert"
-              : proposal
-                ? "approval"
-                : (liveScreen?.busy || active(current?.status))
-                  ? "working"
-                  : typingPaused
-                    ? "paused"
-                    : ready
-                      ? "listening"
-                      : "idle";
-      const phaseLabel = speechActive
-        ? "Seni dinliyor…"
-        : muted
-          ? "Mikrofon sessizde"
-          : audioState.speaking
-            ? `${assistantName} yanıtlıyor…`
-            : pending === "chat"
-              ? "Düşünüyor…"
-              : liveScreen?.busy || active(current?.status)
-                ? "Üretim akışta…"
-                : typingPaused
-                  ? "Seni bekliyor"
-                  : {
-                      closed: "Hazır",
-                      connecting: "Bağlanıyor…",
-                      ready: "Ses aktif · Konuşabilirsin",
-                      listening: "Seni dinliyor…",
-                      speaking: `${assistantName} yanıtlıyor…`
-                    }[status] || "Hazır";
+      const mood = window.GitmappDotAuroraState.resolveState({
+        offline: !online, error: voiceFailed || status === "blocked" || browserPhase === "error",
+        paused: voicePaused || muted, navigating, speaking: status === "speaking" || audioState.speaking,
+        status: status === "closed" ? browserPhase : status,
+        working: !!liveScreen?.busy || active(current?.status), thinking: pending === "chat",
+        listening: speechActive || ["ready", "listening"].includes(status)
+      });
+      const phaseLabel = window.GitmappDotAuroraState.labels[mood] || "Hazırım";
+      const orbLevel = Math.max(liveLevel, audioState.level || 0);
+      const callActive = callGate.current.active || status !== "closed" || speechActive;
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -2979,32 +3049,47 @@
         if (policy === "auto" && !project) runStudioTaskNow(clean, "app", !studioBridge.current());
         else setProposal({ id: crypto.randomUUID(), kind: !project && !studioBridge.current() ? "new_project" : "work", targetKind: "app", text: clean });
       };
+      const viewport = () => ({ width: window.visualViewport?.width || window.innerWidth, height: window.visualViewport?.height || window.innerHeight,
+        offsetLeft: window.visualViewport?.offsetLeft || 0, offsetTop: window.visualViewport?.offsetTop || 0 });
+      const movePanel = position => {
+        const bounds = panel.current?.getBoundingClientRect();
+        if (!bounds || docked) return;
+        const pos = window.GitmappDotAuroraState.clampPosition(position, bounds, viewport());
+        setDragOffset({ x: Math.round(pos.x), y: Math.round(pos.y) });
+      };
+      useEffect(() => {
+        const fit = () => { if (!docked && panel.current && dragOffset) movePanel(panel.current.getBoundingClientRect()); };
+        addEventListener("resize", fit); window.visualViewport?.addEventListener("resize", fit);
+        window.visualViewport?.addEventListener("scroll", fit);
+        fit();
+        return () => { removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("scroll", fit); };
+      }, [docked, minimized, canvasOpen, liveMode, !!dragOffset]);
       const onHeadPointerDown = event => {
-        if (docked || window.innerWidth <= 680) return;
-        if (event.target.closest?.("button, a, input, select, textarea, [role='menu']")) return;
-        const startX = event.clientX;
-        const startY = event.clientY;
-        const originX = dragOffset.x;
-        const originY = dragOffset.y;
+        if (docked || event.button > 0 || event.target.closest?.("button, a, input, select, textarea, [role='menu']")) return;
+        dragCleanup.current?.();
+        const bounds = panel.current.getBoundingClientRect(), startX = event.clientX, startY = event.clientY;
         setDragging(true);
         const onMove = ev => {
-          const maxLeft = -(window.innerWidth - 140);
-          const maxRight = 80;
-          const maxUp = -(window.innerHeight - 160);
-          const maxDown = 60;
-          const nextX = Math.max(maxLeft, Math.min(maxRight, originX + (ev.clientX - startX)));
-          const nextY = Math.max(maxUp, Math.min(maxDown, originY + (ev.clientY - startY)));
-          setDragOffset({ x: nextX, y: nextY });
+          if (ev.pointerId !== event.pointerId) return;
+          movePanel({ x: bounds.left + ev.clientX - startX, y: bounds.top + ev.clientY - startY });
         };
         const onUp = () => {
-          setDragging(false);
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
+          setDragging(false); window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp); window.removeEventListener("pointercancel", onUp);
+          dragCleanup.current = null;
         };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
+        dragCleanup.current = onUp;
+        window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp); window.addEventListener("pointercancel", onUp);
+      };
+      const onHeadKeyDown = event => {
+        if (event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        event.preventDefault(); event.stopPropagation();
+        const b = panel.current.getBoundingClientRect(), step = event.shiftKey ? 32 : 12;
+        movePanel({ x: b.left + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0),
+          y: b.top + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0) });
       };
       const onOrbPointerDown = event => {
+        dragCleanup.current?.();
         const startX = event.clientX;
         const startY = event.clientY;
         const origRight = orbPos.right;
@@ -3021,10 +3106,14 @@
           orbDragRef.current = moved;
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          dragCleanup.current = null;
         };
         orbDragRef.current = false;
+        dragCleanup.current = onUp;
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
       };
       const fitComposer = el => { if (!el) return; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px"; };
       const useSuggestion = text => { setDraft(text); requestAnimationFrame(() => { fitComposer(composer.current); composer.current?.focus(); }); };
@@ -3132,24 +3221,23 @@
 
       if (minimized) {
         const badgeCount = (proposal ? 1 : 0) + activeWorkCount;
-        return html`<div class="gm-dot-orb-wrap">
+        return html`<div class="gm-dot-orb-wrap gm-aurora-orb-wrap">
           <audio ref=${audio} autoplay playsinline></audio>
-          <button type="button" class="gm-dot-mini-orb" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt`} title=${`${assistantName} · ${phaseLabel}`}
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt`} title=${`${assistantName} · ${phaseLabel}`}
             style=${{ right: orbPos.right + "px", bottom: orbPos.bottom + "px" }}
             onPointerDown=${onOrbPointerDown}
-            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); window.GitmappDotAudio?.cue?.("wake"); }}>
-            <${ready || audioState.speaking || speechActive ? DotVoiceBars : DotMark} size=${22}/>
+            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); greetOnOpen(); }}>
+            <${Orb} state=${mood} level=${orbLevel} size=${76}/><span class="gm-dot-mini-label">${phaseLabel}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div>`;
       }
 
-      const panelClass = "gm-dot" + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
-      const panelStyle = !docked && (dragOffset.x || dragOffset.y) ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined;
+      const panelClass = "gm-dot gm-dot-aurora" + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
+      const panelStyle = !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
-      return html`<div class="gm-dot-backdrop" data-no-gesture="true" aria-hidden="true" onClick=${close}></div>
-      <aside role="dialog" aria-modal="true" data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
-        data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
+      return html`<aside role="dialog" aria-modal="false" data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+        data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }
           event.stopPropagation();
@@ -3161,14 +3249,15 @@
           close();
         }}>
         <span class="gm-dot-grabber" aria-hidden="true"></span>
-        <header class="gm-dot-head" onPointerDown=${onHeadPointerDown}>
+        <header class="gm-dot-head" tabIndex=${docked ? undefined : 0} aria-label="Konuşma penceresi; ok tuşlarıyla taşı" onKeyDown=${onHeadKeyDown} onPointerDown=${onHeadPointerDown}>
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
-            <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${18}/>
+            <${Orb} state=${mood} level=${orbLevel} size=${36} compact=${true}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <div class="gm-dot-title-row"><h2>Gitmapp Live</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gitmapp Live · " + phaseLabel : phaseLabel}</p>
           </div>
+          <button type="button" class="gm-dot-ib is-sm" aria-label="Asistanı kapat" title="Kapat" onClick=${close}><${CallIcon} kind="close" size=${18}/></button>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
           <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
@@ -3193,7 +3282,6 @@
               </div>`}
             </div>`}
           </div>
-          <button type="button" class="gm-dot-ib" onClick=${close} aria-label=${`${assistantName} panelini kapat`}><${Icon} n="x" s=${18}/></button>
         </header>
         <div class="gm-dot-context">
           <div class="gm-dot-ctx-wrap">
@@ -3248,6 +3336,18 @@
           </nav>
         </div>
         <audio ref=${audio} autoplay playsinline></audio>
+        ${liveMode && !canvasOpen && html`<section class="gm-aurora-hero" aria-label="Sesli görüşme">
+          <${Orb} state=${mood} level=${orbLevel} size=${168}/>
+          <h3 class="gm-aurora-status" role="status">${phaseLabel}</h3>
+          <p class="gm-aurora-caption">${!online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : "Bir dokunuşla konuşmaya başla."}</p>
+          <div class="gm-aurora-controls" role="group" aria-label="Arama kontrolleri">
+            ${callActive ? html`<button type="button" class=${"gm-aurora-control" + (muted ? " is-selected" : "")} disabled=${status === "connecting" || browserPhase === "starting" || (!!browserConversationRef.current && (pending === "chat" || audioState.speaking))} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"}/><span>Mikrofon</span></button>`
+              : html`<button type="button" class=${"gm-aurora-control" + (audioState.muted ? " is-selected" : "")} aria-pressed=${!audioState.muted} aria-label=${audioState.muted ? "Sesli yanıtı aç" : "Sesli yanıtı kapat"} onClick=${toggleAutoSpeak}><span class="gm-aurora-control-icon"><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${22}/></span><span>Ses</span></button>`}
+            <button type="button" class=${"gm-aurora-control" + (callActive ? "" : " is-start")} disabled=${!callActive && (!canAnyMic || !online)} onClick=${callActive ? pauseCall : handleMicClick} aria-label=${callActive ? "Görüşmeyi duraklat" : voicePaused ? "Görüşmeye devam et" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "pause" : voicePaused ? "resume" : "start"}/><span>${callActive ? "Duraklat" : voicePaused ? "Devam et" : "Başlat"}</span></button>
+            <button type="button" class="gm-aurora-control is-end" onClick=${callActive || voicePaused ? () => stopVoice() : close} aria-label=${callActive || voicePaused ? "Görüşmeyi bitir" : "Asistanı kapat"}><${CallIcon} kind="end"/><span>${callActive || voicePaused ? "Bitir" : "Kapat"}</span></button>
+          </div>
+          <button type="button" class="gm-aurora-mode" onClick=${() => setLiveMode(false)}>Sohbeti göster</button>
+        </section>`}
         ${canvasOpen && html`<div class="gm-dot-mobile-tabs" role="tablist" aria-label="Dot panel görünümü">
           <button type="button" role="tab" aria-selected=${mobilePane === "chat"} class=${"gm-dot-mobile-tab" + (mobilePane === "chat" ? " on" : "")} onClick=${() => setMobilePane("chat")}>Sohbet</button>
           <button type="button" role="tab" aria-selected=${mobilePane === "canvas"} class=${"gm-dot-mobile-tab" + (mobilePane === "canvas" ? " on" : "")} onClick=${() => setMobilePane("canvas")}>Etkileşimli Tuval</button>
@@ -3256,7 +3356,7 @@
           <div class="gm-dot-chat-col">
             <div class="gm-dot-body">
               ${(error || hostError) && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
-              ${!user?.id && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım tuvali açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
+              ${!user?.id && !liveMode && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım tuvali açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
               ${verifyOpen && html`<form class="gm-dot-verify-bar" onSubmit=${e => { e.preventDefault(); void submitLiveVerify(verifyUrl); }}>
                 <input class="gm-dot-field" aria-label="Doğrulanacak canlı adres" placeholder="https://uygulamam.com" value=${verifyUrl} onInput=${e => setVerifyUrl(e.target.value)}/>
                 <button type="submit" class="gm-dot-b is-pri">Kontrol et</button>
@@ -3265,7 +3365,7 @@
               ${notice && html`<div class="gm-dot-toast" role="status"><span>${notice}</span><button type="button" class="gm-dot-ib is-sm" aria-label="Bildirimi kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${14}/></button></div>`}
               ${(unlockAudio || showBrowserVoice || (snapshot && !snapshot.voice && !speechRecAvailable)) && html`<div class="gm-dot-note">
                 ${snapshot && !snapshot.voice && !speechRecAvailable && html`<span>Bu cihazda tarayıcı mikrofonu bulunamadı; yanıtları sesli dinleyebilir ve yazarak devam edebilirsin.</span>`}
-                ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
+                ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${resumeAudio}>Sesi yeniden aç</button>`}
                 ${showBrowserVoice && html`<button type="button" class="gm-dot-b" onClick=${startSpeechDictation}>Türkçe sesle konuş</button>`}
               </div>`}
               <div class="gm-dot-log" ref=${log} role="log" aria-label=${`${assistantName} sohbeti`} tabindex="0" onScroll=${event => {
@@ -3463,12 +3563,8 @@
                   ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
                     ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
                     : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  <button type="button" class=${"gm-dot-voice-pill" + (ready || speechActive ? " is-live" : status === "connecting" ? " is-connecting" : "")} disabled=${!canAnyMic || status === "connecting"} onClick=${handleMicClick} aria-label=${ready ? "Sesli görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : status === "connecting" ? "Ses bağlantısı kuruluyor" : "Canlı sesli görüşmeyi başlat"} title=${ready ? "Görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : "Gitmapp Live sesli görüşme"}>
-                    ${ready ? html`<${Icon} n="x" s=${15}/><span>Bitir</span>`
-                      : status === "connecting" ? html`<${Icon} n="mic" s=${15}/><span>Bağlanıyor</span>`
-                      : speechActive ? html`<${Icon} n="mic" s=${15}/><span>Durdur</span>`
-                      : html`<${Icon} n="mic" s=${15}/><span>Canlı</span>`}
-                  </button>
+                  <button type="button" class="gm-dot-composer-orb" aria-label=${liveMode ? "Yazılı sohbet görünümüne geç" : "Sesli görüşme görünümünü aç"} title="Gitmapp Live" onClick=${() => setLiveMode(!liveMode)}><${Orb} state=${mood} level=${orbLevel} size=${38} compact=${true}/></button>
+                  ${!liveMode && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!canAnyMic || !online)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
                   <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
                 </div>
               </form>

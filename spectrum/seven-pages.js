@@ -129,8 +129,8 @@ function HomePage(props){
        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${18}/></button>
        <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Gitmapp Live sesli sohbetini başlat" title="Gitmapp Live ile konuş" onClick=${event=>{
         window.GitmappDotAudio?.unlock?.();
-        dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:true,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
-       }}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>
+        dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:false,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
+       }}><${DotAuroraOrb} state=${dotLive?.auroraState||"idle"} level=${dotLive?.level||0} size=${32} compact=${true}/></button>
        <button class="home-reference-send" disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} aria-label="Başlat"><${Icon} n="arrowUp" s=${16} w=${2}/></button>
       </div>
      </div>
