@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="spectrum/seven-base.css?v=7.9.1">
 <link rel="stylesheet" href="catalog/gallery.css?v=6.61.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
-<link rel="stylesheet" href="catalog/image-workspace.css?v=8.8.0">
+<link rel="stylesheet" href="catalog/image-workspace.css?v=8.9.1">
 <link rel="stylesheet" href="catalog/workspace-templates.css?v=6.27.5">
 <link rel="stylesheet" href="catalog/conversation-shell.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=6.39.3">
@@ -77,7 +77,8 @@
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
 <script src="catalog/development-context.js?v=6.29.1"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
-<script src="catalog/image-workspace.js?v=8.8.0"></script>
+<script src="catalog/reference-screen.js?v=8.9.1"></script>
+<script src="catalog/image-workspace.js?v=8.9.1"></script>
 <script src="catalog/design-activity.js?v=6.28.5"></script>
 <script src="catalog/studio-live.js?v=6.33.14"></script>
 <link rel="stylesheet" href="catalog/studio-live.css?v=6.42.0">
@@ -247,8 +248,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.9.0";
+const VERSION="8.9.1";
 const CHANGELOG=[
+ {v:"8.9.1",date:"2026-12-14",items:["Görsel Atölyesi’nde eğik bir ekranın dört köşesini seçip düzleştirebilir, ekrandan ölçülen geçişlerle arayüz oluşturabilir ve önizlemeyi referansla üst üste karşılaştırabilirsin."]},
  {v:"8.9.0",date:"2026-12-14",items:["Keşfet’te yeni Stil paketleri bölümü: Limon Fintech, Cam Mavi Yatırım ve Lime Wellness. Tanıtım görseline bak, çalışan örnek uygulamayı telefon görünümünde dene.","Bu stille oluştur ile seçtiğin paketin renkleri, yazısı, köşeleri ve bileşen kuralları Stüdyo’daki isteğine eklenir. Fikrini yazıp gönderdiğinde uygulaman aynı görsel dille kurulur; örnek marka ve veriler yer tutucudur."]},
  {v:"8.8.2",date:"2026-12-14",items:["Atölye, görselden yeni arayüz oluştururken kaynak dilini, para biçimini, kart yerleşimini ve simge stilini korumaya öncelik verir."]},
  {v:"8.8.1",date:"2026-12-14",items:["Ses bağlantısı seçimi eklendi: Otomatik, Gemini Live, OpenAI Realtime ve Cihazın sesli modu. Bağlanan sağlayıcı ve gerçek model yalnız bağlantı hazır olduğunda gösterilir.","Günlük ses kotasında başarısız sağlayıcı hazırlığına ait hak iade edilir. Aynı görüşmenin 30 dakikalık bağlantı penceresinde sağlayıcı değişimi ve yenilenmesi yeniden sayılmaz; eşzamanlı tekrar istekler tek işlem paylaşır.","Ortak kota, hesap ve mikrofon hataları sağlayıcı değiştirme döngüsüne girmez. Kalan hak, yenilenme zamanı ve Yazarak devam et seçeneği gösterilir; durmuş bağlantıda geçiliyor mesajı kalmaz.","Gemini bağlantı yenilemesi mümkün olduğunda yanıtın ve ses kuyruğunun bitmesini bekler. Geçersiz devam anahtarları temizlenir; Bitir eski yenilemeleri ve bekleyen istekleri iptal eder."]},
@@ -1686,7 +1688,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=8.8.1"></script>
 <script src="spectrum/seven-tools.js?v=8.6.2"></script>
-<script src="spectrum/seven-studio.js?v=8.8.0"></script>
+<script src="spectrum/seven-studio.js?v=8.9.1"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>
 <script src="spectrum/seven-pages.js?v=8.7.0"></script>
 <script>

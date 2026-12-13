@@ -192,6 +192,25 @@ async function check(file, index) {
       await picker.selectOption("all");
       await workspace.locator(".iw-selection").waitFor({state:"detached"});
     }
+    await button("Ekranı düzelt").click();
+    const dialog=page.getByRole("dialog",{name:"Ekran perspektifini düzelt"});
+    const corner=dialog.getByRole("button",{name:"Sol üst köşe"});
+    await corner.waitFor();
+    const point=await corner.boundingBox();
+    const crop=await dialog.locator(".gm-screen-crop").boundingBox();
+    assert.ok(crop.width>40 && crop.height>30);
+    await page.mouse.move(point.x+22,point.y+22);
+    await page.mouse.down();
+    await page.mouse.move(point.x+32,point.y+22,{steps:5});
+    await page.mouse.up();
+    assert.ok((await corner.boundingBox()).x>point.x+5);
+    await corner.press("ArrowRight");
+    await dialog.getByRole("button",{name:"Ekranı düzleştir"}).click();
+    await dialog.waitFor({state:"detached"});
+    await button("Geri al").and(page.locator(":enabled")).waitFor();
+    assert.notEqual(await pixels(),before);
+    await button("Geri al").click();
+    assert.equal(await pixels(),before);
     await button("Alan seç").click();
     const box=await workspace.locator(".iw-paper").boundingBox();
     await page.mouse.move(box.x+box.width*.36,box.y+box.height*.06);
@@ -199,6 +218,13 @@ async function check(file, index) {
     await page.mouse.move(box.x+box.width*.64,box.y+box.height*.94,{steps:6});
     await page.mouse.up();
     await workspace.locator(".iw-selection").waitFor();
+    const corrected=index===2 || index===5;
+    if(corrected) {
+      await button("Ekranı düzelt").click();
+      await dialog.getByRole("button",{name:"Ekranı düzleştir"}).click();
+      await dialog.waitFor({state:"detached"});
+      await button("Geri al").and(page.locator(":enabled")).waitFor();
+    }
     const kind=index%2?"site":"app";
     await workspace.getByLabel("Tasarım hedefi").selectOption(kind);
     const [action,path]=[["Açıkla","copilot"],["Planla","plan"],["Arayüz oluştur","generate"]][index%3];
@@ -214,11 +240,23 @@ async function check(file, index) {
     assert.equal(payload.images.length,1);
     assert.equal(payload.images[0].role,"layout");
     const ratio=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return img.width/img.height},payload.images[0].data);
-    assert.ok(Math.abs(ratio/sourceRatio-.28/.88)<.035,"only the selected panel should reach the model");
+    assert.ok(Math.abs(ratio/sourceRatio-.28/.88*(corrected ? .8/.84 : 1))<.035,"only the selected panel should reach the model");
     if (path==="generate") {
       const preview=page.frameLocator('#studio-output iframe[title="Önizleme"]').first();
       await preview.getByRole("heading",{name:"Atölye örneği"}).waitFor();
       await preview.getByRole("button",{name:"Devam"}).click();
+      await preview.getByRole("button",{name:"Tamam"}).waitFor();
+      await page.getByRole("button",{name:"Referansla karşılaştır"}).click();
+      const overlay=page.locator("#studio-output .gm-screen-overlay");
+      await overlay.waitFor();
+      assert.ok(await overlay.getAttribute("src")===payload.images[0].data);
+      if(corrected) assert.match(payload.prompt,/beş yatay bölgedeki renk örnekleri #[0-9a-f]{6}/);
+      const overlayBounds=await overlay.boundingBox();
+      assert.ok(overlayBounds.height>100 && overlayBounds.width>100,"comparison must leave room for the preview");
+      await page.getByLabel("Referans görünürlüğü").press("ArrowRight");
+      await page.waitForFunction(()=>document.querySelector(".gm-screen-overlay")?.style.opacity==="0.51");
+      await page.getByRole("button",{name:"Karşılaştırmayı kapat"}).click();
+      await overlay.waitFor({state:"detached"});
       await preview.getByRole("button",{name:"Tamam"}).waitFor();
       await page.locator("#studio-tab-code").click();
       const code=page.locator(".studio-code-view");
