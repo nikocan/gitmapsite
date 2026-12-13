@@ -21,7 +21,7 @@ import {
   registerFleetBridge
 } from "./fleet-bridge.mjs";
 
-function makeBridgeHarness({ allowLocal = false } = {}) {
+function makeBridgeHarness({ allowLocal = false, fetchImpl } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -48,7 +48,7 @@ function makeBridgeHarness({ allowLocal = false } = {}) {
   const bridge = registerFleetBridge({
     db, route, need, fleet, core, encKey, decKey,
     hubUrl: "https://api.gitmapp.com",
-    allowLocal
+    allowLocal, fetchImpl
   });
   const call = (m, p, args = {}) => routes[m + " " + p]({
     params: {},
@@ -332,4 +332,76 @@ test("v7.11.1: EczaB2B ön ayarı varsayılan köprü adresiyle gelir ve özel H
   const derivedSecret = crypto.createHmac("sha256", tokenHash).update("gitmapp-bridge-v1").digest("hex");
   const expectedV2 = signBridgePayload(derivedSecret, `${ts}.${captured[0].rawBody}`);
   assert.equal(reqHeaders["x-gitmapp-signature-v2"], expectedV2);
+});
+
+async function makeOtiScan(t, mode, fetchImpl = async () => { throw Error("Test iletim hatası"); }) {
+  const h = makeBridgeHarness({ allowLocal: true, fetchImpl });
+  t.after(() => h.db.close());
+  const { agent, token } = h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  const params = { id: agent.id };
+  const req = { headers: { authorization: "Bearer " + token } };
+  await h.call("PUT", "/api/admin/fleet/agents/:id/bridge", {
+    params, body: { bridgeMode: mode, bridgeUrl: "https://oti.invalid/api/public/gitmapp-bridge" }
+  });
+  return {
+    scan: async () => (await h.call("POST", "/api/admin/fleet/agents/:id/orders", {
+      params, body: { op: "scan", title: "Güvenli sistem taraması (scan)" }
+    })).order,
+    poll: () => h.call("GET", "/api/fleet/bridge/poll", { req }).orders,
+    reply: (orderId, status) => h.call("POST", "/api/fleet/bridge/reply", {
+      req, body: { orderId, status, reply: "Teknik durum özeti" }
+    }),
+    fleetCount: () => h.db.prepare("SELECT count(*) n FROM fleet_cmds WHERE agent_id=?").get(agent.id).n,
+    replies: () => h.db.prepare("SELECT count(*) n FROM fleet_agent_messages WHERE agent_id=?").get(agent.id).n,
+    disable: () => h.db.prepare("DELETE FROM fleet_grants WHERE agent_id=? AND cap='merkez.komut'").run(agent.id),
+  };
+}
+
+test("Oti poll taraması aynı kimlikle bir kez sonuçlanır ve filo komutu üretmez", async t => {
+  let sent = 0;
+  const h = await makeOtiScan(t, "poll", async () => { sent++; throw Error(); });
+  const order = await h.scan();
+  assert.equal(sent, 0);
+  assert.equal(order.status, "onaylandi_kuyrukta");
+  assert.equal(h.fleetCount(), 0);
+  assert.deepEqual(h.poll().map(x => [x.id, x.title, x.command_text]), [[order.id, "Güvenli sistem taraması", "Şimdi tara"]]);
+  assert.throws(() => h.reply(order.id, undefined), { status: 400 });
+  assert.equal(h.reply(order.id, "tamam").ok, true);
+  assert.deepEqual(h.poll(), []);
+  assert.equal(h.reply(order.id, "tamam").duplicate, true);
+  assert.equal(h.replies(), 1);
+  assert.throws(() => h.reply(order.id, "hata"), { status: 409 });
+});
+
+test("Oti hibrit taramada geçici iletişim hatası kuyruğa düşer, doğrudan kipte hata görünür", async t => {
+  for (const mode of ["hybrid", "direct"]) {
+    const h = await makeOtiScan(t, mode);
+    const order = await h.scan();
+    assert.equal(order.status, mode === "hybrid" ? "onaylandi_kuyrukta" : "hata");
+    assert.deepEqual(h.poll().map(x => x.id), mode === "hybrid" ? [order.id] : []);
+    assert.equal(h.fleetCount(), 0);
+  }
+});
+
+test("Oti hibrit taramada açık teyit gerekir, yetki ve politika retleri tekrarlanmaz", async t => {
+  for (const [status, ok, expected] of [
+    [200, true, "tamam"], [200, false, "hata"], [401, false, "hata"], [403, false, "hata"],
+    [422, false, "hata"], [503, false, "onaylandi_kuyrukta"]
+  ]) {
+    const h = await makeOtiScan(t, "hybrid", async () =>
+      Response.json({ ok, status: ok ? "tamam" : "hata" }, { status }));
+    assert.equal((await h.scan()).status, expected);
+    assert.equal(h.poll().length, expected === "onaylandi_kuyrukta" ? 1 : 0);
+    assert.equal(h.fleetCount(), 0);
+  }
+});
+
+test("Oti tarama, poll ve yanıt işlemleri güncel merkez.komut iznine bağlıdır", async t => {
+  const h = await makeOtiScan(t, "poll");
+  const o = await h.scan();
+  h.disable();
+  await assert.rejects(h.scan(), { status: 403 });
+  assert.throws(h.poll, { status: 403 });
+  assert.throws(() => h.reply(o.id, "tamam"), { status: 403 });
+  assert.equal(h.replies(), 0);
 });

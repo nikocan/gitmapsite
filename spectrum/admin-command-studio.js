@@ -417,12 +417,15 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       if (!selectedAgentId) return;
       setBusy("scanOrder");
       try {
-        await api("POST", "/api/admin/fleet/agents/" + encodeURIComponent(selectedAgentId) + "/orders", {
+        const res = await api("POST", "/api/admin/fleet/agents/" + encodeURIComponent(selectedAgentId) + "/orders", {
           op: "scan",
-          title: "Güvenli sistem taraması (scan)"
+          title: "Güvenli sistem taraması"
         });
         await loadConversation(selectedAgentId);
-        toast?.("Güvenli tarama komutu gönderildi.");
+        const order = res?.order;
+        toast?.(order?.status === "hata" ? order.result_text || "Tarama başarısız oldu."
+          : order?.status === "onaylandi_kuyrukta" ? "Tarama kuyrukta. Oti yanıtı bekleniyor."
+          : order?.status === "tamam" ? "Güvenli tarama tamamlandı." : "Tarama komutu gönderildi.");
       } catch (err) {
         toast?.(err?.message || "Tarama emri gönderilemedi.");
       } finally {
@@ -781,11 +784,11 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
                   <div><b>Doğrudan Köprü Ucu:</b> <code>${guide.directEndpoint || "https://eczab2b.com/api/public/gitmapp-bridge"}</code></div>
                   <div><b>Poll Ucu:</b> <code>${guide.pollEndpoint}</code></div>
                   <div><b>Yanıt Ucu:</b> <code>${guide.replyEndpoint}</code></div>
-                  <div><b>Doğrudan Webhook Kipi:</b> <code>${guide.webhookSpec}</code></div>
+                  <div><b>Doğrudan Webhook Kipi:</b> <code style=${{ whiteSpace: "normal", overflowWrap: "anywhere" }}>${guide.webhookSpec}</code></div>
                 </div>
                 <div>
-                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><small>Sunucu Entegrasyon Kodu (Outbound Poll + Reply)</small><button type="button" class="gm-acs-chip" onClick=${() => copyText?.(guide.snippet || "", toast, "Bağlantı kodu kopyalandı")}>Kopyala</button></div>
-                  <pre class="gm-acs-pre">${guide.snippet || ""}</pre>
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><small>Oti bağlantı protokolü ve kuyruk akışı</small><button type="button" class="gm-acs-chip" onClick=${() => copyText?.(guide.snippet || "", toast, "Bağlantı rehberi kopyalandı")}>Kopyala</button></div>
+                  <pre class="gm-acs-pre" style=${{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>${guide.snippet || ""}</pre>
                 </div>
               </details>`}
             `}
