@@ -10,7 +10,6 @@ const featured=[
  ["run","RunCore","Spor","Web","#fc8639","Antrenmanlar","Programlar","Performans"]
 ];
 const art={mint:"brand/gallery/coins.webp",forma:"templates/art/mihenk-architecture.webp",orbit:"brand/gallery/agenda-img-4.webp",lumera:"brand/gallery/category-anthuriums.webp",rota:"templates/art/rota.webp",run:"templates/art/pilates.webp"};
-const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const path=x=>new URL(x,document.baseURI).href;
 const fold=x=>String(x).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("ı","i");
 const refs=[
@@ -25,17 +24,34 @@ const charts="https://apps.apple.com/tr/iphone/charts?l=tr";
 for(const [name,sector,artId] of [["ChatGPT","Yapay zekâ","mint"],["Gemini","Yapay zekâ","orbit"],["Claude","Verimlilik","lumera"],["Trendyol Go","Teslimat","run"],["Masterpass","Finans","forma"],["Threads","Sosyal","rota"]]){
  refs.push({id:"tr-"+artId,name,sector,type:"Popüler",source:"Türkiye iPhone · 12 Aralık 2026",url:charts,artId});
 }
-const items=featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true}));
+// Cover art is local and inert. Only the selected demo ever creates an iframe.
+const demos=(root.GitmappDiscoveryDemos?.entries||[]).map(d=>({...d,demo:true}));
+const items=[...demos,...featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true}))];
 async function catalog(templates){
- const [library,sector]=await Promise.all([import("../catalog/design-library/data.js"),import("../catalog/sector-studio/catalog.js")]);
+ const [library,sector,starters]=await Promise.all([import("../catalog/design-library/data.js"),import("../catalog/sector-studio/catalog.js"),import("./seven-starters.js?v=8.1.0")]);
  const {entries}=await sector.getCatalog();
  const designs=library.designExamples.map(d=>({id:"lib-"+d.id,name:d.name,sector:d.category,type:d.kind==="web"?"Web":"Mobil",accent:d.accent,features:[d.browse,d.subject,d.action],cover:"catalog/design-library/covers/"+d.id+".webp",design:d,reference:d.reference}));
  const sectors=entries.map(d=>({id:"sector-"+d.id,name:d.name,sector:d.sector.name,group:d.groupName,type:({mobile:"Mobil",web:"Web",premium:"Panel"})[d.format],accent:d.accent,features:d.options,cover:d.art,sectorEntry:d}));
- const mobile=root.GM_PREMIUM_MOBILE_50.TEMPLATES.map(d=>({id:"brief-"+d.id,name:d.title,sector:d.sectorLabel,type:"Mobil",accent:d.palette.primary,features:d.screens,brief:d}));
- const classic=templates.map(d=>({id:"tpl-"+d.id,name:d.name,sector:d.sector,type:d.kind==="site"?"Web":"Panel",accent:d.pr,features:d.feat,template:d}));
+ const mobile=root.GM_PREMIUM_MOBILE_50.TEMPLATES.map(d=>({id:"brief-"+d.id,name:d.title,sector:d.sectorLabel,type:"Mobil",accent:d.palette.primary,features:d.screens,brief:d,cover:starters.briefArt?.(d.id)||"brand/gallery/agenda-img-4.webp"}));
+ const classic=templates.map(d=>({id:"tpl-"+d.id,name:d.name,sector:d.sector,type:d.kind==="site"?"Web":d.type==="panel"?"Panel":"Mobil",accent:d.pr,features:d.feat,template:d}));
  const showcases=root.GitmappAwardShowcase.AWARD_LIVE_EXAMPLES.map(d=>({id:"lab-"+d.id,name:d.title.split(" — ")[0],sector:d.tag,type:"Web",accent:d.palette[1],features:d.skills,lab:d}));
  return [...items,...designs,...showcases,...classic,...mobile,...sectors,...refs];
 }
+const purpose={
+ mint:"Kartlarını karşılaştır, harcamalarına bak ve hareketlerine dön.",
+ forma:"Akdeniz evleri arasında gezin ve beğendiğin projeleri kaydet.",
+ orbit:"Satış performansını, siparişleri ve raporları aynı panelde incele.",
+ lumera:"Cilt tipine göre ürünleri süz, sepete ekle ve toplamı gör.",
+ rota:"Bir yürüyüş rotası seç ve favorilerine ekle.",
+ run:"Antrenman programlarını keşfet ve seçimlerini kaydet."
+};
+const summary=d=>d.summary||purpose[d.id]||d.design?.description||d.template?.desc||d.brief?.subtitle||d.sectorEntry?.summary||d.lab?.desc;
+const tags={Mobil:"mobil app uygulama mobile",Web:"web sitesi site",Panel:"dashboard panel",Oyun:"game oyun"};
+const matches=(d,q)=>{
+ if(!q)return true;
+ const words=fold([d.name,d.reference,d.group,d.sector,d.type,tags[d.type],summary(d),...(d.features||[])].join(" "));
+ return q.every(s=>words.includes(s));
+};
 const themeNames={midnight:"Midnight",aurora:"Aurora",carbon:"Carbon",ocean:"Ocean",paper:"Paper",dynamic:"Dynamic"};
 const documentTheme=()=>document.documentElement;
 function applyTheme(key){
@@ -90,6 +106,11 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   <button aria-pressed=${appearance==="system"} onClick=${()=>{root.GitmappAppearance.setPreference("system");ref.current.close()}}>${icon("monitor")} Sistem görünümü</button></dialog>`;
  }
  async function source(d,embed=false){
+  if(d.demo){
+   const doc=root.GitmappDiscoveryDemos.build(d.id);
+   if(typeof doc!=="string"||!doc.trim())throw new Error("Demo yüklenemedi.");
+   return doc;
+  }
   if(d.design)return (await import("../catalog/design-library/project.js")).makeDesignProject(d.design,{embedArt:embed});
   if(d.sectorEntry)return (await import("../catalog/sector-studio/project.js")).buildProject(d.sectorEntry).replace('const key="gitmapp-'+d.sectorEntry.id+'";','const key="gitmapp-'+crypto.randomUUID()+'";');
   if(d.template){
@@ -98,21 +119,29 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    return result.replace('const key="gitmapp-'+d.template.id+'";','const key="gitmapp-'+crypto.randomUUID()+'";');
   }
   if(d.lab)return d.lab.buildHtml();
-  return (await import("./seven-starters.js")).starter(d,path(art[d.artId]||"brand/gallery/agenda-img-4.webp"));
+  return (await import("./seven-starters.js?v=8.1.0")).starter(d,path(d.cover||art[d.artId]||"brand/gallery/agenda-img-4.webp"));
  }
  function Bookmark({active,toggle}){
   return html`<button type="button" class="sv-save" aria-pressed=${active} aria-label=${active?"Kaydedilenlerden kaldır":"Kaydet"} onClick=${toggle}><svg width="17" height="19" viewBox="0 0 18 20" fill=${active?"currentColor":"none"} stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 18V3Q3 2 4 2H14Q15 2 15 3V18L9 14Z"/></svg></button>`;
  }
  function Detail({item:d,close,open,active,toggle}){
   const ref=useRef(null),alive=useRef(false);
-  const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false);
-  const [device,setDevice]=useState(d.id==="lumera"?"show":d.type==="Mobil"?"phone":"desktop"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
-  const [features,setFeatures]=useState(d.features||[]),[accent,setAccent]=useState(d.accent);
+  const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false),[attempt,retry]=useState(0);
+  const initial=d.type==="Mobil"?"phone":"desktop";
+  const [device,setDevice]=useState("show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [features,setFeatures]=useState(d.features),[accent,setAccent]=useState(d.accent);
+  const palette=d.brief?.palette;
+  const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
   useEffect(()=>{
    const el=ref.current;el.showModal();alive.current=true;
-   source(d).then(code=>{if(alive.current)setDoc(code)}).catch(()=>{if(alive.current)fail("Önizleme yüklenemedi. Lütfen tekrar dene.")});
    return()=>{alive.current=false;el.close()};
   },[]);
+  useEffect(()=>{
+   let valid=true;
+   fail("");
+   source(d).then(code=>{if(valid)setDoc(code)}).catch(()=>{if(valid)fail("Önizleme yüklenemedi.")});
+   return()=>{valid=false};
+  },[attempt]);
   async function start(){
    if(pending||!doc)return;
    setPending(true);fail("");
@@ -121,65 +150,115 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
     if(!alive.current)return;
     const requests=[d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
     track("template_use",{repo:"seven:"+d.id});
-    open({seven:true,title:d.name,kind:d.type==="Web"?"site":"app",html:content,previewDevice:device==="show"?"desktop":device,templatePrompt:requests.join("\n")});
+    open({seven:true,title:d.name,kind:d.type==="Oyun"?"game":d.type==="Web"?"site":"app",html:content,previewDevice:device==="show"?initial:device,templatePrompt:requests.join("\n")});
    }catch{if(alive.current)fail("Proje açılamadı. Bağlantını kontrol edip yeniden dene.")}
    finally{if(alive.current)setPending(false)}
   }
-  return html`<dialog ref=${ref} class="sv-detail" aria-label=${d.name} onCancel=${close}>
-   <header><button type="button" onClick=${close}>${icon("arrowLeft")} Keşfet</button><${Bookmark} active=${active} toggle=${toggle}/></header>
-   <h2>${d.name} <small>${d.sector} / ${d.type}</small></h2>
+  return html`<dialog ref=${ref} class="sv-detail" aria-label=${d.name} onCancel=${close} style=${{"--shot":d.accent}}>
+   <header><button type="button" class="sv-back" onClick=${close}>${icon("arrowLeft")} Keşfet</button><${Bookmark} active=${active} toggle=${toggle}/></header>
+   <div class="sv-intro"><h2>${d.name}</h2><small>${d.sector} · ${d.type}</small></div>
    <div class="sv-split"><div class="sv-preview">
-    <div class="sv-stage" data-device=${device}>${device==="show"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${doc} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:error||"Hazırlanıyor…"}</div>
-    <div class="sv-switch">${[...(d.id==="lumera"?[["show","Sunum"]]:[]),["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].map(([key,name])=>html`<button key=${key} aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
+    <div class="sv-switch" role="group" aria-label="Önizleme görünümü">${[["show","Sunum"],["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].map(([key,name])=>html`<button key=${key} type="button" aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
+    <div class="sv-stage" data-device=${device}>${device==="show"?html`
+     ${d.id==="lumera"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:html`<${Cover} item=${d} large=${true}/>`}
+     <button type="button" class="sv-play" onClick=${()=>setDevice(initial)} disabled=${!doc}>${d.type==="Oyun"?"Oyunu oyna":"Demoyu dene"} <span aria-hidden="true">↗</span></button>
+    `:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${doc} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:html`<span role="status">${error||"Hazırlanıyor…"}</span>`}</div>
    </div>
-   <section><h3>Proje ayarları</h3><label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
-   <fieldset><legend>Renk paleti</legend><div class="sv-colors">${[...new Set([d.accent,"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).map(col=>html`<button key=${col} aria-label=${"Renk "+col} style=${{backgroundColor:col}} aria-pressed=${col===accent} onClick=${()=>setAccent(col)}/>`)}</div></fieldset>
-   <fieldset><legend>Bileşenler</legend>${d.features.map((f,i)=>html`<label key=${i}>${f}<input type="checkbox" checked=${features.includes(f)} onChange=${e=>setFeatures(e.target.checked?[...features,f]:features.filter(x=>x!==f))}/></label>`)}</fieldset>
-   <textarea aria-label="Değişiklik isteği" placeholder="Neyi değiştirmek istersin?" value=${note} onInput=${e=>setNote(e.target.value)}/>
-   <p>Seçimlerin düzenlenebilir bir isteme eklenir. Modeli sen gönderince çalıştırırız.</p>
-   ${error&&html`<span role="alert">${error}</span>`}
-   <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":"Stüdyoda başlat ↗"}</button>
+   <section class="sv-info">
+    <p class="sv-summary">${summary(d)}</p>
+    <p class="sv-meta">${d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
+    ${error&&html`<span role="alert">${error} ${!doc&&html`<button type="button" onClick=${()=>retry(n=>n+1)}>Tekrar dene</button>`}</span>`}
+    <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":"Stüdyo’da başla ↗"}</button>
+    <details class="sv-options"><summary>Projeyi özelleştir</summary>
+     <label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
+     <fieldset><legend>Renk paleti</legend><div class="sv-colors">${swatches.map(col=>html`<button type="button" key=${col} aria-label=${"Renk "+col} style=${{backgroundColor:col}} aria-pressed=${col===accent} onClick=${()=>setAccent(col)}/>`)}</div></fieldset>
+     <fieldset><legend>Bileşenler</legend>${d.features.map((f,i)=>html`<label key=${i}>${f}<input type="checkbox" checked=${features.includes(f)} onChange=${e=>setFeatures(e.target.checked?[...features,f]:features.filter(x=>x!==f))}/></label>`)}</fieldset>
+     <textarea aria-label="Değişiklik isteği" placeholder="Neyi değiştirmek istersin?" value=${note} onInput=${e=>setNote(e.target.value)}/>
+     <p>Seçimlerin düzenlenebilir bir isteme eklenir. Modeli sen gönderince çalıştırırız.</p>
+    </details>
    </section></div>
   </dialog>`;
  }
- function Cover({item:d}){
-  if(d.featured)return html`<span class="sv-cover sv-featured"><img src=${"brand/seven/"+d.id+".webp"} alt="" decoding="async"/></span>`;
-  const img=d.cover||art[d.artId];
-  return html`<span class="sv-cover" data-art=${d.artId||d.type} style=${{"--cover":d.accent||"#7886a2"}}>
-   ${img&&html`<img src=${img} alt="" loading="lazy" decoding="async"/>`}
-   ${d.source?html`<b>${d.name}<small>${d.source} ↗</small></b>`:d.design?null:html`<span class="sv-sample"><b>${d.name}</b>
-   ${d.artId==="lumera"?html`<strong>Cildinizle<br/> uyumlu bakım</strong><em>Ürünleri keşfet →</em>`:d.artId==="forma"?html`<small>Akdeniz’de çağdaş yaşam.</small>`:d.artId==="run"?html`<strong>Daha hızlı.<br/>Daha güçlü.</strong>`:html`<small>${d.brief?.metric||d.features?.[0]}</small><i/><em>${d.features?.[1]||"Keşfet"} →</em>`}
-   </span>`}
+ function Cover({item:d,large=false}){
+  const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  const image=(src,cls="")=>html`<img class=${cls} src=${src} alt="" loading=${large||d.featured?"eager":"lazy"} decoding="async"/>`;
+  const brief=d.brief,sector=d.sectorEntry,p=brief?.palette;
+  const mode=d.featured?"hero":d.demo?"demo":d.design?"design":d.template?"classic":brief?"brief":sector?sector.format:d.lab?"lab":"link";
+  const style={"--cover":d.accent||"#7886a2","--paper":p?.bg||d.lab?.palette[0]||"#fff","--ink":p?.ink||d.lab?.palette[3]||"#171b2d","--spot":p?.accent||d.template?.ac||d.lab?.palette[2]||d.accent||"#92abe1"};
+  const base=d.template&&"templates/previews/"+d.template.id;
+  return html`<span class=${"sv-cover"+(d.featured&&!large?" sv-featured":"")} data-mode=${mode} data-kind=${d.type} data-id=${d.id} data-theme=${brief?.sector||d.design?.layout||(sector?sector.position%3:undefined)} style=${style} aria-hidden="true">
+   ${d.demo?image(demoImg):d.featured?image("brand/seven/"+d.id+".webp"):d.design?image(d.cover):d.template?html`
+    ${image(base+".webp","sv-wide")}${image(base+"-mobile.webp","sv-handset")}
+   `:d.lab?html`<span class="sv-object"/><span class="sv-label"><strong>${d.name}</strong><small>${d.sector}</small></span>`
+   :d.source?html`${image(art[d.artId])}<span class="sv-label"><strong>${d.name}</strong><small>${d.source} ↗</small></span>`
+   :html`
+    <span class="sv-layout">
+     ${image(d.cover)}
+     <span class="sv-logo-line">${d.name}</span>
+     <strong>${brief?brief.metric:sector.record}</strong>
+     <span class="sv-rows">${d.features.slice(0,3).map(f=>html`<span key=${f}>${f}<i>↗</i></span>`)}</span>
+    </span>
+   `}
+   ${!large&&!d.url&&html`<span class="sv-peek">↗</span>`}
   </span>`;
  }
- function SevenGallery({account,open,toast,go}){
+ // One transient return point, never persisted or shared between accounts.
+ let returnTo;
+ function SevenGallery({account,open,toast,go,curatedOnly=false}){
   const key="seven:saved:"+(account||"guest");
-  const [all,setAll]=useState(items),[issue,setIssue]=useState(false),[attempt,retry]=useState(0);
-  const [query,search]=useState(""),[searching,showSearch]=useState(false),[sector,setSector]=useState(""),[type,setType]=useState("Öne çıkanlar"),[only,setOnly]=useState(false);
-  const [saved,save]=useState(()=>store().get(key,[])),[detail,select]=useState(null),[limit,more]=useState(18);
-  useEffect(()=>{save(store().get(key,[]));select(null)},[key]);
-  useEffect(()=>{let active=true;setIssue(false);catalog(templates()).then(list=>{if(active)setAll(list)}).catch(()=>{if(active)setIssue(true)});return()=>{active=false}},[attempt]);
-  useEffect(()=>more(18),[query,sector,type,only]);
+  const grid=useRef(null);
+  const [back]=useState(()=>returnTo?.key===key&&returnTo.route===root.location.hash?returnTo:null);
+  const [all,setAll]=useState(curatedOnly?demos:items),[issue,setIssue]=useState(false),[attempt,retry]=useState(0);
+  const [query,search]=useState(back?.query||""),[searching,showSearch]=useState(!!back?.searching),[sector,setSector]=useState(back?.sector||""),[type,setType]=useState(back?.type||"Öne çıkanlar"),[only,setOnly]=useState(!!back?.only);
+  const [saved,save]=useState(()=>store().get(key,[])),[detail,select]=useState(null),[limit,more]=useState(back?.limit||18);
+  useEffect(()=>{
+   if(returnTo?.key!==key)returnTo=null;
+   save(store().get(key,[]));select(null);
+  },[key]);
+  useEffect(()=>{if(curatedOnly){setAll(demos);return}let active=true;setIssue(false);catalog(templates()).then(list=>{if(active)setAll(list)}).catch(()=>{if(active)setIssue(true)});return()=>{active=false}},[attempt,curatedOnly]);
+  useEffect(()=>{
+   if(!back||returnTo!==back)more(18);
+  },[query,sector,type,only]);
+  useEffect(()=>{
+   if(!back||returnTo!==back||all===items&&!issue)return;
+   const id=requestAnimationFrame(()=>{
+    if(returnTo!==back)return;
+    returnTo=null;
+    const target=[...grid.current.querySelectorAll("[data-design]")].find(el=>el.dataset.design===back.id);
+    target?.querySelector(".sv-card")?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"center"});
+   });
+   return()=>cancelAnimationFrame(id);
+  },[all,issue,back]);
   const sectors=useMemo(()=>[...new Set(all.map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
-  const results=useMemo(()=>all.filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&(type==="Öne çıkanlar"?(!d.url||only):type===d.type||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&fold([d.name,d.reference,d.group,d.sector,...d.features||[]].join(" ")).includes(fold(query.trim()))),[all,sector,type,only,query,saved]);
+  const results=useMemo(()=>{
+   const q=query.trim()?fold(query.trim()).split(/\s+/):null;
+   return all.filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
+    (type==="Öne çıkanlar"?(!d.url||only):type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
+  },[all,sector,type,only,query,saved]);
+  function launch(project){
+   returnTo={key,route:root.location.hash,id:detail.id,query,searching,sector,type,only,limit};
+   open(project);
+  }
   function toggle(d){
    const next=saved.includes(d.id)?saved.filter(x=>x!==d.id):[...saved,d.id];
    if(store().set(key,next))save(next);else toast("Cihazda kayıt alanı kalmadı.");
   }
-  return html`<section class="sv-gallery" aria-label="Tasarım galerisi">
-   <header><h2>Keşfet</h2><button aria-label="Tasarımlarda ara" aria-expanded=${searching} onClick=${()=>{showSearch(!searching);search("")}}>${icon("search",20)}</button>
+  const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar","Mobil","Web","Panel","Oyun","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
+  return html`<section class="sv-gallery" data-curated=${curatedOnly?"true":"false"} aria-label=${curatedOnly?"Yeni etkileşimli şablonlar":"Tasarım galerisi"}>
+   <header><h2>${curatedOnly?"Yeni etkileşimli şablonlar":"Keşfet"}</h2><button aria-label="Tasarımlarda ara" aria-expanded=${searching} onClick=${()=>{showSearch(!searching);search("")}}>${icon("search",20)}</button>
    <button aria-label="Kaydedilenler" aria-pressed=${only} onClick=${()=>{setOnly(!only);setType("Öne çıkanlar");setSector("");search("")}}>${icon("bookmark")}<span>Kaydedilenler</span></button></header>
    ${searching&&html`<input type="search" autoFocus placeholder="Tasarım, sektör veya özellik ara" aria-label="Tasarım ara" value=${query} onChange=${e=>search(e.target.value)}/>`}
-   <div class="sv-filters"><div>${["Öne çıkanlar","Mobil","Web","Panel","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"].map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${tab==="Ödüllüler"&&icon("trophy",16)}${({Mobil:"Mobil uygulama",Web:"Web sitesi"})[tab]||tab}</button>`)}</div>
+   <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${tab==="Ödüllüler"&&icon("trophy",16)}${({Mobil:"Mobil uygulama",Web:"Web sitesi"})[tab]||tab}</button>`)}</div>
    <select aria-label="Sektörler" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Sektörler</option>${sectors.map(s=>html`<option key=${s}>${s}</option>`)}</select></div>
    ${issue&&html`<button onClick=${()=>retry(attempt+1)}>Katalog yüklenemedi · Tekrar dene</button>`}
    ${!results.length&&html`<p role="status">${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>`}
-   <div class="sv-grid">${results.slice(0,limit).map(d=>html`<article key=${d.id}>
-    ${d.url?html`<a href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><strong>${d.name}</strong><small>${d.sector} / ${d.brief?"Mobil fikir":d.type}</small><${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+   <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(d=>html`<article key=${d.id} data-design=${d.id}>
+    ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
+    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`)}</div>
    ${results.length>limit&&html`<button class="sv-next" onClick=${()=>more(n=>n+18)}>Daha fazla göster · ${limit} / ${results.length}</button>`}
-   ${detail&&html`<${Detail} item=${detail} active=${saved.includes(detail.id)} toggle=${()=>toggle(detail)} open=${open} close=${()=>select(null)}/>`}
+   ${detail&&html`<${Detail} item=${detail} active=${saved.includes(detail.id)} toggle=${()=>toggle(detail)} open=${launch} close=${()=>select(null)}/>`}
   </section>`;
  }
  return {SevenGallery,SevenTheme,SevenMark,SevenWave};
