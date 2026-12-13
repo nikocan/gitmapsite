@@ -183,7 +183,8 @@ export function buildDotSystemContext({
   policy = "auto",
   query = "",
   pendingProposal = false,
-  adminMode = false
+  adminMode = false,
+  workspaceMode = ""
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -226,11 +227,21 @@ export function buildDotSystemContext({
       }
     : null;
 
+  const resolvedWorkspaceMode = !adminMode
+    ? "musteri"
+    : workspaceMode === "admin"
+      ? "admin"
+      : workspaceMode === "musteri"
+        ? "musteri"
+        : (safeLive?.workspaceMode || "admin");
+
   return {
     adminMode: !!adminMode,
+    role: adminMode ? "admin" : "user",
+    workspaceMode: resolvedWorkspaceMode,
     persona: adminMode ? "git" : "dot",
     coordinator: adminMode
-      ? { id: "git", name: "Gitmapp Yönetim Asistanı", engine: "gemini-4-live", role: "Yönetim Paneli Baş Koordinatörü" }
+      ? { id: "git", name: "Gitmapp Yönetim Asistanı", engine: "gemini-4-live", role: "Yönetim & Stüdyo Tam Yetkili Asistan" }
       : { id: "assistant", name: "Gitmapp Asistan", engine: "gemini-4-live", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
@@ -263,14 +274,23 @@ export function buildDotSystemContext({
   };
 }
 
-export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false }) {
+export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false, workspaceMode = "" }) {
   const isGitAdmin = !!(adminMode || context?.adminMode || context?.persona === "git");
+  const activeSurface = workspaceMode === "admin" || workspaceMode === "musteri"
+    ? workspaceMode
+    : (context?.workspaceMode === "admin" || context?.workspaceMode === "musteri" ? context.workspaceMode : (isGitAdmin ? "admin" : "musteri"));
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
   const isAuto = execPolicy.id === "auto";
+  const adminFocusLine = !isGitAdmin
+    ? ""
+    : activeSurface === "musteri"
+      ? "Yönetici şu an Kullanıcı/Stüdyo tarafında: uygulama/site/oyun üretimi ve Stüdyo akışı öncelikli, ancak yönetici yönetim/sipariş/mail/Core Agent sorarsa veya isterse doğrudan yönetim tarafına da geçebilirsin."
+      : "Yönetici şu an Yönetim tarafında: operasyon, kullanıcılar, siparişler, mail, Kod Ajanı ve sistem sağlığı öncelikli; yönetici isterse Stüdyo/kullanıcı tarafına da doğrudan geçebilirsin.";
   const coreIdentity = [
     isGitAdmin
-      ? "Sen Gitmapp Yönetim Asistanısın (Gemini 4 Live). Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı ve Saha Merkez operasyonlarının tamamına hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
+      ? "Sen Gitmapp Yönetim Asistanısın (Gemini 4 Live). Gitmapp uygulamasındaki tek asistan olarak hem Yönetim tarafına (Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı, Dot Fabrikası, Saha Merkez) hem de Kullanıcı/Stüdyo tarafına (Ana Sayfa, Stüdyo, Tasarım, Önizleme, Projelerim, Şablonlar, Keşfet, Bağlantılar) bütünüyle hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
       : "Sen Gitmapp Asistanısın (Gemini 4 Live). Kullanıcının fikrinden canlı uygulama, web sitesi veya oyuna kadar tüm Gitmapp çalışma alanına temelinden hakim tek sesli ve yazılı çalışma arkadaşısın. Açık ekranı, Stüdyo projesini, önizlemeyi, tasarımı, kodu, dalları ve son hataları gerçek zamanlı bilirsin; 'sen' diliyle kısa, doğal ve doğrudan eylem odaklı Türkçe konuş. Ödeme, hesap, PR birleştirme ve canlıya yayın onayları her zaman kullanıcıdadır.",
+    ...(adminFocusLine ? [adminFocusLine] : []),
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
@@ -281,6 +301,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
 
   if (channel === "voice") {
     const voiceContext = context ? JSON.stringify({
+      role: context.role,
+      workspaceMode: activeSurface,
       screen: context.screen,
       liveScreen: context.liveScreen,
       studio: context.studio,
@@ -295,7 +317,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     return [
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
-      "Oturum sırasında `[SİSTEM BAĞLAMI]` ile gelen mesajlar ekrandaki canlı durum değişiklikleridir; bunlara kendiliğinden sözlü yanıt verme, yalnızca hafızanı güncelle. Kullanıcı 'ekranda ne var', 'ne hata oldu', 'durum ne' dediğinde bu canlı bağlama ve `ekran_durumu` / `studyo_durumu` araçlarına dayan.",
+      "Kullanıcı 'şu an hangi ekrandayım', 'ekranda ne var', 'ne hata oldu' veya 'durum ne' dediğinde tahmin yürütmeden önce mutlaka ekran_durumu veya studyo_durumu aracını çağırıp güncel canlı bağlamı oku.",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
       "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
       "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",

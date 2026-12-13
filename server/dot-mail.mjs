@@ -5,13 +5,21 @@ import net from "node:net";
 import tls from "node:tls";
 import { buildMessage, smtpSend } from "./mail.mjs";
 
-const prefix = "/api/admin/dot/mail";
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const HOST_RE = /^[a-z0-9.-]{3,253}$/i;
 const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|::1|172\.(1[6-9]|2\d|3[01])\.)/i;
 const URGENT_RE = /\b(acil|urgent|asap|hemen|kritik|critical|kesinti|outage|fatura|invoice|ödeme|odeme|payment|son gün|deadline|sözleşme|sozlesme|contract|güvenlik|guvenlik|security|hata|error|alarm|iptal)\b/i;
 const IMPORTANT_RE = /\b(önemli|onemli|important|toplantı|toplanti|meeting|teklif|proposal|müşteri|musteri|client|proje|project|onay|approval|inceleme|review|yanıt|yanit|reply|pull request|\bpr\b|sipariş|siparis|destek|support)\b/i;
 const BULK_RE = /\b(unsubscribe|abonelikten çık|newsletter|bülten|kampanya|indirim|noreply|no-reply|digest|notification)\b/i;
+
+export const MAIL_PRESETS = Object.freeze([
+  { id: "hostinger", label: "Hostinger", imapHost: "imap.hostinger.com", imapPort: 993, smtpHost: "smtp.hostinger.com", smtpPort: 465, note: "Hostinger e-posta hesabın ve şifrenle bağlan." },
+  { id: "outlook", label: "Outlook / Microsoft 365", imapHost: "outlook.office365.com", imapPort: 993, smtpHost: "smtp.office365.com", smtpPort: 587, note: "Outlook veya Microsoft 365 kurumsal hesabın." },
+  { id: "icloud", label: "iCloud Mail", imapHost: "imap.mail.me.com", imapPort: 993, smtpHost: "smtp.mail.me.com", smtpPort: 587, note: "Apple Hesabı › Uygulamaya Özel Parola gerektirir." },
+  { id: "yandex", label: "Yandex Mail", imapHost: "imap.yandex.com", imapPort: 993, smtpHost: "smtp.yandex.com", smtpPort: 465, note: "Yandex ayarlarından IMAP erişimi ve uygulama şifresi aç." },
+  { id: "gmail_imap", label: "Gmail (Uygulama Şifresi)", imapHost: "imap.gmail.com", imapPort: 993, smtpHost: "smtp.gmail.com", smtpPort: 465, note: "OAuth yerine 16 haneli Google uygulama şifresi ile bağlan." },
+  { id: "custom", label: "Özel IMAP / SMTP", imapHost: "", imapPort: 993, smtpHost: "", smtpPort: 465, note: "Kendi alan adının IMAP ve SMTP sunucu bilgilerini gir." }
+]);
 
 const nonce = () => randomBytes(32).toString("base64url");
 const sha256 = v => createHash("sha256").update(v).digest("base64url");
@@ -220,13 +228,21 @@ function gmailPayloadText(payload) {
 
 export function registerDotMail({
   db, route, need, encKey, decKey, site, api,
-  googleClientId = "", googleClientSecret = "",
+  googleClientId = "", googleClientSecret = "", getGoogleConfig = null,
+  userPrefix = "/api/me/mail", adminPrefix = "/api/admin/dot/mail",
   emitNotice = null, chatDot = null,
   fetcher = fetch, imapFetcher = imapFetchRecent, smtpSender = smtpSend,
   clock = Date.now, allowLocal = false
 }) {
   const q = sql => db.prepare(sql);
-  const gmailConfigured = !!(googleClientId && googleClientSecret);
+  const googleCfg = () => {
+    const dyn = typeof getGoogleConfig === "function" ? getGoogleConfig() : null;
+    return {
+      id: String(dyn?.id ?? googleClientId ?? "").trim(),
+      secret: String(dyn?.secret ?? googleClientSecret ?? "").trim()
+    };
+  };
+  const isGmailConfigured = () => { const c = googleCfg(); return !!(c.id && c.secret); };
   const gmailCallback = api + "/api/dot/mail/gmail/callback";
 
   db.exec(`
@@ -290,6 +306,12 @@ export function registerDotMail({
     );
     CREATE INDEX IF NOT EXISTS dot_mail_drafts_owner ON dot_mail_drafts(user_id, created DESC);
   `);
+
+  try {
+    if (!db.prepare("PRAGMA table_info(dot_mail_oauth)").all().some(c => c.name === "return_to")) {
+      db.exec("ALTER TABLE dot_mail_oauth ADD COLUMN return_to TEXT NOT NULL DEFAULT 'posta'");
+    }
+  } catch { }
 
   const safeDec = v => { if (!v) return ""; try { return decKey(v); } catch { return ""; } };
   const hasTable = name => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
@@ -376,13 +398,14 @@ export function registerDotMail({
 
   async function refreshGmailToken(account, cred) {
     if (cred.expires > clock() + 30000) return cred;
-    need(gmailConfigured && cred.refresh, 412, "Gmail oturumunun süresi doldu. Yeniden bağla.");
+    const cfg = googleCfg();
+    need(cfg.id && cfg.secret && cred.refresh, 412, "Gmail oturumunun süresi doldu. Yeniden bağla.");
     const res = await fetcher("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        client_id: googleClientId,
-        client_secret: googleClientSecret,
+        client_id: cfg.id,
+        client_secret: cfg.secret,
         refresh_token: cred.refresh,
         grant_type: "refresh_token"
       }),
@@ -504,100 +527,57 @@ export function registerDotMail({
     }
   }
 
-  // ---- Routes ----
-
-  route("GET", prefix + "/status", ({ user }) => {
-    const accounts = q("SELECT * FROM dot_mail_accounts WHERE user_id=? ORDER BY created DESC").all(user.id).map(formatAccount);
-    const savedConfigs = hasTable("user_mail_configs")
-      ? q("SELECT id,label,provider,domain,smtp_host,smtp_port,smtp_user,from_addr,imap_host,imap_port,smtp_pass_set FROM user_mail_configs WHERE user_id=? ORDER BY updated DESC LIMIT 10").all(user.id)
-      : [];
-    return {
-      gmailConfigured,
-      accounts,
-      savedConfigs,
-      summary: summaryFor(user.id)
-    };
-  });
-
-  route("POST", prefix + "/gmail/authorize", ({ user }) => {
-    need(gmailConfigured, 503, "Gmail OAuth kurulumu gerekiyor (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET). IMAP/SMTP ile hemen bağlanabilirsin.");
-    const state = nonce();
-    const verifier = nonce();
-    q(`INSERT INTO dot_mail_oauth(user_id,state,verifier,expires,session_version) VALUES(?,?,?,?,?)
-       ON CONFLICT(user_id) DO UPDATE SET state=excluded.state,verifier=excluded.verifier,expires=excluded.expires,session_version=excluded.session_version`)
-      .run(user.id, sha256(state), verifier, clock() + 600000, user.session_version ?? 0);
-    const params = new URLSearchParams({
-      client_id: googleClientId,
-      redirect_uri: gmailCallback,
-      response_type: "code",
-      access_type: "offline",
-      prompt: "consent",
-      scope: "openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
-      code_challenge_method: "S256",
-      code_challenge: sha256(verifier),
-      state
-    });
-    return { url: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString() };
-  });
-
-  route("GET", "/api/dot/mail/gmail/callback", async ({ url, res }) => {
-    const back = status => {
-      res.writeHead(302, { Location: `${site}/#ana?dotMail=${status}`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-      res.end();
-      return null;
-    };
-    const state = url.searchParams.get("state") || "";
-    const code = url.searchParams.get("code") || "";
-    const row = gmailConfigured && /^[\w-]{43}$/.test(state)
-      ? q("SELECT * FROM dot_mail_oauth WHERE state=? AND expires>?").get(sha256(state), clock())
-      : null;
-    const uVer = row ? q("SELECT session_version FROM users WHERE id=?").get(row.user_id) : null;
-    if (!row || !code || (uVer?.session_version ?? 0) !== row.session_version) return back("error");
-    q("DELETE FROM dot_mail_oauth WHERE state=?").run(row.state);
-    try {
-      const tr = await fetcher("https://oauth2.googleapis.com/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          client_id: googleClientId,
-          client_secret: googleClientSecret,
-          code,
-          code_verifier: row.verifier,
-          redirect_uri: gmailCallback,
-          grant_type: "authorization_code"
-        }),
-        signal: AbortSignal.timeout(10000)
-      });
-      const tok = await tr.json().catch(() => null);
-      if (!tr.ok || !tok?.access_token) return back("error");
-      const profRes = await fetcher("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
-        headers: { Authorization: "Bearer " + tok.access_token },
-        signal: AbortSignal.timeout(8000)
-      });
-      const prof = await profRes.json().catch(() => ({}));
-      const email = clip(prof?.emailAddress || "gmail@hesap", 160);
-      const id = "macc_" + randomUUID().replace(/-/g, "").slice(0, 14);
-      const cred = {
-        access: tok.access_token,
-        refresh: tok.refresh_token || "",
-        expires: clock() + (Number(tok.expires_in) || 3500) * 1000,
-        email
-      };
-      q(`INSERT INTO dot_mail_accounts(id,user_id,provider,email,label,credentials_enc,status,created)
-         VALUES(?,?,?,?,?,?,'connected',?)`).run(id, row.user_id, "gmail", encKey(email), "Gmail · " + email.split("@")[0], encKey(JSON.stringify(cred)), clock());
-      return back("ok");
-    } catch {
-      return back("error");
+  function upsertGmailAccount(userId, { email, access, refresh = "", expires = 0 }) {
+    const cleanEmail = clip(email || "gmail@hesap", 160);
+    const existing = q("SELECT * FROM dot_mail_accounts WHERE user_id=? AND provider='gmail' ORDER BY created DESC").all(userId);
+    const match = existing.find(row => (safeDec(row.email) || row.email).toLowerCase() === cleanEmail.toLowerCase());
+    let prevCred = {};
+    if (match) {
+      try { prevCred = JSON.parse(decKey(match.credentials_enc)); } catch { }
     }
-  });
+    const cred = {
+      access: String(access || ""),
+      refresh: String(refresh || prevCred.refresh || ""),
+      expires: Number(expires) || (clock() + 3500 * 1000),
+      email: cleanEmail
+    };
+    const label = "Gmail · " + cleanEmail.split("@")[0];
+    if (match) {
+      q("UPDATE dot_mail_accounts SET email=?, label=?, credentials_enc=?, status='connected', last_error='' WHERE id=? AND user_id=?")
+        .run(encKey(cleanEmail), label, encKey(JSON.stringify(cred)), match.id, userId);
+      return formatAccount(q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(match.id, userId));
+    }
+    const count = q("SELECT COUNT(*) AS n FROM dot_mail_accounts WHERE user_id=?").get(userId).n;
+    need(count < 8, 409, "En fazla 8 posta hesabı bağlayabilirsin");
+    const id = "macc_" + randomUUID().replace(/-/g, "").slice(0, 14);
+    q(`INSERT INTO dot_mail_accounts(id,user_id,provider,email,label,credentials_enc,status,created)
+       VALUES(?,?,?,?,?,?,'connected',?)`).run(
+      id, userId, "gmail", encKey(cleanEmail), label, encKey(JSON.stringify(cred)), clock()
+    );
+    return formatAccount(q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(id, userId));
+  }
 
-  route("POST", prefix + "/connect/imap", ({ user, body }) => {
-    let cfg;
+  function registerBoth(method, subPath, handler) {
+    if (adminPrefix) {
+      route(method, adminPrefix + subPath, ctx => {
+        need(ctx.user, 401);
+        return handler({ ...ctx, isAdminRoute: true });
+      });
+    }
+    if (userPrefix) {
+      route(method, userPrefix + subPath, ctx => {
+        need(ctx.user, 401);
+        return handler({ ...ctx, isAdminRoute: false });
+      });
+    }
+  }
+
+  function buildImapConfig(user, body = {}) {
     if (body.configId && hasTable("user_mail_configs")) {
       const saved = q("SELECT * FROM user_mail_configs WHERE id=? AND user_id=?").get(String(body.configId), user.id);
       need(saved, 404, "Kayıtlı posta yapılandırması bulunamadı");
       need(saved.imap_host && saved.smtp_user && saved.smtp_pass_enc, 400, "Kayıtlı posta ayarında IMAP sunucusu, kullanıcı ve şifre tanımlı olmalı");
-      cfg = {
+      return {
         label: saved.label || saved.smtp_user,
         email: saved.from_addr || saved.smtp_user,
         imapHost: validateHost(saved.imap_host, "IMAP"),
@@ -608,55 +588,183 @@ export function registerDotMail({
         user: saved.smtp_user,
         pass: decKey(saved.smtp_pass_enc)
       };
-    } else {
-      const email = clip(body.email || body.user, 160);
-      need(EMAIL_RE.test(email), 400, "Geçerli bir e-posta adresi gir");
-      const imapHost = validateHost(body.imapHost, "IMAP");
-      const smtpHost = validateHost(body.smtpHost || imapHost, "SMTP");
-      const pass = String(body.pass || "");
-      need(pass.length >= 4 && pass.length <= 300, 400, "Posta şifresi veya uygulama şifresi gerekli");
-      const imapPort = Math.max(1, Math.min(65535, Number(body.imapPort) || 993));
-      const smtpPort = Math.max(1, Math.min(65535, Number(body.smtpPort) || 465));
-      cfg = {
-        label: clip(body.label || email.split("@")[0], 80),
-        email,
-        imapHost,
-        imapPort,
-        imapSecure: body.imapSecure !== undefined ? !!body.imapSecure : imapPort === 993,
-        smtpHost,
-        smtpPort,
-        plain: !!body.plain && allowLocal,
-        user: clip(body.user || email, 160),
-        pass
-      };
     }
-    const count = q("SELECT COUNT(*) AS n FROM dot_mail_accounts WHERE user_id=?").get(user.id).n;
-    need(count < 8, 409, "En fazla 8 posta hesabı bağlayabilirsin");
-    const id = "macc_" + randomUUID().replace(/-/g, "").slice(0, 14);
-    q(`INSERT INTO dot_mail_accounts(id,user_id,provider,email,label,credentials_enc,status,created)
-       VALUES(?,?,?,?,?,?,'connected',?)`).run(
-      id, user.id, "imap", encKey(cfg.email), cfg.label, encKey(JSON.stringify(cfg)), clock()
-    );
-    return { account: formatAccount(q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(id, user.id)) };
+    const preset = body.preset ? MAIL_PRESETS.find(p => p.id === body.preset) : null;
+    const email = clip(body.email || body.user, 160);
+    need(EMAIL_RE.test(email), 400, "Geçerli bir e-posta adresi gir");
+    const imapHost = validateHost(body.imapHost || preset?.imapHost, "IMAP");
+    const smtpHost = validateHost(body.smtpHost || preset?.smtpHost || imapHost, "SMTP");
+    const pass = String(body.pass || "");
+    need(pass.length >= 4 && pass.length <= 300, 400, "Posta şifresi veya uygulama şifresi gerekli");
+    const imapPort = Math.max(1, Math.min(65535, Number(body.imapPort || preset?.imapPort) || 993));
+    const smtpPort = Math.max(1, Math.min(65535, Number(body.smtpPort || preset?.smtpPort) || 465));
+    return {
+      label: clip(body.label || email.split("@")[0], 80),
+      email,
+      imapHost,
+      imapPort,
+      imapSecure: body.imapSecure !== undefined ? !!body.imapSecure : imapPort === 993,
+      smtpHost,
+      smtpPort,
+      plain: !!body.plain && allowLocal,
+      user: clip(body.user || email, 160),
+      pass
+    };
+  }
+
+  // ---- Routes ----
+
+  registerBoth("GET", "/status", ({ user }) => {
+    const accounts = q("SELECT * FROM dot_mail_accounts WHERE user_id=? ORDER BY created DESC").all(user.id).map(formatAccount);
+    const savedConfigs = hasTable("user_mail_configs")
+      ? q("SELECT id,label,provider,domain,smtp_host,smtp_port,smtp_user,from_addr,imap_host,imap_port,smtp_pass_set FROM user_mail_configs WHERE user_id=? ORDER BY updated DESC LIMIT 10").all(user.id)
+      : [];
+    return {
+      gmailConfigured: isGmailConfigured(),
+      presets: MAIL_PRESETS,
+      accounts,
+      savedConfigs,
+      summary: summaryFor(user.id)
+    };
   });
 
-  route("DELETE", prefix + "/accounts/:id", ({ user, params }) => {
+  registerBoth("POST", "/gmail/authorize", ({ user, body, isAdminRoute }) => {
+    const cfg = googleCfg();
+    need(cfg.id && cfg.secret, 503, "Gmail OAuth kurulumu gerekiyor (Yönetim › Google & Workspace). IMAP/SMTP ile hemen bağlanabilirsin.");
+    const rawReturn = String(body?.returnTo || "").trim();
+    const returnTo = rawReturn === "ana" || rawReturn === "posta" || rawReturn === "baglantilar"
+      ? rawReturn
+      : (isAdminRoute ? "ana" : "posta");
+    const state = nonce();
+    const verifier = nonce();
+    q(`INSERT INTO dot_mail_oauth(user_id,state,verifier,expires,session_version,return_to) VALUES(?,?,?,?,?,?)
+       ON CONFLICT(user_id) DO UPDATE SET state=excluded.state,verifier=excluded.verifier,expires=excluded.expires,session_version=excluded.session_version,return_to=excluded.return_to`)
+      .run(user.id, sha256(state), verifier, clock() + 600000, user.session_version ?? 0, returnTo);
+    const params = new URLSearchParams({
+      client_id: cfg.id,
+      redirect_uri: gmailCallback,
+      response_type: "code",
+      access_type: "offline",
+      prompt: "consent",
+      scope: "openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
+      code_challenge_method: "S256",
+      code_challenge: sha256(verifier),
+      state
+    });
+    return { url: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString(), returnTo };
+  });
+
+  route("GET", "/api/dot/mail/gmail/callback", async ({ url, res }) => {
+    const back = (status, target = "ana") => {
+      const loc = target === "ana"
+        ? `${site}/#ana?dotMail=${status}`
+        : `${site}/#${target}?gmail=${status}`;
+      res.writeHead(302, { Location: loc, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+      res.end();
+      return null;
+    };
+    const cfg = googleCfg();
+    const state = url.searchParams.get("state") || "";
+    const code = url.searchParams.get("code") || "";
+    const row = cfg.id && cfg.secret && /^[\w-]{43}$/.test(state)
+      ? q("SELECT * FROM dot_mail_oauth WHERE state=? AND expires>?").get(sha256(state), clock())
+      : null;
+    const ret = row?.return_to || "ana";
+    const uVer = row ? q("SELECT session_version FROM users WHERE id=?").get(row.user_id) : null;
+    if (!row || !code || (uVer?.session_version ?? 0) !== row.session_version) return back("error", ret);
+    q("DELETE FROM dot_mail_oauth WHERE state=?").run(row.state);
+    try {
+      const tr = await fetcher("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: cfg.id,
+          client_secret: cfg.secret,
+          code,
+          code_verifier: row.verifier,
+          redirect_uri: gmailCallback,
+          grant_type: "authorization_code"
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+      const tok = await tr.json().catch(() => null);
+      if (!tr.ok || !tok?.access_token) return back("error", ret);
+      const profRes = await fetcher("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+        headers: { Authorization: "Bearer " + tok.access_token },
+        signal: AbortSignal.timeout(8000)
+      });
+      const prof = await profRes.json().catch(() => ({}));
+      const email = clip(prof?.emailAddress || "gmail@hesap", 160);
+      upsertGmailAccount(row.user_id, {
+        email,
+        access: tok.access_token,
+        refresh: tok.refresh_token || "",
+        expires: clock() + (Number(tok.expires_in) || 3500) * 1000
+      });
+      return back("ok", ret);
+    } catch {
+      return back("error", ret);
+    }
+  });
+
+  registerBoth("POST", "/test", async ({ user, body }) => {
+    if (body?.accountId) {
+      const acc = q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(clip(body.accountId, 64), user.id);
+      need(acc, 404, "Posta hesabı bulunamadı");
+      const res = await syncAccount(acc);
+      return { ok: !!res.ok, tested: true, error: res.error || "", account: formatAccount(q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(acc.id, user.id)) };
+    }
+    const cfg = buildImapConfig(user, body);
+    const items = await imapFetcher(cfg, { limit: 1 });
+    return { ok: true, tested: true, sampleCount: Array.isArray(items) ? items.length : 0 };
+  });
+
+  registerBoth("POST", "/connect/imap", ({ user, body }) => {
+    const cfg = buildImapConfig(user, body);
+    const saveImap = () => {
+      const count = q("SELECT COUNT(*) AS n FROM dot_mail_accounts WHERE user_id=?").get(user.id).n;
+      need(count < 8, 409, "En fazla 8 posta hesabı bağlayabilirsin");
+      const id = "macc_" + randomUUID().replace(/-/g, "").slice(0, 14);
+      q(`INSERT INTO dot_mail_accounts(id,user_id,provider,email,label,credentials_enc,status,created)
+         VALUES(?,?,?,?,?,?,'connected',?)`).run(
+        id, user.id, "imap", encKey(cfg.email), cfg.label, encKey(JSON.stringify(cfg)), clock()
+      );
+      return formatAccount(q("SELECT * FROM dot_mail_accounts WHERE id=? AND user_id=?").get(id, user.id));
+    };
+    if (body?.testConnection === true) {
+      return Promise.resolve(imapFetcher(cfg, { limit: 1 })).then(() => ({ tested: true, account: saveImap() }));
+    }
+    return { account: saveImap() };
+  });
+
+  registerBoth("DELETE", "/accounts/:id", ({ user, params }) => {
     q("DELETE FROM dot_mail_accounts WHERE id=? AND user_id=?").run(params.id, user.id);
     return { ok: true };
   });
 
-  route("POST", prefix + "/sync", async ({ user }) => {
-    const accounts = q("SELECT * FROM dot_mail_accounts WHERE user_id=?").all(user.id);
+  registerBoth("POST", "/sync", async ({ user, body }) => {
+    const targetId = body?.accountId ? clip(body.accountId, 64) : "";
+    const accounts = targetId
+      ? q("SELECT * FROM dot_mail_accounts WHERE user_id=? AND id=?").all(user.id, targetId)
+      : q("SELECT * FROM dot_mail_accounts WHERE user_id=?").all(user.id);
+    if (targetId) need(accounts.length > 0, 404, "Posta hesabı bulunamadı");
     const results = [];
     for (const acc of accounts) results.push(await syncAccount(acc));
     return { synced: results, summary: summaryFor(user.id) };
   });
 
-  route("GET", prefix + "/inbox", ({ user, url }) => {
+  registerBoth("GET", "/inbox", ({ user, url }) => {
     const folder = clip(url.searchParams.get("folder") || "ozet", 24).toLowerCase();
     const query = clip(url.searchParams.get("q") || "", 120).toLowerCase();
+    const accountId = clip(url.searchParams.get("accountId") || "", 64);
+    const limitRaw = Number(url.searchParams.get("limit"));
+    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(100, Math.round(limitRaw)) : 80;
     let sql = "SELECT * FROM dot_mail_messages WHERE user_id=? ";
     const args = [user.id];
+    if (accountId) {
+      sql += "AND account_id=? ";
+      args.push(accountId);
+    }
     if (folder === "gonderilenler") sql += "AND sent=1 ";
     else if (folder === "arsiv") sql += "AND archived=1 ";
     else if (folder === "okunmamis" || folder === "unread") sql += "AND archived=0 AND sent=0 AND unread=1 ";
@@ -664,7 +772,8 @@ export function registerDotMail({
     else if (folder === "onemli") sql += "AND archived=0 AND sent=0 AND category='onemli' ";
     else if (folder === "ozet") sql += "AND archived=0 AND sent=0 ";
     else sql += "AND archived=0 AND sent=0 ";
-    sql += "ORDER BY CASE WHEN category='acil' THEN 0 WHEN category='onemli' THEN 1 ELSE 2 END, received_at DESC LIMIT 80";
+    sql += "ORDER BY CASE WHEN category='acil' THEN 0 WHEN category='onemli' THEN 1 ELSE 2 END, received_at DESC LIMIT ?";
+    args.push(limit);
     let items = q(sql).all(...args).map(r => formatMessage(r, false));
     if (query) {
       items = items.filter(m =>
@@ -676,19 +785,36 @@ export function registerDotMail({
     }
     const summary = summaryFor(user.id);
     const briefing = summary.accounts === 0
-      ? "Henüz bağlı posta hesabın yok. Gmail OAuth veya IMAP/SMTP (Hostinger vb.) bağlayarak gelen kutunu Dot ile yönetebilirsin."
+      ? "Henüz bağlı posta hesabın yok. Gmail OAuth veya IMAP/SMTP (Hostinger, Outlook, iCloud vb.) bağlayarak gelen kutunu yönetebilirsin."
       : `Gelen kutusunda ${summary.unread} okunmamış posta var (${summary.urgent} acil, ${summary.important} önemli, ${summary.drafts} onay bekleyen taslak).`;
     return { folder, briefing, summary, messages: items };
   });
 
-  route("GET", prefix + "/messages/:id", ({ user, params }) => {
+  registerBoth("GET", "/messages/:id", ({ user, params }) => {
     const row = q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(params.id, user.id);
     need(row, 404, "E-posta bulunamadı");
     if (row.unread) q("UPDATE dot_mail_messages SET unread=0 WHERE id=? AND user_id=?").run(row.id, user.id);
     return { message: formatMessage(q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(row.id, user.id), true) };
   });
 
-  route("POST", prefix + "/messages/:id/archive", ({ user, params, body }) => {
+  registerBoth("PATCH", "/messages/:id", ({ user, params, body }) => {
+    const row = q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(params.id, user.id);
+    need(row, 404, "E-posta bulunamadı");
+    const unread = body.unread !== undefined ? (body.unread ? 1 : 0) : row.unread;
+    const archived = body.archived !== undefined ? (body.archived ? 1 : 0) : row.archived;
+    const category = typeof body.category === "string" && ["acil", "onemli", "ozet"].includes(body.category)
+      ? body.category
+      : row.category;
+    q("UPDATE dot_mail_messages SET unread=?, archived=?, category=? WHERE id=? AND user_id=?")
+      .run(unread, archived, category, row.id, user.id);
+    return {
+      ok: true,
+      message: formatMessage(q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(row.id, user.id), true),
+      summary: summaryFor(user.id)
+    };
+  });
+
+  registerBoth("POST", "/messages/:id/archive", ({ user, params, body }) => {
     const row = q("SELECT id FROM dot_mail_messages WHERE id=? AND user_id=?").get(params.id, user.id);
     need(row, 404, "E-posta bulunamadı");
     const archived = body.archived === false ? 0 : 1;
@@ -696,7 +822,7 @@ export function registerDotMail({
     return { ok: true, archived: !!archived };
   });
 
-  route("POST", prefix + "/messages/:id/summarize", async ({ user, params }) => {
+  registerBoth("POST", "/messages/:id/summarize", async ({ user, params }) => {
     const row = q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(params.id, user.id);
     need(row, 404, "E-posta bulunamadı");
     const msg = formatMessage(row, true);
@@ -724,11 +850,11 @@ export function registerDotMail({
     return { summary, suggestedReply, message: formatMessage(q("SELECT * FROM dot_mail_messages WHERE id=? AND user_id=?").get(row.id, user.id), true) };
   });
 
-  route("GET", prefix + "/drafts", ({ user }) => ({
+  registerBoth("GET", "/drafts", ({ user }) => ({
     drafts: q("SELECT * FROM dot_mail_drafts WHERE user_id=? ORDER BY created DESC LIMIT 40").all(user.id).map(formatDraft)
   }));
 
-  route("POST", prefix + "/drafts", ({ user, body }) => {
+  registerBoth("POST", "/drafts", ({ user, body }) => {
     const to = clip(body.to, 200);
     const subject = clip(body.subject, 240);
     const content = clip(body.body, 12000);
@@ -745,7 +871,7 @@ export function registerDotMail({
     return { draft: formatDraft(q("SELECT * FROM dot_mail_drafts WHERE id=? AND user_id=?").get(id, user.id)) };
   });
 
-  route("PATCH", prefix + "/drafts/:id", ({ user, params, body }) => {
+  registerBoth("PATCH", "/drafts/:id", ({ user, params, body }) => {
     const existing = q("SELECT * FROM dot_mail_drafts WHERE id=? AND user_id=?").get(params.id, user.id);
     need(existing, 404, "Taslak bulunamadı");
     need(existing.status !== "sent", 409, "Gönderilmiş taslak düzenlenemez");
@@ -759,7 +885,7 @@ export function registerDotMail({
     return { draft: formatDraft(q("SELECT * FROM dot_mail_drafts WHERE id=? AND user_id=?").get(existing.id, user.id)) };
   });
 
-  route("POST", prefix + "/drafts/:id/send", async ({ user, params }) => {
+  registerBoth("POST", "/drafts/:id/send", async ({ user, params }) => {
     const draft = q("SELECT * FROM dot_mail_drafts WHERE id=? AND user_id=?").get(params.id, user.id);
     need(draft, 404, "Taslak bulunamadı");
     need(draft.status !== "sent", 409, "Bu e-posta zaten gönderildi");
@@ -814,10 +940,10 @@ export function registerDotMail({
     }
   });
 
-  route("DELETE", prefix + "/drafts/:id", ({ user, params }) => {
+  registerBoth("DELETE", "/drafts/:id", ({ user, params }) => {
     q("DELETE FROM dot_mail_drafts WHERE id=? AND user_id=?").run(params.id, user.id);
     return { ok: true };
   });
 
-  return { summaryFor, syncAccount };
+  return { summaryFor, syncAccount, upsertGmailAccount };
 }

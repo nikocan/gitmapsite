@@ -312,7 +312,7 @@ test("Hatırlatma yerel saat farkını korur ve cihaz teslimini yeniden dener", 
 test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sınırında tutar", async t => {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-dot-"));
   const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: admin.email,
-    SECRET: randomBytes(32).toString("hex"), OPENAI_API_KEY: "", AI_KEY: "",
+    SECRET: randomBytes(32).toString("hex"), OPENAI_API_KEY: "", AI_KEY: "", GEMINI_API_KEY: "", GOOGLE_AI_API_KEY: "",
     AI_BASE: "https://router.hostinger.com/v1", TEST_PROVIDER_BASE: "", DOT_POLL_MS: "0" };
   const provider = join(dir, "openai-fixture.mjs");
   writeFileSync(provider, `
@@ -814,6 +814,23 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.ok(adminToolNames.includes("kisisel_ajan_otopilot_kur"));
   assert.ok(adminToolNames.includes("kisisel_ajan_arayuz_gelistir"));
   assert.ok(adminToolNames.includes("kisisel_ajan_paketle_ve_indir"));
+
+  // v7.8.0: Yönetici Kullanıcı/Stüdyo modundayken hem yönetim hem kullanıcı tarafını bilmeli; normal kullanıcı sahte workspaceMode ile yetki alamamalı
+  await adminLive({ user: admin, body: { screen: "studio", workspaceMode: "musteri" }, params: {}, url: new URL("http://localhost/api/admin/dot/live-token") });
+  const adminMusteriSetup = captured[2].body.bidiGenerateContentSetup;
+  const adminMusteriSys = adminMusteriSetup.systemInstruction.parts[0].text;
+  const adminMusteriTools = adminMusteriSetup.tools[0].functionDeclarations.map(f => f.name);
+  assert.match(adminMusteriSys, /Kullanıcı\/Stüdyo tarafında/);
+  assert.match(adminMusteriSys, /doğrudan yönetim tarafına da geçebilirsin/);
+  assert.ok(adminMusteriTools.includes("sla_tara"));
+  assert.ok(adminMusteriTools.includes("mail_kutusu_getir"));
+  assert.ok(adminMusteriTools.includes("studyo_durumu"));
+
+  await userLive({ user: other, body: { screen: "yonetim", workspaceMode: "admin" }, params: {}, url: new URL("http://localhost/api/dot/live-token") });
+  const userForgedSetup = captured[3].body.bidiGenerateContentSetup;
+  const userForgedSys = userForgedSetup.systemInstruction.parts[0].text;
+  const userForgedTools = userForgedSetup.tools[0].functionDeclarations.map(f => f.name);
+  assert.match(userForgedSys, /Gitmapp Asistanısın/);
+  assert.ok(!userForgedTools.includes("sla_tara"));
+  assert.ok(!userForgedTools.includes("kod_oner"));
 });
-
-

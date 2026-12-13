@@ -117,13 +117,25 @@
         const Ctor = win.AudioContext || win.webkitAudioContext;
         if (!Ctor) return null;
         if (!ctx || ctx.state === "closed") ctx = new Ctor();
-        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        if ((ctx.state === "suspended" || ctx.state === "interrupted") && typeof ctx.resume === "function") {
           ctx.resume().catch(() => { });
         }
         return ctx;
       } catch {
         return null;
       }
+    }
+
+    if (typeof win.addEventListener === "function") {
+      try {
+        win.addEventListener("gm:audio-claim", ev => {
+          if (ev?.detail?.source && ev.detail.source !== "dotAudio") stopSpeaking();
+        });
+        win.addEventListener("gm:voice-stop-all", ev => {
+          const src = ev?.detail?.source;
+          if (src && src !== "dotAudio" && src !== "dotPanel") stopSpeaking();
+        });
+      } catch { }
     }
 
     function playTone(freq, { delay = 0, duration = 0.14, gain = 0.032, type = "sine", glideTo = null } = {}) {
@@ -274,7 +286,7 @@
         return false;
       }
       try {
-        if (ac.state === "suspended" && typeof ac.resume === "function") {
+        if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
           await ac.resume().catch(() => { });
         }
         const copy = typeof ab.slice === "function" ? ab.slice(0) : ab;
@@ -318,6 +330,9 @@
       }
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       activeAbort = ctrl;
+      const fetchTimer = ctrl && typeof win.setTimeout === "function"
+        ? win.setTimeout(() => { try { ctrl.abort(); } catch { } }, 10000)
+        : null;
       try {
         const apiOrigin = String((win.GMS_CONFIG && win.GMS_CONFIG.api) || "").replace(/\/+$/, "");
         const tok = readAuthToken(opts);
@@ -329,8 +344,9 @@
           body: JSON.stringify({ text: clean.slice(0, 1100), voice: opts.voice || "nova" }),
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
-        if (res && res.status === 503) {
-          cloudCooldownUntil = Date.now() + 60000;
+        if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }
+        if (res && (res.status === 502 || res.status === 503)) {
+          cloudCooldownUntil = Date.now() + 45000;
           return false;
         }
         if (!res || !res.ok || gen !== speakGen) return false;
@@ -394,6 +410,7 @@
       } catch {
         return false;
       } finally {
+        if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }
         if (activeAbort === ctrl) activeAbort = null;
       }
     }
@@ -445,7 +462,7 @@
               } else {
                 done(false);
               }
-            }, 1400);
+            }, 3000);
           }
           u.onstart = () => {
             started = true;
@@ -495,6 +512,7 @@
       const clean = cleanSpeechText(rawText);
       if (!clean) return { ok: false, reason: "empty" };
       if (muted && !opts.force) return { ok: false, reason: "muted" };
+      try { win.dispatchEvent?.(new win.CustomEvent("gm:audio-claim", { detail: { source: "dotAudio" } })); } catch { }
       const gen = speakGen;
       speaking = true;
       level = 0.65;

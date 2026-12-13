@@ -152,21 +152,60 @@
         finally { setBusy(""); }
       };
 
+      const recRef = useRef(null);
+      useEffect(() => {
+        const stopMic = () => {
+          const r = recRef.current;
+          recRef.current = null;
+          if (r) { try { r.abort ? r.abort() : r.stop(); } catch { } }
+          setListening(false);
+          try { window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "field-sales" } })); } catch { }
+        };
+        const onStopAll = (ev) => {
+          if (ev?.detail?.source === "field-sales") return;
+          stopMic();
+        };
+        window.addEventListener("gm:voice-stop-all", onStopAll);
+        return () => {
+          window.removeEventListener("gm:voice-stop-all", onStopAll);
+          stopMic();
+        };
+      }, []);
+
       const toggleVoice = () => {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) { toast("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin."); return; }
-        if (listening) { setListening(false); return; }
+        if (listening && recRef.current) {
+          const r = recRef.current;
+          recRef.current = null;
+          try { r.stop ? r.stop() : r.abort(); } catch { }
+          setListening(false);
+          try { window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "field-sales" } })); } catch { }
+          return;
+        }
+        try {
+          window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
+          window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
+          window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
+        } catch { }
         const rec = new SR();
         rec.lang = "tr-TR";
         rec.interimResults = false;
+        recRef.current = rec;
         setListening(true);
+        const releaseBusy = () => {
+          if (recRef.current === rec) recRef.current = null;
+          setListening(false);
+          try { window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "field-sales" } })); } catch { }
+        };
         rec.onresult = (ev) => {
+          if (recRef.current !== rec) return;
           const t = ev.results?.[0]?.[0]?.transcript || "";
           if (t) setDotInput((prev) => (prev ? prev + " " : "") + t);
         };
-        rec.onerror = () => setListening(false);
-        rec.onend = () => setListening(false);
-        rec.start();
+        rec.onerror = releaseBusy;
+        rec.onend = releaseBusy;
+        try { rec.start(); } catch { releaseBusy(); }
       };
 
       const recordQuoteAcceptance = async () => {

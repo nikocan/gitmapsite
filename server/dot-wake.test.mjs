@@ -195,3 +195,26 @@ test("createWakeController ses kilidi olaylarında duraklayıp devam eder ve coo
 
   ctl.destroy();
 });
+
+test("v7.8.0: createWakeController kaynak bazlı busySources referans sayacını korur", () => {
+  class DummyRec {
+    start() { this.onstart?.(); }
+    abort() { this.onend?.(); }
+    stop() { this.abort(); }
+  }
+  const { api, emit } = loadWake({ SpeechRecognition: DummyRec });
+  const ctl = api.createWakeController();
+  ctl.setEnabled(true);
+  assert.equal(ctl.isPaused(), false);
+
+  emit("gm:dot-voice-busy", { busy: true, source: "dotPanel" });
+  assert.equal(ctl.isPaused(), true);
+  assert.ok(ctl.getState().pauseReasons.includes("voice:dotPanel"));
+
+  emit("gm:dot-voice-busy", { busy: false, source: "copilot-mic" });
+  assert.equal(ctl.isPaused(), true);
+
+  emit("gm:dot-voice-busy", { busy: false, source: "dotPanel" });
+  assert.equal(ctl.isPaused(), false);
+  ctl.destroy();
+});

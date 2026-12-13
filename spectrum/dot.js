@@ -216,10 +216,9 @@
       </button>`;
     }
 
-    function DotHost({ user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, myApps = [], openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotHost({ user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, geminiLiveReady = false, onSwitchMode = null, myApps = [], openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const adminMode = !!((isAdmin !== undefined ? isAdmin : user?.admin) && user?.id);
-      const effectiveAdminMode = !!(adminMode && workspaceMode === "admin");
-      const endpoint = !user?.id ? "" : effectiveAdminMode ? adminEndpoint : "/api/dot";
+      const endpoint = !user?.id ? "" : adminMode ? adminEndpoint : "/api/dot";
       const [open, setOpen] = useState(false);
       const [minimized, setMinimized] = useState(false);
       const [launchOpts, setLaunchOpts] = useState(null);
@@ -254,7 +253,7 @@
       };
 
       const openStage = (view = "ozet", opts = {}) => {
-        if (!effectiveAdminMode) return;
+        if (!adminMode) return;
         setStage({
           open: true,
           view: view || "ozet",
@@ -272,12 +271,12 @@
       const dismissNotice = async (notice, status = "dismissed") => {
         if (!notice?.id) return;
         setNotices(prev => prev.filter(n => n.id !== notice.id));
-        if (!effectiveAdminMode) return;
+        if (!adminMode) return;
         try { await api("POST", adminEndpoint + "/notices/" + encodeURIComponent(notice.id) + "/ack", { status }); } catch { }
       };
 
       const handleNoticeAction = async (notice, actionId) => {
-        if (!notice || !effectiveAdminMode) return;
+        if (!notice || !adminMode) return;
         if (actionId === "save_note") {
           try {
             await api("POST", adminEndpoint + "/notes", {
@@ -345,8 +344,8 @@
             dismiss();
             return;
           }
-          if (d.project !== undefined && effectiveAdminMode) setProject(d.project || "");
-          else setProject("");
+          if (d.project !== undefined) setProject(adminMode ? (d.project || "") : "");
+          else if (!open) setProject("");
           setStudioSession(studio.current());
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = d.trigger || document.activeElement;
@@ -379,7 +378,7 @@
           const hash = location.hash.slice(1);
           const params = new URLSearchParams(hash.split("?")[1] || "");
           const mailReturn = params.get("dotMail");
-          if (mailReturn && effectiveAdminMode) {
+          if (mailReturn && adminMode) {
             params.delete("dotMail");
             history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
             openStage("mail", { action: "yenile" });
@@ -393,28 +392,22 @@
           params.delete("dot");
           history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
         };
-        const yieldToCall = () => {
-          if (open) dismiss();
-          window.GitmappDotAudio?.stopSpeaking?.();
-        };
-        addEventListener("gm:dot-focus", yieldToCall);
         addEventListener("gm:dot-open", reveal);
         addEventListener("gm:dot-stage", openStageEv);
         addEventListener("hashchange", fromNotification);
         addEventListener("keydown", onAltShortcut);
         fromNotification();
         return () => {
-          removeEventListener("gm:dot-focus", yieldToCall);
           removeEventListener("gm:dot-open", reveal);
           removeEventListener("gm:dot-stage", openStageEv);
           removeEventListener("hashchange", fromNotification);
           removeEventListener("keydown", onAltShortcut);
         };
-      }, [adminMode, effectiveAdminMode, open, minimized]);
+      }, [adminMode, open, minimized]);
 
       // Proaktif 3B bildirim akışı (yalnız yönetici modunda SSE + okunmamış yükleme)
       useEffect(() => {
-        if (!effectiveAdminMode) { setNotices([]); return; }
+        if (!adminMode) { setNotices([]); return; }
         const ctrl = new AbortController();
         let retryTimer = null;
         api("GET", adminEndpoint + "/notices", undefined, ctrl.signal).then(res => {
@@ -468,7 +461,7 @@
           clearTimeout(retryTimer);
           ctrl.abort();
         };
-      }, [user?.id, effectiveAdminMode]);
+      }, [user?.id, adminMode]);
 
       useEffect(() => {
         if (!open) return;
@@ -487,7 +480,7 @@
         };
       }, [open, studio]);
       useEffect(() => {
-        if (!open || !effectiveAdminMode) { setProjects([]); return; }
+        if (!open || !adminMode) { setProjects([]); return; }
         const request = new AbortController();
         api("GET", "/api/agent/projects", undefined, request.signal).then(result => {
           setProjects(result.projects);
@@ -495,7 +488,7 @@
           setError("");
         }).catch(error => { if (!request.signal.aborted) setError(error.message); });
         return () => request.abort();
-      }, [open, effectiveAdminMode]);
+      }, [open, adminMode]);
       // v6.116.0 — Dot Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
       // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
@@ -602,7 +595,7 @@
         </article>
       </div>`;
       const activeNotice = notices[0] || null;
-      const stageApi = effectiveAdminMode ? {
+      const stageApi = adminMode ? {
         openStage,
         stageContextRef,
         activeNotice,
@@ -615,7 +608,7 @@
       } : null;
 
       return html`
-        ${effectiveAdminMode && DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
+        ${adminMode && DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
           notice=${activeNotice}
           voiceOpen=${voiceStatus !== "closed"}
           onDismiss=${dismissNotice}
@@ -623,7 +616,7 @@
           onTalk=${handleNoticeTalk}
         />`}
         ${guardianCard}
-        ${effectiveAdminMode && DotStage && html`<${DotStage}
+        ${adminMode && DotStage && html`<${DotStage}
           open=${stage.open}
           initialView=${stage.view}
           focusId=${stage.focusId}
@@ -637,7 +630,7 @@
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} key=${(user?.id || "guest") + ":" + (effectiveAdminMode ? "admin" : "user") + ":" + (project || "live")} endpoint=${endpoint} user=${user} isAdmin=${effectiveAdminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} myApps=${myApps} openAuth=${openAuth}
+        ${open && html`<${DotPanel} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} geminiLiveReady=${geminiLiveReady} onSwitchMode=${onSwitchMode} myApps=${myApps} openAuth=${openAuth}
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
           project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
@@ -647,10 +640,10 @@
       `;
     }
 
-    function DotPanel({ endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotPanel({ endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, geminiLiveReady = false, onSwitchMode = null, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const isGit = !!isAdmin;
-      const assistantName = isGit ? "Gitmapp Yönetim" : "Gitmapp Asistan";
+      const assistantName = "Gitmapp Asistan";
       const voiceReconnectRef = useRef(0);
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
@@ -669,10 +662,12 @@
       const [audioState, setAudioState] = useState(() => window.GitmappDotAudio?.getState?.() || { muted: false, speaking: false, thinking: false, listening: false });
       const [speechActive, setSpeechActive] = useState(false);
       const [liveLevel, setLiveLevel] = useState(0);
-      const engineLabel = snapshot?.engine?.label || (isGit || snapshot?.voiceProviders?.geminiLive ? "Gemini 4 Live" : "");
+      const engineLabel = snapshot?.engine?.label || ((snapshot?.voiceProviders?.geminiLive ?? geminiLiveReady) ? "Gemini 4 Live" : "");
       useEffect(() => {
-        const busy = !!(speechActive || status !== "closed" || audioState.speaking);
-        window.dispatchEvent(new CustomEvent(isGit ? "gm:git-voice-busy" : "gm:dot-voice-busy", { detail: { busy } }));
+        const activeVoice = !!(liveSessionRef.current || voice.current || speechActive || status !== "closed");
+        const busy = !!(activeVoice || audioState.speaking);
+        try { window.__gmLiveVoiceActive = activeVoice; } catch { }
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy, source: "dotPanel" } }));
         try {
           onLiveStateChange?.({
             open: true,
@@ -685,7 +680,8 @@
         } catch { }
       }, [isGit, speechActive, status, audioState.speaking, minimized, muted]);
       useEffect(() => () => {
-        window.dispatchEvent(new CustomEvent(isGit ? "gm:git-voice-busy" : "gm:dot-voice-busy", { detail: { busy: false } }));
+        try { window.__gmLiveVoiceActive = false; } catch { }
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "dotPanel" } }));
         try { onLiveStateChange?.({ open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false }); } catch { }
       }, [isGit]);
       const [typingPaused, setTypingPaused] = useState(false);
@@ -712,18 +708,23 @@
       const speechRecRef = useRef(null);
       const liveSessionRef = useRef(null);
       const resumptionHandleRef = useRef("");
+      const pendingAutoVoiceRef = useRef(false);
+      const liveStateRef = useRef({ key: "", sentKey: "", payload: null });
+      const projectInitRef = useRef(false);
+      const liveActionHandlersRef = useRef({});
       useEffect(() => {
         const onStopAll = e => {
           if (e?.detail?.source === "dotPanel") return;
-          if (liveSessionRef.current || voice.current) stopVoice();
+          if (liveSessionRef.current || voice.current) liveActionHandlersRef.current.stopVoice?.();
           try { speechRecRef.current?.abort?.(); } catch { }
           setSpeechActive(false);
         };
         const onLiveAction = e => {
           const act = e?.detail?.action;
-          if (act === "toggle-mute") toggleMute();
-          else if (act === "stop") stopVoice();
-          else if (act === "start") handleMicClick();
+          const h = liveActionHandlersRef.current;
+          if (act === "toggle-mute") h.toggleMute?.();
+          else if (act === "stop") h.stopVoice?.();
+          else if (act === "start") h.handleMicClick?.();
         };
         addEventListener("gm:voice-stop-all", onStopAll);
         addEventListener("gm:live-action", onLiveAction);
@@ -731,7 +732,7 @@
           removeEventListener("gm:voice-stop-all", onStopAll);
           removeEventListener("gm:live-action", onLiveAction);
         };
-      });
+      }, []);
       useEffect(() => {
         const rootEl = document.documentElement;
         const dockActive = docked && !minimized;
@@ -748,6 +749,7 @@
         return () => {
           unsub?.();
           window.GitmappDotAudio?.stopThinking?.();
+          if (voice.current) { closeVoice(voice.current); voice.current = null; }
           try { liveSessionRef.current?.close?.(); } catch {}
           liveSessionRef.current = null;
           try { speechRecRef.current?.abort?.(); } catch {}
@@ -811,7 +813,7 @@
       const ready = ["ready", "listening", "speaking"].includes(status);
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
       const liveMediaAvailable = !!navigator.mediaDevices?.getUserMedia && typeof WebSocket === "function" && !!(window.AudioContext || window.webkitAudioContext);
-      const geminiLiveEnabled = !!(snapshot?.voiceProviders?.geminiLive && liveMediaAvailable && window.GitmappGeminiLive?.createGeminiLiveSession);
+      const geminiLiveEnabled = !!(endpoint && (snapshot ? snapshot?.voiceProviders?.geminiLive : geminiLiveReady) && liveMediaAvailable && window.GitmappGeminiLive?.createGeminiLiveSession);
       const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? snapshot?.voice) && voiceAvailable);
       const speechRecAvailable = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
       const pushAvailable = !!endpoint && device.notifySupported() && "PushManager" in window;
@@ -871,6 +873,17 @@
         mergeMessages(data.messages.map(message => ({ ...message, final: true })));
         return data;
       };
+      useEffect(() => {
+        if (!projectInitRef.current) {
+          projectInitRef.current = true;
+          return;
+        }
+        if (!liveSessionRef.current && !voice.current) {
+          latestMessages.current = [];
+          setMessages([]);
+        }
+        void load(lifetime.current?.signal);
+      }, [project]);
       useEffect(() => {
         const controller = new AbortController();
         lifetime.current = controller;
@@ -1077,14 +1090,10 @@
         catch (error) { if (!lifetime.current?.signal.aborted) setError("Sohbet geçmişi kaydedilemedi. " + error.message); }
       };
       useEffect(() => {
-        const liveSess = liveSessionRef.current;
-        const conn = voice.current;
-        const hasLive = !!(liveSess && ["ready", "listening", "speaking"].includes(status));
-        const hasRtc = !!(conn && conn.channel?.readyState === "open");
-        if (!hasLive && !hasRtc) return;
         const studioLive = window.__gmStudio || {};
         const payload = {
           view: activeView || liveScreen?.view || "ana",
+          workspaceMode: isAdmin ? workspaceMode : "musteri",
           studioOpen: !!liveScreen?.studioOpen,
           title: liveScreen?.title || studioLive.baslik || "",
           hasDocument: !!(liveScreen?.hasDocument || studioLive.acikUygulama),
@@ -1092,16 +1101,18 @@
           outputTab: studioLive.outputTab || "",
           repo: liveScreen?.repo || studioLive.repo || "",
           branch: liveScreen?.branch || studioLive.proje?.dal || "",
+          project: project || "",
           chatOpen: !!chatOpen,
-          mode: isAdmin ? "admin" : "user",
+          role: isAdmin ? "admin" : "user",
           lastError: liveScreen?.lastError || ""
         };
         const key = JSON.stringify(payload);
-        if (key === lastVoiceScreenKey.current) return;
-        lastVoiceScreenKey.current = key;
-        if (hasLive && liveSess.sendContext) {
-          liveSess.sendContext("[SİSTEM BAĞLAMI]\n" + key);
-        } else if (hasRtc) {
+        liveStateRef.current.payload = payload;
+        liveStateRef.current.key = key;
+        const conn = voice.current;
+        const hasRtc = !!(conn && conn.channel?.readyState === "open");
+        if (hasRtc && key !== lastVoiceScreenKey.current) {
+          lastVoiceScreenKey.current = key;
           send(conn, {
             type: "conversation.item.create",
             item: {
@@ -1111,7 +1122,7 @@
             }
           });
         }
-      }, [liveScreen, status, activeView, studio?.id, project, chatOpen, isAdmin]);
+      }, [liveScreen, status, activeView, studio?.id, project, chatOpen, isAdmin, workspaceMode]);
 
       const runStudioTaskNow = (text, kind = "app", forceNew = false, template = "") => {
         const clean = String(text || "").trim();
@@ -1291,8 +1302,14 @@
         const isAuto = policyRef.current === "auto";
         if (item.name === "ekran_durumu") {
           const desc = studioBridge.describe ? studioBridge.describe() : { view: "ana", studioOpen: !!studioRef.current };
+          const statePayload = liveStateRef.current?.payload || {};
           return {
             screen: desc,
+            workspaceMode: isAdmin ? workspaceMode : "musteri",
+            role: isAdmin ? "admin" : "user",
+            view: statePayload.view || desc?.view || activeView || "ana",
+            project: project || "",
+            studio: studioRef.current ? { id: studioRef.current.id, title: studioRef.current.title, busy: !!studioRef.current.busy, hasDocument: !!studioRef.current.hasDocument } : null,
             policy: policyRef.current,
             pendingProposal: proposalRef.current ? { kind: proposalRef.current.kind || "work", text: proposalRef.current.text || proposalRef.current.title } : null,
             codeWork: work.current ? { status: work.current.status, title: work.current.title, step: work.current.step, error: work.current.error || null } : null
@@ -1336,6 +1353,9 @@
           const adminOnlyViews = new Set(["yonetim", "core", "filo", "portfoy", "siparisler", "kullanicilar", "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler", "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar", "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek", "kategori", "liste", "kuyruk"]);
           if (!isAdmin && adminOnlyViews.has(view)) {
             return { error: "Bu ekran yalnız yönetici modunda açılır." };
+          }
+          if (isAdmin && adminOnlyViews.has(view) && workspaceMode !== "admin") {
+            try { onSwitchMode?.("admin"); } catch { }
           }
           if (view && window.GitmappDotBridge) {
             await window.GitmappDotBridge.runActions([{ type: "navigate", view, label }]);
@@ -1611,20 +1631,24 @@
         try {
           window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
           window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
+          window.GitmappDotAudio?.stopSpeaking?.();
         } catch { }
         setError("");
         setNotice("");
         setStatus("connecting");
         let lastInTurn = -1, inText = "", inMsgId = "gl-in-" + Date.now();
         let lastOutTurn = -1, outText = "", outMsgId = "gl-out-" + Date.now();
+        const savedOutTurns = new Set();
         try {
           const ac = window.GitmappDotAudio?.unlock?.();
           const desc = studioBridge.describe ? studioBridge.describe() : null;
           const screenSnapshot = liveScreenRef.current || desc;
+          liveStateRef.current.sentKey = liveStateRef.current.key || "";
           const tok = await request("POST", "/live-token", {
             ...context,
             orchestrate: true,
             policy: policyRef.current,
+            workspaceMode: isAdmin ? workspaceMode : "musteri",
             screen: screenSnapshot?.view || activeView || "ana",
             liveScreen: screenSnapshot,
             studioState: window.__gmStudio || null,
@@ -1665,7 +1689,8 @@
             onOutputTranscript: (delta, turn) => {
               if (liveSessionRef.current !== session) return;
               if (turn !== lastOutTurn) {
-                if (lastOutTurn >= 0 && outText.trim()) {
+                if (lastOutTurn >= 0 && outText.trim() && !savedOutTurns.has(lastOutTurn)) {
+                  savedOutTurns.add(lastOutTurn);
                   void saveMessage({ id: `${outMsgId}-${lastOutTurn}`, role: "assistant", channel: "voice", text: outText.trim(), at: Date.now(), final: true });
                 }
                 lastOutTurn = turn;
@@ -1675,6 +1700,24 @@
               if (!chunk) return;
               outText = (outText + chunk).slice(0, 4000);
               mergeMessages([{ id: `${outMsgId}-${turn}`, role: "assistant", channel: "voice", text: outText, at: Date.now(), final: true }]);
+            },
+            onTurnComplete: ({ turn, hadAudio, text }) => {
+              if (liveSessionRef.current !== session) return;
+              const replyText = String(text || (lastOutTurn === turn ? outText : "") || "").trim();
+              if (replyText && !savedOutTurns.has(turn)) {
+                savedOutTurns.add(turn);
+                const clean = replyText.slice(0, 4000);
+                if (lastOutTurn !== turn) {
+                  lastOutTurn = turn;
+                  outText = clean;
+                }
+                const entry = { id: `${outMsgId}-${turn}`, role: "assistant", channel: "voice", text: clean, at: Date.now(), final: true };
+                mergeMessages([entry]);
+                void saveMessage(entry);
+              }
+              if (!hadAudio && replyText && !document.hidden && !lifetime.current?.signal.aborted && !window.GitmappDotAudio?.getState?.().muted) {
+                void window.GitmappDotAudio?.speak?.(replyText, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
+              }
             },
             onToolCall: async item => {
               if (liveSessionRef.current !== session) return { error: "Oturum kapandı." };
@@ -1687,7 +1730,8 @@
               if (liveSessionRef.current !== session) return;
               liveSessionRef.current = null;
               setLiveLevel(0);
-              if (outText.trim() && lastOutTurn >= 0) {
+              if (outText.trim() && lastOutTurn >= 0 && !savedOutTurns.has(lastOutTurn)) {
+                savedOutTurns.add(lastOutTurn);
                 void saveMessage({ id: `${outMsgId}-${lastOutTurn}`, role: "assistant", channel: "voice", text: outText.trim(), at: Date.now(), final: true });
                 outText = "";
               }
@@ -1702,6 +1746,7 @@
                 }, 150);
                 return;
               }
+              resumptionHandleRef.current = "";
               setStatus("closed");
               setMuted(false);
               if (reason && !lifetime.current?.signal.aborted) {
@@ -1713,6 +1758,7 @@
           liveSessionRef.current = session;
           await session.ready;
         } catch (err) {
+          resumptionHandleRef.current = "";
           if (liveSessionRef.current) {
             try { liveSessionRef.current.close(); } catch { }
             liveSessionRef.current = null;
@@ -1745,6 +1791,10 @@
 
       async function startVoice() {
         if (voice.current || !voiceAvailable) return;
+        try {
+          window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
+          window.GitmappDotAudio?.stopSpeaking?.();
+        } catch { }
         const connection = { abort: new AbortController(), calls: new Set(), responding: false, pendingResponse: false, listening: false, pendingTools: 0 };
         voice.current = connection;
         inputTimes.current.clear();
@@ -2122,6 +2172,7 @@
         if (speechRecAvailable) { startSpeechDictation(); return; }
         setError("Bu cihazda mikrofon veya sesli görüşme kullanılamıyor; yazarak devam edebilirsin.");
       };
+      liveActionHandlersRef.current = { toggleMute, stopVoice, handleMicClick };
 
       const toggleAutoSpeak = () => {
         window.GitmappDotAudio?.unlock?.();
@@ -2163,7 +2214,15 @@
           if (liveSession?.sendText) {
             await request("POST", "/messages", { ...entry, ...context });
             mergeMessages([entry]);
-            sentToVoice = liveSession.sendText(text);
+            let livePayloadText = text;
+            const curKey = liveStateRef.current.key;
+            if (curKey && curKey !== liveStateRef.current.sentKey) {
+              liveStateRef.current.sentKey = curKey;
+              const p = liveStateRef.current.payload || {};
+              const tag = `[Bağlam: mod=${p.workspaceMode || "musteri"}, ekran=${p.view || "ana"}${p.project ? `, proje=${p.project}` : ""}${p.studioOpen && p.title ? `, stüdyo=${p.title}` : ""}] `;
+              livePayloadText = tag + text;
+            }
+            sentToVoice = liveSession.sendText(livePayloadText);
           }
           if (!sentToVoice && connection?.channel?.readyState === "open") {
             await request("POST", "/messages", { ...entry, ...context });
@@ -2180,7 +2239,7 @@
             const curStudio = studioRef.current;
             const studioState = curStudio ? studioBridge.live?.(curStudio.id) || null : null;
             const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, ...reply } = await request("POST", "/chat", {
-              ...entry, ...context, zone, policy, screen, liveScreen: desc, studioState,
+              ...entry, ...context, zone, policy, workspaceMode: isAdmin ? workspaceMode : "musteri", screen, liveScreen: desc, studioState,
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
@@ -2253,7 +2312,7 @@
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
-            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
+            if (!document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
               void window.GitmappDotAudio?.speak?.(reply.text, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
             }
           }
@@ -2464,11 +2523,11 @@
         }
         const ctl = new AbortController();
         const screen = (location.hash || "#studio").replace(/^#/, "").split(/[/?]/)[0] || "studio";
-        request("GET", "/context" + query(project, studio?.id) + "&policy=" + encodeURIComponent(policy) + "&screen=" + encodeURIComponent(screen), undefined, ctl.signal)
+        request("GET", "/context" + query(project, studio?.id) + "&policy=" + encodeURIComponent(policy) + "&screen=" + encodeURIComponent(screen) + "&workspaceMode=" + encodeURIComponent(isAdmin ? workspaceMode : "musteri"), undefined, ctl.signal)
           .then(res => { if (!ctl.signal.aborted && res?.context) setSysCtx(res.context); })
           .catch(() => {});
         return () => ctl.abort();
-      }, [project, studio?.id, policy, endpoint]);
+      }, [project, studio?.id, policy, endpoint, isAdmin, workspaceMode]);
 
       useEffect(() => {
         if (!launchOpts) return;
@@ -2490,12 +2549,29 @@
           if (reqTab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
-          setTimeout(() => {
-            if (!lifetime.current?.signal.aborted) handleMicClick();
-          }, 120);
+          if (geminiLiveEnabled || openaiVoiceEnabled || (snapshot && speechRecAvailable)) {
+            pendingAutoVoiceRef.current = false;
+            setTimeout(() => {
+              if (!lifetime.current?.signal.aborted) liveActionHandlersRef.current.handleMicClick?.();
+            }, 80);
+          } else {
+            pendingAutoVoiceRef.current = true;
+          }
         }
         clearLaunchOpts?.();
       }, [launchOpts]);
+
+      useEffect(() => {
+        if (!pendingAutoVoiceRef.current) return;
+        if (status !== "closed" || speechActive) {
+          pendingAutoVoiceRef.current = false;
+          return;
+        }
+        if (geminiLiveEnabled || openaiVoiceEnabled || (snapshot && speechRecAvailable)) {
+          pendingAutoVoiceRef.current = false;
+          handleMicClick();
+        }
+      }, [geminiLiveEnabled, openaiVoiceEnabled, speechRecAvailable, snapshot, status, speechActive]);
 
       const submitLiveVerify = async targetUrl => {
         const clean = String(targetUrl || "").trim();
@@ -2781,7 +2857,7 @@
       const panelStyle = !docked && (dragOffset.x || dragOffset.y) ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined;
 
       return html`<div class="gm-dot-backdrop" aria-hidden="true" onClick=${close}></div>
-      <aside role="dialog" aria-modal="false" aria-label=${isGit ? "Gitmapp Yönetim Asistanı" : "Gitmapp Canlı Asistan"} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+      <aside role="dialog" aria-modal="false" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
         data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") return;
@@ -2798,7 +2874,7 @@
             <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${18}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isGit && html`<span class="gm-dot-engine-badge">Yönetim</span>`}</div>
+            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gemini 4 Live · " + phaseLabel : phaseLabel}</p>
           </div>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>

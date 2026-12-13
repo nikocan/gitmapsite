@@ -52,6 +52,8 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       { id: "studio", label: "Çalışma Stüdyosu", icon: "code", active: view === "studio" && !cp },
       { id: "$chat", label: "Sohbet Asistanı", icon: "chat", active: !!cp, onClick: () => { onClose?.(); onToggleChat?.(); } },
       { id: "dot-fabrika", label: "Kişisel Ajanlar", icon: "sparkles", active: view === "dot-fabrika" && !cp },
+      { id: "posta", label: "Posta", icon: "mail", active: view === "posta" && !cp },
+      { id: "gunluk", label: "Günlük Brifing", icon: "radar", active: view === "gunluk" && !cp },
       { id: "uygulamalarim", label: "Projelerim", icon: "folder", active: view === "uygulamalarim" && !cp },
       { id: "kreator", label: "Kreatör Stüdyosu", icon: "image", active: view === "kreator" && !cp }
     ];
@@ -80,6 +82,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       { id: "kod-ajani", label: "Kod Ajanı", icon: "bot", active: view === "kod-ajani" },
       { id: "filo", label: "Ajan Filosu", icon: "layers", active: view === "filo" },
       { id: "kesfet", label: "GitHub Radar", icon: "radar", active: view === "kesfet" },
+      { id: "google-ayar", label: "Google & Workspace", icon: "globe", active: view === "google-ayar" },
       { id: "ux", label: "Kullanım & UX", icon: "chart", active: view === "ux" },
       { id: "ayar", label: "Yönetici Ayarları", icon: "sliders", active: view === "ayar" }
     ];
