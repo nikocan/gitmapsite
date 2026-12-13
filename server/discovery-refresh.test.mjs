@@ -22,7 +22,7 @@ test("Keşfet lists all seven unique, local synthetic scenarios",()=>{
 test("versioned demo script loads before the gallery, with both presentation styles",()=>{
   const html=read("index.html");
   const demos=html.indexOf('src="spectrum/discovery-demos.js?v=8.1.0"');
-  const gallery=html.indexOf('src="spectrum/studio-seven.js?v=8.5.0"');
+  const gallery=html.indexOf('src="spectrum/studio-seven.js?v=8.5.3"');
   const editions=html.indexOf('src="spectrum/editions.js?v=8.5.0"');
   assert.ok(demos>0&&editions>demos&&gallery>editions);
   assert.match(html,/href="spectrum\/discovery-refresh.css\?v=8.1.0"/);

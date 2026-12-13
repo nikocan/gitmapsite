@@ -85,7 +85,7 @@ if(root.document)try{applyTheme(JSON.parse(localStorage.getItem("gms_studioSeven
 root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate}){
  const {useState,useEffect,useMemo,useRef}=React;
  const icon=(n,s=18)=>html`<${Icon} n=${n} s=${s}/>`;
- function SevenMark(){return html`<svg class="sv-logo" viewBox="0 0 36 36" aria-label="Gitmapp" role="img" width="34" height="34"><circle cx="18" cy="18" r="17" fill="var(--sv-lemon)"/><g fill="#101114"><circle cx="11" cy="14" r="4"/><circle cx="23" cy="11" r="3"/><circle cx="25" cy="20" r="3"/><path fill="none" stroke="#101114" stroke-width="4" stroke-linecap="round" d="M11 14q0 11 8 11V15l4-4M19 20h6"/></g></svg>`}
+ function SevenMark(){return html`<img class="sv-logo" src="brand/app-icon.svg?v=corp2" alt="Gitmapp" width="34" height="34"/>`}
  function SevenWave(){
   const ref=useRef(null);
   useEffect(()=>{

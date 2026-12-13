@@ -101,7 +101,7 @@ try {
     await head.getByText("Durduruldu").waitFor();
     assert.equal(await input.inputValue(),"Sonraki isteğim");
     assert.equal(await head.locator(".reply-model").count(),0);
-    assert.equal(await page.locator(".cp-m .reply-author img").last().getAttribute("src"),"brand/app-icon.svg?v=ambient");
+    assert.equal(await page.locator(".cp-m .reply-author img").last().getAttribute("src"),"brand/app-icon.svg?v=corp2");
     await start();
     await page.evaluate(()=>{
       window.emitReply({t:"delta",d:"Kaydedilen ilk satır."});
