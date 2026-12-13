@@ -1,4 +1,8 @@
+const {Sculpture:HomeSculpture,Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
 function HomePage(props){
+ const [scene,setScene]=useState(()=>{
+  try{return LS.get("homeScene8",!!localStorage.getItem("gm_nb3_scene"))}catch{return false}
+ });
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
@@ -96,11 +100,12 @@ function HomePage(props){
   ["plug","Bağlantılar ve MCP",()=>go("baglantilar")],
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
- return html`<div class="spectrum-home home-reference">
-  <section class="home-reference-hero opening-scene" data-spectrum-owned aria-labelledby="home-reference-title">
-   ${typeof Home3DBackdrop!=="undefined"?html`<${Home3DBackdrop} auth=${auth}/>`:html`<${SevenWave}/>`}
+ return html`<div class="spectrum-home home-reference gm8-home">
+  <section class="home-reference-hero opening-scene" data-scene=${scene?"personal":"studio"} data-spectrum-owned aria-labelledby="home-reference-title">
+   ${scene&&typeof Home3DBackdrop!=="undefined"?html`<${Home3DBackdrop} auth=${auth}/>`:html`<${HomeSculpture}/>`}
    <div class="home-reference-intro">
-    <h1 id="home-reference-title">Bugün ne geliştirelim<span>?</span></h1>
+    <h1 id="home-reference-title">${auth.user?html`Bugün ne geliştirelim<span>?</span>`:html`Bir fikirle <span>başla.</span>`}</h1>
+    ${!auth.user&&html`<p class="gm8-sub">Siteni veya uygulamanı anlat. Tasarla, test et ve yayınla.</p>`}
 
    </div>
    <div class="gm-composer-shell">
@@ -133,10 +138,17 @@ function HomePage(props){
      </div>
     </form>
    </div>
+   <div class="gm8-intro-tools">
+    <${HomeTour}/>
+    <button type="button" aria-pressed=${scene} onClick=${()=>{LS.set("homeScene8",!scene);setScene(!scene)}}>
+     <${Icon} n="image" s=${16}/>${scene?"Standart görünüm":"Arka plan"}
+    </button>
+   </div>
    ${typeof HomeQuickDock!=="undefined"&&html`<${HomeQuickDock} go=${go}/>`}
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  <${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>
   ${typeof HomeBriefingStrip!=="undefined"&&html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`}
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
   <${AppUiUxDiscoveryHub}
@@ -841,7 +853,7 @@ function GitmappDock({auth,go,toast}){
   ${ctx.title&&html`<p class="sub gmdock-ctx">${ctx.title}</p>`}
   ${(ctx.outputs||[]).length>0?html`<ul class="gmdock-list">${ctx.outputs.map((o,k)=>html`<li key=${k}>${o.href?html`<a href=${o.href} target="_blank" rel="noopener"><${Icon} n=${o.icon||"file"} s=${16}/><span><b>${o.label}</b>${o.sub&&html`<small>${o.sub}</small>`}</span><${Icon} n="external" s=${14}/></a>`:html`<div><${Icon} n=${o.icon||"file"} s=${16}/><span><b>${o.label}</b>${o.sub&&html`<small>${o.sub}</small>`}</span></div>`}</li>`)}</ul>`:html`<p class="sub">Bu çalışmada henüz çıktı yok.</p>`}
   <b class="gmdock-h">Son yapay zekâ işlerin</b>
-  ${!jobs?html`<p class="sub">Yükleniyor…</p>`:!jobs.length?html`<p class="sub">Son iş yok.</p>`:html`<ul class="gmdock-list">${jobs.slice(0,12).map(j=>html`<li key=${j.id}><div><${Icon} n=${j.status==="running"?"refresh":j.status==="done"?"check":"alert"} s=${16}/><span><b>${j.label||j.kind}</b><small>${({running:"Sürüyor",done:"Bitti",error:"Hata"})[j.status]||j.status} · ${j.secs} sn</small></span></div></li>`)}</ul>`}
+  ${!jobs?html`<p class="sub">Yükleniyor…</p>`:!jobs.length?html`<p class="sub">Son iş yok.</p>`:html`<ul class="gmdock-list">${jobs.slice(0,12).map(j=>html`<li key=${j.id}><div><${Icon} n=${j.status==="running"?"refresh":j.status==="done"?"check":"alert"} s=${16}/><span><b>${j.label||j.kind}</b><small>${({running:html`<span class="gm8-run" role="img" aria-label="Çalışıyor"></span>`,done:"Bitti",error:"Hata"})[j.status]||j.status} · ${j.secs} sn</small></span></div></li>`)}</ul>`}
  </aside>`}
  ${find&&html`<div class="gmfind" role="search"><button type="button" class="gmdock-x" aria-label="Aramayı kapat" onClick=${()=>setFind(false)}><${Icon} n="x" s=${16}/></button>
   <input class="in" autoFocus aria-label="Oturumda ara" placeholder=${fb.ok?"Oturumda ara":"Tarayıcın bu aramayı desteklemiyor"} value=${fb.q} disabled=${!fb.ok} onInput=${e=>fb.setQ(e.target.value)} onKeyDown=${e=>{if(e.key==="Enter"){e.preventDefault();e.shiftKey?fb.prev():fb.next()}}}/>
@@ -3326,7 +3338,7 @@ function BranchMap({info,current,close,onSwitch,openPanel}){
     <div><b style=${{color:"#22c55e"}}>${d.branches.filter(x=>x.state==="aktif").length}</b><span>aktif</span></div>
     <div><b>${d.branches.reduce((n,x)=>n+(x.ahead||0),0)}</b><span>birleşmemiş commit</span></div>
     <div><b>${d.branches.filter(x=>x.pr&&x.pr.state==="open").length}</b><span>açık PR</span></div>
-    <div><b style=${{color:PIPE_C[P.worst]}}>${{ok:"Canlı",run:"Sürüyor",bad:"Sorun",idle:"Hazırlık"}[P.worst]}</b><span>yayın durumu</span></div>
+    <div><b style=${{color:PIPE_C[P.worst]}}>${{ok:"Canlı",run:html`<span class="gm8-run" role="img" aria-label="Yayın hazırlanıyor"></span>`,bad:"Sorun",idle:"Hazırlık"}[P.worst]}</b><span>yayın durumu</span></div>
    </div>
    <section class="bm-sec"><h3>Canlıya çıkış</h3>
     <ol class="bm-pipe">${P.steps.map((s,i)=>html`<li key=${s.k} class=${"s-"+s.s} style=${{"--c":PIPE_C[s.s]}}><span class="bm-pi"><${Icon} n=${s.s==="ok"?"check":s.s==="bad"?"x":s.ic} s=${15} w=${2.2}/></span><div><b>${s.t}</b><small title=${s.d}>${s.d}</small><em>${[brAgo(s.time),brDur(s.dur)].filter(Boolean).join(" · ")}</em>${s.url&&html`<a href=${s.url} target="_blank" rel="noopener">Aç ↗</a>`}</div></li>`)}</ol>
