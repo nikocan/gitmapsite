@@ -1,0 +1,9 @@
+{
+  "agentId": "TEMPLATE",
+  "appName": "Kişisel Ajanım",
+  "startUrl": "https://gitmapp.com",
+  "surfaceTheme": "dark",
+  "bgColor": "#131314",
+  "themeColor": "#8AB4F8",
+  "deviceToken": ""
+}

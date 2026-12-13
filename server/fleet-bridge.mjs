@@ -79,8 +79,14 @@ export function signBridgePayload(secret, payloadStr) {
   return crypto.createHmac("sha256", String(secret)).update(String(payloadStr || "")).digest("hex");
 }
 
+export function deriveFleetBridgeSecret(tokenHash) {
+  if (!tokenHash) return "";
+  return crypto.createHmac("sha256", String(tokenHash)).update("gitmapp-bridge-v1").digest("hex");
+}
+
 export function buildOtiConnectorGuide({ agentId = "", agentName = "EczaB2B", assistantName = "Oti", hubOrigin = "https://api.gitmapp.com", siteUrl = "https://eczab2b.com" } = {}) {
   const cleanHub = String(hubOrigin || "https://api.gitmapp.com").replace(/\/$/, "");
+  const cleanSite = String(siteUrl || "https://eczab2b.com").replace(/\/$/, "");
   const snippet = [
     `// ${agentName} (${assistantName}) ↔ Gitmapp Yönetim Komuta Köprüsü`,
     `// 1) Giden Yankı Döngüsü (Firewall/NAT arkası için doğrudan çalışır):`,
@@ -113,6 +119,7 @@ export function buildOtiConnectorGuide({ agentId = "", agentName = "EczaB2B", as
     agentName,
     assistantName,
     siteUrl,
+    directEndpoint: `${cleanSite}/api/public/gitmapp-bridge`,
     pollEndpoint: `${cleanHub}/api/fleet/bridge/poll`,
     replyEndpoint: `${cleanHub}/api/fleet/bridge/reply`,
     webhookSpec: "POST HTTPS JSON + X-Gitmapp-Signature (HMAC-SHA256)",
@@ -126,6 +133,7 @@ export function registerFleetBridge({
   need,
   fleet,
   core = null,
+  dev = null,
   dotWorkspace = null,
   encKey = (s) => s,
   decKey = (s) => s,
@@ -493,9 +501,12 @@ export function registerFleetBridge({
     if (!row.bridge_url) return { ok: false, error: "Doğrudan köprü URL'si ayarlı değil." };
     const safeCheck = await assertSafeBridgeTarget(row.bridge_url, { allowLocal });
     if (!safeCheck.ok) return { ok: false, error: safeCheck.error };
-    const secret = row.bridge_secret_enc ? decKey(row.bridge_secret_enc) : "";
+    const explicitSecret = row.bridge_secret_enc ? decKey(row.bridge_secret_enc) : "";
+    const secret = explicitSecret || deriveFleetBridgeSecret(row.token_hash);
     const payloadStr = JSON.stringify(bodyObj);
+    const ts = String(Math.floor(now().getTime() / 1000));
     const sig = signBridgePayload(secret, payloadStr);
+    const sigV2 = secret ? signBridgePayload(secret, `${ts}.${payloadStr}`) : "";
     const started = Date.now();
     try {
       const resp = await fetchImpl(safeCheck.url, {
@@ -503,7 +514,8 @@ export function registerFleetBridge({
         headers: {
           "Content-Type": "application/json",
           "X-Gitmapp-Agent-Id": row.id,
-          ...(sig ? { "X-Gitmapp-Signature": sig } : {}),
+          "X-Gitmapp-Timestamp": ts,
+          ...(sig ? { "X-Gitmapp-Signature": sig, "X-Gitmapp-Signature-V2": sigV2 } : {}),
         },
         body: payloadStr,
         signal: AbortSignal.timeout(8000),
@@ -559,12 +571,17 @@ export function registerFleetBridge({
 
   // 1-Tık EczaB2B · Oti Hazır Sunucu Ajanı Kurulumu (idempotent)
   route("POST", "/api/admin/fleet/presets/eczab2b", ({ user }) => {
+    const eczaDevProj = dev?.projects?.().find((p) => /nikocan\/eczab2b/i.test(String(p.repo || "")))?.id || null;
+    const defaultBridgeUrl = "https://eczab2b.com/api/public/gitmapp-bridge";
     const existing = q("SELECT * FROM fleet_agents WHERE LOWER(name) LIKE '%eczab2b%' OR LOWER(assistant_name)='oti' ORDER BY created DESC LIMIT 1").get();
     if (existing) {
-      if (!existing.assistant_name || !existing.site_url) {
-        q("UPDATE fleet_agents SET assistant_name=COALESCE(NULLIF(assistant_name,''),'Oti'), site_url=COALESCE(NULLIF(site_url,''),'https://eczab2b.com') WHERE id=?")
-          .run(existing.id);
-      }
+      q(`UPDATE fleet_agents
+         SET assistant_name=COALESCE(NULLIF(assistant_name,''),'Oti'),
+             site_url=COALESCE(NULLIF(site_url,''),'https://eczab2b.com'),
+             bridge_url=COALESCE(NULLIF(bridge_url,''),?),
+             dev_project=COALESCE(NULLIF(dev_project,''),?)
+         WHERE id=?`)
+        .run(defaultBridgeUrl, eczaDevProj, existing.id);
       const fresh = agentRowOr404(existing.id);
       const bv = sanitizeBridgeView(fresh);
       return {
@@ -589,9 +606,9 @@ export function registerFleetBridge({
       ],
     };
     const caps = ["rapor_ozet", "siparis_durum", "stok_kritik", "finans_ozet", "sistem_saglik", "emir_calistir"];
-    q(`INSERT INTO fleet_agents(id,name,env,token_hash,site_url,assistant_name,bridge_mode,bridge_caps,app,note)
-       VALUES(?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, "EczaB2B", "canli", sha(token), "https://eczab2b.com", "Oti", "hybrid", JSON.stringify(caps), JSON.stringify(appMeta), `Hazır kurulum (${byOf(user)})`);
+    q(`INSERT INTO fleet_agents(id,name,env,token_hash,site_url,assistant_name,bridge_url,bridge_mode,bridge_caps,dev_project,app,note)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(id, "EczaB2B", "canli", sha(token), "https://eczab2b.com", "Oti", defaultBridgeUrl, "hybrid", JSON.stringify(caps), eczaDevProj, JSON.stringify(appMeta), `Hazır kurulum (${byOf(user)})`);
     // Yetkiler: izle.sinyal, izle.ekran, merkez.komut, gelistir.oturum açık
     for (const [cap, mode, lim] of [
       ["izle.sinyal", "on", null],

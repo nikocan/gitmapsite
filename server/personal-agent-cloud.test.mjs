@@ -59,9 +59,10 @@ test("buildPublishedWebPageHtml, buildStandaloneLauncherHtml ve buildAgentPwaMan
   });
   assert.ok(!launcher.includes("Bot <script>"));
   assert.ok(launcher.includes("Bot script"));
-  assert.ok(launcher.includes('id="pane-3"'));
+  assert.ok(launcher.includes('data-view="0"'));
+  assert.ok(launcher.includes('id="paneMail"'));
+  assert.ok(launcher.includes('id="liveVoiceBtn"'));
   assert.ok(launcher.includes("apple-mobile-web-app-capable"));
-  assert.ok(launcher.includes("Ana Ekrana Ekle"));
 
   const manifest = buildAgentPwaManifest({
     agent: { id: "DA_TEST", name: "Uzun Kişisel Ajan Adım", roleTitle: "Asistan", atmosphere: "amber" },
@@ -69,6 +70,7 @@ test("buildPublishedWebPageHtml, buildStandaloneLauncherHtml ve buildAgentPwaMan
   });
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.short_name.length <= 12);
+  assert.ok(!manifest.name.includes("Gitmapp"));
   assert.equal(manifest.start_url, "https://gitmapp.com/#dot-fabrika?agent=DA_TEST&kaynak=pwa");
 });
 
@@ -426,9 +428,12 @@ test("v7.7.0: POST /api/dot-factory/autopilot tek adımla ajan + mobil arayüz +
   assert.ok(Array.isArray(res.modules) && res.modules.length >= 1);
   assert.equal(res.routines.length, 2);
   assert.equal(res.stepsSummary.length, 5);
-  assert.ok(res.mobileBundle.standaloneHtml.includes('data-tab="0"'));
-  assert.ok(res.mobileBundle.standaloneHtml.includes('id="pane-3"'));
-  assert.ok(res.mobileBundle.standaloneHtml.includes("kaynak=mobil"));
+  assert.ok(res.mobileBundle.standaloneHtml.includes('data-view="0"'));
+  assert.ok(res.mobileBundle.standaloneHtml.includes('id="paneMail"'));
+  assert.ok(res.mobileBundle.standaloneHtml.includes('id="liveVoiceBtn"'));
+  assert.ok(res.mobileBundle.packages?.android?.downloadUrl?.includes("/download/android.apk"));
+  assert.ok(res.mobileBundle.packages?.ios?.downloadUrl?.includes("/download/ios.mobileconfig"));
+  assert.ok(res.mobileBundle.packages?.store?.downloadUrl?.includes("/download/capacitor.zip"));
   assert.equal(res.mobileBundle.mobileUi.templateId, "saha-hizli");
 
   const bundleRoute = routes.get("GET /api/dot-factory/agents/:id/mobile-bundle");

@@ -738,8 +738,8 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   });
 
   // Zero-UI Sesli / Yazılı Konuşma → Anlık İşlem, Modül Kurulumu, Evrim, Mail Özeti ve Ekrana A2UI Kartı Getirme
-  route("POST", "/api/dot-factory/agents/:id/speak", async ({ user, params, body }) => {
-    const a = ownAgent(user, params.id);
+  async function speakForAgent({ user, agentId, body }) {
+    const a = ownAgent(user, agentId);
     need(a.active, 409, "Bu Dot şu an pasif durumda.");
     const perms = normalizePerms(jparse(a.permissions_json, {}));
     const text = clip(body.message ?? body.text, 3000);
@@ -1100,7 +1100,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     q("UPDATE dot_agents SET updated=? WHERE id=?").run(nowSql(), a.id);
 
     return { reply, intent: intent.type, surface, a2ui, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
-  });
+  }
+
+  route("POST", "/api/dot-factory/agents/:id/speak", ({ user, params, body }) => speakForAgent({ user, agentId: params.id, body }));
 
   // Manuel modül ekleme / geliştirme
   route("POST", "/api/dot-factory/agents/:id/modules", ({ user, params, body }) => {
@@ -1137,9 +1139,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   });
 
   // İnsan onayı kararı (Riskli eylem güvenlik kapısı)
-  route("POST", "/api/dot-factory/approvals/:aid/decide", async ({ user, params, body }) => {
+  async function decideApprovalForAgent({ user, approvalId, body }) {
     need(user, 401, "Giriş yapın.");
-    const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(params.aid, user.id);
+    const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(approvalId, user.id);
     need(ap, 404, "Onay kaydı bulunamadı.");
     need(ap.status === "pending", 409, "Bu onay kaydı zaten sonuçlandırılmış.");
     const approved = body.approve !== undefined ? !!body.approve : String(body.decision || "").toLowerCase() === "approve";
@@ -1168,5 +1170,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
       .run(user.id, ap.agent_id, "dot", "text", turnText, "null", JSON.stringify(confirmCard));
     return { ok: true, status: approved ? "approved" : "rejected", ...(published ? { published } : {}) };
-  });
+  }
+
+  route("POST", "/api/dot-factory/approvals/:aid/decide", ({ user, params, body }) => decideApprovalForAgent({ user, approvalId: params.aid, body }));
+
+  return { speakForAgent, decideApprovalForAgent };
 }

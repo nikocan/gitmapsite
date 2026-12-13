@@ -1204,19 +1204,20 @@
         return { state: "baslatildi", message: "Görev Kod Ajanı’na gönderildi." };
       };
 
-      const triggerPersonalHtmlDownload = (agentName, standaloneHtml) => {
-        if (!standaloneHtml || typeof document === "undefined") return false;
+      const triggerMobilePackageDownload = (bundle) => {
+        if (!bundle || typeof document === "undefined") return false;
         try {
-          const slug = String(agentName || "kisisel-ajan").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "kisisel-ajan";
-          const blob = new Blob([standaloneHtml], { type: "text/html;charset=utf-8" });
-          const url = URL.createObjectURL(blob);
+          const isIos = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+          const pkg = (isIos ? bundle?.packages?.ios : bundle?.packages?.android)
+            || bundle?.packages?.android
+            || bundle?.packages?.ios;
+          if (!pkg?.downloadUrl) return false;
           const a = document.createElement("a");
-          a.href = url;
-          a.download = `${slug}-mobil.html`;
+          a.href = pkg.downloadUrl;
+          if (pkg.filename) a.download = pkg.filename;
           document.body.appendChild(a);
           a.click();
           a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
           return true;
         } catch {
           return false;
@@ -1244,8 +1245,8 @@
           const agent = res?.agent || null;
           const bundle = res?.mobileBundle || null;
           let downloaded = false;
-          if (opts.autoDownload && bundle?.standaloneHtml) {
-            downloaded = triggerPersonalHtmlDownload(agent?.name, bundle.standaloneHtml);
+          if (opts.autoDownload && bundle) {
+            downloaded = triggerMobilePackageDownload(bundle);
           }
           if (agent?.id) {
             location.hash = `#dot-fabrika?agent=${encodeURIComponent(agent.id)}&sekme=telefon`;
@@ -1261,6 +1262,9 @@
             arayuzSablonu: agent?.mobileUi?.templateId || bundle?.mobileUi?.templateId || "orb-ses",
             bulut: "7/24 aktif",
             pwaUrl: bundle?.pwaUrl || "",
+            standaloneAppUrl: bundle?.standaloneAppUrl || bundle?.pwaUrl || "",
+            androidApkUrl: bundle?.packages?.android?.downloadUrl || "",
+            iosProfileUrl: bundle?.packages?.ios?.downloadUrl || "",
             adimlar: res?.stepsSummary || [],
             indirildi: downloaded
           };
@@ -1301,18 +1305,23 @@
           if (!agentId) return { error: "Paketlenecek bir kişisel ajan bulunamadı." };
           const bundle = await api("GET", `/api/dot-factory/agents/${encodeURIComponent(agentId)}/mobile-bundle`);
           const shouldDownload = opts.autoDownload !== false;
-          const downloaded = shouldDownload && bundle?.standaloneHtml
-            ? triggerPersonalHtmlDownload(bundle?.agentName || "kisisel-ajan", bundle.standaloneHtml)
+          const downloaded = shouldDownload && bundle
+            ? triggerMobilePackageDownload(bundle)
             : false;
           location.hash = `#dot-fabrika?agent=${encodeURIComponent(agentId)}&sekme=telefon`;
           window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
             detail: { agent: { id: agentId }, mobileBundle: bundle, tab: "telefon" }
           }));
-          setNotice(downloaded ? "Telefon uygulaması (.html) indirildi ve PWA hazır." : "Telefon kurulum paketi ve QR kodu hazır.");
+          setNotice(downloaded
+            ? "Telefona kurulabilir uygulama paketi (.apk / .mobileconfig) indirildi."
+            : "Android APK, iPhone Profili ve QR kurulum bağlantısı hazır.");
           return {
             state: "paketlendi",
             agentId,
             pwaUrl: bundle?.pwaUrl || "",
+            standaloneAppUrl: bundle?.standaloneAppUrl || bundle?.pwaUrl || "",
+            androidApkUrl: bundle?.packages?.android?.downloadUrl || "",
+            iosProfileUrl: bundle?.packages?.ios?.downloadUrl || "",
             manifestUrl: bundle?.manifestUrl || "",
             indirildi: downloaded,
             kurulumAdimlari: bundle?.installSteps || []
