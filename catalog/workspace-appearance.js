@@ -40,10 +40,11 @@
     element.setAttribute("data-appearance-explicit", String(explicit));
     element.style.colorScheme = resolved;
     document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", resolved);
+    // Spectrum dinleyicisi önce data-spectrum değerini günceller. Aksi halde Safari önceki temanın rengini alır.
+    if (changed) listeners.forEach(listener => listener(snapshot()));
     // Renk kopyalanmaz: CSS hazır olduğunda etkin tasarım sistemi token'ı kullanılır.
     const color = root.getComputedStyle?.(element).getPropertyValue("--workspace-bg").trim();
     if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
-    if (changed) listeners.forEach(listener => listener(snapshot()));
   }
   function onSystemChange() { if (preference === "system") refresh(); }
   function onStorage(event) {

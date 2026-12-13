@@ -5,7 +5,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, webkit, devices } = createRequire(import.meta.url)("playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://127.0.0.1:8791";
 const vendor = process.env.GIT8_CDN_DIR;
@@ -30,10 +30,49 @@ const fixture = fs.readFileSync(path.join(root, "tools/acceptance/v6280-fixture.
       };
       const clone=v=>`);
 
-const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
+// GIT8_IPAD_WEBKIT=1 runs just the tablet header checks with Playwright WebKit.
+const ipadWebKit = process.env.GIT8_IPAD_WEBKIT === "1";
+async function checkTabletHeader(page, theme) {
+  await page.waitForSelector("html.ios[data-spectrum=" + theme + "]");
+  const state = await page.evaluate(() => {
+    const bar = document.querySelector(".main>.work-bar");
+    const menu = bar.querySelector(".gm-top-menu-btn");
+    const style = getComputedStyle(document.documentElement);
+    const controls = [bar, ...bar.querySelectorAll("button, .gm-top-tabs, .gm-wb-left, .gm-wb-right")];
+    return {
+      chrome: document.querySelector('meta[name="theme-color"]').content,
+      palette: style.getPropertyValue("--workspace-bg").trim(),
+      menuTop: menu.getBoundingClientRect().top,
+      sidebarTop: document.querySelector(".side-top").getBoundingClientRect().top,
+      icons: menu.querySelectorAll("svg").length,
+      filtered: controls.filter(el => {
+        const s = getComputedStyle(el);
+        return el.offsetWidth && (s.filter !== "none" || (s.backdropFilter || s.webkitBackdropFilter) !== "none");
+      }).map(el => el.className)
+    };
+  });
+  assert.equal(state.chrome, state.palette);
+  assert.equal(state.icons, 1);
+  assert.deepEqual(state.filtered, []);
+  assert.ok(state.menuTop >= 24 && state.sidebarTop >= 24, JSON.stringify(state));
+  await page.locator(".gm-top-menu-btn").tap();
+  const drawer = page.locator("#gm-top-drawer");
+  await drawer.waitFor();
+  for (const layer of [drawer, page.locator("#gm-top-drawer-backdrop")]) {
+    assert.equal(await layer.evaluate(el => getComputedStyle(el).backdropFilter || getComputedStyle(el).webkitBackdropFilter), "none");
+  }
+  await drawer.getByRole("button", { name: "Üst menüyü kapat" }).tap();
+  await drawer.waitFor({ state: "hidden" });
+}
+const browser = ipadWebKit ? await webkit.launch() : await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM, args: ["--no-sandbox"] });
 try {
   for (const [device, width, height] of [["desktop", 1440, 1000], ["ipad", 834, 1194], ["landscape", 1194, 834], ["phone", 390, 844]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+    const tablet = device === "ipad" || device === "landscape";
+    if (ipadWebKit && !tablet) continue;
+    const context = await browser.newContext({
+      ...(tablet ? devices["iPad Pro 11"] : { reducedMotion: "reduce" }),
+      viewport: { width, height }, screen: { width, height }
+    });
     await context.route("**/*", async route => {
       const url = new URL(route.request().url());
       if (url.hostname === "unpkg.com") return route.fulfill({ path: path.join(vendor, path.basename(url.pathname)) });
@@ -58,11 +97,13 @@ try {
     await page.getByText("Mobil menüyü tek düğmede topladım.",{exact:true}).first().waitFor();
     for(const theme of ["light","dark"]){
       await page.evaluate(theme=>GitmappAppearance.setPreference(theme),theme);
+      if (tablet) await checkTabletHeader(page, theme);
       assert.equal(await toggle.getAttribute("aria-expanded"),"false");
       assert.doesNotMatch(await row.innerText(),/Dil Modeli|Model ve kullanım|Gönderilen metin|Gizli tekrar|Çalışma hedefi|Neon|Anthropic/);
       assert.match(await row.innerText(),/2 değişikliği önizlemeye uyguladım. Yapılan kontroller geçti/);
       assert.ok(await row.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
       if(output)await page.screenshot({path:path.join(output,device+"-"+theme+".png")});
+      if (ipadWebKit) continue;
       await toggle.click();
       const receipt=row.getByRole("button",{name:/Model ve kullanım/});
       assert.equal(await receipt.getAttribute("aria-expanded"),"false");
@@ -70,6 +111,7 @@ try {
       await row.locator(".cc-model-head").waitFor();
       await toggle.click();
     }
+    if (ipadWebKit) { assert.deepEqual(errors, []); console.log(device, "WebKit ok"); await context.close(); continue; }
     const input=page.locator(".spectrum-studio textarea.gta:visible").first();
     await input.fill("Ne yaptın?");
     await input.press("Enter");
