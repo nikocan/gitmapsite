@@ -76,7 +76,8 @@ const cleanText = (h, max = 180) =>
 
 // ---------- İzleme / reklam / düşman betik tespiti ----------
 const TRACKER_URL = /(googletagmanager|google-analytics|gtag\/js|analytics\.js|doubleclick|googlesyndication|facebook\.net\/.*fbevents|connect\.facebook|hotjar|clarity\.ms|intercom|crisp\.chat|tawk\.to|zendesk|hubspot|segment\.com|mixpanel|amplitude|sentry\.io|datadoghq|newrelic|matomo|yandex\.ru\/metrika|mc\.yandex|tiktok\.com\/i18n|snapchat\.com\/scevent|cookielaw|onetrust|cookiebot|usercentrics|quantserve|scorecardresearch|ads-twitter|linkedin\.com\/px)/i;
-const TRACKER_INLINE = /(gtag\s*\(|fbq\s*\(|hj\s*\(|clarity\s*\(|_paq\.push|dataLayer\.push|OneTrust|Cookiebot|Intercom\s*\(|serviceWorker\.register)/i;
+const TRACKER_ONLY_INLINE = /(gtag\s*\(|fbq\s*\(|hj\s*\(|clarity\s*\(|_paq\.push|dataLayer\.push|OneTrust|Cookiebot|Intercom\s*\()/i;
+const TRACKER_INLINE = new RegExp(TRACKER_ONLY_INLINE.source + "|serviceWorker\\.register", "i");
 const FRAME_BUST = /\b(top|parent)\s*\.\s*location\b|window\.top\s*!==?\s*window\.self/i;
 const SAFE_UI_LIB = /(gsap|scrolltrigger|swiper|splide|flickity|aos|anime|lottie|three|chart|lucide|feather|alpine|htmx|tailwindcss|bootstrap|prism|highlight|typed|lenis|locomotive|particles|confetti|vanilla-tilt|isotope|masonry|plyr|video\.js|glider|embla|flicking)/i;
 
@@ -615,6 +616,193 @@ export function extractDesignDNA(rawHtml, cssAll, pageUrl, liveMeta = null) {
     },
     themeCss: themeCss(themeObj),
   };
+}
+
+// Opaque-origin previews keep their sandbox. Storage exists only inside this frame,
+// is bounded and ephemeral; it never reads cookies or storage from the host page.
+function explorerCompatibilityScript(pageUrl) {
+  const safeUrl = JSON.stringify(String(pageUrl || "")).replace(/</g, "\\u003c");
+  return `<script data-gm-explorer-compat="1">
+(function(){
+  if (window.__gmExplorerCompat) return;
+  window.__gmExplorerCompat = true;
+  var PAGE_URL = ${safeUrl}, memory = false, errors = 0, lastStatus = "", settled = false;
+  function memoryStorage(){
+    var values = new Map(), bytes = 0, target = Object.create(null);
+    function quota(){ var error = new Error("Önizleme depolama sınırı aşıldı."); error.name = "QuotaExceededError"; throw error; }
+    function setItem(key, value){
+      key = String(key); value = String(value);
+      var old = values.has(key) ? (key.length + values.get(key).length) * 2 : 0;
+      var next = bytes - old + (key.length + value.length) * 2;
+      if (next > 262144 || !values.has(key) && values.size >= 256) quota();
+      values.set(key, value); bytes = next;
+    }
+    function removeItem(key){ key = String(key); if (values.has(key)) { bytes -= (key.length + values.get(key).length) * 2; values.delete(key); } }
+    Object.defineProperties(target, {
+      getItem: { configurable: true, value: function(key){ key = String(key); return values.has(key) ? values.get(key) : null; } },
+      setItem: { configurable: true, value: setItem },
+      removeItem: { configurable: true, value: removeItem },
+      clear: { configurable: true, value: function(){ values.clear(); bytes = 0; } },
+      key: { configurable: true, value: function(index){ index = Number(index) >>> 0; var value = Array.from(values.keys())[index]; return value === undefined ? null : value; } },
+      length: { configurable: true, get: function(){ return values.size; } },
+      toString: { configurable: true, value: function(){ return "[object Storage]"; } }
+    });
+    if (typeof Symbol !== "undefined") Object.defineProperty(target, Symbol.toStringTag, { configurable: true, value: "Storage" });
+    return new Proxy(target, {
+      get: function(object, key){ return Reflect.has(object, key) ? Reflect.get(object, key) : typeof key === "string" && values.has(key) ? values.get(key) : undefined; },
+      set: function(object, key, value){ if (typeof key !== "string") return false; setItem(key, value); return true; },
+      deleteProperty: function(object, key){ if (Reflect.has(object, key)) return false; removeItem(key); return true; },
+      has: function(object, key){ return Reflect.has(object, key) || values.has(key); },
+      ownKeys: function(object){ var keys = Reflect.ownKeys(object); values.forEach(function(value, key){ if (keys.indexOf(key) < 0) keys.push(key); }); return keys; },
+      getOwnPropertyDescriptor: function(object, key){ return Reflect.getOwnPropertyDescriptor(object, key) || (values.has(key) ? { configurable: true, enumerable: true, writable: true, value: values.get(key) } : undefined); }
+    });
+  }
+  ["localStorage", "sessionStorage"].forEach(function(name){
+    try { var storage = window[name]; if (!storage || typeof storage.getItem !== "function") throw new Error("unavailable"); storage.getItem("__gm_preview_probe__"); }
+    catch(error){ try { Object.defineProperty(window, name, { configurable: true, value: memoryStorage() }); memory = true; } catch(ignored){} }
+  });
+  // A preview never installs a worker. A harmless container preserves common PWA
+  // capability checks and promise chains without granting an origin or controller.
+  try {
+    var registration = { active: null, installing: null, waiting: null, scope: "", updateViaCache: "none",
+      addEventListener: function(){}, removeEventListener: function(){}, update: function(){ return Promise.resolve(registration); }, unregister: function(){ return Promise.resolve(false); } };
+    var worker = { controller: null, ready: new Promise(function(){}),
+      addEventListener: function(){}, removeEventListener: function(){}, startMessages: function(){},
+      register: function(){ return Promise.resolve(registration); }, getRegistration: function(){ return Promise.resolve(undefined); }, getRegistrations: function(){ return Promise.resolve([]); } };
+    Object.defineProperty(window.navigator, "serviceWorker", { configurable: true, value: worker });
+  } catch(ignored){}
+  // BrowserRouter defaults to document.defaultView. In srcdoc its native path is
+  // "srcdoc", which cannot match the source site's "/" route. Supply only that
+  // view with isolated routing state; the real Location/origin/history stay intact.
+  try {
+    if (/^about:srcdoc(?:[?#]|$)/.test(window.location.href)) {
+      var source = new URL(PAGE_URL);
+      if (/^https?:$/.test(source.protocol) && !source.username && !source.password) {
+        var sourceOrigin = source.origin, entries = [{ url: source.href, json: "null", bytes: source.href.length * 2 + 8 }], position = 0, historyBytes = entries[0].bytes;
+        function routingError(name, message){ var error = new Error(message); error.name = name; return error; }
+        function routeUrl(value){
+          var url = value == null ? new URL(entries[position].url) : new URL(String(value), entries[position].url);
+          if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.href.length > 2000) throw routingError("SecurityError", "Önizleme bu adrese gidemez.");
+          return url;
+        }
+        function requestNavigation(value){
+          var url = routeUrl(value);
+          // The parent validates every destination before fetching. Never change
+          // this frame's virtual origin to a foreign site or reuse its local state.
+          try { parent.postMessage({ gm: "explorer", type: "nav", url: url.href, label: url.pathname.slice(0, 80) }, "*"); } catch(ignored){}
+        }
+        function stateJson(state){
+          try {
+            var json = JSON.stringify(state == null ? null : state, function(key, value){
+              if (typeof value === "function" || typeof value === "symbol" || typeof value === "bigint") throw new Error("unsupported");
+              return value;
+            });
+            if (typeof json !== "string") throw new Error("unsupported");
+            return json;
+          } catch(error){ throw routingError("DataCloneError", "Önizleme geçmişi yalnızca JSON uyumlu veri taşıyabilir."); }
+        }
+        function storeHistory(state, url, replace){
+          var nextUrl = routeUrl(url);
+          if (nextUrl.origin !== sourceOrigin) throw routingError("SecurityError", "Geçmiş yalnızca kaynak site içinde değişebilir.");
+          var json = stateJson(state), bytes = (json.length + nextUrl.href.length) * 2;
+          if (bytes > 131072) throw routingError("QuotaExceededError", "Önizleme geçmişi boyut sınırını aştı.");
+          var entry = { url: nextUrl.href, json: json, bytes: bytes };
+          if (replace) { historyBytes -= entries[position].bytes; entries[position] = entry; }
+          else {
+            entries.splice(position + 1).forEach(function(old){ historyBytes -= old.bytes; });
+            entries.push(entry); position++;
+          }
+          historyBytes += bytes;
+          while (entries.length > 30 || historyBytes > 131072) {
+            var remove = position > 0 ? 0 : entries.length - 1;
+            historyBytes -= entries[remove].bytes; entries.splice(remove, 1);
+            if (remove < position) position--;
+          }
+        }
+        function goHistory(delta){
+          delta = Number(delta || 0);
+          if (!Number.isFinite(delta)) return;
+          delta = Math.trunc(delta);
+          if (!delta) { requestNavigation(entries[position].url); return; }
+          var next = position + delta;
+          if (next < 0 || next >= entries.length) return;
+          position = next;
+          var state = JSON.parse(entries[position].json);
+          try {
+            var event = typeof window.PopStateEvent === "function" ? new window.PopStateEvent("popstate", { state: state }) : new window.Event("popstate");
+            if (!("state" in event)) Object.defineProperty(event, "state", { value: state });
+            window.dispatchEvent(event);
+          } catch(ignored){}
+        }
+        var virtualHistory = { pushState: function(state, title, url){ storeHistory(state, url, false); }, replaceState: function(state, title, url){ storeHistory(state, url, true); },
+          go: goHistory, back: function(){ goHistory(-1); }, forward: function(){ goHistory(1); }, scrollRestoration: "auto" };
+        Object.defineProperties(virtualHistory, { state: { get: function(){ return JSON.parse(entries[position].json); } }, length: { get: function(){ return entries.length; } } });
+        var virtualLocation = { assign: requestNavigation, replace: requestNavigation, reload: function(){ requestNavigation(entries[position].url); }, toString: function(){ return entries[position].url; } };
+        Object.defineProperty(virtualLocation, "href", { get: function(){ return entries[position].url; }, set: requestNavigation });
+        ["origin", "protocol", "host", "hostname", "port", "pathname", "search", "hash"].forEach(function(name){
+          Object.defineProperty(virtualLocation, name, { get: function(){ return new URL(entries[position].url)[name]; } });
+        });
+        var methodCache = Object.create(null);
+        var receiverMethods = /^(?:getComputedStyle|getSelection|matchMedia|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback|addEventListener|removeEventListener|dispatchEvent|setTimeout|clearTimeout|setInterval|clearInterval|scroll|scrollTo|scrollBy|focus|blur|atob|btoa|postMessage|fetch|structuredClone)$/;
+        var routingWindow = new Proxy(window, {
+          get: function(target, name){
+            if (name === "location") return virtualLocation;
+            if (name === "history") return virtualHistory;
+            var value = Reflect.get(target, name, target);
+            if (typeof name === "string" && receiverMethods.test(name) && typeof value === "function") {
+              var cached = methodCache[name];
+              if (!cached || cached.original !== value) methodCache[name] = { original: value, bound: value.bind(target) };
+              return methodCache[name].bound;
+            }
+            return value; // Constructors/prototypes and page-defined functions keep their identity.
+          },
+          set: function(target, name, value){ if (name === "location") { requestNavigation(value); return true; } if (name === "history") return false; return Reflect.set(target, name, value, target); }
+        });
+        Object.defineProperty(document, "defaultView", { configurable: true, value: routingWindow });
+      }
+    }
+  } catch(ignored){}
+  function send(status){
+    if (lastStatus === status) return;
+    lastStatus = status;
+    try { parent.postMessage({ gm: "explorer", type: "runtime-status", url: PAGE_URL, status: status, storage: memory ? "memory" : "native", errors: errors }, "*"); } catch(error){}
+  }
+  function hasContent(){
+    var body = document.body;
+    if (!body) return false;
+    if (String(body.innerText || "").trim().length >= 2) return true;
+    var media = body.querySelectorAll("img,svg,canvas,video,iframe");
+    for (var i = 0; i < media.length && i < 100; i++) {
+      if (media[i].closest("[data-gm-clip-ui]")) continue;
+      var box = media[i].getBoundingClientRect();
+      if (box.width > 16 && box.height > 16) return true;
+    }
+    return false;
+  }
+  function inspect(){ try { if (hasContent()) send("ready"); else if (settled) send(errors ? "error" : "blank"); } catch(error){} }
+  function recordError(){ errors = Math.min(10, errors + 1); if (settled) inspect(); }
+  window.addEventListener("error", recordError, true);
+  window.addEventListener("unhandledrejection", recordError);
+  window.addEventListener("load", inspect, { once: true });
+  send("loading");
+  setTimeout(inspect, 600); setTimeout(inspect, 1800);
+  setTimeout(function(){ settled = true; inspect(); }, 7000);
+  if (typeof MutationObserver !== "undefined" && document.documentElement) {
+    var scheduled = false;
+    var observer = new MutationObserver(function(){
+      if (scheduled) return; scheduled = true;
+      setTimeout(function(){ scheduled = false; inspect(); }, 250);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    setTimeout(function(){ observer.disconnect(); }, 30000);
+  }
+})();
+</script>`;
+}
+
+function workerRegistrationScript(src, base) {
+  try { return /\/(?:registerSW|register-sw|registerServiceWorker|service-worker-register)(?:[.-][\w-]+)?\.m?js$/i.test(new URL(src, base).pathname); }
+  catch { return false; }
 }
 
 // ---------- Canlı Önizleme Köprü Betiği (iframe içinde çalışır, origin: null) ----------
@@ -1455,6 +1643,8 @@ function explorerBridgeScript(pageUrl) {
         var clone = document.documentElement.cloneNode(true);
         var br = clone.querySelector('script[data-gm-explorer-bridge]');
         if (br) br.remove();
+        var compatibility = clone.querySelector('script[data-gm-explorer-compat]');
+        if (compatibility) compatibility.remove();
         var ui = clone.querySelector('[data-gm-clip-ui]');
         if (ui) ui.remove();
         var liveMeta = collectLiveMeta();
@@ -1514,8 +1704,8 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   // Frame-busting ve ağır tracker scriptlerini canlı önizlemeden de temizle
   h = h.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrStr, body) => {
     const a = attrs("<script " + attrStr + ">");
-    if (a.src && TRACKER_URL.test(a.src)) return "";
-    if (!a.src && (TRACKER_INLINE.test(body) || FRAME_BUST.test(body))) return "";
+    if (a.src && (TRACKER_URL.test(a.src) || workerRegistrationScript(a.src, base))) return "";
+    if (!a.src && (TRACKER_ONLY_INLINE.test(body) || FRAME_BUST.test(body))) return "";
     return full;
   });
 
@@ -1548,9 +1738,10 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   });
 
   const baseInsert = `<base href="${escHtml(base)}">`;
+  const compatibility = explorerCompatibilityScript(finalUrl);
   const bridge = explorerBridgeScript(finalUrl);
-  if (/<head\b[^>]*>/i.test(h)) h = h.replace(/<head\b[^>]*>/i, (m) => m + baseInsert);
-  else h = baseInsert + h;
+  if (/<head\b[^>]*>/i.test(h)) h = h.replace(/<head\b[^>]*>/i, (m) => m + baseInsert + compatibility);
+  else h = baseInsert + compatibility + h;
 
   if (/<\/body>/i.test(h)) h = h.replace(/<\/body>/i, () => bridge + "</body>");
   else h += bridge;
@@ -1819,7 +2010,7 @@ export async function capturePage(targetUrl, {
       .trim();
 
   let h = raw
-    .replace(/<script\b[^>]*data-gm-explorer-bridge[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*data-gm-explorer-(?:bridge|compat)[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<script\b[^>]*\bid\s*=\s*["'](?:__NEXT_DATA__|__NUXT_DATA__)["'][^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<!--(?![\s\S]*?ÖZET:)[\s\S]*?-->/g, "")

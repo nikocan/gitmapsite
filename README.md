@@ -1,5 +1,14 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Sohbetten Web ve Görsel Önizleme (v8.3.2)
+
+- **Nerede?** `server/studio-web-research.mjs`, `server/flow-research.mjs`, `server/web-reference.mjs`, `/api/ai/copilot`, `/api/ai/generate`, `/api/ai/plan`; `spectrum/studio-web-intent.js`, `seven-studio.js`, `seven-pages.js` ve `right-web-panel.js`.
+- **Ne yapar?** Sohbetteki site adresini doğrudan okur; web ve görsel araştırmasını seçilen dil modelinden bağımsız yapar. Kaynak verisini modele talimatlardan ayrı verir, sonucu yanıt akışı sürerken Stüdyo'nun Web çalışma alanında açar. Arama sonucunun ilk sayfası veya ilk görseli önizlenir; kaynak kartları uygulama içinde açılır. Açık proje, taslak ve Git dalı araştırma nedeniyle değiştirilmez. Kaynak almak veya tasarımı projeye uygulamak mevcut aktarım eylemleriyle yapılır.
+- **Arama sağlayıcıları:** `BRAVE_SEARCH_API_KEY` varsa Brave; yoksa ya da geçici olarak kullanılamıyorsa web için DuckDuckGo'nun herkese açık HTML araması, görseller için kaynak ve lisans bilgisiyle Wikimedia Commons kullanılır. Bir sağlayıcı doğrulama ister veya erişimi engellerse sonuç uydurulmaz. Anahtarsız görsel aramasının kapsamı Commons'tır.
+- **Canlı önizleme:** `server/web-explorer.mjs`, güvenli çerçevede depolama erişimi yüzünden duran sitelere yalnız o çerçeveye ait geçici bellek sağlar. `document.defaultView` kullanan SPA yönlendiricileri kaynak sitenin yoluyla ve sınırlı bir sanal geçmişle başlatılır; gerçek tarayıcı adresi ve origin değişmez. Service worker kurulmaz; `allow-same-origin` açılmaz. Görünür içerik oluşmayan sayfa sessizce boş bırakılmaz; önizleme uyarısı ve yeniden deneme sunulur. Sonradan yüklenen içerik uyarıyı kaldırır.
+- **Sınırlar:** Doğrudan sayfa/görsel okumak giriş gerektirir; anahtar sözcük araması misafire açıktır. Özel ağ, kullanıcı adı/parola içeren URL ve yönlendirmeler mevcut DNS/URL denetiminden geçer. Sorgu, süre, yanıt boyutu ve eşzamanlı istekler sınırlıdır. "Web araması yapma" gibi tercihler korunur. JavaScript ile oluşan içeriğin yalnız başlık/açıklaması okunabildiyse bu durum belirtilir. İptal veya proje değişiminden gelen eski sonuçlar önizlemeyi değiştirmez.
+- **Testler:** `node --test server/flow-research.test.mjs server/web-reference.test.mjs server/web-explorer.test.mjs server/studio-web-research.test.mjs server/copilot-web-research.test.mjs server/studio-web-handoff.test.mjs server/studio-web-preview.test.mjs`, `node --test server/*.test.mjs`, `node tools/rules-check.mjs origin/develop HEAD`.
+
 ## Günlük Fikir Laboratuvarı (v8.2.0)
 
 - **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs` ve `spectrum/daily-ideas.js`.

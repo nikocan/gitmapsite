@@ -60,6 +60,26 @@
     return sources;
   }
 
+  function researchImages(result) {
+    const seen = new Set();
+    return (Array.isArray(result?.images) ? result.images : []).filter(item => {
+      const url = webLink(item?.url);
+      if (!url || seen.has(url)) return false;
+      seen.add(url); return true;
+    }).slice(0, 12);
+  }
+
+  function researchSummary(result) {
+    const sources = cleanSources(result?.sources), images = researchImages(result);
+    const error = typeof result?.error === "string" ? result.error.trim().slice(0, 600) : "";
+    const warning = typeof result?.warning === "string" ? result.warning.trim().slice(0, 600) : "";
+    const summary = error || (images.length
+      ? "Aramada " + images.length + " görsel" + (sources.length ? " ve " + sources.length + " kaynak" : "") + " buldum."
+      : sources.length ? "Aramada " + sources.length + " kaynak buldum. İlk sonuç " + sources[0].title + "."
+      : "Aramada sonuç bulamadım.");
+    return [summary, warning !== error ? warning : ""].filter(Boolean).join(" ");
+  }
+
   const isDesignDecision = item => /:(?:design-direction|design-skills|design-expertise)$/.test(item?.id || "");
   function designDecisions(entries) {
     return (entries || []).filter(item => item?.status === "completed" && item.text && isDesignDecision(item));
@@ -132,22 +152,38 @@
       </dl></details>`;
     }
 
-    function ResearchSources({ result, onSave, onRemove, saved = [], heading = "Kaynaklar" }) {
+    function ResearchSources({ result, onSave, onRemove, onOpen, saved = [], heading = "Kaynaklar" }) {
       if (!result) return null;
-      const sources = cleanSources(result.sources, onRemove ? 30 : 6);
+      const images = researchImages(result);
+      const sources = cleanSources([...(Array.isArray(result.sources) ? result.sources : []),
+        ...images.map(image => ({ url: image.sourceUrl, title: image.title || "Görsel kaynağı" }))], onRemove ? 30 : 6);
+      const error = typeof result.error === "string" ? result.error.trim().slice(0, 600) : "";
+      const warning = typeof result.warning === "string" ? result.warning.trim().slice(0, 600) : "";
       return html`<section class="gm-flow-sources" aria-label=${heading}>
         <header><h3>${heading}</h3>${result.provider && html`<small>${result.provider}</small>`}</header>
+        ${error && html`<p role="alert">${error}</p>`}
+        ${warning && warning !== error && html`<p role="status">${warning}</p>`}
+        ${images.length > 0 && html`<p>${images.length} görsel bulundu.</p>`}
         ${sources.length ? html`<ul>${sources.map(source => {
           const stored = saved.some(item => item.url === source.url);
+          const attribution = [...new Set(images.filter(image => webLink(image.sourceUrl) === source.url)
+            .flatMap(image => [image.credit, image.license]).filter(value => typeof value === "string" && value.trim())
+            .map(value => value.trim().slice(0, 180)).filter(value => value !== source.snippet))].join(" · ");
           return html`<li key=${source.url}><div>
-            <a href=${source.url} target="_blank" rel="noopener noreferrer">${source.title}</a>
+            <a href=${source.url} onClick=${event=>{
+              if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+              event.preventDefault();
+              if(onOpen)onOpen(source);
+              else global.dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:source.url}}));
+            }}>${source.title}</a>
             <small>${new URL(source.url).hostname}</small>
             ${source.snippet && html`<p>${source.snippet}</p>`}
+            ${attribution && html`<small>${attribution}</small>`}
           </div>
           ${onRemove && html`<button type="button" aria-label=${source.title + " kaydını kaldır"} onClick=${() => onRemove(source)}>Kaldır</button>`}
           ${onSave && html`<button type="button" aria-label=${source.title + (stored ? " kaydedildi" : " kaydet")} disabled=${stored} onClick=${() => onSave(source)}>${stored ? "Kaydedildi" : "Kaydet"}</button>`}
           </li>`;
-        })}</ul>` : html`<p>Bu sorguda kaynak bulunamadı. Daha kısa bir terimle tekrar ara.</p>`}
+        })}</ul>` : !error && !images.length && html`<p>Bu sorguda kaynak bulunamadı. Daha kısa bir terimle tekrar ara.</p>`}
         ${result.provider && html`<${ToolGuide} entries=${["search"]} summary="Web araştırması nasıl çalışır?"/>`}
       </section>`;
     }
@@ -177,5 +213,5 @@
     return { WorkJournal, ToolGuide, ResearchSources, FlowImages };
   }
 
-  global.GitmappWorkJournal = { makeComponents, journalRows, designDecisions, researchQuery, cleanSources, imageLink, webLink };
+  global.GitmappWorkJournal = { makeComponents, journalRows, designDecisions, researchQuery, researchSummary, cleanSources, imageLink, webLink };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -373,6 +373,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [error, setError] = useState("");
     const [errorStatus, setErrorStatus] = useState(0);
     const [livePage, setLivePage] = useState(null);
+    const [runtimeStatus, setRuntimeStatus] = useState(null);
     const [referencePicking, setReferencePicking] = useState(false);
     const [reference, setReference] = useState(null);
     const [referenceGoal, setReferenceGoal] = useState("");
@@ -406,6 +407,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const stageRef = useRef(null);
     const pendingSnapRef = useRef(null);
     const [results, setResults] = useState(null);
+    const [searchImage, setSearchImage] = useState(null);
     const [showResults,setShowResults] = useState(false);
     const [reader,setReader] = useState(null);
     const [scope,setScope] = useState("auto");
@@ -470,26 +472,47 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       } catch(err) {toast?.(err.message);}
       finally {setSavingStudio(false);}
     }
+    async function displayResearch(value, autoPreview = true) {
+      const research = window.GitmappStudioWeb?.normalizeResearch(value);
+      if (!research) return false;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      clearTimeout(readTimer.current); pendingRead.current = null;
+      closeReference(); changeReferencePicking(false);
+      setBusy(false); setError(""); setErrorStatus(0); setReader(null);
+      setTypedUrl(research.query || research.url);
+      setResults({ ...research, loading: false });
+      setSearchImage(research.images[0] || null);
+      setShowResults(true);
+      if (research.error || research.kind === "images") return true;
+      const target = normalizeUrl(research.url || research.sources[0]?.url);
+      if (autoPreview && target) await loadPage(target);
+      return true;
+    }
     async function navigate(raw, ...args) {
+      if (args[0] && typeof args[0] === "object" && args[0].research)
+        return displayResearch(args[0].research, args[0].autoPreview !== false);
       const query = String(raw||"").trim();
-      if (normalizeUrl(query)) return loadPage(query,...args);
-      if (!query || /^[a-z][a-z0-9+.-]*:|^\/\/|[^\s]+@[^\s]+/i.test(query)) {
+      const direct = normalizeUrl(query);
+      const directImage = direct && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(direct).pathname);
+      if (direct && !directImage) return loadPage(query,...args);
+      if (!query || !directImage && /^[a-z][a-z0-9+.-]*:|^\/\/|[^\s]+@[^\s]+/i.test(query) && !/^site:[\w.-]+\s+\S/i.test(query)) {
         return toast?.("Herkese açık bir web adresi veya arama sözcükleri yaz.");
       }
+      const type = directImage || window.GitmappStudioWeb?.detectIntent(query)?.kind === "images" ? "images" : "web";
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       clearTimeout(readTimer.current);pendingRead.current=null;
       setTypedUrl(query);setShowResults(true);setReader(null);
-      setResults({query,sources:[],loading:true});setBusy(true);setError("");
+      setResults({query,sources:[],images:[],loading:true});setSearchImage(null);setBusy(true);setError("");
       changeReferencePicking(false);
       try {
-        const res = await api("POST","/api/research/web",{query},ctrl.signal);
+        const res = await api("POST","/api/research/web",{query,type},ctrl.signal);
         if (abortRef.current !== ctrl || ctrl.signal.aborted) return;
-        const sources = (Array.isArray(res?.sources) ? res.sources : []).filter(s=>normalizeUrl(s?.url));
-        setResults({query,provider:res.provider,sources});
+        await displayResearch({ ...res, query, kind: type === "images" ? "images" : "search" });
       } catch(err) {
-        if (abortRef.current===ctrl && !ctrl.signal.aborted) setResults({query,sources:[],error:err.message});
+        if (abortRef.current===ctrl && !ctrl.signal.aborted) setResults({query,sources:[],images:[],error:err.message,status:err.status});
       } finally {
         if (abortRef.current===ctrl) {abortRef.current=null;setBusy(false);}
       }
@@ -601,6 +624,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           clearTimeout(readTimer.current);
           pendingRead.current = null;
           review(d, d.selected ? "Seçilen metin" : "Sayfa");
+        } else if (d.type === "runtime-status") {
+          if (normalizeUrl(d.url) !== normalizeUrl(livePage?.finalUrl)) return;
+          if (["loading", "ready", "blank", "error"].includes(d.status)) setRuntimeStatus(d.status);
         } else if (d.type === "ready") {
           if (d.title) setLivePage((prev) => (prev ? { ...prev, title: d.title } : prev));
           if (referencePicking) changeReferencePicking(true);
@@ -732,6 +758,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       setActiveUrl(url);
       setError("");
       setErrorStatus(0);
+      setRuntimeStatus(null);
       setEmbedFallback(useEmbed);
       setLivePage(null);
       if (pushHist || destination !== null) {
@@ -1489,9 +1516,26 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         ${showResults && results && html`<section class="gm-web-results" aria-label="Arama sonuçları">
           <div class="gm-web-row"><strong>${results.loading ? "Aranıyor…" : results.provider || "Web araması"} · ${results.query}</strong>
             <button type="button" onClick=${dismissSearch} aria-label="Aramayı kapat"><${Icon} n="x" s=${16}/></button></div>
-          ${results.provider==="Türkçe Vikipedi" && html`<p>Genel web araması bağlı değil. Yalnızca Türkçe Vikipedi sonuçları gösteriliyor.</p>`}
-          ${!results.loading && !results.sources.length && html`<p role="status">${results.error || "Sonuç bulunamadı. Başka sözcüklerle dene."}</p>`}
-          ${results.sources.map(source=>html`<div key=${source.url} class="gm-web-row">
+          ${results.warning && html`<p role="status">${results.warning}</p>`}
+          ${results.error && html`<p role="alert">${results.error}${results.status === 401 && html` <button type="button" onClick=${()=>openAuth?.("Web kaynağını açmak için giriş yap.")}>Giriş yap</button>`}</p>`}
+          ${!results.loading && !results.error && !results.sources.length && !results.images?.length && html`<p role="status">Sonuç bulunamadı. Başka sözcüklerle dene.</p>`}
+          ${results.kind === "images" && results.images?.length > 0 && html`<div class="gm-web-image-results">
+            ${searchImage && html`<figure class="gm-web-image-preview">
+              <img src=${searchImage.url} alt=${searchImage.title} referrerPolicy="no-referrer"/>
+              <figcaption><strong>${searchImage.title}</strong>
+                ${searchImage.sourceUrl && html`<button type="button" onClick=${()=>loadPage(searchImage.sourceUrl)}>Kaynak: ${cutHost(searchImage.sourceUrl)}</button>`}
+                ${(searchImage.license || searchImage.credit) && html`<small>${[searchImage.license,searchImage.credit].filter(Boolean).join(" · ")}</small>`}
+                <button type="button" onClick=${()=>openReference({imageUrl:searchImage.url,pageUrl:searchImage.sourceUrl,label:searchImage.title})}>Tasarımda kullan</button>
+              </figcaption>
+            </figure>`}
+            <div class="gm-web-image-grid" role="group" aria-label="Bulunan görseller">
+              ${results.images.map(item=>html`<button type="button" key=${item.url} aria-label=${item.title+" görselini önizle"} aria-pressed=${searchImage?.url===item.url} onClick=${()=>setSearchImage(item)}>
+                <img src=${item.thumbnail || item.url} alt=${item.title} loading="lazy" referrerPolicy="no-referrer"/>
+                <span>${item.title}</span>
+              </button>`)}
+            </div>
+          </div>`}
+          ${results.kind !== "images" && results.sources.map(source=>html`<div key=${source.url} class="gm-web-row">
             <button type="button" class="gm-web-result" onClick=${()=>loadPage(source.url)}>
               <small>${cutHost(source.url)}</small><strong>${source.title}</strong><span>${source.snippet}</span>
             </button>
@@ -1516,6 +1560,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               <div class="ag-reader-card" role="status" style=${{ width: "100%", marginBottom: 8 }}>
                 <h3>Web sayfası yükleniyor…</h3>
                 <p>${activeUrl} tüm stilleriyle hazırlanıyor.</p>
+              </div>
+            `}
+            ${livePage && !embedFallback && ["blank", "error"].includes(runtimeStatus) && html`
+              <div class="ag-reader-card ag-web-error" role="status" style=${{ width: "100%", marginBottom: 8 }}>
+                <h3>Site önizlemede görüntülenemedi</h3>
+                <p>Sayfa alındı ancak site önizleme içinde içerik oluşturamadı. Yeniden deneyebilir veya siteyi ayrı sekmede açabilirsin.</p>
+                <div class="ag-reader-actions">
+                  <button type="button" class="btn g s" onClick=${() => loadPage(activeUrl, false)}>Yeniden dene</button>
+                  <a class="btn g s" href=${activeUrl} target="_blank" rel="noopener noreferrer">Siteyi aç ↗</a>
+                </div>
               </div>
             `}
             ${embedFallback && activeUrl ? renderFrameBox(html`
@@ -1905,7 +1959,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (!open || tab !== "web" || panelIntent?.tab !== "web" || !panelIntent.url ||
           !webNavigation.current || lastNavigation.current === panelIntent.nonce) return;
       lastNavigation.current = panelIntent.nonce;
-      webNavigation.current(panelIntent.url);
+      webNavigation.current(panelIntent.url, panelIntent.research ? { research: panelIntent.research, autoPreview: true } : undefined);
     }, [open, tab, panelIntent]);
 
     const workBusy = WorkPanel ? WorkPanel.useWorkBusy() : false;

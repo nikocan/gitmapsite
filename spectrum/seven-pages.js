@@ -2270,17 +2270,21 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   const gs0=window.__gmStudio||{};const pj=gs0.acik?gs0.projeId||"taslak":"genel";const pjAd=gs0.acik?(gs0.baslik||gs0.icerik?.baslik||"Yeni proje"):"";
   LS.set("cpLast",[...(LS.get("cpLast",[])||[]),text.slice(0,300)].slice(-12));
   const next=[...R.current.msgs,{role:"user",content:text,...(selected?{quote:selected}:{}),voice:!!fromVoice,pj,pjAd,imgs:att.filter(a=>a.kind==="img").map(a=>a.thumb),files:att.filter(a=>a.kind==="file").map(a=>a.name)}];setMsgs(next);R.current.msgs=next;setBusy(true);R.current.busy=true;setLive("");let acc="",activities=[],replyModel="";const request=new AbortController();requestRef.current=request;const t0=Date.now();let first=0;const ttl=clTopic(text);setRun0({t0,ttl,think:null,research:query!==null});const thk=()=>Math.max(1,Math.round(((first||Date.now())-t0)/1000));
+  let webResultKey="";
+  const presentWebResearch=value=>{if(!active()||request.signal.aborted)return;const research=window.GitmappStudioWeb?.normalizeResearch(value);if(!research)return;const key=window.GitmappStudioWeb.resultKey(research);if(webResultKey===key)return;webResultKey=key;dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:research.url||research.query,research}}))};
   try{
    if(query!==null){
     const research=await queryWeb(query,request.signal);
     if(!active()||request.signal.aborted)throw new DOMException("Arama durduruldu","AbortError");
-    const summary=research.sources.length?"Aramada "+research.sources.length+" kaynak buldum. İlk sonuç "+research.sources[0].title+".":"Aramada sonuç bulamadım.";
+    presentWebResearch(research);
+    const summary=window.GitmappWorkJournal.researchSummary(research);
     const all=[...R.current.msgs,{role:"assistant",content:dotTurn?summary:"",research,run:t0,secs:Math.floor((Date.now()-t0)/1000)}];
     setMsgs(all);R.current.msgs=all;setRun0(null);setBusy(false);R.current.busy=false;
     if(dotTurn&&R.current.dot&&R.current.voice)await say(summary);
     relisten();return;
    }
    const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+    if(phase==="web-research"){presentWebResearch(event);return}
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
      if(typeof confirmed==="string"&&confirmed&&confirmed!==replyModel){replyModel=confirmed;setRun0(r=>r&&{...r,model:confirmed})}
@@ -2288,6 +2292,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
    if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.speakOn||R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();

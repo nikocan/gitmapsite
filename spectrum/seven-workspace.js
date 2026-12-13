@@ -1718,7 +1718,7 @@ async function apiStream0(path,body,onDelta,signal,onPhase){
  const rd=r.body.getReader();const dec=new TextDecoder();let buf="",final=null;
  while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
   while((i=buf.indexOf("\n\n"))>=0){const chunk=buf.slice(0,i);buf=buf.slice(i+2);const line=chunk.split("\n").find(l=>l.startsWith("data:"));if(!line)continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
-   if(ev.t==="delta")onDelta(ev.d);else if(ev.t==="job")onPhase?.("job:"+ev.id);else if(ev.t==="phase")onPhase?.(ev.phase);else if(ev.t==="activity")onPhase?.("activity",ev.event);else if(ev.t==="execution")onPhase?.("execution",ev.data);else if(ev.t==="done")final=ev;else if(ev.t==="error"){const e=new Error(ev.error);e.status=ev.status;e.execution=ev.execution;throw e}}}
+   if(ev.t==="delta")onDelta(ev.d);else if(ev.t==="job")onPhase?.("job:"+ev.id);else if(ev.t==="phase")onPhase?.(ev.phase,ev.data);else if(ev.t==="activity")onPhase?.("activity",ev.event);else if(ev.t==="execution")onPhase?.("execution",ev.data);else if(ev.t==="done")final=ev;else if(ev.t==="error"){const e=new Error(ev.error);e.status=ev.status;e.execution=ev.execution;throw e}}}
  if(!final){const e=new Error("Yanıt bağlantısı kesildi. İşin durumunu kontrol et.");e.status=0;e.net=true;throw e}crEvent(final);return final;
 }
 // Yalnız ilk çağrı işi başlatır; kopan akış aynı iş kimliğinden, sınırlı sayıda yeniden okunur.
@@ -1758,8 +1758,10 @@ function useFlowSources(scope,toast){
 }
 async function queryWeb(query,signal){
  track("preview_tool",{query:"web-research"});
- const result=await api("POST","/api/research/web",{query},signal);
- return {provider:String(result.provider||"").slice(0,60),sources:cleanSources(result.sources)};
+ const intent=window.GitmappStudioWeb?.detectIntent(query);
+ const type=intent?.kind==="images"?"images":"web";
+ const result=await api("POST","/api/research/web",{query:intent?.kind==="images"&&intent.url?intent.url:query,type},signal);
+ return window.GitmappStudioWeb?.normalizeResearch({...result,query,kind:type==="images"?"images":"search"})||{query,provider:String(result.provider||"").slice(0,60),sources:cleanSources(result.sources)};
 }
 async function shareFlowFile(file,toast){
  try{

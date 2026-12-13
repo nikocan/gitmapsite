@@ -1,0 +1,99 @@
+(function (global) {
+  "use strict";
+
+  const clip = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
+  const fold = value => String(value || "").toLocaleLowerCase("tr").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
+  // Match the server permission boundary. "Tarama yap" is an affirmative
+  // request; the Turkish noun ending in -ma does not make it a refusal.
+  const NO_WEB = new RegExp([
+    /\b(?:acma|girme|bakma|erisme|gezme|baglanma|baglanmadan|kullanma|kullanmadan)\b/.source,
+    /\b(?:ziyaret\s+etme(?:den)?|baglanti\s+kurma(?:dan)?)\b/.source,
+    /\btarama\b(?!\s+(?:yap|baslat|gerceklestir)\w*)/.source,
+    /\b(?:arama|tarama|arastirma)(?:si|sini|yi|ni)?\s+(?:yapma|istemiyorum)\b/.source,
+    /\b(?:web|internet)(?:['’]?(?:i|e|ten|den|te|de))?\s+(?:kullanma|kullanmadan|olmadan)\b/.source,
+    /\b(?:do\s+not|don['’]?t|without)\s+(?:open|opening|visit|visiting|browse|browsing|search|searching)\b/.source,
+  ].join("|"), "i");
+
+  // Preview addresses use the same public-web boundary as research. The server
+  // validates DNS and redirects again before fetching any page or image.
+  function publicAddress(value) {
+    const raw = clip(value, 2001);
+    if (!raw || raw.length > 2000 || /\s/.test(raw)) return "";
+    try {
+      const url = new URL(/^[a-z][a-z+.-]*:\/\//i.test(raw) ? raw : "https://" + raw);
+      const host = url.hostname.replace(/\.$/, "").toLowerCase();
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port) return "";
+      if (!host.includes(".") || /(?:^|\.)(?:localhost|local|internal|test|invalid|onion)$/.test(host)) return "";
+      if (/^[\d.]+$/.test(host) || host.includes(":")) return "";
+      if (!/\.[a-z]{2,24}$/i.test(host)) return "";
+      return url.href;
+    } catch { return ""; }
+  }
+
+  function findAddress(text) {
+    const visible = String(text || "").replace(/```[\s\S]*?```|`[^`]*`/g, " ");
+    const candidates = visible.match(/https?:\/\/[^\s<>"'’]+|(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s<>"'’]*)?/gi) || [];
+    for (const candidate of candidates) {
+      const index = visible.indexOf(candidate);
+      if (index > 0 && /[@\w.-]/.test(visible[index - 1])) continue;
+      const raw = candidate.replace(/[)\]},.!?;:]+$/, "");
+      if (!raw.includes("/") && !/^https?:|^www\./i.test(raw) && /\.(?:[cm]?js|jsx|tsx?|css|json|md|html|txt|sql|sh|py|png|jpe?g|webp|gif|svg)$/i.test(raw)) continue;
+      const address = publicAddress(raw);
+      if (address) return address;
+    }
+    return "";
+  }
+
+  function detectIntent(value) {
+    const text = clip(value, 8000);
+    if (!text) return null;
+    const plain = fold(text).replace(/['’]/g, "");
+    if (NO_WEB.test(plain)) return null;
+    const url = findAddress(text);
+    const directImage = !!url && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(url).pathname);
+    const image = /\b(?:gorsel|resim|resm|fotograf|image|photo)(?:ler|leri|lerini|i|ini|s)?\b/.test(plain)
+      && /\b(?:ara|arastir|bul|goster|search|find)\b/.test(plain);
+    const search = /\b(?:web(?:de|den)?|internet(?:te|ten)?|google(?:da|dan)?|bing(?:de|den)?)\b.*\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|incele|search|find)\b/.test(plain)
+      || /\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain)
+      || /\b(?:nasil bir (?:web )?site|sitesini incele)\b/.test(plain)
+      || /^\/(?:arastir|ara|search)\s/.test(plain);
+    if (!url && !image && !search) return null;
+    const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|build|create|implement)\b/.test(plain);
+    return { kind: image || directImage ? "images" : url ? "page" : "search", query: directImage ? url : text.slice(0, 500), ...(url ? { url } : {}), inspectOnly: !changes };
+  }
+
+  function normalizeResearch(value) {
+    if (!value || typeof value !== "object") return null;
+    const query = clip(value.query, 500);
+    const url = publicAddress(value.url || value.page?.url);
+    const seen = new Set(), sources = [];
+    for (const source of (Array.isArray(value.sources) ? value.sources : Array.isArray(value.results) ? value.results : []).slice(0, 24)) {
+      const address = publicAddress(source?.url);
+      if (!address || seen.has(address)) continue;
+      seen.add(address);
+      sources.push({ url: address, title: clip(source.title, 180) || new URL(address).hostname, snippet: clip(source.snippet || source.description, 500) });
+      if (sources.length === 8) break;
+    }
+    const images = [], seenImages = new Set();
+    for (const item of (Array.isArray(value.images) ? value.images : []).slice(0, 24)) {
+      const imageUrl = publicAddress(item?.url || item?.imageUrl);
+      if (!imageUrl || seenImages.has(imageUrl)) continue;
+      seenImages.add(imageUrl);
+      images.push({ url: imageUrl, sourceUrl: publicAddress(item.sourceUrl), thumbnail: publicAddress(item.thumbnail), title: clip(item.title, 180) || "Web görseli",
+        ...(item.license ? { license: clip(item.license, 120) } : {}), ...(item.credit ? { credit: clip(item.credit, 180) } : {}) });
+      if (images.length === 12) break;
+    }
+    if (!query && !url && !sources.length && !images.length) return null;
+    const kind = ["page", "search", "images"].includes(value.kind) ? value.kind : images.length ? "images" : url ? "page" : "search";
+    return { query, kind, url, sources, images, provider: clip(value.provider, 80), error: clip(value.error, 600), warning: clip(value.warning, 600),
+      ...(Number.isInteger(value.status) ? { status: value.status } : typeof value.status === "string" ? { status: clip(value.status, 80) } : {}), requestId: clip(value.requestId, 120),
+      ...(value.page && publicAddress(value.page.url) ? { page: value.page } : {}) };
+  }
+
+  function resultKey(value) {
+    return value.requestId || JSON.stringify([value.kind, value.url, value.query, value.sources.map(item => item.url), value.images.map(item => item.url), value.error, value.warning, value.status]);
+  }
+
+  global.GitmappStudioWeb = { publicAddress, findAddress, detectIntent, normalizeResearch, resultKey };
+})(window);

@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const helperSource = readFileSync(new URL("../spectrum/studio-web-intent.js", import.meta.url), "utf8");
+const studioSource = readFileSync(new URL("../spectrum/seven-studio.js", import.meta.url), "utf8");
+const window = {};
+vm.runInNewContext(helperSource, { window, URL });
+const web = window.GitmappStudioWeb;
+vm.runInNewContext(readFileSync(new URL("../spectrum/work-journal.js", import.meta.url), "utf8"), { window, URL });
+
+test("website questions, bare addresses and Turkish domain suffixes trigger page research", () => {
+  for (const text of ["www.terapika.com.tr nasıl bir site", "terapika.com.tr", "https://terapika.com.tr'yi incele", "(https://terapika.com.tr). Bu site nasıl?"]) {
+    const intent = web.detectIntent(text);
+    assert.equal(intent.kind, "page", text);
+    assert.match(intent.url, /^https:\/\/(?:www\.)?terapika\.com\.tr\/$/, text);
+    assert.equal(intent.inspectOnly, true, text);
+  }
+});
+
+test("image and natural web searches are distinct from generation and project edits", () => {
+  assert.equal(web.detectIntent("kozmetik ambalaj görselleri ara").kind, "images");
+  assert.equal(web.detectIntent("bana kahve resmi bul").kind, "images");
+  assert.equal(web.detectIntent("kozmetik ambalaj resimlerini bul").kind, "images");
+  assert.equal(web.detectIntent("webde yeni tasarım örnekleri ara").kind, "search");
+  assert.equal(web.detectIntent("örnek web sitelerini bul").kind, "search");
+  assert.equal(web.detectIntent("Terapika nasıl bir site").kind, "search");
+  assert.equal(web.detectIntent("https://example.com referansıyla yeni site oluştur").inspectOnly, false);
+  for (const text of ["Merhaba", "hataları bul", "yeni kahve görseli oluştur", "server.mjs dosyasını incele", "Destek adresi bilgi@example.com", "`https://example.com` kodu düzelt", "webde arama yapma"]) {
+    assert.equal(web.detectIntent(text), null, text);
+  }
+});
+
+test("an explicit instruction not to visit or search suppresses automatic browsing", () => {
+  for (const text of [
+    "https://example.com adresini açma, yalnızca alan adını değerlendir",
+    "example.com’u ziyaret etme",
+    "Web’e girme, example.com alan adını değerlendir",
+    "Bu web sitesini açma: example.com",
+    "example.com için internet araması yapma",
+    "example.com için web araştırması yapma",
+    "Do not visit https://example.com; evaluate the domain name only",
+    "Do not open https://example.com",
+    "Don't visit https://example.com",
+    "Don’t search for example.com",
+    "Evaluate example.com without opening it",
+    "İnternete bağlanmadan example.com alan adını değerlendir",
+    "Web kullanmadan example.com alan adını değerlendir",
+    "example.com adresini tarama",
+    "https://images.example.com/photo.png adresini açma",
+  ]) assert.equal(web.detectIntent(text), null, text);
+});
+
+test("affirmative Turkish scanning and research requests keep their inspection intent", () => {
+  for (const text of ["Web üzerinde tarama yap", "Web üzerinde tarama başlat", "İnternette tarama gerçekleştir", "İnternette araştırma yap"]) {
+    const intent = web.detectIntent(text);
+    assert.equal(intent?.kind, "search", text);
+    assert.equal(intent.inspectOnly, true, text);
+  }
+});
+
+test("direct raster image addresses route to verified image research with the URL as query", () => {
+  for (const ext of ["png", "jpg", "jpeg", "webp", "gif", "avif"]) {
+    const url = `https://images.example.com/asset.${ext}?size=large`;
+    const result = web.detectIntent(url + " görselini incele");
+    assert.equal(result.kind, "images", ext);
+    assert.equal(result.query, url, ext);
+    assert.equal(result.url, url, ext);
+  }
+  assert.equal(web.detectIntent("images.example.com/photo.PNG").kind, "images");
+  assert.equal(web.detectIntent("https://example.com/page?file=photo.png").kind, "page");
+});
+
+test("research handoff preserves provider status, fallback warnings and image attribution", () => {
+  const normalized = web.normalizeResearch({
+    query: "kahve", kind: "images", status: 401, warning: "Birincil sağlayıcı yanıt vermedi.",
+    images: [{ url: "https://images.example.com/photo.jpg", sourceUrl: "https://example.com/credits/photo", thumbnail: "https://thumbs.example.com/photo.jpg", title: "Kahve", license: "CC BY-SA 4.0", credit: "Fotoğrafçı" }],
+  });
+  assert.equal(normalized.status, 401);
+  assert.equal(normalized.warning, "Birincil sağlayıcı yanıt vermedi.");
+  assert.equal(normalized.images[0].sourceUrl, "https://example.com/credits/photo");
+  assert.equal(normalized.images[0].thumbnail, "https://thumbs.example.com/photo.jpg");
+  assert.equal(normalized.images[0].license, "CC BY-SA 4.0");
+  assert.equal(normalized.images[0].credit, "Fotoğrafçı");
+  assert.equal(web.normalizeResearch({ query: "kahve", status: "search-results" }).status, "search-results");
+});
+
+test("only public HTTP web addresses survive the handoff", () => {
+  for (const address of ["https://name:password@example.com/", "https://127.0.0.1/", "http://[::1]/", "https://host.internal/", "https://example.com:8443/", "javascript:alert(1)", "data:text/html,test", "http://localhost/"]) {
+    assert.equal(web.publicAddress(address), "", address);
+  }
+  const result = web.normalizeResearch({ query: "örnek", kind: "images", sources: [
+    { url: "https://example.com", title: "Örnek" }, { url: "https://example.com/", title: "Tekrar" },
+    { url: "https://localhost/", title: "İç ağ" }, { url: "javascript:alert(1)", title: "Betik" },
+  ], images: [
+    { url: "https://images.example.com/1.jpg", sourceUrl: "https://example.com", title: "Fotoğraf" },
+    { url: "http://127.0.0.1/private.png" }, { url: "data:image/png;base64,AAAA" },
+  ] });
+  assert.equal(result.sources.length, 1);
+  assert.equal(result.images.length, 1);
+  assert.equal(result.images[0].sourceUrl, "https://example.com/");
+});
+
+function extract(start, end) {
+  const begin = studioSource.indexOf(start), finish = studioSource.indexOf(end, begin + start.length);
+  assert.ok(begin >= 0 && finish > begin, start);
+  return studioSource.slice(begin, finish);
+}
+
+const result = {
+  requestId: "request-42", kind: "page", query: "www.terapika.com.tr nasıl bir site", url: "https://www.terapika.com.tr/",
+  sources: [{ url: "https://www.terapika.com.tr/", title: "Terapika", snippet: "Kaynak içeriği" }],
+};
+
+function handoff() {
+  const project = { html: "<main>Çalışan proje</main>", title: "Açık proje", gitContext: { repo: "owner/project", name: "develop" }, draft: "Önceki taslak", media: [] };
+  const calls = [], states = {}, events = [];
+  const context = {
+    window, URL, account: "user", sceneKey: "scene-1", renderEpoch: 3,
+    epoch: { current: 3 }, detachRef: { current: false }, abortRef: { current: null },
+    stRef: { current: project }, studioSceneKey: () => "scene-1", webResearchSeen: { current: null }, pendingWebOpen: { current: null },
+    webExplorer: { current: (...args) => calls.push(args) }, setWebPending: value => { states.pending = value; },
+    revealOutput: value => { states.output = value; }, track: (...args) => events.push(args),
+    React: { useLayoutEffect: fn => { states.flush = fn; } }, toast: value => events.push(["toast", value]),
+  };
+  const code = extract(" function beginWebResearch(intent)", " function acceptWebMedia(image)");
+  vm.createContext(context);
+  const functions = vm.runInContext(code + "\n({beginWebResearch,acceptWebResearch,openStudioWeb,flushWebOpen})", context);
+  return { ...functions, context, project, calls, states, events };
+}
+
+test("streamed research opens the Studio workspace without overwriting the project or draft", () => {
+  const { beginWebResearch, acceptWebResearch, project, calls, states } = handoff();
+  const previous = JSON.stringify(project);
+  assert.equal(beginWebResearch(web.detectIntent(result.query)), true);
+  assert.equal(states.output, "web");
+  assert.equal(calls.length, 0, "opening the pending workspace must not duplicate search requests");
+  assert.equal(acceptWebResearch(result), true);
+  assert.equal(states.pending, null);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], result.url);
+  assert.equal(calls[0][1].autoPreview, true);
+  assert.equal(calls[0][1].research.sources[0].title, "Terapika");
+  assert.equal(JSON.stringify(project), previous);
+});
+
+test("the same streamed and final research opens once; a new request may reload", () => {
+  const { acceptWebResearch, calls } = handoff();
+  assert.equal(acceptWebResearch(result), true);
+  assert.equal(acceptWebResearch({ ...result }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(acceptWebResearch({ ...result, requestId: "request-43" }), true);
+  assert.equal(calls.length, 2);
+});
+
+test("a cold Studio queues the URL until the explorer mounts without losing metadata", () => {
+  const { acceptWebResearch, openStudioWeb, flushWebOpen, context, calls } = handoff();
+  const navigate = context.webExplorer.current;
+  context.webExplorer.current = null;
+  assert.equal(openStudioWeb("https://example.com"), true);
+  assert.equal(acceptWebResearch(result), true);
+  assert.equal(calls.length, 0);
+  context.webExplorer.current = navigate;
+  assert.equal(flushWebOpen(), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], result.url);
+  assert.equal(calls[0][1].research.requestId, result.requestId);
+  assert.equal(flushWebOpen(), false);
+});
+
+test("cancelling a queued preview remains effective after the conversation controller clears", () => {
+  const { acceptWebResearch, flushWebOpen, context, calls } = handoff();
+  const navigate = context.webExplorer.current;
+  context.webExplorer.current = null;
+  const signal = { aborted: false };
+  context.abortRef.current = { signal };
+  assert.equal(acceptWebResearch(result), true);
+  signal.aborted = true;
+  context.abortRef.current = null;
+  context.webExplorer.current = navigate;
+  assert.equal(flushWebOpen(), false);
+  assert.equal(calls.length, 0);
+});
+
+test("late, detached or cancelled responses cannot switch the active workspace", () => {
+  for (const stale of [
+    context => { context.epoch.current++; },
+    context => { context.detachRef.current = true; },
+    context => { context.abortRef.current = { signal: { aborted: true } }; },
+    context => { context.studioSceneKey = () => "another-scene"; },
+  ]) {
+    const { acceptWebResearch, context, calls, states } = handoff();
+    stale(context);
+    assert.equal(acceptWebResearch(result), false);
+    assert.equal(calls.length, 0);
+    assert.equal(states.output, undefined);
+  }
+});
+
+test("image results and honest failure data use the same safe preview handoff", () => {
+  const { acceptWebResearch, calls } = handoff();
+  assert.equal(acceptWebResearch({ kind: "images", query: "kahve resimleri", images: [{ url: "https://images.example.com/coffee.jpg", sourceUrl: "https://example.com/coffee", title: "Kahve" }] }), true);
+  assert.equal(calls[0][1].research.images.length, 1);
+  assert.equal(acceptWebResearch({ kind: "search", query: "örnek", error: "Arama sağlayıcısına ulaşılamadı." }), true);
+  assert.equal(calls[1][1].research.error, "Arama sağlayıcısına ulaşılamadı.");
+  assert.equal(calls[1][1].research.sources.length, 0);
+});
+
+function submit(input, overrides = {}) {
+  const calls = [];
+  const context = {
+    window, input, atts: [], flowRefs: [], chatMode: false, requestMode: "build", focused: false, editing: false,
+    busy: false, todo: null, sceneWorking: false, plan: null, API_ON: true,
+    handleConversationTool: () => false, researchQuery: () => null, ensureModel: () => true, takeImages: () => ({}),
+    setInput: value => calls.push(["draft", value]), askStudio: value => calls.push(["ask", value]),
+    gen: () => calls.push(["build"]), isQuestion: () => false, PLAN_REQUEST: /planla/,
+    toast: value => calls.push(["toast", value]), ...overrides,
+  };
+  vm.runInNewContext(extract(" const submitInput=()=>{", " const send=e=>") + "\nsubmitInput();", context);
+  return calls;
+}
+
+test("web inspection and image searches route through research in build mode", () => {
+  for (const query of ["www.terapika.com.tr nasıl bir site", "https://example.com", "kahve görselleri ara"]) {
+    const calls = submit(query);
+    assert.equal(calls.filter(([kind]) => kind === "ask").length, 1, query);
+    assert.equal(calls.some(([kind]) => kind === "build"), false, query);
+  }
+  assert.equal(submit("https://example.com tasarımını temel alıp site oluştur").at(-1)[0], "build");
+  assert.equal(submit("https://example.com", { busy: true }).at(-1)[0], "toast");
+});
+
+test("Copilot manual research summaries count images and report real provider failures", () => {
+  const pages = readFileSync(new URL("../spectrum/seven-pages.js", import.meta.url), "utf8");
+  const begin = pages.indexOf("    const summary=window.GitmappWorkJournal.researchSummary(research);");
+  assert.ok(begin >= 0);
+  const expression = pages.slice(begin, pages.indexOf("\n", begin)) + "\nsummary";
+  const image = { url: "https://images.example.com/coffee.jpg", sourceUrl: "https://example.com/coffee", title: "Kahve" };
+  const summary = research => vm.runInNewContext(expression, { window, research });
+  assert.match(summary({ images: [image], sources: [] }), /1 görsel buldum/);
+  assert.doesNotMatch(summary({ images: [image], sources: [] }), /sonuç bulamadım/);
+  const partial = summary({ images: [image], sources: [], warning: "Birincil sağlayıcı yanıt vermedi." });
+  assert.match(partial, /1 görsel buldum/);
+  assert.match(partial, /Birincil sağlayıcı yanıt vermedi/);
+  assert.equal(summary({ sources: [], error: "Giriş yapman gerekiyor." }), "Giriş yapman gerekiyor.");
+  assert.equal(summary({ sources: [] }), "Aramada sonuç bulamadım.");
+});
+
+test("source cards retain errors and image attribution without repeating the gallery", () => {
+  const html = (strings, ...values) => ({ strings: Array.from(strings), values });
+  const { ResearchSources } = window.GitmappWorkJournal.makeComponents({ html, Icon: () => null });
+  const renderText = node => typeof node === "string" || typeof node === "number" ? String(node)
+    : Array.isArray(node) ? node.map(renderText).join("")
+    : node?.strings ? node.strings.map((part, index) => part + renderText(node.values[index])).join("") : "";
+  const functions = node => Array.isArray(node) ? node.flatMap(functions)
+    : typeof node === "function" ? [node] : node?.values ? node.values.flatMap(functions) : [];
+  const failed = renderText(ResearchSources({ result: { sources: [], error: "Arama sağlayıcısına ulaşılamadı." } }));
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /Arama sağlayıcısına ulaşılamadı/);
+  assert.doesNotMatch(failed, /Bu sorguda kaynak bulunamadı/);
+
+  const opened = [];
+  const card = ResearchSources({ result: { sources: [], warning: "Yedek sağlayıcı kullanıldı.", images: [
+    { url: "https://images.example.com/photo.jpg", sourceUrl: "https://example.com/attribution", title: "Fotoğraf", license: "CC BY-SA 4.0", credit: "Fotoğrafçı" },
+  ] }, onOpen: source => opened.push(source) });
+  const rendered = renderText(card);
+  assert.match(rendered, /1 görsel bulundu/);
+  assert.match(rendered, /Yedek sağlayıcı kullanıldı/);
+  assert.match(rendered, /CC BY-SA 4.0/);
+  assert.match(rendered, /Fotoğrafçı/);
+  assert.doesNotMatch(rendered, /Bu sorguda kaynak bulunamadı|<img/);
+  const open = functions(card).find(fn => fn.toString().includes("event.preventDefault"));
+  let prevented = false;
+  open({ preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(opened[0].url, "https://example.com/attribution");
+  open({ ctrlKey: true, preventDefault: () => assert.fail("Modified links keep browser behavior") });
+  assert.equal(opened.length, 1);
+});
+
+test("Studio completion persists natural web research with the assistant message", () => {
+  let state = { html: "<main>Mevcut proje</main>", msgs: [{ id: 7, role: "assistant", log: { running: true } }] };
+  const research = { query: "kahve", kind: "images", sources: [], images: [{ url: "https://example.com/coffee.jpg", license: "CC BY 4.0", credit: "Fotoğrafçı" }], warning: "Yedek sağlayıcı kullanıldı." };
+  const finish = extract("  const finish=(patch,content,err)=>", "  const record=(key)=>");
+  const callStart = studioSource.indexOf("   finish({research:result.webResearch,");
+  assert.ok(callStart >= 0);
+  const call = studioSource.slice(callStart, studioSource.indexOf("\n", callStart));
+  vm.runInNewContext(finish + "\n" + call, {
+    id: 7, start: Date.now(), log: { speed: {}, workspace: {} }, lastRetry: { current: null },
+    setSt: update => { state = update(state); }, reportRun: () => {},
+    result: { reply: "Kaynakları inceledim.", webResearch: research }, commit: undefined, message: "Kaynakları inceledim.",
+    curModel: "fixture", activityVerification: value => value, liveRef: { current: "" },
+  });
+  const restored = JSON.parse(JSON.stringify(state));
+  assert.equal(restored.html, "<main>Mevcut proje</main>");
+  assert.equal(restored.msgs[0].content, "Kaynakları inceledim.");
+  assert.equal(restored.msgs[0].log.running, false);
+  assert.equal(restored.msgs[0].research.kind, "images");
+  assert.equal(restored.msgs[0].research.images[0].license, "CC BY 4.0");
+  assert.equal(restored.msgs[0].research.warning, "Yedek sağlayıcı kullanıldı.");
+});

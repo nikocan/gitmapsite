@@ -39,7 +39,7 @@ function fixture(fetch) {
     get: fetch,
     now: () => time,
     searchKey: "",
-    searchFetch: async () => Response.json({query:{search:[]}})
+    searchFetch: async () => new Response('<div class="no-results">No results found</div>')
   });
   return {
     read: (url, user = {id:"reader"}) => handlers.get("/api/studio/web-reference")({user,body:{url}}),
@@ -119,8 +119,8 @@ test("makeFetcher truncate:true büyük HTML yanıtını EBIG yerine max baytta 
 
 test("web search is registered with a bounded guest budget and recovers next minute", async () => {
   const feature = fixture(() => { throw new Error("Reference fetch should not run"); });
-  for (let i = 0; i < 12; i++) assert.equal((await feature.search()).provider, "Türkçe Vikipedi");
+  for (let i = 0; i < 12; i++) assert.equal((await feature.search()).provider, "DuckDuckGo");
   await assert.rejects(feature.search(), {status:429});
   feature.advance();
-  assert.equal((await feature.search()).provider, "Türkçe Vikipedi");
+  assert.equal((await feature.search()).provider, "DuckDuckGo");
 });

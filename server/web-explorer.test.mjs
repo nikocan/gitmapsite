@@ -93,6 +93,174 @@ test("buildLiveProxyPage CSS'i gömer, tracker ve frame-buster betiklerini temiz
   assert.match(live.html, /data-gm-clip-ui/);
 });
 
+async function compatibilityFixture({ denied = true, text = "", srcdoc = false, sourceUrl = "https://example.com/" } = {}) {
+  const source = `<html><head><script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>`;
+  const result = await buildLiveProxyPage(source, sourceUrl, { get: mockFetcher({}) });
+  const script = result.html.match(/<script data-gm-explorer-compat="1">([\s\S]*?)<\/script>/)[1];
+  const handlers = {}, messages = [], timers = [];
+  let hostReads = 0, workerRegistrations = 0, nativeHistoryCalls = 0;
+  const parent = { postMessage: message => messages.push(message) };
+  Object.defineProperty(parent, "localStorage", { get() { hostReads++; throw new Error("Host storage must not be read"); } });
+  const existing = { getItem: () => "existing-value", setItem() {} };
+  class ElementConstructor {}
+  class PopStateEvent { constructor(type, options = {}) { this.type = type; this.state = options.state; } }
+  const nativeHistory = { pushState() { nativeHistoryCalls++; }, replaceState() { nativeHistoryCalls++; }, go() { nativeHistoryCalls++; } };
+  const window = { navigator: {},
+    location: Object.freeze({ href: srcdoc ? "about:srcdoc" : "https://native.example/path", pathname: srcdoc ? "srcdoc" : "/path", origin: srcdoc ? "null" : "https://native.example" }),
+    history: nativeHistory, HTMLElement: ElementConstructor, PopStateEvent, Array,
+    addEventListener(name, callback) { handlers[name] = callback; },
+    removeEventListener(name, callback) { if (handlers[name] === callback) delete handlers[name]; },
+    dispatchEvent(event) { handlers[event.type]?.(event); return true; },
+    getComputedStyle() { assert.equal(this, window); return { display: "block" }; },
+  };
+  const deniedAccess = () => { throw Object.assign(new Error("opaque origin"), { name: "SecurityError" }); };
+  for (const key of ["localStorage", "sessionStorage"]) Object.defineProperty(window, key, { configurable: true, get: denied ? deniedAccess : () => existing });
+  Object.defineProperty(window.navigator, "serviceWorker", { configurable: true, get: denied ? deniedAccess : () => ({ register() { workerRegistrations++; } }) });
+  const document = { documentElement: {}, defaultView: window, body: { innerText: text, querySelectorAll: () => [] } };
+  Object.defineProperty(document, "cookie", { get() { throw Object.assign(new Error("opaque cookie access"), { name: "SecurityError" }); } });
+  window.document = document;
+  vm.runInNewContext(script, { window, document, parent, URL, setTimeout: (callback, delay) => { timers.push({ callback, delay }); } });
+  return { window, document, handlers, messages, timers, existing, nativeHistory, hostReads: () => hostReads, workerRegistrations: () => workerRegistrations, nativeHistoryCalls: () => nativeHistoryCalls };
+}
+
+test("opaque-frame compatibility runs before app code, removes only worker registration helpers and keeps app scripts", async () => {
+  const source = `<html><head><script type="module" src="/assets/index-D_W7mg52.js"></script>
+    <script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>
+    <script src="/register-sw.abc123.js?v=1"></script>
+    <script>window.renderApp(); navigator.serviceWorker.register('/sw.js');</script>
+    </head><body><div id="root"></div></body></html>`;
+  const live = await buildLiveProxyPage(source, "https://terapika.com.tr/", { get: mockFetcher({}) });
+  assert.ok(live.html.indexOf('data-gm-explorer-compat="1"') < live.html.indexOf('/assets/index-D_W7mg52.js'));
+  assert.doesNotMatch(live.html, /src="\/registerSW\.js"|src="\/register-sw/);
+  assert.match(live.html, /window\.renderApp\(\); navigator\.serviceWorker\.register/);
+  assert.doesNotMatch(live.html, /allow-same-origin|document\.domain\s*=/);
+});
+
+test("denied Storage becomes isolated, bounded memory storage with methods and property syntax", async () => {
+  const first = await compatibilityFixture(), second = await compatibilityFixture();
+  const storage = first.window.localStorage;
+  storage.setItem("count", 2);
+  storage.name = "Terapika";
+  storage.setItem("", "empty key");
+  assert.equal(storage.getItem("count"), "2");
+  assert.equal(storage.name, "Terapika");
+  assert.equal(storage.length, 3);
+  assert.equal(storage.key(0), "count");
+  assert.equal(storage.key(2), "");
+  assert.equal(storage.key(30), null);
+  assert.deepEqual(Object.keys(storage), ["count", "name", ""]);
+  assert.equal(first.window.sessionStorage.getItem("count"), null);
+  assert.equal(second.window.localStorage.getItem("count"), null);
+  assert.equal(first.hostReads(), 0);
+  delete storage.name;
+  storage.removeItem("count");
+  assert.equal(storage.length, 1);
+  storage.clear();
+  assert.equal(storage.length, 0);
+  assert.throws(() => storage.setItem("large", "x".repeat(262144)), { name: "QuotaExceededError" });
+  assert.equal(storage.getItem("large"), null);
+  for (let i = 0; i < 256; i++) storage.setItem("key" + i, i);
+  assert.throws(() => storage.setItem("last", "overflow"), { name: "QuotaExceededError" });
+  assert.equal(storage.length, 256);
+  storage.clear();
+  storage.setItem("safe", "ok");
+  assert.equal(storage.getItem("safe"), "ok");
+});
+
+test("working native storage stays unchanged and preview workers cannot install or control an origin", async () => {
+  const frame = await compatibilityFixture({ denied: false, text: "Visible static page" });
+  assert.equal(frame.window.localStorage, frame.existing);
+  assert.equal(frame.window.sessionStorage, frame.existing);
+  assert.equal(frame.window.localStorage.getItem("key"), "existing-value");
+  const workers = frame.window.navigator.serviceWorker;
+  const registration = await workers.register("https://example.com/sw.js");
+  assert.equal(registration.active, null);
+  assert.equal(workers.controller, null);
+  assert.equal((await workers.getRegistrations()).length, 0);
+  assert.equal(await registration.unregister(), false);
+  assert.equal(frame.workerRegistrations(), 0);
+  frame.handlers.load();
+  assert.equal(frame.messages.at(-1).status, "ready");
+  assert.equal(frame.messages.at(-1).storage, "native");
+});
+
+test("empty/error previews report only generic runtime status and can recover when rendering appears", async () => {
+  const frame = await compatibilityFixture();
+  assert.equal(frame.messages[0].type, "runtime-status");
+  assert.equal(frame.messages[0].status, "loading");
+  frame.handlers.error({ message: "secret-token", filename: "https://example.com/private.js" });
+  frame.timers.find(timer => timer.delay === 7000).callback();
+  assert.equal(frame.messages.at(-1).status, "error");
+  assert.equal(frame.messages.at(-1).storage, "memory");
+  assert.equal(frame.messages.at(-1).errors, 1);
+  assert.doesNotMatch(JSON.stringify(frame.messages), /secret-token|private\.js/);
+  frame.document.body.innerText = "Terapika hizmetleri";
+  frame.handlers.load();
+  assert.equal(frame.messages.at(-1).status, "ready");
+  const blank = await compatibilityFixture();
+  blank.timers.find(timer => timer.delay === 7000).callback();
+  assert.equal(blank.messages.at(-1).status, "blank");
+});
+
+test("srcdoc supplies BrowserRouter with the source route while native Location, constructors and cookies stay unchanged", async () => {
+  const frame = await compatibilityFixture({ srcdoc: true, sourceUrl: "https://terapika.com.tr/" });
+  const view = frame.document.defaultView;
+  assert.notEqual(view, frame.window);
+  assert.equal(frame.window.location.href, "about:srcdoc");
+  assert.equal(frame.window.location.origin, "null");
+  assert.equal(frame.window.history, frame.nativeHistory);
+  assert.equal(view.HTMLElement, frame.window.HTMLElement);
+  assert.equal(view.Array, frame.window.Array);
+  assert.equal(Object.getPrototypeOf(view), Object.getPrototypeOf(frame.window));
+  assert.deepEqual(view.getComputedStyle({}), { display: "block" });
+  assert.throws(() => view.document.cookie, { name: "SecurityError" });
+  // BrowserRouter's observed contract: defaultView, history.state/replaceState,
+  // location fields, origin-based URL encoding and popstate notifications.
+  const routerLocation = () => ({ pathname: view.location.pathname, search: view.location.search, hash: view.location.hash, state: view.history.state });
+  view.history.replaceState({ idx: 0 }, "");
+  assert.match(routerLocation().pathname, /^\/$/);
+  assert.equal(new URL("/tedavi/masajlar", view.location.origin).href, "https://terapika.com.tr/tedavi/masajlar");
+  view.history.pushState({ idx: 1, usr: { tab: "services" } }, "", "/tedavi/masajlar?city=istanbul#list");
+  assert.equal(routerLocation().pathname, "/tedavi/masajlar");
+  assert.equal(routerLocation().search, "?city=istanbul");
+  assert.equal(routerLocation().hash, "#list");
+  const pops = [];
+  view.addEventListener("popstate", event => pops.push({ path: view.location.pathname, idx: event.state.idx }));
+  view.history.back();
+  view.history.forward();
+  assert.deepEqual(pops, [{ path: "/", idx: 0 }, { path: "/tedavi/masajlar", idx: 1 }]);
+  assert.equal(frame.nativeHistoryCalls(), 0);
+  assert.equal(frame.hostReads(), 0);
+  const native = await compatibilityFixture();
+  assert.equal(native.document.defaultView, native.window);
+});
+
+test("virtual history is bounded, returns isolated state snapshots and never changes to a foreign origin", async () => {
+  const frame = await compatibilityFixture({ srcdoc: true, sourceUrl: "https://terapika.com.tr/" });
+  const view = frame.document.defaultView;
+  for (let i = 0; i < 50; i++) view.history.pushState({ idx: i }, "", "/page/" + i);
+  assert.equal(view.history.length, 30);
+  for (let i = 0; i < 30; i++) view.history.pushState({ body: "x".repeat(9000) }, "", "/large/" + i);
+  assert.ok(view.history.length <= 8);
+  const snapshot = view.history.state;
+  snapshot.body = "mutated";
+  assert.equal(view.history.state.body.length, 9000);
+  const current = view.location.href, count = view.history.length;
+  assert.throws(() => view.history.pushState({ huge: "x".repeat(70000) }, "", "/too-big"), { name: "QuotaExceededError" });
+  assert.throws(() => view.history.pushState({ run() {} }, "", "/not-data"), { name: "DataCloneError" });
+  assert.throws(() => view.history.pushState({}, "", "https://different.example/path"), { name: "SecurityError" });
+  assert.throws(() => view.location.assign("javascript:alert(1)"), { name: "SecurityError" });
+  assert.throws(() => view.location.assign("https://user:secret@different.example/path"), { name: "SecurityError" });
+  assert.equal(view.history.length, count);
+  assert.equal(view.location.href, current);
+  view.location.assign("https://different.example/path");
+  assert.equal(frame.messages.at(-1).type, "nav");
+  assert.equal(frame.messages.at(-1).url, "https://different.example/path");
+  assert.equal(view.location.origin, "https://terapika.com.tr");
+  assert.equal(frame.window.location.href, "about:srcdoc");
+  assert.equal(frame.nativeHistoryCalls(), 0);
+});
+
 test("önizleme köprüsü çalışıyor ve şablon görseli seçimi bağlantıyı açmadan piksellerin adresini gönderiyor", async () => {
   const live = await buildLiveProxyPage(SAMPLE_HTML, "https://nova.example.com/", { get: mockFetcher({}) });
   const script = live.html.match(/<script data-gm-explorer-bridge="1">([\s\S]*?)<\/script>/)[1];

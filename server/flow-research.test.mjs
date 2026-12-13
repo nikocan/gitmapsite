@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import test from "node:test";
-import { registerFlowResearch } from "./flow-research.mjs";
+import { registerFlowResearch, searchWeb } from "./flow-research.mjs";
 import { publicUrl } from "./web-reference.mjs";
 
-function harness(fetcher, braveKey) {
+function harness(fetcher, braveKey, get) {
   let handler;
   let limits = 0, active = 0;
   registerFlowResearch({
@@ -19,9 +19,10 @@ function harness(fetcher, braveKey) {
     publicUrl,
     braveKey,
     fetcher,
+    get,
   });
   const res = new EventEmitter();
-  return { search: body => handler({ body, res }), res, hits: () => limits, active: () => active };
+  return { search: (body, user = { id: "reader" }) => handler({ body, res, user }), res, hits: () => limits, active: () => active };
 }
 
 test("configured web search sends only the query and returns distinct public source links", async () => {
@@ -47,16 +48,176 @@ test("configured web search sends only the query and returns distinct public sou
   assert.equal(app.active(), 0);
 });
 
-test("without a key, Turkish Wikipedia attribution and permanent links are explicit", async () => {
+const duckResults = `<html><div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fterapika.com.tr%2F&amp;rut=123">Terapika</a>
+<a class="result__snippet">Masaj ve <b>terapi</b> hizmetleri</a></div></html>`;
+
+test("without a key, real web results are read from DuckDuckGo and redirects are unwrapped", async () => {
+  const app = harness(async (url, options) => {
+    assert.equal(url.hostname, "html.duckduckgo.com");
+    assert.equal(url.searchParams.get("q"), "Terapika web sitesi");
+    assert.equal(options.headers["X-Subscription-Token"], undefined);
+    assert.equal(options.redirect, "error");
+    return new Response(duckResults + `<a class="result__a" href="http://127.0.0.1/private">Private</a>
+      <a class="result__a" href="javascript:alert(1)">Script</a><a class="result__a" href="https://terapika.com.tr/">Duplicate</a>`);
+  });
+  assert.deepEqual(await app.search({ query: "Terapika web sitesi", history: ["private"] }), {
+    provider: "DuckDuckGo",
+    sources: [{ url: "https://terapika.com.tr/", title: "Terapika", snippet: "Masaj ve terapi hizmetleri" }],
+  });
+});
+
+test("a failed configured provider falls back without leaking its key", async () => {
+  const seen = [];
+  const app = harness(async (url, options) => {
+    seen.push(url.hostname);
+    if (url.hostname === "api.search.brave.com") return new Response(null, { status: 503 });
+    assert.equal(options.headers["X-Subscription-Token"], undefined);
+    assert.deepEqual([...url.searchParams.keys()].sort(), ["kl", "q"]);
+    return new Response(duckResults);
+  }, "private-provider-key");
+  const result = await app.search({ query: "Terapika sitesi" });
+  assert.deepEqual(seen, ["api.search.brave.com", "html.duckduckgo.com"]);
+  assert.equal(result.provider, "DuckDuckGo");
+  assert.equal(result.sources[0].url, "https://terapika.com.tr/");
+  assert.match(result.warning, /DuckDuckGo/);
+  assert.equal(app.active(), 0);
+});
+
+test("search operators remain queries and missing snippets are not borrowed from another result", async () => {
   const app = harness(async url => {
-    assert.equal(url.hostname, "tr.wikipedia.org");
-    assert.equal(url.searchParams.get("srsearch"), "İstanbul");
-    return Response.json({ query: { search: [{ pageid: 12, title: "İstanbul", snippet: "<span>Şehir</span>" }] } });
+    assert.equal(url.searchParams.get("q"), "site:terapika.com.tr");
+    return new Response(`<a class="result__a" href="https://terapika.com.tr/">Home</a>
+      <a class="result__a" href="https://terapika.com.tr/about">About</a><a class="result__snippet">About snippet</a>`);
   });
-  assert.deepEqual(await app.search({ query: "İstanbul" }), {
-    provider: "Türkçe Vikipedi",
-    sources: [{ url: "https://tr.wikipedia.org/?curid=12", title: "İstanbul", snippet: "Şehir" }],
+  const result = await app.search({ query: "site:terapika.com.tr" });
+  assert.deepEqual(result.sources.map(source => source.snippet), ["", "About snippet"]);
+});
+
+test("upstream challenges and oversized bodies fail honestly instead of returning fabricated or empty results", async () => {
+  for (const response of ["<form id=challenge>verify you are human</form>", "a".repeat(700001)]) {
+    const app = harness(async () => new Response(response));
+    await assert.rejects(app.search({ query: "site örneği" }), { code: 502 });
+    assert.equal(app.active(), 0);
+    assert.equal(app.res.listenerCount("close"), 0);
+  }
+  const empty = harness(async () => new Response('<div class="no-results">No results found</div>'));
+  assert.deepEqual(await empty.search({ query: "unfindable query" }), { provider: "DuckDuckGo", sources: [] });
+});
+
+test("direct URLs read the actual page with bounded safe fetches, never forward a URL to a search provider", async () => {
+  let fetches = 0;
+  const app = harness(async () => { throw new Error("No provider request expected"); }, undefined, async (url, options) => {
+    fetches++;
+    assert.equal(url.href, "https://www.terapika.com.tr/");
+    assert.equal(options.max, 700000);
+    assert.equal(options.truncate, true);
+    assert.ok(options.signal instanceof AbortSignal);
+    return { url: "https://terapika.com.tr/", status: 200, type: "text/html", buf: Buffer.from(`<!doctype html>
+      <head><title>Terapika</title><meta name="description" content="Profesyonel terapi hizmetleri"><meta property="og:image" content="/cover.jpg"></head>
+      <body><h1>Terapi hizmetleri</h1><script>maliciousScript()</script><img src="/team.jpg" alt="Ekip"><img src="http://127.0.0.1/private"></body>`) };
   });
+  const result = await app.search({ query: "www.terapika.com.tr" });
+  assert.equal(fetches, 1);
+  assert.equal(result.provider, "Doğrudan web");
+  assert.equal(result.sources[0].snippet, "Profesyonel terapi hizmetleri");
+  assert.equal(result.page.text, "Terapi hizmetleri");
+  assert.deepEqual(result.images.map(image => image.url), ["https://terapika.com.tr/cover.jpg", "https://terapika.com.tr/team.jpg"]);
+});
+
+test("guests can search keywords but direct page reads preserve the signed-in reference boundary", async () => {
+  let reads = 0;
+  const app = harness(async () => new Response(duckResults), "", async () => {
+    reads++;
+    return { status: 200, type: "text/html", url: "https://terapika.com.tr/", buf: Buffer.from("<title>Terapika</title>") };
+  });
+  await assert.rejects(app.search({ query: "https://terapika.com.tr/" }, null), { code: 401 });
+  assert.equal(reads, 0);
+  assert.equal(app.hits(), 0);
+  assert.equal((await app.search({ query: "terapika web sitesi" }, null)).provider, "DuckDuckGo");
+  assert.equal((await app.search({ query: "https://terapika.com.tr/" })).provider, "Doğrudan web");
+  assert.equal(reads, 1);
+});
+
+test("private direct URLs and private final redirects cannot become research results", async () => {
+  let fetches = 0;
+  const app = harness(async () => { fetches++; throw new Error("Must not reach provider"); }, undefined,
+    async () => { fetches++; return { url: "http://127.0.0.1/", status: 200, type: "text/html", buf: Buffer.from("private") }; });
+  for (const url of ["http://127.0.0.1/", "http://[::1]/", "https://192.168.1.2/", "http://host.local/", "https://example.com:8443/", "javascript:alert(1)"]) {
+    await assert.rejects(app.search({ query: url }), { code: 400 });
+  }
+  assert.equal(fetches, 0);
+  await assert.rejects(app.search({ query: "https://example.com" }), { code: 400 });
+  assert.equal(fetches, 1);
+});
+
+test("a verified raster URL is returned as an image while HTML claiming an image MIME is rejected", async () => {
+  const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO0Z2ioAAAAASUVORK5CYII=", "base64");
+  let buffer = bytes;
+  const app = harness(() => assert.fail("No provider request"), "", async () => ({
+    status: 200, type: "image/png", url: "https://example.com/image.png", buf: buffer,
+  }));
+  const result = await app.search({ query: "https://example.com/image.png" });
+  assert.equal(result.provider, "Doğrudan görsel");
+  assert.equal(result.images[0].url, "https://example.com/image.png");
+  buffer = Buffer.from("<html><script>alert(1)</script></html>");
+  await assert.rejects(app.search({ query: "https://example.com/image.png" }), { code: 422 });
+});
+
+test("Brave image search keeps source pages separate from validated image and thumbnail URLs", async () => {
+  const app = harness(async (url, options) => {
+    assert.equal(url.pathname, "/res/v1/images/search");
+    assert.equal(url.searchParams.get("safesearch"), "strict");
+    assert.equal(options.headers["X-Subscription-Token"], "images-key");
+    return Response.json({ results: [
+      { url: "https://example.com/coffee", title: "Coffee", properties: { url: "https://cdn.example.com/coffee.jpg" }, thumbnail: { src: "https://cdn.example.com/thumb.jpg" } },
+      { url: "https://example.com/private", title: "Private", properties: { url: "http://127.0.0.1/private.png" } },
+      { url: "javascript:alert(1)", title: "Unsafe source", properties: { url: "https://example.com/image.png" } },
+    ] });
+  }, "images-key");
+  const result = await app.search({ query: "coffee", type: "images" });
+  assert.equal(result.provider, "Brave Images");
+  assert.equal(result.images.length, 1);
+  assert.equal(result.sources[0].url, "https://example.com/coffee");
+  assert.equal(result.sources[0].image, "https://cdn.example.com/coffee.jpg");
+  assert.equal(result.images[0].thumbnail, "https://cdn.example.com/thumb.jpg");
+});
+
+test("image search without a key returns Commons images with source and attribution", async () => {
+  const app = harness(async url => {
+    assert.equal(url.hostname, "commons.wikimedia.org");
+    assert.equal(url.searchParams.get("gsrnamespace"), "6");
+    assert.equal(url.searchParams.get("gsrsearch"), "coffee");
+    return Response.json({ batchcomplete: "", query: { pages: {
+      1: { title: "File:Coffee.jpg", index: 1, imageinfo: [{ url: "https://upload.wikimedia.org/coffee.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:Coffee.jpg", mime: "image/jpeg",
+        extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" }, Artist: { value: "<a>Photographer</a>" } } }] },
+      2: { title: "File:Video.mp4", index: 2, imageinfo: [{ url: "https://upload.wikimedia.org/video.mp4", descriptionurl: "https://commons.wikimedia.org/wiki/File:Video.mp4", mime: "video/mp4" }] },
+    } } });
+  });
+  const result = await app.search({ query: "coffee", type: "images" });
+  assert.equal(result.provider, "Wikimedia Commons");
+  assert.equal(result.images.length, 1);
+  assert.equal(result.images[0].license, "CC BY-SA 4.0");
+  assert.equal(result.images[0].credit, "Photographer");
+  assert.equal(result.sources[0].url, "https://commons.wikimedia.org/wiki/File:Coffee.jpg");
+});
+
+test("Commons searches the subject of natural Turkish image requests without stripping meaningful design terms", async () => {
+  const queries = [];
+  const app = harness(async url => {
+    assert.equal(url.hostname, "commons.wikimedia.org");
+    queries.push(url.searchParams.get("gsrsearch"));
+    return Response.json({ batchcomplete: "" });
+  });
+  for (const query of ["kahve görselleri", "Kahve FOTOĞRAFLARI", "kahve resimleri", "görsel tasarım", "resimler"]) {
+    await app.search({ query, type: "images" });
+  }
+  assert.deepEqual(queries, ["kahve", "Kahve", "kahve", "görsel tasarım", "resimler"]);
+});
+
+test("the reusable service honours an already cancelled operation before any network work", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(searchWeb("site örneği", { publicUrl, signal: controller.signal, fetcher: () => assert.fail("No request after abort") }), { name: "AbortError" });
 });
 
 test("invalid input, quota failures and cancellation preserve the operation's outcome", async () => {
