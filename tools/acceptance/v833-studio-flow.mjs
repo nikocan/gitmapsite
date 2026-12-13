@@ -43,6 +43,15 @@ async function checkTabletHeader(page, theme) {
       chrome: document.querySelector('meta[name="theme-color"]').content,
       palette: style.getPropertyValue("--workspace-bg").trim(),
       menuTop: menu.getBoundingClientRect().top,
+      height: bar.offsetHeight,
+      tabs: [...bar.querySelectorAll(".gm-top-tab")].map(el=>{
+        const r=el.getBoundingClientRect();
+        return {top:r.top,hit:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+      }),
+      pen: !!bar.querySelector('[data-mode=tasarim] svg')?.getBoundingClientRect().width,
+      label: bar.querySelector('[data-mode=tasarim] span').offsetWidth,
+      overflow: bar.scrollWidth-bar.clientWidth,
+      backdrop: getComputedStyle(document.querySelector(".ws-in")).backgroundColor,
       sidebarTop: document.querySelector(".side-top").getBoundingClientRect().top,
       icons: menu.querySelectorAll("svg").length,
       filtered: controls.filter(el => {
@@ -54,7 +63,16 @@ async function checkTabletHeader(page, theme) {
   assert.equal(state.chrome, state.palette);
   assert.equal(state.icons, 1);
   assert.deepEqual(state.filtered, []);
-  assert.ok(state.menuTop >= 24 && state.sidebarTop >= 24, JSON.stringify(state));
+  assert.ok(state.menuTop >= 0 && state.menuTop <= 12 && state.sidebarTop >= 0, JSON.stringify(state));
+  assert.ok(state.height <= 60 && state.overflow <= 1, JSON.stringify(state));
+  assert.ok(state.tabs.length === 3 && state.tabs.every(t=>t.hit && Math.abs(t.top-state.menuTop)<3),JSON.stringify(state));
+  assert.ok(state.pen && !state.label);
+  assert.equal(state.backdrop, "rgba(0, 0, 0, 0)");
+  // A nonzero inset must shift the controls once, with no arbitrary minimum.
+  const inset = await page.addStyleTag({content:"html.ios{--safe-t:24px!important}"});
+  const shifted = await page.locator(".gm-top-menu-btn").boundingBox();
+  assert.equal(shifted.y-state.menuTop,24);
+  await inset.evaluate(el=>el.remove());
   await page.locator(".gm-top-menu-btn").tap();
   const drawer = page.locator("#gm-top-drawer");
   await drawer.waitFor();
@@ -111,7 +129,17 @@ try {
       await row.locator(".cc-model-head").waitFor();
       await toggle.click();
     }
-    if (ipadWebKit) { assert.deepEqual(errors, []); console.log(device, "WebKit ok"); await context.close(); continue; }
+    if (ipadWebKit) {
+      const modes = page.locator(".work-bar .gm-top-tabs");
+      const draft = page.locator(".ws-in textarea.gta:visible").first();
+      await draft.fill("Stüdyo taslağı");
+      for (const name of ["Sohbet", "Geliştir", "Tasarım", "Geliştir"]) {
+        const tab = modes.getByRole("tab", { name, exact: true });
+        await tab.tap();
+        await modes.locator('[aria-selected=true][aria-label="'+name+'"]').waitFor();
+      }
+      assert.equal(await draft.inputValue(), "Stüdyo taslağı");
+      assert.deepEqual(errors, []); console.log(device, "WebKit ok"); await context.close(); continue; }
     const input=page.locator(".spectrum-studio textarea.gta:visible").first();
     await input.fill("Ne yaptın?");
     await input.press("Enter");

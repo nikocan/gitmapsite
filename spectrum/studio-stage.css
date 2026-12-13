@@ -1,30 +1,28 @@
 /* The shell owns the header. Only the content below it scrolls. */
-:root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar {
+:root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar {
  position:relative!important;
  top:0!important;
  flex-shrink:0;
- background:#fcfcfa!important;
  isolation:isolate;
  opacity:1!important;
  will-change:auto!important;
 }
-:root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar,
-:root[data-spectrum=light] .app.work-shell[data-screen] .work-bar :is(.gm-top-tabs,.gm-top-tab,.gm-wb-right,.gm-wb-left) {
+:root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar,
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar :is(.gm-top-tabs,.gm-top-tab,.gm-wb-right,.gm-wb-left) {
  filter:none!important;
  backdrop-filter:none!important;
  -webkit-backdrop-filter:none!important;
  transform:none!important;
  text-shadow:none!important;
 }
-:root[data-spectrum=light] .app.work-shell[data-screen] :is(.ws-msgs,.cp-msgs)[data-scrolled=true] {
+:root[data-spectrum] .app.work-shell[data-screen] :is(.ws-msgs,.cp-msgs)[data-scrolled=true] {
  -webkit-mask-image:none!important;
  mask-image:none!important;
 }
-/* iPad can report a zero top inset in a browser window. Keep the first
-   controls below the window edge, including when the sidebar collapses. */
+/* Use the reported inset once, including in standalone and split views. */
 @media (min-width:600px) {
  :root.ios[data-spectrum] {
-  --ipad-top:max(18px,var(--safe-t,0px));
+  --ipad-top:var(--safe-t,0px);
  }
  :root.ios[data-spectrum] .app.work-shell[data-screen] .main>.work-bar {
   padding-top:calc(var(--ipad-top) + 6px)!important;
@@ -81,16 +79,162 @@
 /* A tablet with its sidebar open can be narrower than a phone landscape view. */
 .app.work-shell[data-screen] .main>.work-bar { container:stage-header / inline-size }
 @container stage-header (max-width:1060px) {
- .app.work-shell[data-screen] .work-bar .gm-top-tabs {
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-top-tabs {
   grid-column:1/-1;grid-row:2;justify-content:safe center;
   min-width:0;width:100%;display:flex!important
  }
- .app.work-shell[data-screen] .work-bar .gm-wb-right {
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-wb-right {
   grid-column:2/-1;grid-row:1;justify-self:stretch;justify-content:safe end;
   min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none
  }
  .app.work-shell[data-screen] .work-bar .gm-wb-right>* {flex-shrink:0}
 }
+/* Keep the three modes centred whenever the larger action group allows it.
+   The header occupies its own row, outside the scrolling/fading content. */
+:root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
+ --bar-surface:var(--spectrum-raised);
+ --bar-selected:var(--spectrum-bg);
+ --bar-shadow:inset 0 0 0 1px #ffffff17,0 2px 6px #0002;
+ grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr)!important;
+ gap:6px!important;
+ padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;
+ padding-top:calc(5px + var(--safe-t,0px))!important;
+ z-index:40;
+}
+:root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
+ --bar-surface:var(--spectrum-shell);
+ --bar-selected:var(--spectrum-panel);
+ --bar-shadow:inset 0 0 0 1px #1519210d,0 2px 6px #1519210d;
+}
+.app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs {
+ container-type:normal;
+ justify-self:center;
+ width:max-content;
+ display:flex!important;
+ padding:3px;
+ gap:0;
+ border-radius:26px;
+ background:var(--bar-surface);
+ box-shadow:var(--bar-shadow);
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tab {
+ min-height:40px;
+ min-width:42px;
+ padding:0 16px;
+ border-radius:22px!important;
+ font-size:15px;
+ font-weight:500;
+ color:var(--spectrum-text)!important;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tab[aria-selected=true] {
+ background:var(--bar-selected)!important;
+ box-shadow:0 1px 4px #0002!important;
+ font-weight:600;
+}
+.work-bar[data-navigation=workspace] .gm-top-tab:not([data-mode=tasarim]) svg,
+.work-bar[data-navigation=workspace] .gm-top-tab[data-mode=tasarim] span {display:none!important}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab[data-mode=tasarim] {padding:0!important}
+.app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-wb-right {
+ justify-self:end;
+ width:max-content;
+}
+.app.work-shell[data-screen] .work-bar[data-navigation=workspace] :is(.gm-wb-left,.gm-wb-right) {
+ gap:4px;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .work-bar[data-navigation=workspace] :is(.gm-top-menu-btn,.work-mobile:not(.work-new),.ag-right-trigger) {
+ border-radius:50%!important;
+ background:var(--bar-surface)!important;
+ color:var(--spectrum-text)!important;
+ box-shadow:var(--bar-shadow)!important;
+ border:none!important;
+ width:40px;
+ height:40px;
+ padding:0!important;
+}
+.app.work-shell[data-screen] .work-bar[data-navigation=workspace] .ag-right-trigger span:not(.ag-rp-ready-dot) {display:none}
+.app.work-shell .work-bar[data-navigation=workspace] #studio-utilities:has(.ws-head),
+.app.work-shell .work-bar[data-navigation=workspace] #chat-utilities:has(.cp-h) {
+ flex:none!important;
+ width:auto!important;
+ max-width:none!important;
+ margin:0;
+ padding:0!important;
+ gap:0!important;
+}
+.app.work-shell .work-bar[data-navigation=workspace] :is(#studio-utilities .ws-head,#chat-utilities .cp-h) {
+ padding:0!important;
+ gap:4px!important;
+ background:transparent!important;
+}
+.app.work-shell .work-bar[data-navigation=workspace] .wh-title {width:clamp(90px,10cqw,154px)}
+.app.work-shell .work-bar[data-navigation=workspace] .sv-repo {max-width:18cqw;overflow:hidden;white-space:nowrap}
+@container stage-header (max-width:1100px) {
+ .app.work-shell .work-bar[data-navigation=workspace] #studio-utilities .ws-head>:is(.wh-branch,.wh-sug),
+ .app.work-shell .work-bar[data-navigation=workspace] :is(.sv-repo,.wh-pub>span,.gm-live-label){display:none!important}
+ .app.work-shell .work-bar[data-navigation=workspace] :is(.gm-live-trigger,.wh-pub){
+  padding:0!important;width:40px!important;min-width:40px;justify-content:center;border-radius:50%!important;
+ }
+}
+@container stage-header (max-width:840px) {
+ .app.work-shell .work-bar[data-navigation=workspace] :is(.wh-id,.sv-new,.work-new,.guest-auth .ga-start){display:none!important}
+ :root[data-spectrum] .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs .gm-top-tab[role=tab]{font-size:14px}
+}
+@container stage-header (min-width:496px) {
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tab:not([data-mode=tasarim]) {
+  width:clamp(72px,10cqw,94px);
+  padding-inline:5px!important;
+ }
+}
+@container stage-header (max-width:495px) {
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs .gm-top-tab[role=tab] {
+  padding:0!important;width:38px;min-width:38px;min-height:38px;
+ }
+ .work-bar[data-navigation=workspace] .gm-top-tabs .gm-top-tab[role=tab] span {display:none!important}
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs .gm-top-tab[role=tab] svg {display:block!important}
+}
+@container stage-header (max-width:399px) {
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] :is(.gm-wb-left,.gm-wb-right) {gap:0}
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] :is(.gm-top-menu-btn,.work-mobile,.gm-live-trigger,.ag-right-trigger) {
+  min-width:36px!important;width:36px!important;height:36px!important;min-height:36px!important;
+ }
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .sv-theme{display:none}
+ .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs .gm-top-tab[role=tab]{width:36px;min-width:36px}
+}
+@media(max-width:420px){
+ :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace]{
+  gap:2px!important;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))!important;
+ }
+}
+/* Only the rounded composer paints a surface. The surrounding spacing
+   follows the conversation background, also while typing or sending. */
+:root[data-spectrum] .app.work-shell[data-screen=studio] .ws-chat .ws-in {
+ background:transparent!important;
+ box-shadow:none!important;
+}
+:root[data-spectrum] .app.work-shell[data-screen=studio] :is(.ws-in,.studio-start) form.gbox.prompt-shell::before {
+ content:none!important;
+}
+/* Small screens keep the same theme dialog reachable from the top menu.
+   During a live call, keep mute and hang-up first in the action strip. */
+.app.work-shell .gm-top-drawer .gm-drawer-theme{display:none}
+@media(max-width:420px){
+ .app.work-shell .gm-top-drawer .gm-drawer-theme{display:inline-flex}
+}
+@container stage-header (max-width:495px) {
+ .app.work-shell .work-bar[data-navigation=workspace] .gm-wb-right:has(.is-live,.guest-auth){
+  max-width:calc(100cqw - 258px);
+  overflow-x:auto;
+  scrollbar-width:none;
+  justify-content:flex-start;
+ }
+ .app.work-shell .work-bar[data-navigation=workspace] .gm-wb-right>.guest-auth {order:-1}
+ .app.work-shell .work-bar[data-navigation=workspace] .gm-live-assistant-bar:has(.is-live){gap:0}
+ .app.work-shell .work-bar[data-navigation=workspace] .gm-live-trigger.is-live{order:1}
+}
+@container stage-header (max-width:399px) {
+ .app.work-shell .work-bar[data-navigation=workspace] .gm-wb-right:has(.is-live,.guest-auth){max-width:calc(100cqw - 198px)}
+}
+
 /* The resize grip must not turn the drawer into a horizontal scroll area. */
 .app.work-shell #mobile-navigation { overflow-x:hidden!important }
 .app.work-shell #mobile-navigation .gm-drawer-resize { right:0!important }

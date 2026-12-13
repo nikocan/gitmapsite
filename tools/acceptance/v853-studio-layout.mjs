@@ -92,6 +92,15 @@ try {
     }
     try {
       await page.evaluate(()=>GitmappAppearance.setPreference("light"));
+      const header=page.locator(".main>.work-bar");
+      assert.ok(await header.evaluate(bar=>{
+        const row=bar.getBoundingClientRect();
+        const tabs=[...bar.querySelectorAll(".gm-top-tab")];
+        return row.height<=60 && bar.scrollWidth<=bar.clientWidth+1 && tabs.length===3 && tabs.every(el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>=36 && r.height>=36 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        });
+      }),device+" single-row navigation");
       if(width>820){
         const more=page.locator("#workspace-navigation .nav.more");
         await more.click();
