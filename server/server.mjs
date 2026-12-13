@@ -3272,7 +3272,7 @@ const coreAgent = registerCoreAgent({ db, route, need, automations, mailReady: (
 let portfolio = null; // v6.19: filo sinyalindeki asistan kullanımı portföye yazılır
 fleetRef = registerFleet({ db, route, need, core: coreAgent, dev: codeAgent, onUsage: (id, list) => portfolio?.recordUsage(id, list), usageOf: (id) => portfolio?.aiOf([id], new Date().toISOString().slice(0, 7) + "-01") || null, encKey, decKey, version: () => buildVersion(), hubUrl: CFG.api });
 fleetBridgeRef = registerFleetBridge({
-  db, route, need, fleet: fleetRef, core: coreAgent, dotWorkspace,
+  db, route, need, fleet: fleetRef, core: coreAgent, dev: codeAgent, dotWorkspace,
   encKey, decKey, hubUrl: CFG.api,
   allowLocal: E.FLEET_BRIDGE_ALLOW_LOCAL === "1" || E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1",
   adminChatDot: gitAdminChatFn,

@@ -291,3 +291,45 @@ test("v7.8.0: Komuta ve köprü HTTP uçları misafir (401) ve üye (403) erişi
   assert.equal((await req("GET", "fleet/bridge/poll")).status, 401);
   assert.equal((await req("GET", "fleet/bridge/poll", null, adminTok)).status, 401);
 });
+
+test("v7.11.1: EczaB2B ön ayarı varsayılan köprü adresiyle gelir ve özel HMAC gizli anahtarı boşken gfa_ türevli V2 imzasıyla doğrulanır", async t => {
+  const captured = [];
+  const mockServer = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", c => chunks.push(c));
+    req.on("end", () => {
+      const rawBody = Buffer.concat(chunks).toString("utf8");
+      captured.push({ headers: req.headers, rawBody, body: JSON.parse(rawBody) });
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ ok: true, assistant: "Oti", status: "ready" }));
+    });
+  });
+  await new Promise(resolve => mockServer.listen(0, "127.0.0.1", resolve));
+  t.after(() => mockServer.close());
+  const port = mockServer.address().port;
+
+  const h = makeBridgeHarness({ allowLocal: true });
+  const preset = await h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  assert.equal(preset.ok, true);
+  assert.equal(preset.agent.bridgeUrl, "https://eczab2b.com/api/public/gitmapp-bridge");
+  assert.equal(preset.connectorGuide.directEndpoint, "https://eczab2b.com/api/public/gitmapp-bridge");
+
+  const bridgeUrl = `http://127.0.0.1:${port}/api/public/gitmapp-bridge`;
+  await h.call("PUT", "/api/admin/fleet/agents/:id/bridge", {
+    params: { id: preset.agent.id },
+    body: { bridgeUrl, bridgeMode: "hybrid", clearSecret: true }
+  });
+
+  const ping = await h.call("POST", "/api/admin/fleet/agents/:id/bridge/test", {
+    params: { id: preset.agent.id }
+  });
+  assert.equal(ping.ok, true);
+  assert.equal(captured.length, 1);
+  const reqHeaders = captured[0].headers;
+  const ts = reqHeaders["x-gitmapp-timestamp"];
+  assert.match(String(ts), /^\d+$/);
+  const tokenHash = crypto.createHash("sha256").update(preset.token).digest("hex");
+  const derivedSecret = crypto.createHmac("sha256", tokenHash).update("gitmapp-bridge-v1").digest("hex");
+  const expectedV2 = signBridgePayload(derivedSecret, `${ts}.${captured[0].rawBody}`);
+  assert.equal(reqHeaders["x-gitmapp-signature-v2"], expectedV2);
+});
