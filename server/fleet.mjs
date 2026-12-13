@@ -446,5 +446,6 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
 
   setTimeout(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, Math.min(INTERVAL, +env.FLEET_FIRST_MS || 5000)).unref?.();
   timer = setInterval(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, INTERVAL); timer.unref?.();
-  return { ingest, localTick, clientTick, buildReport, list, detail, LOCAL };
+  const requireBridgeCommand = id => perms.require(id, "merkez.komut");
+  return { ingest, localTick, clientTick, buildReport, list, detail, LOCAL, requireBridgeCommand };
 }

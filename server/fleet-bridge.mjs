@@ -1,7 +1,7 @@
 // v7.8.0 — Federe Sunucu Ajanı Köprüsü (EczaB2B · Oti & Şirket Sunucuları) + Yönetim Komuta Çıktı Motoru
 // Güvenlik:
 // - SSRF koruması: uzak köprü URL'si yalnızca HTTPS (yerel test/geliştirme izni hariç); özel/loopback/metadata IP'leri engellenir.
-// - İmzalı iletişim: doğrudan HTTPS köprüsüne giden her istek HMAC-SHA256 (X-Gitmapp-Signature) ile imzalanır.
+// - İmzalı iletişim: doğrudan HTTPS köprüsüne giden her istek HMAC-SHA256 V2 ile imzalanır. Oti için eski imza tek başına geçersizdir.
 // - Dış ajandan merkeze gelen çağrılar mevcut gfa_<id>_<secret> taşıyıcı anahtarının sha256 timingSafeEqual doğrulamasıyla çalışır.
 // - Emir/aksiyonlarda risk >= 2 özel işletme komutları her zaman "onay_bekliyor" olarak açılır; insan onayı olmadan karşı sunucuya gitmez.
 // - E-posta adresleri maskelenir; gizli anahtarlar encKey ile şifreli saklanır ve istemciye asla dönülmez.
@@ -69,7 +69,7 @@ export async function assertSafeBridgeTarget(rawUrl, { allowLocal = false } = {}
       return { ok: false, error: "Köprü alan adı özel/iç ağ IP adresine çözümlenemez." };
     }
   } catch {
-    return { ok: false, error: "Köprü alan adı DNS üzerinden çözümlenemedi." };
+    return { ok: false, retryable: true, error: "Köprü alan adı DNS üzerinden çözümlenemedi." };
   }
   return syn;
 }
@@ -87,32 +87,33 @@ export function deriveFleetBridgeSecret(tokenHash) {
 export function buildOtiConnectorGuide({ agentId = "", agentName = "EczaB2B", assistantName = "Oti", hubOrigin = "https://api.gitmapp.com", siteUrl = "https://eczab2b.com" } = {}) {
   const cleanHub = String(hubOrigin || "https://api.gitmapp.com").replace(/\/$/, "");
   const cleanSite = String(siteUrl || "https://eczab2b.com").replace(/\/$/, "");
+  // Bağlantı ekranındaki metin kopyalanabilir. Anahtar değeri veya çalıştırılabilir emir üretme.
   const snippet = [
-    `// ${agentName} (${assistantName}) ↔ Gitmapp Yönetim Komuta Köprüsü`,
-    `// 1) Giden Yankı Döngüsü (Firewall/NAT arkası için doğrudan çalışır):`,
-    `// Ortam değişkenleri: GITMAPP_HUB=${cleanHub}  GITMAPP_FLEET_TOKEN=gfa_...`,
-    `setInterval(async () => {`,
-    `  const poll = await fetch("${cleanHub}/api/fleet/bridge/poll", {`,
-    `    headers: { Authorization: "Bearer " + process.env.GITMAPP_FLEET_TOKEN }`,
-    `  }).then(r => r.json()).catch(() => null);`,
-    `  if (!poll?.ok) return;`,
-    `  for (const prompt of poll.prompts || []) {`,
-    `    const answer = await runOtiAssistant(prompt.text, { outputKind: prompt.kind });`,
-    `    await fetch("${cleanHub}/api/fleet/bridge/reply", {`,
-    `      method: "POST",`,
-    `      headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.GITMAPP_FLEET_TOKEN },`,
-    `      body: JSON.stringify({ messageId: prompt.id, reply: answer.text, report: answer.report, presentation: answer.presentation })`,
-    `    });`,
-    `  }`,
-    `  for (const order of poll.orders || []) {`,
-    `    const resText = await executeOtiApprovedOrder(order);`,
-    `    await fetch("${cleanHub}/api/fleet/bridge/reply", {`,
-    `      method: "POST",`,
-    `      headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.GITMAPP_FLEET_TOKEN },`,
-    `      body: JSON.stringify({ orderId: order.id, status: "tamam", reply: resText })`,
-    `    });`,
-    `  }`,
-    `}, 5000);`,
+    "EczaB2B · Oti | Salt okunur sistem tanısı",
+    `GITMAPP_AGENT_URL=${cleanHub}`,
+    "GITMAPP_FLEET_TOKEN sunucuda saklanır. Anahtarı bu metne eklemeyin.",
+    "",
+    "Doğrudan bağlantı",
+    "X-Gitmapp-Agent-Id = gfa_<id>_<gizli> içindeki id. Her istekte gönderin.",
+    "Oti kimliği anahtardan alır. Dolu ve farklı başlık 401 döndürür.",
+    "X-Gitmapp-Timestamp = Unix saniyesi (T). Kabul edilen sapma ±300 saniye.",
+    "X-Gitmapp-Signature-V2 = HMAC-SHA256(K, T + '.' + ham UTF-8 JSON) → hex.",
+    "İmzalanan gövdeyi tekrar serileştirmeyin. X-Gitmapp-Signature tek başına geçersizdir.",
+    "H = SHA256(filo anahtarı) → hex. K = HMAC-SHA256(H, 'gitmapp-bridge-v1') → hex.",
+    "Hex değerlerini metin olarak kullanın. Özel sır tanımlıysa merkez onu kullanır.",
+    "Oti türetilmiş K değerini ve varsa GITMAPP_BRIDGE_SECRET değerini kabul eder.",
+    "ping yalnızca imzayı ve erişimi sınar. chat ve order için merkez.komut=on gerekir.",
+    "Yalnızca teknik durum raporu ve salt okunur tarama desteklenir. Diğer emirler HTTP 422 alır.",
+    "",
+    "Kuyruk · mevcut jobs/gitmapp-signal görevi",
+    "Tüm merkez çağrılarında Authorization: Bearer <filo anahtarı> kullanılır.",
+    "POST /api/fleet/report başarılı olmalı (izle.sinyal=on).",
+    "Oti, GET /api/fleet/permissions ile merkez.komut=on koşulunu doğrular.",
+    "GET /api/fleet/bridge/poll → en çok 10 bekleyen mesaj ve 10 onaylı özel emir.",
+    "Oti hızlı taraması poll kipinde kuyruktan alınır. Hibrit kipte geçici iletim hatasında kuyruğa geçer.",
+    "POST /api/fleet/bridge/reply → mesaj için {messageId, reply, output},",
+    "emir için {orderId, status: 'tamam' | 'hata', reply, output?}.",
+    "Yanıtta HTTP 2xx ve ok=true teslimi doğrular. Emrin sonucunu gönderilen status belirler.",
   ].join("\n");
   return {
     agentId,
@@ -122,7 +123,7 @@ export function buildOtiConnectorGuide({ agentId = "", agentName = "EczaB2B", as
     directEndpoint: `${cleanSite}/api/public/gitmapp-bridge`,
     pollEndpoint: `${cleanHub}/api/fleet/bridge/poll`,
     replyEndpoint: `${cleanHub}/api/fleet/bridge/reply`,
-    webhookSpec: "POST HTTPS JSON + X-Gitmapp-Signature (HMAC-SHA256)",
+    webhookSpec: "HTTPS POST JSON · X-Gitmapp-Agent-Id · X-Gitmapp-Timestamp · X-Gitmapp-Signature-V2 (HMAC-SHA256)",
     snippet,
   };
 }
@@ -219,6 +220,7 @@ export function registerFleetBridge({
     const a = q("SELECT * FROM fleet_agents WHERE id=?").get(m[2]);
     const ok = a && a.token_hash && !a.revoked && crypto.timingSafeEqual(Buffer.from(sha(m[1])), Buffer.from(a.token_hash));
     need(ok, 401, "Ajan anahtarı geçersiz ya da iptal edildi");
+    fleet.requireBridgeCommand(a.id);
     return a;
   }
 
@@ -500,7 +502,7 @@ export function registerFleetBridge({
   async function callDirectBridge(row, bodyObj) {
     if (!row.bridge_url) return { ok: false, error: "Doğrudan köprü URL'si ayarlı değil." };
     const safeCheck = await assertSafeBridgeTarget(row.bridge_url, { allowLocal });
-    if (!safeCheck.ok) return { ok: false, error: safeCheck.error };
+    if (!safeCheck.ok) return { ok: false, retryable: safeCheck.retryable === true, error: safeCheck.error };
     const explicitSecret = row.bridge_secret_enc ? decKey(row.bridge_secret_enc) : "";
     const secret = explicitSecret || deriveFleetBridgeSecret(row.token_hash);
     const payloadStr = JSON.stringify(bodyObj);
@@ -534,7 +536,7 @@ export function registerFleetBridge({
     } catch (e) {
       const err = `Uzak köprüye ulaşılamadı: ${clip(e?.message || "bağlantı hatası", 140)}`;
       q("UPDATE fleet_agents SET bridge_last_err=? WHERE id=?").run(err, row.id);
-      return { ok: false, latencyMs: Date.now() - started, error: err };
+      return { ok: false, retryable: true, latencyMs: Date.now() - started, error: err };
     }
   }
 
@@ -810,6 +812,41 @@ export function registerFleetBridge({
     const oid = "FO" + rid(8);
     const stamp = iso(now());
 
+    // Oti sinyal yanıtındaki fleet_cmds listesini işlemez. Bu taramanın tek kaydı
+    // köprü emridir. Aynı işi hem /report hem /bridge/poll üzerinden göndermeyin.
+    const otiScan = op === "scan" && a.id !== "yerel" &&
+      (/^eczab2b$/i.test(a.name) || /^oti$/i.test(a.assistant_name));
+    if (otiScan) {
+      fleet.requireBridgeCommand(a.id);
+      const mode = a.bridge_mode || "hybrid";
+      // Eski düğmenin parantezli etiketi Oti'nin tanı sözlüğünde bulunmuyor.
+      const scanTitle = title === "Güvenli sistem taraması (scan)" ? "Güvenli sistem taraması" : title;
+      let status = "onaylandi_kuyrukta";
+      let result = "Salt okunur tarama Oti yanıtını bekliyor.";
+      if (mode === "direct" && !a.bridge_url) {
+        need(false, 400, "Doğrudan tarama için önce Oti köprü adresini kaydedin.");
+      }
+      if (mode !== "poll" && a.bridge_url) {
+        const direct = await callDirectBridge(a, {
+          type: "order", orderId: oid, op, title: scanTitle, commandText, admin: by,
+        });
+        const retryable = !direct.ok && (direct.status >= 500 || direct.status === 408 ||
+          direct.status === 429 || direct.retryable === true);
+        if (direct.ok && direct.data?.ok === true && direct.data.status === "tamam") {
+          status = "tamam";
+          result = clip(direct.data.reply || "Salt okunur tarama tamamlandı.", 600);
+        } else if (mode !== "hybrid" || !retryable) {
+          status = "hata";
+          result = direct.error || "Oti taramanın tamamlandığını doğrulamadı.";
+        }
+      }
+      q(`INSERT INTO fleet_agent_orders(id,agent_id,kind,title,command_text,risk,status,requires_approval,payload_json,result_text,by,created,updated)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .run(oid, a.id, "oti_scan", scanTitle, commandText, 1, status, 0, JSON.stringify({ op }), result, by, stamp, iso(now()));
+      logFleet(a.id, "karar", `Salt okunur Oti taraması ${oid} · ${status}`);
+      return { ok: true, order: q("SELECT * FROM fleet_agent_orders WHERE id=?").get(oid) };
+    }
+
     // Güvenli yerleşik filo operasyonu (örn: scan)
     if (op && FLEET_OPS[op]) {
       const cmdRes = q("INSERT INTO fleet_cmds(agent_id,op,args,label,by) VALUES(?,?,?,?,?)")
@@ -895,15 +932,23 @@ export function registerFleetBridge({
     const reply = clip(body?.reply || body?.text || "", 4000);
     const outPayload = normalizeOutputPayload(body?.output || body?.report || body?.presentation || body?.showcase, "report");
 
+    const ord = body?.orderId ? q("SELECT id, kind, status FROM fleet_agent_orders WHERE id=? AND agent_id=?")
+      .get(String(body.orderId), a.id) : null;
+    if (body?.orderId) need(ord, 404, "Emir bulunamadı.");
+    if (ord?.kind === "oti_scan") {
+      need(!body.messageId && ["tamam", "hata"].includes(body.status) && reply, 400, "Tarama sonucu ve yanıt gerekli.");
+      // Eşzamanlı iki çekim veya kaybolan teslim teyidi ikinci bir sonuç yazmasın.
+      if (ord.status === body.status) return { ok: true, agentId: a.id, orderId: ord.id, duplicate: true };
+      need(ord.status === "onaylandi_kuyrukta", 409, "Bu tarama zaten sonuçlandı.");
+    }
+
     if (body?.messageId) {
       const m = q("SELECT id FROM fleet_agent_messages WHERE id=? AND agent_id=?").get(String(body.messageId), a.id);
       need(m, 404, "Mesaj bulunamadı.");
       q("UPDATE fleet_agent_messages SET status='tamam', answered_at=? WHERE id=?").run(stamp, m.id);
     }
 
-    if (body?.orderId) {
-      const ord = q("SELECT id, title FROM fleet_agent_orders WHERE id=? AND agent_id=?").get(String(body.orderId), a.id);
-      need(ord, 404, "Emir bulunamadı.");
+    if (ord) {
       const nextSt = ["tamam", "hata"].includes(body?.status) ? body.status : "tamam";
       q("UPDATE fleet_agent_orders SET status=?, result_text=?, updated=? WHERE id=?")
         .run(nextSt, reply || "Tamamlandı", stamp, ord.id);
