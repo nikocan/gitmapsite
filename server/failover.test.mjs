@@ -488,6 +488,12 @@ test("görsel üretiminde boş Sonnet çıktısı aynı görselle Haiku'ya aktar
   const result = await generate(false);
   const calls = () => primary.seen.filter(x => x.url.endsWith("/chat/completions")).map(x => x.body);
   assert.deepEqual(calls().map(j => j.model), [model, alternate], result.slice(-600));
+  for (const call of calls()) {
+    const context = JSON.stringify(call.messages.find(m => m.role === "system").content);
+    assert.match(context, /referansın dilini/);
+    assert.match(context, /yerel SVG/);
+    assert.doesNotMatch(context, /Arayüz tamamen Türkçe/);
+  }
   assert.ok(calls()[1].messages.some(m => Array.isArray(m.content) && m.content.some(p => p.image_url?.url === data)));
   assert.match(result, /"html":.*Planı aç/);
   await generate(true);
