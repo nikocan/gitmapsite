@@ -37,9 +37,9 @@
  max-height: none !important;
  margin: 0 !important;
  padding: 6px 16px !important;
- background: color-mix(in srgb, var(--spectrum-bg) 90%, transparent) !important;
- backdrop-filter: blur(14px);
- -webkit-backdrop-filter: blur(14px);
+ background: var(--spectrum-bg) !important;
+ backdrop-filter: none;
+ -webkit-backdrop-filter: none;
  border-bottom: 1px solid var(--spectrum-line-soft) !important;
  box-shadow: none !important;
  z-index: 30;
@@ -840,18 +840,6 @@
   grid-template-columns: auto minmax(0, 1fr) auto !important;
   gap: 6px !important;
   padding: 6px 8px !important;
- }
- .app.work-shell .gm-top-tabs {
-  justify-content: flex-start !important;
-  justify-self: stretch !important;
-  gap: 2px;
-  padding-right: 14px;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
- }
- :root[data-spectrum] .app.work-shell .gm-top-tab {
-  padding: 0 10px;
-  font-size: 12.5px;
  }
  .gm-top-drawer-backdrop {
   padding: 0;
