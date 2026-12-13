@@ -45,15 +45,42 @@ function GalleryTile({title,meta,description,art,preview,action,tag,cls="",featu
   ${features.length>0&&html`<small>${features.slice(0,3).join(" · ")}</small>`}</div>
  </aside>`,document.body)}`;
 }
+// Keep the actual template render in front. Changing the theme, filters or
+// recommendation order must not swap one project's art for another's.
+const templateStagePhotos={
+ forma:"forma-sneaker",pilates:"pilates",mimari:"mimari",kavurma:"kavurma",
+ etkinlik:"etkinlik",detaygaraj:"detaygaraj",cicek:"cicek",patik:"patik",
+ fotostudyo:"fotostudyo",percem:"percem",dukkan:"dukkan",rota:"rota",
+ sofra:"sofra",konak:"konak",emlak:"emlak"
+};
+function templateStageLayout(t){
+ if(t.kind==="app"&&t.type!=="panel")return "portrait";
+ if(["pilates","etkinlik","patik","percem","rota","konak"].includes(t.id))return "portrait";
+ if(["forma","cicek","kavurma","dukkan","detaygaraj"].includes(t.id))return "product";
+ if(templateStagePhotos[t.id])return "editorial";
+ if(["adisyon","iade","sira","yoklama","fatura","bakim","usta","ziyaret","derslik","muayene"].includes(t.id))return "flow";
+ return t.type==="panel"?"dashboard":"editorial";
+}
+function TemplateStage({t,eager=false}){
+ const photo=templateStagePhotos[t.id];
+ const theme=TPL_THEMES.get(t.appearance);
+ return html`<span class="tpl-stage" data-composition=${templateStageLayout(t)} aria-hidden="true"
+  style=${{"--shot-ink":theme?.primary||t.pr,"--shot-accent":theme?.accent||t.ac}}>
+  ${photo&&html`<img class="tpl-stage-photo" alt="" loading=${eager?"eager":"lazy"} decoding="async"
+   src=${"templates/art/"+photo+".webp"} onError=${e=>{e.currentTarget.hidden=true}}/>`}
+  <${TplThumb} t=${t} eager=${eager}/>
+  <span class="tpl-stage-error">Görsel yüklenemedi. Demoyu açabilirsin.</span>
+ </span>`;
+}
 function TemplateCover({t,eager=false}){
  const mobile=t.kind==="app"&&t.type!=="panel";
  return html`<span class="showcase-cover" data-layout=${mobile?"mobile":"wide"} style=${{"--showcase-art":t.ac}} aria-hidden="true">
-  <img src=${"templates/previews/"+t.id+(mobile?"-mobile":"")+".webp"} alt="" loading=${eager?"eager":"lazy"} decoding="async"/>
+  <${TemplateStage} t=${t} eager=${eager}/>
  </span>`;
 }
 function TemplateTile({t,onDemo,reason}){
  return html`<${GalleryTile} title=${t.name} meta=${reason||t.sector+" · "+TPL_TYPES[t.type]} description=${t.desc} features=${t.feat}
-  cls="tpc" art=${t.appearance?html`<${TplThumb} t=${t}/>`:html`<${TemplateCover} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
+  cls="tpc" art=${html`<${TemplateStage} t=${t}/>`} preview=${html`<${TplThumb} t=${t}/>`} action=${()=>onDemo({...t,showDetails:true})}/>`;
 }
 function CollectionNav({page,go}){
  // Keşfet sekmeleri (kat-tabs) ortak kabukta; koleksiyonlarda ikinci gezinme satırı yok.
