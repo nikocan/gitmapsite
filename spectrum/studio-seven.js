@@ -3,9 +3,13 @@
 "use strict";
 const collection=root.GitmappEditions?.entries||[];
 const archive=root.GitmappProjects?.projects||[];
-const topics=["E-ticaret","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
+const commerce=root.GitmappCommerce?.entries||[];
+const kare={id:"kare-studio",kare:true,name:"Kare Reklam Stüdyosu",sector:"Reklam",type:"Panel",accent:"#ba7744",summary:"Eczabirlik için örnek bir reklam hazırla. Ürün, rakipler, sahneler ve varyasyonları birlikte düzenle.",features:["E-ticaret","Kampanya","Video","Argan yağı","Ürün görseli","Pazarlama"]};
+const topics=["E-ticaret","İş araçları","Reklam","CRM","SaaS","Raporlama","UI/UX","Online araçlar","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
 function topicMatch(d,type){
  const sector=fold(d.sector);
+ if(type==="İş araçları")return !!(d.commerce||d.kare);
+ if((d.commerce||d.kare)&&(d.sector===type||d.features.includes(type)))return true;
  if(type==="E-ticaret")return /magaza|e-ticaret|dijital satis|kozmetik|alisveris/.test(sector);
  if(type==="Araçlar")return d.type==="Panel"||["studio","notes","board","ledger"].includes(d.design?.layout);
  if(type==="Tanıtım")return /tanitim|mimarlik|portfoy/.test(sector)||d.id==="run";
@@ -15,7 +19,7 @@ function topicMatch(d,type){
 function distinct(cards,front){
  const used=new Set();
  return cards.filter(d=>{
-  if(front&&!(d.demo||d.featured||d.design))return false;
+  if(front&&!(d.kare||d.commerce||d.demo||d.featured||d.design))return false;
   const family=d.sectorEntry?"sector-"+d.sectorEntry.sector.id:
    d.template?"template-"+d.template.id.replace(/-(atelier|noir|ivory|studio)$/,""):
    front&&d.design?"layout-"+d.design.layout:d.id;
@@ -50,7 +54,7 @@ for(const [name,sector,artId] of [["ChatGPT","Yapay zekâ","mint"],["Gemini","Ya
 }
 // Cover art is local and inert. Only the selected demo ever creates an iframe.
 const demos=(root.GitmappDiscoveryDemos?.entries||[]).map(d=>({...d,demo:true}));
-const items=[...demos,...featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true}))];
+const items=[kare,...commerce.slice(0,4),...demos,...commerce.slice(4),...featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true}))];
 async function catalog(templates){
  const [library,sector,starters]=await Promise.all([import("../catalog/design-library/data.js"),import("../catalog/sector-studio/catalog.js"),import("./seven-starters.js?v=8.1.0")]);
  const {entries}=await sector.getCatalog();
@@ -130,6 +134,14 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   <button aria-pressed=${appearance==="system"} onClick=${()=>{root.GitmappAppearance.setPreference("system");ref.current.close()}}>${icon("monitor")} Sistem görünümü</button></dialog>`;
  }
  async function source(d,embed=false){
+  if(d.kare){
+   const response=await fetch(new URL("spectrum/kare-studio.html?v=8.6.0",document.baseURI),{credentials:"omit",mode:"same-origin",redirect:"error"});
+   if(!response.ok)throw new Error("Stüdyo yüklenemedi.");
+   const content=await response.text();
+   if(!content.includes('<title>Kare • Reklam Stüdyosu</title>')||!content.includes('id="assets"')||!content.trimEnd().endsWith("</html>"))throw new Error("Eksik stüdyo dosyası.");
+   return content;
+  }
+  if(d.commerce)return root.GitmappCommerce.build(d.id);
   if(d.edition)return root.GitmappEditions.build(d.id);
   if(d.night)return root.GitmappProjects.project(d.id);
   if(d.demo){
@@ -154,7 +166,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const ref=useRef(null),alive=useRef(false);
   const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false),[attempt,retry]=useState(0);
   const initial=d.type==="Mobil"?"phone":"desktop";
-  const [device,setDevice]=useState(d.night||d.edition?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [device,setDevice]=useState(d.night||d.edition||d.commerce||d.kare?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
   const [features,setFeatures]=useState(d.features),[accent,setAccent]=useState(d.accent);
   const palette=d.brief?.palette;
   const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
@@ -168,6 +180,15 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    source(d).then(code=>{if(valid)setDoc(code)}).catch(()=>{if(valid)fail("Önizleme yüklenemedi.")});
    return()=>{valid=false};
   },[attempt]);
+  const business=!!(d.commerce||d.kare);
+  // The host's preview sandbox intentionally disallows downloads, so offer the clean file outside it.
+  const preview=useMemo(()=>business?doc.replace("<head>",'<head><meta name="gitmapp-demo" content="1">'):doc,[doc,business]);
+  function downloadStarter(){
+   if(!doc)return;
+   const url=URL.createObjectURL(new Blob([doc],{type:"text/html;charset=utf-8"}));
+   const a=document.createElement("a");a.href=url;a.download="Gitmapp-"+d.id+".html";
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
   async function start(){
    if(pending||!doc)return;
    setPending(true);fail("");
@@ -184,17 +205,18 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    <header><button type="button" class="sv-back" onClick=${close}>${icon("arrowLeft")} Keşfet</button><${Bookmark} active=${active} toggle=${toggle}/></header>
    <div class="sv-intro"><h2>${d.name}</h2><small>${d.sector} · ${d.type}</small></div>
    <div class="sv-split"><div class="sv-preview">
-    <div class="sv-switch" role="group" aria-label="Önizleme görünümü">${[["show","Sunum"],["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].map(([key,name])=>html`<button key=${key} type="button" aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
+    <div class="sv-switch" role="group" aria-label="Önizleme görünümü">${[["show","Sunum"],["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].filter(([key])=>!business||key!=="show").map(([key,name])=>html`<button key=${key} type="button" aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
     <div class="sv-stage" data-device=${device}>${device==="show"?html`
      ${d.id==="lumera"?html`<img class="sv-show" src="brand/seven/show.webp" alt="Lūmera mağazası, masaüstü ve telefon sunumu"/>`:html`<${Cover} item=${d} large=${true}/>`}
      <button type="button" class="sv-play" onClick=${()=>setDevice(initial)} disabled=${!doc}>${d.type==="Oyun"?"Oyunu oyna":"Demoyu dene"} <span aria-hidden="true">↗</span></button>
-    `:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${doc} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:html`<span role="status">${error||"Hazırlanıyor…"}</span>`}</div>
+    `:doc?html`<iframe title=${d.name+" önizlemesi"} srcDoc=${preview} sandbox="allow-scripts" referrerPolicy="no-referrer"/>`:html`<span role="status">${error||"Hazırlanıyor…"}</span>`}</div>
    </div>
    <section class="sv-info">
     <p class="sv-summary">${summary(d)}</p>
-    <p class="sv-meta">${d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
+    <p class="sv-meta">${business?"Örnek veriler · Stüdyo ve indirme için başlangıç şablonu kullanılır. Girdilerini korumak için önce araçtan JSON al.":d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
     ${error&&html`<span role="alert">${error} ${!doc&&html`<button type="button" onClick=${()=>retry(n=>n+1)}>Tekrar dene</button>`}</span>`}
     <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":"Stüdyo’da başla ↗"}</button>
+    ${business&&html`<button type="button" class="sv-back" disabled=${!doc} onClick=${downloadStarter}>Başlangıç şablonunu indir</button>`}
     <details class="sv-options"><summary>Projeyi özelleştir</summary>
      <label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
      <fieldset><legend>Renk paleti</legend><div class="sv-colors">${swatches.map(col=>html`<button type="button" key=${col} aria-label=${"Renk "+col} style=${{backgroundColor:col}} aria-pressed=${col===accent} onClick=${()=>setAccent(col)}/>`)}</div></fieldset>
@@ -207,6 +229,8 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  function Cover({item:d,large=false}){
   const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  if(d.kare)return html`<span class="edition-cover" style=${{background:"#3f2519"}}><img src="spectrum/kare-cover.svg?v=8.6.0" alt="" decoding="async" loading="lazy"/></span>`;
+  if(d.commerce)return html`<span class="edition-cover" data-format="Panel" style=${{"--edition":d.accent}}><img style=${{objectFit:"contain"}} src=${root.GitmappCommerce.cover(d.id)} alt="" loading="lazy" decoding="async"/></span>`;
   if(d.edition)return html`<span class="edition-cover" data-format=${d.type} style=${{"--edition":d.accent}}>
    <img src=${d.cover} alt="" decoding="async"/>${d.type==="Mobil"&&html`<span><strong>${d.name}</strong><small>${d.features.join(" · ")}</small></span>`}
   </span>`;
@@ -314,7 +338,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    ${showRail&&html`<h3 class="edition-title">Editörün seçkisi <small>${results.length} tasarım</small></h3>`}
    <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`)}</div>
    ${results.length>limit&&html`<button class="sv-next" onClick=${()=>more(n=>n+18)}>Daha fazla göster · ${limit} / ${results.length}</button>`}
    ${detail&&html`<${Detail} item=${detail} active=${saved.includes(detail.id)} toggle=${()=>toggle(detail)} open=${launch} close=${()=>select(null)}/>`}
