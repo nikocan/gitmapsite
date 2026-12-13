@@ -175,6 +175,7 @@
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
 <script src="spectrum/daily-briefing.js?v=7.9.0"></script>
+<script src="spectrum/daily-ideas.js?v=8.2.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=7.9.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -193,6 +194,7 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
+const DailyIdeaShelf=window.GitmappDailyIdeas({React,html,api:(...args)=>api(...args)});
 const {SevenGallery,SevenTheme,SevenMark,SevenWave}=window.GitmappSeven({React,html,Icon:p=>React.createElement(Icon,p),store:()=>LS,track:(...a)=>track(...a),templates:()=>TEMPLATE_LIB,loadTemplate:id=>loadTemplate(id)});
 const {GoogleWorkspacePanel,StudioGoogleDrawer}=window.GitmappGoogleWorkspace({React,html,Icon:p=>React.createElement(Icon,p),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
 window.__gmGoogleWorkspacePanel=GoogleWorkspacePanel;
@@ -227,8 +229,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.0.0";
+const VERSION="8.2.0";
 const CHANGELOG=[
+ {v:"8.2.0",date:"2026-12-13",items:["Günlük Fikir Laboratuvarı iki açık kaynaktan her gün en çok 30 farklı fikir çıkarır.","Örnek taslakları hesabına özel Keşfet ve Şablonlar’a ekle, Stüdyo’da düzenle."]},
  {v:"8.0.0",date:"2026-12-13",items:["Ana ekrandan kısa ürün turunu izle veya ilk fikrini yaz.","Çalışma adımlarını açıp kapat, kodun yanında dal ve PR durumunu incele.","Bağlantılarda hizmet ara. Tasarımda metin ve renkler önde, ayrıntılar tek menüde."]},
  {v:"7.13.0",date:"2026-12-13",items:[
   "Web panelinde ara, sonuçları ayrı sekmelerde aç ve geniş alanda iki sayfayı yan yana incele.",
@@ -2346,6 +2349,7 @@ function App(){
   else workspaceAction(id);
  }
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?!["baglantilar","beceriler","temalar"].includes(view)&&KAT_VIEWS.some(x=>x[0]===view):view===k;
+ const openDailyIdea=ex=>{if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title,kind:ex.kind,previewDevice:ex.previewDevice,templatePrompt:ex.templatePrompt});setView("studio")};
  const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası","yonetim-komuta":"Yönetim Komuta & Sunucular",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı","google-ayar":"Google & Workspace",posta:"Posta",gunluk:"Günlük Brifing",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  useEffect(()=>{const h=e=>openAuth(typeof e.detail==="string"?e.detail:"");addEventListener("gm:open-auth",h);return()=>removeEventListener("gm:open-auth",h)},[]);
  TITLES_ALL=TITLES;window.__gmToast=toast;
@@ -2934,6 +2938,7 @@ function App(){
    ${view==="baglantilar"&&html`<${ConnectorsPage} returnToStudio=${(()=>{const tab=workspaceReadTab(sessAcct);return tab?.scope&&tab.studioConnections===tab.scope?()=>{workspaceWriteTab(sessAcct,{studioConnections:null});setView("studio")}:null})()} key=${auth.user?.id||"guest"} driveConfig=${health?.drivePicker} initialProvider=${connectorDialog?.id} providerRequest=${connectorDialog} auth=${auth} toast=${toast} go=${navGo} openAuth=${openAuth} onEvent=${(name,meta)=>track("navigation_menu",{query:"connectors:"+name,meta})} onPrompt=${text=>connectorWork(null,text,true)} onUseProvider=${(id,prompt,capability)=>connectorWork(id,prompt,false,capability)}/>`}
    ${view==="kreator"&&html`<${KreatorPage} auth=${auth} toast=${toast} openAuth=${openAuth} go=${navGo}/>`}
    ${view==="eylem"&&html`<${ActionCenter} auth=${auth} go=${navGo} toast=${toast} orders=${orders}/>`}
+   ${apiOn&&auth.user&&(view==="otomasyon"||view==="magaza"||view==="sablonlar")&&html`<${DailyIdeaShelf} key=${auth.user.id+"|"+view} account=${auth.user.id} manage=${view==="otomasyon"} onStudio=${openDailyIdea}/>`}
    ${view==="otomasyon"&&html`<${Automations} key=${auth.user?.id||"guest"} auth=${auth} apiOn=${apiOn} healthError=${healthError} retry=${retry} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="akademi"&&html`<${Akademi} go=${navGo} toast=${toast}/>`}
    ${view==="ux"&&html`<${AdminUx}/>`}
