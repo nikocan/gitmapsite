@@ -141,18 +141,10 @@
         setShowGuide((v) => !v);
       };
 
-      const downloadLauncher = () => {
-        if (!bundle?.standaloneHtml) return;
-        const blob = new Blob([bundle.standaloneHtml], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${(agent.name || "kisisel-ajan").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-mobil.html`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast?.("Mobil başlatıcı dosyası indirildi");
+      const openStandaloneApp = () => {
+        const target = bundle?.standaloneAppUrl || bundle?.pwaUrl;
+        if (!target) return;
+        window.open(target, "_blank", "noopener,noreferrer");
       };
 
       const copyLink = async () => {
@@ -269,12 +261,27 @@
             </div>
             <div style=${{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: "10px" }}>
               <div class="acm-actions">
-                <button type="button" class="acm-btn primary" onClick=${installPwa}><${Icon} n="download" s=${14}/> Telefonuma Kur (PWA)</button>
-                <button type="button" class="acm-btn" onClick=${downloadLauncher}><${Icon} n="device" s=${14}/> Mobil Başlatıcıyı İndir (.html)</button>
+                ${bundle?.packages?.android?.downloadUrl && html`<a
+                  class="acm-btn primary"
+                  href=${bundle.packages.android.downloadUrl}
+                  download=${bundle.packages.android.filename || "kisisel-ajan.apk"}
+                ><${Icon} n="download" s=${14}/> Android (.apk) İndir</a>`}
+                ${bundle?.packages?.ios?.downloadUrl && html`<a
+                  class="acm-btn"
+                  href=${bundle.packages.ios.downloadUrl}
+                  download=${bundle.packages.ios.filename || "kisisel-ajan.mobileconfig"}
+                ><${Icon} n="device" s=${14}/> iPhone / iPad (.mobileconfig)</a>`}
+                <button type="button" class="acm-btn" onClick=${openStandaloneApp}><${Icon} n="spark" s=${14}/> Tam Ekran Uygulamayı Aç</button>
+                <button type="button" class="acm-btn" onClick=${installPwa}><${Icon} n="phone" s=${14}/> Tarayıcı Kurulumu (PWA)</button>
+                ${bundle?.packages?.store?.downloadUrl && html`<a
+                  class="acm-btn"
+                  href=${bundle.packages.store.downloadUrl}
+                  download=${bundle.packages.store.filename || "kisisel-ajan-capacitor.zip"}
+                ><${Icon} n="code" s=${14}/> Mağaza Projesi (.zip)</a>`}
                 <button type="button" class="acm-btn" onClick=${copyLink}><${Icon} n="copy" s=${14}/> Bağlantıyı Kopyala</button>
                 <button type="button" class="acm-btn" onClick=${requestNotifications}><${Icon} n="bell" s=${14}/> Bildirim İzni Aç</button>
               </div>
-              ${bundle?.pwaUrl && html`<small class="acm-sub" style=${{ wordBreak: "break-all" }}>Bağlantı: ${bundle.pwaUrl}</small>`}
+              ${(bundle?.standaloneAppUrl || bundle?.pwaUrl) && html`<small class="acm-sub" style=${{ wordBreak: "break-all" }}>Bağlantı: ${bundle.standaloneAppUrl || bundle.pwaUrl}</small>`}
             </div>
           </div>
 

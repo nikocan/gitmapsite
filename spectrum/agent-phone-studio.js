@@ -1,5 +1,5 @@
-/* Gitmapp v7.7.0 — Kişisel Ajan Telefon Uygulaması Stüdyosu,
- * 5 Hazır Arayüz Şablonu, Ajanla Doğal Dille Arayüz Evrimi ve 1-Adımlı Acemi Otopilotu.
+/* Gitmapp v7.11.0 — Kişisel Ajan Telefon Uygulaması Stüdyosu (Android .apk + iOS .mobileconfig)
+ * ve Telefonda Bağımsız Gemini Tarzı Sesli Asistan / Gmail Posta Arayüzü.
  */
 (function (root) {
   "use strict";
@@ -12,114 +12,90 @@
     return "data:image/svg+xml;base64," + btoa(bin);
   }
 
-  function downloadAgentHtml(agentName, standaloneHtml, toast) {
-    if (!standaloneHtml) return false;
-    try {
-      const slug = String(agentName || "kisisel-ajan")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "") || "kisisel-ajan";
-      const blob = new Blob([standaloneHtml], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${slug}-mobil.html`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast?.("Telefon uygulaması (.html) indirildi");
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   const FALLBACK_MOBILE_TEMPLATES = [
     {
       id: "orb-ses",
-      name: "3B Küre & Ses Odaklı",
-      tagline: "Canlı 3B küre, tek dokunuş sesli komut ve anında kart yanıtları.",
+      name: "Gemini Sesli Asistan",
+      tagline: "Koyu Gemini arayüzü, canlı ses dalgası ve anında özet kartları.",
       surfaceTheme: "dark",
       density: "ferah",
       showOrb: true,
       showKpis: true,
-      tabs: ["Bugün", "Modüller", "Ses & Not", "Bulut"],
+      tabs: ["Asistan", "Posta", "Akış", "Bulut"],
       quickActions: [
         { label: "Bugünü Özetle", command: "Bugünkü e-postaları ve acil görevleri özetle" },
-        { label: "Hızlı Kayıt Ekle", command: "Yeni bir iş veya tahsilat kaydı oluştur" },
-        { label: "KPI Durumu", command: "KPI ve performans özetini ekrana getir" },
-        { label: "Modülü Büyüt", command: "Modülü geliştir: öncelik ve termin alanı ekle" }
+        { label: "Acil Mailler", command: "Bugünkü mailleri özetle" },
+        { label: "Sesli Not Al", command: "Toplantı notu al: Günün öncelikli kararları" },
+        { label: "KPI Durumu", command: "Durumu ölç ve KPI özetini ekrana getir" }
       ]
     },
     {
       id: "komuta-kart",
-      name: "Komuta Kartları (Yönetici)",
-      tagline: "KPI şeridi, gelir-gider rakamları ve karar akışı önde.",
+      name: "Yönetici & Finans Kartları",
+      tagline: "Öncelikli Gmail özetleri, KPI şeridi ve hızlı onay akışı.",
       surfaceTheme: "dark",
       density: "kompakt",
       showOrb: false,
       showKpis: true,
-      tabs: ["Panel", "Modüller", "Görevler", "Bulut"],
+      tabs: ["Asistan", "Posta", "Akış", "Bulut"],
       quickActions: [
-        { label: "Nakit Akışı", command: "Gelir, gider ve net nakit KPI özetini çıkar" },
-        { label: "Mailleri Tara", command: "Bugünkü e-postaları önem sırasıyla özetle" },
-        { label: "Bekleyen Onay", command: "Bekleyen onay ve kritik riskleri göster" },
-        { label: "Çözüm Modülü Kur", command: "Geciken işler için otomatik takip modülü kur" }
+        { label: "Nakit & KPI", command: "Gelir, gider ve KPI özetini çıkar" },
+        { label: "Acil Postalar", command: "Bugünkü mailleri özetle" },
+        { label: "Onay Bekleyenler", command: "Durumu ölç ve KPI özetini ekrana getir" },
+        { label: "Teklif Hazırla", command: "Müşterilerim için hızlı mobil teklif sayfası yap" }
       ]
     },
     {
       id: "saha-hizli",
-      name: "Saha & Hızlı İşlem",
-      tagline: "Tek elle dokunulan büyük eylem düğmeleriyle hızlı saha kullanımı.",
+      name: "Saha & Hızlı Hareket",
+      tagline: "Tek elle sesli komutlar, müşteri ziyaret notları ve hızlı işlemler.",
       surfaceTheme: "dark",
       density: "ferah",
       showOrb: true,
       showKpis: true,
-      tabs: ["İşlemler", "Modüller", "Saha Notu", "Bulut"],
+      tabs: ["Asistan", "Posta", "Akış", "Bulut"],
       quickActions: [
-        { label: "Müşteri Ziyareti", command: "Yeni müşteri ziyareti ve teklif kaydı aç" },
-        { label: "QR Teklif Hazırla", command: "Müşteri için hızlı mobil teklif sayfası hazırla" },
-        { label: "Gider Kaydet", command: "Bugünkü saha masrafını kaydet" },
-        { label: "Gün Sonu Özeti", command: "Bugünkü tüm saha hareketlerini özetle" }
+        { label: "Ziyaret Notu", command: "Yeni müşteri ziyareti ve teklif notu ekle" },
+        { label: "Sorun Çöz", command: "Stok ve teslimat gecikmesi sorunu yaşıyorum, çözüm kur" },
+        { label: "Günü Özetle", command: "Bugünkü tüm saha hareketlerini özetle" },
+        { label: "Posta Tara", command: "Bugünkü mailleri özetle" }
       ]
     },
     {
       id: "vitrin-kreator",
-      name: "Vitrin & Kreatör",
-      tagline: "Anlık web taslağı, portföy kartları ve Nano Banana görsel vitrini.",
+      name: "Müşteri & Vitrin Akışı",
+      tagline: "Onaylı sayfa yayını, müşteri talepleri ve akıllı asistan yanıtları.",
       surfaceTheme: "dark",
       density: "ferah",
       showOrb: true,
       showKpis: false,
-      tabs: ["Vitrin", "Modüller", "Tasarım", "Bulut"],
+      tabs: ["Asistan", "Posta", "Akış", "Bulut"],
       quickActions: [
-        { label: "Web Sayfası Yap", command: "Müşterilerim için tek tıkla mobil web sayfası yap" },
-        { label: "Tema Yenile", command: "Arayüzü geliştir ve ferah vitrin kartları ekle" },
-        { label: "Portföy Ekle", command: "Yeni müşteri vitrini kaydı ekle" },
-        { label: "Yayını Hazırla", command: "Web taslağını insan onaylı yayına hazırla" }
+        { label: "Web Taslağı Yap", command: "Müşterilerim için mobil web sayfası yap" },
+        { label: "Mailleri Özetle", command: "Bugünkü mailleri özetle" },
+        { label: "Yeni Talep Notu", command: "Yeni müşteri vitrini kaydı ekle" }
       ]
     },
     {
       id: "gunduz-sade",
-      name: "Gündüz Sade (Acemi Dostu)",
-      tagline: "Açık aydınlık zemin, sade dil ve karışıklıktan uzak rehber akış.",
+      name: "Aydınlık Gemini Sade",
+      tagline: "Beyaz zemin üzerinde ferah okuma, yüksek kontrast ve sıfır karmaşa.",
       surfaceTheme: "light",
       density: "ferah",
       showOrb: true,
       showKpis: true,
-      tabs: ["Başla", "Modüller", "Asistan", "Kurulum"],
+      tabs: ["Asistan", "Posta", "Akış", "Bulut"],
       quickActions: [
         { label: "Ne Yapabilirsin?", command: "Bana bugün nasıl yardımcı olabileceğini özetle" },
-        { label: "İlk Kaydı Ekle", command: "Benim için örnek bir takip kaydı oluştur" },
-        { label: "Hatırlatma Kur", command: "Yarın sabah 09:00 için brifing hatırlatması ekle" },
-        { label: "Web Sayfası Üret", command: "Benim işim için sade bir web sayfası taslağı yap" }
+        { label: "Maillerimi Oku", command: "Bugünkü mailleri özetle" },
+        { label: "Hatırlatma Kur", command: "Toplantı notu al: Yarın sabah 09:00 brifing" },
+        { label: "Hızlı Kayıt", command: "Yeni müşteri talebi notu ekle" }
       ]
     }
   ];
 
   root.GitmappAgentPhoneStudio = function ({ React, html, Icon, api, toast }) {
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
 
     function normalizeUiClient(agent, catalog) {
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
@@ -130,7 +106,7 @@
         templateName: raw.templateName || tpl.name,
         surfaceTheme: raw.surfaceTheme === "light" || raw.surfaceTheme === "dark" ? raw.surfaceTheme : tpl.surfaceTheme,
         density: raw.density === "kompakt" || raw.density === "ferah" ? raw.density : tpl.density,
-        greeting: raw.greeting || `${agent?.name || "Kişisel Ajanım"} hazır.`,
+        greeting: raw.greeting || `${agent?.name || "Kişisel Asistanım"} hazır.`,
         showOrb: typeof raw.showOrb === "boolean" ? raw.showOrb : tpl.showOrb !== false,
         showKpis: typeof raw.showKpis === "boolean" ? raw.showKpis : tpl.showKpis !== false,
         tabs: Array.isArray(raw.tabs) && raw.tabs.length === 4 ? raw.tabs : tpl.tabs,
@@ -143,36 +119,36 @@
       const [busy, setBusy] = useState(false);
 
       const STARTERS = [
-        "Maillerimi özetle, müşteri randevusu & gelir takibi yap",
-        "Saha satış, teklif ve hızlı QR tahsilat asistanı kur",
-        "Günlük notlar, hatırlatıcı ve portfolyo web vitrini yönet"
+        "Maillerimi Gmail gibi özetle, müşteri randevusu & gelir takibi yap",
+        "Saha satış, teklif ve sesli günlük not asistanı kur",
+        "Günlük brifing, onaylı aksiyon ve öncelikli posta asistanı kur"
       ];
 
       const submitAutopilot = async (e) => {
         e?.preventDefault?.();
         const text = goal.trim() || STARTERS[0];
         if (!auth?.user) {
-          openAuth?.("Acemi dostu tek tık otopilotla kişisel ajanını kurmak için giriş yap.");
+          openAuth?.("Tek tıkla kişisel ajan uygulamanı kurmak için giriş yap.");
           return;
         }
         setBusy(true);
         try {
           const res = await api("POST", "/api/dot-factory/autopilot", { goal: text });
           setGoal("");
-          toast?.(`${res?.agent?.name || "Kişisel ajan"} arayüzü ve 7/24 bulut paketiyle hazırlandı!`);
+          toast?.(`${res?.agent?.name || "Kişisel ajan"} Android APK & iOS kurulum paketiyle hazır!`);
           await onCreated?.(res.agent, res.mobileBundle);
         } catch (err) {
-          toast?.(err.message || "Otopilot kurulumu tamamlanamadı");
+          toast?.(err.message || "Kurulum tamamlanamadı");
         } finally {
           setBusy(false);
         }
       };
 
-      return html`<section class="aps-autopilot-bar" aria-label="Tek Adımda Acemi Dostu Otopilot">
+      return html`<section class="aps-autopilot-bar" aria-label="Tek Adımda Telefon Uygulaması Kurulumu">
         <div class="aps-autopilot-head">
           <div>
-            <h2>Tek Cümleyle Tam Paket: Kişisel Ajan + Telefon Arayüzü + 7/24 Bulut + İndirme</h2>
-            <p class="aps-autopilot-sub">Hiç teknik ayar bilmeden ajanının ne iş yapacağını yaz. Gitmapp otomatik en uygun mobil ekranı seçer, modülleri ve 7/24 bulutu kurar, cep telefonuna kurulabilir paketi hazırlar.</p>
+            <h2>Tek Cümleyle Kur: Bağımsız Gemini Tarzı Kişisel Asistan (Android APK & iOS)</h2>
+            <p class="aps-autopilot-sub">Ajanının ne yapacağını yaz veya sesle söyle. Gitmapp'ten tamamen bağımsız, sade Gemini tarzı sesli + Gmail posta destekli telefon uygulaman anında indirmeye hazır olur.</p>
           </div>
           <button type="button" class="fs-btn" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "autopilot" } }))}>
             <${Icon} n="mic" s=${15}/> Gemini 4 Live ile Sesli Kur
@@ -180,7 +156,7 @@
         </div>
 
         <form class="aps-autopilot-form" onSubmit=${submitAutopilot}>
-          <input aria-label="Kişisel ajanın ne iş yapsın?" value=${goal} onInput=${(e) => setGoal(e.target.value)} placeholder="Örn: Müşteri takibi yap, fatura özetle ve gün boyu hatırlatma ver…"/>
+          <input aria-label="Kişisel ajanın ne iş yapsın?" value=${goal} onInput=${(e) => setGoal(e.target.value)} placeholder="Örn: Gelen mailleri özetle, müşteri işlerimi ve günlük notlarımı sesli yönet…"/>
           <button type="submit" class="fs-btn primary" disabled=${busy}>
             <${Icon} n="sparkles" s=${15}/> ${busy ? "Kuruluyor…" : "Tek Seferde Kur"}
           </button>
@@ -192,141 +168,420 @@
       </section>`;
     }
 
-    function MobilePhonePreview({ agent, bundle, catalog, standalone = false, onSpeak, onExitStandalone, onGoTab }) {
-      const ui = useMemo(() => normalizeUiClient(agent, catalog), [agent, catalog]);
-      const [phoneTab, setPhoneTab] = useState(0);
-      const [quickDraft, setQuickDraft] = useState("");
-      const [localNotes, setLocalNotes] = useState(() => {
-        try {
-          const raw = localStorage.getItem(`gm_phone_notes_${agent?.id || "default"}`);
-          return raw ? JSON.parse(raw) : [];
-        } catch {
-          return [];
-        }
-      });
+    function GmailPreviewRow({ msg, onOpen, onArchive, onSummarize, onStar }) {
+      const [dragX, setDragX] = useState(0);
+      const swipeRef = useRef({ active: false, sx: 0, sy: 0, moved: false });
 
-      const addLocalNote = (e) => {
-        e?.preventDefault?.();
-        const txt = quickDraft.trim();
-        if (!txt) return;
-        if (typeof onSpeak === "function") {
-          onSpeak(txt);
-        } else {
-          const next = [{ id: Date.now().toString(36), text: txt, at: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }, ...localNotes].slice(0, 12);
-          setLocalNotes(next);
-          try { localStorage.setItem(`gm_phone_notes_${agent?.id || "default"}`, JSON.stringify(next)); } catch {}
-        }
-        setQuickDraft("");
+      return html`<div class="gm-mail-swipe">
+        <div class="gm-mail-bg" aria-hidden="true">
+          <span class="gm-bg-r">Özetle</span>
+          <span class="gm-bg-l">Arşivle</span>
+        </div>
+        <div
+          class=${"gm-mail-row" + (msg.unread ? " is-unread" : "")}
+          role="button"
+          tabindex="0"
+          style=${dragX ? { transform: `translate3d(${dragX}px,0,0)`, transition: "none" } : undefined}
+          onPointerDown=${(e) => {
+            if (e.target.closest(".gm-mail-star")) return;
+            swipeRef.current = { active: true, sx: e.clientX, sy: e.clientY, moved: false };
+          }}
+          onPointerMove=${(e) => {
+            const st = swipeRef.current;
+            if (!st.active) return;
+            const dx = e.clientX - st.sx;
+            const dy = e.clientY - st.sy;
+            if (!st.moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+              st.active = false;
+              setDragX(0);
+              return;
+            }
+            if (Math.abs(dx) > 8) {
+              st.moved = true;
+              setDragX(Math.max(-120, Math.min(120, dx)));
+            }
+          }}
+          onPointerUp=${() => {
+            const st = swipeRef.current;
+            if (!st.active) return;
+            const finalDx = dragX;
+            st.active = false;
+            setDragX(0);
+            if (finalDx <= -68) onArchive?.(msg);
+            else if (finalDx >= 68) onSummarize?.(msg);
+            else if (!st.moved) onOpen?.(msg);
+          }}
+          onPointerCancel=${() => { swipeRef.current.active = false; setDragX(0); }}
+          onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(msg); } }}>
+          <span class="gm-mail-av" style=${{ background: msg.avatarColor || "#8AB4F8" }} aria-hidden="true">${msg.fromInitial || "G"}</span>
+          <div class="gm-mail-body">
+            <div class="gm-mail-top">
+              <span class="gm-mail-sender">${msg.fromDisplay || msg.from || "Gönderen"}</span>
+              <span class="gm-mail-time">${msg.timeLabel || ""}</span>
+            </div>
+            <div class="gm-mail-subj">${msg.subject || ""}</div>
+            <div class="gm-mail-snip">${msg.snippet || ""}</div>
+          </div>
+          <button
+            type="button"
+            class=${"gm-mail-star" + (msg.starred ? " is-star" : "")}
+            aria-label=${msg.starred ? "Yıldızı kaldır" : "Yıldız ekle"}
+            onClick=${(e) => { e.stopPropagation(); onStar?.(msg); }}>
+            ${msg.starred ? "★" : "☆"}
+          </button>
+        </div>
+      </div>`;
+    }
+
+    function MobilePhonePreview({ agent, catalog, standalone = false, onSpeak }) {
+      const ui = useMemo(() => normalizeUiClient(agent, catalog), [agent, catalog]);
+      const [viewIdx, setViewIdx] = useState(0); // 0: Asistan, 1: Posta, 2: Akış
+      const [mailFilter, setMailFilter] = useState("all");
+      const [homeData, setHomeData] = useState(null);
+      const [draft, setDraft] = useState("");
+      const [liveActive, setLiveActive] = useState(false);
+      const [liveStatus, setLiveStatus] = useState("Gemini Live dinliyor… Konuş veya yaz");
+      const [sheet, setSheet] = useState(null);
+      const pagerSwipeRef = useRef({ active: false, sx: 0, sy: 0 });
+      const speechRecRef = useRef(null);
+
+      const loadHome = async () => {
+        if (!agent?.id) { setHomeData(null); return; }
+        try {
+          const res = await api("GET", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/home`);
+          if (res) setHomeData(res);
+        } catch {}
       };
 
-      const screenContent = html`<div class="aps-phone-screen" data-ui-template=${ui.templateId} data-surface-theme=${ui.surfaceTheme} data-density=${ui.density}>
-        <div class="aps-phone-top">
-          <span class="aps-phone-notch">
-            <span class="aps-phone-status-dot" aria-hidden="true"></span>
-            <span>${agent?.name || "Kişisel Ajan"}</span>
-          </span>
-          <span style=${{ opacity: 0.72, fontSize: "11px" }}>${ui.templateName}</span>
-        </div>
+      useEffect(() => {
+        loadHome();
+      }, [agent?.id, agent?.updated]);
 
-        <div class="aps-phone-body">
-          ${phoneTab === 0 && html`
-            <div class="aps-phone-hero">
-              ${ui.showOrb && html`<span class="aps-phone-orb" aria-hidden="true"></span>`}
-              <div style=${{ minWidth: 0 }}>
-                <b>${agent?.name || "Kişisel Ajan"}</b>
-                <small>${ui.greeting}</small>
+      const derivedTurnsCards = useMemo(() => {
+        if (homeData?.cards?.length) return homeData.cards;
+        const turns = [...(agent?.turns || [])].reverse().filter((t) => t.role === "dot");
+        if (!turns.length) {
+          return [{
+            id: "welcome",
+            badge: "Sesli Asistan",
+            title: `${agent?.name || "Kişisel Asistan"} Hazır`,
+            subtitle: ui.greeting,
+            kpis: [
+              { label: "Okunmamış", value: String(homeData?.mail?.unreadCount || 0) },
+              { label: "Bekleyen Onay", value: String(homeData?.approvals?.length || 0) },
+              { label: "Bulut 7/24", value: agent?.cloudActive === false ? "Pasif" : "Aktif" }
+            ]
+          }];
+        }
+        return turns.slice(0, 4).map((t) => ({
+          id: "turn-" + t.id,
+          badge: t.a2ui?.badge || "Yanıt",
+          title: t.a2ui?.title || agent?.name || "Yanıt",
+          subtitle: t.a2ui?.subtitle || t.text,
+          kpis: t.a2ui?.kpis || [],
+          items: t.a2ui?.items || []
+        }));
+      }, [homeData, agent?.turns, agent?.name, agent?.cloudActive, ui.greeting]);
+
+      const mails = homeData?.mail?.items || [];
+      const unreadCount = homeData?.mail?.unreadCount ?? mails.filter((m) => m.unread).length;
+      const filteredMails = mails.filter((m) => {
+        if (mailFilter === "unread") return m.unread;
+        if (mailFilter === "priority") return m.priority >= 2 || m.starred || m.category === "acil";
+        return true;
+      });
+
+      const sendCommand = async (rawText, channel = "text") => {
+        const text = String(rawText || draft || "").trim();
+        if (!text) return;
+        setDraft("");
+        setSheet(null);
+        if (agent?.id) {
+          try {
+            const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/speak`, {
+              message: text,
+              channel
+            });
+            if (res?.home) setHomeData(res.home);
+            if (res?.reply) setLiveStatus(res.reply);
+            setViewIdx(0);
+            return;
+          } catch {}
+        }
+        await onSpeak?.(text);
+        await loadHome();
+      };
+
+      const runMailAction = async (msg, action) => {
+        if (!agent?.id || !msg?.id) return;
+        try {
+          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/mail/${encodeURIComponent(msg.id)}/action`, { action });
+          if (res?.home) setHomeData(res.home);
+          if (action === "archive") toast?.("E-posta arşivlendi");
+          else if (action === "summarize" || action === "draft_reply") {
+            setSheet({
+              title: action === "draft_reply" ? "Yanıt Taslağı Hazır" : msg.subject,
+              meta: msg.fromDisplay,
+              body: res?.reply || msg.summary || msg.body,
+              msg
+            });
+          }
+        } catch (err) {
+          toast?.(err.message);
+        }
+      };
+
+      const openMailSheet = (msg) => {
+        if (msg.unread) void runMailAction(msg, "read");
+        setSheet({
+          title: msg.subject,
+          meta: `${msg.fromDisplay}${msg.timeLabel ? " · " + msg.timeLabel : ""}`,
+          body: msg.body || msg.summary || msg.snippet,
+          msg
+        });
+      };
+
+      const stopVoice = () => {
+        setLiveActive(false);
+        try { speechRecRef.current?.abort?.(); } catch {}
+        speechRecRef.current = null;
+      };
+
+      const toggleVoice = async () => {
+        if (liveActive) { stopVoice(); return; }
+        setLiveActive(true);
+        setLiveStatus("Gemini 4 Live bağlanıyor…");
+        if (agent?.id) {
+          api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/live-token`, {}).then(() => {
+            setLiveStatus("Gemini 4 Live aktif · Konuş veya yaz");
+          }).catch(() => {
+            setLiveStatus("Sesli mod hazır · Konuş veya yaz");
+          });
+        } else {
+          setLiveStatus("Sesli mod hazır · Konuş veya yaz");
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          try {
+            const rec = new SR();
+            rec.lang = "tr-TR";
+            rec.interimResults = true;
+            rec.onresult = (ev) => {
+              let fin = "", interim = "";
+              for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                if (ev.results[i].isFinal) fin += ev.results[i][0].transcript + " ";
+                else interim += ev.results[i][0].transcript;
+              }
+              if (interim.trim()) setLiveStatus("Duyuyorum: " + interim.trim());
+              if (fin.trim()) void sendCommand(fin.trim(), "voice");
+            };
+            speechRecRef.current = rec;
+            rec.start();
+          } catch {}
+        }
+      };
+
+      const quickPrompts = (ui.quickActions || []).slice(0, 4);
+
+      const screenContent = html`<div class="gm-mob-screen" data-spectrum-owned="1" data-ui-template=${ui.templateId} data-surface-theme=${ui.surfaceTheme}>
+        <header class="gm-mob-head">
+          <div class="gm-mob-brand">
+            <span class="gm-mob-spark" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#8AB4F8"/></svg>
+            </span>
+            <div class="gm-mob-title">
+              <div class="gm-mob-title-row">
+                <b>${agent?.name || "Kişisel Asistan"}</b>
+                <span class="gm-mob-dot" title="7/24 Aktif"></span>
               </div>
             </div>
-
-            ${ui.showKpis && html`<div class="aps-phone-kpis">
-              <div class="aps-phone-kpi">
-                <small>Modüller</small>
-                <strong>${agent?.modules?.length || 0}</strong>
-              </div>
-              <div class="aps-phone-kpi">
-                <small>Bulut 7/24</small>
-                <strong>${agent?.cloudActive === false ? "Durdu" : "Aktif"}</strong>
-              </div>
-              <div class="aps-phone-kpi">
-                <small>Beceriler</small>
-                <strong>${(agent?.learnedSkills || []).length}</strong>
-              </div>
-            </div>`}
-
-            <div class="aps-phone-actions" aria-label="Telefon hızlı eylemleri">
-              ${ui.quickActions.slice(0, 6).map((qa) => html`<button type="button" key=${qa.label} class="aps-phone-qa" onClick=${() => {
-                if (typeof onSpeak === "function") onSpeak(qa.command);
-                else toast?.(`Komut çalıştırıldı: ${qa.label}`);
-              }}>${qa.label}</button>`)}
-            </div>
-
-            <div class="aps-phone-feed">
-              ${(agent?.turns || []).slice(-2).map((t) => html`<div key=${t.id} class="aps-phone-item">
-                <b>${t.role === "dot" ? (agent?.name || "Ajan") : "Sen"}</b>
-                <span>${t.text}</span>
-              </div>`)}
-            </div>
-
-            <form class="aps-phone-composer" onSubmit=${addLocalNote}>
-              <input aria-label="Telefondan ajanına yaz" value=${quickDraft} onInput=${(e) => setQuickDraft(e.target.value)} placeholder="Ajanına tek cümle yaz…"/>
-              <button type="submit" class="fs-btn primary sm">Gönder</button>
-            </form>
-          `}
-
-          ${phoneTab === 1 && html`
-            <div class="aps-phone-feed" aria-label="Telefonda kurulu modüller">
-              ${(agent?.modules || []).length ? agent.modules.map((m) => html`<div key=${m.id} class="aps-phone-item">
-                <b>${m.title} · v${m.version}</b>
-                <span>${m.recordCount || 0} kayıt · Son güncelleme hazır</span>
-              </div>`) : html`<div class="aps-phone-item"><b>İlk Modül Bekleniyor</b><span>“Satış takibi modülü kur” diye konuşarak veya yazarak modül ekleyebilirsin.</span></div>`}
-            </div>
-            <button type="button" class="aps-phone-qa" onClick=${() => onSpeak?.("Yeni bir müşteri takip modülü kur")}>+ Ajanla Yeni Modül Ekle</button>
-          `}
-
-          ${phoneTab === 2 && html`
-            <div class="aps-phone-item">
-              <b>Gemini 4 Live Sesli Kontrol</b>
-              <span>Telefonundan “Ekranı gündüz sade yap” ya da “Hızlı Tahsilat düğmesi ekle” dediğinde arayüz anında değişir.</span>
-            </div>
-            <button type="button" class="fs-btn primary sm" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "phone-preview" } }))}>
-              <${Icon} n="mic" s=${14}/> Canlı Sesli Asistanı Aç
+          </div>
+          <nav class="gm-mob-seg" role="tablist" aria-label="Asistan görünümleri">
+            <button type="button" role="tab" aria-selected=${viewIdx === 0} class=${"gm-mob-seg-btn" + (viewIdx === 0 ? " is-active" : "")} onClick=${() => setViewIdx(0)}>Asistan</button>
+            <button type="button" role="tab" aria-selected=${viewIdx === 1} class=${"gm-mob-seg-btn" + (viewIdx === 1 ? " is-active" : "")} onClick=${() => setViewIdx(1)}>
+              Posta ${unreadCount > 0 && html`<span class="gm-mob-badge">${unreadCount}</span>`}
             </button>
-            <div class="aps-phone-feed">
-              ${localNotes.map((n) => html`<div key=${n.id} class="aps-phone-item"><b>Not · ${n.at}</b><span>${n.text}</span></div>`)}
-              ${(agent?.turns || []).slice(-4).map((t) => html`<div key=${t.id} class="aps-phone-item"><b>${t.role === "dot" ? agent.name : "Sen"}</b><span>${t.text}</span></div>`)}
-            </div>
-          `}
+            <button type="button" role="tab" aria-selected=${viewIdx === 2} class=${"gm-mob-seg-btn" + (viewIdx === 2 ? " is-active" : "")} onClick=${() => setViewIdx(2)}>Akış</button>
+          </nav>
+        </header>
 
-          ${phoneTab === 3 && html`
-            <div class="aps-phone-item">
-              <b>7/24 Gitmapp Bulut Durumu</b>
-              <span>${agent?.cloudActive === false ? "Duraklatıldı" : "Çalışıyor · Sabah brifingi ve taramalar aktif"}</span>
-            </div>
-            <div class="aps-phone-item">
-              <b>Bağlı Özellikler</b>
-              <span>${[agent?.connectors?.google && "Google", agent?.connectors?.crm && "CRM", agent?.connectors?.erp && "ERP", agent?.connectors?.webPublish && "Web Yayın"].filter(Boolean).join(" · ") || "Temel Mod"}</span>
-            </div>
-            ${bundle?.standaloneHtml && html`<button type="button" class="fs-btn primary sm" onClick=${() => downloadAgentHtml(agent?.name, bundle.standaloneHtml, toast)}>
-              <${Icon} n="download" s=${14}/> Çevrimdışı Telefon Paketi İndir (.html)
-            </button>`}
-            ${standalone
-              ? html`<button type="button" class="fs-btn sm" onClick=${() => onExitStandalone?.()}>Masaüstü Stüdyoya Dön</button>`
-              : html`<button type="button" class="fs-btn sm" onClick=${() => onGoTab?.("bulut")}>7/24 Bulut Ayarlarını Aç</button>`}
-          `}
+        <div class="gm-mob-pager"
+          onPointerDown=${(e) => {
+            if (e.target.closest(".gm-mail-swipe") || e.target.closest(".gm-mob-chips")) {
+              pagerSwipeRef.current.active = false;
+              return;
+            }
+            pagerSwipeRef.current = { active: true, sx: e.clientX, sy: e.clientY };
+          }}
+          onPointerUp=${(e) => {
+            const st = pagerSwipeRef.current;
+            if (!st.active) return;
+            st.active = false;
+            const dx = e.clientX - st.sx;
+            const dy = e.clientY - st.sy;
+            if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              setViewIdx((cur) => Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1))));
+            }
+          }}>
+          <div class="gm-mob-track" style=${{ transform: `translate3d(-${viewIdx * 33.3333}%, 0, 0)` }}>
+            <section class="gm-mob-pane" aria-label="Asistan">
+              <div class="gm-mob-hero">
+                <h4>${ui.greeting}</h4>
+                <p>Sesle veya tek dokunuşla günlük işlerini ve postalarını yönet.</p>
+              </div>
+
+              <div class="gm-mob-chips" aria-label="Hızlı sesli komutlar">
+                ${quickPrompts.map((qa) => html`<button type="button" key=${qa.label} class="gm-mob-chip" onClick=${() => sendCommand(qa.command, "text")}>${qa.label}</button>`)}
+              </div>
+
+              ${(homeData?.approvals || []).map((ap) => html`<article key=${ap.id} class="gm-mob-card">
+                <div class="gm-mob-card-head">
+                  <b>${ap.summary}</b>
+                  <span class="gm-mob-tag">İnsan Onayı</span>
+                </div>
+                <p class="gm-mob-prose">Açık onayın olmadan işlem yürütülmez.</p>
+                <div class="gm-mob-btn-row">
+                  <button type="button" class="gm-mob-pill-btn good" onClick=${async () => {
+                    await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: true });
+                    toast?.("Onaylandı");
+                    await loadHome();
+                  }}>Onayla</button>
+                  <button type="button" class="gm-mob-pill-btn" onClick=${async () => {
+                    await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: false });
+                    toast?.("İptal edildi");
+                    await loadHome();
+                  }}>Reddet</button>
+                </div>
+              </article>`)}
+
+              ${mails.length > 0 && html`<article class="gm-mob-card">
+                <div class="gm-mob-card-head">
+                  <b>Gelen Kutusu (Gmail)</b>
+                  <button type="button" class="gm-mob-pill-btn" style=${{ minHeight: "36px", padding: "6px 12px", fontSize: "11px" }} onClick=${() => setViewIdx(1)}>Tümünü Aç</button>
+                </div>
+                <div class="gm-mail-list">
+                  ${mails.slice(0, 3).map((m) => html`<${GmailPreviewRow}
+                    key=${m.id}
+                    msg=${m}
+                    onOpen=${openMailSheet}
+                    onArchive=${(msg) => runMailAction(msg, "archive")}
+                    onSummarize=${(msg) => runMailAction(msg, "summarize")}
+                    onStar=${(msg) => runMailAction(msg, "star")}/>`)}
+                </div>
+              </article>`}
+
+              ${derivedTurnsCards.map((c) => html`<article key=${c.id} class="gm-mob-card">
+                <div class="gm-mob-card-head">
+                  <b>${c.title}</b>
+                  ${c.badge && html`<span class="gm-mob-tag">${c.badge}</span>`}
+                </div>
+                ${c.subtitle && html`<p class="gm-mob-prose">${c.subtitle}</p>`}
+                ${Array.isArray(c.kpis) && c.kpis.length > 0 && html`<div class="gm-mob-kpis">
+                  ${c.kpis.slice(0, 3).map((k, idx) => html`<div key=${idx} class="gm-mob-kpi"><small>${k.label}</small><strong>${k.value}</strong></div>`)}
+                </div>`}
+                ${Array.isArray(c.items) && c.items.length > 0 && html`<div class="gm-mob-items">
+                  ${c.items.slice(0, 4).map((it, idx) => html`<div key=${idx} class="gm-mob-item">
+                    <div><b>${it.title}</b>${it.subtitle && html`<small>${it.subtitle}</small>`}</div>
+                    ${it.badge && html`<span class="gm-mob-tag good">${it.badge}</span>`}
+                  </div>`)}
+                </div>`}
+              </article>`)}
+            </section>
+
+            <section class="gm-mob-pane" aria-label="Posta">
+              <div class="gm-mail-filters" role="group" aria-label="Posta süzgeci">
+                ${[["all", "Tümü"], ["unread", "Okunmamış"], ["priority", "Öncelikli"]].map(([k, lbl]) => html`
+                  <button type="button" key=${k} class=${"gm-mail-flt" + (mailFilter === k ? " is-on" : "")} onClick=${() => setMailFilter(k)}>${lbl}</button>
+                `)}
+              </div>
+              ${filteredMails.length ? html`<div class="gm-mail-list">
+                ${filteredMails.map((m) => html`<${GmailPreviewRow}
+                  key=${m.id}
+                  msg=${m}
+                  onOpen=${openMailSheet}
+                  onArchive=${(msg) => runMailAction(msg, "archive")}
+                  onSummarize=${(msg) => runMailAction(msg, "summarize")}
+                  onStar=${(msg) => runMailAction(msg, "star")}/>`)}
+              </div>` : html`<article class="gm-mob-card">
+                <div class="gm-mob-card-head"><b>Gelen Kutusu Temiz</b><span class="gm-mob-tag">Posta</span></div>
+                <p class="gm-mob-prose">Asistana “Maillerimi özetle” diyerek ya da Gmail / IMAP bağlayarak postalarını burada Gmail düzeninde yönetebilirsin.</p>
+              </article>`}
+            </section>
+
+            <section class="gm-mob-pane" aria-label="Akış">
+              <article class="gm-mob-card">
+                <div class="gm-mob-card-head">
+                  <b>Arka Plan Otomasyonu</b>
+                  <span class="gm-mob-tag good">${agent?.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif"}</span>
+                </div>
+                <p class="gm-mob-prose">Uygulama kapalıyken bile acil e-postalar, günlük brifingler ve hatırlatmalar arka planda hazırlanır.</p>
+                <div class="gm-mob-kpis">
+                  <div class="gm-mob-kpi"><small>Okunmamış</small><strong>${unreadCount}</strong></div>
+                  <div class="gm-mob-kpi"><small>Onay</small><strong>${homeData?.approvals?.length || 0}</strong></div>
+                  <div class="gm-mob-kpi"><small>Akış</small><strong>${(homeData?.feed || []).length}</strong></div>
+                </div>
+                ${(homeData?.feed || []).length > 0 && html`<div class="gm-mob-items">
+                  ${homeData.feed.slice(0, 5).map((ev, i) => html`<div key=${i} class="gm-mob-item">
+                    <div><b>${ev.title}</b><small>${ev.subtitle}</small></div>
+                    <span class="gm-mob-tag">${ev.badge}</span>
+                  </div>`)}
+                </div>`}
+              </article>
+            </section>
+          </div>
         </div>
 
-        <nav class="aps-phone-nav" aria-label="Telefon alt sekmeleri">
-          ${ui.tabs.map((lbl, idx) => html`<button type="button" key=${lbl + idx} class=${"aps-phone-tab" + (phoneTab === idx ? " is-active" : "")} aria-pressed=${phoneTab === idx} onClick=${() => setPhoneTab(idx)}>${lbl}</button>`)}
-        </nav>
+        <footer class="gm-mob-dock">
+          ${liveActive && html`<div class="gm-live-wave-bar" role="status">
+            <div class="gm-wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <span style=${{ flex: 1, minWidth: 0, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${liveStatus}</span>
+            <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "36px", padding: "6px 12px", fontSize: "11px" }} onClick=${stopVoice}>Bitir</button>
+          </div>`}
+          <form class="gm-mob-composer" onSubmit=${(e) => { e.preventDefault(); void sendCommand(draft, "text"); }}>
+            <button type="button" class="gm-mob-ico" aria-label="Hızlı işlemler" onClick=${() => setSheet({
+              title: "Hızlı Komutlar",
+              meta: agent?.name || "Kişisel Asistan",
+              body: "Tek dokunuşla çalıştırmak istediğin işlemi seç:",
+              isQuickMenu: true
+            })}>
+              <${Icon} n="plus" s=${17}/>
+            </button>
+            <input aria-label="Asistana yaz" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya bir şey iste…"/>
+            ${draft.trim() && html`<button type="submit" class="gm-mob-ico is-send" aria-label="Gönder"><${Icon} n="arrowUp" s=${16}/></button>`}
+            <button type="button" class=${"gm-mob-ico is-live" + (liveActive ? " on" : "")} aria-label="Canlı sesli konuşmayı başlat" aria-pressed=${liveActive} onClick=${toggleVoice}>
+              <${Icon} n="mic" s=${16}/>
+            </button>
+          </form>
+        </footer>
+
+        ${sheet && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
+          <div class="gm-mob-sheet">
+            <div class="gm-mob-grab" aria-hidden="true"></div>
+            <h4>${sheet.title}</h4>
+            <small>${sheet.meta}</small>
+            <p>${sheet.body}</p>
+            ${sheet.isQuickMenu ? html`<div class="gm-mob-btn-row">
+              <button type="button" class="gm-mob-pill-btn pri" onClick=${() => sendCommand("Bugünkü durumu ve görevleri özetle", "text")}>Günü Özetle</button>
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => sendCommand("Bugünkü mailleri özetle", "text")}>Mailleri Özetle</button>
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => setSheet(null)}>Kapat</button>
+            </div>` : sheet.msg ? html`<div class="gm-mob-btn-row">
+              <button type="button" class="gm-mob-pill-btn pri" onClick=${() => runMailAction(sheet.msg, "draft_reply")}>Yanıt Taslağı</button>
+              <button type="button" class="gm-mob-pill-btn good" onClick=${() => { setSheet(null); void runMailAction(sheet.msg, "archive"); }}>Arşivle</button>
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => setSheet(null)}>Kapat</button>
+            </div>` : html`<div class="gm-mob-btn-row">
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => setSheet(null)}>Kapat</button>
+            </div>`}
+          </div>
+        </div>`}
       </div>`;
 
       if (standalone) {
-        return html`<main class="aps-standalone-shell" aria-label="Tam Ekran Telefon Uygulaması">${screenContent}</main>`;
+        return html`<main class="aps-standalone-root" aria-label="Kişisel Asistan Telefon Uygulaması">${screenContent}</main>`;
       }
-      return html`<div class="aps-phone-bezel" aria-label="Canlı Telefon Ekranı Önizlemesi">${screenContent}</div>`;
+      return html`<div class="aps-phone-bezel" aria-label="Canlı Gemini Telefon Ekranı Önizlemesi">${screenContent}</div>`;
     }
 
-    function PhoneAppStudio({ agent, catalog, auth, openAuth, onReloadAgent, onSpeak, onGoTab }) {
+    function PhoneAppStudio({ agent, catalog, auth, openAuth, onReloadAgent, onSpeak }) {
       const [bundle, setBundle] = useState(null);
       const [evolveDraft, setEvolveDraft] = useState("");
       const [busy, setBusy] = useState("");
@@ -343,8 +598,8 @@
 
       if (!auth?.user) {
         return html`<div class="aps-card" style=${{ textAlign: "center", padding: "24px" }}>
-          <h3 style=${{ margin: "0 0 6px" }}>Telefon Arayüzü Stüdyosu İçin Giriş Yap</h3>
-          <p class="aps-autopilot-sub">Ajanının telefon uygulamasını tasarla, hazır şablon seç ve QR / HTML paketini indir.</p>
+          <h3 style=${{ margin: "0 0 6px" }}>Telefon Uygulaması Paketleme İçin Giriş Yap</h3>
+          <p class="aps-autopilot-sub">Android APK, iPhone Profili ve Gemini Live sesli asistanını telefonuna indir.</p>
           <div><button type="button" class="fs-btn primary" onClick=${() => openAuth?.("Telefon uygulaması stüdyosu için giriş yap.")}>Giriş Yap / Başla</button></div>
         </div>`;
       }
@@ -352,7 +607,7 @@
       if (!agent) {
         return html`<div class="aps-card" style=${{ textAlign: "center", padding: "24px" }}>
           <h3 style=${{ margin: "0 0 6px" }}>Henüz Seçili Kişisel Ajanın Yok</h3>
-          <p class="aps-autopilot-sub">Yukarıdaki “Tek Seferde Kur” kutusuna tek cümle yaz; Gitmapp senin için uygun telefon arayüzünü hemen oluştursun.</p>
+          <p class="aps-autopilot-sub">Yukarıdaki “Tek Seferde Kur” kutusuna tek cümle yaz; Android APK ve iPhone uygulaması anında oluşturulsun.</p>
         </div>`;
       }
 
@@ -364,11 +619,11 @@
         setBusy(labelBusy);
         try {
           const res = await api("PATCH", `/api/dot-factory/agents/${agent.id}/mobile-ui`, payload);
-          toast?.(res?.note || "Telefon arayüzü güncellendi");
+          toast?.(res?.note || "Telefon görünümü güncellendi");
           await onReloadAgent?.(agent.id);
           await refreshBundle();
         } catch (err) {
-          toast?.(err.message || "Arayüz güncellenemedi");
+          toast?.(err.message || "Güncellenemedi");
         } finally {
           setBusy("");
         }
@@ -382,16 +637,86 @@
         setEvolveDraft("");
       };
 
-      const recommendedId = agent?.recommendedMobileUiTemplateId || ui.templateId;
+      const revokeDevices = async () => {
+        setBusy("revoke");
+        try {
+          await api("POST", `/api/dot-factory/agents/${agent.id}/device-tokens/revoke`, {});
+          toast?.("Eski telefon bağlantıları iptal edildi, yeni bağlantılar oluşturuldu.");
+          await refreshBundle();
+        } catch (err) {
+          toast?.(err.message || "Bağlantı yenilenemedi");
+        } finally {
+          setBusy("");
+        }
+      };
 
-      return html`<section class="aps-studio-grid" aria-label="Telefon Uygulaması ve Arayüz Stüdyosu">
+      const recommendedId = agent?.recommendedMobileUiTemplateId || ui.templateId;
+      const pkgAndroid = bundle?.packages?.android;
+      const pkgIos = bundle?.packages?.ios;
+      const pkgStore = bundle?.packages?.store;
+
+      return html`<section class="aps-studio-grid" aria-label="Android APK & iOS Uygulama Paketleme Stüdyosu">
         <div class="aps-controls-col">
           <div class="aps-card">
             <div class="aps-card-head">
-              <h3>1. Hazır Akan Mobil Arayüz Şablonları (5 Önerilen Tasarım)</h3>
+              <h3>1. Android (.apk) & iPhone (.mobileconfig) Olarak İndir ve Kur</h3>
+              <span class="fs-badge info">${agent.cloudActive === false ? "Bulut Duraklatıldı" : "7/24 Bulut Bağlı"}</span>
+            </div>
+            <p class="aps-autopilot-sub">Telefonuna HTML dosyası değil, doğrudan kurulabilen imzalı Android APK ve iPhone Ana Ekran Uygulaması profili indir. Telefonda açılan ekranda Gitmapp arayüzü bulunmaz; saf Gemini tarzı sesli asistan ve Gmail düzeninde gelen kutusu çalışır.</p>
+
+            <div class="aps-package-row">
+              ${qrUrl && html`<div class="aps-qr-box"><img src=${qrUrl} alt="Telefon uygulama kurulum QR kodu"/></div>`}
+              <div class="aps-pkg-stack">
+                <div class="aps-actions-row">
+                  ${pkgAndroid?.downloadUrl && html`<a
+                    class="fs-btn primary"
+                    href=${pkgAndroid.downloadUrl}
+                    download=${pkgAndroid.filename || "kisisel-ajan.apk"}>
+                    <${Icon} n="download" s=${15}/> Android Uygulamasını İndir (.apk)
+                  </a>`}
+                  ${pkgIos?.downloadUrl && html`<a
+                    class="fs-btn primary"
+                    href=${pkgIos.downloadUrl}
+                    download=${pkgIos.filename || "kisisel-ajan-ios.mobileconfig"}>
+                    <${Icon} n="phone" s=${15}/> iPhone / iPad Profili (.mobileconfig)
+                  </a>`}
+                  ${bundle?.standaloneAppUrl && html`<a
+                    class="fs-btn"
+                    href=${bundle.standaloneAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    <${Icon} n="external" s=${15}/> Tam Ekran Uygulamayı Aç
+                  </a>`}
+                  ${pkgStore?.downloadUrl && html`<a
+                    class="fs-btn"
+                    href=${pkgStore.downloadUrl}
+                    download=${pkgStore.filename || "kisisel-ajan-capacitor.zip"}>
+                    <${Icon} n="layers" s=${15}/> Mağaza Projesi (Capacitor .zip)
+                  </a>`}
+                  <button type="button" class="fs-btn" disabled=${busy === "revoke"} onClick=${revokeDevices}>
+                    <${Icon} n="shield" s=${15}/> Cihaz Erişimini Yenile
+                  </button>
+                </div>
+
+                <div class="aps-install-hints">
+                  <div class="aps-install-hint">
+                    <b>Android (APK)</b>
+                    <span>İmzalı .apk dosyasını indirip yükle; mikrofon izni verip sesli kullan.</span>
+                  </div>
+                  <div class="aps-install-hint">
+                    <b>iPhone / iPad (iOS)</b>
+                    <span>Safari'de .mobileconfig indir › Ayarlar › İndirilen Profil'den ana ekrana ekle.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="aps-card">
+            <div class="aps-card-head">
+              <h3>2. Sesli Asistan Yüzeyi Seçimi (Gemini Tarzı)</h3>
               <span class="fs-badge ok">Aktif: ${ui.templateName}</span>
             </div>
-            <p class="aps-autopilot-sub">Gitmapp ajanın rolüne göre önerilen arayüzü otomatik seçer; dilediğin an başka bir hazır düzene tek dokunuşla geçebilirsin.</p>
             <div class="aps-tpl-grid">
               ${tpls.map((tpl) => {
                 const isSel = ui.templateId === tpl.id;
@@ -413,29 +738,25 @@
 
           <div class="aps-card">
             <div class="aps-card-head">
-              <h3>2. Ajanla Canlı Arayüz Evrimi & Görünüm Ayarı</h3>
+              <h3>3. Kişiselleştir & Gemini 4 Live İle Şekillendir</h3>
             </div>
             <div class="aps-toggle-grid">
               <div class="aps-seg" role="group" aria-label="Yüzey teması">
-                <button type="button" class=${"aps-seg-btn" + (ui.surfaceTheme === "dark" ? " is-active" : "")} onClick=${() => patchMobileUi({ surfaceTheme: "dark" })}>Koyu Gece</button>
-                <button type="button" class=${"aps-seg-btn" + (ui.surfaceTheme === "light" ? " is-active" : "")} onClick=${() => patchMobileUi({ surfaceTheme: "light" })}>Aydınlık Gündüz</button>
+                <button type="button" class=${"aps-seg-btn" + (ui.surfaceTheme === "dark" ? " is-active" : "")} onClick=${() => patchMobileUi({ surfaceTheme: "dark" })}>Gemini Koyu</button>
+                <button type="button" class=${"aps-seg-btn" + (ui.surfaceTheme === "light" ? " is-active" : "")} onClick=${() => patchMobileUi({ surfaceTheme: "light" })}>Gemini Aydınlık</button>
               </div>
               <div class="aps-seg" role="group" aria-label="Kart yoğunluğu">
                 <button type="button" class=${"aps-seg-btn" + (ui.density === "ferah" ? " is-active" : "")} onClick=${() => patchMobileUi({ density: "ferah" })}>Ferah</button>
                 <button type="button" class=${"aps-seg-btn" + (ui.density === "kompakt" ? " is-active" : "")} onClick=${() => patchMobileUi({ density: "kompakt" })}>Kompakt</button>
               </div>
-              <div class="aps-seg" role="group" aria-label="3B Küre görünümü">
-                <button type="button" class=${"aps-seg-btn" + (ui.showOrb ? " is-active" : "")} onClick=${() => patchMobileUi({ showOrb: true })}>Küre Açık</button>
-                <button type="button" class=${"aps-seg-btn" + (!ui.showOrb ? " is-active" : "")} onClick=${() => patchMobileUi({ showOrb: false })}>Küre Gizli</button>
-              </div>
             </div>
 
             <form class="aps-evolve-form" onSubmit=${submitEvolve}>
-              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Gündüz sade yap ve Hızlı Tahsilat düğmesi ekle…"/>
-              <button type="submit" class="fs-btn primary" disabled=${busy === "evolve" || !evolveDraft.trim()}>Arayüzü Uygula</button>
+              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Gündüz sade yap veya Hızlı Özet kısayolu ekle…"/>
+              <button type="submit" class="fs-btn primary" disabled=${busy === "evolve" || !evolveDraft.trim()}>Uygula</button>
             </form>
 
-            <div class="aps-chip-row" aria-label="Hazır arayüz geliştirme komutları">
+            <div class="aps-chip-row" aria-label="Hazır sesli tercihler">
               ${[
                 "Gündüz sade yap",
                 "Hızlı Tahsilat düğmesi ekle",
@@ -443,40 +764,14 @@
               ].map((cmd) => html`<button type="button" key=${cmd} class="aps-chip" onClick=${() => patchMobileUi({ command: cmd }, "chip")}>${cmd}</button>`)}
             </div>
           </div>
-
-          <div class="aps-card">
-            <div class="aps-card-head">
-              <h3>3. Cep Telefonuna Kur, İndir & Canlıya Bağla</h3>
-              <span class="fs-badge info">${agent.cloudActive === false ? "Bulut Duraklatıldı" : "7/24 Bulut Bağlı"}</span>
-            </div>
-            <div class="aps-package-row">
-              ${qrUrl && html`<div class="aps-qr-box"><img src=${qrUrl} alt="Telefon kurulum QR kodu"/></div>`}
-              <div class="aps-actions-row">
-                <button type="button" class="fs-btn primary" disabled=${!bundle?.standaloneHtml} onClick=${() => downloadAgentHtml(agent.name, bundle.standaloneHtml, toast)}>
-                  <${Icon} n="download" s=${15}/> Telefon Uygulamasını İndir (.html)
-                </button>
-                <button type="button" class="fs-btn" onClick=${() => { location.hash = `#dot-fabrika?agent=${encodeURIComponent(agent.id)}&kaynak=pwa`; }}>
-                  <${Icon} n="phone" s=${15}/> Tam Ekran Mobil Modu Dene
-                </button>
-                ${bundle?.pwaUrl && html`<button type="button" class="fs-btn" onClick=${async () => {
-                  try { await navigator.clipboard.writeText(bundle.pwaUrl); toast?.("Mobil bağlantı kopyalandı"); } catch { toast?.(bundle.pwaUrl); }
-                }}>PWA Bağlantısını Kopyala</button>`}
-                <button type="button" class="fs-btn" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "phone-studio" } }))}>
-                  <${Icon} n="mic" s=${15}/> Gemini 4 Live İle Sürdür
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <aside class="aps-phone-col" aria-label="Canlı Telefon Ekranı">
+        <aside class="aps-phone-col" aria-label="Canlı Gemini Telefon Önizlemesi">
           <${MobilePhonePreview}
             agent=${agent}
-            bundle=${bundle}
             catalog=${catalog}
             standalone=${false}
-            onSpeak=${onSpeak}
-            onGoTab=${onGoTab}/>
+            onSpeak=${onSpeak}/>
         </aside>
       </section>`;
     }

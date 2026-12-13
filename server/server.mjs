@@ -59,6 +59,7 @@ import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerPersonalAgentCloud } from "./personal-agent-cloud.mjs";
+import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { anthropicFetch, isAnthropicUrl, anthropicBase, latest } from "./anthropic.mjs";
@@ -3306,7 +3307,24 @@ const getUserMailSnapshot = (uid) => {
   return { summary, messages };
 };
 let personalAgentCloud = null;
-registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const personalAgentMobileApp = registerPersonalAgentMobileApp({
+  db,
+  route,
+  need,
+  rid,
+  secret: CFG.secret,
+  encKey,
+  decKey,
+  siteUrl: CFG.site,
+  apiBase: CFG.api,
+  getMailSnapshot: getUserMailSnapshot,
+  speakForAgent: dotFactoryApi.speakForAgent,
+  decideApprovalForAgent: dotFactoryApi.decideApprovalForAgent,
+  geminiKeys: dotGeminiKeys,
+  geminiLiveModel: () => E.GEMINI_LIVE_MODEL?.trim() || "",
+  geminiBaseUrl: geminiApiRoot,
+});
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });
 const CORE = registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute, chatWith, charge, ghApi, appHost: CFG.appHost, apiBase: CFG.api, allowLocal: E.CORE_ALLOW_LOCAL === "1", appOf: ownApp });
@@ -3315,7 +3333,7 @@ const REPORTS = registerReports({ db, route, need, HttpErr, rid, mailTo: (...a) 
 GOV = registerGovernance({ db, route, need, HttpErr, rid, core: CORE, mailTo: (...a) => mailTo(...a), apiBase: CFG.api });
 registerAgentHub({ db, route, need, HttpErr, rid, core: CORE, resolveRoute, chatWith, charge, aiReady: () => !!CFG.aiKey, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), onRunDone: (id) => REPORTS.onRunDone(id) });
 personalAgentCloud = registerPersonalAgentCloud({
-  db, route, need, rid, isAdmin, secret: CFG.secret, encKey, decKey, getMailSnapshot: getUserMailSnapshot, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost,
+  db, route, need, rid, isAdmin, secret: CFG.secret, encKey, decKey, getMailSnapshot: getUserMailSnapshot, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost, mobileAppKit: personalAgentMobileApp,
   emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
   interval: E.PERSONAL_AGENT_TICK_MS === "0" ? 0 : Math.max(5000, Number(E.PERSONAL_AGENT_TICK_MS) || 60000),
   publishApp: ({ user, title, slugHint, color, html, description }) => {
@@ -3733,7 +3751,7 @@ const server = http.createServer(async (req, res) => {
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(":")[0];
   if (host === CFG.appHost && !url.pathname.startsWith("/api/")) { try { return serveApp(req, res, url); } catch (e) { console.error(e); res.writeHead(500); return res.end(); } }
   const origin = req.headers.origin;
-  const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
+  const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const send = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", ...cors }); res.end(JSON.stringify(obj)); };
   try {
