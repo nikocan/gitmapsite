@@ -87,7 +87,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
     first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
-  assert.equal(info.width,width);assert.match(info.count,/18 \/ 23$/);assert.equal(info.overflow,0);
+  assert.equal(info.width,width);assert.match(info.count,/18 \/ 24$/);assert.equal(info.overflow,0);
   assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
@@ -95,8 +95,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await until("document.querySelectorAll('.night-deck article').length===6");
   assert.equal(await js("new Set([...document.querySelectorAll('.night-deck img')].map(i=>i.src)).size"),6);
   await js("document.querySelector('.sv-next').click()");
-  await until("document.querySelectorAll('.sv-grid article').length===23");
-  assert.equal(await js("new Set([...document.querySelectorAll('.sv-grid .sv-caption strong')].map(e=>e.textContent)).size"),23);
+  await until("document.querySelectorAll('.sv-grid article').length===24");
+  assert.equal(await js("new Set([...document.querySelectorAll('.sv-grid .sv-caption strong')].map(e=>e.textContent)).size"),24);
+  assert.equal(await js("document.querySelectorAll('.sv-grid [data-design=kare-studio]').length"),1);
   await js("document.querySelector('.night-deck .sv-card').click()");
   await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('SPRINT')");
   await js("document.querySelector('.sv-detail header button').click()");

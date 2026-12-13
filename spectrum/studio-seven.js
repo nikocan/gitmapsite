@@ -54,7 +54,7 @@ for(const [name,sector,artId] of [["ChatGPT","Yapay zekâ","mint"],["Gemini","Ya
 }
 // Cover art is local and inert. Only the selected demo ever creates an iframe.
 const demos=(root.GitmappDiscoveryDemos?.entries||[]).map(d=>({...d,demo:true}));
-const items=[kare,...commerce.slice(0,4),...demos,...commerce.slice(4),...featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true}))];
+const items=[kare,...commerce.slice(0,4),...demos,...featured.map(([id,name,sector,type,accent,...features])=>({id,name,sector,type,accent,features,artId:id,featured:true})),...commerce.slice(4)];
 async function catalog(templates){
  const [library,sector,starters]=await Promise.all([import("../catalog/design-library/data.js"),import("../catalog/sector-studio/catalog.js"),import("./seven-starters.js?v=8.1.0")]);
  const {entries}=await sector.getCatalog();
