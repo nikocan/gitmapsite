@@ -1,8 +1,6 @@
-const {Sculpture:HomeSculpture,Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
+const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
 function HomePage(props){
- const [scene,setScene]=useState(()=>{
-  try{return LS.get("homeScene8",!!localStorage.getItem("gm_nb3_scene"))}catch{return false}
- });
+ const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
@@ -101,10 +99,10 @@ function HomePage(props){
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
  return html`<div class="spectrum-home home-reference gm8-home">
-  <section class="home-reference-hero opening-scene" data-scene=${scene?"personal":"studio"} data-spectrum-owned aria-labelledby="home-reference-title">
-   ${scene&&typeof Home3DBackdrop!=="undefined"?html`<${Home3DBackdrop} auth=${auth}/>`:html`<${HomeSculpture}/>`}
+  <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
+   <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
-    <h1 id="home-reference-title">${auth.user?html`Bugün ne geliştirelim<span>?</span>`:html`Bir fikirle <span>başla.</span>`}</h1>
+    <h1 id="home-reference-title">${auth.user?html`Bugün ne <span>geliştirelim?</span>`:html`Bir fikirle <span>başla.</span>`}</h1>
     ${!auth.user&&html`<p class="gm8-sub">Siteni veya uygulamanı anlat. Tasarla, test et ve yayınla.</p>`}
 
    </div>
@@ -138,13 +136,14 @@ function HomePage(props){
      </div>
     </form>
    </div>
+   <${HomeQuickDock} go=${go}/>
    <div class="gm8-intro-tools">
     <${HomeTour}/>
-    <button type="button" aria-pressed=${scene} onClick=${()=>{LS.set("homeScene8",!scene);setScene(!scene)}}>
-     <${Icon} n="image" s=${16}/>${scene?"Standart görünüm":"Arka plan"}
+    <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
+     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
+     ${still?"Işığı hareketlendir":"Işığı sabitle"}
     </button>
    </div>
-   ${typeof HomeQuickDock!=="undefined"&&html`<${HomeQuickDock} go=${go}/>`}
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
