@@ -17,6 +17,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       isAdm = false,
       appearance = "system",
       onSetAppearance,
+      onStudioTheme,
       ShellAccentPicker,
       contextBar = null,
       workspaceContext = null,
@@ -228,6 +229,9 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
                 </button>
               `)}
             </div>
+            ${onStudioTheme && html`<button type="button" class="btn g s gm-drawer-theme" onClick=${onStudioTheme}>
+              <${Icon} n="palette" s=${16}/> Renk teması
+            </button>`}
             ${ShellAccentPicker ? html`<div class="gm-td-accent"><${ShellAccentPicker} compact=${true}/></div>` : null}
             <div class="gm-td-foot-actions">
               <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenDot?.(); }}>

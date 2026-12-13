@@ -165,7 +165,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=8.4.1">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=8.5.2">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=8.6.3">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=8.6.2">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=8.4.0">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -190,7 +190,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
-<script src="spectrum/top-menu-drawer.js?v=7.10.0"></script>
+<script src="spectrum/top-menu-drawer.js?v=8.6.3"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -200,7 +200,7 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.1.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
-<link rel="stylesheet" href="spectrum/studio-stage.css?v=8.6.1">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=8.6.3">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -242,8 +242,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.6.2";
+const VERSION="8.6.3";
 const CHANGELOG=[
+ {v:"8.6.3",date:"2026-12-13",items:["Sohbet ve Geliştir üstte aynı sırada. Tasarım’a kalem simgesinden geçebilirsin.","Üst menü iPad’in güvenli alanına uyuyor. Stüdyo’da yazı kutusunun çevresindeki keskin renk geçişi kaldırıldı."]},
  {v:"8.6.2",date:"2026-12-13",items:["Yeni G logosu menüde, tarayıcı sekmesinde ve ana ekrana eklenen uygulamada görünüyor. Gitmapp Live sesli sohbetini üst çubukta ve yazı alanında ışıklı halkadan tanıyabilirsin."]},
  {v:"8.6.1",date:"2026-12-13",items:["Sol menüde Ana sayfa, Keşfet ve Projeler önde. Posta, brifing, ajanlar ve bağlantılara Daha fazla ile ulaşabilirsin.","Önizleme ve Tasarım’da telefon, tablet, masaüstü ve yeni sekme tek dokunuşla açılır. Diğer araçlar üç nokta menüsünde.","Dar alanda Özellikler altta açılır, tasarım tüm genişliği kullanır. Cihaz seçimi iki görünüm arasında korunur."]},
  {v:"8.6.0",date:"2026-12-13",items:["Keşfet’te İş araçları bölümünden 12 aracı ve Kare Reklam Stüdyosu’nu deneyebilirsin. Sipariş katkısını hesapla, reklamları karşılaştır, satış raporu hazırla veya CRM panosunu Stüdyo’da özelleştir.","Örnekler hesap bağlantısı gerektirmez. Başlangıç şablonunu indirip verilerini JSON olarak saklayabilirsin. Önizleme verileri oturumluk kalır. Stüdyo’ya temiz şablon aktarılır."]},
@@ -2884,7 +2885,8 @@ function App(){
   <${TasksSheet} go=${navGo} toast=${toast}/>
   <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>
   ${(()=>{const anyRightOpen=rightWebOpen||!!(view==="studio"&&!cp&&workspaceContext?.paneOpen);
-   const barTabs=mode==="admin"&&isAdm?[
+   const adminBar=mode==="admin"&&isAdm;
+   const barTabs=adminBar?[
     {id:"yonetim",label:"Yönetim",active:view==="yonetim",onClick:()=>{setTopMenuOpen(false);navGo("yonetim")}},
     {id:"yonetim-komuta",label:"Komuta",active:view==="yonetim-komuta",onClick:()=>{setTopMenuOpen(false);navGo("yonetim-komuta")}},
     {id:"kod-ajani",label:"Kod Ajanı",active:view==="kod-ajani",onClick:()=>{setTopMenuOpen(false);navGo("kod-ajani")}},
@@ -2899,15 +2901,16 @@ function App(){
     {id:"tasarim",icon:"pen",label:"Tasarım",active:view==="studio"&&!cp&&activeWorkspaceMode==="design",onClick:()=>{setTopMenuOpen(false);chooseWorkspaceMode("design")}},
 
    ];
-   return html`<header class="work-bar" ref=${workBarRef} aria-label="Çalışma alanı seçimi">
+   return html`<header class="work-bar" data-navigation=${adminBar?"admin":"workspace"} ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <div class="gm-wb-left">
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
+    ${!adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
-   <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
+   <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
     ${referenceHome&&html`<button class="sv-repo" title="Depo ve çalışma alanı" onClick=${()=>setTopMenuOpen(true)}><${Icon} n="github" s=${18}/>${startEnv.repo?.split("/").pop()||"GitHub"}${startEnv.repo&&html`<${Icon} n="branch" s=${15}/>${startEnv.branch||startEnv.defaultBranch}`}<${Icon} n="chevDown" s=${12}/></button>`}
-    <${SevenTheme} appearance=${appearance}/>
+    ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Gitmapp Asistan">
      <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label=${liveAssistant.ready?"Gitmapp Live panelini aç veya kapat":"Gitmapp Asistanı aç veya kapat"} title="Gitmapp Asistan · Gitmapp Live (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{toggle:true}}))}}>
       <span class="gm-live-dot" aria-hidden="true"></span>
@@ -2933,6 +2936,7 @@ function App(){
    cp=${cp}
    isAdm=${isAdm}
    appearance=${appearance}
+   onStudioTheme=${()=>document.querySelector(".work-bar .sv-theme")?.click()}
    onSetAppearance=${next=>{window.GitmappAppearance.setPreference(next);track("navigation_menu",{query:"appearance:"+next})}}
    ShellAccentPicker=${ShellAccentPicker}
    workspaceContext=${workspaceContext}
