@@ -1,16 +1,16 @@
 /* Keşfet and the curated template shelf use the same scoped, image-first stage. */
 .sv-gallery[data-curated=true]{margin-block:20px 32px}
 .sv-gallery[data-curated=true]>header h2{font-size:clamp(19px,2.3vw,27px);text-wrap:balance}
-.sv-gallery .sv-grid{gap:18px clamp(14px,1.65vw,26px)}
-.sv-gallery .sv-grid article{overflow:visible}
-.sv-gallery .sv-grid :is(.sv-card,article>a){border-radius:18px;box-shadow:none;overflow:hidden}
-.sv-gallery .sv-grid article>footer{padding:10px 0 0;gap:8px}
-.sv-gallery .sv-grid .sv-caption{min-width:0;display:grid;gap:2px}
-.sv-gallery .sv-grid .sv-caption strong{font:650 15px/1.4 Inter,system-ui;letter-spacing:-.02em;max-width:100%}
-.sv-gallery .sv-grid .sv-caption small{font-size:12px;line-height:1.55}
-.sv-gallery .sv-grid .sv-edition{margin-left:auto;font:600 11px/1.5 system-ui;color:var(--spectrum-muted);background:var(--spectrum-raised);border-radius:20px;padding:3px 9px}
+.sv-gallery :is(.sv-grid,.sv-pack-row){gap:18px clamp(14px,1.65vw,26px)}
+.sv-gallery :is(.sv-grid,.sv-pack-row) article{overflow:visible}
+.sv-gallery :is(.sv-grid,.sv-pack-row) :is(.sv-card,article>a){border-radius:18px;box-shadow:none;overflow:hidden}
+.sv-gallery :is(.sv-grid,.sv-pack-row) article>footer{padding:10px 0 0;gap:8px}
+.sv-gallery :is(.sv-grid,.sv-pack-row) .sv-caption{min-width:0;display:grid;gap:2px}
+.sv-gallery :is(.sv-grid,.sv-pack-row) .sv-caption strong{font:650 15px/1.4 Inter,system-ui;letter-spacing:-.02em;max-width:100%}
+.sv-gallery :is(.sv-grid,.sv-pack-row) .sv-caption small{font-size:12px;line-height:1.55}
+.sv-gallery :is(.sv-grid,.sv-pack-row) .sv-edition{margin-left:auto;font:600 11px/1.5 system-ui;color:var(--spectrum-muted);background:var(--spectrum-raised);border-radius:20px;padding:3px 9px}
 .sv-gallery .sv-edition+.sv-save{margin-left:0}
-.sv-gallery .sv-grid .sv-save{flex:none;min-width:42px;min-height:42px;border-radius:50%}
+.sv-gallery :is(.sv-grid,.sv-pack-row) .sv-save{flex:none;min-width:42px;min-height:42px;border-radius:50%}
 .sv-gallery .sv-cover{width:100%;aspect-ratio:4/3;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;isolation:isolate;
  background:linear-gradient(130deg,color-mix(in srgb,var(--cover),white 69%),color-mix(in srgb,var(--spot),#171829 30%))}
 .sv-gallery .sv-cover img{max-width:none;box-sizing:border-box}
@@ -100,5 +100,5 @@
 @media(max-width:580px){
  .sv-gallery dialog.sv-detail{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
  .sv-gallery .sv-detail .sv-switch{gap:2px}
- .sv-gallery .sv-grid{row-gap:12px}
+ .sv-gallery :is(.sv-grid,.sv-pack-row){row-gap:12px}
 }
