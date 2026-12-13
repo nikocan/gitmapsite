@@ -1,0 +1,58 @@
+/* The shell owns the header. Only the content below it scrolls. */
+:root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar {
+ position:relative!important;
+ top:0!important;
+ flex-shrink:0;
+ background:#fcfcfa!important;
+ isolation:isolate;
+ opacity:1!important;
+ will-change:auto!important;
+}
+:root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar,
+:root[data-spectrum=light] .app.work-shell[data-screen] .work-bar :is(.gm-top-tabs,.gm-top-tab,.gm-wb-right,.gm-wb-left) {
+ filter:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ transform:none!important;
+ text-shadow:none!important;
+}
+:root[data-spectrum=light] .app.work-shell[data-screen] :is(.ws-msgs,.cp-msgs)[data-scrolled=true] {
+ -webkit-mask-image:none!important;
+ mask-image:none!important;
+}
+.app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice {
+ width:44px!important;
+ min-width:44px!important;
+ max-width:44px!important;
+ flex:0 0 44px!important;
+ padding-inline:3px!important;
+ gap:3px!important;
+ justify-content:center;
+}
+.app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice>span:not(.ag-spark-ic) {
+ display:none!important;
+}
+.app.work-shell .studio-plan details>summary {
+ cursor:pointer;
+ padding:8px 0;
+ font-weight:500;
+}
+@media(pointer:coarse){
+ .app.work-shell[data-screen=studio] button.model-choice-button.compact-model-choice {min-height:40px!important}
+}
+/* A tablet with its sidebar open can be narrower than a phone landscape view. */
+.app.work-shell[data-screen] .main>.work-bar { container:stage-header / inline-size }
+@container stage-header (max-width:1060px) {
+ .app.work-shell[data-screen] .work-bar .gm-top-tabs {
+  grid-column:1/-1;grid-row:2;justify-content:safe center;
+  min-width:0;width:100%;display:flex!important
+ }
+ .app.work-shell[data-screen] .work-bar .gm-wb-right {
+  grid-column:2/-1;grid-row:1;justify-self:stretch;justify-content:safe end;
+  min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none
+ }
+ .app.work-shell[data-screen] .work-bar .gm-wb-right>* {flex-shrink:0}
+}
+/* The resize grip must not turn the drawer into a horizontal scroll area. */
+.app.work-shell #mobile-navigation { overflow-x:hidden!important }
+.app.work-shell #mobile-navigation .gm-drawer-resize { right:0!important }

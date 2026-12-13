@@ -1196,3 +1196,11 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 ### Testler
 
 `node --test server/personal-agent-cloud.test.mjs server/dot-factory.test.mjs server/a2ui-catalog.test.mjs`, `python3 tools/acceptance/v740-personal-agent-live.py` ve `node tools/rules-check.mjs`.
+
+### Stüdyo sahnesi ve yerel komutlar · 8.5.1
+
+**Nerede** — Stüdyo ve Dot, `spectrum/studio-controls.js` içindeki ortak komutları kullanır. Dokunma hareketleri `spectrum/touch-gestures.js`, başlık ve model seçimi `spectrum/studio-stage.css` içindedir.
+
+**Ne yapar** — “Ne yaptın?” son çalışmanın kayıtlarını özetler. “Bağlantılar sayfasına geç”, “Önizlemeyi aç” ve “Sahneyi büyüt” mevcut denetimleri kullanır. “Önizlemede Görev alanına Süt al yaz” tek bir boş metin alanını doldurur. Komut formu göndermez. Harici Web sekmesine değer aktarılmaz. Sohbette yatay kaydırma sayfa veya açık sahne sekmesini değiştirir. Sol ve sağ kenardan içeri kaydırmak ilgili paneli açar.
+
+**Testler** — `node --test server/studio-controls.test.mjs` ve Chromium ile `node tools/acceptance/v833-studio-flow.mjs`. Arayüz testi için `GIT8_CDN_DIR` yerel React, ReactDOM ve htm dosyalarını içermelidir. `GIT8_CHROMIUM` tarayıcı yolunu belirler.
