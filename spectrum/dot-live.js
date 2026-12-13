@@ -202,7 +202,7 @@
     onError = null,
     onClose = null
   } = {}) {
-    if (!wsUrl) throw new Error("Gemini Live oturum adresi eksik.");
+    if (!wsUrl) throw new Error("Gitmapp Live oturum adresi eksik.");
     const WS = WebSocketCtor || root.WebSocket;
     if (typeof WS !== "function") throw new Error("Bu tarayıcı WebSocket ses bağlantısını desteklemiyor.");
     const md = mediaDevices || root.navigator?.mediaDevices;
@@ -559,7 +559,7 @@
         openTimer = setTimeout(() => {
           if (!settled) {
             settled = true;
-            const msg = "Gemini Live bağlantısı zamanında açılamadı.";
+            const msg = "Gitmapp Live bağlantısı zamanında açılamadı.";
             close(msg);
             reject(new Error(msg));
           }
@@ -573,7 +573,7 @@
         };
 
         ws.onerror = () => {
-          const msg = "Gemini Live ses bağlantısı kurulamadı.";
+          const msg = "Gitmapp Live ses bağlantısı kurulamadı.";
           if (!settled) {
             settled = true;
             clearTimeout(openTimer);
@@ -589,7 +589,7 @@
           if (!settled) {
             settled = true;
             clearTimeout(openTimer);
-            const msg = "Gemini Live bağlantısı kapandı.";
+            const msg = "Gitmapp Live bağlantısı kapandı.";
             close(msg);
             reject(new Error(msg));
           } else if (!closed) {

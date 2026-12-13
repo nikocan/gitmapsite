@@ -1686,7 +1686,7 @@ Object.assign(ICON_SVG,{
  studioBack:'<path d="m10 5-7 7 7 7M4 12h12a4 4 0 0 0 4-4V5"/>'
 });
 ICON_SVG.agentOutline='<path d="M7 9C4 5 3 7 4 10c.4 1.4 1.3 2.3 3 2.7M17 9c3-4 4-2 3 1-.4 1.4-1.3 2.3-3 2.7M9 6 7 3m8 3 2-3"/><path d="M17 12a5 5 0 0 0-10 0v2a5 5 0 0 0 10 0zM7.5 14h9M9 17h6M12 19v2"/>';
-const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=ambient" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;
+const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=corp2" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;
 const ImageWorkspace=window.GM_IMAGE_WORKSPACE({React,Icon});
 ICON_SVG.drive='<path d="M8.5 3.5h7L22 15l-3.5 6h-13L2 15zM8.5 3.5 15 15h7M5.5 21l6.5-11.5"/>';
 ICON_SVG.graduation='<path d="M2 10 12 5l10 5-10 5-10-5Zm4 2v5c3 3 9 3 12 0v-5m4-2v7"/>';

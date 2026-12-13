@@ -135,7 +135,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS, VERSION
           <section class="gm-welcome-visual" aria-label="Gitmapp Stüdyo Tanıtımı">
             <div class="gm-wv-top">
               <span class="gm-wv-brand">
-                <img src="brand/app-icon.svg?v=ambient" alt="" width="30" height="30"/>
+                <img src="brand/app-icon.svg?v=corp2" alt="" width="30" height="30"/>
                 <span>gitmapp</span>
               </span>
               <span class="gm-wv-ver">Studio v${VERSION || "7.5.0"}</span>

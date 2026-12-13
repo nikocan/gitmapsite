@@ -109,11 +109,25 @@
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
 
-    function DotMark({ size = 18 }) {
-      return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.4" stroke-opacity=".35"/>
-        <path d="M12 4.6c.58 3.62 3.78 6.82 7.4 7.4-3.62.58-6.82 3.78-7.4 7.4-.58-3.62-3.78-6.82-7.4-7.4 3.62-.58 6.82-3.78 7.4-7.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-        <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+    function DotMark({ size = 20 }) {
+      return html`<svg class="gm-dot-siri-svg" viewBox="0 0 28 28" width=${size} height=${size} fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="gm-dot-orb-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="45%" stop-color="#818cf8"/>
+            <stop offset="78%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#2dd4bf"/>
+          </linearGradient>
+          <radialGradient id="gm-dot-orb-core" cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+            <stop offset="42%" stop-color="#38bdf8" stop-opacity="0.88"/>
+            <stop offset="78%" stop-color="#6366f1" stop-opacity="0.78"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.25"/>
+          </radialGradient>
+        </defs>
+        <circle cx="14" cy="14" r="11.5" stroke="url(#gm-dot-orb-ring)" stroke-width="1.5" stroke-opacity="0.9"/>
+        <circle cx="14" cy="14" r="7.2" fill="url(#gm-dot-orb-core)"/>
+        <path d="M14 9.6c.38 2.15 2.25 4.02 4.4 4.4-2.15.38-4.02 2.25-4.4 4.4-.38-2.15-2.25-4.02-4.4-4.4 2.15-.38 4.02-2.25 4.4-4.4Z" fill="#ffffff" fill-opacity="0.94"/>
       </svg>`;
     }
 
@@ -677,7 +691,7 @@
         addEventListener("gm:admin-fleet-select", onFleetSel);
         return () => removeEventListener("gm:admin-fleet-select", onFleetSel);
       }, []);
-      const engineLabel = snapshot?.engine?.label || ((snapshot?.voiceProviders?.geminiLive ?? geminiLiveReady) ? "Gemini 4 Live" : "");
+      const engineLabel = snapshot?.engine?.label || ((snapshot?.voiceProviders?.geminiLive ?? geminiLiveReady) ? "Gitmapp Live" : "");
       useEffect(() => {
         const activeVoice = !!(liveSessionRef.current || voice.current || speechActive || status !== "closed");
         const busy = !!(activeVoice || audioState.speaking);
@@ -713,6 +727,7 @@
       const [typingPaused, setTypingPaused] = useState(false);
       const [canvasOpen, setCanvasOpen] = useState(false);
       const [canvasTab, setCanvasTab] = useState("design");
+      const [designStep, setDesignStep] = useState(1);
       const [mobilePane, setMobilePane] = useState("chat");
       const [activeBlueprint, setActiveBlueprint] = useState(() => ({
         title: "Yeni Proje Vitrini", kind: "app", platform: "web",
@@ -1795,7 +1810,7 @@
             resumptionHandle: String(reuseHandle || resumptionHandleRef.current || ""),
             zone: Intl.DateTimeFormat().resolvedOptions().timeZone
           }, lifetime.current?.signal);
-          if (!tok?.wsUrl) throw new Error("Gemini Live oturum adresi alınamadı.");
+          if (!tok?.wsUrl) throw new Error("Gitmapp Live oturum adresi alınamadı.");
           const session = window.GitmappGeminiLive.createGeminiLiveSession({
             wsUrl: tok.wsUrl,
             audioContext: ac || window.GitmappDotAudio?.getAudioContext?.() || null,
@@ -1912,7 +1927,7 @@
           }
           if (openaiVoiceEnabled) {
             setStatus("closed");
-            setNotice("Gemini 4 Live yerine standart sesli görüşmeye geçiliyor…");
+            setNotice("Gitmapp Live yerine standart sesli görüşmeye geçiliyor…");
             void startVoice();
             return;
           }
@@ -1923,7 +1938,7 @@
             return;
           }
           onEvent?.("voice_error");
-          stopVoice(err?.message || "Gemini 4 Live ses bağlantısı açılamadı.");
+          stopVoice(err?.message || "Gitmapp Live ses bağlantısı açılamadı.");
         }
       }
 
@@ -3036,23 +3051,69 @@
         <span class="gm-dot-grabber" aria-hidden="true"></span>
         <header class="gm-dot-head" onPointerDown=${onHeadPointerDown}>
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
-            <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${18}/>
+            <${ready || speechActive || audioState.speaking ? DotVoiceBars : DotMark} size=${20}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>${assistantName}</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
-            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${geminiLiveEnabled ? "Gemini 4 Live · " + phaseLabel : phaseLabel}</p>
+            <h2>${assistantName}</h2>
+            <div class="gm-dot-sub-row">
+              <div class="gm-dot-ctx-wrap">
+                <button type="button" ref=${ctxBtnRef} role="combobox" aria-label="Kod projesi veya çalışma alanı" aria-haspopup="listbox"
+                  aria-expanded=${menu === "context"} aria-controls="gm-dot-ctx-list" class="gm-dot-ctx-pill"
+                  disabled=${!!pending}
+                  onClick=${() => setMenu(menu === "context" ? null : "context")}
+                  onKeyDown=${onContextTriggerKeyDown}>
+                  <span class="gm-dot-ctx-dot" aria-hidden="true"></span>
+                  <span class="gm-dot-ctx-title">${activeCtxLabel}</span>
+                  ${activeCtxBadge && html`<span class="gm-dot-ctx-branch">· ${activeCtxBadge}</span>`}
+                  <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${11}/></span>
+                </button>
+                ${menu === "context" && html`<div id="gm-dot-ctx-list" ref=${ctxListRef} class="gm-dot-ctx-pop" role="listbox"
+                  aria-label="Proje ve çalışma alanı seçimi" onKeyDown=${onContextListKeyDown}>
+                  <div class="gm-dot-ctx-grp" role="presentation">Stüdyo</div>
+                  <button type="button" role="option" aria-selected=${!project} class="gm-dot-ctx-opt"
+                    onClick=${() => selectContextOption("")}>
+                    <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="sparkles" s=${15}/></span>
+                    <span class="gm-dot-ctx-opt-body">
+                      <span class="gm-dot-ctx-opt-top"><b>${studio ? studio.title : "Yeni proje"}</b><span class="gm-dot-ctx-opt-tag">Stüdyo</span></span>
+                      <span class="gm-dot-ctx-opt-sub">${studio ? (studio.hasDocument ? "Açık Stüdyo oturumu" : "Taslak Stüdyo oturumu") : "Sıfırdan uygulama, site veya oyun"}</span>
+                    </span>
+                    ${!project && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
+                  </button>
+                  <button type="button" class="gm-dot-ctx-tpl" onClick=${() => { setMenu(null); setTemplatesOpen(true); }}>
+                    <${Icon} n="plus" s=${14}/><span>Şablonla yeni proje başlat</span>
+                  </button>
+                  ${projectOptions.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
+                    <div class="gm-dot-ctx-grp" role="presentation">Bağlı Depolar</div>
+                    ${projectOptions.map(item => {
+                      const duplicate = projectOptions.some(other => other.id !== item.id && other.title === item.title && other.repo === item.repo && other.branch === item.branch);
+                      const subText = [item.repo, duplicate ? "#" + item.id.slice(-6) : ""].filter(Boolean).join(" · ") || "Bağlı depo";
+                      return html`<button type="button" key=${item.id} role="option" aria-selected=${project === item.id} class="gm-dot-ctx-opt"
+                        onClick=${() => selectContextOption(item.id)}>
+                        <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="folder" s=${15}/></span>
+                        <span class="gm-dot-ctx-opt-body">
+                          <span class="gm-dot-ctx-opt-top"><b>${item.title || item.repo || "Proje"}</b>${item.branch && html`<span class="gm-dot-ctx-opt-tag">${item.branch}</span>`}</span>
+                          <span class="gm-dot-ctx-opt-sub">${subText}</span>
+                        </span>
+                        ${project === item.id && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
+                      </button>`;
+                    })}`}
+                </div>`}
+              </div>
+              <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>
+                ${geminiLiveEnabled ? "Gitmapp Live · " + phaseLabel : phaseLabel}${isAdmin && activeFleetAgent ? " · " + (activeFleetAgentName || activeFleetAgent) : ""}
+              </p>
+            </div>
           </div>
+          <button type="button" class=${"gm-dot-stage-toggle" + (canvasOpen ? " is-on" : "")} aria-pressed=${canvasOpen} aria-label=${canvasOpen ? "Çalışma sahnesini gizle" : "Çalışma sahnesini aç"} title=${canvasOpen ? "Sahneyi gizle" : "Çalışma sahnesini aç"} onClick=${() => canvasOpen ? setCanvasOpen(false) : openCanvasSection(activeProject ? "branches" : "design")}>
+            <${Icon} n="layers" s=${14}/><span>${canvasOpen ? "Odak" : "Sahne"}</span>
+          </button>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
           <div class="gm-dot-menu-wrap">
-            <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
-            ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} seçenekleri`}>
+            <button type="button" class="gm-dot-ib" aria-label="Ayarlar ve oturum" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
+            ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} ayarları`}>
               ${menuItem("plus", "Yeni sohbet", resetConversation, { disabled: !!pending || (!messages.length && !proposal && !notice) })}
-              ${menuItem("sparkles", "Şablon galerisi", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-              ${menuItem("layers", canvasOpen ? "Tuvali kapat" : "Etkileşimli tuval", () => { if (canvasOpen) setCanvasOpen(false); else openCanvasSection("design"); })}
-              ${menuItem("globe", "Web’de ara ve önizle", () => openCanvasSection("web"))}
-              ${menuItem("code", "Dallar ve PR önerileri", () => openCanvasSection("branches"))}
-              ${stageApi && menuItem("kanban", isGit ? "Yönetim Sahnesi" : "3B Sahne ve sunum", () => stageApi.openStage("ozet"))}
               ${menuItem("radar", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
+              ${stageApi && menuItem("kanban", isGit ? "Yönetim Sahnesi" : "3B Sunum Sahnesi", () => stageApi.openStage("ozet"))}
               <hr/>
               ${menuItem("zap", policy === "auto" ? "Çalışma kipi: Otomatik" : "Çalışma kipi: Onaylı", togglePolicy, { hint: policy === "auto" ? "Açık" : "Onaylı" })}
               ${menuItem("shield", guard ? "Koruyucu: Açık" : "Koruyucu: Kapalı", () => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Koruyucu açık: hatalarda otomatik yeniden denerim." : "Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }, { hint: guard ? "Açık" : "Kapalı" })}
@@ -3068,50 +3129,7 @@
           </div>
           <button type="button" class="gm-dot-ib" onClick=${close} aria-label=${`${assistantName} panelini kapat`}><${Icon} n="x" s=${18}/></button>
         </header>
-        <div class="gm-dot-context">
-          <div class="gm-dot-ctx-wrap">
-            <button type="button" ref=${ctxBtnRef} role="combobox" aria-label="Kod projesi" aria-haspopup="listbox"
-              aria-expanded=${menu === "context"} aria-controls="gm-dot-ctx-list" class="gm-dot-ctx-btn"
-              disabled=${!!pending}
-              onClick=${() => setMenu(menu === "context" ? null : "context")}
-              onKeyDown=${onContextTriggerKeyDown}>
-              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : "sparkles"} s=${15}/></span>
-              <span class="gm-dot-ctx-title">${activeCtxLabel}</span>
-              <span class="gm-dot-ctx-badge">${activeCtxBadge}</span>
-              <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
-            </button>
-            ${menu === "context" && html`<div id="gm-dot-ctx-list" ref=${ctxListRef} class="gm-dot-ctx-pop" role="listbox"
-              aria-label="Proje ve çalışma alanı seçimi" onKeyDown=${onContextListKeyDown}>
-              <div class="gm-dot-ctx-grp" role="presentation">Stüdyo</div>
-              <button type="button" role="option" aria-selected=${!project} class="gm-dot-ctx-opt"
-                onClick=${() => selectContextOption("")}>
-                <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="sparkles" s=${15}/></span>
-                <span class="gm-dot-ctx-opt-body">
-                  <span class="gm-dot-ctx-opt-top"><b>${studio ? studio.title : "Yeni proje"}</b><span class="gm-dot-ctx-opt-tag">Stüdyo</span></span>
-                  <span class="gm-dot-ctx-opt-sub">${studio ? (studio.hasDocument ? "Açık Stüdyo oturumu" : "Taslak Stüdyo oturumu") : "Sıfırdan uygulama, site veya oyun"}</span>
-                </span>
-                ${!project && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
-              </button>
-              <button type="button" class="gm-dot-ctx-tpl" onClick=${() => { setMenu(null); setTemplatesOpen(true); }}>
-                <${Icon} n="plus" s=${14}/><span>Şablonla yeni proje başlat</span>
-              </button>
-              ${projectOptions.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
-                <div class="gm-dot-ctx-grp" role="presentation">Bağlı Depolar</div>
-                ${projectOptions.map(item => {
-                  const duplicate = projectOptions.some(other => other.id !== item.id && other.title === item.title && other.repo === item.repo && other.branch === item.branch);
-                  const subText = [item.repo, duplicate ? "#" + item.id.slice(-6) : ""].filter(Boolean).join(" · ") || "Bağlı depo";
-                  return html`<button type="button" key=${item.id} role="option" aria-selected=${project === item.id} class="gm-dot-ctx-opt"
-                    onClick=${() => selectContextOption(item.id)}>
-                    <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="folder" s=${15}/></span>
-                    <span class="gm-dot-ctx-opt-body">
-                      <span class="gm-dot-ctx-opt-top"><b>${item.title || item.repo || "Proje"}</b>${item.branch && html`<span class="gm-dot-ctx-opt-tag">${item.branch}</span>`}</span>
-                      <span class="gm-dot-ctx-opt-sub">${subText}</span>
-                    </span>
-                    ${project === item.id && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
-                  </button>`;
-                })}`}
-            </div>`}
-          </div>
+        ${(current?.status || studio?.hasDocument) && html`<div class="gm-dot-context">
           <nav class="gm-dot-stages" aria-label="Uçtan uca proje aşamaları">
             ${steps.map(([n, l, hint]) => html`<button type="button" key=${n}
               class=${"gm-dot-step" + (stageIdx === n ? " on" : stageIdx > n ? " done" : "")}
@@ -3119,27 +3137,26 @@
               aria-label=${n + ". " + l + (stageIdx > n ? " · tamamlandı" : stageIdx === n ? " · şu an" : "")} title=${hint}
               onClick=${() => runStageAction(n)}><i aria-hidden="true"></i><span>${l}</span></button>`)}
           </nav>
-        </div>
+        </div>`}
         <audio ref=${audio} autoplay playsinline></audio>
-        ${canvasOpen && html`<div class="gm-dot-mobile-tabs" role="tablist" aria-label="Dot panel görünümü">
+        ${canvasOpen && html`<div class="gm-dot-mobile-tabs" role="tablist" aria-label="Asistan görünümü">
           <button type="button" role="tab" aria-selected=${mobilePane === "chat"} class=${"gm-dot-mobile-tab" + (mobilePane === "chat" ? " on" : "")} onClick=${() => setMobilePane("chat")}>Sohbet</button>
-          <button type="button" role="tab" aria-selected=${mobilePane === "canvas"} class=${"gm-dot-mobile-tab" + (mobilePane === "canvas" ? " on" : "")} onClick=${() => setMobilePane("canvas")}>Etkileşimli Tuval</button>
+          <button type="button" role="tab" aria-selected=${mobilePane === "canvas"} class=${"gm-dot-mobile-tab" + (mobilePane === "canvas" ? " on" : "")} onClick=${() => setMobilePane("canvas")}>Çalışma Sahnesi</button>
         </div>`}
         <div class="gm-dot-workspace">
           <div class="gm-dot-chat-col">
             <div class="gm-dot-body">
               ${(error || hostError) && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
-              ${!user?.id && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım tuvali açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
+              ${!user?.id && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım sahnesi açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
               ${verifyOpen && html`<form class="gm-dot-verify-bar" onSubmit=${e => { e.preventDefault(); void submitLiveVerify(verifyUrl); }}>
                 <input class="gm-dot-field" aria-label="Doğrulanacak canlı adres" placeholder="https://uygulamam.com" value=${verifyUrl} onInput=${e => setVerifyUrl(e.target.value)}/>
                 <button type="submit" class="gm-dot-b is-pri">Kontrol et</button>
                 <button type="button" class="gm-dot-ib is-sm" aria-label="Adres doğrulamayı kapat" onClick=${() => setVerifyOpen(false)}><${Icon} n="x" s=${14}/></button>
               </form>`}
               ${notice && html`<div class="gm-dot-toast" role="status"><span>${notice}</span><button type="button" class="gm-dot-ib is-sm" aria-label="Bildirimi kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${14}/></button></div>`}
-              ${(unlockAudio || showBrowserVoice || (snapshot && !snapshot.voice && !speechRecAvailable)) && html`<div class="gm-dot-note">
-                ${snapshot && !snapshot.voice && !speechRecAvailable && html`<span>Bu cihazda tarayıcı mikrofonu bulunamadı; yanıtları sesli dinleyebilir ve yazarak devam edebilirsin.</span>`}
+              ${(unlockAudio || (voiceFailed && showBrowserVoice)) && html`<div class="gm-dot-note">
                 ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${() => audio.current.play().then(() => setUnlockAudio(false)).catch(() => setError("Tarayıcı ses oynatmaya izin vermedi."))}>Sesi dinle</button>`}
-                ${showBrowserVoice && html`<button type="button" class="gm-dot-b" onClick=${startSpeechDictation}>Türkçe sesle konuş</button>`}
+                ${voiceFailed && showBrowserVoice && html`<button type="button" class="gm-dot-b" onClick=${startSpeechDictation}>Tarayıcı sesiyle konuş</button>`}
               </div>`}
               <div class="gm-dot-log" ref=${log} role="log" aria-label=${`${assistantName} sohbeti`} tabindex="0" onScroll=${event => {
                 const el = event.currentTarget;
@@ -3147,13 +3164,13 @@
               }}>
                 ${!messages.length && html`<div class="gm-dot-empty">
                   <div class="gm-dot-empty-head">
-                    <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
+                    <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${24}/></span>
                     <div>
-                      <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
-                      <p class="gm-dot-empty-sub">${isGit ? "Gemini tabanlı Git koordinatörüyle Core Agent, Filo, Portföy, Siparişler, Mail, SLA ve Kod Ajanını tek yerden yönet." : "Fikrini anlat, internette canlı ara ya da hedef seç; tuvalde önizleyip Stüdyo’ya aktaralım."}</p>
+                      <h3>${isGit ? "Yönetimde neyi koordine edelim?" : activeProject ? `${activeCtxLabel} üzerinde ne yapalım?` : "Ne üzerinde çalışalım?"}</h3>
+                      <p class="gm-dot-empty-sub">${isGit ? "Gitmapp Live koordinatörüyle Core Agent, Filo, Portföy, Siparişler, Mail ve Kod Ajanını tek yerden yönet." : activeProject ? "Depodaki dalları incele, değişiklik isteği hazırla veya canlı kontrol başlat." : "Fikrini anlat ya da konuş; gerektiğinde tasarım ve önizleme sahnesini tek dokunuşla açalım."}</p>
                     </div>
                   </div>
-                  <div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
+                  ${!activeProject && html`<div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
                     ${GOAL_CARDS.map(g => html`<button type="button" key=${g.kind}
                       class=${"gm-dot-goal" + (selectedGoal === g.kind ? " is-on" : "")}
                       aria-pressed=${selectedGoal === g.kind}
@@ -3162,8 +3179,8 @@
                       <b>${g.title}</b>
                       <small>${g.sub}</small>
                     </button>`)}
-                  </div>
-                  ${selectedGoal && (() => {
+                  </div>`}
+                  ${!activeProject && selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
                     return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
                       <div class="gm-dot-goal-panel-hd">
@@ -3184,18 +3201,21 @@
                         <button type="button" class="gm-dot-b" onClick=${() => {
                           setActiveBlueprint(prev => ({ ...prev, title: goal.title + " Tasarımı", kind: goal.kind, prompt: goal.starter }));
                           openCanvasSection("design");
-                        }}><${Icon} n="eye" s=${14}/> Tuvalde Önizle</button>
+                        }}><${Icon} n="eye" s=${14}/> Sahnede Önizle</button>
                       </div>
                     </div>`;
                   })()}
                   <div class="gm-dot-suggest">
-                    <button type="button" class="gm-dot-chip is-tpl" onClick=${() => setTemplatesOpen(true)}>
-                      <${Icon} n="layers" s=${14}/> Şablonla başla
-                    </button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("design")}><${Icon} n="palette" s=${14}/> Tasarım Tuvali</button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("web")}><${Icon} n="globe" s=${14}/> Web’de Ara</button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
-                    ${suggestions.map(text => html`<button type="button" key=${text} class="gm-dot-chip" onClick=${() => useSuggestion(text)}>${text}</button>`)}
+                    ${activeProject ? html`
+                      <button type="button" class="gm-dot-chip is-tpl" onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
+                      <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("notes")}><${Icon} n="edit" s=${14}/> Notlar</button>
+                      <button type="button" class="gm-dot-chip" onClick=${runLiveVerify}><${Icon} n="radar" s=${14}/> Canlı Kontrol</button>
+                    ` : html`
+                      <button type="button" class="gm-dot-chip is-tpl" onClick=${() => setTemplatesOpen(true)}><${Icon} n="layers" s=${14}/> Şablonlar</button>
+                      <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("design")}><${Icon} n="palette" s=${14}/> Tasarım Sahnesi</button>
+                      <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("web")}><${Icon} n="globe" s=${14}/> Web Referans</button>
+                    `}
+                    ${suggestions.slice(0, 2).map(text => html`<button type="button" key=${text} class="gm-dot-chip" onClick=${() => useSuggestion(text)}>${text}</button>`)}
                   </div>
                 </div>`}
                 ${messages.map((item, idx) => {
@@ -3304,7 +3324,7 @@
             </div>
             <footer class="gm-dot-realtime-footer">
               <form class="gm-dot-composer" onSubmit=${sendText}>
-                <textarea ref=${composer} rows="1" aria-label=${`${assistantName}’a mesaj`} placeholder=${isGit ? "Yönetim komutu yaz, mail/SLA taraması iste ya da görev ver…" : "Fikrini anlat, internette ara ya da görev ver…"} maxlength="4000" value=${draft}
+                <textarea ref=${composer} rows="1" aria-label=${`${assistantName}’a mesaj`} placeholder=${isGit ? "Yönetim komutu yaz veya görev ver…" : activeProject ? `${activeCtxLabel} için isteğini yaz…` : "Fikrini yaz ya da Gitmapp Live ile konuş…"} maxlength="4000" value=${draft}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
                   onKeyDown=${event => {
                     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -3314,13 +3334,13 @@
                   }}></textarea>
                 <div class="gm-dot-composer-bar">
                   <div class="gm-dot-menu-wrap">
-                    <button type="button" class="gm-dot-ib" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${18}/></button>
+                    <button type="button" class="gm-dot-tool-trigger" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${16}/><span>Araçlar</span></button>
                     ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label=${`${assistantName} araçları`}>
-                      ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-                      ${menuItem("palette", "Tasarım Tuvali", () => openCanvasSection("design"))}
-                      ${menuItem("globe", "Web’de Canlı Ara", () => openCanvasSection("web"))}
-                      ${menuItem("code", "Dallar & PR Önerileri", () => openCanvasSection("branches"))}
+                      ${menuItem("palette", "Tasarım Sahnesi", () => openCanvasSection("design"))}
+                      ${menuItem("code", "Dallar & PR", () => openCanvasSection("branches"))}
+                      ${menuItem("globe", "Web Referans", () => openCanvasSection("web"))}
                       ${menuItem("edit", "Notlarım", () => openCanvasSection("notes"))}
+                      ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
                       ${menuItem("zap", codeTaskLabel, giveCodeTask, { disabled: !!pending, hint: draft.trim().length < 8 ? "Taslağı yaz" : "" })}
                       ${stageApi && html`<hr/>`}
                       ${stageApi && menuItem("mail", "Mail", () => stageApi.openStage("mail"))}
@@ -3328,50 +3348,81 @@
                       ${endpoint && menuItem("bell", "Hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
                     </div>`}
                   </div>
-                  <button type="button" class=${"gm-dot-ib is-sm" + (canvasOpen ? " is-on" : "")} aria-label="Etkileşimli tuvali aç veya kapat" aria-pressed=${canvasOpen} title="Tasarım, Web & Dal Tuvali" onClick=${() => canvasOpen ? setCanvasOpen(false) : openCanvasSection("design")}><${Icon} n="layers" s=${17}/></button>
-                  ${!ready && ttsAvailable && html`<button type="button" class="gm-dot-ib is-sm" aria-label=${audioState.muted ? `${assistantName} sesini aç` : `${assistantName} sesini kapat`} aria-pressed=${!audioState.muted} title=${audioState.muted ? "Sesli yanıt kapalı (Aç)" : "Sesli yanıt açık"} onClick=${toggleAutoSpeak}><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${17}/></button>`}
-                  <span class="gm-dot-hint" aria-hidden="true">Enter gönderir · Shift+Enter satır</span>
-                  <span class="gm-dot-spacer" aria-hidden="true"></span>
+                  ${!ready && ttsAvailable && html`<button type="button" class="gm-dot-ib is-sm" aria-label=${audioState.muted ? `${assistantName} sesini aç` : `${assistantName} sesini kapat`} aria-pressed=${!audioState.muted} title=${audioState.muted ? "Sesli yanıt kapalı (Aç)" : "Sesli yanıt açık"} onClick=${toggleAutoSpeak}><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${16}/></button>`}
+                  <span class="gm-dot-bar-flex" aria-hidden="true"></span>
                   ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
-                    ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
-                    : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  <button type="button" class=${"gm-dot-voice-pill" + (ready || speechActive ? " is-live" : status === "connecting" ? " is-connecting" : "")} disabled=${!canAnyMic || status === "connecting"} onClick=${handleMicClick} aria-label=${ready ? "Sesli görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : status === "connecting" ? "Ses bağlantısı kuruluyor" : "Canlı sesli görüşmeyi başlat"} title=${ready ? "Görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : "Gemini 4 Live sesli görüşme"}>
-                    ${ready ? html`<${Icon} n="x" s=${15}/><span>Bitir</span>`
-                      : status === "connecting" ? html`<${Icon} n="mic" s=${15}/><span>Bağlanıyor</span>`
-                      : speechActive ? html`<${Icon} n="mic" s=${15}/><span>Durdur</span>`
-                      : html`<${Icon} n="mic" s=${15}/><span>Canlı</span>`}
+                    ? html`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
+                    : html`<${Icon} n="mic" s=${16}/>`}</button>`}
+                  <button type="button" class=${"gm-dot-voice-pill" + (ready || speechActive ? " is-live" : status === "connecting" ? " is-connecting" : "")} disabled=${!canAnyMic || status === "connecting"} onClick=${handleMicClick} aria-label=${ready ? "Gitmapp Live görüşmesini bitir" : speechActive ? "Dinlemeyi durdur" : status === "connecting" ? "Gitmapp Live bağlanıyor" : "Gitmapp Live sesli görüşmeyi başlat"} title=${ready ? "Görüşmeyi bitir" : speechActive ? "Dinlemeyi durdur" : "Gitmapp Live sesli görüşme"}>
+                    ${ready ? html`<span class="gm-dot-live-ind" aria-hidden="true"></span><span>Bitir</span>`
+                      : status === "connecting" ? html`<span class="gm-dot-live-ind is-conn" aria-hidden="true"></span><span>Bağlanıyor</span>`
+                      : speechActive ? html`<span class="gm-dot-live-ind" aria-hidden="true"></span><span>Durdur</span>`
+                      : html`<${Icon} n="mic" s=${14}/><span>Live</span>`}
                   </button>
-                  <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
+                  <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${17}/></button>
                 </div>
               </form>
             </footer>
           </div>
-          ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Etkileşimli Dot tuvali">
-            <header class="gm-dot-canvas-nav" role="tablist" aria-label="Tuval sekmeleri">
-              <button type="button" role="tab" aria-selected=${canvasTab === "design"} class=${"gm-dot-canvas-tab" + (canvasTab === "design" ? " on" : "")} onClick=${() => setCanvasTab("design")}><${Icon} n="palette" s=${14}/> Tasarım</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "web"} class=${"gm-dot-canvas-tab" + (canvasTab === "web" ? " on" : "")} onClick=${() => setCanvasTab("web")}><${Icon} n="globe" s=${14}/> Web Araştır</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "branches"} class=${"gm-dot-canvas-tab" + (canvasTab === "branches" ? " on" : "")} onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "notes"} class=${"gm-dot-canvas-tab" + (canvasTab === "notes" ? " on" : "")} onClick=${() => openCanvasSection("notes")}><${Icon} n="edit" s=${14}/> Notlar</button>
-              <span class="gm-dot-spacer" aria-hidden="true"></span>
-              <button type="button" class="gm-dot-ib is-sm" aria-label="Tuvali kapat" title="Tuvali kapat" onClick=${() => setCanvasOpen(false)}><${Icon} n="x" s=${15}/></button>
-            </header>
-            <div class="gm-dot-canvas-scroll">
-              ${canvasTab === "design" && html`
-                <div class="gm-dot-canvas-bar">
-                  <div class="gm-dot-canvas-group">
-                    ${[["desktop", "Masaüstü", "monitor"], ["tablet", "Tablet", "tablet"], ["mobile", "Mobil", "device"]].map(([dk, dl, di]) => html`<button type="button" key=${dk}
-                      class=${"gm-dot-chip-btn" + (activeBlueprint.device === dk ? " on" : "")}
-                      onClick=${() => setActiveBlueprint(p => ({ ...p, device: dk }))}><${Icon} n=${di} s=${13}/> ${dl}</button>`)}
-                  </div>
-                  <button type="button" class=${"gm-dot-chip-btn" + (activeBlueprint.inspectMode ? " on" : "")} aria-pressed=${!!activeBlueprint.inspectMode}
-                    onClick=${() => setActiveBlueprint(p => ({ ...p, inspectMode: !p.inspectMode }))}><${Icon} n="pointer" s=${13}/> Öğe Seç</button>
+          ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Çalışma sahnesi">
+            <header class="gm-dot-canvas-nav">
+              <div class="gm-dot-stage-pick-wrap">
+                <select class="gm-dot-stage-select" aria-label="Aktif çalışma sahnesi" value=${canvasTab}
+                  onChange=${e => {
+                    const next = e.target.value;
+                    if (next === "branches" || next === "notes") openCanvasSection(next);
+                    else setCanvasTab(next);
+                  }}>
+                  <option value="design">Tasarım Sahnesi</option>
+                  <option value="branches">Dallar & PR</option>
+                  <option value="web">Web Referans</option>
+                  <option value="notes">Notlar</option>
+                </select>
+                <span class="gm-dot-stage-chev" aria-hidden="true"><${Icon} n="chevDown" s=${13}/></span>
+              </div>
+              ${canvasTab === "design" && html`<div class="gm-dot-stage-tools">
+                <div class="gm-dot-seg" role="group" aria-label="Önizleme cihazı">
+                  ${[["desktop", "Masaüstü", "monitor"], ["mobile", "Mobil", "device"]].map(([dk, dl, di]) => html`<button type="button" key=${dk}
+                    class=${"gm-dot-seg-btn" + (activeBlueprint.device === dk ? " on" : "")}
+                    aria-pressed=${activeBlueprint.device === dk}
+                    onClick=${() => setActiveBlueprint(p => ({ ...p, device: dk }))}><${Icon} n=${di} s=${13}/><span>${dl}</span></button>`)}
                 </div>
-                <div class="gm-dot-preview-stage">
-                  <iframe class=${"gm-dot-preview-frame" + (activeBlueprint.device === "tablet" ? " is-tablet" : activeBlueprint.device === "mobile" ? " is-mobile" : "")}
+                <button type="button" class=${"gm-dot-chip-btn" + (activeBlueprint.inspectMode ? " on" : "")} aria-pressed=${!!activeBlueprint.inspectMode}
+                  onClick=${() => setActiveBlueprint(p => ({ ...p, inspectMode: !p.inspectMode, ...(p.inspectMode ? { selectedSection: "" } : {}) }))}><${Icon} n="pointer" s=${13}/><span>Öğe Seç</span></button>
+              </div>`}
+              <span class="gm-dot-bar-flex" aria-hidden="true"></span>
+              <button type="button" class="gm-dot-ib is-sm" aria-label="Sahneyi kapat" title="Sahneyi kapat" onClick=${() => setCanvasOpen(false)}><${Icon} n="x" s=${15}/></button>
+            </header>
+            ${canvasTab === "design" ? html`<div class="gm-dot-design-layout">
+              <div class="gm-dot-preview-stage">
+                <div class=${"gm-dot-preview-shell" + (activeBlueprint.device === "tablet" ? " is-tablet" : activeBlueprint.device === "mobile" ? " is-mobile" : "")}>
+                  <div class="gm-dot-preview-chrome" aria-hidden="true">
+                    <span class="gm-dot-chrome-dots"><i></i><i></i><i></i></span>
+                    <span class="gm-dot-chrome-title">${activeBlueprint.title || "Yeni Proje"} · ${curVariant?.name || ""}</span>
+                    <span class="gm-dot-chrome-accent" style=${{ background: curVariant?.accent || "#38bdf8" }}></span>
+                  </div>
+                  <iframe class="gm-dot-preview-frame"
                     sandbox="allow-scripts" title="Canlı tasarım önizlemesi"
                     srcdoc=${buildBlueprintPreviewHtml(activeBlueprint, curVariant, activeBlueprint.inspectMode, activeBlueprint.selectedSection, activeBlueprint.designNote)}></iframe>
                 </div>
-                <div class="gm-dot-variant-row" role="group" aria-label="Tasarım yönleri">
+                ${(activeBlueprint.inspectMode || activeBlueprint.selectedSection) && html`<div class="gm-dot-note-popover">
+                  <span class="gm-dot-pill">${activeBlueprint.selectedSection ? `Seçili: ${activeBlueprint.selectedSection}` : "Bölüme tıkla"}</span>
+                  <input class="gm-dot-field" aria-label="Seçili öğe için tasarım notu" placeholder="Seçili bölüm veya renk için kısa not ekle…"
+                    value=${activeBlueprint.designNote || ""} onInput=${e => setActiveBlueprint(p => ({ ...p, designNote: e.target.value }))}/>
+                  ${activeBlueprint.selectedSection && html`<button type="button" class="gm-dot-ib is-sm" aria-label="Seçimi temizle" onClick=${() => setActiveBlueprint(p => ({ ...p, selectedSection: "" }))}><${Icon} n="x" s=${13}/></button>`}
+                </div>`}
+              </div>
+              <div class="gm-dot-design-dock">
+                <div class="gm-dot-dock-top">
+                  <div class="gm-dot-seg" role="tablist" aria-label="Tasarım adımları">
+                    ${[[1, "1. Stil"], [2, `2. Bölümler (${(activeBlueprint.modules || []).length})`], [3, "3. Aktar"]].map(([stepId, lbl]) => html`<button type="button" key=${stepId} role="tab"
+                      aria-selected=${designStep === stepId}
+                      class=${"gm-dot-seg-btn" + (designStep === stepId ? " on" : "")}
+                      onClick=${() => setDesignStep(stepId)}>${lbl}</button>`)}
+                  </div>
+                  <button type="button" class="gm-dot-b is-pri" onClick=${() => launchBlueprint({ ...activeBlueprint, prompt: enrichedBlueprintPrompt() })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Oluştur</button>
+                </div>
+                ${designStep === 1 && html`<div class="gm-dot-variant-row" role="group" aria-label="Tasarım yönleri">
                   ${bpVariants.slice(0, 3).map((v, vIdx) => html`<button type="button" key=${v.id || vIdx}
                     class=${"gm-dot-variant-card" + (activeBlueprint.variantIdx === vIdx ? " on" : "")}
                     aria-pressed=${activeBlueprint.variantIdx === vIdx}
@@ -3382,38 +3433,35 @@
                     <b>${v.name}</b>
                     <small>${v.vibe}</small>
                   </button>`)}
-                </div>
-                <div class="gm-dot-card">
-                  <div class="gm-dot-card-hd">
-                    <b>Tasarım & Modüller</b>
-                    ${activeBlueprint.selectedSection && html`<span class="gm-dot-pill">Seçili: ${activeBlueprint.selectedSection}</span>`}
-                  </div>
-                  <input class="gm-dot-field" aria-label="Tasarım başlığı" placeholder="Proje başlığı" value=${activeBlueprint.title || ""}
-                    onInput=${e => setActiveBlueprint(p => ({ ...p, title: e.target.value }))}/>
-                  <div class="gm-dot-bp-mods">
-                    ${(activeBlueprint.modules || []).map(m => html`<button type="button" key=${m} class="gm-dot-chip-btn" aria-label=${"Modülü kaldır: " + m}
-                      onClick=${() => setActiveBlueprint(p => ({ ...p, modules: p.modules.filter(x => x !== m) }))}>${m} ×</button>`)}
-                  </div>
+                </div>`}
+                ${designStep === 2 && html`<div class="gm-dot-dock-step">
                   <div class="gm-dot-inline-row">
-                    <input class="gm-dot-field" aria-label="Yeni modül ekle" placeholder="Modül ekle (ör. Ödeme, Takvim)…"
+                    <input class="gm-dot-field" aria-label="Tasarım başlığı" placeholder="Proje başlığı" value=${activeBlueprint.title || ""}
+                      onInput=${e => setActiveBlueprint(p => ({ ...p, title: e.target.value }))}/>
+                    <input class="gm-dot-field" aria-label="Yeni modül ekle" placeholder="+ Bölüm ekle (ör. Ödeme)"
                       onKeyDown=${e => { if (e.key === "Enter") { e.preventDefault(); addModuleToBlueprint(e.currentTarget.value); e.currentTarget.value = ""; } }}/>
                     <button type="button" class="gm-dot-b" onClick=${e => {
                       const inp = e.currentTarget.previousElementSibling;
                       if (inp) { addModuleToBlueprint(inp.value); inp.value = ""; }
                     }}>Ekle</button>
                   </div>
-                  <div class="gm-dot-canvas-group" aria-label="Önerilen beceriler">
-                    ${recommendedSkills.slice(0, 4).map(sk => html`<button type="button" key=${sk.id || sk.title} class="gm-dot-chip-btn"
+                  <div class="gm-dot-bp-mods">
+                    ${(activeBlueprint.modules || []).map(m => html`<button type="button" key=${m} class="gm-dot-chip-btn" aria-label=${"Modülü kaldır: " + m}
+                      onClick=${() => setActiveBlueprint(p => ({ ...p, modules: p.modules.filter(x => x !== m) }))}>${m} ×</button>`)}
+                    ${recommendedSkills.slice(0, 3).map(sk => html`<button type="button" key=${sk.id || sk.title} class="gm-dot-chip-btn is-skill"
                       onClick=${() => toggleSkillInNote(sk)}><${Icon} n="zap" s=${12}/> ${sk.title}</button>`)}
                   </div>
-                  <textarea class="gm-dot-field" aria-label="Tasarım notu" rows="2" placeholder="Seçtiğin öğeye veya renge özel not ekle…"
+                </div>`}
+                ${designStep === 3 && html`<div class="gm-dot-dock-step">
+                  <textarea class="gm-dot-field" aria-label="Genel tasarım notu" rows="2" placeholder="Renk, düzen veya akış için ek notun varsa yaz…"
                     value=${activeBlueprint.designNote || ""} onInput=${e => setActiveBlueprint(p => ({ ...p, designNote: e.target.value }))}></textarea>
                   <div class="gm-dot-actions">
+                    <span class="gm-dot-muted" style=${{ flex: 1 }}>Yön: ${curVariant?.name || "Varsayılan"} · ${(activeBlueprint.modules || []).length} bölüm</span>
                     <button type="button" class="gm-dot-b" onClick=${() => void saveNoteItem("Tasarım · " + (activeBlueprint.title || "Taslak"), enrichedBlueprintPrompt(), "design")}><${Icon} n="save" s=${14}/> Notlara Kaydet</button>
-                    <button type="button" class="gm-dot-b is-pri" onClick=${() => launchBlueprint({ ...activeBlueprint, prompt: enrichedBlueprintPrompt() })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Devam Et</button>
                   </div>
-                </div>
-              `}
+                </div>`}
+              </div>
+            </div>` : html`<div class="gm-dot-canvas-scroll">
               ${canvasTab === "web" && html`
                 <form class="gm-dot-inline-row" onSubmit=${e => { e.preventDefault(); void runWebSearch(webState.query); }}>
                   <input class="gm-dot-field" aria-label="Web’de canlı ara" placeholder="Web’de ara veya https:// adres yaz…" value=${webState.query}
@@ -3426,12 +3474,12 @@
                     class=${"gm-dot-chip-btn" + (webState.selectedUrl === r.url ? " on" : "")}
                     onClick=${() => void previewWebUrl(r.url)}>${r.title || r.url}</button>`)}
                 </div>`}
-                ${webState.previewHtml && html`<div class="gm-dot-card">
+                ${webState.previewHtml && html`<div class="gm-dot-pane-card">
                   <div class="gm-dot-card-hd">
                     <b>Canlı Sayfa Önizlemesi</b>
                     ${webState.selectedUrl && html`<a href=${webState.selectedUrl} target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a>`}
                   </div>
-                  <div class="gm-dot-preview-stage">
+                  <div class="gm-dot-preview-stage is-web">
                     <iframe class="gm-dot-preview-frame" sandbox="allow-same-origin" title="Web arama sayfa önizlemesi" srcdoc=${webState.previewHtml}></iframe>
                   </div>
                   <textarea class="gm-dot-field" aria-label="Web araştırma notu" rows="2" placeholder="Bu siteden beğendiğin tasarım, düzen veya içerik notunu yaz…"
@@ -3442,17 +3490,17 @@
                       title: webState.liveMeta?.title || webState.query || "Web Referansı",
                       kind: "site",
                       prompt: `Referans web sayfası: ${webState.selectedUrl || webState.query}. ${webState.liveMeta?.summary || ""} ${webState.note ? "Notum: " + webState.note : "Bu sayfadaki görsel kalite ve yapıyı esas alarak özgün bir web projesi geliştir."}`
-                    })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Bu Referansla Devam Et</button>
+                    })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Devam Et</button>
                   </div>
                 </div>`}
               `}
               ${canvasTab === "branches" && html`
-                ${!user?.id ? html`<div class="gm-dot-card">
+                ${!user?.id ? html`<div class="gm-dot-pane-card">
                   <b>Dallar ve Pull Request Yönetimi</b>
                   <p class="gm-dot-muted">Projelerinin Gitmapp ve GitHub dallarını incelemek, birleşim önizlemesi almak ve PR açmak için giriş yap.</p>
                   <button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Dallarını görmek için giriş yap.")}>Giriş yap</button>
                 </div>` : html`
-                  <div class="gm-dot-card">
+                  <div class="gm-dot-pane-card">
                     <div class="gm-dot-inline-row">
                       <select class="gm-dot-field" aria-label="Dal incelenecek proje" value=${branchState.appId}
                         onChange=${e => void loadBranches(e.target.value)}>
@@ -3469,8 +3517,8 @@
                   </div>
                   ${branchState.error && html`<p class="gm-dot-muted" role="alert">${branchState.error}</p>`}
                   ${branchState.success && html`<div class="gm-dot-toast" role="status"><span>${branchState.success}</span></div>`}
-                  ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-card">
-                    <b>Dot Dal & Birleşim Önerileri</b>
+                  ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-pane-card">
+                    <b>Birleşim Önerileri</b>
                     ${branchState.data.recommendations.map((rec, rIdx) => html`<div key=${rIdx} class="gm-dot-branch-item">
                       <div class="gm-dot-branch-meta">
                         <b>${rec.label}</b>
@@ -3483,7 +3531,7 @@
                       }}>Önizle</button>
                     </div>`)}
                   </div>`}
-                  ${branchState.data?.branches?.length > 0 && html`<div class="gm-dot-card">
+                  ${branchState.data?.branches?.length > 0 && html`<div class="gm-dot-pane-card">
                     <div class="gm-dot-card-hd">
                       <b>Dallar (${branchState.data.source === "github" ? "GitHub" : "Gitmapp"} · Hedef: ${branchState.data.defaultBranch})</b>
                       <button type="button" class="gm-dot-b is-pri" disabled=${!branchState.selected.length || branchState.busy === "preview"}
@@ -3505,7 +3553,7 @@
                         ${b.pr && html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" class="gm-dot-pill">PR #${b.pr.number}</a>`}
                       </label>`;
                     })}
-                    ${branchState.mergePreview && html`<div class="gm-dot-card">
+                    ${branchState.mergePreview && html`<div class="gm-dot-pane-card">
                       <b>Birleşim Önizlemesi ${branchState.mergePreview.ok === false ? "· Çakışma var" : "· Temiz"}</b>
                       ${branchState.mergePreview.conflicts?.length > 0 && html`<small class="gm-dot-muted">Çakışan çalışma: ${branchState.mergePreview.conflicts.join(", ")}</small>`}
                       ${branchState.mergePreview.html && html`<iframe class="gm-dot-preview-frame" sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${branchState.mergePreview.html}></iframe>`}
@@ -3517,7 +3565,7 @@
                             <button type="button" class="gm-dot-b" onClick=${() => setBranchState(s => ({ ...s, confirmMerge: false }))}>Vazgeç</button>
                           </div>`}
                     </div>`}
-                    ${branchState.data.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-card">
+                    ${branchState.data.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-pane-card">
                       <b>PR Aç (${branchState.selected.join(" + ")} → ${branchState.data.defaultBranch})</b>
                       <input class="gm-dot-field" aria-label="PR başlığı" placeholder="Pull Request başlığı" value=${branchState.prTitle} onInput=${e => setBranchState(s => ({ ...s, prTitle: e.target.value }))}/>
                       <textarea class="gm-dot-field" aria-label="PR açıklaması" rows="2" placeholder="PR açıklaması" value=${branchState.prBody} onInput=${e => setBranchState(s => ({ ...s, prBody: e.target.value }))}></textarea>
@@ -3527,14 +3575,14 @@
                 `}
               `}
               ${canvasTab === "notes" && html`
-                <form class="gm-dot-card" onSubmit=${e => { e.preventDefault(); void saveNoteItem(notesState.title, notesState.body, "dot"); }}>
+                <form class="gm-dot-pane-card" onSubmit=${e => { e.preventDefault(); void saveNoteItem(notesState.title, notesState.body, "dot"); }}>
                   <b>Yeni Not Ekle</b>
                   <input class="gm-dot-field" aria-label="Not başlığı" placeholder="Not başlığı" value=${notesState.title} onInput=${e => setNotesState(s => ({ ...s, title: e.target.value }))}/>
                   <textarea class="gm-dot-field" aria-label="Not içeriği" rows="2" placeholder="Tasarım fikri, link veya yapılacaklar…" value=${notesState.body} onInput=${e => setNotesState(s => ({ ...s, body: e.target.value }))}></textarea>
                   <button type="submit" class="gm-dot-b is-pri" disabled=${notesState.saving}>${notesState.saving ? "Kaydediliyor…" : "Not Ekle"}</button>
                 </form>
                 ${notesState.error && html`<p class="gm-dot-muted" role="alert">${notesState.error}</p>`}
-                ${notesState.items.length ? notesState.items.map(n => html`<article key=${n.id} class="gm-dot-card">
+                ${notesState.items.length ? notesState.items.map(n => html`<article key=${n.id} class="gm-dot-pane-card">
                   <div class="gm-dot-card-hd">
                     <b>${n.title}</b>
                     <div class="gm-dot-actions">
@@ -3545,7 +3593,7 @@
                   <p class="gm-dot-muted">${n.body}</p>
                 </article>`) : html`<p class="gm-dot-muted">Henüz kayıtlı not yok.</p>`}
               `}
-            </div>
+            </div>`}
           </section>`}
         </div>
         ${(remindersOpen || templatesOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); }}></div>`}

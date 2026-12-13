@@ -101,7 +101,7 @@ function HomePage(props){
    ${typeof Home3DBackdrop!=="undefined"?html`<${Home3DBackdrop} auth=${auth}/>`:html`<${SevenWave}/>`}
    <div class="home-reference-intro">
     <h1 id="home-reference-title">Bugün ne geliştirelim<span>?</span></h1>
-
+    <p class="home-reference-sub">Fikrini yaz ya da Gitmapp Live ile konuş; uygulama, web sitesi veya oyun dakikalar içinde hazır.</p>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -124,7 +124,7 @@ function HomePage(props){
       </div>
       <div class="home-reference-submit">
        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${18}/></button>
-       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Canlı Dot sohbeti başlat" title="Canlı sesli sohbete hemen başla" onClick=${event=>{
+       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Gitmapp Live sesli görüşmeyi başlat" title="Gitmapp Live ile canlı konuş" onClick=${event=>{
         window.GitmappDotAudio?.unlock?.();
         dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:true,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
        }}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>

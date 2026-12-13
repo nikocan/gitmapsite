@@ -175,7 +175,7 @@
             <p class="aps-autopilot-sub">Hiç teknik ayar bilmeden ajanının ne iş yapacağını yaz. Gitmapp otomatik en uygun mobil ekranı seçer, modülleri ve 7/24 bulutu kurar, cep telefonuna kurulabilir paketi hazırlar.</p>
           </div>
           <button type="button" class="fs-btn" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "autopilot" } }))}>
-            <${Icon} n="mic" s=${15}/> Gemini 4 Live ile Sesli Kur
+            <${Icon} n="mic" s=${15}/> Gitmapp Live ile Sesli Kur
           </button>
         </div>
 
@@ -285,7 +285,7 @@
 
           ${phoneTab === 2 && html`
             <div class="aps-phone-item">
-              <b>Gemini 4 Live Sesli Kontrol</b>
+              <b>Gitmapp Live Sesli Kontrol</b>
               <span>Telefonundan “Ekranı gündüz sade yap” ya da “Hızlı Tahsilat düğmesi ekle” dediğinde arayüz anında değişir.</span>
             </div>
             <button type="button" class="fs-btn primary sm" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "phone-preview" } }))}>
@@ -462,7 +462,7 @@
                   try { await navigator.clipboard.writeText(bundle.pwaUrl); toast?.("Mobil bağlantı kopyalandı"); } catch { toast?.(bundle.pwaUrl); }
                 }}>PWA Bağlantısını Kopyala</button>`}
                 <button type="button" class="fs-btn" onClick=${() => window.dispatchEvent(new CustomEvent("gm:dot-call", { detail: { panel: "call", source: "phone-studio" } }))}>
-                  <${Icon} n="mic" s=${15}/> Gemini 4 Live İle Sürdür
+                  <${Icon} n="mic" s=${15}/> Gitmapp Live İle Sürdür
                 </button>
               </div>
             </div>

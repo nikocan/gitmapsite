@@ -106,10 +106,10 @@
 
 .ag-right-backdrop {
  position:fixed;inset:0;z-index:54;
- background:rgba(4,7,14,.34);
- backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+ background:rgba(4,7,14,.36);
+ backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
  opacity:0;pointer-events:none;
- transition:opacity 180ms var(--spectrum-ease);
+ transition:opacity 240ms cubic-bezier(.22,1,.36,1);
 }
 .ag-right-backdrop.open {
  opacity:1;pointer-events:auto;
@@ -121,17 +121,18 @@
  container-type:inline-size;container-name:right-panel;
  display:flex;flex-direction:column;min-width:0;overflow:hidden;
  background:var(--spectrum-panel);color:var(--spectrum-text);
- border:1px solid var(--spectrum-line);border-radius:16px;
- box-shadow:0 12px 36px rgba(0,0,0,.34);
- transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;
- transition:transform 240ms var(--spectrum-ease),opacity 180ms var(--spectrum-ease),width 160ms var(--spectrum-ease);
+ border:1px solid var(--spectrum-line);border-radius:18px;
+ box-shadow:0 16px 44px rgba(0,0,0,.38);
+ transform:translate3d(calc(100% + 20px),0,0) scale(.985);opacity:0;pointer-events:none;
+ transition:transform 320ms cubic-bezier(.22,1,.36,1),opacity 220ms ease,width 240ms cubic-bezier(.22,1,.36,1);
+ will-change:transform,opacity;
 }
 .ag-right-panel.overlay {
- box-shadow:0 22px 58px -12px rgba(0,0,0,.58),0 0 0 1px color-mix(in srgb,var(--spectrum-accent) 18%,var(--spectrum-line));
+ box-shadow:0 24px 62px -12px rgba(0,0,0,.6),0 0 0 1px color-mix(in srgb,var(--spectrum-accent) 18%,var(--spectrum-line));
 }
 .ag-right-panel * {box-sizing:border-box;min-width:0}
 .ag-right-panel.open {
- transform:translateX(0);opacity:1;pointer-events:auto;
+ transform:translate3d(0,0,0) scale(1);opacity:1;pointer-events:auto;
 }
 .ag-right-panel.snap-closing {
  opacity:.72;
@@ -148,7 +149,7 @@
  */
 @media(min-width:960px) {
  .app.work-shell > .main {
-  transition:padding-inline-end 220ms var(--spectrum-ease);
+  transition:padding-inline-end 320ms cubic-bezier(.22,1,.36,1);
  }
  .app.work-shell.ag-resizing-shell > .main {
   transition:none!important;
