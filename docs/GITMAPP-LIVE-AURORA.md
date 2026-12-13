@@ -6,6 +6,8 @@
 
 Başlık sürüklenebilir; odaklanan başlıkta ok tuşlarıyla da taşınır. Konum görünür ekranın sınırlarında tutulur. Otomatik çalışma kipinde gerçek sayfa/sekme geçişi pencereyi üç boyutlu küçük simgeye dönüştürür. Yetki, hesap, yayın ve para işlemlerinin mevcut onayları değişmez.
 
+Taşınabilir görüşme penceresi açıkken ana sayfa kullanılabilir. Geniş etkileşimli tuval açıldığında mevcut odak koruması sürer; tuval kapatılınca, simgeye küçültülünce veya asistan kapanınca ana çalışma alanı yeniden erişilebilir olur.
+
 | Durum | Görünüm | Kaynak |
 | --- | --- | --- |
 | Başlıyor / yeniden bağlanıyor | Buz mavisi ışık | Bağlantı/recognizer başlangıcı |

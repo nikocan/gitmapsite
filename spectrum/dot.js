@@ -892,6 +892,56 @@
       React.useLayoutEffect(() => {
         if (!minimized) panel.current?.focus({ preventScroll: true });
       }, [minimized]);
+      // The expanded canvas owns focus while editing. The floating voice call stays nonmodal.
+      const canvasModal = canvasOpen && !minimized;
+      React.useLayoutEffect(() => {
+        const dialog = panel.current;
+        if (!canvasModal || !dialog) return;
+        const shell = dialog.closest(".work-shell");
+        if (!shell) return;
+        const previousFocus = document.activeElement;
+        const locked = [...shell.querySelectorAll(":scope > :is(main,.desktop-nav-rail,.side,.bnav,.sheet,.upd-bar)")]
+          .filter(element => !element.contains(dialog))
+          .map(element => [element, element.inert]);
+        let released = false;
+        const focusable = () => [...dialog.querySelectorAll("button,a[href],input,select,textarea,iframe,[tabindex]")]
+          .filter(element => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length &&
+            !element.closest("[hidden],[inert]") && getComputedStyle(element).visibility !== "hidden");
+        const keepFocus = event => {
+          if (!released && !dialog.contains(event.target)) dialog.focus({ preventScroll: true });
+        };
+        const loopFocus = event => {
+          if (released || event.key !== "Tab") return;
+          const items = focusable(), first = items[0], last = items.at(-1);
+          const current = document.activeElement;
+          if (!first || !dialog.contains(current) || current === dialog ||
+              (event.shiftKey ? current === first : current === last)) {
+            event.preventDefault();
+            (event.shiftKey ? last || dialog : first || dialog).focus({ preventScroll: true });
+          }
+        };
+        const release = restoreFocus => {
+          if (released) return;
+          released = true;
+          document.removeEventListener("focusin", keepFocus, true);
+          document.removeEventListener("keydown", loopFocus, true);
+          removeEventListener("gm:foreground", handoff);
+          locked.forEach(([element, wasInert]) => { element.inert = wasInert; });
+          if (restoreFocus && previousFocus?.isConnected && !previousFocus.closest("[inert]")) {
+            previousFocus.focus?.({ preventScroll: true });
+          }
+        };
+        const handoff = event => {
+          // Release before the next foreground surface records its own inert snapshot.
+          if (event.detail !== "dot") release(false);
+        };
+        locked.forEach(([element]) => { element.inert = true; });
+        document.addEventListener("focusin", keepFocus, true);
+        document.addEventListener("keydown", loopFocus, true);
+        addEventListener("gm:foreground", handoff);
+        dialog.focus({ preventScroll: true });
+        return () => release(true);
+      }, [canvasModal]);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
       const followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
@@ -3236,7 +3286,7 @@
       const panelClass = "gm-dot gm-dot-aurora" + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
-      return html`<aside role="dialog" aria-modal="false" data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+      return html`<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
         data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }

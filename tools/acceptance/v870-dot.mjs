@@ -27,7 +27,9 @@ async function setup(size) {
   const errors = [], missing = [], apiWrites = [];
   const chatRequests = [], heldReplies = [];
   let holdChat = false;
-  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: size.touch, colorScheme: size.theme, reducedMotion: "reduce", serviceWorkers: "block" });
+  // The route below returns 404 for /sw.js. Avoid Playwright's service-worker blocker script,
+  // which accesses navigator.serviceWorker inside the intentionally sandboxed canvas iframe.
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: size.touch, colorScheme: size.theme, reducedMotion: "reduce" });
   await context.addInitScript(({ theme }) => {
     if (window.top !== window) return;
     localStorage.setItem("gms_seenVer", JSON.stringify("999"));
@@ -146,6 +148,8 @@ try {
       await page.locator(".gm-live-trigger").click();
       const panel = page.locator("aside.gm-dot-aurora");
       await panel.waitFor();
+      assert.equal(await panel.getAttribute("aria-modal"), "false", "floating call must leave page navigation available");
+      assert.equal(await page.locator("main").evaluate(el => el.inert), false, "floating call must not disable the workspace");
       await page.waitForFunction(() => window.__dotQA.spoken.some(text => text.includes("Buradayım")));
       await page.waitForFunction(() => !window.speechSynthesis.speaking && !window.speechSynthesis.pending);
       assert.equal(await page.locator(".gm-aurora-hero .gm-aurora-orb").count(), 1, "actual call hero must use the Aurora orb");
@@ -264,8 +268,21 @@ try {
         await panel.waitFor();
       }
 
+      // The existing wide canvas still owns focus, while the new floating call leaves the page usable.
+      await page.evaluate(() => dispatchEvent(new CustomEvent("gm:dot-open", { detail: { tab: "design", canvas: true } })));
+      await page.waitForFunction(() => document.querySelector("aside.gm-dot.is-canvas")?.getAttribute("aria-modal") === "true" && document.querySelector("main")?.inert);
+      await panel.getByRole("button", { name: /panelini simgeye küçült/ }).click();
+      await panel.waitFor({ state: "detached" });
+      await page.waitForFunction(() => !document.querySelector("main")?.inert);
+      await page.locator(".gm-dot-mini-orb").click();
+      await page.waitForFunction(() => document.querySelector("aside.gm-dot")?.getAttribute("aria-modal") === "false" && !document.querySelector("main")?.inert);
+      await page.evaluate(() => dispatchEvent(new CustomEvent("gm:dot-open", { detail: { tab: "design", canvas: true } })));
+      await page.waitForFunction(() => document.querySelector("aside.gm-dot.is-canvas")?.getAttribute("aria-modal") === "true" && document.querySelector("main")?.inert);
+      await panel.getByRole("button", { name: "Tuvali kapat", exact: true }).click();
+      await page.waitForFunction(() => document.querySelector("aside.gm-dot")?.getAttribute("aria-modal") === "false" && !document.querySelector("main")?.inert);
       await panel.locator(".gm-dot-head").getByRole("button", { name: "Asistanı kapat", exact: true }).click();
       await panel.waitFor({ state: "detached" });
+      assert.equal(await page.locator("main").evaluate(el => el.inert), false, "closing the assistant must restore the workspace");
       assert.deepEqual(fixture.errors, [], "actual app must produce no uncaught JavaScript errors");
       assert.deepEqual(fixture.missing, [], "all actual JS and CSS modules must load");
       const unauthorized = fixture.apiWrites.filter(item => /payment|order|publish|deploy|merge|send|oauth/i.test(item.path));
@@ -274,7 +291,7 @@ try {
       console.log("PASS " + key);
     } catch (error) {
       await page.screenshot({ path: join(output, key + "-failure.png") }).catch(() => {});
-      const detail = { case: key, error: error.message, pageErrors: fixture.errors, missing: fixture.missing };
+      const detail = { case: key, error: error.message, stack: error.stack, pageErrors: fixture.errors, missing: fixture.missing, panel: await page.locator("aside.gm-dot").evaluate(el => ({ className: el.className, modal: el.getAttribute("aria-modal"), mainInert: document.querySelector("main")?.inert })).catch(() => null) };
       problems.push(detail);
       console.error(JSON.stringify(detail, null, 2));
     } finally { await fixture.context.close(); }
