@@ -857,7 +857,7 @@ const {DotHost,DotButton}=window.GitmappDot({
  onNavigate:v=>{location.hash="#"+String(v||"ana")},
  onEvent:action=>track("help_click",{category:"dot",query:action})
 });
-function CodeAgent({toast,auth,models}){
+function CodeAgent({toast,auth,models,go}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[drafts,setDrafts]=useState({}),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
  const [autoExpertise,setAutoExpertise]=useState(true);
  const [modelPicker,setModelPicker]=useState(false),[modelOverrides,setModelOverrides]=useState({});
@@ -964,7 +964,9 @@ function CodeAgent({toast,auth,models}){
     <div class="box"><div class="ka-row"><b>Full Connect</b><button class="btn ghost s" onClick=${()=>setForm({...p,workflowsText:(p.workflows||[]).join(", ")})}><${Icon} n="sliders" s=${13}/> Ayarlar</button></div>
      ${!conn?html`<p class="sub">Bağlantılar denetleniyor…</p>`:conn.items.map(x=>html`<div key=${x.id} class=${"ka-conn "+x.status}><i></i><span>${x.msg}</span></div>`)}
      <div class="ka-row"><button class="btn ghost s" disabled=${busy==="key"} onClick=${mkKey}><${Icon} n="link" s=${13}/> ${p?.has_key?"Oti anahtarını yenile":"Oti'ye bağla (anahtar)"}</button></div>
-     ${newKey&&html`<p class="ka-key"><code>${newKey}</code><br/><small>Bir kez gösterilir. Ecza B2B sunucusunda GITMAPP_AGENT_KEY olarak saklanır; Oti geliştirme isteklerini bu ajana gönderir.</small></p>`}</div>
+     ${newKey&&html`<p class="ka-key"><code>${newKey}</code><br/><small>Bir kez gösterilir. Yalnızca bu projeye gönderim yapan eski proje anahtarıdır (<code>gma_…</code>).</small></p>`}
+     <p class="sub">Merkezi yetki, onay ve canlı sinyal için <b>Ajan Filosu anahtarı (gfa_…)</b> önerilir.</p>
+     <div class="ka-row"><button type="button" class="btn s" onClick=${()=>{if(go)go("filo");else location.hash="#filo"}}><${Icon} n="key" s=${13}/> Ajan Filosu anahtarı (gfa_…) oluştur</button></div></div>
     <div class="box"><b>Öğrendikleri (${lessons.length})</b>${!lessons.length?html`<p class="sub">Testlerden, yayınlardan ve ajanın kendi notlarından dersler burada birikir ve sonraki işlerde kullanılır.</p>`:html`<ul class="ka-lessons">${lessons.slice(0,20).map(l=>html`<li key=${l.id}><span>${l.text}</span><small>${l.source}</small><button class="ka-x" aria-label="Dersi sil" onClick=${()=>dropLesson(l.id)}><${Icon} n="x" s=${12}/></button></li>`)}</ul>`}</div>
    </details>
   </div>`}

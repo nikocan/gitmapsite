@@ -16,7 +16,7 @@ const { registerCoreAgent } = await import("./core-agent.mjs");
 const { registerFleet, decodeCode, encodeCode, maskEmail } = await import("./fleet.mjs");
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]).toString("base64");
 
-function node(name, { fetchImpl } = {}) {
+function node(name, { fetchImpl, dev = null } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
   CREATE TABLE mail_log(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT DEFAULT (datetime('now')), status TEXT, error TEXT, tries INTEGER DEFAULT 0, body TEXT);
@@ -30,7 +30,7 @@ function node(name, { fetchImpl } = {}) {
   const route = (m, p, fn) => { routes[m + " " + p] = fn; };
   const need = (c, s, m) => { if (!c) { const e = new Error(m); e.status = s; throw e; } };
   const core = registerCoreAgent({ db, route, need, mailReady: () => true });
-  const fleet = registerFleet({ db, route, need, core, hubUrl: "http://127.0.0.1:9", env, fetchImpl });
+  const fleet = registerFleet({ db, route, need, core, dev, hubUrl: "http://127.0.0.1:9", env, fetchImpl });
   const call = (m, p, args = {}) => routes[m + " " + p]({ params: {}, body: {}, url: new URL("http://x/"), user: { name: "Yönetici" }, req: { headers: {} }, ...args });
   return { db, core, fleet, call, routes, name };
 }
@@ -153,3 +153,49 @@ test("yetki: filo uçları yönetici ister; ajan sinyali yalnız geçerli ajan a
   const ok = await req("POST", "fleet/report", { counts: { open: 0 }, rules: [], interval: 60, version: "1.0.0" }, made.token);
   assert.equal(ok.status, 200); assert.deepEqual(ok.cmds, []);
 });
+
+test("tek adımda filo anahtarı oluşturma: depo, yetki profili, canlı adres, doğrulama ve yenileme", () => {
+  const projs = [{ id: "p1", repo: "nikocan/eczab2b", title: "EczaB2B" }];
+  const mockDev = {
+    projects: () => projs,
+    project: (id) => projs.find((p) => p.id === id) || null,
+    sessions: { list: () => [] },
+  };
+  const hub = node("merkez-dev", { dev: mockDev });
+  const initial = hub.call("GET", "/api/admin/fleet");
+  assert.deepEqual(initial.devProjects, [{ id: "p1", repo: "nikocan/eczab2b", title: "EczaB2B" }]);
+  assert.ok(initial.profiles.izleme && initial.profiles.gelistirici && initial.profiles.guvenilir);
+
+  const made = hub.call("POST", "/api/admin/fleet/agents", {
+    body: { name: "EczaB2B", env: "canli", siteUrl: "https://eczab2b.com/panel", devProject: "p1", profile: "guvenilir" },
+  });
+  assert.match(made.token, /^gfa_/);
+  assert.ok(made.code && made.hub);
+  assert.equal(made.agent.siteUrl, "https://eczab2b.com");
+  assert.equal(made.agent.devProject, "p1");
+
+  const d1 = hub.call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, url: new URL("http://x/") });
+  assert.equal(d1.perms.grants["gelistir.oturum"].mode, "on");
+  assert.equal(d1.perms.grants["yayin.kod"].mode, "on");
+  assert.equal(d1.perms.grants["yayin.veritabani"].mode, "ask");
+  assert.ok(d1.events.some((e) => /Geliştirme modu açıldı: nikocan\/eczab2b/.test(e.text)));
+
+  const autoProf = hub.call("POST", "/api/admin/fleet/agents", { body: { name: "EczaB2B 2", devProject: "p1" } });
+  const d2 = hub.call("GET", "/api/admin/fleet/agents/:id", { params: { id: autoProf.agent.id }, url: new URL("http://x/") });
+  assert.equal(d2.perms.grants["gelistir.oturum"].mode, "on");
+  assert.equal(d2.perms.grants["yayin.kod"].mode, "ask");
+
+  const beforeCount = hub.db.prepare("SELECT COUNT(*) n FROM fleet_agents").get().n;
+  assert.throws(() => hub.call("POST", "/api/admin/fleet/agents", { body: { name: "Bad URL", siteUrl: "http://evil.test" } }), /https/);
+  assert.throws(() => hub.call("POST", "/api/admin/fleet/agents", { body: { name: "Bad Repo", devProject: "yok" } }), /bulunamadı/);
+  assert.throws(() => hub.call("POST", "/api/admin/fleet/agents", { body: { name: "Bad Profile", profile: "super_admin" } }), /profil/);
+  assert.equal(hub.db.prepare("SELECT COUNT(*) n FROM fleet_agents").get().n, beforeCount, "hatalı istekte yarım kayıt oluşmaz");
+
+  const rot = hub.call("POST", "/api/admin/fleet/agents/:id/rotate", { params: { id: made.agent.id } });
+  assert.match(rot.token, /^gfa_/);
+  assert.notEqual(rot.token, made.token);
+  assert.throws(() => hub.call("POST", "/api/fleet/report", { req: { headers: { authorization: "Bearer " + made.token } }, body: {} }), /geçersiz/);
+  const ok = hub.call("POST", "/api/fleet/report", { req: { headers: { authorization: "Bearer " + rot.token } }, body: { counts: { open: 0 }, rules: [] } });
+  assert.equal(ok.ok, true);
+});
+
