@@ -76,8 +76,11 @@
 @media(forced-colors:active){
  .work-bar .gm-top-tab[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
 }
-:root[data-spectrum] .app.work-shell[data-screen] .gm-top-menu-btn{background:transparent!important;border-color:transparent!important;padding-inline:6px}
-.app.work-shell[data-screen] .gm-top-menu-btn :is(span,svg:last-child){display:none}
+:root[data-spectrum] .app.work-shell[data-screen] .gm-top-menu-btn{
+ background:transparent!important;border-color:transparent!important;
+ padding:0;min-width:40px;min-height:40px;justify-content:center
+}
+.app.work-shell[data-screen] .work-bar .gm-top-menu-btn>svg{transform:none;transition:none}
 :root[data-spectrum] .app.work-shell[data-screen] :is(.side.cc-side,.desktop-nav-rail,.sheet.glass,.side-foot,.side-top){background:var(--spectrum-shell)!important;box-shadow:none!important}
 :root[data-spectrum] .app.work-shell[data-screen] .side .nav[data-v]{font-size:15px!important;min-height:44px;border-radius:10px!important}
 :root[data-spectrum] .app.work-shell[data-screen] .side .nav[data-v].on{background:var(--spectrum-hover)!important;color:var(--spectrum-text)!important}
@@ -225,8 +228,6 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .app[data-screen] .sv-gallery .sv-filters select{width:clamp(112px,21%,148px)!important;max-width:42%!important;min-width:0!important;flex:none;padding-inline:7px!important}
 .sv-gallery .sv-filters>div{min-width:0;flex:1 1 0%}
 @media(max-width:580px){.sv-detail .sv-switch button{font-size:13px;padding-inline:6px;min-height:44px}.sv-stage .sv-show{max-height:none}}
-.app.work-shell[data-screen] .gm-top-menu-btn svg:first-child{display:none}
-.app.work-shell[data-screen] .gm-top-menu-btn:before{display:block;content:"";width:7px;height:7px;border-radius:2px;background:currentColor;box-shadow:9px 0,0 9px,9px 9px;margin:0 9px 9px 0}
 
 /* Keep the call reachable without competing with the workspace tabs. */
 .app.work-shell[data-screen] .work-bar .gm-top-tabs { position:static!important; transform:none!important; min-width:0 }
