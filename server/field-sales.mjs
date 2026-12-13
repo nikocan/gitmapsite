@@ -6,15 +6,26 @@
 import crypto from "node:crypto";
 import { renderQrSvg } from "./qr-svg.mjs";
 import { SECTORS } from "./outreach.mjs";
+import {
+  FIELD_DEMO_TEMPLATES,
+  DEMO_VISUAL_LIBRARY,
+  DEV_FIELD_PROSPECTS,
+  PILOT_SEED_BLUEPRINT,
+  findDemoTemplate,
+  renderFieldTemplateDemo,
+  haversineKm,
+} from "./field-sales-templates.mjs";
 
 export const FIELD_STAGES = Object.freeze({
   kesif: "Keşif ve görüşme",
   demo: "Canlı Dot & demo",
   teklif: "Teklif ve ön ödeme",
+  takip: "Takip planlandı",
   on_odeme_alindi: "Ön ödeme alındı · üretimde",
   teslim_hazir: "Teslime hazır",
   teslim_edildi: "Teslim edildi · faturalandı",
   tamamlandi: "Tamamlandı · tahsil edildi",
+  kayip: "Satış olmadı",
   iptal: "İptal",
 });
 
@@ -34,6 +45,44 @@ export const REP_STATUSES = Object.freeze({
   cevrimdisi: "Çevrimdışı",
 });
 
+export const DEFAULT_FIELD_TEAMS = Object.freeze([
+  { id: "istanbul-anadolu", name: "İstanbul Anadolu Ekibi" },
+  { id: "istanbul-avrupa", name: "İstanbul Avrupa Ekibi" },
+]);
+
+export const DEFAULT_MODEL_POLICY = Object.freeze({
+  free_demo: {
+    tierLabel: "Ücretsiz Demo (Düşük Maliyet)",
+    defaultModel: "dot-local-template",
+    allowedModels: ["dot-local-template", "gemini-2.5-flash-lite", "gpt-4.1-mini"],
+    allowedTools: ["template_renderer", "visual_library", "menu_merge"],
+    allowedRepos: [],
+    estCostKurus: 350,
+    maxCostKurus: 1500,
+    rationale: "Ücretsiz demo aşamasında düşük maliyetli yerel şablon / hafif model varsayılan seçilir.",
+  },
+  exception_demo: {
+    tierLabel: "Onaylı Demo İstisnası",
+    defaultModel: "gemini-2.5-flash",
+    allowedModels: ["dot-local-template", "gemini-2.5-flash", "claude-haiku-4-5"],
+    allowedTools: ["template_renderer", "visual_library", "menu_merge", "ai_custom_html"],
+    allowedRepos: [],
+    estCostKurus: 900,
+    maxCostKurus: 4000,
+    rationale: "Merkez onaylı demo istisnası ile orta kademe model sınırlı bütçeyle açılır.",
+  },
+  paid_dev: {
+    tierLabel: "Ön Ödemeli Üretim (Onaylı Bütçe)",
+    defaultModel: "claude-sonnet-4-5",
+    allowedModels: ["claude-sonnet-4-5", "gemini-2.5-pro", "dot-local-template"],
+    allowedTools: ["template_renderer", "visual_library", "ai_custom_html", "studio_handoff"],
+    allowedRepos: ["gitmapp-studio-templates"],
+    estCostKurus: 2500,
+    maxCostKurus: 15000,
+    rationale: "Ön ödeme doğrulandığı için onaylı bütçe içinde güçlü üretim modeli yetkilendirilir.",
+  },
+});
+
 export const DEFAULT_FIELD_PACKS = Object.freeze([
   { id: "kurumsal-web", title: "Kurumsal Web Sitesi", kind: "site", price: 1490000, depositPct: 40, summary: "Özel tasarım, mobil uyum, alan adı + SSL + hızlı yayın" },
   { id: "web-pwa", title: "Web + Mobil Uygulama (PWA)", kind: "app", price: 2990000, depositPct: 40, summary: "Web sitesi, kurulumlu mobil uygulama, randevu/sipariş akışı" },
@@ -47,11 +96,17 @@ const DEFAULT_SETTINGS = Object.freeze({
   defaultVatRate: 20,
   defaultMaxDiscountPct: 10,
   defaultCommissionPct: 10,
+  commissionBase: "net_price", // net_price | profit | gross_total
+  defaultDemoBudgetKurus: 1500,
+  defaultDemoOpsLimit: 5,
+  managerApprovalLimitKurus: 3000000,
+  defaultVisitCostKurus: 35000,
   companyTitle: "Gitmapp Teknoloji A.Ş.",
   taxOffice: "Kadıköy Vergi Dairesi",
   taxNo: "",
   companyAddress: "İstanbul, Türkiye",
   packs: null,
+  teams: null,
 });
 
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, n);
@@ -78,98 +133,24 @@ export function computeDealFinancials({ listPrice = 0, discountPct = 0, vatRate 
   return { listPrice: list, discountPct: disc, netPrice, vatRate: vat, vatAmount, totalAmount, depositPct: dep, depositAmount, balanceAmount };
 }
 
-export function buildInstantFieldDemo(deal, extraNote = "") {
-  const name = esc(deal.customer_name || "Markanız");
-  const sectorObj = SECTORS.find((s) => s.id === deal.sector);
-  const sectorLabel = esc(sectorObj?.ad || deal.sector || "Kurumsal Hizmet");
-  const kindLabel = esc(TARGET_KINDS[deal.target_kind] || "Dijital Çözüm");
-  const accent = /^#[0-9a-f]{3,6}$/i.test(deal.brand_colors || "") ? deal.brand_colors : "#0f4c81";
-  const briefText = esc((extraNote || deal.brief || sectorObj?.app || "Hızlı randevu, kurumsal vitrin ve anlık müşteri iletişimi.").slice(0, 360));
-  const features = [
-    ["Anlık Randevu & Talep", "Müşterileriniz 30 saniyede tarih seçip doğrudan onaylı talep oluşturur."],
-    ["Mobil & iPad Öncelikli", "Telefon, tablet ve masaüstünde kesintisiz, hızlı ve kurumsal deneyim."],
-    ["Canlı Bildirim & Takip", "Gelen sipariş ve talepler anında ekibinize ve yönetim paneline düşer."],
-    ["Güvenli Bulut Yayını", "Özel alan adı, otomatik SSL sertifikası ve kesintisiz sunucu altyapısı."],
-  ];
-  return `<!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${name} · Canlı Demo</title>
-<style>
-  :root{--accent:${accent};--bg:#f8fafc;--surface:#ffffff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0}
-  *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-  header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em}
-  .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
-  nav{display:flex;gap:8px;flex-wrap:wrap}
-  nav button{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;font:600 14px inherit;cursor:pointer}
-  nav button.on,nav button:hover{background:#f1f5f9;color:var(--ink)}
-  .hero{max-width:1040px;margin:28px auto;padding:36px 28px;background:var(--surface);border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:1.25fr .95fr;gap:28px;align-items:center}
-  .pill{display:inline-block;padding:5px 12px;border-radius:99px;background:#eff6ff;color:var(--accent);font:600 12px inherit;letter-spacing:.02em;text-transform:uppercase}
-  h1{margin:12px 0 10px;font-size:clamp(26px,4vw,38px);line-height:1.15;letter-spacing:-.03em}
-  p.lead{color:var(--muted);font-size:16px;margin:0 0 22px}
-  .cta{display:flex;gap:10px;flex-wrap:wrap}
-  .btn{border:0;background:var(--accent);color:#fff;padding:12px 20px;border-radius:10px;font:600 15px inherit;cursor:pointer}
-  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .panel{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:18px}
-  .panel h3{margin:0 0 12px;font-size:15px}
-  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
-  .field label{font-size:12px;font-weight:600;color:var(--muted)}
-  .field input,.field select{padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:14px inherit;background:#fff}
-  .grid{max-width:1040px;margin:0 auto 36px;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card h4{margin:0 0 6px;font-size:16px}
-  .card p{margin:0;color:var(--muted);font-size:14px}
-  .ok{margin-top:10px;padding:10px 12px;border-radius:8px;background:#ecfdf5;color:#065f46;font:600 13px inherit;display:none}
-  footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff}
-  @media(max-width:760px){.hero{grid-template-columns:1fr;margin:16px}}
-</style>
-</head>
-<body>
-<header>
-  <div class="brand"><span class="mark">${name.slice(0, 1).toUpperCase()}</span><span>${name}</span></div>
-  <nav aria-label="Demo gezinme">
-    <button class="on" type="button" onclick="showTab('genel',this)">Genel Bakış</button>
-    <button type="button" onclick="showTab('hizmetler',this)">Hizmetler</button>
-    <button type="button" onclick="showTab('randevu',this)">Hızlı Talep</button>
-  </nav>
-</header>
-<main>
-  <section class="hero" id="sec-genel">
-    <div>
-      <span class="pill">${sectorLabel} · ${kindLabel}</span>
-      <h1>${name} için özel dijital deneyim</h1>
-      <p class="lead">${briefText}</p>
-      <div class="cta">
-        <button class="btn" type="button" onclick="document.getElementById('demo-name').focus()">Hemen Randevu / Teklif Al</button>
-        <button class="btn ghost" type="button" onclick="showTab('hizmetler')">Özellikleri İncele</button>
-      </div>
-    </div>
-    <div class="panel" id="sec-randevu">
-      <h3>Canlı Müşteri Talep Formu (Etkileşimli)</h3>
-      <form onsubmit="event.preventDefault();document.getElementById('demo-ok').style.display='block';">
-        <div class="field"><label for="demo-name">Ad Soyad</label><input id="demo-name" required placeholder="Örn. Ayşe Yılmaz"></div>
-        <div class="field"><label for="demo-srv">Hizmet Seçimi</label><select id="demo-srv"><option>${kindLabel}</option><option>Online Randevu & Bilgi</option><option>Hızlı Destek</option></select></div>
-        <button class="btn" style="width:100%" type="submit">Talebi Gönder</button>
-        <div class="ok" id="demo-ok">✓ Talebiniz ${name} ekibine iletildi. Canlı sürümde anlık bildirim düşer.</div>
-      </form>
-    </div>
-  </section>
-  <section class="grid" id="sec-hizmetler">
-    ${features.map(([t, d]) => `<article class="card"><h4>${t}</h4><p>${d}</p></article>`).join("")}
-  </section>
-</main>
-<footer>${name} · Dot Canlı Demo Önizlemesi · Gitmapp ile dakikalar içinde yayına hazır</footer>
-<script>
-function showTab(id, btn){
-  if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
-  var el=document.getElementById('sec-'+id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+export function computeCommissionAmount({ netPrice = 0, totalAmount = 0, profit = 0, ratePct = 0, baseKind = "net_price" }) {
+  const rate = Math.max(0, Math.min(50, Number(ratePct) || 0));
+  const base = baseKind === "profit" ? Math.max(0, Math.round(profit))
+    : baseKind === "gross_total" ? Math.max(0, Math.round(totalAmount))
+    : Math.max(0, Math.round(netPrice));
+  return { baseKind: ["net_price", "profit", "gross_total"].includes(baseKind) ? baseKind : "net_price", baseAmount: base, commissionKurus: Math.round(base * rate / 100) };
 }
-</script>
-</body>
-</html>`;
+
+export function buildInstantFieldDemo(deal, extraNote = "", opts = {}) {
+  const additions = Array.isArray(opts.additions) ? opts.additions : (extraNote ? [extraNote] : []);
+  const { html } = renderFieldTemplateDemo(deal, opts.templateId || deal.template_id, {
+    prompt: extraNote,
+    additions,
+    brandColor: deal.brand_colors,
+    compact: !!opts.compact,
+    version: opts.version || deal.demo_version || 1,
+  });
+  return html;
 }
 
 function extractDemoHtml(raw) {
@@ -320,9 +301,119 @@ export function registerFieldSales({
       payment_id TEXT PRIMARY KEY REFERENCES field_payments(id) ON DELETE CASCADE,
       quote_key TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS field_demo_revisions (
+      id TEXT PRIMARY KEY,
+      deal_id TEXT NOT NULL REFERENCES field_deals(id) ON DELETE CASCADE,
+      draft_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      template_id TEXT NOT NULL,
+      prompt TEXT DEFAULT '',
+      summary TEXT DEFAULT '',
+      model_used TEXT NOT NULL,
+      tools_json TEXT NOT NULL DEFAULT '[]',
+      rationale TEXT DEFAULT '',
+      est_cost_kurus INTEGER NOT NULL DEFAULT 0,
+      actual_cost_kurus INTEGER NOT NULL DEFAULT 0,
+      tier TEXT NOT NULL DEFAULT 'free_demo',
+      actor_id TEXT,
+      actor_role TEXT,
+      html TEXT NOT NULL,
+      created TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS field_demo_rev_deal ON field_demo_revisions(deal_id, version);
+    CREATE TABLE IF NOT EXISTS field_assist_sessions (
+      id TEXT PRIMARY KEY,
+      deal_id TEXT NOT NULL REFERENCES field_deals(id) ON DELETE CASCADE,
+      session_id TEXT NOT NULL,
+      team_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'requested',
+      requested_by TEXT NOT NULL,
+      requested_by_name TEXT DEFAULT '',
+      rep_consented INTEGER NOT NULL DEFAULT 0,
+      customer_consented INTEGER NOT NULL DEFAULT 0,
+      joined_by TEXT,
+      joined_by_name TEXT DEFAULT '',
+      joined_at TEXT,
+      ended_at TEXT,
+      note TEXT DEFAULT '',
+      created TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS field_assist_deal ON field_assist_sessions(deal_id, created);
+    CREATE TABLE IF NOT EXISTS field_prospect_claims (
+      prospect_id TEXT PRIMARY KEY,
+      business_name TEXT NOT NULL,
+      team_id TEXT NOT NULL,
+      rep_id TEXT NOT NULL,
+      rep_code TEXT NOT NULL,
+      rep_name TEXT NOT NULL,
+      deal_id TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      claimed_at TEXT DEFAULT (datetime('now')),
+      updated TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS field_commission_entries (
+      id TEXT PRIMARY KEY,
+      deal_id TEXT NOT NULL REFERENCES field_deals(id) ON DELETE CASCADE,
+      payment_id TEXT UNIQUE NOT NULL REFERENCES field_payments(id) ON DELETE CASCADE,
+      rep_id TEXT NOT NULL,
+      team_id TEXT NOT NULL,
+      rate_pct INTEGER NOT NULL,
+      base_kind TEXT NOT NULL,
+      base_amount_kurus INTEGER NOT NULL,
+      commission_kurus INTEGER NOT NULL,
+      created TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS field_comm_deal ON field_commission_entries(deal_id, created);
   `);
 
   const q = (sql) => db.prepare(sql);
+  const ensureColumn = (table, col, def) => {
+    const cols = q(`PRAGMA table_info(${table})`).all();
+    if (!cols.some((c) => c.name === col)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  };
+  ensureColumn("field_reps", "team_id", "TEXT NOT NULL DEFAULT 'istanbul-anadolu'");
+  ensureColumn("field_reps", "role", "TEXT NOT NULL DEFAULT 'rep'");
+  ensureColumn("field_reps", "monthly_salary_kurus", "INTEGER NOT NULL DEFAULT 0");
+
+  ensureColumn("field_deals", "team_id", "TEXT NOT NULL DEFAULT 'istanbul-anadolu'");
+  ensureColumn("field_deals", "session_id", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "draft_id", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "prospect_id", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "template_id", "TEXT DEFAULT 'kafe-qr-menu'");
+  ensureColumn("field_deals", "scope_text", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "exclusions_text", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "open_questions", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "delivery_date", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "revision_limit", "INTEGER NOT NULL DEFAULT 2");
+  ensureColumn("field_deals", "voice_consent", "TEXT NOT NULL DEFAULT 'pending'");
+  ensureColumn("field_deals", "voice_consent_at", "TEXT");
+  ensureColumn("field_deals", "voice_consent_note", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "demo_state", "TEXT NOT NULL DEFAULT 'idle'");
+  ensureColumn("field_deals", "demo_additions_json", "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn("field_deals", "demo_budget_kurus", "INTEGER NOT NULL DEFAULT 1500");
+  ensureColumn("field_deals", "demo_spent_kurus", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "demo_ops_count", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "demo_ops_limit", "INTEGER NOT NULL DEFAULT 5");
+  ensureColumn("field_deals", "demo_exception_status", "TEXT NOT NULL DEFAULT 'none'");
+  ensureColumn("field_deals", "demo_exception_reason", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "demo_exception_extra_kurus", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "paid_ai_budget_kurus", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "paid_ai_spent_kurus", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "first_demo_at", "TEXT");
+  ensureColumn("field_deals", "followup_at", "TEXT");
+  ensureColumn("field_deals", "followup_next_step", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "followup_reason", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "visit_cost_kurus", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("field_deals", "last_action_summary", "TEXT DEFAULT ''");
+  ensureColumn("field_deals", "last_action_at", "TEXT");
+
+  ensureColumn("field_events", "session_id", "TEXT");
+  ensureColumn("field_events", "team_id", "TEXT");
+
   const tx = (fn) => {
     db.exec("BEGIN IMMEDIATE");
     try { const r = fn(); db.exec("COMMIT"); return r; }
@@ -333,7 +424,12 @@ export function registerFieldSales({
     const r = q("SELECT v FROM server_settings WHERE k='field_sales'").get();
     let parsed = {};
     try { parsed = r ? JSON.parse(r.v) : {}; } catch {}
-    return { ...DEFAULT_SETTINGS, ...parsed, packs: Array.isArray(parsed.packs) && parsed.packs.length ? parsed.packs : [...DEFAULT_FIELD_PACKS] };
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      packs: Array.isArray(parsed.packs) && parsed.packs.length ? parsed.packs : [...DEFAULT_FIELD_PACKS],
+      teams: Array.isArray(parsed.teams) && parsed.teams.length ? parsed.teams : [...DEFAULT_FIELD_TEAMS],
+    };
   }
   function writeSettings(next) {
     q("INSERT INTO server_settings(k,v) VALUES('field_sales',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(next));
@@ -352,26 +448,47 @@ export function registerFieldSales({
 
   function repInfo(user) {
     if (!user) return null;
-    const r = q("SELECT code, territory, max_discount_pct, active FROM field_reps WHERE user_id=?").get(user.id);
+    const r = q("SELECT code, territory, team_id, role, max_discount_pct, active FROM field_reps WHERE user_id=?").get(user.id);
     if (!r || !r.active) return null;
-    return { code: r.code, territory: r.territory, maxDiscountPct: r.max_discount_pct };
+    return { code: r.code, territory: r.territory, teamId: r.team_id || "istanbul-anadolu", role: r.role || "rep", maxDiscountPct: r.max_discount_pct };
   }
 
   function requireFieldAccess(user) {
     need(user, 401, "Saha paneli için giriş yapın.");
     if (isAdmin(user)) {
       const existing = repRecord(user.id);
-      return existing || { user_id: user.id, code: "MERKEZ", territory: "Genel Merkez", max_discount_pct: 50, commission_pct: 0, daily_demo_limit: 999, active: 1, status: "cevrimici", email: user.email, name: user.name || "Yönetici" };
+      return existing || {
+        user_id: user.id, code: "MERKEZ", territory: "Genel Merkez", team_id: "istanbul-anadolu", role: "manager",
+        max_discount_pct: 50, commission_pct: 0, daily_demo_limit: 999, active: 1, status: "cevrimici",
+        email: user.email, name: user.name || "Yönetici",
+      };
     }
     const r = repRecord(user.id);
     need(r && r.active, 403, "Bu hesap aktif bir saha temsilcisi değil. Merkez yöneticinizden yetki isteyin.");
     return r;
   }
 
-  function addEvent(dealId, repId, user, kind, summary) {
-    const actorRole = isAdmin(user) ? "admin" : user ? "rep" : "system";
-    q("INSERT INTO field_events(deal_id, rep_id, actor_id, actor_role, kind, summary) VALUES(?,?,?,?,?,?)")
-      .run(dealId || null, repId || null, user?.id || null, actorRole, kind, clip(summary, 280));
+  function requireTeamManager(user) {
+    need(user, 401, "Ekip kontrol merkezi için giriş yapın.");
+    if (isAdmin(user)) return { isSuperAdmin: true, teamId: null, userId: user.id, name: user.name || "Yönetici", code: "MERKEZ", role: "admin" };
+    const r = repRecord(user.id);
+    need(r && r.active && r.role === "manager", 403, "Bu işlem yalnız yetkili ekip yöneticisi veya merkez yöneticisine açıktır.");
+    return { isSuperAdmin: false, teamId: r.team_id || "istanbul-anadolu", userId: r.user_id, name: r.name || r.email, code: r.code, role: "manager" };
+  }
+
+  function addEvent(dealId, repId, user, kind, summary, extra = {}) {
+    const actorRole = isAdmin(user) ? "admin" : (user && repRecord(user.id)?.role === "manager") ? "manager" : user ? "rep" : "system";
+    let sessionId = extra.sessionId || null;
+    let teamId = extra.teamId || null;
+    if (dealId && (!sessionId || !teamId)) {
+      const d = q("SELECT session_id, team_id FROM field_deals WHERE id=?").get(dealId);
+      if (d) { sessionId = sessionId || d.session_id || null; teamId = teamId || d.team_id || null; }
+    }
+    q("INSERT INTO field_events(deal_id, rep_id, actor_id, actor_role, kind, summary, session_id, team_id) VALUES(?,?,?,?,?,?,?,?)")
+      .run(dealId || null, repId || null, user?.id || null, actorRole, kind, clip(summary, 280), sessionId, teamId);
+    if (dealId) {
+      q("UPDATE field_deals SET last_action_summary=?, last_action_at=? WHERE id=?").run(clip(summary, 180), nowSql(), dealId);
+    }
   }
 
   function touchDeal(id) {
@@ -382,6 +499,13 @@ export function registerFieldSales({
     const d = q("SELECT * FROM field_deals WHERE id=?").get(String(dealId || ""));
     need(d, 404, "Müşteri kaydı bulunamadı.");
     if (!isAdmin(user)) need(d.rep_id === user.id, 404, "Müşteri kaydı bulunamadı.");
+    return d;
+  }
+
+  function teamDeal(mgr, dealId) {
+    const d = q("SELECT * FROM field_deals WHERE id=?").get(String(dealId || ""));
+    need(d, 404, "Müşteri kaydı bulunamadı.");
+    if (!mgr.isSuperAdmin) need((d.team_id || "istanbul-anadolu") === mgr.teamId, 404, "Müşteri kaydı bulunamadı.");
     return d;
   }
 
@@ -417,6 +541,7 @@ export function registerFieldSales({
   const quoteTerms = (d) => JSON.stringify([
     d.customer_name, d.sector, d.brief, d.brand_colors, d.target_kind, d.package_id, d.package_title,
     d.list_price, d.discount_pct, d.vat_rate, d.deposit_pct,
+    d.scope_text || "", d.exclusions_text || "", d.delivery_date || "", d.revision_limit ?? 2,
   ]);
   const quoteKey = (d, review) => `${d.id}:${review.revision}`;
   const activePayment = (id, kind) => q("SELECT * FROM field_payments WHERE deal_id=? AND kind=? AND status IN ('pending','notified','paid') ORDER BY rowid DESC LIMIT 1").get(id, kind);
@@ -443,27 +568,88 @@ export function registerFieldSales({
     const key = quoteKey(d, review);
     const approved = review.approved_key === key;
     const costs = approved && showCosts && review.costs_json ? JSON.parse(review.costs_json) : null;
-    const totalCost = costs ? costsKeys.reduce((n, k) => n + costs[k], 0) : null;
-    return { key, revision: review.revision, accepted: review.accepted_key === key, approved, approvedAt: approved ? review.approved_at : null,
-      ...(totalCost === null ? {} : { totalCost, profit: d.net_price - totalCost,
-        margin: Math.round((d.net_price - totalCost) / d.net_price * 10000) / 100 }) };
+    const totalCost = costs ? (costsKeys.reduce((n, k) => n + (Number(costs[k]) || 0), 0) + (Number(costs.other) || 0)) : null;
+    const settings = readSettings();
+    const needsSuperAdmin = d.net_price > (settings.managerApprovalLimitKurus || 3000000);
+    return {
+      key, revision: review.revision, accepted: review.accepted_key === key, approved, approvedAt: approved ? review.approved_at : null,
+      ...(showCosts ? { needsSuperAdmin, approvalAuthority: needsSuperAdmin ? "Üst Yönetici (Merkez)" : "Ekip Yöneticisi / Merkez" } : {}),
+      ...(totalCost === null ? {} : {
+        costs,
+        totalCost,
+        profit: d.net_price - totalCost,
+        margin: d.net_price > 0 ? Math.round((d.net_price - totalCost) / d.net_price * 10000) / 100 : 0,
+      }),
+    };
   }
-  function dealSummary(d) {
-    const rep = q("SELECT r.code, r.territory, u.name FROM field_reps r JOIN users u ON u.id=r.user_id WHERE r.user_id=?").get(d.rep_id);
+
+  function isFollowupOverdue(d) {
+    if (!d.followup_at || ["tamamlandi", "iptal", "on_odeme_alindi", "teslim_hazir", "teslim_edildi"].includes(d.stage)) return false;
+    return String(d.followup_at).slice(0, 10) <= new Date().toISOString().slice(0, 10);
+  }
+
+  function nextDecisionFor(d, review, pendingPayCount) {
+    if (d.stage === "iptal" || d.stage === "kayip") return "Kayıt kapalı";
+    if (d.stage === "tamamlandi") return "Tamamlandı";
+    if (d.demo_exception_status === "pending") return "Pahalı demo istisna onayı";
+    if (review && review.accepted_key === quoteKey(d, review) && review.approved_key !== quoteKey(d, review)) return "Tek kârlılık onayı";
+    if (d.discount_status === "pending") return `Özel indirim onayı (%${d.discount_requested_pct})`;
+    if (pendingPayCount > 0) return "Ön ödeme / tahsilat onayı";
+    if (review && review.approved_key === quoteKey(d, review) && d.deposit_paid < d.deposit_amount) return "Deneme ön ödeme QR bekleniyor";
+    if (d.stage === "on_odeme_alindi" && !d.live_url) return "Teslim bağlantısı gönder";
+    if (isFollowupOverdue(d)) return "Geciken takibi ara/güncelle";
+    if (!d.demo_html) return "Ücretsiz ilk demo hazırlanacak";
+    return "Görüşme / teklif akışında";
+  }
+
+  function effectiveDemoBudget(d) {
+    const base = Number(d.demo_budget_kurus) || 1500;
+    const extra = d.demo_exception_status === "approved" ? (Number(d.demo_exception_extra_kurus) || 0) : 0;
+    return base + extra;
+  }
+
+  function dealSummary(d, { showCosts = false } = {}) {
+    const rep = q("SELECT r.code, r.territory, r.team_id, u.name FROM field_reps r JOIN users u ON u.id=r.user_id WHERE r.user_id=?").get(d.rep_id);
     const pendingPay = q("SELECT COUNT(*) n FROM field_payments WHERE deal_id=? AND status IN ('pending','notified')").get(d.id).n;
     const activeInv = q("SELECT invoice_no, status FROM field_invoices WHERE deal_id=? AND status!='void' ORDER BY issued_at DESC LIMIT 1").get(d.id);
+    const review = reviewRow(d.id);
+    const activeAssist = q("SELECT id, kind, status, joined_by_name, joined_at FROM field_assist_sessions WHERE deal_id=? AND status IN ('requested','active') ORDER BY created DESC LIMIT 2").all(d.id);
+    const demoBudgetKurus = effectiveDemoBudget(d);
+    const demoSpentKurus = Number(d.demo_spent_kurus) || 0;
     return {
-      id: d.id, repId: d.rep_id, repCode: rep?.code || "MERKEZ", repName: rep?.name || "Yönetici", repTerritory: rep?.territory || "",
+      id: d.id,
+      sessionId: d.session_id || `SES-${d.id}`,
+      draftId: d.draft_id || `DRF-${d.id}`,
+      teamId: d.team_id || rep?.team_id || "istanbul-anadolu",
+      repId: d.rep_id, repCode: rep?.code || "MERKEZ", repName: rep?.name || "Yönetici", repTerritory: rep?.territory || "",
       customerName: d.customer_name, contactName: d.contact_name, sector: d.sector,
       sectorLabel: SECTORS.find((s) => s.id === d.sector)?.ad || d.sector,
       targetKind: d.target_kind, targetKindLabel: TARGET_KINDS[d.target_kind] || d.target_kind,
+      templateId: d.template_id || "kafe-qr-menu",
       stage: d.stage, stageLabel: FIELD_STAGES[d.stage] || d.stage,
       packageId: d.package_id, packageTitle: d.package_title,
       totalAmount: d.total_amount, depositAmount: d.deposit_amount, depositPaid: d.deposit_paid,
       balanceAmount: Math.max(0, d.total_amount - d.deposit_paid - d.balance_paid), balancePaid: d.balance_paid,
       discountPct: d.discount_pct, discountStatus: d.discount_status, discountRequestedPct: d.discount_requested_pct,
-      hasDemo: !!d.demo_html, demoVersion: d.demo_version, liveUrl: d.live_url, orderId: d.order_id,
+      hasDemo: !!d.demo_html, demoVersion: d.demo_version, demoState: d.demo_state || (d.demo_html ? "ready" : "idle"),
+      demoBudgetKurus,
+      demoSpentKurus,
+      demoRemainingKurus: Math.max(0, demoBudgetKurus - demoSpentKurus),
+      demoOpsCount: Number(d.demo_ops_count) || 0,
+      demoOpsLimit: Number(d.demo_ops_limit) || 5,
+      demoExceptionStatus: d.demo_exception_status || "none",
+      voiceConsent: d.voice_consent || "pending",
+      followupAt: d.followup_at || null,
+      followupOverdue: isFollowupOverdue(d),
+      followupNextStep: d.followup_next_step || "",
+      lastActionSummary: d.last_action_summary || "",
+      lastActionAt: d.last_action_at || d.updated,
+      nextDecision: nextDecisionFor(d, review, pendingPay),
+      activeAssist,
+      liveUrl: d.live_url, orderId: d.order_id,
       invoiceNo: activeInv?.invoice_no || null, invoiceStatus: activeInv?.status || null, pendingPayments: pendingPay,
+      firstDemoAt: d.first_demo_at || null,
+      ...(showCosts ? { visitCostKurus: Number(d.visit_cost_kurus) || 0, paidAiBudgetKurus: Number(d.paid_ai_budget_kurus) || 0, paidAiSpentKurus: Number(d.paid_ai_spent_kurus) || 0 } : {}),
       created: d.created, updated: d.updated,
     };
   }
@@ -479,26 +665,128 @@ export function registerFieldSales({
       meta: (() => { try { return JSON.parse(m.meta_json || "{}"); } catch { return {}; } })(),
     }));
     const events = includeInternal
-      ? q("SELECT id, actor_role, kind, summary, created FROM field_events WHERE deal_id=? ORDER BY id DESC LIMIT 40").all(d.id)
+      ? q("SELECT id, actor_role, kind, summary, session_id, team_id, created FROM field_events WHERE deal_id=? ORDER BY id DESC LIMIT 40").all(d.id)
+      : [];
+    const revisions = q("SELECT id, draft_id, session_id, version, template_id, prompt, summary, model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_role, created FROM field_demo_revisions WHERE deal_id=? ORDER BY version DESC LIMIT 30")
+      .all(d.id).map((r) => ({
+        id: r.id, draftId: r.draft_id, sessionId: r.session_id, version: r.version, templateId: r.template_id,
+        prompt: r.prompt, summary: r.summary, modelUsed: r.model_used,
+        tools: (() => { try { return JSON.parse(r.tools_json || "[]"); } catch { return []; } })(),
+        rationale: r.rationale, tier: r.tier, actorRole: r.actor_role, created: r.created,
+        ...(showCosts ? { estCostKurus: r.est_cost_kurus, actualCostKurus: r.actual_cost_kurus } : {}),
+      }));
+    const assistSessions = includeInternal
+      ? q("SELECT * FROM field_assist_sessions WHERE deal_id=? ORDER BY created DESC LIMIT 20").all(d.id).map((a) => ({
+        id: a.id, kind: a.kind, status: a.status, requestedByName: a.requested_by_name,
+        repConsented: !!a.rep_consented, customerConsented: !!a.customer_consented,
+        joinedByName: a.joined_by_name, joinedAt: a.joined_at, endedAt: a.ended_at, note: a.note, created: a.created,
+      }))
       : [];
     let checklist = [];
     try { checklist = JSON.parse(d.delivery_checklist || "[]"); } catch {}
+    let demoAdditions = [];
+    try { demoAdditions = JSON.parse(d.demo_additions_json || "[]"); } catch {}
     const quoteReview = reviewView(d, showCosts);
+    const tplMeta = findDemoTemplate(d.template_id, d.sector);
+    const settings = readSettings();
+    const rep = q("SELECT commission_pct, monthly_salary_kurus FROM field_reps WHERE user_id=?").get(d.rep_id);
+    const commissionEntries = showCosts
+      ? q("SELECT id, payment_id, rate_pct, base_kind, base_amount_kurus, commission_kurus, created FROM field_commission_entries WHERE deal_id=? ORDER BY created DESC").all(d.id)
+      : undefined;
+
+    const economics = showCosts ? {
+      customerNetPriceKurus: d.net_price,
+      customerTotalKurus: d.total_amount,
+      demoAiCostKurus: Number(d.demo_spent_kurus) || 0,
+      paidAiCostKurus: Number(d.paid_ai_spent_kurus) || 0,
+      visitCostKurus: Number(d.visit_cost_kurus) || settings.defaultVisitCostKurus,
+      commissionRatePct: rep?.commission_pct ?? settings.defaultCommissionPct,
+      commissionBase: settings.commissionBase || "net_price",
+      commissionEstimate: computeCommissionAmount({
+        netPrice: d.net_price, totalAmount: d.total_amount,
+        profit: Math.max(0, d.net_price - (Number(d.demo_spent_kurus) || 0) - (Number(d.visit_cost_kurus) || settings.defaultVisitCostKurus)),
+        ratePct: rep?.commission_pct ?? settings.defaultCommissionPct,
+        baseKind: settings.commissionBase || "net_price",
+      }),
+      commissionEntries,
+    } : undefined;
+
     return {
-      ...dealSummary(d),
+      ...dealSummary(d, { showCosts }),
       phone: d.phone, email: d.email, brief: d.brief, brandColors: d.brand_colors,
+      prospectId: d.prospect_id || "",
+      scopeText: d.scope_text || tplMeta.defaultScope,
+      exclusionsText: d.exclusions_text || tplMeta.defaultExclusions,
+      openQuestions: d.open_questions || "",
+      deliveryDate: d.delivery_date || "",
+      revisionLimit: d.revision_limit ?? 2,
+      voiceConsentAt: d.voice_consent_at || null,
+      voiceConsentNote: d.voice_consent_note || "",
+      followupReason: d.followup_reason || "",
+      demoAdditions,
+      demoExceptionReason: d.demo_exception_reason || "",
+      demoExceptionExtraKurus: Number(d.demo_exception_extra_kurus) || 0,
       listPrice: d.list_price, netPrice: d.net_price, vatRate: d.vat_rate, vatAmount: d.vat_amount, depositPct: d.deposit_pct,
       demoHtml: d.demo_html, demoTitle: d.demo_title,
       deliveryCode: includeInternal ? d.delivery_code : undefined,
       deliverySignedBy: d.delivery_signed_by, deliverySignedAt: d.delivery_signed_at, deliveryChecklist: checklist,
-      payments, invoices, messages, events,
+      payments, invoices, messages, events, revisions, assistSessions,
       quoteReview,
+      ...(economics ? { economics } : {}),
       havale: !quoteReview && billing?.havale ? billing.havale() : null,
       cardOn: !quoteReview && billing?.cardOn ? billing.cardOn() : false,
     };
   }
 
-  // Ön ödeme veya bakiye kesinleştiğinde atomik güncelleme + Sipariş & Portföy senkronu
+  function computePilotMetrics(deals, settings) {
+    const active = deals.filter((d) => d.stage !== "iptal");
+    const withDemo = active.filter((d) => d.demo_version > 0);
+    const quoted = active.filter((d) => ["teklif", "on_odeme_alindi", "teslim_hazir", "teslim_edildi", "tamamlandi"].includes(d.stage));
+    const won = active.filter((d) => ["on_odeme_alindi", "teslim_hazir", "teslim_edildi", "tamamlandi"].includes(d.stage));
+    const nonConverting = deals.filter((d) => ["takip", "kayip", "iptal", "kesif", "demo", "teklif"].includes(d.stage) && !won.includes(d));
+
+    const demoDurationsMin = withDemo
+      .filter((d) => d.first_demo_at && d.created)
+      .map((d) => {
+        const ms = Date.parse(d.first_demo_at.replace(" ", "T") + "Z") - Date.parse(d.created.replace(" ", "T") + "Z");
+        return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 6000) / 10 : null;
+      })
+      .filter((v) => v !== null);
+    const avgTimeToFirstDemoMin = demoDurationsMin.length
+      ? Math.round((demoDurationsMin.reduce((s, v) => s + v, 0) / demoDurationsMin.length) * 10) / 10
+      : 0;
+
+    const totalDemoSpendKurus = withDemo.reduce((s, d) => s + (Number(d.demo_spent_kurus) || 0), 0);
+    const avgCostPerDemoKurus = withDemo.length ? Math.round(totalDemoSpendKurus / withDemo.length) : 0;
+
+    const defaultVisit = Number(settings.defaultVisitCostKurus) || 35000;
+    const nonConvertingVisitCostsKurus = nonConverting.reduce((s, d) => s + (Number(d.visit_cost_kurus) || defaultVisit) + (Number(d.demo_spent_kurus) || 0), 0);
+    const wonDirectAcquisitionKurus = won.reduce((s, d) => s + (Number(d.visit_cost_kurus) || defaultVisit) + (Number(d.demo_spent_kurus) || 0), 0);
+    const totalAcquisitionCostPerSaleKurus = won.length
+      ? Math.round((wonDirectAcquisitionKurus + nonConvertingVisitCostsKurus) / won.length)
+      : (wonDirectAcquisitionKurus + nonConvertingVisitCostsKurus);
+
+    const unfollowedCount = active.filter((d) =>
+      ["kesif", "demo", "teklif"].includes(d.stage) && !d.followup_at && d.deposit_paid === 0
+    ).length;
+
+    return {
+      totalSessions: active.length,
+      demosCreated: withDemo.length,
+      quotedCount: quoted.length,
+      wonCount: won.length,
+      nonConvertingCount: nonConverting.length,
+      avgTimeToFirstDemoMin,
+      avgCostPerDemoKurus,
+      quoteConversionPct: active.length ? Math.round((quoted.length / active.length) * 1000) / 10 : 0,
+      saleConversionPct: active.length ? Math.round((won.length / active.length) * 1000) / 10 : 0,
+      nonConvertingVisitCostsKurus,
+      totalAcquisitionCostPerSaleKurus,
+      unfollowedCount,
+    };
+  }
+
+  // Ön ödeme veya bakiye kesinleştiğinde atomik güncelleme + Sipariş, Komisyon & Portföy senkronu
   function confirmPaymentInternal(paymentId, { reference = "", confirmedBy = "Merkez", stripeIntent = null }) {
     return tx(() => {
       const p = q("SELECT * FROM field_payments WHERE id=?").get(paymentId);
@@ -517,30 +805,32 @@ export function registerFieldSales({
       }
 
       const paidAt = nowSql();
-      q("UPDATE field_payments SET status='paid', paid_at=?, confirmed_by=?, reference=COALESCE(NULLIF(?,''), reference), stripe_intent=COALESCE(?, stripe_intent) WHERE id=? AND status IN ('pending','notified')")
+      const upd = q("UPDATE field_payments SET status='paid', paid_at=?, confirmed_by=?, reference=COALESCE(NULLIF(?,''), reference), stripe_intent=COALESCE(?, stripe_intent) WHERE id=? AND status IN ('pending','notified')")
         .run(paidAt, clip(confirmedBy, 80), clip(reference, 120), stripeIntent || null, p.id);
+      if (!upd.changes) return { alreadyPaid: true, payment: q("SELECT * FROM field_payments WHERE id=?").get(p.id), deal: d };
 
       let orderId = d.order_id;
       let portfolioId = d.portfolio_customer_id;
 
       if (p.kind === "deposit") {
         const newDepPaid = (d.deposit_paid || 0) + p.amount;
-        const nextStage = ["kesif", "demo", "teklif"].includes(d.stage) ? "on_odeme_alindi" : d.stage;
+        const nextStage = ["kesif", "demo", "teklif", "takip"].includes(d.stage) ? "on_odeme_alindi" : d.stage;
+        const paidAiBudget = Math.max(Number(d.paid_ai_budget_kurus) || 0, DEFAULT_MODEL_POLICY.paid_dev.maxCostKurus);
         // İlk ön ödemede Siparişler (orders) tablosuna otomatik aktar
         if (!orderId) {
           orderId = "SH" + crypto.randomBytes(4).toString("hex").toUpperCase();
           try {
             q("INSERT INTO orders(id, user_id, status, data, customer_name, phone, email, brand, total) VALUES(?,?,?,?,?,?,?,?,?)")
               .run(orderId, d.rep_id, "Ön ödeme alındı · yapımda", JSON.stringify({
-                kaynak: "Saha Satış", dealId: d.id, paket: d.package_title, sektor: d.sector, hedef: d.target_kind,
+                kaynak: "Saha Satış", dealId: d.id, sessionId: d.session_id || `SES-${d.id}`, paket: d.package_title, sektor: d.sector, hedef: d.target_kind,
                 toplamKurus: d.total_amount, onOdemeKurus: newDepPaid,
               }), d.customer_name, d.phone || "", d.email || "", d.customer_name, Math.round(d.total_amount / 100));
           } catch (error) {
             if (review) throw error;
           }
         }
-        q("UPDATE field_deals SET deposit_paid=?, stage=?, order_id=?, updated=? WHERE id=?")
-          .run(newDepPaid, nextStage, orderId, paidAt, d.id);
+        q("UPDATE field_deals SET deposit_paid=?, stage=?, order_id=?, paid_ai_budget_kurus=?, updated=? WHERE id=?")
+          .run(newDepPaid, nextStage, orderId, paidAiBudget, paidAt, d.id);
         q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
           .run(d.id, d.rep_id, "dot", "shared", `Ön ödeme (${tl(p.amount)}) onaylandı. Projeniz üretim hattına alındı${orderId ? " · Sipariş #" + orderId : ""}.`);
         addEvent(d.id, d.rep_id, null, "payment_deposit_paid", `Ön ödeme onaylandı: ${d.customer_name} · ${tl(p.amount)} (${confirmedBy})`);
@@ -562,6 +852,27 @@ export function registerFieldSales({
         addEvent(d.id, d.rep_id, null, "payment_balance_paid", `Bakiye tahsil edildi: ${d.customer_name} · ${tl(p.amount)} (${confirmedBy})`);
         coreLog(`Saha bakiye tahsilatı: ${d.customer_name} · ${tl(p.amount)}`);
       }
+
+      // Yinelenen bildirimlerde ikinci komisyon kaydı oluşmasını engelle (payment_id UNIQUE)
+      const settings = readSettings();
+      const rep = q("SELECT commission_pct, team_id FROM field_reps WHERE user_id=?").get(d.rep_id);
+      const ratePct = rep?.commission_pct ?? settings.defaultCommissionPct;
+      const baseKind = settings.commissionBase || "net_price";
+      const ratio = d.total_amount > 0 ? p.amount / d.total_amount : 1;
+      const revData = review && review.costs_json ? JSON.parse(review.costs_json) : null;
+      const totalApprovedCost = revData ? (costsKeys.reduce((n, k) => n + (Number(revData[k]) || 0), 0) + (Number(revData.other) || 0)) : 0;
+      const comm = computeCommissionAmount({
+        netPrice: Math.round(d.net_price * ratio),
+        totalAmount: p.amount,
+        profit: Math.round(Math.max(0, d.net_price - totalApprovedCost) * ratio),
+        ratePct,
+        baseKind,
+      });
+      q(`INSERT OR IGNORE INTO field_commission_entries(id, deal_id, payment_id, rep_id, team_id, rate_pct, base_kind, base_amount_kurus, commission_kurus, created)
+         VALUES(?,?,?,?,?,?,?,?,?,?)`).run(
+        "CM" + rid(8).toUpperCase(), d.id, p.id, d.rep_id, d.team_id || rep?.team_id || "istanbul-anadolu",
+        ratePct, comm.baseKind, comm.baseAmount, comm.commissionKurus, paidAt
+      );
 
       // Müşteri Portföyü (portfolio.mjs) ile otomatik senkron (varsa)
       try {
@@ -586,35 +897,205 @@ export function registerFieldSales({
 
   // ==================== SAHA PERSONELİ UÇ NOKTALARI (/api/field/*) ====================
 
+  const templateMetaList = () => FIELD_DEMO_TEMPLATES.map((t) => ({
+    id: t.id, title: t.title, category: t.category, categoryLabel: t.categoryLabel,
+    sector: t.sector, targetKind: t.targetKind, visualId: t.visualId, offlineReady: t.offlineReady,
+    estimatedMinutes: t.estimatedMinutes, suggestedPackId: t.suggestedPackId,
+    summary: t.summary, workflowSteps: t.workflowSteps,
+    defaultScope: t.defaultScope, defaultExclusions: t.defaultExclusions,
+  }));
+
   route("GET", "/api/field/me", ({ user }) => {
     const rep = requireFieldAccess(user);
     const settings = readSettings();
-    const myDeals = q("SELECT stage, total_amount, deposit_paid, balance_paid, discount_status FROM field_deals WHERE rep_id=? AND stage!='iptal'").all(user.id);
+    const myDeals = q("SELECT * FROM field_deals WHERE rep_id=? AND stage!='iptal' ORDER BY updated DESC").all(user.id);
     const stats = {
-      activeDeals: myDeals.filter((x) => x.stage !== "tamamlandi").length,
+      activeDeals: myDeals.filter((x) => !["tamamlandi", "kayip"].includes(x.stage)).length,
       completedDeals: myDeals.filter((x) => x.stage === "tamamlandi").length,
-      pipelineTotal: myDeals.filter((x) => x.stage !== "tamamlandi").reduce((s, x) => s + (x.total_amount || 0), 0),
+      followupsDue: myDeals.filter((x) => isFollowupOverdue(x)).length,
+      pipelineTotal: myDeals.filter((x) => !["tamamlandi", "kayip"].includes(x.stage)).reduce((s, x) => s + (x.total_amount || 0), 0),
       collectedTotal: myDeals.reduce((s, x) => s + (x.deposit_paid || 0) + (x.balance_paid || 0), 0),
       pendingDiscounts: myDeals.filter((x) => x.discount_status === "pending").length,
     };
     return {
       rep: {
         userId: rep.user_id, code: rep.code, name: rep.name || user.name || "", email: rep.email || user.email,
-        territory: rep.territory || "", maxDiscountPct: rep.max_discount_pct, commissionPct: rep.commission_pct,
+        territory: rep.territory || "", teamId: rep.team_id || "istanbul-anadolu", role: rep.role || "rep",
+        maxDiscountPct: rep.max_discount_pct, commissionPct: rep.commission_pct,
         dailyDemoLimit: rep.daily_demo_limit, status: rep.status, activeDealId: rep.active_deal_id || null,
         isAdmin: isAdmin(user),
+        isTeamManager: isAdmin(user) || rep.role === "manager",
       },
       stats,
       packs: settings.packs,
+      teams: settings.teams,
+      templates: templateMetaList(),
+      visuals: DEMO_VISUAL_LIBRARY,
+      modelPolicy: DEFAULT_MODEL_POLICY,
       sectors: SECTORS.map((s) => ({ id: s.id, ad: s.ad, app: s.app, tpl: s.tpl })),
       targetKinds: TARGET_KINDS,
       stages: FIELD_STAGES,
       statuses: REP_STATUSES,
-      defaults: { depositPct: settings.defaultDepositPct, vatRate: settings.defaultVatRate },
+      defaults: {
+        depositPct: settings.defaultDepositPct,
+        vatRate: settings.defaultVatRate,
+        demoBudgetKurus: settings.defaultDemoBudgetKurus,
+        demoOpsLimit: settings.defaultDemoOpsLimit,
+        commissionBase: settings.commissionBase,
+      },
+      devMode: quoteReviewOn,
       havale: billing?.havale ? billing.havale() : null,
       cardOn: billing?.cardOn ? billing.cardOn() : false,
     };
   });
+
+  route("GET", "/api/field/templates", ({ user }) => {
+    requireFieldAccess(user);
+    return {
+      templates: FIELD_DEMO_TEMPLATES.map((t) => ({
+        ...templateMetaList().find((m) => m.id === t.id),
+        offlineHtml: t.render({ customer_name: t.title, brand_colors: "#0f4c81", brief: t.summary, demo_version: 1 }, { version: 1 }),
+      })),
+      visuals: DEMO_VISUAL_LIBRARY,
+    };
+  });
+
+  route("GET", "/api/field/today", ({ user }) => {
+    const rep = requireFieldAccess(user);
+    const deals = q("SELECT * FROM field_deals WHERE rep_id=? ORDER BY updated DESC LIMIT 100").all(user.id);
+    const summaries = deals.map((d) => dealSummary(d));
+    const openDeals = summaries.filter((d) => !["tamamlandi", "iptal", "kayip"].includes(d.stage));
+    const followupsDue = summaries.filter((d) => d.followupOverdue || d.stage === "takip");
+    const activeClaims = q("SELECT * FROM field_prospect_claims WHERE status='active' ORDER BY claimed_at DESC LIMIT 60").all().map((c) => ({
+      prospectId: c.prospect_id, businessName: c.business_name, teamId: c.team_id,
+      repId: c.rep_id, repCode: c.rep_code, repName: c.rep_name, dealId: c.deal_id,
+      isMine: c.rep_id === user.id, claimedAt: c.claimed_at,
+    }));
+    return {
+      rep: { code: rep.code, name: rep.name || user.name || "", teamId: rep.team_id || "istanbul-anadolu" },
+      assignedDeals: openDeals,
+      openDeals,
+      followupsDue,
+      activeClaims,
+      trainingDrills: [
+        { id: "drill-no-voice", title: "Prova 1 · Müşteri ses izni vermez", summary: "Ses iznini reddet, elle not ekle ve aynı taslakta yazılı Dot revizyonu üret." },
+        { id: "drill-offline", title: "Prova 2 · İnternet kesilir", summary: "Çevrimdışı moda geç, önbellekteki hazır şablon demosunu iPad'de kesintisiz aç." },
+        { id: "drill-budget", title: "Prova 3 · Demo bütçesi aşılır", summary: "Ücretsiz demo limiti dolduğunda kapsamı küçült veya hazır şablona dön; gerekirse merkeze istisna ilet." },
+      ],
+    };
+  });
+
+  // Sihirli Müşteri Bulucu: yalnız kullanıcı istediğinde konum kullanır; manuel bölge seçimi de vardır; otomatik arama/mesaj YOKTUR.
+  route("GET", "/api/field/prospects", ({ user, url }) => {
+    const rep = requireFieldAccess(user);
+    const region = clip(url.searchParams.get("region"), 40);
+    const category = clip(url.searchParams.get("category"), 40);
+    const term = clip(url.searchParams.get("q"), 80).toLocaleLowerCase("tr-TR");
+    const latRaw = url.searchParams.get("lat");
+    const lngRaw = url.searchParams.get("lng");
+    const hasGeo = latRaw !== null && lngRaw !== null && Number.isFinite(Number(latRaw)) && Number.isFinite(Number(lngRaw));
+    const lat = hasGeo ? Number(latRaw) : null;
+    const lng = hasGeo ? Number(lngRaw) : null;
+
+    const claims = Object.fromEntries(
+      q("SELECT * FROM field_prospect_claims WHERE status='active'").all().map((c) => [c.prospect_id, c])
+    );
+
+    const list = DEV_FIELD_PROSPECTS
+      .filter((p) => (!region || p.region === region || p.district.toLocaleLowerCase("tr-TR").includes(region.toLocaleLowerCase("tr-TR")))
+        && (!category || p.category === category)
+        && (!term || p.businessName.toLocaleLowerCase("tr-TR").includes(term) || p.district.toLocaleLowerCase("tr-TR").includes(term) || p.whyRecommended.toLocaleLowerCase("tr-TR").includes(term)))
+      .map((p) => {
+        const distanceKm = hasGeo ? haversineKm(lat, lng, p.lat, p.lng) : null;
+        const claim = claims[p.id] || null;
+        const needScore = p.verifiableObservations.length * 25 + p.recommendedTemplates.length * 10;
+        const distPenalty = distanceKm != null ? Math.min(40, distanceKm * 1.5) : 0;
+        const rankScore = Math.round(Math.max(10, Math.min(100, 50 + needScore - distPenalty)));
+        return {
+          ...p,
+          distanceKm,
+          rankScore,
+          recommendedDemos: p.recommendedTemplates.map((tid) => {
+            const t = findDemoTemplate(tid, p.sector);
+            return { id: t.id, title: t.title, estimatedMinutes: t.estimatedMinutes, offlineReady: t.offlineReady };
+          }),
+          claimedBy: claim ? {
+            repId: claim.rep_id, repCode: claim.rep_code, repName: claim.rep_name,
+            teamId: claim.team_id, dealId: claim.deal_id, isMine: claim.rep_id === user.id, claimedAt: claim.claimed_at,
+          } : null,
+          autoOutreachDisabled: true,
+        };
+      })
+      .sort((a, b) => (a.distanceKm != null && b.distanceKm != null ? a.distanceKm - b.distanceKm : b.rankScore - a.rankScore));
+
+    return {
+      prospects: list,
+      locationUsed: hasGeo,
+      regions: [
+        { id: "", label: "Tüm bölgeler" },
+        { id: "istanbul-anadolu", label: "İstanbul Anadolu (Kadıköy / Ümraniye / Tuzla)" },
+        { id: "istanbul-avrupa", label: "İstanbul Avrupa (Beşiktaş / İkitelli OSB)" },
+      ],
+      policyNote: "Konum yalnız sizin izninizle kullanılır. Tahmini ihtiyaçlar görüşmede doğrulanmalıdır; otomatik arama veya mesaj gönderilmez.",
+      repTeamId: rep.team_id || "istanbul-anadolu",
+    };
+  });
+
+  route("POST", "/api/field/prospects/:pid/claim", ({ user, params, body }) => tx(() => {
+    const rep = requireFieldAccess(user);
+    const prospect = DEV_FIELD_PROSPECTS.find((p) => p.id === params.pid);
+    need(prospect, 404, "Aday işletme bulunamadı.");
+    const existing = q("SELECT * FROM field_prospect_claims WHERE prospect_id=? AND status='active'").get(prospect.id);
+    if (existing && existing.rep_id !== user.id && !isAdmin(user)) {
+      need(false, 409, `Bu işletme ziyareti zaten ${existing.rep_name} (${existing.rep_code}) tarafından üstlenilmiş.`);
+    }
+    const now = nowSql();
+    let dealId = existing?.deal_id || null;
+    if (body.startDeal && !dealId) {
+      const settings = readSettings();
+      const tpl = findDemoTemplate(body.templateId || prospect.recommendedTemplates[0], prospect.sector);
+      const pack = settings.packs.find((p) => p.id === tpl.suggestedPackId) || settings.packs[0];
+      const fin = computeDealFinancials({
+        listPrice: pack?.price || 1490000, discountPct: 0, vatRate: settings.defaultVatRate,
+        depositPct: pack?.depositPct ?? settings.defaultDepositPct,
+      });
+      dealId = "FD" + rid(8).toUpperCase();
+      const sessionId = "SES-" + rid(6).toUpperCase();
+      const draftId = "DRF-" + rid(6).toUpperCase();
+      q(`INSERT INTO field_deals(
+        id, rep_id, team_id, session_id, draft_id, prospect_id, template_id,
+        customer_name, contact_name, phone, email, sector, target_kind, brief, brand_colors,
+        scope_text, exclusions_text, open_questions, delivery_date, revision_limit,
+        demo_budget_kurus, demo_ops_limit, visit_cost_kurus,
+        stage, package_id, package_title, list_price, discount_pct, discount_status, discount_requested_pct,
+        net_price, vat_rate, vat_amount, total_amount, deposit_pct, deposit_amount, balance_amount,
+        delivery_code, public_token, created, updated
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        dealId, user.id, rep.team_id || "istanbul-anadolu", sessionId, draftId, prospect.id, tpl.id,
+        prospect.businessName, clip(body.contactName, 80), clip(body.phone, 40), clip(body.email, 120).toLowerCase(),
+        prospect.sector, prospect.targetKind, prospect.verifiableObservations.join(" "), prospect.brandColor || "#0f4c81",
+        tpl.defaultScope, tpl.defaultExclusions, prospect.estimatedNeeds.join(" "), "", 2,
+        settings.defaultDemoBudgetKurus || 1500, settings.defaultDemoOpsLimit || 5, settings.defaultVisitCostKurus || 35000,
+        "kesif", pack?.id || "", pack?.title || "Özel Paket", fin.listPrice, 0, "none", 0,
+        fin.netPrice, fin.vatRate, fin.vatAmount, fin.totalAmount, fin.depositPct, fin.depositAmount, fin.balanceAmount,
+        String(crypto.randomInt(100000, 999999)), tok(16), now, now
+      );
+      if (quoteReviewOn) q("INSERT INTO field_quote_review(deal_id) VALUES(?)").run(dealId);
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+        .run(dealId, user.id, "dot", "shared", `${prospect.businessName} ziyareti üstlenildi. Önerilen hazır şablon: ${tpl.title}. İlk ücretsiz demoyu tek dokunuşla açabilirsin.`);
+      addEvent(dealId, user.id, user, "prospect_claimed", `Ziyaret üstlenildi ve görüşme açıldı: ${prospect.businessName} (${rep.code})`);
+    }
+    q(`INSERT INTO field_prospect_claims(prospect_id, business_name, team_id, rep_id, rep_code, rep_name, deal_id, status, claimed_at, updated)
+       VALUES(?,?,?,?,?,?,?,'active',?,?)
+       ON CONFLICT(prospect_id) DO UPDATE SET rep_id=excluded.rep_id, rep_code=excluded.rep_code, rep_name=excluded.rep_name,
+       team_id=excluded.team_id, deal_id=COALESCE(excluded.deal_id, field_prospect_claims.deal_id), status='active', updated=excluded.updated`)
+      .run(prospect.id, prospect.businessName, rep.team_id || "istanbul-anadolu", user.id, rep.code, rep.name || user.name || rep.code, dealId, now, now);
+    return {
+      ok: true,
+      claim: q("SELECT * FROM field_prospect_claims WHERE prospect_id=?").get(prospect.id),
+      deal: dealId ? dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(dealId)) : null,
+    };
+  }));
 
   route("POST", "/api/field/presence", ({ user, body }) => {
     requireFieldAccess(user);
@@ -635,7 +1116,7 @@ export function registerFieldSales({
     const term = clip(url.searchParams.get("q"), 80).toLowerCase();
     const rows = q("SELECT * FROM field_deals WHERE rep_id=? ORDER BY updated DESC LIMIT 100").all(user.id)
       .filter((d) => (!stage || d.stage === stage) && (!term || d.customer_name.toLowerCase().includes(term) || (d.contact_name || "").toLowerCase().includes(term)))
-      .map(dealSummary);
+      .map((d) => dealSummary(d));
     return { deals: rows };
   });
 
@@ -644,8 +1125,16 @@ export function registerFieldSales({
     const settings = readSettings();
     const customerName = clip(body.customerName || body.customer_name, 140);
     need(customerName.length >= 2, 400, "İşletme veya müşteri adı en az 2 karakter olmalı.");
+    const prospectId = clip(body.prospectId || body.prospect_id, 60);
+    if (prospectId) {
+      const claim = q("SELECT * FROM field_prospect_claims WHERE prospect_id=? AND status='active'").get(prospectId);
+      if (claim && claim.rep_id !== user.id && !isAdmin(user)) {
+        need(false, 409, `Bu işletme zaten ${claim.rep_name} (${claim.rep_code}) tarafından üstlenilmiş.`);
+      }
+    }
     const sector = SECTORS.some((s) => s.id === body.sector) ? body.sector : "restoran";
     const targetKind = TARGET_KINDS[body.targetKind || body.target_kind] ? (body.targetKind || body.target_kind) : "site";
+    const tpl = findDemoTemplate(body.templateId || body.template_id || `${customerName} ${body.brief || ""}`, sector);
     const pack = settings.packs.find((p) => p.id === body.packageId) || settings.packs.find((p) => p.kind === targetKind) || settings.packs[0];
     const fin = computeDealFinancials({
       listPrice: !quoteReviewOn && body.listPrice != null ? Math.round(Number(body.listPrice) * 100) : (pack?.price || 1490000),
@@ -654,28 +1143,51 @@ export function registerFieldSales({
       depositPct: body.depositPct ?? pack?.depositPct ?? settings.defaultDepositPct,
     });
     const id = "FD" + rid(8).toUpperCase();
+    const sessionId = "SES-" + rid(6).toUpperCase();
+    const draftId = "DRF-" + rid(6).toUpperCase();
     const deliveryCode = String(crypto.randomInt(100000, 999999));
     const publicToken = tok(16);
     const color = /^#[0-9a-f]{3,6}$/i.test(String(body.brandColors || "")) ? String(body.brandColors) : "#0f4c81";
+    const teamId = rep.team_id || "istanbul-anadolu";
+    const now = nowSql();
 
     tx(() => {
       q(`INSERT INTO field_deals(
-        id, rep_id, customer_name, contact_name, phone, email, sector, target_kind, brief, brand_colors,
+        id, rep_id, team_id, session_id, draft_id, prospect_id, template_id,
+        customer_name, contact_name, phone, email, sector, target_kind, brief, brand_colors,
+        scope_text, exclusions_text, open_questions, delivery_date, revision_limit,
+        demo_budget_kurus, demo_ops_limit, visit_cost_kurus,
         stage, package_id, package_title, list_price, discount_pct, discount_status, discount_requested_pct,
         net_price, vat_rate, vat_amount, total_amount, deposit_pct, deposit_amount, balance_amount,
         delivery_code, public_token, created, updated
-      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-        id, user.id, customerName, clip(body.contactName, 80), clip(body.phone, 40), clip(body.email, 120).toLowerCase(),
-        sector, targetKind, clip(body.brief, 2000), color, "kesif", pack?.id || "", pack?.title || "Özel Paket",
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        id, user.id, teamId, sessionId, draftId, prospectId, tpl.id,
+        customerName, clip(body.contactName, 80), clip(body.phone, 40), clip(body.email, 120).toLowerCase(),
+        sector, targetKind, clip(body.brief, 2000), color,
+        clip(body.scopeText, 2000) || tpl.defaultScope,
+        clip(body.exclusionsText, 2000) || tpl.defaultExclusions,
+        clip(body.openQuestions, 1000),
+        clip(body.deliveryDate, 30),
+        clampInt(body.revisionLimit ?? 2, 1, 10, 2),
+        settings.defaultDemoBudgetKurus || 1500,
+        settings.defaultDemoOpsLimit || 5,
+        settings.defaultVisitCostKurus || 35000,
+        "kesif", pack?.id || "", pack?.title || "Özel Paket",
         fin.listPrice, 0, "none", 0, fin.netPrice, fin.vatRate, fin.vatAmount, fin.totalAmount,
-        fin.depositPct, fin.depositAmount, fin.balanceAmount, deliveryCode, publicToken, nowSql(), nowSql()
+        fin.depositPct, fin.depositAmount, fin.balanceAmount, deliveryCode, publicToken, now, now
       );
       if (quoteReviewOn) q("INSERT INTO field_quote_review(deal_id) VALUES(?)").run(id);
+      if (prospectId) {
+        q(`INSERT INTO field_prospect_claims(prospect_id, business_name, team_id, rep_id, rep_code, rep_name, deal_id, status, claimed_at, updated)
+           VALUES(?,?,?,?,?,?,?,'active',?,?)
+           ON CONFLICT(prospect_id) DO UPDATE SET deal_id=excluded.deal_id, updated=excluded.updated`)
+          .run(prospectId, customerName, teamId, user.id, rep.code, rep.name || user.name || rep.code, id, now, now);
+      }
 
       q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
-        .run(id, user.id, "dot", "shared", `${customerName} görüşmesi hazır. Müşterinin isteklerini yazabilir veya konuşarak anında canlı demo oluşturabilirsin.`);
-      addEvent(id, user.id, user, "deal_created", `Yeni saha görüşmesi açıldı: ${customerName} (${rep.code})`);
-      try { q("UPDATE field_reps SET status='gorusmede', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(id, nowSql(), nowSql(), user.id); } catch {}
+        .run(id, user.id, "dot", "shared", `${customerName} görüşmesi hazır (${sessionId}). Hazır şablonla ücretsiz demoyu açabilir veya müşterinin isteğini yazarak aynı taslağı güncelleyebilirsin.`);
+      addEvent(id, user.id, user, "deal_created", `Yeni saha görüşmesi açıldı: ${customerName} (${rep.code})`, { sessionId, teamId });
+      try { q("UPDATE field_reps SET status='gorusmede', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(id, now, now, user.id); } catch {}
     });
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(id)) };
   });
@@ -686,19 +1198,75 @@ export function registerFieldSales({
     return { deal: dealDetail(d, { includeInternal: true }) };
   });
 
+  // Müşteri sesli görüşme açık onayı (yoksa elle not modu kullanılır)
+  route("POST", "/api/field/deals/:id/voice-consent", ({ user, params, body }) => tx(() => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const status = body.status === "granted" ? "granted" : "denied";
+    const note = clip(body.note, 240);
+    const now = nowSql();
+    q("UPDATE field_deals SET voice_consent=?, voice_consent_at=?, voice_consent_note=?, updated=? WHERE id=?")
+      .run(status, now, note, now, d.id);
+    addEvent(d.id, d.rep_id, user, status === "granted" ? "voice_consent_granted" : "voice_consent_denied",
+      status === "granted" ? "Müşteri uygulama içi sesli görüşme onayı verdi." : "Ses izni verilmedi; elle not moduna geçildi.");
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+  }));
+
+  // Elle görüşme notu (ses izni reddedildiğinde de tam çalışır)
+  route("POST", "/api/field/deals/:id/notes", ({ user, params, body }) => tx(() => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const text = clip(body.text, 2000);
+    need(text.length >= 2, 400, "Görüşme notu en az 2 karakter olmalı.");
+    const visibility = body.visibility === "internal" ? "internal" : "shared";
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+      .run(d.id, d.rep_id, "rep", visibility, text, JSON.stringify({ manualNote: true }));
+    if (body.openQuestions !== undefined) {
+      q("UPDATE field_deals SET open_questions=?, updated=? WHERE id=?").run(clip(body.openQuestions, 1000), nowSql(), d.id);
+    } else {
+      touchDeal(d.id);
+    }
+    addEvent(d.id, d.rep_id, user, "manual_note_added", `Elle görüşme notu eklendi (${visibility === "internal" ? "dahili" : "ortak"}).`);
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+  }));
+
+  // Satış olmazsa sonraki adım, tarih ve neden kaydı (döndüğünde aynı not ve demo açılır)
+  route("POST", "/api/field/deals/:id/followup", ({ user, params, body }) => tx(() => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    need(d.stage !== "iptal" && d.stage !== "tamamlandi", 409, "Kapalı dosyada takip güncellenemez.");
+    const nextStep = clip(body.nextStep || body.followupNextStep, 300);
+    const reason = clip(body.reason || body.followupReason, 300);
+    const followupAt = clip(body.followupAt, 32);
+    need(nextStep.length >= 2, 400, "Sonraki adım açıklaması gerekli.");
+    need(/^\d{4}-\d{2}-\d{2}/.test(followupAt), 400, "Takip tarihi YYYY-AA-GG biçiminde olmalı.");
+    const stage = body.outcome === "kayip" ? "kayip" : (["kesif", "demo", "teklif", "takip"].includes(d.stage) ? "takip" : d.stage);
+    q("UPDATE field_deals SET stage=?, followup_at=?, followup_next_step=?, followup_reason=?, updated=? WHERE id=?")
+      .run(stage, followupAt, nextStep, reason, nowSql(), d.id);
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+      .run(d.id, d.rep_id, "rep", "internal", `Takip planlandı (${followupAt}): ${nextStep}${reason ? " · Neden: " + reason : ""}`, JSON.stringify({ followup: true }));
+    addEvent(d.id, d.rep_id, user, "followup_scheduled", `Takip kaydedildi (${followupAt}) · ${nextStep}`);
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+  }));
+
   route("POST", "/api/field/deals/:id/quote-accept", ({ user, params, body }) => tx(() => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
     const review = reviewRow(d.id);
     need(review && d.stage !== "iptal" && d.deposit_amount >= 100, 409, "Bu dosyada kabul edilebilir bir teklif yok.");
+    need((d.demo_version || 0) >= 1, 409, "Müşteri ücretsiz demoyu görmeden teklif kabulü ve ödeme aşamasına geçilemez.");
     const key = quoteKey(d, review);
     need(body.key === key, 409, "Müşteri kabulünü güncel teklif için kaydedin.");
     if (review.accepted_key !== key) {
       q("UPDATE field_quote_review SET accepted_key=? WHERE deal_id=?").run(key, d.id);
-      touchDeal(d.id);
+      if (["kesif", "demo", "takip"].includes(d.stage)) {
+        q("UPDATE field_deals SET stage='teklif', updated=? WHERE id=?").run(nowSql(), d.id);
+      } else {
+        touchDeal(d.id);
+      }
       addEvent(d.id, d.rep_id, user, "quote_customer_acceptance_recorded", `Temsilci teklif v${review.revision} için müşteri kabulünü kaydetti.`);
     }
-    return { deal: dealDetail(d) };
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   }));
 
   route("PATCH", "/api/field/deals/:id", ({ user, params, body }) => tx(() => {
@@ -715,7 +1283,13 @@ export function registerFieldSales({
     const email = body.email !== undefined ? clip(body.email, 120).toLowerCase() : d.email;
     const sector = body.sector && SECTORS.some((s) => s.id === body.sector) ? body.sector : d.sector;
     const targetKind = body.targetKind && TARGET_KINDS[body.targetKind] ? body.targetKind : d.target_kind;
+    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId) ? body.templateId : (d.template_id || "kafe-qr-menu");
     const brief = body.brief !== undefined ? clip(body.brief, 2000) : d.brief;
+    const scopeText = body.scopeText !== undefined ? clip(body.scopeText, 2000) : (d.scope_text || "");
+    const exclusionsText = body.exclusionsText !== undefined ? clip(body.exclusionsText, 2000) : (d.exclusions_text || "");
+    const openQuestions = body.openQuestions !== undefined ? clip(body.openQuestions, 1000) : (d.open_questions || "");
+    const deliveryDate = body.deliveryDate !== undefined ? clip(body.deliveryDate, 30) : (d.delivery_date || "");
+    const revisionLimit = body.revisionLimit != null ? clampInt(body.revisionLimit, 1, 10, d.revision_limit ?? 2) : (d.revision_limit ?? 2);
     const brandColors = body.brandColors && /^#[0-9a-f]{3,6}$/i.test(body.brandColors) ? body.brandColors : d.brand_colors;
 
     let packageId = d.package_id, packageTitle = d.package_title, listPrice = d.list_price;
@@ -733,7 +1307,6 @@ export function registerFieldSales({
     if (body.discountPct != null) {
       const reqDisc = clampInt(body.discountPct, 0, 50, 0);
       if (review) {
-        // Sınırı aşan indirim ayrı onaya gitmez: aynı teklif, tek merkez kararında değerlendirilir.
         discountPct = reqDisc;
         discountStatus = reqDisc > 0 ? "quote_review" : "none";
         discountRequestedPct = reqDisc;
@@ -742,7 +1315,6 @@ export function registerFieldSales({
         discountStatus = reqDisc > 0 ? "approved" : "none";
         discountRequestedPct = reqDisc;
       } else {
-        // Yetki tavanı aşıldı → Merkez onayına düşer
         discountStatus = "pending";
         discountRequestedPct = reqDisc;
         addEvent(d.id, d.rep_id, user, "discount_requested", `%${reqDisc} indirim talebi Merkez onayına gönderildi (tavan %${rep.max_discount_pct}).`);
@@ -755,55 +1327,111 @@ export function registerFieldSales({
     const fin = computeDealFinancials({ listPrice, discountPct, vatRate: d.vat_rate, depositPct });
 
     let stage = d.stage;
-    if (body.stage && ["kesif", "demo", "teklif"].includes(body.stage) && ["kesif", "demo", "teklif"].includes(d.stage)) {
+    if (body.stage && ["kesif", "demo", "teklif", "takip", "kayip"].includes(body.stage) && ["kesif", "demo", "teklif", "takip", "kayip"].includes(d.stage)) {
       stage = body.stage;
     }
 
-    const after = { ...d, customer_name: customerName, sector, brief, brand_colors: brandColors, target_kind: targetKind,
-      package_id: packageId, package_title: packageTitle, list_price: fin.listPrice, discount_pct: discountPct, deposit_pct: fin.depositPct };
+    const after = {
+      ...d, customer_name: customerName, sector, brief, brand_colors: brandColors, target_kind: targetKind,
+      scope_text: scopeText, exclusions_text: exclusionsText, delivery_date: deliveryDate, revision_limit: revisionLimit,
+      package_id: packageId, package_title: packageTitle, list_price: fin.listPrice, discount_pct: discountPct, deposit_pct: fin.depositPct,
+    };
     const changedQuote = review && quoteTerms(after) !== quoteTerms(d);
     need(!changedQuote || !activePayment(d.id, "deposit"), 409, "Aktif ön ödeme varken teklif değiştirilemez.");
     q(`UPDATE field_deals SET
-      customer_name=?, contact_name=?, phone=?, email=?, sector=?, target_kind=?, brief=?, brand_colors=?,
+      customer_name=?, contact_name=?, phone=?, email=?, sector=?, target_kind=?, template_id=?, brief=?, brand_colors=?,
+      scope_text=?, exclusions_text=?, open_questions=?, delivery_date=?, revision_limit=?,
       stage=?, package_id=?, package_title=?, list_price=?, discount_pct=?, discount_status=?, discount_requested_pct=?,
       net_price=?, vat_amount=?, total_amount=?, deposit_pct=?, deposit_amount=?, balance_amount=?, updated=?
       WHERE id=?`).run(
-      customerName, contactName, phone, email, sector, targetKind, brief, brandColors,
+      customerName, contactName, phone, email, sector, targetKind, templateId, brief, brandColors,
+      scopeText, exclusionsText, openQuestions, deliveryDate, revisionLimit,
       stage, packageId, packageTitle, fin.listPrice, discountPct, discountStatus, discountRequestedPct,
       fin.netPrice, fin.vatAmount, fin.totalAmount, fin.depositPct, fin.depositAmount,
       Math.max(0, fin.totalAmount - (d.deposit_paid || 0) - (d.balance_paid || 0)), nowSql(), d.id
     );
     if (changedQuote) {
       q("UPDATE field_quote_review SET revision=revision+1, accepted_key=NULL, approved_key=NULL, approved_by=NULL, approved_at=NULL, costs_json=NULL WHERE deal_id=?").run(d.id);
-      addEvent(d.id, d.rep_id, user, "quote_revised", `Teklif v${review.revision + 1} kaydedildi.`);
+      addEvent(d.id, d.rep_id, user, "quote_revised", `Teklif v${review.revision + 1} kaydedildi; önceki onay/QR geçersiz oldu.`);
     }
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   }));
 
-  // Canlı Dot Saha Asistanı + Anlık Demo Üretimi / Güncellemesi (Müşteri + Saha Temsilcisi + Merkez Senkron)
+  // Canlı Dot Saha Asistanı + Aynı Taslakta Revizyon Üretimi (Bütçe & Model Yönetişimli)
   route("POST", "/api/field/deals/:id/dot", async ({ user, params, body }) => {
     const rep = requireFieldAccess(user);
     const d = ownDeal(user, params.id);
     const text = clip(body.message, 3000);
     need(text.length >= 2, 400, "Dot için kısa bir istek veya müşteri notu yazın.");
+    if (body.source === "voice") {
+      need(d.voice_consent === "granted", 403, "Sesli görüşme için müşterinin açık onayı kaydedilmeli; onay yoksa elle not veya yazı kullanın.");
+    }
     const customerMode = !!body.customerMode;
-    const wantDemo = body.generateDemo === true || /\b(demo|tasarla|tasarım|oluştur|göster|ekle|değiştir|renk|sayfa|uygulama)\b/i.test(text);
+    const fallbackMode = ["compact", "ready_template"].includes(body.fallbackMode) ? body.fallbackMode : null;
+    const wantDemo = body.generateDemo === true || !!fallbackMode || /\b(demo|tasarla|tasarım|oluştur|göster|ekle|değiştir|renk|sayfa|uygulama|menü|şablon|kahve)\b/i.test(text);
+    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId)
+      ? body.templateId
+      : (d.template_id || findDemoTemplate(`${d.customer_name} ${d.brief} ${text}`, d.sector).id);
 
-    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
-      .run(d.id, d.rep_id, customerMode ? "customer" : "rep", "shared", text);
+    const isPaidTier = d.deposit_paid >= d.deposit_amount && d.deposit_amount > 0;
+    const tier = isPaidTier ? "paid_dev" : (d.demo_exception_status === "approved" ? "exception_demo" : "free_demo");
+    const policy = DEFAULT_MODEL_POLICY[tier];
+    const requestedModel = clip(body.model, 60);
+    if (requestedModel && !policy.allowedModels.includes(requestedModel)) {
+      need(false, 403, `Seçilen model (${requestedModel}) bu iş aşaması (${policy.tierLabel}) için izinli değil. İzinli modeller: ${policy.allowedModels.join(", ")}`);
+    }
+
+    const budgetCap = effectiveDemoBudget(d);
+    const spent = Number(d.demo_spent_kurus) || 0;
+    const opsCount = Number(d.demo_ops_count) || 0;
+    const opsLimit = Number(d.demo_ops_limit) || 5;
+    const paidCap = Number(d.paid_ai_budget_kurus) || policy.maxCostKurus;
+    const paidSpent = Number(d.paid_ai_spent_kurus) || 0;
+
+    let budgetReached = false;
+    let budgetFallback = false;
+    let estCostKurus = wantDemo ? (fallbackMode ? 0 : policy.estCostKurus) : 50;
+
+    if (wantDemo && !isPaidTier && !fallbackMode && (spent + estCostKurus > budgetCap || opsCount >= opsLimit)) {
+      budgetReached = true;
+      budgetFallback = true;
+      estCostKurus = 0;
+    } else if (wantDemo && isPaidTier && paidSpent + estCostKurus > paidCap) {
+      budgetReached = true;
+      budgetFallback = true;
+      estCostKurus = 0;
+    }
+
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+      .run(d.id, d.rep_id, customerMode ? "customer" : "rep", "shared", text, JSON.stringify({ source: body.source || "text" }));
+
+    let prevAdditions = [];
+    try { prevAdditions = JSON.parse(d.demo_additions_json || "[]"); } catch {}
+    const nextAdditions = wantDemo ? [...prevAdditions.filter((x) => x !== text), text].slice(-12) : prevAdditions;
 
     const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
     const kindLabel = TARGET_KINDS[d.target_kind] || d.target_kind;
     let reply = "";
     let demoHtml = null;
+    let modelUsed = requestedModel || policy.defaultModel;
+    let toolsUsed = ["template_renderer", "visual_library"];
+    let rationale = policy.rationale;
+    let actualCostKurus = estCostKurus;
 
-    if (!reviewRow(d.id) && aiReady() && typeof chat === "function") {
+    if (budgetFallback || fallbackMode) {
+      modelUsed = "dot-local-template";
+      toolsUsed = fallbackMode === "compact" ? ["template_renderer", "scope_compact"] : ["template_renderer", "visual_library"];
+      actualCostKurus = 0;
+      rationale = fallbackMode === "compact"
+        ? "Demo bütçesini korumak için kapsam küçültülerek yerel hazır şablonda revizyon üretildi (0 ₺ ek AI maliyeti)."
+        : "Ücretsiz demo bütçe sınırına ulaşıldı; müşteri akışını kesmeden yerel hazır demoya dönüldü (isteğe bağlı merkez istisnası iletilebilir).";
+    } else if (!reviewRow(d.id) && aiReady() && typeof chat === "function" && modelUsed !== "dot-local-template") {
       try {
         if (wantDemo) {
           const prompt = [
             `Sen Dot'sun — Gitmapp'in saha müşteri sunum ve canlı tasarım asistanısın.`,
             `İşletme: ${d.customer_name} | Sektör: ${sectorLabel} | Hedef: ${kindLabel} | Marka rengi: ${d.brand_colors}`,
-            `Önceki özet: ${d.brief || "-"}`,
+            `Mevcut taslak kimliği: ${d.draft_id || "DRF-" + d.id} | Önceki özet: ${d.brief || "-"}`,
             `Müşterinin yeni isteği: ${text}`,
             `SADECE iki bölümden oluşan temiz bir yanıt üret:`,
             `1) İlk satırda "OZET:" ile başlayan en fazla 2 cümlelik net, kibar Türkçe açıklama.`,
@@ -813,7 +1441,8 @@ export function registerFieldSales({
           const raw = String(out?.text || "");
           demoHtml = extractDemoHtml(raw);
           const m = raw.match(/OZET:\s*([^\n`]+)/i);
-          reply = m ? m[1].trim() : `${d.customer_name} için canlı demo isteğinize göre güncellendi. Sağ ekranda hemen deneyebilirsiniz.`;
+          reply = m ? m[1].trim() : `${d.customer_name} taslağı isteğinize göre güncellendi.`;
+          toolsUsed = [...policy.allowedTools];
         } else {
           const history = q("SELECT sender_role, text FROM field_messages WHERE deal_id=? AND visibility='shared' ORDER BY id DESC LIMIT 8").all(d.id).reverse();
           const msgs = [
@@ -824,50 +1453,211 @@ export function registerFieldSales({
             ...history.map((m) => ({ role: m.sender_role === "dot" ? "assistant" : "user", content: m.text })),
           ];
           const out = await chat(msgs, 700);
-          reply = clip(out?.text, 1800) || "İsteği not aldım; isterseniz hemen canlı demoya yansıtayım.";
+          reply = clip(out?.text, 1800) || "İsteği not aldım; isterseniz hemen aynı taslakta canlı demoya yansıtayım.";
         }
       } catch {
-        // Yapay zekâ geçici erişilemezse saha görüşmesi asla kesilmez: anlık sentetik demo devralır
+        modelUsed = "dot-local-template";
+        actualCostKurus = 0;
+        rationale = "Yapay zekâ geçici erişilemez olduğu için görüşme kesilmeden yerel şablon motoru devraldı.";
       }
-    }
-
-    if (wantDemo && !demoHtml) {
-      demoHtml = buildInstantFieldDemo(d, (d.brief ? d.brief + " · " : "") + text);
-      if (!reply) reply = `${d.customer_name} için interaktif canlı demo hazırlandı (“${text.slice(0, 70)}”). Ekranda doğrudan deneyebilir, değişiklik isterseniz hemen söyleyebilirsiniz.`;
-    } else if (!reply) {
-      reply = `${d.customer_name} için notunuzu aldım. “Canlı Demo Üret” düğmesine dokunarak bu isteği saniyeler içinde interaktif önizlemeye dönüştürebilirsiniz.`;
+    } else if (wantDemo) {
+      modelUsed = "dot-local-template";
+      toolsUsed = ["template_renderer", "visual_library", "menu_merge"];
+      actualCostKurus = isPaidTier ? Math.min(250, paidCap - paidSpent) : Math.min(300, Math.max(0, budgetCap - spent));
+      rationale = `Ücretsiz demo aşaması için düşük maliyetli yerel şablon motoru (${templateId}) seçildi; aynı taslakta revizyon üretildi.`;
     }
 
     let demoVersion = d.demo_version || 0;
+    const nextVersion = demoVersion + 1;
+    if (wantDemo && !demoHtml) {
+      const rendered = renderFieldTemplateDemo(
+        { ...d, template_id: templateId },
+        templateId,
+        { prompt: text, additions: nextAdditions, brandColor: d.brand_colors, compact: fallbackMode === "compact", version: nextVersion }
+      );
+      demoHtml = rendered.html;
+      if (!reply) {
+        reply = budgetFallback
+          ? `${d.customer_name} taslağı v${nextVersion} hazır şablon yedeğiyle güncellendi (demo limiti korundu). İstersen kapsamı küçültebilir veya merkeze istisna talebi iletebilirsin.`
+          : `${d.customer_name} aynı taslakta (v${nextVersion}) güncellendi (“${text.slice(0, 70)}”). Önizlemeden hemen deneyebilirsin.`;
+      }
+    } else if (!reply) {
+      reply = `${d.customer_name} için notunuzu aldım. “Aynı Taslağa Uygula” ile bu isteği saniyeler içinde canlı önizlemeye yansıtabilirsin.`;
+    }
+
+    const now = nowSql();
+    const draftId = d.draft_id || `DRF-${d.id}`;
+    const sessionId = d.session_id || `SES-${d.id}`;
+    let revisionId = null;
+
     if (demoHtml) {
-      demoVersion += 1;
+      demoVersion = nextVersion;
+      revisionId = "REV-" + rid(6).toUpperCase();
       const nextStage = d.stage === "kesif" ? "demo" : d.stage;
-      q("UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, stage=?, brief=CASE WHEN brief='' THEN ? ELSE brief END, updated=? WHERE id=?")
-        .run(demoHtml, `${d.customer_name} · Demo v${demoVersion}`, demoVersion, nextStage, text.slice(0, 500), nowSql(), d.id);
-      addEvent(d.id, d.rep_id, user, "demo_generated", `Canlı Dot demosu üretildi (v${demoVersion}) · ${d.customer_name}`);
-      try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, nowSql(), nowSql(), rep.user_id); } catch {}
+      const newDemoSpent = isPaidTier ? spent : spent + actualCostKurus;
+      const newPaidSpent = isPaidTier ? paidSpent + actualCostKurus : paidSpent;
+      const newOpsCount = isPaidTier ? opsCount : opsCount + (budgetFallback || fallbackMode ? 0 : 1);
+      q(`UPDATE field_deals SET
+          demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
+          demo_additions_json=?, demo_spent_kurus=?, demo_ops_count=?, paid_ai_spent_kurus=?,
+          first_demo_at=COALESCE(first_demo_at, ?),
+          stage=?, brief=CASE WHEN brief='' THEN ? ELSE brief END, updated=?
+         WHERE id=?`).run(
+        demoHtml, `${d.customer_name} · Demo v${demoVersion}`, demoVersion, templateId,
+        JSON.stringify(nextAdditions), newDemoSpent, newOpsCount, newPaidSpent,
+        now, nextStage, text.slice(0, 500), now, d.id
+      );
+      q(`INSERT INTO field_demo_revisions(
+          id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+          model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        revisionId, d.id, draftId, sessionId, demoVersion, templateId, text, reply,
+        modelUsed, JSON.stringify(toolsUsed), rationale, estCostKurus, actualCostKurus,
+        tier, user.id, isAdmin(user) ? "admin" : "rep", demoHtml, now
+      );
+      addEvent(d.id, d.rep_id, user, "demo_generated", `Aynı taslakta demo v${demoVersion} üretildi (${modelUsed}) · ${d.customer_name}`);
+      try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, rep.user_id); } catch {}
     } else {
       touchDeal(d.id);
     }
 
     q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
-      .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({ demoUpdated: !!demoHtml, demoVersion }));
+      .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({
+        demoUpdated: !!demoHtml, demoVersion, revisionId, draftId, modelUsed, budgetReached, budgetFallback,
+      }));
 
-    return { reply, demoUpdated: !!demoHtml, demoVersion, deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+    return {
+      reply,
+      demoUpdated: !!demoHtml,
+      demoVersion,
+      revisionId,
+      draftId,
+      modelUsed,
+      rationale,
+      budgetReached,
+      budgetFallback,
+      fallbackOptions: budgetReached ? ["compact", "ready_template", "request_exception"] : [],
+      deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
+    };
   });
 
-  // Manuel anlık demo / şablon kaydetme
-  route("POST", "/api/field/deals/:id/demo", ({ user, params, body }) => {
+  // Pahalı demo istisnası talebi (müşteri akışını durdurmadan merkeze iletilir)
+  route("POST", "/api/field/deals/:id/demo-exception", ({ user, params, body }) => tx(() => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
-    const html = typeof body.html === "string" && body.html.trim().length > 40 ? body.html.slice(0, 350000) : buildInstantFieldDemo(d, clip(body.note, 400));
-    const demoVersion = (d.demo_version || 0) + 1;
-    const nextStage = d.stage === "kesif" ? "demo" : d.stage;
-    q("UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, stage=?, updated=? WHERE id=?")
-      .run(html, clip(body.title, 120) || `${d.customer_name} · Demo v${demoVersion}`, demoVersion, nextStage, nowSql(), d.id);
-    addEvent(d.id, d.rep_id, user, "demo_saved", `Demo v${demoVersion} kaydedildi · ${d.customer_name}`);
+    const reason = clip(body.reason, 400);
+    need(reason.length >= 4, 400, "İstisna talebi için kısa bir gerekçe yazın.");
+    const requestedExtra = clampInt(body.requestedExtraKurus ?? 2000, 500, 5000, 2000);
+    q("UPDATE field_deals SET demo_exception_status='pending', demo_exception_reason=?, demo_exception_extra_kurus=?, updated=? WHERE id=?")
+      .run(reason, requestedExtra, nowSql(), d.id);
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+      .run(d.id, d.rep_id, "rep", "internal", `Pahalı demo bütçe istisnası (+${tl(requestedExtra)}) merkeze iletildi: ${reason}`);
+    addEvent(d.id, d.rep_id, user, "demo_exception_requested", `Pahalı demo istisnası istendi (+${tl(requestedExtra)})`);
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
-  });
+  }));
+
+  // Manuel anlık demo / hazır şablon uygulama (aynı taslak üzerinde yeni sürüm)
+  route("POST", "/api/field/deals/:id/demo", ({ user, params, body }) => tx(() => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId) ? body.templateId : (d.template_id || "kafe-qr-menu");
+    const note = clip(body.note, 400);
+    const demoVersion = (d.demo_version || 0) + 1;
+    let prevAdditions = [];
+    try { prevAdditions = JSON.parse(d.demo_additions_json || "[]"); } catch {}
+    const nextAdditions = note ? [...prevAdditions, note].slice(-12) : prevAdditions;
+    const html = typeof body.html === "string" && body.html.trim().length > 40
+      ? body.html.slice(0, 350000)
+      : renderFieldTemplateDemo({ ...d, template_id: templateId }, templateId, {
+        prompt: note, additions: nextAdditions, brandColor: d.brand_colors, compact: !!body.compact, version: demoVersion,
+      }).html;
+    const nextStage = d.stage === "kesif" ? "demo" : d.stage;
+    const now = nowSql();
+    const draftId = d.draft_id || `DRF-${d.id}`;
+    const sessionId = d.session_id || `SES-${d.id}`;
+    const revId = "REV-" + rid(6).toUpperCase();
+    q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
+        demo_additions_json=?, first_demo_at=COALESCE(first_demo_at, ?), stage=?, updated=? WHERE id=?`)
+      .run(html, clip(body.title, 120) || `${d.customer_name} · Demo v${demoVersion}`, demoVersion, templateId,
+        JSON.stringify(nextAdditions), now, nextStage, now, d.id);
+    q(`INSERT INTO field_demo_revisions(
+        id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+        model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      revId, d.id, draftId, sessionId, demoVersion, templateId, note || "Hazır şablon açıldı",
+      `Hazır şablon (${templateId}) ile demo v${demoVersion} kaydedildi.`,
+      "dot-local-template", JSON.stringify(["template_renderer", "visual_library"]),
+      "Çevrimdışı uyumlu hazır şablon seçildi (0 ₺ ek AI maliyeti).", 0, 0, "free_demo",
+      user.id, isAdmin(user) ? "admin" : "rep", html, now
+    );
+    addEvent(d.id, d.rep_id, user, "demo_saved", `Demo v${demoVersion} (${templateId}) kaydedildi · ${d.customer_name}`);
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+  }));
+
+  // İzinli canlı ekran paylaşımı / canlı dinleme oturumu (varsayılan kapalı, ayrı oturum, kim ne zaman katıldı kayıtlı)
+  function handleAssistAction(d, actor, body) {
+    const kind = body.kind === "live_listen" ? "live_listen" : "screen_share";
+    const action = clip(body.action, 24) || "request";
+    const now = nowSql();
+    const sessionId = d.session_id || `SES-${d.id}`;
+    const teamId = d.team_id || "istanbul-anadolu";
+    const actorName = actor.name || actor.email || actor.code || "Kullanıcı";
+
+    if (action === "request") {
+      const id = "AST-" + rid(6).toUpperCase();
+      const repConsented = actor.isRep ? (body.repConsented ? 1 : 0) : 0;
+      const custConsented = actor.isRep ? (body.customerConsented ? 1 : 0) : 0;
+      const status = (repConsented && custConsented) ? "active" : "requested";
+      q(`INSERT INTO field_assist_sessions(
+          id, deal_id, session_id, team_id, kind, status, requested_by, requested_by_name,
+          rep_consented, customer_consented, joined_by, joined_by_name, joined_at, note, created
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        id, d.id, sessionId, teamId, kind, status, actor.userId, actorName,
+        repConsented, custConsented,
+        status === "active" ? actor.userId : null,
+        status === "active" ? actorName : "",
+        status === "active" ? now : null,
+        clip(body.note, 200), now
+      );
+      addEvent(d.id, d.rep_id, actor.user, "assist_" + action,
+        `${kind === "screen_share" ? "Canlı ekran paylaşımı" : "Canlı dinleme"} istendi (${actorName}) · Durum: ${status === "active" ? "izinli aktif" : "onay bekliyor"}`);
+      return q("SELECT * FROM field_assist_sessions WHERE id=?").get(id);
+    }
+
+    const row = body.assistId
+      ? q("SELECT * FROM field_assist_sessions WHERE id=? AND deal_id=?").get(clip(body.assistId, 40), d.id)
+      : q("SELECT * FROM field_assist_sessions WHERE deal_id=? AND kind=? AND status IN ('requested','active') ORDER BY created DESC LIMIT 1").get(d.id, kind);
+    need(row, 404, "İlgili canlı destek oturumu bulunamadı.");
+
+    if (action === "consent") {
+      need(actor.isRep, 403, "Temsilci ve müşteri iznini yalnız görüşmedeki saha temsilcisi kaydedebilir.");
+      const repC = body.repConsented !== undefined ? (body.repConsented ? 1 : 0) : row.rep_consented;
+      const custC = body.customerConsented !== undefined ? (body.customerConsented ? 1 : 0) : row.customer_consented;
+      const nextStatus = (repC && custC) ? "active" : "requested";
+      q("UPDATE field_assist_sessions SET rep_consented=?, customer_consented=?, status=? WHERE id=?").run(repC, custC, nextStatus, row.id);
+      addEvent(d.id, d.rep_id, actor.user, "assist_consent",
+        `${row.kind === "screen_share" ? "Ekran paylaşımı" : "Canlı dinleme"} izinleri güncellendi (temsilci:${repC ? "evet" : "hayır"}, müşteri:${custC ? "evet" : "hayır"}).`);
+    } else if (action === "join") {
+      need(row.rep_consented === 1 && row.customer_consented === 1, 409, "İlgili kişilerin (temsilci ve müşteri) izni olmadan canlı oturuma katılınamaz.");
+      q("UPDATE field_assist_sessions SET status='active', joined_by=?, joined_by_name=?, joined_at=? WHERE id=?")
+        .run(actor.userId, actorName, now, row.id);
+      addEvent(d.id, d.rep_id, actor.user, "assist_joined",
+        `${actorName} izinli ${row.kind === "screen_share" ? "canlı ekran paylaşımına" : "canlı dinlemeye"} katıldı (${now}).`);
+    } else if (action === "decline" || action === "end") {
+      const nextStatus = action === "decline" ? "declined" : "ended";
+      q("UPDATE field_assist_sessions SET status=?, ended_at=? WHERE id=?").run(nextStatus, now, row.id);
+      addEvent(d.id, d.rep_id, actor.user, "assist_" + nextStatus,
+        `${row.kind === "screen_share" ? "Canlı ekran paylaşımı" : "Canlı dinleme"} ${action === "decline" ? "reddedildi" : "kapatıldı"} (${actorName}).`);
+    }
+    return q("SELECT * FROM field_assist_sessions WHERE id=?").get(row.id);
+  }
+
+  route("POST", "/api/field/deals/:id/assist", ({ user, params, body }) => tx(() => {
+    const rep = requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const assist = handleAssistAction(d, { user, userId: user.id, name: rep.name || user.name || rep.code, code: rep.code, isRep: true }, body);
+    return { assist, deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
+  }));
 
   // İki Aşamalı QR Ödeme Oluşturma (deposit: Ön Ödeme | balance: Teslim Sonrası Bakiye)
   route("POST", "/api/field/deals/:id/qr", ({ user, params, body }) => tx(() => {
@@ -1043,15 +1833,20 @@ export function registerFieldSales({
     return { serverTime: nowSql(), latestEventId, events, deal };
   });
 
-  // ==================== MERKEZ KOMUTA UÇ NOKTALARI (/api/admin/field/*) ====================
+  // ==================== KONTROL MERKEZİ ORTAK İŞLEYİCİLERİ ====================
 
-  route("GET", "/api/admin/field/overview", () => {
+  function buildControlOverview({ teamFilter = "", repFilter = "", stageFilter = "", dateFrom = "", dateTo = "" } = {}) {
     const settings = readSettings();
-    const reps = q(`SELECT r.*, u.email, u.name FROM field_reps r JOIN users u ON u.id=r.user_id ORDER BY r.active DESC, r.code ASC`).all().map((r) => {
+    const rawReps = q(`SELECT r.*, u.email, u.name FROM field_reps r JOIN users u ON u.id=r.user_id ORDER BY r.active DESC, r.code ASC`).all()
+      .filter((r) => !teamFilter || (r.team_id || "istanbul-anadolu") === teamFilter);
+
+    const reps = rawReps.map((r) => {
       const deals = q("SELECT stage, total_amount, deposit_paid, balance_paid, demo_version FROM field_deals WHERE rep_id=? AND stage!='iptal'").all(r.user_id);
       const activeDeal = r.active_deal_id ? q("SELECT id, customer_name, stage FROM field_deals WHERE id=?").get(r.active_deal_id) : null;
       return {
         userId: r.user_id, code: r.code, name: r.name || "", email: r.email, territory: r.territory,
+        teamId: r.team_id || "istanbul-anadolu", role: r.role || "rep",
+        monthlySalaryKurus: Number(r.monthly_salary_kurus) || 0,
         maxDiscountPct: r.max_discount_pct, commissionPct: r.commission_pct, dailyDemoLimit: r.daily_demo_limit,
         active: !!r.active, status: r.status, statusLabel: REP_STATUSES[r.status] || r.status, lastSeen: r.last_seen,
         activeDeal: activeDeal ? { id: activeDeal.id, customerName: activeDeal.customer_name, stage: activeDeal.stage, stageLabel: FIELD_STAGES[activeDeal.stage] || activeDeal.stage } : null,
@@ -1062,30 +1857,193 @@ export function registerFieldSales({
       };
     });
 
-    const deals = q("SELECT * FROM field_deals ORDER BY updated DESC LIMIT 200").all().map(dealSummary);
-    const pendingPayments = q(`SELECT p.*, d.customer_name, d.rep_id FROM field_payments p JOIN field_deals d ON d.id=p.deal_id WHERE p.status IN ('pending','notified') ORDER BY (p.status='notified') DESC, p.created DESC LIMIT 60`)
-      .all().map((p) => ({ ...paymentView(p, false), customerName: p.customer_name, repId: p.rep_id }));
-    const pendingDiscounts = deals.filter((d) => d.discountStatus === "pending");
-    const pendingQuotes = q(`SELECT d.id, d.customer_name AS customerName, d.net_price AS netPrice, r.revision
+    const allDealRows = q("SELECT * FROM field_deals ORDER BY updated DESC LIMIT 300").all()
+      .filter((d) => !teamFilter || (d.team_id || "istanbul-anadolu") === teamFilter);
+
+    const filteredRows = allDealRows.filter((d) => {
+      if (repFilter && d.rep_id !== repFilter) return false;
+      if (stageFilter && d.stage !== stageFilter) return false;
+      if (dateFrom && String(d.created || "").slice(0, 10) < dateFrom) return false;
+      if (dateTo && String(d.created || "").slice(0, 10) > dateTo) return false;
+      return true;
+    });
+
+    const deals = filteredRows.map((d) => dealSummary(d, { showCosts: true }));
+    const dealIdSet = new Set(allDealRows.map((d) => d.id));
+
+    const pendingPayments = q(`SELECT p.*, d.customer_name, d.rep_id, d.team_id FROM field_payments p JOIN field_deals d ON d.id=p.deal_id WHERE p.status IN ('pending','notified') ORDER BY (p.status='notified') DESC, p.created DESC LIMIT 60`)
+      .all()
+      .filter((p) => !teamFilter || (p.team_id || "istanbul-anadolu") === teamFilter)
+      .map((p) => ({ ...paymentView(p, false), customerName: p.customer_name, repId: p.rep_id, teamId: p.team_id || "istanbul-anadolu" }));
+
+    const allSummaries = allDealRows.map((d) => dealSummary(d, { showCosts: true }));
+    const pendingDiscounts = allSummaries.filter((d) => d.discountStatus === "pending");
+    const pendingExceptions = allSummaries.filter((d) => d.demoExceptionStatus === "pending");
+    const pendingQuotes = q(`SELECT d.id, d.customer_name AS customerName, d.net_price AS netPrice, d.team_id AS teamId, d.rep_id AS repId, r.revision
       FROM field_quote_review r JOIN field_deals d ON d.id=r.deal_id
       WHERE d.stage!='iptal' AND r.accepted_key IS NOT NULL AND r.approved_key IS NULL
-      ORDER BY d.updated DESC LIMIT 60`).all();
-    const recentEvents = q("SELECT id, deal_id, rep_id, actor_role, kind, summary, created FROM field_events ORDER BY id DESC LIMIT 40").all();
+      ORDER BY d.updated DESC LIMIT 60`).all()
+      .filter((x) => !teamFilter || (x.teamId || "istanbul-anadolu") === teamFilter);
 
-    const activeDeals = deals.filter((d) => d.stage !== "iptal");
+    const recentEvents = q("SELECT id, deal_id, rep_id, actor_role, kind, summary, session_id, team_id, created FROM field_events ORDER BY id DESC LIMIT 60").all()
+      .filter((ev) => !teamFilter || !ev.team_id || ev.team_id === teamFilter || (ev.deal_id && dealIdSet.has(ev.deal_id)))
+      .slice(0, 40);
+
+    const activeDeals = allSummaries.filter((d) => !["iptal", "kayip", "tamamlandi"].includes(d.stage));
     const totals = {
       repsActive: reps.filter((r) => r.active).length,
       repsMax: settings.maxReps,
       repsOnline: reps.filter((r) => r.active && r.status !== "cevrimdisi").length,
-      totalDeals: activeDeals.length,
-      demosCreated: activeDeals.filter((d) => d.hasDemo).length,
-      depositsCollected: activeDeals.reduce((s, d) => s + (d.depositPaid || 0), 0),
-      balancesCollected: activeDeals.reduce((s, d) => s + (d.balancePaid || 0), 0),
-      pendingBalanceTotal: activeDeals.filter((d) => d.stage !== "tamamlandi").reduce((s, d) => s + (d.balanceAmount || 0), 0),
-      approvalsWaiting: pendingQuotes.length + pendingDiscounts.length + pendingPayments.filter((p) => p.status === "notified").length,
+      totalDeals: allSummaries.filter((d) => d.stage !== "iptal").length,
+      activeMeetings: activeDeals.filter((d) => ["kesif", "demo", "teklif"].includes(d.stage)).length,
+      demoPreparing: activeDeals.filter((d) => d.stage === "demo" || d.demoState === "processing").length,
+      demosCreated: allSummaries.filter((d) => d.stage !== "iptal" && d.hasDemo).length,
+      awaitingDeposit: activeDeals.filter((d) => d.depositPaid < d.depositAmount && (d.stage === "teklif" || d.pendingPayments > 0)).length,
+      followupsOverdue: activeDeals.filter((d) => d.followupOverdue).length,
+      depositsCollected: allSummaries.reduce((s, d) => s + (d.depositPaid || 0), 0),
+      balancesCollected: allSummaries.reduce((s, d) => s + (d.balancePaid || 0), 0),
+      pendingBalanceTotal: allSummaries.filter((d) => !["tamamlandi", "iptal", "kayip"].includes(d.stage)).reduce((s, d) => s + (d.balanceAmount || 0), 0),
+      approvalsWaiting: pendingQuotes.length + pendingDiscounts.length + pendingExceptions.length + pendingPayments.filter((p) => p.status === "notified").length,
     };
 
-    return { reps, deals, pendingPayments, pendingDiscounts, pendingQuotes, recentEvents, totals, settings, stages: FIELD_STAGES, statuses: REP_STATUSES };
+    const pilotMetrics = computePilotMetrics(allDealRows, settings);
+    return {
+      reps, deals, pendingPayments, pendingDiscounts, pendingQuotes, pendingExceptions,
+      recentEvents, totals, pilotMetrics, settings, teams: settings.teams,
+      modelPolicy: DEFAULT_MODEL_POLICY, stages: FIELD_STAGES, statuses: REP_STATUSES, devMode: quoteReviewOn,
+    };
+  }
+
+  function approveQuoteInternal(d, user, body, { isSuperAdmin }) {
+    const review = reviewRow(d.id);
+    need(review && d.stage !== "iptal", 409, "Bu dosya teklif onayına açık değil.");
+    const settings = readSettings();
+    if (!isSuperAdmin && d.net_price > (settings.managerApprovalLimitKurus || 3000000)) {
+      need(false, 403, `Bu tutar (${tl(d.net_price)}) ekip yöneticisi onay sınırını (${tl(settings.managerApprovalLimitKurus)}) aşıyor; üst yönetici onayı gerekli.`);
+    }
+    const key = quoteKey(d, review);
+    need(body.key === key && review.accepted_key === key, 409, "Güncel teklif ve müşteri kabulü gerekli.");
+    if (review.approved_key === key) return dealDetail(d, { showCosts: true });
+    const input = body.costs;
+    need(input && costsKeys.every((k) => Number.isSafeInteger(input[k]) && input[k] >= 0 && input[k] <= 500000000),
+      400, "Tüm maliyet kalemleri tamsayı kuruş olarak girilmeli; bilinmeyen kalem bırakılmamalı.");
+    const costs = Object.fromEntries(costsKeys.map((k) => [k, input[k]]));
+    if (input.other !== undefined) {
+      need(Number.isSafeInteger(input.other) && input.other >= 0 && input.other <= 500000000, 400, "Diğer gider kalemi geçersiz.");
+      costs.other = input.other;
+    }
+    q("UPDATE field_quote_review SET approved_key=?, approved_by=?, approved_at=?, costs_json=? WHERE deal_id=?")
+      .run(key, user.id, nowSql(), JSON.stringify(costs), d.id);
+    addEvent(d.id, d.rep_id, user, "quote_review_approved", `Teklif v${review.revision} ${isSuperAdmin ? "merkezce" : "ekip yöneticisince"} onaylandı.`);
+    return dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true });
+  }
+
+  function decideDemoExceptionInternal(d, user, body) {
+    need(d.demo_exception_status === "pending", 409, "Bekleyen demo istisna talebi yok.");
+    const approve = !!body.approve;
+    const extra = approve ? clampInt(body.approvedExtraKurus ?? d.demo_exception_extra_kurus ?? 2000, 500, 5000, 2000) : 0;
+    const extraOps = approve ? clampInt(body.extraOps ?? 3, 1, 10, 3) : 0;
+    q(`UPDATE field_deals SET demo_exception_status=?, demo_exception_extra_kurus=?,
+        demo_ops_limit=demo_ops_limit+?, updated=? WHERE id=?`)
+      .run(approve ? "approved" : "rejected", extra, extraOps, nowSql(), d.id);
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+      .run(d.id, d.rep_id, "hq", "internal", approve
+        ? `Pahalı demo istisnası onaylandı (+${tl(extra)}, +${extraOps} üretim hakkı).`
+        : "Pahalı demo istisnası reddedildi; hazır şablon veya dar kapsamla devam edin.");
+    addEvent(d.id, d.rep_id, user, approve ? "demo_exception_approved" : "demo_exception_rejected",
+      approve ? `Demo istisnası onaylandı (+${tl(extra)})` : "Demo istisnası reddedildi");
+    return dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true });
+  }
+
+  function reassignDealInternal(d, user, targetRepId, { mgr }) {
+    const target = repRecord(String(targetRepId || ""));
+    need(target && target.active, 404, "Atanacak aktif saha temsilcisi bulunamadı.");
+    if (mgr && !mgr.isSuperAdmin) {
+      need((target.team_id || "istanbul-anadolu") === mgr.teamId, 403, "Yalnız yetkili olduğunuz ekipteki temsilciye atama yapabilirsiniz.");
+    }
+    const now = nowSql();
+    q("UPDATE field_deals SET rep_id=?, team_id=?, updated=? WHERE id=?").run(target.user_id, target.team_id || d.team_id, now, d.id);
+    if (d.prospect_id) {
+      q("UPDATE field_prospect_claims SET rep_id=?, rep_code=?, rep_name=?, team_id=?, updated=? WHERE prospect_id=?")
+        .run(target.user_id, target.code, target.name || target.code, target.team_id || d.team_id, now, d.prospect_id);
+    }
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+      .run(d.id, target.user_id, "hq", "internal", `Görüşme ${target.code} (${target.name || target.email}) temsilcisine atandı.`);
+    addEvent(d.id, target.user_id, user, "deal_reassigned", `Görüşme atandı: ${d.customer_name} → ${target.code}`);
+    return dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true });
+  }
+
+  // ==================== EKİP YÖNETİCİSİ UÇ NOKTALARI (/api/field/team/*) ====================
+
+  route("GET", "/api/field/team/overview", ({ user, url }) => {
+    const mgr = requireTeamManager(user);
+    const requestedTeam = clip(url.searchParams.get("teamId"), 60);
+    if (!mgr.isSuperAdmin && requestedTeam && requestedTeam !== mgr.teamId) {
+      need(false, 403, "Başka ekibin oturumlarına erişim yetkiniz yok.");
+    }
+    return buildControlOverview({
+      teamFilter: mgr.isSuperAdmin ? requestedTeam : mgr.teamId,
+      repFilter: clip(url.searchParams.get("repId"), 60),
+      stageFilter: clip(url.searchParams.get("stage"), 40),
+      dateFrom: clip(url.searchParams.get("dateFrom"), 20),
+      dateTo: clip(url.searchParams.get("dateTo"), 20),
+    });
+  });
+
+  route("GET", "/api/field/team/deals/:id", ({ user, params }) => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    return { deal: dealDetail(d, { showCosts: true }) };
+  });
+
+  route("POST", "/api/field/team/deals/:id/quote-approve", ({ user, params, body }) => tx(() => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    return { deal: approveQuoteInternal(d, user, body, { isSuperAdmin: mgr.isSuperAdmin }) };
+  }));
+
+  route("POST", "/api/field/team/deals/:id/demo-exception", ({ user, params, body }) => tx(() => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    return { deal: decideDemoExceptionInternal(d, user, body) };
+  }));
+
+  route("POST", "/api/field/team/deals/:id/assign", ({ user, params, body }) => tx(() => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    return { deal: reassignDealInternal(d, user, body.repId, { mgr }) };
+  }));
+
+  route("POST", "/api/field/team/deals/:id/message", ({ user, params, body }) => tx(() => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    const text = clip(body.text, 2000);
+    need(text.length >= 2, 400, "Mesaj boş olamaz.");
+    const visibility = body.visibility === "shared" ? "shared" : "internal";
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+      .run(d.id, d.rep_id, "hq", visibility, text);
+    touchDeal(d.id);
+    addEvent(d.id, d.rep_id, user, "hq_message", `Yönetici ${visibility === "shared" ? "müşteri ekranına" : "temsilciye"} mesaj gönderdi.`);
+    return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true }) };
+  }));
+
+  route("POST", "/api/field/team/deals/:id/assist", ({ user, params, body }) => tx(() => {
+    const mgr = requireTeamManager(user);
+    const d = teamDeal(mgr, params.id);
+    const assist = handleAssistAction(d, { user, userId: user.id, name: mgr.name, code: mgr.code, isRep: false }, body);
+    return { assist, deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true }) };
+  }));
+
+  // ==================== MERKEZ KOMUTA UÇ NOKTALARI (/api/admin/field/*) ====================
+
+  route("GET", "/api/admin/field/overview", ({ url }) => {
+    return buildControlOverview({
+      teamFilter: clip(url.searchParams.get("teamId"), 60),
+      repFilter: clip(url.searchParams.get("repId"), 60),
+      stageFilter: clip(url.searchParams.get("stage"), 40),
+      dateFrom: clip(url.searchParams.get("dateFrom"), 20),
+      dateTo: clip(url.searchParams.get("dateTo"), 20),
+    });
   });
 
   route("POST", "/api/admin/field/reps", ({ user, body }) => {
@@ -1113,17 +2071,21 @@ export function registerFieldSales({
     const seq = q("SELECT COUNT(*) n FROM field_reps").get().n + 1;
     const code = clip(body.code, 20).toUpperCase().replace(/[^A-Z0-9_-]/g, "") || `SAHA-${String(seq).padStart(2, "0")}`;
     const territory = clip(body.territory, 80);
+    const teamId = clip(body.teamId, 60).replace(/[^a-z0-9_-]/gi, "") || "istanbul-anadolu";
+    const role = body.role === "manager" ? "manager" : "rep";
+    const monthlySalaryKurus = clampInt(body.monthlySalaryKurus ?? 0, 0, 500000000, 0);
     const maxDisc = clampInt(body.maxDiscountPct ?? settings.defaultMaxDiscountPct, 0, 50, 10);
     const comm = clampInt(body.commissionPct ?? settings.defaultCommissionPct, 0, 50, 10);
     const dailyLim = clampInt(body.dailyDemoLimit ?? 30, 1, 200, 30);
 
-    q(`INSERT INTO field_reps(user_id, code, territory, max_discount_pct, commission_pct, daily_demo_limit, active, status, updated)
-       VALUES(?,?,?,?,?,?,1,'cevrimdisi',?)
-       ON CONFLICT(user_id) DO UPDATE SET territory=excluded.territory, max_discount_pct=excluded.max_discount_pct,
+    q(`INSERT INTO field_reps(user_id, code, territory, team_id, role, monthly_salary_kurus, max_discount_pct, commission_pct, daily_demo_limit, active, status, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,1,'cevrimdisi',?)
+       ON CONFLICT(user_id) DO UPDATE SET territory=excluded.territory, team_id=excluded.team_id, role=excluded.role,
+       monthly_salary_kurus=excluded.monthly_salary_kurus, max_discount_pct=excluded.max_discount_pct,
        commission_pct=excluded.commission_pct, daily_demo_limit=excluded.daily_demo_limit, active=1, updated=excluded.updated`)
-      .run(target.id, code, territory, maxDisc, comm, dailyLim, nowSql());
+      .run(target.id, code, territory, teamId, role, monthlySalaryKurus, maxDisc, comm, dailyLim, nowSql());
 
-    addEvent(null, target.id, user, "rep_created", `Saha temsilcisi yetkilendirildi: ${code} (${territory || "Genel"})`);
+    addEvent(null, target.id, user, "rep_created", `Saha personeli yetkilendirildi: ${code} (${role === "manager" ? "Ekip Yöneticisi" : "Temsilci"} · ${teamId})`, { teamId });
     coreLog(`Saha temsilcisi eklendi: ${code}`);
     return { ok: true, rep: repRecord(target.id), generatedPassword };
   });
@@ -1132,20 +2094,22 @@ export function registerFieldSales({
     const r = repRecord(params.userId);
     need(r, 404, "Saha temsilcisi bulunamadı.");
     const territory = body.territory !== undefined ? clip(body.territory, 80) : r.territory;
+    const teamId = body.teamId !== undefined ? (clip(body.teamId, 60).replace(/[^a-z0-9_-]/gi, "") || r.team_id) : (r.team_id || "istanbul-anadolu");
+    const role = body.role === "manager" ? "manager" : body.role === "rep" ? "rep" : (r.role || "rep");
+    const monthlySalaryKurus = body.monthlySalaryKurus !== undefined ? clampInt(body.monthlySalaryKurus, 0, 500000000, r.monthly_salary_kurus || 0) : (r.monthly_salary_kurus || 0);
     const maxDisc = body.maxDiscountPct !== undefined ? clampInt(body.maxDiscountPct, 0, 50, r.max_discount_pct) : r.max_discount_pct;
     const comm = body.commissionPct !== undefined ? clampInt(body.commissionPct, 0, 50, r.commission_pct) : r.commission_pct;
     const dailyLim = body.dailyDemoLimit !== undefined ? clampInt(body.dailyDemoLimit, 1, 200, r.daily_demo_limit) : r.daily_demo_limit;
     const active = body.active !== undefined ? (body.active ? 1 : 0) : r.active;
 
     tx(() => {
-      q("UPDATE field_reps SET territory=?, max_discount_pct=?, commission_pct=?, daily_demo_limit=?, active=?, status=CASE WHEN ?=0 THEN 'cevrimdisi' ELSE status END, updated=? WHERE user_id=?")
-        .run(territory, maxDisc, comm, dailyLim, active, active, nowSql(), r.user_id);
-      // Pasife alındığında iPad oturumu anında sonlandırılır
+      q("UPDATE field_reps SET territory=?, team_id=?, role=?, monthly_salary_kurus=?, max_discount_pct=?, commission_pct=?, daily_demo_limit=?, active=?, status=CASE WHEN ?=0 THEN 'cevrimdisi' ELSE status END, updated=? WHERE user_id=?")
+        .run(territory, teamId, role, monthlySalaryKurus, maxDisc, comm, dailyLim, active, active, nowSql(), r.user_id);
       if (r.active && !active) {
         q("UPDATE users SET session_version=session_version+1 WHERE id=?").run(r.user_id);
       }
     });
-    addEvent(null, r.user_id, user, active ? "rep_updated" : "rep_revoked", `${r.code} ${active ? "güncellendi" : "pasife alındı ve aktif iPad oturumu kapatıldı"}`);
+    addEvent(null, r.user_id, user, active ? "rep_updated" : "rep_revoked", `${r.code} ${active ? "güncellendi" : "pasife alındı ve aktif iPad oturumu kapatıldı"}`, { teamId });
     return { ok: true, rep: repRecord(r.user_id) };
   });
 
@@ -1174,19 +2138,110 @@ export function registerFieldSales({
     need(isAdmin(user), 403, "Bu kararı yalnız merkez yetkilisi verebilir.");
     const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
     need(d, 404, "Müşteri kaydı bulunamadı.");
-    const review = reviewRow(d.id);
-    need(review && d.stage !== "iptal", 409, "Bu dosya teklif onayına açık değil.");
-    const key = quoteKey(d, review);
-    need(body.key === key && review.accepted_key === key, 409, "Güncel teklif ve müşteri kabulü gerekli.");
-    if (review.approved_key === key) return { deal: dealDetail(d, { showCosts: true }) };
-    const input = body.costs;
-    need(input && costsKeys.every((k) => Number.isSafeInteger(input[k]) && input[k] >= 0 && input[k] <= 500000000),
-      400, "Tüm maliyet kalemleri tamsayı kuruş olarak girilmeli; bilinmeyen kalem bırakılmamalı.");
-    const costs = Object.fromEntries(costsKeys.map((k) => [k, input[k]]));
-    q("UPDATE field_quote_review SET approved_key=?, approved_by=?, approved_at=?, costs_json=? WHERE deal_id=?")
-      .run(key, user.id, nowSql(), JSON.stringify(costs), d.id);
-    addEvent(d.id, d.rep_id, user, "quote_review_approved", `Teklif v${review.revision} merkezce onaylandı.`);
-    return { deal: dealDetail(d, { showCosts: true }) };
+    return { deal: approveQuoteInternal(d, user, body, { isSuperAdmin: true }) };
+  }));
+
+  route("POST", "/api/admin/field/deals/:id/demo-exception", ({ user, params, body }) => tx(() => {
+    const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
+    need(d, 404, "Müşteri kaydı bulunamadı.");
+    return { deal: decideDemoExceptionInternal(d, user, body) };
+  }));
+
+  route("POST", "/api/admin/field/deals/:id/assign", ({ user, params, body }) => tx(() => {
+    const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
+    need(d, 404, "Müşteri kaydı bulunamadı.");
+    return { deal: reassignDealInternal(d, user, body.repId, { mgr: { isSuperAdmin: true } }) };
+  }));
+
+  route("POST", "/api/admin/field/deals/:id/assist", ({ user, params, body }) => tx(() => {
+    const d = q("SELECT * FROM field_deals WHERE id=?").get(params.id);
+    need(d, 404, "Müşteri kaydı bulunamadı.");
+    const assist = handleAssistAction(d, { user, userId: user.id, name: user.name || "Yönetici", code: "MERKEZ", isRep: false }, body);
+    return { assist, deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id), { showCosts: true }) };
+  }));
+
+  // Dev Pilot Yükleyici: 3 satışçı (2 ekip) + 10 görüşme + 10 ayrı iş akışlı demo (yalnız izole Dev ortamında)
+  route("POST", "/api/admin/field/pilot/seed", ({ user }) => tx(() => {
+    need(quoteReviewOn, 409, "Pilot örnek verisi yalnız izole Dev ortamında (GITMAPP_FIELD_QUOTE_REVIEW=1) yüklenebilir.");
+    const settings = readSettings();
+    const now = nowSql();
+    const repMap = {};
+    const credentials = [];
+
+    for (const r of PILOT_SEED_BLUEPRINT.reps) {
+      let u = q("SELECT * FROM users WHERE lower(email)=?").get(r.email);
+      let password = null;
+      if (!u) {
+        const uid = rid(12);
+        password = crypto.randomBytes(9).toString("base64url");
+        q("INSERT INTO users(id, email, name, pass, email_verified, role) VALUES(?,?,?,?,1,'saha')").run(uid, r.email, r.name, hashPw(password));
+        u = q("SELECT * FROM users WHERE id=?").get(uid);
+      }
+      q(`INSERT INTO field_reps(user_id, code, territory, team_id, role, max_discount_pct, commission_pct, daily_demo_limit, active, status, last_seen, updated)
+         VALUES(?,?,?,?,?,?,?,?,1,'gorusmede',?,?)
+         ON CONFLICT(user_id) DO UPDATE SET territory=excluded.territory, team_id=excluded.team_id, active=1, status='gorusmede', last_seen=excluded.last_seen, updated=excluded.updated`)
+        .run(u.id, r.code, r.territory, r.teamId, r.role, settings.defaultMaxDiscountPct, settings.defaultCommissionPct, 30, now, now);
+      repMap[r.key] = { ...r, userId: u.id };
+      credentials.push({ code: r.code, name: r.name, email: r.email, teamId: r.teamId, password });
+    }
+
+    const createdDeals = [];
+    for (const item of PILOT_SEED_BLUEPRINT.deals) {
+      const rep = repMap[item.repKey];
+      const prospect = DEV_FIELD_PROSPECTS.find((p) => p.id === item.prospectId);
+      const tpl = findDemoTemplate(item.templateId, prospect?.sector);
+      const existing = q("SELECT * FROM field_deals WHERE prospect_id=? AND rep_id=?").get(item.prospectId, rep.userId);
+      if (existing) { createdDeals.push(dealSummary(existing)); continue; }
+
+      const pack = settings.packs.find((p) => p.id === tpl.suggestedPackId) || settings.packs[0];
+      const fin = computeDealFinancials({ listPrice: pack?.price || 1490000, discountPct: 0, vatRate: settings.defaultVatRate, depositPct: pack?.depositPct ?? 40 });
+      const id = "FD" + rid(8).toUpperCase();
+      const sessionId = "SES-" + rid(6).toUpperCase();
+      const draftId = "DRF-" + rid(6).toUpperCase();
+      const demoHtml = tpl.render({
+        customer_name: prospect.businessName, brand_colors: prospect.brandColor, brief: item.brief, demo_version: 1,
+      }, { version: 1 });
+      q(`INSERT INTO field_deals(
+        id, rep_id, team_id, session_id, draft_id, prospect_id, template_id,
+        customer_name, contact_name, phone, email, sector, target_kind, brief, brand_colors,
+        scope_text, exclusions_text, open_questions, delivery_date, revision_limit,
+        demo_html, demo_title, demo_version, demo_state, demo_budget_kurus, demo_spent_kurus, demo_ops_count, demo_ops_limit,
+        first_demo_at, visit_cost_kurus, last_action_summary, last_action_at,
+        stage, package_id, package_title, list_price, discount_pct, discount_status, discount_requested_pct,
+        net_price, vat_rate, vat_amount, total_amount, deposit_pct, deposit_amount, balance_amount,
+        delivery_code, public_token, created, updated
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        id, rep.userId, rep.teamId, sessionId, draftId, prospect.id, tpl.id,
+        prospect.businessName, item.contactName, "", "", prospect.sector, prospect.targetKind, item.brief, prospect.brandColor,
+        tpl.defaultScope, tpl.defaultExclusions, prospect.estimatedNeeds.join(" "), "", 2,
+        demoHtml, `${prospect.businessName} · Demo v1`, 1, "ready", settings.defaultDemoBudgetKurus || 1500, 300, 1, settings.defaultDemoOpsLimit || 5,
+        now, settings.defaultVisitCostKurus || 35000, `Pilot başlangıç demosu (${tpl.title}) hazır`, now,
+        item.stage, pack?.id || "", pack?.title || "Özel Paket", fin.listPrice, 0, "none", 0,
+        fin.netPrice, fin.vatRate, fin.vatAmount, fin.totalAmount, fin.depositPct, fin.depositAmount, fin.balanceAmount,
+        String(crypto.randomInt(100000, 999999)), tok(16), now, now
+      );
+      q("INSERT INTO field_quote_review(deal_id) VALUES(?)").run(id);
+      q(`INSERT INTO field_demo_revisions(
+          id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+          model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        "REV-" + rid(6).toUpperCase(), id, draftId, sessionId, 1, tpl.id, item.brief,
+        `${prospect.businessName} için ${tpl.title} başlangıç demosu hazırlandı.`,
+        "dot-local-template", JSON.stringify(["template_renderer", "visual_library"]),
+        "Pilot ücretsiz demo için düşük maliyetli yerel şablon motoru kullanıldı.", 300, 300, "free_demo",
+        rep.userId, "rep", demoHtml, now
+      );
+      q(`INSERT INTO field_prospect_claims(prospect_id, business_name, team_id, rep_id, rep_code, rep_name, deal_id, status, claimed_at, updated)
+         VALUES(?,?,?,?,?,?,?,'active',?,?)
+         ON CONFLICT(prospect_id) DO UPDATE SET deal_id=excluded.deal_id, updated=excluded.updated`)
+        .run(prospect.id, prospect.businessName, rep.teamId, rep.userId, rep.code, rep.name, id, now, now);
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
+        .run(id, rep.userId, "dot", "shared", `${prospect.businessName} pilot oturumu hazır (${tpl.title}). Aynı taslak üzerinden değişiklik yapabilirsin.`);
+      addEvent(id, rep.userId, user, "pilot_seeded", `Pilot oturumu oluşturuldu: ${prospect.businessName} (${tpl.id})`, { sessionId, teamId: rep.teamId });
+      createdDeals.push(dealSummary(q("SELECT * FROM field_deals WHERE id=?").get(id)));
+    }
+
+    return { ok: true, reps: credentials, dealsCount: createdDeals.length, deals: createdDeals };
   }));
 
   // Önceki fırsatlar için ayrı indirim kararı.
@@ -1280,6 +2335,11 @@ export function registerFieldSales({
     if (body.defaultVatRate != null) next.defaultVatRate = clampInt(body.defaultVatRate, 0, 30, cur.defaultVatRate);
     if (body.defaultMaxDiscountPct != null) next.defaultMaxDiscountPct = clampInt(body.defaultMaxDiscountPct, 0, 50, cur.defaultMaxDiscountPct);
     if (body.defaultCommissionPct != null) next.defaultCommissionPct = clampInt(body.defaultCommissionPct, 0, 50, cur.defaultCommissionPct);
+    if (["net_price", "profit", "gross_total"].includes(body.commissionBase)) next.commissionBase = body.commissionBase;
+    if (body.defaultDemoBudgetKurus != null) next.defaultDemoBudgetKurus = clampInt(body.defaultDemoBudgetKurus, 200, 50000, cur.defaultDemoBudgetKurus);
+    if (body.defaultDemoOpsLimit != null) next.defaultDemoOpsLimit = clampInt(body.defaultDemoOpsLimit, 1, 50, cur.defaultDemoOpsLimit);
+    if (body.managerApprovalLimitKurus != null) next.managerApprovalLimitKurus = clampInt(body.managerApprovalLimitKurus, 100000, 500000000, cur.managerApprovalLimitKurus);
+    if (body.defaultVisitCostKurus != null) next.defaultVisitCostKurus = clampInt(body.defaultVisitCostKurus, 0, 50000000, cur.defaultVisitCostKurus);
     for (const k of ["companyTitle", "taxOffice", "taxNo", "companyAddress"]) {
       if (body[k] !== undefined) next[k] = clip(body[k], 200);
     }
