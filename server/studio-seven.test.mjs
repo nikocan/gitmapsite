@@ -27,6 +27,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
  assert.ok(chrome,"Set GIT8_CHROMIUM to a Chromium executable");
  const profile=await mkdtemp(resolve(tmpdir(),"studio-seven-"));
  const fixture=(await read("tools/acceptance/v6280-fixture.js")).replace("6.28.0",page.match(/const VERSION="([^"]+)"/)[1]);
+ const gate=`
+ if(new URLSearchParams(location.search).has("showcase")){
+  const fixtureFetch=window.fetch,waitForUser=new Promise(resolve=>{window.releaseGalleryUser=resolve});
+  window.fetch=async(input,options)=>{
+   if(new URL(typeof input==="string"?input:input.url,location.href).pathname==="/api/auth/me"){
+    window.galleryUserRequested=true;await waitForUser;
+   }
+   return fixtureFetch(input,options);
+  };
+ }`;
  const rootHTML=(process.env.GIT8_CDN_DIR?page.replace(/https:\/\/unpkg.com\/[^"]+\//g,"/vendor/"):page).replace(/<link[^>]+fonts\.(googleapis|gstatic)[^>]+>/g,"").replace("</head>",'<style>#qa-controls{display:none!important}</style></head>');
  const mime={".css":"text/css",".js":"application/javascript",".html":"text/html",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".png":"image/png"};
  const web=createServer(async(req,res)=>{
@@ -34,7 +44,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    const p=new URL(req.url,"http://localhost").pathname;
    const file=resolve(repo,"."+p);
    if(p!=="/"&&!file.startsWith(repo)||p==="/sw.js")throw Error();
-   const body=p==="/"?rootHTML:p==="/config.js"?fixture:p.startsWith("/vendor/")&&process.env.GIT8_CDN_DIR?await readFile(resolve(process.env.GIT8_CDN_DIR,basename(p))):await readFile(file);
+   const body=p==="/"?rootHTML:p==="/config.js"?fixture+gate:p.startsWith("/vendor/")&&process.env.GIT8_CDN_DIR?await readFile(resolve(process.env.GIT8_CDN_DIR,basename(p))):await readFile(file);
    res.writeHead(200,{"Content-Type":p==="/"?"text/html; charset=utf-8":mime[extname(file)]||"application/octet-stream"});res.end(body);
   }catch{res.writeHead(404);res.end()}
  });
@@ -121,11 +131,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   }
   if(width===1440||width===390){
    await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?showcase="+width+"#magaza"});
+   await until("location.search==='?showcase="+width+"' && window.galleryUserRequested");
+   assert.ok(await js("!!document.querySelector('[data-catalog-pending]') && !document.querySelector('.sv-gallery')"),"never open a temporary guest gallery during account recovery");
+   await js("window.releaseGalleryUser();true");
    await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
    await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
    await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
    assert.equal(await js("document.querySelector('.sv-detail').scrollWidth<=document.querySelector('.sv-detail').clientWidth+1"),true);
-   if(await js("Boolean(document.querySelector('.sv-detail .sv-play'))"))await js("document.querySelector('.sv-detail .sv-play').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-stage[data-device=show] .sv-play:enabled')");
+   await js("document.querySelector('.sv-detail[open] .sv-play').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-stage[data-device=desktop] iframe')");
    await until("document.querySelector('.sv-detail .sv-stage iframe')?.srcdoc.includes('<button')");
    await js("document.querySelector('.sv-detail .sv-back').click()");
    await until("!document.querySelector('.sv-detail[open]') && document.querySelector('[data-design=demo-kivilcim] .sv-card')");

@@ -1761,6 +1761,9 @@ function App(){
  const config=useRemoteData(apiOn?"/api/settings":null);
  useEffect(()=>{if(config.data){siteSettings=config.data;setSettingsVersion(v=>v+1)}},[config.data]);
  const auth=useAuth(apiOn);
+ // Avoid mounting a guest gallery while a saved session is still restoring.
+ // Anonymous visitors and offline catalog access must not wait on the API.
+ const catalogPending=!auth.user&&auth.phase==="checking"&&!healthError&&!!TOK.get();
  // v6.9 arka plan görevleri: çalışan varken 4 sn, yokken 30 sn'de bir; odağa dönünce ve iş başlatılınca hemen
  useEffect(()=>{if(!apiOn||!auth.user){TASKS.set({data:null,account:null,open:false});return}if(TASKS.account!==auth.user.id)TASKS.set({data:null,account:auth.user.id,open:false,stopping:{}});let t,alive=true;
   const poll=async()=>{clearTimeout(t);try{const j=await api("GET","/api/me/tasks");if(!alive)return;const prev=new Set((TASKS.data?.running||[]).map(x=>x.type+x.id));
@@ -2948,12 +2951,13 @@ function App(){
    ${view==="depo"&&html`<${DepoPage} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn}/>`}
    ${view==="figma"&&html`<${FigmaLibrary} auth=${auth} openAuth=${openAuth} toast=${toast} apiOn=${apiOn} go=${navGo}/>`}
    ${view==="tasarim-kutuphanesi"&&html`<${DesignLibrary} onUse=${useTemplate}/>`}
-   ${view==="sablonlar"&&html`<${SevenGallery} curatedOnly=${true} account=${auth.user?.id} open=${openCatalogExample} toast=${toast} go=${navGo}/><${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
+   ${catalogPending&&["sablonlar","magaza"].includes(view)&&html`<div class="blank" role="status" data-catalog-pending>Oturum hazırlanıyor…</div>`}
+   ${view==="sablonlar"&&!catalogPending&&html`<${SevenGallery} curatedOnly=${true} account=${auth.user?.id} open=${openCatalogExample} toast=${toast} go=${navGo}/><${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} account=${sessAcct} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html} project=${styleProject} onProjectTheme=${applyProjectTheme}/>`}
    ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
    ${view==="modeller"&&html`<${ModelsPage} models=${models} auth=${auth} preference=${modelPreference} go=${setView}/>`}
    ${view==="hesabim"&&html`<${Account} auth=${auth} health=${health} toast=${toast} models=${models} go=${setView}/>`}
-   ${view==="magaza"&&html`<${Store} account=${auth.user?.id} toast=${toast} onTpl=${useTemplate} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)} go=${navGo} filters=${sq} onFilters=${goStore} startTemplate=${startTemplate} onOpenExample=${openCatalogExample}/>`}
+   ${view==="magaza"&&!catalogPending&&html`<${Store} account=${auth.user?.id} toast=${toast} onTpl=${useTemplate} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)} go=${navGo} filters=${sq} onFilters=${goStore} startTemplate=${startTemplate} onOpenExample=${openCatalogExample}/>`}
    ${view==="uygulamalarim"&&html`<${ProjectsPage} page=${true} openDraft=${openDraft} newProject=${newProject} go=${navGo} onTpl=${useTemplate} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health}/>`}
    ${view==="dunya"&&(storeCat?html`<${StoreCat} cat=${storeCat} back=${()=>setStoreCat(null)} onPick=${(r,c)=>{track("app_want",{repo:r.full_name,category:c&&c.id});goWizard(r,null,c)}} onDetail=${r=>{track("app_view",{repo:r.full_name,category:storeCat&&storeCat.id});openRepo(r)}} secs=${secs} toast=${toast}/>`:html`<${StoreHome} openCat=${c=>{setStoreCat(c);window.scrollTo(0,0)}} goWizard=${goWizard}/>`)}
    ${view==="olustur"&&html`<${Wizard} key=${(pick&&pick.repo?pick.repo.full_name:"bos")+(pick&&pick.tier||"")} pick=${pick} setPick=${setPick} orders=${orders} setOrders=${setOrders} toast=${toast} go=${setView}/>`}
