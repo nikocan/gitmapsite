@@ -37,6 +37,8 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    {id:"studio-history-text",role:"assistant",channel:"text",text:"Kaydedilmiş yazılı notum.",at:1797076802000}
   ];
   window.__qaDotStateReads=0;
+  window.__qaDotOpenEvents=0;
+  addEventListener("gm:dot-open",()=>{window.__qaDotOpenEvents++});
   window.fetch=async(input,options)=>{
    const path=new URL(typeof input==="string"?input:input.url,location.href).pathname;
    if(["/api/dot/state","/api/admin/dot/state"].includes(path)){
@@ -48,7 +50,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    return original(input,options);
   };
  })();
- if(new URLSearchParams(location.search).has("showcase")){
+ if(new URLSearchParams(location.search).has("showcase")||new URLSearchParams(location.search).has("dotBootstrap")){
   const fixtureFetch=window.fetch,waitForUser=new Promise(resolve=>{window.releaseGalleryUser=resolve});
   window.fetch=async(input,options)=>{
    if(new URL(typeof input==="string"?input:input.url,location.href).pathname==="/api/auth/me"){
@@ -247,7 +249,18 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?showcase="+width+"#magaza"});
    await until("location.search==='?showcase="+width+"' && window.galleryUserRequested");
    assert.ok(await js("!!document.querySelector('[data-catalog-pending]') && !document.querySelector('.sv-gallery')"),"never open a temporary guest gallery during account recovery");
+   // The header is already interactive while auth is held. Its first click must reach the final
+   // account host, not disappear when the temporary guest host is replaced.
+   await js("document.querySelector('.gm-live-trigger').click()");
+   assert.equal(await js("window.__qaDotOpenEvents"),0,"early launch waits for session restoration at "+width);
+   assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"early launch must not mount a temporary guest panel");
    await js("window.releaseGalleryUser();true");
+   await until(voiceHistory);
+   assert.equal(await js("window.__qaDotOpenEvents"),1,"one early click opens the restored account once");
+   assert.equal(await js("document.querySelectorAll('.gm-dot-msg').length"),3);
+   assert.ok(await js("window.__qaDotStateReads")>0,"restored panel uses authenticated conversation history");
+   await js("document.querySelector('.gm-live-trigger').click()");
+   await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
    await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
    await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
    await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
@@ -266,6 +279,23 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    await until("location.search==='?templates="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card') && document.querySelector('.tpl-catalog .tp-grid')");
    assert.equal(await js("document.querySelectorAll('.sv-gallery [data-design]').length"),7);
    assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
+   assert.deepEqual(errors,[]);
+  }
+  if(width===390){
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?dotBootstrap=cancel#ana"});
+   await until("location.search==='?dotBootstrap=cancel' && window.galleryUserRequested && document.querySelector('.gm-live-trigger')");
+   await js("document.querySelector('.gm-live-trigger').click();document.querySelector('.gm-live-trigger').click()");
+   assert.equal(await js("window.__qaDotOpenEvents"),0,"a second early toggle cancels before auth completes");
+   await js("window.releaseGalleryUser();true");
+   await until("document.querySelector('.home-reference-composer') && document.querySelector('.sv-next')");
+   assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"canceled bootstrap intent must stay closed");
+   assert.equal(await js("window.__qaDotOpenEvents"),0,"session restoration must not dispatch the canceled launch");
+   assert.equal(await js("window.__qaDotStateReads"),0,"canceled launch must not load conversation history");
+   await js("document.querySelector('.gm-live-trigger').click()");
+   await until(voiceHistory);
+   assert.equal(await js("window.__qaDotOpenEvents"),1,"a new explicit click still opens after bootstrap cancellation");
+   await js("document.querySelector('.gm-live-trigger').click()");
+   await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
    assert.deepEqual(errors,[]);
   }
   if([1440,834,390].includes(width)){

@@ -761,7 +761,14 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
 // iş durmaz; sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana varsayılan model denenir. Kredi yalnız sonuçta düşer.
 async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
   if (String(out?.text || "").trim() || rt.chatOnly || rt.noRescue) return out;
-  const fallbackModel = rt.provider === "gitmapp" ? await defaultModel().catch(() => null) : null;
+  let fallbackModel = rt.provider === "gitmapp" ? await defaultModel().catch(() => null) : null;
+  // Varsayılan Sonnet tüm bütçeyi tükettiğinde aynı modeli yeniden seçmek sonuç vermiyor.
+  // Yalnız otomatik görsel üretiminde, aynı bağlantının kataloğundaki Haiku ile devam et.
+  if (rt.visualBuild && rt.provider === "gitmapp" && !rt.upstream && !rt.noFallback && !rt.noFailover &&
+      out.finish === "length" && fallbackModel === rt.model && /^claude-sonnet-/i.test(rt.model)) {
+    const models = await listModels("gitmapp", CFG.aiKey).catch(() => []);
+    fallbackModel = models.find(id => /^claude-haiku-/i.test(id)) || fallbackModel;
+  }
   const from = rt.model;
   for (const { c, why } of rescueCandidates(rt, out, { fallbackModel, base: CFG.aiBase, key: CFG.aiKey }).slice(0, 3)) {
     if (signal?.aborted) break;
@@ -1726,6 +1733,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
     },
   });
   if (!rt.reasoningEffort && agIntent.policy === "turbo") rt.reasoningEffort = agIntent.recommendedEffort;
+  rt.visualBuild = body.settings?.visualReference === true && !cur && img.parts.length > 0;
   observeStudio(rt, body.model, patch ? "patch" : "html");
   const expertise = projectExpertise(plan ? { ...body, prompt: prompt.slice(0, 3999 - Math.min(plan.length, 2600)) + "\n" + plan.slice(0, 2600) } : body, kind, !refConversion && Boolean(cur));
   const target = cur && !refConversion ? studioPlanTarget(body.planTarget) : null;

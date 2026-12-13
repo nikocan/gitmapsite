@@ -629,6 +629,11 @@ textarea.gm-dot-field{resize:vertical}
  position:fixed;z-index:430;width:76px;height:76px;min-width:76px;min-height:76px;padding:0;border:0;border-radius:50%;
  display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--spectrum-text,#eef3ff);touch-action:none
 }
+/* After a workshop import, leave the notification prompt and its close button reachable. */
+.mh-card ~ .gm-dot-orb-wrap .gm-dot-mini-orb{z-index:57}
+@media(min-width:821px){
+ .mh-card:has(~ .gm-dot-orb-wrap){right:112px}
+}
 .gm-dot-mini-orb:focus-visible{outline:2px solid var(--spectrum-focus,#80bbff);outline-offset:5px}
 .gm-dot-mini-label{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:150px;white-space:nowrap;
  font:500 11px/1.5 system-ui;padding:3px 8px;border-radius:10px;background:var(--spectrum-panel,#151f31);color:var(--spectrum-text,#eef3ff);pointer-events:none}

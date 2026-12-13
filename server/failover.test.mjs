@@ -469,3 +469,27 @@ test("v6.112.0 antigravity/neon-orchestrator Uçtan Uca: 2-fazlı Neon->Hydrogen
 });
 
 
+
+test("görsel üretiminde boş Sonnet çıktısı aynı görselle Haiku'ya aktarılır, sabit model korunur", async t => {
+  const model = "claude-sonnet-5-5", alternate = "claude-haiku-5-5";
+  const html = "<!doctype html><html><head><title>Rota</title></head><body><main><h1>Roma</h1><button>Planı aç</button></main></body></html>";
+  const primary = await fake((url, j) => {
+    if (url.endsWith("/models")) return [200, { data: [model, alternate].map(id => ({ id })) }];
+    const empty = j.model === model;
+    return [200, { choices: [{ message: { content: empty ? "" : html }, finish_reason: empty ? "length" : "stop" }], usage: { completion_tokens: empty ? 16000 : 60 } }];
+  });
+  t.after(primary.close);
+  const api = await start(t, { AI_BASE: primary.base, AI_KEY: "test", AI_MODEL: model, AI_MODELS: [model, alternate].join(",") });
+  const data = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const generate = async modelLocked => (await fetch("http://127.0.0.1:" + api.port + "/api/ai/generate", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model, modelLocked, stream: true, kind: "app", prompt: "Roma gezi ekranı oluştur", settings: { visualReference: true }, images: [{ role: "layout", data }] })
+  })).text();
+  const result = await generate(false);
+  const calls = () => primary.seen.filter(x => x.url.endsWith("/chat/completions")).map(x => x.body);
+  assert.deepEqual(calls().map(j => j.model), [model, alternate], result.slice(-600));
+  assert.ok(calls()[1].messages.some(m => Array.isArray(m.content) && m.content.some(p => p.image_url?.url === data)));
+  assert.match(result, /"html":.*Planı aç/);
+  await generate(true);
+  assert.deepEqual(calls().map(j => j.model), [model, alternate, model]);
+});

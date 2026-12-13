@@ -138,7 +138,7 @@
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/dot-audio.js?v=8.7.0"></script>
-<script src="spectrum/dot-live.js?v=8.7.0"></script>
+<script src="spectrum/dot-live.js?v=8.7.2"></script>
 <script src="spectrum/dot-spatial.js?v=7.9.0"></script>
 <script src="spectrum/dot-call.js?v=7.4.0"></script>
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
@@ -248,7 +248,8 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
 const VERSION="8.8.0";
 const CHANGELOG=[
- {v:"8.8.0",date:"2026-12-14",items:["Asistanın Web sekmesinde canlı sayfayı aç, görseli seç ve doğrudan Görsel Atölyesi’ne indir.","Atölyede görseli iyileştir, bir alanı seçip açıklama veya plan iste, mobil uygulama ya da web arayüzü oluştur."]},
+ {v:"8.8.0",date:"2026-12-14",items:["Asistanın Web sekmesinde canlı sayfayı aç, görseli seç ve doğrudan Görsel Atölyesi’ne indir.","Atölyede görseli iyileştir, üçlü görsellerde sol, orta veya sağ bölümü seçip açıklama veya plan iste, mobil uygulama ya da web arayüzü oluştur."]},
+ {v:"8.7.2",date:"2026-12-14",items:["Sayfa yenilenirken üst çubuktaki ilk asistan dokunuşu artık hesap yüklenene kadar korunur. İkinci dokunuş bekleyen isteği iptal eder; hesap değişince eski istek taşınmaz.","Canlı sesli konuşmada kullanıcının tamamlanan sözleri artık sohbet geçmişine bir kez kaydedilir. Ara tanıma metinleri son metne eklenmez; kapatırken eldeki konuşma bölümü korunur.","Sesli görüşmede sayfa bağlamı güncellemeleri sıraya alınır. Devam eden model yanıtı, araç işlemi ve ses çıkışı bitmeden bağlam gönderilmez; en son ekran bilgisi sonraki güvenli noktada aktarılır.","Ses sağlayıcısı bağlantıyı kapatırsa devam eden yedek sesli yanıt da durdurulur. Önceki görüşmenin geç olayları yeni görüşmeyi etkileyemez."]},
  {v:"8.7.1",date:"2026-12-14",items:["Geçmişinde sesli yanıt bulunan sohbetlerde asistan açılırken ekranın boşalmasına yol açan eski ikon çağrısı düzeltildi. Sesli mesajlarda ortak Aurora simgesi kullanılıyor.","Kayıtlı sesli ve yazılı sohbetle açılış, kapatıp yeniden açma ve sayfa yenileme kontrolleri eklendi."]},
  {v:"8.7.0",date:"2026-12-13",items:["Gitmapp Live yenilendi: küçük ve büyük Aurora ışık küreleri, işe göre renkler, üç boyutlu geçiş simgesi ve taşınabilir net konuşma penceresi.","Telefon tarzı Başlat, Duraklat, Devam et ve Bitir kontrolleri; açılışta kısa sesli karşılama ve kesintisiz yazılı/sesli görünüm geçişi eklendi.","Ses oturumu kapatılınca eski yanıtlar, mikrofon izinleri ve yeniden bağlantılar artık oturumu yeniden açmaz. Sessiz kalan konuşma ve mikrofon için süreli kurtarma; iPad ses engeli için görünür yeniden açma eklendi."]},
  {v:"8.6.3",date:"2026-12-13",items:["Sohbet ve Geliştir üstte aynı sırada. Tasarım’a kalem simgesinden geçebilirsin.","Üst menü iPad’in güvenli alanına uyuyor. Stüdyo’da yazı kutusunun çevresindeki keskin renk geçişi kaldırıldı."]},
@@ -2197,13 +2198,19 @@ function App(){
  const pendingDotRef=useRef(null);
  function openDot(panel="call",returnStatus=null,opts={}){
   const launchOpts=opts&&typeof opts==="object"?opts:{};
-  if(!workspaceReady){pendingDotRef.current={panel,returnStatus,opts:launchOpts};setMore(false);setSMenu(false);return}
+  if(!workspaceReady){
+   // Keep an explicit launch through initial session restore, never across a new login/logout.
+   const token=TOK.get(),pending=pendingDotRef.current;
+   pendingDotRef.current=launchOpts.toggle&&pending?.entry===auth.entry&&pending?.token===token?null:{panel,returnStatus,opts:launchOpts,entry:auth.entry,token};
+   setMore(false);setSMenu(false);return;
+  }
   pendingDotRef.current=null;
   setMore(false);
   setSMenu(false);
   setDot(null);
   dispatchEvent(new CustomEvent("gm:dot-open",{detail:{
    panel,
+   toggle:!!launchOpts.toggle,
    autoVoice:!!launchOpts.autoVoice,
    command:launchOpts.initialCommand?String(launchOpts.initialCommand).slice(0,4000):"",
    ...(launchOpts.layout?{layout:launchOpts.layout}:{}),
@@ -2216,6 +2223,7 @@ function App(){
  useEffect(()=>{
   if(!workspaceReady||!pendingDotRef.current)return;
   const req=pendingDotRef.current;pendingDotRef.current=null;
+  if(req.entry!==auth.entry||req.token!==TOK.get())return;
   openDot(req.panel,req.returnStatus,req.opts||{});
  },[workspaceReady]);
  wakeHandlersRef.current={
@@ -2562,7 +2570,7 @@ function App(){
  const dotStudio={
   importWebImage:async(file,signal)=>{
    const active=viewRef.current, session=window.__gmStudio?.dotSession;
-   const image=await prepImage(file,1600);
+   const image=await prepImage(file,2560);
    if(signal.aborted||active!==viewRef.current||session!==window.__gmStudio?.dotSession)return false;
    if(active==="studio"){
     if(!await window.__gmStudio?.acceptWorkshopImage?.(image))return false;
@@ -2929,7 +2937,7 @@ function App(){
     ${referenceHome&&html`<button class="sv-repo" title="Depo ve çalışma alanı" onClick=${()=>setTopMenuOpen(true)}><${Icon} n="github" s=${18}/>${startEnv.repo?.split("/").pop()||"GitHub"}${startEnv.repo&&html`<${Icon} n="branch" s=${15}/>${startEnv.branch||startEnv.defaultBranch}`}<${Icon} n="chevDown" s=${12}/></button>`}
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Gitmapp Asistan">
-     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label=${liveAssistant.ready?"Gitmapp Live panelini aç veya kapat":"Gitmapp Asistanı aç veya kapat"} title="Gitmapp Asistan · Gitmapp Live (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{toggle:true}}))}}>
+     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label=${liveAssistant.ready?"Gitmapp Live panelini aç veya kapat":"Gitmapp Asistanı aç veya kapat"} title="Gitmapp Asistan · Gitmapp Live (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
       <${DotAuroraOrb} state=${liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
       <span class="gm-live-label">${liveAssistant.ready?"Gitmapp Live":"Asistan"}</span>
      </button>

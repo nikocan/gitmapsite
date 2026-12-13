@@ -1,7 +1,8 @@
 /* Görsel Atölyesi: kullanıcı görsellerini yerelde düzenler; sağlayıcı işi yalnız onGenerate ile başlar. */
 (function (root) {
   "use strict";
-  const LIMIT = 1600;
+  // Maintain the original pixel budget while retaining detail on wide gallery strips.
+  const LIMIT = 2560;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, Number(n) || 0));
   function cropBox(width, height, aspect) {
     const ratio = Number(aspect) || width / height;
@@ -110,7 +111,7 @@
           const img = await loadPicture(source);
           if (id !== ticket.current || ownScope !== scope.current || !alive.current) return false;
           if (img.naturalWidth * img.naturalHeight > 40000000) throw new Error("Görsel çok büyük. 40 megapikselden küçük bir dosya seç.");
-          const scale = Math.min(1, LIMIT / Math.max(img.naturalWidth, img.naturalHeight));
+          const scale = Math.min(1, LIMIT / Math.max(img.naturalWidth, img.naturalHeight), 1600 / Math.sqrt(img.naturalWidth * img.naturalHeight));
           const c = canvas(Math.max(1, Math.round(img.naturalWidth * scale)), Math.max(1, Math.round(img.naturalHeight * scale)));
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
           let url; try { url = c.toDataURL("image/png"); } catch { throw new Error("Bu görselin sitesi düzenlemeye izin vermiyor. Görseli indirip cihazından yükle."); }
@@ -165,6 +166,12 @@
       function setAspect(value) {
         setRatio(value); setCompare(false); setTool("select");
         if (current) setSelection(cropBox(current.w, current.h, value === "free" ? current.w / current.h : Number(value)));
+      }
+      function selectPanel(index) {
+        if (!current || busy) return;
+        setTool("select"); setCompare(false); setRatio("free");
+        const x = Math.round(current.w * index / 3);
+        setSelection({ x, y:0, w:Math.round(current.w * (index + 1) / 3) - x, h:current.h });
       }
       function point(e) {
         const b = paper.current.getBoundingClientRect();
@@ -255,6 +262,13 @@
         imageList.length > 0 && h("div", { className: "iw-assets", "aria-label": "Proje görselleri" }, imageList.map((item, i) => h("button", { key: item.id || i, type: "button", onClick: () => openImage(item), disabled: !!busy, title: item.name || "Görsel", "aria-label": (item.name || "Görsel " + (i + 1)) + " düzenle" }, h("img", { src: item.thumb || item.url, alt: "", loading: "lazy" }), h("span", null, item.name || "Görsel")))),
         current && h("div", { className: "iw-toolbar", role: "toolbar", "aria-label": "Görsel araçları" },
           button("İyileştir", enhance, { icon:"sparkles", disabled:!!busy, title:"Keskinlik ve kontrastı iyileştir" }),
+          current.w >= 3 * current.h && h("label", { className:"iw-ratio" }, "Üçlü görsel",
+            h("select", { value:"", disabled:!!busy, "aria-label":"Üçlü görselden bölüm seç", onChange:e=>{
+              if(e.target.value==="all"){setSelection(null);setTool("move");return}
+              if(e.target.value!=="")selectPanel(Number(e.target.value));
+            }}, h("option",{value:"",disabled:true},"Bölüm seç"),
+              ["Sol","Orta","Sağ"].map((label,i)=>h("option",{key:i,value:i},label)),
+              h("option",{value:"all"},"Tümü"))),
           button("Alan seç", () => { setTool(tool === "select" ? "move" : "select"); setCompare(false); }, { icon: "pointer", "aria-pressed": tool === "select", disabled: !!busy }),
           h("label", { className: "iw-ratio" }, "Oran", h("select", { "aria-label": "Kırpma oranı", value: ratio, disabled: !!busy, onChange: e => setAspect(e.target.value) }, [["free", "Serbest"], ["1", "1:1"], ["0.75", "3:4"], [String(4 / 3), "4:3"], [String(9 / 16), "9:16"], [String(16 / 9), "16:9"]].map(([value, label]) => h("option", { value, key: value }, label)))),
           button("Kırp", crop, { disabled: !!busy || !usableSelection }), button("Alanı kaldır", erase, { disabled: !!busy || !usableSelection, title: "Seçili alanı saydam yapar" }),
