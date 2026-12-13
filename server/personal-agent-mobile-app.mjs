@@ -1,5 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { clipPlainText, normalizeMobileUi } from "./a2ui-catalog.mjs";
+import {
+  MOBILE_COLOR_PALETTES,
+  clipPlainText,
+  normalizeMobileUi,
+  resolveMobileColorPalette,
+  sanitizeVisualUrl,
+} from "./a2ui-catalog.mjs";
 import { mintGeminiLiveToken } from "./gemini-live.mjs";
 import {
   agentAndroidPackageId,
@@ -106,6 +112,65 @@ function agentSlug(name) {
     .slice(0, 48) || "kisisel-ajan";
 }
 
+function renderAgentLogoSvg({ emblem = "orb", accent = "#06B6D4", accent2 = "#2563EB", accent3 = "#FF6B4A", uid = "lg" } = {}) {
+  const g1 = `${uid}g1`;
+  const g2 = `${uid}g2`;
+  const g3 = `${uid}g3`;
+  let mark = "";
+  if (emblem === "compass") {
+    mark = `
+      <circle cx="24" cy="24" r="13.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <path d="M24 9.5L28.6 19.6L38.5 24L28.6 28.4L24 38.5L19.4 28.4L9.5 24L19.4 19.6Z" fill="url(#${g2})"/>
+      <path d="M24 14.2L26.9 21.1L33.8 24L26.9 26.9L24 33.8L21.1 26.9L14.2 24L21.1 21.1Z" fill="#FFFFFF"/>
+      <circle cx="24" cy="24" r="3.1" fill="${escHtml(accent2)}"/>
+      <path d="M35.5 10.5L36.7 13.3L39.5 14.5L36.7 15.7L35.5 18.5L34.3 15.7L31.5 14.5L34.3 13.3Z" fill="#FFF7ED"/>`;
+  } else if (emblem === "command") {
+    mark = `
+      <rect x="11" y="25" width="5.2" height="11.5" rx="2.6" fill="rgba(255,255,255,0.82)"/>
+      <rect x="18.8" y="18.5" width="5.2" height="18" rx="2.6" fill="#FFFFFF"/>
+      <rect x="26.6" y="12.5" width="5.2" height="24" rx="2.6" fill="url(#${g2})"/>
+      <path d="M35.6 10L37 13.2L40.2 14.6L37 16L35.6 19.2L34.2 16L31 14.6L34.2 13.2Z" fill="#FEF3C7"/>`;
+  } else if (emblem === "prism") {
+    mark = `
+      <polygon points="24,8.8 37.5,24 24,39.2 10.5,24" fill="url(#${g2})" opacity="0.94"/>
+      <polygon points="24,13 32.8,24 24,35 15.2,24" fill="#FFFFFF"/>
+      <polygon points="24,13 32.8,24 24,24" fill="${escHtml(accent3)}" opacity="0.32"/>
+      <path d="M36 9.5L37.2 12.4L40 13.6L37.2 14.8L36 17.7L34.8 14.8L32 13.6L34.8 12.4Z" fill="#FFFFFF"/>`;
+  } else if (emblem === "sun") {
+    mark = `
+      <circle cx="24" cy="24" r="7.4" fill="#FFFFFF"/>
+      <circle cx="24" cy="24" r="12.4" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <path d="M24 7.5v4M24 36.5v4M7.5 24h4M36.5 24h4M12.4 12.4l2.8 2.8M32.8 32.8l2.8 2.8M35.6 12.4l-2.8 2.8M15.2 32.8l-2.8 2.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else {
+    mark = `
+      <circle cx="24" cy="24" r="13.5" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6"/>
+      <path d="M24 9.5C25.6 17.2 30.8 22.4 38.5 24C30.8 25.6 25.6 30.8 24 38.5C22.4 30.8 17.2 25.6 9.5 24C17.2 22.4 22.4 17.2 24 9.5Z" fill="#FFFFFF"/>
+      <path d="M35.2 10.2C35.8 12.6 37.4 14.2 39.8 14.8C37.4 15.4 35.8 17 35.2 19.4C34.6 17 33 15.4 30.6 14.8C33 14.2 34.6 12.6 35.2 10.2Z" fill="#FFF7ED"/>`;
+  }
+
+  return `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="${g1}" x1="4" y1="3" x2="45" y2="46" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="${escHtml(accent2)}"/>
+        <stop offset="52%" stop-color="${escHtml(accent)}"/>
+        <stop offset="100%" stop-color="${escHtml(accent3)}"/>
+      </linearGradient>
+      <linearGradient id="${g2}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="100%" stop-color="#FFE4D6"/>
+      </linearGradient>
+      <radialGradient id="${g3}" cx="28%" cy="18%" r="68%">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.44)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+      </radialGradient>
+    </defs>
+    <rect width="48" height="48" rx="15" fill="url(#${g1})"/>
+    <rect width="48" height="48" rx="15" fill="url(#${g3})"/>
+    <rect x="1" y="1" width="46" height="46" rx="14" stroke="rgba(255,255,255,0.34)" stroke-width="1.2"/>
+    ${mark}
+  </svg>`;
+}
+
 export function renderPersonalAgentMobileAppHtml({
   agent,
   apiBase = "",
@@ -119,20 +184,56 @@ export function renderPersonalAgentMobileAppHtml({
   mobileUi = null,
   initialData = null,
 }) {
-  const ui = normalizeMobileUi(mobileUi || {}, { name: agent?.name, goal: agent?.roleTitle });
+  const ui = normalizeMobileUi(mobileUi || {}, {
+    category: agent?.category,
+    atmosphere: agent?.atmosphere,
+    name: agent?.name,
+    goal: agent?.roleTitle || agent?.role_title,
+  });
+  const pal = resolveMobileColorPalette({
+    colorPalette: ui.colorPalette,
+    templateId: ui.templateId,
+    atmosphere: agent?.atmosphere,
+    category: agent?.category,
+  });
   const safeName = escHtml(clipPlainText(agent?.name || "Kişisel Asistan", 56) || "Kişisel Asistan");
-  const safeRole = escHtml(clipPlainText(agent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı", 90));
+  const safeRole = escHtml(clipPlainText(agent?.roleTitle || agent?.role_title || "Sesli Kişisel Yapay Zekâ Asistanı", 90));
   const initialTheme = ui.surfaceTheme === "light" ? "light" : "dark";
+  const initialPalette = pal.id;
+  const safeAvatarUrl = sanitizeVisualUrl(agent?.avatarUrl || agent?.avatar_url || "");
+  const initialThemeColor = initialTheme === "light" ? pal.lightBg : pal.darkBg;
+  const logoHtml = safeAvatarUrl
+    ? `<img src="${escHtml(safeAvatarUrl)}" alt="" class="logo-img">`
+    : renderAgentLogoSvg({
+        emblem: ui.emblem || "orb",
+        accent: pal.accent,
+        accent2: pal.accent2,
+        accent3: pal.accent3,
+        uid: "aglogo",
+      });
+
   const bootstrap = safeJsonForHtml({
     agentId: String(agent?.id || ""),
     agentName: clipPlainText(agent?.name || "Kişisel Asistan", 56),
-    roleTitle: clipPlainText(agent?.roleTitle || "", 90),
+    roleTitle: clipPlainText(agent?.roleTitle || agent?.role_title || "", 90),
     surfaceTheme: initialTheme,
+    colorPalette: initialPalette,
+    templateId: ui.templateId,
+    templateName: ui.templateName,
+    emblem: ui.emblem || "orb",
+    showOrb: ui.showOrb !== false,
     greeting: ui.greeting || `${clipPlainText(agent?.name || "Asistan", 36)} dinliyor. Nasıl yardımcı olayım?`,
     apiBase: String(apiBase || "").replace(/\/$/, ""),
     scopedToken: String(scopedToken || ""),
     deviceToken: String(deviceToken || ""),
     swUrl: String(swUrl || ""),
+    palettes: MOBILE_COLOR_PALETTES.map((p) => ({
+      id: p.id,
+      name: p.name,
+      darkBg: p.darkBg,
+      lightBg: p.lightBg,
+      swatches: p.swatches,
+    })),
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
       command: clipPlainText(qa.command, 160),
@@ -141,195 +242,746 @@ export function renderPersonalAgentMobileAppHtml({
   });
 
   return `<!DOCTYPE html>
-<html lang="tr" data-theme="${initialTheme}">
+<html lang="tr" data-theme="${initialTheme}" data-palette="${escHtml(initialPalette)}" data-template="${escHtml(ui.templateId)}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="${safeName}">
 <meta name="apple-mobile-web-app-status-bar-style" content="${initialTheme === "light" ? "default" : "black-translucent"}">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="${initialTheme === "light" ? "#FFFFFF" : "#131314"}">
+<meta name="theme-color" content="${escHtml(initialThemeColor)}">
 ${manifestUrl ? `<link rel="manifest" href="${escHtml(manifestUrl)}">` : ""}
 ${icon180Url ? `<link rel="apple-touch-icon" sizes="180x180" href="${escHtml(icon180Url)}">` : ""}
 ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">` : ""}
 <title>${safeName}</title>
 <style>
   :root{
+    color-scheme:dark;
     --app-h:100vh;
     --safe-t:env(safe-area-inset-top,0px);
     --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-r:env(safe-area-inset-right,0px);
     --gem-ease:cubic-bezier(0.22,1,0.36,1);
-    --bg:#131314;
-    --surf:#1E1F20;
-    --surf2:#282A2C;
-    --surf3:#333537;
-    --ink:#E3E3E3;
-    --mut:#C4C7C5;
-    --mut2:#8E918F;
-    --line:rgba(255,255,255,0.08);
-    --blue:#8AB4F8;
-    --blue-ink:#062E6F;
-    --blue-tint:rgba(138,180,248,0.14);
-    --green:#81C995;
-    --green-tint:rgba(129,201,149,0.16);
-    --amber:#FDD663;
-    --danger:#F28B82;
-    --shadow:0 12px 36px rgba(0,0,0,0.42);
+    --target-size:40px;
+
+    /* Default vivid palette: okyanus (Electric Cyan + Cobalt + Warm Coral) */
+    --bg:#061120;
+    --bg-deep:#030913;
+    --surf:rgba(14,27,48,0.78);
+    --surf-solid:#0F1E36;
+    --surf2:rgba(22,40,69,0.82);
+    --surf3:rgba(32,56,94,0.88);
+    --ink:#F4F8FF;
+    --mut:#B6C8E2;
+    --mut2:#7E97B8;
+    --line:rgba(148,205,255,0.16);
+    --line-strong:rgba(125,211,252,0.32);
+    --blue:#22D3EE;
+    --blue2:#3B82F6;
+    --accent3:#FF6B4A;
+    --blue-ink:#041524;
+    --blue-tint:rgba(34,211,238,0.16);
+    --accent3-tint:rgba(255,107,74,0.18);
+    --green:#34D399;
+    --green-tint:rgba(52,211,153,0.17);
+    --amber:#FBBF24;
+    --amber-tint:rgba(251,191,36,0.18);
+    --danger:#FB7185;
+    --glow-a:rgba(37,99,235,0.42);
+    --glow-b:rgba(6,182,212,0.34);
+    --glow-c:rgba(255,107,74,0.22);
+    --hero-bg:linear-gradient(140deg,rgba(37,99,235,0.28) 0%,rgba(6,182,212,0.18) 54%,rgba(255,107,74,0.16) 100%);
+    --pri-grad:linear-gradient(135deg,#06B6D4 0%,#2563EB 100%);
+    --pri-grad-ink:#FFFFFF;
+    --shadow:0 16px 40px rgba(2,8,20,0.48);
+    --card-shadow:0 10px 30px rgba(2,10,24,0.34),inset 0 1px 0 rgba(255,255,255,0.10);
   }
+
+  /* Palette: gunes (Solar Amber + Tangerine + Coral Rose) */
+  html[data-palette="gunes"]{
+    --bg:#150E08;
+    --bg-deep:#0C0704;
+    --surf:rgba(38,25,15,0.82);
+    --surf-solid:#271A10;
+    --surf2:rgba(54,35,21,0.86);
+    --surf3:rgba(72,46,27,0.92);
+    --ink:#FFF8F0;
+    --mut:#E5C6A8;
+    --mut2:#AD8B6C;
+    --line:rgba(251,191,36,0.18);
+    --line-strong:rgba(251,146,60,0.36);
+    --blue:#FBBF24;
+    --blue2:#F97316;
+    --accent3:#FB7185;
+    --blue-ink:#241103;
+    --blue-tint:rgba(251,191,36,0.18);
+    --accent3-tint:rgba(251,113,133,0.18);
+    --glow-a:rgba(249,115,22,0.38);
+    --glow-b:rgba(245,158,11,0.30);
+    --glow-c:rgba(251,113,133,0.24);
+    --hero-bg:linear-gradient(140deg,rgba(245,158,11,0.28) 0%,rgba(249,115,22,0.20) 56%,rgba(251,113,133,0.18) 100%);
+    --pri-grad:linear-gradient(135deg,#F59E0B 0%,#EA580C 100%);
+    --pri-grad-ink:#FFFFFF;
+  }
+
+  /* Palette: zumrut (Vivid Emerald + Electric Teal + Warm Gold) */
+  html[data-palette="zumrut"]{
+    --bg:#051411;
+    --bg-deep:#030B09;
+    --surf:rgba(12,35,30,0.80);
+    --surf-solid:#0D241F;
+    --surf2:rgba(18,50,43,0.84);
+    --surf3:rgba(25,68,58,0.90);
+    --ink:#EFFDF7;
+    --mut:#A9D6C6;
+    --mut2:#71A493;
+    --line:rgba(52,211,153,0.18);
+    --line-strong:rgba(52,211,153,0.36);
+    --blue:#34D399;
+    --blue2:#0EA5E9;
+    --accent3:#FBBF24;
+    --blue-ink:#032219;
+    --blue-tint:rgba(52,211,153,0.18);
+    --accent3-tint:rgba(251,191,36,0.18);
+    --glow-a:rgba(16,185,129,0.36);
+    --glow-b:rgba(14,165,233,0.30);
+    --glow-c:rgba(245,158,11,0.20);
+    --hero-bg:linear-gradient(140deg,rgba(16,185,129,0.26) 0%,rgba(14,165,233,0.18) 56%,rgba(251,191,36,0.15) 100%);
+    --pri-grad:linear-gradient(135deg,#10B981 0%,#0284C7 100%);
+    --pri-grad-ink:#FFFFFF;
+  }
+
+  /* Palette: kuzey (Luminous Sky + Aqua Mint + Cobalt) */
+  html[data-palette="kuzey"]{
+    --bg:#07101F;
+    --bg-deep:#040812;
+    --surf:rgba(15,28,50,0.80);
+    --surf-solid:#101E36;
+    --surf2:rgba(23,41,72,0.84);
+    --surf3:rgba(32,57,98,0.90);
+    --ink:#F2F8FF;
+    --mut:#B5CBE6;
+    --mut2:#7D98BA;
+    --line:rgba(56,189,248,0.18);
+    --line-strong:rgba(45,212,191,0.36);
+    --blue:#38BDF8;
+    --blue2:#14B8A6;
+    --accent3:#60A5FA;
+    --blue-ink:#041A2C;
+    --blue-tint:rgba(56,189,248,0.18);
+    --accent3-tint:rgba(20,184,166,0.18);
+    --glow-a:rgba(56,189,248,0.36);
+    --glow-b:rgba(20,184,166,0.30);
+    --glow-c:rgba(59,130,246,0.24);
+    --hero-bg:linear-gradient(140deg,rgba(56,189,248,0.26) 0%,rgba(20,184,166,0.20) 56%,rgba(59,130,246,0.18) 100%);
+    --pri-grad:linear-gradient(135deg,#0EA5E9 0%,#0D9488 100%);
+    --pri-grad-ink:#FFFFFF;
+  }
+
+  /* Palette: mercan (Coral Crimson + Sunset Orange + Electric Cyan) */
+  html[data-palette="mercan"]{
+    --bg:#170A10;
+    --bg-deep:#0E0509;
+    --surf:rgba(40,18,28,0.82);
+    --surf-solid:#29121C;
+    --surf2:rgba(57,25,39,0.86);
+    --surf3:rgba(76,34,52,0.92);
+    --ink:#FFF4F7;
+    --mut:#E6BCC9;
+    --mut2:#AF7E90;
+    --line:rgba(251,113,133,0.20);
+    --line-strong:rgba(251,146,60,0.38);
+    --blue:#FB7185;
+    --blue2:#FB923C;
+    --accent3:#22D3EE;
+    --blue-ink:#2B0610;
+    --blue-tint:rgba(251,113,133,0.18);
+    --accent3-tint:rgba(34,211,238,0.18);
+    --glow-a:rgba(244,63,94,0.38);
+    --glow-b:rgba(251,146,60,0.30);
+    --glow-c:rgba(6,182,212,0.22);
+    --hero-bg:linear-gradient(140deg,rgba(244,63,94,0.28) 0%,rgba(251,146,60,0.20) 56%,rgba(6,182,212,0.16) 100%);
+    --pri-grad:linear-gradient(135deg,#F43F5E 0%,#F97316 100%);
+    --pri-grad-ink:#FFFFFF;
+  }
+
+  /* Palette: gunduz (Dark mode fallback when toggled to dark) */
+  html[data-palette="gunduz"]{
+    --bg:#091526;
+    --bg-deep:#050C17;
+    --surf:rgba(16,33,58,0.80);
+    --surf-solid:#11233D;
+    --surf2:rgba(24,47,81,0.86);
+    --surf3:rgba(33,63,107,0.92);
+    --ink:#F4F9FF;
+    --mut:#B6CCE5;
+    --mut2:#7D98BA;
+    --line:rgba(56,189,248,0.18);
+    --line-strong:rgba(56,189,248,0.34);
+    --blue:#38BDF8;
+    --blue2:#10B981;
+    --accent3:#FB923C;
+    --blue-ink:#041A2C;
+    --blue-tint:rgba(56,189,248,0.18);
+    --accent3-tint:rgba(251,146,60,0.18);
+    --glow-a:rgba(2,132,199,0.36);
+    --glow-b:rgba(5,150,105,0.28);
+    --glow-c:rgba(234,88,12,0.20);
+    --hero-bg:linear-gradient(140deg,rgba(2,132,199,0.26) 0%,rgba(5,150,105,0.18) 58%,rgba(234,88,12,0.14) 100%);
+    --pri-grad:linear-gradient(135deg,#0284C7 0%,#059669 100%);
+    --pri-grad-ink:#FFFFFF;
+  }
+
+  /* ==================== Light Theme Overrides (Vibrant Daylight Surfaces) ==================== */
   html[data-theme="light"]{
-    --bg:#FFFFFF;
-    --surf:#F0F4F9;
-    --surf2:#E9EEF6;
-    --surf3:#DDE3EA;
-    --ink:#1F1F1F;
-    --mut:#444746;
-    --mut2:#747775;
-    --line:rgba(0,0,0,0.08);
-    --blue:#0B57D0;
+    color-scheme:light;
+    --bg:#F2F7FF;
+    --bg-deep:#E6EFFD;
+    --surf:rgba(255,255,255,0.88);
+    --surf-solid:#FFFFFF;
+    --surf2:#EDF4FF;
+    --surf3:#DFEAFC;
+    --ink:#0C1B33;
+    --mut:#3D5270;
+    --mut2:#617796;
+    --line:rgba(15,40,80,0.10);
+    --line-strong:rgba(2,132,199,0.28);
+    --blue:#0369A1;
+    --blue2:#1D4ED8;
+    --accent3:#EA580C;
     --blue-ink:#FFFFFF;
-    --blue-tint:rgba(11,87,208,0.10);
-    --green:#146C2E;
-    --green-tint:rgba(20,108,46,0.12);
-    --amber:#B06000;
-    --danger:#B3261E;
-    --shadow:0 12px 32px rgba(15,23,42,0.10);
+    --blue-tint:rgba(3,105,161,0.11);
+    --accent3-tint:rgba(234,88,12,0.12);
+    --green:#047857;
+    --green-tint:rgba(4,120,87,0.12);
+    --amber:#B45309;
+    --amber-tint:rgba(180,83,9,0.12);
+    --danger:#BE123C;
+    --glow-a:rgba(37,99,235,0.18);
+    --glow-b:rgba(6,182,212,0.20);
+    --glow-c:rgba(255,107,74,0.16);
+    --hero-bg:linear-gradient(140deg,rgba(37,99,235,0.13) 0%,rgba(6,182,212,0.14) 55%,rgba(255,107,74,0.11) 100%);
+    --pri-grad:linear-gradient(135deg,#0284C7 0%,#2563EB 100%);
+    --pri-grad-ink:#FFFFFF;
+    --shadow:0 14px 36px rgba(15,35,70,0.12);
+    --card-shadow:0 8px 24px rgba(15,35,70,0.07),inset 0 1px 0 rgba(255,255,255,0.92);
   }
+  html[data-theme="light"][data-palette="gunes"]{
+    --bg:#FFF8F0;
+    --bg-deep:#FDEEDB;
+    --surf2:#FFF0DE;
+    --surf3:#FDE2C4;
+    --ink:#261407;
+    --mut:#6E4526;
+    --mut2:#916545;
+    --blue:#C2410C;
+    --blue2:#D97706;
+    --accent3:#E11D48;
+    --blue-tint:rgba(194,65,12,0.11);
+    --glow-a:rgba(245,158,11,0.22);
+    --glow-b:rgba(249,115,22,0.18);
+    --glow-c:rgba(251,113,133,0.16);
+    --hero-bg:linear-gradient(140deg,rgba(245,158,11,0.16) 0%,rgba(249,115,22,0.13) 56%,rgba(251,113,133,0.11) 100%);
+    --pri-grad:linear-gradient(135deg,#D97706 0%,#EA580C 100%);
+  }
+  html[data-theme="light"][data-palette="zumrut"]{
+    --bg:#F0FBF6;
+    --bg-deep:#DFF5EB;
+    --surf2:#E4F7EE;
+    --surf3:#D0EFE1;
+    --ink:#06241B;
+    --mut:#2C5E4E;
+    --mut2:#4D7E6E;
+    --blue:#047857;
+    --blue2:#0284C7;
+    --accent3:#D97706;
+    --blue-tint:rgba(4,120,87,0.11);
+    --glow-a:rgba(16,185,129,0.20);
+    --glow-b:rgba(14,165,233,0.18);
+    --glow-c:rgba(245,158,11,0.14);
+    --hero-bg:linear-gradient(140deg,rgba(16,185,129,0.15) 0%,rgba(14,165,233,0.12) 56%,rgba(245,158,11,0.10) 100%);
+    --pri-grad:linear-gradient(135deg,#059669 0%,#0284C7 100%);
+  }
+  html[data-theme="light"][data-palette="kuzey"]{
+    --bg:#F1F9FF;
+    --bg-deep:#E1F1FE;
+    --surf2:#E6F4FF;
+    --surf3:#D4ECFE;
+    --ink:#0B1E36;
+    --mut:#375575;
+    --mut2:#5A7898;
+    --blue:#0284C7;
+    --blue2:#0D9488;
+    --accent3:#2563EB;
+    --blue-tint:rgba(2,132,199,0.11);
+    --glow-a:rgba(56,189,248,0.22);
+    --glow-b:rgba(20,184,166,0.18);
+    --glow-c:rgba(59,130,246,0.14);
+    --hero-bg:linear-gradient(140deg,rgba(56,189,248,0.16) 0%,rgba(20,184,166,0.14) 56%,rgba(59,130,246,0.10) 100%);
+    --pri-grad:linear-gradient(135deg,#0284C7 0%,#0D9488 100%);
+  }
+  html[data-theme="light"][data-palette="mercan"]{
+    --bg:#FFF4F6;
+    --bg-deep:#FDE4E9;
+    --surf2:#FFE9EE;
+    --surf3:#FCD7E0;
+    --ink:#2B0A16;
+    --mut:#6E3348;
+    --mut2:#91566A;
+    --blue:#BE123C;
+    --blue2:#EA580C;
+    --accent3:#0891B2;
+    --blue-tint:rgba(190,18,60,0.11);
+    --glow-a:rgba(244,63,94,0.18);
+    --glow-b:rgba(251,146,60,0.18);
+    --glow-c:rgba(6,182,212,0.14);
+    --hero-bg:linear-gradient(140deg,rgba(244,63,94,0.15) 0%,rgba(251,146,60,0.13) 56%,rgba(6,182,212,0.11) 100%);
+    --pri-grad:linear-gradient(135deg,#E11D48 0%,#EA580C 100%);
+  }
+  html[data-theme="light"][data-palette="gunduz"]{
+    --bg:#F4F9FF;
+    --bg-deep:#E6F0FD;
+    --surf2:#EBF4FF;
+    --surf3:#DCEBFE;
+    --ink:#0A1D37;
+    --mut:#3A5373;
+    --mut2:#5C7696;
+    --blue:#0369A1;
+    --blue2:#047857;
+    --accent3:#C2410C;
+    --blue-tint:rgba(3,105,161,0.11);
+    --glow-a:rgba(2,132,199,0.18);
+    --glow-b:rgba(5,150,105,0.16);
+    --glow-c:rgba(234,88,12,0.12);
+    --hero-bg:linear-gradient(140deg,rgba(2,132,199,0.14) 0%,rgba(5,150,105,0.13) 58%,rgba(234,88,12,0.09) 100%);
+    --pri-grad:linear-gradient(135deg,#0284C7 0%,#059669 100%);
+  }
+
+  @media (pointer:coarse){
+    :root{--target-size:44px}
+  }
+
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Google Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
-  .app{position:relative;display:flex;flex-direction:column;width:100%;max-width:520px;height:var(--app-h);margin:0 auto;background:var(--bg);overflow:hidden}
-  /* Minimal Gemini Top Bar */
-  .topbar{flex:none;padding:calc(10px + var(--safe-t)) 16px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border-bottom:1px solid var(--line);z-index:20}
-  .brand{order:1;display:flex;align-items:center;gap:10px;flex:1 1 0%;min-width:0}
-  .spark{width:34px;height:34px;border-radius:12px;background:var(--surf);border:1px solid var(--line);display:grid;place-items:center;flex:none}
-  .spark svg{width:20px;height:20px}
+  html,body{
+    margin:0;padding:0;height:100%;overflow:hidden;
+    background:var(--bg-deep);color:var(--ink);
+    font-family:"Plus Jakarta Sans","Inter","Google Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:15px;line-height:1.45;overflow-wrap:break-word;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Atmospheric Layered Mobile Shell */
+  .app{
+    position:relative;display:flex;flex-direction:column;
+    width:100%;max-width:520px;height:var(--app-h);margin:0 auto;
+    background:var(--bg);overflow:hidden;isolation:isolate;
+  }
+  @media (min-width:560px){
+    body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 15%,var(--glow-a),transparent 52%),radial-gradient(circle at 82% 85%,var(--glow-b),transparent 52%),var(--bg-deep)}
+    .app{height:min(var(--app-h),920px);border-radius:30px;border:1px solid var(--line-strong);box-shadow:var(--shadow)}
+  }
+  .app::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(115% 68% at 10% -6%,var(--glow-a) 0%,transparent 58%),
+      radial-gradient(95% 62% at 96% 12%,var(--glow-b) 0%,transparent 56%),
+      radial-gradient(90% 58% at 78% 96%,var(--glow-c) 0%,transparent 58%),
+      linear-gradient(180deg,transparent 0%,rgba(0,0,0,0.06) 100%);
+  }
+  .app > *{position:relative;z-index:1}
+
+  /* Top Header & Colorful Logo */
+  .topbar{
+    flex:none;
+    padding:calc(10px + var(--safe-t)) max(14px,var(--safe-r)) 10px max(14px,var(--safe-l));
+    display:flex;flex-direction:column;gap:10px;
+    background:linear-gradient(180deg,var(--surf) 0%,rgba(0,0,0,0) 100%);
+    backdrop-filter:blur(22px) saturate(145%);
+    -webkit-backdrop-filter:blur(22px) saturate(145%);
+    border-bottom:1px solid var(--line);
+    z-index:20;
+  }
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+  .brand{display:flex;align-items:center;gap:11px;flex:1 1 0%;min-width:0}
+  .spark{
+    width:42px;height:42px;border-radius:14px;flex:none;
+    display:grid;place-items:center;position:relative;overflow:hidden;
+    box-shadow:0 8px 22px -6px var(--glow-a),0 0 0 1px rgba(255,255,255,0.18);
+  }
+  .spark svg,.spark .logo-img{width:100%;height:100%;display:block;object-fit:cover;border-radius:14px}
   .brand-txt{min-width:0;flex:1}
   .brand-row{display:flex;align-items:center;gap:6px;min-width:0}
-  .brand-row h1{margin:0;font-size:15.5px;font-weight:600;letter-spacing:-0.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .live-dot{width:7px;height:7px;border-radius:999px;background:var(--green);box-shadow:0 0 8px rgba(129,201,149,0.7);flex:none}
-  .brand-sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .top-right{display:contents}
-  .seg{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
-  .seg button{border:0;background:transparent;color:var(--mut);font:600 12.5px/1 inherit;padding:7px 10px;min-height:36px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .22s var(--gem-ease),color .22s var(--gem-ease)}
-  .seg button.on{background:var(--surf2);color:var(--ink)}
-  .pill-badge{font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--blue);color:var(--blue-ink)}
-  .ico-btn{order:2;width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--mut);display:grid;place-items:center;cursor:pointer;flex:none}
-  .ico-btn:hover,.ico-btn:focus-visible{color:var(--ink);border-color:var(--blue);outline:none}
+  .brand-row h1{
+    margin:0;font-size:16px;font-weight:750;letter-spacing:-0.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .live-pill{
+    display:inline-flex;align-items:center;gap:4px;flex:none;
+    padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;
+    background:var(--green-tint);color:var(--green);letter-spacing:0.01em;
+  }
+  .live-dot{width:6px;height:6px;border-radius:999px;background:var(--green);box-shadow:0 0 8px var(--green);flex:none}
+  .brand-sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+
+  .top-actions{display:flex;align-items:center;gap:6px;flex:none}
+  .ico-btn{
+    width:var(--target-size);height:var(--target-size);min-width:38px;min-height:38px;
+    border-radius:13px;border:1px solid var(--line);
+    background:var(--surf2);color:var(--ink);
+    display:grid;place-items:center;cursor:pointer;flex:none;
+    transition:transform .16s var(--gem-ease),border-color .2s,background .2s;
+  }
+  .ico-btn:hover,.ico-btn:focus-visible{border-color:var(--line-strong);outline:none;transform:translateY(-1px)}
+  .ico-btn:active{transform:scale(0.95)}
+  .pal-dot{
+    width:18px;height:18px;border-radius:999px;display:block;
+    background:var(--pri-grad);box-shadow:0 0 0 2px rgba(255,255,255,0.28);
+  }
+
+  /* Segmented Tab Bar */
+  .seg{
+    width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:center;background:var(--surf2);
+    border:1px solid var(--line);border-radius:16px;padding:3px;gap:3px;
+  }
+  .seg button{
+    border:0;background:transparent;color:var(--mut);
+    font:650 12.5px/1 inherit;padding:8px 8px;min-height:38px;
+    border-radius:13px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    transition:background .22s var(--gem-ease),color .22s var(--gem-ease),box-shadow .22s var(--gem-ease);
+    min-width:0;
+  }
+  .seg button svg{width:14px;height:14px;flex:none;opacity:0.86}
+  .seg button.on{
+    background:var(--pri-grad);color:var(--pri-grad-ink);
+    box-shadow:0 6px 18px -6px var(--glow-a);
+  }
+  .seg button.on svg{opacity:1}
+  .pill-badge{
+    font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;
+    background:var(--accent3);color:#FFFFFF;line-height:1.1;
+  }
+  .seg button.on .pill-badge{background:rgba(255,255,255,0.24);color:#FFFFFF}
+
   /* Swipeable Main Views */
   .pager{position:relative;flex:1;min-height:0;overflow:hidden}
   .track{display:flex;width:300%;height:100%;transition:transform .34s var(--gem-ease);will-change:transform}
-  .pane{width:33.3333%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:14px 16px calc(116px + var(--safe-b));display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+  .pane{
+    width:33.3333%;height:100%;overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    padding:14px max(14px,var(--safe-r)) calc(122px + var(--safe-b)) max(14px,var(--safe-l));
+    scroll-padding-bottom:calc(126px + var(--safe-b));
+    display:flex;flex-direction:column;gap:13px;-webkit-overflow-scrolling:touch;
+  }
+  .app.is-live .pane{padding-bottom:calc(182px + var(--safe-b));scroll-padding-bottom:calc(186px + var(--safe-b))}
   .ptr-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:0;overflow:hidden;color:var(--mut);font-size:12.5px;transition:height .22s var(--gem-ease)}
   .ptr-bar.open{height:34px}
-  /* Gemini Hero & Prompt Chips */
-  .hero{flex:none;padding:4px 2px 2px;animation:gemEnter .38s var(--gem-ease) both}
-  .hero h2{margin:0 0 6px;font-size:23px;font-weight:500;letter-spacing:-0.025em;line-height:1.22}
-  .hero p{margin:0;color:var(--mut);font-size:14px}
-  .chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+
+  /* Characterful Hero Spotlight Stage */
+  .hero{
+    flex:none;position:relative;overflow:hidden;
+    padding:16px 16px 14px;border-radius:24px;
+    background:var(--hero-bg),var(--surf);
+    border:1px solid var(--line-strong);
+    box-shadow:var(--card-shadow);
+    display:flex;flex-direction:column;gap:12px;
+    animation:gemEnter .38s var(--gem-ease) both;
+  }
+  .hero::after{
+    content:"";position:absolute;top:-38px;right:-32px;width:136px;height:136px;
+    border-radius:999px;background:radial-gradient(circle,var(--glow-b) 0%,transparent 70%);
+    pointer-events:none;z-index:0;
+  }
+  .hero > *{position:relative;z-index:1}
+  .hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .hero-copy{flex:1;min-width:0}
+  .hero-eyebrow{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;font-weight:700;letter-spacing:0.03em;text-transform:uppercase;
+    color:var(--blue);margin-bottom:6px;
+  }
+  .hero h2{
+    margin:0 0 6px;font-size:clamp(20px,5.6vw,24px);font-weight:750;
+    letter-spacing:-0.025em;line-height:1.18;text-wrap:balance;
+  }
+  .hero p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.45;text-wrap:pretty}
+
+  /* Interactive Luminous Voice Orb inside Hero */
+  .hero-orb{
+    width:54px;height:54px;border-radius:18px;border:1px solid rgba(255,255,255,0.28);
+    background:var(--pri-grad);color:var(--pri-grad-ink);
+    display:grid;place-items:center;cursor:pointer;flex:none;position:relative;
+    box-shadow:0 12px 26px -8px var(--glow-a),inset 0 1px 1px rgba(255,255,255,0.42);
+    transition:transform .2s var(--gem-ease),box-shadow .2s var(--gem-ease);
+  }
+  .hero-orb:active{transform:scale(0.94)}
+  .hero-orb.speaking{animation:orbPulse 1.8s ease-in-out infinite}
+  html[data-template="orb-ses"] .hero-orb{width:62px;height:62px;border-radius:999px}
+
+  /* Live Pulse Strip inside Hero */
+  .pulse-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pulse-stat{
+    border:1px solid var(--line);background:rgba(255,255,255,0.05);
+    border-radius:14px;padding:8px 10px;
+    display:flex;flex-direction:column;gap:2px;text-align:left;
+    color:inherit;font:inherit;cursor:pointer;min-width:0;
+    transition:background .18s,border-color .18s,transform .16s var(--gem-ease);
+  }
+  html[data-theme="light"] .pulse-stat{background:rgba(255,255,255,0.72)}
+  .pulse-stat:active{transform:scale(0.97)}
+  .pulse-stat small{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pulse-stat strong{font-size:15.5px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .pulse-stat.is-hot strong{color:var(--accent3)}
+  .pulse-stat.is-good strong{color:var(--green)}
+
+  /* Quick Action Chips & Saha 2-Col Action Deck */
+  .chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:500 13px/1.2 inherit;padding:10px 14px;min-height:40px;border-radius:16px;cursor:pointer;white-space:nowrap;transition:transform .16s var(--gem-ease),background .2s}
+  .chip{
+    flex:none;border:1px solid var(--line);background:var(--surf);color:var(--ink);
+    font:600 13px/1.2 inherit;padding:9px 13px 9px 10px;min-height:44px;
+    border-radius:16px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:8px;
+    box-shadow:var(--card-shadow);
+    transition:transform .16s var(--gem-ease),border-color .2s,background .2s;
+  }
+  .chip:hover{border-color:var(--line-strong)}
   .chip:active{transform:scale(0.97)}
-  /* Cards */
-  .card{flex:none;background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:15px 16px;display:flex;flex-direction:column;gap:11px;animation:gemEnter .36s var(--gem-ease) both}
-  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .card-head h3{margin:0;font-size:14.5px;font-weight:600;letter-spacing:-0.01em}
-  .tag{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--surf2);color:var(--mut);border:1px solid var(--line)}
+  .chip-ico{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    display:grid;place-items:center;
+    background:var(--blue-tint);color:var(--blue);
+  }
+  .chip[data-tone="warm"] .chip-ico{background:var(--accent3-tint);color:var(--accent3)}
+  .chip[data-tone="good"] .chip-ico{background:var(--green-tint);color:var(--green)}
+  .chip[data-tone="amber"] .chip-ico{background:var(--amber-tint);color:var(--amber)}
+
+  /* Template specialization: Saha & Hızlı İşlem uses bold thumb-ready 2-column action tiles */
+  html[data-template="saha-hizli"] .chips{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    overflow-x:visible;gap:9px;
+  }
+  html[data-template="saha-hizli"] .chip{
+    white-space:normal;text-align:left;align-items:center;
+    padding:11px 12px;min-height:54px;border-radius:18px;
+    background:linear-gradient(155deg,var(--surf2) 0%,var(--surf) 100%);
+  }
+  html[data-template="saha-hizli"] .chip:last-child:nth-child(odd){grid-column:1 / -1}
+  html[data-template="saha-hizli"] .chip-ico{width:32px;height:32px;border-radius:11px}
+
+  /* Cards (Frosted Depth, Symmetric KPIs, Zero Side Borders) */
+  .card{
+    flex:none;background:var(--surf);
+    backdrop-filter:blur(16px) saturate(135%);
+    -webkit-backdrop-filter:blur(16px) saturate(135%);
+    border:1px solid var(--line);border-radius:22px;padding:15px 16px;
+    display:flex;flex-direction:column;gap:12px;
+    box-shadow:var(--card-shadow);
+    animation:gemEnter .36s var(--gem-ease) both;
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .card-head h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.015em;text-wrap:balance;min-width:0;flex:1}
+  .tag{
+    font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
+    background:var(--surf2);color:var(--mut);border:1px solid var(--line);
+    display:inline-flex;align-items:center;gap:5px;flex:none;
+  }
+  .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;opacity:0.85}
   .tag.blue{background:var(--blue-tint);color:var(--blue);border-color:transparent}
   .tag.green{background:var(--green-tint);color:var(--green);border-color:transparent}
-  .prose{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink)}
-  .kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .kpi{background:var(--surf2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-  .kpi small{font-size:11.5px;color:var(--mut)}
-  .kpi strong{font-size:17px;font-weight:600}
+  .tag.warm{background:var(--accent3-tint);color:var(--accent3);border-color:transparent}
+  .prose{margin:0;font-size:14px;line-height:1.58;color:var(--mut);text-wrap:pretty}
+
+  /* Symmetric Auto-Fit KPI Row (No Empty Gap for 2 KPIs!) */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px}
+  .kpi{
+    background:var(--surf2);border:1px solid var(--line);border-radius:16px;
+    padding:11px 13px;display:flex;flex-direction:column;gap:3px;min-width:0;
+  }
+  .kpi small{font-size:11.5px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi strong{font-size:20px;font-weight:750;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .kpi.is-accent strong{color:var(--blue)}
+  .kpi.is-warm strong{color:var(--accent3)}
+
   /* Gmail-style Mail Rows with Swipe Gestures */
-  .gm-list{flex:none;display:flex;flex-direction:column;gap:8px}
+  .gm-list{flex:none;display:flex;flex-direction:column;gap:9px}
   .gm-swipe{flex:none;position:relative;border-radius:18px;overflow:hidden;touch-action:pan-y}
-  .gm-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:13px;font-weight:600;pointer-events:none}
+  .gm-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:13px;font-weight:700;pointer-events:none;background:var(--surf2)}
   .gm-bg .act-r{color:var(--blue)}
   .gm-bg .act-l{color:var(--green)}
-  .gm-row{position:relative;z-index:2;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:12px 13px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:transform .26s var(--gem-ease),background .2s;user-select:none}
-  .gm-row.is-unread{background:var(--surf2)}
-  .gm-avatar{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#111318;flex:none}
+  .gm-row{
+    position:relative;z-index:2;background:var(--surf-solid);border:1px solid var(--line);
+    border-radius:18px;padding:12px 13px;display:flex;align-items:flex-start;gap:12px;
+    cursor:pointer;transition:transform .26s var(--gem-ease),background .2s;user-select:none;
+  }
+  .gm-row.is-unread{background:color-mix(in oklab,var(--surf-solid) 86%,var(--blue) 14%);border-color:var(--line-strong)}
+  .gm-avatar{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    font-weight:800;font-size:15px;color:#0B1220;flex:none;
+    box-shadow:0 6px 14px -6px rgba(0,0,0,0.35);
+  }
   .gm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .gm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .gm-sender{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gm-row.is-unread .gm-sender{font-weight:700}
-  .gm-time{font-size:12px;color:var(--mut);flex:none}
-  .gm-subj{font-size:13.5px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gm-row.is-unread .gm-subj{font-weight:700}
+  .gm-sender{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gm-row.is-unread .gm-sender{font-weight:750}
+  .gm-time{font-size:11.5px;color:var(--mut);flex:none}
+  .gm-subj{font-size:13.5px;font-weight:550;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gm-row.is-unread .gm-subj{font-weight:750}
   .gm-snip{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gm-star{width:36px;height:36px;border-radius:999px;border:0;background:transparent;color:var(--mut2);display:grid;place-items:center;cursor:pointer;flex:none}
+  .gm-star{width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:var(--mut2);display:grid;place-items:center;cursor:pointer;flex:none;font-size:18px}
   .gm-star.on{color:var(--amber)}
+
   .card-foot{display:flex;gap:8px;flex-wrap:wrap}
-  .btn-pill{min-height:42px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:600 13.5px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .16s var(--gem-ease),background .2s}
+  .btn-pill{
+    min-height:42px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
+    background:var(--surf2);color:var(--ink);font:650 13.5px/1 inherit;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:transform .16s var(--gem-ease),background .2s,box-shadow .2s;
+  }
   .btn-pill:active{transform:scale(0.97)}
-  .btn-pill.pri{background:var(--blue);color:var(--blue-ink);border-color:transparent}
+  .btn-pill.pri{background:var(--pri-grad);color:var(--pri-grad-ink);border-color:transparent;box-shadow:0 8px 20px -8px var(--glow-a)}
   .btn-pill.good{background:var(--green-tint);color:var(--green);border-color:transparent}
+
   /* Filter Pills */
   .filters{display:flex;gap:8px;flex-wrap:wrap}
-  .flt{border:1px solid var(--line);background:var(--surf);color:var(--mut);padding:8px 14px;min-height:38px;border-radius:999px;font:600 13px/1 inherit;cursor:pointer}
-  .flt.on{background:var(--blue-tint);color:var(--blue);border-color:transparent}
-  /* Activity Items (No Tables) */
-  .act-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:16px;background:var(--surf2)}
-  .act-item b{display:block;font-size:13.5px;font-weight:600}
+  .flt{
+    border:1px solid var(--line);background:var(--surf);color:var(--mut);
+    padding:8px 14px;min-height:40px;border-radius:999px;font:650 13px/1 inherit;cursor:pointer;
+    transition:background .18s,color .18s;
+  }
+  .flt.on{background:var(--pri-grad);color:var(--pri-grad-ink);border-color:transparent;box-shadow:0 6px 16px -6px var(--glow-a)}
+
+  /* Activity Items */
+  .act-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:16px;background:var(--surf2);border:1px solid var(--line)}
+  .act-item b{display:block;font-size:13.5px;font-weight:650;color:var(--ink)}
   .act-item small{display:block;font-size:12px;color:var(--mut)}
-  /* Bottom Floating Gemini Talk + Type Bar */
-  .dock{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(12px + var(--safe-b));background:linear-gradient(180deg,transparent,var(--bg) 28%);z-index:30;display:flex;flex-direction:column;gap:8px}
-  .live-bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:20px;background:var(--surf2);border:1px solid var(--line);box-shadow:var(--shadow);animation:gemEnter .25s var(--gem-ease) both}
+
+  /* Bottom Floating Voice & Type Dock */
+  .dock{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:10px max(12px,var(--safe-r)) max(12px,var(--safe-b)) max(12px,var(--safe-l));
+    background:linear-gradient(180deg,transparent 0%,var(--bg) 34%);
+    z-index:30;display:flex;flex-direction:column;gap:8px;
+  }
+  .live-bar{
+    display:none;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:20px;
+    background:var(--surf-solid);border:1px solid var(--line-strong);
+    box-shadow:var(--shadow);animation:gemEnter .25s var(--gem-ease) both;
+  }
   .live-bar.on{display:flex}
   .wave{display:flex;align-items:center;gap:3px;height:22px;flex:none}
-  .wave span{width:3px;height:8px;border-radius:3px;background:var(--blue);animation:waveDance 1s ease-in-out infinite}
-  .wave span:nth-child(2){animation-delay:.15s;height:15px}
-  .wave span:nth-child(3){animation-delay:.3s;height:20px}
-  .wave span:nth-child(4){animation-delay:.45s;height:12px}
-  .live-txt{flex:1;min-width:0;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pill-composer{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:28px;background:var(--surf2);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .pill-composer input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:400 15px/1.3 inherit;padding:8px 4px;outline:none;min-height:42px}
+  .wave span{width:3.5px;height:8px;border-radius:4px;background:var(--blue);animation:waveDance 1s ease-in-out infinite}
+  .wave span:nth-child(2){animation-delay:.14s;height:16px;background:var(--blue2)}
+  .wave span:nth-child(3){animation-delay:.28s;height:21px;background:var(--accent3)}
+  .wave span:nth-child(4){animation-delay:.42s;height:13px;background:var(--green)}
+  .live-txt{flex:1;min-width:0;font-size:13px;font-weight:550;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .pill-composer{
+    display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:28px;
+    background:var(--surf-solid);border:1px solid var(--line-strong);
+    box-shadow:var(--shadow);
+  }
+  .pill-composer:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint),var(--shadow)}
+  .pill-composer input{
+    flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+    font:450 16px/1.3 inherit;padding:8px 4px;outline:none;min-height:44px;
+  }
   .pill-composer input::placeholder{color:var(--mut2)}
-  .c-btn{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer;flex:none;transition:background .2s,color .2s}
+  .c-btn{
+    width:44px;height:44px;border-radius:999px;border:0;
+    background:transparent;color:var(--mut);
+    display:grid;place-items:center;cursor:pointer;flex:none;
+    transition:transform .16s var(--gem-ease),background .2s,color .2s;
+  }
+  .c-btn:active{transform:scale(0.94)}
   .c-btn:hover{background:var(--surf3);color:var(--ink)}
-  .c-btn.live{background:var(--blue-tint);color:var(--blue)}
-  .c-btn.live.on{background:var(--blue);color:var(--blue-ink)}
-  .c-btn.send{background:var(--blue);color:var(--blue-ink)}
-  /* Slide-up Bottom Sheet (Swipe-down to close) */
-  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,0.52);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .c-btn.live{background:var(--pri-grad);color:var(--pri-grad-ink);box-shadow:0 8px 20px -6px var(--glow-a)}
+  .c-btn.live.on{box-shadow:0 0 0 4px var(--blue-tint),0 10px 24px -6px var(--glow-a)}
+  .c-btn.send{background:var(--pri-grad);color:var(--pri-grad-ink)}
+
+  /* Slide-up Bottom Sheet */
+  .sheet-bg{position:fixed;inset:0;background:rgba(2,8,20,0.62);backdrop-filter:blur(6px);z-index:50;display:none;align-items:flex-end;justify-content:center}
   .sheet-bg.on{display:flex}
-  .sheet{width:100%;max-width:520px;max-height:84vh;background:var(--surf);border-radius:28px 28px 0 0;border-top:1px solid var(--line);padding:10px 18px calc(20px + var(--safe-b));display:flex;flex-direction:column;gap:12px;overflow-y:auto;animation:sheetUp .32s var(--gem-ease) both;touch-action:pan-y}
-  .grab{width:38px;height:4px;border-radius:999px;background:var(--mut2);opacity:0.45;margin:2px auto 6px;flex:none}
-  .sheet h3{margin:0;font-size:18px;font-weight:600;line-height:1.3}
+  .sheet{
+    width:100%;max-width:520px;max-height:84vh;background:var(--surf-solid);
+    border-radius:28px 28px 0 0;border-top:1px solid var(--line-strong);
+    padding:10px 18px max(22px,var(--safe-b));
+    display:flex;flex-direction:column;gap:12px;overflow-y:auto;
+    animation:sheetUp .32s var(--gem-ease) both;touch-action:pan-y;
+  }
+  .grab{width:40px;height:4px;border-radius:999px;background:var(--mut2);opacity:0.45;margin:2px auto 6px;flex:none}
+  .sheet h3{margin:0;font-size:18px;font-weight:700;line-height:1.3;text-wrap:balance}
   .sheet-meta{font-size:13px;color:var(--mut)}
-  .sheet-body{font-size:14.5px;line-height:1.6;color:var(--ink);white-space:pre-wrap}
-  .toast{position:fixed;left:50%;bottom:calc(138px + var(--safe-b));transform:translateX(-50%);background:var(--surf3);color:var(--ink);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:var(--shadow);z-index:70;display:none;max-width:90%;text-align:center}
+  .sheet-body{font-size:14.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;text-wrap:pretty}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(138px + var(--safe-b));transform:translateX(-50%);
+    background:var(--surf-solid);color:var(--ink);border:1px solid var(--line-strong);
+    padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;
+    box-shadow:var(--shadow);z-index:70;display:none;max-width:90%;text-align:center;
+  }
   .toast.on{display:block;animation:gemEnter .22s var(--gem-ease) both}
+
+  @media (max-width:360px){
+    .topbar{padding-left:11px;padding-right:11px}
+    .pane{padding-left:11px;padding-right:11px}
+    .hero{padding:14px 13px 12px}
+    .hero-orb{width:48px;height:48px}
+    .seg button{font-size:12px;padding:7px 5px}
+    .pulse-stat{padding:7px 8px}
+  }
+
   @keyframes gemEnter{from{opacity:0;transform:translateY(10px) scale(0.99)}to{opacity:1;transform:none}}
   @keyframes sheetUp{from{transform:translateY(32px);opacity:0}to{transform:none;opacity:1}}
-  @keyframes waveDance{0%,100%{transform:scaleY(0.55)}50%{transform:scaleY(1.15)}}
+  @keyframes waveDance{0%,100%{transform:scaleY(0.55)}50%{transform:scaleY(1.18)}}
+  @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 var(--blue-tint),0 12px 26px -8px var(--glow-a)}50%{box-shadow:0 0 0 10px transparent,0 14px 30px -6px var(--glow-b)}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  @media (forced-colors:active){
+    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
+    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on{background:Highlight!important;color:HighlightText!important}
+  }
 </style>
 </head>
 <body>
 <div class="app" id="appRoot">
   <header class="topbar">
-    <div class="brand">
-      <span class="spark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#8AB4F8"/></svg>
-      </span>
-      <div class="brand-txt">
-        <div class="brand-row">
-          <h1 id="agName">${safeName}</h1>
-          <span class="live-dot" title="7/24 Aktif"></span>
+    <div class="top-row">
+      <div class="brand">
+        <span class="spark" id="brandLogo">${logoHtml}</span>
+        <div class="brand-txt">
+          <div class="brand-row">
+            <h1 id="agName">${safeName}</h1>
+            <span class="live-dot" title="7/24 Aktif"></span>
+          </div>
+          <div class="brand-sub" id="agRole">7/24 · ${safeRole}</div>
         </div>
-        <div class="brand-sub" id="agRole">${safeRole}</div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ico-btn" id="paletteBtn" aria-label="Renk paletini değiştir" title="Renk paleti">
+          <span class="pal-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="ico-btn" id="themeBtn" aria-label="Temayı değiştir" title="Açık / koyu tema">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
       </div>
     </div>
-    <div class="top-right">
-      <div class="seg" role="tablist" aria-label="Görünümler">
-        <button type="button" role="tab" class="on" data-view="0" aria-selected="true">Asistan</button>
-        <button type="button" role="tab" data-view="1" aria-selected="false">Posta <span class="pill-badge" id="mailBadge" style="display:none">0</span></button>
-        <button type="button" role="tab" data-view="2" aria-selected="false">Akış</button>
-      </div>
-      <button type="button" class="ico-btn" id="themeBtn" aria-label="Temayı değiştir" title="Tema">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <div class="seg" role="tablist" aria-label="Görünümler">
+      <button type="button" role="tab" class="on" data-view="0" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
+        <span>Asistan</span>
+      </button>
+      <button type="button" role="tab" data-view="1" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>Posta</span>
+        <span class="pill-badge" id="mailBadge" style="display:none">0</span>
+      </button>
+      <button type="button" role="tab" data-view="2" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20"/></svg>
+        <span>Akış</span>
       </button>
     </div>
   </header>
@@ -339,8 +991,30 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       <section class="pane" id="paneHome" aria-label="Asistan">
         <div class="ptr-bar" id="ptrBar">Yenileniyor…</div>
         <div class="hero">
-          <h2 id="heroGreeting">Merhaba</h2>
-          <p id="heroSub">Konuşarak veya yazarak günlük işlerini, postalarını ve notlarını yönet.</p>
+          <div class="hero-top">
+            <div class="hero-copy">
+              <div class="hero-eyebrow" id="heroEyebrow">${escHtml(ui.templateName || "Canlı Asistan")}</div>
+              <h2 id="heroGreeting">Merhaba</h2>
+              <p id="heroSub">Konuşarak veya yazarak günlük işlerini, postalarını ve notlarını yönet.</p>
+            </div>
+            <button type="button" class="hero-orb" id="heroVoiceBtn" aria-label="Sesli konuşmayı başlat">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+            </button>
+          </div>
+          <div class="pulse-strip" id="heroPulse" aria-label="Anlık özet">
+            <button type="button" class="pulse-stat" id="pulseMailBtn">
+              <small>Posta</small>
+              <strong id="pulseMailVal">0</strong>
+            </button>
+            <button type="button" class="pulse-stat" id="pulseApprovalBtn">
+              <small>Onay</small>
+              <strong id="pulseApprovalVal">0</strong>
+            </button>
+            <button type="button" class="pulse-stat is-good" id="pulseCloudBtn">
+              <small>Bulut 7/24</small>
+              <strong id="pulseCloudVal">Aktif</strong>
+            </button>
+          </div>
         </div>
         <div class="chips" id="promptChips" aria-label="Hızlı sesli komutlar"></div>
         <div id="homeCards" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -370,14 +1044,14 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     </div>
     <form class="pill-composer" id="composerForm">
       <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <input id="promptInput" type="text" autocomplete="off" aria-label="Asistana yaz" placeholder="Konuş veya bir şey iste…">
       <button type="submit" class="c-btn send" id="sendBtn" aria-label="Gönder" style="display:none">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
       <button type="button" class="c-btn live" id="liveVoiceBtn" aria-label="Canlı sesli konuşmayı başlat" aria-pressed="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
       </button>
     </form>
   </footer>
@@ -400,13 +1074,29 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   "use strict";
   var B = ${bootstrap};
   var root = document.documentElement;
-  function measureH(){ root.style.setProperty("--app-h", window.innerHeight + "px"); }
+  function measureH(){
+    var h = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : window.innerHeight;
+    root.style.setProperty("--app-h", h + "px");
+  }
   measureH();
   window.addEventListener("resize", measureH);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", measureH);
 
   if (B.swUrl && "serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register(B.swUrl).catch(function(){});
   }
+
+  var PALETTES = Array.isArray(B.palettes) && B.palettes.length ? B.palettes : [
+    { id:"okyanus", name:"Okyanus & Mercan", darkBg:"#061120", lightBg:"#f2f7ff", swatches:["#06b6d4","#2563eb","#ff6b4a"] },
+    { id:"gunes", name:"Güneş & Kehribar", darkBg:"#150e08", lightBg:"#fff8f0", swatches:["#f59e0b","#f97316","#fb7185"] },
+    { id:"zumrut", name:"Zümrüt & Safir", darkBg:"#051411", lightBg:"#f0fbf6", swatches:["#10b981","#0ea5e9","#f59e0b"] },
+    { id:"kuzey", name:"Kuzey Işığı", darkBg:"#07101f", lightBg:"#f1f9ff", swatches:["#38bdf8","#14b8a6","#3b82f6"] },
+    { id:"mercan", name:"Mercan & Gün Batımı", darkBg:"#170a10", lightBg:"#fff4f6", swatches:["#f43f5e","#fb923c","#06b6d4"] },
+    { id:"gunduz", name:"Ferah Gündüz", darkBg:"#091526", lightBg:"#f4f9ff", swatches:["#0284c7","#059669","#ea580c"] }
+  ];
+
+  var savedPal = "";
+  try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
 
   var state = {
     view: 0,
@@ -416,7 +1106,8 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     liveMuted: false,
     liveWs: null,
     speechRec: null,
-    localTheme: B.surfaceTheme || "dark"
+    localTheme: B.surfaceTheme || "dark",
+    localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus"))
   };
 
   function el(tag, cls, txt){
@@ -435,16 +1126,76 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
   }
 
+  function syncThemeColorMeta(){
+    var pal = PALETTES.find(function(p){ return p.id === state.localPalette; }) || PALETTES[0];
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", state.localTheme === "light" ? (pal.lightBg || "#f2f7ff") : (pal.darkBg || "#061120"));
+  }
+
+  function syncLogoGradient(pal){
+    var stops = document.querySelectorAll("#aglogog1 stop");
+    var sw = pal && Array.isArray(pal.swatches) ? pal.swatches : null;
+    if (stops.length >= 3 && sw && sw.length >= 3) {
+      stops[0].setAttribute("stop-color", sw[1]);
+      stops[1].setAttribute("stop-color", sw[0]);
+      stops[2].setAttribute("stop-color", sw[2]);
+    }
+  }
+
   function applyTheme(t){
     state.localTheme = t === "light" ? "light" : "dark";
     root.setAttribute("data-theme", state.localTheme);
-    var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", state.localTheme === "light" ? "#FFFFFF" : "#131314");
+    syncThemeColorMeta();
   }
+
+  function applyPalette(palId, announce){
+    var pal = PALETTES.find(function(p){ return p.id === palId; }) || PALETTES[0];
+    state.localPalette = pal.id;
+    root.setAttribute("data-palette", pal.id);
+    syncThemeColorMeta();
+    syncLogoGradient(pal);
+    try { localStorage.setItem("gm_mob_pal_" + B.agentId, pal.id); } catch {}
+    if (announce) showToast("Renk paleti: " + pal.name);
+  }
+
   applyTheme(state.localTheme);
+  applyPalette(state.localPalette, false);
+
   document.getElementById("themeBtn").addEventListener("click", function(){
     applyTheme(state.localTheme === "light" ? "dark" : "light");
   });
+  document.getElementById("paletteBtn").addEventListener("click", function(){
+    var idx = PALETTES.findIndex(function(p){ return p.id === state.localPalette; });
+    var next = PALETTES[(idx + 1) % PALETTES.length];
+    applyPalette(next.id, true);
+  });
+
+  function chipMetaFor(label){
+    var t = String(label || "").toLocaleLowerCase("tr");
+    if (/(kayıt|kayit|ekle|ziyaret|not)/.test(t)) return { tone:"pri", path:"M12 5v14M5 12h14" };
+    if (/(sorun|çöz|coz|acil)/.test(t)) return { tone:"warm", path:"M13 2L4 14h7l-1 8 9-12h-7l1-8z" };
+    if (/(ölç|olc|kpi|nakit|ciro|özet|ozet|durum)/.test(t)) return { tone:"good", path:"M4 19h16M7 15v-4M12 15V7M17 15v-6" };
+    if (/(mail|posta)/.test(t)) return { tone:"amber", path:"M3 6h18v12H3zM3 7l9 6 9-6" };
+    if (/(web|sayfa|teklif|vitrin)/.test(t)) return { tone:"warm", path:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.7 2.5 15.3 0 18" };
+    return { tone:"pri", path:"M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" };
+  }
+
+  function makeIconSvg(pathD){
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", "15");
+    svg.setAttribute("height", "15");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", pathD);
+    svg.appendChild(p);
+    return svg;
+  }
 
   function apiReq(method, path, body){
     var base = (B.apiBase || window.location.origin).replace(/\\/$/, "");
@@ -481,6 +1232,9 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   document.querySelectorAll(".seg button").forEach(function(b){
     b.addEventListener("click", function(){ switchView(Number(b.getAttribute("data-view"))); });
   });
+  document.getElementById("pulseMailBtn").addEventListener("click", function(){ switchView(1); });
+  document.getElementById("pulseApprovalBtn").addEventListener("click", function(){ switchView(0); });
+  document.getElementById("pulseCloudBtn").addEventListener("click", function(){ switchView(2); });
 
   // Horizontal page swipe gesture (avoid hijacking mail row horizontal swipe)
   (function(){
@@ -611,7 +1365,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     row.setAttribute("role", "button");
     row.setAttribute("tabindex", "0");
     var av = el("div", "gm-avatar", msg.fromInitial || "G");
-    av.style.background = msg.avatarColor || "#8AB4F8";
+    av.style.background = msg.avatarColor || "#38BDF8";
     row.appendChild(av);
 
     var main = el("div", "gm-main");
@@ -629,7 +1383,6 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     star.addEventListener("click", function(e){ e.stopPropagation(); handleMailAction(msg, "star"); });
     row.appendChild(star);
 
-    // Gmail finger swipe left/right + tap
     var sx = 0, sy = 0, dx = 0, dragging = false, moved = false;
     row.addEventListener("pointerdown", function(e){
       if (e.target.closest(".gm-star")) return;
@@ -679,8 +1432,9 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
 
     if (Array.isArray(c.kpis) && c.kpis.length) {
       var kr = el("div", "kpi-row");
-      c.kpis.slice(0, 3).forEach(function(k){
-        var kEl = el("div", "kpi");
+      c.kpis.slice(0, 3).forEach(function(k, idx){
+        var isWarm = /acil|bekleyen|uyar/i.test(String(k.label || "")) && Number(String(k.value || "0").replace(/[^0-9]/g, "")) > 0;
+        var kEl = el("div", "kpi" + (isWarm ? " is-warm" : (idx === 0 ? " is-accent" : "")));
         kEl.appendChild(el("small", "", k.label || ""));
         kEl.appendChild(el("strong", "", k.value ?? "0"));
         kr.appendChild(kEl);
@@ -694,6 +1448,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       c.items.slice(0, 5).forEach(function(it){
         var r = el("div", "act-item");
         var l = el("div");
+        l.style.minWidth = "0";
         l.appendChild(el("b", "", it.title || it.subject || "Öğe"));
         if (it.subtitle) l.appendChild(el("small", "", it.subtitle));
         r.appendChild(l);
@@ -764,16 +1519,38 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     var ag = d.agent || {};
     document.getElementById("heroGreeting").textContent = B.greeting || ((ag.name || B.agentName || "Asistan") + " hazır");
     var unread = Number(d.mail?.unreadCount || 0);
+    var approvalCount = Number((d.approvals || []).length);
     var mb = document.getElementById("mailBadge");
     if (unread > 0) { mb.textContent = String(unread); mb.style.display = "inline-block"; }
     else mb.style.display = "none";
 
-    // Prompt quick chips
+    var pmVal = document.getElementById("pulseMailVal");
+    var paVal = document.getElementById("pulseApprovalVal");
+    var pcVal = document.getElementById("pulseCloudVal");
+    if (pmVal) {
+      pmVal.textContent = String(unread);
+      document.getElementById("pulseMailBtn").classList.toggle("is-hot", unread > 0);
+    }
+    if (paVal) {
+      paVal.textContent = String(approvalCount);
+      document.getElementById("pulseApprovalBtn").classList.toggle("is-hot", approvalCount > 0);
+    }
+    if (pcVal) {
+      pcVal.textContent = ag.cloudActive === false ? "Pasif" : "Aktif";
+    }
+
+    // Prompt quick chips with colorful icons
     var chips = document.getElementById("promptChips");
     chips.innerHTML = "";
     (B.quickPrompts || []).forEach(function(p){
-      var ch = el("button", "chip", p.label);
+      var meta = chipMetaFor(p.label);
+      var ch = el("button", "chip");
       ch.type = "button";
+      ch.setAttribute("data-tone", meta.tone);
+      var ico = el("span", "chip-ico");
+      ico.appendChild(makeIconSvg(meta.path));
+      ch.appendChild(ico);
+      ch.appendChild(el("span", "", p.label));
       ch.addEventListener("click", function(){ sendPrompt(p.command, "text"); });
       chips.appendChild(ch);
     });
@@ -787,7 +1564,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
         id: ap.id,
         approvalId: ap.id,
         badge: "İnsan Onayı",
-        tone: "blue",
+        tone: "warm",
         title: ap.summary || "Onay Bekleyen İşlem",
         subtitle: "Senin açık onayın olmadan işlem yürütülmez."
       }));
@@ -841,7 +1618,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       kpis: [
         { label: "Aktif İşler", value: String((d.capabilities || []).length) },
         { label: "Okunmamış", value: String(unread) },
-        { label: "Onay Bekleyen", value: String((d.approvals || []).length) }
+        { label: "Onay Bekleyen", value: String(approvalCount) }
       ],
       items: (d.feed || []).slice(0, 6)
     }));
@@ -855,7 +1632,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     });
   });
 
-  // Composer + Gemini Live Voice (WebSocket token first, crisp Web Speech fallback)
+  // Composer + Gemini Live Voice
   var inp = document.getElementById("promptInput");
   var sendBtn = document.getElementById("sendBtn");
   inp.addEventListener("input", function(){
@@ -877,10 +1654,13 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
 
   function stopLiveVoice(){
     state.liveActive = false;
+    document.getElementById("appRoot").classList.remove("is-live");
     document.getElementById("liveBar").classList.remove("on");
     var vb = document.getElementById("liveVoiceBtn");
     vb.classList.remove("on");
     vb.setAttribute("aria-pressed", "false");
+    var orb = document.getElementById("heroVoiceBtn");
+    if (orb) orb.classList.remove("speaking");
     try { state.speechRec?.abort?.(); } catch {}
     state.speechRec = null;
     try { state.liveWs?.close?.(); } catch {}
@@ -915,10 +1695,13 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   function startLiveVoice(){
     if (state.liveActive) { stopLiveVoice(); return; }
     state.liveActive = true;
+    document.getElementById("appRoot").classList.add("is-live");
     document.getElementById("liveBar").classList.add("on");
     var vb = document.getElementById("liveVoiceBtn");
     vb.classList.add("on");
     vb.setAttribute("aria-pressed", "true");
+    var orb = document.getElementById("heroVoiceBtn");
+    if (orb) orb.classList.add("speaking");
     document.getElementById("liveStatusText").textContent = "Gemini 4 Live bağlanıyor…";
 
     apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/live-token", {})
@@ -927,7 +1710,6 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
         document.getElementById("liveStatusText").textContent = "Gemini 4 Live aktif · Konuş veya yaz";
         startSpeechRecLoop();
         if (tok && tok.token && tok.wsUrl) {
-          // Ephemeral token validated; speech loop delivers voice commands with instant card sync
           showToast("Gemini Live ses bağlantısı hazır");
         }
       }).catch(function(){
@@ -938,6 +1720,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
 
   document.getElementById("liveVoiceBtn").addEventListener("click", startLiveVoice);
+  document.getElementById("heroVoiceBtn").addEventListener("click", startLiveVoice);
   document.getElementById("liveStopBtn").addEventListener("click", stopLiveVoice);
   document.getElementById("liveMuteBtn").addEventListener("click", function(){
     state.liveMuted = !state.liveMuted;
@@ -1292,19 +2075,41 @@ export function registerPersonalAgentMobileApp({
     return null;
   });
 
+  function iconSpecFor(a, size = 192) {
+    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), {
+      category: a.category,
+      atmosphere: a.atmosphere,
+      name: a.name,
+      goal: a.persona,
+    });
+    const isLight = mobileUi.surfaceTheme === "light";
+    const pal = resolveMobileColorPalette({
+      colorPalette: mobileUi.colorPalette,
+      templateId: mobileUi.templateId,
+      atmosphere: a.atmosphere,
+      category: a.category,
+    });
+    return {
+      mobileUi,
+      isLight,
+      pal,
+      iconOpts: {
+        size,
+        bgHex: isLight ? pal.lightBg : pal.darkBg,
+        accentHex: pal.accent,
+        accent2Hex: pal.accent2,
+        accent3Hex: pal.accent3,
+        light: isLight,
+      },
+    };
+  }
+
   route("GET", "/api/dot-factory/agents/:id/icon-:size.png", ({ req, res, user, params, url, cors }) => {
     const { agent: a } = resolveAuthorizedAgent(params.id, { req, user, url });
     const requested = Number(params.size);
     need([180, 192, 512].includes(requested), 400, "Geçersiz simge boyutu");
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name });
-    const isLight = mobileUi.surfaceTheme === "light";
-    const png = generateAgentIconPng({
-      size: requested,
-      bgHex: isLight ? "#FFFFFF" : "#131314",
-      accentHex: a.accent || "#4285F4",
-      accent2Hex: "#8AB4F8",
-      light: isLight,
-    });
+    const { iconOpts } = iconSpecFor(a, requested);
+    const png = generateAgentIconPng(iconOpts);
     res.writeHead(200, {
       ...(cors || {}),
       "Content-Type": "image/png",
@@ -1331,15 +2136,8 @@ export function registerPersonalAgentMobileApp({
   route("GET", "/api/dot-factory/agents/:id/download/android.apk", ({ req, res, user, params, url, cors }) => {
     const { agent: a } = resolveAuthorizedAgent(params.id, { req, user, url });
     const urls = buildPackageUrls(a);
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name });
-    const isLight = mobileUi.surfaceTheme === "light";
-    const icon192 = generateAgentIconPng({
-      size: 192,
-      bgHex: isLight ? "#FFFFFF" : "#131314",
-      accentHex: a.accent || "#4285F4",
-      accent2Hex: "#8AB4F8",
-      light: isLight,
-    });
+    const { isLight, pal, iconOpts } = iconSpecFor(a, 192);
+    const icon192 = generateAgentIconPng(iconOpts);
     const deviceToken = issueDeviceToken(a, "Android APK");
     const signingMaterial = ensureApkSigningMaterial(db, encKey, decKey);
     const apkBuf = buildSignedAndroidApk({
@@ -1347,8 +2145,8 @@ export function registerPersonalAgentMobileApp({
       appUrl: urls.standaloneAppUrl,
       deviceToken,
       surfaceTheme: isLight ? "light" : "dark",
-      themeColor: isLight ? "#0B57D0" : "#8AB4F8",
-      bgColor: isLight ? "#FFFFFF" : "#131314",
+      themeColor: pal.accent,
+      bgColor: isLight ? pal.lightBg : pal.darkBg,
       iconPng192: icon192,
       signingMaterial,
     });
@@ -1366,15 +2164,8 @@ export function registerPersonalAgentMobileApp({
   route("GET", "/api/dot-factory/agents/:id/download/ios.mobileconfig", ({ req, res, user, params, url, cors }) => {
     const { agent: a } = resolveAuthorizedAgent(params.id, { req, user, url });
     const urls = buildPackageUrls(a);
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name });
-    const isLight = mobileUi.surfaceTheme === "light";
-    const icon180 = generateAgentIconPng({
-      size: 180,
-      bgHex: isLight ? "#FFFFFF" : "#131314",
-      accentHex: a.accent || "#4285F4",
-      accent2Hex: "#8AB4F8",
-      light: isLight,
-    });
+    const { iconOpts } = iconSpecFor(a, 180);
+    const icon180 = generateAgentIconPng(iconOpts);
     const plist = buildIosMobileConfig({
       agent: a,
       appUrl: urls.standaloneAppUrl,
@@ -1396,10 +2187,9 @@ export function registerPersonalAgentMobileApp({
   route("GET", "/api/dot-factory/agents/:id/download/capacitor.zip", ({ req, res, user, params, url, cors }) => {
     const { agent: a, scopedToken } = resolveAuthorizedAgent(params.id, { req, user, url });
     const urls = buildPackageUrls(a);
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name });
-    const isLight = mobileUi.surfaceTheme === "light";
-    const icon192 = generateAgentIconPng({ size: 192, bgHex: isLight ? "#FFFFFF" : "#131314", accentHex: a.accent || "#4285F4", light: isLight });
-    const icon512 = generateAgentIconPng({ size: 512, bgHex: isLight ? "#FFFFFF" : "#131314", accentHex: a.accent || "#4285F4", light: isLight });
+    const { mobileUi, iconOpts } = iconSpecFor(a, 192);
+    const icon192 = generateAgentIconPng(iconOpts);
+    const icon512 = generateAgentIconPng({ ...iconOpts, size: 512 });
     const html = renderPersonalAgentMobileAppHtml({
       agent: a,
       apiBase: String(apiBase || siteUrl || "").replace(/\/$/, ""),

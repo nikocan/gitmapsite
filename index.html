@@ -247,8 +247,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.9.0";
+const VERSION="8.10.0";
 const CHANGELOG=[
+ {v:"8.10.0",date:"2026-12-14",items:[
+  "Canlı ve Karakteristik Kişisel Ajan Mobil Tasarımı: Bağımsız telefon uygulaması ve stüdyo önizlemesi tekdüze gri zeminden çıkarılıp 6 canlı renk paletine (Okyanus & Mercan, Güneş & Kehribar, Zümrüt & Safir, Kuzey Işığı, Mercan & Gün Batımı, Ferah Gündüz), katmanlı atmosferik arka plana, buzlu cam kartlara ve anlık renk paleti değiştirme düğmesine kavuştu.",
+  "Renkli Özel Ajan Logosu ve Güçlü Mobil Yerleşim: Ajan rolüne göre özelleşen çok renkli degradeli SVG logo ile yenilenmiş parlak PNG uygulama simgeleri (Android APK, iOS profili, PWA) eklendi; üst özet şeridi, 2 sütunlu Saha hızlı işlem karoları, simetrik KPI ızgarası, klavyeye uyumlu alt çubuk ve 320px'e kadar sıfır taşmalı mobil düzen tamamlandı."
+ ]},
  {v:"8.9.0",date:"2026-12-14",items:["Keşfet’te yeni Stil paketleri bölümü: Limon Fintech, Cam Mavi Yatırım ve Lime Wellness. Tanıtım görseline bak, çalışan örnek uygulamayı telefon görünümünde dene.","Bu stille oluştur ile seçtiğin paketin renkleri, yazısı, köşeleri ve bileşen kuralları Stüdyo’daki isteğine eklenir. Fikrini yazıp gönderdiğinde uygulaman aynı görsel dille kurulur; örnek marka ve veriler yer tutucudur."]},
  {v:"8.8.2",date:"2026-12-14",items:["Atölye, görselden yeni arayüz oluştururken kaynak dilini, para biçimini, kart yerleşimini ve simge stilini korumaya öncelik verir."]},
  {v:"8.8.1",date:"2026-12-14",items:["Ses bağlantısı seçimi eklendi: Otomatik, Gemini Live, OpenAI Realtime ve Cihazın sesli modu. Bağlanan sağlayıcı ve gerçek model yalnız bağlantı hazır olduğunda gösterilir.","Günlük ses kotasında başarısız sağlayıcı hazırlığına ait hak iade edilir. Aynı görüşmenin 30 dakikalık bağlantı penceresinde sağlayıcı değişimi ve yenilenmesi yeniden sayılmaz; eşzamanlı tekrar istekler tek işlem paylaşır.","Ortak kota, hesap ve mikrofon hataları sağlayıcı değiştirme döngüsüne girmez. Kalan hak, yenilenme zamanı ve Yazarak devam et seçeneği gösterilir; durmuş bağlantıda geçiliyor mesajı kalmaz.","Gemini bağlantı yenilemesi mümkün olduğunda yanıtın ve ses kuyruğunun bitmesini bekler. Geçersiz devam anahtarları temizlenir; Bitir eski yenilemeleri ve bekleyen istekleri iptal eder."]},

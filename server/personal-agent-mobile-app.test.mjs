@@ -104,6 +104,11 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   const html = resApp.state.body.toString("utf8");
   assert.ok(html.includes("Nova Asistan"));
   assert.ok(html.includes('data-theme="dark"'));
+  assert.ok(html.includes('data-palette="kuzey"'));
+  assert.ok(html.includes('data-template="orb-ses"'));
+  assert.ok(html.includes('id="paletteBtn"'));
+  assert.ok(html.includes('id="heroPulse"'));
+  assert.ok(html.includes("<linearGradient"), "Renkli degradeli SVG logo olmalı");
   assert.ok(!html.includes("StudioFlowStage"), "Gitmapp stüdyo bileşenleri olmamalı");
   assert.ok(!html.includes("seven-pages.js"), "Gitmapp betikleri yüklenmemeli");
 
