@@ -1577,7 +1577,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
   case "yetenekler":return html`
    <${StRow} t="Asistan rehberi" d="“Benim için yap” bir şey başlatamazsa Gitmapp Asistan açılır; konuşarak ya da yazarak fikrini netleştirir ve hazır komut yazar."><${StSw} on=${gs.guide} set=${v=>gsSet({guide:v})} label="Asistan rehberi"/><//>
    <${StRow} t="Prompt motoru" d="Yazarken “Okuyor”, durunca gönderince ne olacağını ve kaç kredi harcanacağını gösterir. “tamam” gibi kısa mesajlar kod yazmayı başlatmaz."><${StSw} on=${gs.engine} set=${v=>gsSet({engine:v})} label="Prompt motoru"/><//>
-   <${StRow} t="Akış ayrıntısı" d="Stüdyo’da yapay zekânın adımları ne kadar ayrıntılı görünsün: Özet yalnızca sonucu, Normal son işin adımlarını, Ayrıntılı tüm adımları açık gösterir. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
+   <${StRow} t="Akış ayrıntısı" d="Özet sonucu, Normal ilerlemeyi ve sonucu, Ayrıntılı ayrıca kontrol listesini gösterir. Model ve kredi bilgilerini Ayrıntılar’dan açabilirsin. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
    <${StRow} t="“Benim için yap” imleci" d="Hayalet imleç ekranda gezip adımları senin gözünün önünde tıklar. Kapalıysa aynı adımlar anında yapılır."><${StSw} on=${gs.ghost} set=${v=>gsSet({ghost:v})} label="Hayalet imleç"/><//>
    <${StRow} t="Sesli yanıtlar" d="Asistan konuşarak anlatırken yanıtlarını sesli okur."><${StSw} on=${gs.voice} set=${v=>gsSet({voice:v})} label="Sesli yanıtlar"/><//>
    <${StRow} t="Asistan rehberini çağır" d="Fikrini konuşarak anlatmak istediğinde."><button class="btn g s" onClick=${()=>{close();setTimeout(()=>sincap("manual"),200)}}><${Icon} n="sparkles" s=${15}/> Çağır</button><//>
@@ -1799,22 +1799,6 @@ const STUDIO_ACTIVITY={
  agent:{waiting:"Yapılacaklar listesi hazırlanıyor",done:"Yapılacaklar listesi hazır",sending:"Adım listesi isteği gönderildi"},
  chat:{waiting:"Yanıt hazırlanıyor",done:"Yanıt hazır",sending:"Soru gönderildi"}
 };
-const STUDIO_EVENTS={
- connected:"Model isteği kabul etti",
- receiving:"Yanıt parçaları alınmaya başladı",
- structure:"HTML yapısı yanıtta göründü",
- styles:"Stil kodu yanıtta göründü",
- scripts:"JavaScript kodu yanıtta göründü",
- processing:"Sunucu yanıtı işliyor",
- continuing:"Yanıt uzunluk sınırına ulaştı · devamı otomatik yazdırıldı",
- rescue:"Model boş yanıt döndü · uygun yedek modele otomatik geçildi",
- preview:"index.html önizlemeye aktarıldı",
- unchanged:"index.html aynı kaldı",
- plan:"Plan düzenleme ve onaya açıldı",
- "plan-question":"Plan için bir karar bekleniyor",
- "plan-reply":"Plan hakkındaki soru yanıtlandı",
- agent:"Adımlar onaya açıldı"
-};
 function upsertActivity(events,event){
  const list=Array.isArray(events)?events:[];
  if(!event||typeof event.id!=="string"||!event.id||event.id.length>512||typeof event.runId!=="string"||!event.runId||event.runId.length>120||!Number.isSafeInteger(event.seq)||event.seq<0||!["commentary","tool"].includes(event.kind)||!["running","completed","failed","cancelled","waiting"].includes(event.status)||typeof event.text!=="string"||!event.text.trim())return list;
@@ -1832,25 +1816,6 @@ function activityVerification(value){
  return {status:value.status,note:typeof value.note==="string"?value.note.slice(0,1200):"",checks:(Array.isArray(value.checks)?value.checks:[]).filter(check=>check&&typeof check.label==="string"&&["passed","failed","not_run"].includes(check.status)).slice(0,20).map(check=>({id:String(check.id||check.label).slice(0,100),label:check.label.slice(0,200),status:check.status,detail:typeof check.detail==="string"?check.detail.slice(0,1200):""}))};
 }
 const studioFailed=log=>!!(log.error||log.cut||log.stopped||log.rejected||log.pending);
-function studioStage(log={}){
- const events=log.events||[];
- if(log.cancelling)return ["wait","Durdurma isteği gönderildi"];
- if(log.phase==="reconnecting")return ["wait","Aynı işe yeniden bağlanılıyor"];
- if(log.kind==="research")return ["searching","Web kaynakları aranıyor"];
- if(events.includes("rescue"))return ["rescue","Yedek modelle sürüyor"];
- if(events.includes("continuing"))return ["continuing","Yanıt sürdürülüyor"];
- if(log.kind==="chat")return [events.includes("receiving")?"output":"wait",events.includes("receiving")?"Yanıt yazılıyor":"Yanıt hazırlanıyor"];
- if(events.includes("saving"))return ["saving","Dala kaydediliyor"];
- if(events.includes("processing"))return ["processing",log.kind==="review"?"Kontrol sonucu hazırlanıyor":"Önizleme hazırlanıyor"];
- if(events.includes("receiving"))return ["output",log.kind==="review"?"Düzeltilen kod alınıyor":
-  events.includes("scripts")?"Sayfa etkileşimlerinin kodu alınıyor":
-  events.includes("styles")?"Görsel stil ve mobil düzen alınıyor":
-  events.includes("structure")?"Sayfa bölümleri ve yerleşim alınıyor":"Kod alınıyor"];
- if(log.kind==="plan")return ["wait","Yapım planı bekleniyor"];
- if(log.kind==="agent")return ["wait","Yapılacaklar listesi bekleniyor"];
- if(events.includes("connected")||log.execution?.actual)return ["wait","İlk yanıt bekleniyor"];
- return ["wait","Modele bağlanılıyor"];
-}
 function studioStatus(log){
  if(log.pending)return "İşin durumu bekleniyor";
  if(log.stopped)return "İşlem durduruldu";
