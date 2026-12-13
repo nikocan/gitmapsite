@@ -1056,7 +1056,8 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 /* Sağ yerleşik Antigravity denetçi paneli */
 .work-shell .studio-scene .ds-work.inspector-on {
- grid-template-columns: minmax(0, 1fr) 312px !important;
+ grid-template-columns: minmax(0, 1fr) clamp(288px, var(--ds-inspector-w,312px), 100% - 390px) !important;
+ --stacked: 0;
  grid-template-rows: minmax(0, 1fr) !important;
 }
 
@@ -1086,10 +1087,11 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  overflow: hidden !important;
 }
 
-@container workspace (max-width: 640px) {
+@container workspace (max-width: 767px) {
  .work-shell .studio-scene .ds-work.inspector-on {
+  --stacked: 1;
   grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: minmax(0, 1fr) minmax(220px, 44%) !important;
+  grid-template-rows: minmax(0, 1fr) clamp(min(160px,55%), var(--ds-inspector-h,44%), 68%) !important;
  }
  .work-shell .studio-scene .ds-work.inspector-on > .ds-panel {
   grid-column: 1;

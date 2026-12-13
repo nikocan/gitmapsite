@@ -144,9 +144,6 @@ html.gm-dragging {
 }
 
 /* 4. Design Scene Inspector Resizer & Expanded Canvas Controls */
-.work-shell .studio-scene .ds-work.inspector-on {
- grid-template-columns:minmax(0,1fr) var(--ds-inspector-w,312px)!important;
-}
 .ds-inspector-resize {
  position:absolute;
  left:-6px;
@@ -174,10 +171,7 @@ html.gm-dragging {
  height:56px;
  background:var(--spectrum-accent);
 }
-@container workspace (max-width: 640px) {
- .work-shell .studio-scene .ds-work.inspector-on {
-  grid-template-rows:minmax(0,1fr) var(--ds-inspector-h,44%)!important;
- }
+@container workspace (max-width: 767px) {
  .ds-inspector-resize {
   left:0;
   right:0;

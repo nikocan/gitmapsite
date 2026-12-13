@@ -40,7 +40,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
 
  useEffect(()=>{LS.set("studioPaneWidth",paneWidth)},[paneWidth]);
  React.useLayoutEffect(()=>{
-  const tabs=splitGrid.current?.querySelector(".studio-output-tabs");if(!tabs)return;
+  const tabs=splitGrid.current?.querySelector(".spectrum-workspace-tabs");if(!tabs)return;
   const reveal=()=>{if(tabs.clientWidth>0)tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})};
   reveal();const observer=new ResizeObserver(reveal);observer.observe(tabs);return()=>observer.disconnect();
  },[outputTab,workspaceOpen,sceneSmall,sidebarClosed]);
@@ -75,7 +75,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    return ()=>{window.scrollTo(0,y);requestAnimationFrame(()=>{const el=focusReturn.current;if(el?.isConnected)el.focus({preventScroll:true})})};
  },[focused]);
  function canLeaveEditors(){return sceneState.current?.canLeave()!==false&&imageState.current?.canLeave()!==false}
- function closeDesignScene(force=false){if(force!==true&&sceneState.current?.canLeave()===false)return false;sceneState.current=null;setDesignOpen(false);setOutputTab("preview");setCode(false);setCompare(false);setSceneWorking(false);return true}
+ function closeDesignScene(force=false){if(force!==true&&sceneState.current?.canLeave()===false)return false;sceneState.current=null;setDesignOpen(false);setPreviewSurface("page");setOutputTab("preview");setCode(false);setCompare(false);setSceneWorking(false);return true}
  function closeFocus(force=false){if(force!==true&&!canLeaveEditors())return false;sceneState.current=null;imageState.current=null;setDesignOpen(false);setImageOpen(false);setCanvaWorkspace(false);setInitialImage(null);setSavedImage(null);setOutputTab("preview");setCode(false);setCompare(false);setFullScreen(false);setCanvasFullscreen(false);setSceneSmall(false);setFocusChatOpen(false);setFocusUnread(false);setSceneWorking(false);return true}
 
  const proposedTitle=useRef("");
@@ -90,7 +90,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return STUDIO_PREVIEW_DEVICES.some(([id])=>id===previous)?previous:"auto";
  });
  function choosePreviewDevice(device){
-  setStage(device);setPz(1);LS.set("studioPreviewDevice",device);
+  setStage(device);setPz(1);LS.set("studioPreviewDevice",device);track("preview_tool",{query:"device:"+device});
  }
  const [pz,setPz]=useState(1),[pvKey,setPvKey]=useState(0),[con,setCon]=useState([]),[conOpen,setConOpen]=useState(false);
  useEffect(()=>{
@@ -290,7 +290,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  useEffect(()=>{if(modeRequest)selectWorkspaceMode(modeRequest.mode)},[modeRequest?.id]);
- function returnToChat(){setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?".ag-right-trigger":"textarea.gta")?.focus({preventScroll:true}));}
+ function returnToChat(){setCanvasFullscreen(false);setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?".ag-right-trigger":"textarea.gta")?.focus({preventScroll:true}));}
  function resumeOutput(){setOutputTab("preview");setCode(false);setCompare(false);showWorkspace();setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false);requestAnimationFrame(()=>document.getElementById("studio-output")?.focus({preventScroll:true}));}
  function openActivity(){setOutputTab("activity");showWorkspace();}
  const [serverSubTab,setServerSubTab]=useState("hosting");
@@ -1329,7 +1329,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const base=input.trim()?input.replace(/\s+$/,"")+" ":"";
   r.onstart=()=>{if(recRef.current===r)setListening(true)};r.onresult=e=>{if(recRef.current===r)setInput(base+speechText(e.results))};r.onend=()=>{if(recRef.current===r){recRef.current=null;setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{}}};r.onerror=e=>{if(recRef.current!==r)return;setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{};toast(e.error==="not-allowed"?"Mikrofon izni verilmedi. İsteğini yazabilirsin.":"Ses alınamadı. İsteğini yazabilir veya yeniden deneyebilirsin.");document.querySelector("textarea.gta")?.focus()};try{r.start()}catch{recRef.current=null;setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{};toast("Mikrofon açılamadı. İsteğini yazabilirsin.");document.querySelector("textarea.gta")?.focus()}}
  useEffect(()=>{const onStop=e=>{if(e?.detail?.source==="studio")return;const r=recRef.current;if(r){recRef.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{}}};addEventListener("gm:voice-stop-all",onStop);return()=>{removeEventListener("gm:voice-stop-all",onStop);if(recRef.current){try{recRef.current.abort?recRef.current.abort():recRef.current.stop()}catch{}recRef.current=null}try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{}}},[]);
- function openTab(){const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}w.opener=null;w.document.title=st.title||"Önizleme";w.document.body.style.margin="0";const f=w.document.createElement("iframe");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");f.style.cssText="border:0;position:fixed;inset:0;width:100%;height:100%;display:block";f.title="Önizleme";f.srcdoc=frameDoc(preview(st.html),CLIPBOARD_FEEDBACK_SCRIPT);w.document.body.appendChild(f);interactionPulse(frameRef.current,"open")}
+ function openTab(source=st.html){const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}w.opener=null;w.document.title=st.title||"Önizleme";w.document.body.style.margin="0";const f=w.document.createElement("iframe");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");f.style.cssText="border:0;position:fixed;inset:0;width:100%;height:100%;display:block";f.title="Önizleme";f.srcdoc=frameDoc(preview(source),CLIPBOARD_FEEDBACK_SCRIPT);w.document.body.appendChild(f);interactionPulse(frameRef.current,"open")}
  function reset(){if(!sure){setSure(true);setTimeout(()=>setSure(false),3000);return}if(switchProject(blank)===false)return;setInput("");setTodo(null);setAtts([]);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setSure(false);setPlan(null)}
  // Asistan köprüsü: yan paneldeki asistanın istediği adımları imleçle yapar
  useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="u"){e.preventDefault();fileRef.current&&fileRef.current.click()}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[]);
@@ -2296,7 +2296,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <span class="gm-fs-grip" title="Sürükleyerek istediğin yere taşı · çift dokunarak sıfırla" onDoubleClick=${()=>{setFsHudPos(null);LS.del("gmFsHudPos")}} aria-hidden="true"></span>
    ${outputTab==="preview"&&html`<button type="button" aria-label="Tasarım görünümüne geç" title="Tasarım düzenleyici" onClick=${openDesign}><${Icon} n="studioDesign" s=${15}/><span>Tasarım</span></button>`}
    ${outputTab==="design"&&html`<button type="button" aria-label="Önizleme görünümüne geç" title="Canlı önizleme" onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${15}/><span>Önizleme</span></button>`}
-   ${outputTab==="preview"&&!phone&&html`<span class="gm-fs-sep" aria-hidden="true"></span>${STUDIO_PREVIEW_DEVICES.map(([id,ic,lb])=>html`<button type="button" key=${id} aria-pressed=${stage===id} aria-label=${lb} title=${lb} onClick=${pvTool("device:"+id,()=>choosePreviewDevice(id))}><${Icon} n=${ic} s=${15}/></button>`)}`}
+   ${outputTab==="preview"&&!phone&&html`<span class="gm-fs-sep" aria-hidden="true"></span>${STUDIO_PREVIEW_DEVICES.map(([id,ic,lb])=>html`<button type="button" key=${id} aria-pressed=${stage===id} aria-label=${lb} title=${lb} onClick=${()=>choosePreviewDevice(id)}><${Icon} n=${ic} s=${15}/></button>`)}`}
    <span class="gm-fs-sep" aria-hidden="true"></span>
    <button type="button" class="gm-fs-magic" aria-pressed=${magicMode==="floating"} aria-label=${magicMode==="floating"?"Sihirli Prompt'u simge durumuna küçült":"Sihirli Prompt'u ekrana çağır"} title="Sihirli Prompt'u çağır veya küçült (Ctrl/⌘+Shift+P)" onClick=${()=>{const next=magicMode==="floating"?"minimized":"floating";setMagicMode(next);if(next==="floating")setTimeout(()=>document.querySelector(".gm-mp-shell textarea.gta")?.focus({preventScroll:true}),40)}}><${Icon} n="sparkles" s=${15}/><span>Sihirli Prompt</span></button>
    <button type="button" aria-label="Tam ekrandan çık" title="Tam ekrandan çık (Esc)" onClick=${exitCanvasFullscreen}><${Icon} n="x" s=${16}/><span>Çık</span></button>
@@ -2374,7 +2374,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      }}>
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme (Sayfa ve Görseller)" aria-selected=${outputTab==="preview"} aria-controls="studio-output" onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${18}/><span class="tab-l">Önizleme</span></button>
       <button type="button" role="tab" id="studio-tab-web" aria-label="Canlı Web Gezgini" title="Canlı Web Gezgini ve Sihirli Yakala" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>
-      <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Tasarım</span></button>
+      <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Düzenle</span></button>
       <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod ve PR</span></button>
       ${outputTab==="server"&&html`<button type="button" role="tab" id="studio-tab-server" aria-label="Sunucu" title="Sunucu, Hostinger ve Mail Yönetimi" aria-selected="true" aria-controls="studio-server-output" onClick=${()=>openServerWorkspace(serverSubTab)}><${Icon} n="server" s=${18}/><span class="tab-l">Sunucu</span></button>`}
       ${outputTab==="image"&&html`<button type="button" role="tab" id="studio-tab-image" aria-label="Görsel Atölyesi" title="Görsel Atölyesi" aria-selected="true" aria-controls="studio-image-output" onClick=${()=>openImageWorkspace()}><${Icon} n="studioImage" s=${18}/><span class="tab-l">Görsel</span></button>`}
@@ -2383,7 +2383,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${(outputTab==="tools"||outputTab==="canva")&&html`<button type="button" role="tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected="true" aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>`}
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
-      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} label="Diğer görünümler ve araçlar" actions=${[
+      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="box" label="Diğer görünümler ve araçlar" actions=${[
        ["server","Sunucu & Hosting",()=>openServerWorkspace("hosting"),false,outputTab==="server"&&serverSubTab!=="mail"],
        ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],
@@ -2398,26 +2398,27 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
 
       ${focused&&html`<button type="button" id="focus-history-toggle" class="focus-history-toggle" aria-label=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} title=${focusChatOpen?"Sohbeti gizle":"Sohbeti göster"} aria-expanded=${focusChatOpen} aria-controls="studio-chat-history" onClick=${()=>{setFocusChatOpen(v=>!v);setFocusUnread(false);track("preview_tool",{query:"design-chat"})}}><${Icon} n="studioChat" s=${24}/>${focusUnread&&!focusChatOpen&&html`<i class="canvas-unread" aria-label="Yeni yanıt"></i>`}</button>`}
       <button type="button" class="btn g s studio-pane-grow" aria-label=${focused?"Yan yana":"Çalışma alanını büyüt"} title=${focused?"Sohbet ve çalışmayı yan yana göster":"Çalışma alanını büyüt"} onClick=${()=>{setFocusChatOpen(false);setFullScreen(v=>!v);requestAnimationFrame(()=>splitGrid.current?.querySelector(".studio-pane-grow")?.focus({preventScroll:true}));track("preview_tool",{query:focused?"workspace-split":"workspace-expand"})}}><${Icon} n=${focused?"studioSplit":"expand"} s=${22}/></button>
-      <button type="button" class="ib studio-pane-back" aria-label="Önizlemeyi kapat" title="Sohbete dön" onClick=${returnToChat}><${Icon} n=${phone?"arrowLeft":"x"} s=${20}/></button>
+      <button type="button" class="ib studio-pane-back" aria-label=${outputTab==="preview"?"Önizlemeyi kapat":"Çalışma alanını gizle"} title="Sohbete dön" onClick=${returnToChat}><${Icon} n=${phone?"arrowLeft":"x"} s=${20}/></button>
      </div>
     </header>
-   ${paneOpen&&outputTab==="preview"&&(st.html||previewImages.length>0)&&html`<div class="pv-bar studio-context-bar" role="toolbar" aria-label="Önizleme araçları">
-    ${st.html&&previewImages.length>0&&html`<div class="seg pv-surface-seg" role="group" aria-label="Önizleme türü"><button type="button" class=${!showMediaInPreview?"on":""} aria-pressed=${!showMediaInPreview} onClick=${()=>setPreviewSurface("page")}>Sayfa</button><button type="button" class=${showMediaInPreview?"on":""} aria-pressed=${showMediaInPreview} onClick=${()=>setPreviewSurface("media")}>Görseller (${previewImages.length})</button></div>`}
-    ${showMediaInPreview?html`<span class="st-sp" aria-hidden="true"></span>
-     ${currentPreviewImg&&html`<button type="button" class="btn g s" onClick=${()=>openImageWorkspace(currentPreviewImg)}><${Icon} n="studioImage" s=${14}/><span>Atölyede düzenle</span></button>`}
-     ${currentPreviewImg&&st.html&&html`<button type="button" class="btn s" onClick=${()=>placeMedia(currentPreviewImg,"Görsel seçildi")}><${Icon} n="image" s=${14}/><span>Sayfaya yerleştir</span></button>`}
-     ${currentPreviewImg&&!st.html&&html`<button type="button" class="btn s" disabled=${busy} onClick=${()=>{const g="Hazırlanan “"+(currentPreviewImg.name||"görsel")+"” görselini vitrin alanında kullanarak modern ve mobil uyumlu eksiksiz bir web sayfası kur.";setInput(g);setTimeout(()=>genRef.current?.(g),60)}}><${Icon} n="sparkles" s=${14}/><span>Bu görselle sayfa kur</span></button>`}
-    `:html`${phone?html`<div class="studio-phone-device"><${ComposerActions} top=${true} icon=${STUDIO_PREVIEW_DEVICES.find(([id])=>id===stage)?.[1]||"scan"}
-      label="Önizleme cihazı" value=${STUDIO_PREVIEW_DEVICES.find(([id])=>id===stage)?.[2]||"Sığdır"} actions=${STUDIO_PREVIEW_DEVICES.map(([id,icon,label])=>[icon,label,pvTool("device:"+id,()=>choosePreviewDevice(id)),false,stage===id])}/></div>`
-     :html`<div class="seg pv-dev" role="group" aria-label="Cihaz">${STUDIO_PREVIEW_DEVICES.map(([id,icon,label])=>html`<button key=${id} class=${stage===id?"on":""} aria-pressed=${stage===id} aria-label=${id==="auto"?label:label+" görünümü"} title=${label} onClick=${pvTool("device:"+id,()=>choosePreviewDevice(id))}><${Icon} n=${icon} s=${14}/><span class="pv-l">${label}</span></button>`)}</div>`}
-    <span class="st-sp" aria-hidden="true"></span>
+   ${paneOpen&&outputTab==="preview"&&(st.html||showMediaInPreview)&&(showMediaInPreview?html`<div class="stage-tools" role="toolbar" aria-label="Görsel araçları">
+    <div class="stage-actions">
+     ${st.html&&html`<${ToolButton} icon="studioPreview" label="Sayfaya dön" caption=${true} action=${()=>setPreviewSurface("page")}/>`}
+    </div>
+    <div class="stage-actions">
+     ${currentPreviewImg&&html`<${ToolButton} icon="studioImage" label="Atölyede düzenle" caption=${true} action=${()=>openImageWorkspace(currentPreviewImg)}/>`}
+     ${currentPreviewImg&&st.html&&html`<${ToolButton} icon="image" label="Sayfaya yerleştir" caption=${true} action=${()=>placeMedia(currentPreviewImg,"Görsel seçildi")}/>`}
+     ${currentPreviewImg&&!st.html&&html`<${ToolButton} icon="sparkles" label="Bu görselle sayfa kur" caption=${true} disabled=${busy} action=${()=>{const g="Hazırlanan “"+(currentPreviewImg.name||"görsel")+"” görselini vitrin alanında kullanarak modern ve mobil uyumlu eksiksiz bir web sayfası kur.";setInput(g);setTimeout(()=>genRef.current?.(g),60)}}/>`}
+    </div>
+   </div>`:html`<div class="stage-tools studio-context-bar" role="toolbar" aria-label="Önizleme araçları">
+    <${StageDevices} stage=${stage} choose=${choosePreviewDevice} open=${pvTool("tab",openTab)}/>
+    <div class="stage-actions">
     <${ToolButton} icon="cursor" label="Öğe seç" caption=${true} pressed=${veMode==="select"} disabled=${busy} action=${()=>{setVeMode(m=>m==="select"?null:"select");setPicked(null)}}/>
     <${ToolButton} icon="edit" label="Metni düzenle" pressed=${veMode==="text"} disabled=${busy} action=${()=>{setVeMode(m=>m==="text"?null:"text");setPicked(null)}}/>
     <${ComposerActions} top=${true} label=${"Önizleme işlemleri"+(con.some(c=>c.level==="error")?" · hata kaydı var":"")} actions=${[
-     ["studioDesign","Tasarım Alanı’nda düzenle",openDesign],
-     ["external","Yeni sekmede aç",pvTool("tab",openTab)],
+     ...(previewImages.length?[["image","Görseller ("+previewImages.length+")",()=>setPreviewSurface("media")]]:[]),
      ["minus","Uzaklaştır",()=>zoomStep(-1),pz<=PZ_STEPS[0]],
-     ["scan","Sığdır · %"+Math.round(pz*100),pvTool("fit",()=>setPz(1)),false,pz===1],
+     ["scan","Sığdır · %"+Math.round(pz*100),pvTool("fit",()=>choosePreviewDevice("auto")),false,stage==="auto"&&pz===1],
      ["plus","Yakınlaştır",()=>zoomStep(1),pz>=PZ_STEPS.at(-1)],
      ["download","HTML dosyasını indir",pvTool("download",downloadHtml)],
      ["refresh","Önizlemeyi yenile",pvTool("reload",()=>setPvKey(k=>k+1)),busy],
@@ -2426,8 +2427,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ["palette",dnaOpen?"Tasarım DNA’yı gizle":"Tasarım DNA’yı göster",()=>setDnaOpen(v=>!v),false,dnaOpen],
       ["x","Tasarım DNA modunu kapat",()=>{setDnaOpen(false);setSt(s=>({...s,designProfile:null}));toast("Tasarım DNA modu kapatıldı")},busy]
      ]:[])
-    ]}/>`}
-   </div>`}
+    ]}/>
+    </div>
+   </div>`)}
    ${paneOpen&&outputTab==="preview"&&dnaOpen&&st.designProfile&&!showMediaInPreview&&html`<div class="gm-dna-drawer" role="region" aria-label="Yakalanan sayfanın tasarım özellikleri">
     <div class="gm-dna-head">
      <b>Tasarım DNA${st.designProfile.host?" · "+st.designProfile.host:""}</b>
@@ -2473,7 +2475,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ${previewImages.length>1&&html`<div class="ag-media-strip" role="list" aria-label="Diğer görseller">${previewImages.map((m,idx)=>html`<button key=${m.url||m.id||idx} type="button" class=${"ag-media-thumb"+(idx===Math.min(activePreviewMedia,previewImages.length-1)?" on":"")} aria-label=${m.name||("Görsel "+(idx+1))} onClick=${()=>setActivePreviewMedia(idx)}><img src=${m.thumb||m.url} alt=""/></button>`)}</div>`}
     </div>`}
     ${showLiveInPreview&&html`<${LiveBuild} code=${live} stage=${stage} phase="Sayfa canlı hazırlanıyor…" resolve=${resolve} base="" baseDoc=""/>`}
-    <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&!showMediaInPreview&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
+    <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
     ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&html`<div class="studio-empty-stage"><div class="studio-empty-card">
      <h3>Önizleme Alanı Hazır</h3>
      <p>Hazırlanan web sayfası, uygulama veya görsel otomatik olarak burada açılır. Hemen bir web sayfası açıp Sihirli Yakala ile içeri alabilir veya hazır şablon seçebilirsin.</p>
@@ -2561,7 +2563,7 @@ ${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tab
       <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="sparkles" s=${15}/><span>Web Sayfası Aç & Yakala</span></button>
       <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Hazır Şablon Seç</span></button>
      </div>
-    </div></div>`:html`<${DesignScene} key=${sceneKey} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} onTransformWithAgent=${handleDesignAgentTransform} aiBody=${()=>{
+    </div></div>`:html`<${DesignScene} key=${sceneKey} stage=${stage} chooseDevice=${choosePreviewDevice} openTab=${openTab} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} onTransformWithAgent=${handleDesignAgentTransform} aiBody=${()=>{
     if(!ensureModel())return null;
     setSt(project=>({...project,billingRoute:{...routeChoice,explicit:true}}));return aiBody();
    }} spent=${spent} failAuth=${failAuth} commandRef=${sceneCommand} stateRef=${sceneState} report=${designMessage} onActivity=${setSceneWorking} active=${editing} initialElement=${designEntry}
