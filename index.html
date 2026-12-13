@@ -102,7 +102,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=7.13.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=8.3.2">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
@@ -143,7 +143,8 @@
 <script src="spectrum/touch-gestures.js?v=6.94.2"></script>
 <script src="spectrum/connect-pane.js?v=8.0.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
-<script src="spectrum/right-web-panel.js?v=8.0.0"></script>
+<script src="spectrum/studio-web-intent.js?v=8.3.2"></script>
+<script src="spectrum/right-web-panel.js?v=8.3.2"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/night-stage.js?v=8.3.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
@@ -159,7 +160,7 @@
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=6.117.0"></script>
-<script src="spectrum/work-journal.js?v=8.0.0"></script>
+<script src="spectrum/work-journal.js?v=8.3.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=6.104.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=7.5.0">
@@ -236,8 +237,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.3.1";
+const VERSION="8.3.2";
 const CHANGELOG=[
+ {v:"8.3.2",date:"2026-12-13",items:["Sohbette yazılan web adresleri ve araştırma istekleri gerçek kaynaklarla incelenir, Stüdyo önizlemesinde otomatik açılır.","Genel web ve görsel araması anahtar olmadan da çalışır; görseller kaynaklarıyla önizlenir.","Web sonucu açılırken proje taslağı korunur; iptal ve proje değişiminde eski sonuçlar uygulanmaz.","Depolama erişimi veya sayfa yönlendirmesi yüzünden boş kalan web önizlemeleri için güvenli uyumluluk düzeltmesi ve yükleme durumu eklendi."]},
  {v:"8.3.1",date:"2026-12-13",items:["İlk ziyarette ürün turunu izle, altı aracı örnek bir projede keşfet ve misafir olarak başla ya da hesabına giriş yap."]},
  {v:"8.3.0",date:"2026-12-13",items:["Gece mavisi sohbet alanında ışık imleci izler. Hareketi cihaz ayarlarından azaltabilirsin.","Keşfet ve Şablonlar’da altı yeni tasarımı kaydır, dene ve Stüdyo’ya taşı.","Dot’ta bir sayfayı açtığında önceki panel küçülür. Arama kartlarından kaynak seçebilir, açık tuvali kapatabilirsin."]},
  {v:"8.2.0",date:"2026-12-13",items:["Günlük Fikir Laboratuvarı iki açık kaynaktan her gün en çok 30 farklı fikir çıkarır.","Örnek taslakları hesabına özel Keşfet ve Şablonlar’a ekle, Stüdyo’da düzenle."]},
@@ -1654,11 +1656,11 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=7.10.1"></script>
+<script src="spectrum/seven-workspace.js?v=8.3.2"></script>
 <script src="spectrum/seven-tools.js?v=8.0.0"></script>
-<script src="spectrum/seven-studio.js?v=8.3.0"></script>
+<script src="spectrum/seven-studio.js?v=8.3.2"></script>
 <script src="spectrum/seven-catalog.js?v=8.3.0"></script>
-<script src="spectrum/seven-pages.js?v=8.0.0"></script>
+<script src="spectrum/seven-pages.js?v=8.3.2"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -1962,7 +1964,7 @@ function App(){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
-   else if(t==="web")window.__gmStudio.openWeb?.(opts.url);
+   else if(t==="web"){if(opts.research)window.__gmStudio.acceptWebResearch?.(opts.research);else window.__gmStudio.openWeb?.(opts.url)}
    else if(t==="preview")window.__gmStudio.openView?.("preview");
    else if(t==="design")window.__gmStudio.openDesign?.();
    else if(t==="code")window.__gmStudio.openView?.("code");
@@ -1972,7 +1974,8 @@ function App(){
   if(window.__gmStudio?.paneOpen){window.__gmStudio.closePane?.()}
   setPanelIntent(prev=>({
    tab:opts.tab==="preview"?"output":opts.tab||prev.tab||"output",
-   url:opts.tab==="web"?opts.url:"",
+   url:opts.tab==="web"?(opts.url||opts.research?.url||opts.research?.query||""):"",
+   research:opts.tab==="web"?window.GitmappStudioWeb?.normalizeResearch(opts.research):null,
    serverTab:opts.serverTab||prev.serverTab||"hosting",
    repo:opts.repo!==undefined?opts.repo:prev.repo,
    branch:opts.branch!==undefined?opts.branch:prev.branch,
