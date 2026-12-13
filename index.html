@@ -138,7 +138,7 @@
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/dot-audio.js?v=8.7.0"></script>
-<script src="spectrum/dot-live.js?v=8.7.2"></script>
+<script src="spectrum/dot-live.js?v=8.8.1"></script>
 <script src="spectrum/dot-spatial.js?v=7.9.0"></script>
 <script src="spectrum/dot-call.js?v=7.4.0"></script>
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
@@ -152,7 +152,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=8.8.0"></script>
+<script src="spectrum/dot.js?v=8.8.1"></script>
 <script src="spectrum/field-sales.js?v=7.12.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -203,7 +203,7 @@
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.1.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=8.6.3">
-<link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.7.0">
+<link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -246,8 +246,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.8.0";
+const VERSION="8.8.1";
 const CHANGELOG=[
+ {v:"8.8.1",date:"2026-12-14",items:["Ses bağlantısı seçimi eklendi: Otomatik, Gemini Live, OpenAI Realtime ve Cihazın sesli modu. Bağlanan sağlayıcı ve gerçek model yalnız bağlantı hazır olduğunda gösterilir.","Günlük ses kotasında başarısız sağlayıcı hazırlığına ait hak iade edilir. Aynı görüşmenin 30 dakikalık bağlantı penceresinde sağlayıcı değişimi ve yenilenmesi yeniden sayılmaz; eşzamanlı tekrar istekler tek işlem paylaşır.","Ortak kota, hesap ve mikrofon hataları sağlayıcı değiştirme döngüsüne girmez. Kalan hak, yenilenme zamanı ve Yazarak devam et seçeneği gösterilir; durmuş bağlantıda geçiliyor mesajı kalmaz.","Gemini bağlantı yenilemesi mümkün olduğunda yanıtın ve ses kuyruğunun bitmesini bekler. Geçersiz devam anahtarları temizlenir; Bitir eski yenilemeleri ve bekleyen istekleri iptal eder."]},
  {v:"8.8.0",date:"2026-12-14",items:["Asistanın Web sekmesinde canlı sayfayı aç, görseli seç ve doğrudan Görsel Atölyesi’ne indir.","Atölyede görseli iyileştir, üçlü görsellerde sol, orta veya sağ bölümü seçip açıklama veya plan iste, mobil uygulama ya da web arayüzü oluştur."]},
  {v:"8.7.2",date:"2026-12-14",items:["Sayfa yenilenirken üst çubuktaki ilk asistan dokunuşu artık hesap yüklenene kadar korunur. İkinci dokunuş bekleyen isteği iptal eder; hesap değişince eski istek taşınmaz.","Canlı sesli konuşmada kullanıcının tamamlanan sözleri artık sohbet geçmişine bir kez kaydedilir. Ara tanıma metinleri son metne eklenmez; kapatırken eldeki konuşma bölümü korunur.","Sesli görüşmede sayfa bağlamı güncellemeleri sıraya alınır. Devam eden model yanıtı, araç işlemi ve ses çıkışı bitmeden bağlam gönderilmez; en son ekran bilgisi sonraki güvenli noktada aktarılır.","Ses sağlayıcısı bağlantıyı kapatırsa devam eden yedek sesli yanıt da durdurulur. Önceki görüşmenin geç olayları yeni görüşmeyi etkileyemez."]},
  {v:"8.7.1",date:"2026-12-14",items:["Geçmişinde sesli yanıt bulunan sohbetlerde asistan açılırken ekranın boşalmasına yol açan eski ikon çağrısı düzeltildi. Sesli mesajlarda ortak Aurora simgesi kullanılıyor.","Kayıtlı sesli ve yazılı sohbetle açılış, kapatıp yeniden açma ve sayfa yenileme kontrolleri eklendi."]},
@@ -1680,7 +1681,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=8.6.2"></script>
+<script src="spectrum/seven-workspace.js?v=8.8.1"></script>
 <script src="spectrum/seven-tools.js?v=8.6.2"></script>
 <script src="spectrum/seven-studio.js?v=8.8.0"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>

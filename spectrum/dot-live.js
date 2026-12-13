@@ -136,6 +136,7 @@
       setupComplete: !!(msg.setupComplete || msg.setup_complete),
       goAway: !!ga,
       goAwayTimeLeft: typeof (ga?.timeLeft || ga?.time_left) === "string" ? (ga.timeLeft || ga.time_left) : "",
+      hasResumptionUpdate: !!sr,
       resumptionHandle: typeof newHandle === "string" ? newHandle : "",
       resumable: !!(sr?.resumable),
       hasInterimInputTranscript: !!interimTr,
@@ -261,6 +262,9 @@
     let lastContext = "";
     let latestResumptionHandle = "";
     let goAwayTriggered = false;
+    let goAwayTimer = null;
+    let goAwayDeadline = Infinity;
+    let goAwayTimeLeft = "";
     let lastLevelAt = 0;
     let outputEpoch = 0;
     let resumePromise = null;
@@ -279,6 +283,28 @@
     const activeSources = new Set();
     const cancelledToolIds = new Set();
     const trackCleanups = [];
+
+    function finishGoAway(force = false) {
+      if (closed || !goAwayTriggered || (!force && (modelBusy || pendingTools || activeSources.size || pendingBuffers.length))) return false;
+      close("", { goAway: true, timeLeft: goAwayTimeLeft, handle: latestResumptionHandle });
+      return true;
+    }
+
+    function prepareGoAway(timeLeft) {
+      goAwayTriggered = true;
+      goAwayTimeLeft = timeLeft;
+      const match = /^(\d+(?:\.\d+)?)s$/.exec(timeLeft);
+      const available = match ? Math.min(Number(match[1]) * 1000, 120000) : 0;
+      const deadline = Date.now() + Math.max(0, available - 250);
+      // Repeated notices may shorten the window, never keep a dying socket alive.
+      if (deadline < goAwayDeadline) {
+        goAwayDeadline = deadline;
+        clearTimeout(goAwayTimer);
+        goAwayTimer = setTimeout(() => finishGoAway(true), Math.max(0, deadline - Date.now()));
+      }
+      try { onGoAway?.({ timeLeft, handle: latestResumptionHandle }); } catch { }
+      if (!available) finishGoAway(true);
+    }
 
     function finalizeInput(length = inputText.length) {
       const text = inputText.slice(0, length).trim();
@@ -419,6 +445,7 @@
         activeSources.delete(src);
         try { src.disconnect(); } catch { }
         if (!closed && epoch === outputEpoch && activeSources.size === 0 && pendingBuffers.length === 0) {
+          if (finishGoAway()) return;
           setState("ready");
           flushContext();
         }
@@ -536,9 +563,11 @@
       pendingContext = "";
       finalizeInput();
       cancelResume?.();
-      settleReady(Object.assign(new Error(reason || "Sesli görüşme kapatıldı."), { name: reason ? "LiveSessionError" : "AbortError" }));
+      settleReady(Object.assign(new Error(reason || "Sesli görüşme kapatıldı."), { name: meta?.errorName || (reason ? "LiveSessionError" : "AbortError"), ...(meta?.errorCode ? { code: meta.errorCode } : {}) }));
       clearTimeout(openTimer);
       clearTimeout(micTimer);
+      clearTimeout(goAwayTimer);
+      goAwayTimer = null;
       clearTimeout(workletWatchdog);
       clearTimeout(workletLoadTimer);
       workletWatchdog = null;
@@ -726,7 +755,7 @@
       setState("connecting");
       // A permission sheet may never resolve. Bound readiness and clean a late grant.
       micTimer = setTimeout(() => {
-        close("Mikrofon izni bekleniyor. İzin verdikten sonra yeniden başlatabilirsin.");
+        close("Mikrofon izni bekleniyor. İzin verdikten sonra yeniden başlatabilirsin.", { errorCode: "microphone_timeout", errorName: "MicrophoneTimeoutError" });
       }, 30000);
       try {
         const grantedStream = await md.getUserMedia({
@@ -744,7 +773,7 @@
           track.enabled = !muted;
           let muteTimer = null;
           const ended = () => {
-            if (!closed) close("Mikrofon bağlantısı kesildi. Görüşmeyi yeniden başlatabilirsin.");
+            if (!closed) close("Mikrofon bağlantısı kesildi. Görüşmeyi yeniden başlatabilirsin.", { errorCode: "microphone_disconnected", errorName: "MicrophoneError" });
           };
           const trackMuted = () => {
             clearTimeout(muteTimer);
@@ -818,22 +847,16 @@
           if (closed) return;
           const parsed = parseLiveServerMessage(payload);
           if (!parsed) return;
-          if (parsed.resumptionHandle) {
-            latestResumptionHandle = parsed.resumptionHandle;
+          if (parsed.hasResumptionUpdate) {
+            latestResumptionHandle = parsed.resumable ? parsed.resumptionHandle : "";
             try { onResumptionHandle?.(latestResumptionHandle); } catch { }
           }
           if (parsed.toolCallCancellation?.length) {
             for (const cid of parsed.toolCallCancellation) cancelledToolIds.add(cid);
           }
           if (parsed.goAway) {
-            goAwayTriggered = true;
-            try { onGoAway?.({ timeLeft: parsed.goAwayTimeLeft, handle: latestResumptionHandle }); } catch { }
-            close("Ses oturumu süresi doldu. Yeniden bağlanabilirsin.", {
-              goAway: true,
-              timeLeft: parsed.goAwayTimeLeft,
-              handle: latestResumptionHandle
-            });
-            return;
+            prepareGoAway(parsed.goAwayTimeLeft);
+            if (closed) return;
           }
           if (parsed.setupComplete) {
             setupReady = true;
@@ -887,6 +910,7 @@
             turnText = "";
             activeTurn += 1;
             try { onTurnComplete?.(finished); } catch { }
+            if (finishGoAway()) return;
             if (activeSources.size === 0 && pendingBuffers.length === 0) setState("ready");
             flushContext();
           }

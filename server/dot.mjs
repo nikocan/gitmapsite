@@ -13,6 +13,7 @@ import {
   ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
+import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -329,19 +330,20 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
 function voiceFailure(status, raw) {
   let error;
   try { error = JSON.parse(raw)?.error; } catch { }
-  const fail = (message, retry, code = 502) => ({ message, retry, code });
-  if (status === 401) return fail("OpenAI kayıtlı ses anahtarını reddetti. Yönetim → Yapay Zekâ veya Hesabım → API anahtarlarım bölümündeki OpenAI bağlantısını kontrol et.", "key");
+  const fail = (message, retry, code = 502, errorCode = "voice_provider_unavailable", retryable = true) =>
+    ({ message, retry, code, errorCode, retryable, retryAfter: retryable ? 30 : 0 });
+  if (status === 401) return fail("OpenAI kayıtlı ses anahtarını reddetti. Yönetim → Yapay Zekâ veya Hesabım → API anahtarlarım bölümündeki OpenAI bağlantısını kontrol et.", "key", 502, "voice_provider_auth", false);
   if ([400, 403, 404].includes(status) && (["model_not_found", "model_not_available", "unsupported_model"].includes(error?.code) || ["model", "session.model"].includes(error?.param))) {
-    return fail("OpenAI projesinde Dot’un Realtime ses modellerine erişim yok. OpenAI Platform’da projenin model erişimini kontrol et.", "model");
+    return fail("OpenAI projesinde Dot’un Realtime ses modellerine erişim yok. OpenAI Platform’da projenin model erişimini kontrol et.", "model", 502, "voice_provider_model", false);
   }
-  if (status === 403) return fail("OpenAI projesi Realtime oturumu açmaya izin vermiyor. Anahtarın Realtime yetkisini kontrol et.", "key");
+  if (status === 403) return fail("OpenAI projesi Realtime oturumu açmaya izin vermiyor. Anahtarın Realtime yetkisini kontrol et.", "key", 502, "voice_provider_auth", false);
   if (status === 429 && [error?.code, error?.type].includes("insufficient_quota")) {
-    return fail("OpenAI projesinin API kotası doldu. OpenAI Platform’da fatura ve kullanım sınırlarını kontrol et.", null, 429);
+    return fail("OpenAI projesinin API kotası doldu. OpenAI Platform’da fatura ve kullanım sınırlarını kontrol et.", null, 429, "voice_provider_quota", false);
   }
-  if (status === 429) return fail("OpenAI ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", null, 429);
+  if (status === 429) return fail("OpenAI ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", null, 429, "voice_provider_rate_limited");
   if ([400, 422].includes(status)) {
     const reference = error?.param === "sdp" ? "Tarayıcının ses bağlantısını" : "Dot’un ses oturumu ayarlarını";
-    return fail("OpenAI " + reference + " kabul etmedi. Tarayıcı sesiyle devam edebilirsin.");
+    return fail("OpenAI " + reference + " kabul etmedi. Tarayıcı sesiyle devam edebilirsin.", null, 502, "voice_provider_request", false);
   }
   return fail("OpenAI ses hizmeti şu an yanıt veremiyor. Biraz sonra tekrar dene.");
 }
@@ -407,6 +409,30 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   if (!dotMsgCols.some(column => column.name === "meta")) {
     db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
+  const voiceQuota = createDotVoiceQuota({ db, need, clock });
+  const providerError = (error, provider, userId, res) => {
+    const quota = voiceQuota.usage(userId);
+    if (error?.extra?.scope) {
+      return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, quota });
+    }
+    let status = 502, code = "voice_provider_unavailable", retryable = true, retryAfter = 30;
+    let message = provider === "gemini-live" ? "Gemini Live ses hizmetine ulaşılamadı. Biraz sonra tekrar dene."
+      : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
+    if (error?.name === "TimeoutError") {
+      status = 504;
+      message = "Ses sağlayıcısı zamanında yanıt vermedi. Biraz sonra tekrar dene.";
+    } else if (provider === "gemini-live" && Number.isInteger(error?.code) && error.code >= 400 && error.code < 600) {
+      // mintGeminiLiveToken produces safe, local messages; preserve them in the
+      // router's HttpErr type so provider failures do not become generic 500s.
+      status = error.code;
+      message = error.message;
+      if (error.status === 401 || error.status === 403) { code = "voice_provider_auth"; retryable = false; retryAfter = 0; }
+      else if (status === 429) code = "voice_provider_rate_limited";
+      else if (message.includes("ses modeli bulunamadı")) { code = "voice_provider_model"; retryable = false; retryAfter = 0; }
+      else if (message.includes("geçerli bir oturum anahtarı")) code = "voice_provider_invalid_response";
+    }
+    return voiceQuota.makeError(status, message, { userId, res, quota, code, scope: "provider", retryable, retryAfter });
+  };
   const chatReplies = new Map();
   const tx = fn => {
     db.exec("BEGIN IMMEDIATE");
@@ -620,6 +646,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         work: workView(user.id, project),
         voice: hasOpenaiVoice || hasGeminiLive,
         voiceProviders: { geminiLive: hasGeminiLive, openaiRealtime: hasOpenaiVoice },
+        voiceQuota: voiceQuota.usage(user.id),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : (hasOpenaiVoice || hasGeminiLive),
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
@@ -796,7 +823,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
 
     route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
       const credentials = keys(user);
-      need(credentials.length, 503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor");
+      if (!credentials.length) voiceQuota.fail(503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor",
+        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider" });
       const project = projectFor(body.project, false, user);
       const sdp = body.sdp;
       need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
@@ -814,46 +842,59 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         adminMode: adminRoute,
         workspaceMode: String(body.workspaceMode || "")
       };
-      const day = Math.floor(now / 86400000);
-      const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
-        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
-        WHERE day!=excluded.day OR count<40`).run(user.id, day);
-      need(quota.changes, 429, "Bugünkü Dot ses oturumu sınırına ulaştın");
-      const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
-      const signal = AbortSignal.timeout(12000);
-      const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
-      let failure;
-      for (const credential of credentials) {
-        for (const selectedModel of models) {
-          const fd = new FormData();
-          fd.set("sdp", sdp);
-          fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
-          let response, answer;
-          try {
-            response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
-              method: "POST", headers: { Authorization: "Bearer " + credential, "OpenAI-Safety-Identifier": safetyId },
-              body: fd, redirect: "error", signal
-            });
-            answer = await response.text();
-          } catch {
-            need(false, 502, "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
+      try {
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res }, async signal => {
+          const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
+          const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
+          const rejectProvider = failure => voiceQuota.fail(failure.code, failure.message,
+            { userId: user.id, res, scope: "provider", code: failure.errorCode,
+              retryable: failure.retryable, retryAfter: failure.retryAfter });
+          let failure;
+          for (const credential of credentials) {
+            for (const selectedModel of models) {
+              const fd = new FormData();
+              fd.set("sdp", sdp);
+              fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
+              let response, answer;
+              try {
+                response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
+                  method: "POST", headers: { Authorization: "Bearer " + credential, "OpenAI-Safety-Identifier": safetyId },
+                  body: fd, redirect: "error", signal
+                });
+                answer = await response.text();
+              } catch {
+                voiceQuota.fail(502, "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.",
+                  { userId: user.id, res, scope: "provider", code: "voice_provider_unavailable", retryable: true, retryAfter: 30 });
+              }
+              if (response.ok) {
+                if (!(answer.length < 64000 && /^v=0\r?\n/.test(answer))) {
+                  voiceQuota.fail(502, "Ses hizmeti geçerli bir bağlantı döndürmedi",
+                    { userId: user.id, res, scope: "provider", code: "voice_provider_invalid_response", retryable: true, retryAfter: 30 });
+                }
+                return { sdp: answer, provider: "openai-realtime", model: selectedModel };
+              }
+              failure = voiceFailure(response.status, answer);
+              if (failure.errorCode === "voice_provider_rate_limited") {
+                const seconds = Number(response.headers?.get?.("retry-after"));
+                if (Number.isFinite(seconds) && seconds > 0) failure.retryAfter = Math.min(3600, Math.ceil(seconds));
+              }
+              if (!failure.retry) rejectProvider(failure);
+              if (failure.retry === "key") break;
+            }
           }
-          if (response.ok) {
-            need(answer.length < 64000 && /^v=0\r?\n/.test(answer), 502, "Ses hizmeti geçerli bir bağlantı döndürmedi");
-            res?.setHeader("Cache-Control", "no-store");
-            return { sdp: answer };
-          }
-          failure = voiceFailure(response.status, answer);
-          if (!failure.retry) need(false, failure.code, failure.message);
-          if (failure.retry === "key") break;
-        }
+          rejectProvider(failure || voiceFailure(503, ""));
+        });
+        res?.setHeader("Cache-Control", "no-store");
+        return result;
+      } catch (error) {
+        throw providerError(error, "openai-realtime", user.id, res);
       }
-      need(false, failure.code, failure.message);
     }));
 
     route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
       const gKeys = typeof geminiKeys === "function" ? geminiKeys(user) : [];
-      need(gKeys.length, 503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.");
+      if (!gKeys.length) voiceQuota.fail(503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.",
+        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider" });
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
@@ -903,25 +944,25 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           } catch { }
         }
       }
-      const day = Math.floor(now / 86400000);
-      const quota = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
-        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
-        WHERE day!=excluded.day OR count<40`).run(user.id, day);
-      need(quota.changes, 429, "Bugünkü asistan ses oturumu sınırına ulaştın");
       const session = realtimeDot({ ...context, sysContext });
-      const result = await mintGeminiLiveToken({
-        apiKeys: gKeys,
-        baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : undefined,
-        model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
-        systemInstruction: session.instructions,
-        voiceName: resolveGeminiVoice(body.voice || (adminRoute ? "Charon" : "Aoede")),
-        tools: session.tools,
-        resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle.trim().slice(0, 512) : "",
-        fetchImpl,
-        now: clock
-      });
-      res?.setHeader("Cache-Control", "no-store");
-      return result;
+      try {
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/live-token", res }, async signal =>
+          mintGeminiLiveToken({
+            apiKeys: gKeys,
+            baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : undefined,
+            model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
+            systemInstruction: session.instructions,
+            voiceName: resolveGeminiVoice(body.voice || (adminRoute ? "Charon" : "Aoede")),
+            tools: session.tools,
+            resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle.trim().slice(0, 512) : "",
+            fetchImpl: (url, options) => fetchImpl(url, { ...options, signal: AbortSignal.any([signal, options.signal]) }),
+            now: clock
+          }));
+        res?.setHeader("Cache-Control", "no-store");
+        return result;
+      } catch (error) {
+        throw providerError(error, "gemini-live", user.id, res);
+      }
     }));
 
     route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {

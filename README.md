@@ -1,5 +1,15 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Ses sağlayıcısı seçimi ve doğru kota (v8.8.1)
+
+**Nerede:** `server/dot-voice-quota.mjs`, `server/dot.mjs`, `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/dot-aurora.css` ve `spectrum/seven-workspace.js`.
+
+**Ne yapar:** Otomatik seçim Gemini Live ve OpenAI Realtime arasında sınırlandırılmış geçiş yapar; elle seçilen sağlayıcı kendiliğinden değişmez. Cihazın sesli modu ayrıca seçilir. Gerçek sağlayıcı/model ancak bağlantı hazır olunca gösterilir. Ortak günlük kota, oturum erişimi veya mikrofon hatası geçiş döngüsüne girmez. Arayüz kalan hakkı ve sınırın yenilenme zamanını gösterir; yazıyla devam edilebilir.
+
+Günlük 40 hak ve eski sayaçlar korunur. Bağlantı hazırlığı atomik rezervasyon yapar; geçerli token/SDP kesinleştirir, başarısız hazırlık yalnız kendi rezervasyonunu geri bırakır. Aynı görüşmenin 30 dakikalık bağlantı penceresinde yenilenmesi ve sağlayıcı değişimi ikinci hak tüketmez. Sonraki pencerenin ilk hazırlığı normal kotadan yeni hak ayırır; yalnız süre geçti diye devam eden görüşme kesilmez. Tekrarlanan deneme tek sağlayıcı isteğini paylaşır; kimlikler hesaba bağlıdır. Sağlayıcı tokenı ve SDP veritabanına yazılmaz. Gemini `GoAway` normal yenileme olarak ele alınır; sağlayıcının süresi içinde mevcut yanıt/ses tamamlanır ve geçersiz devam anahtarı kullanılmaz.
+
+**Testler:** `node --test server/dot-voice-quota.test.mjs server/dot-voice-api.test.mjs server/dot-live-panel.test.mjs server/dot-live-lifecycle.test.mjs server/gemini-live.test.mjs`; tam yayın kapıları `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `node tools/rules-check.mjs`. Kullanım ve sınırlar: [Gitmapp Live — Aurora](docs/GITMAPP-LIVE-AURORA.md).
+
 ## İlk dokunuş, sesli kayıt ve bağlantı kapanışı (v8.7.2)
 
 Sayfa yenilemesinden hemen sonra üst çubuktan asistanı açma isteği hesap yüklenene kadar korunur. İkinci dokunuş bekleyen isteği iptal eder; hesap veya oturum değişirse önceki isteğin taşınmasına izin verilmez. Hesaba göre ayrı asistan örneği oluşturma ve sohbet verilerinin yalıtımı sürer. Sağlayıcı bağlantısı kendiliğinden kapanınca devam eden yedek sesli yanıt da durur.

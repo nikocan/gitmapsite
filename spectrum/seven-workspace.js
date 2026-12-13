@@ -1434,6 +1434,23 @@ const SID=(()=>{let s=LS.get("sid","");if(!s){s=Math.random().toString(36).slice
 // Sağlık kontrolü: oturum anahtarı göndermez (tarayıcı ön isteği/OPTIONS gerekmez), önbelleğe takılmaz; başarısızlığın nedenini saklar
 async function ping(signal){const t0=Date.now();try{const r=await fetch(API+"/api/health",{signal,cache:"no-store"});if(!r.ok){window.__gmNetErr="sunucu "+r.status+" döndü"+(r.status===502||r.status===503?" (büyük olasılıkla güncelleniyor)":"");throw new Error(window.__gmNetErr)}const j=await r.json();window.__gmNetErr="";window.__gmPingMs=Date.now()-t0;return j}
  catch(e){if(!window.__gmNetErr||e.name==="AbortError"||e.name==="TypeError")window.__gmNetErr=e.name==="AbortError"?"yanıt 10 sn içinde gelmedi":!navigator.onLine?"cihaz çevrimdışı":"ağ isteği engellendi ya da sunucu kapalı";throw e}}
+function voiceErrorMetadata(value){
+ const out={},j=value&&typeof value==="object"?value:{};
+ const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000;
+ const timestamp=v=>typeof v==="string"&&v.length<=40&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
+ if(typeof j.code==="string"&&/^(voice|provider)_[a-z_]{1,64}$/.test(j.code))out.code=j.code;
+ if(j.scope==="voice"||j.scope==="provider")out.scope=j.scope;
+ if(typeof j.retryable==="boolean")out.retryable=j.retryable;
+ if(integer(j.retryAfter))out.retryAfter=j.retryAfter;
+ const resetAt=timestamp(j.resetAt);if(resetAt)out.resetAt=resetAt;
+ if(j.voiceQuota&&typeof j.voiceQuota==="object"){
+  const quota={};for(const field of ["limit","used","reserved","remaining","retryAfter"])if(integer(j.voiceQuota[field]))quota[field]=j.voiceQuota[field];
+  const reset=timestamp(j.voiceQuota.resetAt);if(reset)quota.resetAt=reset;
+  if(typeof j.voiceQuota.blocked==="boolean")quota.blocked=j.voiceQuota.blocked;
+  if(Object.keys(quota).length)out.voiceQuota=quota;
+ }
+ return out;
+}
 async function api(method,path,body,signal){
  if(!API)throw new Error("Sunucu yapılandırılmadı");
  const t=TOK.get();const r=await fetch(API+path,{method,signal,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:body?JSON.stringify(body):undefined});
@@ -1441,7 +1458,9 @@ async function api(method,path,body,signal){
  if(!r.ok){
   if(path.startsWith("/api/admin/") && (r.status===401||r.status===403) && t && t===TOK.get())
    dispatchEvent(new CustomEvent("gm:admin-session",{detail:r.status}));
-  const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;e.execution=j.execution;throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
+  const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;e.execution=j.execution;
+  if(/^\/api\/(?:admin\/)?dot\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
+  throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
 }
 function crEvent(j){if(j&&typeof j==="object"&&j.credits!=null&&isFinite(+j.credits))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+j.credits,spent:+(j.spent||0)}}))}
 // ---------- v5.11 — Ayarlar: cihazda anında uygulanır, giriş yapılmışsa hesaba da kaydedilir ----------

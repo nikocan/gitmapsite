@@ -61,6 +61,16 @@
 .gm-aurora-grip{display:flex;align-items:center;justify-content:center;min-height:24px;touch-action:none;cursor:grab;color:var(--d-mut,#a7b3cc)}
 .gm-aurora-grip::before{content:"";width:32px;height:4px;border-radius:4px;background:currentColor;opacity:.38}
 .gm-aurora-grip:active{cursor:grabbing}
+.gm-dot-voice-options{display:grid;gap:4px;padding:8px 18px 2px;flex:none;color:var(--d-mut);font-size:11px;line-height:1.45}
+.gm-dot-voice-options label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--d-txt);font-size:12px}
+.gm-dot-voice-options select{width:min(230px,68%);min-width:0;min-height:40px;padding:7px 26px 7px 10px;border:1px solid var(--d-line);border-radius:10px;background:var(--d-surface);color:var(--d-txt);font:inherit;font-size:12px}
+.gm-dot-voice-options select:focus-visible{outline:2px solid var(--d-focus,var(--d-acc));outline-offset:2px}
+.gm-dot-voice-options select:disabled{opacity:.65}
+.gm-dot-provider-status{margin:0;color:var(--d-mut)}
+.gm-dot-voice-options small{font-size:10px;line-height:1.5}
+.gm-dot-voice-issue{display:flex;flex-direction:column;align-items:flex-start;gap:7px;flex:none;margin:8px 18px 2px;padding:10px 12px;border:1px solid var(--d-line);border-radius:12px;background:var(--d-surface);color:var(--d-txt)}
+.gm-dot-voice-issue p{margin:0;font-size:12px;line-height:1.5}
+.gm-dot[data-voice-issue="true"] .gm-aurora-hero>.gm-aurora-orb{width:100px;height:100px}
 
 /* These scoped surface styles are opt-in on the existing panel. */
 :root[data-spectrum] .gm-dot.gm-dot-aurora{
