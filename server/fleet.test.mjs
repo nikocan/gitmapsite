@@ -173,6 +173,19 @@ test("tek adımda filo anahtarı oluşturma: depo, yetki profili, canlı adres, 
   assert.ok(made.code && made.hub);
   assert.equal(made.agent.siteUrl, "https://eczab2b.com");
   assert.equal(made.agent.devProject, "p1");
+  assert.equal(made.profile, "guvenilir");
+  assert.equal(made.devRepo, "nikocan/eczab2b");
+
+  const permsBound = hub.call("GET", "/api/fleet/permissions", { req: { headers: { authorization: "Bearer " + made.token } } });
+  assert.equal(permsBound.devEnabled, true);
+  assert.equal(permsBound.devRepo, "nikocan/eczab2b");
+
+  const unbound = hub.call("POST", "/api/admin/fleet/agents", { body: { name: "Yalnız İzleme" } });
+  assert.equal(unbound.profile, "izleme");
+  assert.equal(unbound.devRepo, null);
+  const permsUnbound = hub.call("GET", "/api/fleet/permissions", { req: { headers: { authorization: "Bearer " + unbound.token } } });
+  assert.equal(permsUnbound.devEnabled, false);
+  assert.equal(permsUnbound.devRepo, null);
 
   const d1 = hub.call("GET", "/api/admin/fleet/agents/:id", { params: { id: made.agent.id }, url: new URL("http://x/") });
   assert.equal(d1.perms.grants["gelistir.oturum"].mode, "on");

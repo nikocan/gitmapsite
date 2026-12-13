@@ -225,8 +225,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.10.0";
+const VERSION="7.10.1";
 const CHANGELOG=[
+ {v:"7.10.1",date:"2026-12-13",items:[
+  "Ajan Filosu (#filo) anahtar oluşturma formunda ajan adı (ör. EczaB2B) yazılırken eşleşen Kod Ajanı deposu ve Geliştirici profili otomatik seçiliyor; depo seçilmeden anahtar üretilirse anahtar kutusunda açık uyarı ve tek tıkla “Ajanı aç ve depo bağla” düğmesi gösteriliyor.",
+  "GET /api/fleet/permissions ve POST /api/admin/fleet/agents yanıtlarına devEnabled, devRepo ve profile bilgisi eklendi; harici uygulamalar geliştirme deposunun açık olup olmadığını anahtar üretimi ve izin kontrolünde doğrudan görebiliyor."
+ ]},
  {v:"7.10.0",date:"2026-12-13",items:[
   "İstem Kutularına Canlı Dot Konuşma Noktası Eklendi: Ana sayfa ve Stüdyo dahil her istem kutusunun sağ alt iç köşesindeki ışıklı Dot ikonu tek dokunuşla Gemini 4 Live sesli görüşmeyi başlatır ve canlı sohbet panelini yanda sabitler.",
   "Ayrı Yönetim Komuta & Geliştirme Stüdyosu (#yonetim-komuta) Hazırlandı: Müşteri sohbetinden bağımsız çalışan bu yönetici alanında sesli ve yazılı komutlarla canlı Raporlar, etkileşimli Sunumlar ve Gösterimler üretilir.",
@@ -1616,7 +1620,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=7.10.0"></script>
+<script src="spectrum/seven-workspace.js?v=7.10.1"></script>
 <script src="spectrum/seven-tools.js?v=7.10.0"></script>
 <script src="spectrum/seven-studio.js?v=7.9.0"></script>
 <script src="spectrum/seven-catalog.js?v=7.9.0"></script>
