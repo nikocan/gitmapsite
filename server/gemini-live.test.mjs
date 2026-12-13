@@ -197,12 +197,17 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
       this.onclose?.({});
     }
   }
+  const audioSources = [];
   class MockAudioContext {
     constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; this.sampleRate = 16000; }
     resume() { return Promise.resolve(); }
     close() { return Promise.resolve(); }
     createBuffer(ch, len) { return { duration: len / 24000, getChannelData: () => new Float32Array(len) }; }
-    createBufferSource() { return { connect() {}, disconnect() {}, start() {}, stop() {} }; }
+    createBufferSource() {
+      const source = { connect() {}, disconnect() {}, start() {}, stop() {} };
+      audioSources.push(source);
+      return source;
+    }
   }
 
   const states = [];
@@ -245,7 +250,17 @@ test("spectrum/dot-live.js: PCM resample, parser & BidiGenerateContentConstraine
   assert.equal(ws.sent.at(-1).clientContent.turnComplete, true);
 
   assert.equal(session.sendContext("[SİSTEM BAĞLAMI] test"), true);
-  assert.equal(ws.sent.at(-1).clientContent.turnComplete, false);
+  assert.equal(session.sendContext("[SİSTEM BAĞLAMI] güncel ekran"), true);
+  const contexts = () => ws.sent.filter(frame => frame.clientContent?.turnComplete === false);
+  assert.equal(contexts().length, 0, "context must not interrupt the pending answer");
+  await ws.onmessage({ data: JSON.stringify({ serverContent: {
+    modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: "AAAA" } }] },
+    turnComplete: true, interactionStatus: "IDLE"
+  } }) });
+  assert.equal(contexts().length, 0, "server idle must also wait for playback to drain");
+  audioSources.at(-1).onended();
+  assert.equal(contexts().length, 1);
+  assert.equal(contexts()[0].clientContent.turns[0].parts[0].text, "[SİSTEM BAĞLAMI] güncel ekran");
 
   session.setMuted(true);
   assert.equal(ws.sent.at(-1).realtimeInput.audioStreamEnd, true);

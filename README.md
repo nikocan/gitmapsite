@@ -1,5 +1,13 @@
 # Gitmapsite — Uygulama Dünyası
 
+## İlk dokunuş, sesli kayıt ve bağlantı kapanışı (v8.7.2)
+
+Sayfa yenilemesinden hemen sonra üst çubuktan asistanı açma isteği hesap yüklenene kadar korunur. İkinci dokunuş bekleyen isteği iptal eder; hesap veya oturum değişirse önceki isteğin taşınmasına izin verilmez. Hesaba göre ayrı asistan örneği oluşturma ve sohbet verilerinin yalıtımı sürer. Sağlayıcı bağlantısı kendiliğinden kapanınca devam eden yedek sesli yanıt da durur.
+
+Gemini Live kullanıcının tamamlanan konuşma bölümlerini sabit kimlikle bir kez kaydeder; ara tanıma metinleri kesin metinle birleştirilmez. Tamamlama işareti gelmezse eldeki bölüm görüşme kapatılırken kaydedilir. Kapatma sırasında başlayan bu son kayıt, panelin iptal sinyalinden bağımsız ve sekiz saniyeyle sınırlıdır. Eski oturum olayları veya hesap değişikliği başka hesaba kayıt gönderemez.
+
+Sayfa bağlamı güncellemeleri en son ekranı tutan bir kuyrukta bekler. Güncelleme devam eden yanıt, araç veya ses çıkışını kesmez; bağlantı hazır olduğunda, doğrulanmış tur tamamlanmasında ve ses kuyruğu boşaldığında ya da sonraki yazılı istekle gönderilir. `server/dot-live-panel.test.mjs` gerçek panel işleyicilerinde kayıt/kapanış/hesap değişimini; `server/dot-live-lifecycle.test.mjs` akış sıralaması ve ses kuyruğunu denetler.
+
 ## Sesli geçmişle asistan açılışı (v8.7.1)
 
 Canlıda kayıtlı sesli asistan mesajları açılırken kaldırılmış `DotVoiceBars` bileşenine kalan çağrı bütün uygulamanın çizimini durduruyordu. `spectrum/dot.js` artık bu mesajlarda da ortak Aurora simgesini kullanır. `server/studio-seven.test.mjs` ve `tools/acceptance/v870-dot.mjs` boş sohbetin yanında sunucudan gelen sesli/yazılı geçmişi ve yeniden açılışı denetler. Kayıtlı konuşmalar silinmez veya dönüştürülmez.

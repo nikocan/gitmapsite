@@ -138,8 +138,11 @@
       goAwayTimeLeft: typeof (ga?.timeLeft || ga?.time_left) === "string" ? (ga.timeLeft || ga.time_left) : "",
       resumptionHandle: typeof newHandle === "string" ? newHandle : "",
       resumable: !!(sr?.resumable),
+      hasInterimInputTranscript: !!interimTr,
       interimInputTranscript: typeof interimTr?.text === "string" ? interimTr.text : "",
+      hasInputTranscript: !!inTr,
       inputTranscript: typeof inTr?.text === "string" ? inTr.text : "",
+      inputTranscriptFinished: inTr?.finished === true,
       outputTranscript: typeof outTr?.text === "string" ? outTr.text : "",
       textParts: textParts.join(""),
       interactionStatus: typeof (sc?.interactionStatus || sc?.interaction_status) === "string" ? (sc.interactionStatus || sc.interaction_status) : "",
@@ -193,6 +196,7 @@
     mediaDevices = null,
     onState = null,
     onInputTranscript = null,
+    onInputTranscriptFinal = null,
     onOutputTranscript = null,
     onTurnComplete = null,
     onToolCall = null,
@@ -243,6 +247,18 @@
     let activeTurn = 0;
     let turnAudioCount = 0;
     let turnText = "";
+    // Input transcription is an independent stream: model turnComplete and
+    // interrupted do not mean the last input fragment has arrived.
+    let inputSegment = 0;
+    let inputText = "";
+    let inputPreview = "";
+    let inputAt = null;
+    let lastInputAt = 0;
+    let modelBusy = false;
+    let interruptedTurnPending = false;
+    let pendingTools = 0;
+    let pendingContext = "";
+    let lastContext = "";
     let latestResumptionHandle = "";
     let goAwayTriggered = false;
     let lastLevelAt = 0;
@@ -263,6 +279,63 @@
     const activeSources = new Set();
     const cancelledToolIds = new Set();
     const trackCleanups = [];
+
+    function finalizeInput(length = inputText.length) {
+      const text = inputText.slice(0, length).trim();
+      const final = { segment: inputSegment, text, at: inputAt ?? Date.now() };
+      const hadPreview = !!inputPreview;
+      // Advance before notifying the owner, so a repeated flush is idempotent.
+      inputText = inputText.slice(length);
+      inputPreview = "";
+      if (!text) {
+        if (!inputText) inputAt = null;
+        if (hadPreview) {
+          try { onInputTranscript?.("", inputSegment, false, { text: "", at: final.at, finished: true }); } catch { }
+        }
+        return false;
+      }
+      inputSegment += 1;
+      lastInputAt = final.at;
+      inputAt = inputText ? Math.max(Date.now(), lastInputAt + 1) : null;
+      try { onInputTranscriptFinal?.(final); } catch { }
+      return true;
+    }
+
+    function receiveInput(text, interim = false, finished = false) {
+      if (closed) return;
+      if (text && inputAt === null) inputAt = Math.max(Date.now(), lastInputAt + 1);
+      if (interim) inputPreview = text;
+      else {
+        inputText += text;
+        inputPreview = "";
+        // Older models can omit finished. Keep their input until close, with
+        // bounded, immutable segments rather than silently truncating at 4000.
+        while (inputText.length > 4000) {
+          let boundary = inputText.lastIndexOf(" ", 4000);
+          if (boundary < 2000) boundary = /[\uD800-\uDBFF]/.test(inputText[3999]) ? 3999 : 4000;
+          finalizeInput(boundary);
+        }
+      }
+      try {
+        onInputTranscript?.(text, inputSegment, interim, {
+          text: (inputPreview || inputText).slice(0, 4000), at: inputAt,
+          finished: !interim && finished
+        });
+      } catch { }
+      if (!interim && finished) finalizeInput();
+    }
+
+    function flushContext() {
+      if (closed || !setupReady || modelBusy || pendingTools || activeSources.size || pendingBuffers.length ||
+          !pendingContext || !ws || ws.readyState !== WS.OPEN) return false;
+      const text = pendingContext;
+      try {
+        ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } }));
+        lastContext = text;
+        pendingContext = "";
+        return true;
+      } catch { return false; }
+    }
 
     function settleReady(error = null) {
       if (readySettled) return;
@@ -347,6 +420,7 @@
         try { src.disconnect(); } catch { }
         if (!closed && epoch === outputEpoch && activeSources.size === 0 && pendingBuffers.length === 0) {
           setState("ready");
+          flushContext();
         }
       };
       try {
@@ -459,6 +533,8 @@
       if (closed) return;
       closed = true;
       setupReady = false;
+      pendingContext = "";
+      finalizeInput();
       cancelResume?.();
       settleReady(Object.assign(new Error(reason || "Sesli görüşme kapatıldı."), { name: reason ? "LiveSessionError" : "AbortError" }));
       clearTimeout(openTimer);
@@ -605,37 +681,44 @@
 
     async function handleToolCalls(calls) {
       if (!calls?.length || closed || !ws || ws.readyState !== WS.OPEN) return;
-      const responses = [];
-      for (const fc of calls) {
-        if (closed) return;
-        if (cancelledToolIds.has(fc.id)) {
-          cancelledToolIds.delete(fc.id);
-          continue;
-        }
-        let result;
-        try {
-          result = await onToolCall?.({
-            call_id: fc.id,
+      pendingTools += 1;
+      try {
+        const responses = [];
+        for (const fc of calls) {
+          if (closed) return;
+          if (cancelledToolIds.has(fc.id)) {
+            cancelledToolIds.delete(fc.id);
+            continue;
+          }
+          let result;
+          try {
+            result = await onToolCall?.({
+              call_id: fc.id,
+              name: fc.name,
+              arguments: JSON.stringify(fc.args || {})
+            });
+          } catch (err) {
+            result = { error: err?.message || "Araç çalıştırılamadı." };
+          }
+          if (cancelledToolIds.has(fc.id)) {
+            cancelledToolIds.delete(fc.id);
+            continue;
+          }
+          responses.push({
+            id: fc.id,
             name: fc.name,
-            arguments: JSON.stringify(fc.args || {})
+            response: { result: result ?? { ok: true } }
           });
-        } catch (err) {
-          result = { error: err?.message || "Araç çalıştırılamadı." };
         }
-        if (cancelledToolIds.has(fc.id)) {
-          cancelledToolIds.delete(fc.id);
-          continue;
+        if (responses.length && !closed && ws && ws.readyState === WS.OPEN) {
+          try {
+            ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+            modelBusy = true;
+          } catch { }
         }
-        responses.push({
-          id: fc.id,
-          name: fc.name,
-          response: { result: result ?? { ok: true } }
-        });
-      }
-      if (responses.length && !closed && ws && ws.readyState === WS.OPEN) {
-        try {
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
-        } catch { }
+      } finally {
+        pendingTools -= 1;
+        flushContext();
       }
     }
 
@@ -754,6 +837,7 @@
           }
           if (parsed.setupComplete) {
             setupReady = true;
+            flushContext();
             if (!readySettled) {
               setState("ready");
               void startMicCapture();
@@ -763,37 +847,48 @@
             }
           }
           if (parsed.interrupted) {
+            modelBusy = true;
+            interruptedTurnPending = true;
             clearOutputAudio();
             turnAudioCount = 0;
             turnText = "";
             activeTurn += 1;
             setState("listening");
           }
-          if (parsed.interimInputTranscript) {
-            try { onInputTranscript?.(parsed.interimInputTranscript, activeTurn, true); } catch { }
+          if (parsed.hasInterimInputTranscript) {
+            if (parsed.interimInputTranscript) modelBusy = true;
+            receiveInput(parsed.interimInputTranscript, true);
           }
-          if (parsed.inputTranscript) {
-            try { onInputTranscript?.(parsed.inputTranscript, activeTurn, false); } catch { }
+          if (parsed.hasInputTranscript) {
+            receiveInput(parsed.inputTranscript, false, parsed.inputTranscriptFinished);
           }
           const textDelta = parsed.outputTranscript || parsed.textParts || "";
           if (textDelta) {
+            modelBusy = true;
             turnText += textDelta;
             try { onOutputTranscript?.(textDelta, activeTurn); } catch { }
           }
           for (const chunk of parsed.audioChunks) {
+            modelBusy = true;
             turnAudioCount += 1;
             playPcmChunk(chunk.data, chunk.rate);
           }
           if (parsed.toolCalls.length) {
+            modelBusy = true;
             void handleToolCalls(parsed.toolCalls);
           }
           if (parsed.turnComplete) {
+            // The completion of the interrupted old turn can arrive after
+            // the next user's input, in a separate WebSocket message.
+            modelBusy = parsed.interactionStatus === "IDLE" ? false : parsed.interactionStatus === "IN_PROGRESS" || interruptedTurnPending;
+            interruptedTurnPending = false;
             const finished = { turn: activeTurn, hadAudio: turnAudioCount > 0, text: turnText.trim() };
             turnAudioCount = 0;
             turnText = "";
             activeTurn += 1;
             try { onTurnComplete?.(finished); } catch { }
             if (activeSources.size === 0 && pendingBuffers.length === 0) setState("ready");
+            flushContext();
           }
         };
     })().catch(error => {
@@ -806,12 +901,17 @@
       const clean = String(text || "").trim();
       if (!clean || closed || !setupReady || !ws || ws.readyState !== WS.OPEN) return false;
       try {
+        const context = turnComplete ? pendingContext : "";
         ws.send(JSON.stringify({
           clientContent: {
-            turns: [{ role: "user", parts: [{ text: clean }] }],
+            turns: [{ role: "user", parts: [...(context ? [{ text: context }] : []), { text: clean }] }],
             turnComplete: !!turnComplete
           }
         }));
+        if (turnComplete) {
+          modelBusy = true;
+          if (context) { lastContext = context; pendingContext = ""; }
+        }
         return true;
       } catch {
         return false;
@@ -827,8 +927,16 @@
         return sendClientContent(text, true);
       },
       sendContext(text) {
-        return sendClientContent(text, false);
+        const clean = String(text || "").trim();
+        if (!clean || closed) return false;
+        if (clean === lastContext) { pendingContext = ""; return true; }
+        pendingContext = clean;
+        // clientContent interrupts generation even with turnComplete:false.
+        // Send only at a server-confirmed idle boundary (or with the next
+        // explicit user turn), not between input and its first model output.
+        return true;
       },
+      flushTranscripts: () => !closed && finalizeInput(),
       setMuted(next) {
         muted = !!next;
         if (stream) {

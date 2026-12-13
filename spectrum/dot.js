@@ -1068,6 +1068,9 @@
         document.addEventListener("visibilitychange", onVisible);
         return () => {
           clearTimeout(timer);
+          // Finalize only text already received from the current Live session.
+          // Its bounded history write must survive this panel's abort below.
+          liveSessionRef.current?.flushTranscripts?.();
           controller.abort();
           chatTurnRef.current?.abort.abort();
           chatTurnRef.current = null;
@@ -1259,6 +1262,7 @@
         voice.current = null;
         closeVoice(connection);
         const liveSession = liveSessionRef.current;
+        liveSession?.flushTranscripts?.();
         liveSessionRef.current = null;
         setLiveLevel(0);
         try { liveSession?.close?.(); } catch { }
@@ -1271,11 +1275,15 @@
           setError(message);
         }
       }
-      const saveMessage = async message => {
+      const saveMessage = async (message, { finishOnClose = false, isCurrent = null } = {}) => {
         mergeMessages([message]);
         if (!endpoint) return;
-        try { await request("POST", "/messages", { ...message, ...context }); }
-        catch (error) { if (!lifetime.current?.signal.aborted) setError("Sohbet geçmişi kaydedilemedi. " + error.message); }
+        const controller = finishOnClose ? new AbortController() : null;
+        const deadline = controller ? setTimeout(() => controller.abort(), 8000) : null;
+        try { await request("POST", "/messages", { ...message, ...context }, controller?.signal || lifetime.current?.signal); }
+        catch (error) {
+          if (!lifetime.current?.signal.aborted && (!isCurrent || isCurrent())) setError("Sohbet geçmişi kaydedilemedi. " + error.message);
+        } finally { if (deadline !== null) clearTimeout(deadline); }
       };
       useEffect(() => {
         const studioLive = window.__gmStudio || {};
@@ -1299,6 +1307,11 @@
         liveStateRef.current.key = key;
         const conn = voice.current;
         const hasRtc = !!(conn && conn.channel?.readyState === "open");
+        const live = liveSessionRef.current;
+        if (live && key !== liveStateRef.current.sentKey &&
+            live.sendContext?.("[Sistem ekran güncellemesi — yanıt vermeden bağlam olarak tut] " + key)) {
+          liveStateRef.current.sentKey = key;
+        }
         if (hasRtc && key !== lastVoiceScreenKey.current) {
           lastVoiceScreenKey.current = key;
           send(conn, {
@@ -1941,6 +1954,8 @@
       async function startGeminiLive(reuseHandle = "") {
         if (liveSessionRef.current || liveConnectingRef.current !== null || voice.current || !geminiLiveEnabled) return;
         const ticket = callGate.current.begin();
+        const ownerToken = getToken?.();
+        const sameAccount = () => !getToken || getToken() === ownerToken;
         liveConnectingRef.current = ticket;
         try {
           window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
@@ -1950,7 +1965,8 @@
         setError("");
         setNotice("");
         setStatus("connecting");
-        let lastInTurn = -1, inText = "", inMsgId = "gl-in-" + Date.now();
+        const inMsgId = "gl-in-" + crypto.randomUUID();
+        const savedInSegments = new Set();
         let lastOutTurn = -1, outText = "", outMsgId = "gl-out-" + Date.now();
         const savedOutTurns = new Set();
         let liveReady = false;
@@ -1995,19 +2011,27 @@
             onLevel: lvl => {
               if (liveSessionRef.current === session) setLiveLevel(Number(lvl) || 0);
             },
-            onInputTranscript: (delta, turn) => {
-              if (liveSessionRef.current !== session) return;
-              if (turn !== lastInTurn) {
-                lastInTurn = turn;
-                inText = "";
+            onInputTranscript: (_delta, segment, _interim, details) => {
+              if (liveSessionRef.current !== session || !sameAccount()) return;
+              if (!details?.text?.trim()) {
+                if (details?.finished) {
+                  const id = `${inMsgId}-${segment}`;
+                  const next = latestMessages.current.filter(message => message.id !== id || message.final);
+                  if (next.length !== latestMessages.current.length) { latestMessages.current = next; setMessages(next); }
+                }
+                return;
               }
-              const chunk = String(delta || "").trim();
-              if (!chunk) return;
-              inText = (inText + " " + chunk).trim().slice(0, 4000);
-              mergeMessages([{ id: `${inMsgId}-${turn}`, role: "user", channel: "voice", text: inText, at: Date.now(), final: true }]);
+              mergeMessages([{ id: `${inMsgId}-${segment}`, role: "user", channel: "voice", text: details.text, at: details.at, final: false }]);
+            },
+            onInputTranscriptFinal: ({ segment, text, at }) => {
+              if (liveSessionRef.current !== session || !sameAccount() || savedInSegments.has(segment)) return;
+              savedInSegments.add(segment);
+              void saveMessage({ id: `${inMsgId}-${segment}`, role: "user", channel: "voice", text, at, final: true }, {
+                finishOnClose: true, isCurrent: () => liveSessionRef.current === session && sameAccount()
+              });
             },
             onOutputTranscript: (delta, turn) => {
-              if (liveSessionRef.current !== session) return;
+              if (liveSessionRef.current !== session || !sameAccount()) return;
               if (turn !== lastOutTurn) {
                 if (lastOutTurn >= 0 && outText.trim() && !savedOutTurns.has(lastOutTurn)) {
                   savedOutTurns.add(lastOutTurn);
@@ -2022,7 +2046,7 @@
               mergeMessages([{ id: `${outMsgId}-${turn}`, role: "assistant", channel: "voice", text: outText, at: Date.now(), final: true }]);
             },
             onTurnComplete: ({ turn, hadAudio, text }) => {
-              if (liveSessionRef.current !== session) return;
+              if (liveSessionRef.current !== session || !sameAccount()) return;
               const replyText = String(text || (lastOutTurn === turn ? outText : "") || "").trim();
               if (replyText && !savedOutTurns.has(turn)) {
                 savedOutTurns.add(turn);
@@ -2042,7 +2066,7 @@
               }
             },
             onToolCall: async item => {
-              if (liveSessionRef.current !== session) return { error: "Oturum kapandı." };
+              if (liveSessionRef.current !== session || !sameAccount()) return { error: "Oturum kapandı." };
               return await callTool(item);
             },
             onError: msg => {
@@ -2051,8 +2075,11 @@
             onClose: (reason, meta) => {
               if (liveSessionRef.current !== session) return;
               liveSessionRef.current = null;
+              // A text-only Live turn may still be speaking through the shared
+              // TTS engine when the provider disconnects on its own.
+              try { window.GitmappDotAudio?.stopSpeaking?.(); } catch { }
               setLiveLevel(0);
-              if (outText.trim() && lastOutTurn >= 0 && !savedOutTurns.has(lastOutTurn)) {
+              if (sameAccount() && outText.trim() && lastOutTurn >= 0 && !savedOutTurns.has(lastOutTurn)) {
                 savedOutTurns.add(lastOutTurn);
                 void saveMessage({ id: `${outMsgId}-${lastOutTurn}`, role: "assistant", channel: "voice", text: outText.trim(), at: Date.now(), final: true });
                 outText = "";
@@ -2077,6 +2104,11 @@
             }
           });
           liveSessionRef.current = session;
+          const latestScreenKey = liveStateRef.current.key;
+          if (latestScreenKey && latestScreenKey !== liveStateRef.current.sentKey &&
+              session.sendContext?.("[Sistem ekran güncellemesi — yanıt vermeden bağlam olarak tut] " + latestScreenKey)) {
+            liveStateRef.current.sentKey = latestScreenKey;
+          }
           await session.ready;
           if (!callGate.current.valid(ticket) || liveSessionRef.current !== session) session.close();
         } catch (err) {

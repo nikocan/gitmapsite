@@ -15,6 +15,7 @@ function harness(options = {}) {
   let clock = 0, nextTimer = 1;
   const timers = new Map();
   const states = [], errors = [], closes = [], sockets = [], contexts = [], transcripts = [], toolCalls = [];
+  const inputEvents = [], inputFinals = [];
   const trackListeners = new Map();
   const track = {
     enabled: true, muted: false, stops: 0,
@@ -72,14 +73,20 @@ function harness(options = {}) {
     setTimeout(fn, delay) { const id = nextTimer++; timers.set(id, { at: clock + delay, fn }); return id; },
     clearTimeout(id) { timers.delete(id); },
     Buffer, console,
+    Date: class extends Date { static now() { return 1797100000000 + clock; } },
   };
   vm.runInNewContext(source, { ...win, window: win });
   const session = win.GitmappGeminiLive.createGeminiLiveSession({
     wsUrl: "wss://example.test/live",
     onState: value => states.push(value), onError: value => errors.push(value),
     onClose: (reason, meta) => closes.push({ reason, meta }),
-    onInputTranscript: text => transcripts.push(text), onOutputTranscript: text => transcripts.push(text),
-    onToolCall: call => { toolCalls.push(call); return { ok: true }; }
+    onInputTranscript: (text, segment, interim, details) => {
+      transcripts.push(text);
+      inputEvents.push({ text, segment, interim, details: { ...details } });
+    },
+    onInputTranscriptFinal: value => { inputFinals.push({ ...value }); options.onInputFinal?.(value); },
+    onOutputTranscript: text => transcripts.push(text),
+    onToolCall: call => { toolCalls.push(call); return options.onToolCall?.(call) || { ok: true }; }
   });
   function tick(amount) {
     const until = clock + amount;
@@ -96,7 +103,7 @@ function harness(options = {}) {
     await session.ready;
     return socket;
   }
-  return { session, stream, track, trackListeners, states, errors, closes, sockets, contexts, transcripts, toolCalls, timers, tick, ready };
+  return { session, stream, track, trackListeners, states, errors, closes, sockets, contexts, transcripts, inputEvents, inputFinals, toolCalls, timers, tick, ready };
 }
 
 test("Live close settles immediately while microphone permission is pending and releases a late grant", async () => {
@@ -249,5 +256,198 @@ test("Live interrupted playback cannot emit ready from stopped old sources", asy
   assert.equal(h.states.at(-1), "listening");
   oldEnded();
   assert.equal(h.states.at(-1), "listening");
+  h.session.close();
+});
+
+const serverContent = (socket, content) => socket.onmessage({ data: JSON.stringify({ serverContent: content }) });
+const contextFrames = socket => socket.sent.filter(frame => frame.clientContent?.turnComplete === false);
+const audioChunk = { modelTurn: { parts: [{ inlineData: { data: "AAAA", mimeType: "audio/pcm;rate=24000" } }] } };
+
+test("Live input previews never enter the finalized transcript and an empty finished packet commits once", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, { interimInputTranscription: { text: "Bec" } });
+  h.tick(25);
+  await serverContent(socket, { interimInputTranscription: { text: "Beceriler" } });
+  assert.equal(h.inputEvents.at(-1).details.text, "Beceriler");
+  const firstAt = h.inputEvents[0].details.at;
+  await serverContent(socket, { inputTranscription: { text: "Beceri", finished: false } });
+  await serverContent(socket, { inputTranscription: { text: "leri aç", finished: false } });
+  assert.equal(h.inputEvents.at(-1).details.text, "Becerileri aç");
+  assert.equal(h.inputEvents.at(-1).details.at, firstAt);
+  assert.equal(h.inputFinals.length, 0, "INSERT OR IGNORE must not receive a partial first");
+  await serverContent(socket, { inputTranscription: { finished: true } });
+  await serverContent(socket, { inputTranscription: { text: "", finished: true } });
+  assert.deepEqual(h.inputFinals, [{ segment: 0, text: "Becerileri aç", at: firstAt }]);
+  assert.equal(h.session.flushTranscripts(), false);
+  h.session.close();
+  assert.equal(h.inputFinals.length, 1);
+});
+
+test("Live input identities follow transcription finishes instead of out-of-order model turns or barge-in", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, { inputTranscription: { text: "İlk " } });
+  await serverContent(socket, { outputTranscription: { text: "Tamam." }, turnComplete: true });
+  h.tick(20);
+  await serverContent(socket, { inputTranscription: { text: "soru", finished: true } });
+  await serverContent(socket, { interrupted: true, interimInputTranscription: { text: "Vazgeç" }, turnComplete: true });
+  await serverContent(socket, { inputTranscription: { text: "Vazgeçtim", finished: true } });
+  await serverContent(socket, { turnComplete: true });
+  assert.deepEqual(h.inputFinals.map(({ segment, text }) => ({ segment, text })), [
+    { segment: 0, text: "İlk soru" }, { segment: 1, text: "Vazgeçtim" }
+  ]);
+  assert.ok(h.inputFinals[1].at > h.inputFinals[0].at);
+  h.session.close();
+  assert.equal(h.inputFinals.length, 2);
+});
+
+test("Live close finalizes only received authoritative text once and fences late callbacks from the next session", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, { inputTranscription: { text: "Kaydet " } });
+  await serverContent(socket, { turnComplete: true });
+  await serverContent(socket, { inputTranscription: { text: "bu cümleyi." }, interimInputTranscription: { text: "yanlış tahmin" } });
+  assert.equal(h.inputFinals.length, 0, "a model turn boundary is not an input final marker");
+  const lateMessage = socket.onmessage;
+  assert.equal(h.session.flushTranscripts(), true);
+  h.session.close();
+  const next = harness(), nextSocket = await next.ready();
+  await serverContent(nextSocket, { inputTranscription: { text: "Yeni oturum", finished: true } });
+  await lateMessage({ data: JSON.stringify({ serverContent: { inputTranscription: { text: "eski geç parça", finished: true } } }) });
+  h.session.close();
+  assert.deepEqual(h.inputFinals.map(value => value.text), ["Kaydet bu cümleyi."]);
+  assert.deepEqual(next.inputFinals.map(value => value.text), ["Yeni oturum"]);
+  assert.equal(h.session.flushTranscripts(), false);
+  next.session.close();
+});
+
+test("Live never persists an interim-only hypothesis and bounds legacy transcript segments without losing text", async () => {
+  const preview = harness(), previewSocket = await preview.ready();
+  await serverContent(previewSocket, { interimInputTranscription: { text: "Kesinleşmeyen", finished: true } });
+  preview.session.close();
+  assert.equal(preview.inputFinals.length, 0);
+  const h = harness(), socket = await h.ready();
+  // Whitespace must be consumed too; otherwise a >4000 whitespace fragment loops forever.
+  await serverContent(socket, { inputTranscription: { text: " ".repeat(4100) + "a".repeat(3990) + " " + "b".repeat(30) } });
+  h.session.close();
+  assert.equal(h.inputFinals.length, 2);
+  assert.ok(h.inputFinals.every(value => value.text.length <= 4000));
+  assert.equal(h.inputFinals.map(value => value.text).join("").replace(/\s/g, ""), "a".repeat(3990) + "b".repeat(30));
+  assert.notEqual(h.inputFinals[0].segment, h.inputFinals[1].segment);
+});
+
+test("Live coalesces screen context until setup and sends identical context only once", async () => {
+  const h = harness();
+  assert.equal(h.session.sendContext("Screen A"), true);
+  assert.equal(h.session.sendContext("Screen B"), true);
+  const socket = await h.ready();
+  assert.deepEqual(contextFrames(socket), [{ clientContent: { turns: [{ role: "user", parts: [{ text: "Screen B" }] }], turnComplete: false } }]);
+  h.session.sendContext("Screen B");
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.close();
+});
+
+test("Live queues latest context while a requested response and its playback are unfinished", async () => {
+  const h = harness(), socket = await h.ready();
+  h.session.sendText("Soruma yanıt ver");
+  h.session.sendContext("Screen A");
+  h.session.sendContext("Screen B");
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, { ...audioChunk, turnComplete: true });
+  assert.equal(contextFrames(socket).length, 0, "server completion must also wait for buffered playback");
+  h.contexts[0].sources[0].onended();
+  assert.equal(contextFrames(socket).length, 1);
+  assert.equal(contextFrames(socket)[0].clientContent.turns[0].parts[0].text, "Screen B");
+  h.session.sendContext("Screen B");
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.close();
+});
+
+test("Live playback gaps and background processing cannot flush context into active generation", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, audioChunk);
+  h.session.sendContext("Updated screen");
+  h.contexts[0].sources[0].onended();
+  assert.equal(contextFrames(socket).length, 0, "an audio-buffer gap is not a completed model turn");
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IN_PROGRESS" });
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.close();
+});
+
+test("Live explicit new text carries the queued latest context in the same turn and drops it on close", async () => {
+  const h = harness(), socket = await h.ready();
+  h.session.sendText("First question");
+  h.session.sendContext("Old screen");
+  h.session.sendContext("Current screen");
+  const before = socket.sent.length;
+  h.session.sendText("New question");
+  assert.equal(socket.sent.length, before + 1);
+  assert.deepEqual(socket.sent.at(-1).clientContent.turns[0].parts, [{ text: "Current screen" }, { text: "New question" }]);
+  await serverContent(socket, { turnComplete: true });
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, audioChunk);
+  h.session.sendContext("Never send after close");
+  const oldEnded = h.contexts[0].sources[0].onended, lateMessage = socket.onmessage;
+  const sent = socket.sent.length;
+  h.session.close();
+  oldEnded();
+  await lateMessage({ data: JSON.stringify({ serverContent: { turnComplete: true } }) });
+  assert.equal(socket.sent.length, sent);
+  assert.equal(h.session.sendContext("Closed"), false);
+});
+
+test("Live context waits for tools and their subsequent model response", async () => {
+  const tool = deferred();
+  const h = harness({ onToolCall: () => tool.promise }), socket = await h.ready();
+  await socket.onmessage({ data: JSON.stringify({ toolCall: { functionCalls: [{ id: "nav", name: "ekran_ac", args: { view: "studio" } }] } }) });
+  h.session.sendContext("Studio now open");
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(contextFrames(socket).length, 0);
+  tool.resolve({ ok: true }); await flush();
+  assert.ok(socket.sent.at(-1).toolResponse);
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, { turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.close();
+});
+
+test("Live late input final cannot relock completed playback and explicit IDLE wins over interruption", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, { ...audioChunk, turnComplete: true, interactionStatus: "IDLE" });
+  h.session.sendContext("Screen after turn");
+  await serverContent(socket, { inputTranscription: { text: "Gecikmiş son parça", finished: true } });
+  h.contexts[0].sources[0].onended();
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.sendContext("Idle after interruption");
+  await serverContent(socket, { interrupted: true, turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(contextFrames(socket).length, 2);
+  assert.equal(contextFrames(socket).at(-1).clientContent.turns[0].parts[0].text, "Idle after interruption");
+  h.session.close();
+});
+
+test("Live context is not sent into the unobserved gap before a voice response starts", async () => {
+  const h = harness(), socket = await h.ready();
+  // A ready UI is not proof that streaming user audio has not already started
+  // model generation. Only a server boundary can safely release the queue.
+  h.session.sendContext("New screen");
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, { inputTranscription: { text: "Bir soru", finished: true } });
+  assert.equal(contextFrames(socket).length, 0);
+  await serverContent(socket, { outputTranscription: { text: "Yanıt" }, turnComplete: true, interactionStatus: "IDLE" });
+  assert.equal(contextFrames(socket).length, 1);
+  h.session.close();
+});
+
+test("Live interrupted old-turn completion cannot release context during the next user's speech", async () => {
+  const h = harness(), socket = await h.ready();
+  await serverContent(socket, audioChunk);
+  h.session.sendContext("New page during answer");
+  await serverContent(socket, { interrupted: true });
+  await serverContent(socket, { interimInputTranscription: { text: "Şimdi başka" } });
+  await serverContent(socket, { turnComplete: true });
+  assert.equal(contextFrames(socket).length, 0, "old interrupted completion is not the new turn's idle boundary");
+  await serverContent(socket, { inputTranscription: { text: "Şimdi başka sorum var", finished: true } });
+  await serverContent(socket, { outputTranscription: { text: "Dinliyorum." }, turnComplete: true });
+  assert.equal(contextFrames(socket).length, 1);
   h.session.close();
 });
