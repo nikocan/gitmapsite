@@ -148,6 +148,27 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.work-bar .ag-right-trigger,.work-bar .tb-toggle').length"),1);
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label=\"Metni düzenle\"] svg').length"),1);
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
+  // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
+  assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
+  await js("document.querySelector('#studio-tab-design').click()");
+  await until("document.querySelector('.ds-viewport iframe')?.contentWindow && document.querySelector('.ds-board')?.clientWidth>0");
+  await js("document.querySelector('[aria-controls=scene-inspector]').click()");
+  await until("document.querySelector('.ds-work.inspector-on')");
+  await js("document.querySelector('.gm-atelier-tabs button:nth-child(2)').click()");
+  await until("document.querySelector('.ds-empty-box button')");
+  await js("document.querySelector('.ds-empty-box button').click()");
+  await until("document.querySelector('#scene-inspector .ds-target code')?.textContent==='body'");
+  assert.ok(await js(`(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const work=rect('.ds-work'),board=rect('.ds-board'),panel=rect('#scene-inspector');
+    const rail=document.querySelector('.studio-scene .stage-tools');
+    if(rail.scrollWidth>rail.clientWidth+1||board.height<1||panel.height<1)return false;
+    return work.width<768
+      ? board.width>=work.width-1&&panel.width>=work.width-1&&board.bottom<=panel.top+1
+      : board.width>=389&&panel.width>=287&&board.right<=panel.left+1;
+  })()`),"design panel must leave the canvas usable at "+width);
+  await js("document.querySelector('.stage-panel-head>button').click()");
+  await until("document.querySelector('#scene-inspector')?.hidden");
   await js("document.querySelector('#studio-tab-code').click()");
   await until("document.querySelector('#studio-tab-code')?.getAttribute('aria-selected')==='true'");
   await js("document.querySelector('#studio-tab-preview').click()");

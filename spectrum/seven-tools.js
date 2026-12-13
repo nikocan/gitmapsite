@@ -1787,7 +1787,13 @@ function updateDesignRule(rules, target, patch){
 function pickerContext(path){
  return path.map(p=>p.id?p.tag+"#"+CSS.escape(p.id):p.tag+":nth-of-type("+p.index+")").join(" > ");
 }
-function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAuth,account,autoModel,focusControls,commandRef,stateRef,report,onActivity,active,initialElement,onTransformWithAgent}) {
+function StageDevices({stage,choose,open}) {
+ return html`<div class="stage-devices" role="group" aria-label="Cihaz görünümü">
+  ${STUDIO_PREVIEW_DEVICES.filter(([id])=>id!=="auto").map(([id,icon,label])=>html`<button type="button" key=${id} aria-label=${label+" görünümü"} title=${label+" · "+TPL_WIDTHS[id]+" px"} aria-pressed=${stage===id} onClick=${()=>choose(id)}><${Icon} n=${icon} s=${19}/></button>`)}
+  <button type="button" aria-label="Yeni sekmede aç" title="Yeni sekmede aç" onClick=${open}><${Icon} n="external" s=${19}/></button>
+ </div>`;
+}
+function DesignScene({stage,chooseDevice,openTab,project,resolve,taskPreview,save,close,aiBody,spent,failAuth,account,autoModel,focusControls,commandRef,stateRef,report,onActivity,active,initialElement,onTransformWithAgent}) {
  const [openedHtml]=useState(()=>project.html);
  const [inspector,setInspector]=useState(false);const [atelierTab,setAtelierTab]=useState("layers");const toolsToggle=useRef(null);
  const [initial]=useState(()=>readDesign(project.html));
@@ -1802,7 +1808,10 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  const [customSkill,setCustomSkill]=useState({name:"",instruction:""});
  const [editingSkill,setEditingSkill]=useState("");
  const [target,setTarget]=useState(null),[delta,setDelta]=useState({}),[selecting,setSelecting]=useState(true);
- const [device,setDevice]=useState("auto"),[prompt,setPrompt]=useState(""),[asking,setAsking]=useState(false),[figma,setFigma]=useState(false);
+ const device=String(TPL_WIDTHS[stage]||"auto");
+ function choose(id){chooseDevice(id);pinchBase.current=1;setUserZoom(1)}
+ React.useLayoutEffect(()=>{pinchBase.current=1;setUserZoom(1)},[stage]);
+ const [prompt,setPrompt]=useState(""),[asking,setAsking]=useState(false),[figma,setFigma]=useState(false);
  useEffect(()=>{onActivity?.(asking);return()=>onActivity?.(false)},[asking,onActivity]);
  useEffect(()=>{if(!target)return;setAtelierTab("properties");if(typeof matchMedia==="function"&&matchMedia("(min-width: 821px)").matches)setInspector(true)},[target]);
  const [feedback,setFeedback]=useState(""),[skill,setSkill]=useState("");
@@ -1878,7 +1887,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}
    window.GitmappGestures?.setGlobalDrag?.(true);
    const work=workRef.current;
-   const stacked=work&&work.clientWidth<=640;
+   const stacked=work&&getComputedStyle(work).getPropertyValue("--stacked").trim()==="1";
    const startX=e.clientX,startY=e.clientY,startW=inspectorW,startH=inspectorH;
    const totalH=work?.clientHeight||innerHeight;
    let latestW=startW,latestH=startH;
@@ -1890,8 +1899,8 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
      }else{
        const w=startW+(startX-ev.clientX);
        latestW=w;
-       const maxW=Math.min(540,Math.max(260,(work?.clientWidth||innerWidth)-160));
-       setInspectorW(Math.max(220,Math.min(maxW,Math.round(w))));
+       const maxW=Math.min(540,Math.max(288,(work?.clientWidth||innerWidth)-390));
+       setInspectorW(Math.max(288,Math.min(maxW,Math.round(w))));
      }
    };
    const up=()=>{
@@ -1908,7 +1917,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
    addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
  };
  const baseZoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
- const zoom=Math.max(.35,Math.min(2.4,baseZoom*userZoom));
+ const zoom=Math.min(2.4,baseZoom*userZoom);
  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
  const elementTools=useElementTools(frame,selecting&&active,src);
  const elementIntent=useRef(null),readySource=useRef(null);
@@ -2198,35 +2207,34 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
  }
   function undoDesign(){if(!history.length)return;elementTools.dismiss();request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
  return html`<div class="studio-scene" role="region" aria-label="Tasarım alanı" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
-  <header class="ds-bar ds-toolbar" role="toolbar" aria-label="Tasarım araçları">
-   <div class="ds-toolbar-tools gm-atelier-tools">
-   <div class="ds-tool-group">
-    <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
-     <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
-    <${ToolButton} icon="layout" label="Tüm sayfa" caption=${true} action=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}}/>
-    <span class="ds-selected" role="status" title=${target?.label||"Düzenlemek için bir öğe seç"}>${target?html`<code>${target.tag}</code><span>${target.label}</span>`:"Tuvalde bir öğe seçin"}</span>
-   </div>
-   </div>
-   <div class="ds-tool-actions" role="group" aria-label="Tasarım görünümü ve taslak">
-    ${Math.abs(userZoom-1)>0.02&&html`<button type="button" class="ds-tool ds-zoom-chip" aria-label="Yakınlaştırmayı sıfırla" title="Yakınlaştırmayı %100 yap" onClick=${()=>{pinchBase.current=1;setUserZoom(1)}}>${Math.round(userZoom*100)}%</button>`}
-    <${ComposerActions} icon=${({"1280":"monitor","768":"tablet","390":"phone",auto:"scan"})[device]||"scan"} label="Tuval ayarları" value="Tuval" actions=${[
-     ...[["1280","monitor","Masaüstü"],["768","tablet","Tablet"],["390","phone","Telefon"],["auto","scan","Sığdır"]]
-      .map(([value,icon,label])=>[icon,label,()=>{setDevice(value);pinchBase.current=1;setUserZoom(1)},false,device===value]),
+  <header class="stage-tools" role="toolbar" aria-label="Tasarım araçları">
+   <${StageDevices} stage=${stage} choose=${choose} open=${()=>openTab(designDocument(base,nextRules()))}/>
+   <div class="stage-actions">
+    <button type="button" aria-label="Öğe seç" title=${selecting?"Seçim açık · Gezinmek için kapat":"Öğe seç"} aria-pressed=${selecting} onClick=${()=>{
+     if(selecting){
+      if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;
+      request.current++;clearCursor();setAsking(false);setTarget(null);setDelta({});setFeedback("");elementTools.dismiss();
+     }
+     setSelecting(!selecting);post({gm:"design-mode",selecting:!selecting});
+    }}><${Icon} n="cursor" s=${19}/><span>Seç</span></button>
+    <button type="button" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve katmanlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${19}/><span>Özellikler</span></button>
+    <button type="button" class="stage-save" aria-label="Taslağa kaydet" title="Taslağa kaydet ve önizlemeye dön" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${18}/><span>Kaydet</span></button>
+    <${ComposerActions} top=${true} label="Diğer tasarım araçları" actions=${[
+     ["scan","Sığdır",()=>choose("auto"),false,device==="auto"&&userZoom===1],
+     ["layout","Tüm sayfayı seç",()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-page"})}],
      ["plus","Yakınlaştır",()=>{const n=Math.min(2.4,Math.round((userZoom+0.2)*100)/100);pinchBase.current=n;setUserZoom(n)},userZoom>=2.4],
      ["minus","Uzaklaştır",()=>{const n=Math.max(0.5,Math.round((userZoom-0.2)*100)/100);pinchBase.current=n;setUserZoom(n)},userZoom<=0.5],
      ...(Math.abs(userZoom-1)>0.02?[["scan","%100 sıfırla",()=>{pinchBase.current=1;setUserZoom(1)}]]:[]),
-     ...(focusControls.toggleFullscreen?[["expand","Tam ekran tuval",()=>focusControls.toggleFullscreen()]]:[]),
      ["undo","Son tasarım değişikliğini geri al",undoDesign,!history.length],
      ...(target?.image&&focusControls.openImage?[["image","Seçili görseli düzenle",()=>focusControls.openImage({url:target.image,name:target.label||"Seçili görsel"})]]:[]),
      ...(onTransformWithAgent?[
      ["sparkles","Uygulamaya çevir",()=>transformWithAgent("app"),asking||imageBusy],
      ["globe","Web sayfasına çevir",()=>transformWithAgent("site"),asking||imageBusy],
      ["edit","Stüdyoya aktar",()=>transformWithAgent("prompt"),asking||imageBusy]
-     ]:[])
+     ]:[]),
+     ["download","HTML dosyasını indir",download],
+     ["x","Tasarımı kapat ve önizlemeye dön",exit]
     ]}/>
-    <button type="button" class="ds-tool" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve katmanlar (sağ kenardan kaydır)" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${17}/><span>Özellikler</span></button>
-    <button type="button" class="btn s ds-save" aria-label="Taslağa kaydet" title="Taslağa kaydet ve Önizlemeye dön" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${15}/><span>Kaydet</span></button>
-    <button type="button" class="gm-control gm-icon-control ds-close" data-control-variant="plain" aria-label="Sahneyi kapat" title="Tasarımı kapat" onClick=${exit}><${Icon} n="x" s=${16}/></button>
    </div>
   </header>
   <div ref=${workRef} class=${"ds-work"+(inspector?" inspector-on":"")} style=${{"--ds-inspector-w":inspectorW+"px","--ds-inspector-h":inspectorH+"%"}}><div class="ds-board" data-zoomed=${Math.abs(userZoom-1)>0.02} onWheel=${e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const n=Math.max(0.5,Math.min(2.4,Math.round((userZoom+(e.deltaY<0?0.12:-0.12))*100)/100));pinchBase.current=n;setUserZoom(n)}}} onDoubleClick=${e=>{if(e.target===e.currentTarget)focusControls.toggleFullscreen?.()}}>
@@ -2237,8 +2245,10 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
   </div>
   <aside class="ds-panel" id="scene-inspector" hidden=${!inspector} aria-label="Tasarım araçları ve özellikler">
    <div class="ds-inspector-resize" role="separator" aria-label="Özellikler panel boyutunu ayarla" title="Sürükleyerek genişlet/daralt · çift dokunarak sıfırla" onPointerDown=${startInspectorResize} onDoubleClick=${()=>{setInspectorW(w=>w>380?312:440);setInspectorH(h=>h>58?44:66)}}></div>
-   <div class="ds-panel-head"><h3>Özellikler</h3>${target&&html`<code>${target.tag}</code>`}<button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${16}/></button></div>
-   <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
+   <div class="stage-panel-head">
+    <div class="gm-atelier-tabs" role="group" aria-label="Atölye paneli">${[["layers","Katmanlar"],["properties","Özellikler"],["assets","İçerik"]].map(([key,label])=>html`<button type="button" key=${key} aria-pressed=${atelierTab===key} onClick=${()=>{setAtelierTab(key);if(key==="layers")post({gm:"design-sections"})}}>${label}</button>`)}</div>
+    <button type="button" class="gm-control gm-icon-control" data-control-variant="plain" aria-label="Araçları kapat" onClick=${()=>{setInspector(false);toolsToggle.current?.focus()}}><${Icon} n="x" s=${17}/></button>
+   </div>
    <div class="ds-panel-body">
    ${atelierTab==="layers"&&sections.length>0&&html`<div class="section-tools" role="group" aria-label="Sayfa bölümleri (baştan sona)">${sections.map((row,idx)=>html`<button type="button" key=${JSON.stringify(row.path)} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true});post({gm:"design-section",path:row.path});setAtelierTab("properties")}}><${Icon} n="layers" s=${16}/><span>${(idx+1)+". "+(row.tag?row.tag+" · ":"")+row.label}</span></button>`)}</div>`}
    ${atelierTab==="layers"&&!sections.length&&html`<p class="ds-empty-note">Sayfa bölümleri hazır olduğunda baştan sona burada listelenir.</p>`}
@@ -3208,9 +3218,13 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
  const canFloat=typeof HTMLElement.prototype.showPopover==="function";
  useEffect(()=>{
   if(!open||disabled)return;
-  const dismiss=event=>{if(!menu.current?.contains(event.target))menu.current.open=false;};
+  const dismiss=event=>{if(menu.current&&!menu.current.contains(event.target))menu.current.open=false;};
+  const blur=()=>requestAnimationFrame(()=>{
+   if(menu.current&&document.activeElement?.tagName==="IFRAME")menu.current.open=false;
+  });
   document.addEventListener("pointerdown",dismiss);
-  return()=>document.removeEventListener("pointerdown",dismiss);
+  window.addEventListener("blur",blur);
+  return()=>{document.removeEventListener("pointerdown",dismiss);window.removeEventListener("blur",blur)};
  },[open,disabled]);
  React.useLayoutEffect(()=>{
   if(!open||disabled||!canFloat)return;
@@ -3225,8 +3239,10 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
    const visibleTop=window.visualViewport?.offsetTop||0;
    const visibleBottom=visibleTop+(window.visualViewport?.height||innerHeight);
    const above=anchor.top-visibleTop-gap,below=visibleBottom-anchor.bottom-gap;
-   const down=top?below>=140||below>=above:above<140&&below>above;
-   list.style.maxHeight=Math.max(0,Math.min(300,(down?below:above)-edge))+"px";
+   const limit=trigger.closest(".studio-pane")?560:300;
+   const preferred=Math.min(limit,list.scrollHeight)+edge;
+   const down=top?below>=preferred||below>=above:above<preferred&&below>above;
+   list.style.maxHeight=Math.max(0,Math.min(limit,(down?below:above)-edge))+"px";
    const x=(top||value)&&!alignLeft?anchor.right-list.offsetWidth:anchor.left;
    list.style.left=Math.max(edge,Math.min(x,innerWidth-list.offsetWidth-edge))+"px";
    list.style.top=(down?anchor.bottom+gap:anchor.top-list.offsetHeight-gap)+"px";
@@ -3234,11 +3250,16 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   list.showPopover();position();
   const observer=new ResizeObserver(position);
   observer.observe(list);
+  const anchorObserver=new ResizeObserver(()=>{
+   if(!trigger.getClientRects().length){if(menu.current)menu.current.open=false}
+   else position();
+  });
+  anchorObserver.observe(trigger);
   window.addEventListener("resize",position);
   window.visualViewport?.addEventListener("scroll",position);
   window.visualViewport?.addEventListener("resize",position);
   return()=>{
-   observer.disconnect();list.hidePopover();window.removeEventListener("resize",position);
+   anchorObserver.disconnect();observer.disconnect();list.hidePopover();window.removeEventListener("resize",position);
    window.visualViewport?.removeEventListener("scroll",position);
    window.visualViewport?.removeEventListener("resize",position);
   };
@@ -3271,7 +3292,7 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   const current=items.indexOf(document.activeElement);
   const next=event.key==="Home"?0:event.key==="End"?items.length-1:
    current<0?(event.key==="ArrowUp"?items.length-1:0):(current+(event.key==="ArrowUp"?-1:1)+items.length)%items.length;
-  items[next].focus({preventScroll:true});
+  items[next].focus({preventScroll:true});items[next].scrollIntoView({block:"nearest"});
  }} onBlur=${event=>{
   if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget)&&menu.current?.open)menu.current.open=false;
  }}>
