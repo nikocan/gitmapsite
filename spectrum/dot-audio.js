@@ -82,15 +82,21 @@
     let thinking = false;
     let listening = false;
     let level = 0;
+    let levelSource = "none";
     let activeAudio = null;
     let activeSource = null;
     let sharedAudioEl = null;
     let activeAbort = null;
+    let activeFetchTimer = null;
     let speakGen = 0;
     let cloudCooldownUntil = 0;
     let thinkingPulseTimer = null;
     let levelTimer = null;
     let levelPhase = 0;
+    let cancelSpeech = null;
+    let finishPlayback = null;
+    let activeRecognizer = null;
+    let resumeAttempt = null;
     const subscribers = new Set();
 
     function snapshot() {
@@ -100,6 +106,7 @@
         thinking,
         listening,
         level,
+        levelSource,
         speechSupported: !!(win.SpeechRecognition || win.webkitSpeechRecognition),
         synthSupported: !!win.speechSynthesis
       };
@@ -116,12 +123,18 @@
       try {
         const Ctor = win.AudioContext || win.webkitAudioContext;
         if (!Ctor) return null;
-        if (!ctx || ctx.state === "closed") ctx = new Ctor();
-        if ((ctx.state === "suspended" || ctx.state === "interrupted") && typeof ctx.resume === "function") {
-          ctx.resume().catch(() => { });
+        if (!ctx || ctx.state === "closed") { ctx = new Ctor(); resumeAttempt = null; }
+        if ((ctx.state === "suspended" || ctx.state === "interrupted") && typeof ctx.resume === "function" && !resumeAttempt) {
+          const context = ctx;
+          const attempt = { context, promise: null };
+          resumeAttempt = attempt;
+          // Call resume in the original tap handler, before any asynchronous work.
+          attempt.promise = Promise.resolve(context.resume()).then(() => context.state === "running", () => false);
+          attempt.promise.then(() => { if (resumeAttempt === attempt) resumeAttempt = null; });
         }
         return ctx;
       } catch {
+        resumeAttempt = null;
         return null;
       }
     }
@@ -129,10 +142,11 @@
     if (typeof win.addEventListener === "function") {
       try {
         win.addEventListener("gm:audio-claim", ev => {
-          if (ev?.detail?.source && ev.detail.source !== "dotAudio") stopSpeaking();
+          if (ev?.detail?.source && ev.detail.source !== "dotAudio") { activeRecognizer?.abort?.(); stopSpeaking(); }
         });
         win.addEventListener("gm:voice-stop-all", ev => {
           const src = ev?.detail?.source;
+          if (src !== "dotAudio") activeRecognizer?.abort?.();
           if (src && src !== "dotAudio" && src !== "dotPanel") stopSpeaking();
         });
       } catch { }
@@ -141,7 +155,7 @@
     function playTone(freq, { delay = 0, duration = 0.14, gain = 0.032, type = "sine", glideTo = null } = {}) {
       if (muted) return false;
       const ac = ensureContext();
-      if (!ac || typeof ac.createOscillator !== "function" || typeof ac.createGain !== "function") return false;
+      if (!ac || ac.state !== "running" || typeof ac.createOscillator !== "function" || typeof ac.createGain !== "function") return false;
       try {
         const now = (ac.currentTime || 0) + delay;
         const osc = ac.createOscillator();
@@ -165,49 +179,43 @@
     function cue(kind) {
       if (muted) return false;
       if (kind === "wake") {
-        playTone(392, { duration: 0.13, gain: 0.028, type: "sine", glideTo: 493.88 });
-        playTone(523.25, { delay: 0.08, duration: 0.18, gain: 0.03, type: "triangle" });
-        return true;
+        const first = playTone(392, { duration: 0.13, gain: 0.028, type: "sine", glideTo: 493.88 });
+        return playTone(523.25, { delay: 0.08, duration: 0.18, gain: 0.03, type: "triangle" }) || first;
       }
       if (kind === "listen") {
-        playTone(523.25, { duration: 0.11, gain: 0.032, glideTo: 659.25 });
-        return true;
+        return playTone(523.25, { duration: 0.11, gain: 0.032, glideTo: 659.25 });
       }
       if (kind === "pause") {
-        playTone(440, { duration: 0.16, gain: 0.022, glideTo: 349.23 });
-        return true;
+        return playTone(440, { duration: 0.16, gain: 0.022, glideTo: 349.23 });
       }
       if (kind === "preview") {
-        playTone(587.33, { duration: 0.12, gain: 0.024 });
-        playTone(880, { delay: 0.07, duration: 0.16, gain: 0.026 });
-        return true;
+        const first = playTone(587.33, { duration: 0.12, gain: 0.024 });
+        return playTone(880, { delay: 0.07, duration: 0.16, gain: 0.026 }) || first;
       }
       if (kind === "attention") {
-        playTone(523.25, { duration: 0.13, gain: 0.032 });
-        playTone(659.25, { delay: 0.12, duration: 0.18, gain: 0.034 });
-        return true;
+        const first = playTone(523.25, { duration: 0.13, gain: 0.032 });
+        return playTone(659.25, { delay: 0.12, duration: 0.18, gain: 0.034 }) || first;
       }
       if (kind === "done") {
-        playTone(440, { duration: 0.11, gain: 0.025 });
-        playTone(554.37, { delay: 0.08, duration: 0.12, gain: 0.025 });
-        playTone(659.25, { delay: 0.16, duration: 0.2, gain: 0.028 });
-        return true;
+        const first = playTone(440, { duration: 0.11, gain: 0.025 });
+        const second = playTone(554.37, { delay: 0.08, duration: 0.12, gain: 0.025 });
+        return playTone(659.25, { delay: 0.16, duration: 0.2, gain: 0.028 }) || first || second;
       }
       return false;
     }
 
     function playThinkingPulse() {
       if (muted || !thinking || prefersReducedMotion()) return false;
-      playTone(293.66, { duration: 0.55, gain: 0.016, type: "sine", glideTo: 329.63 });
-      playTone(440, { delay: 0.06, duration: 0.5, gain: 0.012, type: "triangle", glideTo: 493.88 });
-      return true;
+      const first = playTone(293.66, { duration: 0.55, gain: 0.016, type: "sine", glideTo: 329.63 });
+      return playTone(440, { delay: 0.06, duration: 0.5, gain: 0.012, type: "triangle", glideTo: 493.88 }) || first;
     }
 
     function stopThinking() {
       const wasThinking = thinking;
       thinking = false;
       if (thinkingPulseTimer) { clearInterval(thinkingPulseTimer); thinkingPulseTimer = null; }
-      if (levelTimer && !speaking) { clearInterval(levelTimer); levelTimer = null; level = 0; }
+      if (levelTimer) { clearInterval(levelTimer); levelTimer = null; }
+      if (!speaking && !listening) { level = 0; levelSource = "none"; }
       if (wasThinking) emit();
     }
 
@@ -224,9 +232,10 @@
       }
       if (!levelTimer) {
         levelTimer = setInterval(() => {
-          if (!thinking && !speaking && !listening) { level = 0; return; }
+          if (!thinking || speaking || listening) return;
           levelPhase += 0.45;
           level = Number((0.28 + 0.34 * (0.5 + 0.5 * Math.sin(levelPhase))).toFixed(2));
+          levelSource = "activity";
           emit();
         }, 180);
       }
@@ -235,6 +244,13 @@
 
     function stopSpeaking() {
       speakGen += 1;
+      const cancel = cancelSpeech;
+      cancelSpeech = null;
+      cancel?.();
+      const finish = finishPlayback;
+      finishPlayback = null;
+      finish?.(false);
+      if (activeFetchTimer != null) { win.clearTimeout?.(activeFetchTimer); activeFetchTimer = null; }
       if (activeAbort) {
         try { activeAbort.abort(); } catch { }
         activeAbort = null;
@@ -261,6 +277,7 @@
       try { win.speechSynthesis?.cancel?.(); } catch { }
       const was = speaking;
       speaking = false;
+      levelSource = "none";
       if (!thinking && !listening) {
         if (levelTimer) { clearInterval(levelTimer); levelTimer = null; }
         level = 0;
@@ -286,32 +303,79 @@
         return false;
       }
       try {
-        if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-          await ac.resume().catch(() => { });
+        if (ac.state !== "running") {
+          const pending = resumeAttempt?.context === ac ? resumeAttempt.promise : null;
+          if (!pending) return false;
+          const resumed = await new Promise(resolve => {
+            let settled = false;
+            let timer = null;
+            const finish = ok => {
+              if (settled) return;
+              settled = true;
+              if (timer != null) win.clearTimeout?.(timer);
+              if (finishPlayback === finish) finishPlayback = null;
+              resolve(ok && gen === speakGen && ac.state === "running");
+            };
+            finishPlayback = finish;
+            timer = win.setTimeout?.(() => finish(false), 2500);
+            pending.then(ok => finish(ok), () => finish(false));
+          });
+          if (!resumed) return false;
         }
+        if (gen !== speakGen || ac.state !== "running") return false;
         const copy = typeof ab.slice === "function" ? ab.slice(0) : ab;
         const audioBuf = await ac.decodeAudioData(copy);
-        if (!audioBuf || gen !== speakGen) return false;
+        if (!audioBuf || gen !== speakGen || ac.state !== "running") return false;
         const src = ac.createBufferSource();
         src.buffer = audioBuf;
-        src.connect(ac.destination);
+        let analyser = null;
+        try {
+          analyser = ac.createAnalyser?.() || null;
+          if (analyser) { analyser.fftSize = 256; src.connect(analyser); analyser.connect(ac.destination); }
+          else src.connect(ac.destination);
+        } catch { analyser = null; src.connect(ac.destination); }
         activeSource = src;
         return await new Promise(resolve => {
           let settled = false;
-          const watchdog = typeof win.setTimeout === "function"
-            ? win.setTimeout(() => done(true), Math.max(4000, Math.round((Number(audioBuf.duration) || 8) * 1000) + 2500))
-            : null;
+          let watchdog = null;
+          let meterTimer = null;
+          const onContextChange = () => { if (ac.state !== "running") done(false); };
           const done = ok => {
             if (settled) return;
             settled = true;
             if (watchdog != null) { try { win.clearTimeout?.(watchdog); } catch { } }
+            if (meterTimer != null) { try { win.clearInterval?.(meterTimer); } catch { } }
+            ac.removeEventListener?.("statechange", onContextChange);
+            src.onended = null;
+            if (!ok) { try { src.stop?.(); } catch { } }
+            if (finishPlayback === done) finishPlayback = null;
             if (activeSource === src) activeSource = null;
             try { src.disconnect?.(); } catch { }
-            resolve(ok);
+            try { analyser?.disconnect?.(); } catch { }
+            if (gen === speakGen) { level = 0; levelSource = "none"; emit(); }
+            resolve(!!ok && gen === speakGen && ac.state === "running");
           };
+          finishPlayback = done;
+          // Missing onended is a failure, never evidence of successful playback.
+          watchdog = win.setTimeout?.(() => done(false), Math.max(4000, Math.round((Number(audioBuf.duration) || 8) * 1000) + 2500));
+          ac.addEventListener?.("statechange", onContextChange);
           src.onended = () => done(true);
           try {
             src.start(0);
+            if (analyser?.getFloatTimeDomainData && typeof win.setInterval === "function") {
+              const samples = new Float32Array(analyser.fftSize || 256);
+              meterTimer = win.setInterval(() => {
+                if (settled || gen !== speakGen) return;
+                try {
+                  analyser.getFloatTimeDomainData(samples);
+                  let sum = 0;
+                  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+                  level = Math.min(1, Math.sqrt(sum / samples.length) * 3.5);
+                  levelSource = "output";
+                  emit();
+                } catch { }
+              }, 50);
+            }
           } catch {
             done(false);
           }
@@ -328,11 +392,13 @@
       if (typeof win.fetch !== "function") {
         return false;
       }
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const AbortCtor = win.AbortController || root.AbortController;
+      const ctrl = typeof AbortCtor === "function" ? new AbortCtor() : null;
       activeAbort = ctrl;
       const fetchTimer = ctrl && typeof win.setTimeout === "function"
         ? win.setTimeout(() => { try { ctrl.abort(); } catch { } }, 10000)
         : null;
+      activeFetchTimer = fetchTimer;
       try {
         const apiOrigin = String((win.GMS_CONFIG && win.GMS_CONFIG.api) || "").replace(/\/+$/, "");
         const tok = readAuthToken(opts);
@@ -345,6 +411,8 @@
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
         if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }
+        if (activeFetchTimer === fetchTimer) activeFetchTimer = null;
+        if (gen !== speakGen) return false;
         if (res && (res.status === 502 || res.status === 503)) {
           cloudCooldownUntil = Date.now() + 45000;
           return false;
@@ -378,15 +446,16 @@
         activeAudio = audio;
         return await new Promise(resolve => {
           let finished = false;
-          const watchdog = typeof win.setTimeout === "function"
-            ? win.setTimeout(() => finish(false), 18000)
-            : null;
+          let watchdog = null;
           const finish = ok => {
             if (finished) return;
             finished = true;
             if (watchdog != null) { try { win.clearTimeout?.(watchdog); } catch { } }
+            audio.onended = null;
+            audio.onerror = null;
+            if (finishPlayback === finish) finishPlayback = null;
             try { win.URL.revokeObjectURL(audioUrl); } catch { }
-            if (audio === sharedAudioEl) {
+            if (!ok || audio === sharedAudioEl) {
               try {
                 audio.pause?.();
                 audio.removeAttribute?.("src");
@@ -394,8 +463,10 @@
               } catch { }
             }
             if (activeAudio === audio) activeAudio = null;
-            resolve(ok);
+            resolve(!!ok && gen === speakGen);
           };
+          finishPlayback = finish;
+          watchdog = win.setTimeout?.(() => finish(false), Math.max(18000, clean.length * 110 + 6000));
           audio.onended = () => finish(true);
           audio.onerror = () => finish(false);
           try {
@@ -411,6 +482,7 @@
         return false;
       } finally {
         if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }
+        if (activeFetchTimer === fetchTimer) activeFetchTimer = null;
         if (activeAbort === ctrl) activeAbort = null;
       }
     }
@@ -428,58 +500,84 @@
         let idx = 0;
         let settled = false;
         let stallTimer = null;
+        let currentUtterance = null;
         let retriedNoVoice = false;
-        const keepAlive = typeof win.setInterval === "function"
-          ? win.setInterval(() => { try { synth.resume?.(); } catch { } }, 4000)
-          : null;
+        const refreshVoices = () => { activeVoice = pickTurkishVoice(synth); };
+        synth.addEventListener?.("voiceschanged", refreshVoices);
         const clearStall = () => {
           if (stallTimer != null) { try { win.clearTimeout?.(stallTimer); } catch { } stallTimer = null; }
+        };
+        const detachUtterance = () => {
+          if (!currentUtterance) return;
+          currentUtterance.onstart = currentUtterance.onend = currentUtterance.onerror = currentUtterance.onboundary = null;
+          currentUtterance = null;
         };
         const done = ok => {
           if (settled) return;
           settled = true;
           clearStall();
-          if (keepAlive != null) { try { win.clearInterval?.(keepAlive); } catch { } }
-          resolve(ok);
+          detachUtterance();
+          synth.removeEventListener?.("voiceschanged", refreshVoices);
+          if (finishPlayback === done) finishPlayback = null;
+          if (!ok && gen === speakGen) { try { synth.cancel?.(); } catch { } }
+          resolve(!!ok && gen === speakGen);
         };
+        finishPlayback = done;
         const speakChunk = (chunkIdx, useVoice) => {
           if (settled || gen !== speakGen) return done(false);
+          detachUtterance();
           const u = new Utter(parts[chunkIdx]);
+          currentUtterance = u;
           u.lang = "tr-TR";
           u.rate = Number(opts.rate) || 1.03;
           u.pitch = Number(opts.pitch) || 1.0;
           if (useVoice) u.voice = useVoice;
           let started = false;
+          const ownsUtterance = () => !settled && gen === speakGen && currentUtterance === u;
+          const retryDefaultVoice = () => {
+            if (!ownsUtterance() || !useVoice || retriedNoVoice || started) return false;
+            retriedNoVoice = true;
+            activeVoice = null;
+            // Detach before cancel: WebKit may synchronously report interruption.
+            detachUtterance();
+            try { synth.cancel?.(); } catch { }
+            speakChunk(chunkIdx, null);
+            return true;
+          };
           clearStall();
           if (typeof win.setTimeout === "function") {
             stallTimer = win.setTimeout(() => {
-              if (settled || started || gen !== speakGen) return;
-              if (useVoice && !retriedNoVoice) {
-                retriedNoVoice = true;
-                activeVoice = null;
-                try { synth.cancel?.(); } catch { }
-                speakChunk(chunkIdx, null);
-              } else {
-                done(false);
-              }
+              if (!ownsUtterance()) return;
+              if (!retryDefaultVoice()) done(false);
             }, 3000);
           }
           u.onstart = () => {
+            if (!ownsUtterance()) return;
             started = true;
             clearStall();
+            level = 0.45;
+            levelSource = "speech";
+            emit();
+            // Some engines start successfully and never report end/error.
+            stallTimer = win.setTimeout?.(() => { if (ownsUtterance()) done(false); }, Math.max(10000, Math.min(45000, u.text.length * 115 + 5000)));
+          };
+          u.onboundary = () => {
+            if (!ownsUtterance()) return;
+            level = level === 0.45 ? 0.65 : 0.45;
+            levelSource = "speech";
+            emit();
           };
           u.onend = () => {
+            if (!ownsUtterance()) return;
             clearStall();
             next();
           };
-          u.onerror = () => {
+          u.onerror = ev => {
+            if (!ownsUtterance()) return;
             clearStall();
-            if (useVoice && !retriedNoVoice) {
-              retriedNoVoice = true;
-              activeVoice = null;
-              speakChunk(chunkIdx, null);
-              return;
-            }
+            const code = ev?.error || "";
+            if (code === "canceled" || code === "interrupted" || code === "not-allowed") return done(false);
+            if (retryDefaultVoice()) return;
             done(false);
           };
           try {
@@ -497,10 +595,6 @@
         };
         if (synth.speaking || synth.pending) {
           try { synth.cancel?.(); } catch { }
-          if (typeof win.setTimeout === "function") {
-            win.setTimeout(() => next(), 60);
-            return;
-          }
         }
         next();
       });
@@ -512,31 +606,37 @@
       const clean = cleanSpeechText(rawText);
       if (!clean) return { ok: false, reason: "empty" };
       if (muted && !opts.force) return { ok: false, reason: "muted" };
+      activeRecognizer?.abort?.();
       try { win.dispatchEvent?.(new win.CustomEvent("gm:audio-claim", { detail: { source: "dotAudio" } })); } catch { }
       const gen = speakGen;
       speaking = true;
-      level = 0.65;
-      emit();
-      opts.onStart?.();
+      level = 0;
+      levelSource = "none";
       let mode = "none";
+      let cancel = null;
+      const canceled = new Promise(resolve => { cancel = () => resolve("canceled"); cancelSpeech = cancel; });
+      emit();
+      try { opts.onStart?.(); } catch { }
       try {
-        if (!opts.browserOnly) {
-          const cloudOk = await speakViaCloud(clean, opts, gen);
-          if (cloudOk) mode = "cloud";
-        }
-        if (mode === "none" && gen === speakGen) {
-          const browserOk = await speakViaBrowser(clean, opts, gen);
-          if (browserOk) mode = "browser";
-        }
+        const playback = (async () => {
+          if (gen !== speakGen) return "none";
+          if (!opts.browserOnly && await speakViaCloud(clean, opts, gen)) return "cloud";
+          if (gen === speakGen && await speakViaBrowser(clean, opts, gen)) return "browser";
+          return "none";
+        })();
+        const result = await Promise.race([playback, canceled]);
+        if (result !== "canceled" && gen === speakGen) mode = result;
       } finally {
+        if (cancelSpeech === cancel) cancelSpeech = null;
         if (gen === speakGen) {
           speaking = false;
           level = 0;
+          levelSource = "none";
           emit();
-          opts.onEnd?.({ mode });
+          try { opts.onEnd?.({ mode }); } catch { }
         }
       }
-      return { ok: mode !== "none", mode };
+      return { ok: mode !== "none", mode, ...(gen !== speakGen ? { reason: "canceled" } : {}) };
     }
 
     function createRecognizer({ lang = "tr-TR", continuous = false, interimResults = true, onResult, onFinal, onState, onError } = {}) {
@@ -544,6 +644,8 @@
       if (!Ctor) {
         return {
           supported: false,
+          active: false,
+          starting: false,
           start() {
             onError?.("Bu tarayıcı yerleşik ses tanımayı desteklemiyor; yazılı veya Realtime modunu kullanabilirsin.");
             return false;
@@ -554,79 +656,145 @@
       }
       let rec = null;
       let active = false;
+      let starting = false;
+      let generation = 0;
+      let startTimer = null;
+      let idleTimer = null;
+      let stopTimer = null;
+      let finishCurrent = null;
+      const notifyError = (message, code) => { try { onError?.(message, code); } catch { } };
+      const clearTimers = () => {
+        for (const timer of [startTimer, idleTimer, stopTimer]) if (timer != null) win.clearTimeout?.(timer);
+        startTimer = idleTimer = stopTimer = null;
+      };
       function setRecState(val) {
         active = val;
-        listening = val;
+        if (activeRecognizer === controller || !activeRecognizer) listening = val;
         if (!val && !thinking && !speaking) level = 0;
-        if (val) level = 0.72;
         emit();
-        onState?.(val);
+        try { onState?.(val); } catch { }
       }
-      return {
+      const controller = {
         supported: true,
         get active() { return active; },
+        get starting() { return starting; },
         start() {
+          if (active || starting) return true;
+          if (rec) controller.abort();
+          if (activeRecognizer && activeRecognizer !== controller) activeRecognizer.abort();
           stopSpeaking();
           stopThinking();
           unlock();
           cue("listen");
+          const token = ++generation;
           try {
-            rec = new Ctor();
-            rec.lang = lang;
-            rec.continuous = continuous;
-            rec.interimResults = interimResults;
+            const instance = new Ctor();
+            rec = instance;
+            starting = true;
+            activeRecognizer = controller;
+            instance.lang = lang;
+            instance.continuous = continuous;
+            instance.interimResults = interimResults;
             let finalText = "";
-            rec.onstart = () => setRecState(true);
-            rec.onresult = ev => {
+            let finalEmitted = false;
+            const finalSegments = new Map();
+            const ownsSession = () => generation === token && rec === instance;
+            const finish = ({ deliverFinal = false, abort = false } = {}) => {
+              if (!ownsSession()) return;
+              generation += 1;
+              const finishedGeneration = generation;
+              clearTimers();
+              instance.onstart = instance.onresult = instance.onerror = instance.onend = null;
+              rec = null;
+              starting = false;
+              finishCurrent = null;
+              if (activeRecognizer === controller) activeRecognizer = null;
+              if (abort) { try { instance.abort?.(); } catch { } }
+              setRecState(false);
+              if (deliverFinal && finalText && !finalEmitted && generation === finishedGeneration) {
+                finalEmitted = true;
+                try { onFinal?.(finalText); } catch { }
+              }
+            };
+            finishCurrent = finish;
+            const armIdleDeadline = () => {
+              if (idleTimer != null) win.clearTimeout?.(idleTimer);
+              idleTimer = win.setTimeout?.(() => {
+                if (!ownsSession()) return;
+                finish({ abort: true });
+                notifyError("Ses girişi yanıt vermedi. Yeniden başlatıp konuşabilirsin.", "no-speech");
+              }, 30000);
+            };
+            instance.onstart = () => {
+              if (!ownsSession()) return;
+              if (startTimer != null) win.clearTimeout?.(startTimer);
+              startTimer = null;
+              starting = false;
+              armIdleDeadline();
+              setRecState(true);
+            };
+            instance.onresult = ev => {
+              if (!ownsSession()) return;
+              armIdleDeadline();
               let interim = "";
               let batchFinal = "";
               for (let i = ev.resultIndex || 0; i < (ev.results?.length || 0); i++) {
                 const res = ev.results[i];
                 const txt = String(res?.[0]?.transcript || "").trim();
                 if (!txt) continue;
-                if (res.isFinal) batchFinal += (batchFinal ? " " : "") + txt;
+                if (res.isFinal) { finalSegments.set(i, txt); batchFinal += (batchFinal ? " " : "") + txt; }
                 else interim += (interim ? " " : "") + txt;
               }
-              if (batchFinal) finalText = (finalText + " " + batchFinal).trim();
-              onResult?.({ finalText, interim, text: (finalText + " " + interim).trim(), isFinal: !!batchFinal && !interim });
-              if (batchFinal && !continuous) {
-                onFinal?.(finalText);
-              }
+              finalText = Array.from(finalSegments.entries()).sort((a, b) => a[0] - b[0]).map(entry => entry[1]).join(" ");
+              try { onResult?.({ finalText, interim, text: (finalText + " " + interim).trim(), isFinal: !!batchFinal && !interim }); } catch { }
+              if (ownsSession() && batchFinal && !continuous) finish({ deliverFinal: true, abort: true });
             };
-            rec.onerror = ev => {
+            instance.onerror = ev => {
+              if (!ownsSession()) return;
               const code = ev?.error || "";
-              if (code === "aborted") { setRecState(false); return; }
+              finish({ abort: true });
+              if (code === "aborted") return;
               const msg = code === "not-allowed" || code === "service-not-allowed"
                 ? "Mikrofon izni kapalı. Adres çubuğundan izin verebilir veya yazarak devam edebilirsin."
                 : code === "no-speech"
                   ? "Ses algılanmadı. Mikrofona yaklaşıp yeniden dene."
                   : code === "audio-capture"
                     ? "Mikrofon aygıtı bulunamadı."
+                    : code === "network"
+                      ? "Ses bağlantısı kesildi. Bağlantını kontrol edip yeniden deneyebilirsin."
+                    : code === "language-not-supported"
+                      ? "Bu cihaz seçilen konuşma dilini desteklemiyor; yazarak devam edebilirsin."
                     : "Ses tanıma tamamlanamadı; yeniden deneyebilirsin.";
-              setRecState(false);
-              onError?.(msg, code);
+              notifyError(msg, code);
             };
-            rec.onend = () => {
-              const wasActive = active;
-              setRecState(false);
-              if (wasActive && finalText && continuous) onFinal?.(finalText);
+            instance.onend = () => {
+              if (ownsSession()) finish({ deliverFinal: continuous });
             };
-            rec.start();
+            startTimer = win.setTimeout?.(() => {
+              if (!ownsSession() || !starting) return;
+              finish({ abort: true });
+              notifyError("Mikrofon zamanında açılamadı. Yeniden başlatıp konuşabilirsin.", "audio-capture");
+            }, 6000);
+            instance.start();
             return true;
           } catch (err) {
-            setRecState(false);
-            onError?.(err?.message || "Mikrofon başlatılamadı.");
+            if (finishCurrent) finishCurrent({ abort: true });
+            else { clearTimers(); starting = false; setRecState(false); }
+            notifyError(err?.message || "Mikrofon başlatılamadı.", err?.name === "NotAllowedError" ? "not-allowed" : "audio-capture");
             return false;
           }
         },
         stop() {
-          try { rec?.stop?.(); } catch { }
+          if (!rec) return;
+          const finish = finishCurrent;
+          if (stopTimer == null) stopTimer = win.setTimeout?.(() => finish?.({ deliverFinal: true, abort: true }), 1500);
+          try { rec.stop?.(); } catch { finish?.({ deliverFinal: true, abort: true }); }
         },
         abort() {
-          try { rec?.abort?.(); } catch { }
-          setRecState(false);
+          finishCurrent?.({ abort: true });
         }
       };
+      return controller;
     }
 
     function unlock() {
@@ -637,6 +805,7 @@
             const buf = ac.createBuffer(1, 1, 22050);
             const src = ac.createBufferSource();
             src.buffer = buf;
+            src.onended = () => { try { src.disconnect?.(); } catch { } };
             src.connect(ac.destination);
             src.start(0);
           }

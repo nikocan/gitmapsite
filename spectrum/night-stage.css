@@ -190,7 +190,7 @@
  .app.work-shell .spectrum-gallery-tile:hover{transform:perspective(900px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
 }
 
-.app.work-shell:has(.ag-right-panel.open,.gm-top-drawer,.gm-dot-stage-bg,dialog[open]) .gm-dot-orb-wrap{display:none}
+.app.work-shell:has(.ag-right-panel.open,.gm-top-drawer,.gm-dot-stage-bg,dialog[open]) .gm-dot-orb-wrap:not(.gm-aurora-orb-wrap){display:none}
 .gm-dot .gm-dot-workspace{min-height:0}
 .gm-dot .gm-dot-composer{grid-template-columns:minmax(0,1fr)}
 .gm-dot .gm-dot-canvas-scroll :is(.gm-dot-card,.gm-dot-field,.gm-dot-variant-card){min-width:0;max-width:100%;overflow-wrap:anywhere}

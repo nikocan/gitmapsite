@@ -234,7 +234,10 @@
     let closed = false;
     let setupReady = false;
     let openTimer = null;
+    let micTimer = null;
+    let micStarting = false;
     let workletWatchdog = null;
+    let workletLoadTimer = null;
     let workletFrames = 0;
     let nextPlayAt = 0;
     let activeTurn = 0;
@@ -243,25 +246,94 @@
     let latestResumptionHandle = "";
     let goAwayTriggered = false;
     let lastLevelAt = 0;
+    let outputEpoch = 0;
+    let resumePromise = null;
+    let cancelResume = null;
+    let audioBlocked = false;
+    let readySettled = false;
+    let resolveReady;
+    let rejectReady;
+    const readyPromise = new Promise((resolve, reject) => {
+      resolveReady = resolve;
+      rejectReady = reject;
+    });
+    // Closing before the caller awaits ready is intentional, not an unhandled rejection.
+    readyPromise.catch(() => {});
     const pendingBuffers = [];
     const activeSources = new Set();
     const cancelledToolIds = new Set();
+    const trackCleanups = [];
+
+    function settleReady(error = null) {
+      if (readySettled) return;
+      readySettled = true;
+      clearTimeout(openTimer);
+      clearTimeout(micTimer);
+      if (error) rejectReady(error);
+      else resolveReady();
+    }
+
+    function stopTracks(value) {
+      try { value?.getTracks?.().forEach(track => track.stop()); } catch { }
+    }
+
+    function reportAudioBlocked() {
+      if (closed) return;
+      setState("blocked");
+      if (!audioBlocked) {
+        audioBlocked = true;
+        try { onError?.("Ses duraklatıldı. Ses düğmesine dokunarak devam edebilirsin."); } catch { }
+      }
+    }
 
     function isCtxPaused(c) {
       return !!(c && (c.state === "suspended" || c.state === "interrupted"));
     }
 
     function resumeCtx(c) {
-      if (!closed && isCtxPaused(c) && typeof c.resume === "function") {
-        try { return c.resume().catch(() => { }); } catch { }
+      if (closed || !c || c.state === "closed") return Promise.resolve(false);
+      if (!isCtxPaused(c)) {
+        audioBlocked = false;
+        flushPendingBuffers();
+        return Promise.resolve(true);
       }
-      return null;
+      if (resumePromise) return resumePromise;
+      if (typeof c.resume === "function") {
+        try {
+          // Invoke resume in the opening user gesture, before yielding to a promise.
+          const result = c.resume();
+          const attempt = new Promise(resolve => {
+            let settled = false;
+            let resumeTimer;
+            const finish = running => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(resumeTimer);
+              cancelResume = null;
+              if (!closed) {
+                if (running) { audioBlocked = false; flushPendingBuffers(); }
+                else if (setupReady) reportAudioBlocked();
+              }
+              resolve(!closed && running);
+            };
+            cancelResume = () => finish(false);
+            // Some Safari versions leave resume pending until another gesture.
+            resumeTimer = setTimeout(() => finish(false), 2000);
+            Promise.resolve(result).then(() => finish(c.state === "running"), () => finish(false));
+          });
+          const tracked = attempt.finally(() => { if (resumePromise === tracked) resumePromise = null; });
+          resumePromise = tracked;
+          return resumePromise;
+        } catch { if (setupReady) reportAudioBlocked(); }
+      }
+      return Promise.resolve(false);
     }
 
     if (ac) resumeCtx(ac);
 
     function scheduleBuffer(buf) {
       if (!ac || closed || !buf) return;
+      const epoch = outputEpoch;
       const src = ac.createBufferSource();
       src.buffer = buf;
       src.connect(outputGain || ac.destination);
@@ -273,7 +345,7 @@
       src.onended = () => {
         activeSources.delete(src);
         try { src.disconnect(); } catch { }
-        if (!closed && activeSources.size === 0 && pendingBuffers.length === 0) {
+        if (!closed && epoch === outputEpoch && activeSources.size === 0 && pendingBuffers.length === 0) {
           setState("ready");
         }
       };
@@ -281,11 +353,13 @@
         src.start(startAt);
       } catch {
         activeSources.delete(src);
+        try { src.disconnect(); } catch { }
+        reportAudioBlocked();
       }
     }
 
     function flushPendingBuffers() {
-      if (closed || !ac || isCtxPaused(ac) || !pendingBuffers.length) return;
+      if (closed || !ac || ac.state !== "running" || !pendingBuffers.length) return;
       const batch = pendingBuffers.splice(0, pendingBuffers.length);
       for (const buf of batch) scheduleBuffer(buf);
     }
@@ -293,10 +367,13 @@
     const handleAcStateChange = () => {
       if (closed || !ac) return;
       if (ac.state === "running") {
+        audioBlocked = false;
         flushPendingBuffers();
+        if (setupReady && !activeSources.size && !pendingBuffers.length) setState("ready");
         return;
       }
       if (isCtxPaused(ac)) resumeCtx(ac);
+      else if (ac.state === "closed") close("Ses bağlantısı kapandı. Yeniden başlatabilirsin.");
     };
     if (ac && typeof ac.addEventListener === "function") {
       try { ac.addEventListener("statechange", handleAcStateChange); } catch { }
@@ -334,9 +411,11 @@
     }
 
     function clearOutputAudio() {
+      outputEpoch += 1;
       pendingBuffers.length = 0;
       nextPlayAt = ac ? (ac.currentTime || 0) : 0;
       for (const src of activeSources) {
+        src.onended = null;
         try { src.stop(); } catch { }
         try { src.disconnect(); } catch { }
       }
@@ -362,12 +441,15 @@
       if (activeSources.size === 0 && pendingBuffers.length === 0 && typeof root?.dispatchEvent === "function" && typeof root?.CustomEvent === "function") {
         try { root.dispatchEvent(new root.CustomEvent("gm:audio-claim", { detail: { source: "geminiLive" } })); } catch { }
       }
-      if (isCtxPaused(ac) && typeof ac.resume === "function") {
+      if (isCtxPaused(ac)) {
         pendingBuffers.push(buf);
-        setState("speaking");
-        Promise.resolve(resumeCtx(ac))
-          .then(() => { if (!closed && ac && !isCtxPaused(ac)) flushPendingBuffers(); })
-          .catch(() => { });
+        // Do not accumulate minutes of stale speech when Safari blocks playback.
+        if (pendingBuffers.reduce((seconds, pending) => seconds + (pending.duration || 0), 0) > 20) {
+          close("Ses devam edemedi. Görüşmeyi yeniden başlatabilirsin.");
+          return;
+        }
+        setState("blocked");
+        void resumeCtx(ac);
         return;
       }
       scheduleBuffer(buf);
@@ -377,8 +459,12 @@
       if (closed) return;
       closed = true;
       setupReady = false;
+      cancelResume?.();
+      settleReady(Object.assign(new Error(reason || "Sesli görüşme kapatıldı."), { name: reason ? "LiveSessionError" : "AbortError" }));
       clearTimeout(openTimer);
+      clearTimeout(micTimer);
       clearTimeout(workletWatchdog);
+      clearTimeout(workletLoadTimer);
       workletWatchdog = null;
       clearOutputAudio();
       if (ac && typeof ac.removeEventListener === "function") {
@@ -403,17 +489,19 @@
       zeroGain = null;
       outputGain = null;
       if (stream) {
-        try { stream.getTracks().forEach((t) => t.stop()); } catch { }
+        trackCleanups.splice(0).forEach(cleanup => { try { cleanup(); } catch { } });
+        stopTracks(stream);
         stream = null;
       }
       if (ws) {
         try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
           if (ws.readyState === WS.OPEN || ws.readyState === WS.CONNECTING) ws.close();
         } catch { }
         ws = null;
       }
       if (ownsAudioCtx && ac && typeof ac.close === "function") {
-        try { ac.close().catch(() => { }); } catch { }
+        try { Promise.resolve(ac.close()).catch(() => { }); } catch { }
       }
       try {
         onClose?.(reason, meta || { handle: latestResumptionHandle, goAway: goAwayTriggered });
@@ -438,8 +526,9 @@
     }
 
     async function startMicCapture() {
-      if (closed || !setupReady || processor || workletNode || !stream) return;
+      if (closed || !setupReady || processor || workletNode || micStarting || !stream) return;
       if (!ac || typeof ac.createMediaStreamSource !== "function") return;
+      micStarting = true;
       try {
         resumeCtx(ac);
         micSource = ac.createMediaStreamSource(stream);
@@ -454,7 +543,17 @@
           try {
             const blob = new root.Blob([WORKLET_PROCESSOR_CODE], { type: "application/javascript" });
             workletUrl = root.URL.createObjectURL(blob);
-            await ac.audioWorklet.addModule(workletUrl);
+            try {
+              await Promise.race([
+                ac.audioWorklet.addModule(workletUrl),
+                new Promise((_, reject) => {
+                  workletLoadTimer = setTimeout(() => reject(new Error("Mikrofon işleyicisi zamanında başlamadı.")), 1800);
+                })
+              ]);
+            } finally {
+              clearTimeout(workletLoadTimer);
+              if (workletUrl) { try { root.URL.revokeObjectURL(workletUrl); } catch { } workletUrl = ""; }
+            }
             if (closed || !micSource) return;
             workletFrames = 0;
             workletNode = new root.AudioWorkletNode(ac, "gm-mic-pcm");
@@ -477,6 +576,9 @@
               if (!closed && setupReady && !muted && workletNode && workletFrames === 0) {
                 try { workletNode.port?.close?.(); } catch { }
                 try { workletNode.disconnect(); } catch { }
+                try { micSource?.disconnect(); } catch { }
+                try { zeroGain?.disconnect(); } catch { }
+                zeroGain = null;
                 if (root.__gmLiveWorkletRef === workletNode) root.__gmLiveWorkletRef = null;
                 workletNode = null;
                 startScriptProcessorFallback();
@@ -484,13 +586,20 @@
             }, 1500);
             return;
           } catch {
+            try { workletNode?.port?.close?.(); } catch { }
             try { workletNode?.disconnect(); } catch { }
+            try { zeroGain?.disconnect(); } catch { }
+            try { micSource?.disconnect(); } catch { }
+            zeroGain = null;
+            if (root.__gmLiveWorkletRef === workletNode) root.__gmLiveWorkletRef = null;
             workletNode = null;
           }
         }
         startScriptProcessorFallback();
       } catch {
         startScriptProcessorFallback();
+      } finally {
+        micStarting = false;
       }
     }
 
@@ -530,10 +639,14 @@
       }
     }
 
-    const readyPromise = (async () => {
+    void (async () => {
       setState("connecting");
+      // A permission sheet may never resolve. Bound readiness and clean a late grant.
+      micTimer = setTimeout(() => {
+        close("Mikrofon izni bekleniyor. İzin verdikten sonra yeniden başlatabilirsin.");
+      }, 30000);
       try {
-        stream = await md.getUserMedia({
+        const grantedStream = await md.getUserMedia({
           audio: {
             channelCount: 1,
             echoCancellation: true,
@@ -541,27 +654,57 @@
             autoGainControl: true
           }
         });
+        clearTimeout(micTimer);
+        if (closed) { stopTracks(grantedStream); return; }
+        stream = grantedStream;
+        for (const track of stream.getAudioTracks?.() || []) {
+          track.enabled = !muted;
+          let muteTimer = null;
+          const ended = () => {
+            if (!closed) close("Mikrofon bağlantısı kesildi. Görüşmeyi yeniden başlatabilirsin.");
+          };
+          const trackMuted = () => {
+            clearTimeout(muteTimer);
+            muteTimer = setTimeout(() => {
+              if (closed || muted || !track.muted) return;
+              setState("blocked");
+              try { onError?.("Mikrofon durakladı. Görüşmeyi yeniden başlatabilirsin."); } catch { }
+            }, 2000);
+          };
+          const trackUnmuted = () => {
+            clearTimeout(muteTimer);
+            if (!closed && setupReady && !isCtxPaused(ac) && !activeSources.size && !pendingBuffers.length) setState("ready");
+          };
+          track.addEventListener?.("ended", ended);
+          track.addEventListener?.("mute", trackMuted);
+          track.addEventListener?.("unmute", trackUnmuted);
+          trackCleanups.push(() => {
+            clearTimeout(muteTimer);
+            track.removeEventListener?.("ended", ended);
+            track.removeEventListener?.("mute", trackMuted);
+            track.removeEventListener?.("unmute", trackUnmuted);
+          });
+          if (track.muted) trackMuted();
+        }
       } catch (err) {
+        if (closed) return;
         const msg = ["NotAllowedError", "PermissionDeniedError"].includes(err?.name)
           ? "Tarayıcıdan mikrofon izni verip tekrar dene."
           : err?.name === "NotFoundError"
             ? "Mikrofon bulunamadı. Mikrofon bağla veya yaz."
             : "Mikrofon açılamadı.";
+        settleReady(Object.assign(new Error(msg), { name: err?.name || "MicError" }));
         close(msg);
-        throw Object.assign(new Error(msg), { name: err?.name || "MicError" });
+        return;
       }
       if (closed) return;
       resumeCtx(ac);
 
       ws = new WS(wsUrl);
-      await new Promise((resolve, reject) => {
-        let settled = false;
         openTimer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
+          if (!readySettled && !closed) {
             const msg = "Gemini Live bağlantısı zamanında açılamadı.";
             close(msg);
-            reject(new Error(msg));
           }
         }, 15000);
 
@@ -569,32 +712,18 @@
           if (closed) return;
           try {
             ws.send(JSON.stringify({ setup: {} }));
-          } catch { }
+          } catch { close("Ses bağlantısı başlatılamadı. Yeniden deneyebilirsin."); }
         };
 
         ws.onerror = () => {
+          if (closed) return;
           const msg = "Gemini Live ses bağlantısı kurulamadı.";
-          if (!settled) {
-            settled = true;
-            clearTimeout(openTimer);
-            close(msg);
-            reject(new Error(msg));
-          } else if (!closed) {
-            onError?.(msg);
-            close(msg);
-          }
+          try { onError?.(msg); } catch { }
+          close(msg);
         };
 
         ws.onclose = () => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(openTimer);
-            const msg = "Gemini Live bağlantısı kapandı.";
-            close(msg);
-            reject(new Error(msg));
-          } else if (!closed) {
-            close("Ses bağlantısı kapandı.");
-          }
+          if (!closed) close("Ses bağlantısı kapandı.");
         };
 
         ws.onmessage = async (event) => {
@@ -603,6 +732,7 @@
           if (typeof Blob !== "undefined" && payload instanceof Blob) {
             try { payload = await payload.text(); } catch { return; }
           }
+          if (closed) return;
           const parsed = parseLiveServerMessage(payload);
           if (!parsed) return;
           if (parsed.resumptionHandle) {
@@ -624,12 +754,10 @@
           }
           if (parsed.setupComplete) {
             setupReady = true;
-            if (!settled) {
-              settled = true;
-              clearTimeout(openTimer);
+            if (!readySettled) {
               setState("ready");
               void startMicCapture();
-              resolve();
+              settleReady();
             } else if (activeSources.size === 0 && pendingBuffers.length === 0) {
               setState("ready");
             }
@@ -668,12 +796,15 @@
             if (activeSources.size === 0 && pendingBuffers.length === 0) setState("ready");
           }
         };
-      });
-    })();
+    })().catch(error => {
+      if (closed) return;
+      settleReady(error);
+      close("Ses bağlantısı başlatılamadı. Yeniden deneyebilirsin.");
+    });
 
     function sendClientContent(text, turnComplete = true) {
       const clean = String(text || "").trim();
-      if (!clean || closed || !ws || ws.readyState !== WS.OPEN) return false;
+      if (!clean || closed || !setupReady || !ws || ws.readyState !== WS.OPEN) return false;
       try {
         ws.send(JSON.stringify({
           clientContent: {
@@ -711,6 +842,8 @@
         return muted;
       },
       isMuted: () => muted,
+      resumeAudio: () => resumeCtx(ac),
+      isClosed: () => closed,
       getStream: () => stream,
       getResumptionHandle: () => latestResumptionHandle,
       close
