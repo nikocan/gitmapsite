@@ -365,22 +365,11 @@
             </div>
           </section>`;
         }
-        return html`<section class="df-wrap am3-root" style=${{ paddingTop: "10px" }} aria-label="Tam Ekran Telefon Ajan Modu">
-          <${APS.MobilePhonePreview}
-            agent=${activeAgent}
-            catalog=${catalog}
-            standalone=${true}
-            onSpeak=${(cmd) => speak(cmd)}
-            onExitStandalone=${() => {
-              setStandaloneMode(false);
-              location.hash = `#dot-fabrika?agent=${encodeURIComponent(activeAgent?.id || "")}&sekme=telefon`;
-            }}
-            onGoTab=${(t) => {
-              setStandaloneMode(false);
-              setTab(t);
-              location.hash = `#dot-fabrika?agent=${encodeURIComponent(activeAgent?.id || "")}&sekme=${encodeURIComponent(t)}`;
-            }}/>
-        </section>`;
+        return html`<${APS.MobilePhonePreview}
+          agent=${activeAgent}
+          catalog=${catalog}
+          standalone=${true}
+          onSpeak=${(cmd) => speak(cmd)}/>`;
       }
 
       return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Dot Fabrikası">

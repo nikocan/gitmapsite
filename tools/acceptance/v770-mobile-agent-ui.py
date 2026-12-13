@@ -159,38 +159,40 @@ def main():
                 # Otopilot sonrası otomatik 'telefon' sekmesine geçmeli ve canlı telefon önizlemesi görünmeli
                 expect(page.locator(".aps-studio-grid")).to_be_visible(timeout=12000)
                 expect(page.locator(".aps-tpl-card")).to_have_count(5)
-                expect(page.locator(".aps-phone-bezel .aps-phone-screen")).to_be_visible()
+                expect(page.locator(".aps-phone-bezel .gm-mob-screen")).to_be_visible()
                 assert_no_horizontal_overflow(page, "desktop phone studio")
                 page.screenshot(path=str(SCREENS_DIR / "01-desktop-autopilot-phone-studio.png"), full_page=False)
 
                 # Doğal dille telefon arayüzü evrimi ("Gündüz sade yap" + "Hızlı Tahsilat düğmesi ekle")
                 evolve_input = page.get_by_label("Telefon arayüzünü doğal dille geliştir")
                 evolve_input.fill("Gündüz sade yap ve Hızlı Tahsilat düğmesi ekle")
-                page.get_by_role("button", name="Arayüzü Uygula").click()
+                page.get_by_role("button", name="Uygula").click()
 
-                screen = page.locator(".aps-phone-bezel .aps-phone-screen")
+                screen = page.locator(".aps-phone-bezel .gm-mob-screen")
                 expect(screen).to_have_attribute("data-ui-template", "gunduz-sade", timeout=10000)
                 expect(screen).to_have_attribute("data-surface-theme", "light")
                 expect(screen.get_by_role("button", name="Hızlı Tahsilat")).to_be_visible()
                 page.screenshot(path=str(SCREENS_DIR / "02-desktop-evolved-light-ui.png"), full_page=False)
 
-                # Canlı telefon içi alt sekmeler arası geçiş (Modüller / Ses & Not / Bulut)
-                nav_tabs = screen.locator(".aps-phone-nav .aps-phone-tab")
-                expect(nav_tabs).to_have_count(4)
+                # Canlı telefon içi Gemini görünümleri arası geçiş (Asistan / Posta / Akış)
+                nav_tabs = screen.locator(".gm-mob-seg .gm-mob-seg-btn")
+                expect(nav_tabs).to_have_count(3)
                 nav_tabs.nth(1).click()
-                expect(screen.get_by_label("Telefonda kurulu modüller")).to_be_visible()
-                nav_tabs.nth(3).click()
-                expect(screen.get_by_text("7/24 Gitmapp Bulut Durumu")).to_be_visible()
+                expect(screen.locator(".gm-mail-filters")).to_be_visible()
+                nav_tabs.nth(2).click()
+                expect(screen.get_by_text("Arka Plan Otomasyonu")).to_be_visible()
 
-                # Tek dosyalı çevrimdışı HTML uygulamasını indir ve içeriğini doğrula
+                # HTML indirme düğmesi yok; imzalı Android APK indir ve iOS profili bağlantısını doğrula
+                assert page.get_by_role("button", name=re.compile(r"\.html", re.I)).count() == 0
                 with page.expect_download(timeout=10000) as dl_info:
-                    page.get_by_role("button", name="Telefon Uygulamasını İndir (.html)").click()
-                dl_path = dl_info.value.path()
-                html_text = Path(dl_path).read_text(encoding="utf-8")
-                assert 'data-tab="0"' in html_text and 'id="pane-3"' in html_text
-                assert "kaynak=mobil" in html_text
-                assert "gunduz-sade" in html_text
-                assert "Hızlı Tahsilat" in html_text
+                    page.get_by_role("link", name="Android Uygulamasını İndir (.apk)").click()
+                assert dl_info.value.suggested_filename.endswith(".apk")
+                dl_path = Path(dl_info.value.path())
+                apk_bytes = dl_path.read_bytes()
+                assert apk_bytes[:4] == b"PK\x03\x04", "Downloaded APK must be a ZIP archive"
+                ios_link = page.get_by_role("link", name="iPhone / iPad Profili (.mobileconfig)")
+                expect(ios_link).to_be_visible()
+                assert "/download/ios.mobileconfig" in (ios_link.get_attribute("href") or "")
 
                 assert not errors, f"Desktop errors: {errors}"
                 ctx.close()
@@ -198,8 +200,8 @@ def main():
                 # 2) Mobile 390x844: Tam Ekran Mobil/PWA Modu (?kaynak=pwa)
                 ctx_m, page_m, errors_m = open_configured_page(browser, 390, 844, api_url, user_tok)
                 page_m.goto(f"{BASE_URL}/#dot-fabrika?kaynak=pwa", wait_until="domcontentloaded")
-                expect(page_m.locator(".aps-standalone-shell .aps-phone-screen")).to_be_visible(timeout=12000)
-                expect(page_m.locator(".aps-standalone-shell .aps-phone-screen")).to_have_attribute("data-ui-template", "gunduz-sade")
+                expect(page_m.locator(".aps-standalone-root .gm-mob-screen")).to_be_visible(timeout=12000)
+                expect(page_m.locator(".aps-standalone-root .gm-mob-screen")).to_have_attribute("data-ui-template", "gunduz-sade")
                 assert_no_horizontal_overflow(page_m, "mobile 390x844 standalone pwa")
                 page_m.screenshot(path=str(SCREENS_DIR / "03-mobile-390-standalone-pwa.png"), full_page=False)
                 assert not errors_m, f"Mobile 390 errors: {errors_m}"

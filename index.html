@@ -130,7 +130,7 @@
 <link rel="stylesheet" href="spectrum/field-sales.css?v=7.2.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
-<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=7.7.0">
+<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=7.11.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=7.7.0">
 <link rel="stylesheet" href="spectrum/admin-command-studio.css?v=7.10.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
@@ -147,12 +147,12 @@
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/dot-bridge.js?v=7.10.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=7.10.0"></script>
+<script src="spectrum/dot.js?v=7.11.0"></script>
 <script src="spectrum/field-sales.js?v=7.8.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
-<script src="spectrum/agent-cloud-mobile.js?v=7.7.0"></script>
-<script src="spectrum/agent-phone-studio.js?v=7.7.0"></script>
-<script src="spectrum/dot-factory.js?v=7.7.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
+<script src="spectrum/agent-phone-studio.js?v=7.11.0"></script>
+<script src="spectrum/dot-factory.js?v=7.11.0"></script>
 <script src="spectrum/admin-command-studio.js?v=7.10.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -225,8 +225,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="7.10.1";
+const VERSION="7.11.0";
 const CHANGELOG=[
+ {v:"7.11.0",date:"2026-12-13",items:[
+  "Telefona Kurulabilir Gerçek Android (.apk) ve iPhone/iPad (.mobileconfig) Paketleyici: Kişisel ajan oluşturulduğunda artık .html dosyası yerine imzalı yerli Android WebView APK (v2 APK imzası, ajan ikonu ve adı, RECORD_AUDIO mikrofon izni, cihaz belirteci) ile Apple .mobileconfig Ana Ekran WebClip profili, QR kodu ve mağaza için Capacitor (.zip) projesi otomatik hazırlanır.",
+  "Sıfır Gitmapp Kabuğu · Sade Google Gemini Mobil Asistan Arayüzü: Telefonda çalışan uygulama tasarım araçları, karmaşık tablolar ve Gitmapp kabuğundan arındırılıp Gemini Material 3 renk paletine (koyu ve aydınlık tema), parmakla sağa-sola kaydırmalı 3 görünüme (Asistan / Posta / Akış), canlı ses dalgası çubuğuna ve tek tıkla alttan açılan işlem kartlarına kavuştu.",
+  "Gmail Tarzı Mobil Gelen Kutusu: Renkli baş harf avatarları, okunmamış vurgusu, sola kaydırıp arşivleme, sağa kaydırıp özetleme/yanıt taslağı ve aşağı kaydırarak kapanan Bottom Sheet okuma paneliyle gelen postalar doğrudan telefondan yönetilir."
+ ]},
  {v:"7.10.1",date:"2026-12-13",items:[
   "Ajan Filosu (#filo) anahtar oluşturma formunda ajan adı (ör. EczaB2B) yazılırken eşleşen Kod Ajanı deposu ve Geliştirici profili otomatik seçiliyor; depo seçilmeden anahtar üretilirse anahtar kutusunda açık uyarı ve tek tıkla “Ajanı aç ve depo bağla” düğmesi gösteriliyor.",
   "GET /api/fleet/permissions ve POST /api/admin/fleet/agents yanıtlarına devEnabled, devRepo ve profile bilgisi eklendi; harici uygulamalar geliştirme deposunun açık olup olmadığını anahtar üretimi ve izin kontrolünde doğrudan görebiliyor."

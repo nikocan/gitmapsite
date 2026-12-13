@@ -17,6 +17,8 @@ import {
 } from "./a2ui-catalog.mjs";
 import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
+import { renderPersonalAgentMobileAppHtml } from "./personal-agent-mobile-app.mjs";
+import { agentAndroidPackageId } from "./mobile-packager.mjs";
 
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, n);
 const jparse = (s, fb) => { try { return JSON.parse(s || ""); } catch { return fb; } };
@@ -154,199 +156,60 @@ document.getElementById("gm-lead").addEventListener("submit", async function(e){
 </html>`;
 }
 
-export function buildStandaloneLauncherHtml({ agent, pwaUrl, manifestUrl, themeColor = "#38bdf8", modules = [], mobileUi = null }) {
+export function buildStandaloneLauncherHtml({ agent, pwaUrl, manifestUrl, swUrl = "", icon180Url = "", icon192Url = "", apiBase = "", themeColor = "#8AB4F8", modules = [], mobileUi = null, initialData = null }) {
   const ui = normalizeMobileUi(mobileUi || {}, { name: agent?.name, goal: agent?.roleTitle });
-  const safeName = esc(clipPlainText(agent?.name || "Kişisel Ajanım", 60));
-  const safeRole = esc(clipPlainText(agent?.roleTitle || "Kişisel Yapay Zekâ Asistanı", 90));
-  const safeGreeting = esc(ui.greeting);
-  const safeUrl = esc(pwaUrl);
-  const safeManifest = esc(manifestUrl || "");
-  const safeColor = /^#[0-9a-f]{3,6}$/i.test(String(themeColor || "")) ? themeColor : "#38bdf8";
-  const isLight = ui.surfaceTheme === "light";
-  const modItems = (Array.isArray(modules) ? modules : []).slice(0, 6);
-  const tabLabels = (ui.tabs || ["Ana", "Notlar", "İşler", "Bulut"]).slice(0, 4);
-  const quickActs = (ui.quickActions || []).slice(0, 6);
-  const safeStorageKey = esc("gm_standalone_notes_" + String(agent?.id || "default").replace(/[^a-zA-Z0-9_-]/g, ""));
-
-  return `<!DOCTYPE html>
-<html lang="tr" data-ui-template="${esc(ui.templateId)}" data-surface="${isLight ? "light" : "dark"}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="${isLight ? "default" : "black-translucent"}">
-<meta name="theme-color" content="${safeColor}">
-${safeManifest ? `<link rel="manifest" href="${safeManifest}">` : ""}
-<title>${safeName} · Mobil Ajan Uygulaması</title>
-<style>
-  :root{
-    --bg:${isLight ? "#f4f7fb" : "#090d18"};
-    --card:${isLight ? "#ffffff" : "#111827"};
-    --card2:${isLight ? "#eef2f7" : "rgba(15,23,42,0.8)"};
-    --txt:${isLight ? "#0f172a" : "#f8fafc"};
-    --mut:${isLight ? "#475569" : "#94a3b8"};
-    --line:${isLight ? "rgba(15,23,42,0.12)" : "rgba(148,163,184,0.2)"};
-    --acc:${safeColor};
-  }
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center}
-  .shell{width:100%;max-width:460px;min-height:100vh;display:flex;flex-direction:column;padding:16px 14px 86px;gap:12px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-  .orb{width:36px;height:36px;border-radius:12px;background:radial-gradient(circle at 30% 30%,#fff,var(--acc) 55%,#1e1b4b);flex:none;box-shadow:0 6px 18px rgba(56,189,248,0.28)}
-  .title{min-width:0;flex:1}
-  .title h1{margin:0;font-size:17px;line-height:1.25}
-  .title small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--txt);white-space:nowrap}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
-  .card h2{margin:0;font-size:15px}
-  .mut{margin:0;color:var(--mut);font-size:13px}
-  .qa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .btn{min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:600 13.5px/1.25 inherit;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-  .btn.pri{background:var(--acc);color:#061224;border-color:transparent;font-weight:800}
-  .cta{width:100%;min-height:48px;font-size:15px}
-  .pane{display:none;flex-direction:column;gap:12px}
-  .pane.on{display:flex}
-  .item{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .item b{font-size:13.5px}
-  textarea,input{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:14px/1.4 inherit}
-  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:4px}
-  .nav button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:600 12px/1.2 inherit;cursor:pointer}
-  .nav button.on{background:var(--card2);color:var(--txt);font-weight:700}
-  .toast{display:none;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--acc);font-size:13px}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
-<main class="shell" data-storage-key="${safeStorageKey}">
-  <header class="top">
-    <span class="orb" aria-hidden="true"></span>
-    <div class="title">
-      <h1>${safeName}</h1>
-      <small>${safeRole}</small>
-    </div>
-    <span class="badge">${esc(ui.templateName)}</span>
-  </header>
-
-  <div id="gm-status" class="toast" role="status"></div>
-
-  <section id="pane-0" class="pane on" aria-label="${esc(tabLabels[0])}">
-    <div class="card">
-      <h2>${safeGreeting}</h2>
-      <p class="mut">Seçili arayüz: ${esc(ui.templateName)} (${isLight ? "Gündüz Sade" : "Gece"})</p>
-      <div class="qa-grid">
-        ${quickActs.map((qa) => `<button type="button" class="btn" data-cmd="${esc(qa.command)}">${esc(qa.label)}</button>`).join("")}
-      </div>
-      <a class="btn pri cta" href="${safeUrl}">Canlı 7/24 Bulutu &amp; 3B Sahneyi Aç</a>
-    </div>
-  </section>
-
-  <section id="pane-1" class="pane" aria-label="${esc(tabLabels[1])}">
-    <div class="card">
-      <h2>Hızlı Not &amp; Çevrimdışı Kayıt</h2>
-      <p class="mut">Buraya aldığın notlar telefonunda saklanır; buluta bağlandığında ajanına aktarabilirsin.</p>
-      <form id="gm-note-form" style="display:flex;flex-direction:column;gap:8px">
-        <input id="gm-note-input" aria-label="Hızlı not veya komut yaz" placeholder="Örn. Yarın 10:00 demo notu..." required>
-        <button type="submit" class="btn pri">Telefona Kaydet</button>
-      </form>
-      <div id="gm-note-list" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
-  </section>
-
-  <section id="pane-2" class="pane" aria-label="${esc(tabLabels[2])}">
-    <div class="card">
-      <h2>Kurulu İş Modülleri (${modItems.length})</h2>
-      ${modItems.length ? modItems.map((m) => `<div class="item"><b>${esc(m.title)}</b><span class="badge">${esc(String(m.kind || "modül").toUpperCase())} v${Number(m.version) || 1}</span></div>`).join("")
-        : `<p class="mut">Henüz modül tanımlı değil. Canlı buluttan saniyeler içinde kurabilirsin.</p>`}
-    </div>
-  </section>
-
-  <section id="pane-3" class="pane" aria-label="${esc(tabLabels[3])}">
-    <div class="card">
-      <h2>Telefon Ana Ekranına Ekle &amp; 7/24 Bulut</h2>
-      <p class="mut">• <b>iPhone (Safari):</b> Paylaş simgesi &rarr; “Ana Ekrana Ekle”</p>
-      <p class="mut">• <b>Android (Chrome):</b> Sağ üst ⋯ menü &rarr; “Uygulamayı yükle”</p>
-      <a class="btn pri cta" href="${safeUrl}">7/24 Gitmapp Bulutuna Git</a>
-    </div>
-  </section>
-</main>
-<nav class="nav" aria-label="Telefon alt gezinme çubuğu">
-  ${tabLabels.map((lbl, idx) => `<button type="button" class="${idx === 0 ? "on" : ""}" data-tab="${idx}">${esc(lbl)}</button>`).join("")}
-</nav>
-<script>
-(function(){
-  var shell = document.querySelector(".shell");
-  var key = shell.getAttribute("data-storage-key");
-  var statusEl = document.getElementById("gm-status");
-  function flash(msg){ statusEl.textContent = msg; statusEl.style.display = "block"; }
-  document.querySelectorAll(".nav button").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var i = btn.getAttribute("data-tab");
-      document.querySelectorAll(".nav button").forEach(function(b){ b.classList.toggle("on", b === btn); });
-      document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.id === "pane-" + i); });
-    });
+  return renderPersonalAgentMobileAppHtml({
+    agent,
+    apiBase,
+    appUrl: pwaUrl,
+    manifestUrl,
+    swUrl,
+    icon180Url,
+    icon192Url,
+    mobileUi: ui,
+    initialData,
   });
-  document.querySelectorAll("[data-cmd]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      flash("Hazır komut: “" + btn.getAttribute("data-cmd") + "” — Canlı 7/24 Buluta geçerek hemen çalıştır.");
-    });
-  });
-  var listEl = document.getElementById("gm-note-list");
-  function renderNotes(){
-    var items = [];
-    try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
-    listEl.innerHTML = items.map(function(n){
-      var d = document.createElement("div"); d.className = "item";
-      var b = document.createElement("b"); b.textContent = n.text;
-      var s = document.createElement("span"); s.className = "badge"; s.textContent = n.at.slice(11,16);
-      d.appendChild(b); d.appendChild(s); return d.outerHTML;
-    }).join("");
-  }
-  renderNotes();
-  document.getElementById("gm-note-form").addEventListener("submit", function(e){
-    e.preventDefault();
-    var inp = document.getElementById("gm-note-input");
-    var val = String(inp.value || "").trim();
-    if (!val) return;
-    var items = [];
-    try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
-    items.unshift({ text: val, at: new Date().toISOString() });
-    localStorage.setItem(key, JSON.stringify(items.slice(0, 20)));
-    inp.value = "";
-    renderNotes();
-    flash("Not telefona kaydedildi.");
-  });
-})();
-</script>
-</body>
-</html>`;
 }
 
-export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", apiBase = "" }) {
+export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", apiBase = "", appUrl = "", iconUrls = null, surfaceTheme = "dark" }) {
   const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/$/, "");
-  const theme = atmosphereTheme(agent?.atmosphere);
+  const isLight = surfaceTheme === "light";
   const name = clipPlainText(agent?.name || "Kişisel Ajanım", 45) || "Kişisel Ajanım";
   const shortName = clipPlainText(name, 12) || "Ajanım";
+  const resolvedStartUrl = appUrl || `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(agent?.id || "")}&kaynak=pwa`;
+  let resolvedScope = `${cleanSite}/`;
+  if (appUrl) {
+    try {
+      const u = new URL(appUrl);
+      resolvedScope = `${u.origin}${u.pathname.replace(/\/app$/, "/")}`;
+    } catch {}
+  }
   return {
-    id: `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(agent?.id || "")}`,
-    name: `${name} · Gitmapp`,
+    id: `${cleanSite}/agents/${encodeURIComponent(agent?.id || "")}`,
+    name,
     short_name: shortName,
-    description: clipPlainText(agent?.roleTitle || "Gitmapp 3B Sesli Kişisel Yapay Zekâ Ajanı", 140),
+    description: clipPlainText(agent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı", 140),
     lang: "tr",
     dir: "ltr",
-    start_url: `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(agent?.id || "")}&kaynak=pwa`,
-    scope: `${cleanSite}/`,
+    start_url: resolvedStartUrl,
+    scope: resolvedScope,
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "any",
-    background_color: "#090d18",
-    theme_color: theme.accent,
+    background_color: isLight ? "#FFFFFF" : "#131314",
+    theme_color: isLight ? "#FFFFFF" : "#131314",
     categories: ["productivity", "business"],
-    icons: [
-      { src: `${cleanSite}/pwa/icon-192.png?v=ambient`, sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: `${cleanSite}/pwa/icon-512.png?v=ambient`, sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: `${cleanSite}/pwa/icon-maskable-192.png`, sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: `${cleanSite}/pwa/icon-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
-    ],
+    icons: iconUrls?.i192 && iconUrls?.i512
+      ? [
+          { src: iconUrls.i192, sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: iconUrls.i512, sizes: "512x512", type: "image/png", purpose: "any" },
+        ]
+      : [
+          { src: `${cleanSite}/pwa/icon-192.png?v=ambient`, sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: `${cleanSite}/pwa/icon-512.png?v=ambient`, sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: `${cleanSite}/pwa/icon-maskable-192.png`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: `${cleanSite}/pwa/icon-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
     ...(apiBase ? { related_applications: [] } : {}),
   };
 }
@@ -367,6 +230,7 @@ export function registerPersonalAgentCloud({
   appHost = "app.gitmapp.com",
   publishApp = null,
   emitNotice = null,
+  mobileAppKit = null,
   interval = 60_000,
   now = Date.now,
 }) {
@@ -1156,18 +1020,67 @@ export function registerPersonalAgentCloud({
   function buildMobileBundlePayload(a) {
     const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/$/, "");
     const cleanApi = String(apiBase || cleanSite).replace(/\/$/, "");
-    const pwaUrl = `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(a.id)}&kaynak=mobil`;
-    const sig = signManifestToken(a.id, a.owner_id);
-    const manifestUrl = `${cleanApi}/api/dot-factory/agents/${encodeURIComponent(a.id)}/pwa-manifest?t=${encodeURIComponent(sig)}`;
     const theme = atmosphereTheme(a.atmosphere);
-    const qrSvg = renderQrSvg(pwaUrl, { size: 220, label: `${a.name} Mobil Kurulum QR Kodu` });
+    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
+
+    let pkgInfo = null;
+    if (mobileAppKit && typeof mobileAppKit.buildPackageUrls === "function") {
+      pkgInfo = mobileAppKit.buildPackageUrls(a);
+    } else {
+      const sig = signManifestToken(a.id, a.owner_id);
+      const encId = encodeURIComponent(a.id);
+      const encTok = encodeURIComponent(sig);
+      const slug = slugify(a.name || "kisisel-ajan");
+      pkgInfo = {
+        slug,
+        tok: sig,
+        standaloneAppUrl: `${cleanApi}/api/dot-factory/agents/${encId}/app?t=${encTok}`,
+        manifestUrl: `${cleanApi}/api/dot-factory/agents/${encId}/pwa-manifest?t=${encTok}`,
+        swUrl: `${cleanApi}/api/dot-factory/agents/${encId}/sw.js?t=${encTok}`,
+        iconUrls: {
+          i180: `${cleanApi}/api/dot-factory/agents/${encId}/icon-180.png?t=${encTok}`,
+          i192: `${cleanApi}/api/dot-factory/agents/${encId}/icon-192.png?t=${encTok}`,
+          i512: `${cleanApi}/api/dot-factory/agents/${encId}/icon-512.png?t=${encTok}`,
+        },
+        packages: {
+          android: {
+            format: "apk",
+            label: "Android Uygulaması (.apk)",
+            filename: `${slug}.apk`,
+            packageId: agentAndroidPackageId(a.id),
+            downloadUrl: `${cleanApi}/api/dot-factory/agents/${encId}/download/android.apk?t=${encTok}`,
+            minSdk: 24,
+            signed: "APK v2",
+          },
+          ios: {
+            format: "mobileconfig",
+            label: "iPhone / iPad Uygulama Profili (.mobileconfig)",
+            filename: `${slug}-ios.mobileconfig`,
+            downloadUrl: `${cleanApi}/api/dot-factory/agents/${encId}/download/ios.mobileconfig?t=${encTok}`,
+            fullScreen: true,
+          },
+          store: {
+            format: "zip",
+            label: "Mağaza Projesi · Capacitor (.zip)",
+            filename: `${slug}-capacitor.zip`,
+            downloadUrl: `${cleanApi}/api/dot-factory/agents/${encId}/download/capacitor.zip?t=${encTok}`,
+          },
+        },
+      };
+    }
+
+    const pwaUrl = pkgInfo.standaloneAppUrl;
+    const qrSvg = renderQrSvg(pwaUrl, { size: 220, label: `${a.name} Uygulama Kurulum QR Kodu` });
     let mods = [];
     try { mods = q("SELECT id, title, kind, version FROM dot_modules WHERE agent_id=? ORDER BY created ASC LIMIT 8").all(a.id); } catch {}
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
     const standaloneHtml = buildStandaloneLauncherHtml({
       agent: { id: a.id, name: a.name, roleTitle: a.role_title },
       pwaUrl,
-      manifestUrl,
+      manifestUrl: pkgInfo.manifestUrl,
+      swUrl: pkgInfo.swUrl,
+      icon180Url: pkgInfo.iconUrls.i180,
+      icon192Url: pkgInfo.iconUrls.i192,
+      apiBase: cleanApi,
       themeColor: theme.accent,
       modules: mods,
       mobileUi,
@@ -1178,13 +1091,17 @@ export function registerPersonalAgentCloud({
       themeColor: theme.accent,
       mobileUi,
       pwaUrl,
-      manifestUrl,
+      standaloneAppUrl: pkgInfo.standaloneAppUrl,
+      manifestUrl: pkgInfo.manifestUrl,
+      swUrl: pkgInfo.swUrl,
+      iconUrls: pkgInfo.iconUrls,
+      packages: pkgInfo.packages,
       qrSvg,
       standaloneHtml,
       installSteps: {
-        ios: ["iPhone Safari ile yukarıdaki bağlantıyı aç", "Alt ortadaki Paylaş (kare + ok) simgesine dokun", "“Ana Ekrana Ekle” seçeneğiyle kendi ikonu olarak kaydet"],
-        android: ["Android Chrome ile bağlantıyı aç veya QR kodu okut", "Üstteki yükleme isteminde ya da ⋯ menüde “Uygulamayı yükle”ye bas", "Ana ekrandan tam ekran uygulama olarak çalıştır"],
-        desktop: ["Chrome veya Edge adres çubuğunun sağındaki Kur simgesine tıkla"],
+        android: ["Android (.apk) paketini indir veya QR kodu okut", "Açılan yükleme ekranında Yükle'ye bas ve mikrofon izni ver", "Ana ekrandan tam ekran Gemini Live sesli asistanınla konuş"],
+        ios: ["iPhone / iPad (.mobileconfig) profilini Safari'de indir veya QR kodu okut", "Ayarlar › İndirilen Profil'den tek dokunuşla kur", "Ana ekrandan adres çubuğu olmadan tam ekran çalıştır"],
+        desktop: ["Chrome veya Edge adres çubuğundaki Kur simgesiyle tam ekran uygulama olarak aç"],
       },
     };
   }
@@ -1369,12 +1286,16 @@ export function registerPersonalAgentCloud({
     const a = q("SELECT * FROM dot_agents WHERE id=?").get(String(params.id || ""));
     need(a, 404, "Kişisel ajan bulunamadı.");
     const tok = url.searchParams.get("t");
-    const authorized = (user && user.id === a.owner_id) || verifyManifestToken(a.id, a.owner_id, tok);
+    const authorized = (user && user.id === a.owner_id) || verifyManifestToken(a.id, a.owner_id, tok) || !!mobileAppKit?.verifyAppToken?.(a, tok);
     need(authorized, 403, "Bu ajanın mobil kurulum bildirimi için yetki gerekiyor.");
+    const bundleMeta = buildMobileBundlePayload(a);
     const manifest = buildAgentPwaManifest({
       agent: { id: a.id, name: a.name, roleTitle: a.role_title, atmosphere: a.atmosphere },
       siteUrl,
       apiBase,
+      appUrl: bundleMeta.standaloneAppUrl,
+      iconUrls: bundleMeta.iconUrls,
+      surfaceTheme: bundleMeta.mobileUi?.surfaceTheme || "dark",
     });
     res.writeHead(200, {
       ...(cors || {}),
