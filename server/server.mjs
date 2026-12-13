@@ -40,6 +40,7 @@ import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
+import { registerIdeaDiscovery } from "./idea-discovery.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
@@ -3252,6 +3253,7 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: () 
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, aiRoute: async () => { need(CFG.aiKey, 503, "Yapay zekâ yapılandırılmadı"); const model = (await helperModel()) || (await defaultModel()); return { provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, credits: TIER_CREDITS[tierOf(model)] || 1, kind: "gmai" }; } });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
+registerIdeaDiscovery({ db, route, need });
 // v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
 const aiHealth = () => ({
   fails: [...PROVIDER_FAIL].filter(([, f]) => Date.now() - f.at < 6 * 3600e3)

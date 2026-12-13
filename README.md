@@ -1,5 +1,12 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Günlük Fikir Laboratuvarı (v8.2.0)
+
+- **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs` ve `spectrum/daily-ideas.js`.
+- **Ne yapar?** Etkinleştirilen hesaplar için her gün 09.00 Türkiye saatinde Hacker News Show ve GitHub’dan kaynağı belli en çok 30 yeni fikir seçer. Hesap başına tekrarları eler, eksik sayıyı gizlemez ve üç ekranlı örnek taslakları özel Keşfet ve Şablonlar rafında gösterir. Stüdyo aktarımı yayın veya ücretli yapay zekâ çağrısı başlatmaz. 90 günlük geçmiş saklanır; genel vitrine otomatik yükleme yapılmaz.
+- **Testler:** `node --test server/idea-discovery.test.mjs server/hub-schedule.test.mjs server/automations.test.mjs`.
+
+
 ## Gerçek Android (.apk) & iOS (.mobileconfig) Kişisel Ajan Paketleyici ve Saf Gemini Mobil Arayüzü (v7.11.0)
 
 - **Nerede?** Yerli Android iskeletinde `android/agent-shell/` (`AndroidManifest.xml`, `MainActivity.java`, `assets/agent-config.json`), `tools/build-android-shell-apk.sh` ve `server/assets/agent-shell-template.apk`; sunucuda `server/mobile-packager.mjs` (saf Node.js PNG ikon üretimi, ikili `AndroidManifest.xml` & `resources.arsc` paket kimliği/etiketi yamama, APK v2 imzalama, Apple `.mobileconfig` XML profili ve Capacitor `.zip`), `server/personal-agent-mobile-app.mjs` (Gitmapp kabuğundan arınmış Gemini Material 3 tam ekran mobil web/WebView uygulaması `/api/dot-factory/agents/:id/app`, `/download/android.apk`, `/download/ios.mobileconfig`, `/download/capacitor.zip`, cihaz belirteci ile kapsanmış `/mobile/:id/home` ve Gmail tarzı posta eylemleri), `server/personal-agent-cloud.mjs`, `server/dot-factory.mjs`, `server/server.mjs`; arayüzde `spectrum/agent-phone-studio.{js,css}`, `spectrum/agent-cloud-mobile.js`, `spectrum/dot-factory.js`, `spectrum/dot.js` ve `index.html`.

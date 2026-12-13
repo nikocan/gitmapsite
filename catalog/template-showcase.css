@@ -1,0 +1,79 @@
+/* Product photography, live variations and real UI captures share a stable stage.
+   The media frame, finish and caption colours still follow the user's settings. */
+.app.work-shell .gallery-page .spectrum-gallery-tile[data-collection-kind="tpc"] .spectrum-gallery-art,
+.spectrum-gallery-tile[data-collection-kind="tpc"] .spectrum-gallery-art,
+.studio-gallery-dialog .workspace-template-gallery .showcase-card .showcase-cover {
+ aspect-ratio:4/3;border-radius:18px;
+}
+.spectrum-gallery-tile[data-collection-kind="tpc"] .spectrum-gallery-caption {
+ gap:3px;padding:12px 2px 8px;overflow-wrap:anywhere;
+}
+.spectrum-gallery-tile[data-collection-kind="tpc"] .spectrum-gallery-caption b {letter-spacing:-.024em}
+.tpl-stage {
+ position:relative;display:block;isolation:isolate;overflow:hidden;width:100%;height:100%;
+ background:var(--shot-ink);
+ background:linear-gradient(135deg,color-mix(in srgb,var(--shot-accent) 48%,white),var(--shot-ink));
+}
+.tpl-stage .tpl-stage-photo {
+ position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;
+ object-position:center;opacity:.88;
+}
+.tpl-stage .tpl-stage-photo[hidden],.tpl-stage .tpl-stage-error {display:none}
+.tpl-stage::before,.tpl-stage::after {
+ content:"";position:absolute;pointer-events:none;inset:0;
+}
+.tpl-stage::before {background:linear-gradient(124deg,#fff3 0 32%,transparent 32%)}
+.tpl-stage::after {background:linear-gradient(165deg,transparent 40%,#0a0c1540)}
+.tpl-stage > .tpl-device-art {
+ position:absolute;inset:0;z-index:1;aspect-ratio:auto;width:100%;height:100%;
+ background:none;overflow:hidden;
+}
+.tpl-stage > .tpl-device-art :is(.tpl-web-shot,.tpl-phone-shot) {
+ box-sizing:border-box;min-height:0;translate:none;object-position:top center;
+ filter:drop-shadow(0 4px 7px #0b0d2130);box-shadow:none;
+}
+.tpl-stage .tpl-device-art .tpl-web-shot {
+ top:13%;left:5%;width:84%;height:70%;border-radius:8px;
+}
+.tpl-stage .tpl-device-art .tpl-phone-shot {
+ top:23%;left:auto;right:5%;width:29%;height:69%;border-radius:12px;
+}
+.tpl-stage[data-composition="dashboard"]::before {
+ background:linear-gradient(#fff3 1px,transparent 1px),linear-gradient(90deg,#fff3 1px,transparent 1px);
+ background-size:8% 10.667%;mask-image:linear-gradient(120deg,#000,transparent);
+}
+.tpl-stage[data-composition="dashboard"] .tpl-web-shot {width:90%;top:9%;height:75%}
+.tpl-stage[data-composition="dashboard"] .tpl-phone-shot {top:39%;height:57%;width:24%;right:3%}
+.tpl-stage[data-composition="portrait"] .tpl-web-shot {width:75%;height:62%;top:17%;left:48%;transform:rotate(4deg)}
+.tpl-stage[data-composition="portrait"] .tpl-phone-shot {width:38%;height:88%;right:46%;top:6%;transform:rotate(-4deg)}
+.tpl-stage[data-composition="product"] .tpl-web-shot {top:25%;width:80%;height:67%;left:-4%;transform:rotate(-4deg)}
+.tpl-stage[data-composition="product"] .tpl-phone-shot {top:8%;width:32%;height:75%;right:6%;transform:rotate(4deg)}
+.tpl-stage[data-composition="editorial"] .tpl-web-shot {top:21%;left:6%;height:70%}
+.tpl-stage[data-composition="editorial"] .tpl-phone-shot {top:10%;right:5%}
+.tpl-stage[data-composition="flow"]::before {
+ inset:-40% -10% 8% -5%;border-radius:50%;background:#fff3;
+}
+.tpl-stage[data-composition="flow"] .tpl-web-shot {left:26%;width:84%;top:11%}
+.tpl-stage[data-composition="flow"] .tpl-phone-shot {left:6%;width:34%;height:79%;top:14%}
+/* TplThumb hides failed images; keep the other real capture legible. */
+.tpl-stage .tpl-device-art:has(img[hidden]) img:not([hidden]) {
+ left:50%;right:auto;top:50%;transform:translate(-50%,-50%);
+}
+.tpl-stage:has(.tpl-web-shot[hidden]+.tpl-phone-shot[hidden]) .tpl-stage-error {
+ position:absolute;z-index:2;inset:auto 8% 8%;display:block;color:#fff;background:#151821;
+ border-radius:10px;padding:10px;font:500 13px/1.4 var(--font-ui,system-ui);
+}
+.spectrum-gallery-tile[data-collection-kind="tpc"] .tpl-stage .tpl-device-art::after {
+ content:"↗";position:absolute;z-index:3;top:10px;right:10px;width:32px;height:32px;
+ border-radius:50%;display:grid;place-items:center;opacity:0;color:#121518;background:white;
+ font:600 18px/1 system-ui;pointer-events:none;
+}
+.spectrum-gallery-tile[data-collection-kind="tpc"]:focus-visible .tpl-device-art::after {opacity:1}
+@media (hover:hover) and (pointer:fine) {
+ .spectrum-gallery-tile[data-collection-kind="tpc"]:hover .tpl-device-art::after {opacity:1}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ :root:not([data-spectrum-motion="reduced"]) .tpl-stage :is(.tpl-phone-shot,.tpl-stage-photo) {transition:scale .3s ease}
+ :root:not([data-spectrum-motion="reduced"]) button:hover .tpl-stage .tpl-phone-shot {scale:1.045}
+ :root:not([data-spectrum-motion="reduced"]) button:hover .tpl-stage .tpl-stage-photo {scale:1.07}
+}

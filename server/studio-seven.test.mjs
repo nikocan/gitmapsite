@@ -27,6 +27,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
  assert.ok(chrome,"Set GIT8_CHROMIUM to a Chromium executable");
  const profile=await mkdtemp(resolve(tmpdir(),"studio-seven-"));
  const fixture=(await read("tools/acceptance/v6280-fixture.js")).replace("6.28.0",page.match(/const VERSION="([^"]+)"/)[1]);
+ const gate=`
+ if(new URLSearchParams(location.search).has("showcase")){
+  const fixtureFetch=window.fetch,waitForUser=new Promise(resolve=>{window.releaseGalleryUser=resolve});
+  window.fetch=async(input,options)=>{
+   if(new URL(typeof input==="string"?input:input.url,location.href).pathname==="/api/auth/me"){
+    window.galleryUserRequested=true;await waitForUser;
+   }
+   return fixtureFetch(input,options);
+  };
+ }`;
  const rootHTML=(process.env.GIT8_CDN_DIR?page.replace(/https:\/\/unpkg.com\/[^"]+\//g,"/vendor/"):page).replace(/<link[^>]+fonts\.(googleapis|gstatic)[^>]+>/g,"").replace("</head>",'<style>#qa-controls{display:none!important}</style></head>');
  const mime={".css":"text/css",".js":"application/javascript",".html":"text/html",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".png":"image/png"};
  const web=createServer(async(req,res)=>{
@@ -34,7 +44,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    const p=new URL(req.url,"http://localhost").pathname;
    const file=resolve(repo,"."+p);
    if(p!=="/"&&!file.startsWith(repo)||p==="/sw.js")throw Error();
-   const body=p==="/"?rootHTML:p==="/config.js"?fixture:p.startsWith("/vendor/")&&process.env.GIT8_CDN_DIR?await readFile(resolve(process.env.GIT8_CDN_DIR,basename(p))):await readFile(file);
+   const body=p==="/"?rootHTML:p==="/config.js"?fixture+gate:p.startsWith("/vendor/")&&process.env.GIT8_CDN_DIR?await readFile(resolve(process.env.GIT8_CDN_DIR,basename(p))):await readFile(file);
    res.writeHead(200,{"Content-Type":p==="/"?"text/html; charset=utf-8":mime[extname(file)]||"application/octet-stream"});res.end(body);
   }catch{res.writeHead(404);res.end()}
  });
@@ -77,11 +87,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
     first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
-  assert.equal(info.width,width);assert.match(info.count,/501/);assert.equal(info.overflow,0);
+  assert.equal(info.width,width);assert.match(info.count,/508/);assert.equal(info.overflow,0);
   assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
   await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");
+  await until("document.querySelectorAll('.night-deck article').length===6");
+  await js("document.querySelector('.night-deck .sv-card').click()");
+  await until("document.querySelector('.sv-detail[open] iframe')?.srcdoc.includes('Kaçkarlar')");
+  await js("document.querySelector('.sv-detail header button').click()");
+  await until("!document.querySelector('.sv-detail')");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=ocean]').click()");
   await until("document.documentElement.dataset.studioTheme==='ocean'");
   await js("document.querySelector('.sv-theme').click();document.querySelector('[data-choice=midnight]').click()");
@@ -117,6 +132,47 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
    if(title==="Tasarım")await until("document.querySelector('.spectrum-studio[data-view=design].workspace-open')");
    await wait(100);
+   assert.deepEqual(errors,[]);
+  }
+  // Exercise both directions, with the docked and tabbed workspaces.
+  await js("dispatchEvent(new CustomEvent('gm:magic-panel',{detail:{tab:'work'}}))");
+  await until("document.querySelector('.ag-right-panel.open')");
+  await js("dispatchEvent(new CustomEvent('gm:dot-open',{detail:{tab:'design',canvas:true}}))");
+  await until("document.querySelector('.gm-dot.is-canvas') && !document.querySelector('.ag-right-panel.open')");
+  await wait(300);
+  assert.ok(await js(`(()=>{
+    const panel=document.querySelector('.gm-dot'),canvas=panel.querySelector('.gm-dot-canvas-pane');
+    const a=canvas.getBoundingClientRect(),b=panel.querySelector('.gm-dot-chat-col').getBoundingClientRect();
+    return a.width>160 && a.right<=innerWidth+1 && (b.width===0 || b.right<=a.left+1) && panel.scrollWidth<=panel.clientWidth+1;
+  })()`),"canvas and chat at "+width);
+  await js("document.querySelector('.gm-dot-canvas-tab:nth-child(2)').click()");
+  await until("document.querySelector('.gm-dot-canvas-scroll input[type=search],.gm-dot-canvas-scroll input[aria-label*=canlı]')");
+  assert.equal(await js("window.GitmappNight.navigate('magaza')"),true);
+  await until("document.querySelector('.app[data-screen=magaza] .night-deck') && !document.querySelector('.gm-dot')");
+  assert.deepEqual(errors,[]);
+  if(width===1440||width===390){
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?showcase="+width+"#magaza"});
+   await until("location.search==='?showcase="+width+"' && window.galleryUserRequested");
+   assert.ok(await js("!!document.querySelector('[data-catalog-pending]') && !document.querySelector('.sv-gallery')"),"never open a temporary guest gallery during account recovery");
+   await js("window.releaseGalleryUser();true");
+   await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
+   await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
+   assert.equal(await js("document.querySelector('.sv-detail').scrollWidth<=document.querySelector('.sv-detail').clientWidth+1"),true);
+   await until("document.querySelector('.sv-detail[open] .sv-stage[data-device=show] .sv-play:enabled')");
+   await js("document.querySelector('.sv-detail[open] .sv-play').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-stage[data-device=desktop] iframe')");
+   await until("document.querySelector('.sv-detail .sv-stage iframe')?.srcdoc.includes('<button')");
+   await js("document.querySelector('.sv-detail .sv-back').click()");
+   await until("!document.querySelector('.sv-detail[open]') && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
+   await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
+   await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
+   await js("document.querySelector('.sv-detail .sv-launch').click()");
+   await until("document.querySelector('.spectrum-studio.workspace-open') && document.querySelector('#studio-output iframe')");
+   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?templates="+width+"#sablonlar"});
+   await until("location.search==='?templates="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card') && document.querySelector('.tpl-catalog .tp-grid')");
+   assert.equal(await js("document.querySelectorAll('.sv-gallery [data-design]').length"),7);
+   assert.equal(await js("document.documentElement.scrollWidth-innerWidth"),0);
    assert.deepEqual(errors,[]);
   }
   if([1440,834,390].includes(width)){

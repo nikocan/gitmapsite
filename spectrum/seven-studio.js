@@ -2390,14 +2390,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <div class=${"ws-prev"+(dropOn?" drop-on":"")} onDragEnter=${e=>{if(st.html&&!code&&[...e.dataTransfer.types].some(t=>t==="Files"||t==="application/x-gm-media")){e.preventDefault();setDropOn(true)}}} onDragOver=${e=>{if(dropOn){e.preventDefault();e.dataTransfer.dropEffect="copy"}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropOn(false)}} onDrop=${onPrevDrop}>
     ${dropOn&&html`<div class="drop-zone" aria-hidden="true"><${Icon} n="image" s=${26}/><b>Görseli bırak</b><small>Sonra önizlemede gideceği öğeye dokun</small></div>`}
     ${showMediaInPreview&&currentPreviewImg&&html`<div class="ag-media-preview-stage" role="region" aria-label="Hazırlanan görsel önizlemesi">
-     <figure class="ag-media-hero">
+     <figure class="ag-media-hero" key=${currentPreviewImg.url}>
       <img src=${currentPreviewImg.url} alt=${currentPreviewImg.name||"Hazırlanan görsel"}/>
       <figcaption>
        <span><b>${currentPreviewImg.name||"Hazırlanan görsel"}</b>${currentPreviewImg.src&&html` <small>· ${currentPreviewImg.src}</small>`}</span>
        <a class="btn g s" href=${currentPreviewImg.url} download=${(currentPreviewImg.name||"gitmapp-gorsel")+".png"}>İndir</a>
       </figcaption>
      </figure>
-     ${previewImages.length>1&&html`<div class="ag-media-strip" role="list" aria-label="Diğer görseller">${previewImages.map((m,idx)=>html`<button key=${m.id||idx} type="button" class=${"ag-media-thumb"+(idx===Math.min(activePreviewMedia,previewImages.length-1)?" on":"")} aria-label=${m.name||("Görsel "+(idx+1))} onClick=${()=>setActivePreviewMedia(idx)}><img src=${m.thumb||m.url} alt=""/></button>`)}</div>`}
+     ${previewImages.length>1&&html`<div class="ag-media-strip" role="list" aria-label="Diğer görseller">${previewImages.map((m,idx)=>html`<button key=${m.url||m.id||idx} type="button" class=${"ag-media-thumb"+(idx===Math.min(activePreviewMedia,previewImages.length-1)?" on":"")} aria-label=${m.name||("Görsel "+(idx+1))} onClick=${()=>setActivePreviewMedia(idx)}><img src=${m.thumb||m.url} alt=""/></button>`)}</div>`}
     </div>`}
     ${showLiveInPreview&&html`<${LiveBuild} code=${live} stage=${stage} phase="Sayfa canlı hazırlanıyor…" resolve=${resolve} base="" baseDoc=""/>`}
     <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&!showMediaInPreview&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
