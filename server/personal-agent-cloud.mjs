@@ -14,6 +14,7 @@ import {
   normalizeAtmosphere,
   normalizeMobileUi,
   recommendMobileUiTemplate,
+  resolveMobileColorPalette,
 } from "./a2ui-catalog.mjs";
 import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
@@ -171,9 +172,10 @@ export function buildStandaloneLauncherHtml({ agent, pwaUrl, manifestUrl, swUrl 
   });
 }
 
-export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", apiBase = "", appUrl = "", iconUrls = null, surfaceTheme = "dark" }) {
+export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", apiBase = "", appUrl = "", iconUrls = null, surfaceTheme = "dark", colorPalette = "", templateId = "" }) {
   const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/$/, "");
   const isLight = surfaceTheme === "light";
+  const pal = resolveMobileColorPalette({ colorPalette, templateId, atmosphere: agent?.atmosphere, category: agent?.category });
   const name = clipPlainText(agent?.name || "Kişisel Ajanım", 45) || "Kişisel Ajanım";
   const shortName = clipPlainText(name, 12) || "Ajanım";
   const resolvedStartUrl = appUrl || `${cleanSite}/#dot-fabrika?agent=${encodeURIComponent(agent?.id || "")}&kaynak=pwa`;
@@ -196,8 +198,8 @@ export function buildAgentPwaManifest({ agent, siteUrl = "https://gitmapp.com", 
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "any",
-    background_color: isLight ? "#FFFFFF" : "#131314",
-    theme_color: isLight ? "#FFFFFF" : "#131314",
+    background_color: isLight ? pal.lightBg : pal.darkBg,
+    theme_color: isLight ? pal.lightBg : pal.darkBg,
     categories: ["productivity", "business"],
     icons: iconUrls?.i192 && iconUrls?.i512
       ? [
@@ -1290,12 +1292,14 @@ export function registerPersonalAgentCloud({
     need(authorized, 403, "Bu ajanın mobil kurulum bildirimi için yetki gerekiyor.");
     const bundleMeta = buildMobileBundlePayload(a);
     const manifest = buildAgentPwaManifest({
-      agent: { id: a.id, name: a.name, roleTitle: a.role_title, atmosphere: a.atmosphere },
+      agent: { id: a.id, name: a.name, roleTitle: a.role_title, atmosphere: a.atmosphere, category: a.category },
       siteUrl,
       apiBase,
       appUrl: bundleMeta.standaloneAppUrl,
       iconUrls: bundleMeta.iconUrls,
       surfaceTheme: bundleMeta.mobileUi?.surfaceTheme || "dark",
+      colorPalette: bundleMeta.mobileUi?.colorPalette || "",
+      templateId: bundleMeta.mobileUi?.templateId || "",
     });
     res.writeHead(200, {
       ...(cors || {}),
