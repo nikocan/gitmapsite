@@ -47,7 +47,16 @@ export function registerWorkspaceConnectors({ route, need, readKey, configuratio
   const invalidateAll = () => { cache.clear(); inFlight.clear(); };
 
   function credentials(user) {
-    const out = { github: { connected: !!user.github_token, key: user.github_token || "", account: user.github_login ? "@" + String(user.github_login).slice(0, 100) : null }, google: { connected: !!user.google_sub, key: user.google_sub || "", account: null } };
+    let googleWs = null;
+    try {
+      const wsRow = readKey(user.id, "google_workspace");
+      if (wsRow?.key) googleWs = JSON.parse(wsRow.key);
+    } catch { }
+    const hasWs = !!(googleWs && typeof googleWs === "object" && googleWs.access);
+    const out = {
+      github: { connected: !!user.github_token, key: user.github_token || "", account: user.github_login ? "@" + String(user.github_login).slice(0, 100) : null },
+      google: { connected: !!(user.google_sub || hasWs), key: user.google_sub || (hasWs ? (googleWs.sub || "ws") : ""), account: hasWs && googleWs.email ? String(googleWs.email).slice(0, 160) : null, workspace: hasWs ? googleWs : null }
+    };
     for (const id of ["canva", "higgsfield", "hostinger"]) {
       try {
         const row = readKey(user.id, id);
@@ -61,7 +70,27 @@ export function registerWorkspaceConnectors({ route, need, readKey, configuratio
     const name = CATALOG[id].name;
     if (!credential.connected) return { status: "disconnected", message: name + " hesabını bağlayarak başlayabilirsin.", fix: "connect" };
     if (credential.unreadable || !credential.key) return { status: "expired", cause: "token", message: name + " bağlantısı okunamadı. Yeniden bağla.", fix: "reconnect" };
-    if (id === "google") return { status: "linked", cause: "identity", message: "Google ile giriş hesabına bağlı. Drive, Gmail ve Takvim erişimi verilmedi." };
+    if (id === "google") {
+      const ws = credential.workspace;
+      if (!ws) return { status: "linked", cause: "identity", message: "Google ile giriş hesabına bağlı. Drive, Gmail ve Takvim erişimi verilmedi." };
+      const wsScopes = Array.isArray(ws.scopes) ? ws.scopes : [];
+      if (Number.isFinite(ws.expires) && clock() >= ws.expires) {
+        return {
+          status: "expired",
+          cause: ws.refresh ? "refresh_pending" : "token",
+          message: ws.refresh ? "Google Workspace erişim oturumunun süresi doldu. Kullanıldığında yenilenecek veya yeniden bağlayabilirsin." : "Google Workspace oturumunun süresi doldu. Yeniden bağla.",
+          fix: "reconnect",
+          refreshable: !!ws.refresh,
+          scopes: wsScopes
+        };
+      }
+      return {
+        status: "connected",
+        verifiedAt: new Date(ws.connectedAt || clock()).toISOString(),
+        message: "Google Workspace bağlantısı etkin. Drive, E-Tablo, Gmail ve Takvim izinleri kullanılabilir.",
+        scopes: wsScopes
+      };
+    }
     let token;
     if (id === "canva") {
       token = canvaToken(credential.key);
@@ -95,9 +124,9 @@ export function registerWorkspaceConnectors({ route, need, readKey, configuratio
   }
 
   async function checked(user, id, credential, force) {
-    const fingerprint = createHash("sha256").update(JSON.stringify([credential.connected, credential.unreadable, credential.key])).digest("hex");
+    const fingerprint = createHash("sha256").update(JSON.stringify([credential.connected, credential.unreadable, credential.key, credential.workspace?.expires || null, credential.workspace?.scopes || null])).digest("hex");
     const previous = cache.get(user.id)?.get(id);
-    const tokenExpiry = id === "canva" ? canvaToken(credential.key)?.exp : null;
+    const tokenExpiry = id === "canva" ? canvaToken(credential.key)?.exp : id === "google" ? credential.workspace?.expires : null;
     const expiredSinceCheck = Number.isFinite(tokenExpiry) && clock() >= tokenExpiry && previous?.result.status !== "expired";
     if (!force && !expiredSinceCheck && previous?.fingerprint === fingerprint && clock() - previous.at < TTL) return { ...previous, cached: true };
     const key = user.id + ":" + id;
@@ -128,7 +157,7 @@ export function registerWorkspaceConnectors({ route, need, readKey, configuratio
     const status = result.status;
     const usable = configured && credential.connected && (["connected", "linked", "unknown"].includes(status) || result.cause === "rate_low" || result.cause === "plan" || result.cause === "scope" || result.cause === "refresh_pending");
     const verified = !!result.verifiedAt;
-    const scopes = { requested: id === "google" ? ["openid", "email", "profile"] : id === "canva" ? [...CANVA_SCOPES] : id === "github" && oauth ? ["read:user", "user:email", "public_repo"] : [], granted: result.scopes || null, verified: verified && Array.isArray(result.scopes) };
+    const scopes = { requested: id === "google" ? (credential.workspace ? ["openid", "email", "profile", "gmail", "drive", "sheets", "calendar"] : ["openid", "email", "profile"]) : id === "canva" ? [...CANVA_SCOPES] : id === "github" && oauth ? ["read:user", "user:email", "public_repo"] : [], granted: result.scopes || null, verified: verified && Array.isArray(result.scopes) };
     const capability = (capId, label, kind, implemented = true, options = {}) => {
       const permitted = !options.scope || !Array.isArray(scopes.granted) || scopes.granted.includes(options.scope);
       const available = implemented && (options.platform ? !!config.domainLookup : usable) && permitted;
@@ -139,7 +168,26 @@ export function registerWorkspaceConnectors({ route, need, readKey, configuratio
       capabilities = [capability("repositories", "Depoları ve değişiklikleri oku", "read", true, { prompt: "GitHub depomdaki uygulamayı ve değişiklikleri incelemek istiyorum." }), capability("repository_write", "Dal ve değişiklik kaydet", "write", result.cause !== "scope", { prompt: "Projemin GitHub değişikliklerini inceleyip bir dalda kaydetmek istiyorum.", reason: result.cause === "scope" ? "Depo yazma izni görünmüyor; yeniden bağla." : undefined })];
       capabilities[1].verified = capabilities[1].available && verified && !!scopes.granted?.some(x => x === "repo" || x === "public_repo");
       if (capabilities[1].available && !capabilities[1].verified) capabilities[1].reason = "Anahtarın seçili depoya yazma izni işlem sırasında kontrol edilir.";
-    } else if (id === "google") capabilities = [capability("sign_in", "Google ile giriş", "read"), ...[["drive", "Drive dosyaları"], ["gmail", "Gmail"], ["calendar", "Google Takvim"]].map(([capId, label]) => capability(capId, label, "read", false, { reason: "Google ile giriş bu izni vermez; bu bağlantıda henüz uygulanmadı." }))];
+    } else if (id === "google") {
+      if (!credential.workspace) {
+        capabilities = [capability("sign_in", "Google ile giriş", "read"), ...[["drive", "Drive dosyaları"], ["gmail", "Gmail"], ["calendar", "Google Takvim"]].map(([capId, label]) => capability(capId, label, "read", false, { reason: "Google ile giriş bu izni vermez; bu bağlantıda henüz uygulanmadı." }))];
+      } else {
+        const wsScopes = Array.isArray(scopes.granted) ? scopes.granted : [];
+        const hasAny = (...urls) => urls.some((u) => wsScopes.includes(u));
+        const hasDrive = hasAny("https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/drive");
+        const hasSheets = hasAny("https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/spreadsheets.readonly");
+        const hasGmail = hasAny("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send", "https://mail.google.com/");
+        const hasCal = hasAny("https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar");
+        capabilities = [
+          capability("sign_in", "Google ile giriş", "read"),
+          capability("drive", "Drive dosyaları", "read", hasDrive, { prompt: "Google Drive dokümanlarımdan birini temel alarak web uygulaması oluşturmak istiyorum.", reason: hasDrive ? undefined : "Google Workspace bağlantısında Drive izni verilmedi." }),
+          capability("sheets", "Google E-Tablolar", "read", hasSheets || hasDrive, { prompt: "Google E-Tablo sütunlarımla uyumlu bir yönetim paneli tasarlamak istiyorum.", reason: (hasSheets || hasDrive) ? undefined : "Google Workspace bağlantısında E-Tablo izni verilmedi." }),
+          capability("gmail", "Gmail", "read", hasGmail, { prompt: "Gmail gelen kutumdaki müşteri taleplerini özetleyen bir akış oluşturmak istiyorum.", reason: hasGmail ? undefined : "Google Workspace bağlantısında Gmail izni verilmedi." }),
+          capability("calendar", "Google Takvim", "read", hasCal, { prompt: "Google Takvim etkinliklerime uygun bir randevu ve ajanda uygulaması yapmak istiyorum.", reason: hasCal ? undefined : "Google Workspace bağlantısında Takvim izni verilmedi." })
+        ];
+        for (const cap of capabilities) if (cap.available && verified) cap.verified = true;
+      }
+    }
     else if (id === "canva") capabilities = [capability("create_design", "Tasarım oluştur ve düzenle", "write", true, { scope: "design:content:write", prompt: "Projem için Canva'da düzenleyebileceğim bir tasarım oluşturmak istiyorum." }), capability("export_design", "Tasarımı PNG olarak al", "read", true, { scope: "design:content:read", prompt: "Canva tasarımımı PNG olarak projeme almak istiyorum." })];
     else if (id === "higgsfield") capabilities = [capability("generate_image", "Görsel üret", "charge", true, { prompt: "Projem için Higgsfield ile bir görsel üretmek istiyorum." }), capability("generate_video", "Video üret", "charge", true, { prompt: "Projem için Higgsfield ile bir video üretmek istiyorum." })];
     else capabilities = [capability("subscriptions", "Plan durumunu kontrol et", "read"), capability("domain_lookup", "Alan adı sorgula", "read", true, { platform: true, prompt: "Projem için alan adı sorgulamak istiyorum.", reason: "Gitmapp sunucusunda alan adı sorgusu henüz kurulmadı." }), capability("personal_deploy", "Kişisel barındırmaya yükle", "write", false, { reason: "Bu kişisel bağlantıda dosya yükleme uygulanmadı." }), capability("domain_purchase", "Alan adı satın al", "charge", false, { reason: "Bu bağlantı satın alma işlemi yapmaz." })];

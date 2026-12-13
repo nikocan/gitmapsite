@@ -1,0 +1,271 @@
+.gws-card {
+  margin-top: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--spectrum-panel, var(--glass, rgba(255, 255, 255, 0.04)));
+  display: grid;
+  gap: 16px;
+}
+
+.gws-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gws-title-wrap {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.gws-badge-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(66, 133, 244, 0.2), rgba(52, 168, 83, 0.2));
+  border: 1px solid var(--spectrum-line, var(--b1));
+  color: var(--spectrum-text, var(--fg));
+  flex-shrink: 0;
+}
+
+.gws-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--spectrum-text, var(--fg));
+}
+
+.gws-head p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--spectrum-muted, var(--fg2));
+}
+
+.gws-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gws-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--gm-surface-tonal, var(--spectrum-raised, rgba(255, 255, 255, 0.03)));
+  color: var(--spectrum-text, var(--fg));
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.gws-scope-pill.on {
+  border-color: rgba(66, 133, 244, 0.55);
+  background: rgba(66, 133, 244, 0.14);
+}
+
+.gws-scope-pill small {
+  font-size: 0.72rem;
+  color: var(--spectrum-muted, var(--fg2));
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--spectrum-hover, rgba(255, 255, 255, 0.08));
+}
+
+.gws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gws-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--spectrum-line, var(--b1));
+  padding-bottom: 10px;
+}
+
+.gws-tab {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--spectrum-muted, var(--fg2));
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gws-tab.on {
+  color: var(--spectrum-text, var(--fg));
+  background: var(--spectrum-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--spectrum-line, var(--b1));
+}
+
+.gws-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gws-search-row .in {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.gws-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gws-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--gm-surface-tonal, var(--spectrum-raised, rgba(255, 255, 255, 0.025)));
+}
+
+.gws-item-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.gws-item-meta b {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--spectrum-text, var(--fg));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gws-item-meta small {
+  color: var(--spectrum-muted, var(--fg2));
+  font-size: 0.78rem;
+}
+
+.gws-sheet-box {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--gm-surface-tonal, var(--spectrum-raised, rgba(255, 255, 255, 0.025)));
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.gws-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.gws-sheet-table th,
+.gws-sheet-table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--spectrum-line, var(--b1));
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gws-sheet-table th {
+  color: var(--spectrum-muted, var(--fg2));
+  font-weight: 600;
+}
+
+.gws-cal-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--gm-surface-tonal, var(--spectrum-raised, rgba(255, 255, 255, 0.025)));
+}
+
+.gws-notice {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: rgba(66, 133, 244, 0.08);
+  font-size: 0.85rem;
+  color: var(--spectrum-text, var(--fg));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gws-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(6, 10, 20, 0.68);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gws-drawer {
+  width: min(740px, 100%);
+  max-height: min(86vh, calc(var(--app-h, 100vh) - 32px));
+  overflow-y: auto;
+  border-radius: 20px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--spectrum-panel, var(--bg1, #121726));
+  color: var(--spectrum-text, var(--fg));
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.gws-export-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--gm-surface-tonal, var(--spectrum-raised, rgba(255, 255, 255, 0.03)));
+}
+
+@media (max-width: 600px) {
+  .gws-card {
+    padding: 14px;
+  }
+  .gws-drawer {
+    padding: 14px;
+  }
+}

@@ -1,8 +1,9 @@
 /* Account connections share one host flow; application addons keep their existing configuration. */
 (function (global) {
   "use strict";
-  global.GM_CONNECTOR_HOST = function ({React, html, Icon, UiDialog, DriveImport, api, LS, API, GhTokenForm, AppIntegrationsPage}) {
+  global.GM_CONNECTOR_HOST = function ({React, html, Icon, UiDialog, DriveImport, api, LS, API, GhTokenForm, AppIntegrationsPage, GoogleWorkspacePanel}) {
     const {useState, useEffect, useRef, useCallback} = React;
+    const GwsPanel = GoogleWorkspacePanel || global.__gmGoogleWorkspacePanel;
     const Center = global.GM_CONNECTOR_CENTER({React, Icon});
     const paths = {github: "/api/connect/github-token", hostinger: "/api/connect/hostinger", higgsfield: "/api/connect/higgsfield"};
     function KeyDialog({provider, auth, close, onSaved}) {
@@ -267,6 +268,7 @@
           </div>
         </section>`}
         ${section === "accounts" && html`<section class="gcc-integrations"><div><h2>Google Drive</h2><p>Doküman veya tablo seçip içeriğini Stüdyo taslağına ekle.</p></div><button type="button" class="btn g s" onClick=${()=>setDriveOpen(true)}>Drive’dan dosya seç</button></section>`}
+        ${section === "accounts" && (GwsPanel || global.__gmGoogleWorkspacePanel) && html`<${GwsPanel || global.__gmGoogleWorkspacePanel} auth=${auth} onPrompt=${onPrompt} go=${go} onOpenDrivePicker=${() => setDriveOpen(true)}/>`}
         ${driveOpen && html`<${DriveImport} config=${driveConfig} close=${()=>setDriveOpen(false)} onFile=${async file=>{
           const draft=file.name+"\n"+file.content;
           if(draft.length>4000)throw new Error("Dosya adı ve içerik toplamı 4000 karakteri geçiyor. Daha kısa bir dosya seç.");

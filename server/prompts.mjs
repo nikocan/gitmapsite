@@ -96,6 +96,7 @@ const CONN_RULES = {
   youtube: (c) => httpsUrl(c.url) && `YouTube: ${httpsUrl(c.url)} videosunu/kanalını uygun bir bölümde youtube-nocookie gömme (iframe) ile göster.`,
   livechat: (c) => /^[a-f0-9]{24}\/[a-z0-9]{5,12}$/i.test(c.id || "") && `Canlı destek: Tawk.to sohbet kodunu https://embed.tawk.to/${c.id} ile ekle.`,
   github: () => `GitHub: alt bilgiye kaynak kodu bağlantısı için yer bırak.`,
+  google_workspace: (c) => `Google Workspace Bağlamı: kullanıcının kendi Google Drive, E-Tablo, Takvim veya Gmail verisinden çıkarılan şema ve içerik kullanılıyor${c.summary ? " (" + clean(c.summary, 360) + ")" : ""}. Verileri temiz tablolar, formlar ve yerel düzenleme akışlarıyla uygula; kullanıcının gizli OAuth erişim belirtecini asla HTML koduna yazma.`,
 };
 
 // Bir servisin bu istekte kullanılıp kullanılmayacağına karar verir.
@@ -103,6 +104,7 @@ const CONN_RULES = {
 export function connUse(id, { kind = "app", prompt = "", edit = false } = {}) {
   const text = String(prompt || "");
   if (id === "akis") return /gitmapp ak[ıi]ş|otomasyon|otomatik ba[ğg]la|yay[ıi]n bildirimi/i.test(text) ? "asked" : null;
+  if (id === "google_workspace") return kind === "game" ? null : /google|drive|e-?tablo|sheets|takvim|calendar|gmail|doküman|dokuman/i.test(text) ? "asked" : (edit ? null : "fits");
   const v = VISIBLE[id];
   if (v) {
     if (v.words.test(text)) return "asked";
