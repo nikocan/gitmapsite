@@ -10,7 +10,7 @@
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.main,.cp.glass,.ws-chat,.ag-right-panel.open,.gm8-home){
  background:var(--night-field)!important
 }
-:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-in,.ws-msgs,.home-reference-hero){
+:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-in,.ws-msgs){
  background:transparent!important
 }
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cc-rail,.side,.gm-top-drawer,.bnav){
@@ -23,14 +23,14 @@
  --d-bg:#101725;--d-surface:#161f30;--d-raised:#202c40;--d-hover:#293856;
  --d-line:#33435b;--d-acc:var(--night-blue);--d-faint:#afbdd5;--d-mut:#c4d1e6
 }
-:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp .cp-box.prompt-editor,.gm8-home form.home-reference-composer,form.gbox.prompt-shell,.ka-prompt.workspace-prompt,.gm-dot .gm-dot-composer){
+:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp .cp-box.prompt-editor,form.gbox.prompt-shell,.ka-prompt.workspace-prompt,.gm-dot .gm-dot-composer){
  background:linear-gradient(117deg,#1b263a,#141c2d 64%,#251c2b) padding-box,
  linear-gradient(120deg,#80bfff,#344865 37%,#48354a 72%,#ff697c) border-box!important;
  border:1px solid transparent!important;border-radius:23px!important;
  box-shadow:0 14px 42px -18px #030612cd,-22px 2px 45px -23px #307fff8c,22px 14px 42px -25px #ff334fbd!important;
  transition:box-shadow .25s;min-width:0;box-sizing:border-box;max-width:100%
 }
-:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp .cp-box.prompt-editor,.gm8-home form.home-reference-composer,form.gbox.prompt-shell,.ka-prompt.workspace-prompt,.gm-dot .gm-dot-composer):focus-within{
+:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp .cp-box.prompt-editor,form.gbox.prompt-shell,.ka-prompt.workspace-prompt,.gm-dot .gm-dot-composer):focus-within{
  box-shadow:0 0 0 2px #92caff,-15px 5px 50px -18px #2481ffad,18px 11px 48px -17px #f13555a6!important
 }
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-box,.gm8-home,.gbox,.gm-dot-composer,.ka-prompt) textarea{
@@ -51,9 +51,8 @@
 :root[data-spectrum=dark][data-studio-theme=midnight] .gm-dot .gm-dot-canvas-tab:nth-child(3).on{color:var(--night-lilac)!important}
 
 /* Light follows the pointer without replacing the system cursor. */
-:root[data-spectrum=dark][data-studio-theme=midnight] .cp-hello,
-:root[data-spectrum=dark][data-studio-theme=midnight] .gm8-home .home-reference-hero{position:relative;isolation:isolate}
-:root[data-spectrum=dark][data-studio-theme=midnight] :is(.cp-hello,.home-reference-hero)::before{
+:root[data-spectrum=dark][data-studio-theme=midnight] .cp-hello{position:relative;isolation:isolate}
+:root[data-spectrum=dark][data-studio-theme=midnight] .cp-hello::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
  background:radial-gradient(ellipse 34% 80% at var(--glow-x,50%) var(--glow-y,50%),#4389ff30,transparent),
  linear-gradient(116deg,transparent 20%,#4875fb0d 40%,#86caff1a 47%,transparent 56%);
@@ -145,7 +144,7 @@
 @keyframes night-beat{to{transform:scaleY(.38);opacity:.6}}
 @keyframes night-work{to{transform:perspective(180px) rotateY(32deg) scale(1.13);filter:drop-shadow(0 0 5px #449bff)}}
 @media(prefers-reduced-motion:no-preference){
- :root[data-spectrum=dark][data-studio-theme=midnight] :is(.cp-hello,.home-reference-hero)::before{animation:night-drift 9s ease-in-out infinite alternate}
+ :root[data-spectrum=dark][data-studio-theme=midnight] .cp-hello::before{animation:night-drift 9s ease-in-out infinite alternate}
  .night-deck article,.gm-dot .gm-dot-msg.assistant:last-child,.gm-dot .gm-dot-toast,.night-results button,.ag-media-hero img,.ag-media-thumb,.gm-dot-float-wrap>article,.skl-grid .skl-card,.gm-dot-blueprint{animation:night-arrive .42s cubic-bezier(.2,.7,.2,1)}
  .night-results button:nth-child(2n),.night-deck article:nth-child(2n){animation-delay:65ms}
  .night-results button:nth-child(3n),.night-deck article:nth-child(3n){animation-delay:120ms}

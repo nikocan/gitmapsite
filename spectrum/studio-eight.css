@@ -4,36 +4,141 @@
  --gm8-line:var(--spectrum-line-strong);
  --gm8-soft:color-mix(in srgb,currentColor 7%,transparent);
 }
+/* The light is clipped separately, so the model menu can extend past the header. */
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{
- display:flex!important;flex-direction:column;justify-content:center;align-items:center;
- isolation:isolate;position:relative;height:auto!important;gap:0!important;overflow:visible!important;
- padding:clamp(12px,2.5vw,32px) 0 14px!important;
+ --sky:#080f20;--mist:#174dab70;--violet:#4939d953;--beam:#3e83ff;--ice:#8edaff;
+ --title:#f5f8ff;--hint:#b6c5de;--tint:#9dcbff;--plate:#101c32;--edge:#405778;
+ --focus:#8bc7ff;--shine:#4386ff38;--light-strength:1;
+ display:flex!important;flex-direction:column;justify-content:center;align-items:center!important;
+ isolation:isolate;position:relative;box-sizing:border-box;height:auto!important;gap:0!important;
+ overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;
+ --head-space:clamp(96px,calc(var(--app-h,800px) * .185),210px);
+ padding:var(--head-space) 0 clamp(52px,8cqi,104px)!important;
 }
+:root[data-spectrum=light] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero[data-still]{
+ --sky:#f6faff;--mist:#8ac4ff54;--violet:#b3adff40;--beam:#649cff;--ice:#ffffff;
+ --title:#102341;--hint:#485d7c;--tint:#205cc4;--plate:#ffffff;--edge:#b7cbea;
+ --focus:#285dc5;--shine:#377bef25;--light-strength:.72;
+}
+.gm8-home .gm-home-light{
+ position:absolute;inset:0 calc(-1 * clamp(15px,2vw,32px));overflow:hidden;
+ pointer-events:none;z-index:-1;isolation:isolate;
+ background:radial-gradient(ellipse 56% 67% at 33% 13%,var(--mist),transparent 95%),
+  radial-gradient(ellipse 51% 58% at 83% 0,var(--violet),transparent),var(--sky);
+ -webkit-mask-image:linear-gradient(black 60%,transparent 100%);
+ mask-image:linear-gradient(black 60%,transparent 100%);
+}
+.gm-home-light::before,.gm-home-light::after{
+ content:"";position:absolute;inset:calc(var(--head-space) * -.63) -16% auto;height:calc(var(--head-space) * 2.2);opacity:var(--light-strength);
+ background:radial-gradient(ellipse 59% 64% at 36% -5%,transparent 65%,
+  color-mix(in srgb,var(--beam) 11%,transparent) 80%,
+  color-mix(in srgb,var(--beam) 58%,transparent) 94%,
+  color-mix(in srgb,var(--ice) 90%,transparent) 99.6%,
+  color-mix(in srgb,var(--beam) 28%,transparent) 100.6%,transparent 111%);
+ transform:rotate(-6deg);filter:blur(2.8px);
+ mask-image:linear-gradient(90deg,transparent 5%,#000 30%,#0007 63%,transparent 85%);
+}
+.gm-home-light::after{
+ transform:rotate(8deg) scaleX(-1);filter:blur(10px);opacity:.32;
+}
+@keyframes gm-light-air{
+ to{transform:translate(3%,1%) rotate(-3deg) scale(1.04)}
+}
+@media (prefers-reduced-motion:no-preference){
+ .home-reference-hero .gm-home-light::before{
+  animation:gm-light-air 18s ease-in-out infinite alternate;
+ }
+ .home-reference-hero:is([data-still=true],:has(textarea:focus)) .gm-home-light::before{animation-play-state:paused}
+}
+@media (prefers-reduced-motion:no-preference) and (any-pointer:fine) and (any-hover:hover){
+ .home-reference-hero[data-still=false] .gm-home-light i{
+  position:absolute;width:340px;height:260px;transform:translate(-50%,-50%);
+  left:var(--glow-x,50%);top:var(--glow-y,42%);opacity:0;
+  transition:left .32s ease-out,top .32s ease-out,opacity .5s;
+  background:radial-gradient(ellipse closest-side,var(--shine),transparent);
+ }
+ .home-reference-hero[data-still=false]:hover:not(:focus-within) .gm-home-light i{opacity:.58}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
+ .gm8-home .gm8-intro-tools .gm-light-switch,.gm-home-light i{display:none}
+}
+@media(forced-colors:active){.gm-home-light{display:none}}
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-intro{
- position:relative;z-index:1;max-width:100%;padding:5px 0 17px!important;text-align:center!important;
+ position:relative;max-width:100%;padding:0 0 clamp(22px,3.5cqi,34px)!important;text-align:center!important;
 }
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home #home-reference-title{
- font:650 clamp(27px,5cqi,60px)/1.1 Inter,system-ui,sans-serif!important;
- color:var(--spectrum-text)!important;letter-spacing:-.048em!important;margin:0!important;
- text-wrap:balance;overflow-wrap:anywhere;text-align:inherit!important;
+ font:600 clamp(26px,4.65cqi,48px)/1.16 Inter,system-ui,sans-serif!important;
+ color:var(--title)!important;letter-spacing:-.05em!important;margin:0!important;
+ text-wrap:balance;overflow-wrap:anywhere;text-align:center!important;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home #home-reference-title span{
+ color:var(--tint)!important;white-space:normal;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .gm-composer-shell{
+ position:relative;z-index:2;min-width:0;max-width:760px!important;margin:0 auto!important;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home form.home-reference-composer{
+ box-sizing:border-box;border:1px solid var(--edge)!important;border-radius:25px!important;
+ background:var(--plate)!important;box-shadow:0 12px 44px -18px var(--shine),0 8px 26px #0314330f!important;
+ transition:border-color .2s,box-shadow .2s;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home form.home-reference-composer:focus-within{
+ border-color:var(--focus)!important;box-shadow:0 0 0 3px var(--shine),0 10px 36px -16px var(--shine)!important;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-composer textarea{
+ color:var(--title)!important;caret-color:var(--focus);font-size:16px!important;text-align:start;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-composer textarea::placeholder{
+ color:var(--hint)!important;opacity:1;
+}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-composer :is(.home-reference-model,.home-reference-icon,.composer-more>summary){
+ color:var(--title)!important;min-height:36px!important;
+}
+.gm8-home .gm-home-links{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:18px auto 0;max-width:100%;
+}
+.gm8-home .gm-home-links button,.gm8-home .gm8-intro-tools button{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+ font:500 14px/1.3 Inter,system-ui,sans-serif;min-height:40px;padding:7px 12px;
+ border:0;border-radius:12px;background:transparent;color:var(--title);
+}
+.gm-home-links button svg{color:var(--tint);flex:none}
+.gm8-home .gm8-intro-tools button{color:var(--hint);font-size:13px}
+.gm8-home .gm-home-links button:hover{background:var(--gm8-soft)}
+.gm8-home .gm8-intro-tools .gm8-play small{display:none}
+@container gm8 (max-width:620px){
+ .gm8-home .gm-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;width:min(100%,390px)}
+ .gm8-home .gm-home-links button{font-size:13px;padding-inline:2px;gap:6px;overflow-wrap:anywhere}
+}
+/* Keep the first gallery preview in view on short phones. */
+@container gm8 (max-width:540px){
+ :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{
+  --head-space:clamp(46px,calc(var(--app-h,740px) * .25 - 128px),118px);
+  padding-bottom:20px!important;
+ }
+ .gm8-home .gm-home-links{margin-top:10px}
+}
+@media(max-height:550px){
+ :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{--head-space:46px;padding-bottom:24px!important}
 }
 .gm8-home .gm8-sub{font:400 clamp(14px,1.6cqi,18px)/1.45 Inter,system-ui,sans-serif;margin:10px auto 0;text-wrap:balance;color:var(--spectrum-text)}
 .gm8-art{position:absolute;pointer-events:none;z-index:0;right:0;top:0;width:32%;height:100%;max-height:420px;overflow:clip;display:none}
 .gm8-art svg{width:100%;height:100%;animation:gm8-orbit 16s ease-in-out infinite alternate}
 @keyframes gm8-orbit{from{transform:rotate(-12deg) scale(.94)}to{transform:rotate(22deg) scale(1.02)}}
-.gm8-home .gm-composer-shell{position:relative;z-index:2;min-width:0}
-:root[data-spectrum] .app.work-shell[data-screen] .gm8-home form.home-reference-composer{
- border-radius:22px!important;transition:border-color .15s,box-shadow .15s;
-}
-:root[data-spectrum] .app.work-shell[data-screen] .gm8-home form.home-reference-composer:focus-within{
- box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 13%,transparent)!important;
-}
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-send:disabled{
  opacity:.52!important;cursor:default;
 }
 .gm8-home :is(.home-reference-tools,.home-reference-model,.home-reference-model span){min-width:0;overflow-wrap:anywhere}
 .gm8-home .home-reference-model span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm8-home .home-reference-submit{flex:none}
+:root[data-spectrum] .gm8-home .home-reference-submit .gm-prompt-live-dot{min-height:36px;min-width:36px}
+:root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-composer .home-reference-model{background:transparent;border:0;padding-inline:5px!important;font-size:13px;font-weight:500}
+.gm8-home .home-reference-field{padding:3px 6px}
+.gm8-home .home-reference-composer .spectrum-home-input{min-height:48px}
+.gm8-home .home-reference-composer .home-reference-submit{gap:8px!important}
+@container gm8 (max-width:355px){
+ .gm8-home .home-reference-composer .home-reference-submit{gap:4px!important}
+}
 .gm8-intro-tools,.gm8-controls,.gm8-find{display:flex;align-items:center;gap:6px}
 .gm8-intro-tools{position:relative;flex-wrap:wrap;justify-content:center;margin:8px 0 0;z-index:1}
 .gm8-intro-tools button,.gm8-controls button,.gm8-features button{
@@ -56,16 +161,9 @@
 .gm8-features b{font-size:16px;font-weight:600}
 .gm8-features small{display:block;font-size:14px;line-height:1.5;margin-top:4px}
 .gm8-features svg{flex:none}
-@container gm8 (min-width:820px){
- .gm8-art{display:block}
- :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-hero[data-scene=studio]{align-items:flex-start!important;padding-inline:2% 33%!important}
- :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-hero[data-scene=studio] .home-reference-intro{text-align:left!important}
- :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-hero[data-scene=studio] .gm-composer-shell{margin:0!important}
- .gm8-home .home-reference-hero[data-scene=studio] .nb3-dock{max-width:100%;flex-wrap:wrap}
-}
 @container gm8 (max-width:540px){
  .gm8-home .gm8-sub{display:none}
- .gm8-home .home-reference-model{max-width:clamp(54px,25cqi,115px)!important}
+ .gm8-home .home-reference-model{max-width:clamp(80px,calc(100cqi - 190px),120px)!important}
  :root[data-spectrum] .app.work-shell[data-screen] .gm8-home form.home-reference-composer{padding:10px 9px 7px!important}
  .gm8-intro-tools button{font-size:13px;padding-inline:9px}
  .gm8-home .home-reference-composer-bar{flex-wrap:wrap;row-gap:5px}
