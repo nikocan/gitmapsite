@@ -1,6 +1,7 @@
 /* Gitmapp Studio 7 | Gallery sources and editable workspaces. */
 (function(root){
 "use strict";
+const collection=root.GitmappProjects?.projects||[];
 const featured=[
  ["mint","Mint","Finans","Mobil","#bce585","Harcama analizi","Kartlar","Hesap hareketleri"],
  ["forma","Forma","Mimarlık","Web","#cdb697","Projeler","Hizmetler","İletişim"],
@@ -106,6 +107,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   <button aria-pressed=${appearance==="system"} onClick=${()=>{root.GitmappAppearance.setPreference("system");ref.current.close()}}>${icon("monitor")} Sistem görünümü</button></dialog>`;
  }
  async function source(d,embed=false){
+  if(d.night)return root.GitmappProjects.project(d.id);
   if(d.demo){
    const doc=root.GitmappDiscoveryDemos.build(d.id);
    if(typeof doc!=="string"||!doc.trim())throw new Error("Demo yüklenemedi.");
@@ -128,7 +130,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const ref=useRef(null),alive=useRef(false);
   const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false),[attempt,retry]=useState(0);
   const initial=d.type==="Mobil"?"phone":"desktop";
-  const [device,setDevice]=useState("show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [device,setDevice]=useState(d.night?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
   const [features,setFeatures]=useState(d.features),[accent,setAccent]=useState(d.accent);
   const palette=d.brief?.palette;
   const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
@@ -181,6 +183,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  function Cover({item:d,large=false}){
   const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  if(d.night)return html`<span class="night-poster" data-kind=${d.type} style=${{"--paper":d.accent,"--ink":d.ink}}>
+   <span><b>${d.name}</b><small>${d.category}</small><em>${d.title} ↗</em></span>
+   <span class="night-device"><img src=${d.cover} alt="" decoding="async"/><strong>${d.title}</strong><i/><i/></span>
+  </span>`;
   const image=(src,cls="")=>html`<img class=${cls} src=${src} alt="" loading=${large||d.featured?"eager":"lazy"} decoding="async"/>`;
   const brief=d.brief,sector=d.sectorEntry,p=brief?.palette;
   const mode=d.featured?"hero":d.demo?"demo":d.design?"design":d.template?"classic":brief?"brief":sector?sector.format:d.lab?"lab":"link";
@@ -204,6 +210,26 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  // One transient return point, never persisted or shared between accounts.
  let returnTo;
+ function NightRail({select,saved,toggle}){
+  const rail=useRef(null);
+  function step(dir){
+   const row=rail.current;
+   const distance=row.children[1].offsetLeft-row.children[0].offsetLeft;
+   const end=row.scrollWidth-row.clientWidth;
+   const left=dir>0&&row.scrollLeft>=end-2?0:dir<0&&row.scrollLeft<=1?end:row.scrollLeft+dir*distance;
+   row.scrollTo({left,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  return html`<section class="night-rail" aria-label="Yeni tasarımlar" aria-roledescription="kaydırmalı galeri">
+   <header><h3>Yeni tasarımlar</h3>
+    <button type="button" aria-label="Önceki tasarım" onClick=${()=>step(-1)}>←</button>
+    <button type="button" aria-label="Sonraki tasarım" onClick=${()=>step(1)}>→</button></header>
+   <div class="night-deck" ref=${rail}>${collection.map(d=>html`<article key=${d.id} data-night=${d.id}>
+    <button class="sv-card" aria-haspopup="dialog" type="button" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>
+    <footer><strong>${d.name}</strong><small>${d.sector} / ${d.type}</small>
+     <${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+   </article>`)}</div>
+  </section>`;
+ }
  function SevenGallery({account,open,toast,go,curatedOnly=false}){
   const key="seven:saved:"+(account||"guest");
   const grid=useRef(null);
@@ -224,16 +250,17 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const id=requestAnimationFrame(()=>{
     if(returnTo!==back)return;
     returnTo=null;
-    const target=[...grid.current.querySelectorAll("[data-design]")].find(el=>el.dataset.design===back.id);
+    const target=[...grid.current.closest(".sv-gallery").querySelectorAll("[data-design],[data-night]")].find(el=>(el.dataset.design||el.dataset.night)===back.id);
     target?.querySelector(".sv-card")?.focus({preventScroll:true});
     target?.scrollIntoView({block:"center"});
    });
    return()=>cancelAnimationFrame(id);
   },[all,issue,back]);
-  const sectors=useMemo(()=>[...new Set(all.map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
+  const showRail=!only&&!sector&&!query.trim()&&type==="Öne çıkanlar"&&collection.length>0;
+  const sectors=useMemo(()=>[...new Set([...collection,...all].map(d=>d.sector).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")),[all]);
   const results=useMemo(()=>{
    const q=query.trim()?fold(query.trim()).split(/\s+/):null;
-   return all.filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
+   return (showRail?all:[...collection,...all]).filter(d=>(!only||saved.includes(d.id))&&(!sector||d.sector===sector)&&
     (type==="Öne çıkanlar"?(!d.url||only):type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
   },[all,sector,type,only,query,saved]);
   function launch(project){
@@ -251,6 +278,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    ${searching&&html`<input type="search" autoFocus placeholder="Tasarım, sektör veya özellik ara" aria-label="Tasarım ara" value=${query} onChange=${e=>search(e.target.value)}/>`}
    <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${tab==="Ödüllüler"&&icon("trophy",16)}${({Mobil:"Mobil uygulama",Web:"Web sitesi"})[tab]||tab}</button>`)}</div>
    <select aria-label="Sektörler" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Sektörler</option>${sectors.map(s=>html`<option key=${s}>${s}</option>`)}</select></div>
+   ${showRail&&html`<${NightRail} select=${select} saved=${saved} toggle=${toggle}/>`}
    ${issue&&html`<button onClick=${()=>retry(attempt+1)}>Katalog yüklenemedi · Tekrar dene</button>`}
    ${!results.length&&html`<p role="status">${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>`}
    <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(d=>html`<article key=${d.id} data-design=${d.id}>

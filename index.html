@@ -106,7 +106,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=7.10.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=8.3.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=6.111.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=7.9.0">
@@ -145,9 +145,10 @@
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/right-web-panel.js?v=8.0.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
-<script src="spectrum/dot-bridge.js?v=7.10.0"></script>
+<script src="spectrum/night-stage.js?v=8.3.0"></script>
+<script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
-<script src="spectrum/dot.js?v=7.11.0"></script>
+<script src="spectrum/dot.js?v=8.3.0"></script>
 <script src="spectrum/field-sales.js?v=7.12.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -169,9 +170,11 @@
 <link rel="stylesheet" href="spectrum/mail-inbox.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/studio-eight.css?v=8.0.0">
+<link rel="stylesheet" href="spectrum/night-stage.css?v=8.3.0">
 <script src="spectrum/studio-eight.js?v=8.0.0"></script>
+<script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
-<script src="spectrum/studio-seven.js?v=8.1.0"></script>
+<script src="spectrum/studio-seven.js?v=8.3.0"></script>
 <script src="spectrum/home-3d.js?v=7.9.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -232,8 +235,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.2.0";
+const VERSION="8.3.0";
 const CHANGELOG=[
+ {v:"8.3.0",date:"2026-12-13",items:["Gece mavisi sohbet alanında ışık imleci izler. Hareketi cihaz ayarlarından azaltabilirsin.","Keşfet ve Şablonlar’da altı yeni tasarımı kaydır, dene ve Stüdyo’ya taşı.","Dot’ta bir sayfayı açtığında önceki panel küçülür. Arama kartlarından kaynak seçebilir, açık tuvali kapatabilirsin."]},
  {v:"8.2.0",date:"2026-12-13",items:["Günlük Fikir Laboratuvarı iki açık kaynaktan her gün en çok 30 farklı fikir çıkarır.","Örnek taslakları hesabına özel Keşfet ve Şablonlar’a ekle, Stüdyo’da düzenle."]},
  {v:"8.1.0",date:"2026-12-13",items:["Keşfet ve Şablonlar gerçek ürün ekranlarını öne çıkaran yeni bir sunumla açılır.","Mağaza, dijital satış, sosyal akış, arkadaşlık, otel, emlak ve oyun demolarını örnek verilerle dene. Beğendiğini Stüdyo’da kendi taslağın olarak aç."]},
  {v:"8.0.0",date:"2026-12-13",items:["Ana ekrandan kısa ürün turunu izle veya ilk fikrini yaz.","Çalışma adımlarını açıp kapat, kodun yanında dal ve PR durumunu incele.","Bağlantılarda hizmet ara. Tasarımda metin ve renkler önde, ayrıntılar tek menüde."]},
@@ -1650,8 +1654,8 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=7.10.1"></script>
 <script src="spectrum/seven-tools.js?v=8.0.0"></script>
-<script src="spectrum/seven-studio.js?v=8.0.0"></script>
-<script src="spectrum/seven-catalog.js?v=7.9.0"></script>
+<script src="spectrum/seven-studio.js?v=8.3.0"></script>
+<script src="spectrum/seven-catalog.js?v=8.3.0"></script>
 <script src="spectrum/seven-pages.js?v=8.0.0"></script>
 <script>
 function App(){
@@ -1694,6 +1698,8 @@ function App(){
  },[]);
  const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",window.innerWidth<1200));
  const [topMenuOpen,setTopMenuOpen]=useState(false);
+ const foreground=window.GitmappNight.front;
+ React.useLayoutEffect(()=>{if(topMenuOpen)foreground("menu")},[topMenuOpen]);
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  const compact=usesDrawer||savedCompact;
  const sidebarToggleAt=useRef(0);
@@ -1739,7 +1745,7 @@ function App(){
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
- const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
+ const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;foreground("page");if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
  const [,setSettingsVersion]=useState(0);
  // bağlantı koparsa: ağ geri gelince, pencereye dönünce ya da bir iş bağlantı beklerken hemen yeniden dene
@@ -1931,7 +1937,7 @@ function App(){
  const rightOpenRef=useRef(false),rightTrigger=useRef(null);
  const setRightWebOpen=useCallback(open=>{
   if(open===rightOpenRef.current)return;
-  if(open)rightTrigger.current=document.activeElement;
+  if(open){foreground("right");rightTrigger.current=document.activeElement}
   rightOpenRef.current=open;
   renderRightPanel(open);
  },[]);
@@ -1948,7 +1954,8 @@ function App(){
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
-  if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen))return;
+  if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen||document.querySelector(".gm-dot,.gm-top-drawer,dialog[open],.gm-dot-stage-bg")))return;
+  foreground("right");
   if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
@@ -1972,6 +1979,44 @@ function App(){
   }));
   setRightWebOpen(true);
  },[cp]);
+ // Keep editors and audio mounted while handing foreground to the latest request.
+ React.useLayoutEffect(()=>{
+  const release=e=>{
+   if(e.detail!=="right")setRightWebOpen(false);
+   if(e.detail!=="menu")setTopMenuOpen(false);
+   setMore(false);setWsMenu(false);setSMenu(false);
+   setCmdk(false);setGalleryFromMenu(false);setSkills(false);
+   setDot(null);
+   for(const dialog of document.querySelectorAll("dialog[open]:is(.sv-detail,.sv-chooser,.gm8-tour)")){
+    if(dialog.classList.contains("sv-detail"))dialog.dispatchEvent(new Event("cancel",{cancelable:true}));
+    else dialog.close();
+   }
+  };
+  addEventListener("gm:foreground",release);
+  return()=>removeEventListener("gm:foreground",release);
+ },[setRightWebOpen]);
+ React.useLayoutEffect(()=>{
+  const show=e=>{
+   const v=e.detail?.view;
+   if(!workspaceReady||(!ALL.includes(v)&&v!=="chat")||(ADMIN.includes(v)&&!auth.user?.admin))return;
+   if(authModal!==null||resetTok||buyOpen||ghTok||pubApp||pubDrawerApp||gh||ns||addPage)return;
+   if(v!=="chat"&&!canLeaveStudio(v))return;
+   setStOpen(null);setCrOpen(false);
+   e.detail.accepted=true;
+   foreground("page");
+   setCur(null);setDeck(null);setConnectorDialog(null);
+   if(v==="chat"){chooseWorkspaceMode("chat");return}
+   setCp(false);
+   if(v==="magaza")setSq(storeRoute("#magaza"));
+   if(v==="studio"){chooseWorkspaceMode("code");return}
+   setMode(ADMIN.includes(v)?"admin":"musteri");
+   setViewS(v);
+   history.replaceState(null,"","#"+v);
+   window.scrollTo(0,0);
+  };
+  addEventListener("gm:show-page",show);
+  return()=>removeEventListener("gm:show-page",show);
+ });
  const toggleUnifiedRightPanel=useCallback(()=>{
   if(rightOpenRef.current){closeRightPanel();return}
   if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.paneOpen){
@@ -2054,7 +2099,11 @@ function App(){
  },[auth.phase,auth.entry,sessAcct]);
  useEffect(()=>{if(workspaceReady)workspaceWriteTab(sessAcct,{cp,chat:workspaceChat(sessAcct)})},[workspaceReady,sessAcct,cp,chatEpoch]);
  const triggerStudioPower=useCallback((action,extra={})=>{setTopMenuOpen(false);if(viewRef.current!=="studio"||cp){setCp(false);setView("studio");setTimeout(()=>dispatchEvent(new CustomEvent("gm:studio-power",{detail:{action,...extra}})),160)}else{dispatchEvent(new CustomEvent("gm:studio-power",{detail:{action,...extra}}))}},[cp]);
- useEffect(()=>{const h=()=>{setMore(false);setTopMenuOpen(false)};addEventListener("hashchange",h);return()=>removeEventListener("hashchange",h)},[]);
+ useEffect(()=>{const h=()=>{
+  const page=location.hash.slice(1).split("?")[0];
+  if(ALL.includes(page)&&!/[?&](dot|dotMail)=/.test(location.hash)){foreground("page");setCp(false)}
+  setMore(false);setTopMenuOpen(false)
+ };addEventListener("hashchange",h);return()=>removeEventListener("hashchange",h)},[]);
  useEffect(()=>{const h=()=>setRate({...RATE});window.addEventListener("rate",h);return()=>window.removeEventListener("rate",h)},[]);
  useEffect(()=>{
   if(!wsMenu&&!more&&!sMenu)return;
@@ -2274,7 +2323,7 @@ function App(){
  const applyProjectTheme=(project,theme)=>startTemplate({projectTheme:{scope:studioScope(sessAcct,project),source:project.html,theme}});
  useEffect(()=>{tasteSync(auth.user?.id||null)},[auth.user?.id,apiOn]);
  const goStore=(o={},fromBack=false)=>{
-  if(!canLeaveStudio("magaza"))return;
+  if(!canLeaveStudio("magaza"))return;foreground("page");
   const params=new URLSearchParams();
   if(o.cat)params.set("cat",o.cat);
   if(o.q)params.set("q",o.q);
@@ -2297,9 +2346,10 @@ function App(){
  const MORE_NAV=[["beceriler","Beceriler"],["temalar","Temalar"],["modeller","Dil Modelleri"],["raporlar","Çıktılar"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["yonetim-komuta","Komuta & Sunucular"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["kuyruk","Yapım Kuyruğu",builds.length],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["google-ayar","Google & Workspace"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
- const navGo=(k,extra)=>{setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
+ const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
  function chooseWorkspaceMode(next){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
+  foreground("page");
   if(!pinnedChatScope||next==="assistant"&&view==="studio")setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
   setMore(false);setSMenu(false);
   if(next==="chat"||next==="assistant"){setCp(true,next==="assistant");track("navigation_menu",{query:"mode:"+next});return}
@@ -2470,6 +2520,7 @@ function App(){
    navigation=setTimeout(waitStudio,80);
   }else fire();
  });
+ const studioNavigation=useRef(0);
  const dotStudio={
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
    return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
@@ -2495,12 +2546,29 @@ function App(){
   live:id=>{const studio=window.__gmStudio;if(dotStudio.current()?.id!==id)return null;
    return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[]};},
   configure:async action=>{const act=String(action||"");
-   if(act==="yayin_hazirla"){if(window.GitmappDotBridge)await window.GitmappDotBridge.runActions([{type:"open_publish_drawer",label:"Canlıya Al çekmecesi açılıyor"}]);return {state:"acildi",message:"Canlıya Al çekmecesi açıldı; son yayın onayı sende."}}
+   if(["onizleme_ac","tasarim_ac","kod_ac"].includes(act)){
+    const id=act==="kod_ac"?"code":act==="tasarim_ac"?"design":"preview";
+    const token=++studioNavigation.current;
+    if(!await window.GitmappNight.navigate("studio"))return {error:"Stüdyo açılamadı."};
+    for(let i=0;i<45&&!window.__gmStudio?.acik;i++)await wait(45);
+    const st=window.__gmStudio;
+    if(token!==studioNavigation.current||viewRef.current!=="studio"||!st?.acik)return {error:"Stüdyo hazır değil."};
+    if(id==="design")st.openDesign?.();
+    else st.openView?.(id);
+    for(let i=0;i<45&&token===studioNavigation.current;i++){
+     await wait(45);
+     const tab=document.getElementById("studio-tab-"+id);
+     const area=document.getElementById(id==="design"?"studio-design-output":"studio-output");
+     if(tab?.getAttribute("aria-selected")==="true"&&area?.getClientRects().length&&
+        !document.querySelector(".gm-dot,.ag-right-panel.open,dialog[open],.gm-top-drawer,.gm-dot-stage-bg")){
+      area.focus({preventScroll:true});
+      return {state:"acildi",message:({preview:"Canlı önizleme",design:"Tasarım alanı",code:"Kod görünümü"})[id]+" açıldı."};
+     }
+    }
+    return {error:"Stüdyo sekmesi görünür hale gelmedi."};
+   }
+   if(act==="yayin_hazirla"){foreground("page");if(window.GitmappDotBridge)await window.GitmappDotBridge.runActions([{type:"open_publish_drawer",label:"Canlıya Al çekmecesi açılıyor"}]);return {state:"acildi",message:"Canlıya Al çekmecesi açıldı; son yayın onayı sende."}}
    if(viewRef.current!=="studio"){setView("studio");await wait(450)}
-   const st=window.__gmStudio;
-   if(act==="onizleme_ac"){st?.openWorkspace?.();return {state:"acildi",message:"Canlı önizleme açıldı."}}
-   if(act==="tasarim_ac"){st?.openDesign?.();return {state:"acildi",message:"Tasarım alanı açıldı."}}
-   if(act==="kod_ac"){st?.openView?.("code");return {state:"acildi",message:"Kod görünümü açıldı."}}
    if(act==="kontrol_et"){await cpStudio({t:"kontrol"},()=>true);return {state:"tamam",message:"Proje kontrolü başlatıldı."}}
    if(act==="kaydet"){await cpStudio({t:"kaydet"},()=>true);return {state:"tamam",message:"Proje kaydediliyor."}}
    return {error:"Bilinmeyen Stüdyo eylemi."};},
@@ -3009,7 +3077,7 @@ function App(){
      },openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
-  <${DotHost} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} geminiLiveReady=${!!health?.geminiLive} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(typeof v==="boolean")setRightWebOpen(v);else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} wakeState=${wakeState} onToggleWake=${toggleWake} onLiveStateChange=${setLiveAssistant}/>
+  <${DotHost} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} geminiLiveReady=${!!health?.geminiLive} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} wakeState=${wakeState} onToggleWake=${toggleWake} onLiveStateChange=${setLiveAssistant}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}
@@ -3038,7 +3106,7 @@ function App(){
   ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} close=${()=>setStOpen(null)}/>`}
   ${crOpen&&auth.user&&html`<${CreditPanel} auth=${auth} close=${()=>setCrOpen(false)} go=${navGo} flash=${crFlash}/>`}
   ${buyOpen&&auth.user&&html`<${BuyCredits} toast=${toast} focus=${buyOpen.focus} close=${()=>setBuyOpen(null)}/>`}
-  ${msg&&html`<div class="toast">${msg}</div>`}
+  ${msg&&html`<div class="toast" role="status" key=${msg}>${msg}</div>`}
  </div>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);

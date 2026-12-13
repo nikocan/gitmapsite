@@ -1133,7 +1133,8 @@ const tplMoney=new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",ma
 async function loadTemplate(id,signal){
  const r=await fetch(TPL_URL(id),{signal});
  if(!r.ok)throw new Error("Şablon yüklenemedi ("+r.status+")");
- return (await r.text()).replace(/"(\.\/art\/[a-z0-9-]+\.webp)"/g,(_,path)=>JSON.stringify(new URL(path,r.url).href));
+ const source=(await r.text()).replace(/"(\.\/art\/[a-z0-9-]+\.webp)"/g,(_,path)=>JSON.stringify(new URL(path,r.url).href));
+ return window.GitmappProjects?.refresh(source,TEMPLATE_LIB.find(t=>t.id===id))||source;
 }
 
 function ProductMark({t}){
