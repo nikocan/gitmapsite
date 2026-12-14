@@ -20,3 +20,4 @@ validation/ui-6.27.8/*.jpg
 
 # Local development credentials.
 /.env.local
+validation/screens/v8100/

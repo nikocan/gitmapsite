@@ -1,29 +1,149 @@
-/* Saha Satış iPad Stüdyosu ve Saha Kontrol Merkezi (v7.11.0)
-   Antigravity sade yüzeyler (yan vurgu çizgisi yok), iPad yatay/dikey dokunmatik ergonomi (>=44px),
-   yüksek kontrast ve Modern Web Guidance (<dialog>, tek satır kaydırılabilir sekmeler, dvh). */
+/* Saha Satış Özel Tam-Ekran iPad Stüdyosu ve Saha Kontrol Merkezi (v8.10.0)
+   Antigravity sade yüzeyler (yan vurgu çizgisi yok), geniş canlı önizleme tuvali,
+   iPad yatay/dikey dokunmatik ergonomi (>=44px), yüksek kontrast ve Modern Web Guidance (<dialog>, tek satır sekmeler). */
+
 .fs-wrap{
-  max-width:1420px;margin:0 auto;padding:16px 20px calc(28px + var(--safe-b,0px));
+  max-width:1540px;margin:0 auto;padding:16px 20px calc(28px + var(--safe-b,0px));
   display:flex;flex-direction:column;gap:14px;color:var(--txt);overflow-x:clip;
 }
-.fs-wrap.is-customer{
-  position:fixed;inset:0;z-index:900;max-width:none;height:var(--app-h,100dvh);overflow:auto;
-  background:var(--bg);padding:16px 22px calc(24px + var(--safe-b,0px));
+
+/* Saha temsilcisine özel ferah, kabuksuz tam-ekran çalışma alanı */
+body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) :is(.desktop-nav-rail,#workspace-navigation,aside.side,.sb,.work-bar,.gm-dot-float-wrap,.gm-dot-launcher){
+  display:none!important;
 }
+body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .app{
+  --shell-navigation-width:0px!important;
+  grid-template-columns:1fr!important;
+  padding-left:0!important;
+}
+body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .main{
+  left:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;
+}
+.fs-wrap.is-dedicated{
+  position:fixed;inset:0;z-index:1200;max-width:none;width:100%;
+  height:var(--app-h,100dvh);padding:10px 14px calc(10px + var(--safe-b,0px));
+  gap:10px;background:var(--bg);overflow:hidden;
+}
+.fs-wrap.is-customer{
+  position:fixed;inset:0;z-index:1250;max-width:none;width:100%;
+  height:var(--app-h,100dvh);overflow:hidden;
+  background:var(--bg);padding:10px 14px calc(10px + var(--safe-b,0px));gap:10px;
+}
+
+/* Tek ince üst komuta şeridi (52px tek satır iPad yatay & masaüstü) */
+.fs-studio-bar{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;
+  padding:6px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surf);
+  min-height:50px;overflow-x:auto;scrollbar-width:none;
+}
+.fs-studio-bar::-webkit-scrollbar{display:none}
+.fs-studio-bar-left,.fs-studio-bar-right{
+  display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0;
+}
+.fs-studio-nav{
+  display:flex;align-items:center;gap:3px;overflow-x:auto;scrollbar-width:none;
+  padding:2px;border-radius:11px;background:var(--bg);border:1px solid var(--line);flex-shrink:0;
+}
+.fs-studio-nav::-webkit-scrollbar{display:none}
+.fs-nav-pill{
+  flex:none;min-height:34px;padding:0 10px;border-radius:8px;border:0;
+  background:transparent;color:var(--muted);font:600 12.5px/1 inherit;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.fs-nav-pill.on,.fs-nav-pill[aria-selected="true"]{
+  background:var(--surf);color:var(--txt);box-shadow:0 1px 3px rgba(15,23,42,.1);
+}
+.fs-nav-pill:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+
+.fs-deal-picker{
+  min-height:34px;max-width:190px;padding:0 8px;border-radius:9px;
+  border:1px solid var(--line);background:var(--bg);color:var(--txt);font:600 12.5px/1.2 inherit;
+}
+
+.fs-scroll-body{
+  flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding-bottom:8px;
+}
+
+/* Ferah Canlı Stüdyo: sol daraltılabilir sesli/yazılı Dot çekmecesi + sağda dev canlı tuval */
+.fs-live-studio{
+  flex:1;min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr);gap:12px;align-items:stretch;
+}
+.fs-live-studio.dock-collapsed{
+  grid-template-columns:minmax(0,1fr);
+}
+.fs-voice-dock{
+  min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--surf);
+  padding:12px;display:flex;flex-direction:column;gap:9px;overflow:hidden;
+}
+.fs-canvas-stage{
+  min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--surf);
+  overflow:hidden;display:flex;flex-direction:column;
+}
+.fs-canvas-viewport{
+  flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;
+  background:var(--fill1,var(--spectrum-raised,var(--bg)));padding:10px;overflow:auto;
+}
+.fs-canvas-viewport iframe{
+  border:0;background:#fff;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.12);
+  height:100%;min-height:420px;transition:width .2s;
+}
+.fs-canvas-viewport.dev-desktop iframe{width:100%}
+.fs-canvas-viewport.dev-tablet iframe{width:768px;max-width:100%}
+.fs-canvas-viewport.dev-mobile iframe{width:390px;max-width:100%}
+
+/* Canlı sesli görüşme kartı (Gemini 4 Live + ses seviyesi + tek tık onay) */
+.fs-voice-card{
+  border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 11px;
+  display:flex;flex-direction:column;gap:7px;flex:none;
+}
+.fs-voice-card.is-live{
+  border-color:#0d9488;background:rgba(13,148,136,.08);
+}
+.fs-voice-meter{
+  height:5px;border-radius:999px;background:var(--line);overflow:hidden;
+}
+.fs-voice-meter-fill{
+  height:100%;background:linear-gradient(90deg,#0d9488,#2563eb);transition:width .1s linear;
+}
+.fs-live-transcript{
+  font-size:12.5px;color:var(--txt);padding:6px 9px;border-radius:9px;
+  background:var(--surf);border:1px solid var(--line);line-height:1.35;
+}
+
+/* Sürüm geçmişi hızlı geçiş şeridi */
+.fs-rev-pills{
+  display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;max-width:280px;
+}
+.fs-rev-pills::-webkit-scrollbar{display:none}
+.fs-rev-pill{
+  flex:none;min-height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--bg);color:var(--muted);font:600 11.5px/1 inherit;cursor:pointer;white-space:nowrap;
+}
+.fs-rev-pill.on{
+  background:#0f4c81;border-color:#0f4c81;color:#fff;
+}
+
+/* Üretim aşama çubuğu */
+.fs-progress-pill{
+  display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;
+  background:rgba(37,99,235,.09);border:1px solid rgba(37,99,235,.3);font-size:12.5px;font-weight:600;
+}
+
 .fs-topbar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surf);
 }
-.fs-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.fs-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .fs-brand-mark{
-  width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
   background:linear-gradient(135deg,#0f4c81,#0d9488);color:#fff;font-weight:700;flex-shrink:0;
 }
-.fs-brand h1,.fs-brand h2{margin:0;font-size:17.5px;letter-spacing:-.02em;line-height:1.2}
-.fs-brand small{color:var(--muted);font-size:12.5px}
+.fs-brand h1,.fs-brand h2{margin:0;font-size:16.5px;letter-spacing:-.02em;line-height:1.2}
+.fs-brand small{color:var(--muted);font-size:12px}
 .fs-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .fs-sync-pill{
-  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
   border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:600;color:var(--txt);
 }
 .fs-dot-live{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.22)}
@@ -47,6 +167,7 @@
 .fs-btn.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .fs-btn.customer-lock{background:#0f172a;border-color:#334155;color:#fff}
 .fs-btn.sm{min-height:36px;padding:0 11px;font-size:12.5px}
+.fs-btn.xs{min-height:32px;padding:0 9px;font-size:12px}
 
 .fs-shell{display:grid;grid-template-columns:288px minmax(0,1fr);gap:14px;align-items:start}
 .fs-wrap.is-customer .fs-shell{grid-template-columns:minmax(0,1fr)}
@@ -141,7 +262,7 @@
 .fs-textarea{min-height:82px;resize:vertical}
 
 .fs-dot-feed{
-  display:flex;flex-direction:column;gap:8px;max-height:330px;min-height:200px;overflow:auto;
+  flex:1;display:flex;flex-direction:column;gap:8px;min-height:130px;overflow:auto;
   padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);
 }
 .fs-msg{padding:9px 12px;border-radius:11px;font-size:13.5px;line-height:1.45;max-width:92%;width:fit-content;word-break:break-word}
@@ -150,24 +271,23 @@
 .fs-msg.fs-role-hq{align-self:stretch;width:auto;max-width:100%;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.38);color:var(--txt)}
 .fs-msg small{display:block;font-size:11px;opacity:.82;margin-bottom:3px;font-weight:700}
 
-/* Sohbet içi sabit son çıktı kartı */
 .fs-pinned-preview{
-  border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:10px 12px;
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  flex:none;border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:8px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
 
 .fs-tpl-strip{
-  display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;
+  display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin;
 }
 .fs-tpl-chip{
-  flex:none;min-height:38px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);
+  flex:none;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);
   background:var(--bg);color:var(--txt);font:600 12px/1.2 inherit;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
 }
 .fs-tpl-chip.on{border-color:#0f4c81;background:rgba(15,76,129,.12)}
 
 .fs-budget-bar{
-  height:7px;border-radius:999px;background:var(--line);overflow:hidden;
+  height:6px;border-radius:999px;background:var(--line);overflow:hidden;
 }
 .fs-budget-fill{height:100%;background:#0d9488;transition:width .2s}
 .fs-budget-fill.warn{background:#f59e0b}
@@ -178,7 +298,7 @@
   display:flex;flex-direction:column;min-height:460px;
 }
 .fs-preview-bar{
-  padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);
+  flex:none;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
 .fs-preview-stage{flex:1;display:flex;justify-content:center;background:var(--fill1,var(--spectrum-raised));padding:10px;min-height:410px}
@@ -187,10 +307,13 @@
 .fs-preview-stage.dev-tablet iframe{width:768px;max-width:100%}
 .fs-preview-stage.dev-mobile iframe{width:390px;max-width:100%}
 
-/* Native <dialog> tam ekran demo büyütme (Modern Web Guidance) */
+/* Native <dialog> tam ekran demo büyütme & müşteri telefon QR paylaşımı */
 dialog.fs-modal{
-  width:min(1180px,96vw);height:min(88dvh,860px);padding:0;border:1px solid var(--line);
+  width:min(1260px,97vw);height:min(92dvh,920px);padding:0;border:1px solid var(--line);
   border-radius:16px;background:var(--surf);color:var(--txt);overflow:hidden;
+}
+dialog.fs-modal.is-qr-dialog{
+  width:min(500px,94vw);height:auto;max-height:90dvh;
 }
 dialog.fs-modal[open]{display:flex;flex-direction:column}
 dialog.fs-modal:modal{overscroll-behavior:contain}
@@ -247,12 +370,18 @@ dialog.fs-modal::backdrop{background:rgba(15,23,42,.58);overflow:hidden;overscro
 .fs-prospect-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .fs-obs-list{margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 
-/* iPad yatay (1194px) ve dikey (834px) kırılımları: sohbet ve önizleme kaybolmaz */
+/* iPad yatay (1194px) ve dikey (834px) kırılımları: sohbet ve canlı tuval kaybolmaz */
 @media (max-width:1240px){
   .fs-shell{grid-template-columns:236px minmax(0,1fr)}
   .fs-split{grid-template-columns:minmax(270px,1fr) minmax(0,1.2fr)}
+  .fs-live-studio{grid-template-columns:320px minmax(0,1fr)}
 }
 @media (max-width:960px){
+  .fs-wrap.is-dedicated{overflow:auto}
+  .fs-live-studio{grid-template-columns:1fr;overflow:visible}
+  .fs-voice-dock{max-height:520px}
+  .fs-canvas-stage{min-height:540px}
+  .fs-canvas-viewport iframe{min-height:480px}
   .fs-shell{grid-template-columns:1fr}
   .fs-split{grid-template-columns:1fr}
   .fs-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -267,8 +396,8 @@ dialog.fs-modal::backdrop{background:rgba(15,23,42,.58);overflow:hidden;overscro
   .fs-grid2,.fs-grid3{grid-template-columns:1fr}
   .fs-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fs-qr-card{grid-template-columns:1fr}
-  .fs-wrap{padding:12px 12px calc(24px + var(--safe-b,0px))}
+  .fs-wrap{padding:10px 10px calc(20px + var(--safe-b,0px))}
 }
 @media (prefers-reduced-motion:reduce){
-  .fs-btn,.fs-preview-stage iframe,.fs-budget-fill{transition:none}
+  .fs-btn,.fs-preview-stage iframe,.fs-canvas-viewport iframe,.fs-budget-fill,.fs-voice-meter-fill{transition:none}
 }

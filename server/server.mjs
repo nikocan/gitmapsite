@@ -48,7 +48,7 @@ import { registerFleet } from "./fleet.mjs";
 import { registerFleetBridge } from "./fleet-bridge.mjs";
 import { registerPortfolio } from "./portfolio.mjs";
 import { registerGeminiImageRoutes } from "./gemini-image.mjs";
-import { synthesizeGeminiSpeech } from "./gemini-live.mjs";
+import { synthesizeGeminiSpeech, mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 import { registerTasks } from "./tasks.mjs";
 import { registerCoreSites } from "./core-sites.mjs";
 import { registerAgentHub } from "./agent-hub.mjs";
@@ -3328,7 +3328,43 @@ fleetBridgeRef = registerFleetBridge({
 // v6.19 Müşteri portföyü: sözleşme, tahsilat, bakiye ve yapay zekâ harcaması (USD fiyatı cost_rates'ten, TL'ye güncel kurla)
 const priceUsd = (model, input, output) => { const r = rateFor(model); if (!r) return 0; const raw = ((+input || 0) * r.input + (+output || 0) * r.output) / 1e6; const fx = fxGet(); return (r.currency || "TRY") === "USD" ? raw : fx ? raw / fx : 0; };
 portfolio = registerPortfolio({ db, route, need, fx: fxGet, priceUsd, log: (t) => coreAgent.log("ayar", t) });
-fieldSales = registerFieldSales({ db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, aiReady: () => !!CFG.aiKey, cfg: CFG, coreLog: (t) => coreAgent.log("ayar", t) });
+fieldSales = registerFieldSales({
+  db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat,
+  aiReady: () => !!CFG.aiKey || !!FALLBACK_KEYS.gemini,
+  geminiLiveReady: () => dotGeminiKeys(null).length > 0,
+  chatForModel: async (messages, { maxTokens = 8192, model = "" } = {}) => {
+    const gemKey = FALLBACK_KEYS.gemini;
+    if (gemKey && /^gemini-/i.test(model)) {
+      try {
+        return await chatWith({ provider: "gemini", base: pbase("gemini"), key: gemKey, model }, messages, maxTokens);
+      } catch {}
+    }
+    if (CFG.aiKey) {
+      try {
+        return await chatWith({ provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model: model || (await defaultModel()) }, messages, maxTokens);
+      } catch {
+        return await chat(messages, maxTokens);
+      }
+    }
+    need(gemKey, 503, "Yapay zekâ henüz yapılandırılmadı.");
+    return await chatWith({ provider: "gemini", base: pbase("gemini"), key: gemKey, model: model || "gemini-2.5-flash" }, messages, maxTokens);
+  },
+  mintFieldLiveToken: async ({ user, systemInstruction, tools, voice, resumptionHandle }) => {
+    const gKeys = dotGeminiKeys(user);
+    need(gKeys.length, 503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.");
+    return mintGeminiLiveToken({
+      apiKeys: gKeys,
+      baseUrl: geminiApiRoot(),
+      model: E.GEMINI_LIVE_MODEL?.trim() || "",
+      systemInstruction,
+      voiceName: resolveGeminiVoice(voice || "Aoede"),
+      tools,
+      resumptionHandle: resumptionHandle || "",
+    });
+  },
+  cfg: CFG,
+  coreLog: (t) => coreAgent.log("ayar", t),
+});
 const getUserMailSnapshot = (uid) => {
   if (!uid) return { summary: { connected: false, accounts: 0, unread: 0, urgent: 0 }, messages: [] };
   let summary = { connected: false, accounts: 0, unread: 0, urgent: 0 };

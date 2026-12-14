@@ -215,13 +215,112 @@ test("10 paralel oturum, ekip izolasyonu, ziyaret kilidi, ses izni, demo bütçe
   assert.ok(finalOv.pilotMetrics.nonConvertingVisitCostsKurus > 0);
   assert.ok(finalOv.pilotMetrics.totalAcquisitionCostPerSaleKurus >= finalOv.pilotMetrics.nonConvertingVisitCostsKurus);
 
+  // 10) v8.10.0: Müşteri telefonu canlı demo QR paylaşımı, sürüm geri alma, sahadan aday ekleme, hafif senkron, ses live-token izni ve Stüdyo aktarımı
+  const shareQr = await req("POST", `field/deals/${adaOrig.id}/demo-share`, {}, merveTok);
+  assert.equal(shareQr.status, 200);
+  assert.match(shareQr.qrSvg, /<svg/);
+  const demoTok = shareQr.demoPublicUrl.split("/api/field/demo/")[1];
+  const pubDemo = await fetch(`${base}/api/field/demo/${demoTok}`);
+  assert.equal(pubDemo.status, 200);
+  const pubHtml = await pubDemo.text();
+  assert.match(pubHtml, /Ada Kahve/);
+  assert.ok(!pubHtml.includes("demoSpentKurus"), "Herkese açık müşteri demosunda iç maliyet sızmamalı");
+
+  // Sürüm geri alma (v1 → yeni v3, 0 ₺ ek maliyet)
+  const adaBeforeRestore = await req("GET", `field/deals/${adaOrig.id}`, null, merveTok);
+  const v1Rev = adaBeforeRestore.deal.revisions.find((r) => r.version === 1);
+  assert.ok(v1Rev);
+  const restored = await req("POST", `field/deals/${adaOrig.id}/revisions/${v1Rev.id}/restore`, {}, merveTok);
+  assert.equal(restored.status, 200);
+  assert.equal(restored.demoVersion, adaBeforeRestore.deal.demoVersion + 1);
+
+  // Hafif senkron (knownDemoVersion eşleşince demoHtml tekrar gönderilmez)
+  const lightSync = await req("GET", `field/sync?deal=${adaOrig.id}&knownDemoVersion=${restored.demoVersion}`, null, merveTok);
+  assert.equal(lightSync.status, 200);
+  assert.equal(lightSync.deal.demoHtmlUnchanged, true);
+  assert.equal(lightSync.deal.demoHtml, undefined);
+
+  // Sahadan yeni işletme ekleme + Harita bağlantısı + üstlenme
+  const customP = await req("POST", "field/prospects", {
+    businessName: "Moda Diş Kliniği", district: "Kadıköy Moda", category: "kafe-restoran",
+    observation: "Kapıda randevu telefonu yazılı, online takvim yok", estimatedNeed: "Online randevu sitesi",
+  }, merveTok);
+  assert.equal(customP.status, 200);
+  const pList = await req("GET", "field/prospects?q=Moda%20Di%C5%9F", null, merveTok);
+  assert.ok(pList.prospects.some((p) => p.id === customP.id && p.mapsUrl.includes("google.com/maps")));
+
+  // Gemini Live token kapısı: ses izni reddedilirse 403, onaylı ama anahtar yoksa 503
+  await req("POST", `field/deals/${tightDeal.id}/voice-consent`, { status: "denied" }, merveTok);
+  assert.equal((await req("POST", `field/deals/${tightDeal.id}/live-token`, {}, merveTok)).status, 403);
+  await req("POST", `field/deals/${tightDeal.id}/voice-consent`, { status: "granted" }, merveTok);
+  assert.equal((await req("POST", `field/deals/${tightDeal.id}/live-token`, {}, merveTok)).status, 503);
+
+  // Yönetici önerilen maliyetler + ekip ekleme + Stüdyo aktarımı
+  const admDet = await req("GET", `admin/field/deals/${adaOrig.id}`, null, admin);
+  assert.ok(admDet.deal.economics?.suggestedCostsKurus?.ai >= 0);
+  assert.ok(admDet.deal.studioProjectId, "Ön ödeme onayında Stüdyo projesi otomatik oluşturulmalı");
+  const manualHandoff = await req("POST", `admin/field/deals/${adaOrig.id}/handoff-studio`, {}, admin);
+  assert.equal(manualHandoff.status, 200);
+  assert.equal(manualHandoff.studioProjectId, admDet.deal.studioProjectId);
+
+  const teamUpd = await req("PUT", "admin/field/settings", {
+    teams: [{ id: "istanbul-anadolu", name: "İstanbul Anadolu" }, { id: "istanbul-avrupa", name: "İstanbul Avrupa" }, { id: "izmir-ege", name: "İzmir & Ege" }],
+  }, admin);
+  assert.equal(teamUpd.status, 200);
+  assert.ok(teamUpd.settings.teams.some((x) => x.id === "izmir-ege"));
+
   const db = new DatabaseSync(env.DB_PATH, { readOnly: true });
   try {
     assert.equal(db.prepare("SELECT COUNT(*) n FROM orders").get().n, 1, "Yinelenen ödeme ikinci sipariş yaratmamalı");
     assert.equal(db.prepare("SELECT COUNT(*) n FROM field_commission_entries").get().n, 1, "Yinelenen ödeme ikinci komisyon yaratmamalı");
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM apps WHERE id=?").get(admDet.deal.studioProjectId).n, 1, "Stüdyo projesi apps tablosunda kayıtlı olmalı");
     const commRow = db.prepare("SELECT * FROM field_commission_entries LIMIT 1").get();
     assert.equal(commRow.base_kind, "profit", "Yapılandırılan komisyon matrahı kullanılmalı");
   } finally {
     db.close();
   }
 });
+
+test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gemini-2.5-flash-lite çağrılır ve 2. revizyonda mevcut HTML bağlam olarak verilir", async () => {
+  const { registerFieldSales } = await import("./field-sales.mjs");
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, password_hash TEXT, session_version INTEGER DEFAULT 1);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, slug TEXT UNIQUE, description TEXT, category TEXT, emoji TEXT, color TEXT, html TEXT, prompt_log TEXT, status TEXT, created TEXT, updated TEXT);
+    INSERT INTO users(id, email, name, password_hash) VALUES('u-rep', 'rep@test.local', 'Merve', 'x');
+  `);
+  const routes = new Map();
+  const route = (m, p, fn) => routes.set(`${m} ${p}`, fn);
+  const need = (ok, code, msg) => { if (!ok) { const e = new Error(msg); e.code = code; throw e; } };
+  const calls = [];
+  registerFieldSales({
+    db, route, need, HttpErr: Error,
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    hashPw: () => "h",
+    isAdmin: () => false,
+    billing: null,
+    chat: async () => ({ text: "" }),
+    aiReady: () => true,
+    chatForModel: async (messages, opts) => {
+      calls.push({ model: opts.model, prompt: messages[0].content });
+      const n = calls.length;
+      return {
+        text: `OZET: Özel web uygulaması v${n} hazır.\n\`\`\`html\n<!doctype html><html lang="tr"><body><h1>Klinik v${n}</h1><p>Özel randevu</p></body></html>\n\`\`\``,
+      };
+    },
+    cfg: { api: "http://127.0.0.1" },
+  });
+  db.prepare("INSERT INTO field_reps(user_id, code, active) VALUES('u-rep', 'SAHA-99', 1)").run();
+  const user = { id: "u-rep", email: "rep@test.local", name: "Merve" };
+  const created = await routes.get("POST /api/field/deals")({ user, body: { customerName: "Pera Diş Kliniği", sector: "saglik" } });
+  const r1 = await routes.get("POST /api/field/deals/:id/dot")({ user, params: { id: created.deal.id }, body: { message: "Online randevu sitesi yap", generateDemo: true } });
+  assert.equal(r1.modelUsed, "gemini-2.5-flash-lite");
+  assert.match(r1.deal.demoHtml, /Klinik v1/);
+  const r2 = await routes.get("POST /api/field/deals/:id/dot")({ user, params: { id: created.deal.id }, body: { message: "Üste WhatsApp randevu butonu ekle", generateDemo: true } });
+  assert.equal(r2.modelUsed, "gemini-2.5-flash-lite");
+  assert.equal(r2.demoVersion, 2);
+  assert.match(calls[1].prompt, /Klinik v1/, "2. revizyonda mevcut HTML taslağı modele verilerek artımlı güncelleme yapılmalı");
+  db.close();
+});
+

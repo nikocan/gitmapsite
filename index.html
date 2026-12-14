@@ -128,7 +128,7 @@
 <link rel="stylesheet" href="spectrum/dot-call.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
-<link rel="stylesheet" href="spectrum/field-sales.css?v=7.12.0">
+<link rel="stylesheet" href="spectrum/field-sales.css?v=8.10.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=7.11.0">
@@ -154,7 +154,7 @@
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
 <script src="spectrum/dot.js?v=8.8.1"></script>
-<script src="spectrum/field-sales.js?v=7.12.0"></script>
+<script src="spectrum/field-sales.js?v=8.10.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=7.11.0"></script>
@@ -248,8 +248,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.9.1";
+const VERSION="8.10.0";
 const CHANGELOG=[
+ {v:"8.10.0",date:"2026-12-14",items:[
+  "Saha personeline özel ferah tam-ekran Saha Stüdyosu (#saha): Saha temsilcileri girişte doğrudan kendi çalışma alanına yönlendirilir; sol tarafta daraltılabilir canlı sesli/yazılı Dot paneli, sağda tam yükseklikli geniş canlı uygulama tuvali ve %100 temiz Müşteri Sunum Modu sunulur.",
+  "Müşteriyle konuşarak anında gerçek web sayfası ve uygulama üretimi: Ücretsiz demo aşamasında ekonomik hızlı yapay zekâ modeli mevcut taslağı koruyarak artımlı revizyon üretir; açık müşteri ses onayıyla Gemini 4 Live çift yönlü canlı sesli görüşme (saha_taslak_guncelle) ve tarayıcı diktesi yedeği doğrudan demo ekranından çalışır.",
+  "Müşteri telefonuna tek dokunuşla canlı demo QR paylaşımı (/api/field/demo/:token), tek tıkla önceki demo sürümüne geri dönme, çevrimdışı not/istek kuyruğu, sahadan yeni işletme ekleme, Kontrol Merkezi’nde önerilen maliyetlerle ön-dolu kârlılık onayı, bölge/ekip yönetimi ve onaylı demonun Gitmapp Stüdyo projesine otomatik aktarımı eklendi."
+ ]},
  {v:"8.9.1",date:"2026-12-14",items:["Görsel Atölyesi’nde eğik bir ekranın dört köşesini seçip düzleştirebilir, ekrandan ölçülen geçişlerle arayüz oluşturabilir ve önizlemeyi referansla üst üste karşılaştırabilirsin."]},
  {v:"8.9.0",date:"2026-12-14",items:["Keşfet’te yeni Stil paketleri bölümü: Limon Fintech, Cam Mavi Yatırım ve Lime Wellness. Tanıtım görseline bak, çalışan örnek uygulamayı telefon görünümünde dene.","Bu stille oluştur ile seçtiğin paketin renkleri, yazısı, köşeleri ve bileşen kuralları Stüdyo’daki isteğine eklenir. Fikrini yazıp gönderdiğinde uygulaman aynı görsel dille kurulur; örnek marka ve veriler yer tutucudur."]},
  {v:"8.8.2",date:"2026-12-14",items:["Atölye, görselden yeni arayüz oluştururken kaynak dilini, para biçimini, kart yerleşimini ve simge stilini korumaya öncelik verir."]},
@@ -2337,6 +2342,11 @@ function App(){
   try{sessionStorage.setItem("gmWelcomeGuest","1")}catch{}
   setGuestDismissed(true);setAuthModal(null);
  }
+ useEffect(()=>{
+  if(auth.user?.fieldRep&&!auth.user?.admin&&view==="ana"&&["","#ana"].includes(location.hash||"")){
+   setView("saha");
+  }
+ },[auth.user?.id,auth.user?.fieldRep,auth.user?.admin,view]);
 
  const switchMode=m=>setView(m==="admin"?"yonetim":"ana");
  const useTemplate=async (t,callerActive=()=>true)=>{if(!callerActive())return false;const ticket=beginProjectChange();if(ticket===null)return false;const active=()=>projectActive(ticket)&&callerActive();try{
@@ -3057,7 +3067,7 @@ function App(){
      <${MediaStudio} key=${activeChatCanva} projectKey=${"chat:"+activeChatCanva} chat=${true} initialTab="canva" auth=${auth} health=${health} toast=${toast} openAuth=${openAuth}
       context=${view==="studio"?workspaceContext?.title:""} close=${()=>setChatCanva(null)} onAdd=${attachCanvaToChat}/>
     </section>`:null}/>`}
-  ${IS_DEV_ENV&&html`<div class="env-preview noprint" role="status">Dev ortamı</div>`}${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&view!=="otomasyon"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
+  ${IS_DEV_ENV&&html`<div class="env-preview noprint" role="status">Dev ortamı</div>`}${auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&view!=="otomasyon"&&view!=="saha"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
    ${needLogin?html`<section class="box adm-gate">
     ${healthError||auth.phase==="error"?html`<h1>Yönetici girişi</h1><p role="alert">Oturum sunucusuna ulaşılamadı.</p><button class="btn" onClick=${()=>apiOn?auth.refresh():retry(x=>x+1)}>Tekrar dene</button>`:
     !apiOn||auth.phase==="checking"?html`<p role="status">Yönetici oturumu kontrol ediliyor…</p>`:
