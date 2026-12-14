@@ -154,7 +154,7 @@
 <script src="spectrum/dot-bridge.js?v=8.3.0"></script>
 <script src="spectrum/dot-guardian.js?v=6.117.0"></script>
 <script src="spectrum/dot.js?v=8.8.1"></script>
-<script src="spectrum/field-sales.js?v=8.10.0"></script>
+<script src="spectrum/field-sales.js?v=8.10.1-offline2"></script>
 <script src="spectrum/agent-mobile-3d.js?v=7.6.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=7.11.0"></script>
@@ -248,8 +248,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.10.0";
+const VERSION="8.10.1";
 const CHANGELOG=[
+ {v:"8.10.1",date:"2026-12-14",items:["Saha Stüdyosu çevrimdışı notları sessizce silmez. Kayıt yapılamazsa giriş korunur ve uyarı gösterilir. Kapsamı Küçült (0 ₺) seçimi bağlantı geri geldiğinde de uygulanır. Bir görüşmenin reddedilen kaydı başka görüşmelerin eşitlemesini durdurmaz."]},
  {v:"8.10.0",date:"2026-12-14",items:[
   "Saha personeline özel ferah tam-ekran Saha Stüdyosu (#saha): Saha temsilcileri girişte doğrudan kendi çalışma alanına yönlendirilir; sol tarafta daraltılabilir canlı sesli/yazılı Dot paneli, sağda tam yükseklikli geniş canlı uygulama tuvali ve %100 temiz Müşteri Sunum Modu sunulur.",
   "Müşteriyle konuşarak anında gerçek web sayfası ve uygulama üretimi: Ücretsiz demo aşamasında ekonomik hızlı yapay zekâ modeli mevcut taslağı koruyarak artımlı revizyon üretir; açık müşteri ses onayıyla Gemini 4 Live çift yönlü canlı sesli görüşme (saha_taslak_guncelle) ve tarayıcı diktesi yedeği doğrudan demo ekranından çalışır.",
@@ -3074,7 +3075,7 @@ function App(){
     health.adminLogin===false?html`<h1>Yönetici girişi</h1><p>Yönetici girişi bu sunucuda henüz yapılandırılmamış. Sunucu yöneticisi yönetici e-postasını ve oturum açma yöntemini ayarlamalı.</p>`:
     html`<${AuthBox} auth=${auth} health=${health} toast=${toast} adminOnly=${true} returnTo=${view} title="Yönetici girişi" reason=${auth.user?"Bu hesabın yönetici yetkisi yok. Yönetici hesabınızla giriş yapabilirsiniz.":"Yönetim merkezine erişmek için yönetici hesabınızla giriş yapın."}/>`}
     <button class="btn g" onClick=${()=>switchMode("musteri")}>Kullanıcı alanına dön</button></section>`:html`<div class="view-in" inert=${cp&&workspaceReady?"":undefined} key=${(adminPage?auth.user?.id:"public")+"|"+view}>
-   ${view==="filo"&&html`<${AdminFleet} toast=${toast}/>`}${view==="saha-merkez"&&html`<${AdminFieldCenter} go=${navGo}/>`}${view==="saha"&&html`<${FieldSalesWorkspace} auth=${auth} openAuth=${openAuth} go=${navGo}/>`}${view==="dot-fabrika"&&html`<${DotFactoryPage} auth=${auth} openAuth=${openAuth}/>`}${view==="ekosistem"&&html`<${EcosystemShowcasePage} go=${navGo}/>`}${view==="portfoy"&&html`<${AdminPortfolio} toast=${toast}/>`}${view==="yapay-zeka"&&html`<${AdminAI} toast=${toast}/>`}${view==="eposta"&&html`<${AdminMail} toast=${toast} auth=${auth}/>`}${view==="github-ayar"&&html`<${AdminGitHub} toast=${toast}/>`}${view==="google-ayar"&&html`<${AdminGoogle} toast=${toast}/>`}
+   ${view==="filo"&&html`<${AdminFleet} toast=${toast}/>`}${view==="saha-merkez"&&html`<${AdminFieldCenter} go=${navGo}/>`}${view==="saha"&&html`<${FieldSalesWorkspace} key=${auth?.user?.id ?? "saha-misafir"} auth=${auth} openAuth=${openAuth} go=${navGo}/>`}${view==="dot-fabrika"&&html`<${DotFactoryPage} auth=${auth} openAuth=${openAuth}/>`}${view==="ekosistem"&&html`<${EcosystemShowcasePage} go=${navGo}/>`}${view==="portfoy"&&html`<${AdminPortfolio} toast=${toast}/>`}${view==="yapay-zeka"&&html`<${AdminAI} toast=${toast}/>`}${view==="eposta"&&html`<${AdminMail} toast=${toast} auth=${auth}/>`}${view==="github-ayar"&&html`<${AdminGitHub} toast=${toast}/>`}${view==="google-ayar"&&html`<${AdminGoogle} toast=${toast}/>`}
    ${view==="posta"&&html`<${MailInboxPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="gunluk"&&html`<${DailyBriefingPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="maliyetler"&&html`<${AdminCosts} toast=${toast}/>`}
