@@ -33,6 +33,7 @@ import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
+import { registerVoiceSettings, DEFAULT_OPENAI_REALTIME_MODEL } from "./voice-settings.mjs";
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
 import { registerGoogleWorkspace } from "./google-workspace.mjs";
@@ -3243,9 +3244,12 @@ const dailyBriefing = registerDailyBriefing({
 });
 let fleetRef = null;
 let fleetBridgeRef = null;
+const voiceSettingsStore = registerVoiceSettings({ db, route, need,
+  geminiKeys: dotGeminiKeys, openaiKeys: dotOpenAIKeys, geminiBaseUrl: geminiApiRoot,
+  envGeminiModel: () => E.GEMINI_LIVE_MODEL?.trim() || "", envOpenaiModel: () => E.DOT_REALTIME_MODEL?.trim() || "" });
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
-  userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor,
-  keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor, voiceSettings: voiceSettingsStore,
+  keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || DEFAULT_OPENAI_REALTIME_MODEL,
   geminiKeys: dotGeminiKeys, geminiLiveModel: () => E.GEMINI_LIVE_MODEL?.trim() || "", geminiBaseUrl: geminiApiRoot,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,

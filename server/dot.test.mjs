@@ -83,11 +83,13 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   });
   const reply = await startVoice({ project: project.id });
   assert.match(reply.sdp, /^v=0/);
-  assert.deepEqual(Object.keys(reply), ["sdp", "provider", "model", "voiceSessionId", "renewalId", "voiceQuota"]);
+  assert.deepEqual(Object.keys(reply), ["sdp", "provider", "model", "voice", "voiceSessionId", "renewalId", "voiceQuota"]);
   assert.equal(reply.provider, "openai-realtime");
   assert.equal(reply.model, "gpt-realtime-2.1");
-  assert.equal(reply.voiceQuota.used, 1);
-  assert.equal(reply.voiceQuota.remaining, 39);
+  assert.equal(reply.voice, "marin", "default admin setting is the female voice");
+  assert.equal(reply.voiceQuota.unlimited, true, "the admin assistant is never blocked by the daily voice limit");
+  assert.equal(reply.voiceQuota.remaining, null);
+  assert.equal(reply.voiceQuota.blocked, false);
   let { url, options } = f.requests[0];
   assert.equal(url, "https://api.openai.com/v1/realtime/calls");
   assert.equal(options.headers.Authorization, "Bearer test-platform-key");
@@ -150,10 +152,10 @@ test("Realtime reddedilen anahtarı atlar ve erişilebilir ses modelini seçer",
   assert.deepEqual(called.map(([credential, model]) => [credential, model]), [
     ["Bearer rejected-fixture", "gpt-realtime-2.1"],
     ["Bearer allowed-fixture", "gpt-realtime-2.1"],
-    ["Bearer allowed-fixture", "gpt-realtime"]
+    ["Bearer allowed-fixture", "gpt-realtime-2"]
   ]);
   assert.ok(called.every(attempt => attempt[2] === called[0][2]));
-  assert.equal(f.db.prepare("SELECT count FROM dot_voice_starts WHERE user_id=?").get(admin.id).count, 1);
+  assert.equal(f.db.prepare("SELECT count FROM dot_voice_starts WHERE user_id=?").get(admin.id), undefined, "admin voice does not spend daily rights");
 });
 
 test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istekleri tekrarlamaz", async t => {

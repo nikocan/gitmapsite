@@ -263,10 +263,11 @@ test("Ses kotası: aynı kimlikler hesaplar arasında sonuç veya kota paylaşma
   expectQuota(f.state(other).voiceQuota, { used: 1, remaining: 39 });
 });
 
-test("Ses kotası: aynı hesabın yönetici ve kullanıcı yolları ortak logical session kullanır", async t => {
-  const f = fixture(t), identity = ids();
-  await f.live(identity, { admin: true });
-  await f.voice(renewed(identity));
+test("Ses kotası: yönetici sesli asistanı günlük hak harcamaz, kullanıcı yolu harcar", async t => {
+  const f = fixture(t);
+  await f.live(ids(), { admin: true });
+  assert.equal(f.count(), 0, "admin route is unlimited");
+  await f.voice(ids());
   assert.equal(f.count(), 1);
   expectQuota(f.state().voiceQuota, { used: 1, reserved: 0, remaining: 39 });
 });

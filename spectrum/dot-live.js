@@ -191,6 +191,7 @@
 
   function createGeminiLiveSession({
     wsUrl,
+    model = "",
     audioContext = null,
     AudioContextCtor = null,
     WebSocketCtor = null,
@@ -823,19 +824,42 @@
         ws.onopen = () => {
           if (closed) return;
           try {
-            ws.send(JSON.stringify({ setup: {} }));
+            // The token locks the setup; naming the same model keeps the handshake valid on every Live model.
+            const cleanModel = String(model || "").trim().replace(/^models\//, "");
+            ws.send(JSON.stringify({ setup: cleanModel ? { model: "models/" + cleanModel } : {} }));
           } catch { close("Ses bağlantısı başlatılamadı. Yeniden deneyebilirsin."); }
         };
 
         ws.onerror = () => {
           if (closed) return;
           const msg = "Gemini Live ses bağlantısı kurulamadı.";
+          if (!setupReady && !readySettled) {
+            // The close event that follows carries the real reason; wait briefly for it.
+            const socket = ws;
+            setTimeout(() => {
+              if (closed || ws !== socket || setupReady || readySettled) return;
+              settleReady(Object.assign(new Error(msg), { name: "LiveSetupError", code: "voice_provider_setup", scope: "provider", retryable: true }));
+              close(msg, { errorCode: "voice_provider_setup", errorName: "LiveSetupError" });
+            }, 1500);
+            return;
+          }
           try { onError?.(msg); } catch { }
           close(msg);
         };
 
-        ws.onclose = () => {
-          if (!closed) close("Ses bağlantısı kapandı.");
+        ws.onclose = (event) => {
+          if (closed) return;
+          if (!setupReady && !readySettled) {
+            // Gemini rejected the session before setupComplete (model or setup not accepted).
+            // Report it as a provider failure so the caller can retry another model or provider.
+            const code = Number(event?.code) || 0;
+            const detail = String(event?.reason || "").replace(/\s+/g, " ").trim().slice(0, 160);
+            const msg = "Gemini Live oturumu başlatmadı" + (code ? " (" + code + (detail ? ": " + detail : "") + ")" : "") + ".";
+            settleReady(Object.assign(new Error(msg), { name: "LiveSetupError", code: "voice_provider_setup", scope: "provider", retryable: true, closeCode: code, closeReason: detail }));
+            close(msg, { errorCode: "voice_provider_setup", errorName: "LiveSetupError" });
+            return;
+          }
+          close("Ses bağlantısı kapandı.");
         };
 
         ws.onmessage = async (event) => {

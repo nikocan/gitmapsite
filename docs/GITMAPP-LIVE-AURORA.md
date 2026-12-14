@@ -16,17 +16,21 @@ Taşınabilir görüşme penceresi açıkken ana sayfa kullanılabilir. Geniş e
 
 Üst çubuktaki ilk dokunuş hesap hazırlanırken gelirse açma isteği oturum hazır olana kadar bekler. Aynı düğmeye ikinci kez dokunmak bekleyen isteği iptal eder. İstek mevcut oturum girişine ve kimlik doğrulamasına bağlıdır; başka hesaba aktarılmaz. Hesaba göre asistanın yeniden oluşturulması ve veri yalıtımı korunur.
 
-### Ses bağlantısı seçimi
+### Ses bağlantısı (v8.10.2 — yönetim panelinden)
 
-- **Otomatik:** Yapılandırılmış Gemini Live ile başlar; sağlayıcıya ait erişim, kota veya bağlantı sorunu varsa yapılandırılmış OpenAI Realtime'a bir kez geçebilir. Ortak Gitmapp kotası, uygulama oturum/yetki hatası veya mikrofon engeli bu geçişi başlatmaz.
-- **Gemini Live / OpenAI Realtime:** Yalnız seçilen sağlayıcı kullanılır. Sağlayıcı hazır olana kadar bağlantı kuruluyor görünür; hazır olduktan sonra gerçek model ve durum gösterilir.
-- **Cihazın sesli modu:** Kullanıcının açık seçimiyle tarayıcının konuşmayı metne çevirmesi, mevcut yazılı asistan ve yanıt seslendirme zinciri kullanılır. Bu yol cihazın konuşma API desteğine ve izinlerine bağlıdır; tüm işlemlerin cihazda veya çevrimdışı yapıldığı anlamına gelmez. Mevcut yazılı sohbet ve seslendirme kullanım kuralları sürer.
+Canlı panelde ses seçeneği yoktur. **Yönetim › Yapay zekâ › Sesli asistan** bölümünden ayarlanır ve tüm Dot ile yönetim asistanına uygulanır:
 
-Seçim tarayıcıda hatırlanır. Görüşme sırasında değiştirmek için önce Bitir kullanılır. Ortak günlük sınırda bulut Başlat düğmesi engellenir; kalan hak, yenilenme zamanı ve Yazarak devam et gösterilir. Cihaz modu otomatik kota geçişi olarak devreye sokulmaz.
+- **Ana ses modeli:** Gemini Live (varsayılan) veya ChatGPT Realtime.
+- **Otomatik geçiş:** Açıkken ana model bağlanamazsa görüşme bir kez diğer modelle açılır. Ortak kota, oturum/yetki hatası veya mikrofon engeli geçiş başlatmaz.
+- **Ses:** Kadın (Gemini Aoede · ChatGPT Marin) veya Erkek (Gemini Charon · ChatGPT Cedar). Metin okuma da aynı cinsiyette bulut sesiyle yapılır.
+- **Model adları:** Boş bırakılırsa Gemini `gemini-4-live`, ChatGPT `gpt-realtime-2` ile başlar ve sırayla yedek modellere iner.
+- **Bağlantıyı test et:** Anahtarın ve modelin erişilebilir olduğunu oturum açmadan ve kota harcamadan denetler.
+
+Cihazın yerel (tarayıcı) sesi kullanılmaz; açılışta sesli selam yoktur, yalnız kısa uyanma tonu çalar. Gemini oturumu kurulumda reddederse gerçek kapanış kodu gösterilir; sistem önce sade kurulumla, sonra sıradaki Live modeliyle yeniden dener.
 
 ### Kota ve başarısız bağlantı ayrımı
 
-Mevcut günlük sınır **40 bulut ses hakkı** olarak korunur. Gün UTC 00.00'da, Türkiye saatiyle **03.00'te** yenilenir. Eski sayaç yalnız toplam deneme içerdiği için önceki güncellemelerdeki başarısız denemeler geriye dönük güvenle ayrılamaz; eski kullanım kendiliğinden sıfırlanmaz.
+Üyeler için varsayılan günlük sınır **40 sesli görüşme hakkıdır** ve yönetim panelinden değiştirilebilir; yönetici asistanı bu sınıra takılmaz. Gün UTC 00.00'da, Türkiye saatiyle **03.00'te** yenilenir. Eski sayaç yalnız toplam deneme içerdiği için önceki güncellemelerdeki başarısız denemeler geriye dönük güvenle ayrılamaz; eski kullanım kendiliğinden sıfırlanmaz.
 
 Her açık Başlat eylemi bir `voiceSessionId`, her sağlayıcı hazırlığı ayrı bir `renewalId` taşır. İlk hazırlıkta atomik hak ayrılır; sunucu geçerli bir token veya SDP döndürürse hak kesinleşir. Sağlayıcı reddi, ağ/zaman aşımı veya bozuk yanıt bu hazırlığın hakkını geri bırakır. Başarılı token/SDP sonrasındaki tarayıcı WebSocket, mikrofon veya ses çıkış hatası için istemcinin bildirimine dayalı hak iadesi yapılmaz. Dolayısıyla yeni sayaç konuşulan dakika veya kesin işitilen ses ölçümü değildir.
 

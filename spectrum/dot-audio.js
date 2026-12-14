@@ -621,7 +621,8 @@
         const playback = (async () => {
           if (gen !== speakGen) return "none";
           if (!opts.browserOnly && await speakViaCloud(clean, opts, gen)) return "cloud";
-          if (gen === speakGen && await speakViaBrowser(clean, opts, gen)) return "browser";
+          // cloudOnly: never fall back to the device's own (browser) voice.
+          if (!opts.cloudOnly && gen === speakGen && await speakViaBrowser(clean, opts, gen)) return "browser";
           return "none";
         })();
         const result = await Promise.race([playback, canceled]);

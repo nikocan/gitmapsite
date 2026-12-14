@@ -14,6 +14,7 @@ import {
 } from "./dot-brain.mjs";
 import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
+import { GEMINI_VOICES, OPENAI_VOICES, OPENAI_REALTIME_MODELS, TTS_VOICES, normalizeVoiceSettings, publicVoiceSettings } from "./voice-settings.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -125,7 +126,7 @@ const optTool = (name, description, properties = {}, required = []) => ({
   parameters: { type: "object", properties, required, additionalProperties: false }
 });
 
-function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false, workspaceMode = "", sysContext = null }) {
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2", voice = "marin", workspace = false, mail = false, adminMode = false, workspaceMode = "", sysContext = null }) {
   const timing = dotTime(zone, now);
   const extraTools = [];
   if (mail && adminMode) {
@@ -191,7 +192,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
           noise_reduction: { type: "near_field" },
           turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
-        output: { voice: "marin" }
+        output: { voice }
       },
       tool_choice: "auto",
       tools: [
@@ -305,7 +306,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       input: { transcription: { model: "gpt-4o-mini-transcribe", language: "tr" },
         noise_reduction: { type: "near_field" },
         turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
-      output: { voice: "marin" }
+      output: { voice }
     },
     tool_choice: "auto",
     tools: [
@@ -343,7 +344,7 @@ function voiceFailure(status, raw) {
   if (status === 429) return fail("OpenAI ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", null, 429, "voice_provider_rate_limited");
   if ([400, 422].includes(status)) {
     const reference = error?.param === "sdp" ? "Tarayıcının ses bağlantısını" : "Dot’un ses oturumu ayarlarını";
-    return fail("OpenAI " + reference + " kabul etmedi. Tarayıcı sesiyle devam edebilirsin.", null, 502, "voice_provider_request", false);
+    return fail("OpenAI " + reference + " kabul etmedi. Başlat ile yeniden dene veya yazarak devam et.", null, 502, "voice_provider_request", false);
   }
   return fail("OpenAI ses hizmeti şu an yanıt veremiyor. Biraz sonra tekrar dene.");
 }
@@ -354,7 +355,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
+  userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null, voiceSettings = null }) {
+  // Yönetim › Sesli asistan ayarları; yoksa varsayılan: Gemini önce, otomatik geçiş açık, kadın ses.
+  const voiceConfig = () => normalizeVoiceSettings(typeof voiceSettings?.get === "function" ? voiceSettings.get() : voiceSettings || {});
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -409,9 +412,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   if (!dotMsgCols.some(column => column.name === "meta")) {
     db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
-  const voiceQuota = createDotVoiceQuota({ db, need, clock });
-  const providerError = (error, provider, userId, res) => {
-    const quota = voiceQuota.usage(userId);
+  const voiceQuota = createDotVoiceQuota({ db, need, clock, limit: () => voiceConfig().userDailyLimit });
+  const providerError = (error, provider, userId, res, unlimited = false) => {
+    const quota = voiceQuota.usage(userId, { unlimited });
     if (error?.extra?.scope) {
       return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, quota });
     }
@@ -638,15 +641,20 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const queryText = url.searchParams.get("q") || project?.title || "";
       const hasOpenaiVoice = keys(user).length > 0;
       const hasGeminiLive = typeof geminiKeys === "function" ? geminiKeys(user).length > 0 : false;
+      const voicePrefs = voiceConfig();
+      const order = voicePrefs.primary === "openai" ? ["openai", "gemini"] : ["gemini", "openai"];
+      const firstReady = order.find(id => id === "gemini" ? hasGeminiLive : hasOpenaiVoice);
       return {
         persona,
         engine: resolveEngine(user),
-        voiceEngine: hasGeminiLive ? "gemini-4-live" : (hasOpenaiVoice ? "openai-realtime" : "browser"),
+        voiceEngine: firstReady === "gemini" ? (voicePrefs.geminiModel || (typeof geminiLiveModel === "function" && geminiLiveModel()) || "gemini-4-live")
+          : firstReady === "openai" ? "openai-realtime" : "none",
+        voiceSettings: { ...publicVoiceSettings(voicePrefs), ttsVoice: TTS_VOICES[voicePrefs.gender] },
         messages: messages(user.id, pid),
         work: workView(user.id, project),
         voice: hasOpenaiVoice || hasGeminiLive,
         voiceProviders: { geminiLive: hasGeminiLive, openaiRealtime: hasOpenaiVoice },
-        voiceQuota: voiceQuota.usage(user.id),
+        voiceQuota: voiceQuota.usage(user.id, { unlimited: adminRoute }),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user) : (hasOpenaiVoice || hasGeminiLive),
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
@@ -824,7 +832,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
       const credentials = keys(user);
       if (!credentials.length) voiceQuota.fail(503, "Ses için Gitmapp’e bağlı ve Realtime erişimi olan bir OpenAI anahtarı gerekiyor",
-        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider" });
+        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider", quota: voiceQuota.usage(user.id, { unlimited: adminRoute }) });
       const project = projectFor(body.project, false, user);
       const sdp = body.sdp;
       need(typeof sdp === "string" && sdp.length < 64000 && /^v=0\r?\n/.test(sdp) && /\nm=audio /.test(sdp), 400, "Ses bağlantısı geçersiz");
@@ -843,8 +851,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         workspaceMode: String(body.workspaceMode || "")
       };
       try {
-        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res }, async signal => {
-          const models = [...new Set([model(), "gpt-realtime", "gpt-realtime-mini"])];
+        const prefs = voiceConfig();
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res, unlimited: adminRoute }, async signal => {
+          const models = [...new Set([prefs.openaiModel, model(), ...OPENAI_REALTIME_MODELS].filter(Boolean))];
           const safetyId = createHash("sha256").update("gitmapp-dot:" + user.id).digest("hex");
           const rejectProvider = failure => voiceQuota.fail(failure.code, failure.message,
             { userId: user.id, res, scope: "provider", code: failure.errorCode,
@@ -854,7 +863,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
             for (const selectedModel of models) {
               const fd = new FormData();
               fd.set("sdp", sdp);
-              fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel })));
+              fd.set("session", JSON.stringify(realtimeDot({ ...context, model: selectedModel, voice: OPENAI_VOICES[prefs.gender] })));
               let response, answer;
               try {
                 response = await fetchImpl("https://api.openai.com/v1/realtime/calls", {
@@ -871,7 +880,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
                   voiceQuota.fail(502, "Ses hizmeti geçerli bir bağlantı döndürmedi",
                     { userId: user.id, res, scope: "provider", code: "voice_provider_invalid_response", retryable: true, retryAfter: 30 });
                 }
-                return { sdp: answer, provider: "openai-realtime", model: selectedModel };
+                return { sdp: answer, provider: "openai-realtime", model: selectedModel, voice: OPENAI_VOICES[prefs.gender] };
               }
               failure = voiceFailure(response.status, answer);
               if (failure.errorCode === "voice_provider_rate_limited") {
@@ -887,14 +896,14 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         res?.setHeader("Cache-Control", "no-store");
         return result;
       } catch (error) {
-        throw providerError(error, "openai-realtime", user.id, res);
+        throw providerError(error, "openai-realtime", user.id, res, adminRoute);
       }
     }));
 
     route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
       const gKeys = typeof geminiKeys === "function" ? geminiKeys(user) : [];
       if (!gKeys.length) voiceQuota.fail(503, "Gemini Live ses oturumu için bağlı bir Gemini API anahtarı gerekiyor.",
-        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider" });
+        { userId: user.id, res, code: "voice_provider_unavailable", scope: "provider", quota: voiceQuota.usage(user.id, { unlimited: adminRoute }) });
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
@@ -946,13 +955,18 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       }
       const session = realtimeDot({ ...context, sysContext });
       try {
-        const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/live-token", res }, async signal =>
+        const prefs = voiceConfig();
+        const excludeModels = Array.isArray(body.excludeModels)
+          ? body.excludeModels.filter(m => typeof m === "string").map(m => m.trim().slice(0, 80)).filter(Boolean).slice(0, 6) : [];
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/live-token", res, unlimited: adminRoute }, async signal =>
           mintGeminiLiveToken({
             apiKeys: gKeys,
             baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : undefined,
-            model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
+            model: prefs.geminiModel || (typeof geminiLiveModel === "function" ? geminiLiveModel() : ""),
             systemInstruction: session.instructions,
-            voiceName: resolveGeminiVoice(body.voice || (adminRoute ? "Charon" : "Aoede")),
+            voiceName: resolveGeminiVoice(GEMINI_VOICES[prefs.gender]),
+            compat: body.compat === true,
+            excludeModels,
             tools: session.tools,
             resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle.trim().slice(0, 512) : "",
             fetchImpl: (url, options) => fetchImpl(url, { ...options, signal: AbortSignal.any([signal, options.signal]) }),
@@ -961,7 +975,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         res?.setHeader("Cache-Control", "no-store");
         return result;
       } catch (error) {
-        throw providerError(error, "gemini-live", user.id, res);
+        throw providerError(error, "gemini-live", user.id, res, adminRoute);
       }
     }));
 
